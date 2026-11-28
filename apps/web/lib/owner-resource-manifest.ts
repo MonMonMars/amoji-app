@@ -78,6 +78,18 @@ export const OWNER_WANT_CAST_RELEASE = WANT_CAST_RELEASE;
 export const OWNER_WANT_CHARACTER_IDS = CHARACTERS_WANT.map((c) => c.id);
 export const OWNER_FROZEN_CC0_CHARACTER_IDS = [...FROZEN_CC0_IDS];
 
+/**
+ * Manifest path for a character's VRM. Guarded because the cast now also has
+ * cast members with no VRM at all (the 2D robot face, lib/robot-character.ts):
+ * a missing model must produce an empty path, never `models/undefined` and
+ * never a crash on `c.model.startsWith(...)`.
+ */
+export function characterVrmPath(model?: string): string {
+  const m = model ?? '';
+  if (!m) return '';
+  return m.startsWith('http') ? m : `models/${m}`;
+}
+
 export const OWNER_SHIPPING_VOICES: readonly VoiceOption[] = VOICE_CATALOG.filter((v) => v.shipping);
 export const OWNER_OPTIONAL_TTS_HELD = [...HELD_GPU_ENGINES];
 export const OWNER_OPTIONAL_TTS_SKIPPED = [...SKIPPED_ENGINES];
@@ -170,7 +182,7 @@ export function buildOwnerResourceIndex(): OwnerResourceEntry[] {
     out.push({
       type: 'character-vrm',
       id: c.id,
-      pathOrUrl: c.model.startsWith('http') ? c.model : `models/${c.model}`,
+      pathOrUrl: characterVrmPath(c.model),
       usedBy: 'characters-want.ts · prefs.ts cast',
       status: 'wired',
       notes: `release ${WANT_CAST_RELEASE}`,

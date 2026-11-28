@@ -12,6 +12,7 @@ import { setLoadProgress } from '../lib/load-progress';
 import { type MoveKind } from '../lib/moves';
 import { PROPS, propsForMove, propPresence, propEnterFromTop, propMagicDust, type PropDef, type PropPart } from '../lib/props';
 import { characterById } from '../lib/prefs';
+import { characterRender, vrmCandidatesForCharacter } from '../lib/robot-character';
 import { modelUrl } from '../lib/asset';
 import { pokeStyleFor, poseIdsFor, lookFor } from '../lib/persona';
 import { DEFAULT_CAMERA_HOME, upperBodyHome } from '../lib/camera-frame';
@@ -361,6 +362,16 @@ export default function CompanionCanvas({
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    // Render discriminator BEFORE any VRM work. A face2d character (the 2D
+    // robot face) has no model on purpose; mounting the WebGL path would walk
+    // the candidate chain into seed-san and silently give it a 3D body. The
+    // chat page renders <FaceCompanion> for these characters instead, so this
+    // is the defensive backstop, not the primary route.
+    const ownCharacter = seedKey ? characterById(seedKey) : undefined;
+    if (characterRender(ownCharacter) === 'face2d') {
+      setLoadProgress(null);
+      return;
+    }
     setLoadProgress(0);
     // r91 (Master Simon): the indicator must never spin forever. A model
     // request can stream to ~99% and then hang (progress events but no
@@ -709,10 +720,12 @@ export default function CompanionCanvas({
     // Master Simon's rule: the skeleton is NEVER rotated by hand while a
     // library clip drives the body. The old procedural pose/move math now
     // only runs as a last-resort fallback when no clip could be built.
-    const ownModel = seedKey ? characterById(seedKey).model : undefined;
+    const ownModel = ownCharacter?.model;
     const MODEL_CANDIDATES = libraryOnlyRef.current
       ? miniGameModelCandidates(ownModel)
-      : [ownModel, 'seed-san.vrm'].filter((m): m is string => !!m);
+      // Never append seed-san for a face2d character: vrmCandidatesForCharacter
+      // returns [] for it, so no VRM can be loaded behind the robot face.
+      : vrmCandidatesForCharacter(ownCharacter);
 
     // -- clip library ---------------------------------------------------------
     // Standing idle. Fresh default = IdleQuaterniusHuman (v6). Owner-enabled

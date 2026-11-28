@@ -5,7 +5,7 @@
 // one device, import on any other (or any future app/robot/avatar that
 // speaks the format) and the companion comes back exactly as she was.
 import type { EmotionConfig } from '@amoji/emotion-core';
-import { loadPrefs, savePrefs, characterById, CHARACTERS, DEFAULT_PREFS, type Prefs, type Lang } from './prefs';
+import { loadPrefs, savePrefs, characterById, ALL_CHARACTERS, DEFAULT_PREFS, type Prefs, type Lang } from './prefs';
 import { loadHistory, saveHistory, loadConfig, type StoredMessage } from './companion-store';
 import { loadMemory, clearMemory, type Memory } from './memory';
 import { loadProfile, saveProfile, type Profile } from './profile';
@@ -90,7 +90,7 @@ export function parseCompanionFile(text: string): CompanionFile {
 export function applyCompanionFile(f: CompanionFile): void {
   // character: keep the id if the importing app still has her, else fall
   // back to its default — the rest of the soul survives the body swap.
-  const characterId = CHARACTERS.some((c) => c.id === f.identity.characterId)
+  const characterId = ALL_CHARACTERS.some((c) => c.id === f.identity.characterId)
     ? f.identity.characterId
     : DEFAULT_PREFS.character;
   const current = loadPrefs();

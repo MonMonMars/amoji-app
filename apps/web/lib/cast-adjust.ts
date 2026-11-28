@@ -6,6 +6,7 @@
 // on the body. three-vrm converts those floats to the factors below.
 
 import { castNo } from './castNo';
+import { ROBOT_FACE_BADGE, ROBOT_FACE_ID } from './robot-character';
 
 /** Removed from the picker and story rolls. Numbers stay reserved. */
 export const HIDDEN_CAST_IDS: readonly string[] = [
@@ -209,6 +210,9 @@ export function selectionCast<T extends { id: string }>(characters: readonly T[]
 
 /** Stable badge. Hidden ids keep their number even though they are not shown. */
 export function selectionBadge(id: string): number {
+  // The 2D robot face is not in the generated want-roster, so its number is
+  // hand-maintained in lib/robot-character.ts (castNo.ts must stay generated).
+  if (id === ROBOT_FACE_ID) return ROBOT_FACE_BADGE;
   return castNo(id);
 }
 

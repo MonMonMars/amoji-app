@@ -27,12 +27,14 @@ import { useModularSelection } from '../../lib/modular/storage';
 import { resolveMiniGameCompanion } from '../../lib/minigames/companion';
 import type { ActionGame } from '../../lib/minigames/types';
 import { usePrefs, characterById, backgroundById, KID_PERSONA_GUARD, t } from '../../lib/prefs';
+import { characterRender } from '../../lib/robot-character';
 import { activeStoryScene, storyPersonaSuffix } from '../../lib/story-session';
 import { resolveStorySceneGlb } from '../../lib/stories';
 import { clearMemory, loadMemory, memorySummaryCount } from '../../lib/memory';
 import type { ChatStatus } from '../../lib/status';
 
 const CompanionCanvas = dynamic(() => import('../../components/CompanionCanvas'), { ssr: false });
+const FaceCompanion = dynamic(() => import('../../components/FaceCompanion'), { ssr: false });
 
 export default function Chat() {
   // r2026-11-08: the 18+ / audio gate renders INSTEAD of the room until it is
@@ -149,6 +151,15 @@ function ChatRoom() {
   const gameCompanion = resolveMiniGameCompanion(prefs.character, prefs.lastFemale);
   const canvasCharacter = gameChromeHidden ? gameCompanion : character;
   const canvasWardrobe = gameChromeHidden ? null : wardrobe;
+  // Render discriminator — checked BEFORE any VRM mount. A face2d character
+  // (the 2D robot face) has no model, so the WebGL canvas must never see it.
+  const faceOnly = !gameChromeHidden && characterRender(canvasCharacter) === 'face2d';
+  const handlePoke = (zone: string, direction?: string, sectionId?: string) => {
+    setPokeCount((c) => c + 1);
+    setPokeZone(zone);
+    setPokeDirection(direction || 'front');
+    setPokeSectionId(sectionId || '');
+  };
   const startFromMenu = (kind: ActionGame) => {
     setPickerOpen(false);
     requestOpenMiniGame(kind);
@@ -175,7 +186,14 @@ function ChatRoom() {
       />
       {bootReady && <SceneBackdrop background={background} />}
       {bootReady && <WatchingStarsBackdrop active={watchingStars} />}
-      {bootReady && (
+      {bootReady && (faceOnly ? (
+        <FaceCompanion
+          accent={canvasCharacter.accent}
+          seedKey={canvasCharacter.id}
+          status={status}
+          onPoke={handlePoke}
+        />
+      ) : (
         <CompanionCanvas
           accent={canvasCharacter.accent}
           sceneGlbUrl={sceneGlbUrl}
@@ -186,15 +204,10 @@ function ChatRoom() {
           lighting={background.setting === 'indoor' ? 'indoor' : 'outdoor'}
           onNotice={setNotice}
           idleClip={gameChromeHidden ? null : idleClip}
-          onPoke={(zone, direction, sectionId) => {
-            setPokeCount((c) => c + 1);
-            setPokeZone(zone);
-            setPokeDirection(direction || 'front');
-            setPokeSectionId(sectionId || '');
-          }}
+          onPoke={handlePoke}
           onHandHold={() => setHandHold((c) => c + 1)}
         />
-      )}
+      ))}
       {/* top bar: status plate (left) + mini-games, wardrobe, settings (right).
           Hidden for the whole title → play session so the HUD does not overlap it. */}
       {!gameChromeHidden && (
@@ -233,7 +246,7 @@ function ChatRoom() {
           <div className="flex shrink-0 items-center gap-2">
             {/* Hold until bootReady so MuteButton aria/title lang is not DEFAULT_PREFS (select prefsReady parity). */}
             {bootReady && <MuteButton lang={prefs.lang} compact />}
-            {!inStory && (
+            {!inStory && !faceOnly && (
               <WardrobeSwap
                 lang={prefs.lang}
                 characterId={character.id}
@@ -310,7 +323,7 @@ function ChatRoom() {
         />}
       </div>
       {/* r282 — small idle picker beside the companion, chat room only. */}
-      {bootReady && !gameChromeHidden && !inStory && !leaving && (
+      {bootReady && !gameChromeHidden && !inStory && !leaving && !faceOnly && (
         <IdlePickerButton
           lang={prefs.lang}
           pinned={!!pinnedIdle}
