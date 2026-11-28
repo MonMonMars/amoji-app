@@ -17,6 +17,8 @@ import {
   vrmCandidatesForCharacter,
 } from '../lib/robot-character';
 import { selectionBadge } from '../lib/cast-adjust';
+import { characterVoiceGender } from '../lib/voice-gender';
+import { resolveEdgeVoice } from '../lib/edge-tts';
 import { castNo } from '../lib/castNo';
 import { buildOwnerResourceIndex, characterVrmPath } from '../lib/owner-resource-manifest';
 import { faceHintsFromEmotion } from '../lib/face-emotion';
@@ -64,8 +66,28 @@ describe('robot-face character definition', () => {
     }
     expect(ROBOT_FACE_CHARACTER.persona.length).toBeGreaterThan(40);
     expect(ROBOT_FACE_CHARACTER.accent).toMatch(/^#[0-9a-f]{6}$/i);
-    expect(ROBOT_FACE_CHARACTER.voiceHint?.en).toBe('en-HK-YanNeural');
-    expect(ROBOT_FACE_CHARACTER.voiceHint?.yue).toBe('zh-HK-HiuGaaiNeural');
+    // Male delivery: WanLung is the only Cantonese male in the Edge pool and
+    // Sam the matching Hong Kong English male. A regression back to a female
+    // neural id is exactly #406/#410/#413, so pin both here.
+    expect(ROBOT_FACE_CHARACTER.gender).toBe('male');
+    expect(ROBOT_FACE_CHARACTER.voiceHint?.en).toBe('en-HK-SamNeural');
+    expect(ROBOT_FACE_CHARACTER.voiceHint?.yue).toBe('zh-HK-WanLungNeural');
+    expect(characterVoiceGender(ROBOT_FACE_ID)).toBe('male');
+  });
+
+  it('resolves a real male Edge voice for the robot face, never a female one', () => {
+    // Regression guard for #406/#410/#413: a male character must not resolve
+    // to a female neural id. resolveEdgeVoice is the single choke point.
+    for (const gender of ['male'] as const) {
+      const yue = resolveEdgeVoice({ lang: 'yue', gender, character: ROBOT_FACE_ID });
+      const en = resolveEdgeVoice({ lang: 'en', gender, character: ROBOT_FACE_ID });
+      expect(yue.name).toMatch(/WanLung/);
+      expect(en.name).toMatch(/Sam/);
+    }
+    // WanLung ships no express-as styles, so the emotional-style layer must be
+    // skipped for it rather than sending a style the socket would reject.
+    const styled = resolveEdgeVoice({ lang: 'yue', gender: 'male', character: ROBOT_FACE_ID, emotion: 'joy' } as never);
+    expect(styled.name).toMatch(/WanLung/);
   });
 
   it('is pickable without touching the generated want roster', () => {

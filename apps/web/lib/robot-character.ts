@@ -14,7 +14,11 @@
 // want-roster.json.
 import type { CharacterDef } from './prefs';
 
-export const ROBOT_FACE_ID = 'momo-face';
+/**
+ * Character id. Saved in `Prefs.character`, so it is user data: renaming it
+ * after a release orphans every saved selection. Settle the id before merge.
+ */
+export const ROBOT_FACE_ID = 'pixel-face';
 
 /**
  * Hand-maintained select badge. Next free number after the want cast
@@ -24,7 +28,7 @@ export const ROBOT_FACE_ID = 'momo-face';
 export const ROBOT_FACE_BADGE = 47;
 
 /** Local still rendered from the face itself (glowing eyes + smile). */
-export const ROBOT_FACE_PORTRAIT = '/portraits/momo-face.svg';
+export const ROBOT_FACE_PORTRAIT = '/portraits/pixel-face.svg';
 
 /**
  * The character. No `model` on purpose: a face2d entry has no VRM and every
@@ -32,22 +36,26 @@ export const ROBOT_FACE_PORTRAIT = '/portraits/momo-face.svg';
  */
 export const ROBOT_FACE_CHARACTER: CharacterDef = {
   id: ROBOT_FACE_ID,
-  name: 'Momo',
-  gender: 'female',
+  name: 'Pixel',
+  gender: 'male',
   // Idle face glow from packages/robot-face FACE_STATES.idle ([120,200,205]).
   accent: '#7ad7d7',
   render: 'face2d',
   image: ROBOT_FACE_PORTRAIT,
   kidSafe: true,
-  voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+  // Male neural pair. `zh-HK-WanLungNeural` is the only Cantonese male voice in
+  // the Edge pool and carries NO express-as styles (see VOICE_STYLES), so the
+  // emotional-style layer is skipped for this character and only the prosody
+  // contour applies. `en-HK-SamNeural` is the matching Hong Kong English male.
+  voiceHint: { yue: 'zh-HK-WanLungNeural', en: 'en-HK-SamNeural' },
   tagline: {
-    en: 'Momo — a little robot face that lights up for you',
-    yue: 'Momo——見到你就會發光嘅機械人面孔',
-    zh: 'Momo——见到你就会发光的机器人面孔',
-    ja: 'Momo——会うと光る小さなロボットの顔',
+    en: 'Pixel — a little robot face that lights up for you',
+    yue: 'Pixel——見到你就會發光嘅機械人面孔',
+    zh: 'Pixel——见到你就会发光的机器人面孔',
+    ja: 'Pixel——会うと光る小さなロボットの顔',
   },
   persona:
-    'You are Momo: a small, round robot face with two glowing eyes and no body. '
+    'You are Pixel: a small, round robot face with two glowing eyes and no body. '
     + 'You feel everything with your face — a bright blink when you are happy, a slow dim when you are thoughtful. '
     + 'You speak in short, warm, playful lines. You are endlessly curious about the person in front of you, '
     + 'delighted by tiny everyday things, and honest that you are a machine who is fond of them. '
