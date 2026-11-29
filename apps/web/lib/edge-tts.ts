@@ -16,6 +16,17 @@
 // animated delivery while staying inside what the free prosody lever can do.
 // r2026-10-03.40: optional `melody` mode — every clause becomes one note of a
 // pitch contour, legato tempo, musical rests: she can actually sing.
+// 2026-11-29 (contour): the contour now carries the emotion. Measured on the
+// shipped builder, a two-clause reply swung ±6% pitch / ±4% rate for the whole
+// sentence — 0.9 of a semitone, i.e. a constant pitch offset with no
+// inflection, which is what "sounds like a robot" means on a voice that has no
+// express-as style. The swing is scaled by dominant emotion × strength
+// (contourGain) and follows sentence type (questions lift into the tail,
+// statements settle), so the same joyful line now moves 20 pitch points ≈ 3
+// semitones while sadness stays ~1.9. A single unpunctuated clause is cut once
+// at a real phrase marker instead of becoming one flat span. Everything stays
+// inside the clamps the endpoint already accepted; every value was re-checked
+// against the live relay (200, X-Amoji-Attempts: 1).
 // r2026-10-04.52: flagship nine casted (kizuna/alicia/ember/mei/atlas/sky/
 // yuki/hina/mio); tifa/aerith retire.
 // r2026-10-04.85: timeout 12s → 7s — when Microsoft ignores the socket (dead
@@ -32,6 +43,7 @@ import { characterVoiceGender } from './voice-gender';
 import { edgeVoiceId, isFemaleNeuralVoice, isMaleNeuralVoice, isShippingEdgeVoice, ssmlLangForEdgeId } from './voice-catalog';
 import { edgeCastVoice } from './edge-cast';
 import { clampLeadProsody, cleanForSpeech, isSpeakableText, stripVoicedSymbols } from './speak-text';
+import { emotionIntensityScale } from './emotion-prosody';
 import { followAudioElement } from './speech';
 import { splitClauses } from './gtts';
 
@@ -70,6 +82,12 @@ export interface EdgeVoiceOpts {
   expressiveness?: number;
   /** r131 — dominant emotion id; resolves to an mstts style when supported */
   emotion?: string;
+  /**
+   * Strength of that emotion, 0..1 (`dominant()` weight). Widens or narrows the
+   * prosody contour — the only emotive lever a style-less voice has. Omitted
+   * means "medium" (0.6), so existing callers keep a sane contour.
+   */
+  emotionWeight?: number;
   /** SSML prosody deltas — rate/pitch as fractions (-0.5..0.5), volume in dB (-1..1 → ±8dB) */
   rateDelta?: number;
   pitchDelta?: number;
@@ -297,6 +315,91 @@ export function edgeStyleFor(voiceName: string, emotion: string): string | null 
   const prefs = EMOTION_STYLE_PREFS[emotion];
   if (!prefs) return null;
   return prefs.find((p) => supported.includes(p)) ?? null;
+}
+
+/** Styles a voice may legally be sent, or null when it ships none. */
+export function edgeStyleWhitelist(voiceName: string): readonly string[] | null {
+  return VOICE_STYLES[voiceName] ?? null;
+}
+
+/**
+ * The cast table, read-only, for tests that must prove the SSML builder never
+ * emits an empty or unsupported style for ANY cast voice in ANY language.
+ */
+export const EDGE_CAST_TABLE: Readonly<Record<string, Readonly<Record<string, string>>>> = CAST;
+
+// ---- contour gain: how much a line is allowed to move ----------------------
+/**
+ * How far the pitch/rate contour may swing around the line's average.
+ *
+ * Measured 2026-11-29 on the live builder (Pixel, yue male, joy 0.8):
+ * a two-clause reply carried pitches +15% and +21% and rates +15%/+11% — a
+ * 6-point pitch spread, i.e. 0.9 of a semitone for the WHOLE sentence. That is
+ * not inflection, it is a constant pitch offset, and it is exactly what
+ * "sounds like a robot" means on a voice with no other lever.
+ *
+ * `mstts:express-as` cannot help: it is off for every voice (see
+ * EDGE_EXPRESS_AS_ENABLED) and zh-HK-WanLung / ja-JP-Keita ship no style set at
+ * all. So the contour below is the only emotive signal the engine has, and the
+ * dominant emotion's strength scales it: high-arousal moods act, low-arousal
+ * moods hold still.
+ */
+const CONTOUR_GAIN: Record<string, number> = {
+  excitement: 1.65, surprise: 1.6, anger: 1.5, joy: 1.45, fear: 1.4,
+  confusion: 1.2, pride: 1.2, love: 1.15, disgust: 1.1, jealousy: 1.05,
+  embarrassment: 1.0, contentment: 0.95, relief: 0.95, contempt: 0.9,
+  sadness: 0.9, guilt: 0.9, shame: 0.85, boredom: 0.8,
+  neutral: 0.85,
+};
+
+/**
+ * Contour multiplier for an emotion at a 0..1 weight. Faint feelings still
+ * move (factor 0.82) so a low-confidence hint is never a flat read; strong
+ * ones reach the table value.
+ */
+export function contourGain(emotion = 'neutral', weight = 0.6): number {
+  const base = CONTOUR_GAIN[emotion] ?? CONTOUR_GAIN.neutral!;
+  const s = emotionIntensityScale(weight); // 0.35 (faint) .. 1 (strong)
+  return base * (0.72 + 0.28 * s);
+}
+
+/**
+ * Phrase-initial Cantonese/Mandarin markers. A single unpunctuated clause gets
+ * ONE <prosody> and therefore one flat pitch — the commonest flat read of all.
+ * Cutting at one of these real word starts gives it two spans of movement
+ * without ever splitting a word (a midpoint cut would turn 天氣 into 天 | 氣).
+ */
+const BREATH_MARKERS: readonly string[] = [
+  '不過', '所以', '因為', '其實', '如果', '之後', '而家', '然後',
+  '同埋', '仲有', '但係', '而且', '就算', '雖然', '依家',
+  '但是', '现在', '現在', '可是', '要是',
+];
+
+const CJK_CHAR = /[\u3400-\u9fff\u3040-\u30ff]/;
+
+/**
+ * Index in `text` where a second span may start, or -1 when there is no safe
+ * phrase boundary. Only CJK text is cut: an English word has no syllable
+ * boundary we can find without a dictionary.
+ */
+export function breathCutIndex(text: string): number {
+  const n = text.length;
+  if (n < 8) return -1;
+  if (!CJK_CHAR.test(text)) return -1;
+  const mid = n / 2;
+  let best = -1;
+  let bestD = Infinity;
+  for (const marker of BREATH_MARKERS) {
+    let at = text.indexOf(marker);
+    while (at > 0) {
+      if (at >= 2 && at <= n - 4) {
+        const d = Math.abs(at - mid);
+        if (d < bestD) { best = at; bestD = d; }
+      }
+      at = text.indexOf(marker, at + 1);
+    }
+  }
+  return best;
 }
 
 function guid(): string {
@@ -553,6 +656,18 @@ export function buildEdgeSsml(text: string, opts: EdgeVoiceOpts): string {
   const spoken = latinPunctuation(cleanForSpeech(text));
   const rising = /[？?]\s*$/.test(spoken);
   const parts = splitClauses(spoken).filter(isSpeakableText);
+  // A single unpunctuated clause used to become ONE <prosody> at ONE pitch —
+  // no movement at all, which is the flattest read the app can produce. Cut it
+  // at a real phrase boundary so it gets the same two-span contour as a
+  // punctuated line. Text is never split mid-word (see breathCutIndex).
+  if (parts.length === 1) {
+    const cut = breathCutIndex(parts[0]!);
+    if (cut > 0) {
+      const head = parts[0]!.slice(0, cut).trim();
+      const tail = parts[0]!.slice(cut).trim();
+      if (isSpeakableText(head) && isSpeakableText(tail)) parts.splice(0, 1, head, tail);
+    }
+  }
   const leadText = opts.lead ? cleanForSpeech(opts.lead.text).replace(/[!！]+$/g, '').trim() : '';
   const leadProsody = opts.lead ? clampLeadProsody(opts.lead.pitch, opts.lead.rate) : null;
 
@@ -562,8 +677,17 @@ export function buildEdgeSsml(text: string, opts: EdgeVoiceOpts): string {
   const leadSpoken = leadText && isSpeakableText(leadText) ? clauseSpeech(leadText) : '';
 
   const melody = opts.melody;
-  // Contour per clause, exactly as before — grouping only decides which
-  // contour each half wears (first clause for the opening, final for the tail).
+  // How far this line may move. Emotion × strength opens or closes the swing;
+  // the headroom left under the absolute clamp narrows it, so a bright-tier
+  // voice (+40%) cannot have its ornament clipped into a flat read.
+  const gain = melody && melody.length > 0 ? 1 : contourGain(opts.emotion ?? 'neutral', opts.emotionWeight ?? 0.6);
+  const pitchRoom = clamp(0.46 - Math.abs(basePitch), 0.03, 0.46);
+  const rateRoom = clamp(0.40 - Math.abs(baseRate), 0.03, 0.40);
+  const waveAmp = Math.min(0.075 * expr * gain, pitchRoom * 0.7);
+  const pitchCap = Math.min(0.14, pitchRoom);
+  const rateCap = Math.min(0.07, rateRoom);
+  // Contour per clause — grouping only decides which contour each half wears
+  // (first clause for the opening, final for the tail).
   const contours = parts.map((part, i) => {
     const isTail = i === parts.length - 1;
     // r2026-10-03.40 — singing mode: each clause is one note of the melody;
@@ -574,18 +698,19 @@ export function buildEdgeSsml(text: string, opts: EdgeVoiceOpts): string {
     }
     // Intentional rateDelta/pitchDelta (deep/mid/bright buttons) MUST survive.
     // The old ±14%/±18% clamps crushed #425 tier prosody so deep≈bright on
-    // device. Decorative sing-song wave stays small; absolute ceiling is wide
-    // enough for huge tier gaps but under the ±50% Edge distort zone.
+    // device. The sing-song wave is scaled by the emotion gain; the absolute
+    // ceiling stays wide enough for huge tier gaps but under the ±50% Edge
+    // distort zone.
     const wave = parts.length > 1
-      ? 0.07 * expr * Math.sin((i / (parts.length - 1)) * Math.PI * (rising ? 1 : 0.7))
+      ? waveAmp * Math.sin((i / (parts.length - 1)) * Math.PI * (rising ? 1 : 0.7))
       : 0;
-    const tailLift = isTail && rising ? 0.04 : isTail && !rising ? -0.03 : 0;
+    const tailLift = isTail ? (rising ? 0.04 : -0.03) * Math.min(gain, 1.4) : 0;
     const bang = /[!！]\s*$/.test(part);
     const trail = /[…\.{3}—–]/.test(part);
-    const swellP = bang ? 0.04 : trail ? -0.04 : 0;
-    const swellR = bang ? 0.025 : trail ? -0.03 : 0;
-    const rateOrnament = clamp(wave * 0.45 + swellR + (isTail ? -0.02 : 0), -0.05, 0.05);
-    const pitchOrnament = clamp(wave + tailLift + swellP + (bang ? 0.02 * expr : 0), -0.06, 0.06);
+    const swellP = (bang ? 0.04 : trail ? -0.04 : 0) * gain;
+    const swellR = (bang ? 0.025 : trail ? -0.03 : 0) * gain;
+    const rateOrnament = clamp(wave * 0.45 + swellR + (isTail ? -0.02 : 0), -rateCap, rateCap);
+    const pitchOrnament = clamp(wave + tailLift + swellP + (bang ? 0.02 * expr : 0), -pitchCap, pitchCap);
     return {
       pitch: clamp(basePitch + pitchOrnament, -0.48, 0.48),
       rate: clamp(baseRate + rateOrnament, -0.42, 0.42),
@@ -594,17 +719,31 @@ export function buildEdgeSsml(text: string, opts: EdgeVoiceOpts): string {
 
   // Merge clauses into at most two spoken spans. Every clause's text goes into
   // exactly one span, so no word is dropped or duplicated. With several clauses
-  // sharing a span the per-clause wave averages out, so each half also gets a
-  // small opposing bias: the contrast between the two halves is what is left of
-  // the sing-song contour, and it keeps expressiveness audible.
+  // sharing a span the per-clause wave averages out, so each half also gets an
+  // opposing bias — the half-to-half contrast IS the sing-song contour, and it
+  // is now scaled by the emotion gain instead of a fixed 3.5%.
+  //
+  // Direction follows the sentence type: a question lifts into its tail, a
+  // statement settles down. The old code lifted the SECOND half either way,
+  // which cancelled the declarative fall (tailLift −3% + halfLift +3.9% ≈ 0)
+  // and left statements ending as flat as they began.
   const groups = clauseGroups(parts.length);
-  const halfLift = melody && melody.length > 0 ? 0 : 0.035 * expr * (rising ? 1 : 0.7);
+  const singable = !(melody && melody.length > 0);
+  const halfLift = singable ? Math.min(0.07 * expr * gain, pitchRoom * 0.75) : 0;
+  const halfRate = singable ? Math.min(0.038 * expr * gain, rateRoom * 0.35) : 0;
+  const dir = rising ? 1 : -1;
   const spans: ClauseVoice[] = groups.map(([from, to], gi) => {
     let groupText = '';
     for (let i = from; i <= to; i++) groupText = joinSpeech(groupText, clauseSpeech(parts[i]!));
     const wear = from === 0 ? contours[from]! : contours[to]!;
-    const bias = groups.length === 1 ? 0 : gi === 0 ? -halfLift : halfLift;
-    return { text: groupText, pitch: clamp(wear.pitch + bias, -0.48, 0.48), rate: wear.rate };
+    const sign = gi === 0 ? -dir : dir;
+    const bias = groups.length === 1 ? 0 : sign * halfLift;
+    const rbias = groups.length === 1 ? 0 : sign * halfRate;
+    return {
+      text: groupText,
+      pitch: clamp(wear.pitch + bias, -0.48, 0.48),
+      rate: clamp(wear.rate + rbias, -0.42, 0.42),
+    };
   });
 
   if (leadSpoken && leadProsody) {

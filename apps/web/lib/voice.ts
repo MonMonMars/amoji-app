@@ -2213,6 +2213,9 @@ function performSpeak(
           character: characterId,
           expressiveness: expr * exprBoost,
           emotion,
+          // Emotion strength scales the contour: a strong feeling acts, a faint
+          // one holds still (WanLung/Keita have no express-as style at all).
+          emotionWeight: value,
           lead: tic,
           // Pitch-tier neural id (Guy/Christopher/WanLung/…) — real male speakers,
           // not a female Google MP3 slowed down. Explicit id also covers female tiers.
