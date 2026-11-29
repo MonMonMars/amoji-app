@@ -80,6 +80,7 @@ vi.mock('../lib/play-voice-clip', () => ({
   isVoiceClipPlaying: () => false,
   playGestureClipSync: () => {},
   playVoiceClip: () => Promise.resolve(),
+  playVoiceClipOverlay: () => {},
   stopVoiceClip: () => {},
 }));
 

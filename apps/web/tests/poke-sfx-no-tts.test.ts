@@ -47,10 +47,19 @@ describe('poke pinned voice — no history double', () => {
       voice.indexOf('export function playLaughBurst'),
     );
     expect(burst).toContain('voiceOutputAllowed');
-    expect(burst).toContain('pokeBurstSpokenLine');
+    expect(burst).toContain('pokeSpeechLine');
     expect(burst).toMatch(/\bspeak\s*\(/);
     expect(burst).toContain('recordedPokeClip');
     expect(burst).toContain('sfxOnly');
     expect(burst).not.toContain('feedUtterance');
+  });
+
+  it('a hand grab stays SFX-only even when she is idle', () => {
+    const panel = read('../components/ChatPanel.tsx');
+    const handBlock = panel.slice(
+      panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
+      panel.indexOf('// Body idle loop while quiet'),
+    );
+    expect(handBlock).toContain('allowSpeech: false');
   });
 });
