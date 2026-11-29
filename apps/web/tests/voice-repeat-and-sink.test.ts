@@ -112,6 +112,8 @@ describe('(a) one turn is one utterance — no replay, no second full answer', (
     tierSilent = false;
   });
 
+  // The first test in this file pays voice.ts's transform cost; a loaded
+  // runner can spend several seconds there, so give it room.
   it('a tap-replay while the answer is still in flight never queues a second copy', async () => {
     const voice = await import('../lib/voice');
     // Move the clock so a start callback from an earlier test cannot count.
@@ -137,7 +139,7 @@ describe('(a) one turn is one utterance — no replay, no second full answer', (
     await vi.advanceTimersByTimeAsync(voice.SILENT_LINE_RELEASE_MS + 20_000);
     await flush();
     expect(sink.map((s) => s.text)).toEqual(['The one and only answer.']);
-  });
+  }, 30_000);
 
   it('a dead line is cut and the next tap still rescues it ONCE (silence fix kept)', async () => {
     const voice = await import('../lib/voice');
