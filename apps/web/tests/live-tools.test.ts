@@ -1235,7 +1235,9 @@ describe('local light news and reply guard', () => {
     expect(google).toBeDefined();
     expect(google!).toMatch(/hl=zh-CN/);
     expect(google!).toMatch(/gl=HK/);
-    expect(live.spoken).toMatch(/有条新闻/);
+    // Undated row + an explicit "today" ask → an honest no-date intro, never a
+    // pretence that the story is today's (owner 2026-11-29).
+    expect(live.spoken).toMatch(/还没看到写着今天的新闻/);
     expect(live.spoken).toContain('社区花市');
     expect(live.spoken).not.toMatch(/From the news|Around here|\bhere\b/i);
   });

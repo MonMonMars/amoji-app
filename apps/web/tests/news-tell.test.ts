@@ -122,8 +122,8 @@ describe('news tell: Defect 1 — the story is told, not just the headline', () 
       locate: async () => HK,
       now,
     });
-    // Dated today → say today, never 最近.
-    expect(live.spoken).toMatch(/^今日有條新聞：/);
+    // Dated today → say today's date, never 最近.
+    expect(live.spoken).toMatch(/^今日11月26號有條新聞：/);
     expect(live.spoken).not.toMatch(/最近/);
     // Headline once, then real detail from the second source.
     expect(live.spoken.split('月費年費各有優惠').length - 1).toBe(1);

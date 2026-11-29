@@ -56,6 +56,10 @@ for (const region of REGIONS) {
 for (const lang of ['en', 'yue', 'zh', 'ja'] as const) {
   for (const url of portalNewsFeedUrls('HK', lang)) addFeed(url, 'HK', `Portal · HK (${lang})`);
 }
+// Second-source lede for stories whose own feed only ships a title stub.
+// Bing News RSS is searched by title inside live-tools (enrichNewsLeadForSpeech);
+// its descriptions are the outlet's own blurb and are chrome-checked before use.
+addFeed('https://www.bing.com/news/search', 'all', 'Story lede · Bing News (enrichment)');
 
 const AI_NEWS_TEMPLATES: { label: string; template: string; lang: Lang }[] = [
   { label: 'AI news (EN)', template: 'latest AI news', lang: 'en' },

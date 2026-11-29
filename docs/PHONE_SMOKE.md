@@ -7,6 +7,30 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## Priority now — the r2026-11-29.317 news pass (three owner reports)
+
+Landed 2026-11-29 on the news branch. Owner reports, in order:
+1. *“sound very weird … not directlly read the news online, better make a summary”* — page chrome
+   (`香港01`, `AI搶飯碗 系列`, `系列1`, `先由IT行業說起`) was spoken as the story.
+2. *“always answer similar news, and the news are not funny even asked for funny news”* — every
+   light topic collapsed into one query.
+3. *“asked today, answer is not today … very very old … repeated two times … pausing … wrong”* —
+   a 247-day-old press release, twice, with `在 澳門` / `08400 HK` split across clauses.
+
+What changed: one fresh story per tap, summarised in 2–5 sentences from the model (the
+spoken fallback never reads page chrome or a feed line break). Stories older than **14
+days** are rejected outright; a `今日` ask uses **3 days** and always says the date and
+admits when nothing is dated today. Wire copies are merged so one story is spoken once.
+`在…簽署`, numbers, and `08400.HK` are never split. Corporate announcements / IR /
+listing wires are excluded at source and content level. Light news is per-intent:
+`好笑新聞` never returns science or health, and says so honestly when nothing is funny.
+
+- [ ] Ask `今日有咩新聞？` — does it say today's date (e.g. `今日11月29號有條新聞：`) and a story from today, or plainly say nothing is dated today before giving an older one?
+- [ ] Ask `好笑新聞` — genuinely funny/quirky/heartwarming, never straight science or health; if none, does it say so?
+- [ ] Tap news five times — five different stories, then an honest “no new story” line, never a repeat?
+- [ ] Listen for pauses: no `在 澳門`, no `08400` + `HK`, no clause that is only a date or an outlet name?
+- [ ] Report: `ROW: news-317 DEVICE: <model>` + stale / repeated / chrome / funny / clauses / ok
+
 ## Priority now — the r2026-11-29.313 landing (#619 + #621 + #620)
 
 Landed 2026-11-29, on `main` at `r2026-11-29.313` and confirmed live by `verify:live`

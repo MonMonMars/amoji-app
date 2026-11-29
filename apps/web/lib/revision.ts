@@ -759,7 +759,28 @@
 // no longer shipping, and the Add pool only lists a second voice where one
 // actually exists (ja has none). (.314 was taken by #626 while this branch was
 // in review, so the serial renumbers.)
-export const APP_REVISION = 'r2026-11-29.316';
+// r2026-11-29.317: one news tell is one fresh, summarised story.
+// · Page chrome never spoken: a publisher's series standfirst (HK01's Bing
+//   description for `AI搶飯碗1｜…`) is rejected whole, so the owner no longer
+//   hears 「香港01 AI搶飯碗 系列 / 系列1 / 先由IT行業說起」. Site-feed homepage
+//   rows, outlet-as-content headlines, kickers, and nav labels are junk.
+// · Freshness is enforced, not assumed: a story older than 14 days is never a
+//   candidate, and a `今日` ask only accepts the last 3 days *after* saying that
+//   nothing is dated today. A 247-day-old IR wire can no longer be called
+//   "today's news", and an undated row with an old explicit body date is out.
+// · One story once: near-duplicate wire copies are merged, and the told ring is
+//   written on the choose path, so five taps give five stories then an honest
+//   exhaustion line.
+// · Clauses follow sentences, not feed line breaks: `在 澳門`, `08400.HK` and
+//   `MIECF` are never split into their own pause, and `08400.HK` is one token
+//   for the splitter too.
+// · Summarise, never recite: a structural guard rejects newline fragments,
+//   entity lists, and article-length copies in favour of a re-tell or an
+//   honest no-story line. Corporate announcements / IR / listing wires are not
+//   news at source-URL or content level.
+// · Light news is per-intent (funny / science / AI / entertainment / health):
+//   a funny ask never gets straight news, and says so when nothing is funny.
+export const APP_REVISION = 'r2026-11-29.317';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
