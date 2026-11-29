@@ -213,6 +213,23 @@ describe('poke gate: SFX always, speech only when idle', () => {
     expect(gttsCalls).toHaveLength(0);
   }, 30_000);
 
+  it('hand grab never speaks in any language, however many grabs in a row', async () => {
+    // The owner chose "只出聲效，完全唔講話" (SFX only, no speech at all) for a
+    // hand drag. Twelve hypothetical "nth grab" values per language prove there
+    // is no count-based revival left (the deleted 3-grab shy threshold).
+    const grabsPerLang = 12;
+    for (const lang of LANGS) {
+      for (let n = 0; n < grabsPerLang; n += 1) {
+        voice.playPokeBurst('a01-shino', lang, 'hand', n, { allowSpeech: false });
+        await flush();
+      }
+    }
+    expect(gttsCalls).toHaveLength(0);
+    // The impact SFX still fires on every grab, on the parallel overlay channel.
+    expect(clips.overlaid).toHaveLength(LANGS.length * grabsPerLang);
+    expect(new Set(clips.overlaid)).toEqual(new Set([recordedPokeClip('female', 'hand')]));
+  }, 30_000);
+
   it('voice replies off: the impact clip is still played', async () => {
     voice.setVoiceEnabled(false);
     voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });

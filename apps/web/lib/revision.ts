@@ -740,7 +740,12 @@
 // expression states). Body-only chrome is hidden for it; dance/sing/move become
 // a face expression + drawn bob, and poke becomes a blink/bounce reaction.
 // Card art is local public/portraits/pixel-face.svg — no hotlink, no thumb bake.
-export const APP_REVISION = 'r2026-11-29.314';
+// r2026-11-29.315: dragging a hand is SFX only, in every language. The old
+// "shy after 3 grabs" TTS line (female-only wording, fired for male characters
+// too) and its grab counter are deleted, not gated; a quick tap that lands on
+// the hand zone is SFX only as well. Motion/arm-follow is unchanged.
+// Regression: tests/poke-sfx-no-tts.test.ts, tests/poke-speech-idle-gate.test.ts.
+export const APP_REVISION = 'r2026-11-29.315';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

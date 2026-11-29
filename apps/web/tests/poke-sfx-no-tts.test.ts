@@ -28,16 +28,44 @@ describe('poke pinned voice — no history double', () => {
     expect(pokeBlock).not.toContain('setHistory');
   });
 
-  it('hand-hold uses poke burst; shy line only after repeated drags', () => {
+  it('hand-hold is poke SFX only — no speech path remains', () => {
     const panel = read('../components/ChatPanel.tsx');
     const handBlock = panel.slice(
       panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
       panel.indexOf('// Body idle loop while quiet'),
     );
     expect(handBlock).toContain("playPokeBurst(characterId, lang, 'hand'");
-    expect(handBlock).toContain('HAND_HOLD_SHY_SPEAK_AFTER');
-    expect(handBlock).toContain('handHoldShyLine');
+    expect(handBlock).toContain('allowSpeech: false');
+    expect(handBlock).not.toMatch(/\bsayLocal\s*\(/);
+    expect(handBlock).not.toMatch(/\bspeak\s*\(/);
+    expect(handBlock).not.toContain('handHoldShyLine');
+    expect(handBlock).not.toContain('HAND_HOLD_SHY');
+    expect(handBlock).not.toContain('handHoldDragCountRef');
+    expect(handBlock).not.toContain('handHoldShySpokeRef');
     expect(handBlock).not.toContain('pickCharacterInteraction');
+    expect(handBlock).not.toMatch(/localStorage|sessionStorage/);
+  });
+
+  it('a quick tap that lands on the hand stays SFX-only too', () => {
+    const panel = read('../components/ChatPanel.tsx');
+    const pokeBlock = panel.slice(
+      panel.indexOf('const lastPokeRef = useRef(pokeCount)'),
+      panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
+    );
+    expect(pokeBlock).toContain("allowSpeech: pokeZone !== 'hand'");
+  });
+
+  it('the removed shy-hand-hold exports cannot be revived', () => {
+    const lines = read('../lib/interaction-lines.ts');
+    expect(lines).not.toContain('handHoldShyLine');
+    expect(lines).not.toContain('HAND_HOLD_SHY');
+    expect(lines).not.toContain('HAND_HOLD_SHY_SPEAK_AFTER');
+    expect(lines).not.toContain('你點解攞住我隻手');
+
+    const panel = read('../components/ChatPanel.tsx');
+    expect(panel).not.toContain('handHoldShyLine');
+    expect(panel).not.toContain('HAND_HOLD_SHY');
+    expect(panel).not.toContain('handHoldDragCountRef');
   });
 
   it('playPokeBurst speaks with voice pin; SFX is optional under voice', () => {
