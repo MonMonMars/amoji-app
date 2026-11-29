@@ -2,7 +2,7 @@
  * Pixel: spoken loading "um…" filler is off — it never matched reply TTS.
  * Bare um stubs and speakThinkingFiller must not hit gTTS.
  */
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface GttsCall {
   text: string;
@@ -45,25 +45,36 @@ vi.mock('../lib/play-voice-clip', () => ({
   stopVoiceClip: () => {},
 }));
 
+/** Deterministic settle: drain microtasks, then run any queued 0 ms tier hops. */
 async function settle(): Promise<void> {
   for (let i = 0; i < 12; i += 1) await Promise.resolve();
-  await new Promise((r) => setTimeout(r, 40));
+  await vi.advanceTimersByTimeAsync(40);
 }
 
 beforeEach(() => {
+  vi.useFakeTimers();
   calls.length = 0;
   clipCalls.length = 0;
 });
 
+afterEach(() => {
+  vi.clearAllTimers();
+  vi.useRealTimers();
+});
+
 describe('loading filler voice disabled', () => {
+  // The first test in this file pays voice.ts's transform cost; a loaded
+  // runner can spend several seconds there, so give it room.
   it('speakThinkingFiller does not speak any TTS', async () => {
     const voice = await import('../lib/voice');
     voice.speakThinkingFiller('a01-shino', 'yue', undefined, 'hello');
-    await new Promise((r) => setTimeout(r, 3_200));
+    // Advance past the old filler window on the fake clock instead of sleeping
+    // 3.2 s of real time (the sleep made this test wall-clock dependent).
+    await vi.advanceTimersByTimeAsync(3_200);
     await settle();
     expect(calls).toEqual([]);
     expect(clipCalls).toEqual([]);
-  }, 15_000);
+  }, 30_000);
 
   it('bare um / think stubs never reach gTTS or um clips', async () => {
     const voice = await import('../lib/voice');
