@@ -25,7 +25,7 @@
 // (RELAY_MALE_SEEDS below, a different engine, never a label on this one).
 
 import type { StrKey } from './prefs';
-import type { VoiceLocale } from './voice-catalog';
+import { isFemaleNeuralVoice, isMaleNeuralVoice, type VoiceLocale } from './voice-catalog';
 import type { GttsPitchTier } from './gtts-timbre';
 import { edgeEndpointsDead, getTtsProxy } from './edge-tts';
 import {
@@ -206,8 +206,15 @@ export interface VoiceChoice {
    */
   tl: string;
   /**
-   * Edge neural short name, e.g. `zh-HK-WanLungNeural`. Set only for
-   * `engine: 'edge'`; the relay synthesizes exactly this voice.
+   * Edge neural short name this button ALSO stands for, e.g.
+   * `zh-HK-WanLungNeural`.
+   *
+   * Every button carries one, gTTS buttons included. The hosted Edge tier is
+   * the audible tier on desktop (Google's MP3 answers 404 to a Referer), so a
+   * button whose Edge id is missing would resolve through `edgeVoiceIdForTier`
+   * — one id per (locale, gender) — and every button in that language would
+   * sound identical. That is the owner's "many buttons, one voice" report.
+   * One button → one Edge id, always. Verified through the relay on 2026-11-29.
    */
   edgeVoiceId?: string;
   /**
@@ -239,6 +246,12 @@ interface VoiceSeed {
   /** Source gender. Every gTTS `tl` this app ships is female — see below. */
   deliveryGender: 'female';
   labelKey: StrKey;
+  /**
+   * The Edge voice this one button also names. Distinct per button inside a
+   * locale (see {@link VoiceChoice.edgeVoiceId}); the hosted Edge tier uses it
+   * verbatim, so two buttons can never collapse onto one neural speaker.
+   */
+  edgeVoiceId: string;
 }
 
 /**
@@ -263,18 +276,22 @@ interface VoiceSeed {
  * `voice-extras.ts` and only appear after the user taps Add.
  */
 const VOICE_SEEDS: readonly VoiceSeed[] = [
-  { locale: 'yue', tl: 'yue', deliveryGender: 'female', labelKey: 'voiceRegionCantonese' },
+  // One seed = one button = one Edge id. The Edge id is the same region/gender
+  // as the Google speaker, so a tap sounds like the same person whichever tier
+  // actually carries the line. Every id below returned 200 audio/mpeg through
+  // the free relay (probed 2026-11-29).
+  { locale: 'yue', tl: 'yue', deliveryGender: 'female', labelKey: 'voiceRegionCantonese', edgeVoiceId: 'zh-HK-HiuMaanNeural' },
 
-  { locale: 'zh', tl: 'zh-CN', deliveryGender: 'female', labelKey: 'voiceRegionMandarin' },
-  { locale: 'zh', tl: 'zh-TW', deliveryGender: 'female', labelKey: 'voiceRegionTaiwan' },
+  { locale: 'zh', tl: 'zh-CN', deliveryGender: 'female', labelKey: 'voiceRegionMandarin', edgeVoiceId: 'zh-CN-XiaoxiaoNeural' },
+  { locale: 'zh', tl: 'zh-TW', deliveryGender: 'female', labelKey: 'voiceRegionTaiwan', edgeVoiceId: 'zh-TW-HsiaoChenNeural' },
 
-  { locale: 'ja', tl: 'ja', deliveryGender: 'female', labelKey: 'voiceRegionJapanese' },
+  { locale: 'ja', tl: 'ja', deliveryGender: 'female', labelKey: 'voiceRegionJapanese', edgeVoiceId: 'ja-JP-NanamiNeural' },
 
-  { locale: 'en', tl: 'en-US', deliveryGender: 'female', labelKey: 'voiceRegionUs' },
-  { locale: 'en', tl: 'en-GB', deliveryGender: 'female', labelKey: 'voiceRegionUk' },
-  { locale: 'en', tl: 'en-AU', deliveryGender: 'female', labelKey: 'voiceRegionAu' },
-  { locale: 'en', tl: 'en-IN', deliveryGender: 'female', labelKey: 'voiceRegionIn' },
-  { locale: 'en', tl: 'en-NG', deliveryGender: 'female', labelKey: 'voiceRegionNg' },
+  { locale: 'en', tl: 'en-US', deliveryGender: 'female', labelKey: 'voiceRegionUs', edgeVoiceId: 'en-US-JennyNeural' },
+  { locale: 'en', tl: 'en-GB', deliveryGender: 'female', labelKey: 'voiceRegionUk', edgeVoiceId: 'en-GB-SoniaNeural' },
+  { locale: 'en', tl: 'en-AU', deliveryGender: 'female', labelKey: 'voiceRegionAu', edgeVoiceId: 'en-AU-NatashaNeural' },
+  { locale: 'en', tl: 'en-IN', deliveryGender: 'female', labelKey: 'voiceRegionIn', edgeVoiceId: 'en-IN-NeerjaNeural' },
+  { locale: 'en', tl: 'en-NG', deliveryGender: 'female', labelKey: 'voiceRegionNg', edgeVoiceId: 'en-NG-EzinneNeural' },
 ];
 
 function expandSeeds(seeds: readonly VoiceSeed[]): VoiceChoice[] {
@@ -289,6 +306,7 @@ function expandSeeds(seeds: readonly VoiceSeed[]): VoiceChoice[] {
         locale: seed.locale,
         engine: 'gtts',
         tl: seed.tl,
+        edgeVoiceId: seed.edgeVoiceId,
         deliveryGender: seed.deliveryGender,
         pitchTier,
         labelKey: seed.labelKey,
@@ -334,11 +352,32 @@ const DEFAULT_TL: Record<VoiceLocale, string> = {
   en: 'en-US',
 };
 
+/**
+ * Every MALE Edge voice the free read-aloud pool actually serves, per locale.
+ *
+ * The first seed of a locale is its default male (that is what
+ * `maleEdgeVoiceIdFor` returns), so order is behaviour. Each extra seed is a
+ * genuinely different speaker, not a pitch clone: the owner asked for "more
+ * voice if available", and the pool has four Mandarin males and five usable
+ * English ones. Verified 200 audio/mpeg through the relay on 2026-11-29.
+ *
+ * Limits stated plainly: Cantonese has exactly one male (WanLung) and
+ * Japanese exactly one (Keita) — the pool serves nothing else for those
+ * languages. zh-TW-YunJhe, ja-JP-Daichi/Naoki and the *Multilingual* en
+ * variants answer 502, so they are not seeds.
+ */
 export const RELAY_MALE_SEEDS: readonly RelayMaleSeed[] = [
   { locale: 'yue', edgeVoiceId: 'zh-HK-WanLungNeural', labelKey: 'voiceNeuralWanLung' },
   { locale: 'zh', edgeVoiceId: 'zh-CN-YunjianNeural', labelKey: 'voiceNeuralYunjian' },
+  { locale: 'zh', edgeVoiceId: 'zh-CN-YunxiNeural', labelKey: 'voiceNeuralYunxi' },
+  { locale: 'zh', edgeVoiceId: 'zh-CN-YunyangNeural', labelKey: 'voiceNeuralYunyang' },
+  { locale: 'zh', edgeVoiceId: 'zh-CN-YunxiaNeural', labelKey: 'voiceNeuralYunxia' },
   { locale: 'ja', edgeVoiceId: 'ja-JP-KeitaNeural', labelKey: 'voiceNeuralKeita' },
   { locale: 'en', edgeVoiceId: 'en-US-GuyNeural', labelKey: 'voiceNeuralGuy' },
+  { locale: 'en', edgeVoiceId: 'en-US-ChristopherNeural', labelKey: 'voiceNeuralChristopher' },
+  { locale: 'en', edgeVoiceId: 'en-US-EricNeural', labelKey: 'voiceNeuralEric' },
+  { locale: 'en', edgeVoiceId: 'en-GB-RyanNeural', labelKey: 'voiceNeuralRyan' },
+  { locale: 'en', edgeVoiceId: 'en-HK-SamNeural', labelKey: 'voiceNeuralSam' },
 ];
 
 /** Stable picker/pin id for an Edge neural voice. */
@@ -487,6 +526,33 @@ export function voiceChoiceById(id: string | null | undefined): VoiceChoice | un
   return VOICE_CHOICES.find((c) => c.id === resolved)
     ?? extraVoiceById(resolved, SHIPPING_VOICE_IDS)
     ?? relayMaleChoiceById(resolved);
+}
+
+/**
+ * The Edge voice a pinned/tapped button must be spoken by — or undefined when
+ * the id names no Edge voice.
+ *
+ * This is the ONE place callers should ask "which neural speaker did the user
+ * pick?". Before it existed, chat/greeting/preview each fell back to
+ * `edgeVoiceIdForTier(locale, gender, tier)`; with a single `mid` tier that is
+ * one id per (locale, gender), so every female button in a language played the
+ * same neural voice and every male button played another single one. That is
+ * the reported bug. `edgeVoiceIdForTier` stays as the no-pin fallback.
+ *
+ * `gender` is the delivery gender the line must keep (#406/#410/#413): an id
+ * that reads as the OPPOSITE gender is refused here, so an explicit pick can
+ * narrow within a gender but can never flip it. An id whose name says nothing
+ * is allowed through — the catalog is curated and it is still a real voice.
+ */
+export function edgeVoiceIdForChoice(
+  choiceId: string | null | undefined,
+  gender?: 'female' | 'male',
+): string | undefined {
+  const id = voiceChoiceById(choiceId)?.edgeVoiceId;
+  if (!id) return undefined;
+  if (gender === 'male' && isFemaleNeuralVoice(id)) return undefined;
+  if (gender === 'female' && isMaleNeuralVoice(id)) return undefined;
+  return id;
 }
 
 /** How many Add-pool voices are still available for this language. */

@@ -12,6 +12,7 @@ import {
   edgeVoiceIdForTier,
   isFemaleNeuralVoice,
   isMaleNeuralVoice,
+  isShippingEdgeVoice,
 } from '../lib/voice-catalog';
 import { freeVoiceHops } from '../lib/tts-chain';
 import { VOICE_CHOICES, gttsSpeakerGender } from '../lib/voice-capability';
@@ -46,13 +47,17 @@ describe('R10 Edge pitch-tier voice ids — huge persona gaps', () => {
     expect(edgeVoiceIdForTier('zh', 'female', 'deep')).toBe('zh-CN-liaoning-XiaobeiNeural');
     expect(edgeVoiceIdForTier('zh', 'female', 'mid')).toBe('zh-CN-XiaoxiaoNeural');
     expect(edgeVoiceIdForTier('zh', 'female', 'bright')).toBe('zh-CN-XiaoyiNeural');
-    expect(edgeVoiceIdForTier('ja', 'female', 'deep')).toBe('ja-JP-MayuNeural');
+    // Japanese serves exactly ONE neural voice per gender in the free
+    // read-aloud pool: Mayu / Aoi / Daichi / Naoki answered 502 on the relay,
+    // and naming one fails the whole line. All three tiers therefore name the
+    // real speaker and the deep≪mid≪bright gap is carried by prosody.
+    expect(edgeVoiceIdForTier('ja', 'female', 'deep')).toBe('ja-JP-NanamiNeural');
     expect(edgeVoiceIdForTier('ja', 'female', 'mid')).toBe('ja-JP-NanamiNeural');
-    expect(edgeVoiceIdForTier('ja', 'female', 'bright')).toBe('ja-JP-AoiNeural');
-    expect(edgeVoiceIdForTier('ja', 'male', 'deep')).toBe('ja-JP-DaichiNeural');
+    expect(edgeVoiceIdForTier('ja', 'female', 'bright')).toBe('ja-JP-NanamiNeural');
+    expect(edgeVoiceIdForTier('ja', 'male', 'deep')).toBe('ja-JP-KeitaNeural');
     expect(edgeVoiceIdForTier('ja', 'male', 'mid')).toBe('ja-JP-KeitaNeural');
-    expect(edgeVoiceIdForTier('ja', 'male', 'bright')).toBe('ja-JP-NaokiNeural');
-    for (const lang of ['en', 'zh', 'ja'] as const) {
+    expect(edgeVoiceIdForTier('ja', 'male', 'bright')).toBe('ja-JP-KeitaNeural');
+    for (const lang of ['en', 'zh'] as const) {
       for (const gender of ['male', 'female'] as const) {
         const ids = [
           edgeVoiceIdForTier(lang, gender, 'deep'),
@@ -60,6 +65,15 @@ describe('R10 Edge pitch-tier voice ids — huge persona gaps', () => {
           edgeVoiceIdForTier(lang, gender, 'bright'),
         ];
         expect(new Set(ids).size, `${lang} ${gender}`).toBe(3);
+      }
+    }
+    // Every tier id in every language must be a voice the pool actually serves.
+    for (const lang of ['en', 'zh', 'ja'] as const) {
+      for (const gender of ['male', 'female'] as const) {
+        for (const tier of ['deep', 'mid', 'bright'] as const) {
+          const id = edgeVoiceIdForTier(lang, gender, tier);
+          expect(isShippingEdgeVoice(id), `${lang}/${gender}/${tier} → ${id}`).toBe(true);
+        }
       }
     }
   });

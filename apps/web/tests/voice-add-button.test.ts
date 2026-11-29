@@ -51,8 +51,17 @@ describe('voice Add pool + button', () => {
     }
     for (const locale of ['yue', 'zh', 'ja', 'en'] as const) {
       const pool = VOICE_ADD_POOL.filter((c) => c.locale === locale);
-      expect(pool.length, locale).toBeGreaterThan(0);
-      for (const c of pool) expect(c.deliveryGender, `${locale}/${c.tl}`).toBe('female');
+      // Japanese has NO second voice in the free read-aloud pool (only Nanami),
+      // so an Add button there could only duplicate the shipping button. The
+      // empty pool is the honest answer, not a missing entry.
+      if (locale !== 'ja') expect(pool.length, locale).toBeGreaterThan(0);
+      else expect(pool).toEqual([]);
+      for (const c of pool) {
+        expect(c.deliveryGender, `${locale}/${c.tl}`).toBe('female');
+        // Every Add button names its own Edge voice, so it cannot collapse onto
+        // a speaker already on screen.
+        expect(c.edgeVoiceId, `${locale}/${c.tl}`).toMatch(/Neural$/);
+      }
     }
   });
 
@@ -61,6 +70,7 @@ describe('voice Add pool + button', () => {
     expect(remaining).toBeGreaterThan(0);
     const added = addVoiceOption('zh');
     expect(added?.tl).toBe('zh-HK');
+    expect(added?.edgeVoiceId).toBe('zh-CN-XiaoyiNeural');
     expect(voiceChoiceById(added!.id)?.locale).toBe('zh');
     saveVoicePick('zh', added!.id);
     expect(voicePickFor('zh')).toBe(added!.id);

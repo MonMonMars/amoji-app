@@ -149,7 +149,6 @@ import { pickIdleCompanionLine } from '../lib/idle-talk';
 import { pickMoodIdleLine } from '../lib/mood-chatter';
 import { gateSpokenLine, safeIdleFallback, scrubCompanionSpoken, scrubHistoryResumeAsks, scrubTopicMenuAsks, restatesUserMessage } from '../lib/spoken-line-sanity';
 import { isSpeakableText, scrubLiveFactsSpoken } from '../lib/speak-text';
-import { HAND_HOLD_SHY_SPEAK_AFTER, handHoldShyLine } from '../lib/interaction-lines';
 import { personalityProfile, personalityPrompt } from '../lib/personality';
 import { voiceOpening, type VoiceId } from '../lib/personality-voice';
 import { laughStyleFor, LAUGH_RE } from '../lib/laugh';
@@ -1174,30 +1173,25 @@ export default function ChatPanel({
     lastActivityRef.current = Date.now();
     lastUserRef.current = Date.now();
     reengageStageRef.current = 0;
-    playPokeBurst(characterId, lang, pokeZone || 'torso', pokeCount, { allowSpeech: true });
+    // A tap on the hand is a grab in CompanionCanvas, so it must stay SFX-only
+    // too (the same `hand` zone also arrives here from that quick-tap path).
+    playPokeBurst(characterId, lang, pokeZone || 'torso', pokeCount, {
+      allowSpeech: pokeZone !== 'hand',
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pokeCount]);
 
   const lastHandRef = useRef(handHoldCount);
-  const handHoldDragCountRef = useRef(0);
-  const handHoldShySpokeRef = useRef(false);
   useEffect(() => {
     if (handHoldCount === lastHandRef.current) return;
     lastHandRef.current = handHoldCount;
     lastActivityRef.current = Date.now();
     lastUserRef.current = Date.now();
     reengageStageRef.current = 0;
-    handHoldDragCountRef.current += 1;
-    // Hand grab: poke SFX only — no template line ("哇, 輕輕隻手?") on every drag.
-    playPokeBurst(characterId, lang, 'hand', handHoldDragCountRef.current, { allowSpeech: false });
-    if (
-      characterGender === 'female'
-      && !handHoldShySpokeRef.current
-      && handHoldDragCountRef.current >= HAND_HOLD_SHY_SPEAK_AFTER
-    ) {
-      handHoldShySpokeRef.current = true;
-      sayLocal(handHoldShyLine(lang), { joy: 0.42 });
-    }
+    // Hand grab: SFX only, every time. The owner chose "只出聲效，完全唔講話"
+    // (SFX only, no speech at all) — never a line, no grab counter, no
+    // "shy after N drags" threshold that a later edit could revive.
+    playPokeBurst(characterId, lang, 'hand', 0, { allowSpeech: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handHoldCount]);
 

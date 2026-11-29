@@ -28,6 +28,12 @@ export interface VoiceAddCandidate {
   labelKey: StrKey;
   /** Why this is optional rather than a default button. */
   note: string;
+  /**
+   * Distinct Edge voice for this Add button. Required: an Add button without
+   * one would fall back to the locale default and sound identical to an
+   * existing button — the failure this whole change is about.
+   */
+  edgeVoiceId: string;
 }
 
 /** Stable id for a pool entry — same shape as shipping: gtts:<tl>:<f|m>:<pitch>. */
@@ -40,20 +46,26 @@ export function extraVoiceId(
 }
 
 /**
- * Optional test voices. Distinct-speaker regions already ship in VOICE_CHOICES;
- * these are alternate region codes Google accepts (often same speaker bucket).
- * All are female speakers; no male variant exists on this endpoint.
+ * Optional test voices. Only entries with a genuinely DIFFERENT Edge voice are
+ * here: an Add button must not play the speaker an existing button already
+ * plays. `ja-JP` was removed for exactly that reason — the free read-aloud pool
+ * serves only Nanami, so a second Japanese button could only duplicate her.
+ * Cantonese's second female is HiuGaai, which is genuinely different from the
+ * shipping HiuMaan. All are female speakers; the free endpoint has no male
+ * source on this tier.
  */
 export const VOICE_ADD_POOL: readonly VoiceAddCandidate[] = [
-  { locale: 'en', tl: 'en-IE', deliveryGender: 'female', labelKey: 'voiceRegionIe', note: 'Irish English; same bake-off bucket as en-GB.' },
-  { locale: 'en', tl: 'en-ZA', deliveryGender: 'female', labelKey: 'voiceRegionZa', note: 'South African English; same bake-off bucket as en-GB.' },
-  { locale: 'en', tl: 'en-NZ', deliveryGender: 'female', labelKey: 'voiceRegionNz', note: 'New Zealand English; same bake-off bucket as en-AU.' },
-  { locale: 'en', tl: 'en-HK', deliveryGender: 'female', labelKey: 'voiceRegionHkEn', note: 'Hong Kong English; same bake-off bucket as en-GB.' },
-  { locale: 'en', tl: 'en-CA', deliveryGender: 'female', labelKey: 'voiceRegionCa', note: 'Canadian English; same bake-off bucket as en-US.' },
-  { locale: 'en', tl: 'en-SG', deliveryGender: 'female', labelKey: 'voiceRegionSg', note: 'Singapore English; same bake-off bucket as en-GB.' },
-  { locale: 'zh', tl: 'zh-HK', deliveryGender: 'female', labelKey: 'voiceRegionHkZh', note: 'Hong Kong Mandarin; same bake-off bucket as zh-CN. Not Cantonese.' },
-  { locale: 'ja', tl: 'ja-JP', deliveryGender: 'female', labelKey: 'voiceRegionJapanese', note: 'ja-JP tag; same speaker as ja.' },
-  { locale: 'yue', tl: 'yue-HK', deliveryGender: 'female', labelKey: 'voiceRegionCantonese', note: 'yue-HK tag for Cantonese TTS testing.' },
+  { locale: 'en', tl: 'en-IE', deliveryGender: 'female', labelKey: 'voiceRegionIe', note: 'Irish English; distinct Edge female.', edgeVoiceId: 'en-IE-EmilyNeural' },
+  { locale: 'en', tl: 'en-ZA', deliveryGender: 'female', labelKey: 'voiceRegionZa', note: 'South African English; distinct Edge female.', edgeVoiceId: 'en-ZA-LeahNeural' },
+  { locale: 'en', tl: 'en-NZ', deliveryGender: 'female', labelKey: 'voiceRegionNz', note: 'New Zealand English; distinct Edge female.', edgeVoiceId: 'en-NZ-MollyNeural' },
+  { locale: 'en', tl: 'en-HK', deliveryGender: 'female', labelKey: 'voiceRegionHkEn', note: 'Hong Kong English; distinct Edge female.', edgeVoiceId: 'en-HK-YanNeural' },
+  { locale: 'en', tl: 'en-CA', deliveryGender: 'female', labelKey: 'voiceRegionCa', note: 'Canadian English; distinct Edge female.', edgeVoiceId: 'en-CA-ClaraNeural' },
+  { locale: 'en', tl: 'en-SG', deliveryGender: 'female', labelKey: 'voiceRegionSg', note: 'Singapore English; distinct Edge female.', edgeVoiceId: 'en-SG-LunaNeural' },
+  // The `tl` is the Google MP3 handle; the Edge tier is the speaker that
+  // actually carries the line, so it is a DIFFERENT Mandarin female (Xiaoyi)
+  // from the two shipping buttons (Xiaoxiao, HsiaoChen).
+  { locale: 'zh', tl: 'zh-HK', deliveryGender: 'female', labelKey: 'voiceRegionHkZh', note: 'Hong Kong Mandarin tag; distinct Edge Mandarin female. Not Cantonese.', edgeVoiceId: 'zh-CN-XiaoyiNeural' },
+  { locale: 'yue', tl: 'yue-HK', deliveryGender: 'female', labelKey: 'voiceRegionCantonese', note: 'The brighter Cantonese female (HiuGaai) beside the default HiuMaan.', edgeVoiceId: 'zh-HK-HiuGaaiNeural' },
 ];
 
 let memory: VoiceChoice[] = [];
@@ -69,6 +81,7 @@ function candidateToChoice(
     locale: c.locale,
     engine: 'gtts',
     tl: c.tl,
+    edgeVoiceId: c.edgeVoiceId,
     deliveryGender: c.deliveryGender,
     pitchTier,
     labelKey: c.labelKey,
@@ -108,6 +121,9 @@ function sanitize(raw: unknown, shippingIds: ReadonlySet<string>): VoiceChoice[]
       locale,
       engine: 'gtts',
       tl,
+      // Persisted extras from an older build have no Edge id; the pool entry is
+      // the single source of truth, so it is re-attached on read.
+      edgeVoiceId: poolHit.edgeVoiceId,
       deliveryGender,
       pitchTier,
       labelKey: poolHit.labelKey,
