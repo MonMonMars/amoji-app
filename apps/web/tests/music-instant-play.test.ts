@@ -16,7 +16,11 @@ describe('music instant play/stop (no bed fades)', () => {
     expect(startPiano).not.toContain('ac.currentTime + 0.08');
   });
 
-  it('keeps duckLibraryBed as no-op (TTS does not auto-duck beds)', () => {
-    expect(music).toMatch(/export function duckLibraryBed[\s\S]*\/\* no auto duck/);
+  it('duckLibraryBed opens a real speech duck (used to be a no-op)', () => {
+    // Owner 2026-11-29: "BGM too loud" — the old no-op left the music at a
+    // fixed level under her voice. The hook is now speech-driven; the depth
+    // and the signal live in lib/bgm-mix.ts / lib/bgm-duck.ts.
+    expect(music).toMatch(/export function duckLibraryBed[\s\S]*requestBgmDuck\(\)/);
+    expect(music).not.toContain('no auto duck');
   });
 });

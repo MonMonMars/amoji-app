@@ -740,7 +740,7 @@
 // expression states). Body-only chrome is hidden for it; dance/sing/move become
 // a face expression + drawn bob, and poke becomes a blink/bounce reaction.
 // Card art is local public/portraits/pixel-face.svg — no hotlink, no thumb bake.
-export const APP_REVISION = 'r2026-11-29.313';
+export const APP_REVISION = 'r2026-11-29.314';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

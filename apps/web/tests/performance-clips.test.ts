@@ -7,6 +7,7 @@ import {
   clipLabel, performanceGain, pickPerformanceClip,
 } from '../lib/performance-clips';
 import { allApprovedPlayableIds } from '../lib/music-allowlist-config';
+import { BGM_IDLE_TRIM } from '../lib/bgm-mix';
 import { clearSpeechLevel, feedSpeechLevel, sampleSpeech } from '../lib/speech';
 import { startLibraryPerformance } from '../lib/music';
 
@@ -102,10 +103,12 @@ describe('premade sing and dance library', () => {
   it('scales with the dialogue and BGM steps', () => {
     const song = PERFORMANCE_CLIPS.find((c) => c.id === 'sing-f-twinkle')!;
     const dance = PERFORMANCE_CLIPS.find((c) => c.id === 'dance-silent-dance-floor')!;
+    // A sung performance is foreground content (voiceVol): no idle trim.
     expect(performanceGain(song, 80)).toBeCloseTo(0.92 * 0.8);
-    expect(performanceGain(dance, 40)).toBeCloseTo(0.3 * 0.4);
+    // A dance bed takes the shared idle trim (lib/bgm-mix.ts).
+    expect(performanceGain(dance, 40)).toBeCloseTo(0.3 * 0.4 * BGM_IDLE_TRIM);
     expect(performanceGain(song, 80, 0.28)).toBeCloseTo(0.92 * 0.8 * 0.28);
-    expect(performanceGain(dance, 0)).toBeCloseTo(0.3 * 0.8);
+    expect(performanceGain(dance, 0)).toBeCloseTo(0.3 * 0.8 * BGM_IDLE_TRIM);
   });
 
   it('ships every catalogued mp3, documented as CC0', () => {
