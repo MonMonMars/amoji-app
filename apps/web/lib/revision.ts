@@ -710,12 +710,12 @@
 // recipe and differ only in the sign decided once in axialRecoilFall().
 // Regression: tests/poke-front-back-convention.test.ts (mirror invariant).
 // (2) `speak()` drops any line that is not `resumable` while a song/dance bed
-// is audible, and poke reactions are hard cuts (never resumable) — so a stale
-// bed flag silenced every poke. Poke reactions now carry `mustBeHeard`, which
-// ends the bed and speaks (owner: the show yields to a line that must be
-// heard), and pokeBurstSpokenLine() steps past bank entries that
-// `loadingFillerKind()` would drop ("Heh" / "呵" / "ふっ"). Regression:
-// tests/poke-sound-must-hear.test.ts.
+// is audible. Since 2026-11-29 a poke does not talk over a show at all: the
+// impact plays on the overlay channel and no line is queued while she is busy.
+// The idle path still carries `mustBeHeard` (a stale bed flag may not swallow a
+// direct user action), and the spoken line comes from the hand-written bank in
+// lib/poke-speech.ts — the old `pokeBurstSpokenLine()` template cut read as a
+// bare body-part noun. Regression: tests/poke-speech-idle-gate.test.ts.
 // r2026-11-24.312: the face is driven by the real voice, and a strong emotion
 // lands with weight. (1) TTS mouth — an AnalyserNode on the audio element that
 // is actually playing now feeds `feedSpeechLevel` (amplitude → jaw, spectrum →

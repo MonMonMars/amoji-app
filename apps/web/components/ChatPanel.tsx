@@ -190,7 +190,7 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, cancelPokeResume, beginSpeechUtterance, withUtterance, type SpeechUtterance } from '../lib/voice';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, type SpeechUtterance } from '../lib/voice';
 import { isAppleTouchDevice } from '../lib/apple-touch';
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
@@ -830,8 +830,6 @@ export default function ChatPanel({
   };
 
   const beginActionGame = (kind: ActionGame) => {
-    // A game/perf session takes the stage; do not resume old talk mid-show.
-    cancelPokeResume();
     actionGameRef.current = true;
     gameRef.current = null;
     duetRef.current = null;
@@ -869,9 +867,6 @@ export default function ChatPanel({
     listenOnly = false,
     introOverride?: string,
   ) => {
-    // Dance / sing / music session: a pending poke continuation must not
-    // start talking over the show when the queue drains.
-    cancelPokeResume();
     // Retire any bed still on stage BEFORE the intro line. Since owner
     // 2026-11-26 ("don't talk while singing or music time") speak() is silent
     // while a bed is audible, so an old song left playing would swallow the
@@ -1179,7 +1174,7 @@ export default function ChatPanel({
     lastActivityRef.current = Date.now();
     lastUserRef.current = Date.now();
     reengageStageRef.current = 0;
-    playPokeBurst(characterId, lang, pokeZone || 'torso', pokeCount);
+    playPokeBurst(characterId, lang, pokeZone || 'torso', pokeCount, { allowSpeech: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pokeCount]);
 
@@ -1194,7 +1189,7 @@ export default function ChatPanel({
     reengageStageRef.current = 0;
     handHoldDragCountRef.current += 1;
     // Hand grab: poke SFX only — no template line ("哇, 輕輕隻手?") on every drag.
-    playPokeBurst(characterId, lang, 'hand', handHoldDragCountRef.current);
+    playPokeBurst(characterId, lang, 'hand', handHoldDragCountRef.current, { allowSpeech: false });
     if (
       characterGender === 'female'
       && !handHoldShySpokeRef.current
@@ -1343,9 +1338,6 @@ export default function ChatPanel({
   const send = async (override?: string) => {
     const text = (override ?? input).trim();
     if (!text) return;
-    // New user turn wins. Kill a pending poke continuation HERE, before the
-    // undecided / crisis quick returns can skip stopSpeakingForInterrupt().
-    cancelPokeResume();
     // Idempotent per user turn: a repeat of the turn that is still waiting for
     // its answer must never append a second bubble (the Web Speech recognizer
     // can re-deliver the same final result — lib/speech-finals.ts — and a
@@ -1538,8 +1530,6 @@ export default function ChatPanel({
         // stopped event synchronously, so end it BEFORE arming this move.
         endPerformanceMusic();
         showTrack(null);
-        // Martial clip: old conversation stays cut for the form.
-        cancelPokeResume();
         const flow = martialFlowDemoTurn(x as MartialFlowKind, lang);
         triggerMove(flow.move, undefined, flow.speakMs);
         holdMove(flow.speakMs);

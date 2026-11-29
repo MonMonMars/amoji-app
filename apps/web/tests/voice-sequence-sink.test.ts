@@ -13,7 +13,6 @@
  * `resolve()`, exactly like a real <audio> settles on `ended`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { POKE_REACTION_MS } from '../lib/poke-hit';
 
 const sink: Array<{ text: string; settle: () => void }> = [];
 /** Test switch: the tier accepts the line but never starts audio (gated <audio>). */
@@ -52,6 +51,7 @@ vi.mock('../lib/play-voice-clip', () => ({
   isVoiceClipPlaying: () => false,
   playGestureClipSync: () => {},
   playVoiceClip: () => Promise.resolve(),
+  playVoiceClipOverlay: () => {},
   stopVoiceClip: () => {},
 }));
 
@@ -141,7 +141,7 @@ describe('chat voice: several replies in sequence', () => {
   });
 });
 
-describe('chat voice: reply arrives while a poke continuation is pending', () => {
+describe('chat voice: a poke during a reply changes nothing in the queue', () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     sink.length = 0;
@@ -155,55 +155,44 @@ describe('chat voice: reply arrives while a poke continuation is pending', () =>
     sink.length = 0;
   });
 
-  it('the new reply speaks and the stale continuation is dropped', async () => {
+  it('does not speak and does not cut the line she is giving', async () => {
     const voice = await import('../lib/voice');
-    voice.speak('The reply a poke will interrupt.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
+    voice.speak('A reply she is still giving.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
     await flush();
     expect(sink).toHaveLength(1);
 
-    voice.playPokeBurst('a01-shino', 'en', 'torso', 0);
+    // Owner 2026-11-29: SFX only while she is on a topic.
+    voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });
     await flush();
-    expect(voice.pendingPokeResume()).not.toBeNull();
+    expect(sink).toHaveLength(1);
 
-    // The reaction window passes while her reaction line still owns the
-    // speaker, so the continuation is waiting on the idle seam.
-    await vi.advanceTimersByTimeAsync(POKE_REACTION_MS);
-    const beforeNewTurn = sink.length;
-
-    // The user answers instead of waiting: new user turn (cancel + interrupt),
-    // then the new reply.
-    voice.cancelPokeResume();
-    voice.stopSpeakingForInterrupt();
-    voice.speak('A brand new answer.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
+    // Her sentence was never cut: the SAME job is still the active line and
+    // settles it normally. (A cut would have dropped this job and started a
+    // new one, which the length check above would already have caught.)
+    sink[0]!.settle();
     await flush();
+    expect(sink).toHaveLength(1);
 
-    const spoken = sink.slice(beforeNewTurn).map((s) => s.text);
-    expect(spoken).toContain('A brand new answer.');
-    // The stale continuation must never talk over the new turn.
-    expect(spoken.some((line) => line.includes('The reply a poke will interrupt.'))).toBe(false);
-    expect(voice.pendingPokeResume()).toBeNull();
-  });
+    await speakAndFinish('The next reply.');
+    expect(sink[1]!.text).toBe('The next reply.');
+  }, 30_000);
 
-  it('a continuation that fires does not mute the reply after it', async () => {
+  it('a queued remainder still speaks after the poke', async () => {
     const voice = await import('../lib/voice');
-    voice.speak('The interrupted reply.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
-    await flush();
-    voice.playPokeBurst('a01-shino', 'en', 'torso', 0);
-    await flush();
-
-    // Let the reaction line end and the continuation fire.
-    sink[sink.length - 1]!.settle();
-    await vi.advanceTimersByTimeAsync(POKE_REACTION_MS);
-    await flush();
-    const resume = sink[sink.length - 1]!;
-    expect(resume.text).toContain('The interrupted reply.');
-    resume.settle();
+    voice.speak('Lead sentence.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
+    voice.speak('Remainder sentence.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
     await flush();
 
-    // A later reply must still be audible — the resume must not wedge the queue.
-    await speakAndFinish('The reply after the continuation.');
-    expect(sink[sink.length - 1]!.text).toBe('The reply after the continuation.');
-  });
+    voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });
+    await flush();
+    expect(sink).toHaveLength(1);
+
+    sink[0]!.settle();
+    await flush();
+    // The poke neither inserted a line nor dropped the tail of the reply.
+    expect(sink).toHaveLength(2);
+    expect(sink[1]!.text).toBe('Remainder sentence.');
+  }, 30_000);
 });
 
 describe('chat voice: a silent line must not mute the rest of the session', () => {

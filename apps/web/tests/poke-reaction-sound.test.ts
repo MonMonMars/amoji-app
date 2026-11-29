@@ -154,17 +154,18 @@ describe('poke SFX ordering (impact first)', () => {
     expect(clipAt).toBeLessThan(speakAt);
   });
 
-  it('explains the order at the change site so it is not "tidied" back', () => {
+  it('explains the contract at the change site so it is not "tidied" back', () => {
     const voice = readFileSync(join(here, '../lib/voice.ts'), 'utf8');
+    // Include the JSDoc above playPokeBurst: the owner decision lives there.
     const burst = voice.slice(
-      voice.indexOf('export function playPokeBurst'),
+      voice.indexOf('Poke impact + (only when she is idle)'),
       voice.indexOf('export function playLaughBurst'),
     );
-    // The marker moved from "ORDER MATTERS" to "POKE INTERRUPTS SPEECH" when the
-    // owner chose cut-and-play; both name the owner-visible constraint.
-    expect(burst).toMatch(/POKE INTERRUPTS SPEECH/);
+    // The marker moved from "POKE INTERRUPTS SPEECH" (2026-11-23) to the
+    // 2026-11-29 owner decision: sound always, words only when she is idle.
+    expect(burst).toMatch(/OWNER 2026-11-29/);
+    expect(burst).toMatch(/THE SFX ALWAYS PLAYS/);
     expect(burst).toContain('POKE_REACTION_MS');
-    expect(burst).toMatch(/Do NOT/);
   });
 
   it('still drains the queue when the clip is queued first', () => {
@@ -200,12 +201,12 @@ describe('poke SFX ordering (impact first)', () => {
 });
 
 /**
- * Owner decision (2026-11-23, explicit): a poke CUTS speech. Poked mid-sentence
- * she stops mid-word so the impact is heard immediately. This is approved
- * behaviour, not a bug - these tests exist so nobody "fixes" it back to
- * queue-behind-the-sentence and so the interrupt stays scoped to pokes.
+ * Owner decision (2026-11-29, explicit, supersedes the 2026-11-23 cut):
+ * "no need response if the character is talking a topic, just let her keep
+ * continue talking." A poke therefore must NOT interrupt anything; the impact
+ * uses the parallel overlay channel so her sentence is not even delayed.
  */
-describe('poke interrupts speech (owner decision)', () => {
+describe('poke never interrupts her (owner decision)', () => {
   function burstBody(): string {
     const voice = readFileSync(join(here, '../lib/voice.ts'), 'utf8');
     return voice.slice(
@@ -214,43 +215,41 @@ describe('poke interrupts speech (owner decision)', () => {
     );
   }
 
-  it('interrupts before enqueueing the impact clip', () => {
+  it('has no speech teardown at all', () => {
     const burst = burstBody().replace(/\/\/[^\n]*/g, '');
-    const interruptAt = burst.indexOf('interruptSpeechForPoke()');
-    const clipAt = burst.indexOf('lineQueue.enqueue(');
-    expect(interruptAt).toBeGreaterThan(-1);
-    expect(clipAt).toBeGreaterThan(-1);
-    // Interrupt AFTER the enqueue would drop the clip we just queued.
-    expect(interruptAt).toBeLessThan(clipAt);
+    expect(burst).not.toContain('interruptSpeechForPoke');
+    expect(burst).not.toContain('stopSpeaking');
+    expect(burst).not.toContain('lineQueue.interrupt');
+    expect(burst).not.toContain('capturePokeResume');
+    expect(burst).not.toContain('pokeResume');
+    // The impact while she talks is the parallel one-shot channel.
+    expect(burst).toContain('playVoiceClipOverlay');
   });
 
-  it('reuses the existing stop path and only when something is pending', () => {
-    const voice = readFileSync(join(here, '../lib/voice.ts'), 'utf8');
-    const helper = voice.slice(
-      voice.indexOf('function interruptSpeechForPoke'),
-      voice.indexOf('function pokeBurstSpokenLine'),
-    );
-    expect(helper).toContain('lineQueue.pending()');
-    expect(helper).toContain('stopSpeaking()');
-    // No hand-rolled teardown in the helper: reuse the interrupt path.
-    expect(helper).not.toContain('stopVoiceClip');
-    expect(helper).not.toContain('haltSynthQueue');
+  it('reads her state before touching the serial queue', () => {
+    const burst = burstBody();
+    const gate = burst.indexOf('isSpeaking()');
+    expect(gate).toBeGreaterThan(-1);
+    expect(gate).toBeLessThan(burst.indexOf('lineQueue.enqueue('));
+    expect(burst).toContain('lineQueue.pending()');
+    expect(burst).toContain('isLibraryClipAudible()');
   });
 
-  it('drops the active and queued lines, then the impact starts first', () => {
-    const q = new LineQueue<string>();
-    q.enqueue('spoken-line');
-    q.enqueue('queued-next-sentence');
-    const live = q.begin();
-    expect(live?.item).toBe('spoken-line'); // mid-sentence
+  it('the serial queue is why an idle impact needs the gate, not an interrupt', () => {
+    // A queued impact behind a live line starts far outside POKE_REACTION_MS.
+    const deferred = new LineQueue<string>();
+    deferred.enqueue('spoken-line'); // long TTS
+    deferred.enqueue('poke-sfx'); // impact queued behind it
+    const first = deferred.begin();
+    expect(first?.item).toBe('spoken-line'); // <- motion is long over
+    expect(POKE_REACTION_MS).toBe(1200);
 
-    // interruptSpeechForPoke() -> stopSpeaking() -> LineQueue.interrupt()
-    q.interrupt();
-    expect(q.pending()).toBe(false);
-    expect(q.includes((s) => s === 'queued-next-sentence')).toBe(false);
-
-    q.enqueue('poke-sfx');
-    expect(q.begin()?.item).toBe('poke-sfx'); // impact at t=0 of the reaction
+    // The idle path still queues the impact first (no live line to wait for).
+    const idle = new LineQueue<string>();
+    idle.enqueue('poke-sfx'); // impact first
+    idle.enqueue('spoken-line');
+    const impact = idle.begin();
+    expect(impact?.item).toBe('poke-sfx'); // <- starts with the motion
   });
 
   it('does not make ordinary speech interrupting', () => {
@@ -284,7 +283,7 @@ describe('poke interrupts speech (owner decision)', () => {
 describe('poke SFX is wired through one call site with the hit zone', () => {
   it('ChatPanel forwards the poked zone (not a constant torso)', () => {
     const panel = readFileSync(join(here, '../components/ChatPanel.tsx'), 'utf8');
-    expect(panel).toContain("playPokeBurst(characterId, lang, pokeZone || 'torso', pokeCount)");
+    expect(panel).toContain("playPokeBurst(characterId, lang, pokeZone || 'torso', pokeCount");
     const page = readFileSync(join(here, '../app/chat/page.tsx'), 'utf8');
     expect(page).toContain('setPokeZone(zone)');
   });
