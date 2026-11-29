@@ -43,7 +43,7 @@ import { isMasterMuted, setMasterMuted, subscribeMasterMute } from '../lib/maste
 import {
   isBackgroundSoundMuted, setBackgroundSoundMuted, subscribeBackgroundSound,
 } from '../lib/background-sound';
-import { VOLUME_STEPS, isVolumeStep, type VolumeStep } from '../lib/audio-levels';
+import { VOLUME_MAX, VOLUME_MIN, clampVolume, isVolumeStep, type VolumeStep } from '../lib/audio-levels';
 import { applyBgmLevel, applyDialogueLevel } from '../lib/music';
 import { applySfxLevel } from '../lib/sfx';
 // r2026-10-06.131: the Voice section's optional HTTP TTS proxy field
@@ -671,26 +671,32 @@ export default function SettingsSheet({
                 onClick={() => { const next = !neuralOn; setNeuralOnState(next); setNeuralEnabled(next); }}
               />
             </div>
-            <VolumeSteps
+            <VolumeSlider
+              id="amoji-settings-voice-volume"
+              name="voiceVol"
               label={`🔉 ${t(lang, 'voiceVolume')}`}
               value={isVolumeStep(prefs.voiceVol) ? prefs.voiceVol : 80}
               accent={accent}
               markBase={10}
-              onPick={(step) => { onChange({ voiceVol: step }); applyDialogueLevel(step); }}
+              onLevel={(level) => { onChange({ voiceVol: level }); applyDialogueLevel(level); }}
             />
-            <VolumeSteps
+            <VolumeSlider
+              id="amoji-settings-bgm-volume"
+              name="bgmVol"
               label={`🎵 ${t(lang, 'bgmVolume')}`}
               value={isVolumeStep(prefs.bgmVol) ? prefs.bgmVol : 80}
               accent={accent}
               markBase={20}
-              onPick={(step) => { onChange({ bgmVol: step }); applyBgmLevel(step); }}
+              onLevel={(level) => { onChange({ bgmVol: level }); applyBgmLevel(level); }}
             />
-            <VolumeSteps
+            <VolumeSlider
+              id="amoji-settings-sfx-volume"
+              name="sfxVol"
               label={`✨ ${t(lang, 'sfxVolume')}`}
               value={isVolumeStep(prefs.sfxVol) ? prefs.sfxVol : 80}
               accent={accent}
               markBase={30}
-              onPick={(step) => { onChange({ sfxVol: step }); applySfxLevel(step); }}
+              onLevel={(level) => { onChange({ sfxVol: level }); applySfxLevel(level); }}
             />
             {/* r2026-10-06.134 — ChatGPT-voice tier (OpenAI): key + optional
                 endpoint proxy + one-tap probe. Strings predate the UI (r112);
@@ -1353,36 +1359,62 @@ export default function SettingsSheet({
   );
 }
 
-function VolumeSteps({
-  label, value, accent, onPick, markBase = 0,
+/**
+ * One draggable level, 20…100 (r2026-11-29.317). Replaces the five
+ * 20/40/60/80/100 step buttons the owner read as "not a scrolling bar".
+ *
+ * Every change does exactly two things, in one handler:
+ *  • `onLevel` → prefs (the same `bgmVol` / `voiceVol` / `sfxVol` keys as
+ *    before, so lib/audio-tab-visibility.ts and every reader keep working);
+ *  • `onLevel` also applies it → lib/music.ts `applyBgmLevel` /
+ *    `applyDialogueLevel`, lib/sfx.ts `applySfxLevel`. Those helpers only
+ *    rewrite a gain that already exists, so dragging never speaks (no preview
+ *    ever talks over the user), never restarts a track, and never bypasses the
+ *    lib/bgm-mix.ts contract — the −12 dB speech duck keeps composing on top.
+ *
+ * The value is committed on every distinct step rather than kept as a local
+ * draft on purpose: the mixers re-read the stored level whenever the duck
+ * moves (lib/music.ts `writeBgmGains`, lib/sfx.ts `applyAmbientMute`), so a
+ * draft-only slider would be snapped back to the old level mid-drag.
+ *
+ * Native `<input type="range">` gives the phone a real touch-draggable thumb
+ * and gives a keyboard user arrows / Home / End. `accentColor` follows the
+ * sheet's accent, and the numeric readout + `aria-valuetext` name the value as
+ * a percentage (the a11y work from #168, now on a slider instead of buttons).
+ */
+function VolumeSlider({
+  id, name, label, value, accent, onLevel, markBase = 0,
 }: {
+  id: string;
+  name: string;
   label: string;
   value: VolumeStep;
   accent: string;
-  onPick: (step: VolumeStep) => void;
+  onLevel: (level: VolumeStep) => void;
   markBase?: number;
 }) {
+  const read = (el: HTMLInputElement) => clampVolume(Number(el.value));
   return (
-    <div className="flex items-center justify-between gap-3 py-2">
-      <span className="min-w-0 text-sm text-white/80">{label}</span>
-      <span className="flex shrink-0 gap-1">
-        {VOLUME_STEPS.map((step, i) => (
-          <button
-            key={step}
-            type="button"
-            aria-label={`${label} ${step}%`}
-            aria-pressed={value === step}
-            data-dev={`W${markBase + i + 1}`}
-            onClick={() => onPick(step)}
-            className={`ui-btn relative h-8 min-w-9 rounded-full px-1.5 text-[11px] ${
-              value === step ? 'font-medium text-neutral-950' : 'bg-white/5 text-white/55 hover:text-white/80'
-            }`}
-            style={value === step ? { backgroundColor: accent } : undefined}
-          >
-            {step}
-          </button>
-        ))}
-      </span>
+    <div className="space-y-1 py-2">
+      <label htmlFor={id} className="flex items-center justify-between gap-3 text-sm text-white/80">
+        <span className="min-w-0">{label}</span>
+        <span className="shrink-0 text-xs tabular-nums text-white/55" aria-hidden="true">{value}%</span>
+      </label>
+      <input
+        id={id}
+        name={name}
+        type="range"
+        min={VOLUME_MIN}
+        max={VOLUME_MAX}
+        step={1}
+        value={value}
+        aria-label={label}
+        aria-valuetext={`${value}%`}
+        data-dev={`W${markBase + 1}`}
+        onChange={(e) => onLevel(read(e.currentTarget))}
+        className="h-6 w-full cursor-pointer"
+        style={{ accentColor: accent }}
+      />
     </div>
   );
 }
