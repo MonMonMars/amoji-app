@@ -103,9 +103,14 @@ describe('pokeSectionBodyReaction', () => {
     expect(Math.abs(hit.rArmX)).toBeGreaterThan(0.45);
   });
 
-  it('CompanionCanvas encodes same-side poke lean + layout-local coords', () => {
+  it('CompanionCanvas encodes lateral recoil + layout-local coords', () => {
     const canvas = fs.readFileSync(path.join(root, 'components/CompanionCanvas.tsx'), 'utf8');
-    expect(canvas).toMatch(/tips screen-left/);
+    // Owner 2026-11-29 / 2026-11-29 standing rule: a pure side poke leans
+    // LATERALLY to the other side, and the motion comes from the spec table
+    // (lib/poke-motion.ts) rather than a camera-space blend in the canvas.
+    expect(canvas).toMatch(/pokeMotionFor\(/);
+    expect(canvas).toMatch(/pokeMotionFall\(pokeMotion\)/);
+    expect(canvas).not.toMatch(/axialRecoilFall|lateralPokeFall/);
     expect(canvas).toMatch(/screenPointerSideSign\s*\(/);
     expect(canvas).toMatch(/lateralFallTowardScreenSide\s*\(/);
     expect(canvas).not.toMatch(/lateralFallRecoilFromScreenSide/);

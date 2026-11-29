@@ -111,6 +111,20 @@ describe('premade sing and dance library', () => {
     expect(performanceGain(dance, 0)).toBeCloseTo(0.3 * 0.8 * BGM_IDLE_TRIM);
   });
 
+  it('honours a continuous slider level, not only the five old steps', () => {
+    const song = PERFORMANCE_CLIPS.find((c) => c.id === 'sing-f-twinkle')!;
+    const dance = PERFORMANCE_CLIPS.find((c) => c.id === 'dance-silent-dance-floor')!;
+    // r2026-11-29.317: any integer 20…100 reaches the mix (it used to snap to 80).
+    expect(performanceGain(song, 73)).toBeCloseTo(0.92 * 0.73);
+    expect(performanceGain(dance, 73)).toBeCloseTo(0.3 * 0.73 * BGM_IDLE_TRIM);
+    expect(performanceGain(dance, 73, 0.251)).toBeCloseTo(0.3 * 0.73 * BGM_IDLE_TRIM * 0.251);
+    // The floor and the corrupt fallback stay put.
+    expect(performanceGain(song, 20)).toBeCloseTo(0.92 * 0.2);
+    expect(performanceGain(song, 19)).toBeCloseTo(0.92 * 0.8);
+    expect(performanceGain(song, 101)).toBeCloseTo(0.92 * 0.8);
+    expect(performanceGain(song, Number.NaN)).toBeCloseTo(0.92 * 0.8);
+  });
+
   it('ships every catalogued mp3, documented as CC0', () => {
     const mp3s = walkMp3(AUDIO).map((p) => path.relative(AUDIO, p).split(path.sep).join('/'));
     const files = PERFORMANCE_CLIPS.map((c) => c.file.replace(/^\/audio\//, ''));
