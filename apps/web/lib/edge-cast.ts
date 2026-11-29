@@ -47,7 +47,9 @@ const POOLS: Record<VoiceLocale, { female: PoolVoice[]; male: PoolVoice[] }> = {
       { id: 'zh-CN-YunxiNeural', ssmlLang: 'zh-CN' },
       { id: 'zh-CN-YunyangNeural', ssmlLang: 'zh-CN' },
       { id: 'zh-CN-YunxiaNeural', ssmlLang: 'zh-CN' },
-      { id: 'zh-TW-YunJheNeural', ssmlLang: 'zh-TW' },
+      // zh-TW-YunJheNeural is NOT in the free read-aloud pool (502 ×3 on
+      // 2026-11-29). Casting a character to him would fail the whole line on
+      // the neural tier and drop that character to a different voice.
     ],
   },
   ja: {
