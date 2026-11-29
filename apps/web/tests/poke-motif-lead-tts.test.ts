@@ -23,13 +23,18 @@ describe('poke TTS motif lead strip', () => {
     expect(spoken.length).toBeGreaterThan(6);
   });
 
-  it('pokeBurstSpokenLine applies pokeLineForSpeech before the first-sentence cap', () => {
+  it('poke speech no longer slices a personality template into a bare noun', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const voice = readFileSync(join(here, '../lib/voice.ts'), 'utf8');
     const burst = voice.slice(
-      voice.indexOf('function pokeBurstSpokenLine'),
       voice.indexOf('export function playPokeBurst'),
+      voice.indexOf('export function playLaughBurst'),
     );
-    expect(burst).toContain('pokeLineForSpeech');
+    expect(burst).toContain('pokeSpeechLine');
+    expect(burst).not.toContain('pokeLineForSpeech');
+    expect(burst).not.toContain('pokeBurstSpokenLine');
+    // The old code cut at the first punctuation mark; that is where the
+    // body-part-only fragment came from.
+    expect(burst).not.toMatch(/split\(\/\[\.!\?/);
   });
 });

@@ -41,6 +41,7 @@ vi.mock('../lib/play-voice-clip', () => ({
     clipCalls.push(file);
     return Promise.resolve();
   },
+  playVoiceClipOverlay: () => {},
   stopVoiceClip: () => {},
 }));
 

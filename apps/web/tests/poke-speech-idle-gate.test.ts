@@ -1,0 +1,284 @@
+/**
+ * Owner reports, same area, two rounds apart:
+ *
+ *   2026-11-26 "no poke sound now."            → the SFX must always be audible.
+ *   2026-11-29 "a poke reaction sound is good enough, no need response if the
+ *               character is talking a topic, just let her keep continue
+ *               talking, but if the character is in idle pose, the poke could
+ *               trigger the poke talk. right now the poke talk is very weird,
+ *               not make sense."
+ *
+ * The contract pinned here:
+ *   (a) the zone SFX fires in EVERY state — idle, mid-utterance, music bed;
+ *   (b) a poke during an active utterance adds NO speech and does not cancel
+ *       the line she is on (the old code called stopSpeaking() and re-spoke the
+ *       reply afterwards, which is exactly what the owner asked to stop);
+ *   (c) a poke while idle speaks a line from the hand-written bank;
+ *   (d) every shipped line is real text in all four languages — no placeholder,
+ *       no meta commentary, no "where was I", no clipboard-length sentence;
+ *   (e) the pick is deterministic for a zone + index.
+ *
+ * Root cause of the nonsense (2026-11-29): `pokeBurstSpokenLine()` in
+ * lib/voice.ts fed `profilePokeLine()` through `firstSentence()`, which split at
+ * the FIRST punctuation mark. A real yue template was
+ * 「我鍾意茶。 哦……我個頭。我有少少驚喜。係咪打招呼呀？」 and the spoken line
+ * became 「哦……我個頭」 — a bare body-part noun. Nothing about that is a
+ * sentence, which is what the owner heard as "not make sense".
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadingFillerKind, recordedPokeClip } from '../lib/voice-clips';
+import { setMasterMuted } from '../lib/master-mute';
+import { POKE_LINES, POKE_SPEECH_ZONES, pokeSpeechLine, pokeSpeechZone } from '../lib/poke-speech';
+// Imported at collection time: `lib/voice` is a large module and its transform
+// must not be counted against a 5 s test timeout on a loaded CI box.
+import * as voice from '../lib/voice';
+
+/** Module-level switches the mocked modules read. */
+const bed = vi.hoisted(() => ({ audible: false }));
+const state = vi.hoisted(() => ({ sfx: true, muted: false }));
+
+vi.mock('../lib/music', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/music')>();
+  return {
+    ...actual,
+    isLibraryClipAudible: () => bed.audible,
+    // A poke must never call this any more; the test fails if it does.
+    endPerformanceMusic: () => { throw new Error('poke must not stop the bed'); },
+  };
+});
+
+// The suite runs in the node environment (no `window`), where the real
+// `sfxEnabled()` short-circuits to false and master mute cannot persist. These
+// two switches model the browser toggles instead.
+vi.mock('../lib/sfx', () => ({
+  sfxEnabled: () => state.sfx,
+  setSfxEnabled: (on: boolean) => { state.sfx = on; },
+  resumeSfxContext: () => {},
+  sfxVoiceHold: () => {},
+  sfxVoiceRelease: () => {},
+  playPokeSfx: () => {},
+  playMoveSfx: () => {},
+  playLaughSfx: () => {},
+  playUiClick: () => {},
+  nextUiClickAt: () => null,
+  applySfxLevel: () => {},
+  ambientPlaying: () => false,
+  ambientStart: () => {},
+  ambientStop: () => {},
+  applyAmbientMute: () => {},
+  ambientGainSnapshot: () => null,
+}));
+
+vi.mock('../lib/master-mute', () => ({
+  isMasterMuted: () => state.muted,
+  setMasterMuted: (m: boolean) => { state.muted = m; },
+  toggleMasterMute: () => (state.muted = !state.muted),
+  subscribeMasterMute: () => () => {},
+  restoreMediaElementsAfterUnmute: () => {},
+  kickOutputsSyncAfterUnmute: () => {},
+}));
+
+/** SFX channel recorders. */
+const clips = vi.hoisted(() => ({ queued: [] as string[], overlaid: [] as string[] }));
+
+vi.mock('../lib/play-voice-clip', () => ({
+  isVoiceClipPlaying: () => false,
+  playGestureClipSync: () => {},
+  playVoiceClip: (file: string) => {
+    clips.queued.push(file);
+    return Promise.resolve();
+  },
+  playVoiceClipOverlay: (file: string) => { clips.overlaid.push(file); },
+  stopVoiceClip: () => {},
+  stopVoiceClipOverlay: () => {},
+}));
+
+const gttsCalls: Array<{ text: string; opts: Record<string, unknown>; resolve: () => void }> = [];
+
+vi.mock('../lib/gtts', () => ({
+  PITCH_BIAS_MALE: 0.64,
+  PITCH_BIAS_FEMALE: 1.30,
+  GTTS_PITCH_BIAS_MIN: 0.38,
+  GTTS_PITCH_BIAS_MAX: 1.72,
+  GTTS_YUE_MALE_PACE_FLOOR: 0.38,
+  stopGtts: () => {},
+  pauseGttsForTabHide: () => {},
+  pauseAfterClause: () => 0,
+  splitClauses: (text: string) => [text],
+  splitChunks: (text: string) => [text],
+  speakGtts: (text: string, opts: Record<string, unknown>) => new Promise<void>((resolve) => {
+    gttsCalls.push({ text, opts, resolve });
+    (opts.onPlaying as (() => void) | undefined)?.();
+  }),
+}));
+
+vi.mock('../lib/edge-tts', () => ({
+  pauseEdgeForTabHide: () => {},
+  speakEdge: () => Promise.reject(new Error('edge blocked')),
+  stopEdge: () => {},
+  getTtsProxy: () => null,
+  resolveEdgeVoice: () => ({ name: 'stub' }),
+  edgeEndpointsDead: () => true,
+  resetEdgeHealth: () => {},
+}));
+
+async function flush(): Promise<void> {
+  for (let i = 0; i < 24; i += 1) await Promise.resolve();
+}
+
+const LANGS = ['yue', 'zh', 'ja', 'en'] as const;
+
+describe('poke gate: SFX always, speech only when idle', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    bed.audible = false;
+    state.sfx = true;
+    state.muted = false;
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, String(v)); },
+      removeItem: (k: string) => { store.delete(k); },
+      clear: () => { store.clear(); },
+    });
+    clips.queued.length = 0;
+    clips.overlaid.length = 0;
+    gttsCalls.length = 0;
+    voice.setVoiceEnabled(true);
+  });
+
+  afterEach(async () => {
+    voice.stopSpeaking();
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    clips.queued.length = 0;
+    clips.overlaid.length = 0;
+    gttsCalls.length = 0;
+    state.sfx = true;
+    state.muted = false;
+  });
+
+  it('idle: queues the zone impact, then speaks a bank line', async () => {
+    voice.playPokeBurst('a01-shino', 'en', 'head', 0, { allowSpeech: true });
+    await flush();
+
+    const expectedFile = recordedPokeClip('female', 'head');
+    expect(clips.queued).toContain(expectedFile);
+
+    await flush();
+    const spoken = gttsCalls.map((c) => c.text).join(' | ');
+    expect(spoken).toContain('head');
+    expect(loadingFillerKind(gttsCalls[0]!.text)).toBeNull();
+  }, 30_000);
+
+  it('mid-utterance: impact on the overlay channel, no speech, no cut', async () => {
+    voice.speak('A reply she is still giving on a topic.', 'a01-shino', 'en');
+    await flush();
+    expect(gttsCalls).toHaveLength(1);
+    const callsBefore = gttsCalls.length;
+
+    voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });
+    await flush();
+
+    const expectedFile = recordedPokeClip('female', 'torso');
+    // The sound is heard immediately, outside the serial speech queue.
+    expect(clips.overlaid).toContain(expectedFile);
+    // Nothing new was said, and the queue still holds her sentence.
+    expect(gttsCalls).toHaveLength(callsBefore);
+    expect(voice.speechPending()).toBe(true);
+
+    // Her line was not cancelled: the SAME job settles it and nothing follows.
+    gttsCalls[0]!.resolve();
+    await flush();
+    expect(gttsCalls).toHaveLength(callsBefore);
+    expect(voice.speechPending()).toBe(false);
+  }, 30_000);
+
+  it('music bed: impact on the overlay channel, speech skipped, bed untouched', async () => {
+    bed.audible = true;
+    voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });
+    await flush();
+
+    expect(clips.overlaid).toContain(recordedPokeClip('female', 'torso'));
+    expect(gttsCalls).toHaveLength(0);
+    // mocked endPerformanceMusic() throws if the poke stops the show
+    expect(bed.audible).toBe(true);
+  }, 30_000);
+
+  it('hand grab (allowSpeech:false) is SFX only even when idle', async () => {
+    voice.playPokeBurst('a01-shino', 'en', 'hand', 0, { allowSpeech: false });
+    await flush();
+    expect(clips.overlaid).toContain(recordedPokeClip('female', 'hand'));
+    expect(gttsCalls).toHaveLength(0);
+  }, 30_000);
+
+  it('voice replies off: the impact clip is still played', async () => {
+    voice.setVoiceEnabled(false);
+    voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });
+    await flush();
+    expect(clips.queued).toContain(recordedPokeClip('female', 'torso'));
+    expect(gttsCalls).toHaveLength(0);
+  }, 30_000);
+
+  it('respects a muted master switch without throwing', async () => {
+    setMasterMuted(true);
+    try {
+      voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });
+      await flush();
+      expect(gttsCalls).toHaveLength(0);
+    } finally {
+      setMasterMuted(false);
+    }
+  }, 30_000);
+});
+
+describe('poke line bank', () => {
+  it('has three distinct, short, real lines per zone and language', () => {
+    for (const zone of POKE_SPEECH_ZONES) {
+      for (const lang of LANGS) {
+        const bank = POKE_LINES[zone][lang];
+        expect(bank.length, `${zone}/${lang} len`).toBeGreaterThanOrEqual(2);
+        expect(new Set(bank).size, `${zone}/${lang} distinct`).toBe(bank.length);
+        for (const line of bank) {
+          expect(line.trim(), `${zone}/${lang} empty`).not.toBe('');
+          // One short sentence, not a paragraph. CJK counts characters, so the
+          // English ceiling is looser (a clause is still ~5 words).
+          const ceiling = lang === 'en' ? 32 : 16;
+          expect(line.length, `${zone}/${lang} too long: ${line}`).toBeLessThanOrEqual(ceiling);
+          // Never a bare body-part noun (the old bug) or a filler TTS drops.
+          expect(line.replace(/[。.!?！？…]/g, '').length, `${zone}/${lang} too short: ${line}`)
+            .toBeGreaterThanOrEqual(4);
+          expect(loadingFillerKind(line), `${zone}/${lang} filler: ${line}`).toBeNull();
+          // No meta commentary and no fake continuity.
+          expect(line).not.toMatch(/where was i|as i was saying|唔記得|唔記|不記得|忘记|忘れ|resume/i);
+          // No template placeholders.
+          expect(line).not.toMatch(/\{|\}|<|>|…+|__/);
+        }
+      }
+    }
+  });
+
+  it('maps every rig zone to one of the three spoken buckets', () => {
+    expect(pokeSpeechZone('head')).toBe('head');
+    for (const z of ['side', 'armL', 'armR', 'hand', 'legL', 'legR', 'foot']) {
+      expect(pokeSpeechZone(z), z).toBe('side');
+    }
+    for (const z of ['torso', 'chest', 'belly', 'back', undefined, '']) {
+      expect(pokeSpeechZone(z), String(z)).toBe('front');
+    }
+  });
+
+  it('picks deterministically and wraps on the bank length', () => {
+    for (const zone of POKE_SPEECH_ZONES) {
+      for (const lang of LANGS) {
+        const bank = POKE_LINES[zone][lang];
+        expect(pokeSpeechLine(zone, lang, 0)).toBe(bank[0]);
+        expect(pokeSpeechLine(zone, lang, 0)).toBe(pokeSpeechLine(zone, lang, bank.length));
+        expect(pokeSpeechLine(zone, lang, 1)).not.toBe(pokeSpeechLine(zone, lang, 0));
+        // A negative or absurd counter still lands inside the bank.
+        expect(bank).toContain(pokeSpeechLine(zone, lang, -7));
+      }
+    }
+  });
+});

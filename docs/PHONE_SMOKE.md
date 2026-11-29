@@ -256,13 +256,14 @@ The axial lean was inverted: a poke from the **front** made her recoil **backwar
 
 #### Poke front/back mirror + reaction always audible (r2026-11-24.311)
 
-The r290 rows above still hold (which way she tips). Two things changed on top of them. **(a)** Front and back used to be two different recipes — separate `fromBack` gains (chest spine 0.64 vs 0.6, chest 0.34 vs 0.68, arm 0.34 vs 0.42) and its own spring kind for `back` — so the same tap from behind was quieter and stiffer. They now share one recipe (`back` is the `chest` twin) and differ only in the sign decided once in `axialRecoilFall()`, which is what makes them true mirrors. **(b)** The performance-bed gate in `speak()` dropped any line that was not `resumable`, and a poke reaction is a hard cut (never resumable) — so a poke while the bed flag was set could be swallowed; and `loadingFillerKind()` dropped bare interjections (呵 / ふっ / “Heh”), which left some poke banks silent. Poke reactions now carry `mustBeHeard` (the bed ends first), and `pokeBurstSpokenLine()` steps past filler entries to a line TTS actually speaks.
+The r290 rows above still hold (which way she tips). Two things changed on top of them. **(a)** Front and back used to be two different recipes — separate `fromBack` gains (chest spine 0.64 vs 0.6, chest 0.34 vs 0.68, arm 0.34 vs 0.42) and its own spring kind for `back` — so the same tap from behind was quieter and stiffer. They now share one recipe (`back` is the `chest` twin) and differ only in the sign decided once in `axialRecoilFall()`, which is what makes them true mirrors. **(b)** The performance-bed gate in `speak()` dropped any line that was not `resumable` — the reason poke reactions carry `mustBeHeard`. *(Superseded 2026-11-29: a poke no longer tries to speak while she is busy. The impact always plays, on the parallel overlay channel when she is talking or a bed is audible; `mustBeHeard` only covers the idle path.)*
 
 - [ ] Poke her **front** on the chest, then the **same band from behind**: is the lean the **same size in opposite directions** (mirror), rather than one much stronger or stiffer than the other?
 - [ ] Does the back poke flinch the **arms and hips** like the front one (same recipe, mirrored sign), not a smaller, differently-shaped move?
-- [ ] Is the poke reaction **audible on every poke** — she actually says something, not silence?
-- [ ] Pick a character whose poke bank is a bare interjection (呵 / ふっ / “Heh”) and poke it: does she step to a line she can speak, instead of going silent?
-- [ ] Start a **song**, then poke: is the reaction **heard** — bed ends first, impact then words (not swallowed by the music)?
+- [ ] Is the poke reaction **audible on every poke** — the impact sound plays even while she is mid-sentence or a song is playing, without cutting her?
+- [ ] Poke her **while she is answering a topic**: does she **finish the reply** untouched (no restart, no new reaction line)?
+- [ ] Poke her **while idle**: does she give one **short, natural** line (no bare body-part noun, no "where was I")?
+- [ ] Start a **song**, then poke: is the impact heard **without stopping the song**?
 - [ ] Poke **repeatedly**: one impact at a time, no stacked reactions or double sound over the bed?
 - [ ] Report: `ROW: poke-mirror-sound DEVICE: <model>` + front-stronger / back-stiffer / silent-poke / filler-character-silent / swallowed-by-bed / ok
 
@@ -309,11 +310,17 @@ Three separate fixes:
 - [ ] Poke front and back — those use a punch impulse, they are not meant to lean sideways
 - [ ] Report: `ROW: poke DEVICE: <model>` + wrong-side / late-sound / no-interrupt
 
-Poke resume (r289): the cut stays; she now picks the previous talk back up.
+Poke speech (r2026-11-29, supersedes the r289 resume rows below): the impact always plays; she only talks when idle.
 
-- [ ] Poke her **mid-reply**, then wait through the reaction: does she **say a short phrase and continue the reply** in the same language? She restarts the interrupted sentence from its beginning (line-level resume), which is expected.
-- [ ] Poke her mid-reply, then **send a new message** instead of waiting: does she **stay quiet** (no stale continuation talking over your new turn)?
-- [ ] Report: `ROW: poke-resume DEVICE: <model>` + continued / silent / talked-over-new-turn
+- [ ] Poke her **mid-reply**: she keeps talking, finishes the reply, and the impact is heard underneath — no restart, no new line.
+- [ ] Poke her **while idle**: one short spoken reaction from the zone bank (yue / zh / ja / en), no bare body-part noun.
+- [ ] Poke her during a **song**: impact only, the song keeps playing.
+- [ ] Report: `ROW: poke-sfx-only DEVICE: <model>` + kept-talking / idle-line / bed-stopped
+
+Poke resume (r289, **removed** 2026-11-29): a poke no longer cuts the reply, so there is nothing to resume. The rows below are history only.
+
+- [~] Poke her **mid-reply**, then wait through the reaction: she **continues her own sentence** — the cut-and-resume is gone by owner decision.
+- [~] Poke her mid-reply, then **send a new message**: unchanged (a user turn still takes the speaker via `stopSpeakingForInterrupt`).
 
 ### 4. Singing and dancing follow the audio (r285, #563)
 

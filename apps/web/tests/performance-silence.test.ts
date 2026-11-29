@@ -58,7 +58,12 @@ describe('speak() is silent while a performance bed is audible', () => {
   it('stops typing over the show for a real user turn', () => {
     // stopSpeakingForInterrupt ends the bed; send() calls it before replying.
     expect(VOICE).toMatch(/export function stopSpeakingForInterrupt\(\)[\s\S]{0,200}endPerformanceMusic\(\)/);
-    expect(PANEL).toMatch(/const send = async[\s\S]{0,900}stopSpeakingForInterrupt\(\)/);
+    // Scope to send() and strip comments: an earlier version of this assertion
+    // was satisfied by a comment that merely NAMED the call.
+    const send = PANEL
+      .slice(PANEL.indexOf('const send = async'), PANEL.indexOf('const endVoiceMode'))
+      .replace(/\/\/[^\n]*/g, '');
+    expect(send).toContain('stopSpeakingForInterrupt()');
   });
 });
 
@@ -84,26 +89,28 @@ describe('a show announces itself before its bed starts', () => {
   });
 });
 
-describe('a poke during a show stops the show, then talks', () => {
-  it('ends the bed before the impact clip and the spoken reaction', () => {
-    const start = VOICE.indexOf('if (isLibraryClipAudible()) endPerformanceMusic();');
-    expect(start).toBeGreaterThan(-1);
-    const body = VOICE.slice(start, start + 1600);
-    // The bed stops before the poke foley is queued and before the line is said.
-    expect(body.indexOf('endPerformanceMusic()')).toBeLessThan(body.indexOf("text: 'poke-sfx'"));
-    expect(body.indexOf("text: 'poke-sfx'")).toBeLessThan(body.indexOf('pokeBurstSpokenLine'));
-    // It is still spoken — the show yields, she is not muted — and it is spoken
-    // as a must-heard line, the one intent the bed gate above may not drop.
-    expect(body).toContain('speak(line, characterId, lang');
-    expect(body).toMatch(/speak\(line, characterId, lang[^;]*mustBeHeard: true/);
-    expect(body).not.toContain('if (performing) return;');
+describe('a poke during a show keeps the show and only adds the impact', () => {
+  it('never stops the bed for a poke', () => {
+    const burstStart = VOICE.indexOf('export function playPokeBurst');
+    const burstEnd = VOICE.indexOf('export function playLaughBurst');
+    expect(burstStart).toBeGreaterThan(-1);
+    const burst = VOICE.slice(burstStart, burstEnd);
+    // Owner 2026-11-29: a poke must not derail what she is doing. The bed is
+    // part of "she is busy", so the impact takes the overlay channel instead.
+    expect(burst).not.toContain('endPerformanceMusic');
+    expect(burst).toContain('isLibraryClipAudible');
+    expect(burst).toContain('playVoiceClipOverlay');
   });
 
-  it('captures the interrupted conversation before stopping the show', () => {
-    const capture = VOICE.indexOf('const resumable = capturePokeResume()');
-    const stop = VOICE.indexOf('if (isLibraryClipAudible()) endPerformanceMusic();');
-    const arm = VOICE.indexOf('if (resumable) pokeResume.arm(resumable);');
-    expect(stop).toBeLessThan(capture);
-    expect(capture).toBeLessThan(arm);
+  it('only the idle path speaks, and it is a must-heard line', () => {
+    const burst = VOICE.slice(
+      VOICE.indexOf('export function playPokeBurst'),
+      VOICE.indexOf('export function playLaughBurst'),
+    );
+    expect(burst).toMatch(/speak\(line, characterId, lang[^;]*mustBeHeard: true/);
+    // The speech is below the busy return, so a talking companion never reaches it.
+    const busyGate = burst.indexOf('lineActive ||');
+    expect(busyGate).toBeGreaterThan(-1);
+    expect(burst.indexOf('speak(line, characterId, lang')).toBeGreaterThan(busyGate);
   });
 });
