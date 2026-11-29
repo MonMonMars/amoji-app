@@ -740,7 +740,18 @@
 // expression states). Body-only chrome is hidden for it; dance/sing/move become
 // a face expression + drawn bob, and poke becomes a blink/bounce reaction.
 // Card art is local public/portraits/pixel-face.svg — no hotlink, no thumb bake.
-export const APP_REVISION = 'r2026-11-29.314';
+// r2026-11-29.315: poke motion rebuilt as an explicit model. NEW lib/poke-motion.ts
+// owns POKE_MOTION_SPEC (all 8 directions, stated in the viewer's frame) and is
+// the only place a poke direction becomes motion; lib/vrm/frame-axes.ts measures
+// her right/up/forward from the skeleton and conjugates the additive rotation
+// into the bone's parent frame, so the same number leans the same way on
+// seed-san and on the 180°-yawed default cast. A pure side poke drives ONLY the
+// lateral channel (numerically zero pitch), front/back drive only pitch, and
+// the 45° blend the owner called good is frozen as a golden test.
+// Verification: tests/poke-motion-screen-space.test.ts projects the torso
+// displacement into the viewer's frame across 8 directions × 5 camera yaws ×
+// 4 rigs, instead of pinning internal signs.
+export const APP_REVISION = 'r2026-11-29.315';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

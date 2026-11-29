@@ -5,6 +5,7 @@
 // — the lower rest contact — so neither foot floats or slides.
 
 import * as THREE from 'three';
+import { makePokeAxes, worldAxisDelta, type PokeAxes } from './frame-axes';
 
 /** Clips that are allowed to lift and step. Everything else stays planted. */
 const LOCOMOTION_CLIP_IDS = new Set(['Jump', 'Walk', 'Jog', 'Run']);
@@ -162,13 +163,18 @@ const _fwd = new THREE.Vector3();
 const _targetL = new THREE.Vector3();
 const _targetR = new THREE.Vector3();
 const _hipW = new THREE.Vector3();
-const _leanE = new THREE.Euler(0, 0, 0, 'XYZ');
+/** Her body frame — supplied by the avatar, measured from its shoulder line. */
+const _fallbackAxes = makePokeAxes();
 
 /** Hip lean for a punch. Soles stay on the captured contact. */
 export interface PlantLean {
+  /** Rotation about HER right axis. + tips the hips along her forward axis. */
   pitch: number;
+  /** Rotation about HER forward axis. + tips the hips along her right axis. */
   roll: number;
+  /** Slide along HER right axis. */
   shiftX: number;
+  /** Slide along HER forward axis. */
   shiftZ: number;
 }
 
@@ -443,7 +449,7 @@ export class FootPlanter {
    * and slide the hips; the soles stay on the captured point. No-op when
    * not captured.
    */
-  apply(lean?: PlantLean): void {
+  apply(lean?: PlantLean, axes: PokeAxes = _fallbackAxes): void {
     if (!this.ready || !this.inner || !this.hips) return;
     const inner = this.inner;
     const hips = this.hips;
@@ -452,17 +458,30 @@ export class FootPlanter {
     if (lean && (lean.shiftX || lean.shiftZ)) {
       hips.updateMatrixWorld(true);
       hips.getWorldPosition(_hipW);
-      _hipW.x += lean.shiftX;
-      _hipW.z += lean.shiftZ;
+      // Shift along HER axes (her right / her forward), not world X/Z: a
+      // world-X slide pushes her sideways on screen only while she faces +Z.
+      _hipW.x += axes.right.x * lean.shiftX + axes.forward.x * lean.shiftZ;
+      _hipW.z += axes.right.z * lean.shiftX + axes.forward.z * lean.shiftZ;
       if (hips.parent) {
         hips.parent.worldToLocal(_hipW);
         hips.position.copy(_hipW);
       }
     }
     if (lean && (lean.pitch || lean.roll)) {
-      _leanE.set(lean.pitch, 0, lean.roll);
-      _q.setFromEuler(_leanE);
-      hips.quaternion.multiply(_q);
+      // About HER axes, conjugated into the hips' parent frame. A local euler
+      // rolls/pitches the hips the OPPOSITE way on a rig whose normalized
+      // frame is yawed 180° (a01-shino), and a world-axis euler is only right
+      // while she faces world +Z. See lib/vrm/frame-axes.ts.
+      hips.parent?.getWorldQuaternion(_pw);
+      const delta = worldAxisDelta(
+        hips.parent ? _pw : null,
+        axes,
+        lean.pitch,
+        0,
+        lean.roll,
+        _q,
+      );
+      hips.quaternion.copy(delta).multiply(this.hipsQuat);
     }
     const legs = [this.left, this.right];
     for (const leg of legs) {

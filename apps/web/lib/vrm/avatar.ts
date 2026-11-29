@@ -75,6 +75,13 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { VRM, VRMHumanBoneName } from '@pixiv/three-vrm';
 import { ARM_DOWN_BASE } from '@amoji/vrm-renderer';
 import { FootPlanter, applyThighUnblend, type PlantLean } from './plant-feet';
+import {
+  homePokeAxes,
+  makePokeAxes,
+  skeletonAxes,
+  worldAxisDelta,
+  type PokeAxes,
+} from './frame-axes';
 import { ChestBounce } from './chest-bounce';
 import {
   capEyeExpression,
@@ -812,6 +819,19 @@ function smoothClipFingers(
 // VRM 1.0 avatar (normalized bones — the pre-r.50 code path, preserved)
 // ---------------------------------------------------------------------------
 
+/**
+ * Poke/move additives are applied about HER axes, measured from the skeleton
+ * (see `lib/vrm/frame-axes.ts`). `worldAxisDelta` replaces the old
+ * `worldAddDelta(world X/Y/Z euler)`: that version was rig-independent for a
+ * yawed rig but still assumed she faces world +Z, which is only true at rest.
+ * The channel mapping is unchanged — x = pitch about her right, y = yaw about
+ * up, z = bend about her forward — so every tuned number keeps its meaning.
+ *
+ * Re-exported for the tests that pin the conjugation.
+ */
+export { worldAxisDelta, skeletonAxes, makePokeAxes, homePokeAxes };
+export type { PokeAxes };
+
 class V1Avatar implements Avatar {
   kind = 'v1' as const;
   root: THREE.Object3D;
@@ -842,8 +862,10 @@ class V1Avatar implements Avatar {
   private readonly headAddBaseQ = new THREE.Quaternion();
   private readonly headAddWritten = new THREE.Quaternion();
   private readonly addSlots = new Map<string, { base: THREE.Quaternion; written: THREE.Quaternion; init: boolean }>();
-  private readonly addEuler = new THREE.Euler(0, 0, 0, 'XYZ');
   private readonly addDelta = new THREE.Quaternion();
+  private readonly addParentWorld = new THREE.Quaternion();
+  /** Her body frame, re-measured from the shoulder line every frame. */
+  private readonly frame: PokeAxes = makePokeAxes();
   private castFix: CastFixState | null = null;
   private eyeScalePins: EyeScalePin[] = [];
 
@@ -929,6 +951,9 @@ class V1Avatar implements Avatar {
       const node = this.vrm.humanoid?.getNormalizedBoneNode(name);
       if (node) node.rotation.set(x, y, z);
     };
+    // Her frame, measured BEFORE anything is written this frame. Additives are
+    // applied about these axes, not world X/Y/Z (see lib/vrm/frame-axes.ts).
+    this.refreshFrame();
     const headX = clampField(p.headX + (p.headPitchAdd ?? 0), HUMAN_LIMITS.headPitchAdd);
     const headZ = clampField(p.headZ + (p.headRollAdd ?? 0), HUMAN_LIMITS.headRollAdd);
     if (this.clipDrivesBody) {
@@ -961,9 +986,17 @@ class V1Avatar implements Avatar {
   }
 
   /**
-   * Rebuild `base * localDelta` every frame. If the mixer (or setEuler)
+   * Rebuild `worldDelta * base` every frame. If the mixer (or setEuler)
    * rewrote the bone, that pose becomes the new base. If nothing else
    * touched it, the same delta is reapplied — it never accumulates.
+   *
+   * POSE AXES ARE HER AXES, NOT WORLD AXES AND NOT BONE AXES.
+   * (r2026-11-29, poke motion rebuild.) The channels keep their meaning —
+   * x = pitch, y = yaw, z = bend — but the rotation is about the skeleton's
+   * own right/up/forward axes (measured from the shoulder line, see
+   * lib/vrm/frame-axes.ts) and conjugated into the bone's parent frame. That
+   * makes the same number produce the same visible lean on every rig, at every
+   * world rotation, without anyone having to know which model is loaded.
    */
   private applyStableAdd(name: VRMHumanBoneName, x: number, y: number, z: number): void {
     const node = this.vrm.humanoid?.getNormalizedBoneNode(name);
@@ -985,13 +1018,27 @@ class V1Avatar implements Avatar {
       slot.base.copy(node.quaternion);
       slot.init = true;
     }
-    this.addEuler.set(x, y, z);
-    this.addDelta.setFromEuler(this.addEuler);
-    node.quaternion.copy(slot.base).multiply(this.addDelta);
-    // Post-multiply clamp: base·delta can still push spine/chest past ROM
+    const parent = node.parent;
+    const parentWorld = parent
+      ? parent.getWorldQuaternion(this.addParentWorld)
+      : null;
+    // About HER axes — see frame-axes.ts.
+    const delta = worldAxisDelta(parentWorld, this.frame, x, y, z, this.addDelta);
+    node.quaternion.copy(delta).multiply(slot.base);
+    // Post-multiply clamp: the delta can still push spine/chest past ROM
     // when the mixer rest already leans (idle VRMA + poke recoil).
     clampBoneByName(node.quaternion, name);
     slot.written.copy(node.quaternion);
+  }
+
+  /** Measure her body frame from the normalized shoulder line. */
+  private refreshFrame(): PokeAxes {
+    const h = this.vrm.humanoid;
+    return skeletonAxes(
+      h?.getNormalizedBoneNode('leftShoulder') ?? null,
+      h?.getNormalizedBoneNode('rightShoulder') ?? null,
+      this.frame,
+    );
   }
 
   /**
@@ -1019,9 +1066,15 @@ class V1Avatar implements Avatar {
     const ox = clampField(p.headX * 0.3 + (p.headPitchAdd ?? 0), HUMAN_LIMITS.headPitchAdd);
     const oy = clampField(p.headY * 0.3, [-HEAD_ADD_ROM.y, HEAD_ADD_ROM.y] as const);
     const oz = clampField(p.headZ * 0.3 + (p.headRollAdd ?? 0), HUMAN_LIMITS.headRollAdd);
-    this.addEuler.set(ox, oy, oz);
-    this.addDelta.setFromEuler(this.addEuler);
-    node.quaternion.copy(this.headAddBaseQ).multiply(this.addDelta);
+    const parent = node.parent;
+    const parentWorld = parent
+      ? parent.getWorldQuaternion(this.addParentWorld)
+      : null;
+    // About HER axes (see frame-axes.ts): a bone-local euler tips the head the
+    // other way on a rig whose normalized frame is yawed 180°, and a world
+    // euler is only right while she happens to face world +Z.
+    const delta = worldAxisDelta(parentWorld, this.frame, ox, oy, oz, this.addDelta);
+    node.quaternion.copy(delta).multiply(this.headAddBaseQ);
     clampBoneByName(node.quaternion, 'head');
     this.headAddWritten.copy(node.quaternion);
   }
@@ -1060,7 +1113,8 @@ class V1Avatar implements Avatar {
   }
 
   plantFeet(plant: boolean, lean?: PlantLean): void {
-    if (plant) this.planter.apply(lean);
+    if (!plant) return;
+    this.planter.apply(lean, this.refreshFrame());
   }
 
   clearPlantLean(): void {
@@ -1217,7 +1271,17 @@ class GenericAvatar implements Avatar {
   // scratch objects (no per-frame allocation)
   private sRw = new THREE.Quaternion();
   private sPw = new THREE.Quaternion();
-  private sE = new THREE.Euler();
+  /** Her body frame, re-measured from the shoulder line every frame. */
+  private readonly frame: PokeAxes = makePokeAxes();
+
+  /** Measure her body frame from the calibrated shoulder line. */
+  private refreshFrame(): PokeAxes {
+    return skeletonAxes(
+      this.bones.get('leftShoulder') ?? null,
+      this.bones.get('rightShoulder') ?? null,
+      this.frame,
+    );
+  }
   private planter = new FootPlanter();
   private chestBounce = new ChestBounce();
   private castFix: CastFixState | null = null;
@@ -1409,12 +1473,13 @@ class GenericAvatar implements Avatar {
     // r60: clamp to human anatomy before touching any bone (library clips
     // never come through here, so they keep full freedom).
     const p = clampPoseHuman(raw);
-    // world-axis deltas on top of the calibrated rest pose:
-    //   head        X=pitch Y=yaw Z=roll
+    // Her-axis deltas on top of the calibrated rest pose:
+    //   head        X=pitch Y=yaw Z=roll        (about her right/up/forward)
     //   spine       X=pitch Y=yaw · chest X=pitch Z=roll
     //   upper arms  Z (left + lowers, right − lowers), X = swing
     //   elbows      X (positive bends the forearm forward)
     this.root.updateMatrixWorld(true);
+    this.refreshFrame();
     // r83: the poke-recoil pitch additives fold into the spine/chest pitch
     // (two X-rotations about the same axis compose as their sum)
     this.applyBone('spine', p.spineX + p.spinePitchAdd, p.spineY, 0);
@@ -1445,12 +1510,11 @@ class GenericAvatar implements Avatar {
       if (base) node.quaternion.copy(base);
       return;
     }
-    this.sE.set(x, y, z, 'XYZ');
-    this.sRw.setFromEuler(this.sE);
     node.parent!.getWorldQuaternion(this.sPw);
-    // local = pw⁻¹ ⊗ Rw ⊗ pw ⊗ baseLocal
+    // local = pw⁻¹ · (pitch→her right · yaw→up · bend→her forward) · pw
     const base = this.baseLocal.get(node.name);
-    node.quaternion.copy(this.sPw).invert().multiply(this.sRw).multiply(this.sPw);
+    const delta = worldAxisDelta(this.sPw, this.frame, x, y, z, this.sRw);
+    node.quaternion.copy(delta);
     if (base) node.quaternion.multiply(base);
     clampBoneByName(node.quaternion, name);
   }
@@ -1486,7 +1550,8 @@ class GenericAvatar implements Avatar {
   }
 
   plantFeet(plant: boolean, lean?: PlantLean): void {
-    if (plant) this.planter.apply(lean);
+    if (!plant) return;
+    this.planter.apply(lean, this.refreshFrame());
   }
 
   clearPlantLean(): void {
