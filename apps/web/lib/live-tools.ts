@@ -19,11 +19,14 @@
 //             Default topic mix (t780): funny/casual, science, AI, entertainment, health.
 //             Heavy war/politics/tragedy filtered unless user asks (serious/politics/war…).
 //             Location: browser GPS on Start (t777), else IP, else ask city.
-//   search    DuckDuckGo instant answers + Wikipedia
-// Optional: BRAVE_SEARCH_API_KEY (server) or NEXT_PUBLIC_BRAVE_SEARCH_API_KEY
-// (published into the static bundle — avoid unless you mean to).
+//   search    real web/news search (lib/web-search.ts): Bing News + Google
+//             News via rss2json, Wikipedia, DuckDuckGo — all keyless + CORS.
+//             Optional edge Worker (NEXT_PUBLIC_SEARCH_PROXY) keeps a Brave
+//             key server-side; never put a key in NEXT_PUBLIC_BRAVE_*.
+// The legacy DuckDuckGo-instant-answer lane below stays as a fallback.
 
 import { isCuisineName, loadLifestyle, planLifestyle, type PlaceKind } from './live-lifestyle';
+import { WEB_SEARCH_RULE, webLookup, webSearchMissLine } from './web-search';
 import {
   recipeDishTokens,
   recipeLineFromFacts,
@@ -3084,6 +3087,20 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
       : Promise.resolve({ headlines: [] as Headline[], recent: false }),
     (async () => {
       if (!plan.searchQuery) return [] as string[];
+      // Real web/news search first — see lib/web-search.ts. Keyless and
+      // CORS-safe in the static bundle (Bing/Google News via rss2json,
+      // Wikipedia, DuckDuckGo); a configured proxy or a server-side Brave key
+      // upgrades it without ever shipping a secret to the browser.
+      try {
+        const web = await webLookup(plan.searchQuery, {
+          lang,
+          fetch: fetchImpl,
+          cache,
+          rssKey: opts.rssKey,
+          braveKey: opts.braveKey,
+        });
+        if (web.snippets.length) return web.snippets;
+      } catch { /* fall through to the legacy lane */ }
       if (opts.braveKey) {
         const brave = await searchBrave(fetchImpl, plan.searchQuery, opts.braveKey, cache);
         if (brave.length) return brave;
@@ -3212,10 +3229,12 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
     const tag = plan.learnQuery ? 'Learn' : 'Web';
     if (snippets.length) {
       promptLines.push(`${tag}: ${snippets.join(' | ')}`);
+      // Owner 2026-11-29: summarise the page in her own voice — never recite it.
+      promptLines.push(WEB_SEARCH_RULE);
       spoken.push(saySearch(lang, snippets[0]!));
     } else {
       promptLines.push(`${tag}: nothing useful came back.`);
-      spoken.push(sayMiss(lang, 'search'));
+      spoken.push(webSearchMissLine(lang));
     }
   }
   promptLines.push(...lifestyle.lines);
@@ -3395,7 +3414,6 @@ export function clientLiveContext(text: string, lang?: string, priorUser?: strin
     lang,
     priorUser,
     fetch: fetchImpl,
-    braveKey: process.env.NEXT_PUBLIC_BRAVE_SEARCH_API_KEY || undefined,
     rssKey: process.env.NEXT_PUBLIC_RSS2JSON_API_KEY || undefined,
     storage: safeStorage('local'),
     ...(opts?.brief ? { brief: true } : {}),
@@ -3418,7 +3436,7 @@ export function serverLiveContext(text: string, opts?: { lang?: string; priorUse
     lang: opts?.lang,
     priorUser: opts?.priorUser,
     fetch: fetchImpl,
-    braveKey: process.env.BRAVE_SEARCH_API_KEY || process.env.NEXT_PUBLIC_BRAVE_SEARCH_API_KEY || undefined,
+    braveKey: process.env.BRAVE_SEARCH_API_KEY || undefined,
     rssKey: process.env.RSS2JSON_API_KEY || process.env.NEXT_PUBLIC_RSS2JSON_API_KEY || undefined,
     ...(opts?.brief ? { brief: true } : {}),
     ...(plan.news && !opts?.brief ? { freshNews: true } : {}),

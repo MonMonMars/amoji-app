@@ -3,6 +3,7 @@ import { createLlm, OfflineLlm, PollinationsLlm, type ChatMessage } from '../../
 import { guardCompanionTurn } from '../../../lib/crisis';
 import { withQuestion } from '../../../lib/follow-up';
 import { preferLiveReply, serverLiveContext } from '../../../lib/live-tools';
+import { guardSpokenSummary, searchSourceFromWorld } from '../../../lib/web-summary';
 
 function requestIp(req: Request): string | undefined {
   const xf = req.headers.get('x-forwarded-for');
@@ -50,12 +51,20 @@ export async function POST(req: Request) {
   }
   const chatOpts = { ...opts, world: worldPrompt || undefined };
   const messages: ChatMessage[] = [...safeHistory, { role: 'user', content: message }];
+  // Live web facts must be summarised, never recited — same guard as the
+  // browser lane (lib/client-chat.ts).
+  const liveReply = (raw: string): string =>
+    guardSpokenSummary(
+      preferLiveReply(raw, worldPrompt, spoken, opts.language),
+      searchSourceFromWorld(worldPrompt),
+      opts.language,
+    ).reply;
   const llm = createLlm();
   try {
     const result = await llm.chat(messages, chatOpts);
     return NextResponse.json({
       ...result,
-      reply: preferLiveReply(result.reply, worldPrompt, spoken, opts.language),
+      reply: liveReply(result.reply),
     });
   } catch {
     // r.27 — before going offline, try the keyless free lane: a configured
@@ -64,7 +73,7 @@ export async function POST(req: Request) {
       const free = await new PollinationsLlm().chat(messages, chatOpts);
       return NextResponse.json({
         ...free,
-        reply: preferLiveReply(free.reply, worldPrompt, spoken, opts.language),
+        reply: liveReply(free.reply),
       });
     } catch {
       if (spoken) return NextResponse.json({ reply: withQuestion(spoken, opts.language), emotionHints: {} });

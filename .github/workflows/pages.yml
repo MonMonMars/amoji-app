@@ -36,6 +36,10 @@ jobs:
           # Optional public Edge relay (Actions variable, not a secret). Empty → direct socket.
           NEXT_PUBLIC_TTS_PROXY: ${{ vars.AMOJI_TTS_PROXY }}
           NEXT_PUBLIC_EDGE_TTS_TOKEN: ${{ vars.AMOJI_EDGE_TTS_TOKEN }}
+          # Optional edge search Worker (server-side keys, article extraction).
+          # Empty → the browser keyless lane (Bing/Google News via rss2json,
+          # Wikipedia, DuckDuckGo). Never put a search key in a NEXT_PUBLIC var.
+          NEXT_PUBLIC_SEARCH_PROXY: ${{ vars.AMOJI_SEARCH_PROXY }}
       - name: assert owner picker in Pages artifact
         run: |
           test -f apps/web/out/docs/owner-resources.html
