@@ -740,6 +740,18 @@
 // expression states). Body-only chrome is hidden for it; dance/sing/move become
 // a face expression + drawn bob, and poke becomes a blink/bounce reaction.
 // Card art is local public/portraits/pixel-face.svg — no hotlink, no thumb bake.
+// r2026-11-29.317: poke motion rebuilt as an explicit model. NEW lib/poke-motion.ts
+// owns POKE_MOTION_SPEC (all 8 directions, stated in the viewer's frame) and is
+// the only place a poke direction becomes motion; lib/vrm/frame-axes.ts measures
+// her right/up/forward from the skeleton and conjugates the additive rotation
+// into the bone's parent frame, so the same number leans the same way on
+// seed-san and on the 180°-yawed default cast. A pure side poke drives ONLY the
+// lateral channel (numerically zero pitch), front/back drive only pitch, and
+// the 45° blend the owner called good is frozen as a golden test.
+// Verification: tests/poke-motion-screen-space.test.ts projects the torso
+// displacement into the viewer's frame across 8 directions × 5 camera yaws ×
+// 4 rigs, instead of pinning internal signs.
+//
 // r2026-11-29.316: dragging a hand is SFX only, in every language. The old
 // "shy after 3 grabs" TTS line (female-only wording, fired for male characters
 // too) and its grab counter are deleted, not gated; a quick tap that lands on
@@ -759,7 +771,7 @@
 // no longer shipping, and the Add pool only lists a second voice where one
 // actually exists (ja has none). (.314 was taken by #626 while this branch was
 // in review, so the serial renumbers.)
-export const APP_REVISION = 'r2026-11-29.316';
+export const APP_REVISION = 'r2026-11-29.317';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

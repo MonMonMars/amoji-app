@@ -1,9 +1,13 @@
 /**
- * FRONT/BACK POKE CONVENTION (owner 2026-11-26)
+ * FRONT/BACK/SIDE POKE CONVENTION (owner 2026-11-26, redefined 2026-11-29)
  *
  *   "the side poke move is now in the correct blend direction, but at the same
  *    time you have flipped the front and back poke move direction, please
  *    reverse only the front and back direction."
+ *
+ *   "the side 45 degree poke move is good, but the front and back poke is
+ *    reversed, and the side poke become blended to front or back, side poke
+ *    should blend to the other side"
  *
  * The sign has been flipped back and forth several times, so this file pins the
  * whole chain numerically instead of a "looks right" number:
@@ -14,15 +18,22 @@
  *   spinePitch > 0         chest +Z (toward camera)  (measured below on seed-san.vrm)
  *   spinePitch < 0         chest −Z (away from camera)
  *
+ * RIG FRAME — why the sign kept "reversing" itself:
+ *   the WORLD frame above is rig-independent, the BONE frame is not. The
+ *   default cast rig (a01-shino) ships a normalized rig yawed 180° (local
+ *   X = −worldX), so a raw local euler tipped the torso the other way. The
+ *   additive channels are applied about world axes now (V1Avatar, see the
+ *   "rig frame" describe below for the invariant that pins it).
+ *
  * Desired behaviour:
  *   FRONT poke → she leans BACK, away from the camera  → spinePitch < 0
  *   BACK  poke → she leans FORWARD, toward the camera  → spinePitch > 0
+ *   SIDE  poke → she leans to the OTHER side, no pitch → roll only
  *
- * `axialRecoilFall()` in lib/poke-hit.ts is the single place that decides it;
- * CompanionCanvas is its only call site. The pinned "toward the poke" numbers
- * in poke-hit.test.ts / poke-side-lean.test.ts are the ENGINE's own contract
- * and stay untouched — this test drives the live canvas path end to end and
- * measures the actual VRM skeleton, so a hand-flip of either layer fails here.
+ * `axialRecoilFall()` / `lateralPokeFall()` in lib/poke-hit.ts are the single
+ * places that decide it; CompanionCanvas is their only call site. This test
+ * drives the live canvas path end to end and measures the actual VRM skeleton,
+ * so a hand-flip of either layer fails here.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -32,13 +43,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 import {
-  axialRecoilFall,
   classifyPoke,
-  lateralFallTowardScreenSide,
+  directionFromAxes,
   type PokeClass,
 } from '../lib/poke-hit';
+import { pokeMotionFor, pokeMotionFall } from '../lib/poke-motion';
 import { pokeSectionBodyReaction, resolvePokeSection } from '../lib/poke-zones';
-import { createV1Avatar, type Avatar } from '../lib/vrm/avatar';
+import { createV1Avatar, worldAxisDelta, type Avatar } from '../lib/vrm/avatar';
+import { makePokeAxes, skeletonAxes } from '../lib/vrm/frame-axes';
 
 const root = path.resolve(import.meta.dirname, '..');
 
@@ -74,9 +86,8 @@ function classify(hit: { x: number; y: number; z: number }, camera: typeof CAMER
 }
 
 /**
- * Exactly the CompanionCanvas path for a centred tap: the fall starts as the
- * punch travel, then the single axial decision, then the tier reaction.
- * (A centred tap takes the `cls.impulse` branch: no finger-offset blend.)
+ * Exactly the CompanionCanvas path for a centred tap: the spec row for the
+ * classified direction → the ONE fall conversion → the tier reaction.
  */
 function bodyFor(
   hit: { x: number; y: number; z: number },
@@ -84,7 +95,8 @@ function bodyFor(
   t = 0.1,
 ) {
   const cls = classify(hit, camera);
-  const bodyFall = axialRecoilFall({ x: cls.impulse.x, z: cls.impulse.z }, cls.zone);
+  const motion = pokeMotionFor(cls.direction, cls.sideSign, cls.zone === 'side' ? 'side' : 'other');
+  const bodyFall = pokeMotionFall(motion);
   const section = resolvePokeSection(cls.zone, cls.direction);
   const body = pokeSectionBodyReaction({
     t,
@@ -269,53 +281,282 @@ describe('front/back lean: away from the camera on the front, toward it on the b
     }
   });
 
-  it('is a single sign on Z: same magnitude, opposite sign, whatever the zone', () => {
-    for (const zone of ['chest', 'torso', 'belly', 'back', 'butt', 'head', 'armL', 'legR'] as const) {
-      expect(axialRecoilFall({ x: 0.2, z: -0.98 }, zone)).toEqual({ x: 0.2, z: 0.98 });
-      expect(axialRecoilFall({ x: -0.2, z: 0.98 }, zone)).toEqual({ x: -0.2, z: -0.98 });
+  it('front/back carry no lateral component, and no zone can change them', () => {
+    const front = pokeMotionFall(pokeMotionFor('front', 1));
+    expect(front.z).toBe(1);
+    expect(Math.abs(front.x)).toBe(0);
+    const back = pokeMotionFall(pokeMotionFor('back', -1));
+    expect(back.z).toBe(-1);
+    expect(Math.abs(back.x)).toBe(0);
+    // The `side` hint only redirects a LATERAL contact to the pure-side row;
+    // an axial direction is unaffected, and `sideSign` is irrelevant to it.
+    for (const sign of [-1, 1]) {
+      expect(pokeMotionFall(pokeMotionFor('front', sign, 'other'))).toEqual(front);
+      expect(pokeMotionFall(pokeMotionFor('back', sign, 'other'))).toEqual(back);
     }
   });
 });
 
-describe('lateral / side behaviour is untouched', () => {
-  it('zone `side` is returned verbatim — the r291 recipe keeps its own pitch', () => {
-    const flank = { x: 0.85, z: -0.53 };
-    expect(axialRecoilFall(flank, 'side')).toEqual(flank);
-    // …and the side tap's visible lean is still the finger's side (roll sign).
-    const lean = lateralFallTowardScreenSide({ x: 1, z: 0 }, -1);
+describe('lateral / side behaviour', () => {
+  it('a pure side poke never touches the axial channel', () => {
+    // The old `side` exemption handed the raw punch travel to the body, so a
+    // flank tap kept the axial half and pitched her toward the camera
+    // (owner 2026-11-29: "the side poke become blended to front or back").
+    // Now the spec row lists ONLY `bend`, so the axial half is exact zero.
+    for (const direction of ['left', 'right'] as const) {
+      for (const sign of [-1, 1]) {
+        const fall = pokeMotionFall(pokeMotionFor(direction, sign, 'side'));
+        expect(Math.abs(fall.z)).toBe(0);
+        expect(Math.abs(fall.x)).toBe(1);
+      }
+    }
+  });
+
+  it('the side recipe keeps a readable lateral lean', () => {
+    // A left-flank poke (sideSign −1) recoils to her RIGHT.
+    const bodyFall = pokeMotionFall(pokeMotionFor('left', -1, 'side'));
+    expect(bodyFall.x).toBeCloseTo(-1, 12); // away from her left flank
     const sideBody = pokeSectionBodyReaction({
       t: 0.12,
-      section: resolvePokeSection('side', 'frontRight'),
+      section: resolvePokeSection('side', 'left'),
       hitZone: 'side',
-      fallX: lean.x,
-      fallZ: flank.z,
-      sideSign: 1,
+      fallX: bodyFall.x,
+      fallZ: bodyFall.z,
+      sideSign: -1,
       softChest: false,
       twist: 0,
     });
+    // Positive chestRoll tips toward her right (world −X): away from her
+    // left flank, i.e. "the other side".
     expect(sideBody.chestRoll).toBeGreaterThan(0.6);
     expect(sideBody.headZ).toBeGreaterThan(0.03);
+    expect(Math.abs(sideBody.spinePitch)).toBe(0);
   });
 
-  it('the lateral lean is a reflection-free pass-through on the X axis', () => {
-    const front = axialRecoilFall({ x: -0.4, z: -0.9 }, 'chest');
-    expect(front.x).toBe(-0.4);
-    expect(front.z).toBe(0.9);
+  it('the lateral channel is a plain pass-through of the spec row', () => {
+    // fall.x = −lateral, so the sign of the spec's lateral intent survives.
+    const motion = pokeMotionFor('right', 1, 'side');
+    expect(motion.lateral).toBe(-1); // contact on her right → lean her left
+    expect(pokeMotionFall(motion).x).toBe(1);
   });
 });
 
 describe('CompanionCanvas wiring', () => {
-  it('decides the axial sign once, at the section-reaction call', () => {
+  it('converts once, through the spec table, and never re-derives a sign', () => {
     const canvas = readFileSync(path.join(root, 'components/CompanionCanvas.tsx'), 'utf8');
-    expect(canvas).toMatch(/axialRecoilFall\s*\(/);
+    // The motion comes from the spec table through the single conversion.
+    expect(canvas).toMatch(/pokeMotionFor\(/);
+    expect(canvas).toMatch(/const bodyFall = pokeMotionFall\(pokeMotion\);?/);
     expect(canvas).toMatch(/fallX:\s*bodyFall\.x/);
     expect(canvas).toMatch(/fallZ:\s*bodyFall\.z/);
-    // The reaction must receive the mirrored vector, not the raw travel.
+    // The reaction must receive the converted pair, not the raw travel.
     expect(canvas).not.toMatch(/fallZ:\s*pokeFallDir\.z/);
-    // Labels/voices read the raw travel vector (classification stays put).
+    // The old per-axis helpers are gone: one boundary, not three.
+    expect(canvas).not.toMatch(/axialRecoilFall|lateralPokeFall/);
+    // Labels/voices still read the raw travel (classification stays put).
     const labelAt = canvas.indexOf('pokeDirection = directionFromAxes(');
-    const signAt = canvas.indexOf('const bodyFall = axialRecoilFall(');
+    const motionAt = canvas.indexOf('pokeMotion = pokeMotionFor(');
     expect(labelAt).toBeGreaterThan(0);
-    expect(signAt).toBeGreaterThan(labelAt);
+    expect(motionAt).toBeGreaterThan(labelAt);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Owner 2026-11-29 acceptance table, measured on the VRM skeleton
+//
+//   | Poke location            | Expected lean                          |
+//   |--------------------------|----------------------------------------|
+//   | Front (toward viewer)    | backward, away from camera             |
+//   | Back (behind character)  | forward, toward camera                 |
+//   | Side 45° left            | AWAY → toward her right                |
+//   | Side 45° right           | AWAY → toward her left                 |
+//   | Pure side 90°            | lateral to the opposite side, no pitch |
+//
+// "Left" is her LEFT (+X on this rig), which is SCREEN-RIGHT with the camera
+// on +Z. The world measurements are what the owner sees; the body fields are
+// what the engine asks for.
+// ---------------------------------------------------------------------------
+
+const HALF_WIDTH = 0.17;
+
+/** Front surface point of the torso ellipse at a lateral offset. */
+function torsoSurface(x: number, y = CHEST.y) {
+  const t = Math.min(1, Math.abs(x) / HALF_WIDTH);
+  return { x, y, z: HIPS.z + HALF_DEPTH * Math.cos(Math.asin(t)) };
+}
+
+/** Exactly the canvas path for a lateral poke: the spec row (pure-side for a
+ *  flank contact), the one conversion, then the tier reaction. */
+function lateralBodyFor(
+  hit: { x: number; y: number; z: number },
+  camera: { x: number; y: number; z: number },
+  t = 0.12,
+) {
+  const cls = classify(hit, camera);
+  const motion = pokeMotionFor(
+    cls.direction,
+    cls.sideSign,
+    cls.zone === 'side' || cls.zone === 'armL' || cls.zone === 'armR' || cls.zone === 'hand'
+      ? 'side'
+      : 'other',
+  );
+  const bodyFall = pokeMotionFall(motion);
+  const section = resolvePokeSection(cls.zone, cls.direction);
+  const body = pokeSectionBodyReaction({
+    t,
+    section,
+    hitZone: cls.zone,
+    fallX: bodyFall.x,
+    fallZ: bodyFall.z,
+    sideSign: cls.sideSign,
+    softChest: false,
+    twist: 0,
+  });
+  return { cls, motion, bodyFall, section, body };
+}
+
+/** World chest + head position after the poke body is applied. */
+function worldChestHead(avatar: Avatar, body: ReturnType<typeof lateralBodyFor>['body']) {
+  avatar.applyPose({
+    headX: 0, headY: 0, headZ: 0,
+    headPitchAdd: body.headX, headRollAdd: body.headZ,
+    spineX: 0, chestX: 0,
+    leftUpperArm: 1.1, rightUpperArm: 1.1,
+    leftLowerArm: 0.3, rightLowerArm: 0.3,
+    spineY: body.spineYaw, chestZ: body.chestRoll,
+    lArmX: body.lArmX, rArmX: body.rArmX,
+    lElbowZ: body.lElbowZ, rElbowZ: body.rElbowZ,
+    spinePitchAdd: body.spinePitch, chestPitchAdd: body.chestPitch,
+    lArmRaise: -body.lArmUp, rArmRaise: -body.rArmUp,
+  });
+  avatar.plantFeet(true, {
+    pitch: body.hipPitch,
+    roll: body.hipRoll,
+    shiftX: body.hipShiftX,
+    shiftZ: body.hipShiftZ,
+  });
+  avatar.update(0);
+  const w = (name: string) => avatar.getBoneNode(name)!.getWorldPosition(new THREE.Vector3());
+  return { chest: w('chest'), head: w('head') };
+}
+
+describe('owner acceptance table: side pokes recoil to the other side', () => {
+  it('45° left flank (her left, +X) leans toward her RIGHT, lateral only', async () => {
+    const hit = torsoSurface(0.12);
+    const { cls, bodyFall, body } = lateralBodyFor(hit, CAMERA_FRONT);
+    expect(cls.zone).toBe('side');
+    expect(cls.sideSign).toBe(-1); // contact on her LEFT
+    // Recoil: −X = her right = AWAY from the poked flank.
+    expect(bodyFall.x).toBeLessThan(-0.5);
+    expect(body.chestRoll).toBeGreaterThan(0.5);
+    // Owner's standing rule: a side poke leans LATERALLY, no pitch at all.
+    expect(Math.abs(body.spinePitch)).toBe(0);
+    expect(Math.abs(body.chestPitch)).toBe(0);
+
+    const avatar = await loadAvatar();
+    avatar.update(0);
+    const restChest = avatar.getBoneNode('chest')!.getWorldPosition(new THREE.Vector3());
+    const restHead = avatar.getBoneNode('head')!.getWorldPosition(new THREE.Vector3());
+    const posed = worldChestHead(avatar, body);
+    expect(posed.chest.x).toBeLessThan(restChest.x - 0.01); // toward her right
+    expect(posed.head.x).toBeLessThan(restHead.x - 0.1);
+  });
+
+  it('45° right flank (her right, −X) is the exact mirror', async () => {
+    const hit = torsoSurface(-0.12);
+    const { cls, bodyFall, body } = lateralBodyFor(hit, CAMERA_FRONT);
+    expect(cls.zone).toBe('side');
+    expect(cls.sideSign).toBe(1); // contact on her RIGHT
+    expect(bodyFall.x).toBeGreaterThan(0.5); // toward her LEFT = away
+    expect(body.chestRoll).toBeLessThan(-0.5);
+    expect(Math.abs(body.spinePitch)).toBe(0);
+
+    const avatar = await loadAvatar();
+    avatar.update(0);
+    const restChest = avatar.getBoneNode('chest')!.getWorldPosition(new THREE.Vector3());
+    const restHead = avatar.getBoneNode('head')!.getWorldPosition(new THREE.Vector3());
+    const posed = worldChestHead(avatar, body);
+    expect(posed.chest.x).toBeGreaterThan(restChest.x + 0.01);
+    expect(posed.head.x).toBeGreaterThan(restHead.x + 0.1);
+  });
+
+  it('pure 90° side view: lateral only, ZERO front/back pitch', async () => {
+    // Camera orbited onto her left flank, contact on the surface facing it.
+    const camera = { x: HALF_WIDTH + CAMERA_DIST, y: 1.05, z: HIPS.z };
+    const hit = { x: HALF_WIDTH, y: 1.05, z: HIPS.z };
+    const { cls, bodyFall, body } = lateralBodyFor(hit, camera);
+    expect(cls.zone).toBe('side');
+    // The spec row is lateral: no axial leak at all.
+    expect(bodyFall.x).toBeLessThan(-0.9);
+    expect(Math.abs(bodyFall.z)).toBe(0);
+    expect(Math.abs(body.spinePitch)).toBe(0);
+    expect(Math.abs(body.chestPitch)).toBe(0);
+    expect(Math.abs(body.hipPitch)).toBe(0);
+    expect(Math.abs(body.headX)).toBe(0);
+    expect(body.chestRoll).toBeGreaterThan(0.6);
+
+    const avatar = await loadAvatar();
+    avatar.update(0);
+    const restChest = avatar.getBoneNode('chest')!.getWorldPosition(new THREE.Vector3());
+    const restHead = avatar.getBoneNode('head')!.getWorldPosition(new THREE.Vector3());
+    const posed = worldChestHead(avatar, body);
+    expect(posed.chest.x).toBeLessThan(restChest.x - 0.01);
+    expect(posed.head.x).toBeLessThan(restHead.x - 0.1);
+    // Lateral, not front/back: the head travels an order of magnitude further
+    // sideways than it does in depth. The old camera-space lean put this poke
+    // entirely into the front/back channel, where that ratio was inverted.
+    // (The pitch channels above are the exact-zero invariant; this is the
+    // rig-level sanity check, and it is robust to the pelvis IK's few mm.)
+    const dxHead = Math.abs(posed.head.x - restHead.x);
+    const dzHead = Math.abs(posed.head.z - restHead.z);
+    expect(dxHead).toBeGreaterThan(dzHead * 10);
+  });
+});
+
+describe('rig frame: additive rotations follow HER axes, whatever the rig yaw', () => {
+  // The regression that made this bug recur. The default cast rig (a01-shino)
+  // ships a normalized rig yawed 180° vs seed-san, so a raw local euler (and
+  // even a WORLD-axis euler) pitched her the other way on half the cast.
+  // Measured, not assumed:
+  //   seed-san  her right = −worldX, forward = +worldZ
+  //   a01-shino her right = +worldX, forward = −worldZ
+  it('a rig yawed by ψ applies the same rotation in HER frame', () => {
+    const home = makePokeAxes(); // right −X, forward +Z
+    const axesFor = (yaw: number) => {
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+      const axes = makePokeAxes();
+      axes.right.applyQuaternion(q);
+      axes.forward.applyQuaternion(q);
+      return axes;
+    };
+    const pitch = 0.35, yaw = -0.2, bend = 0.5;
+    const homeDelta = worldAxisDelta(null, home, pitch, yaw, bend, new THREE.Quaternion());
+    for (const rigYaw of [0, Math.PI, 0.7, -2.4, Math.PI / 2, -Math.PI / 3]) {
+      const parent = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rigYaw);
+      const delta = worldAxisDelta(parent, axesFor(rigYaw), pitch, yaw, bend, new THREE.Quaternion());
+      // parent · delta is the bone's world orientation after the additive.
+      const got = parent.clone().multiply(delta);
+      // Her frame was yawed with the parent, so her motion is the home motion
+      // conjugated by that yaw: R(ψ)·R_home·R(ψ)⁻¹ · parent = R(ψ)·R_home.
+      const want = new THREE.Quaternion()
+        .setFromAxisAngle(new THREE.Vector3(0, 1, 0), rigYaw)
+        .multiply(homeDelta);
+      expect(got.angleTo(want), `rig yaw ${rigYaw}`).toBeLessThan(1e-6);
+    }
+  });
+
+  it('the VRM 1.0 additive paths rotate about measured axes, not a raw euler', () => {
+    const src = readFileSync(path.join(root, 'lib/vrm/avatar.ts'), 'utf8');
+    // two call sites (stable add + clip head add) plus the exported helper
+    expect(src.match(/worldAxisDelta\(/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+    // the skeleton must be measured, not assumed
+    expect(src).toMatch(/skeletonAxes\(/);
+    // the old local-space application must not come back
+    expect(src).not.toMatch(/node\.quaternion\.copy\(slot\.base\)\.multiply\(/);
+    expect(src).not.toMatch(/node\.quaternion\.copy\(this\.headAddBaseQ\)\.multiply\(/);
+    // the hips lean is axis-based too
+    const feet = readFileSync(path.join(root, 'lib/vrm/plant-feet.ts'), 'utf8');
+    expect(feet).toMatch(/worldAxisDelta\(/);
+    expect(feet).not.toMatch(/hips\.quaternion\.multiply\(_q\)/);
   });
 });

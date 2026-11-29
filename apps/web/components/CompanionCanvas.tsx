@@ -28,11 +28,11 @@ import {
   ndcPointInElementLocal,
   pokeArmSideFromScreenPush,
   armZoneFromScreen,
-  axialRecoilFall,
   POKE_REACTION_MS,
   type PokeDirection,
   type TalkZone,
 } from '../lib/poke-hit';
+import { pokeMotionFall, pokeMotionFor, type PokeMotion } from '../lib/poke-motion';
 import { pokeSectionBodyReaction, resolvePokeSection, type PokeSection, type PokeSectionId } from '../lib/poke-zones';
 import { clipFreesFeet, collectPlantRest, pinPlantedClipTracks } from '../lib/vrm/plant-feet';
 import { humanoidRestHipsY, sanitizeClipHipsScale } from '../lib/vrm/vrma-hips-scale';
@@ -1633,6 +1633,10 @@ export default function CompanionCanvas({
     let pokeSideSign = 1;
     // Push direction comes from the hit vs the character's facing.
     const pokeFallDir = new THREE.Vector3(0, 0, -1);
+    // THE motion intent (lib/poke-motion.ts): set once when the poke lands,
+    // consumed by the body every frame of the reaction. Independent of the
+    // camera and of `pokeFallDir` (which only picks the voice/label slot).
+    let pokeMotion: PokeMotion = pokeMotionFor('front', 1);
     // r2026-10-04.58: which library performance the move trigger already
     // fired for (rising-edge firing ??one clip start per triggerMove)
     let mvHandled: MoveKind | null = null;
@@ -1908,15 +1912,16 @@ export default function CompanionCanvas({
                 hipsW,
                 camRightXZ,
               );
-            // Owner R13 (#409 + #434): poke the screen-left side and the body
-            // tips screen-left; poke screen-right and it tips screen-right.
-            // Do NOT "recoil away" from the finger - #443/#554 did that and
-            // the owner rejected it. 8-way direction comes from the final
-            // fall vector in the character frame + camera/ray.
+            // LABEL/VOICE PATH ONLY — this vector no longer feeds the body.
+            // It picks the poke section id (and therefore the spoken line and
+            // the SFX slot), which the owner has accepted, so it keeps the
+            // r291 camera-space blend verbatim. MOTION comes from
+            // `pokeMotionFor()` below, in HER frame; do not wire this vector
+            // back into the reaction.
+            const lateralOnly =
+              pokeZone === 'side' || pokeZone === 'armL' || pokeZone === 'armR' || pokeZone === 'hand';
             {
               const lean = lateralFallTowardScreenSide(camRightXZ, leanSide);
-              const lateralOnly =
-                pokeZone === 'side' || pokeZone === 'armL' || pokeZone === 'armR' || pokeZone === 'hand';
               const fingerOffCenter = hipsOnScreen && Math.abs(ptrLocal.x - hipsLocal.x) > 14;
               if (lateralOnly) {
                 pokeFallDir.set(
@@ -1937,10 +1942,8 @@ export default function CompanionCanvas({
                 if (len > 1e-6) pokeFallDir.multiplyScalar(1 / len);
               }
             }
-            // Owner report 2026-11-22 (second time): a side poke must never
-            // blend to the opposite side. Anchor the LATERAL component to the
-            // finger's screen side. This only touches X; the axial (Z) sign is
-            // decided once, below, by axialRecoilFall().
+            // Anchor the lateral half to the finger's screen side — the rule
+            // the owner accepted for the label/voice of off-centre taps.
             {
               const fingerFall = flipPokeFallToFingerSide(pokeFallDir, camRightXZ, leanSide);
               pokeFallDir.set(fingerFall.x, 0, fingerFall.z);
@@ -1979,6 +1982,15 @@ export default function CompanionCanvas({
               cls.right,
             );
             pokeSection = resolvePokeSection(pokeZone, pokeDirection);
+            // THE motion intent (lib/poke-motion.ts). Keyed by the classified
+            // poke in HER frame; the camera never enters it. A `side` zone
+            // always takes the pure lateral row, even when the ray's octant
+            // was promoted to a diagonal.
+            pokeMotion = pokeMotionFor(
+              cls.direction,
+              cls.sideSign,
+              cls.zone === 'side' ? 'side' : 'other',
+            );
           }
           // No full-skeleton slerp here. That blend was easing toward a
           // flipped euler and shrinking the punch to a twitch.
@@ -2145,18 +2157,15 @@ export default function CompanionCanvas({
         let skLArm = 0, skRArm = 0, skLElb = 0, skRElb = 0, skLUp = 0, skRUp = 0;
         let skHip = 0, skHipRoll = 0, skHipX = 0, skHipZ = 0;
         if (boost > 0) {
-          // Front/back lean sign — THE single decision (lib/poke-hit.ts header).
-          // pokeFallDir is the punch TRAVEL vector (a front hit travels −Z), and
-          // pokeBodyReaction leans along −fallZ, so hand it the mirrored Z to
-          // make her recoil AWAY from the punch: front poke → leans back, away
-          // from the camera; back poke → leans forward, toward the camera.
-          // `pokeSection` above was resolved from the raw travel vector, so the
-          // front/back LABEL and voice slot are untouched. Lateral (X) is
-          // untouched too; `side` is returned verbatim by the helper.
-          const bodyFall = axialRecoilFall(
-            { x: pokeFallDir.x, z: pokeFallDir.z },
-            pokeZone,
-          );
+          // THE motion intent → the fall pair `pokeBodyReaction` consumes.
+          // `pokeMotionFall` is the ONLY frame conversion in the poke path
+          // (lib/poke-motion.ts): it encodes "her forward / her right" into a
+          // plain sign pair, and the avatar applies it about HER axes. The
+          // camera, the screen and world X cannot reach these numbers, which is
+          // what stops a sign flip from fixing one rig and breaking another.
+          // `pokeSection`/`pokeDirection` above were resolved from the raw
+          // travel vector, so the label and voice slot are untouched.
+          const bodyFall = pokeMotionFall(pokeMotion);
           const hit = pokeSectionBodyReaction({
             t: 1 - boost,
             section: pokeSection,
