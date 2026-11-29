@@ -25,6 +25,7 @@ import { isMasterMuted, subscribeMasterMute } from './master-mute';
 import {
   backgroundSoundOnFactor, isBackgroundSoundMuted, subscribeBackgroundSound,
 } from './background-sound';
+import { subscribeBgmDuck, syncBgmDuck } from './bgm-duck';
 
 // ---------------------------------------------------------------------------
 // pure data — node-testable
@@ -112,13 +113,45 @@ export function ambientPlaying(): boolean {
   return current !== null;
 }
 
+// ---- shared BGM speech duck (lib/bgm-duck.ts) -------------------------------
+// The ambient scene bed is a background path too: rain / fire / wind must get
+// out of the way of her voice exactly like the music beds do. Level is the
+// user's SFX step × the Background-sound mute switch × the shared duck factor.
+// The ambient elements are already far below speech (element gains 0.014–0.085),
+// so they take the duck but not the extra idle trim music beds get; the owner's
+// "BGM too loud" report is about music, and dimming rain/wind further would
+// make a chosen scene unreadable.
+let ambientDuck = 1;
+let ambientDuckUnsub: (() => void) | null = null;
+
+/** Master level for the live ambient bed (0 when muted). */
+function ambientLevel(step?: number): number {
+  const stepLevel = typeof step === 'number'
+    ? (isVolumeStep(step) ? step : DEFAULT_VOLUME) / 100
+    : volumeLinear('sfxVol');
+  return stepLevel * backgroundSoundOnFactor() * ambientDuck;
+}
+
+function armAmbientDuck(): void {
+  ambientDuck = syncBgmDuck();
+  if (!ambientDuckUnsub) {
+    ambientDuckUnsub = subscribeBgmDuck((factor) => {
+      ambientDuck = factor;
+      applyAmbientMute();
+    });
+  }
+}
+
+function disarmAmbientDuck(): void {
+  if (!ambientDuckUnsub) return;
+  ambientDuckUnsub();
+  ambientDuckUnsub = null;
+}
+
 /** Re-apply the settings SFX step without restarting the bed. */
 export function applySfxLevel(step?: number): void {
-  const g = (typeof step === 'number'
-    ? (isVolumeStep(step) ? step : DEFAULT_VOLUME) / 100
-    : volumeLinear('sfxVol')) * backgroundSoundOnFactor();
   if (!current || !ac) return;
-  try { current.handle.master.gain.value = g; } catch { /* closed */ }
+  try { current.handle.master.gain.value = ambientLevel(step); } catch { /* closed */ }
 }
 
 // ---- r102: voice-hold — foley never rings over a speak attempt -------------
@@ -379,10 +412,11 @@ export function ambientStart(sceneId: string): void {
   if (!c || !sfxEnabled()) return;
   if (current && current.scene === sceneId) return;
   ambientStop();
+  armAmbientDuck();
   const master = c.createGain();
   master.gain.setValueAtTime(0, c.currentTime);
   master.gain.linearRampToValueAtTime(
-    volumeLinear('sfxVol') * backgroundSoundOnFactor(),
+    ambientLevel(),
     c.currentTime + 2.5,
   );
   master.connect(c.destination);
@@ -428,6 +462,7 @@ export function ambientStop(): void {
   if (!current) return;
   const { handle } = current;
   current = null;
+  disarmAmbientDuck();
   const c = ac;
   if (!c) { handle.teardown(); return; }
   try {
@@ -439,16 +474,17 @@ export function ambientStop(): void {
 }
 
 /**
- * Settings → Background sound: silence the live ambient bed now, or bring it
- * back at the stored SFX step. The bed keeps running (its scheduled ticks skip
+ * Settings → Background sound and the speech duck: silence the live ambient
+ * bed now, bring it back at the stored SFX step, or ride the shared duck
+ * factor while she speaks. The bed keeps running (its scheduled ticks skip
  * while muted), so unmute is instant and the scene never re-crossfades.
  */
 export function applyAmbientMute(): void {
   if (!current || !ac) return;
   try {
-    current.handle.master.gain.value = isBackgroundSoundMuted()
-      ? 0
-      : volumeLinear('sfxVol');
+    // ambientLevel() folds in the mute switch (0) AND the shared speech duck,
+    // so the same writer serves both the toggle and lib/bgm-duck.ts.
+    current.handle.master.gain.value = ambientLevel();
   } catch { /* closed */ }
 }
 

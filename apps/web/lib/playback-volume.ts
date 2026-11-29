@@ -32,6 +32,13 @@ export function setPlaybackVolume(_v: number): void {
 
 /** Scale an HTMLMediaElement's volume by the user's master slider. */
 export function applyPlaybackVolume(audio: HTMLMediaElement): void {
+  // Song-bed / streamed music elements own their gain contract
+  // (lib/bgm-mix.ts: base × BGM step × idle trim × speech duck × mute).
+  // Writing the dialogue level here used to slam a bed back up to full voice
+  // volume on every tab return / master unmute — the "BGM too loud" symptom.
+  try {
+    if (audio.dataset?.amojiBgm === '1') return;
+  } catch { /* non-DOM Audio stub */ }
   const level = getPlaybackVolume();
   try {
     audio.volume = level;

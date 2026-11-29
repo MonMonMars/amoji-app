@@ -15,6 +15,7 @@
 // exercised through the real gesture-clip player (lib/play-voice-clip.ts).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BGM_IDLE_TRIM } from '../lib/bgm-mix';
 
 // ---- fake WebAudio ---------------------------------------------------------
 
@@ -251,7 +252,7 @@ describe('background sound mute', () => {
     const { bg, music } = engines!;
     music.startMusic('juno');
     const before = music.backgroundSoundSnapshot().band;
-    expect(before).toBeCloseTo(0.12 * 0.8, 6); // theme volume × BGM step
+    expect(before).toBeCloseTo(0.12 * 0.8 * BGM_IDLE_TRIM, 6); // theme volume × BGM step × idle trim
 
     bg.setBackgroundSoundMuted(true); // CustomEvent → music.applyBackgroundSoundMute()
     expect(music.backgroundSoundSnapshot().band).toBe(0);
@@ -320,7 +321,7 @@ describe('background sound mute', () => {
     expect(sfx.ambientGainSnapshot()).toBe(0);
 
     bg.setBackgroundSoundMuted(false);
-    expect(music.backgroundSoundSnapshot().band).toBeCloseTo(0.12 * 0.8, 6);
+    expect(music.backgroundSoundSnapshot().band).toBeCloseTo(0.12 * 0.8 * BGM_IDLE_TRIM, 6);
     expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.8, 6);
   });
 
