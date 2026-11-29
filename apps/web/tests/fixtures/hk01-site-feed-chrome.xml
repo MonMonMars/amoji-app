@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Real HK01 Google News site-feed items (q=site:hk01.com&hl=zh-HK&gl=HK&ceid=HK:zh-Hant).
+  Items 0 and 1 are the outlet's own homepage/vertical landing pages — the site
+  name read out as "content". Item 2 is the real story (title stub only: Google's
+  <description> is just <a>title</a> + the outlet name).
+-->
+<rss version="2.0">
+  <channel>
+    <title>"site:hk01.com" - Google 新聞</title>
+    <item>
+      <title>最新即時新聞 | 即時要聞港聞及社會議題 - 香港01</title>
+      <pubDate>Thu, 20 Jan 2022 08:50:57 GMT</pubDate>
+      <description>&lt;a href="https://news.google.com/rss/articles/x" target="_blank"&gt;最新即時新聞 | 即時要聞港聞及社會議題&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;香港01&lt;/font&gt;</description>
+      <source url="https://www.hk01.com">香港01</source>
+    </item>
+    <item>
+      <title>香港01｜hk01.com 倡議型媒體 - 香港01</title>
+      <pubDate>Fri, 25 Dec 2015 08:16:39 GMT</pubDate>
+      <description>&lt;a href="https://news.google.com/rss/articles/y" target="_blank"&gt;香港01｜hk01.com 倡議型媒體&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;香港01&lt;/font&gt;</description>
+      <source url="https://www.hk01.com">香港01</source>
+    </item>
+    <item>
+      <title>AI搶飯碗1｜三料碩士IT女寄500份CV得個桔！ AI扼殺行業黃金時代 - 香港01</title>
+      <pubDate>Fri, 27 Nov 2026 03:00:52 GMT</pubDate>
+      <description>&lt;a href="https://news.google.com/rss/articles/z" target="_blank"&gt;AI搶飯碗1｜三料碩士IT女寄500份CV得個桔！ AI扼殺行業黃金時代&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;香港01&lt;/font&gt;</description>
+      <source url="https://www.hk01.com">香港01</source>
+    </item>
+  </channel>
+</rss>
