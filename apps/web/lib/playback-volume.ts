@@ -1,5 +1,5 @@
 'use client';
-// Dialogue / TTS level (0.2–1) from the settings steps 20/40/60/80/100.
+// Dialogue / TTS level (0.2–1) from the Settings voice slider (20…100).
 // Stored on prefs as voiceVol. Mic state does not touch this.
 
 import { DEFAULT_VOLUME, volumeLinear } from './audio-levels';
@@ -20,7 +20,10 @@ export function forcePlaybackVolume(level: number | null): void {
 export function getPlaybackVolume(): number {
   if (forcedPlaybackVolume != null) return forcedPlaybackVolume;
   const v = volumeLinear('voiceVol');
-  // A stored 0 (or a bad parse) used to mute Edge and every clip. Steps start at 20.
+  // Belt and braces for a corrupt blob: lib/audio-levels.ts already validates
+  // into 20…100 and defaults to 80, so `v` can never be 0 from storage. This
+  // stays because a stored 0 (or a bad parse) used to mute Edge and every clip;
+  // a silent app is worse than a wrong level. Never return 0 here.
   if (!Number.isFinite(v) || v <= 0) return Math.min(DEFAULT_VOLUME / 100, MASTER_OUTPUT_CAP);
   return Math.min(v, MASTER_OUTPUT_CAP);
 }

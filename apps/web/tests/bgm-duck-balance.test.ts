@@ -412,3 +412,96 @@ describe('one shared contract — every BGM path, no stray gain', () => {
     expect(speech.volume).toBeCloseTo(VOICE_DEFAULT, 6);
   });
 });
+
+// r2026-11-29.317 — the five step buttons became sliders (20…100). The level
+// they produce must reach the mix unchanged: a slider value that quietly
+// snapped back to 80 (the old `isVolumeStep` closed set) would look like "the
+// slider does nothing" on a phone, and a user gain must never cancel the duck.
+describe('the continuous Settings slider feeds the same contract', () => {
+  /**
+   * The sheet's slider handler writes the prefs key and then applies the level
+   * in the same click (SettingsSheet `onLevel`). Both halves matter: the duck
+   * poll re-reads the *stored* level on every tick (lib/music.ts
+   * `writeBgmGains`), so a value that is only applied — never stored — would be
+   * snapped back the moment she speaks. Mirror both halves here.
+   */
+  const setLevel = (key: 'bgmVol' | 'voiceVol' | 'sfxVol', level: number): void => {
+    const ls = (globalThis as { localStorage?: Storage }).localStorage;
+    if (!ls) throw new Error('fake localStorage missing');
+    const cur = JSON.parse(ls.getItem('amoji.prefs.v1') ?? '{}') as Record<string, unknown>;
+    ls.setItem('amoji.prefs.v1', JSON.stringify({ ...cur, [key]: level }));
+  };
+
+  it('applyBgmLevel honours any value and the duck still composes on top', { timeout: 20_000 }, async () => {
+    const { music, speech } = await enginesForTest();
+    music.startMusic('juno');
+    const themeVol = music.getTheme('juno').volume;
+
+    setLevel('bgmVol', 73);
+    music.applyBgmLevel(73);
+    expect(music.backgroundSoundSnapshot().band).toBeCloseTo(bgmGain(themeVol, 0.73, 'bgmVol'), 6);
+
+    speech.notifySpeaking('A line while the BGM slider is being dragged', Date.now());
+    vi.advanceTimersByTime(150);
+    expect(music.backgroundSoundSnapshot().band)
+      .toBeCloseTo(bgmGain(themeVol, 0.73, 'bgmVol') * BGM_DUCK_FACTOR, 6);
+
+    // Dragging again mid-sentence keeps the duck: user gain × duck, never one
+    // replacing the other.
+    setLevel('bgmVol', 35);
+    music.applyBgmLevel(35);
+    expect(music.backgroundSoundSnapshot().band)
+      .toBeCloseTo(bgmGain(themeVol, 0.35, 'bgmVol') * BGM_DUCK_FACTOR, 6);
+
+    speech.endLipSync();
+    vi.advanceTimersByTime(2500);
+    expect(music.backgroundSoundSnapshot().band).toBeCloseTo(bgmGain(themeVol, 0.35, 'bgmVol'), 6);
+
+    // The slider floor is 20, so 0 can only arrive corrupt → 80, never silence.
+    music.applyBgmLevel(0);
+    expect(music.backgroundSoundSnapshot().band).toBeCloseTo(bgmGain(themeVol, 0.8, 'bgmVol'), 6);
+  });
+
+  it('applySfxLevel honours any value; Background sound mute is still exactly 0', { timeout: 20_000 }, async () => {
+    const { sfx, bg } = await enginesForTest();
+    sfx.ambientStart('rain');
+    setLevel('sfxVol', 73);
+    sfx.applySfxLevel(73);
+    expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.73, 6);
+
+    bg.setBackgroundSoundMuted(true);
+    expect(sfx.ambientGainSnapshot()).toBe(0);
+
+    // The chosen level survives underneath the mute.
+    bg.setBackgroundSoundMuted(false);
+    expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.73, 6);
+
+    setLevel('sfxVol', 20);
+    sfx.applySfxLevel(20);
+    expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.2, 6);
+  });
+
+  it('applyDialogueLevel moves a sung clip and keeps its duck', { timeout: 20_000 }, async () => {
+    const { music, speech } = await enginesForTest();
+    setLevel('voiceVol', 80);
+    music.startLibraryPerformance({ kind: 'song', lang: 'en', gender: 'female', n: 0, ms: 4000 });
+    await flush();
+    // A sung performance is foreground (voiceVol): no idle trim, but it ducks.
+    const songGain = (level: number, duck = 1) =>
+      bgmGain(CLIP_BASE_GAIN.song, level / 100, 'voiceVol', duck);
+
+    expect(music.backgroundSoundSnapshot().bedVolume).toBeCloseTo(songGain(80), 6);
+    setLevel('voiceVol', 73);
+    music.applyDialogueLevel(73);
+    expect(music.backgroundSoundSnapshot().bedVolume).toBeCloseTo(songGain(73), 6);
+
+    speech.notifySpeaking('Singing under a spoken line', Date.now());
+    vi.advanceTimersByTime(150);
+    expect(music.backgroundSoundSnapshot().bedVolume).toBeCloseTo(songGain(73, BGM_DUCK_FACTOR), 6);
+
+    speech.endLipSync();
+    vi.advanceTimersByTime(2500);
+    music.applyDialogueLevel(0);
+    expect(music.backgroundSoundSnapshot().bedVolume).toBeCloseTo(songGain(80), 6);
+  });
+});

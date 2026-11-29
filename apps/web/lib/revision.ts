@@ -771,7 +771,21 @@
 // no longer shipping, and the Add pool only lists a second voice where one
 // actually exists (ja has none). (.314 was taken by #626 while this branch was
 // in review, so the serial renumbers.)
-export const APP_REVISION = 'r2026-11-29.317';
+// r2026-11-29.318: Settings volume STEPS became SLIDERS. Owner: "add background
+// sound volumn and character voice volumn scrolling bar at the setting page" —
+// the three level rows (voice / background sound / effects) already existed as
+// five 20/40/60/80/100 buttons, so this is a UI conversion of one control
+// family, not a new volume system. lib/audio-levels.ts now accepts any integer
+// 20…100, keeps DEFAULT_VOLUME (80) for anything corrupt (never 0 — a bad
+// parse must not mute her), and a legacy stored 20/40/60/80/100 reads back
+// unchanged. Same prefs keys (bgmVol / voiceVol / sfxVol), same single
+// application points (applyBgmLevel / applyDialogueLevel / applySfxLevel), and
+// the −12 dB speech duck from #624 still composes on top of the user's gain.
+// Regression: tests/audio-levels.test.ts, tests/settings-volume-slider-a11y.test.ts,
+// tests/bgm-duck-balance.test.ts ("the continuous Settings slider…").
+// (.317 was taken by #629, the poke motion rebuild, while this branch was in
+// review, so the serial renumbers again.)
+export const APP_REVISION = 'r2026-11-29.318';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
