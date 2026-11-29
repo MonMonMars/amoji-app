@@ -6,63 +6,47 @@
 // ===========================================================================
 // POKE SPACE CONVENTION — AUTHORITATIVE. Read this before changing ANY sign.
 // ===========================================================================
-// This file has had its front/back lean flipped back and forth by successive
-// agents because nobody wrote the frame down. It is written down now, traced
-// to code, not to intuition.
+// The motion decision lives in ONE place: `lib/poke-motion.ts`
+// (POKE_MOTION_SPEC + pokeMotionFor + pokeMotionFall). This file owns the
+// OTHER half: turning a contact into a zone, an octant label, a voice slot and
+// a set of pose amplitudes. Read the two together; never re-derive a sign here.
 //
-// CAMERA
-//   CompanionCanvas.applyCamera():
-//       camera.position.set(
-//         target.x + dist·sin(phi)·sin(theta),
-//         target.y + dist·cos(phi),
-//         target.z + dist·sin(phi)·cos(theta));
-//   Home is theta = 0 (CompanionCanvas HOME) and phi = PHI_HOME = 1.53 ≈ π/2
-//   (lib/orbit-limits.ts), so the camera sits on **+Z** at
-//   (0, ~1.05 + 0.04·dist, +0.999·dist) and looks toward **−Z**.
-//   `camera-right` is +X.
+// WHAT THIS FILE PRODUCES (and what owns it)
+//   classifyPoke().zone       which body band was hit — decides the gains.
+//   classifyPoke().direction  which octant the punch came FROM — decides the
+//                             label and the voice slot. MUST NOT FLIP.
+//   classifyPoke().impulse    the punch TRAVEL vector (the camera ray, into
+//                             her). Front hit → −Z, back hit → +Z.
+//   classifyPoke().right      HER right axis, measured from the shoulder line
+//                             (rightShoulder − leftShoulder). Rig-independent.
+//   classifyPoke().forward    HER forward axis = up × right.
+//   classifyPoke().sideSign   +1 if the contact is on her RIGHT, −1 if LEFT.
 //
-// MODEL ROOT
-//   lib/vrm/avatar.ts calibrateFacing() premultiplies the avatar root yaw
-//   until the shoulder axis says forward == +Z:
-//        // forward = up × (right−left); we want forward == +Z
-//        const fx = d.z; const fz = -d.x;   // d = rightShoulder − leftShoulder
-//   Shipped seed-san bind pose: leftShoulder x = +0.0434,
-//   rightShoulder x = −0.0434 (measured in tests/poke-front-back-convention).
-//   ⇒ character-right = −X and, by the rule above, character-forward = +Z.
+// HER FRAME (the only frame the body reaction knows)
+//   forward  = the way she faces. With the home camera it points at the
+//              viewer (she faces us).
+//   right    = her anatomical right = screen-LEFT from the home camera.
+//   `fallX`/`fallZ` are expressed in THIS frame — not world X/Z, not screen.
+//   The avatar applies them about HER axes, measured from the skeleton every
+//   frame (lib/vrm/frame-axes.ts, `worldAxisDelta`), so a yawed rig, a clip
+//   that turns her, or a different model cannot flip the lean.
 //
-//   character-forward  = +Z  → **TOWARD the camera** (she faces us)
-//   character-right    = −X  → screen-LEFT (camera-right is +X)
+// THE SIGN PAIR inside pokeBodyReaction (fixed, never a per-poke decision)
+//   az   = −fallZ   → positive az pitches the top of the body toward +forward
+//   roll = +fallX   → positive fallX bends the top of the body toward −right
+//   `pokeMotionFall()` is the ONLY encoder of that pair:
+//       fall = { x: −lateral, z: −axial }
+//   e.g. a front poke is axial −1 → fallZ +1 → spinePitch < 0 → the chest
+//   travels backward, away from a viewer in front of her.
 //
-// WHAT `impulse` MEANS (classifyPoke / recoilXZ)
-//   `impulse` is the PUNCH TRAVEL vector = the camera ray, i.e. the direction
-//   the finger moves THROUGH her. recoilXZ() prefers `extra.rayDir` (the
-//   camera→contact ray) and `recoilXZ` returns it verbatim, so:
-//       poke on her CHEST (camera side)  → travel −Z → impulse.z ≈ −1
-//       poke on her BACK  (camera behind) → travel +Z → impulse.z ≈ +1
-//   directionFromAxes() evaluates atan2(s, −f), so a −Z travel reads `front`
-//   and a +Z travel reads `back`. That sign owns the voice slot and the zone
-//   gains and MUST NOT flip — only the body reaction moves (below).
-//
-// BODY LEAN, FRONT/BACK (owner 2026-11-26: "reverse only the front and back")
-//   She recoils AWAY from an axial poke:
-//       front poke (travel −Z) → lean −Z → AWAY from the camera
-//       back poke  (travel +Z) → lean +Z → TOWARD the camera
-//   spinePitch sign is measured on the shipped VRM, not assumed
-//   (tests/poke-front-back-convention.test.ts):
-//       spinePitch > 0 → chest world z rises  (toward +Z = toward camera)
-//       spinePitch < 0 → chest world z falls  (toward −Z = away from camera)
-//   so a FRONT poke must end with spinePitch < 0.
-//
-// THE SINGLE SIGN DECISION
-//   pokeBodyReaction() leans ALONG −fallZ (AXIAL_TOWARD_POKE = −1):
-//       | poke  | impulse.z | fallZ given to pokeBodyReaction | az=−fallZ | spinePitch | chest |
-//       | front |    −1     | +1 (axialRecoilFall mirrors it)  |    −1     |  negative  | −Z, away |
-//       | back  |    +1     | −1                               |    +1     |  positive  | +Z, toward |
-//   axialRecoilFall() is the one and only place the axial sign is decided; its
-//   single call site is CompanionCanvas, at the pokeSectionBodyReaction call.
-//   Lateral (X) is untouched there: the side lean still tips toward the
-//   finger's screen side (r291), and zone `side` keeps its recipe verbatim.
-//   If a direction looks wrong, fix it HERE — never by flipping a test.
+// RIG FRAME — why the old code flipped on the phone
+//   A VRM 1.0 normalized rig inherits the model's authored orientation. The
+//   shipped cast is not yaw-aligned with seed-san (the test fallback), so a raw
+//   local Euler delta tipped one rig forward and the other backward. Applying
+//   the delta about WORLD axes fixed that but still assumed she faces world +Z,
+//   which is only true at rest. The additive channels are now expressed about
+//   her measured axes, which is correct for every rig at every rotation.
+//   Regression: tests/poke-motion-screen-space.test.ts.
 // ===========================================================================
 
 export type TalkZone =
@@ -192,8 +176,8 @@ function recoilXZ(hit: Vec3, hips: Vec3, extra?: PokeHitExtra): { x: number; z: 
   // Prefer the poke ray: the punch continues through the contact. Mesh
   // normals are next (outward → recoil is −normal). Hips−hit is last.
   // NOTE: this is the TRAVEL vector (into her), which is why a front chest
-  // tap returns −Z. The body's away-from-the-punch lean is applied by the
-  // caller through axialRecoilFall(); see the convention header.
+  // tap returns −Z. It is the classifier's input, not the body's: motion is
+  // built in HER frame by lib/poke-motion.ts (see the convention header).
   if (extra?.rayDir && Math.hypot(extra.rayDir.x, extra.rayDir.z) >= 0.25) {
     return normXZ({ x: extra.rayDir.x, z: extra.rayDir.z });
   }
@@ -434,7 +418,8 @@ interface Gains {
  * physical hit as the front poke on the same band, seen from the other side, so
  * it must use the SAME recipe — gains, spring shape and arm flinch included.
  * The only thing that may differ is the SIGN of the axial fall, and that is
- * decided once, for every axial zone, in `axialRecoilFall()`.
+ * decided once, for every axial zone, by `pokeMotionFor()` in
+ * `lib/poke-motion.ts`.
  *
  * This function used to carry separate `fromBack` rows (chest: spine 0.64 vs
  * 0.6, chest 0.34 vs 0.68, arm 0.34 vs 0.42 …) and a whole `case 'back'` row
@@ -500,51 +485,28 @@ const CAP = {
   shift: 0.07,
 } as const;
 
-/** Extra lateral lean amp for side taps (sign from fallX: same side as the finger, R13). */
+/**
+ * Extra lateral lean amp for side taps. The SIGN comes from `fallX`, which
+ * `pokeMotionFall` (lib/poke-motion.ts) derives from HER frame — the body
+ * bends away from the contacted flank.
+ */
 const LATERAL_LEAN_AMP = 1.38;
 
 /**
  * Engine axis convention: `spinePitch = az·gain·punch` with `az = fallZ·−1`,
- * i.e. pokeBodyReaction leans ALONG −fallZ. It is NOT the front/back rule by
- * itself — the caller decides which vector to hand it.
+ * so positive `fallZ` pitches the top of the body AWAY from her forward axis.
  *
- * The live canvas hands `axialRecoilFall()` output, which mirrors the axial
- * component of the punch-travel vector, so a front poke ends up with
- * spinePitch < 0 and she leans AWAY from the camera (owner 2026-11-26:
- * "reverse only the front and back"). See the convention header at the top of
- * this file for the traced camera/model axes and the sign table.
+ * `fallX`/`fallZ` are in HER frame (forward / right), never world X/Z and
+ * never screen axes. `pokeMotionFall()` in lib/poke-motion.ts is their only
+ * encoder; a front poke reaches this function as fallZ = +1 (spinePitch < 0,
+ * chest travels backward, away from a viewer in front of her).
  *
- * The direct unit tests in tests/poke-{hit,side-lean,8way-fullbody}.test.ts
- * pin this engine's numbers with the raw travel vector (front → −1 → positive
- * pitch). Those numbers are a property of THIS function and are intentionally
- * unchanged; the owner-facing direction lives in axialRecoilFall().
+ * The unit tests pin this engine's raw numbers with the raw travel vector
+ * (front → −1 → positive pitch). Those numbers are a property of THIS
+ * function and are intentionally unchanged; the owner-facing direction is
+ * decided in lib/poke-motion.ts.
  */
 const AXIAL_TOWARD_POKE = -1;
-
-/**
- * THE front/back sign decision. Mirror the AXIAL (Z) component of the
- * punch-travel fall so the body recoils away from the punch; the lateral (X)
- * component is returned untouched so no side lean can move.
- *
- *   poke on her chest, camera at +Z → travel (0, −1) → body fall (0, +1)
- *   poke on her back,  camera at −Z → travel (0, +1) → body fall (0, −1)
- *
- * With `az = fallZ·AXIAL_TOWARD_POKE` inside pokeBodyReaction that is
- * spinePitch < 0 (chest toward −Z, away from the camera) for a front poke and
- * spinePitch > 0 (chest toward +Z, toward the camera) for a back poke.
- *
- * Zone `side` is returned verbatim: the owner confirmed the r291 side blend is
- * correct ("the side poke move is now in the correct blend direction"), and
- * its lateral recipe (roll toward the finger) is driven by `fallX`, which this
- * function never touches. Only the front/back axis changes here.
- */
-export function axialRecoilFall(
-  fall: { x: number; z: number },
-  zone: TalkZone,
-): { x: number; z: number } {
-  if (zone === 'side') return { x: fall.x, z: fall.z };
-  return { x: fall.x, z: -fall.z };
-}
 
 function clamp(v: number, m: number): number {
   return v < -m ? -m : v > m ? m : v;
@@ -553,14 +515,15 @@ function clamp(v: number, m: number): number {
 /**
  * Punch reaction for one sample.
  * t is 0 at the hit and 1 at the end of the window.
- * fallX/fallZ: the fall vector, world XZ. On Z the body leans ALONG −fallZ
- * (AXIAL_TOWARD_POKE). Live callers pass `axialRecoilFall()` — the axial
- * component mirrored off the punch travel — so front/back recoil away from
- * the punch (front poke → spinePitch < 0 → away from the camera). Lateral
- * hits lean to the finger's screen side (Owner R13) because fallX keeps its
- * sign. `direction` (when given) still classifies gains/voices; the section
- * path always passes it, so the Z sign never swaps a front voice for a back
- * one.
+ * fallX/fallZ: the fall vector in HER frame (right / forward). Positive `az`
+ * (fallZ < 0) pitches the top of the body toward her forward axis; positive
+ * `fallX` bends it toward her LEFT. The ONLY encoder of that pair is
+ * `pokeMotionFall()` in lib/poke-motion.ts — callers hand in its output, so
+ * front/back and side directions are decided there, not here.
+ *
+ * `direction` (when given) still selects the gains and the arm emphasis; the
+ * section path always passes it, so a sign change can never swap a front voice
+ * for a back one.
  * A head poke tips the head (plus soft torso follow in poke-zones).
  * A belly poke recesses the abdomen; the head counters for balance.
  * Nothing here translates the scene root.
@@ -680,9 +643,11 @@ export function pokeBodyReaction(opts: {
     spinePitch,
     chestPitch: clamp(az * g.chest * punch, CAP.chest),
     spineYaw: clamp(fx * g.yaw * punch, CAP.yaw),
-    // Tip follows the same-side fall: fallX < 0 (screen-left push) →
-    // positive chestRoll tips screen-left. Never negate this sign to fake a
-    // "recoil away" - that is the R13 regression (#443 / #554).
+    // Tip follows the fall in HER frame: fallX < 0 → the top of the body
+    // bends toward her right. `pokeMotionFall` already carries "away from the
+    // poked flank" for a side poke and "toward the finger" for a 45° one, so
+    // this is a plain pass-through. Do not negate it here: #443/#554 did that
+    // and double-negated the lean back onto the poked side.
     chestRoll: clamp(-fx * g.roll * punch, CAP.roll),
     // Belly: head counters opposite the abdomen so the body stays balanced.
     headX: localBelly
@@ -785,11 +750,15 @@ export function ndcPointInElementLocal(
 }
 
 /**
- * Lateral fall toward the poked side (Owner R13, #409 + #434):
- * finger on screen-left → body tips screen-left; finger on screen-right →
- * body tips screen-right. This is a lean, not a physics recoil: the Owner
- * asked for the same side as the finger, and #443/#554 broke it by flipping
- * the sign to "fall away".
+ * Same-side lean (Owner R13, #409 + #434) for the poke label/voice of AXIAL
+ * and LIMB pokes: finger on screen-left → the off-centre label tips
+ * screen-left.
+ *
+ * NOT the body's motion channel. Owner 2026-11-29 replaced the motion rule
+ * ("side poke should blend to the other side"): `pokeMotionFor()` in
+ * lib/poke-motion.ts owns the lean, in HER frame. Feeding this camera-axis
+ * lean into the motion is what put a side poke into the pitch channel,
+ * because at a 90° orbit the camera's right axis IS her forward axis.
  *
  * `pushSide` is screen-relative (+1 finger right / −1 finger left), and
  * `cameraRightXZ` is the camera world +X column flattened to XZ, so orbiting
@@ -806,22 +775,22 @@ export function lateralFallTowardScreenSide(
 }
 
 /**
- * Anchor the LATERAL half of a poke fall to the finger's screen side.
+ * Anchor the LATERAL half of the poke label vector to the finger's screen
+ * side. This vector picks the poke section/voice only; the body's lean comes
+ * from `pokeMotionFor()` (lib/poke-motion.ts) and must never read this.
  *
- * The fall vector mixes two axes with opposite provenance: its axial part is
- * the camera ray (a punch into the body, which AXIAL_TOWARD_POKE flips), while
- * its lateral part is the same-side lean (toward the finger). A grazing mesh
- * ray that is nearly depth-parallel, `-normal` / hips−hit fallbacks, or a rig
- * whose shoulder bones are mirrored can hand the lateral component the
- * opposite sign — and then a side poke blends away from the finger, which the
- * owner reported (2026-11-22, second occurrence after #443/#554).
+ * The vector mixes two axes with opposite provenance: its axial part is the
+ * camera ray (a punch into the body), while its lateral part is the same-side
+ * lean (toward the finger). A grazing mesh ray that is nearly depth-parallel,
+ * `-normal` / hips−hit fallbacks, or a rig whose shoulder bones are mirrored
+ * can hand the lateral component the opposite sign, and then an off-center
+ * label reads against the finger, which the owner reported (2026-11-22,
+ * second occurrence after #443/#554).
  *
  * Only the component along the camera's right axis is reflected. The
  * camera-forward component — everything that classifies front/back — is
- * bit-for-bit preserved here; the axial lean sign is decided separately, and
- * only, by axialRecoilFall() (see the convention header at the top of this
- * file). When the sign is already correct (the normal case) this returns the
- * input unchanged.
+ * bit-for-bit preserved here. When the sign is already correct (the normal
+ * case) this returns the input unchanged.
  */
 export function flipPokeFallToFingerSide(
   fall: { x: number; z: number },
