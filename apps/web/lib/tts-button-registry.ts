@@ -42,6 +42,15 @@ export interface TtsButtonVoice {
   /** Per-language index, 1-based. */
   n: number;
   shipping: true;
+  /**
+   * The Edge neural voice this button is spoken by on the hosted tier.
+   *
+   * Every button carries one (see VoiceChoice.edgeVoiceId). It is REQUIRED
+   * here so no caller can render a button whose neural id is unknown: an
+   * unknown id falls back to one voice per (locale, gender), which is the
+   * "many buttons, one sound" bug.
+   */
+  edgeVoiceId: string;
 }
 
 function toButton(choice: VoiceChoice): TtsButtonVoice {
@@ -55,6 +64,7 @@ function toButton(choice: VoiceChoice): TtsButtonVoice {
     labelKey: choice.labelKey,
     n: choice.n,
     shipping: true as const,
+    edgeVoiceId: choice.edgeVoiceId ?? choice.tl,
   };
 }
 
@@ -106,7 +116,7 @@ export function ttsButtonById(id: string): TtsButtonVoice | undefined {
  * male device voice can speak it right now (breaker open on a PC with no
  * male OS voice) — the row disables it instead of offering a dead option.
  */
-export interface RelayVoiceButton extends Omit<TtsButtonVoice, 'engine' | 'tl'> {
+export interface RelayVoiceButton extends Omit<TtsButtonVoice, 'engine' | 'tl' | 'edgeVoiceId'> {
   engine: 'edge';
   /** Edge neural short name; the actual speaker selector on the relay. */
   edgeVoiceId: string;

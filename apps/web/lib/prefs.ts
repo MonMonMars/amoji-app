@@ -230,6 +230,9 @@ export type StrKey =
   // Edge neural MALE voices carried by the TTS relay (restored 2026-11-25).
   // The name is the Edge short name so the owner can see which man is speaking.
   | 'voiceNeuralWanLung' | 'voiceNeuralYunjian' | 'voiceNeuralKeita' | 'voiceNeuralGuy'
+  // r2026-11-29.314 — the rest of the male Edge pool (more voices per language).
+  | 'voiceNeuralYunxi' | 'voiceNeuralYunyang' | 'voiceNeuralYunxia'
+  | 'voiceNeuralChristopher' | 'voiceNeuralEric' | 'voiceNeuralRyan' | 'voiceNeuralSam'
   | 'voiceRelayMales' | 'voiceRelayOff'
   | 'voicePitchBright' | 'voicePitchMid' | 'voicePitchDeep'
   | 'voiceAdd' | 'voiceAddHint' | 'voiceAddNone'
@@ -388,6 +391,13 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   voiceNeuralYunjian: { en: 'Yunjian', yue: '雲健', zh: '云健', ja: 'ユンジェン' },
   voiceNeuralKeita: { en: 'Keita', yue: '圭太', zh: '圭太', ja: '圭太' },
   voiceNeuralGuy: { en: 'Guy', yue: '蓋伊', zh: '盖伊', ja: 'ガイ' },
+  voiceNeuralYunxi: { en: 'Yunxi', yue: '雲希', zh: '云希', ja: 'ユンシー' },
+  voiceNeuralYunyang: { en: 'Yunyang', yue: '雲揚', zh: '云扬', ja: 'ユンヤン' },
+  voiceNeuralYunxia: { en: 'Yunxia', yue: '雲夏', zh: '云夏', ja: 'ユンシア' },
+  voiceNeuralChristopher: { en: 'Christopher', yue: '基斯杜化', zh: '克里斯托弗', ja: 'クリストファー' },
+  voiceNeuralEric: { en: 'Eric', yue: '艾力', zh: '埃里克', ja: 'エリック' },
+  voiceNeuralRyan: { en: 'Ryan', yue: '萊恩', zh: '瑞安', ja: 'ライアン' },
+  voiceNeuralSam: { en: 'Sam', yue: '森', zh: '山姆', ja: 'サム' },
   voiceRelayMales: {
     en: 'Male neural voices · relay',
     yue: '男聲 · 神經語音（中繼）',

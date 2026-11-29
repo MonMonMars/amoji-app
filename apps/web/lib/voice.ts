@@ -122,6 +122,7 @@ import { osVoicePinFor, saveOsVoicePin } from './os-voice-picks';
 import { resolveOsPin, resolvePinnedVoice } from './os-voice-resolve';
 import {
   deliveryGenderForChoice,
+  edgeVoiceIdForChoice,
   isVoiceLocale,
   pitchTierForChoice,
   tlForChoice,
@@ -1990,9 +1991,13 @@ function performSpeak(
       return;
     }
     const pitchTier = pitchTierForChoice(voicePin);
-    // Thread the pinned male id explicitly (greeting/preview already do), so a
-    // male line can never be derived into the female tier voice.
+    // ONE BUTTON, ONE VOICE. The pinned button's own Edge id wins, so the
+    // speaker the user tapped is the speaker they hear. Only an unpinned line
+    // falls back to the (locale, gender, tier) default. Without the first term
+    // every female button in a language collapsed to one neural voice — the
+    // "many buttons, all the same voice" report.
     const edgeTierVoice = voiceId
+      ?? edgeVoiceIdForChoice(voicePin, spokenGender)
       ?? (isVoiceLocale(lang)
         ? chatMaleEdgeVoiceId(lang, voicePin, spokenGender, pitchTier)
         : edgeVoiceIdForTier(lang, spokenGender, pitchTier));
@@ -2418,9 +2423,10 @@ export function playVoiceGreeting(
     pinSinkBeforePlay: false,
     gestureTap: true,
     character: characterId,
-    // The exact seeded Edge id for a relay male button; otherwise the real
-    // Edge male/female neural id for this pitch tier (not the character cast).
-    voiceId: relayEdgeVoice ?? edgeVoiceIdForTier(lang, delivery, greetTier),
+    // The tapped button's own Edge id (female and male alike), so the greeting
+    // auditions exactly the speaker that button names. `edgeVoiceIdForTier` is
+    // only the no-pick fallback — it is one id per (locale, gender).
+    voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(choiceId, delivery) ?? edgeVoiceIdForTier(lang, delivery, greetTier),
     forcePlain: true,
     expressiveness: 1.15,
     rateDelta: 0.04 + greetEdgeProsody.rate,
@@ -2903,7 +2909,7 @@ export function previewVoiceChoice(locale: Lang, choiceId: string): Promise<void
     gender: previewGender,
     pinSinkBeforePlay: false,
     gestureTap: true,
-    voiceId: relayEdgeVoice ?? edgeVoiceIdForTier(locale, previewGender, previewTier),
+    voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(choiceId, previewGender) ?? edgeVoiceIdForTier(locale, previewGender, previewTier),
     forcePlain: true,
     expressiveness: 1.15,
     rateDelta: 0.04 + previewEdgeProsody.rate,
@@ -3239,7 +3245,9 @@ export async function testVoiceChain(
     ? deliveryGenderForChoice(lang, voicePin, companionGender)
     : companionGender;
   const pitchTier = pitchTierForChoice(voicePin);
-  const edgeTierVoice = edgeVoiceIdForTier(lang, spokenGender, pitchTier);
+  // The pinned button's own neural id, else the (locale, gender, tier) default.
+  const edgeTierVoice = edgeVoiceIdForChoice(voicePin, spokenGender)
+    ?? edgeVoiceIdForTier(lang, spokenGender, pitchTier);
   const gttsTl = tlForChoice(lang, voicePin);
   const gttsRate = spokenGender === 'male' ? 0.90 : 1;
   /** User-tap probe (gate + settings): play-first like card greet — not chat async pin. */
