@@ -1,28 +1,33 @@
 /**
- * Owner 2026-11-22 — second lateral report, after the r290 axial fix:
+ * Owner 2026-11-29 — the side rule, redefined:
  *
- *   "the side poke also blended to the opposite side ... the poke area of side
- *    is too small and always result in poke front and back even I poke on the
- *    side. please make the side area larger and make the blend opposite"
+ *   "the side poke become blended to front or back, side poke should blend to
+ *    the other side"
  *
- * Two things are pinned here:
+ * A side poke now recoils AWAY from the poked side, in the CHARACTER frame:
+ * poke her left flank → she leans to her right. It is the same "recoil along
+ * the punch" rule the front/back axis uses, so all four directions share one
+ * convention. Two things are pinned here:
  *
  *   1. the side zone is wide enough that a flank a human calls "the side"
  *      resolves lateral — measured against the shipped VRM's torso
  *      (a ≈ 0.17 m half-width, b ≈ 0.13 m half-depth), not a feel number;
- *   2. the lateral lean sign follows the finger's screen side, and the axial
- *      (front/back) fields are bit-identical to the owner-confirmed r290
- *      output. The r290 numbers below are the same ones pinned in
- *      poke-hit.test.ts, repeated here so a lateral fix that leaks into the
- *      axial axis fails in this file too.
+ *   2. the lateral lean direction and the axial (front/back) numbers. The
+ *      axial half now takes the same mirror as the axial zones, so a side
+ *      poke no longer blends into front/back.
+ *
+ * This file used to pin the R13 "lean toward the finger" rule (#409/#434).
+ * The owner has since asked for the opposite; the old pin is superseded, not
+ * "fixed to match a guess" — see lib/poke-hit.ts' convention header.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  axialRecoilFall,
   classifyPoke,
   flipPokeFallToFingerSide,
-  lateralFallTowardScreenSide,
+  lateralPokeFall,
   pokeBodyReaction,
 } from '../lib/poke-hit';
 import { pokeSectionBodyReaction, resolvePokeSection } from '../lib/poke-zones';
@@ -65,33 +70,21 @@ function classifyAt(hit: { x: number; y: number; z: number }) {
   });
 }
 
-/** Exactly the CompanionCanvas blend + its finger-side anchor. */
+/** Exactly the CompanionCanvas lateral blend + the single axial decision. */
 function canvasFall(
   hit: { x: number; y: number; z: number },
-  leanSide: number,
+  _leanSide: number,
 ) {
   const cls = classifyAt(hit);
-  const lean = lateralFallTowardScreenSide(CAMERA_RIGHT, leanSide);
   const lateralOnly =
     cls.zone === 'side' || cls.zone === 'armL' || cls.zone === 'armR' || cls.zone === 'hand';
-  // ~14 CSS px at the 2.4 m home camera on a phone-width canvas.
-  const fingerOffCenter = Math.abs(hit.x - HIPS.x) > 0.026;
-  let x: number;
-  let z: number;
-  if (lateralOnly) {
-    x = cls.impulse.x * 0.35 + lean.x * 0.85;
-    z = cls.impulse.z * 0.55 + lean.z * 0.35;
-  } else if (fingerOffCenter) {
-    x = cls.impulse.x * 0.7 + lean.x * 0.55;
-    z = cls.impulse.z * 0.85 + lean.z * 0.3;
-  } else {
-    x = cls.impulse.x;
-    z = cls.impulse.z;
-  }
-  const len = Math.hypot(x, z);
-  const blended = len > 1e-6 ? { x: x / len, z: z / len } : { x: lean.x, z: lean.z };
-  const anchored = flipPokeFallToFingerSide(blended, CAMERA_RIGHT, leanSide);
-  return { cls, fall: anchored };
+  // The canvas builds a lateral fall in the CHARACTER frame (away from the
+  // poked side) and then runs it through the one axial decision.
+  const fall = lateralOnly
+    ? lateralPokeFall(cls.impulse, cls.right, cls.sideSign)
+    : { x: cls.impulse.x, z: cls.impulse.z };
+  const bodyFall = axialRecoilFall(fall, cls.zone);
+  return { cls, fall, bodyFall };
 }
 
 describe('side zone width (VRM geometry)', () => {
@@ -152,12 +145,16 @@ describe('side zone width (VRM geometry)', () => {
   });
 });
 
-describe('lateral lean follows the finger side', () => {
-  it('screen-left tap leans screen-left (numeric fields, not just a difference)', () => {
-    const { cls, fall } = canvasFall(torsoSurface(-0.15), -1);
+describe('lateral lean recoils away from the poked side', () => {
+  it('screen-left tap leans to her right (numeric fields, not just a difference)', () => {
+    const { cls, fall, bodyFall } = canvasFall(torsoSurface(-0.15), -1);
     expect(cls.zone).toBe('side');
-    expect(fall.x).toBeLessThan(-0.5);
-    expect(fall.z).toBeLessThan(0);
+    // A screen-left contact is her RIGHT flank; the body leaves toward her
+    // LEFT = world +X = screen-right. That is "the other side".
+    expect(fall.x).toBeGreaterThan(0.5);
+    // The axial half is the mirror of the punch travel, so the recoil is
+    // backward (−Z away from the camera) — never a forward blend.
+    expect(bodyFall.z).toBeGreaterThan(0.5);
 
     const section = resolvePokeSection('side', cls.direction);
     // Screen-left is character-RIGHT face-on → a front-right poke.
@@ -166,27 +163,29 @@ describe('lateral lean follows the finger side', () => {
       t: 0.12,
       section,
       hitZone: 'side',
-      fallX: fall.x,
-      fallZ: fall.z,
+      fallX: bodyFall.x,
+      fallZ: bodyFall.z,
       sideSign: cls.sideSign,
       softChest: false,
       twist: 0,
     });
     // Positive chestRoll = world +Z rotation = top toward −X = screen-left.
-    expect(body.chestRoll).toBeGreaterThan(0.6);
-    expect(body.headZ).toBeGreaterThan(0.03);
-    expect(body.hipRoll).toBeGreaterThan(0.12);
-    expect(body.hipShiftX).toBeLessThan(0);
-    // Near arm is the character-right arm (screen-left when she faces us).
+    // The screen-left tap recoils screen-RIGHT, so the roll is negative.
+    expect(body.chestRoll).toBeLessThan(-0.6);
+    expect(body.headZ).toBeLessThan(-0.03);
+    expect(body.hipRoll).toBeLessThan(-0.12);
+    expect(body.hipShiftX).toBeGreaterThan(0);
+    // Away from the camera, not into it.
+    expect(body.spinePitch).toBeLessThan(0);
+    // Near arm is the character-right arm (the poked flank, screen-left).
     expect(Math.abs(body.rArmX)).toBeGreaterThan(Math.abs(body.lArmX));
     expect(Math.abs(body.rArmX)).toBeGreaterThan(0.8);
   });
 
   it('screen-right tap is the exact mirror', () => {
-    const { cls, fall } = canvasFall(torsoSurface(0.15), 1);
+    const { cls, fall, bodyFall } = canvasFall(torsoSurface(0.15), 1);
     expect(cls.zone).toBe('side');
-    expect(fall.x).toBeGreaterThan(0.5);
-    expect(fall.z).toBeLessThan(0);
+    expect(fall.x).toBeLessThan(-0.5);
 
     const section = resolvePokeSection('side', cls.direction);
     // Screen-right is character-LEFT face-on → a front-left poke.
@@ -195,16 +194,17 @@ describe('lateral lean follows the finger side', () => {
       t: 0.12,
       section,
       hitZone: 'side',
-      fallX: fall.x,
-      fallZ: fall.z,
+      fallX: bodyFall.x,
+      fallZ: bodyFall.z,
       sideSign: cls.sideSign,
       softChest: false,
       twist: 0,
     });
-    expect(body.chestRoll).toBeLessThan(-0.6);
-    expect(body.headZ).toBeLessThan(-0.03);
-    expect(body.hipRoll).toBeLessThan(-0.12);
-    expect(body.hipShiftX).toBeGreaterThan(0);
+    expect(body.chestRoll).toBeGreaterThan(0.6);
+    expect(body.headZ).toBeGreaterThan(0.03);
+    expect(body.hipRoll).toBeGreaterThan(0.12);
+    expect(body.hipShiftX).toBeLessThan(0);
+    expect(body.spinePitch).toBeLessThan(0);
     expect(Math.abs(body.lArmX)).toBeGreaterThan(Math.abs(body.rArmX));
     expect(Math.abs(body.lArmX)).toBeGreaterThan(0.8);
 
@@ -214,8 +214,8 @@ describe('lateral lean follows the finger side', () => {
       t: 0.12,
       section: resolvePokeSection('side', left.cls.direction),
       hitZone: 'side',
-      fallX: left.fall.x,
-      fallZ: left.fall.z,
+      fallX: left.bodyFall.x,
+      fallZ: left.bodyFall.z,
       sideSign: left.cls.sideSign,
       softChest: false,
       twist: 0,
@@ -225,9 +225,36 @@ describe('lateral lean follows the finger side', () => {
     expect(body.spinePitch).toBeCloseTo(leftBody.spinePitch, 6);
   });
 
-  it('flips only the lateral axis when a mesh ray points the wrong way', () => {
-    // A ray/normal/frame that hands the fall a +X lateral on a screen-left
-    // tap must not lean her right. The axial component survives verbatim.
+  it('a pure side view has ZERO pitch: no front/back blend at all', () => {
+    // Camera orbited 90° onto her flank: the ray is lateral, so the recoil
+    // is lateral and the axial channels must stay exactly at zero. This is
+    // the row the owner is complaining about ("side poke become blended to
+    // front or back").
+    const rest = classifyAt(torsoSurface(-0.15));
+    const right = { x: rest.right.x, z: rest.right.z };
+    const lateral = lateralPokeFall({ x: 0, z: 0 }, right, -1);
+    expect(lateral.z).toBeCloseTo(0, 12);
+    const bodyFall = axialRecoilFall(lateral, 'side');
+    const body = pokeSectionBodyReaction({
+      t: 0.12,
+      section: resolvePokeSection('side', 'left'),
+      hitZone: 'side',
+      fallX: bodyFall.x,
+      fallZ: bodyFall.z,
+      sideSign: -1,
+      softChest: false,
+      twist: 0,
+    });
+    expect(body.spinePitch).toBeCloseTo(0, 12);
+    expect(body.chestPitch).toBeCloseTo(0, 12);
+    expect(body.hipPitch).toBeCloseTo(0, 12);
+    expect(body.headX).toBeCloseTo(0, 12);
+    expect(Math.abs(body.chestRoll)).toBeGreaterThan(0.6);
+  });
+
+  it('the finger-side anchor survives for AXIAL pokes only', () => {
+    // A ray/normal/frame that hands an axial fall a +X lateral on a
+    // screen-left tap must not lean her right. The axial component survives.
     const inverted = { x: 0.6, z: -0.8 };
     const fixed = flipPokeFallToFingerSide(inverted, CAMERA_RIGHT, -1);
     expect(fixed.x).toBeCloseTo(-0.6, 12);
@@ -311,16 +338,22 @@ describe('front/back axial numbers: front pinned, back is its exact mirror', () 
 });
 
 describe('CompanionCanvas wiring', () => {
-  it('anchors the lateral fall to the finger and keeps the camera-aware lean', () => {
+  it('builds the lateral fall in the character frame and anchors only axial pokes', () => {
     const canvas = readFileSync(path.join(root, 'components/CompanionCanvas.tsx'), 'utf8');
-    expect(canvas).toMatch(/flipPokeFallToFingerSide\s*\(/);
+    expect(canvas).toMatch(/lateralPokeFall\s*\(/);
     expect(canvas).toMatch(/lateralFallTowardScreenSide\s*\(/);
     expect(canvas).toMatch(/screenPointerSideSign\s*\(/);
     expect(canvas).toMatch(/directionFromAxes/);
-    // The anchor has to run on the final blended vector, not on the raw ray.
+    // The camera-space finger anchor must be gated behind !lateralOnly, or it
+    // would undo the character-frame recoil for the very pokes that need it.
     const anchorAt = canvas.indexOf('flipPokeFallToFingerSide(pokeFallDir');
-    const blendAt = canvas.indexOf('cls.impulse.x * 0.35 + lean.x * 0.85');
-    expect(blendAt).toBeGreaterThan(0);
-    expect(anchorAt).toBeGreaterThan(blendAt);
+    const gateAt = canvas.indexOf('if (!lateralOnly) {');
+    expect(anchorAt).toBeGreaterThan(0);
+    expect(gateAt).toBeGreaterThan(0);
+    expect(anchorAt).toBeGreaterThan(gateAt);
+    // The character-frame recoil helper is what feeds the lateral blend.
+    expect(canvas).toMatch(/lateralPokeFall\(cls\.impulse, cls\.right, cls\.sideSign\)/);
+    // The axial decision still runs on the body fall, once.
+    expect(canvas).toMatch(/axialRecoilFall\(\s*\{\s*x: pokeFallDir\.x, z: pokeFallDir\.z\s*\}/);
   });
 });

@@ -812,6 +812,38 @@ function smoothClipFingers(
 // VRM 1.0 avatar (normalized bones — the pre-r.50 code path, preserved)
 // ---------------------------------------------------------------------------
 
+const _wadEuler = new THREE.Euler(0, 0, 0, 'XYZ');
+const _wadWorld = new THREE.Quaternion();
+const _wadParentInv = new THREE.Quaternion();
+
+/**
+ * Convert a WORLD-space euler rotation into a delta quaternion expressed in
+ * the bone's PARENT frame, so `world = parentWorld · delta · base` rotates
+ * the bone about world axes no matter how the rig is authored.
+ *
+ * Why this exists (poke front/back, 2026-11-29): the VRM 1.0 normalized rig
+ * follows the model's authored frame. seed-san's rig reads X=+worldX, the
+ * default cast rig (a01-shino) reads X=−worldX — the whole rig is yawed 180°.
+ * A raw local euler (the old code) therefore pitched/rolled the torso the
+ * opposite way on half the cast. `worldAddDelta` is rig-independent and is
+ * the VRM 1.0 twin of GenericAvatar's world-axis applyBone().
+ *
+ * `out` is required so hot paths stay allocation-free.
+ */
+export function worldAddDelta(
+  parentWorld: THREE.Quaternion | null,
+  x: number,
+  y: number,
+  z: number,
+  out: THREE.Quaternion,
+): THREE.Quaternion {
+  _wadEuler.set(x, y, z);
+  _wadWorld.setFromEuler(_wadEuler);
+  if (!parentWorld) return out.copy(_wadWorld);
+  _wadParentInv.copy(parentWorld).invert();
+  return out.copy(_wadParentInv).multiply(_wadWorld).multiply(parentWorld);
+}
+
 class V1Avatar implements Avatar {
   kind = 'v1' as const;
   root: THREE.Object3D;
@@ -842,8 +874,8 @@ class V1Avatar implements Avatar {
   private readonly headAddBaseQ = new THREE.Quaternion();
   private readonly headAddWritten = new THREE.Quaternion();
   private readonly addSlots = new Map<string, { base: THREE.Quaternion; written: THREE.Quaternion; init: boolean }>();
-  private readonly addEuler = new THREE.Euler(0, 0, 0, 'XYZ');
   private readonly addDelta = new THREE.Quaternion();
+  private readonly addParentWorld = new THREE.Quaternion();
   private castFix: CastFixState | null = null;
   private eyeScalePins: EyeScalePin[] = [];
 
@@ -961,9 +993,21 @@ class V1Avatar implements Avatar {
   }
 
   /**
-   * Rebuild `base * localDelta` every frame. If the mixer (or setEuler)
+   * Rebuild `worldDelta * base` every frame. If the mixer (or setEuler)
    * rewrote the bone, that pose becomes the new base. If nothing else
    * touched it, the same delta is reapplied — it never accumulates.
+   *
+   * POSE AXES ARE WORLD AXES, NOT BONE AXES (r2026-11-29, poke front/back).
+   * The VRM 1.0 normalized rig's local axes follow the model's authored
+   * frame, and that frame is NOT the same across the cast: seed-san's whole
+   * normalized rig reads X=+worldX / Z=+worldZ, while the default cast rig
+   * (a01-shino) reads X=−worldX / Z=−worldZ — the rig is yawed 180°. A raw
+   * local euler therefore tips the torso the opposite way on half the cast,
+   * which is why the poke front/back lean kept "reversing" itself while the
+   * seed-san-measured test kept passing. The semantic channels (pitch/roll/
+   * yaw + arm swing) are now expressed as WORLD-space rotations and
+   * conjugated into the bone's parent frame, exactly like the generic
+   * (VRM 0.x) path in applyBone(). Same visible pitch/roll on every rig.
    */
   private applyStableAdd(name: VRMHumanBoneName, x: number, y: number, z: number): void {
     const node = this.vrm.humanoid?.getNormalizedBoneNode(name);
@@ -985,10 +1029,14 @@ class V1Avatar implements Avatar {
       slot.base.copy(node.quaternion);
       slot.init = true;
     }
-    this.addEuler.set(x, y, z);
-    this.addDelta.setFromEuler(this.addEuler);
-    node.quaternion.copy(slot.base).multiply(this.addDelta);
-    // Post-multiply clamp: base·delta can still push spine/chest past ROM
+    const parent = node.parent;
+    const parentWorld = parent
+      ? parent.getWorldQuaternion(this.addParentWorld)
+      : null;
+    // WORLD axes, not bone axes — see worldAddDelta above.
+    const delta = worldAddDelta(parentWorld, x, y, z, this.addDelta);
+    node.quaternion.copy(delta).multiply(slot.base);
+    // Post-multiply clamp: the delta can still push spine/chest past ROM
     // when the mixer rest already leans (idle VRMA + poke recoil).
     clampBoneByName(node.quaternion, name);
     slot.written.copy(node.quaternion);
@@ -1019,9 +1067,14 @@ class V1Avatar implements Avatar {
     const ox = clampField(p.headX * 0.3 + (p.headPitchAdd ?? 0), HUMAN_LIMITS.headPitchAdd);
     const oy = clampField(p.headY * 0.3, [-HEAD_ADD_ROM.y, HEAD_ADD_ROM.y] as const);
     const oz = clampField(p.headZ * 0.3 + (p.headRollAdd ?? 0), HUMAN_LIMITS.headRollAdd);
-    this.addEuler.set(ox, oy, oz);
-    this.addDelta.setFromEuler(this.addEuler);
-    node.quaternion.copy(this.headAddBaseQ).multiply(this.addDelta);
+    const parent = node.parent;
+    const parentWorld = parent
+      ? parent.getWorldQuaternion(this.addParentWorld)
+      : null;
+    // World axes (see worldAddDelta): a local euler tips the head the other
+    // way on a rig whose normalized frame is yawed 180° (the default cast).
+    const delta = worldAddDelta(parentWorld, ox, oy, oz, this.addDelta);
+    node.quaternion.copy(delta).multiply(this.headAddBaseQ);
     clampBoneByName(node.quaternion, 'head');
     this.headAddWritten.copy(node.quaternion);
   }

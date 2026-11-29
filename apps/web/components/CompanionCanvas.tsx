@@ -22,6 +22,7 @@ import {
   screenSideSign,
   screenPointerSideSign,
   lateralFallTowardScreenSide,
+  lateralPokeFall,
   flipPokeFallToFingerSide,
   directionFromAxes,
   clientPointInElementLocal,
@@ -1908,25 +1909,21 @@ export default function CompanionCanvas({
                 hipsW,
                 camRightXZ,
               );
-            // Owner R13 (#409 + #434): poke the screen-left side and the body
-            // tips screen-left; poke screen-right and it tips screen-right.
-            // Do NOT "recoil away" from the finger - #443/#554 did that and
-            // the owner rejected it. 8-way direction comes from the final
-            // fall vector in the character frame + camera/ray.
+            // LATERAL LEAN (owner 2026-11-29: "side poke should blend to the
+            // other side"). The body leaves the side the contact sits on, in
+            // the CHARACTER frame. This replaces the R13 "lean toward the
+            // finger" rule (#409/#434): the camera's right axis is not her
+            // lateral axis once the camera orbits — at 90° it IS her forward
+            // axis — so a camera-space lean arrived at the pitch channel and
+            // read as a front/back poke.
+            const lateralOnly =
+              pokeZone === 'side' || pokeZone === 'armL' || pokeZone === 'armR' || pokeZone === 'hand';
             {
               const lean = lateralFallTowardScreenSide(camRightXZ, leanSide);
-              const lateralOnly =
-                pokeZone === 'side' || pokeZone === 'armL' || pokeZone === 'armR' || pokeZone === 'hand';
               const fingerOffCenter = hipsOnScreen && Math.abs(ptrLocal.x - hipsLocal.x) > 14;
               if (lateralOnly) {
-                pokeFallDir.set(
-                  cls.impulse.x * 0.35 + lean.x * 0.85,
-                  0,
-                  cls.impulse.z * 0.55 + lean.z * 0.35,
-                );
-                const len = Math.hypot(pokeFallDir.x, pokeFallDir.z);
-                if (len > 1e-6) pokeFallDir.multiplyScalar(1 / len);
-                else pokeFallDir.set(lean.x, 0, lean.z);
+                const lateralFall = lateralPokeFall(cls.impulse, cls.right, cls.sideSign);
+                pokeFallDir.set(lateralFall.x, 0, lateralFall.z);
               } else if (fingerOffCenter) {
                 pokeFallDir.set(
                   cls.impulse.x * 0.7 + lean.x * 0.55,
@@ -1937,11 +1934,12 @@ export default function CompanionCanvas({
                 if (len > 1e-6) pokeFallDir.multiplyScalar(1 / len);
               }
             }
-            // Owner report 2026-11-22 (second time): a side poke must never
-            // blend to the opposite side. Anchor the LATERAL component to the
-            // finger's screen side. This only touches X; the axial (Z) sign is
-            // decided once, below, by axialRecoilFall().
-            {
+            // Finger-side anchor for AXIAL and limb pokes only. A lateral
+            // poke's lean is already the character-frame recoil; anchoring it
+            // to the finger here would turn "away from the poke" back into
+            // "toward the finger". The axial (Z) sign is still decided once,
+            // below, by axialRecoilFall().
+            if (!lateralOnly) {
               const fingerFall = flipPokeFallToFingerSide(pokeFallDir, camRightXZ, leanSide);
               pokeFallDir.set(fingerFall.x, 0, fingerFall.z);
             }

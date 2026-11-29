@@ -163,6 +163,10 @@ const _targetL = new THREE.Vector3();
 const _targetR = new THREE.Vector3();
 const _hipW = new THREE.Vector3();
 const _leanE = new THREE.Euler(0, 0, 0, 'XYZ');
+/** World-space hip lean, conjugated into the hips' parent frame. */
+const _leanW = new THREE.Quaternion();
+const _leanP = new THREE.Quaternion();
+const _leanPInv = new THREE.Quaternion();
 
 /** Hip lean for a punch. Soles stay on the captured contact. */
 export interface PlantLean {
@@ -460,9 +464,21 @@ export class FootPlanter {
       }
     }
     if (lean && (lean.pitch || lean.roll)) {
+      // World-axis hip lean (r2026-11-29). A local euler rolls/pitches the
+      // hips the OPPOSITE way on a rig whose normalized frame is yawed 180°
+      // (a01-shino), which flipped the poke lean on the default cast. See
+      // V1Avatar.applyStableAdd for the frame evidence.
       _leanE.set(lean.pitch, 0, lean.roll);
-      _q.setFromEuler(_leanE);
-      hips.quaternion.multiply(_q);
+      _leanW.setFromEuler(_leanE);
+      const parent = hips.parent;
+      if (parent) {
+        parent.getWorldQuaternion(_leanP);
+        _leanPInv.copy(_leanP).invert();
+        _q.copy(_leanPInv).multiply(_leanW).multiply(_leanP);
+      } else {
+        _q.copy(_leanW);
+      }
+      hips.quaternion.copy(_q).multiply(this.hipsQuat);
     }
     const legs = [this.left, this.right];
     for (const leg of legs) {

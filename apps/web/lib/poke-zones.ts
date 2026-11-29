@@ -201,8 +201,11 @@ function scaleBody(body: PokeBody, scale: typeof TIER_BAND_SCALE.head): PokeBody
 }
 
 /**
- * Tier-aware poke lean: the body tips toward the poked side (Owner R13,
- * push left → body falls screen-left) with tier falloff. All six tiers move.
+ * Tier-aware poke lean: the body tips where `fallX` points, with tier falloff.
+ * That is the finger's screen side for axial and limb pokes (Owner R13) and the
+ * character-frame recoil for a side poke (Owner 2026-11-29: lean to the OTHER
+ * side) — this function never re-decides the side, it only scales the fall.
+ * All six tiers move.
  *
  * Head tier keeps full head amplitude from the head recipe, then layers a
  * soft torso follow (Pixel: head poke moves upper body less, not zero).
@@ -235,7 +238,7 @@ export function pokeSectionBodyReaction(opts: {
       zone: 'head',
       softChest: false,
     });
-    // Soft torso follow on the same fall vector (the body tips toward the poke).
+    // Soft torso follow on the same fall vector (the body tips along the fall).
     const follow = scaleBody(
       pokeBodyReaction({
         ...common,

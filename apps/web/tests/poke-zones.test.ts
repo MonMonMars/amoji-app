@@ -103,9 +103,12 @@ describe('pokeSectionBodyReaction', () => {
     expect(Math.abs(hit.rArmX)).toBeGreaterThan(0.45);
   });
 
-  it('CompanionCanvas encodes same-side poke lean + layout-local coords', () => {
+  it('CompanionCanvas encodes lateral recoil + layout-local coords', () => {
     const canvas = fs.readFileSync(path.join(root, 'components/CompanionCanvas.tsx'), 'utf8');
-    expect(canvas).toMatch(/tips screen-left/);
+    // Owner 2026-11-29: a side poke recoils to the OTHER side, in the
+    // character frame (was "tips screen-left" under the R13 finger rule).
+    expect(canvas).toMatch(/side poke should blend to the\s*\n?\s*\/\/ other side/);
+    expect(canvas).toMatch(/lateralPokeFall\(cls\.impulse, cls\.right, cls\.sideSign\)/);
     expect(canvas).toMatch(/screenPointerSideSign\s*\(/);
     expect(canvas).toMatch(/lateralFallTowardScreenSide\s*\(/);
     expect(canvas).not.toMatch(/lateralFallRecoilFromScreenSide/);

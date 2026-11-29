@@ -43,26 +43,51 @@
 //   and a +Z travel reads `back`. That sign owns the voice slot and the zone
 //   gains and MUST NOT flip — only the body reaction moves (below).
 //
-// BODY LEAN, FRONT/BACK (owner 2026-11-26: "reverse only the front and back")
-//   She recoils AWAY from an axial poke:
-//       front poke (travel −Z) → lean −Z → AWAY from the camera
-//       back poke  (travel +Z) → lean +Z → TOWARD the camera
-//   spinePitch sign is measured on the shipped VRM, not assumed
-//   (tests/poke-front-back-convention.test.ts):
+// RIG FRAME — the trap that made this bug recur (read before touching signs)
+//   The world frame above is rig-independent (calibrateFacing yaws every model
+//   to face +Z). The BONE frame is not: a VRM 1.0 normalized rig inherits the
+//   model's authored orientation. Measured rest frames:
+//       seed-san (fallback model)   local X = +worldX, local Z = +worldZ
+//       a01-shino (DEFAULT cast)    local X = −worldX, local Z = −worldZ
+//   — the default cast rig is yawed 180°, so a raw local euler tipped the
+//   torso the opposite way. `tests/poke-front-back-convention` measured
+//   seed-san and passed while the owner saw the opposite on the live cast.
+//   Both V1Avatar additives and the hips lean are now applied about WORLD
+//   axes (lib/vrm/avatar.ts applyStableAdd / applyClipHeadAdd,
+//   lib/vrm/plant-feet.ts), matching the generic VRM 0.x path. Never
+//   re-derive a sign from one rig: measure the world displacement.
+//
+// BODY LEAN, AXIAL (front/back; owner 2026-11-29: "the front and back poke is
+// reversed ... front should recoil away from the camera")
+//   She recoils ALONG the punch travel:
+//       front poke (travel −Z) → chest −Z → AWAY from the camera
+//       back poke  (travel +Z) → chest +Z → TOWARD the camera
+//   spinePitch sign is measured on the rig (world space, any rig):
 //       spinePitch > 0 → chest world z rises  (toward +Z = toward camera)
 //       spinePitch < 0 → chest world z falls  (toward −Z = away from camera)
 //   so a FRONT poke must end with spinePitch < 0.
 //
-// THE SINGLE SIGN DECISION
+// THE SINGLE AXIAL DECISION
 //   pokeBodyReaction() leans ALONG −fallZ (AXIAL_TOWARD_POKE = −1):
 //       | poke  | impulse.z | fallZ given to pokeBodyReaction | az=−fallZ | spinePitch | chest |
 //       | front |    −1     | +1 (axialRecoilFall mirrors it)  |    −1     |  negative  | −Z, away |
 //       | back  |    +1     | −1                               |    +1     |  positive  | +Z, toward |
-//   axialRecoilFall() is the one and only place the axial sign is decided; its
-//   single call site is CompanionCanvas, at the pokeSectionBodyReaction call.
-//   Lateral (X) is untouched there: the side lean still tips toward the
-//   finger's screen side (r291), and zone `side` keeps its recipe verbatim.
-//   If a direction looks wrong, fix it HERE — never by flipping a test.
+//   axialRecoilFall() is the one and only place the axial sign is decided and
+//   EVERY zone takes the mirror. Zone `side` used to be exempt (returned the
+//   raw travel), which gave its axial half the opposite sign from the axial
+//   zones: a side poke blended front/back. Lateral (X) is never touched here.
+//
+// LATERAL LEAN (side pokes; owner 2026-11-29: "side poke should blend to the
+// other side")
+//   lateralRecoilFall() builds the lean in the CHARACTER frame:
+//       poke her LEFT flank  → she leans to her RIGHT
+//       poke her RIGHT flank → she leans to her LEFT
+//   It uses classifyPoke().right + sideSign, never the camera's right axis:
+//   at a 90° orbit the camera's right axis IS her forward axis, so the old
+//   camera-space lean was delivered to the pitch channel and read as a
+//   front/back poke. The lateral recipe (roll/hip roll/shift) is unchanged.
+//   If a direction looks wrong, measure the world displacement — never flip a
+//   test to match a guess.
 // ===========================================================================
 
 export type TalkZone =
@@ -500,7 +525,11 @@ const CAP = {
   shift: 0.07,
 } as const;
 
-/** Extra lateral lean amp for side taps (sign from fallX: same side as the finger, R13). */
+/**
+ * Extra lateral lean amp for side taps. The SIGN comes from `fallX`, which for
+ * a side tap is the character-frame recoil (lateralPokeFall: away from the
+ * poked flank), not the finger's screen side (R13, superseded 2026-11-29).
+ */
 const LATERAL_LEAN_AMP = 1.38;
 
 /**
@@ -523,27 +552,77 @@ const AXIAL_TOWARD_POKE = -1;
 
 /**
  * THE front/back sign decision. Mirror the AXIAL (Z) component of the
- * punch-travel fall so the body recoils away from the punch; the lateral (X)
- * component is returned untouched so no side lean can move.
+ * punch-travel fall so the body recoils away from the punch. The lateral (X)
+ * component is returned untouched — lateral lean and arm emphasis own it.
  *
  *   poke on her chest, camera at +Z → travel (0, −1) → body fall (0, +1)
  *   poke on her back,  camera at −Z → travel (0, +1) → body fall (0, −1)
  *
  * With `az = fallZ·AXIAL_TOWARD_POKE` inside pokeBodyReaction that is
- * spinePitch < 0 (chest toward −Z, away from the camera) for a front poke and
- * spinePitch > 0 (chest toward +Z, toward the camera) for a back poke.
+ * spinePitch < 0 (chest away from the camera) for a front poke and
+ * spinePitch > 0 (chest toward the camera) for a back poke — on EVERY rig,
+ * now that the additive channels are applied about world axes
+ * (lib/vrm/avatar.ts applyStableAdd).
  *
- * Zone `side` is returned verbatim: the owner confirmed the r291 side blend is
- * correct ("the side poke move is now in the correct blend direction"), and
- * its lateral recipe (roll toward the finger) is driven by `fallX`, which this
- * function never touches. Only the front/back axis changes here.
+ * EVERY zone takes this mirror, `side` included. The old `side` exemption
+ * returned the raw travel for flank taps, so their axial half kept the
+ * opposite sign from the axial zones and a side poke blended front/back
+ * (owner 2026-11-29: "the side poke become blended to front or back, side
+ * poke should blend to the other side"). The lateral half is untouched here;
+ * it is built in the CHARACTER frame by lateralRecoilFall().
  */
 export function axialRecoilFall(
   fall: { x: number; z: number },
-  zone: TalkZone,
+  _zone: TalkZone,
 ): { x: number; z: number } {
-  if (zone === 'side') return { x: fall.x, z: fall.z };
   return { x: fall.x, z: -fall.z };
+}
+
+/**
+ * LATERAL recoil in the CHARACTER frame: the body leaves the side the contact
+ * sits on. `sideSign` is classifyPoke's sign of (contact − hips)·right
+ * (+1 = the contact is on her right), so this returns `right · −sideSign`.
+ *
+ * Owner 2026-11-29: "side poke should blend to the other side" — poke her
+ * left flank → she leans to her right. Using the character's own right axis
+ * (not the camera's) keeps that true when the camera is orbited: at a 90°
+ * orbit the camera's right axis IS her forward axis, so a camera-space
+ * "lateral" lean was being fed into the front/back pitch channel — the
+ * "side poke blends to front or back" report.
+ */
+export function lateralRecoilFall(
+  right: { x: number; z: number },
+  sideSign: number,
+): { x: number; z: number } {
+  const len = Math.hypot(right.x, right.z);
+  if (len < 1e-6) return { x: sideSign >= 0 ? -1 : 1, z: 0 };
+  const s = sideSign >= 0 ? -1 : 1;
+  return { x: (right.x / len) * s, z: (right.z / len) * s };
+}
+
+/**
+ * The live fall handed to the body for a lateral (side/arm/hand) poke: the
+ * punch travel blended with the character-frame recoil, normalised.
+ *
+ * ONE definition, shared by CompanionCanvas and the tests, so the two cannot
+ * drift. The weights are the r291 ones (travel 0.35/0.55, lateral 0.85/0.35):
+ * a flank tap seen from the front has a depth-dominated ray, so the contact
+ * has to supply most of the lateral direction. What changed on 2026-11-29 is
+ * only the REFERENCE FRAME: the lateral term is the character's own right
+ * axis (recoil away from the poked side), not the camera's right axis or the
+ * finger's screen side.
+ */
+export function lateralPokeFall(
+  impulse: { x: number; z: number },
+  right: { x: number; z: number },
+  sideSign: number,
+): { x: number; z: number } {
+  const recoil = lateralRecoilFall(right, sideSign);
+  const x = impulse.x * 0.35 + recoil.x * 0.85;
+  const z = impulse.z * 0.55 + recoil.z * 0.35;
+  const len = Math.hypot(x, z);
+  if (len < 1e-6) return { x: recoil.x, z: recoil.z };
+  return { x: x / len, z: z / len };
 }
 
 function clamp(v: number, m: number): number {
@@ -557,8 +636,10 @@ function clamp(v: number, m: number): number {
  * (AXIAL_TOWARD_POKE). Live callers pass `axialRecoilFall()` — the axial
  * component mirrored off the punch travel — so front/back recoil away from
  * the punch (front poke → spinePitch < 0 → away from the camera). Lateral
- * hits lean to the finger's screen side (Owner R13) because fallX keeps its
- * sign. `direction` (when given) still classifies gains/voices; the section
+ * hits lean where fallX points, and for a side poke that vector is built in HER
+ * frame by lateralPokeFall() (recoil to the other side) — not the finger's
+ * screen side, which was the superseded R13 rule. `direction` (when given)
+ * still classifies gains/voices; the section
  * path always passes it, so the Z sign never swaps a front voice for a back
  * one.
  * A head poke tips the head (plus soft torso follow in poke-zones).
@@ -680,9 +761,11 @@ export function pokeBodyReaction(opts: {
     spinePitch,
     chestPitch: clamp(az * g.chest * punch, CAP.chest),
     spineYaw: clamp(fx * g.yaw * punch, CAP.yaw),
-    // Tip follows the same-side fall: fallX < 0 (screen-left push) →
-    // positive chestRoll tips screen-left. Never negate this sign to fake a
-    // "recoil away" - that is the R13 regression (#443 / #554).
+    // Tip follows the fall: fallX < 0 (her right, screen-left with the home
+    // camera) → positive chestRoll tips toward −X. The fall ALREADY carries
+    // "away from the poke" (lateralPokeFall, character frame), so this sign is
+    // a plain pass-through. Do not negate it here on its own: #443/#554 did
+    // that and double-negated the lean back onto the poked side.
     chestRoll: clamp(-fx * g.roll * punch, CAP.roll),
     // Belly: head counters opposite the abdomen so the body stays balanced.
     headX: localBelly
@@ -785,11 +868,15 @@ export function ndcPointInElementLocal(
 }
 
 /**
- * Lateral fall toward the poked side (Owner R13, #409 + #434):
+ * Same-side lean (Owner R13, #409 + #434) for AXIAL and LIMB pokes:
  * finger on screen-left → body tips screen-left; finger on screen-right →
- * body tips screen-right. This is a lean, not a physics recoil: the Owner
- * asked for the same side as the finger, and #443/#554 broke it by flipping
- * the sign to "fall away".
+ * body tips screen-right.
+ *
+ * NOT for `side` / `armL` / `armR` / `hand`. Owner 2026-11-29 replaced that
+ * rule for lateral pokes ("side poke should blend to the other side"): those
+ * take lateralPokeFall(), which is the character-frame recoil. Feeding this
+ * camera-axis lean to them is what put a side poke into the pitch channel,
+ * because at a 90° orbit the camera's right axis IS her forward axis.
  *
  * `pushSide` is screen-relative (+1 finger right / −1 finger left), and
  * `cameraRightXZ` is the camera world +X column flattened to XZ, so orbiting
@@ -806,15 +893,20 @@ export function lateralFallTowardScreenSide(
 }
 
 /**
- * Anchor the LATERAL half of a poke fall to the finger's screen side.
+ * Anchor the LATERAL half of an AXIAL or LIMB poke fall to the finger's screen
+ * side. CompanionCanvas calls this only when `lateralOnly` is false: a lateral
+ * poke's lean is already the character-frame recoil from lateralPokeFall(), and
+ * re-anchoring it to the finger turns "away from the poke" back into "toward
+ * the finger" (the bug the owner reported on 2026-11-29).
  *
  * The fall vector mixes two axes with opposite provenance: its axial part is
  * the camera ray (a punch into the body, which AXIAL_TOWARD_POKE flips), while
- * its lateral part is the same-side lean (toward the finger). A grazing mesh
- * ray that is nearly depth-parallel, `-normal` / hips−hit fallbacks, or a rig
- * whose shoulder bones are mirrored can hand the lateral component the
- * opposite sign — and then a side poke blends away from the finger, which the
- * owner reported (2026-11-22, second occurrence after #443/#554).
+ * its lateral part for these pokes is the same-side lean (toward the finger).
+ * A grazing mesh ray that is nearly depth-parallel, `-normal` / hips−hit
+ * fallbacks, or a rig whose shoulder bones are mirrored can hand the lateral
+ * component the opposite sign, and then an off-center axial poke blends away
+ * from the finger, which the owner reported (2026-11-22, second occurrence
+ * after #443/#554).
  *
  * Only the component along the camera's right axis is reflected. The
  * camera-forward component — everything that classifies front/back — is
