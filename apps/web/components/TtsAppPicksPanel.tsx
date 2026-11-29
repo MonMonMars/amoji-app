@@ -17,6 +17,7 @@ import {
   type TtsAppPickVerdict,
 } from '../lib/tts-app-picks';
 import { edgeEndpointsDead, speakEdge, stopEdge } from '../lib/edge-tts';
+import { isShippingEdgeVoice } from '../lib/voice-catalog';
 
 const LOCALES: VoiceLocale[] = ['yue', 'zh', 'ja', 'en'];
 const LANGUAGE_LABEL: Record<VoiceLocale, string> = {
@@ -168,7 +169,15 @@ function PickRow({
         {playing && <p className="text-[10px] text-white/55">…</p>}
       </div>
       <div className="flex shrink-0 flex-col gap-1">
-        {row.kind === 'edge' && (
+        {/*
+          Only a voice the shipping roster really serves can be pinned by
+          `resolveEdgeVoice`. A row whose id is not shipping (the Multilingual
+          near-duplicates, or a voice the free pool refuses with 502) would
+          silently resolve to the locale default — a preview button that sounds
+          like another button, which is the bug this change fixes. Keep/Delete
+          still work; only the audition button is withheld.
+        */}
+        {row.kind === 'edge' && !!row.edgeVoiceId && isShippingEdgeVoice(row.edgeVoiceId) && (
           <button
             type="button"
             data-testid={`tts-pick-preview-${row.id}`}

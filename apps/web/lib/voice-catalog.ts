@@ -48,7 +48,12 @@ export const VOICE_CATALOG: readonly VoiceOption[] = [
   { locale: 'zh', engine: 'edge', gender: 'male', id: 'zh-CN-YunxiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Mandarin male peer.' },
   { locale: 'zh', engine: 'edge', gender: 'male', id: 'zh-CN-YunyangNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Mandarin male, clearer enunciation.' },
   { locale: 'zh', engine: 'edge', gender: 'male', id: 'zh-CN-YunxiaNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Mandarin male, cartoon/cute. Listed for the bake-off.' },
-  { locale: 'zh', engine: 'edge', gender: 'male', id: 'zh-TW-YunJheNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Taiwan Mandarin male.' },
+  // r2026-11-29.314: NOT in the free read-aloud pool. Probed through the relay
+  // three times: HTTP 502 every time (ja-JP-Daichi/Naoki and zh-TW-YunJhe do
+  // the same). A `shipping: true` row here would let a button name a voice the
+  // endpoint refuses, which falls back to the locale default and sounds like
+  // "every button is the same voice". Kept for later, not selectable.
+  { locale: 'zh', engine: 'edge', gender: 'male', id: 'zh-TW-YunJheNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Taiwan Mandarin male. Not served by the free read-aloud pool (502 ×3 on 2026-11-29) — not a button.' },
   { locale: 'zh', engine: 'edge', gender: 'female', id: 'zh-TW-HsiaoChenNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Taiwan Mandarin female.' },
   { locale: 'zh', engine: 'edge', gender: 'female', id: 'zh-TW-HsiaoYuNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Taiwan Mandarin female peer.' },
   { locale: 'zh', engine: 'edge', gender: 'female', id: 'zh-CN-liaoning-XiaobeiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Liaoning female. Distinct from Xiaoxiao.' },
@@ -63,11 +68,16 @@ export const VOICE_CATALOG: readonly VoiceOption[] = [
   { locale: 'zh', engine: 'piper', gender: 'female', id: 'zh_CN-huayan-medium', shipping: false, license: 'MIT', latency: 'low', notes: 'Piper zh_CN. Not bundled.' },
 
   { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-NanamiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Default Japanese female (mid pitch button).' },
-  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-MayuNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Deeper Japanese female for deep pitch button.' },
-  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-AoiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Brighter Japanese female for bright pitch button.' },
-  { locale: 'ja', engine: 'edge', gender: 'male', id: 'ja-JP-KeitaNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Default Japanese male (mid pitch button).' },
-  { locale: 'ja', engine: 'edge', gender: 'male', id: 'ja-JP-DaichiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Deeper Japanese male for deep pitch button.' },
-  { locale: 'ja', engine: 'edge', gender: 'male', id: 'ja-JP-NaokiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Brighter Japanese male for bright pitch button.' },
+  // r2026-11-29.314: Mayu/Aoi/Daichi/Naoki are Azure neural voices, NOT in the
+  // free Edge read-aloud pool — each answers HTTP 502 on three consecutive
+  // probes through the relay (2026-11-29). They stay catalogued with
+  // `shipping: false` so nothing can name a voice the endpoint refuses; ja-JP
+  // therefore has exactly one real female (Nanami) and one real male (Keita).
+  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-MayuNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (502 ×3, 2026-11-29). Not a button.' },
+  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-AoiNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (502 ×3, 2026-11-29). Not a button.' },
+  { locale: 'ja', engine: 'edge', gender: 'male', id: 'ja-JP-KeitaNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Default (and only) Japanese male in the free pool.' },
+  { locale: 'ja', engine: 'edge', gender: 'male', id: 'ja-JP-DaichiNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (502 ×3, 2026-11-29). Not a button.' },
+  { locale: 'ja', engine: 'edge', gender: 'male', id: 'ja-JP-NaokiNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (502 ×3, 2026-11-29). Not a button.' },
   { locale: 'ja', engine: 'speech', gender: 'female', id: 'Nanami', shipping: true, license: 'browser', latency: 'low', notes: 'ja-JP female.' },
   { locale: 'ja', engine: 'speech', gender: 'female', id: 'Kyoko', shipping: true, license: 'browser', latency: 'low', notes: 'Apple Kyoko.' },
   { locale: 'ja', engine: 'speech', gender: 'male', id: 'Keita', shipping: true, license: 'browser', latency: 'low', notes: 'ja-JP male.' },
@@ -112,6 +122,9 @@ export const VOICE_CATALOG: readonly VoiceOption[] = [
   { locale: 'en', engine: 'edge', gender: 'female', id: 'en-AU-NatashaNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Australian female.' },
   { locale: 'en', engine: 'edge', gender: 'female', id: 'en-GB-LibbyNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'British female peer.' },
   { locale: 'en', engine: 'edge', gender: 'female', id: 'en-IN-NeerjaNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Indian English female.' },
+  // r2026-11-29.314: verified in the free pool (200 audio/mpeg ×3 through the
+  // relay). Distinct expressive speaker, not a relabel of Neerja.
+  { locale: 'en', engine: 'edge', gender: 'female', id: 'en-IN-NeerjaExpressiveNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Indian English female, expressive register. Distinct from Neerja.' },
   { locale: 'en', engine: 'edge', gender: 'female', id: 'en-IE-EmilyNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Irish female.' },
   { locale: 'en', engine: 'edge', gender: 'female', id: 'en-NZ-MollyNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'New Zealand female.' },
   { locale: 'en', engine: 'edge', gender: 'female', id: 'en-HK-YanNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Hong Kong English female.' },
@@ -289,8 +302,9 @@ export type EdgePitchTier = 'deep' | 'mid' | 'bright';
  * Distinct Edge neural voice ids per locale × gender × pitch tier.
  * gTTS cannot do this (one speaker per `tl`); Edge can. Prefer a different
  * speaker per tier whenever the catalog has one — prosody alone was still
- * too similar after #425. Yue male is the only single-id band (WanLung only);
- * that path leans on {@link edgeProsodyForTier} extremes.
+ * too similar after #425. Yue male (WanLung only) and every ja tier (Nanami /
+ * Keita only) are the single-id bands; those lean on
+ * {@link edgeProsodyForTier} extremes.
  */
 const EDGE_TIER_VOICE: Record<
   VoiceLocale,
@@ -323,15 +337,19 @@ const EDGE_TIER_VOICE: Record<
     },
   },
   ja: {
+    // The free read-aloud pool has exactly Nanami + Keita (Mayu/Aoi/Daichi/
+    // Naoki answer 502). A tier must never name one of those, so every ja tier
+    // reuses the one real voice for its gender and leans on
+    // edgeProsodyForTier() for the deep/bright gap — same policy as yue male.
     female: {
-      deep: 'ja-JP-MayuNeural',
+      deep: 'ja-JP-NanamiNeural',
       mid: 'ja-JP-NanamiNeural',
-      bright: 'ja-JP-AoiNeural',
+      bright: 'ja-JP-NanamiNeural',
     },
     male: {
-      deep: 'ja-JP-DaichiNeural',
+      deep: 'ja-JP-KeitaNeural',
       mid: 'ja-JP-KeitaNeural',
-      bright: 'ja-JP-NaokiNeural',
+      bright: 'ja-JP-KeitaNeural',
     },
   },
   en: {

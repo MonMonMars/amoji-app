@@ -740,7 +740,19 @@
 // expression states). Body-only chrome is hidden for it; dance/sing/move become
 // a face expression + drawn bob, and poke becomes a blink/bounce reaction.
 // Card art is local public/portraits/pixel-face.svg — no hotlink, no thumb bake.
-export const APP_REVISION = 'r2026-11-29.313';
+// r2026-11-29.314: ONE BUTTON, ONE VOICE. Owner: "there are many voice button
+// in each language, but they all sound like the same voice." Every hosted
+// button resolved its neural speaker with edgeVoiceIdForTier(locale, gender,
+// tier), and only the mid tier ships — so all five English female buttons were
+// en-US-JennyNeural and both Mandarin female buttons were zh-CN-XiaoxiaoNeural.
+// The pick was stored correctly and then discarded at the neural-id step. Each
+// shipping gTTS button now carries its own edgeVoiceId (voice-capability.ts),
+// voice.ts resolves it before any tier default, and the male roster grows from
+// one per language to every usable male in the free read-aloud pool (zh 4,
+// en 5). Voices the pool refuses (ja Mayu/Aoi/Daichi/Naoki, zh-TW YunJhe) are
+// no longer shipping, and the Add pool only lists a second voice where one
+// actually exists (ja has none).
+export const APP_REVISION = 'r2026-11-29.314';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
