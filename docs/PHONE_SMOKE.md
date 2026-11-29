@@ -1,11 +1,66 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-11-24.312` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + r271–r311. Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-11-29.313` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + r271–r313. Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
+
+## Priority now — the r2026-11-29.313 landing (#619 + #621 + #620)
+
+Landed 2026-11-29, on `main` at `r2026-11-29.313` and confirmed live by `verify:live`
+(`revision.txt` = `r2026-11-29.313`). **First cast member that is not a 3D model.**
+None of this is phone-confirmed yet — tick it on the live Pages build, never from CI green.
+
+What changed, in one paragraph: **Pixel** (id `pixel-face`, badge **47**, male voice
+`WanLung`/`Sam`) is a new selectable character rendered as the **2D robot face** from
+`packages/robot-face` instead of a VRM. It is the only entry with `render: 'face2d'`;
+every existing 3D character is unchanged, and `a01-shino` is still the default. The face
+is driven by the same signals the VRM gets (emotion engine, speech level, chat status,
+move overlay) and its colours now come from one retunable record, `FACE_COLOR_PALETTE`.
+Pixel has **no body**, so dance/sing/moves become a face expression + bob, and poke is a
+face reaction. `zh-HK-WanLungNeural` ships **no** express-as styles, so Pixel gets the
+prosody contour but not the emotional-style layer — that is a property of the only
+Cantonese male voice, not a bug.
+
+### 0. Refresh first (stale shell hides all of this)
+
+- [ ] Hard refresh, or tap **Refresh** on the “Update ready” chip, or remove + re-add the home-screen icon. Splash footer must read **`r2026-11-29.313`**.
+
+### 1. Pixel appears as a real cast member (#621)
+
+- [ ] Open the select page: is **Pixel** a card at the **end** of the list, with a visible portrait (glowing eyes + smile) — not an empty box or a broken image?
+- [ ] Is its badge **47**?
+- [ ] Tap Pixel: does the chat stage show the **2D robot face** and **no 3D body / no VRM load spinner**?
+- [ ] Tap away to a 3D character and back to Pixel: does each one render correctly, still with no 3D body under Pixel?
+- [ ] Reload the page while Pixel is selected: does the selection **survive** (not snap back to Shino)?
+- [ ] Report: `ROW: pixel-card DEVICE: <model>` + missing / empty-thumb / 3D-body / not-saved / ok
+
+### 2. Pixel speaks as a male voice (#621)
+
+- [ ] Send a chat line in **Cantonese**: is the voice clearly **male** (WanLung), not female?
+- [ ] Switch language to **English** and send again: still male (`Sam`), not `Guy`/female?
+- [ ] Does it ever fall back to a **female** voice or go **silent**? (It must not; failure is supposed to fall through to the device voice without changing gender.)
+- [ ] Judge the expression: knowing it has prosody but **no emotional style layer**, is the delivery acceptable, or does it sound flat next to the female cast?
+- [ ] Report: `ROW: pixel-voice DEVICE: <model>` + female / silent / flat / ok
+
+### 3. The face actually reacts (#619 + #621)
+
+- [ ] Does it **blink** on its own, with a slow idle gaze drift and a gentle bob?
+- [ ] Send something happy, then sad, then something that makes her angry: do the three faces differ **at a glance**, and does the **colour** shift with them (not just the mouth)?
+- [ ] While she speaks: does the mouth follow the **voice**, not a fixed metronome?
+- [ ] Tap **dance** and **sing**: does the face perform (bright expression + bob) instead of doing nothing, and does the mouth follow the singing?
+- [ ] **Poke** the face (left / centre / right): does it react each time with an expression, and does the reaction differ by zone?
+- [ ] Watch idle for a minute: does any colour or motion look **stuck**, too dim, or like the screen froze?
+- [ ] Judge the palette: `boredom` (`#6E8CA0`) is deliberately low-saturation — does it read as “bored”, or as “machine is off”? Is `surprise` (warm orange) distinguishable from `excitement`?
+- [ ] Report: `ROW: pixel-face DEVICE: <model>` + no-blink / no-colour / static-mouth / dance-nothing / poke-dead / bored-looks-off / ok
+
+### 4. Nothing else regressed (spot check, 2 minutes)
+
+- [ ] Pick any **3D** character: does it still dance, sing, poke and speak as before?
+- [ ] Does the chat history scrim, settings sheet, and voice buttons still look and work normal?
+- [ ] Report: `ROW: cast-regression DEVICE: <model>` + ok / what broke
 
 ## Priority now — the r2026-11-24.311 landing (#607 + #608 + #609 + #610)
 
