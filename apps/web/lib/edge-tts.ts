@@ -137,6 +137,11 @@ const CAST: Record<string, Record<string, string>> = {
   ember:   { yue: 'zh-HK-HiuGaaiNeural', zh: 'zh-CN-XiaoyiNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-US-JennyNeural' },
   mei:     { yue: 'zh-HK-HiuGaaiNeural', zh: 'zh-CN-XiaoyiNeural',   ja: 'ja-JP-NanamiNeural', en: 'en-US-AnaNeural' },
   atlas:   { yue: 'zh-HK-WanLungNeural', zh: 'zh-CN-YunxiNeural',    ja: 'ja-JP-KeitaNeural',  en: 'en-HK-SamNeural' },
+  // r2026-11-29.313 — Pixel, the 2D robot face. Male delivery on purpose
+  // (owner pick): WanLung is the only Cantonese male in the Edge pool, Yunxi
+  // the warm Mandarin male, Keita the Japanese male, Sam the HK English male.
+  // WanLung has no express-as styles, so only the prosody contour applies.
+  'pixel-face': { yue: 'zh-HK-WanLungNeural', zh: 'zh-CN-YunxiNeural', ja: 'ja-JP-KeitaNeural', en: 'en-HK-SamNeural' },
   sky:     { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoxiaoNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
   yuki:    { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoyiNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-HK-YanNeural' },
   hina:    { yue: 'zh-HK-HiuGaaiNeural', zh: 'zh-CN-XiaoyiNeural',   ja: 'ja-JP-NanamiNeural', en: 'en-HK-YanNeural' },

@@ -36,6 +36,13 @@ export interface CharacterDef {
   kidSafe?: boolean;
   /** preferred neural voice per locale (edge-tts neural catalog) */
   voiceHint?: { yue: string; en: string };
+  /**
+   * What the chat stage draws. Absent (every shipped want-cast entry) means
+   * `vrm`. `face2d` is the robot face in packages/robot-face: it deliberately
+   * has no `model`, and every render path must check this BEFORE the VRM
+   * candidate/seed-san fallback. See lib/robot-character.ts.
+   */
+  render?: 'vrm' | 'face2d';
 }
 
 // ---------------------------------------------------------------------------
@@ -47,9 +54,23 @@ export interface CharacterDef {
 import { CHARACTERS_WANT, WANT_CAST_RELEASE } from './characters-want';
 import { RETIRED_CAST_IDS } from './castNo';
 import { isHiddenCast } from './cast-adjust';
+import { ROBOT_FACE_CHARACTER } from './robot-character';
 
 export { WANT_CAST_RELEASE };
+/**
+ * The generated VRM want-list cast. Kept exactly as generated: voice, credits,
+ * thumb-bake and personality tables iterate this list and must never receive a
+ * body-less character. Pickable UIs use ALL_CHARACTERS below.
+ */
 export const CHARACTERS: CharacterDef[] = CHARACTERS_WANT as CharacterDef[];
+
+/**
+ * Everything the user can pick: the VRM want cast plus cast members that are
+ * not generated from want-roster.json (today: the 2D robot face). Selection,
+ * prefs validation and characterById resolve against this list; art/voice
+ * tables that assume a VRM keep using CHARACTERS.
+ */
+export const ALL_CHARACTERS: CharacterDef[] = [...CHARACTERS, ROBOT_FACE_CHARACTER];
 
 export type FxKind =
   | 'stars' | 'shimmer' | 'embers' | 'petals' | 'bubbles'
@@ -1908,7 +1929,7 @@ export function loadPrefs(): Prefs {
       //    the full cast and all scenes instead of a filtered subset.
       const kidMode = false;
       const storedCharacter = typeof p.character === 'string' ? p.character : DEFAULT_PREFS.character;
-      let character = CHARACTERS.some((c) => c.id === storedCharacter) ? storedCharacter : DEFAULT_PREFS.character;
+      let character = ALL_CHARACTERS.some((c) => c.id === storedCharacter) ? storedCharacter : DEFAULT_PREFS.character;
       if (isHiddenCast(character)) character = DEFAULT_PREFS.character;
       // A pick that was removed from the roster (a04/a05 licensing purge
       // 2026-11-08, a94-rita expressionless 2026-11-25) is not an unknown id:
@@ -1973,7 +1994,9 @@ export function savePrefs(p: Prefs): void {
 }
 
 export function characterById(id: string): CharacterDef {
-  return CHARACTERS.find((c) => c.id === id) ?? CHARACTERS[0]!;
+  // ALL_CHARACTERS so a saved robot-face pick survives reload; the fallback
+  // stays the first generated VRM (a01-shino), never a face2d entry.
+  return ALL_CHARACTERS.find((c) => c.id === id) ?? CHARACTERS[0]!;
 }
 export function backgroundById(id: string): BackgroundDef {
   return BACKGROUNDS.find((b) => b.id === id) ?? BACKGROUNDS[0]!;

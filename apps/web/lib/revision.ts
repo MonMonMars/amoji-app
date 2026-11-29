@@ -730,7 +730,17 @@
 // data: a strong emotion punches to ~1.22× for ~120 ms then settles and holds
 // (`lib/emotion-presentation.ts`), and surprise holds the lids open so the
 // wide-eye read is not cut by an idle blink.
-export const APP_REVISION = 'r2026-11-24.312';
+// r2026-11-29.313: Pixel, the 2D robot face, joins the cast as one pickable
+// character next to the 3D VRMs. `CharacterDef.render` ('vrm' default |
+// 'face2d') is checked BEFORE any model fallback: a face2d card resolves to an
+// empty VRM chain (no seed-san, no models/undefined) and the chat stage mounts
+// <FaceCompanion> instead of <CompanionCanvas>, so no WebGL context is made.
+// The face consumes the same tickEngine()/sampleSpeech()/activeMove() signals
+// as the VRM (lib/face-emotion.ts maps the engine's face channels to the SDK's
+// expression states). Body-only chrome is hidden for it; dance/sing/move become
+// a face expression + drawn bob, and poke becomes a blink/bounce reaction.
+// Card art is local public/portraits/pixel-face.svg — no hotlink, no thumb bake.
+export const APP_REVISION = 'r2026-11-29.313';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

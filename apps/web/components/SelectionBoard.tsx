@@ -25,7 +25,7 @@ import { beginMicPreflightFromGesture, primeChatStartGesture } from '../lib/chat
 import { primeLocationForChatEnter } from '../lib/live-tools';
 import { activeVoiceChoice } from '../lib/voice-picks';
 import {
-  BACKGROUNDS, CHARACTERS, LANGS,
+  ALL_CHARACTERS, BACKGROUNDS, LANGS,
   backgroundById, backgroundLetter, characterById, loadPrefs, savePrefs, t, usePrefs,
   type Prefs,
 } from '../lib/prefs';
@@ -67,7 +67,7 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
   const dirty = draft !== null;
 
 
-  const roster = selectionCast(CHARACTERS);
+  const roster = selectionCast(ALL_CHARACTERS);
   const cast = roster.filter((c) => {
     if (castGender !== 'all' && c.gender !== castGender) return false;
     return true;
