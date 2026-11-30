@@ -504,6 +504,16 @@ Seven freed dance clips carried a **negative** rest-hips Y, so the loader's scal
 - [ ] Chat speak: en / zh / ja / male audible on default speakers (not Yue-F-only)
 - [ ] After mic on (play-and-record), **card/preview** greet still routes to default speakers (P1 sink latch — not communications headset)
 
+### R14 voice dedupe (#627 + #640 · r2026-11-30.327)
+
+- [ ] Settings voice picker: tap **every** remaining button in one language — no two are audibly the same speaker
+- [ ] Settings keep/delete list (`TTS-…`): a row that says "already offered above — same voice" has **no** Preview button
+- [ ] Keep/Delete on those rows still works (verdict saves and survives reload)
+- [ ] Each language (yue / zh / ja / en) still has **at least one male and one female** button that speaks
+- [ ] A previously saved button that no longer exists falls back to that language's **default voice** — never silence
+- [ ] Report: `ROW: voice-dedupe DEVICE: <model>` + any pair that still sounds identical
+
+
 ### R13 poke lean (#409 + #434) — do not ask agents to flip ± again
 
 - [ ] Poke **left** side of body → character tips **screen-left** (same side)
