@@ -61,6 +61,7 @@ import {
 import { OpenAiLlm } from '../lib/llm';
 import { clientChat } from '../lib/client-chat';
 import { resetBrainDead } from '../lib/brain';
+import { recapFailedLine } from '../lib/web-summary';
 
 const HK: Place = {
   latitude: 22.32, longitude: 114.17, city: 'Hong Kong', region: '', country: 'Hong Kong', source: 'browser',
@@ -408,9 +409,54 @@ describe('searchTellFromSnippet (spoken fallback must not recite)', () => {
   });
 
   it('refuses an over-long sentence instead of clipping it', () => {
-    const long = `港府今日宣布，${'擴大公共交通費用補貼計劃的適用範圍同金額上限，'.repeat(3)}。`;
+    const long = `港府今日宣布，${'擴大公共交通費用補貼計劃的適用範圍同金額上限，'.repeat(6)}。`;
     expect(Array.from(long).length).toBeGreaterThan(SEARCH_TELL_MAX_CHARS);
     expect(searchTellFromSnippet('yue', long)).toBe('');
+  });
+
+  it('speaks a clean ~110-code-point sentence (the cap raise is real)', () => {
+    const clean =
+      `港府今日宣布，${'下月起擴大公共交通費用補貼計劃，'.repeat(5)}受惠家庭會喺下個月陸續收到書面通知。`;
+    expect(Array.from(clean).length).toBeGreaterThan(72);
+    expect(Array.from(clean).length).toBeLessThanOrEqual(SEARCH_TELL_MAX_CHARS);
+    expect(searchTellFromSnippet('yue', clean)).toBe(clean);
+  });
+
+  it('speaks the good first sentence and ignores a truncated tail', () => {
+    const yue = '港府今日宣布，下月起擴大公共交通費用補貼計劃。系列1 先由IT行業說起';
+    expect(searchTellFromSnippet('yue', yue)).toBe('港府今日宣布，下月起擴大公共交通費用補貼計劃。');
+    const en = 'The study found that daily walking lowers blood pressure. Read more at www.example.com';
+    expect(searchTellFromSnippet('en', en)).toBe('The study found that daily walking lowers blood pressure.');
+    // The truncated remainder itself is never spoken.
+    expect(searchTellFromSnippet('yue', yue)).not.toMatch(/系列|IT行業|先由/);
+    expect(searchTellFromSnippet('en', en)).not.toMatch(/read more|example\.com/i);
+  });
+
+  it('still refuses chrome-only snippets in every locale', () => {
+    const chromeOnly = '香港01\n系列1\n閱讀全文\n即時新聞';
+    for (const lang of ['yue', 'zh', 'ja', 'en'] as const) {
+      expect(searchTellFromSnippet(lang, chromeOnly), lang).toBe('');
+    }
+  });
+
+  it('refuses chrome glued onto a plausible sentence (no first-sentence loophole)', () => {
+    // Feed lines joined without punctuation: the outlet / series label lands
+    // INSIDE the only finished sentence, so it is refused, never stripped.
+    const glued = '香港01 系列1\n港府今日宣布，下月起擴大公共交通費用補貼計劃。';
+    for (const lang of ['yue', 'zh', 'ja', 'en'] as const) {
+      expect(searchTellFromSnippet(lang, glued), lang).toBe('');
+    }
+    expect(searchTellFromSnippet('zh', '亞洲先鋒娛樂08400.HK，港府今日宣布，下月起擴大公共交通費用補貼計劃。'))
+      .toBe('');
+  });
+
+  it('honest line is a statement in all four locales — no question, no retry prompt', () => {
+    for (const lang of ['en', 'yue', 'zh', 'ja'] as const) {
+      const line = recapFailedLine(lang);
+      expect(line, lang).not.toMatch(/[?？]/);
+      expect(line, lang).not.toMatch(/ask me again|try again|再問我|再问我|もう一度聞いて|好唔好|好嗎|好吗/i);
+      expect(Array.from(line).length, lang).toBeGreaterThan(10);
+    }
   });
 
   it('rejects page chrome, site labels and bare tickers', () => {
