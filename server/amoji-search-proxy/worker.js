@@ -310,6 +310,11 @@ function rateLimited(ip) {
 }
 
 async function handleSearch(url, env, request) {
+  // `origin` is also part of the edge cache key: the Worker allow-lists two
+  // origins (Pages + localhost), and a cached response carries the CORS header
+  // of the origin that created it. (Before this fix the GET lane threw a
+  // ReferenceError here on every request — every proxied search was a 500.)
+  const origin = request.headers.get('origin') || '';
   const query = clip(url.searchParams.get('q') || '', 180);
   if (!query) return json({ error: 'q required' }, 400, cors(request.headers.get('origin') || '', env));
   const lang = langOf(url.searchParams.get('lang'));

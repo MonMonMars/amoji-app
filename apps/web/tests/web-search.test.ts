@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  WEB_SEARCH_DEADLINE_MS,
   resetWebSearchRuntimeForTests,
   searchWeb,
   webLookup,
@@ -194,6 +195,54 @@ describe('web-search provider chain', () => {
     expect(refused.provider).toBe('rate-limited');
     expect(refused.found).toBe(false);
     expect(calls.length).toBe(before);
+  });
+
+  it('falls back to the keyless lane when the Worker errors (no key, no hang)', async () => {
+    const calls: string[] = [];
+    const fetchImpl = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.startsWith('https://search.example.workers.dev/search')) {
+        return new Response('worker exploded', { status: 500 });
+      }
+      if (url.includes('api.rss2json.com')) return bingBridge();
+      if (url.includes('wikipedia.org')) return jsonRes(WIKI);
+      if (url.includes('api.duckduckgo.com')) return jsonRes(DDG);
+      return new Response('', { status: 404 });
+    }) as typeof fetch;
+    const result = await searchWeb('bitcoin price', {
+      lang: 'en',
+      fetch: fetchImpl,
+      cache: new Map(),
+      proxyUrl: 'https://search.example.workers.dev',
+      now: 7_000_000,
+    });
+    expect(result.found).toBe(true);
+    expect(result.provider).toContain('bing-news');
+    expect(calls[0]).toContain('workers.dev');
+  });
+
+  it('never hangs when a provider ignores the abort signal (hard deadline)', async () => {
+    vi.useFakeTimers();
+    try {
+      // A dead proxy / unresponsive host that never settles and never honours
+      // AbortSignal. The reply must still be released by the deadline.
+      const neverFetch = (() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+      const pending = webLookup('who won the match', {
+        lang: 'en',
+        fetch: neverFetch,
+        cache: new Map(),
+        now: 8_000_000,
+        rateLimit: false,
+      });
+      await vi.advanceTimersByTimeAsync(WEB_SEARCH_DEADLINE_MS + 50);
+      const result = await pending;
+      expect(result.found).toBe(false);
+      expect(result.snippets).toEqual([]);
+      expect(result.provider).toBe('timeout');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('returns an honest miss (no invented facts) when every provider fails', async () => {

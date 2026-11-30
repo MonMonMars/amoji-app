@@ -703,6 +703,19 @@ describe('gatherLiveContext', () => {
     expect(live.spoken.startsWith('I looked that up')).toBe(true);
   });
 
+  it('still answers a lookup honestly when every search provider fails', async () => {
+    // No proxy configured, every provider 404s: the chat must get an honest
+    // miss line, not a hang and not an invented fact.
+    const fetchImpl: typeof fetch = async () => jsonRes({}, 404);
+    const live = await gatherLiveContext('who is Ada Lovelace?', {
+      lang: 'en',
+      fetch: fetchImpl,
+      cache: new Map(),
+    });
+    expect(live.prompt).toContain('Web: nothing useful came back');
+    expect(live.spoken.toLowerCase()).toContain("couldn't find anything solid");
+  });
+
   it('prefers Brave results when a key is configured', async () => {
     const urls: string[] = [];
     const fetchImpl: typeof fetch = async (input) => {

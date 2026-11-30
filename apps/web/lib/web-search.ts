@@ -86,6 +86,15 @@ export const WEB_SEARCH_CACHE_TTL_MS = 6 * 60 * 1000;
 /** Burst cap per browser tab — protects free providers from a tap storm. */
 export const WEB_SEARCH_RATE_WINDOW_MS = 60 * 1000;
 export const WEB_SEARCH_RATE_MAX = 20;
+/**
+ * Hard ceiling for one lookup cycle. The per-request abort is 5 s, but a
+ * provider (or an edge Worker) can ignore the abort, or the proxy can time out
+ * and then the keyless lane runs. Without this bound `gatherLiveContext` would
+ * await a promise that may never settle and the chat reply would never start —
+ * the thinking placeholder would sit there forever. Expiring is silent: the
+ * caller gets no snippets and answers normally.
+ */
+export const WEB_SEARCH_DEADLINE_MS = 9_000;
 
 export const WEB_SEARCH_RULE =
   'Web facts rule: tell the user in your OWN words in 2–5 finished spoken sentences. ' +
@@ -186,6 +195,32 @@ function rateLimited(now: number, on: boolean): boolean {
   if (rateStamps.length >= WEB_SEARCH_RATE_MAX) return true;
   rateStamps.push(now);
   return false;
+}
+
+/**
+ * Resolve with `fallback` after `ms`, no matter what the wrapped promise does.
+ * A provider that ignores AbortSignal (or a mocked fetch in an older WebView)
+ * must not be able to hold the chat reply hostage.
+ */
+function withDeadline<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve(fallback);
+    }, ms);
+    // Node keeps the process alive for a pending timer; don't leak a 9 s one.
+    const handle = timer as unknown as { unref?: () => void };
+    if (typeof handle.unref === 'function') handle.unref();
+    const settle = (value: T) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    promise.then(settle, () => settle(fallback));
+  });
 }
 
 function signalAfter(ms: number): AbortSignal | undefined {
@@ -552,7 +587,11 @@ export function hitsToSnippets(hits: WebSearchHit[], max = 2): string[] {
   return out;
 }
 
-export async function searchWeb(query: string, opts: WebSearchOptions = {}): Promise<WebSearchResult> {
+/**
+ * Real lookup, with no self-imposed ceiling — wrapped by `searchWeb` below so
+ * every caller is bounded even when a provider never settles.
+ */
+async function searchWebUnbounded(query: string, opts: WebSearchOptions = {}): Promise<WebSearchResult> {
   const q = query.replace(/\s+/g, ' ').trim().slice(0, 180);
   const lang = asLang(opts.lang);
   const now = opts.now ?? Date.now();
@@ -569,7 +608,7 @@ export async function searchWeb(query: string, opts: WebSearchOptions = {}): Pro
     return { ...empty, provider: 'rate-limited' };
   }
 
-  const ctx: Ctx = { fetchImpl, cache: opts.cache, now, timeoutMs: 7_000 };
+  const ctx: Ctx = { fetchImpl, cache: opts.cache, now, timeoutMs: 5_000 };
   const providerNames: string[] = [];
 
   const finish = (hits: WebSearchHit[], provider: string): WebSearchResult => {
@@ -632,6 +671,17 @@ export async function searchWeb(query: string, opts: WebSearchOptions = {}): Pro
     }
   }
   return finish(hits, providerNames.join('+'));
+}
+
+/**
+ * Bounded public entry point. Always resolves inside `WEB_SEARCH_DEADLINE_MS`
+ * with either real snippets or an honest empty result — never rejects, never
+ * hangs, so a dead proxy/provider cannot stall the reply.
+ */
+export async function searchWeb(query: string, opts: WebSearchOptions = {}): Promise<WebSearchResult> {
+  const q = query.replace(/\s+/g, ' ').trim().slice(0, 180);
+  const timedOut: WebSearchResult = { query: q, hits: [], snippets: [], provider: 'timeout', found: false };
+  return withDeadline(searchWebUnbounded(query, opts), WEB_SEARCH_DEADLINE_MS, timedOut);
 }
 
 /** Convenience wrapper for live-tools: the 1–2 prompt lines, or none. */

@@ -3908,6 +3908,10 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
           braveKey: opts.braveKey,
         });
         if (web.snippets.length) return web.snippets;
+        // The bounded lane already hit its ceiling (dead proxy / offline): do
+        // not stack the legacy lane's own timeouts on top of it. She answers
+        // from the honest miss line instead of waiting twice.
+        if (web.provider === 'timeout') return [];
       } catch { /* fall through to the legacy lane */ }
       if (opts.braveKey) {
         const brave = await searchBrave(fetchImpl, plan.searchQuery, opts.braveKey, cache);
