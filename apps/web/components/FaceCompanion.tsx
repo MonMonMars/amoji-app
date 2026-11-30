@@ -28,8 +28,9 @@ import type { ChatStatus } from '../lib/status';
 import type { ExpressionState } from '../lib/robot-face';
 import type { MoveKind } from '../lib/moves';
 import { characterById } from '../lib/prefs';
-import { ROBOT_FACE_ID } from '../lib/robot-character';
+import { ROBOT_FACE_ID, faceStyleOf } from '../lib/robot-character';
 import { faceHintsFromEmotion } from '../lib/face-emotion';
+import SoftFaceCompanion from './SoftFaceCompanion';
 
 /** Face-appropriate substitute for a body-only performance (see .report). */
 const MOVE_FACE: Partial<Record<MoveKind, ExpressionState>> = {
@@ -68,9 +69,25 @@ export interface FaceCompanionProps {
   status?: ChatStatus;
   /** Poke is face-only: an expression + the drawn bob, not a body pose. */
   onPoke?: (zone: string, direction?: string, sectionId?: string) => void;
+  /** Hide the face from assistive tech when a text transcript is visible. */
+  decorative?: boolean;
 }
 
-export default function FaceCompanion({
+/**
+ * Face dispatcher. Two 2D renderers exist and the choice is a CHARACTER FIELD
+ * (`faceStyle`), never an id sniff: a saved pick therefore keeps its exact
+ * renderer across reloads. The default path is the original robot face and is
+ * untouched — the soft face is a separate component with the same signals.
+ */
+export default function FaceCompanion(props: FaceCompanionProps) {
+  const character = characterById(props.seedKey ?? ROBOT_FACE_ID);
+  if (faceStyleOf(character) === 'soft') {
+    return <SoftFaceCompanion {...props} moveFace={MOVE_FACE} />;
+  }
+  return <RobotFaceCompanion {...props} />;
+}
+
+function RobotFaceCompanion({
   seedKey = ROBOT_FACE_ID,
   accent = '#7ad7d7',
   status = 'idle',

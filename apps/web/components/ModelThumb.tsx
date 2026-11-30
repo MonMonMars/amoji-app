@@ -4,6 +4,7 @@
 // Never /cast-thumbs (those bakes face the back) and never a runtime VRM frame.
 import { useState } from 'react';
 import { assetUrl } from '../lib/asset';
+import SoftFaceThumb from './SoftFaceThumb';
 
 export default function ModelThumb({
   accent,
@@ -12,6 +13,7 @@ export default function ModelThumb({
   bighead,
   crop = 'center',
   portraitPosition,
+  faceStyle,
 }: {
   url?: string;
   accent: string;
@@ -26,11 +28,20 @@ export default function ModelThumb({
   crop?: 'center' | 'face';
   /** CSS object-position override. Char 32 sits lower in the same card. */
   portraitPosition?: string;
+  /** Soft 2D face: draw one calm frame in-canvas instead of loading an image. */
+  faceStyle?: 'led' | 'soft';
 }) {
+  const [load, setLoad] = useState<{ identity: string; step: number }>({ identity: '', step: 0 });
+  if (faceStyle === 'soft') {
+    return (
+      <span className="absolute inset-0 block overflow-hidden">
+        <SoftFaceThumb name={name} />
+      </span>
+    );
+  }
   const primary = bighead ? assetUrl(bighead) : null;
   const fallback = image ? assetUrl(image) : null;
   const identity = `${primary ?? ''}|${fallback ?? ''}`;
-  const [load, setLoad] = useState({ identity, step: 0 });
   const step = load.identity === identity ? load.step : 0;
   const poster = step === 0 ? (primary ?? fallback) : step === 1 ? fallback : null;
   const fail = () => setLoad({ identity, step: poster && poster === primary && fallback ? 1 : 2 });
