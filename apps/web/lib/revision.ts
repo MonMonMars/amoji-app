@@ -827,7 +827,22 @@
 // so a dead provider can never hold the reply.
 // Regression: tests/web-search.test.ts, tests/web-extract.test.ts,
 // tests/web-summary.test.ts, tests/search-worker.test.ts.
-export const APP_REVISION = 'r2026-11-29.320';
+// r2026-11-29.321: the spoken search fallback never recites the page. When the
+// model returns nothing on a `Web:`/`Learn:` turn, lib/live-tools.ts used to
+// speak `我查過喇 —` plus the first 160 chars of the fetched snippet, so page
+// chrome, a series tagline, bullet runs or a half-finished clause were read
+// aloud (owner, three times: "the news should be a summary, no directlly
+// read"). saySearch now accepts only ONE finished prose sentence (real
+// predicate, no nav/domain/ticker/series chrome, no bullet or entity run, no
+// mid-clause cut) capped at SEARCH_TELL_MAX_CHARS = 72 code points; longer or
+// messier snippets are refused, never clipped, and the fallback is the honest
+// "found it, couldn't put it into my own words" line already shipped by #633
+// (web-summary.ts recapFailedLine). The chrome predicate is shared via the new
+// web-summary.ts export isPageChromeText, which reuses the LLM guard's nav /
+// domain / markup constants without changing explainPageRecitation. Fact-turn
+// quiet is still marked on every search turn. Regression:
+// tests/live-tools.test.ts.
+export const APP_REVISION = 'r2026-11-29.321';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -31,6 +31,16 @@ listing wires are excluded at source and content level. Light news is per-intent
 - [ ] Listen for pauses: no `在 澳門`, no `08400` + `HK`, no clause that is only a date or an outlet name?
 - [ ] Report: `ROW: news-317 DEVICE: <model>` + stale / repeated / chrome / funny / clauses / ok
 
+## Priority now — r2026-11-29.321 spoken search fallback
+
+Landed 2026-11-29. #633 guarded the model's own reply; when the model returned nothing,
+the spoken fallback still read the first 160 chars of the raw fetched snippet. It now
+speaks one finished prose sentence (≤72 code points) or the honest "found it, couldn't
+put it into my own words" line — never page chrome and never a cut-off clause.
+
+- [ ] On a phone, ask a news/search question twice — once normally, and once in a way that likely yields no LLM answer (a bare `look up …`). Confirm she never reads page chrome (`香港01`, a `系列1` tagline, nav/CTA words) or a cut-off clause aloud; either a short summary sentence or the honest line is correct.
+- [ ] Report: `ROW: search-no-recital DEVICE: <model>` + chrome / cut clause / summary / honest line / ok
+
 ## Priority now — the r2026-11-29.313 landing (#619 + #621 + #620)
 
 Landed 2026-11-29, on `main` at `r2026-11-29.313` and confirmed live by `verify:live`

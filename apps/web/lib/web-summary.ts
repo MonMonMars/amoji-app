@@ -155,6 +155,23 @@ export function isPageRecitation(reply: string, source: string): boolean {
   return explainPageRecitation(reply, source).reciting;
 }
 
+/**
+ * Page furniture that must never be spoken: nav / CTA / cookie tokens
+ * ("read more", 訂閱…), URLs and bare domains, and markup or heading debris.
+ *
+ * This is the structural half of `explainPageRecitation`, exposed for callers
+ * that hold a raw fetched snippet rather than an LLM reply. A snippet cannot
+ * be compared against itself for verbatim runs, so the recitation guard above
+ * is the wrong predicate for it — but the chrome rules are exactly the same
+ * constants. `explainPageRecitation` keeps its own inline checks, so the
+ * shipped LLM-output guard's behaviour is unchanged.
+ */
+export function isPageChromeText(text: string): boolean {
+  const t = String(text ?? '').trim();
+  if (!t) return false;
+  return MARKUP_RE.test(t) || RECITAL_TOKEN_RE.test(t) || DOMAIN_RE.test(t);
+}
+
 /** Honest line for "I found the facts but could not turn them into my words". */
 export function recapFailedLine(lang?: string): string {
   const l = asLang(lang);
