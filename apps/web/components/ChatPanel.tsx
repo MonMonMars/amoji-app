@@ -175,7 +175,6 @@ import {
 import { spokenWorldClock } from '../lib/world-clock';
 import {
   OPEN_CHEER_MS,
-  OPEN_IDLE_BRIEF_MS,
   buildOpenCheerLine,
   isFreshOpenPhase,
   markChatRoomClosed,
@@ -196,7 +195,7 @@ import { isCompanionEcho } from '../lib/companion-echo';
 import { productionChat } from '../lib/backend-client';
 import { stopThinkingSound } from '../lib/thinking-sound';
 import { pickDuet } from '../lib/songs';
-import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible } from '../lib/music';
+import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible, musicPlaying } from '../lib/music';
 import { clipTitle, performanceIntroLine } from '../lib/performance-intro';
 import {
   activePerformanceClip,
@@ -222,7 +221,27 @@ import {
   type MusicPickOption,
 } from '../lib/music-ask';
 import { beginSearch, searchGateConfigured } from '../lib/search-gate';
-import { idleClipPinsCanvas, isIdleV2Enabled } from '../lib/idle-v2-visible';
+import {
+  IDLE_TALK_POLL_MS,
+  createIdleCadence,
+  deferIdleLine,
+  hasOpenModal,
+  idleLineDue,
+  idleTalkSuppressed,
+  noteIdleInteraction,
+  noteIdleSpoken,
+  type IdleCadenceState,
+} from '../lib/idle-cadence';
+import {
+  createIdleMotionCadence,
+  idleMotionDue,
+  nextQuietMotionClip,
+  noteIdleMotionBeat,
+  resetIdleMotion,
+  type IdleMotionState,
+} from '../lib/idle-motion-cadence';
+import { idleClipPinsCanvas } from '../lib/idle-v2-visible';
+import { listEnabledIdleClipIds } from '../lib/idle-enabled';
 import { PASSIVE_IDLE_LOOP_TEMPLATE, resolvePassiveBodyIdleClip } from '../lib/idle-passive-loop';
 import { resolveContentMotion } from '../lib/content-motion';
 import { clipLabel, PERFORMANCE_CLIPS, type PerformanceClip } from '../lib/performance-clips';
@@ -350,13 +369,15 @@ export interface ChatPanelProps {
   onWatchingStarsActive?: (active: boolean) => void;
 }
 
-const IDLE_AFTER_MS = 40_000;
-/** Longer beat so calm idles dominate; stretch fires at most once per long cycle. */
-const PASSIVE_IDLE_BODY_MS = 12_000;
-/** user silence beyond this switches idle chatter to direct re-engagement */
-const REENGAGE_AFTER_MS = 110_000;
+// ── Idle cadence (owner 2026-11-30: fewer, later unprompted lines) ─────────
+// Speech intervals live in lib/idle-cadence.ts (floor 3 min / ceiling 5 min,
+// full jitter, backoff to a 9 min cap). These two thresholds only decide
+// *which kind* of late line she says; both sit above the floor so no stage can
+// fire earlier than the floor.
+/** user silence beyond this switches idle chatter to a direct re-engagement */
+const IDLE_REENGAGE_AFTER_MS = 6 * 60_000;
 /** user silence beyond this gets the soft closer — once, then she waits */
-const CLOSER_AFTER_MS = 300_000;
+const IDLE_CLOSER_AFTER_MS = 12 * 60_000;
 
 export default function ChatPanel({
   characterName = 'Jun',
@@ -557,11 +578,14 @@ export default function ChatPanel({
   const voiceTurnQueueRef = useRef<string[]>([]);
   const lastActivityRef = useRef(Date.now());
   const lastUserRef = useRef(Date.now());
-  const lastChatterAtRef = useRef(0);
+  /** Unprompted idle-talk clock (hydrated on first poll — see idle effect). */
+  const idleCadenceRef = useRef<IdleCadenceState | null>(null);
+  /** Quiet-period body-motion clock — independent of the speech cadence. */
+  const quietMotionRef = useRef<IdleMotionState | null>(null);
+  /** Clip currently on stage for the quiet motion rotation (null = canvas default). */
+  const quietMotionClipRef = useRef<string | null>(null);
+  const quietMotionStepRef = useRef(0);
   const chatterCountRef = useRef(0);
-  /** Steps the calm-heavy passive body playlist while the room is quiet. */
-  const passiveIdleStepRef = useRef(0);
-  const lastPassiveBodyAtRef = useRef(0);
   const reengageStageRef = useRef(0);
   const greetedRef = useRef(false);
   /** Phase 2: user has sent a real chat turn this open stretch. */
@@ -769,6 +793,13 @@ export default function ChatPanel({
       : hints;
     lastSpokenRef.current = gated;
     speak(gated, characterId, lang, voiced, lead, 1, opts?.rateBias ?? 0);
+    // Her own voice restarts the unprompted-talk clock. An idle line also
+    // widens the next gap (backoff); a reply to the user never does.
+    idleCadenceRef.current = noteIdleSpoken(
+      idleCadenceRef.current ?? createIdleCadence(Date.now()),
+      Date.now(),
+      { idle: !!opts?.idle },
+    );
     if (voiced) applyContentMood(voiced);
     // Never stack the same assistant line twice (callers sometimes also
     // setHistory — that painted "same line twice" in chat history).
@@ -777,6 +808,21 @@ export default function ChatPanel({
       if (tail?.role === 'assistant' && tail.content.trim() === gated.trim()) return h;
       return [...h, { role: 'assistant', content: gated }];
     });
+  };
+
+  /**
+   * Any real user action (send, microphone, poke, hand drag, demo chip) resets
+   * the unprompted-talk clock and clears the ignore backoff — she must not
+   * chatter shortly after the user did something.
+   */
+  const touchIdle = () => {
+    const now = Date.now();
+    lastUserRef.current = now;
+    idleCadenceRef.current = noteIdleInteraction(
+      idleCadenceRef.current ?? createIdleCadence(now),
+      now,
+    );
+    quietMotionRef.current = resetIdleMotion(now);
   };
 
   /**
@@ -1135,30 +1181,12 @@ export default function ChatPanel({
       );
       if (inStory) pushAutoIdle(openLine, openHints, undefined, { openGreet: true });
     }, OPEN_CHEER_MS);
-    const skipBrief =
-      inStory
-      || OPEN_IDLE_BRIEF_MS <= 0
-      || userHasSpokenRef.current
-      || openIdleBriefAlreadyDone(characterId);
-    const t3 = skipBrief
-      ? null
-      : setTimeout(() => {
-          if (userHasSpokenRef.current || openIdleBriefDoneRef.current) return;
-          if (userHasSpokenRef.current || busyRef.current) return;
-          // Never bolt a dance/sing invite onto a topical demo-phase answer.
-          if (shouldSuppressSkillOffer(lastTopicalContentAtRef.current)) return;
-          // One ability reminder so newcomers learn what she can do.
-          const kind = nextSkillOffer(characterId?.length ?? 0, lastOfferKindRef.current);
-          lastOfferKindRef.current = kind;
-          lastOfferAtRef.current = Date.now();
-          pendingOfferRef.current = kind;
-          openIdleBriefDoneRef.current = true;
-          markOpenIdleBriefDone(Date.now(), characterId);
-          sayLocal(pickShowcaseOffer(kind, lang, chatterCountRef.current), { joy: 0.52 });
-        }, OPEN_IDLE_BRIEF_MS);
+    // The old 12 s ability-brief timer lived here — a second unprompted-speech
+    // scheduler that made the 3-minute floor impossible to hold. It is now the
+    // FIRST quiet moment in the idle effect above (once per character, only
+    // before the user has spoken), so the floor is enforced in one place.
     return () => {
       clearTimeout(t1);
-      if (t3) clearTimeout(t3);
       markChatRoomClosed();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1171,7 +1199,7 @@ export default function ChatPanel({
     if (pokeCount === lastPokeRef.current) return;
     lastPokeRef.current = pokeCount;
     lastActivityRef.current = Date.now();
-    lastUserRef.current = Date.now();
+    touchIdle();
     reengageStageRef.current = 0;
     // A tap on the hand is a grab in CompanionCanvas, so it must stay SFX-only
     // too (the same `hand` zone also arrives here from that quick-tap path).
@@ -1186,7 +1214,7 @@ export default function ChatPanel({
     if (handHoldCount === lastHandRef.current) return;
     lastHandRef.current = handHoldCount;
     lastActivityRef.current = Date.now();
-    lastUserRef.current = Date.now();
+    touchIdle();
     reengageStageRef.current = 0;
     // Hand grab: SFX only, every time. The owner chose "只出聲效，完全唔講話"
     // (SFX only, no speech at all) — never a line, no grab counter, no
@@ -1195,61 +1223,112 @@ export default function ChatPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handHoldCount]);
 
-  // Body idle loop while quiet: mostly breath/stand, occasional look, rare stretch.
-  // Starts a bit before spoken idle chatter so the pose keeps changing even
-  // when she is not talking. Content-driven pins (dance/sing/thinking) still
-  // win while busy / speaking.
+  // Quiet-period BODY motion — its OWN cadence, deliberately independent of
+  // the 3–5 minute speech clock (lib/idle-motion-cadence.ts). Owner
+  // 2026-11-30: "more idle move, less idle talk" — the body keeps shifting
+  // stance/breathing through long silent stretches, so quieter speech never
+  // reads as "more inert". The canvas also re-blends the same clip every
+  // 28 s (lib/idle-refresh.ts); this simply varies the stand occasionally.
+  // An owner picker pin and content pins still win (the room ignores
+  // onAutoIdle while a pin is set).
   useEffect(() => {
     const timer = setInterval(() => {
       if (busyRef.current || isSpeaking() || speechPending() || actionGameRef.current) return;
-      const silent = Date.now() - lastUserRef.current;
-      // After a short calm, start cycling; keep going for as long as idle.
-      if (silent < 8_000) return;
-      if (Date.now() - lastPassiveBodyAtRef.current < PASSIVE_IDLE_BODY_MS) return;
-      lastPassiveBodyAtRef.current = Date.now();
-      if (isIdleV2Enabled()) {
-        onAutoIdleRef.current?.(null);
-        return;
-      }
-      const clip = resolvePassiveBodyIdleClip(
-        characterId,
-        [...PASSIVE_IDLE_LOOP_TEMPLATE],
-        passiveIdleStepRef.current++,
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (hasOpenModal(typeof document === 'undefined' ? null : document)) return;
+      const now = Date.now();
+      const motion = quietMotionRef.current ?? createIdleMotionCadence(now);
+      quietMotionRef.current = motion;
+      if (!idleMotionDue(motion, now)) return;
+      quietMotionRef.current = noteIdleMotionBeat(motion, now);
+      const current =
+        quietMotionClipRef.current
+        ?? resolvePassiveBodyIdleClip(characterId, [...PASSIVE_IDLE_LOOP_TEMPLATE], 0);
+      const next = nextQuietMotionClip(
+        [...PASSIVE_IDLE_LOOP_TEMPLATE, ...listEnabledIdleClipIds()],
+        current,
+        quietMotionStepRef.current++,
       );
-      onAutoIdleRef.current?.(idleClipPinsCanvas(clip, true) ? clip : null);
-    }, 2000);
+      // No safe calm alternative loaded → keep the current loop (never less
+      // motion than before, just no swap).
+      if (!next) return;
+      quietMotionClipRef.current = next;
+      onAutoIdleRef.current?.(next);
+    }, 2_000);
     return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // idle chatter + soft topic offers (r.38): measured from the USER's last
-  // real action — her own lines don't restart the clock. Stage 0 = persona /
-  // mood / topic offers; stage 1+ = soft NEW TOPIC nudges only — never
-  // "you're so quiet" / "still there?" / "walk away" blame. After the soft
-  // closer she waits. Her lines never pile onto her own voice.
+  // Idle chatter + soft topic offers: the ONLY unprompted-speech scheduler in
+  // the room (the old open-phase 12 s ability-brief timer was folded into the
+  // first idle moment below). Every line is spaced by lib/idle-cadence.ts —
+  // a full-jitter draw in the 3–5 minute window, widened while the user keeps
+  // ignoring her (cap 9 min), and restarted by any interaction or her own
+  // line. While a song plays, a modal is open or the tab is hidden, the clock
+  // is pushed forward instead of firing the instant the window lifts.
   useEffect(() => {
+    if (!idleCadenceRef.current) idleCadenceRef.current = createIdleCadence(Date.now());
     const timer = setInterval(() => {
-      if (busyRef.current || isSpeaking() || speechPending() || actionGameRef.current) return;
-      if (reengageStageRef.current >= 2) return; // closer said — she's waiting
-      const silent = Date.now() - lastUserRef.current;
-      if (silent < IDLE_AFTER_MS) return;
-      // A live news/weather read just finished — no chatter, motif or offer.
-      if (factTurnQuietActive()) return;
-      if (Date.now() - lastChatterAtRef.current < IDLE_AFTER_MS) return;
-      lastChatterAtRef.current = Date.now();
+      const state = idleCadenceRef.current;
+      if (!state) return;
+      const now = Date.now();
+      if (!idleLineDue(state, now)) return;
+      const env = {
+        speaking: isSpeaking() || speechPending(),
+        busy: busyRef.current || !!actionGameRef.current,
+        hidden: typeof document !== 'undefined' && document.visibilityState === 'hidden',
+        modalOpen: hasOpenModal(typeof document === 'undefined' ? null : document),
+        musicPlaying: musicPlaying() || isLibraryClipAudible(),
+        performance: isLibraryClipAudible(),
+        factQuiet: factTurnQuietActive(),
+      };
+      if (idleTalkSuppressed(env)) {
+        idleCadenceRef.current = deferIdleLine(state, now);
+        return;
+      }
+      if (reengageStageRef.current >= 2) {
+        // Closer already said — she waits for the user, so keep the clock sane
+        // instead of leaving it permanently "due".
+        idleCadenceRef.current = deferIdleLine(state, now);
+        return;
+      }
+      const silent = now - lastUserRef.current;
       // r.24 — idle chatter wears the last felt mood: after "I'm so tired"
       // her quiet moments turn soft ("borrow some of my energy") instead of
       // the default chirp; falls back to the persona bank when neutral.
       const idleMood = lastFeltRef.current;
       const feltHints = idleMood ? moodToHints(idleMood) : undefined;
       const n = chatterCountRef.current++;
-      if (silent >= CLOSER_AFTER_MS) {
-        reengageStageRef.current = 2;
-        sayLocal(pickLine('reengageSoft', lang, n), feltHints, undefined, { idle: true, n });
+      // The first quiet moment doubles as the newcomer ability brief (it used
+      // to fire 12 s after the greeting — a second scheduler that broke the
+      // floor). Once per character, and only before the user has spoken.
+      if (
+        !openIdleBriefDoneRef.current
+        && !openIdleBriefAlreadyDone(characterId)
+        && !userHasSpokenRef.current
+        && !shouldSuppressSkillOffer(lastTopicalContentAtRef.current)
+      ) {
+        openIdleBriefDoneRef.current = true;
+        markOpenIdleBriefDone(now, characterId);
+        const kind = nextSkillOffer(characterId?.length ?? 0, lastOfferKindRef.current);
+        lastOfferKindRef.current = kind;
+        lastOfferAtRef.current = now;
+        pendingOfferRef.current = kind;
+        sayLocal(pickShowcaseOffer(kind, lang, n), { joy: 0.52 }, undefined, { idle: true, n });
         return;
       }
-      if (silent >= REENGAGE_AFTER_MS) {
+      let spoke: (() => void) | null = null;
+      if (silent >= IDLE_CLOSER_AFTER_MS) {
+        reengageStageRef.current = 2;
+        const line = pickLine('reengageSoft', lang, n);
+        spoke = () => sayLocal(line, feltHints, undefined, { idle: true, n });
+      } else if (silent >= IDLE_REENGAGE_AFTER_MS) {
         reengageStageRef.current = 1;
-        sayLocal(pickLine('reengage', lang, n), feltHints, undefined, { idle: true, n });
+        const line = pickLine('reengage', lang, n);
+        spoke = () => sayLocal(line, feltHints, undefined, { idle: true, n });
+      }
+      if (spoke) {
+        spoke();
         return;
       }
       // One ability at a time when quiet — music / dance / song / weather / story / news.
@@ -1260,14 +1339,14 @@ export default function ChatPanel({
       const offerMuted = inStoryIdle || shouldSuppressSkillOffer(lastTopicalContentAtRef.current);
       if (
         !offerMuted
-        && Date.now() - lastOfferAtRef.current > 45_000
-        && (n === 0 || n % 2 === 1)
+        && now - lastOfferAtRef.current > 45_000
+        && n % 2 === 1
       ) {
-        lastOfferAtRef.current = Date.now();
+        lastOfferAtRef.current = now;
         const kind = nextSkillOffer(n, lastOfferKindRef.current);
         lastOfferKindRef.current = kind;
         pendingOfferRef.current = kind;
-        sayLocal(pickShowcaseOffer(kind, lang, n), feltHints);
+        sayLocal(pickShowcaseOffer(kind, lang, n), feltHints, undefined, { idle: true, n });
         return;
       }
       // After the user has spoken, one ability reminder per quiet stretch if
@@ -1281,9 +1360,9 @@ export default function ChatPanel({
         idleAutoAfterUserRef.current = true;
         const kind = nextSkillOffer(n + 2, lastOfferKindRef.current);
         lastOfferKindRef.current = kind;
-        lastOfferAtRef.current = Date.now();
+        lastOfferAtRef.current = now;
         pendingOfferRef.current = kind;
-        sayLocal(pickShowcaseOffer(kind, lang, n + 2), feltHints ?? { joy: 0.45 });
+        sayLocal(pickShowcaseOffer(kind, lang, n + 2), feltHints ?? { joy: 0.45 }, undefined, { idle: true, n });
         return;
       }
       // Idle talk: stay on topic OR suggest a new one (statements).
@@ -1297,8 +1376,15 @@ export default function ChatPanel({
         ?? sceneAmbient
         ?? pickIdleCompanionLine(characterId, characterGender, lang, n)
         ?? pickIdleLine(characterId, lang, n);
+      const before = state.anchorAt;
       sayLocal(line, feltHints, undefined, { idle: true, n });
-    }, 5000);
+      // Gate dropped the line (nonsense scrub / fact quiet): do not spin the
+      // 2 s poll — start a fresh interval instead.
+      const after = idleCadenceRef.current;
+      if (after && after.anchorAt === before) {
+        idleCadenceRef.current = deferIdleLine(after, now);
+      }
+    }, IDLE_TALK_POLL_MS);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang, backgroundId]);
@@ -1347,7 +1433,7 @@ export default function ChatPanel({
     setMusicPicks(null);
     if (userUndecided(text)) {
       lastActivityRef.current = Date.now();
-      lastUserRef.current = Date.now();
+      touchIdle();
       userHasSpokenRef.current = true;
       reengageStageRef.current = 0;
       const undecidedTurn = appendUserTurn(historyRef.current, text) as Msg[];
@@ -1361,7 +1447,7 @@ export default function ChatPanel({
     setBusy(true);
     busyRef.current = true;
     lastActivityRef.current = Date.now();
-    lastUserRef.current = Date.now();
+    touchIdle();
     reengageStageRef.current = 0;
     // Any real send cancels the open-phase ability brief.
     userHasSpokenRef.current = true;
@@ -2057,7 +2143,7 @@ export default function ChatPanel({
     // Leave play-and-record so the next on can re-open a clean session.
     leaveVoiceChatAudioSession();
     lastActivityRef.current = Date.now();
-    lastUserRef.current = Date.now();
+    touchIdle();
     reengageStageRef.current = 0;
   };
 
@@ -2103,7 +2189,7 @@ export default function ChatPanel({
         setLiveText(partial);
         if (partial) {
           lastActivityRef.current = Date.now();
-          lastUserRef.current = Date.now();
+          touchIdle();
           reengageStageRef.current = 0;
           followLiveChatScroll();
         }
@@ -2122,7 +2208,7 @@ export default function ChatPanel({
         }
         setLiveText(''); // the committed message takes the bubble's place
         lastActivityRef.current = Date.now();
-        lastUserRef.current = Date.now();
+        touchIdle();
         reengageStageRef.current = 0;
         // Never lose a spoken message: queue into send() when she's still
         // generating so the user line lands in history, not the composer.
@@ -2164,7 +2250,7 @@ export default function ChatPanel({
           stopSpeakingForInterrupt();
         }
         lastActivityRef.current = Date.now();
-        lastUserRef.current = Date.now();
+        touchIdle();
         reengageStageRef.current = 0;
       },
       onSpeechEnd: () => {
@@ -2524,7 +2610,7 @@ export default function ChatPanel({
               }
               if (id === 'listenMusic' || id === 'listenSong' || id === 'singSong') {
                 lastActivityRef.current = Date.now();
-                lastUserRef.current = Date.now();
+                touchIdle();
                 userHasSpokenRef.current = true;
                 reengageStageRef.current = 0;
                 idleAutoAfterUserRef.current = true;
@@ -2555,7 +2641,7 @@ export default function ChatPanel({
                 // Classic public-domain bank — vary length; skip thin LLM stub.
                 void warmClassicFairyTaleCache();
                 lastActivityRef.current = Date.now();
-                lastUserRef.current = Date.now();
+                touchIdle();
                 userHasSpokenRef.current = true;
                 reengageStageRef.current = 0;
                 lastTopicalContentAtRef.current = Date.now();
@@ -2574,7 +2660,7 @@ export default function ChatPanel({
               }
               if (id === 'time') {
                 lastActivityRef.current = Date.now();
-                lastUserRef.current = Date.now();
+                touchIdle();
                 userHasSpokenRef.current = true;
                 reengageStageRef.current = 0;
                 lastTopicalContentAtRef.current = Date.now();
@@ -2599,7 +2685,7 @@ export default function ChatPanel({
               }
               if (id === WATCHING_STARS_DEMO_ID) {
                 lastActivityRef.current = Date.now();
-                lastUserRef.current = Date.now();
+                touchIdle();
                 userHasSpokenRef.current = true;
                 reengageStageRef.current = 0;
                 idleAutoAfterUserRef.current = false;
@@ -2634,7 +2720,7 @@ export default function ChatPanel({
                   }
                 }
                 lastActivityRef.current = Date.now();
-                lastUserRef.current = Date.now();
+                touchIdle();
                 userHasSpokenRef.current = true;
                 reengageStageRef.current = 0;
                 lastTopicalContentAtRef.current = Date.now();

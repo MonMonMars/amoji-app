@@ -32,7 +32,7 @@ describe('poke pinned voice — no history double', () => {
     const panel = read('../components/ChatPanel.tsx');
     const handBlock = panel.slice(
       panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
-      panel.indexOf('// Body idle loop while quiet'),
+      panel.indexOf('// Quiet-period BODY motion'),
     );
     expect(handBlock).toContain("playPokeBurst(characterId, lang, 'hand'");
     expect(handBlock).toContain('allowSpeech: false');

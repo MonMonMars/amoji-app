@@ -21,8 +21,10 @@ export const OPEN_PHASE_KEY = 'amoji.openPhase.v1';
 export const OPEN_CHEER_MS = 2_800;
 /** Legacy spacing constant — follow-up cheer disabled; mic delay may still reference it. */
 export const OPEN_CHEER_FOLLOW_MS = OPEN_CHEER_MS;
-/** Topic menu while still silent after the welcome (no live weather/news auto-play). */
-export const OPEN_IDLE_BRIEF_MS = 12_000;
+// NOTE (owner 2026-11-30): the old 12 s `OPEN_IDLE_BRIEF_MS` topic/brief timer
+// was deleted. It was a second unprompted-speech scheduler that made a
+// 3-minute idle floor impossible. The ability brief now happens at the first
+// quiet moment owned by lib/idle-cadence.ts (ChatPanel idle effect).
 
 export interface OpenPhaseState {
   lastClosedAt?: number;

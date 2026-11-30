@@ -229,8 +229,8 @@ describe('news tell: one speak request per turn', () => {
   it('idle chatter is gated while a fact turn is fresh', () => {
     expect(panel).toContain('factTurnQuietActive()');
     const idleLoop = panel.slice(
-      panel.indexOf('const timer = setInterval'),
-      panel.indexOf('}, 5000);'),
+      panel.indexOf('// Idle chatter + soft topic offers'),
+      panel.indexOf('}, IDLE_TALK_POLL_MS);'),
     );
     expect(idleLoop).toContain('factTurnQuietActive()');
   });
