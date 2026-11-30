@@ -233,7 +233,7 @@ export type StrKey =
   | 'ttsLabStatusWorks' | 'ttsLabStatusBrowser' | 'ttsLabStatusDead'
   | 'ttsLabStatusGated' | 'ttsLabStatusDemo' | 'ttsLabStatusMissing'
   | 'ttsPicksTitle' | 'ttsPicksHint' | 'ttsPicksKeep' | 'ttsPicksDelete'
-  | 'ttsPicksPreview' | 'ttsPicksEdge' | 'ttsPicksLinkOnly'
+  | 'ttsPicksPreview' | 'ttsPicksEdge' | 'ttsPicksLinkOnly' | 'ttsPicksOfferedAbove'
   | 'voiceRegionCantonese' | 'voiceRegionMandarin' | 'voiceRegionTaiwan' | 'voiceRegionJapanese'
   | 'voiceRegionUs' | 'voiceRegionUk' | 'voiceRegionAu' | 'voiceRegionIn' | 'voiceRegionNg'
   | 'voiceRegionIe' | 'voiceRegionZa' | 'voiceRegionNz' | 'voiceRegionHkEn' | 'voiceRegionCa'
@@ -647,6 +647,7 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   ttsPicksPreview: { en: 'Preview', yue: '試聽', zh: '试听', ja: '試聴' },
   ttsPicksEdge: { en: 'Edge · preview may fail', yue: 'Edge · 試聽可能失敗', zh: 'Edge · 试听可能失败', ja: 'Edge · 試聴が失敗する場合あり' },
   ttsPicksLinkOnly: { en: 'link-only · needs engine', yue: 'link-only · 要引擎', zh: 'link-only · 需要引擎', ja: 'リンクのみ · エンジンが必要' },
+  ttsPicksOfferedAbove: { en: 'Already offered above — same voice', yue: '上面已經有 — 同一把聲', zh: '上面已有 — 同一个声音', ja: '上にあります — 同じ声' },
   memoryTitle: { en: 'Memory', yue: '記憶', zh: '记忆', ja: '記憶' },
   forgetBtn: { en: 'Forget everything', yue: '全部忘記', zh: '全部忘记', ja: 'すべて忘れる' },
   tutorBtn: { en: 'How to use', yue: '使用教學', zh: '使用教学', ja: '使い方' },

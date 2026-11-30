@@ -4,7 +4,7 @@
 // Other rows are listed so Mon can keep or delete them; they are not bundled.
 
 import catalog from '../data/tts-app-voice-picks.json';
-import type { VoiceLocale } from './voice-catalog';
+import { isShippingEdgeVoice, type VoiceLocale } from './voice-catalog';
 
 export const TTS_APP_PICK_STORAGE_KEY = 'amoji.ttsAppPicks.v1';
 
@@ -106,6 +106,29 @@ export function setTtsAppPickVerdict(id: string, verdict: TtsAppPickVerdict | nu
 
 export function ttsAppPickVerdictMap(): PickMap {
   return readMap();
+}
+
+/**
+ * Should this catalogue row render an audition button?
+ *
+ * Only when it is an Edge voice the free pool serves AND the picker above does
+ * not already offer the same neural voice under a different id. The keep/delete
+ * verdict still works for every row; only the duplicate *button* is withheld.
+ *
+ * #627 gave every picker button its own Edge id and its test only looked at the
+ * picker (`selectTtsButtons` + `selectRelayVoiceButtons`). This catalogue is a
+ * second button surface on the same Settings page, and 20 of its Edge rows name
+ * a voice the picker already offers — e.g. grid `gtts:en-US:f:mid` and TTS-117
+ * both resolve to `en-US-JennyNeural`. Two ids, one sound.
+ */
+export function ttsAppPickHasAudition(
+  row: TtsAppPick,
+  pickerVoiceIds: ReadonlySet<string>,
+): boolean {
+  return row.kind === 'edge'
+    && !!row.edgeVoiceId
+    && isShippingEdgeVoice(row.edgeVoiceId)
+    && !pickerVoiceIds.has(row.edgeVoiceId);
 }
 
 export function ttsAppPickShortName(row: TtsAppPick): string {
