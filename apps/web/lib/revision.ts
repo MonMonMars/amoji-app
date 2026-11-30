@@ -824,8 +824,23 @@
 // domain / markup constants without changing explainPageRecitation. Fact-turn
 // quiet is still marked on every search turn. Regression:
 // tests/live-tools.test.ts.
+// r2026-11-29.322: the spoken search fallback is tuned to the owner's three
+// answers. (1) SEARCH_TELL_MAX_CHARS 72 → 120 — 72 refused many ordinary
+// sentences (a typical English news sentence is 100–150 chars) so the honest
+// line fired almost every time; 120 is ~20–22 s of Cantonese (two breaths) /
+// ~7–9 s of English, and over-long text is still refused, never clipped.
+// (2) sentence selection happens FIRST: the first finished sentence that
+// passes every guard is spoken, and a trailing truncated fragment is never
+// considered — `clean prose。系列1 先由IT行業說起` now speaks the clean sentence,
+// while chrome-only text, an outlet/series label glued to a sentence, an entity
+// run, a ticker or a domain is still refused (new hasChromeSegment check
+// catches feed labels joined without punctuation). (3) the honest line
+// (web-summary.ts recapFailedLine, shared with the LLM recitation guard because
+// it is the same failure mode) is a short statement now — no question mark, no
+// "ask me again". Fact-turn quiet is still marked on every search turn.
+// Regression: tests/live-tools.test.ts, tests/web-summary.test.ts.
 //
-// r2026-11-29.322: a second face — Mira. Owner: "keep existing robot face, make
+// r2026-11-29.323: a second face — Mira. Owner: "keep existing robot face, make
 // another new one look totally like Tenmin". Tenmin (iOS language app) was
 // praised for talk tone, emotional voice and facial expression; this ships a
 // warm 2D human face in that CLASS of design, drawn entirely from Canvas 2D
@@ -849,9 +864,10 @@
 // · `prefers-reduced-motion`: no saccades or idle bob, blink is an instant lid
 //   change. Picker thumbnail is the renderer itself (one calm frame), so the
 //   card art is local by construction.
-// (.320 went to #633 web search and .321 to #635 the spoken-search fallback
-// while this branch was in review, so the serial renumbers again.)
-export const APP_REVISION = 'r2026-11-29.322';
+// (.320 went to #633 web search, .321 to #635 the spoken-search fallback and
+// .322 to #638 the search-tell tuning while this branch was in review, so the
+// serial renumbers again.)
+export const APP_REVISION = 'r2026-11-29.323';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

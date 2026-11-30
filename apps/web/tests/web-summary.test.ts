@@ -89,8 +89,13 @@ describe('anti-recitation guard', () => {
     const misses = ['en', 'yue', 'zh', 'ja'].map((lang) => webSearchMissLine(lang));
     expect(new Set(recaps).size).toBe(4);
     expect(new Set(misses).size).toBe(4);
-    expect(recaps[0]).toMatch(/couldn't put it into my own words/i);
+    expect(recaps[0]).toMatch(/found something on that/i);
     expect(misses[0]).toMatch(/couldn't find/i);
     expect(misses[1]).toMatch(/搵唔到/);
+    // Owner 2026-11-30: a short statement, not a question — and no retry ask.
+    for (const line of recaps) {
+      expect(line).not.toMatch(/[?？]/);
+      expect(line).not.toMatch(/ask me again|try again|再問我|再问我|もう一度聞いて/i);
+    }
   });
 });

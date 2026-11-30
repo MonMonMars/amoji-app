@@ -7,7 +7,7 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
-## Priority now — the r2026-11-29.322 soft face (Mira)
+## Priority now — the r2026-11-29.323 soft face (Mira)
 
 Landed 2026-11-29 on `cursor/soft-face-tenmin-class-0340-0eac`. Owner: *“keep existing
 robot face, make another new one look totally like Tenmin”*. **Mira** (id `mira-face`,
@@ -19,7 +19,7 @@ LED face already consumes.
 
 ### 0. Refresh first (stale shell hides all of this)
 
-- [ ] Hard refresh, or tap **Refresh** on the “Update ready” chip, or remove + re-add the home-screen icon. Splash footer must read **`r2026-11-29.322`**.
+- [ ] Hard refresh, or tap **Refresh** on the “Update ready” chip, or remove + re-add the home-screen icon. Splash footer must read **`r2026-11-29.323`**.
 
 ### 1. Mira is a real cast card
 
@@ -77,14 +77,19 @@ listing wires are excluded at source and content level. Light news is per-intent
 - [ ] Listen for pauses: no `在 澳門`, no `08400` + `HK`, no clause that is only a date or an outlet name?
 - [ ] Report: `ROW: news-317 DEVICE: <model>` + stale / repeated / chrome / funny / clauses / ok
 
-## Priority now — r2026-11-29.321 spoken search fallback
+## Priority now — r2026-11-29.322 spoken search fallback
 
-Landed 2026-11-29. #633 guarded the model's own reply; when the model returned nothing,
-the spoken fallback still read the first 160 chars of the raw fetched snippet. It now
-speaks one finished prose sentence (≤72 code points) or the honest "found it, couldn't
-put it into my own words" line — never page chrome and never a cut-off clause.
+Landed 2026-11-29, tuned 2026-11-30. #633 guarded the model's own reply; when the model
+returned nothing, the spoken fallback still read the first 160 chars of the raw fetched
+snippet. #635 replaced that with one finished prose sentence (≤72 code points) or an
+honest line. `.322` raises the cap to **120 code points** (72 refused many ordinary
+100–150-char sentences), speaks the **first clean sentence even when the rest of the
+snippet is a truncated fragment**, and makes the honest line a **short statement with no
+question**. Page chrome, glued outlet/series labels, entity runs, tickers and domains are
+still refused.
 
-- [ ] On a phone, ask a news/search question twice — once normally, and once in a way that likely yields no LLM answer (a bare `look up …`). Confirm she never reads page chrome (`香港01`, a `系列1` tagline, nav/CTA words) or a cut-off clause aloud; either a short summary sentence or the honest line is correct.
+- [ ] On a phone, ask a news/search question twice — once normally, and once in a way that likely yields no LLM answer (a bare `look up …`). Confirm she never reads page chrome (`香港01`, a `系列1` tagline, nav/CTA words) or a cut-off clause aloud; either a short summary sentence or the honest line is correct. A longer clean sentence is fine now — does she speak it instead of the honest line?
+- [ ] When you do hear the honest line, is it a plain statement (no question, no "ask me again")?
 - [ ] Report: `ROW: search-no-recital DEVICE: <model>` + chrome / cut clause / summary / honest line / ok
 
 ## Priority now — the r2026-11-29.313 landing (#619 + #621 + #620)
