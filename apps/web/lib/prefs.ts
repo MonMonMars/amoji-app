@@ -173,6 +173,10 @@ export type StrKey =
   | 'idlePickerOpen' | 'idlePickerTitle' | 'idlePickerAuto' | 'idlePickerAutoDesc'
   | 'idlePickerSelected' | 'idlePickerPlanted' | 'idlePickerOwner' | 'idlePickerNew'
   | 'idlePickerFloating'
+  // in-room trigger rails (owner 2026-11-30): numbered idle chips on the left,
+  // numbered poke-voice chips on the right, nothing covering the character.
+  | 'chatRailsGroupIdle' | 'chatRailsGroupPoke' | 'chatRailsIdleAria' | 'chatRailsPokeAria'
+  | 'chatRailsPokeHead' | 'chatRailsPokeSide' | 'chatRailsPokeFront'
   // consolidated settings menu (r2026-10-02.7)
   | 'settingsCompanion' | 'settingsScene' | 'settingsVoice' | 'settingsData' | 'settingsHelp'
   | 'yourName' | 'yourNamePlaceholder' | 'yourGender' | 'genderMale' | 'genderFemale' | 'genderSecret'
@@ -687,6 +691,25 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   idlePickerFloating: { en: 'floating feet', yue: '浮腳', zh: '浮脚', ja: '足が浮く' },
   idlePickerOwner: { en: 'Picked by you', yue: '你揀嘅', zh: '你选的', ja: 'オーナー採用' },
   idlePickerNew: { en: 'New', yue: '新', zh: '新', ja: '新着' },
+  // In-room trigger rails (owner 2026-11-30). `${n}` is the visible chip
+  // number; the rest names what the chip does.
+  chatRailsGroupIdle: { en: 'Idle poses', yue: '閒置姿勢', zh: '闲置姿势', ja: 'ポーズ' },
+  chatRailsGroupPoke: { en: 'Poke voice lines', yue: '拮佢時講嘅嘢', zh: '戳她时的语音', ja: 'つついた時の声' },
+  chatRailsIdleAria: {
+    en: 'Idle pose {n}: {name}',
+    yue: '閒置姿勢 {n}：{name}',
+    zh: '闲置姿势 {n}：{name}',
+    ja: 'ポーズ {n}：{name}',
+  },
+  chatRailsPokeAria: {
+    en: 'Poke voice {n}: {zone}',
+    yue: '拮聲 {n}：{zone}',
+    zh: '戳声 {n}：{zone}',
+    ja: 'つつき声 {n}：{zone}',
+  },
+  chatRailsPokeHead: { en: 'Head', yue: '個頭', zh: '头', ja: '頭' },
+  chatRailsPokeSide: { en: 'Side', yue: '側邊', zh: '侧边', ja: '横' },
+  chatRailsPokeFront: { en: 'Front', yue: '前面', zh: '前面', ja: '前' },
   settingsCompanion: { en: 'Companion', yue: '小伙伴', zh: '伙伴', ja: '相棒' },
   settingsScene: { en: 'Scene', yue: '場景', zh: '场景', ja: '場所' },
   settingsVoice: { en: 'Voice', yue: '聲音', zh: '声音', ja: '音声' },

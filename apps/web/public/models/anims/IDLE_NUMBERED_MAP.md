@@ -58,7 +58,7 @@ Runtime default: curated rail **#10 IdleInnersceneSam** (`defaultCuratedRailNums
 
 ## In-chat idle picker (r282)
 
-`components/IdlePickerSheet.tsx` + `lib/idle-chat-picker.ts` — small button beside the companion canvas in `/chat` opens a bottom sheet. Every row shows its C-code (`C14`, `C15`, `C16`, `C18`, `C156`…), tap = pin + immediate live swap; **Auto rotation** clears the pin. Pins persist per companion in `amoji.idlePick.v6`. C164/C165 are labelled as the feet-planted alternatives to floating Mixamo C16/C18. The seven Shapeweld rows are **picker-only** and never join `CHAT_IDLE_CURATED` (still 39 rows) — no promotion, so C16/C18 calm/sing authority is untouched.
+`components/ChatIdlePokeRails.tsx` — small numbered chips in the **left** side margin of the chat room (one per row), no sheet. Every chip pins its C-code (`C14`, `C15`, `C16`, `C18`, `C156`…) with an immediate live swap; `↺` at the top clears the pin and resumes **Auto rotation**. Pins persist per companion in `amoji.idlePick.v6`. C164/C165 are labelled as the feet-planted alternatives to floating Mixamo C16/C18. The seven Shapeweld rows are **rail-only** and never join `CHAT_IDLE_CURATED` (still 39 rows) — no promotion, so C16/C18 calm/sing authority is untouched. The **right** rail is poke voice (1–9, see `lib/poke-speech.ts`).
 
 ## Chat rail vs owner 採用 (r281)
 

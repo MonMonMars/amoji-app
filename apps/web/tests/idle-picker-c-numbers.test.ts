@@ -111,20 +111,21 @@ describe('in-chat idle picker rows (r282)', () => {
     expect(chat).toContain('setIdleClip(pin ?? resolveChatAutoIdle(');
     expect(chat).toMatch(/if \(pinnedIdleRef\.current\) return;/);
     expect(chat).toContain('saveIdlePick(character.id, clipId)');
-    // The button lives beside the canvas, not inside Settings.
-    expect(chat).toContain('<IdlePickerButton');
-    expect(chat).toContain('<IdlePickerSheet');
+    // The trigger lives in the room itself — two rails, never a sheet over her.
+    expect(chat).toContain('<ChatIdlePokeRails');
+    expect(chat).not.toContain('<IdlePickerSheet');
   });
 
-  it('the picker UI is a small thumb-reachable button + safe-area bottom sheet', () => {
-    const sheet = read('components/IdlePickerSheet.tsx');
-    expect(sheet).toContain('data-testid="idle-picker-button"');
-    expect(sheet).toContain('data-testid="idle-picker-sheet"');
-    expect(sheet).toContain('env(safe-area-inset-right)');
-    expect(sheet).toContain('env(safe-area-inset-bottom');
-    expect(sheet).toContain('data-testid="idle-picker-auto"');
-    expect(sheet).toContain('data-selected');
-    expect(sheet).toContain('overflow-y-auto');
+  it('the chat room shows numbered rails, not a covering sheet', () => {
+    const rails = read('components/ChatIdlePokeRails.tsx');
+    expect(rails).toContain('data-testid="chat-rails-idle"');
+    expect(rails).toContain('data-testid="chat-rails-poke"');
+    expect(rails).toContain('env(safe-area-inset-top');
+    expect(rails).toContain('env(safe-area-inset-bottom');
+    expect(rails).toContain('env(safe-area-inset-left');
+    expect(rails).toContain('env(safe-area-inset-right');
+    // The r282 bottom sheet covered the character; it is gone.
+    expect(() => read('components/IdlePickerSheet.tsx')).toThrow();
   });
 });
 
