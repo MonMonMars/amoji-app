@@ -212,11 +212,16 @@ describe.skipIf(!hasOut)('store bundle: built out/ tree', () => {
 
   // Scans the whole built out/ tree (~1 GB, ~1 000 files) byte by byte; a cold
   // page cache on a loaded runner blows past the 5 s default.
+  // 120 s, not 30 s: measured 2026-11-30 on a box running five agents, this
+  // scan blew a 30 s budget (out/ = 967 files / 250 MB there). Standalone on a
+  // warm cache it takes 0.4 s, so this is purely I/O contention on a cold cache
+  // - a real regression in the bundle would still be reported by `hits`, and a
+  // genuinely hung scan is bounded at 120 s rather than blocking the suite.
   it.skipIf(isStoreOut)('web mode has no banned tokens outside the QA pages', () => {
     const { hits } = scanTree(OUT_DIR);
     const stray = hits.filter((h) => !DEV_PAGES.includes(path.basename(h.file)));
     expect(stray, `unexpected banned tokens in web out/: ${JSON.stringify(stray)}`).toHaveLength(0);
-  }, 30_000);
+  }, 120_000);
 
   it.skipIf(!isStoreOut)('store mode ships none of the QA pages', () => {
     for (const name of DEV_PAGES) {
