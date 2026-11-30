@@ -172,19 +172,28 @@ export function isPageChromeText(text: string): boolean {
   return MARKUP_RE.test(t) || RECITAL_TOKEN_RE.test(t) || DOMAIN_RE.test(t);
 }
 
-/** Honest line for "I found the facts but could not turn them into my words". */
+/**
+ * Honest line for "I found the facts but could not turn them into my words".
+ *
+ * Owner 2026-11-30: a short statement, not a question — no "ask me again", no
+ * question mark. It must not sound like an error or a dead end: she did find
+ * material, but it came through as fragments / page text and she will not read
+ * it aloud. Both the search fallback and the LLM-output recitation guard use
+ * this line because they are the same failure mode (owner agreed it applies to
+ * both); `explainPageRecitation`'s rejection logic is unchanged.
+ */
 export function recapFailedLine(lang?: string): string {
   const l = asLang(lang);
   if (l === 'en') {
-    return "I found something on that, but I couldn't put it into my own words just now. Ask me again in a moment?";
+    return "I found something on that, but it came through as scraps of page text, so I won't read it out.";
   }
   if (l === 'zh') {
-    return '我找到一些资料，但我现在还没整理好，不想照读给你听。等一下再问我一次好吗？';
+    return '我找到一些资料，但那都是零碎的网页文字，我就不照读了。';
   }
   if (l === 'ja') {
-    return '調べたものは見つかったけど、いま自分の言葉にまとめられなかった。少ししてからもう一度聞いてね。';
+    return '調べたら見つかったけど、ページの切れ端みたいな文ばかりだったから、そのまま読み上げるのはやめておくね。';
   }
-  return '我搵到啲資料，但係我而家未整理好，唔想照讀畀你聽。等多陣再問我一次好唔好？';
+  return '我搵到啲資料，但係都係零碎嘅網頁文字，我唔照讀喇。';
 }
 
 /** Honest "searched but found nothing solid" line in all four voices. */

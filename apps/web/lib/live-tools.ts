@@ -3807,13 +3807,17 @@ function sayWhere(lang: Lang4, label: string, coarse: boolean): string {
 }
 
 /**
- * Longest spoken search tell, in code points. A tell is one mid-conversation
- * sentence: ~12–13 s at a ~5.5 CJK chars/s TTS rate and ~4–5 s in English,
- * and less than half of the 160-char clip this replaced. A longer snippet is
- * refused rather than clipped — cutting a clause is exactly how the owner
- * ended up hearing half a sentence read aloud.
+ * Longest spoken search tell, in code points. Raised from 72 to 120 on
+ * 2026-11-30: at 72 the guard refused many ordinary sentences (a typical
+ * English news sentence is 100–150 chars) and the honest line fired almost
+ * every time. What 120 actually means in speech: ~20–22 s of Cantonese or
+ * Japanese at the ~5.5 chars/s TTS rate — two breaths, not one — and ~7–9 s
+ * of English at ~14–16 chars/s. The owner accepted that longer clean sentence
+ * over a refusal on text the page really did contain. Over-long text is still
+ * REFUSED, never clipped — cutting a clause is exactly how the owner ended up
+ * hearing half a sentence read aloud.
  */
-export const SEARCH_TELL_MAX_CHARS = 72;
+export const SEARCH_TELL_MAX_CHARS = 120;
 
 /** Separators that only appear in a feed / bullet run, never in spoken prose. */
 const SEARCH_LIST_SEPARATOR_RE = /[；;|｜·•▪◦→»›]/u;
@@ -3827,6 +3831,52 @@ function isEntityRunClause(text: string): boolean {
 }
 
 /**
+ * A chrome label sitting as its OWN segment inside a sentence — `香港01 系列1
+ * 港府今日宣布…。` (feed lines joined without punctuation). A sentence that
+ * merely names an outlet in prose (`明報報道，…`) is not a chrome segment: the
+ * label must stand alone.
+ */
+function hasChromeSegment(text: string): boolean {
+  const segs = text.split(/[\s，,、。：:；;|｜·•▪◦→»›()（）「」『』《》]+/u).filter(Boolean);
+  return segs.some((seg) =>
+    /^系列\s*\d{0,2}$/u.test(seg)
+    || NEWS_KICKER_LABEL.test(seg)
+    || NEWS_SECTION_CHROME.test(seg)
+    || NEWS_OUTLET_ONLY.test(seg),
+  );
+}
+
+/**
+ * Finished sentences only. A piece without a terminal mark, or ending on a cut
+ * marker (`…`, `...`), is a truncated feed tail: it is dropped here, so it can
+ * never be chosen, spoken, or glued onto a good sentence by the news splitter.
+ */
+function searchFinishedSentences(text: string): string[] {
+  return tidyNewsSpacing(text)
+    .split(/(?<=[。！？!?…])\s*|(?<=[.!?])\s+/u)
+    .map((piece) => piece.trim())
+    .filter((piece) => piece && newsHasSentenceTerminal(piece) && !/(?:…|\.{3,})$/u.test(piece));
+}
+
+/**
+ * Every shipped guard, applied to ONE candidate sentence. Nothing is relaxed
+ * to let a first good sentence through: chrome / nav / domain / ticker / series
+ * labels / bullet and entity runs still refuse the sentence that carries them.
+ */
+function isSpeakableSearchSentence(told: string): boolean {
+  if (isPageChromeText(told)) return false;
+  if (isNewsSeriesChrome(told) || NEWS_OUTLET_IN_CONTENT.test(told)) return false;
+  if (SEARCH_LIST_SEPARATOR_RE.test(told)) return false;
+  if (NEWS_HK_TICKER_RE.test(told)) return false;
+  if (hasChromeSegment(told)) return false;
+  if (isNewsFragmentSentence(told)) return false;
+  if (!newsSentenceHasPredicate(told)) return false;
+  if (isEntityRunClause(told)) return false;
+  if (Array.from(told).length > SEARCH_TELL_MAX_CHARS) return false;
+  return true;
+}
+
+/**
  * Reduce a fetched `Web:` / `Learn:` snippet to ONE short fact sentence, or ''.
  *
  * The model is asked for her own summary (WEB_SEARCH_RULE); this is only the
@@ -3836,30 +3886,26 @@ function isEntityRunClause(text: string): boolean {
  * domain / ticker, no bullet or entity run, no mid-clause truncation. Anything
  * else is refused and the caller says the honest line instead.
  *
+ * Owner 2026-11-30: sentence selection happens FIRST. Each finished sentence
+ * is tested on its own, and the first one that passes every guard is spoken;
+ * a trailing truncated fragment is simply not a candidate and is never spoken.
+ * This is what lets `clean prose。系列1 先由IT行業說起` speak the clean sentence
+ * while chrome-only text, an entity run or a ticker still gets the honest line.
+ *
  * Reuses the shipped chrome vocabulary (`isPageChromeText`), the news chrome
  * predicates (`isNewsSeriesChrome`, `NEWS_OUTLET_IN_CONTENT`,
  * `NEWS_HK_TICKER_RE`), and the sentence/fragment helpers
- * (`newsBodySentences`, `newsHasSentenceTerminal`, `isNewsFragmentSentence`,
+ * (`newsHasSentenceTerminal`, `isNewsFragmentSentence`,
  * `newsSentenceHasPredicate`) rather than duplicating any of those rules.
  */
 export function searchTellFromSnippet(lang: Lang4, snippet: string): string {
   const raw = tidyNewsSpacing(spokenHeadline(snippet, '', lang)).trim();
   if (!raw) return '';
-  if (isPageChromeText(raw)) return '';
-  if (isNewsSeriesChrome(raw) || NEWS_OUTLET_IN_CONTENT.test(raw)) return '';
-  if (SEARCH_LIST_SEPARATOR_RE.test(raw)) return '';
-  if (NEWS_HK_TICKER_RE.test(raw)) return '';
-
-  const [candidate = ''] = newsBodySentences(raw);
-  const told = candidate.trim();
-  if (!told) return '';
-  // A cut-off feed tail (`…`, a dangling comma) has no finished sentence.
-  if (!newsHasSentenceTerminal(told) || /(?:…|\.{3,})$/u.test(told)) return '';
-  if (isNewsFragmentSentence(told)) return '';
-  if (!newsSentenceHasPredicate(told)) return '';
-  if (isEntityRunClause(told)) return '';
-  if (Array.from(told).length > SEARCH_TELL_MAX_CHARS) return '';
-  return told;
+  for (const sentence of searchFinishedSentences(raw)) {
+    const told = sentence.trim();
+    if (told && isSpeakableSearchSentence(told)) return told;
+  }
+  return '';
 }
 
 function saySearch(lang: Lang4, snippet: string): string {
