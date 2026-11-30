@@ -809,24 +809,6 @@
 // tests/bgm-duck-balance.test.ts ("the continuous Settings slider…").
 // (.317 was taken by #629, the poke motion rebuild, while this branch was in
 // review, so the serial renumbers again.)
-// r2026-11-29.320: REAL live web search + spoken summaries. The "search" lane
-// used to be DuckDuckGo instant answers + Wikipedia only, so arbitrary live
-// questions ("who won last night", "price of X") came back empty. lib/web-search.ts
-// now runs real web/news search from the static bundle — Bing News + Google News
-// RSS (via rss2json), Wikipedia, DuckDuckGo — all keyless and CORS-open, with a
-// 6-minute query cache and a 20/min burst cap. Optional server/amoji-search-proxy
-// Cloudflare Worker (NEXT_PUBLIC_SEARCH_PROXY, filled from the Actions *variable*
-// AMOJI_SEARCH_PROXY) runs the same search plus article extraction server-side
-// and can hold a Brave key that never ships in the bundle. lib/web-extract.ts
-// strips page chrome; lib/web-summary.ts rejects a reply that recites the page
-// (long verbatim run, bullet list, nav/cookie token, spoken domain) and falls
-// back to an honest "couldn't put it into my own words" line — she summarises
-// instead of reading the page aloud. Degradation: no proxy, a Worker 500, a
-// rate limit or a timeout all fall through to the keyless lane and then to the
-// legacy miss line, and the whole lookup is bounded by WEB_SEARCH_DEADLINE_MS
-// so a dead provider can never hold the reply.
-// Regression: tests/web-search.test.ts, tests/web-extract.test.ts,
-// tests/web-summary.test.ts, tests/search-worker.test.ts.
 // r2026-11-29.321: the spoken search fallback never recites the page. When the
 // model returns nothing on a `Web:`/`Learn:` turn, lib/live-tools.ts used to
 // speak `我查過喇 —` plus the first 160 chars of the fetched snippet, so page
@@ -842,7 +824,34 @@
 // domain / markup constants without changing explainPageRecitation. Fact-turn
 // quiet is still marked on every search turn. Regression:
 // tests/live-tools.test.ts.
-export const APP_REVISION = 'r2026-11-29.321';
+//
+// r2026-11-29.322: a second face — Mira. Owner: "keep existing robot face, make
+// another new one look totally like Tenmin". Tenmin (iOS language app) was
+// praised for talk tone, emotional voice and facial expression; this ships a
+// warm 2D human face in that CLASS of design, drawn entirely from Canvas 2D
+// geometry (no image assets, no web fonts, no new dependency, nothing taken
+// from the Tenmin app). It is its own cast entry (`mira-face`, badge 48) and
+// NOT the default — the robot face stays selectable, byte-identical, and the
+// stored pick survives reload through the same `character` pref (`a01-shino`
+// remains the fresh-install default).
+// · One input contract: `faceHintsFromEmotion` + `sampleSpeech()` +
+//   `lastLaughAt()` + snapshot status, the same values FaceCompanion already
+//   feeds the LED face; only one rAF loop per face, cancelled on unmount.
+// · Performing eyes: sclera, circular iris + pupil glints, upper/lower lids,
+//   blink (fast close, hold, slower open, 240 ms refractory), idle saccades at
+//   0.5–1.9 s, and brows that carry emotion.
+// · Lipsync with viseme shaping: corner lift/pull/tighten, round "oh" for
+//   surprise, teeth/tongue only when the mouth is actually open; silence closes
+//   on the first quiet frame.
+// · Aspect-ratio rule baked in: every radius comes from min(w, h) and the
+//   backing store matches the canvas CSS box (DPR capped at 3), so circles stay
+//   circular at 1:1, 3:4, 4:3 and 9:16 — measured in tests, not eyeballed.
+// · `prefers-reduced-motion`: no saccades or idle bob, blink is an instant lid
+//   change. Picker thumbnail is the renderer itself (one calm frame), so the
+//   card art is local by construction.
+// (.320 went to #633 web search and .321 to #635 the spoken-search fallback
+// while this branch was in review, so the serial renumbers again.)
+export const APP_REVISION = 'r2026-11-29.322';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
