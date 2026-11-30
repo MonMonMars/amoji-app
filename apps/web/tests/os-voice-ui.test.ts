@@ -120,13 +120,14 @@ describe('VoicePicker integration', () => {
     expect(picker).toContain("if (voice.gender === 'unknown') return;");
   });
 
-  it('never says "only one voice" while device voices are on screen', () => {
-    // The note is about the HOSTED tier. Printing it above four device voices
-    // would be the same half-truth this picker was rebuilt to remove.
-    expect(picker).toContain('const osVoiceCount = os ? os.female + os.male : 0');
-    expect(picker).toContain('const hostedOnly = isSingleVoiceLocale(locale) && osVoiceCount === 0');
-    expect(picker).toContain('{hostedOnly && (');
-    expect(picker).toContain('onInventory={(usable) => reportOs(locale, usable)}');
+  it('explains a short hosted row from the catalogue, with OS voices still below it', () => {
+    // The note is about the HOSTED tier. It is now counted from the catalogue
+    // (freeTierCeiling), so it cannot disagree with the buttons above it, and
+    // the device-voice row stays underneath as a separate source.
+    expect(picker).toContain('const limitNote = showsFreeTierLimitNote(locale)');
+    expect(picker).toContain("t(lang, 'voiceFreeTierLimit'");
+    expect(picker).toContain('<OsVoiceRow');
+    expect(picker).toContain('void previewOsVoice(locale, voice.name, voice.gender)');
   });
 
   it('exposes the diagnostic behind a toggle so the picker stays short', () => {

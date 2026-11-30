@@ -514,6 +514,16 @@ Seven freed dance clips carried a **negative** rest-hips Y, so the loader's scal
 - [ ] Report: `ROW: voice-dedupe DEVICE: <model>` + any pair that still sounds identical
 
 
+### R15 voice trim 3 + 3 (r2026-11-30.328)
+
+- [ ] Settings voice picker, **en**: exactly 3 female + 3 male buttons (US / UK / AU on both sides) — six distinct speakers, no repeat
+- [ ] Settings voice picker, **zh**: exactly 3 female + 3 male; Yunxia is gone and nothing else moved
+- [ ] Settings voice picker, **yue**: two female (HiuMaan, HiuGaai) + one male (WanLung), with a one-line note that this is the free-tier limit
+- [ ] Settings voice picker, **ja**: one female (Nanami) + one male (Keita), same free-tier note
+- [ ] No "Add" button anywhere in the voice rows (the pool is empty at the ceiling)
+- [ ] A saved English/Chinese voice that was removed falls back to that language's default — never silence
+- [ ] Report: `ROW: voice-trim DEVICE: <model>` + any language that still shows a repeat
+
 ### R13 poke lean (#409 + #434) — do not ask agents to flip ± again
 
 - [ ] Poke **left** side of body → character tips **screen-left** (same side)

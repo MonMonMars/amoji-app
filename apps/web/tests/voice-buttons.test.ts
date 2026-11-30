@@ -19,7 +19,7 @@ import {
   isMaleNeuralVoice,
   isShippingEdgeVoice,
 } from '../lib/voice-catalog';
-import { resetVoicePicks, saveVoicePick, voicePickFor, activeVoiceChoice } from '../lib/voice-picks';
+import { resetVoicePicks, saveVoicePick, voicePickFor, activeVoiceChoice, loadVoicePicks } from '../lib/voice-picks';
 import { resetVoiceExtras } from '../lib/voice-extras';
 import { buildEdgeSsml } from '../lib/edge-tts';
 import { selectTtsButtons, isSingleVoiceLocale, TIER_A_COUNTS } from '../lib/tts-button-registry';
@@ -45,7 +45,22 @@ const picker = fs.readFileSync(path.resolve(here, '../components/VoicePicker.tsx
 afterEach(() => {
   resetVoicePicks();
   resetVoiceExtras();
+  delete (globalThis as { localStorage?: Storage }).localStorage;
 });
+
+/** Minimal localStorage for a test that must start from a stored payload. */
+function withStorage(seed: Record<string, string>): void {
+  const g = globalThis as { localStorage?: Storage };
+  const map = new Map(Object.entries(seed));
+  g.localStorage = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => { map.set(k, v); },
+    removeItem: (k: string) => { map.delete(k); },
+    clear: () => map.clear(),
+    key: (i: number) => [...map.keys()][i] ?? null,
+    get length() { return map.size; },
+  } as unknown as Storage;
+}
 
 describe('engine audit', () => {
   it('classifies every engine the catalog mentions', () => {
@@ -95,15 +110,17 @@ describe('engine audit', () => {
 });
 
 describe('one button per genuinely different voice', () => {
-  it('offers distinct speakers only — no 58 Edge names, no pitch/gender clones', () => {
+  it('offers distinct speakers only — three per gender per language, no clones', () => {
     // 58 Edge short names all collapsed to one voice; the old fix then made
-    // female/male × deep/mid/bright clones of the SAME female MP3. Now one
-    // button per real Google `tl` speaker: 1 + 2 + 1 + 5.
+    // female/male × deep/mid/bright clones of the SAME female MP3. The owner
+    // then asked for a trim (2026-12-01) and no repeated voice: one button per
+    // real Google `tl` speaker, capped at three per gender. yue 2 + zh 3 +
+    // ja 1 + en 3 = 9.
     expect(selectTtsButtons()).toHaveLength(9);
-    expect(selectTtsButtons('yue')).toHaveLength(1);
-    expect(selectTtsButtons('zh')).toHaveLength(2);
+    expect(selectTtsButtons('yue')).toHaveLength(2);
+    expect(selectTtsButtons('zh')).toHaveLength(3);
     expect(selectTtsButtons('ja')).toHaveLength(1);
-    expect(selectTtsButtons('en')).toHaveLength(5);
+    expect(selectTtsButtons('en')).toHaveLength(3);
   });
 
   it('keeps every button on the truthful female source and the natural tier', () => {
@@ -114,13 +131,14 @@ describe('one button per genuinely different voice', () => {
     }
   });
 
-  it('marks single-speaker langs (yue/ja) vs multi-region (zh/en)', () => {
-    expect(distinctVoiceCount('yue')).toBe(1);
+  it('marks single-speaker langs (ja) vs multi-speaker (yue/zh/en)', () => {
+    expect(distinctVoiceCount('yue')).toBe(2);
     expect(distinctVoiceCount('ja')).toBe(1);
-    expect(distinctVoiceCount('zh')).toBe(2);
-    expect(distinctVoiceCount('en')).toBe(5);
-    expect(isSingleVoiceLocale('yue')).toBe(true);
+    expect(distinctVoiceCount('zh')).toBe(3);
+    expect(distinctVoiceCount('en')).toBe(3);
+    // ja really has one female speaker; yue now has two (HiuMaan + HiuGaai).
     expect(isSingleVoiceLocale('ja')).toBe(true);
+    expect(isSingleVoiceLocale('yue')).toBe(false);
     expect(isSingleVoiceLocale('zh')).toBe(false);
     expect(isSingleVoiceLocale('en')).toBe(false);
   });
@@ -141,7 +159,7 @@ describe('one button per genuinely different voice', () => {
   });
 
   it('agrees with TIER_A_COUNTS', () => {
-    expect(TIER_A_COUNTS).toEqual({ yue: 1, zh: 2, ja: 1, en: 5 });
+    expect(TIER_A_COUNTS).toEqual({ yue: 2, zh: 3, ja: 1, en: 3 });
   });
 
   it('labels each button with its actual source gender and natural tier', () => {
@@ -151,16 +169,15 @@ describe('one button per genuinely different voice', () => {
     }
   });
 
-  it('Add appends exactly one button for the next free test-pool voice', () => {
-    expect(voiceAddRemaining('en')).toBeGreaterThan(0);
-    const before = selectTtsButtons('en').length;
-    const added = addVoiceOption('en');
-    expect(added).not.toBeNull();
-    expect(added!.locale).toBe('en');
-    expect(added!.deliveryGender).toBe('female');
-    expect(added!.pitchTier).toBe('mid');
-    expect(selectTtsButtons('en')).toHaveLength(before + 1);
-    expect(selectTtsButtons('en').some((b) => b.id === added!.id)).toBe(true);
+  it('Add cannot push a language past the three-per-gender ceiling', () => {
+    // Every language is already at its catalogue ceiling (yue 2F might look
+    // short, but the pool has no third Cantonese female), so Add is inert and
+    // hidden. It must never be the path that grows the row back to nine.
+    for (const locale of ['yue', 'zh', 'ja', 'en'] as const) {
+      expect(voiceAddRemaining(locale), locale).toBe(0);
+      expect(addVoiceOption(locale), locale).toBeNull();
+    }
+    expect(selectTtsButtons('en')).toHaveLength(3);
   });
 });
 
@@ -173,17 +190,21 @@ describe('voice row and picker are capability-gated', () => {
     expect(row).not.toContain('genderMale');
   });
 
-  it('the row says why a language has one voice instead of looking broken', () => {
-    expect(row).toContain('isSingleVoiceLocale');
-    expect(row).toContain("t(lang, 'voiceOnlyOneAvailable')");
-    expect(row).toContain('tts-voice-single-note');
+  it('the row explains a short row as a free-tier limit, not a bug', () => {
+    // yue is 2F/1M and ja is 1F/1M in the free pool, so the row says by how
+    // much the tier falls short instead of offering a duplicate speaker.
+    expect(row).toContain('freeTierCeiling');
+    expect(row).toContain('showsFreeTierLimitNote');
+    expect(row).toContain("t(lang, 'voiceFreeTierLimit'");
+    expect(row).toContain('tts-voice-limit-note');
+    expect(row).not.toContain('isSingleVoiceLocale');
   });
 
   it('the settings picker lists only offered voices and names the dead engines', () => {
     expect(picker).toContain('selectTtsButtons(locale)');
     expect(picker).not.toContain('EDGE_VOICE_BUTTONS');
     expect(picker).toContain("t(lang, 'voiceEnginesUnavailable')");
-    expect(picker).toContain('isSingleVoiceLocale');
+    expect(picker).toContain('showsFreeTierLimitNote');
   });
 
   it('a button previews the exact speaker it stands for', () => {
@@ -281,9 +302,46 @@ describe('tl mapping', () => {
   });
 
   it('honours a pinned choice for this language and ignores a foreign one', () => {
-    expect(tlForChoice('en', 'gtts:en-IN:f:bright')).toBe('en-IN');
+    expect(tlForChoice('en', 'gtts:en-AU:f:mid')).toBe('en-AU');
     expect(tlForChoice('en', 'gtts:zh-CN:m:mid')).toBe('en-US');
     expect(tlForChoice('zh', 'gtts:zh-CN:m:deep')).toBe('zh-CN');
+  });
+
+  it('drops a pin whose speaker was trimmed away and keeps a real default', () => {
+    // en-IN, Yunxia and Sam were real buttons before the 2026-12-01 trim; a
+    // Cantonese male gTTS id never existed at all. A saved pin must degrade to
+    // the language default, never to silence.
+    const stored = {
+      yue: { male: 'gtts:yue-HK:m:mid' },
+      zh: { male: 'edge:zh-CN-YunxiaNeural' },
+      en: { female: 'gtts:en-IN:f:mid', male: 'edge:en-HK-SamNeural' },
+    };
+    withStorage({ 'amoji.voiceChoices.v2': JSON.stringify(stored) });
+    resetVoicePicks(true);
+    for (const locale of ['yue', 'zh', 'en'] as const) {
+      expect(voicePickFor(locale), locale).toBeNull();
+      const fallback = activeVoiceChoice(locale);
+      expect(fallback.locale).toBe(locale);
+      expect(voiceChoicesFor(locale).map((c) => c.id), locale).toContain(fallback.id);
+      expect(tlForChoice(locale, null), locale).toBe(fallback.tl);
+    }
+    // The dead ids are gone from the loaded map too, so a later save writes a
+    // clean payload instead of reviving them.
+    expect(loadVoicePicks()).toEqual({});
+  });
+
+  it('keeps a still-valid pin from the same payload', () => {
+    withStorage({
+      'amoji.voiceChoices.v2': JSON.stringify({
+        en: { female: 'gtts:en-AU:f:mid', male: 'edge:en-GB-RyanNeural' },
+        ja: { female: 'gtts:ja:f:mid' },
+      }),
+    });
+    resetVoicePicks(true);
+    expect(voicePickFor('en', 'female')).toBe('gtts:en-AU:f:mid');
+    expect(voicePickFor('en', 'male')).toBe('edge:en-GB-RyanNeural');
+    expect(voicePickFor('ja', 'female')).toBe('gtts:ja:f:mid');
+    expect(activeVoiceChoice('en', 'male').deliveryGender).toBe('male');
   });
 
   it('uses real Google Translate codes', () => {

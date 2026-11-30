@@ -228,13 +228,15 @@ export type StrKey =
   // honest voice picker: only voices that really differ are offered, so a
   // language with one voice says so, and the engines that cannot play are
   // named once instead of being rendered as dead buttons.
-  | 'voiceOnlyOneAvailable' | 'voiceMaleUnavailable' | 'voiceEnginesUnavailable'
+  | 'voiceMaleUnavailable' | 'voiceEnginesUnavailable'
+  | 'voiceFreeTierLimit'
   | 'ttsLabTitle' | 'ttsLabHint' | 'ttsLabPlay' | 'ttsLabPlayed'
   | 'ttsLabStatusWorks' | 'ttsLabStatusBrowser' | 'ttsLabStatusDead'
   | 'ttsLabStatusGated' | 'ttsLabStatusDemo' | 'ttsLabStatusMissing'
   | 'ttsPicksTitle' | 'ttsPicksHint' | 'ttsPicksKeep' | 'ttsPicksDelete'
   | 'ttsPicksPreview' | 'ttsPicksEdge' | 'ttsPicksLinkOnly' | 'ttsPicksOfferedAbove'
-  | 'voiceRegionCantonese' | 'voiceRegionMandarin' | 'voiceRegionTaiwan' | 'voiceRegionJapanese'
+  | 'voiceRegionCantonese' | 'voiceRegionCantoneseBright'
+  | 'voiceRegionMandarin' | 'voiceRegionTaiwan' | 'voiceRegionJapanese'
   | 'voiceRegionUs' | 'voiceRegionUk' | 'voiceRegionAu' | 'voiceRegionIn' | 'voiceRegionNg'
   | 'voiceRegionIe' | 'voiceRegionZa' | 'voiceRegionNz' | 'voiceRegionHkEn' | 'voiceRegionCa'
   | 'voiceRegionSg' | 'voiceRegionHkZh'
@@ -339,11 +341,14 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   voiceThisLanguage: { en: 'This language', yue: '呢種語言', zh: '这个语言', ja: 'この言語' },
   // Says why a language has only a button or two, instead of leaving the user
   // to wonder where the rest went.
-  voiceOnlyOneAvailable: {
-    en: 'This language has one Google speaker — pick female/male and deep/mid/bright pitch.',
-    yue: '呢種語言得一個 Google 聲線 — 可以揀男女同低/中/高音階。',
-    zh: '这个语言只有一个 Google 声线 — 可选男女与低/中/高音阶。',
-    ja: 'この言語の Google 話者は一人です。男女と低／中／高のピッチを選べます。',
+  // Why a language shows fewer than three speakers per gender (owner 2026-12-01:
+  // "still have so many useless or repeated voice button"). A fact about the
+  // free tier, not an apology: the numbers are filled from the real catalogue.
+  voiceFreeTierLimit: {
+    en: '{language}: {female} female + {male} male available on the free voice tier.',
+    yue: '{language}：免費聲線層有 {female} 把女聲、{male} 把男聲。',
+    zh: '{language}：免费声线层有 {female} 个女声、{male} 个男声。',
+    ja: '{language}：無料の音声層は女性 {female} 音声、男性 {male} 音声までです。',
   },
   // Shown when the male button renders but cannot speak right now: no relay
   // (breaker open / not configured) and no installed male OS voice.
@@ -382,6 +387,7 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   ttsLabStatusMissing: { en: 'not bundled', yue: '未打包', zh: '未打包', ja: '未同梱' },
   // Voice labels are the region of the speaker behind each Google `tl` code.
   voiceRegionCantonese: { en: 'Cantonese', yue: '廣東話', zh: '粤语', ja: '広東語' },
+  voiceRegionCantoneseBright: { en: 'Cantonese (bright)', yue: '廣東話（明亮）', zh: '粤语（明亮）', ja: '広東語（明るい）' },
   voiceRegionMandarin: { en: 'Mandarin', yue: '國語', zh: '普通话', ja: '普通話' },
   voiceRegionTaiwan: { en: 'Taiwan Mandarin', yue: '台灣國語', zh: '台湾国语', ja: '台湾華語' },
   voiceRegionJapanese: { en: 'Japanese', yue: '日文', zh: '日语', ja: '日本語' },

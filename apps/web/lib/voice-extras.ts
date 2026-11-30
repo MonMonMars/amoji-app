@@ -15,8 +15,25 @@ import type { StrKey } from './prefs';
 import type { VoiceLocale } from './voice-catalog';
 import type { GttsPitchTier } from './gtts-timbre';
 import type { VoiceChoice } from './voice-capability';
+import { VOICE_PICKER_PER_GENDER } from './voice-picker-policy';
 
 const KEY = 'amoji.voiceExtras.v1';
+
+/**
+ * How many extra buttons each language may still show, computed by the caller
+ * (voice-capability) as `per-gender target − shipping female buttons`.
+ *
+ * It is passed in rather than imported so this module never has to know the
+ * shipping grid — and the default is 0, which fails closed: a caller that
+ * forgets the map cannot add anything.
+ */
+export type ExtraRoom = Partial<Record<VoiceLocale, number>>;
+
+function roomFor(locale: VoiceLocale, room: ExtraRoom | undefined): number {
+  const n = room?.[locale];
+  if (typeof n !== 'number' || !Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(VOICE_PICKER_PER_GENDER, Math.floor(n)));
+}
 
 /** Only the natural persona ships: the MP3 is played unprocessed. */
 const EXTRA_PITCH_TIERS: readonly GttsPitchTier[] = ['mid'];
@@ -46,13 +63,19 @@ export function extraVoiceId(
 }
 
 /**
- * Optional test voices. Only entries with a genuinely DIFFERENT Edge voice are
- * here: an Add button must not play the speaker an existing button already
- * plays. `ja-JP` was removed for exactly that reason — the free read-aloud pool
- * serves only Nanami, so a second Japanese button could only duplicate her.
- * Cantonese's second female is HiuGaai, which is genuinely different from the
- * shipping HiuMaan. All are female speakers; the free endpoint has no male
- * source on this tier.
+ * Regional variants that may once have been reachable through Add.
+ *
+ * They are now RESERVOIR ONLY: the picker ships three distinct speakers per
+ * gender (VOICE_PICKER_PER_GENDER), and every language is already at its
+ * catalogue ceiling, so there is no room left for an extra button. Add is
+ * therefore inert and hidden — the owner's 2026-12-01 decision was to trim,
+ * not to keep a control that can only re-add near-duplicates.
+ *
+ * The entries stay listed because they are real `tl` codes with verified Edge
+ * voices; if the owner ever raises the ceiling (or the free pool grows two
+ * genuinely different Cantonese/Japanese speakers), they are the candidates.
+ * Xiaoyi (zh-HK tag) and HiuGaai (yue-HK tag) were promoted to shipping, so
+ * they are no longer here.
  */
 export const VOICE_ADD_POOL: readonly VoiceAddCandidate[] = [
   { locale: 'en', tl: 'en-IE', deliveryGender: 'female', labelKey: 'voiceRegionIe', note: 'Irish English; distinct Edge female.', edgeVoiceId: 'en-IE-EmilyNeural' },
@@ -61,11 +84,6 @@ export const VOICE_ADD_POOL: readonly VoiceAddCandidate[] = [
   { locale: 'en', tl: 'en-HK', deliveryGender: 'female', labelKey: 'voiceRegionHkEn', note: 'Hong Kong English; distinct Edge female.', edgeVoiceId: 'en-HK-YanNeural' },
   { locale: 'en', tl: 'en-CA', deliveryGender: 'female', labelKey: 'voiceRegionCa', note: 'Canadian English; distinct Edge female.', edgeVoiceId: 'en-CA-ClaraNeural' },
   { locale: 'en', tl: 'en-SG', deliveryGender: 'female', labelKey: 'voiceRegionSg', note: 'Singapore English; distinct Edge female.', edgeVoiceId: 'en-SG-LunaNeural' },
-  // The `tl` is the Google MP3 handle; the Edge tier is the speaker that
-  // actually carries the line, so it is a DIFFERENT Mandarin female (Xiaoyi)
-  // from the two shipping buttons (Xiaoxiao, HsiaoChen).
-  { locale: 'zh', tl: 'zh-HK', deliveryGender: 'female', labelKey: 'voiceRegionHkZh', note: 'Hong Kong Mandarin tag; distinct Edge Mandarin female. Not Cantonese.', edgeVoiceId: 'zh-CN-XiaoyiNeural' },
-  { locale: 'yue', tl: 'yue-HK', deliveryGender: 'female', labelKey: 'voiceRegionCantonese', note: 'The brighter Cantonese female (HiuGaai) beside the default HiuMaan.', edgeVoiceId: 'zh-HK-HiuGaaiNeural' },
 ];
 
 let memory: VoiceChoice[] = [];
@@ -89,10 +107,15 @@ function candidateToChoice(
   };
 }
 
-function sanitize(raw: unknown, shippingIds: ReadonlySet<string>): VoiceChoice[] {
+function sanitize(
+  raw: unknown,
+  shippingIds: ReadonlySet<string>,
+  room: ExtraRoom,
+): VoiceChoice[] {
   if (!Array.isArray(raw)) return [];
   const out: VoiceChoice[] = [];
   const seen = new Set<string>();
+  const kept: Partial<Record<VoiceLocale, number>> = {};
   for (const row of raw) {
     if (!row || typeof row !== 'object') continue;
     const locale = (row as { locale?: unknown }).locale;
@@ -115,7 +138,12 @@ function sanitize(raw: unknown, shippingIds: ReadonlySet<string>): VoiceChoice[]
       (c) => c.locale === locale && c.tl === tl && c.deliveryGender === deliveryGender,
     );
     if (!poolHit) continue;
+    // The per-gender ceiling is absolute. A saved extra from a build with a
+    // bigger picker is dropped here (never crashed on, never played), so the
+    // trimmed grid cannot regrow through localStorage.
+    if ((kept[locale] ?? 0) >= roomFor(locale, room)) continue;
     seen.add(canonical);
+    kept[locale] = (kept[locale] ?? 0) + 1;
     out.push({
       id: canonical,
       locale,
@@ -142,41 +170,46 @@ function persist(next: VoiceChoice[]): void {
   } catch { /* private mode */ }
 }
 
-function hydrate(shippingIds: ReadonlySet<string>): VoiceChoice[] {
+function hydrate(shippingIds: ReadonlySet<string>, room: ExtraRoom): VoiceChoice[] {
   if (loaded) return memory;
   loaded = true;
   try {
     if (typeof localStorage === 'undefined') return memory;
     const raw = localStorage.getItem(KEY);
-    if (raw) memory = sanitize(JSON.parse(raw), shippingIds);
+    if (raw) memory = sanitize(JSON.parse(raw), shippingIds, room);
   } catch { /* ignore */ }
   return memory;
 }
 
-/** Shipping ids must be passed in so this module never imports VOICE_CHOICES. */
-export function loadVoiceExtras(shippingIds: ReadonlySet<string>): readonly VoiceChoice[] {
-  return hydrate(shippingIds);
+/** Shipping ids and the remaining room per language must be passed in so this
+ *  module never imports the shipping grid (see ExtraRoom). */
+export function loadVoiceExtras(
+  shippingIds: ReadonlySet<string>,
+  room: ExtraRoom,
+): readonly VoiceChoice[] {
+  return hydrate(shippingIds, room);
 }
 
 export function extraVoiceById(
   id: string | null | undefined,
   shippingIds: ReadonlySet<string>,
+  room: ExtraRoom,
 ): VoiceChoice | undefined {
   if (!id) return undefined;
-  return hydrate(shippingIds).find((c) => c.id === id);
+  return hydrate(shippingIds, room).find((c) => c.id === id);
 }
 
 function seedKey(tl: string, gender: 'female' | 'male'): string {
   return `${tl}:${gender}`;
 }
 
-function haveSeedKeys(shippingIds: ReadonlySet<string>): Set<string> {
+function haveSeedKeys(shippingIds: ReadonlySet<string>, room: ExtraRoom): Set<string> {
   const have = new Set<string>();
   for (const id of shippingIds) {
     const m = /^gtts:(.+):([fm]):(deep|mid|bright)$/.exec(id);
     if (m) have.add(seedKey(m[1]!, m[2] === 'm' ? 'male' : 'female'));
   }
-  for (const c of hydrate(shippingIds)) {
+  for (const c of hydrate(shippingIds, room)) {
     have.add(seedKey(c.tl, c.deliveryGender));
   }
   return have;
@@ -185,8 +218,11 @@ function haveSeedKeys(shippingIds: ReadonlySet<string>): Set<string> {
 export function remainingVoiceAddCount(
   locale: VoiceLocale,
   shippingIds: ReadonlySet<string>,
+  room: ExtraRoom,
 ): number {
-  const have = haveSeedKeys(shippingIds);
+  const used = hydrate(shippingIds, room).filter((c) => c.locale === locale).length;
+  if (used >= roomFor(locale, room)) return 0;
+  const have = haveSeedKeys(shippingIds, room);
   return VOICE_ADD_POOL.filter(
     (c) => c.locale === locale && !have.has(seedKey(c.tl, c.deliveryGender)),
   ).length;
@@ -194,16 +230,20 @@ export function remainingVoiceAddCount(
 
 /**
  * Pin the next unused pool entry for this language into the extras list.
- * Returns the new choice, or null when the pool is exhausted. One button per
- * candidate: the MP3 is unprocessed, so tier duplicates would be identical.
+ * Returns the new choice, or null when the pool is exhausted OR the language
+ * already shows `VOICE_PICKER_PER_GENDER` speakers of that gender. One button
+ * per candidate: the MP3 is unprocessed, so tier duplicates would be equal.
  */
 export function addNextVoiceExtra(
   locale: VoiceLocale,
   shippingIds: ReadonlySet<string>,
   shippingCount: number,
+  room: ExtraRoom,
 ): VoiceChoice | null {
-  const current = [...hydrate(shippingIds)];
-  const have = haveSeedKeys(shippingIds);
+  const current = [...hydrate(shippingIds, room)];
+  const used = current.filter((c) => c.locale === locale).length;
+  if (used >= roomFor(locale, room)) return null;
+  const have = haveSeedKeys(shippingIds, room);
   const next = VOICE_ADD_POOL.find(
     (c) => c.locale === locale && !have.has(seedKey(c.tl, c.deliveryGender)),
   );
@@ -220,10 +260,12 @@ export function addNextVoiceExtra(
   return mid;
 }
 
-/** Test isolation. */
-export function resetVoiceExtras(): void {
+/** Test isolation. With `rehydrate`, the next read re-reads localStorage
+ *  instead of starting empty — used to prove a stale stored extra is dropped. */
+export function resetVoiceExtras(rehydrate = false): void {
   memory = [];
-  loaded = true;
+  loaded = !rehydrate;
+  if (rehydrate) return;
   try {
     if (typeof localStorage === 'undefined') return;
     localStorage.removeItem(KEY);

@@ -11,12 +11,13 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { selectTtsButtons, isSingleVoiceLocale } from '../lib/tts-button-registry';
+import { selectTtsButtons } from '../lib/tts-button-registry';
 import {
   ALL_LOCALES,
   engineIsOffered,
   localeHasPlayableBothGenders,
   localePlayableGenderCounts,
+  showsFreeTierLimitNote,
 } from '../lib/voice-capability';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -71,19 +72,20 @@ describe('Settings VoicePicker parity with select TtsVoiceRow', () => {
     expect(row).not.toContain('button.gender');
   });
 
-  it('both keep the single-voice note hook and highlight the active voice', () => {
-    expect(picker).toContain('isSingleVoiceLocale');
-    expect(row).toContain('isSingleVoiceLocale');
-    expect(picker).toContain("t(lang, 'voiceOnlyOneAvailable')");
-    expect(row).toContain("t(lang, 'voiceOnlyOneAvailable')");
+  it('both keep the free-tier limit note hook and highlight the active voice', () => {
+    expect(picker).toContain('showsFreeTierLimitNote');
+    expect(row).toContain('showsFreeTierLimitNote');
+    expect(picker).toContain("t(lang, 'voiceFreeTierLimit'");
+    expect(row).toContain("t(lang, 'voiceFreeTierLimit'");
     expect(picker).toContain('activeVoiceChoice(locale, companionGender)');
     expect(row).toContain('activeVoiceChoice(locale, companionGender)');
     expect(row).toContain('activeIdFor(button.locale)');
-    // Note explains one Google speaker (yue/ja); pitch × gender still multiplies buttons.
-    expect(isSingleVoiceLocale('ja')).toBe(true);
-    expect(isSingleVoiceLocale('yue')).toBe(true);
-    expect(isSingleVoiceLocale('zh')).toBe(false);
-    expect(isSingleVoiceLocale('en')).toBe(false);
+    // The note explains a tier shortfall: yue is 2F/1M, ja 1F/1M, while zh and
+    // en reach the full 3+3 the owner asked for.
+    expect(showsFreeTierLimitNote('yue')).toBe(true);
+    expect(showsFreeTierLimitNote('ja')).toBe(true);
+    expect(showsFreeTierLimitNote('zh')).toBe(false);
+    expect(showsFreeTierLimitNote('en')).toBe(false);
   });
 
   it('both preview the exact voice a tap will keep', () => {

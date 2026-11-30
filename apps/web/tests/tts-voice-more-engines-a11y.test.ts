@@ -12,9 +12,9 @@ describe('TtsVoiceRow a11y + honesty', () => {
     expect(row).not.toContain('moreEnginesLater');
   });
 
-  it('explains a single-voice language instead of showing a dead chip', () => {
-    expect(row).toContain('isSingleVoiceLocale');
-    expect(row).toContain("t(lang, 'voiceOnlyOneAvailable')");
+  it('explains a short row as a free-tier limit instead of showing a dead chip', () => {
+    expect(row).toContain('showsFreeTierLimitNote');
+    expect(row).toContain("t(lang, 'voiceFreeTierLimit'");
     expect(row).toContain('role="status"');
   });
 
