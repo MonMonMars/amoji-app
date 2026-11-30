@@ -341,11 +341,14 @@ describe('poke reaction clock', () => {
 
     const voice = readFileSync(path.join(here, '../lib/voice.ts'), 'utf8');
     const burst = voice.slice(
-      voice.indexOf('function pokeBurstSpokenLine'),
+      voice.indexOf('export function playPokeBurst'),
       voice.indexOf('export function playLaughBurst'),
     );
     expect(burst).toMatch(/\bspeak\s*\(/);
-    expect(burst).toContain('profilePokeLine');
+    // Spoken lines come from the hand-written bank, never from the personality
+    // template (that path truncated to a bare body-part noun — the nonsense).
+    expect(burst).toContain('pokeSpeechLine');
+    expect(burst).not.toContain('profilePokeLine');
     expect(burst).toContain('playVoiceClip');
 
     const clip = readFileSync(path.join(here, '../lib/play-voice-clip.ts'), 'utf8');

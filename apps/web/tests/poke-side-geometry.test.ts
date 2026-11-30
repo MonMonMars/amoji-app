@@ -27,15 +27,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyPoke,
-  flipPokeFallToFingerSide,
   isBackPokeDirection,
   isLateralPokeDirection,
-  lateralFallTowardScreenSide,
   pokeArmSideFromScreenPush,
   screenPointerSideSign,
   type PokeDirection,
   type PokeHitExtra,
 } from '../lib/poke-hit';
+import { pokeMotionFor, pokeMotionFall } from '../lib/poke-motion';
 import { pokeSectionBodyReaction, resolvePokeSection } from '../lib/poke-zones';
 
 const HIPS = { x: 0, y: 0.796, z: -0.034 };
@@ -52,8 +51,6 @@ const CHEST_BAND_Y = 1.05;
 const CAMERA = { x: 0, y: 1.05, z: CHEST.z + 2.4 };
 /** A real poke can only reach her back from behind her. */
 const CAMERA_BACK = { x: 0, y: 1.05, z: CHEST.z - 2.4 };
-/** Camera right column, flattened (face-on home camera). */
-const CAMERA_RIGHT = { x: 1, z: 0 };
 
 /**
  * Contact on the hip-height torso ellipse. θ = 0 is her front; θ grows toward
@@ -120,38 +117,28 @@ function leanSideOf(hit: { x: number; z: number }) {
   return screenPointerSideSign(hit.x, hipsScreenX);
 }
 
-/** Mirror of the CompanionCanvas lateral blend + finger-side anchor. */
-function canvasFall(
-  hit: { x: number; y: number; z: number },
-  cls: ReturnType<typeof classify>,
-  leanSide: number,
-) {
-  const lean = lateralFallTowardScreenSide(CAMERA_RIGHT, leanSide);
-  const lateralOnly =
-    cls.zone === 'side' || cls.zone === 'armL' || cls.zone === 'armR' || cls.zone === 'hand';
-  const fingerOffCenter = Math.abs(hit.x - HIPS.x) > 0.026;
-  let x: number;
-  let z: number;
-  if (lateralOnly) {
-    x = cls.impulse.x * 0.35 + lean.x * 0.85;
-    z = cls.impulse.z * 0.55 + lean.z * 0.35;
-  } else if (fingerOffCenter) {
-    x = cls.impulse.x * 0.7 + lean.x * 0.55;
-    z = cls.impulse.z * 0.85 + lean.z * 0.3;
-  } else {
-    x = cls.impulse.x;
-    z = cls.impulse.z;
-  }
-  const len = Math.hypot(x, z);
-  const blended = len > 1e-6 ? { x: x / len, z: z / len } : { x: lean.x, z: lean.z };
-  return flipPokeFallToFingerSide(blended, CAMERA_RIGHT, leanSide);
+/**
+ * The single conversion the canvas performs: spec → fall pair in HER frame.
+ * A lateral poke takes the pure lateral row by ZONE, so its axial half is
+ * exactly zero however its ray was promoted.
+ */
+function canvasFall(cls: ReturnType<typeof classify>) {
+  const motion = pokeMotionFor(
+    cls.direction,
+    cls.sideSign,
+    cls.zone === 'side' || cls.zone === 'armL' || cls.zone === 'armR' || cls.zone === 'hand'
+      ? 'side'
+      : 'other',
+  );
+  const fall = pokeMotionFall(motion);
+  return { x: fall.x, z: fall.z, motion };
 }
 
 /** Exactly what the canvas hands CompanionCanvas → pokeSectionBodyReaction. */
 function reaction(hit: { x: number; y: number; z: number }) {
   const cls = classify(hit);
   const leanSide = leanSideOf(hit);
-  const fall = canvasFall(hit, cls, leanSide);
+  const fall = canvasFall(cls);
   // Canvas: for `side`, arm emphasis comes from the finger side, not the mesh.
   const sideSign =
     cls.zone === 'side' || cls.zone === 'hand'
@@ -316,32 +303,36 @@ describe('limb pokes still work when the finger is really on the limb', () => {
   });
 });
 
-describe('the lean tips toward the finger, hips and chest together', () => {
+describe('the lean recoils AWAY from the poked side, hips and chest together', () => {
   for (const deg of [45, 75, 90, 105, 135, 225, 270, 300]) {
-    it(`${deg}° — same side, same sign, readable`, () => {
+    it(`${deg}° — opposite side, same sign, readable`, () => {
       const hit = surface(deg);
       const { cls, fall, body } = reaction(hit);
       expect(cls.zone).toBe('side');
 
-      // Screen side of the finger: world +X is screen-right (camera on +Z).
-      const fingerSide = hit.x >= 0 ? 1 : -1;
-      expect(leanSideOf(hit)).toBe(fingerSide);
+      // Screen side of the contact: world +X is screen-right (camera on +Z).
+      const contactSide = hit.x >= 0 ? 1 : -1;
+      expect(leanSideOf(hit)).toBe(contactSide);
 
-      // The fall keeps the finger's lateral sign…
-      expect(Math.sign(fall.x)).toBe(fingerSide);
+      // The fall is the RECOIL: it points away from the poked flank…
+      expect(Math.sign(fall.x)).toBe(-contactSide);
+      expect(Math.abs(fall.z)).toBe(0); // pure side: no pitch AT ALL
       // …and the section recipe is the side/shoulder-chest one, not hip/arm.
       expect(resolvePokeSection(cls.zone, cls.direction).tier).toBe('shoulder_chest');
 
-      // Screen-right tap → negative roll tips screen-right; mirror positive.
-      // These gains are the readable side lean (chest roll 0.68 × band 1.18);
-      // the buggy butt/arm tiers gave 0.036 / 0.345 rad here.
-      expect(Math.sign(body.chestRoll)).toBe(-fingerSide);
+      // Recoil sign convention: fall.x = −lateral, so a contact on her left
+      // (+X here) leans her to her RIGHT, which is POSITIVE chestRoll.
+      expect(Math.sign(body.chestRoll)).toBe(contactSide);
       expect(Math.abs(body.chestRoll)).toBeGreaterThan(0.5);
       // Hips agree with the chest instead of counter-rotating.
-      expect(Math.sign(body.hipRoll)).toBe(-fingerSide);
+      expect(Math.sign(body.hipRoll)).toBe(contactSide);
       expect(body.hipRoll * body.chestRoll).toBeGreaterThan(0);
       // Head follows the same side.
-      expect(Math.sign(body.headZ)).toBe(-fingerSide);
+      expect(Math.sign(body.headZ)).toBe(contactSide);
+      // The front/back channel is untouched by a pure side poke.
+      expect(Math.abs(body.spinePitch)).toBe(0);
+      expect(Math.abs(body.chestPitch)).toBe(0);
+      expect(Math.abs(body.hipPitch)).toBe(0);
     });
   }
 

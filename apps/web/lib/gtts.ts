@@ -115,6 +115,17 @@ export function splitClauses(text: string): string[] {
       flush(n);
       continue;
     }
+    // A dot inside a token is part of the token, not a pause: `08400.HK`,
+    // `3.14`, `unwire.hk`. Splitting there read the ticker as "08400" … "HK"
+    // with a 480 ms pause (owner 2026-11-29).
+    if (ch === '.') {
+      const prev = text[i - 1] ?? '';
+      const next = text[i + 1] ?? '';
+      if (/[A-Za-z0-9]/.test(prev) && /[A-Za-z0-9]/.test(next)) {
+        cur += ch;
+        continue;
+      }
+    }
     cur += ch;
     if (!CLAUSE_PUNCT.test(ch)) continue;
     // Attach trailing newlines to this clause so pauseAfterClause sees them.

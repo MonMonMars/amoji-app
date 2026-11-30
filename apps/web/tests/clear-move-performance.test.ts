@@ -33,9 +33,9 @@ describe('sticky sing/dance performance clears on new talk', () => {
     expect(onClip).toContain('shouldDeferClearOnBedStop()');
   });
 
-  it('duckLibraryBed is a no-op so voice/BGM stay steady', () => {
+  it('duckLibraryBed is safe to call and requests the shared speech duck', () => {
     expect(() => duckLibraryBed(0.1, 100)).not.toThrow();
     const music = fs.readFileSync(path.join(ROOT, 'lib/music.ts'), 'utf8');
-    expect(music).toMatch(/duckLibraryBed[\s\S]*no auto duck/);
+    expect(music).toMatch(/export function duckLibraryBed[\s\S]*requestBgmDuck\(\)/);
   });
 });

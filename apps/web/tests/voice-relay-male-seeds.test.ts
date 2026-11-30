@@ -55,10 +55,13 @@ afterEach(() => {
 });
 
 describe('male seeds name real Edge male voices', () => {
-  it('maps one male per language to the verified Edge neural id', () => {
+  it('puts the verified Edge neural id first for every language', () => {
+    // r2026-11-29.314: each locale now offers every male the free pool serves,
+    // not just one. The FIRST seed stays the default male, so order is
+    // behaviour and must not drift.
     for (const locale of LOCALES) {
       const seeds = RELAY_MALE_SEEDS.filter((s) => s.locale === locale);
-      expect(seeds, locale).toHaveLength(1);
+      expect(seeds.length, locale).toBeGreaterThanOrEqual(1);
       expect(seeds[0]!.edgeVoiceId, locale).toBe(EXPECTED[locale]);
     }
   });
@@ -74,8 +77,20 @@ describe('male seeds name real Edge male voices', () => {
     expect(RELAY_MALE_SEEDS[0]!.edgeVoiceId).toBe('zh-HK-WanLungNeural');
   });
 
-  it('ships exactly one male button per language, at the natural tier', () => {
-    expect(RELAY_MALE_SEEDS).toHaveLength(4);
+  it('ships every usable male the free pool serves, at the natural tier', () => {
+    /**
+     * Cantonese has exactly one male (WanLung) and Japanese exactly one
+     * (Keita) — the pool serves nothing else. Mandarin has four and English
+     * five. Adding more than this is impossible without inventing an id, and
+     * an invented id answers 502 and falls back to the locale default, i.e.
+     * two buttons with one sound.
+     */
+    const perLocale: Record<(typeof LOCALES)[number], number> = { yue: 1, zh: 4, ja: 1, en: 5 };
+    for (const locale of LOCALES) {
+      expect(RELAY_MALE_SEEDS.filter((s) => s.locale === locale), locale)
+        .toHaveLength(perLocale[locale]);
+    }
+    expect(RELAY_MALE_SEEDS).toHaveLength(11);
     for (const choice of LOCALES.flatMap((locale) => relayMaleChoicesFor(locale))) {
       expect(choice.pitchTier).toBe('mid');
       expect(choice.deliveryGender).toBe('male');
@@ -83,20 +98,29 @@ describe('male seeds name real Edge male voices', () => {
       expect(choice.edgeVoiceId).toBeTruthy();
     }
   });
+
+  it('never repeats a male Edge id', () => {
+    const ids = RELAY_MALE_SEEDS.map((s) => s.edgeVoiceId);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
 });
 
 describe('the relay gate decides whether a male button exists at all', () => {
   it('offers the male buttons while the relay is configured', () => {
     expect(edgeRelayAvailable()).toBe(true);
     // Numbering continues after that language's Google speakers: yue #1 → #2,
-    // zh #1–#2 → #3, ja #1 → #2, en #1–#5 → #6.
+    // zh #1–#2 → #3..#6, ja #1 → #2, en #1–#5 → #6..#10.
     const nextN: Record<(typeof LOCALES)[number], number> = { yue: 2, zh: 3, ja: 2, en: 6 };
+    const counts: Record<(typeof LOCALES)[number], number> = { yue: 1, zh: 4, ja: 1, en: 5 };
     for (const locale of LOCALES) {
       const buttons = selectRelayVoiceButtons(locale);
-      expect(buttons, locale).toHaveLength(1);
+      expect(buttons, locale).toHaveLength(counts[locale]);
       expect(buttons[0]!.engine).toBe('edge');
       expect(buttons[0]!.edgeVoiceId, locale).toBe(EXPECTED[locale]);
       expect(buttons[0]!.n, locale).toBe(nextN[locale]);
+      // Every male button names its own Edge id — no two buttons, one voice.
+      const ids = buttons.map((b) => b.edgeVoiceId);
+      expect(new Set(ids).size, locale).toBe(ids.length);
     }
   });
 
@@ -160,7 +184,9 @@ describe('the preview/greeting path never speaks a male button with gTTS', () =>
     expect(greet).toContain("const relayMale = choice?.engine === 'edge'");
     expect(greet).toContain('if (!relayMale) void speakGtts(');
     // The Edge hop is pinned to the seeded id, not the locale default.
-    expect(greet).toContain('voiceId: relayEdgeVoice ?? edgeVoiceIdForTier');
+    expect(greet).toContain(
+      'voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(choiceId, delivery) ?? edgeVoiceIdForTier',
+    );
     expect(greet).toMatch(/if \(neuralRetryUsed \|\| relayMale\)/);
   });
 
@@ -168,7 +194,9 @@ describe('the preview/greeting path never speaks a male button with gTTS', () =>
     const preview = fnBody('previewVoiceChoice', 'const TEST_LINES');
     expect(preview).toContain("const relayMale = choice?.engine === 'edge'");
     expect(preview).toContain('relayMale ? Promise.resolve() : speakGtts(');
-    expect(preview).toContain('voiceId: relayEdgeVoice ?? edgeVoiceIdForTier');
+    expect(preview).toContain(
+      'voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(choiceId, previewGender) ?? edgeVoiceIdForTier',
+    );
     expect(preview).toMatch(/if \(neuralRetryUsed \|\| relayMale\)/);
     // A paused Edge element cannot settle speakEdge(); the race settles it.
     expect(preview).toContain('Promise.race([edgeRun, edgeSilenced])');

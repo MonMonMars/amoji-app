@@ -151,6 +151,8 @@ async function waitFor(check: () => boolean, ms = 1200): Promise<void> {
   throw new Error('waitFor timed out');
 }
 
+// This hook pays the cold transform cost of five modules; a loaded runner can
+// spend well over the 10 s default here, so give it room.
 beforeAll(async () => {
   installGlobals([DANNY, TRACY]);
   voiceMod = await import('../lib/voice');
@@ -158,7 +160,7 @@ beforeAll(async () => {
   capMod = await import('../lib/voice-capability');
   routeMod = await import('../lib/male-voice-route');
   registryMod = await import('../lib/tts-button-registry');
-});
+}, 30_000);
 
 beforeEach(() => {
   h.edgeCalls.length = 0;

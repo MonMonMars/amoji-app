@@ -12,6 +12,7 @@ let current: HTMLAudioElement | null = null;
 let rejectCurrent: ((err: Error) => void) | null = null;
 
 export function stopVoiceClip(): void {
+  stopVoiceClipOverlay();
   const reject = rejectCurrent;
   rejectCurrent = null;
   const audio = current;
@@ -105,4 +106,47 @@ export function playVoiceClip(file: string, caption: string, onPlay?: () => void
       finish(err instanceof Error ? err : new Error(String(err)));
     });
   });
+}
+
+/**
+ * The one overlay clip. A second overlay replaces the first so rapid pokes
+ * cannot stack two impacts; it is deliberately separate from `current`, which
+ * belongs to the serial speech queue.
+ *
+ * Kept AFTER `playVoiceClip` on purpose: source-scanning tests slice the file
+ * from `playGestureClipSync` to `playVoiceClip`, so the overlay must not sit
+ * between them (nor be the first match for `playVoiceClip`).
+ */
+let overlay: HTMLAudioElement | null = null;
+
+/**
+ * Play one clip OVER whatever is already sounding.
+ *
+ * Used by the poke SFX when she is mid-line or mid-performance: the poke must
+ * be heard at t=0, but it must not cut, delay or reorder her speech. So this
+ * path never touches the serial speech queue, the `current` gesture clip, or
+ * lip sync (a non-speech impact must not drive her mouth).
+ */
+export function playVoiceClipOverlay(file: string): void {
+  if (typeof Audio === 'undefined') return;
+  stopVoiceClipOverlay();
+  const audio = new Audio(assetUrl(file));
+  overlay = audio;
+  applyPlaybackVolume(audio);
+  audio.onended = () => { if (overlay === audio) overlay = null; };
+  audio.onerror = () => { if (overlay === audio) overlay = null; };
+  void startHtmlAudioOnDefaultSpeakers(audio, 'gesture-safe').catch(() => {
+    if (overlay === audio) overlay = null;
+  });
+}
+
+/** Drop the overlay impact (never called by stopSpeaking — it is not speech). */
+export function stopVoiceClipOverlay(): void {
+  const audio = overlay;
+  overlay = null;
+  if (!audio) return;
+  audio.onended = null;
+  audio.onerror = null;
+  try { audio.pause(); } catch { /* ignore */ }
+  try { audio.src = ''; } catch { /* ignore */ }
 }

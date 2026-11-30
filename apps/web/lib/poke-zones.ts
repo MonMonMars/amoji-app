@@ -201,8 +201,17 @@ function scaleBody(body: PokeBody, scale: typeof TIER_BAND_SCALE.head): PokeBody
 }
 
 /**
- * Tier-aware poke lean: the body tips toward the poked side (Owner R13,
- * push left → body falls screen-left) with tier falloff. All six tiers move.
+ * Tier-aware poke lean: the body tips where `fallX` points, with tier falloff.
+ * All six tiers move.
+ *
+ * This function never re-decides the side. `pokeMotionFall()` in
+ * `lib/poke-motion.ts` is the one frame conversion: a pure side poke leans
+ * LATERALLY to the OPPOSITE side (poke her left flank → she tips to her right,
+ * away from the contact) with zero pitch, while the 45° diagonals lean toward
+ * the contact. By the time `fallX` gets here its sign is final; this only
+ * scales the fall for the tier. (The old note here — "push left → body falls
+ * screen-left" — described the pre-r318 mental model and contradicted the
+ * shipped rule.)
  *
  * Head tier keeps full head amplitude from the head recipe, then layers a
  * soft torso follow (Pixel: head poke moves upper body less, not zero).
@@ -235,7 +244,8 @@ export function pokeSectionBodyReaction(opts: {
       zone: 'head',
       softChest: false,
     });
-    // Soft torso follow on the same fall vector (the body tips toward the poke).
+    // Soft torso follow on the same fall vector (`fallX` already carries the
+    // final side; see pokeMotionFall — this only scales it).
     const follow = scaleBody(
       pokeBodyReaction({
         ...common,

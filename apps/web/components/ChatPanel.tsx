@@ -149,7 +149,6 @@ import { pickIdleCompanionLine } from '../lib/idle-talk';
 import { pickMoodIdleLine } from '../lib/mood-chatter';
 import { gateSpokenLine, safeIdleFallback, scrubCompanionSpoken, scrubHistoryResumeAsks, scrubTopicMenuAsks, restatesUserMessage } from '../lib/spoken-line-sanity';
 import { isSpeakableText, scrubLiveFactsSpoken } from '../lib/speak-text';
-import { HAND_HOLD_SHY_SPEAK_AFTER, handHoldShyLine } from '../lib/interaction-lines';
 import { personalityProfile, personalityPrompt } from '../lib/personality';
 import { voiceOpening, type VoiceId } from '../lib/personality-voice';
 import { laughStyleFor, LAUGH_RE } from '../lib/laugh';
@@ -190,7 +189,7 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, cancelPokeResume, beginSpeechUtterance, withUtterance, type SpeechUtterance } from '../lib/voice';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, type SpeechUtterance } from '../lib/voice';
 import { isAppleTouchDevice } from '../lib/apple-touch';
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
@@ -830,8 +829,6 @@ export default function ChatPanel({
   };
 
   const beginActionGame = (kind: ActionGame) => {
-    // A game/perf session takes the stage; do not resume old talk mid-show.
-    cancelPokeResume();
     actionGameRef.current = true;
     gameRef.current = null;
     duetRef.current = null;
@@ -869,9 +866,6 @@ export default function ChatPanel({
     listenOnly = false,
     introOverride?: string,
   ) => {
-    // Dance / sing / music session: a pending poke continuation must not
-    // start talking over the show when the queue drains.
-    cancelPokeResume();
     // Retire any bed still on stage BEFORE the intro line. Since owner
     // 2026-11-26 ("don't talk while singing or music time") speak() is silent
     // while a bed is audible, so an old song left playing would swallow the
@@ -1179,30 +1173,25 @@ export default function ChatPanel({
     lastActivityRef.current = Date.now();
     lastUserRef.current = Date.now();
     reengageStageRef.current = 0;
-    playPokeBurst(characterId, lang, pokeZone || 'torso', pokeCount);
+    // A tap on the hand is a grab in CompanionCanvas, so it must stay SFX-only
+    // too (the same `hand` zone also arrives here from that quick-tap path).
+    playPokeBurst(characterId, lang, pokeZone || 'torso', pokeCount, {
+      allowSpeech: pokeZone !== 'hand',
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pokeCount]);
 
   const lastHandRef = useRef(handHoldCount);
-  const handHoldDragCountRef = useRef(0);
-  const handHoldShySpokeRef = useRef(false);
   useEffect(() => {
     if (handHoldCount === lastHandRef.current) return;
     lastHandRef.current = handHoldCount;
     lastActivityRef.current = Date.now();
     lastUserRef.current = Date.now();
     reengageStageRef.current = 0;
-    handHoldDragCountRef.current += 1;
-    // Hand grab: poke SFX only — no template line ("哇, 輕輕隻手?") on every drag.
-    playPokeBurst(characterId, lang, 'hand', handHoldDragCountRef.current);
-    if (
-      characterGender === 'female'
-      && !handHoldShySpokeRef.current
-      && handHoldDragCountRef.current >= HAND_HOLD_SHY_SPEAK_AFTER
-    ) {
-      handHoldShySpokeRef.current = true;
-      sayLocal(handHoldShyLine(lang), { joy: 0.42 });
-    }
+    // Hand grab: SFX only, every time. The owner chose "只出聲效，完全唔講話"
+    // (SFX only, no speech at all) — never a line, no grab counter, no
+    // "shy after N drags" threshold that a later edit could revive.
+    playPokeBurst(characterId, lang, 'hand', 0, { allowSpeech: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handHoldCount]);
 
@@ -1343,9 +1332,6 @@ export default function ChatPanel({
   const send = async (override?: string) => {
     const text = (override ?? input).trim();
     if (!text) return;
-    // New user turn wins. Kill a pending poke continuation HERE, before the
-    // undecided / crisis quick returns can skip stopSpeakingForInterrupt().
-    cancelPokeResume();
     // Idempotent per user turn: a repeat of the turn that is still waiting for
     // its answer must never append a second bubble (the Web Speech recognizer
     // can re-deliver the same final result — lib/speech-finals.ts — and a
@@ -1538,8 +1524,6 @@ export default function ChatPanel({
         // stopped event synchronously, so end it BEFORE arming this move.
         endPerformanceMusic();
         showTrack(null);
-        // Martial clip: old conversation stays cut for the form.
-        cancelPokeResume();
         const flow = martialFlowDemoTurn(x as MartialFlowKind, lang);
         triggerMove(flow.move, undefined, flow.speakMs);
         holdMove(flow.speakMs);

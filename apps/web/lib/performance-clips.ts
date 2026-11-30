@@ -10,6 +10,8 @@
 
 import { STYLE_CLIP_HINTS, type MusicStyleId } from './music-catalog';
 import { isPlayablePerformanceClip } from './music-allowlist-config';
+import { bgmGain } from './bgm-mix';
+import { DEFAULT_VOLUME, isVolumeStep } from './audio-levels';
 
 export type PerformanceKind = 'song' | 'dance';
 export type PerformanceLang = 'en' | 'yue' | 'zh' | 'ja';
@@ -852,10 +854,14 @@ export function pickPerformanceClip(q: ClipQuery): PerformanceClip {
   return weighted[n % weighted.length] ?? bank[0]!;
 }
 
-/** linear gain for a clip at a settings step (20–100) and an optional duck */
+/** linear gain for a clip at a settings level (20–100) and an optional duck */
 export function performanceGain(clip: PerformanceClip, step: number, duck = 1): number {
-  // Invalid / 0 used to mute. Steps are 20–100; anything else → 80.
-  const safe = step === 20 || step === 40 || step === 60 || step === 80 || step === 100 ? step : 80;
+  // One validator with lib/audio-levels.ts: any integer 20…100 (the slider)
+  // is honoured, and invalid / 0 used to mute — so those still fall back to 80.
+  const safe = isVolumeStep(step) ? step : DEFAULT_VOLUME;
   const k = safe / 100;
-  return CLIP_BASE_GAIN[clip.kind] * k * Math.max(0, duck);
+  // Same contract as the live player (lib/bgm-mix.ts): dance / bed clips are
+  // trimmed by the shared idle trim and ducked under speech; a sung
+  // performance (`voiceVol`) is foreground and only takes the duck.
+  return bgmGain(CLIP_BASE_GAIN[clip.kind], k, clip.volume, Math.max(0, duck));
 }

@@ -24,6 +24,8 @@ import {
   startHtmlAudioOnDefaultSpeakers,
 } from './audio-output';
 import { DEFAULT_VOLUME, isVolumeStep, volumeLinear, type VolumeKey } from './audio-levels';
+import { bgmGain } from './bgm-mix';
+import { subscribeBgmDuck, requestBgmDuck, syncBgmDuck } from './bgm-duck';
 import { isMasterMuted } from './master-mute';
 import { backgroundSoundOnFactor, subscribeBackgroundSound } from './background-sound';
 import { assetUrl } from './asset';
@@ -201,6 +203,7 @@ function haltBand(): void {
   }
   ctx = null;
   master = null;
+  disarmBgmDuckIfIdle();
 }
 
 /**
@@ -218,10 +221,13 @@ export function startMusic(characterId: string): void {
   if (!ac) return;
   try { void ac.resume(); } catch { /* ignore */ }
   ctx = ac;
-  const gain = ac.createGain();
-  gain.gain.value = theme.volume * volumeLinear('bgmVol') * backgroundSoundOnFactor();
   baseBgm = theme.volume;
+  const gain = ac.createGain();
   master = gain;
+  // Arm the speech duck BEFORE the first gain write so a bed that starts while
+  // she is still talking opens already under the voice.
+  armBgmDuck();
+  gain.gain.value = bgmGain(baseBgm, volumeLinear('bgmVol'), 'bgmVol', duck, backgroundSoundOnFactor());
   // Tap the scheduled band so the same onset/BPM tracker used for clips can
   // lock the groove. The theme BPM is a correct floor here — we composed it.
   const an = ac.createAnalyser();
@@ -316,12 +322,66 @@ function stepLinear(step: number | undefined, key: VolumeKey): number {
   return (isVolumeStep(step) ? step : DEFAULT_VOLUME) / 100;
 }
 
+// ---- shared BGM level + speech duck -----------------------------------------
+// Every sustained music path (procedural band, Karplus-Strong piano, local and
+// streamed library beds) writes its gain through lib/bgm-mix.ts `bgmGain()`
+// with the SAME duck factor from lib/bgm-duck.ts. That is the single contract
+// the owner's "BGM too loud" report is answered by: a lower idle bed and a
+// deep duck under her voice, applied everywhere at once.
+//
+// `duck` is 1 while she is silent and ~0.251 while she speaks. The signal is
+// speech.ts `isSpeaking()` (audio-driven `speakingUntil`), so it holds for the
+// whole utterance including clause gaps and never pumps between clauses.
+
+let duck = 1;
+let duckUnsub: (() => void) | null = null;
+
+/** Write every live music sink from the shared contract — no stray gains. */
+function writeBgmGains(): void {
+  const on = backgroundSoundOnFactor();
+  const step = volumeLinear('bgmVol');
+  if (master) {
+    try { master.gain.value = bgmGain(baseBgm, step, 'bgmVol', duck, on); } catch { /* closed */ }
+  }
+  if (pianoMaster) {
+    try { pianoMaster.gain.value = bgmGain(basePiano, step, 'bgmVol', duck, on); } catch { /* closed */ }
+  }
+  if (clipGain || clipEl) {
+    // writeClipGain applies the role trim, the duck and the mute factor itself.
+    try { writeClipGain(volumeLinear(clipVolumeKey)); } catch { /* closed */ }
+  }
+}
+
+/** Arm the speech-duck poll for as long as any music sink is alive. */
+function armBgmDuck(): void {
+  duck = syncBgmDuck();
+  if (!duckUnsub) {
+    duckUnsub = subscribeBgmDuck((factor) => {
+      duck = factor;
+      writeBgmGains();
+    });
+  }
+}
+
+/** Stop polling once the last sink halts (no idle work in a silent app). */
+function disarmBgmDuckIfIdle(): void {
+  if (master || pianoMaster || clipGain || clipEl) return;
+  if (duckUnsub) {
+    duckUnsub();
+    duckUnsub = null;
+  }
+}
+
 /** Re-apply the settings BGM step to a track that is already playing. */
 export function applyBgmLevel(step?: number): void {
   const k = stepLinear(step, 'bgmVol');
   const on = backgroundSoundOnFactor();
-  if (master) master.gain.value = baseBgm * k * on;
-  if (pianoMaster) pianoMaster.gain.value = basePiano * k * on;
+  if (master) {
+    try { master.gain.value = bgmGain(baseBgm, k, 'bgmVol', duck, on); } catch { /* closed */ }
+  }
+  if (pianoMaster) {
+    try { pianoMaster.gain.value = bgmGain(basePiano, k, 'bgmVol', duck, on); } catch { /* closed */ }
+  }
   // writeClipGain applies `on` itself (WebAudio gain + element mute).
   if (clipVolumeKey === 'bgmVol') writeClipGain(k);
 }
@@ -341,16 +401,9 @@ export function applyDialogueLevel(step?: number): void {
  * the character's spoken voice is untouched (it never goes through here).
  */
 export function applyBackgroundSoundMute(): void {
-  const on = backgroundSoundOnFactor();
-  if (master) {
-    try { master.gain.value = baseBgm * volumeLinear('bgmVol') * on; } catch { /* closed */ }
-  }
-  if (pianoMaster) {
-    try { pianoMaster.gain.value = basePiano * volumeLinear('bgmVol') * on; } catch { /* closed */ }
-  }
-  if (clipGain || clipEl) {
-    try { applyActiveClipGain(); } catch { /* closed */ }
-  }
+  // One writer: idle trim + speech duck + the mute factor, same as every other
+  // gain write, so unmuting right after a line still comes back (ducked).
+  writeBgmGains();
 }
 
 /**
@@ -363,6 +416,8 @@ export function backgroundSoundSnapshot(): {
   clip: number;
   bedVolume: number;
   bedMuted: boolean;
+  /** shared speech-duck factor: 1 idle, ~0.251 while she speaks */
+  duck: number;
 } {
   const read = (node: GainNode | null): number => {
     if (!node) return 0;
@@ -374,7 +429,14 @@ export function backgroundSoundSnapshot(): {
     try { bedVolume = clipEl.volume; } catch { /* stub */ }
     try { bedMuted = clipEl.muted; } catch { /* stub */ }
   }
-  return { band: read(master), piano: read(pianoMaster), clip: read(clipGain), bedVolume, bedMuted };
+  return {
+    band: read(master),
+    piano: read(pianoMaster),
+    clip: read(clipGain),
+    bedVolume,
+    bedMuted,
+    duck,
+  };
 }
 
 function haltPiano(): void {
@@ -388,6 +450,7 @@ function haltPiano(): void {
   }
   pianoCtx = null;
   pianoMaster = null;
+  disarmBgmDuckIfIdle();
 }
 
 /**
@@ -407,9 +470,10 @@ export function startPiano(characterId: string): void {
   pianoCtx = ac;
   const gain = ac.createGain();
   basePiano = Math.min(0.4, theme.volume * 3.2);
-  gain.gain.value = basePiano * volumeLinear('bgmVol') * backgroundSoundOnFactor();
-  gain.connect(ac.destination);
   pianoMaster = gain;
+  armBgmDuck();
+  gain.gain.value = bgmGain(basePiano, volumeLinear('bgmVol'), 'bgmVol', duck, backgroundSoundOnFactor());
+  gain.connect(ac.destination);
   const eighth = 60 / theme.bpm / 2;
   let step = 0;
   let t = ac.currentTime;
@@ -496,8 +560,6 @@ let clipKind: 'song' | 'dance' | null = null;
 let clipCharacter = 'default';
 let loadToken = 0;
 let mouthTimer: ReturnType<typeof setInterval> | null = null;
-let duck = 1;
-let duckTimer: ReturnType<typeof setTimeout> | null = null;
 /** BufferSource / procedural fallback: when the bed became audible. */
 let clipBedAnchorCtxSec: number | null = null;
 let clipBedAnchorWallMs: number | null = null;
@@ -543,7 +605,11 @@ function primeLibraryBedPlayback(): void {
 }
 
 function writeClipGain(stepLinear: number): void {
-  const g = clipBase * stepLinear * duck * backgroundSoundOnFactor();
+  // Shared contract: dance / stream beds are trimmed 0.55 (−5.2 dB) while a
+  // sung performance (`voiceVol`, foreground content) keeps its level; both
+  // duck under a spoken line. `backgroundSoundOnFactor()` is the mute switch.
+  const role = clipVolumeKey === 'bgmVol' ? 'bgmVol' : 'voiceVol';
+  const g = bgmGain(clipBase, stepLinear, role, duck, backgroundSoundOnFactor());
   if (clipGain) clipGain.gain.value = Math.max(0, g);
   if (clipEl) {
     clipEl.volume = Math.max(0, Math.min(1, g));
@@ -674,11 +740,6 @@ function haltClip(opts?: { fadeOutSec?: number }): void {
   stopSongMouth();
   detachLiveAnalyser();
   clipStyle = '';
-  if (duckTimer) {
-    clearTimeout(duckTimer);
-    duckTimer = null;
-  }
-  duck = 1;
   const src = clipSrc;
   const el = clipEl;
   const fadeOutSec = Math.max(0, opts?.fadeOutSec ?? 0);
@@ -739,6 +800,7 @@ function haltClip(opts?: { fadeOutSec?: number }): void {
   if (stale && !isSharedDefaultAudioContext(stale) && stale.state !== 'closed') {
     void stale.close().catch(() => undefined);
   }
+  disarmBgmDuckIfIdle();
 }
 
 /** Same-origin media only: cross-origin <audio> without CORS headers goes
@@ -1069,7 +1131,7 @@ export function startLibraryPerformance(
     haltPerformanceAudioOnly({ fadeOutSec: 0 });
     primeLibraryBedPlayback();
     perfPreserve = true;
-    duck = 1;
+    armBgmDuck();
     clipId = synthetic.id;
     clipKind = 'dance';
     clipStyle = synthetic.style;
@@ -1097,7 +1159,7 @@ export function startLibraryPerformance(
   haltPerformanceAudioOnly({ fadeOutSec: 0 });
   primeLibraryBedPlayback();
   perfPreserve = true;
-  duck = 1;
+  armBgmDuck();
   clipId = clip.id;
   clipKind = clip.kind === 'song' ? 'song' : 'dance';
   clipStyle = clip.style;
@@ -1111,13 +1173,21 @@ export function startLibraryPerformance(
 }
 
 /**
- * Previously dipped a live library bed under spoken TTS. That made voice
- * and BGM feel like they were auto-ducking each other mid-utterance.
- * Spoken voice stays at a fixed gain; dance beds stay at ambient ~30%.
- * Kept as a no-op so older call sites do not need a chase.
+ * Speech-start hook (called from lib/voice.ts just before a line is spoken).
+ *
+ * History: this used to be a no-op because an earlier 4.2 s auto-duck made
+ * voice and BGM "fight each other". That was the wrong fix — the real problem
+ * was a duck with no reliable speech signal behind it. The duck is now driven
+ * by `isSpeaking()` (audio-driven `speakingUntil`, see lib/bgm-duck.ts), so it
+ * lasts exactly as long as the line — clause gaps included — and releases
+ * smoothly afterwards instead of timing out mid-sentence.
+ *
+ * `_amount`/`_ms` stay in the signature for the old call sites; the depth is
+ * one shared constant (`BGM_DUCK_DB`) so every BGM path ducks by the same
+ * amount.
  */
 export function duckLibraryBed(_amount = 0.28, _ms = 4200): void {
-  /* no auto duck / boost — voice and BGM keep steady levels */
+  requestBgmDuck();
 }
 
 // Settings → Background sound: already-playing band / piano / song-bed loops

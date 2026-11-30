@@ -97,8 +97,7 @@ import { isMasterMuted, subscribeMasterMute } from './master-mute';
 import { clampBrowserProsody, clampLaughDelivery, cleanForSpeech, isSpeakableText, prepareSpokenLead, speechLocale, stripLaughTokens, stripVoicedGlyphs } from './speak-text';
 import { analyzeText } from '@amoji/emotion-core';
 import { applyContentMood } from './companion';
-import { profilePokeLine } from './personality';
-import { pokeLineForSpeech } from './personality-voice';
+import { pokeSpeechLine } from './poke-speech';
 import {
   edgeProsodyForTier,
   edgeVoiceIdForTier,
@@ -109,10 +108,9 @@ import {
 } from './voice-catalog';
 import { loadingFillerKind, recordedLaughClip, recordedPokeClip } from './voice-clips';
 import { LineQueue, speechLeadDiverged, speechRemainder, speechTailAfterLead } from './speech-queue';
-import { PokeResumeArbiter, type PokeResumeCandidate } from './poke-resume';
 import { emotionClipPath } from './emotion-clip-picks';
 import { burstSkipsTts, clipFile, clipLibraryFile, emotionClipKind, greetingText, nextCardGreetPhrase, nextGreetingKind, type BurstClipKind, type ClipFolder, type VoiceClipGender } from './voice-clips';
-import { playVoiceClip, stopVoiceClip } from './play-voice-clip';
+import { playVoiceClip, playVoiceClipOverlay, stopVoiceClip } from './play-voice-clip';
 export { speechLeadDiverged, speechRemainder, speechTailAfterLead };
 import { edgeCastVoice } from './edge-cast';
 import { pauseEdgeForTabHide, resumeEdgeForTabShow, speakEdge, stopEdge, getTtsProxy, resolveEdgeVoice, edgeEndpointsDead, resetEdgeHealth } from './edge-tts';
@@ -124,6 +122,7 @@ import { osVoicePinFor, saveOsVoicePin } from './os-voice-picks';
 import { resolveOsPin, resolvePinnedVoice } from './os-voice-resolve';
 import {
   deliveryGenderForChoice,
+  edgeVoiceIdForChoice,
   isVoiceLocale,
   pitchTierForChoice,
   tlForChoice,
@@ -151,7 +150,7 @@ import { resumeSfxContext, sfxEnabled, sfxVoiceHold, sfxVoiceRelease } from './s
 import { dominant, pickInterjection } from './fillers';
 import { emotionIntensityScale, emotionProsody } from './emotion-prosody';
 import { SONG_MELODY } from './songs';
-import { endLipSync, finishLipSync, holdLipSync, noteSpeechStarted, notifySpeaking } from './speech';
+import { endLipSync, finishLipSync, holdLipSync, isSpeaking, noteSpeechStarted, notifySpeaking } from './speech';
 import { clearSpeechCaption, dispatchSpeechCaption, rollCaptionsForLine } from './speech-caption';
 import { duckLibraryBed, endPerformanceMusic, isLibraryClipAudible } from './music';
 import { clearMove, clearPerfMotionProfile, setThinkingPose } from './companion';
@@ -1324,12 +1323,6 @@ interface SpeechJob {
   /** Loading filler: dropped the moment a real line needs the speaker. */
   filler?: boolean;
   /**
-   * True only for a companion CONVERSATION reply (something said back to the
-   * user). A poke may cut it and pick it back up afterwards. Reactions, card
-   * greets, previews, fillers and announcements never set this.
-   */
-  resumable?: boolean;
-  /**
    * Voice choice this line must use, captured by speak() from the reply's
    * SpeechUtterance (null = the language default). performSpeak never re-reads
    * the live pin for a job that carries one, so one reply cannot switch
@@ -1366,74 +1359,11 @@ export function whenSpeechIdle(cb: () => void): void {
 }
 
 /**
- * One pending "pick the conversation back up" continuation after a poke.
- * It waits out POKE_REACTION_MS and the reaction line itself, then re-speaks
- * the interrupted reply from its start (line-level: the queue does not track
- * a clause cursor). The reply is prefixed with a short resume phrase in the
- * same language. See lib/poke-resume.ts for the timing rules.
+ * True while a companion line is playing or waiting behind it.
+ *
+ * Poke speech gating reads this (plus `isSpeaking()` for audio that has
+ * already started) so a poke can tell "she is on a topic" from "she is idle".
  */
-const pokeResume = new PokeResumeArbiter({
-  isBusy: () => lineQueue.pending(),
-  whenIdle: (cb) => whenSpeechIdle(cb),
-});
-
-/** Cancel a pending poke continuation: new user turn, mute, audition, show. */
-export function cancelPokeResume(): void {
-  pokeResume.cancel();
-}
-
-/**
- * The continuation waiting for the reaction to finish, if any. Read-only test
- * / diagnostics hook; returns a copy so callers cannot mutate the plan.
- */
-export function pendingPokeResume(): { text: string; lang: Lang } | null {
-  const pending = pokeResume.pending();
-  return pending ? { text: pending.text, lang: pending.lang as Lang } : null;
-}
-
-/**
- * Snapshot the resumable conversation line a poke is about to cut. Only jobs
- * explicitly tagged `resumable` qualify (chat replies). The active job wins
- * when it qualifies; otherwise the first resumable job still queued behind it
- * is captured, and any resumable conversation tail after it is appended so a
- * multi-sentence reply is not half-lost. Returns null when this is a reaction,
- * greet, preview, filler or announcement - those must stay a hard cut.
- */
-function capturePokeResume(): PokeResumeCandidate | null {
-  const jobs: SpeechJob[] = [];
-  const active = lineQueue.activeItem();
-  if (active) jobs.push(active);
-  jobs.push(...lineQueue.queuedItems());
-  const first = jobs.findIndex((job) => job.kind === 'speak' && job.resumable === true);
-  if (first < 0) return null;
-  const head = jobs[first]!;
-  const tail = jobs
-    .slice(first + 1)
-    .filter((job) => job.kind === 'speak' && job.resumable === true)
-    .map((job) => job.text.trim())
-    .filter(Boolean);
-  const text = [head.text.trim(), ...tail].filter(Boolean).join(' ');
-  if (!text) return null;
-  return {
-    text,
-    lang: head.lang,
-    speak: (line) => speak(
-      line,
-      head.characterId,
-      head.lang,
-      head.emotionHints,
-      // Never replay the original vocal tic: the resume phrase is the lead.
-      undefined,
-      head.intensity,
-      head.rateBias ?? 0,
-      // The continuation is the SAME reply, so it keeps the speaker the reply
-      // started with even if the user tapped a new voice before the poke.
-      withUtterance({ resumable: true }, speechUtteranceFor(head.lang, head.voicePin ?? null)),
-    ),
-  };
-}
-
-/** True while a companion line is playing or waiting behind it. */
 export function speechPending(): boolean {
   return lineQueue.pending();
 }
@@ -1556,9 +1486,6 @@ if (typeof window !== 'undefined') {
 }
 
 export function stopSpeaking(): void {
-  // A user turn / mute / show takes the speaker: the pending poke
-  // continuation must never talk over it (this is the important cancel seam).
-  cancelPokeResume();
   lineQueue.interrupt();
   cancelIdleWaiters();
   stopThinkingSound();
@@ -1588,8 +1515,6 @@ export function stopSpeakingForInterrupt(): void {
  * `speakGtts` left every card tap silent after EarlyAudioUnlock or a prior preview.
  */
 export function stopSpeakingForCardAudition(): void {
-  // A card greet / voice preview is a new audition, not the old conversation.
-  cancelPokeResume();
   lineQueue.interrupt();
   cancelIdleWaiters();
   stopThinkingSound();
@@ -1713,8 +1638,10 @@ export interface SpeechUtterance {
   voicePin?: string | null;
 }
 
-/** Options for speak(). `resumable` marks a real conversation reply that a
- *  poke may cut and then pick back up; everything else stays a hard cut. */
+/** Options for speak().
+ *  `resumable` marks a real conversation reply: while a song/dance bed is
+ *  audible it may end the bed to be heard, instead of being dropped. It does
+ *  NOT give a poke the right to cut it (see playPokeBurst). */
 export interface SpeakOptions {
   resumable?: boolean;
   /**
@@ -1722,8 +1649,7 @@ export interface SpeakOptions {
    * performance-bed gate at the top of speak() drops ordinary lines while a
    * song/dance bed is audible, and it may only keep that rule for lines nobody
    * asked for: a must-heard line makes room by ending the bed instead of being
-   * swallowed. Deliberately separate from `resumable` — a poke reaction is a
-   * hard cut and must never be captured as a conversation to resume.
+   * swallowed.
    */
   mustBeHeard?: boolean;
   /** One reply = one speaker; see {@link SpeechUtterance}. */
@@ -1736,9 +1662,9 @@ export function beginSpeechUtterance(lang: Lang): SpeechUtterance {
 }
 
 /**
- * Re-open an utterance whose pin is already known: the poke-resume continuation
- * and the gesture-gate replay must repeat the line in the voice it started in,
- * not in whatever the user selected while it was cut.
+ * Re-open an utterance whose pin is already known: the gesture-gate replay
+ * must repeat the line in the voice it started in, not in whatever the user
+ * selected while it was cut.
  */
 export function speechUtteranceFor(lang: Lang, voicePin: string | null): SpeechUtterance {
   return { lang, voicePin };
@@ -1827,7 +1753,6 @@ export function speak(
     leadOverride,
     intensity,
     rateBias,
-    resumable: opts?.resumable === true,
     // Capture the reply's voice ONCE, here. Every chunk of the utterance
     // queues with the id the first chunk captured (standalone lines resolve
     // the live pin once, at this moment, and keep it while they wait).
@@ -2066,9 +1991,13 @@ function performSpeak(
       return;
     }
     const pitchTier = pitchTierForChoice(voicePin);
-    // Thread the pinned male id explicitly (greeting/preview already do), so a
-    // male line can never be derived into the female tier voice.
+    // ONE BUTTON, ONE VOICE. The pinned button's own Edge id wins, so the
+    // speaker the user tapped is the speaker they hear. Only an unpinned line
+    // falls back to the (locale, gender, tier) default. Without the first term
+    // every female button in a language collapsed to one neural voice — the
+    // "many buttons, all the same voice" report.
     const edgeTierVoice = voiceId
+      ?? edgeVoiceIdForChoice(voicePin, spokenGender)
       ?? (isVoiceLocale(lang)
         ? chatMaleEdgeVoiceId(lang, voicePin, spokenGender, pitchTier)
         : edgeVoiceIdForTier(lang, spokenGender, pitchTier));
@@ -2494,9 +2423,10 @@ export function playVoiceGreeting(
     pinSinkBeforePlay: false,
     gestureTap: true,
     character: characterId,
-    // The exact seeded Edge id for a relay male button; otherwise the real
-    // Edge male/female neural id for this pitch tier (not the character cast).
-    voiceId: relayEdgeVoice ?? edgeVoiceIdForTier(lang, delivery, greetTier),
+    // The tapped button's own Edge id (female and male alike), so the greeting
+    // auditions exactly the speaker that button names. `edgeVoiceIdForTier` is
+    // only the no-pick fallback — it is one id per (locale, gender).
+    voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(choiceId, delivery) ?? edgeVoiceIdForTier(lang, delivery, greetTier),
     forcePlain: true,
     expressiveness: 1.15,
     rateDelta: 0.04 + greetEdgeProsody.rate,
@@ -2725,9 +2655,6 @@ export function playSelectGreeting(characterId: string, lang: Lang, gender: 'fem
  * pitch multipliers. Callers gate on voiceEnabled().
  */
 export function sing(text: string, characterId: string, lang: Lang): void {
-  // A singing session takes the stage; a stale poke continuation must not
-  // start talking over the song when the reaction queue drains.
-  cancelPokeResume();
   const cleaned = cleanForSpeech(text);
   if (!cleaned || !voiceOutputAllowed()) return;
   lineQueue.enqueue({ kind: 'sing', text: cleaned, characterId, lang, intensity: 1 });
@@ -2805,116 +2732,78 @@ function performSing(text: string, characterId: string, lang: Lang): Promise<voi
 }
 
 /**
- * A poke takes the speaker.
+ * Poke impact + (only when she is idle) one short spoken reaction.
  *
- * Owner decision (2026-11-23, explicit): if she is mid-sentence when poked, the
- * sentence is CUT where it is and the impact is heard immediately. She will
- * stop mid-word; that is intended. Do not turn this back into "wait for the
- * sentence to finish, then play the reaction" - that is the bug this replaces.
+ * OWNER 2026-11-29, superseding the 2026-11-23 cut-and-resume decision:
+ *   "a poke reaction sound is good enough, no need response if the character
+ *    is talking a topic, just let her keep continue talking, but if the
+ *    character is in idle pose, the poke could trigger the poke talk."
  *
- * `stopSpeaking()` is the existing interrupt used by the mic / user-turn path:
- * it drops the active and queued lines (`LineQueue.interrupt()`), stops the
- * HTML audio, Edge, gTTS and OS synth that are actually producing sound, ends
- * lip sync and releases the foley hold. No new queue plumbing is needed.
+ * Behaviour:
+ *   · THE SFX ALWAYS PLAYS. It is the primary feedback (idle, speaking,
+ *     thinking, music).
+ *   · A LINE IN PROGRESS IS NEVER CUT, DELAYED OR REORDERED. When she is
+ *     talking, the queue would serialise the impact behind her sentence
+ *     (`LineQueue` is strictly serial) and the old code cut her to get the
+ *     sound out. Instead the clip is played on a parallel one-shot channel
+ *     (`playVoiceClipOverlay`) that touches neither the speech queue nor lip
+ *     sync — her sentence finishes exactly as it was going.
+ *   · SPEECH ONLY WHEN GENUINELY IDLE. `allowSpeech` is the chat panel's read
+ *     of "no turn in flight"; the queue check here is the guard that always
+ *     applies, so even a caller that forgets the flag cannot talk over her.
+ *   · A PERFORMANCE BED (dance / sing) is not idle either: impact only, the
+ *     bed keeps playing (owner: don't derail what she is doing).
  *
- * Guard: only when something is pending. On an idle queue there is nothing to
- * cut, and skipping the teardown keeps `speechSynthesis.cancel()` off an idle
- * engine on every tap. Rapid pokes still resolve this way: the previous impact
- * clip is a pending line, so it is cut and replaced - one impact at a time,
- * never a stack of them.
+ * The idle impact still goes through the queue so it starts the reaction
+ * before the words (impact at t=0, words after) and stays inside
+ * POKE_REACTION_MS (1200ms, poke-hit.ts).
  */
-function interruptSpeechForPoke(): void {
-  if (!lineQueue.pending()) return;
-  stopSpeaking();
-}
-
-/**
- * One short gasp for poke — uses the same pinned voice stack as speak().
- *
- * A bank entry that is nothing but an interjection ("呵" / "ふっ" / "Heh") is
- * classified as a LOADING filler by `loadingFillerKind()`, and performSpeak
- * drops those on purpose (Pixel: no spoken loading "um"). For a poke that drop
- * is a silent reaction, so step to the next entry in the same bank instead of
- * handing TTS a line it will refuse.
- */
-function pokeBurstSpokenLine(characterId: string, lang: Lang, zone: string, pokeN: number): string {
-  const firstSentence = (raw: string): string => {
-    const reaction = pokeLineForSpeech(raw, lang);
-    const first = reaction.split(/[.!?。！？\n]/)[0]?.trim() || reaction;
-    return first.length <= 40 ? first : first.slice(0, 40).trim();
-  };
-  let line = firstSentence(profilePokeLine(characterId, lang, pokeN, zone));
-  for (let step = 1; step < 6 && line && loadingFillerKind(line); step += 1) {
-    line = firstSentence(profilePokeLine(characterId, lang, pokeN + step, zone));
-  }
-  return line;
-}
-
-/**
- * Poke hit: pinned gTTS/Edge reply voice (voicePickFor), optional zone SFX under
- * Voice replies. Falls back to the zone MP3 when voice output is off.
- */
-export function playPokeBurst(characterId: string, lang: Lang, zone?: string, pokeN = 0): void {
+export function playPokeBurst(
+  characterId: string,
+  lang: Lang,
+  zone?: string,
+  pokeN = 0,
+  opts?: { allowSpeech?: boolean },
+): void {
   unlockAudio(); // t786: poke is a user gesture — re-prime before audio
   const gender = characterVoiceGender(characterId);
   const z = zone || 'torso';
-  if (voiceOutputAllowed()) {
-    // POKE INTERRUPTS SPEECH. LineQueue is strictly serial (speech-queue.ts
-    // begin()), so whatever is already playing or queued would delay the impact.
-    // The owner explicitly chose CUT (2026-11-23): poked mid-sentence, she stops
-    // mid-word and the impact is heard at t=0 of the reaction - inside
-    // POKE_REACTION_MS (1200ms, poke-hit.ts), alongside the body motion. Do NOT
-    // soften this to "queue the reaction after the sentence", and do NOT move
-    // the interrupt below the enqueue or it just drops the clip we just queued.
-    //
-    // POKE RESUME PAIR. This cut used to lose the rest of the reply forever.
-    // capturePokeResume() snapshots the resumable conversation line BEFORE the
-    // interrupt (stopSpeaking() clears the queue and any pending continuation),
-    // and the arm after the reaction line re-speaks it with a short resume
-    // phrase. Do not remove one half of this pair: no snapshot = silent loss;
-    // no arm = captured line thrown away. Reactions/greets/previews/fillers are
-    // not tagged resumable, so poking THEM stays a hard cut.
-    // Owner 2026-11-26: "stop the music or song if need to talk."
-    // A poke IS a need to talk, so the show yields instead of swallowing her
-    // reaction: end the bed first (which also ends the performance session), so
-    // the impact clip and the reaction line are never layered over her song.
-    // This must run BEFORE capturePokeResume() — endPerformanceMusic dispatches
-    // the bed `stopped` event, whose handler clears the move, and we still want
-    // the pre-existing conversation captured and resumed after the reaction.
-    if (isLibraryClipAudible()) endPerformanceMusic();
-    const resumable = capturePokeResume() ?? pokeResume.pending();
-    interruptSpeechForPoke();
-    if (sfxEnabled() && !isMasterMuted()) {
-      const file = recordedPokeClip(gender, z);
-      lineQueue.enqueue({
-        kind: 'clip',
-        text: 'poke-sfx',
-        characterId,
-        lang,
-        intensity: 1,
-        clipFile: file,
-        clipOnly: true,
-        sfxOnly: true,
-      });
-      drainSpeech();
-    }
-    // The spoken reaction goes AFTER the clip: impact first, words after.
-    // `mustBeHeard` is the invariant, not a nicety: the bed gate in speak()
-    // drops any line that is not resumable/must-be-heard while a song or dance
-    // bed is audible, and a poke is a direct user action that must always make
-    // a sound. The endPerformanceMusic() above stops the bed BEFORE the impact
-    // clip (so nothing is layered over the music); this flag keeps the reaction
-    // audible even if the bed flag is still set at speak() time.
-    const line = pokeBurstSpokenLine(characterId, lang, z, pokeN);
-    speak(line, characterId, lang, { surprise: 0.62 }, undefined, 1.05, 0, { mustBeHeard: true });
-    // Earliest resume is POKE_REACTION_MS AND the reaction line must be done;
-    // a second poke replaces this one instead of stacking a second resume.
-    if (resumable) pokeResume.arm(resumable);
+  const file = recordedPokeClip(gender, z);
+  const audibleSfx = sfxEnabled();
+  if (!voiceOutputAllowed()) {
+    // Voice replies are off, so there is no line to protect: the impact clip
+    // is the whole reaction. Still one shot, still zone-correct.
+    if (!audibleSfx) return;
+    void playVoiceClip(file, 'oh', () => markVoiceStarted()).catch(() => { /* a missing file stays quiet */ });
     return;
   }
-  if (!sfxEnabled() || isMasterMuted()) return;
-  const file = recordedPokeClip(gender, z);
-  void playVoiceClip(file, 'oh', () => markVoiceStarted()).catch(() => { /* a missing file stays quiet */ });
+  // POKE NEVER CUTS A LINE. `isSpeaking()` covers audio that already started
+  // (the mouth clock), `lineQueue.pending()` covers a line still queueing.
+  const lineActive = lineQueue.pending() || isSpeaking();
+  if (lineActive || isLibraryClipAudible() || opts?.allowSpeech === false) {
+    // SFX ONLY — parallel channel. No enqueue, no interrupt: nothing she is
+    // saying or singing is cut, delayed or restarted.
+    if (audibleSfx) playVoiceClipOverlay(file);
+    return;
+  }
+  if (audibleSfx) {
+    lineQueue.enqueue({
+      kind: 'clip',
+      text: 'poke-sfx',
+      characterId,
+      lang,
+      intensity: 1,
+      clipFile: file,
+      clipOnly: true,
+      sfxOnly: true,
+    });
+    drainSpeech();
+  }
+  // Impact first, words after. `mustBeHeard` keeps the line alive if a stale
+  // song-bed flag is still set when speak() runs (it ends the bed instead of
+  // dropping the line).
+  const line = pokeSpeechLine(z, lang, pokeN);
+  speak(line, characterId, lang, { surprise: 0.62 }, undefined, 1.05, 0, { mustBeHeard: true });
 }
 /** Funny-path laugh: queue a CLIP_LIBRARY laugh/giggle/smile before the reply TTS. Never speaks hehe. */
 export function playLaughBurst(characterId: string, lang: Lang): void {
@@ -3020,7 +2909,7 @@ export function previewVoiceChoice(locale: Lang, choiceId: string): Promise<void
     gender: previewGender,
     pinSinkBeforePlay: false,
     gestureTap: true,
-    voiceId: relayEdgeVoice ?? edgeVoiceIdForTier(locale, previewGender, previewTier),
+    voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(choiceId, previewGender) ?? edgeVoiceIdForTier(locale, previewGender, previewTier),
     forcePlain: true,
     expressiveness: 1.15,
     rateDelta: 0.04 + previewEdgeProsody.rate,
@@ -3356,7 +3245,9 @@ export async function testVoiceChain(
     ? deliveryGenderForChoice(lang, voicePin, companionGender)
     : companionGender;
   const pitchTier = pitchTierForChoice(voicePin);
-  const edgeTierVoice = edgeVoiceIdForTier(lang, spokenGender, pitchTier);
+  // The pinned button's own neural id, else the (locale, gender, tier) default.
+  const edgeTierVoice = edgeVoiceIdForChoice(voicePin, spokenGender)
+    ?? edgeVoiceIdForTier(lang, spokenGender, pitchTier);
   const gttsTl = tlForChoice(lang, voicePin);
   const gttsRate = spokenGender === 'male' ? 0.90 : 1;
   /** User-tap probe (gate + settings): play-first like card greet — not chat async pin. */

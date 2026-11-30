@@ -36,6 +36,8 @@ describe('voice + master mute defaults', () => {
     vi.resetModules();
   });
 
+  // The first test in this file pays voice.ts's transform cost; a loaded
+  // runner can spend several seconds there, so give it room.
   it('fresh storage: voice replies on, master not muted', async () => {
     const restore = swapLs();
     try {
@@ -46,7 +48,7 @@ describe('voice + master mute defaults', () => {
     } finally {
       restore();
     }
-  });
+  }, 30_000);
 
   it('one-click bootstrap unmutes stale voice + master flags', () => {
     const bootstrap = readFileSync(join(web, 'lib/one-click-setup.ts'), 'utf8');

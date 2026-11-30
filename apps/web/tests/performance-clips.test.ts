@@ -7,6 +7,7 @@ import {
   clipLabel, performanceGain, pickPerformanceClip,
 } from '../lib/performance-clips';
 import { allApprovedPlayableIds } from '../lib/music-allowlist-config';
+import { BGM_IDLE_TRIM } from '../lib/bgm-mix';
 import { clearSpeechLevel, feedSpeechLevel, sampleSpeech } from '../lib/speech';
 import { startLibraryPerformance } from '../lib/music';
 
@@ -102,10 +103,26 @@ describe('premade sing and dance library', () => {
   it('scales with the dialogue and BGM steps', () => {
     const song = PERFORMANCE_CLIPS.find((c) => c.id === 'sing-f-twinkle')!;
     const dance = PERFORMANCE_CLIPS.find((c) => c.id === 'dance-silent-dance-floor')!;
+    // A sung performance is foreground content (voiceVol): no idle trim.
     expect(performanceGain(song, 80)).toBeCloseTo(0.92 * 0.8);
-    expect(performanceGain(dance, 40)).toBeCloseTo(0.3 * 0.4);
+    // A dance bed takes the shared idle trim (lib/bgm-mix.ts).
+    expect(performanceGain(dance, 40)).toBeCloseTo(0.3 * 0.4 * BGM_IDLE_TRIM);
     expect(performanceGain(song, 80, 0.28)).toBeCloseTo(0.92 * 0.8 * 0.28);
-    expect(performanceGain(dance, 0)).toBeCloseTo(0.3 * 0.8);
+    expect(performanceGain(dance, 0)).toBeCloseTo(0.3 * 0.8 * BGM_IDLE_TRIM);
+  });
+
+  it('honours a continuous slider level, not only the five old steps', () => {
+    const song = PERFORMANCE_CLIPS.find((c) => c.id === 'sing-f-twinkle')!;
+    const dance = PERFORMANCE_CLIPS.find((c) => c.id === 'dance-silent-dance-floor')!;
+    // r2026-11-29.317: any integer 20…100 reaches the mix (it used to snap to 80).
+    expect(performanceGain(song, 73)).toBeCloseTo(0.92 * 0.73);
+    expect(performanceGain(dance, 73)).toBeCloseTo(0.3 * 0.73 * BGM_IDLE_TRIM);
+    expect(performanceGain(dance, 73, 0.251)).toBeCloseTo(0.3 * 0.73 * BGM_IDLE_TRIM * 0.251);
+    // The floor and the corrupt fallback stay put.
+    expect(performanceGain(song, 20)).toBeCloseTo(0.92 * 0.2);
+    expect(performanceGain(song, 19)).toBeCloseTo(0.92 * 0.8);
+    expect(performanceGain(song, 101)).toBeCloseTo(0.92 * 0.8);
+    expect(performanceGain(song, Number.NaN)).toBeCloseTo(0.92 * 0.8);
   });
 
   it('ships every catalogued mp3, documented as CC0', () => {

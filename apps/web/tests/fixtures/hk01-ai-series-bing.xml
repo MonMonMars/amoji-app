@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Real Bing News RSS response for the HK01 story the owner heard on 2026-11-29.
+  Query: 三料碩士IT女寄500份CV得個桔
+  URL:   https://www.bing.com/news/search?q=...&format=RSS&setlang=zh-hk&cc=hk
+  The <description> is HK01's own series/collection standfirst, NOT the article
+  lede. It is the text that was read aloud, clause by clause:
+    香港01 AI搶飯碗 系列 / 近觀IT與廣告兩大受衝擊行業 / 看企業為何寧請資深員工搭配AI /
+    客戶怎樣 做多啲 / 俾少啲 / 系列1 / 先由IT行業說起
+  This fixture must never be spoken again.
+-->
+<rss version="2.0" xmlns:News="https://www.bing.com/news/search">
+  <channel>
+    <title>AI搶飯碗1｜三料碩士IT女寄500份CV得個桔！ AI扼殺行業黃金時代 - Bing新聞</title>
+    <link>https://www.bing.com/news/search</link>
+    <description>搜尋結果</description>
+    <item>
+      <title>AI搶飯碗1｜三料碩士IT女寄500份CV得個桔！ AI扼殺行業黃金時代</title>
+      <link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=https%3a%2f%2fwww.hk01.com%2f60414940%2f</link>
+      <description>AI強勢，失業自然歸因AI，但其實際上又如何「摧毀」就業、改變行業生態？與其說AI一刀切搶飯碗，不如說職位正以「走咗唔請」、「去中介化」等方式無聲轉移。 正當「AI搞到失業」變作口頭禪，《香港01》「AI搶飯碗」系列，近觀IT與廣告兩大受衝擊行業，看企業為何寧請資深員工搭配AI、客戶怎樣「做多啲、俾少啲」。飯碗出現「裂縫」，打工仔又應如何自救？系列1，先由IT行業說起。</description>
+      <pubDate>Fri, 27 Nov 2026 06:11:00 GMT</pubDate>
+      <News:Source>香港01</News:Source>
+    </item>
+  </channel>
+</rss>
