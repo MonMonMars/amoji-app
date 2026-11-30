@@ -54,6 +54,11 @@ describe('master-mute', () => {
     restore();
   });
 
+  // 20 s, not the default 5 s: restoreOutputsAfterUnmute() awaits two
+  // heavyweight dynamic imports (./voice, ./sfx), so this test measures module
+  // compilation as much as behaviour. On a loaded box (2026-11-30: 5 agents,
+  // collect 190 s) that blew the 5 s default; standalone it runs in ~0.4 s.
+  // Do not raise the global testTimeout for this - it would mask hung tests.
   it('unmute exposes restore and clears mute flag', async () => {
     const restore = swapLs();
     const m = await import('../lib/master-mute');
@@ -64,7 +69,7 @@ describe('master-mute', () => {
     expect(typeof m.restoreOutputsAfterUnmute).toBe('function');
     await m.restoreOutputsAfterUnmute();
     restore();
-  });
+  }, 20_000);
 
   it('unmute restore path force-unlocks voice + sfx (t719 contract)', async () => {
     const restore = swapLs();
@@ -85,7 +90,7 @@ describe('master-mute', () => {
     await m.restoreOutputsAfterUnmute();
     expect(m.isMasterMuted()).toBe(false);
     restore();
-  });
+  }, 20_000);
 
   it('unmute sync kick runs before async restore (t719 residual)', async () => {
     const restore = swapLs();
