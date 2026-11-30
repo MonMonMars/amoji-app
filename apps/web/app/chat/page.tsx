@@ -8,7 +8,8 @@ import ChatPanel from '../../components/ChatPanel';
 import { resolveChatAutoIdle } from '../../lib/chat-auto-idle';
 import { FAREWELL_WAVE_CLIP_ID } from '../../lib/idle-farewell';
 import { clearIdlePick, idlePickFor, saveIdlePick } from '../../lib/idle-pick';
-import IdlePickerSheet, { IdlePickerButton } from '../../components/IdlePickerSheet';
+import ChatIdlePokeRails from '../../components/ChatIdlePokeRails';
+import { playPokeBurst } from '../../lib/voice';
 import MiniGamePicker, { MiniGameMenuButton } from '../../components/MiniGamePicker';
 import DevPanel from '../../components/DevPanel';
 import FallbackNotice from '../../components/FallbackNotice';
@@ -71,7 +72,6 @@ function ChatRoom() {
   // r282 — owner pinned one idle from the in-chat picker. A pin beats the
   // content-driven rotation until she taps "Auto rotation".
   const [pinnedIdle, setPinnedIdle] = useState<string | null>(null);
-  const [idlePickerOpen, setIdlePickerOpen] = useState(false);
   const pinnedIdleRef = useRef<string | null>(null);
   const [watchingStars, setWatchingStars] = useState(false);
   // Hold chrome/canvas until amoji.prefs.v1 sync — same gate as /select prefsReady.
@@ -322,21 +322,18 @@ function ChatRoom() {
           onWatchingStarsActive={setWatchingStars}
         />}
       </div>
-      {/* r282 — small idle picker beside the companion, chat room only. */}
+      {/* r2026-11-30 — two in-room trigger rails. No sheet, no scrim: the left
+          column lists idle chips 1..N, the right column lists poke voice chips.
+          Both live in the side margin (see lib/chat-rails-geometry.ts), so the
+          character stays fully visible while a chip is tapped and while the
+          resulting line plays. */}
       {bootReady && !gameChromeHidden && !inStory && !leaving && !faceOnly && (
-        <IdlePickerButton
-          lang={prefs.lang}
-          pinned={!!pinnedIdle}
-          onClick={() => setIdlePickerOpen(true)}
-        />
-      )}
-      {idlePickerOpen && !gameChromeHidden && (
-        <IdlePickerSheet
+        <ChatIdlePokeRails
           lang={prefs.lang}
           pinnedClipId={pinnedIdle}
           onPick={pickIdle}
           onAuto={resumeAutoIdle}
-          onClose={() => setIdlePickerOpen(false)}
+          onPokeVoice={(zone, variant) => playPokeBurst(character.id, prefs.lang, zone, variant)}
         />
       )}
       {pickerOpen && (

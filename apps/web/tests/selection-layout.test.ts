@@ -200,11 +200,14 @@ describe('selection layout', () => {
     expect(board).not.toContain('onKidMode=');
   });
 
-  it('keeps IdlePickRails out of chat (content-driven idle only)', () => {
+  it('keeps the old IdlePickRails grid out of chat; the room uses numbered rails', () => {
     expect(board).not.toContain("import IdlePickRails from './IdlePickRails'");
     expect(board).not.toContain('<IdlePickRails');
     expect(chat).not.toContain('IdlePickRails');
     expect(chat).toContain('resolveChatAutoIdle');
+    // Owner 2026-11-30: the trigger is two narrow in-room rails, not a grid or
+    // a sheet over the character.
+    expect(chat).toContain('<ChatIdlePokeRails');
     const rails = read('../components/IdlePickRails.tsx');
     expect(rails).toContain('idle-rail-grid');
   });

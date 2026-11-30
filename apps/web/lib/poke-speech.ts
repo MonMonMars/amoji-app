@@ -86,3 +86,28 @@ export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): str
   const i = Math.abs(Math.trunc(n)) % bank.length;
   return bank[i]!;
 }
+
+/**
+ * The right-hand "poke voice" rail (owner 2026-11-30) needs a stable, numbered
+ * list of every shipped poke line. Purely additive: appended after the speech
+ * helpers, no rename, no bank edit. Numbering is head 1–3, side 4–6, front 7–9
+ * in `POKE_SPEECH_ZONES` order, variant within the zone. `variant` is the same
+ * index `playPokeBurst(..., pokeN)` already accepts, so tapping a rail chip
+ * speaks exactly one deterministic line.
+ */
+export interface PokeVoiceChip {
+  /** Stable 1-based rail number. */
+  n: number;
+  zone: PokeSpeechZone;
+  /** Index into that zone's bank — the existing `pokeN` argument. */
+  variant: number;
+}
+
+export const POKE_VOICE_CHIPS: readonly PokeVoiceChip[] = POKE_SPEECH_ZONES.flatMap((zone, zi) => {
+  const count = POKE_LINES[zone].en.length;
+  return Array.from({ length: count }, (_, variant) => ({
+    n: zi * count + variant + 1,
+    zone,
+    variant,
+  }));
+});

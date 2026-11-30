@@ -2,7 +2,32 @@
 
 **Full log:** `/cursor/stores/self/OWNER_REQUEST_LOG.md` — append every owner ask the same turn.
 
-**Last updated:** 2026-11-24 (Asia/Hong_Kong)
+**Last updated:** 2026-11-30 (Asia/Hong_Kong)
+
+## 2026-11-30 — idle/poke buttons must not cover the character
+
+**Owner ask (verbatim):** "I can see you added the idle buttons at the chat room, but while I
+select the button, you have blocked the view of the character, can you please make the button
+one by one showing at the chart room, using very small number buttons, at the chat room left
+side or right side empty space, so I can see the character immediately while I selected the
+button. and beside the idle button, please add the POKE voice buttons on the chat room empty
+spce. left side idle buttons, right side poke voice button."
+
+**Cause:** the r282 in-chat picker (`components/IdlePickerSheet.tsx`) was a `fixed inset-0
+z-40` bottom sheet with a `bg-black/45` scrim and a panel up to `78dvh`. Tapping its trigger
+covered her, by construction — the sheet was the feature.
+
+**Change:** the sheet and its trigger are deleted. `components/ChatIdlePokeRails.tsx` mounts
+two narrow columns in the side margin of `/chat`: left = the same idle rows, one numbered
+chip per row; right = every shipped poke line from `lib/poke-speech.ts` (head 1–3, side 4–6,
+front 7–9), played through the existing `playPokeBurst()` (voice path unchanged, no motion).
+Auto rotation is chip `↺` at the top of the idle rail. No overlay, no entrance animation,
+44×44 tap boxes around 22×22 visible chips. Geometry lives in `lib/chat-rails-geometry.ts`
+and is asserted against the camera-derived projected character column (35° FOV, 2.15 m home
+distance, 0.48 m standing arm span).
+
+**Not done — needs the owner's phone:** `ROW: chat-rails` at the top of
+[`docs/PHONE_SMOKE.md`](./docs/PHONE_SMOKE.md). **Merged ≠ Done.**
 
 ## 2026-11-24 — side poke broken a second time; now pinned by numbers (r291)
 

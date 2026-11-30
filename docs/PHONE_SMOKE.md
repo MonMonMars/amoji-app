@@ -7,6 +7,36 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## Priority now — the r2026-11-30 chat trigger rails (idle left · poke voice right)
+
+Landed 2026-11-30. Owner: *“while I select the button, you have blocked the view of the
+character … make the button one by one showing at the chat room, using very small number
+buttons, at the chat room left side or right side empty space … left side idle buttons,
+right side poke voice button.”*
+
+The r282 idle picker was a full-screen bottom sheet (scrim + panel up to `78dvh`), which is
+what covered her. It is **gone**, not restyled. The chat room now has two narrow rails in the
+genuine side margin: **left = idle poses**, **right = poke voice lines**. One chip per row,
+numbered `1 2 3 …`; the visible chip is 22 px while the tap target stays 44×44. Nothing is
+rendered over the character, and the rails have no entrance animation (so Reduce Motion has
+nothing to disable). Geometry is pinned by `tests/chat-rails.test.tsx` against the projected
+character column at 375×667 / 390×844 / 430×932 / 1440×900.
+
+### 0. Refresh first
+
+- [ ] Hard refresh, or tap **Refresh** on the “Update ready” chip, or remove + re-add the home-screen icon. Splash footer must read the new revision.
+- [ ] The old small idle button at her right edge is **not** there any more.
+
+### 1. The character is never covered
+
+- [ ] Tap through **every left chip**: does the avatar stay fully visible the whole time, with **no sheet, scrim or drawer** sliding over her?
+- [ ] Tap through **every right chip** (poke voice): same — character visible, and you hear a short poke line.
+- [ ] Is the left column **idle poses** and the right column **poke voice** (not swapped)?
+- [ ] Are the chips **small and numbered** (`1 2 3 …`) and readable, or too tiny to tell apart?
+- [ ] At the **screen edge**: is any chip cut off, or sitting under the notch / home indicator?
+- [ ] With the phone's **Reduce Motion** on: do the rails stay put (no slide/fade entrance)?
+- [ ] Report: `ROW: chat-rails DEVICE: <model>` + covered / unnumbered / left-not-idle / right-not-poke / clipped / ok
+
 ## Priority now — the r2026-11-29.323 soft face (Mira)
 
 Landed 2026-11-29 on `cursor/soft-face-tenmin-class-0340-0eac`. Owner: *“keep existing

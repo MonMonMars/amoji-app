@@ -867,7 +867,33 @@
 // (.320 went to #633 web search, .321 to #635 the spoken-search fallback and
 // .322 to #638 the search-tell tuning while this branch was in review, so the
 // serial renumbers again.)
-export const APP_REVISION = 'r2026-11-29.323';
+// r2026-11-30.324: the in-chat idle picker no longer covers her. `IdlePickerSheet`
+// (a full-width bottom sheet behind a dimmed scrim, up to 78dvh tall, plus the
+// round trigger button it opened from) is gone; in its place
+// `components/ChatIdlePokeRails.tsx` renders two narrow columns in the chat
+// room's own side margin — left = the same idle rows as `1 2 3 …` chips, one per
+// row, `↺` on top to clear the pin and resume Auto rotation; right = every
+// shipped poke line as `1…9` (head 1–3, side 4–6, front 7–9) through the existing
+// `playPokeBurst()` voice path (no motion, no speech-pipeline change). Chips are
+// a 22 px dial inside a 44 px tap box, so the interactive target is still honest
+// while the chrome stays tiny. No scrim, no entrance animation, and the rails
+// never take pointer events outside their own buttons, so pokes / drags / camera
+// on the stage are untouched.
+// · The clearance is measured, not eyeballed: `lib/chat-rails-geometry.ts`
+//   projects her standing width from the camera (35° FOV, 2.15 m home distance,
+//   0.48 m arm span) and `tests/chat-rails.test.tsx` asserts at 375×667, 390×844
+//   and 430×932 that the chip rects, the tap rects and the character column are
+//   pairwise disjoint; at 375 px the taps are 40 px wide and still clear her by
+//   25 px, at 390 px by 1.6 px — so 375 is the binding width, not the largest
+//   phone.
+// · A11y / i18n: each chip carries `aria-label` + `title` from `STRINGS`
+//   (`chatRailsIdleAria`, `chatRailsPokeAria`, zone nouns) in en / yue / zh / ja,
+//   the two columns are labelled groups, focus order is idle → poke, and focus
+//   rings use a negative offset so overflow never clips them.
+// · Safe areas: rails are inset by `env(safe-area-inset-*)` with a 72/136 px
+//   top/bottom clearance band. `prefers-reduced-motion` removes hover scale.
+export const APP_REVISION = 'r2026-11-30.324';
+
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
