@@ -3,7 +3,7 @@
 ## Enter chat
 
 1. Short delay (`OPEN_CHEER_MS`) then one TTS line: optional name hello + **statement-only persona self-intro** (`voiceOpening`) — no stacked topic ask.
-2. If the user stays silent, after `OPEN_IDLE_BRIEF_MS` she lists **2–3 topic suggestions** (`topic-suggestions.ts`) — not auto weather/news.
+2. If the user stays silent, nothing else is scheduled by the open phase. The next unprompted line comes from the idle cadence (`lib/idle-cadence.ts`, owner 2026-11-30): a full-jitter draw inside **3–5 minutes**, widened while the user keeps ignoring her (cap 9 min). The first such quiet moment is the newcomer ability brief (`pickShowcaseOffer`) once per character; later moments are companion chatter / topic suggestions. No second timer may speak sooner than the 3-minute floor.
 
 ## Normal chat
 

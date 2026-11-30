@@ -840,6 +840,29 @@
 // "ask me again". Fact-turn quiet is still marked on every search turn.
 // Regression: tests/live-tools.test.ts, tests/web-summary.test.ts.
 //
+// r2026-11-30.326: idle mode talks far less and moves on its own clock. Owner:
+// "the character talk too frequent during idle mode… can use more idle move,
+// but less idle talk" and then "no need count down."
+// · ONE unprompted-speech scheduler (`lib/idle-cadence.ts`): every idle line is
+//   a full-jitter draw inside 180–300 s (uniform, not a fixed 4:00), backoff
+//   +90 s for each ignored line, hard cap 540 s; any poke / hand drag / chat
+//   turn / mic speech restarts the clock and clears backoff (45 s grace, well
+//   under the floor). Her own line restarts it too, so lines never stack.
+// · No earlier path survives: the 12 s open-phase ability brief and the 40 s
+//   chatter throttle are gone. The first quiet moment (≥180 s) now carries the
+//   once-per-character ability reminder; "still there" moved to 6 min and the
+//   soft closer to 12 min, so nothing unprompted can beat the floor.
+// · Suppression: a due moment is deferred (fresh interval) while a music/song
+//   bed is audible, a `role="dialog" aria-modal` sheet is open, the tab is
+//   hidden, a mini-game/performance owns the body, or a fact read is fresh.
+// · Body motion has its own cadence (`lib/idle-motion-cadence.ts`): a
+//   jittered 18–34 s dwell that rotates to a different calm stand from the
+//   same author family (never dance/banned/retired, never cross-family), plus
+//   the existing 28 s joint re-blend. Quiet stretches therefore move MORE
+//   while speaking less.
+// · No countdown UI exists anywhere (owner cancelled it): only the pure
+//   cadence/gates and their fake-timer tests ship.
+//
 // r2026-11-29.323: a second face — Mira. Owner: "keep existing robot face, make
 // another new one look totally like Tenmin". Tenmin (iOS language app) was
 // praised for talk tone, emotional voice and facial expression; this ships a
@@ -892,8 +915,7 @@
 //   rings use a negative offset so overflow never clips them.
 // · Safe areas: rails are inset by `env(safe-area-inset-*)` with a 72/136 px
 //   top/bottom clearance band. `prefers-reduced-motion` removes hover scale.
-export const APP_REVISION = 'r2026-11-30.324';
-
+export const APP_REVISION = 'r2026-11-30.326';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

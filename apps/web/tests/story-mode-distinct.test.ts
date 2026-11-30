@@ -32,7 +32,11 @@ describe('story mode distinct from chat', () => {
     const panel = read('components/ChatPanel.tsx');
     expect(panel).toContain('storyOpeningLine');
     expect(panel).toContain('inStory');
-    expect(panel).toMatch(/skipBrief[\s\S]*inStory/);
+    // Owner 2026-11-30: the 12 s open-phase brief timer is gone (one idle
+    // scheduler only, 3–5 min floor). Story mode must stay in-scene: no
+    // showcase skill invites are bolted onto the tale.
+    expect(panel).not.toContain('OPEN_IDLE_BRIEF_MS');
+    expect(panel).toMatch(/inStoryIdle[\s\S]*shouldSuppressSkillOffer/);
     expect(panel).toMatch(/const openLine = inStory[\s\S]*storyOpen[\s\S]*buildOpenCheerLine/);
     expect(panel).toContain('storyContinue');
     expect(panel).toMatch(/!loadStorySession\(\)[\s\S]*!musicPicks\?\.length[\s\S]*<DemoPhaseRail/);
