@@ -809,7 +809,25 @@
 // tests/bgm-duck-balance.test.ts ("the continuous Settings slider…").
 // (.317 was taken by #629, the poke motion rebuild, while this branch was in
 // review, so the serial renumbers again.)
-export const APP_REVISION = 'r2026-11-29.319';
+// r2026-11-29.320: REAL live web search + spoken summaries. The "search" lane
+// used to be DuckDuckGo instant answers + Wikipedia only, so arbitrary live
+// questions ("who won last night", "price of X") came back empty. lib/web-search.ts
+// now runs real web/news search from the static bundle — Bing News + Google News
+// RSS (via rss2json), Wikipedia, DuckDuckGo — all keyless and CORS-open, with a
+// 6-minute query cache and a 20/min burst cap. Optional server/amoji-search-proxy
+// Cloudflare Worker (NEXT_PUBLIC_SEARCH_PROXY, filled from the Actions *variable*
+// AMOJI_SEARCH_PROXY) runs the same search plus article extraction server-side
+// and can hold a Brave key that never ships in the bundle. lib/web-extract.ts
+// strips page chrome; lib/web-summary.ts rejects a reply that recites the page
+// (long verbatim run, bullet list, nav/cookie token, spoken domain) and falls
+// back to an honest "couldn't put it into my own words" line — she summarises
+// instead of reading the page aloud. Degradation: no proxy, a Worker 500, a
+// rate limit or a timeout all fall through to the keyless lane and then to the
+// legacy miss line, and the whole lookup is bounded by WEB_SEARCH_DEADLINE_MS
+// so a dead provider can never hold the reply.
+// Regression: tests/web-search.test.ts, tests/web-extract.test.ts,
+// tests/web-summary.test.ts, tests/search-worker.test.ts.
+export const APP_REVISION = 'r2026-11-29.320';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

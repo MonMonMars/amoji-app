@@ -92,6 +92,7 @@ import {
   wantsContentContinuationTurn,
 } from './content-continuation';
 import { preferLiveReply, worldBlock } from './live-tools';
+import { guardSpokenSummary, searchSourceFromWorld } from './web-summary';
 import { userAsksForRecipe } from './recipe-reply';
 import { replyLooksNonsense, STRICT_REPLY_APPENDIX } from './reply-sanity';
 import { shapeCompanionReply } from './reply-shape';
@@ -1191,6 +1192,15 @@ function packageReply(
       ctx.martialArmed ?? false,
       (ctx.language ?? 'en') as ExLang,
     );
+  }
+  // Owner 2026-11-29: a live web lookup must be told in her own words. If the
+  // model copied the page text (long verbatim run, bullets, nav/cookie tokens,
+  // a domain), replace it with an honest "I couldn't summarise that" line —
+  // never read the raw page aloud and never claim she cannot search.
+  const webSource = searchSourceFromWorld(ctx.world);
+  if (webSource) {
+    const guarded = guardSpokenSummary(reply, webSource, ctx.language);
+    if (guarded.rejected) reply = guarded.reply;
   }
   return { ...done, reply };
 }

@@ -1,0 +1,10 @@
+name = "amoji-search"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# Free plan is enough: 100k requests/day. No paid dependency.
+# Optional Brave upgrade (free tier, 2k queries/month) — never a client key:
+#   npx wrangler secret put BRAVE_SEARCH_API_KEY
+[vars]
+# Comma-separated browser origins allowed to call this Worker.
+AMOJI_CORS_ORIGIN = "https://monmonmars.github.io,http://localhost:3000"
