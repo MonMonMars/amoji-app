@@ -210,11 +210,13 @@ describe.skipIf(!hasOut)('store bundle: built out/ tree', () => {
     expect(hits, `banned tokens in store out/: ${JSON.stringify(hits)}`).toHaveLength(0);
   });
 
+  // Scans the whole built out/ tree (~1 GB, ~1 000 files) byte by byte; a cold
+  // page cache on a loaded runner blows past the 5 s default.
   it.skipIf(isStoreOut)('web mode has no banned tokens outside the QA pages', () => {
     const { hits } = scanTree(OUT_DIR);
     const stray = hits.filter((h) => !DEV_PAGES.includes(path.basename(h.file)));
     expect(stray, `unexpected banned tokens in web out/: ${JSON.stringify(stray)}`).toHaveLength(0);
-  });
+  }, 30_000);
 
   it.skipIf(!isStoreOut)('store mode ships none of the QA pages', () => {
     for (const name of DEV_PAGES) {

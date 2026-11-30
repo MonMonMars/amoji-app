@@ -125,6 +125,8 @@ describe('premade sing and dance library', () => {
     expect(performanceGain(song, Number.NaN)).toBeCloseTo(0.92 * 0.8);
   });
 
+  // Reads all 82 catalogued MP3s (~80 MB) off disk and checks each header, so a
+  // loaded runner can spend seconds here; the 5 s default flaked CI.
   it('ships every catalogued mp3, documented as CC0', () => {
     const mp3s = walkMp3(AUDIO).map((p) => path.relative(AUDIO, p).split(path.sep).join('/'));
     const files = PERFORMANCE_CLIPS.map((c) => c.file.replace(/^\/audio\//, ''));
@@ -138,7 +140,7 @@ describe('premade sing and dance library', () => {
       expect(doc).toContain(f);
       looksLikeMp3(path.join(AUDIO, f));
     }
-  });
+  }, 20_000);
 
   it('a song level drives the existing lip-sync clock', () => {
     const now = Date.now();
