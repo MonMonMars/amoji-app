@@ -1,0 +1,268 @@
+/**
+ * NO TWO ENABLED BUTTONS PLAY ONE VOICE — owner report 2026-11-30:
+ *
+ *   "I found out many different voice buttons, but they are the same voice. if
+ *    they are the same, please delete the duplicated voices."
+ *
+ * #627 ("one button, one voice per language") was real for the picker grid:
+ * every `gtts:*` button now carries a distinct `edgeVoiceId` instead of the one
+ * tier default per (locale, gender). Its test only looked at
+ * `selectTtsButtons` + `selectRelayVoiceButtons`.
+ *
+ * The Settings page renders a SECOND button surface on the same screen: the
+ * TTS keep/delete catalogue (`TTS-001…218`), whose Edge rows each had an
+ * audition button. Twenty of those rows named a voice the picker already
+ * offers, so Settings showed two buttons for one speaker — e.g. grid
+ * `gtts:en-US:f:mid` and TTS-117 both resolve to `en-US-JennyNeural`. Same
+ * sound, two ids, which is exactly the owner's report.
+ *
+ * The invariant below is the one #627 should have asserted: resolve EVERY
+ * enabled button through the real endpoint resolver and fail loudly if two of
+ * them land on the same neural voice in one language.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  isFemaleNeuralVoice,
+  isMaleNeuralVoice,
+  isShippingEdgeVoice,
+  type VoiceLocale,
+} from '../lib/voice-catalog';
+import {
+  addVoiceOption,
+  voiceAddRemaining,
+} from '../lib/voice-capability';
+import {
+  pickerEdgeVoiceIds,
+  selectRelayVoiceButtons,
+  selectTtsButtons,
+} from '../lib/tts-button-registry';
+import {
+  ttsAppPickById,
+  ttsAppPickGender,
+  ttsAppPickHasAudition,
+  ttsAppPicksForLocale,
+} from '../lib/tts-app-picks';
+import { DEFAULT_TTS_PROXY, resolveEdgeVoice, setTtsProxy } from '../lib/edge-tts';
+import { resetVoiceExtras } from '../lib/voice-extras';
+import { resetVoicePicks } from '../lib/voice-picks';
+import { CHARACTERS } from '../lib/prefs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const LOCALES = ['yue', 'zh', 'ja', 'en'] as const;
+
+/** Settings source, so a future UI edit cannot quietly re-add the duplicates. */
+const catalogue = fs.readFileSync(path.join(here, '../components/TtsAppPicksPanel.tsx'), 'utf8');
+
+function addEveryExtra(locale: VoiceLocale): void {
+  let guard = 0;
+  while (voiceAddRemaining(locale) > 0 && guard < 20) {
+    addVoiceOption(locale);
+    guard += 1;
+  }
+}
+
+interface EnabledButton {
+  id: string;
+  gender: 'female' | 'male';
+  edgeVoiceId: string;
+  /** Where the user taps it — for the failure message. */
+  surface: 'picker' | 'relay' | 'add' | 'catalogue';
+}
+
+/**
+ * Every button the user can actually tap in this language, right now:
+ *  - the gTTS grid (shipping + any Add extras),
+ *  - the relay male row,
+ *  - catalogue rows that still render an audition button.
+ */
+function enabledButtons(locale: VoiceLocale): EnabledButton[] {
+  const picker = selectTtsButtons(locale);
+  const relay = selectRelayVoiceButtons(locale);
+  const offered = pickerEdgeVoiceIds(locale);
+  const catalogueButtons = ttsAppPicksForLocale(locale)
+    .filter((row) => ttsAppPickHasAudition(row, offered))
+    .map((row) => ({
+      id: `catalogue:${row.id}`,
+      gender: ttsAppPickGender(row),
+      edgeVoiceId: row.edgeVoiceId!,
+      surface: 'catalogue' as const,
+    }));
+  return [
+    ...picker.map((b) => ({
+      id: `picker:${b.id}`,
+      gender: b.deliveryGender,
+      edgeVoiceId: b.edgeVoiceId,
+      surface: 'picker' as const,
+    })),
+    ...relay.map((b) => ({
+      id: `relay:${b.id}`,
+      gender: b.deliveryGender,
+      edgeVoiceId: b.edgeVoiceId,
+      surface: 'relay' as const,
+    })),
+    ...catalogueButtons,
+  ];
+}
+
+function resolvedName(locale: VoiceLocale, button: EnabledButton): string {
+  return resolveEdgeVoice({
+    lang: locale,
+    gender: button.gender,
+    voiceId: button.edgeVoiceId,
+  }).name;
+}
+
+beforeEach(() => {
+  setTtsProxy(DEFAULT_TTS_PROXY);
+  resetVoicePicks();
+  resetVoiceExtras();
+});
+
+afterEach(() => {
+  resetVoicePicks();
+  resetVoiceExtras();
+  setTtsProxy(DEFAULT_TTS_PROXY);
+});
+
+describe('one resolved voice = one enabled button, per language', () => {
+  it('has no duplicate resolved voice across every button surface', () => {
+    for (const locale of LOCALES) {
+      addEveryExtra(locale);
+      const buttons = enabledButtons(locale);
+      expect(buttons.length, locale).toBeGreaterThanOrEqual(2);
+
+      const byVoice = new Map<string, string[]>();
+      for (const button of buttons) {
+        const voice = resolvedName(locale, button);
+        // A button whose id does not reach the endpoint is the #627 bug; it
+        // must be fixed by carrying its own id, never by deleting the button.
+        expect(voice, `${locale} ${button.id} configured ${button.edgeVoiceId}`)
+          .toBe(button.edgeVoiceId);
+        (byVoice.get(voice) ?? byVoice.set(voice, []).get(voice)!).push(button.id);
+      }
+
+      const duplicates = [...byVoice].filter(([, ids]) => ids.length > 1);
+      expect(
+        duplicates,
+        `${locale}: two buttons resolve to one voice: ${duplicates
+          .map(([voice, ids]) => `${voice} <- ${ids.join(' + ')}`)
+          .join('; ')}`,
+      ).toEqual([]);
+    }
+  });
+
+  it('withholds the catalogue audition when the picker already offers that voice', () => {
+    // The exact pairs the owner heard. TTS-117 is `en-US-JennyNeural`, which
+    // the first English grid button already speaks; the keep/delete row stays,
+    // but it no longer offers a second button for the same sound.
+    const pairs: Array<[VoiceLocale, string, string]> = [
+      ['yue', 'TTS-002', 'zh-HK-HiuMaanNeural'],
+      ['zh', 'TTS-028', 'zh-CN-XiaoxiaoNeural'],
+      ['ja', 'TTS-059', 'ja-JP-NanamiNeural'],
+      ['en', 'TTS-117', 'en-US-JennyNeural'],
+    ];
+    for (const [locale, pickId, voice] of pairs) {
+      const row = ttsAppPickById(pickId)!;
+      expect(row.edgeVoiceId, pickId).toBe(voice);
+      expect(pickerEdgeVoiceIds(locale).has(voice), `${locale} ${voice}`).toBe(true);
+      expect(ttsAppPickHasAudition(row, pickerEdgeVoiceIds(locale)), pickId).toBe(false);
+    }
+  });
+
+  it('still auditions a catalogue Edge voice the picker does not offer', () => {
+    // TTS-143 is en-GB-MaisieNeural: a real, shipping Edge voice with no
+    // picker button. It must keep its audition button — the fix removes
+    // duplicates, not the catalogue.
+    const row = ttsAppPickById('TTS-143')!;
+    expect(row.edgeVoiceId).toBe('en-GB-MaisieNeural');
+    expect(pickerEdgeVoiceIds('en').has('en-GB-MaisieNeural')).toBe(false);
+    expect(ttsAppPickHasAudition(row, pickerEdgeVoiceIds('en'))).toBe(true);
+  });
+
+  it('renders the audition only through the de-duplicating helper', () => {
+    // Source guard: a future edit that goes back to `row.kind === 'edge'`
+    // directly would resurrect every duplicate on the same Settings screen.
+    expect(catalogue).toContain('ttsAppPickHasAudition(row, offered)');
+    expect(catalogue).toContain('canAudition && (');
+    expect(catalogue).not.toMatch(/\{row\.kind === 'edge' && !!row\.edgeVoiceId && isShippingEdgeVoice/);
+  });
+});
+
+describe('the owner gender requirement survives the dedupe', () => {
+  it('keeps at least one male and one female resolved voice per language', () => {
+    for (const locale of LOCALES) {
+      addEveryExtra(locale);
+      const buttons = enabledButtons(locale);
+      const male = buttons.filter((b) => {
+        const voice = resolvedName(locale, b);
+        return isMaleNeuralVoice(voice);
+      });
+      const female = buttons.filter((b) => {
+        const voice = resolvedName(locale, b);
+        return isFemaleNeuralVoice(voice);
+      });
+      expect(male.length, `${locale} male (${buttons.map((b) => b.id).join(',')})`)
+        .toBeGreaterThanOrEqual(1);
+      expect(female.length, `${locale} female (${buttons.map((b) => b.id).join(',')})`)
+        .toBeGreaterThanOrEqual(1);
+      // And the label matches the real voice on every button.
+      for (const button of buttons) {
+        const voice = resolvedName(locale, button);
+        expect(isMaleNeuralVoice(voice), `${locale} ${button.id} -> ${voice}`)
+          .toBe(button.gender === 'male');
+      }
+    }
+  });
+});
+
+describe('a removed button id falls back to that language default, never silence', () => {
+  function withStorage(seed: Record<string, string>) {
+    const g = globalThis as { localStorage?: Storage };
+    const prev = g.localStorage;
+    const map = new Map(Object.entries(seed));
+    g.localStorage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => { map.set(k, v); },
+      removeItem: (k: string) => { map.delete(k); },
+      clear: () => map.clear(),
+      key: (i: number) => [...map.keys()][i] ?? null,
+      get length() { return map.size; },
+    } as unknown as Storage;
+    return { restore: () => { g.localStorage = prev; } };
+  }
+
+  it('drops a stored id that no longer exists and uses the default voice', async () => {
+    // `gtts:en-IE:f:mid` was never shipped (Google's en-IE MP3 is byte-identical
+    // to en-GB, so it is exactly the kind of duplicate button that got removed).
+    // A user who tapped it before this change still has it in localStorage.
+    const h = withStorage({
+      'amoji.voiceChoices.v2': JSON.stringify({
+        en: { female: 'gtts:en-IE:f:mid' },
+      }),
+    });
+    vi.resetModules();
+    const picks = await import('../lib/voice-picks');
+    const capability = await import('../lib/voice-capability');
+
+    const femaleCharacter = CHARACTERS.find((c) => c.gender === 'female')!;
+    const effective = picks.effectiveVoiceChoice('en', femaleCharacter.id);
+    const fallback = capability.preferredVoiceChoiceForGender('en', 'female');
+
+    // The removed pin is gone...
+    expect(picks.voicePickFor('en', 'female')).toBeNull();
+    // ...and the language default takes over.
+    expect(effective.id).toBe(fallback.id);
+    expect(effective.pinned).toBe(false);
+    expect(effective.playable).toBe(true);
+    // Never an empty/null voice, never silence.
+    expect(effective.id).not.toBeNull();
+    expect(isShippingEdgeVoice(effective.choice!.edgeVoiceId!), effective.id!).toBe(true);
+    expect(picks.activeVoiceChoice('en', 'female').id).toBe(fallback.id);
+
+    h.restore();
+    vi.resetModules();
+  });
+});

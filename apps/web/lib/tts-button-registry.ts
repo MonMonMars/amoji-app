@@ -104,6 +104,23 @@ export function ttsButtonById(id: string): TtsButtonVoice | undefined {
 }
 
 /**
+ * Every neural voice the picker already offers for a language: the gTTS grid
+ * (shipping seeds + user-added extras) plus the relay male row.
+ *
+ * The Settings page also renders the TTS keep/delete catalogue, and each of its
+ * Edge rows has an audition button. A catalogue row whose voice is already in
+ * this set would be a SECOND button for one resolved speaker — the owner's
+ * "many voice buttons, but they are the same voice" report. The catalogue uses
+ * this set to withhold that duplicate control; the keep/delete verdict and the
+ * voice itself are untouched.
+ */
+export function pickerEdgeVoiceIds(locale: VoiceLocale): ReadonlySet<string> {
+  return new Set(
+    [...selectTtsButtons(locale), ...selectRelayVoiceButtons(locale)].map((button) => button.edgeVoiceId),
+  );
+}
+
+/**
  * Relay male buttons (Edge neural, gated on the TTS relay).
  *
  * Kept OUT of {@link selectTtsButtons} on purpose. That list is the honest

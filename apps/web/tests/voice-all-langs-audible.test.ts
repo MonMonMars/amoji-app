@@ -171,9 +171,14 @@ describe('the audition path keeps the terminal device-voice hop', () => {
     expect(preview).toMatch(/if \(edgeEndpointsDead\(\)\) \{ auditionSynth\(/);
   });
 
-  it('the catalogue shows a preview only for bundled Edge rows, labelled', () => {
-    expect(catalogue).toContain("row.kind === 'edge' &&");
+  it('the catalogue shows a preview only for a unique bundled Edge row, labelled', () => {
+    // #627 gave every picker button its own Edge id, but the keep/delete
+    // catalogue is a second button surface on the same screen. It may audition
+    // only a shipping Edge voice the picker above does not already offer;
+    // otherwise TTS-117 is a second button for en-US-JennyNeural.
     expect(catalogue).toContain("ttsAppPickShortName");
+    expect(catalogue).toContain("ttsAppPickHasAudition(row, offered)");
+    expect(catalogue).toContain("canAudition && (");
     for (const locale of LOCALES) {
       const rows = ttsAppPicksForLocale(locale);
       expect(rows.length, locale).toBe(TTS_APP_PICK_COUNTS[locale].total);

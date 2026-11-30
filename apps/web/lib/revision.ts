@@ -915,7 +915,18 @@
 //   rings use a negative offset so overflow never clips them.
 // · Safe areas: rails are inset by `env(safe-area-inset-*)` with a 72/136 px
 //   top/bottom clearance band. `prefers-reduced-motion` removes hover scale.
-export const APP_REVISION = 'r2026-11-30.326';
+//
+// r2026-11-30.327: voice dedupe. Owner: "many different voice buttons, but they
+// are the same voice … delete the duplicated voices." #627 made every PICKER
+// button carry its own Edge id; it did not look at the Settings keep/delete
+// catalogue rendered directly below, whose 20 Edge rows auditioned a voice the
+// picker already offers (grid `gtts:en-US:f:mid` and TTS-117 both resolve to
+// en-US-JennyNeural). Those rows keep Keep/Delete but lose the duplicate
+// audition button and say "already offered above — same voice". New invariant:
+// tests/voice-no-duplicate-buttons.test.ts resolves EVERY enabled button per
+// language and fails with the colliding ids. Removed-pin fallback (stored id no
+// longer exists -> language default, never silence) is pinned there too.
+export const APP_REVISION = 'r2026-11-30.327';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
