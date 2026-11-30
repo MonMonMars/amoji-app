@@ -64,6 +64,8 @@ export const ROBOT_FACE_CHARACTER: CharacterDef = {
 
 export interface RenderableCharacter {
   render?: 'vrm' | 'face2d';
+  /** Which 2D face renderer to use. Absent = the original LED-matrix face. */
+  faceStyle?: 'led' | 'soft';
   model?: string;
 }
 
@@ -74,6 +76,16 @@ export interface RenderableCharacter {
  */
 export function characterRender(character?: RenderableCharacter | null): 'vrm' | 'face2d' {
   return character?.render === 'face2d' ? 'face2d' : 'vrm';
+}
+
+/**
+ * Which face renderer a face2d character uses. Defaults to 'led' so the
+ * existing robot face (which predates this field) is byte-for-byte unchanged;
+ * only a character that opts in with `faceStyle: 'soft'` gets the new renderer.
+ */
+export function faceStyleOf(character?: RenderableCharacter | null): 'led' | 'soft' {
+  if (characterRender(character) !== 'face2d') return 'led';
+  return character?.faceStyle === 'soft' ? 'soft' : 'led';
 }
 
 /**

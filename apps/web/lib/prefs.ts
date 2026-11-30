@@ -38,11 +38,17 @@ export interface CharacterDef {
   voiceHint?: { yue: string; en: string };
   /**
    * What the chat stage draws. Absent (every shipped want-cast entry) means
-   * `vrm`. `face2d` is the robot face in packages/robot-face: it deliberately
-   * has no `model`, and every render path must check this BEFORE the VRM
-   * candidate/seed-san fallback. See lib/robot-character.ts.
+   * `vrm`. `face2d` is a 2D face: it deliberately has no `model`, and every
+   * render path must check this BEFORE the VRM candidate/seed-san fallback.
+   * See lib/robot-character.ts.
    */
   render?: 'vrm' | 'face2d';
+  /**
+   * Which 2D renderer a `face2d` character uses. Absent = the original
+   * LED-matrix robot face (Pixel), so old saved picks keep their exact look.
+   * `soft` = the original illustrated face in lib/soft-face/ (Mira).
+   */
+  faceStyle?: 'led' | 'soft';
 }
 
 // ---------------------------------------------------------------------------
@@ -55,6 +61,7 @@ import { CHARACTERS_WANT, WANT_CAST_RELEASE } from './characters-want';
 import { RETIRED_CAST_IDS } from './castNo';
 import { isHiddenCast } from './cast-adjust';
 import { ROBOT_FACE_CHARACTER } from './robot-character';
+import { SOFT_FACE_CHARACTER } from './soft-character';
 
 export { WANT_CAST_RELEASE };
 /**
@@ -66,11 +73,12 @@ export const CHARACTERS: CharacterDef[] = CHARACTERS_WANT as CharacterDef[];
 
 /**
  * Everything the user can pick: the VRM want cast plus cast members that are
- * not generated from want-roster.json (today: the 2D robot face). Selection,
- * prefs validation and characterById resolve against this list; art/voice
- * tables that assume a VRM keep using CHARACTERS.
+ * not generated from want-roster.json (today: the 2D robot face Pixel and the
+ * illustrated 2D face Mira). Selection, prefs validation and characterById
+ * resolve against this list; art/voice tables that assume a VRM keep using
+ * CHARACTERS.
  */
-export const ALL_CHARACTERS: CharacterDef[] = [...CHARACTERS, ROBOT_FACE_CHARACTER];
+export const ALL_CHARACTERS: CharacterDef[] = [...CHARACTERS, ROBOT_FACE_CHARACTER, SOFT_FACE_CHARACTER];
 
 export type FxKind =
   | 'stars' | 'shimmer' | 'embers' | 'petals' | 'bubbles'

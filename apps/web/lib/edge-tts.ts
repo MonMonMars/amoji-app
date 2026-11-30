@@ -160,6 +160,10 @@ const CAST: Record<string, Record<string, string>> = {
   // the warm Mandarin male, Keita the Japanese male, Sam the HK English male.
   // WanLung has no express-as styles, so only the prosody contour applies.
   'pixel-face': { yue: 'zh-HK-WanLungNeural', zh: 'zh-CN-YunxiNeural', ja: 'ja-JP-KeitaNeural', en: 'en-HK-SamNeural' },
+  // r2026-11-29.320 — Mira, the illustrated 2D face. Female on purpose: the
+  // soft face is a second, different character, not a restyle of Pixel.
+  // HiuMaan carries calm/cheerful/confused styles; Aria the English set.
+  'mira-face': { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoxiaoNeural', ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
   sky:     { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoxiaoNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
   yuki:    { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoyiNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-HK-YanNeural' },
   hina:    { yue: 'zh-HK-HiuGaaiNeural', zh: 'zh-CN-XiaoyiNeural',   ja: 'ja-JP-NanamiNeural', en: 'en-HK-YanNeural' },

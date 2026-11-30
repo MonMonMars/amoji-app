@@ -23,6 +23,7 @@ import { castNo } from '../lib/castNo';
 import { buildOwnerResourceIndex, characterVrmPath } from '../lib/owner-resource-manifest';
 import { faceHintsFromEmotion } from '../lib/face-emotion';
 import { EXPRESSION_STATES } from '../lib/robot-face';
+import { SOFT_FACE_ID } from '../lib/soft-character';
 
 const HERE = import.meta.dirname;
 const read = (p: string) => readFileSync(join(HERE, '..', p), 'utf8');
@@ -95,9 +96,11 @@ describe('robot-face character definition', () => {
     // credits, thumb-bake and personality tables iterate it.
     expect(CHARACTERS.some((c) => c.id === ROBOT_FACE_ID)).toBe(false);
     expect(ALL_CHARACTERS.slice(0, CHARACTERS.length)).toEqual(CHARACTERS);
-    expect(ALL_CHARACTERS[ALL_CHARACTERS.length - 1].id).toBe(ROBOT_FACE_ID);
+    // The two non-VRM faces are appended after the generated roster.
+    expect(ALL_CHARACTERS[ALL_CHARACTERS.length - 2].id).toBe(ROBOT_FACE_ID);
+    expect(ALL_CHARACTERS[ALL_CHARACTERS.length - 1].id).toBe(SOFT_FACE_ID);
     expect(new Set(ALL_CHARACTERS.map((c) => c.id)).size).toBe(ALL_CHARACTERS.length);
-    expect(ALL_CHARACTERS.length).toBe(CHARACTERS.length + 1);
+    expect(ALL_CHARACTERS.length).toBe(CHARACTERS.length + 2);
   });
 
   it('gets a hand-maintained badge because castNo is generated', () => {

@@ -7,6 +7,52 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## Priority now — the r2026-11-29.323 soft face (Mira)
+
+Landed 2026-11-29 on `cursor/soft-face-tenmin-class-0340-0eac`. Owner: *“keep existing
+robot face, make another new one look totally like Tenmin”*. **Mira** (id `mira-face`,
+badge **48**) is a second 2D face — an **original** warm human face drawn from Canvas 2D
+geometry (no image assets, nothing taken from the Tenmin app), living next to the LED
+**Pixel** face. Pixel is untouched and still selectable; Mira is **not** the default.
+The face is driven by the same emotion weights, speech level, status and laugh signal the
+LED face already consumes.
+
+### 0. Refresh first (stale shell hides all of this)
+
+- [ ] Hard refresh, or tap **Refresh** on the “Update ready” chip, or remove + re-add the home-screen icon. Splash footer must read **`r2026-11-29.323`**.
+
+### 1. Mira is a real cast card
+
+- [ ] Open the select page: is **Mira** a card at the **end** of the list with a **portrait** (not an empty box, not a broken image, not someone else's face)?
+- [ ] Is its badge **48**?
+- [ ] Tap Mira: does the chat stage show the **2D illustrated face** with **no 3D body / no VRM spinner**?
+- [ ] **Is the character that was selected before still the default on a fresh load** (Mira must not hijack it)?
+- [ ] Reload while Mira is selected: does Mira stay selected (same stored pref, no new key)?
+- [ ] Report: `ROW: mira-card DEVICE: <model>` + missing / empty-thumb / 3D-body / stole-default / not-saved / ok
+
+### 2. The face performs
+
+- [ ] At rest: does it **blink** (fast close, slower open) and make small eye movements — never a frozen stare?
+- [ ] Do the **brows** move with mood (raised for surprise, knitted for anger, dropped for sad) — are they visible, not buried in the fringe?
+- [ ] Send something happy, then sad, then something that makes her angry, then a surprise: are the four faces clearly different **at a glance** (eyes + brows + mouth corners), not just the mouth?
+- [ ] While she speaks: does the mouth **open with the voice and close in silence** (not a metronome), and is there a visible lip/tongue shape rather than one scaling ellipse?
+- [ ] Poke the head: does it react with an expression each time?
+- [ ] Judge the art honestly: is it warm and readable at chat size (like a drawn character), or does it look uncanny / plasticky / flat? Note anything that reads wrong (hairline, eyes, nose, lip colour).
+- [ ] Report: `ROW: mira-face DEVICE: <model>` + no-blink / frozen / brows-invisible / same-face / static-mouth / uncanny / ok
+
+### 3. Voice + motion preferences
+
+- [ ] Send a chat line in Cantonese, then English: is the voice stable and female, with no gender flip and no silence?
+- [ ] With the phone's **Reduce Motion** on: no idle bob or eye drift, blink becomes an instant lid change, and the face still shows emotion?
+- [ ] Report: `ROW: mira-voice DEVICE: <model>` + female / silent / flip / reduced-motion-ignored / ok
+
+### 4. Pixel did not change
+
+- [ ] Select **Pixel** (LED face): is it **identical** to before — same colours, same blink, same gaze, same mouth, same card?
+- [ ] No squished/oval pupils on Pixel at any window size (the old aspect bug must not have been reintroduced).
+- [ ] Pick a **3D** character: still dances, sings, pokes and speaks as before?
+- [ ] Report: `ROW: mira-regression DEVICE: <model>` + ok / what broke
+
 ## Priority now — the r2026-11-29.317 news pass (three owner reports)
 
 Landed 2026-11-29 on the news branch. Owner reports, in order:
