@@ -23,7 +23,22 @@ const row = fs.readFileSync(path.resolve(here, '../components/TtsVoiceRow.tsx'),
 afterEach(() => {
   resetVoicePicks();
   resetVoiceExtras();
+  delete (globalThis as { localStorage?: Storage }).localStorage;
 });
+
+/** Minimal localStorage for a test that must start from a stored payload. */
+function withStorage(seed: Record<string, string>): void {
+  const g = globalThis as { localStorage?: Storage };
+  const map = new Map(Object.entries(seed));
+  g.localStorage = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => { map.set(k, v); },
+    removeItem: (k: string) => { map.delete(k); },
+    clear: () => map.clear(),
+    key: (i: number) => [...map.keys()][i] ?? null,
+    get length() { return map.size; },
+  } as unknown as Storage;
+}
 
 describe('voice Add pool + button', () => {
   it('ships one truthful female source per shipping tl on each language', () => {
@@ -48,44 +63,53 @@ describe('voice Add pool + button', () => {
       const id = extraVoiceId(c.tl, c.deliveryGender);
       expect(SHIPPING_VOICE_IDS.has(id), id).toBe(false);
       expect(c.deliveryGender).toBe('female');
+      // A pool entry over a shipping speaker would collapse onto a button the
+      // user can already tap, so it could only ever be a duplicate.
+      const shippingIds = new Set(selectTtsButtons(c.locale).map((b) => b.edgeVoiceId));
+      expect(shippingIds.has(c.edgeVoiceId), `${c.locale}/${c.tl}`).toBe(false);
+      expect(c.edgeVoiceId).toMatch(/Neural$/);
     }
+  });
+
+  it('shows no Add button anywhere: every language is at three-per-gender', () => {
+    // Owner 2026-12-01 trimmed the picker to 3+3 and said "no repeat the same
+    // voice". The only pool survivors are near-duplicate English regions, so
+    // Add is inert (room 0) in every language and the UI hides the control.
     for (const locale of ['yue', 'zh', 'ja', 'en'] as const) {
-      const pool = VOICE_ADD_POOL.filter((c) => c.locale === locale);
-      // Japanese has NO second voice in the free read-aloud pool (only Nanami),
-      // so an Add button there could only duplicate the shipping button. The
-      // empty pool is the honest answer, not a missing entry.
-      if (locale !== 'ja') expect(pool.length, locale).toBeGreaterThan(0);
-      else expect(pool).toEqual([]);
-      for (const c of pool) {
-        expect(c.deliveryGender, `${locale}/${c.tl}`).toBe('female');
-        // Every Add button names its own Edge voice, so it cannot collapse onto
-        // a speaker already on screen.
-        expect(c.edgeVoiceId, `${locale}/${c.tl}`).toMatch(/Neural$/);
-      }
+      expect(voiceAddRemaining(locale), locale).toBe(0);
+      expect(addVoiceOption(locale), locale).toBeNull();
     }
+    expect(VOICE_ADD_POOL.every((c) => c.locale === 'en')).toBe(true);
   });
 
-  it('Add appends, pins, and resolves the new choice', () => {
-    const remaining = voiceAddRemaining('zh');
-    expect(remaining).toBeGreaterThan(0);
-    const added = addVoiceOption('zh');
-    expect(added?.tl).toBe('zh-HK');
-    expect(added?.edgeVoiceId).toBe('zh-CN-XiaoyiNeural');
-    expect(voiceChoiceById(added!.id)?.locale).toBe('zh');
-    saveVoicePick('zh', added!.id);
-    expect(voicePickFor('zh')).toBe(added!.id);
-    expect(selectTtsButtons('zh').some((b) => b.id === added!.id)).toBe(true);
-    expect(voiceAddRemaining('zh')).toBe(remaining - 1);
+  it('a stored Add extra from an older build is dropped, never played', () => {
+    // Older builds could persist en-IE extra buttons. Room is now 0, so the
+    // sanitizer must throw them away instead of regrowing the English grid.
+    const legacy = {
+      id: extraVoiceId('en-IE', 'female'),
+      locale: 'en',
+      engine: 'gtts',
+      tl: 'en-IE',
+      edgeVoiceId: 'en-IE-EmilyNeural',
+      deliveryGender: 'female',
+      pitchTier: 'mid',
+      labelKey: 'voiceRegionIe',
+      n: 99,
+    };
+    withStorage({ 'amoji.voiceExtras.v1': JSON.stringify([legacy]) });
+    resetVoiceExtras(true);
+    const ids = selectTtsButtons('en').map((b) => b.id);
+    expect(ids).toHaveLength(3);
+    expect(ids).not.toContain(legacy.id);
+    expect(selectTtsButtons('en').map((b) => b.edgeVoiceId)).not.toContain('en-IE-EmilyNeural');
   });
 
-  it('returns null once the Add pool for a language is exhausted', () => {
-    let guard = 0;
-    while (voiceAddRemaining('ja') > 0 && guard < 20) {
-      expect(addVoiceOption('ja')).not.toBeNull();
-      guard += 1;
-    }
-    expect(addVoiceOption('ja')).toBeNull();
-    expect(voiceAddRemaining('ja')).toBe(0);
+  it('pins a surviving choice and resolves it after the trim', () => {
+    const first = selectTtsButtons('zh')[0]!;
+    expect(first.edgeVoiceId).toBe('zh-CN-XiaoxiaoNeural');
+    saveVoicePick('zh', first.id);
+    expect(voicePickFor('zh')).toBe(first.id);
+    expect(voiceChoiceById(first.id)?.locale).toBe('zh');
   });
 
   it('puts an Add button in VoicePicker and TtsVoiceRow', () => {

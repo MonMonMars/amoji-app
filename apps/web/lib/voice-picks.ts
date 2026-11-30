@@ -327,10 +327,13 @@ export function saveVoicePick(locale: VoiceLocale, choiceId: string): VoicePickM
   return current;
 }
 
-/** Test isolation. Also clears the migrated v1 payload and the dead Edge key. */
-export function resetVoicePicks(): void {
+/** Test isolation. Also clears the migrated v1 payload and the dead Edge key.
+ *  With `rehydrate`, the next read re-reads localStorage instead of starting
+ *  empty — used to prove a stale stored pin is dropped, not crashed on. */
+export function resetVoicePicks(rehydrate = false): void {
   memory = {};
-  loaded = true;
+  loaded = !rehydrate;
+  if (rehydrate) return;
   try {
     if (typeof localStorage === 'undefined') return;
     localStorage.removeItem(KEY);

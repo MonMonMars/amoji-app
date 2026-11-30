@@ -33,7 +33,9 @@ import {
   extraVoiceById,
   loadVoiceExtras,
   remainingVoiceAddCount,
+  type ExtraRoom,
 } from './voice-extras';
+import { VOICE_PICKER_PER_GENDER } from './voice-picker-policy';
 
 /**
  * Selectable pitch personas. The free tier no longer reshapes pitch (owner
@@ -73,6 +75,13 @@ export interface EngineVerdict {
 }
 
 export const ALL_LOCALES: readonly VoiceLocale[] = ['yue', 'zh', 'ja', 'en'];
+
+/**
+ * The picker ceiling: three distinct speakers per gender per language. See
+ * lib/voice-picker-policy.ts for the owner's words and the catalogue ceiling.
+ * Re-exported here because this module owns the shipping grid.
+ */
+export { VOICE_PICKER_PER_GENDER };
 
 /**
  * The audit. `probe-voices` and `probe-edge` under `scripts/` re-run the two
@@ -270,28 +279,58 @@ interface VoiceSeed {
  * seeds; the relay male list below is a different ENGINE (Edge), not a gender
  * label on these Google speakers.
  *
+ * ONE SEED PER KEPT SPEAKER — owner decision 2026-12-01: "trim: A, but no
+ * repeat the same voice please." Three per gender per language, pairwise
+ * distinct by resolved neural id (see VOICE_PICKER_PER_GENDER). The survivor
+ * rule is one per accent/region, so the three female buttons are three
+ * countries, not three spellings of one woman:
+ *
+ *   yue  HiuMaan  Cantonese, calmer register  (yue)
+ *        HiuGaai  Cantonese, brighter register (yue-HK tag)
+ *   zh   Xiaoxiao Mainland standard  (zh-CN)
+ *        HsiaoChen Taiwan             (zh-TW)
+ *        Xiaoyi   Hong Kong Mandarin  (zh-HK tag; NOT Cantonese audio)
+ *   ja   Nanami   the only Japanese female the free read-aloud pool serves
+ *   en   Jenny    US
+ *        Sonia    UK
+ *        Natasha  Australia
+ *
+ * The free read-aloud pool is the ceiling, not a preference: it lists exactly
+ * three zh-HK voices (2F/1M) and two ja-JP voices (1F/1M) as of the 2026-12-01
+ * probe, which is why yue and ja cannot reach three per gender. Adding a
+ * fourth name there would answer 502 and fall back to the locale default =
+ * two buttons, one sound — the bug this change removes.
+ *
  * One seed = one button. The old deep/mid/bright expansion was three labels
  * over one unprocessed MP3 after the pitch chain was retired, so it is gone
- * too (VOICE_PITCH_TIERS above). Extra same-bucket regional codes live in
- * `voice-extras.ts` and only appear after the user taps Add.
+ * too (VOICE_PITCH_TIERS above). Same-bucket regional codes stay in
+ * `voice-extras.ts`, but the per-gender cap means none of them can be added
+ * on top of the three above.
  */
 const VOICE_SEEDS: readonly VoiceSeed[] = [
   // One seed = one button = one Edge id. The Edge id is the same region/gender
   // as the Google speaker, so a tap sounds like the same person whichever tier
   // actually carries the line. Every id below returned 200 audio/mpeg through
-  // the free relay (probed 2026-11-29).
+  // the free relay (probed 2026-12-01).
+  //
+  // CAVEAT measured 2026-12-01: `tl=yue-HK` and `tl=yue` return the SAME MP3
+  // bytes (15552 B each), so on the Google tier alone the two Cantonese
+  // females are one speaker. They are two real speakers on the Edge tier
+  // (HiuMaan calmer / HiuGaai brighter, owner decision in #561), which is the
+  // tier a desktop/Android browser reaches. Do not describe this row as two
+  // distinct gTTS speakers.
   { locale: 'yue', tl: 'yue', deliveryGender: 'female', labelKey: 'voiceRegionCantonese', edgeVoiceId: 'zh-HK-HiuMaanNeural' },
+  { locale: 'yue', tl: 'yue-HK', deliveryGender: 'female', labelKey: 'voiceRegionCantoneseBright', edgeVoiceId: 'zh-HK-HiuGaaiNeural' },
 
   { locale: 'zh', tl: 'zh-CN', deliveryGender: 'female', labelKey: 'voiceRegionMandarin', edgeVoiceId: 'zh-CN-XiaoxiaoNeural' },
   { locale: 'zh', tl: 'zh-TW', deliveryGender: 'female', labelKey: 'voiceRegionTaiwan', edgeVoiceId: 'zh-TW-HsiaoChenNeural' },
+  { locale: 'zh', tl: 'zh-HK', deliveryGender: 'female', labelKey: 'voiceRegionHkZh', edgeVoiceId: 'zh-CN-XiaoyiNeural' },
 
   { locale: 'ja', tl: 'ja', deliveryGender: 'female', labelKey: 'voiceRegionJapanese', edgeVoiceId: 'ja-JP-NanamiNeural' },
 
   { locale: 'en', tl: 'en-US', deliveryGender: 'female', labelKey: 'voiceRegionUs', edgeVoiceId: 'en-US-JennyNeural' },
   { locale: 'en', tl: 'en-GB', deliveryGender: 'female', labelKey: 'voiceRegionUk', edgeVoiceId: 'en-GB-SoniaNeural' },
   { locale: 'en', tl: 'en-AU', deliveryGender: 'female', labelKey: 'voiceRegionAu', edgeVoiceId: 'en-AU-NatashaNeural' },
-  { locale: 'en', tl: 'en-IN', deliveryGender: 'female', labelKey: 'voiceRegionIn', edgeVoiceId: 'en-IN-NeerjaNeural' },
-  { locale: 'en', tl: 'en-NG', deliveryGender: 'female', labelKey: 'voiceRegionNg', edgeVoiceId: 'en-NG-EzinneNeural' },
 ];
 
 function expandSeeds(seeds: readonly VoiceSeed[]): VoiceChoice[] {
@@ -353,31 +392,37 @@ const DEFAULT_TL: Record<VoiceLocale, string> = {
 };
 
 /**
- * Every MALE Edge voice the free read-aloud pool actually serves, per locale.
+ * Every MALE Edge voice the free read-aloud pool serves, per locale — TRIMMED
+ * to the three-per-gender picker rule (owner 2026-12-01).
  *
  * The first seed of a locale is its default male (that is what
- * `maleEdgeVoiceIdFor` returns), so order is behaviour. Each extra seed is a
- * genuinely different speaker, not a pitch clone: the owner asked for "more
- * voice if available", and the pool has four Mandarin males and five usable
- * English ones. Verified 200 audio/mpeg through the relay on 2026-11-29.
+ * `maleEdgeVoiceIdFor` returns), so order is behaviour. The survivor rule is
+ * one per accent/region, matching the female grid:
+ *
+ *   yue  WanLung      the only Cantonese male in the pool
+ *   zh   Yunjian      sports/news energy
+ *        Yunxi        warm conversational
+ *        Yunyang      broadcast news
+ *   ja   Keita        the only Japanese male in the pool
+ *   en   Guy          US
+ *        Ryan         UK
+ *        William      Australia
  *
  * Limits stated plainly: Cantonese has exactly one male (WanLung) and
- * Japanese exactly one (Keita) — the pool serves nothing else for those
- * languages. zh-TW-YunJhe, ja-JP-Daichi/Naoki and the *Multilingual* en
- * variants answer 502, so they are not seeds.
+ * Japanese exactly one (Keita) — the pool lists no other synthesisable ids for
+ * those languages (2026-12-01 probe). zh-TW-YunJhe, ja-JP-Mayu/Aoi/Daichi/
+ * Naoki and the *Multilingual* near-duplicates answer 502, so they are not
+ * seeds. `voice-one-button-one-voice.test.ts` pins that refusal.
  */
 export const RELAY_MALE_SEEDS: readonly RelayMaleSeed[] = [
   { locale: 'yue', edgeVoiceId: 'zh-HK-WanLungNeural', labelKey: 'voiceNeuralWanLung' },
   { locale: 'zh', edgeVoiceId: 'zh-CN-YunjianNeural', labelKey: 'voiceNeuralYunjian' },
   { locale: 'zh', edgeVoiceId: 'zh-CN-YunxiNeural', labelKey: 'voiceNeuralYunxi' },
   { locale: 'zh', edgeVoiceId: 'zh-CN-YunyangNeural', labelKey: 'voiceNeuralYunyang' },
-  { locale: 'zh', edgeVoiceId: 'zh-CN-YunxiaNeural', labelKey: 'voiceNeuralYunxia' },
   { locale: 'ja', edgeVoiceId: 'ja-JP-KeitaNeural', labelKey: 'voiceNeuralKeita' },
   { locale: 'en', edgeVoiceId: 'en-US-GuyNeural', labelKey: 'voiceNeuralGuy' },
-  { locale: 'en', edgeVoiceId: 'en-US-ChristopherNeural', labelKey: 'voiceNeuralChristopher' },
-  { locale: 'en', edgeVoiceId: 'en-US-EricNeural', labelKey: 'voiceNeuralEric' },
   { locale: 'en', edgeVoiceId: 'en-GB-RyanNeural', labelKey: 'voiceNeuralRyan' },
-  { locale: 'en', edgeVoiceId: 'en-HK-SamNeural', labelKey: 'voiceNeuralSam' },
+  { locale: 'en', edgeVoiceId: 'en-AU-WilliamMultilingualNeural', labelKey: 'voiceRegionAu' },
 ];
 
 /** Stable picker/pin id for an Edge neural voice. */
@@ -473,6 +518,54 @@ export function relayMaleCount(locale: VoiceLocale): number {
 }
 
 /**
+ * What the FREE tier can offer a language, per gender, plus the label that
+ * names it. Counted from the shipping grid and the male seed list themselves,
+ * so a note built from this can never disagree with the buttons above it.
+ *
+ * The ceiling is a fact about the free pool, not a preference: the Microsoft
+ * read-aloud list has exactly two Cantonese females, one Cantonese male, one
+ * Japanese female and one Japanese male (probed 2026-12-01). Inventing a
+ * fourth name there returns 502 and falls back to the locale default — two
+ * buttons, one sound.
+ */
+export interface FreeTierCeiling {
+  female: number;
+  male: number;
+  /** Existing region label naming the language (no new language names). */
+  languageKey: StrKey;
+}
+
+const CEILING_LANGUAGE_KEY: Record<VoiceLocale, StrKey> = {
+  yue: 'voiceRegionCantonese',
+  zh: 'voiceRegionMandarin',
+  ja: 'voiceRegionJapanese',
+  en: 'voiceRegionUs',
+};
+
+export function freeTierCeiling(locale: VoiceLocale): FreeTierCeiling {
+  return {
+    female: VOICE_CHOICES.filter(
+      (c) => c.locale === locale && c.deliveryGender === 'female',
+    ).length,
+    // Static identity, so the note is the same whether or not this device has
+    // a relay right now: it describes the tier, not the current session.
+    male: RELAY_MALE_SEEDS.filter((s) => s.locale === locale).length,
+    languageKey: CEILING_LANGUAGE_KEY[locale],
+  };
+}
+
+/**
+ * True when the free tier cannot fill the three-per-gender picker for this
+ * language, so the picker must say why the row is short instead of looking
+ * broken. Currently yue (2F/1M) and ja (1F/1M); false for zh and en, which
+ * reach 3+3.
+ */
+export function showsFreeTierLimitNote(locale: VoiceLocale): boolean {
+  const ceiling = freeTierCeiling(locale);
+  return ceiling.female < VOICE_PICKER_PER_GENDER || ceiling.male < VOICE_PICKER_PER_GENDER;
+}
+
+/**
  * Source gender of the Google Translate speaker behind a `tl`. Measured: the
  * endpoint has one fixed speaker per code and every shipped code is female
  * (Cantonese `yue`, Mandarin `zh-CN`/`zh-TW`, Japanese `ja`, all English
@@ -507,8 +600,28 @@ export function isVoiceLocale(v: string): v is VoiceLocale {
 /** Ids that always ship — extras must not collide with these. */
 export const SHIPPING_VOICE_IDS: ReadonlySet<string> = new Set(VOICE_CHOICES.map((c) => c.id));
 
+/**
+ * How many Add-pool buttons each language may still show.
+ *
+ * The rule is `VOICE_PICKER_PER_GENDER − shipping female buttons`, so a
+ * language that already shows its three speakers has room for none. This is
+ * what stops an old "Add" pin from bringing a fourth English female back after
+ * the owner asked for three: `sanitize` drops the stored extra instead of
+ * rendering it.
+ */
+function extraRoom(): ExtraRoom {
+  const room: ExtraRoom = {};
+  for (const locale of ALL_LOCALES) {
+    const female = VOICE_CHOICES.filter(
+      (c) => c.locale === locale && c.deliveryGender === 'female',
+    ).length;
+    room[locale] = Math.max(0, VOICE_PICKER_PER_GENDER - female);
+  }
+  return room;
+}
+
 export function allVoiceChoices(): readonly VoiceChoice[] {
-  return [...VOICE_CHOICES, ...loadVoiceExtras(SHIPPING_VOICE_IDS)];
+  return [...VOICE_CHOICES, ...loadVoiceExtras(SHIPPING_VOICE_IDS, extraRoom())];
 }
 
 export function voiceChoicesFor(locale: VoiceLocale): readonly VoiceChoice[] {
@@ -524,7 +637,7 @@ export function voiceChoiceById(id: string | null | undefined): VoiceChoice | un
   const resolved = resolveVoiceChoiceId(id);
   if (!resolved) return undefined;
   return VOICE_CHOICES.find((c) => c.id === resolved)
-    ?? extraVoiceById(resolved, SHIPPING_VOICE_IDS)
+    ?? extraVoiceById(resolved, SHIPPING_VOICE_IDS, extraRoom())
     ?? relayMaleChoiceById(resolved);
 }
 
@@ -557,7 +670,7 @@ export function edgeVoiceIdForChoice(
 
 /** How many Add-pool voices are still available for this language. */
 export function voiceAddRemaining(locale: VoiceLocale): number {
-  return remainingVoiceAddCount(locale, SHIPPING_VOICE_IDS);
+  return remainingVoiceAddCount(locale, SHIPPING_VOICE_IDS, extraRoom());
 }
 
 /** Append the next test voice from the Add pool. Null when exhausted. */
@@ -568,6 +681,7 @@ export function addVoiceOption(locale: VoiceLocale): VoiceChoice | null {
     locale,
     SHIPPING_VOICE_IDS,
     shippingVoiceChoicesFor(locale).length + relayMaleCount(locale),
+    extraRoom(),
   );
 }
 

@@ -33,7 +33,10 @@ describe('every locale has an audible original-TTS choice', () => {
       for (const choice of choices) {
         expect(choice.deliveryGender, `${locale} ${choice.tl}`).toBe('female');
         expect(choice.tl.length).toBeGreaterThan(0);
-        if (locale === 'yue') expect(choice.tl).toBe('yue');
+        // Cantonese ships two genuinely different female speakers (HiuMaan on
+        // the `yue` tag, HiuGaai on `yue-HK`), so both are valid here; no other
+        // locale may borrow a Cantonese code.
+        if (locale === 'yue') expect(['yue', 'yue-HK'], choice.tl).toContain(choice.tl);
         else expect(choice.tl).not.toBe('yue');
       }
     }

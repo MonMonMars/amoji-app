@@ -168,8 +168,11 @@ export function ttsButtonKey(voice: { engine: string; id: string }): string {
 }
 
 /**
- * True when this language ships only one Google `tl` speaker (yue/ja). Used to
- * explain a short speaker list — pitch personas and Add extras still show.
+ * True when this language ships only one Google `tl` speaker (currently ja).
+ * The picker no longer uses it to explain a row: a short FREE-TIER row is
+ * explained by `showsFreeTierLimitNote()` in voice-capability, which counts
+ * both genders. Kept because it is still the honest answer to "does this
+ * language have more than one Google speaker?".
  */
 export function isSingleVoiceLocale(locale: VoiceLocale): boolean {
   return distinctSpeakerCount(locale) <= 1;

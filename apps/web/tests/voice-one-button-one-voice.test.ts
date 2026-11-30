@@ -125,8 +125,9 @@ describe('one button = one engine voice', () => {
     expect(en).toEqual(new Set(['en-US-JennyNeural']));
     const zh = new Set(selectTtsButtons('zh').map(() => edgeVoiceIdForTier('zh', 'female', 'mid')));
     expect(zh.size).toBe(1);
-    // ...while each button really does carry a different id.
-    expect(new Set(selectTtsButtons('en').map((b) => b.edgeVoiceId)).size).toBe(5);
+    // ...while each button really does carry a different id. Three per gender
+    // since the 2026-12-01 trim.
+    expect(new Set(selectTtsButtons('en').map((b) => b.edgeVoiceId)).size).toBe(3);
   });
 });
 
@@ -270,18 +271,16 @@ describe('the roster is truthful', () => {
     }
   });
 
-  it('offers every viable male the pool serves, and no invented one', () => {
+  it('offers exactly three males per language where the pool has them', () => {
     const expected: Record<Locale, string[]> = {
       // Cantonese has exactly one male in the free pool; plain, not padded.
       yue: ['zh-HK-WanLungNeural'],
-      zh: ['zh-CN-YunjianNeural', 'zh-CN-YunxiNeural', 'zh-CN-YunyangNeural', 'zh-CN-YunxiaNeural'],
+      zh: ['zh-CN-YunjianNeural', 'zh-CN-YunxiNeural', 'zh-CN-YunyangNeural'],
       ja: ['ja-JP-KeitaNeural'],
       en: [
         'en-US-GuyNeural',
-        'en-US-ChristopherNeural',
-        'en-US-EricNeural',
         'en-GB-RyanNeural',
-        'en-HK-SamNeural',
+        'en-AU-WilliamMultilingualNeural',
       ],
     };
     for (const locale of LOCALES) {

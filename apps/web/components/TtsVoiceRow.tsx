@@ -17,7 +17,6 @@
 
 import { useState } from 'react';
 import {
-  isSingleVoiceLocale,
   selectRelayVoiceButtons,
   selectTtsButtons,
   ttsButtonKey,
@@ -25,7 +24,13 @@ import {
   type RelayVoiceButton,
   type TtsButtonVoice,
 } from '../lib/tts-button-registry';
-import { addVoiceOption, pitchTierLabelKey, voiceAddRemaining } from '../lib/voice-capability';
+import {
+  addVoiceOption,
+  freeTierCeiling,
+  pitchTierLabelKey,
+  showsFreeTierLimitNote,
+  voiceAddRemaining,
+} from '../lib/voice-capability';
 import { playVoiceGreeting } from '../lib/voice';
 import { saveVoicePick, voicePickFor, activeVoiceChoice } from '../lib/voice-picks';
 import { isDevMode, devMark } from '../lib/dev-mode';
@@ -68,7 +73,11 @@ export default function TtsVoiceRow({
     return activeVoiceChoice(locale, companionGender).id;
   };
   const activeId = activeIdFor(lang);
-  const single = !showAll && isSingleVoiceLocale(lang) && buttons.length === 1;
+  // The free tier cannot give every language three speakers per gender. Say
+  // which languages are short and by how much, from the live catalogue counts,
+  // so a two-button row reads as a tier limit rather than a bug.
+  const ceiling = freeTierCeiling(lang);
+  const limitNote = !showAll && showsFreeTierLimitNote(lang);
   const canAdd = voiceAddRemaining(lang) > 0;
 
   const onTap = (button: TtsButtonVoice | RelayVoiceButton) => {
@@ -106,21 +115,18 @@ export default function TtsVoiceRow({
         >
           {showAll ? t(lang, 'voiceThisLanguage') : t(lang, 'voiceShowAll')}
         </button>
-        <button
-          type="button"
-          data-testid="tts-voice-add"
-          aria-label={t(lang, 'voiceAdd')}
-          title={t(lang, 'voiceAddHint')}
-          disabled={!canAdd}
-          onClick={onAdd}
-          className={`fx-press relative rounded-full border px-2 py-0.5 text-[10px] ${
-            canAdd
-              ? 'border-white/25 bg-black/30 text-white/80'
-              : 'cursor-not-allowed border-white/10 bg-transparent text-white/30'
-          }`}
-        >
-          {t(lang, 'voiceAdd')}
-        </button>
+        {canAdd && (
+          <button
+            type="button"
+            data-testid="tts-voice-add"
+            aria-label={t(lang, 'voiceAdd')}
+            title={t(lang, 'voiceAddHint')}
+            onClick={onAdd}
+            className="fx-press relative rounded-full border border-white/25 bg-black/30 px-2 py-0.5 text-[10px] text-white/80"
+          >
+            {t(lang, 'voiceAdd')}
+          </button>
+        )}
       </div>
       <div className="w-full" data-testid="tts-voice-grid">
         <div className="grid w-full grid-cols-2 gap-1 min-[420px]:grid-cols-3 sm:grid-cols-4">
@@ -169,13 +175,17 @@ export default function TtsVoiceRow({
             {addNote}
           </p>
         )}
-        {single && (
+        {limitNote && (
           <p
             role="status"
             className="mt-1 px-1 text-center text-[10px] leading-relaxed text-white/45"
-            data-testid="tts-voice-single-note"
+            data-testid="tts-voice-limit-note"
           >
-            {t(lang, 'voiceOnlyOneAvailable')}
+            {t(lang, 'voiceFreeTierLimit', {
+              language: t(lang, ceiling.languageKey),
+              female: String(ceiling.female),
+              male: String(ceiling.male),
+            })}
           </p>
         )}
       </div>

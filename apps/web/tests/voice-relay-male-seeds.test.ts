@@ -8,7 +8,7 @@
  * option returns as a DIFFERENT ENGINE, never as a relabelled Google speaker.
  *
  * These tests are the ones that would catch the regression coming back:
- *   1. the four seeded ids are the real Edge male voices, per language;
+ *   1. the seeded ids are the real Edge male voices, per language;
  *   2. they render (and resolve) only while the relay is configured;
  *   3. with no relay they are inert — no button, no pin, no resolution — so a
  *      static export cannot show a male button that can only be silent or a
@@ -80,17 +80,18 @@ describe('male seeds name real Edge male voices', () => {
   it('ships every usable male the free pool serves, at the natural tier', () => {
     /**
      * Cantonese has exactly one male (WanLung) and Japanese exactly one
-     * (Keita) — the pool serves nothing else. Mandarin has four and English
-     * five. Adding more than this is impossible without inventing an id, and
-     * an invented id answers 502 and falls back to the locale default, i.e.
-     * two buttons with one sound.
+     * (Keita) — the pool serves nothing else. Mandarin and English are capped
+     * at three by the 2026-12-01 trim ("no repeat the same voice"), one per
+     * accent/region. Adding more than this is impossible without inventing an
+     * id, and an invented id answers 502 and falls back to the locale default,
+     * i.e. two buttons with one sound.
      */
-    const perLocale: Record<(typeof LOCALES)[number], number> = { yue: 1, zh: 4, ja: 1, en: 5 };
+    const perLocale: Record<(typeof LOCALES)[number], number> = { yue: 1, zh: 3, ja: 1, en: 3 };
     for (const locale of LOCALES) {
       expect(RELAY_MALE_SEEDS.filter((s) => s.locale === locale), locale)
         .toHaveLength(perLocale[locale]);
     }
-    expect(RELAY_MALE_SEEDS).toHaveLength(11);
+    expect(RELAY_MALE_SEEDS).toHaveLength(8);
     for (const choice of LOCALES.flatMap((locale) => relayMaleChoicesFor(locale))) {
       expect(choice.pitchTier).toBe('mid');
       expect(choice.deliveryGender).toBe('male');
@@ -108,10 +109,10 @@ describe('male seeds name real Edge male voices', () => {
 describe('the relay gate decides whether a male button exists at all', () => {
   it('offers the male buttons while the relay is configured', () => {
     expect(edgeRelayAvailable()).toBe(true);
-    // Numbering continues after that language's Google speakers: yue #1 → #2,
-    // zh #1–#2 → #3..#6, ja #1 → #2, en #1–#5 → #6..#10.
-    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 2, zh: 3, ja: 2, en: 6 };
-    const counts: Record<(typeof LOCALES)[number], number> = { yue: 1, zh: 4, ja: 1, en: 5 };
+    // Numbering continues after that language's Google speakers: yue #2 → #3,
+    // zh #3–#5 → #6..#8, ja #1 → #2, en #3–#5 → #6..#8.
+    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 3, zh: 4, ja: 2, en: 4 };
+    const counts: Record<(typeof LOCALES)[number], number> = { yue: 1, zh: 3, ja: 1, en: 3 };
     for (const locale of LOCALES) {
       const buttons = selectRelayVoiceButtons(locale);
       expect(buttons, locale).toHaveLength(counts[locale]);

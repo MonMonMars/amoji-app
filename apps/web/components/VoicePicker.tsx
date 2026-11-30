@@ -13,11 +13,17 @@
 // button pulls optional same-bucket regional codes from the test pool for
 // auditioning.
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { selectRelayVoiceButtons, selectTtsButtons, ttsButtonSpeaker, type RelayVoiceButton, type TtsButtonVoice } from '../lib/tts-button-registry';
-import { isSingleVoiceLocale } from '../lib/tts-button-registry';
 import { activeVoiceChoice, loadVoicePicks, saveVoicePick, type VoicePickMap } from '../lib/voice-picks';
-import { addVoiceOption, edgeRelayAvailable, pitchTierLabelKey, voiceAddRemaining } from '../lib/voice-capability';
+import {
+  addVoiceOption,
+  edgeRelayAvailable,
+  freeTierCeiling,
+  pitchTierLabelKey,
+  showsFreeTierLimitNote,
+  voiceAddRemaining,
+} from '../lib/voice-capability';
 import { previewVoiceChoice, previewOsVoice } from '../lib/voice';
 import { t, type Lang } from '../lib/prefs';
 import type { VoiceLocale } from '../lib/voice-catalog';
@@ -54,22 +60,6 @@ export default function VoicePicker({
   const [showDiag, setShowDiag] = useState(false);
   const [rev, setRev] = useState(0);
   const [addNote, setAddNote] = useState<Partial<Record<VoiceLocale, string>>>({});
-  /**
-   * How many OS voices this device contributes per language. Used only to keep
-   * the "one available voice" note from contradicting the device row directly
-   * beneath it — the note is about the HOSTED tier, and saying "one" while four
-   * device voices are on screen is the kind of half-truth this picker exists to
-   * avoid.
-   */
-  const [osUsable, setOsUsable] = useState<Partial<Record<VoiceLocale, { female: number; male: number }>>>({});
-
-  const reportOs = useCallback((locale: VoiceLocale, usable: { female: number; male: number }) => {
-    setOsUsable((prev) => {
-      const cur = prev[locale];
-      if (cur && cur.female === usable.female && cur.male === usable.male) return prev;
-      return { ...prev, [locale]: usable };
-    });
-  }, []);
 
   const onTap = (button: TtsButtonVoice | RelayVoiceButton) => {
     const next = saveVoicePick(button.locale, button.id);
@@ -131,10 +121,11 @@ export default function VoicePicker({
         const activeId = pinnedRenderable
           ? pinned
           : activeVoiceChoice(locale, companionGender).id;
-        const os = osUsable[locale];
-        const osVoiceCount = os ? os.female + os.male : 0;
-        const hostedOnly = isSingleVoiceLocale(locale) && osVoiceCount === 0
-          && rows.length + maleRows.length === 1;
+        // The free tier tops out below three speakers per gender for some
+        // languages (yue 2F/1M, ja 1F/1M). Show the real numbers so the short
+        // row is explained, not a mystery. Counts come from the catalogue.
+        const ceiling = freeTierCeiling(locale);
+        const limitNote = showsFreeTierLimitNote(locale);
         const canAdd = voiceAddRemaining(locale) > 0;
         const renderButton = (button: TtsButtonVoice | RelayVoiceButton) => {
           const genderLabel = button.deliveryGender === 'male'
@@ -171,21 +162,18 @@ export default function VoicePicker({
               <h4 id={`amoji-voice-locale-${locale}`} className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/50">
                 {LANGUAGE_LABEL[locale]}
               </h4>
-              <button
-                type="button"
-                data-testid={`voice-add-${locale}`}
-                aria-label={t(lang, 'voiceAdd')}
-                title={t(lang, 'voiceAddHint')}
-                disabled={!canAdd}
-                onClick={() => onAdd(locale)}
-                className={`rounded-full border px-2.5 py-0.5 text-[10px] ${
-                  canAdd
-                    ? 'border-white/25 bg-white/10 text-white/85 hover:bg-white/15'
-                    : 'cursor-not-allowed border-white/10 bg-transparent text-white/30'
-                }`}
-              >
-                {t(lang, 'voiceAdd')}
-              </button>
+              {canAdd && (
+                <button
+                  type="button"
+                  data-testid={`voice-add-${locale}`}
+                  aria-label={t(lang, 'voiceAdd')}
+                  title={t(lang, 'voiceAddHint')}
+                  onClick={() => onAdd(locale)}
+                  className="rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-[10px] text-white/85 hover:bg-white/15"
+                >
+                  {t(lang, 'voiceAdd')}
+                </button>
+              )}
             </div>
             <div className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-2">
               {rows.map(renderButton)}
@@ -205,19 +193,22 @@ export default function VoicePicker({
                 {addNote[locale]}
               </p>
             )}
-            {hostedOnly && (
+            {limitNote && (
               <p
                 className="text-[10px] leading-relaxed text-white/40"
-                data-testid={`voice-single-note-${locale}`}
+                data-testid={`voice-limit-note-${locale}`}
               >
-                {t(lang, 'voiceOnlyOneAvailable')}
+                {t(lang, 'voiceFreeTierLimit', {
+                  language: t(lang, ceiling.languageKey),
+                  female: String(ceiling.female),
+                  male: String(ceiling.male),
+                })}
               </p>
             )}
             <OsVoiceRow
               locale={locale}
               lang={lang}
               accent={accent}
-              onInventory={(usable) => reportOs(locale, usable)}
               onPreview={(voice) => {
                 if (voice.gender === 'unknown') return;
                 if (locale !== lang) onLang(locale);

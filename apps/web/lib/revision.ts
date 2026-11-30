@@ -926,7 +926,19 @@
 // tests/voice-no-duplicate-buttons.test.ts resolves EVERY enabled button per
 // language and fails with the colliding ids. Removed-pin fallback (stored id no
 // longer exists -> language default, never silence) is pinned there too.
-export const APP_REVISION = 'r2026-11-30.327';
+// r2026-11-30.328: voice trim, 3 + 3. Owner: "still have so many useless or
+// repeated voice button" → "trim: A, but no repeat the same voice please."
+// English drops to US/UK/AU on both genders (Jenny/Sonia/Natasha,
+// Guy/Ryan/William) and Mandarin to three by dropping Yunxia, the closest twin
+// of Yunxi. Cantonese and Japanese cannot reach three — the free read-aloud
+// pool holds 2F + 1M and 1F + 1M (probed 2026-12-01) — so those pickers state
+// the real counts (`voiceFreeTierLimit`, all four UI languages) instead of
+// padding the row with a duplicate. The Add control is gone: every language is
+// at its ceiling, so it could only re-add near-duplicates. A saved pin naming
+// a deleted id still degrades to the language default, and
+// tests/voice-picker-3x3.test.ts pins the exact per-gender counts plus
+// pairwise-distinct resolved neural ids.
+export const APP_REVISION = 'r2026-11-30.328';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
