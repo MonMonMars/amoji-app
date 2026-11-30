@@ -36,6 +36,7 @@ import {
 } from './recipe-reply';
 import { sanitizeWebForSpeech, stripLaughTokens } from './speak-text';
 import { markFactTurnSpoken } from './fact-turn-quiet';
+import { isPageChromeText, recapFailedLine } from './web-summary';
 
 export interface Place {
   latitude: number;
@@ -3805,10 +3806,71 @@ function sayWhere(lang: Lang4, label: string, coarse: boolean): string {
     : `你而家喺${label}。`;
 }
 
+/**
+ * Longest spoken search tell, in code points. A tell is one mid-conversation
+ * sentence: ~12–13 s at a ~5.5 CJK chars/s TTS rate and ~4–5 s in English,
+ * and less than half of the 160-char clip this replaced. A longer snippet is
+ * refused rather than clipped — cutting a clause is exactly how the owner
+ * ended up hearing half a sentence read aloud.
+ */
+export const SEARCH_TELL_MAX_CHARS = 72;
+
+/** Separators that only appear in a feed / bullet run, never in spoken prose. */
+const SEARCH_LIST_SEPARATOR_RE = /[；;|｜·•▪◦→»›]/u;
+
+/** `A、B、C。` / `A, B, C.` — an entity run wearing a full stop, not a statement. */
+function isEntityRunClause(text: string): boolean {
+  const parts = text.split(/[、,，]/u).map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 3) return false;
+  const short = parts.filter((p) => Array.from(p.replace(/[。！？!?.\s]+$/gu, '')).length <= 8);
+  return short.length >= 3;
+}
+
+/**
+ * Reduce a fetched `Web:` / `Learn:` snippet to ONE short fact sentence, or ''.
+ *
+ * The model is asked for her own summary (WEB_SEARCH_RULE); this is only the
+ * spoken fallback when it returns nothing. Owner, three times: "the news
+ * should be a summary, no directlly read" — so a snippet survives only when it
+ * is already prose: one finished sentence, a real predicate, no chrome / nav /
+ * domain / ticker, no bullet or entity run, no mid-clause truncation. Anything
+ * else is refused and the caller says the honest line instead.
+ *
+ * Reuses the shipped chrome vocabulary (`isPageChromeText`), the news chrome
+ * predicates (`isNewsSeriesChrome`, `NEWS_OUTLET_IN_CONTENT`,
+ * `NEWS_HK_TICKER_RE`), and the sentence/fragment helpers
+ * (`newsBodySentences`, `newsHasSentenceTerminal`, `isNewsFragmentSentence`,
+ * `newsSentenceHasPredicate`) rather than duplicating any of those rules.
+ */
+export function searchTellFromSnippet(lang: Lang4, snippet: string): string {
+  const raw = tidyNewsSpacing(spokenHeadline(snippet, '', lang)).trim();
+  if (!raw) return '';
+  if (isPageChromeText(raw)) return '';
+  if (isNewsSeriesChrome(raw) || NEWS_OUTLET_IN_CONTENT.test(raw)) return '';
+  if (SEARCH_LIST_SEPARATOR_RE.test(raw)) return '';
+  if (NEWS_HK_TICKER_RE.test(raw)) return '';
+
+  const [candidate = ''] = newsBodySentences(raw);
+  const told = candidate.trim();
+  if (!told) return '';
+  // A cut-off feed tail (`…`, a dangling comma) has no finished sentence.
+  if (!newsHasSentenceTerminal(told) || /(?:…|\.{3,})$/u.test(told)) return '';
+  if (isNewsFragmentSentence(told)) return '';
+  if (!newsSentenceHasPredicate(told)) return '';
+  if (isEntityRunClause(told)) return '';
+  if (Array.from(told).length > SEARCH_TELL_MAX_CHARS) return '';
+  return told;
+}
+
 function saySearch(lang: Lang4, snippet: string): string {
   markFactTurnSpoken();
-  const bit = clip(spokenHeadline(snippet), 160);
-  if (!bit) return sayMiss(lang, 'search');
+  const raw = String(snippet ?? '').trim();
+  if (!raw) return sayMiss(lang, 'search');
+  // The lookup found something; if it cannot be reduced to one clean sentence,
+  // admit that instead of reading page chrome aloud. Same honest line as the
+  // shipped LLM-output guard (#633): found it, could not summarise it cleanly.
+  const bit = searchTellFromSnippet(lang, raw);
+  if (!bit) return recapFailedLine(lang);
   if (lang === 'en') return `I looked that up — ${bit}`;
   if (lang === 'zh') return `我查了一下 — ${bit}`;
   if (lang === 'ja') return `調べてみたよ — ${bit}`;

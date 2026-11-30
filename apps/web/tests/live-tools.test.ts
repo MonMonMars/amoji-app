@@ -29,6 +29,8 @@ import {
   placeLabel,
   planTools,
   preferLiveReply,
+  searchTellFromSnippet,
+  SEARCH_TELL_MAX_CHARS,
   userWantsWebLookup,
   weatherAccuracyLeak,
   regionalLightNewsFeedUrls,
@@ -374,6 +376,51 @@ describe('planTools', () => {
   });
 });
 
+describe('searchTellFromSnippet (spoken fallback must not recite)', () => {
+  const HK01_CHROME =
+    '香港01 AI搶飯碗 系列 近觀IT與廣告兩大受衝擊行業 系列1 先由IT行業說起';
+
+  it('rejects HK01-style series chrome in every locale', () => {
+    for (const lang of ['yue', 'zh', 'ja', 'en'] as const) {
+      expect(searchTellFromSnippet(lang, HK01_CHROME), lang).toBe('');
+    }
+  });
+
+  it('keeps one clean, finished prose sentence (positive case)', () => {
+    expect(searchTellFromSnippet('yue', '港府今日宣布，下月起擴大公共交通費用補貼計劃。'))
+      .toBe('港府今日宣布，下月起擴大公共交通費用補貼計劃。');
+    expect(searchTellFromSnippet('en', 'The study found that daily walking lowers blood pressure.'))
+      .toBe('The study found that daily walking lowers blood pressure.');
+  });
+
+  it('rejects a snippet that ends mid-clause or on a cut token', () => {
+    expect(searchTellFromSnippet('yue', '港府今日宣布，下月起擴大公共交通費用補貼')).toBe('');
+    expect(searchTellFromSnippet('yue', '港府今日宣布新措施，')).toBe('');
+    expect(searchTellFromSnippet('yue', '在香港上市的亞洲先鋒娛樂08400.HK與')).toBe('');
+    // clipAtSentence's cut marker is a truncation, not a finished sentence.
+    expect(searchTellFromSnippet('yue', '港府今日宣布，下月起擴大公共交通費用…')).toBe('');
+  });
+
+  it('rejects bullet / entity runs even when they end with a full stop', () => {
+    expect(searchTellFromSnippet('yue', 'AI與IT、廣告與零售、招聘與裁員、銀行與金融。')).toBe('');
+    expect(searchTellFromSnippet('yue', 'AI裁員；IT行業；廣告收入。')).toBe('');
+    expect(searchTellFromSnippet('en', 'AI, layoffs, IT, advertising.')).toBe('');
+  });
+
+  it('refuses an over-long sentence instead of clipping it', () => {
+    const long = `港府今日宣布，${'擴大公共交通費用補貼計劃的適用範圍同金額上限，'.repeat(3)}。`;
+    expect(Array.from(long).length).toBeGreaterThan(SEARCH_TELL_MAX_CHARS);
+    expect(searchTellFromSnippet('yue', long)).toBe('');
+  });
+
+  it('rejects page chrome, site labels and bare tickers', () => {
+    expect(searchTellFromSnippet('en', 'Read more about this story.')).toBe('');
+    expect(searchTellFromSnippet('en', 'Visit www.example.com for details.')).toBe('');
+    expect(searchTellFromSnippet('yue', '香港01。')).toBe('');
+    expect(searchTellFromSnippet('yue', '亞洲先鋒娛樂08400.HK。')).toBe('');
+  });
+});
+
 describe('gatherLiveContext', () => {
   it('does not touch the network for small talk', async () => {
     let calls = 0;
@@ -701,6 +748,29 @@ describe('gatherLiveContext', () => {
     const live = await gatherLiveContext('who is Marie Curie?', { lang: 'en', fetch: fetchImpl, cache: new Map() });
     expect(live.prompt).toContain('physicist');
     expect(live.spoken.startsWith('I looked that up')).toBe(true);
+  });
+
+  it('never puts HK01 series chrome into the spoken fallback', async () => {
+    const chrome =
+      '香港01 AI搶飯碗 系列 近觀IT與廣告兩大受衝擊行業 系列1 先由IT行業說起';
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes('wikipedia.org')) {
+        return jsonRes({ query: { pages: { '1': { index: 1, title: 'AI搶飯碗', extract: chrome } } } });
+      }
+      if (url.includes('duckduckgo.com')) return jsonRes({ AbstractText: '', RelatedTopics: [] });
+      return jsonRes({}, 404);
+    };
+    const live = await gatherLiveContext('look up AI搶飯碗 系列', {
+      lang: 'yue',
+      fetch: fetchImpl,
+      cache: new Map(),
+    });
+    expect(live.prompt).toContain('Web:');
+    expect(live.spoken).not.toContain('系列1');
+    expect(live.spoken).not.toContain('先由IT行業說起');
+    expect(live.spoken).not.toContain('香港01');
+    expect(live.spoken).toContain('照讀');
   });
 
   it('still answers a lookup honestly when every search provider fails', async () => {
