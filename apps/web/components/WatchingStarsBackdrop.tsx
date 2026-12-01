@@ -15,6 +15,9 @@
 //     middle-drag camera gesture is never intercepted;
 //   - the wheel listener is non-passive but calls preventDefault ONLY when the
 //     zoom actually moved, so at the FOV limits the page keeps its scroll.
+//   - no z-index on the root: since #654 the sky is a CHILD of the z-50 game
+//     stage, so it must stay in DOM order. A `z-[4]` here would paint over the
+//     stage's HUD and its quit button (the sky's gradient is opaque).
 import { useEffect, useRef, useState } from 'react';
 import { visibleShippedSky } from '../lib/sky-catalogue';
 import { getSkyOrientation, setSkyOrientation } from '../lib/sky-orientation';
@@ -182,7 +185,7 @@ function StarSky() {
     <div
       ref={hostRef}
       data-testid="watching-stars-backdrop"
-      className="pointer-events-none fixed inset-0 z-[4] select-none overflow-hidden"
+      className="pointer-events-none fixed inset-0 select-none overflow-hidden"
       aria-hidden
     >
       <div className="absolute inset-0 bg-gradient-to-b from-[#04070f] via-[#0a1130] to-[#010206]" />

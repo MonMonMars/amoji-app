@@ -112,6 +112,14 @@ describe('watching stars sky', () => {
     expect(html).toContain('touch-none');
   });
 
+  it('adds no z-index, so the stage HUD and its quit stay painted on top', () => {
+    // Since #654 the sky is a CHILD of the z-50 StarStage. A z-[4] here would
+    // lift the (opaque) sky above the HUD and bury the quit button.
+    const html = renderToStaticMarkup(createElement(WatchingStarsBackdrop, { active: true }));
+    expect(html).not.toMatch(/\bz-\[/);
+    expect(html).not.toMatch(/\bz-\d+\b/);
+  });
+
   it('draws the real catalogue instead of the old random particle field', () => {
     expect(BACKDROP).not.toContain('SceneFX');
     expect(BACKDROP).not.toContain('fx="stars"');
