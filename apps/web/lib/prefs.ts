@@ -130,6 +130,70 @@ export const BACKGROUNDS: BackgroundDef[] = [
     image: '/backgrounds/void.jpg', fx: 'stars' },
   { id: 'galaxy', nameKey: 'bgGalaxy', css: 'radial-gradient(ellipse 150% 55% at 50% 26%, rgba(255,255,255,.13), transparent 62%), linear-gradient(180deg, #020210 0%, #161244 100%)', scene: '#0b0b26', setting: 'outdoor',
     image: '/backgrounds/galaxy.jpg', fx: 'stars', kidSafe: true },
+  { id: 'beach', nameKey: 'bgBeach', css: 'linear-gradient(180deg, #38bdf8 0%, #22d3ee 40%, #fde68a 100%)', scene: '#0e7490', setting: 'outdoor',
+    image: '/backgrounds/beach.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'lakeside', nameKey: 'bgLakeside', css: 'linear-gradient(180deg, #7dd3fc 0%, #38bdf8 45%, #166534 100%)', scene: '#164e63', setting: 'outdoor',
+    image: '/backgrounds/lakeside.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'plaza', nameKey: 'bgPlaza', css: 'linear-gradient(180deg, #38bdf8 0%, #86efac 55%, #ca8a04 100%)', scene: '#365314', setting: 'outdoor',
+    image: '/backgrounds/plaza.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'sunflower', nameKey: 'bgSunflower', css: 'linear-gradient(180deg, #38bdf8 0%, #facc15 55%, #166534 100%)', scene: '#365314', setting: 'outdoor',
+    image: '/backgrounds/sunflower.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'resort', nameKey: 'bgResort', css: 'linear-gradient(180deg, #38bdf8 0%, #2dd4bf 45%, #fde68a 100%)', scene: '#0f766e', setting: 'outdoor',
+    image: '/backgrounds/resort.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'hotel', nameKey: 'bgHotel', css: 'linear-gradient(180deg, #7dd3fc 0%, #e7e5e4 50%, #a8a29e 100%)', scene: '#44403c', setting: 'outdoor',
+    image: '/backgrounds/hotel.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'pool', nameKey: 'bgPool', css: 'linear-gradient(180deg, #38bdf8 0%, #22d3ee 50%, #155e75 100%)', scene: '#0e7490', setting: 'outdoor',
+    image: '/backgrounds/pool.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'infinity', nameKey: 'bgInfinity', css: 'linear-gradient(180deg, #38bdf8 0%, #0ea5e9 50%, #0c4a6e 100%)', scene: '#0c4a6e', setting: 'outdoor',
+    image: '/backgrounds/infinity.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'lagoon', nameKey: 'bgLagoon', css: 'linear-gradient(180deg, #38bdf8 0%, #2dd4bf 45%, #115e59 100%)', scene: '#134e4a', setting: 'outdoor',
+    image: '/backgrounds/lagoon.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'forest', nameKey: 'bgForest', css: 'linear-gradient(180deg, #86efac 0%, #22c55e 45%, #14532d 100%)', scene: '#14532d', setting: 'outdoor',
+    image: '/backgrounds/forest.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'yard', nameKey: 'bgYard', css: 'linear-gradient(180deg, #7dd3fc 0%, #86efac 50%, #166534 100%)', scene: '#3f6212', setting: 'outdoor',
+    image: '/backgrounds/yard.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'ship', nameKey: 'bgShip', css: 'linear-gradient(180deg, #38bdf8 0%, #0ea5e9 45%, #1e3a8a 100%)', scene: '#1e3a8a', setting: 'outdoor',
+    image: '/backgrounds/ship.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'cruise', nameKey: 'bgCruise', css: 'linear-gradient(180deg, #38bdf8 0%, #0ea5e9 50%, #1d4ed8 100%)', scene: '#1e40af', setting: 'outdoor',
+    image: '/backgrounds/cruise.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'dock', nameKey: 'bgDock', css: 'linear-gradient(180deg, #38bdf8 0%, #22d3ee 45%, #0369a1 100%)', scene: '#0e7490', setting: 'outdoor',
+    image: '/backgrounds/dock.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'school', nameKey: 'bgSchool', css: 'linear-gradient(180deg, #38bdf8 0%, #86efac 45%, #d6b370 100%)', scene: '#a16207', setting: 'outdoor',
+    image: '/backgrounds/school.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'playground', nameKey: 'bgPlayground', css: 'linear-gradient(180deg, #38bdf8 0%, #86efac 50%, #4d7c0f 100%)', scene: '#3f6212', setting: 'outdoor',
+    image: '/backgrounds/playground.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'japangarden', nameKey: 'bgJapanGarden', css: 'linear-gradient(180deg, #38bdf8 0%, #5eead4 45%, #166534 100%)', scene: '#115e59', setting: 'outdoor',
+    image: '/backgrounds/japangarden.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'fuji', nameKey: 'bgFuji', css: 'linear-gradient(180deg, #38bdf8 0%, #7dd3fc 40%, #166534 100%)', scene: '#164e63', setting: 'outdoor',
+    image: '/backgrounds/fuji.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'zengarden', nameKey: 'bgZenGarden', css: 'linear-gradient(180deg, #7dd3fc 0%, #e7e5e4 50%, #166534 100%)', scene: '#57534e', setting: 'outdoor',
+    image: '/backgrounds/zengarden.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'beachcove', nameKey: 'bgBeachCove', css: 'linear-gradient(180deg, #38bdf8 0%, #22d3ee 45%, #fde68a 100%)', scene: '#0e7490', setting: 'outdoor',
+    image: '/backgrounds/beachcove.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'beachresort', nameKey: 'bgBeachResort', css: 'linear-gradient(180deg, #38bdf8 0%, #2dd4bf 45%, #fde68a 100%)', scene: '#0f766e', setting: 'outdoor',
+    image: '/backgrounds/beachresort.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'parkentrance', nameKey: 'bgParkEntrance', css: 'linear-gradient(180deg, #38bdf8 0%, #f9a8d4 50%, #fde68a 100%)', scene: '#9d174d', setting: 'outdoor',
+    image: '/backgrounds/parkentrance.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'coaster', nameKey: 'bgCoaster', css: 'linear-gradient(180deg, #38bdf8 0%, #60a5fa 45%, #f97316 100%)', scene: '#1d4ed8', setting: 'outdoor',
+    image: '/backgrounds/coaster.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'carousel', nameKey: 'bgCarousel', css: 'linear-gradient(180deg, #38bdf8 0%, #fde68a 50%, #86efac 100%)', scene: '#a16207', setting: 'outdoor',
+    image: '/backgrounds/carousel.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'parkcastle', nameKey: 'bgParkCastle', css: 'linear-gradient(180deg, #38bdf8 0%, #c4b5fd 45%, #86efac 100%)', scene: '#6d28d9', setting: 'outdoor',
+    image: '/backgrounds/parkcastle.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'waterride', nameKey: 'bgWaterRide', css: 'linear-gradient(180deg, #38bdf8 0%, #22d3ee 45%, #166534 100%)', scene: '#0e7490', setting: 'outdoor',
+    image: '/backgrounds/waterride.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'sakuraschool', nameKey: 'bgSakuraSchool', css: 'linear-gradient(180deg, #fda4af 0%, #fb7185 40%, #86efac 100%)', scene: '#9d174d', setting: 'outdoor',
+    image: '/backgrounds/sakuraschool.jpg', fx: 'petals', kidSafe: true },
+  { id: 'sakurapark', nameKey: 'bgSakuraPark', css: 'linear-gradient(180deg, #7dd3fc 0%, #fda4af 50%, #86efac 100%)', scene: '#9f1239', setting: 'outdoor',
+    image: '/backgrounds/sakurapark.jpg', fx: 'petals', kidSafe: true },
+  { id: 'sakurabusstop', nameKey: 'bgSakuraBusStop', css: 'linear-gradient(180deg, #7dd3fc 0%, #fb7185 45%, #e7e5e4 100%)', scene: '#9d174d', setting: 'outdoor',
+    image: '/backgrounds/sakurabusstop.jpg', fx: 'petals', kidSafe: true },
+  { id: 'sakurastreet', nameKey: 'bgSakuraStreet', css: 'linear-gradient(180deg, #fda4af 0%, #fb7185 40%, #fce7f3 100%)', scene: '#9f1239', setting: 'outdoor',
+    image: '/backgrounds/sakurastreet.jpg', fx: 'petals', kidSafe: true },
+  { id: 'sakurashrine', nameKey: 'bgSakuraShrine', css: 'linear-gradient(180deg, #7dd3fc 0%, #fda4af 45%, #166534 100%)', scene: '#9d174d', setting: 'outdoor',
+    image: '/backgrounds/sakurashrine.jpg', fx: 'petals', kidSafe: true },
+  { id: 'sakurabridge', nameKey: 'bgSakuraBridge', css: 'linear-gradient(180deg, #7dd3fc 0%, #fb7185 45%, #38bdf8 100%)', scene: '#0e7490', setting: 'outdoor',
+    image: '/backgrounds/sakurabridge.jpg', fx: 'petals', kidSafe: true },
 ];
 
 export interface LangDef {
@@ -155,6 +219,14 @@ export type StrKey =
   | 'startChat' | 'back' | 'settings' | 'sayHi' | 'storyContinue' | 'typing'
   | 'bgVoid' | 'bgAurora' | 'bgEmber' | 'bgSakura' | 'bgAbyss' | 'bgRain' | 'bgSunset' | 'bgMeadow'
   | 'bgCloudsea' | 'bgNeon' | 'bgSnowmoon' | 'bgGalaxy'
+  | 'bgBeach' | 'bgLakeside' | 'bgPlaza' | 'bgSunflower'
+  | 'bgResort' | 'bgHotel' | 'bgPool' | 'bgInfinity'
+  | 'bgLagoon' | 'bgForest' | 'bgYard' | 'bgShip'
+  | 'bgCruise' | 'bgDock' | 'bgSchool' | 'bgPlayground'
+  | 'bgJapanGarden' | 'bgFuji' | 'bgZenGarden' | 'bgBeachCove'
+  | 'bgBeachResort' | 'bgParkEntrance' | 'bgCoaster' | 'bgCarousel'
+  | 'bgParkCastle' | 'bgWaterRide' | 'bgSakuraSchool' | 'bgSakuraPark'
+  | 'bgSakuraBusStop' | 'bgSakuraStreet' | 'bgSakuraShrine' | 'bgSakuraBridge'
   // v0.9.3 flow: splash → login → select → chat
   | 'splashStart' | 'splashOpenSetup' | 'legalScrollHint' | 'gateScrollHint'
   | 'rulesViewTitle'
@@ -535,6 +607,38 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   bgNeon: { en: 'Neon City', yue: '霓虹都市', zh: '霓虹都市', ja: 'ネオン都市' },
   bgSnowmoon: { en: 'Snow Moon', yue: '雪月', zh: '雪月夜', ja: '雪の月夜' },
   bgGalaxy: { en: 'Milky Way', yue: '銀河', zh: '银河', ja: '天の川' },
+  bgBeach: { en: 'Beach', yue: '海灘', zh: '海滩', ja: 'ビーチ' },
+  bgLakeside: { en: 'Lakeside', yue: '湖畔', zh: '湖畔', ja: '湖畔' },
+  bgPlaza: { en: 'Plaza', yue: '廣場', zh: '广场', ja: '広場' },
+  bgSunflower: { en: 'Sunflowers', yue: '向日葵', zh: '向日葵', ja: 'ひまわり' },
+  bgResort: { en: 'Resort', yue: '度假村', zh: '度假村', ja: 'リゾート' },
+  bgHotel: { en: 'Hotel', yue: '酒店', zh: '酒店', ja: 'ホテル' },
+  bgPool: { en: 'Pool', yue: '泳池', zh: '泳池', ja: 'プール' },
+  bgInfinity: { en: 'Infinity Pool', yue: '無邊泳池', zh: '无边泳池', ja: 'インフィニティプール' },
+  bgLagoon: { en: 'Lagoon', yue: '潟湖', zh: '泻湖', ja: 'ラグーン' },
+  bgForest: { en: 'Forest', yue: '森林', zh: '森林', ja: '森' },
+  bgYard: { en: 'Yard', yue: '庭院', zh: '庭院', ja: '庭' },
+  bgShip: { en: 'Ship', yue: '帆船', zh: '帆船', ja: 'ヨット' },
+  bgCruise: { en: 'Cruise', yue: '郵輪', zh: '邮轮', ja: 'クルーズ' },
+  bgDock: { en: 'Dock', yue: '碼頭', zh: '码头', ja: '桟橋' },
+  bgSchool: { en: 'School', yue: '校園', zh: '校园', ja: '校庭' },
+  bgPlayground: { en: 'Playground', yue: '遊樂場', zh: '游乐场', ja: '公園' },
+  bgJapanGarden: { en: 'Japanese Garden', yue: '日本庭園', zh: '日本庭园', ja: '日本庭園' },
+  bgFuji: { en: 'Mount Fuji', yue: '富士山', zh: '富士山', ja: '富士山' },
+  bgZenGarden: { en: 'Zen Garden', yue: '禪庭', zh: '禅庭', ja: '枯山水' },
+  bgBeachCove: { en: 'Beach Cove', yue: '海灣沙灘', zh: '海湾沙滩', ja: '入り江' },
+  bgBeachResort: { en: 'Beach Resort', yue: '海灘度假村', zh: '海滩度假村', ja: 'ビーチリゾート' },
+  bgParkEntrance: { en: 'Park Entrance', yue: '樂園入口', zh: '乐园入口', ja: '園の入口' },
+  bgCoaster: { en: 'Coaster', yue: '過山車', zh: '过山车', ja: 'コースター' },
+  bgCarousel: { en: 'Carousel', yue: '旋轉木馬', zh: '旋转木马', ja: 'メリーゴーランド' },
+  bgParkCastle: { en: 'Castle Court', yue: '城堡廣場', zh: '城堡广场', ja: 'お城広場' },
+  bgWaterRide: { en: 'Water Ride', yue: '漂流河', zh: '漂流河', ja: 'ウォーターライド' },
+  bgSakuraSchool: { en: 'Sakura School', yue: '櫻花校園', zh: '樱花校园', ja: '桜の学校' },
+  bgSakuraPark: { en: 'Sakura Park', yue: '櫻花公園', zh: '樱花公园', ja: '桜の公園' },
+  bgSakuraBusStop: { en: 'Sakura Bus Stop', yue: '櫻花巴士站', zh: '樱花公交站', ja: '桜のバス停' },
+  bgSakuraStreet: { en: 'Sakura Street', yue: '櫻花街', zh: '樱花街', ja: '桜並木の街' },
+  bgSakuraShrine: { en: 'Sakura Shrine', yue: '櫻花神社', zh: '樱花神社', ja: '桜の神社' },
+  bgSakuraBridge: { en: 'Sakura Bridge', yue: '櫻花橋', zh: '樱花桥', ja: '桜の橋' },
   splashStart: { en: 'START', yue: '開始', zh: '开始', ja: 'はじめる' },
   legalScrollHint: {
     en: 'Scroll to the end to unlock Accept.',
@@ -2050,11 +2154,18 @@ export function backgroundById(id: string): BackgroundDef {
   return BACKGROUNDS.find((b) => b.id === id) ?? BACKGROUNDS[0]!;
 }
 
-/** A, B, C… from the daytime → nighttime order. Empty when the id is unknown. */
+/** A, B, C… from catalog order, then AA, AB… after Z. Empty when the id is unknown. */
 export function backgroundLetter(id: string): string {
   const i = BACKGROUNDS.findIndex((b) => b.id === id);
-  if (i < 0 || i > 25) return '';
-  return String.fromCharCode(65 + i);
+  if (i < 0) return '';
+  let n = i + 1;
+  let s = '';
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
 }
 
 export function usePrefs(): [Prefs, (patch: Partial<Prefs>) => void, boolean] {

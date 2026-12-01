@@ -938,7 +938,10 @@
 // a deleted id still degrades to the language default, and
 // tests/voice-picker-3x3.test.ts pins the exact per-gender counts plus
 // pairwise-distinct resolved neural ids.
-export const APP_REVISION = 'r2026-11-30.328';
+// r2026-11-30.329: illustrated select cards for 17, 18, 25, 26, and 39-46
+// (Mizuka v3 smaller-head / longer-body) plus 32 sunny chat backgrounds in
+// the picker, baked/wired on DESKTOP. Official meadow/sakura set unchanged.
+export const APP_REVISION = 'r2026-11-30.329';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
