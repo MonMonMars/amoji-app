@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { t, loadPrefs } from '../lib/prefs';
 import { fanDragIntent } from '../lib/arc-fan-input';
+import { createFanWheel, type FanWheel } from '../lib/wheel-nav';
 
 export type ArcPose = {
   x: number;
@@ -101,20 +102,6 @@ export function arcPose(offset: number, step: number, centerScale = 1.1): ArcPos
   };
 }
 
-/**
- * Nearest ancestor that can take a vertical wheel, or null at the document
- * edge. The fan uses this to hand a plain vertical wheel back to the page
- * instead of hijacking it (the select board has a single shared scroller).
- */
-function verticalScrollParent(el: HTMLElement): HTMLElement | null {
-  for (let node = el.parentElement; node; node = node.parentElement) {
-    const overflowY = window.getComputedStyle(node).overflowY;
-    if (overflowY !== 'auto' && overflowY !== 'scroll') continue;
-    if (node.scrollHeight > node.clientHeight + 1) return node;
-  }
-  return null;
-}
-
 function Chevron({ dir }: { dir: 'left' | 'right' }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="relative z-10 h-6 w-6" aria-hidden="true">
@@ -154,6 +141,8 @@ export default function ArcFan<T extends { id: string }>({
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const suppress = useRef(false);
   const indexRef = useRef(0);
+  // Wheel policy state (accumulated notch + cooldown) survives re-renders.
+  const wheelRef = useRef<FanWheel | null>(null);
   const [compact, setCompact] = useState(false);
   // Match HScrollRow: portrait always; compact/scene decide mouse/trackpad on first
   // client paint so chevrons do not false→true flash after the effect (Mon t530).
@@ -258,18 +247,30 @@ export default function ArcFan<T extends { id: string }>({
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    // Sideways intent (trackpad swipe / shift+wheel) steps the fan. A plain
-    // vertical wheel belongs to whatever page scroller owns the fan — the
-    // select board has exactly one and the row must not trap it. With no
-    // vertical scroller around (e.g. the minigame picker) a vertical wheel
-    // still walks the ring.
+    // A plain vertical wheel (every desktop mouse) steps the ring exactly like
+    // a sideways trackpad swipe or shift+wheel does — the old code handed
+    // every vertical notch to the page, so a mouse could never move the cards
+    // (owner 2026-12-01). At the ring's ends the notch goes back to the page.
+    const wheel = wheelRef.current ?? (wheelRef.current = createFanWheel());
     const onWheel = (event: WheelEvent) => {
-      const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
-      const delta = horizontal ? event.deltaX : event.deltaY;
-      if (Math.abs(delta) < 8) return;
-      if (!horizontal && verticalScrollParent(el)) return;
+      const decision = wheel.decide({
+        deltaX: event.deltaX,
+        deltaY: event.deltaY,
+        deltaMode: event.deltaMode,
+        shiftKey: event.shiftKey,
+        ctrlKey: event.ctrlKey,
+        index: indexRef.current,
+        count: items.length,
+        now: performance.now(),
+      });
+      // Ring end: hand the notch back to the page instead of swallowing it.
+      // No preventDefault here, so the browser bubbles the wheel to the board's
+      // one vertical scroller (or the document, at the edge) exactly as before.
+      if (!decision.consume) return;
+      // The fan owns this notch: stop the page from scrolling as well.
       event.preventDefault();
-      const next = indexRef.current + (delta > 0 ? 1 : -1);
+      if (!decision.step) return;
+      const next = indexRef.current + decision.step;
       const item = items[next];
       if (!item) return;
       indexRef.current = next;
