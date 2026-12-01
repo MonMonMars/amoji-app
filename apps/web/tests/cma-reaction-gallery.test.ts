@@ -59,7 +59,8 @@ describe('CMA reaction gallery catalog', () => {
     expect(CMA_REACTION_OWNER_DELETE_CODES).toContain('CMA00352');
     expect(CMA_REACTION_OWNER_DELETE_CODES).toContain('CMA00358');
     expect(CMA_REACTION_DROPPED_CODES.length).toBeGreaterThanOrEqual(50);
-    expect(CMA_REACTION_GALLERY).toHaveLength(13);
+    // 13 owner #1–23 keepers + 108 New-poke batch clips (CMA00448–CMA00555).
+    expect(CMA_REACTION_GALLERY).toHaveLength(121);
     expect(missingCmaReactionCodes()).toEqual([]);
     expect(listCmaReactionCodes()).toEqual(expectedCmaReactionCodes());
     expect(cmaReactionByCode('CMA00304')).toBeNull();
@@ -262,8 +263,19 @@ describe('poke SFX inventory + selection → playback pool', () => {
     forgetCmaReactionPickCache();
     resetWantedCmaReactionRotation();
 
+    // The owner Want list is seeded on first visit, so the enabled pool is the
+    // Wanted female poke set — never the whole gallery. The 108 New-poke
+    // reaction SFX (CMA00448–CMA00555) are rail one-shots: they stay out of the
+    // body-poke rotation until the owner explicitly Wants one.
     const femaleAll = enabledPokeReactionClips({ gender: 'female' }).map((c) => c.code);
-    expect(femaleAll).toEqual(pokeRoleClips({ gender: 'female' }).map((c) => c.code));
+    expect(femaleAll).toEqual(wantedCmaReactionClips({ gender: 'female', role: 'poke' }).map((c) => c.code));
+    expect(femaleAll).toEqual([
+      'CMA00350', 'CMA00351', 'CMA00354', 'CMA00359', 'CMA00360',
+      'CMA00363', 'CMA00364', 'CMA00365', 'CMA00366',
+    ]);
+    expect(pokeRoleClips({ gender: 'female' }).length).toBeGreaterThan(femaleAll.length);
+    expect(pokeRoleClips({ gender: 'female' }).some((c) => c.code === 'CMA00449')).toBe(true);
+    expect(femaleAll).not.toContain('CMA00449');
     expect(femaleAll).not.toContain('CMA00335');
     expect(femaleAll).toContain('CMA00363');
     expect(femaleAll).toContain('CMA00350');

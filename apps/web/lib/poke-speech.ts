@@ -1,4 +1,5 @@
 import type { Lang } from './prefs';
+import { POKE_REACTION_SFX, type PokeReactionFamily } from './cma-reaction-gallery';
 
 /**
  * Short spoken reactions for a poke.
@@ -174,20 +175,35 @@ export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): str
 }
 
 /**
- * The right-hand "poke voice" rail (owner 2026-11-30) needs a stable, numbered
- * list of every shipped poke line. Exactly 7 chips, zone-agnostic — one per
- * `POKE_LINES` entry, in bank order. `variant` is the same index
- * `playPokeBurst(..., pokeN)` accepts, so tapping a chip speaks exactly one
- * deterministic line.
+ * The right-hand "poke voice" rail. Owner 2026-12-01: "the right buttons are
+ * the poke voice, but 1 to 7 are the same, any others?" — seven TTS readings
+ * of seven sentences are one voice, so they were heard as the same button.
+ *
+ * The seven chips are now seven DISTINCT recorded reaction families
+ * (`POKE_REACTION_SFX`: ouch / oh / what / yelp / arrr / huh / gasp). They are
+ * one-shot SFX, not sentences: the rail plays the clip directly and never
+ * routes it through `speak()`. `n` and `variant` keep their old 1..7 / 0..6
+ * meaning, so the rail markup and callbacks stay stable.
+ *
+ * `POKE_LINES` still answers a body-hit poke; it is deliberately not deleted.
  */
 export interface PokeVoiceChip {
   /** Stable 1-based rail number. */
   n: number;
-  /** Index into the shared bank — the existing `pokeN` argument. */
+  /** Index into the rail's SFX list — the existing `pokeN`-style argument. */
   variant: number;
+  /** Distinct reaction family, so two chips can never share one sound. */
+  family: PokeReactionFamily;
+  /** CMA code of the recorded one-shot. */
+  code: string;
+  /** Filename under /voice-clips/cma-reaction/. */
+  file: string;
 }
 
-export const POKE_VOICE_CHIPS: readonly PokeVoiceChip[] = POKE_LINES.en.map((_, variant) => ({
+export const POKE_VOICE_CHIPS: readonly PokeVoiceChip[] = POKE_REACTION_SFX.map((sfx, variant) => ({
   n: variant + 1,
   variant,
+  family: sfx.family,
+  code: sfx.code,
+  file: sfx.file,
 }));

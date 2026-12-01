@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { listIdlePickerRows, idlePickerRowFor } from '../lib/idle-chat-picker';
-import { IDLE_RAIL_POSES } from '../lib/idle-rail-poses';
+import { IDLE_RAIL_MAX, IDLE_RAIL_MIN, IDLE_RAIL_POSES, resolveIdleRail } from '../lib/idle-rail-poses';
 import { idleByClipId, IDLE_LIBRARY } from '../lib/idle-library';
 import { CHAT_IDLE_CURATED, curatedRailByClipId } from '../lib/idle-curated-rail';
 import { committedOwnerPickerSelection } from '../lib/owner-picker-ship-set';
@@ -61,8 +61,15 @@ describe('in-chat idle picker rows (r282)', () => {
   it('lists the owner 採用 idles that survived the 9–12 duty pruning, with C-codes', () => {
     const picker = listIdlePickerRows();
     const ids = new Set(picker.map((r) => r.clipId));
-    // 2026-12-01: the rail is exactly the IDLE_RAIL_POSES table (10 rows).
-    expect(picker).toHaveLength(IDLE_RAIL_POSES.length);
+    // 2026-12-01: the rail is resolved from the committed owner pick (9–12).
+    // IDLE_RAIL_POSES is the situation catalog, not the rail itself.
+    expect(picker.length).toBeGreaterThanOrEqual(IDLE_RAIL_MIN);
+    expect(picker.length).toBeLessThanOrEqual(IDLE_RAIL_MAX);
+    const resolution = resolveIdleRail();
+    for (const id of resolution.ownerClipIds) {
+      if (id === 'IdleMixamoStanding' || id === 'IdleNeutral') continue;
+      expect(ids.has(id), `owner pick ${id} missing from rail`).toBe(true);
+    }
     for (const clipId of committedOwnerPickerSelection().idleClipIds ?? []) {
       // C15 (IdleMixamoStanding) is a second neutral stand — same situation as
       // C14 — so it was deleted from the rail on purpose, not lost.
@@ -87,15 +94,16 @@ describe('in-chat idle picker rows (r282)', () => {
   });
 
   it('pins a picker idle and persists it across a cache reload', () => {
-    const row = idlePickerRowFor('lib_C160');
+    // C159 is one of the table rows used to top the owner pick up to 9.
+    const row = idlePickerRowFor('lib_C159');
     expect(row?.playable).toBe(true);
 
-    expect(saveIdlePick('demo-char', 'lib_C160')).toBe('lib_C160');
-    expect(idlePickFor('demo-char')).toBe('lib_C160');
+    expect(saveIdlePick('demo-char', 'lib_C159')).toBe('lib_C159');
+    expect(idlePickFor('demo-char')).toBe('lib_C159');
 
     // Simulate a page reload: drop the in-memory cache, re-read localStorage.
     forgetIdlePickCache();
-    expect(idlePickFor('demo-char')).toBe('lib_C160');
+    expect(idlePickFor('demo-char')).toBe('lib_C159');
 
     // A pin saved before the 9–12 pruning (C164 was a duplicate situation) no
     // longer resolves to a rail row — the chat page drops it instead of
@@ -159,10 +167,11 @@ describe('seven Shapeweld motions (r282)', () => {
 
   it('appears ONLY in the picker — never on a curated rail', () => {
     expect(CHAT_IDLE_CURATED).toHaveLength(39);
-    // C164/C165 are the two that were deleted from the rail on 2026-12-01
-    // (duplicate situations), so only C156–C160 are still listed there.
-    const STILL_ON_RAIL = ['lib_C156', 'lib_C157', 'lib_C158', 'lib_C159', 'lib_C160'];
-    const PRUNED = ['lib_C164', 'lib_C165'];
+    // C164/C165 were deleted from the catalog on 2026-12-01 (duplicate
+    // situations). The owner-driven rail tops up to 9, so C156–C159 are listed;
+    // C160 stays in the library right after them and is not on the rail.
+    const STILL_ON_RAIL = ['lib_C156', 'lib_C157', 'lib_C158', 'lib_C159'];
+    const PRUNED = ['lib_C160', 'lib_C164', 'lib_C165'];
     for (const clipId of NEW) {
       expect(curatedRailByClipId(clipId)).toBeUndefined();
     }

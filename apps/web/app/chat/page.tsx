@@ -11,7 +11,7 @@ import { clearIdlePick, idlePickFor, saveIdlePick } from '../../lib/idle-pick';
 import { idlePickerRowFor } from '../../lib/idle-chat-picker';
 import { idleRailPoseFor } from '../../lib/idle-rail-poses';
 import ChatIdlePokeRails from '../../components/ChatIdlePokeRails';
-import { playPokeBurst } from '../../lib/voice';
+import { playPokeRailSfx } from '../../lib/poke-rail-sfx';
 import MiniGamePicker, { MiniGameMenuButton } from '../../components/MiniGamePicker';
 import DevPanel from '../../components/DevPanel';
 import FallbackNotice from '../../components/FallbackNotice';
@@ -380,10 +380,10 @@ function ChatRoom() {
         />}
       </div>
       {/* r2026-11-30 — two in-room trigger rails. No sheet, no scrim: the left
-          column lists idle chips 1..N, the right column lists the 7 poke voice
-          chips. Both live in the side margin (see lib/chat-rails-geometry.ts),
-          so the character stays fully visible while a chip is tapped and while
-          the resulting line plays.
+          column lists the owner-selected idle chips (9–12), the right column
+          lists the 7 distinct poke reaction SFX. Both live in the side margin
+          (see lib/chat-rails-geometry.ts), so the character stays fully visible
+          while a chip is tapped and while the one-shot plays.
           2026-12-01: no `faceOnly` exclusion — the owner asked for the rails on
           Pixel and Mira too. The 2D face box now leaves a 48 px gutter each
           side (faceColumnRect) so the chips cannot overlap it; a pinned pose
@@ -394,7 +394,9 @@ function ChatRoom() {
           pinnedClipId={pinnedIdle}
           onPick={pickIdle}
           onAuto={resumeAutoIdle}
-          onPokeVoice={(variant) => playPokeBurst(character.id, prefs.lang, 'torso', variant)}
+          // Right rail = seven distinct one-shot reaction SFX. Body-hit pokes
+          // still go through playPokeBurst (spoken line + zone SFX) in ChatPanel.
+          onPokeVoice={(variant) => playPokeRailSfx(variant)}
         />
       )}
       {pickerOpen && (

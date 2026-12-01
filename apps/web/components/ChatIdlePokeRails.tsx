@@ -10,10 +10,11 @@
 // margin of the stage, one chip per row, numbered so they take almost no
 // horizontal space.
 //
-// Owner 2026-12-01: the left rail is exactly `IDLE_RAIL_POSES.length` (10)
-// chips, each a different SITUATION (the table owns the name + purpose), and
-// the right rail is exactly 7 zone-agnostic poke voices (`POKE_VOICE_CHIPS`).
-// Chips and poses cannot drift: both lists are derived, never hand-written here.
+// Owner 2026-12-01: the left rail is 9–12 chips resolved from the owner's
+// committed selection (`resolveIdleRail()` → `listIdlePickerRows()`), each a
+// different SITUATION; the right rail is exactly 7 distinct recorded reaction
+// SFX (`POKE_VOICE_CHIPS`). Both lists are derived, never hand-written here, so
+// the owner's pick and the chips cannot drift apart.
 //
 // Geometry is owned by lib/chat-rails-geometry.ts — the same numbers this
 // component applies inline are the ones the layout test asserts against the
@@ -51,7 +52,7 @@ export default function ChatIdlePokeRails({
   pinnedClipId: string | null;
   onPick: (clipId: string) => void;
   onAuto: () => void;
-  /** `variant` is the index into the shared 7-line poke bank. */
+  /** `variant` is the index into the 7 reaction-SFX families on the rail. */
   onPokeVoice: (variant: number) => void;
 }) {
   const rows = listIdlePickerRows();
@@ -134,13 +135,18 @@ export default function ChatIdlePokeRails({
         })}
       </div>
 
-      {/* RIGHT — poke voice. Exactly 7 chips, zone-agnostic: the same seven
-          lines answer a poke anywhere, so no chip names a body part. */}
+      {/* RIGHT — poke voice. Exactly 7 chips, one distinct recorded reaction
+          family each (ouch / oh / what / yelp / arrr / huh / gasp), so no two
+          buttons can sound the same.
+          NON-SCROLLING (owner 2026-12-01): seven chips always fit the rail
+          band, even on a 320×568 phone (7 × 40 px = 280 px inside a 360 px
+          band), so this group is deliberately NOT a scroll container. Only the
+          left rail may scroll, and only when the owner pick needs 12 chips. */}
       <div
         data-testid="chat-rails-poke"
         role="group"
         aria-label={t(lang, 'chatRailsGroupPoke')}
-        className="chat-rail-scroll pointer-events-auto absolute flex flex-col items-center overflow-y-auto overscroll-contain"
+        className="pointer-events-auto absolute flex flex-col items-center overflow-visible"
         style={{ ...columnStyle, right: 'env(safe-area-inset-right, 0px)' }}
       >
         {POKE_VOICE_CHIPS.map((chip) => {
@@ -154,10 +160,7 @@ export default function ChatIdlePokeRails({
               data-poke-variant={chip.variant}
               aria-label={label}
               title={label}
-              onClick={(e) => {
-                e.currentTarget.scrollIntoView({ block: 'nearest' });
-                onPokeVoice(chip.variant);
-              }}
+              onClick={() => onPokeVoice(chip.variant)}
               style={{ width: HIT_SIZE, height: HIT_SIZE }}
               className="flex shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
             >

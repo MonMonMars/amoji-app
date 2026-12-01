@@ -1175,7 +1175,29 @@
 //   the character at the same sky: get/set/subscribe over {az, alt, fov},
 //   default looking up 40° south. (Serial .350 — .342 and .344–.349 are held
 //   by sibling branches / already on main.)
-export const APP_REVISION = 'r2026-12-01.350';
+// r2026-12-01.351: the two rails honour the owner's own selection again.
+// · LEFT rail: `resolveIdleRail()` rebuilds the chips from `ownerIdleClipIds()`
+//   plus the enabled `ownerIdleRailNums()` (both via
+//   `committedOwnerPickerSelection()`), so the fixed 10-pose table shipped in
+//   .333 can no longer bypass his pick. It renders 9 chips: five of his owner
+//   ids directly (IdleInnersceneSam, IdleRpmFStanding001, IdleMixamoIdle,
+//   IdleMixamoBreathing, IdleMixamoHappy), his two extra neutral stands
+//   (IdleMixamoStanding, IdleNeutral) resolve into the IdleMixamoIdle situation
+//   instead of becoming a duplicate chip, and C156–C159 top the rail up to the
+//   owner's 9-chip minimum. One chip per SITUATION, never two of the same pose.
+// · RIGHT rail: the 7 poke chips are 7 DIFFERENT recorded reaction families —
+//   ouch / oh / what / yelp / arrr / huh / gasp — played as one-shot SFX via
+//   `lib/poke-rail-sfx.ts`. They used to be 7 sentences read by the one active
+//   TTS voice, which is why every button sounded the same. Body-hit pokes keep
+//   the spoken `POKE_LINES` bank and the Want/zone clip table untouched.
+// · The owner's 108 "New poke" clips (CMA00448–CMA00555) join the CMA catalog;
+//   the rail uses seven of them and none of them enter body-poke rotation until
+//   the owner taps Want.
+// · `tests/chat-rails.test.tsx` now asserts the recorded layer differs per chip
+//   (family + code + file), that each file exists on disk, and that the right
+//   rail is a non-scrolling 7-chip grid; `tests/idle-picker-c-numbers.test.ts`
+//   asserts the rail comes from the owner pick, not from a static table.
+export const APP_REVISION = 'r2026-12-01.351';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
