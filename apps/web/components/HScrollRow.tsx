@@ -17,6 +17,7 @@
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { t, loadPrefs } from '../lib/prefs';
+import { rowWheelResult, setScrollLeftInstant, wheelAxis, wheelDelta } from '../lib/wheel-nav';
 
 function Chevron({ dir }: { dir: 'left' | 'right' }) {
   return (
@@ -170,6 +171,33 @@ export default function HScrollRow({
     centerSelected('smooth');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
+
+  useEffect(() => {
+    // Desktop mouse: a plain vertical wheel moves this strip sideways (owner
+    // 2026-12-01: "the middle scrolling on mouse to scroll the cards"). This
+    // row had no wheel listener at all, so a mouse could only use the chevrons.
+    // At either end nothing here can move, so the notch is left to the page
+    // scroller instead of being swallowed.
+    const el = ref.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey) return; // pinch zoom is not a scroll
+      // A sideways trackpad swipe (or shift+wheel) is already the strip's own
+      // native scroll — leave it to the browser so its momentum and feel stay
+      // exactly as before. Only the vertical notch, which this row used to
+      // ignore, is translated to scrollLeft here.
+      if (wheelAxis(event) !== 'vertical') return;
+      const result = rowWheelResult(
+        { scrollLeft: el.scrollLeft, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth },
+        wheelDelta(event),
+      );
+      if (!result.consumed) return; // row end: the page keeps scrolling
+      event.preventDefault();
+      setScrollLeftInstant(el, result.left);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   const nudge = (dir: number) => {
     const el = ref.current;

@@ -1047,7 +1047,23 @@
 //   the owner's three 採用 picks instead of the deleted demo rotation.
 // · `tests/owner-perf-picks.test.ts` / `tests/owner-song-picks.test.ts` pin the
 //   stale-blob, real-music-button-query and listen-MV cases.
-export const APP_REVISION = 'r2026-12-01.340';
+// r2026-12-01.343: a PC mouse wheel now moves the cards (owner: "allow PC
+//   scrolling on mouse to scroll the cards in character selection and
+//   background and voice. the middle scrolling on mouse to scroll the cards").
+// · `lib/wheel-nav.ts` is the one policy for both card surfaces: a plain
+//   vertical notch = one card, 260 ms apart (a spun wheel cannot skip the
+//   cast), line/page deltaModes normalised, ctrl+wheel (pinch zoom) untouched,
+//   and the old sideways trackpad / shift+wheel path keeps its exact direction.
+// · ArcFan — character, background and language fans — no longer hands EVERY
+//   vertical notch to the page (that is why a mouse could never move a card).
+//   It steps the ring and hands the notch back at the first/last card, so the
+//   board's single scroller still works and nothing is scroll-trapped.
+// · HScrollRow — the wardrobe strips — had no wheel listener at all; a vertical
+//   notch now moves `scrollLeft`, and is released at either end. A sideways
+//   trackpad swipe stays native, so its momentum feels exactly as before.
+// · The voice row is a wrapping grid with no horizontal overflow, so its cards
+//   are reached by the page wheel, which is left alone.
+export const APP_REVISION = 'r2026-12-01.343';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

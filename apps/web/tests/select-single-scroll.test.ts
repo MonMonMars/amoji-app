@@ -83,8 +83,11 @@ describe('select board uses exactly one vertical scroll container', () => {
 
   it('does not trap the page wheel inside a fan card row', () => {
     const fan = read('components/ArcFan.tsx');
-    // A plain vertical wheel must fall through to the page scroller.
-    expect(fan).toContain('verticalScrollParent(el)');
+    // r2026-12-01: a vertical wheel is no longer handed to the page wholesale —
+    // it steps the cards (owner: a PC mouse must scroll the cards). What keeps
+    // this from becoming a trap is the hand-off at the ring's ends, which is
+    // pinned in wheel-cards.test.ts.
+    expect(fan).not.toContain('verticalScrollParent');
     // Vertical panning on touch is still the page's.
     expect(fan).toContain('touch-pan-y');
     expect(fan).not.toContain('touch-none');
