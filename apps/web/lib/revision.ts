@@ -950,7 +950,27 @@
 // (tests/voice-no-duplicate-buttons.test.ts), never to silence. The Settings
 // catalogue row for HiuGaai keeps its keep/delete verdict but no longer gets
 // an audition button (the id is no longer a shipping Edge voice).
-export const APP_REVISION = 'r2026-11-30.330';
+// r2026-11-30.331: the deployed /selftest page no longer runs the whole test
+// suite. Owner-visible defect it fixes: a merged, fully-green `pages` run at
+// fa1865b4 failed on /selftest because the suite had grown to 441 files /
+// ~3191 tests / ~170 s and Next.js kills a static page at 60 s per attempt,
+// three attempts, then fails the build — the site stayed on the previous
+// revision until a manual rerun. The page now bakes a curated 24-file subset
+// (lib/selftest-subset.ts: poke motion, voice wiring, reply hygiene, news,
+// volume, revision stamp, i18n string hygiene) under a 25 s hard budget, and
+// says ON the page that it is a subset, with what that proves and a link to
+// the CI workflow that runs the full suite. Every failure mode — red tests,
+// timeout, vitest missing, crash — renders text; none can fail the export.
+// The full suite still runs in ci.yml (`pnpm -r test`), unchanged.
+// A second owner-visible defect is fixed on the same page: failure text used to
+// bake the export machine's checkout path (`file:///D:/…`, `D:\…\node_modules`),
+// so the published page differed per machine and leaked the local path. Every
+// free-text channel now passes through lib/selftest-scrub.ts before it is sliced.
+// (.325/.326/.327 went to the voice-dedupe, idle-cadence and BGM branches,
+// .328 to the voice trim, .329 to the illustrated select cards and .330 to the
+// Cantonese trim while this fix was in review, so the serial renumbers again
+// per the P2f ledger.)
+export const APP_REVISION = 'r2026-11-30.331';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

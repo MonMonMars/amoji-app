@@ -77,6 +77,23 @@ describe('sitemap.xml route', () => {
   });
 });
 
+describe('selftest page: public but unindexed, static but cheap', () => {
+  const src = readFileSync(resolve(__dirname, '../app/selftest/page.tsx'), 'utf8');
+
+  it('is still a statically exported page carrying the build revision', () => {
+    expect(src).toContain("export const dynamic = 'force-static'");
+    expect(src).toContain("export const runtime = 'nodejs'");
+    expect(src).toContain('APP_REVISION');
+  });
+
+  it('stays disallowed for crawlers and absent from the sitemap', () => {
+    const r = robots();
+    const rules = Array.isArray(r.rules) ? r.rules[0] : r.rules;
+    expect(rules?.disallow).toContain('/selftest');
+    expect(sitemap().every((e) => !e.url.includes('selftest'))).toBe(true);
+  });
+});
+
 describe('JSON-LD payload', () => {
   it('declares WebApplication + robot-face SoftwareApplication', () => {
     const src = readFileSync(resolve(__dirname, '../components/JsonLd.tsx'), 'utf8');
