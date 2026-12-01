@@ -26,15 +26,17 @@ export interface VoiceOption {
 }
 
 export const VOICE_CATALOG: readonly VoiceOption[] = [
-  // Cantonese Edge pool — exactly three ids, by owner decision 2026-11-22:
-  // WanLung (only male), HiuMaan (calmer female), HiuGaai (brighter female).
-  // No other zh-HK Edge voice may be added here; paid APIs were declined.
-  // The `speech` rows below are the OS fallback tier, not extra Edge voices.
-  { locale: 'yue', engine: 'edge', gender: 'female', id: 'zh-HK-HiuMaanNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese female — calmer register (owner pool).' },
-  { locale: 'yue', engine: 'edge', gender: 'female', id: 'zh-HK-HiuGaaiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese female — brighter register (owner pool).' },
+  // Cantonese Edge pool — exactly two ids after the owner's 2026-12-01
+  // one-voice ruling: WanLung (the only male) and HiuMaan (the only female).
+  // HiuGaai was dropped: `tl=yue-HK` and `tl=yue` are byte-identical on the
+  // Google tier, so the second female button was one speaker behind two
+  // labels. No other zh-HK Edge voice may be added here; paid APIs were
+  // declined. The `speech` rows below are the OS fallback tier, not Edge
+  // voices.
+  { locale: 'yue', engine: 'edge', gender: 'female', id: 'zh-HK-HiuMaanNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese female — the only one (owner 2026-12-01).' },
   { locale: 'yue', engine: 'edge', gender: 'male', id: 'zh-HK-WanLungNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese male — the only Cantonese male (owner pool).' },
   { locale: 'yue', engine: 'speech', gender: 'female', id: 'HiuMaan', shipping: true, license: 'browser', latency: 'low', notes: 'Prefer Microsoft HiuMaan when installed.' },
-  { locale: 'yue', engine: 'speech', gender: 'female', id: 'HiuGaai', shipping: true, license: 'browser', latency: 'low', notes: 'Alt Cantonese female.' },
+  { locale: 'yue', engine: 'speech', gender: 'female', id: 'HiuGaai', shipping: true, license: 'browser', latency: 'low', notes: 'Installed OS voice name (not a picker button); kept for device fallback.' },
   { locale: 'yue', engine: 'speech', gender: 'female', id: 'Sin-ji', shipping: true, license: 'browser', latency: 'low', notes: 'Apple Cantonese female — OS fallback tier.' },
   { locale: 'yue', engine: 'speech', gender: 'female', id: '粤語', shipping: true, license: 'browser', latency: 'low', notes: 'Google 粤語（香港）name match.' },
   { locale: 'yue', engine: 'speech', gender: 'male', id: 'WanLung', shipping: true, license: 'browser', latency: 'low', notes: 'Microsoft WanLung when installed.' },
@@ -312,9 +314,11 @@ const EDGE_TIER_VOICE: Record<
 > = {
   yue: {
     female: {
+      // One Cantonese female after the 2026-12-01 one-voice ruling. Every tier
+      // names her; the tier prosody in edgeProsodyForTier still separates them.
       deep: 'zh-HK-HiuMaanNeural',
       mid: 'zh-HK-HiuMaanNeural',
-      bright: 'zh-HK-HiuGaaiNeural',
+      bright: 'zh-HK-HiuMaanNeural',
     },
     male: {
       deep: 'zh-HK-WanLungNeural',

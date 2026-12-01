@@ -11,9 +11,9 @@ import { isFemaleNeuralVoice, isMaleNeuralVoice } from '../lib/voice-catalog';
 // coexistence, and the proxy URL round-trip.
 
 describe('edgeStyleFor — voice × emotion style resolution (r131)', () => {
-  it('want-list Cantonese uses a zh-HK voice and keeps male characters male', () => {
+  it('want-list Cantonese uses the one zh-HK female voice and keeps male characters male', () => {
     const female = buildEdgeSsml('你好呀', { lang: 'yue', gender: 'female', character: 'a01-shino' });
-    expect(female).toContain("voice name='zh-HK-HiuGaaiNeural'");
+    expect(female).toContain("voice name='zh-HK-HiuMaanNeural'");
     expect(female).toContain("xml:lang='zh-HK'");
     // Delivery gender must match — opts.gender wins (male pin → WanLung).
     const male = buildEdgeSsml('你好呀', { lang: 'yue', gender: 'male', character: 'a98-ethan' });

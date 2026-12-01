@@ -83,7 +83,7 @@ describe('cast roster', () => {
     }
     for (const c of CHARACTERS.filter((x) => x.gender === 'female')) {
       expect(c.voiceHint?.en).toBe('en-HK-YanNeural');
-      expect(c.voiceHint?.yue).toBe('zh-HK-HiuGaaiNeural');
+      expect(c.voiceHint?.yue).toBe('zh-HK-HiuMaanNeural');
     }
     expect(CHARACTERS.find((c) => c.id === 'a75-sorano')?.gender).toBe('female');
     expect(CHARACTERS.find((c) => c.id === 'a77-sasha')?.gender).toBe('male');

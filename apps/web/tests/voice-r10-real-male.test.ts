@@ -78,11 +78,12 @@ describe('R10 Edge pitch-tier voice ids — huge persona gaps', () => {
     }
   });
 
-  it('yue male shares WanLung but gets extreme prosody; yue female deep≠bright id', () => {
+  it('yue shares one id per gender but gets extreme prosody (1F/1M)', () => {
     expect(edgeVoiceIdForTier('yue', 'male', 'deep')).toBe('zh-HK-WanLungNeural');
     expect(edgeVoiceIdForTier('yue', 'male', 'bright')).toBe('zh-HK-WanLungNeural');
     expect(edgeVoiceIdForTier('yue', 'female', 'deep')).toBe('zh-HK-HiuMaanNeural');
-    expect(edgeVoiceIdForTier('yue', 'female', 'bright')).toBe('zh-HK-HiuGaaiNeural');
+    expect(edgeVoiceIdForTier('yue', 'female', 'mid')).toBe('zh-HK-HiuMaanNeural');
+    expect(edgeVoiceIdForTier('yue', 'female', 'bright')).toBe('zh-HK-HiuMaanNeural');
     expect(edgeProsodyForTier('deep').pitch).toBeLessThanOrEqual(-0.34);
     expect(edgeProsodyForTier('bright').pitch).toBeGreaterThanOrEqual(0.38);
     expect(edgeProsodyForTier('bright').pitch - edgeProsodyForTier('deep').pitch).toBeGreaterThanOrEqual(0.70);

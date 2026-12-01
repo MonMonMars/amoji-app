@@ -1,8 +1,9 @@
 // Per-character Edge voice. The free read-aloud list does not have one
-// unique neural voice per companion in every language (zh-HK has two female
-// voices and one male; ja-JP has one of each). Every roster id still gets
-// its own slot: a gender-correct voice, then a pitch and pace no other
-// character in that language shares. Web Speech uses the same pitch and pace.
+// unique neural voice per companion in every language (zh-HK now has one
+// female and one male after the owner's 2026-12-01 one-voice ruling; ja-JP
+// has one of each). Every roster id still gets its own slot: a gender-correct
+// voice, then a pitch and pace no other character in that language shares.
+// Web Speech uses the same pitch and pace.
 
 import { CHARACTERS } from './prefs';
 import type { VoiceLocale } from './voice-catalog';
@@ -26,7 +27,8 @@ interface PoolVoice {
 const POOLS: Record<VoiceLocale, { female: PoolVoice[]; male: PoolVoice[] }> = {
   yue: {
     female: [
-      { id: 'zh-HK-HiuGaaiNeural', ssmlLang: 'zh-HK' },
+      // HiuGaai dropped with the second Cantonese female button (2026-12-01).
+      // Pitch + pace below still separate every female character.
       { id: 'zh-HK-HiuMaanNeural', ssmlLang: 'zh-HK' },
     ],
     male: [
@@ -165,7 +167,7 @@ const MALE_IDS = CHARACTERS.filter((c) => c.gender === 'male').map((c) => c.id).
 // a female range, so male slots stay at or below his natural pitch.
 const YUE_MALE_PITCH = [0, -0.06, -0.1, -0.14, -0.04, -0.12];
 // WanLung is naturally unhurried; negative SSML rate deltas made male 廣東話
-// feel sluggish vs female HiuMaan/HiuGaai. Keep spread for cast separation.
+// feel sluggish vs female HiuMaan. Keep spread for cast separation.
 const YUE_MALE_RATE = [0.06, 0.02, 0.1, 0.04, 0.12, 0.08];
 
 function assignTuned(

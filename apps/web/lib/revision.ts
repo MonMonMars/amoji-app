@@ -941,7 +941,16 @@
 // r2026-11-30.329: illustrated select cards for 17, 18, 25, 26, and 39-46
 // (Mizuka v3 smaller-head / longer-body) plus 32 sunny chat backgrounds in
 // the picker, baked/wired on DESKTOP. Official meadow/sakura set unchanged.
-export const APP_REVISION = 'r2026-11-30.329';
+// r2026-11-30.330: one Cantonese female. Owner: "one button, one real voice."
+// `tl=yue` and `tl=yue-HK` return byte-identical MP3s on the Google tier, so
+// HiuGaai was a second label on HiuMaan, not a second voice. Cantonese is now
+// 1F (HiuMaan) + 1M (WanLung); English, Mandarin and Japanese are untouched.
+// The derived note reads `Cantonese: 1 female + 1 male available on the free
+// voice tier.` A saved pick on the removed HiuGaai id degrades to HiuMaan
+// (tests/voice-no-duplicate-buttons.test.ts), never to silence. The Settings
+// catalogue row for HiuGaai keeps its keep/delete verdict but no longer gets
+// an audition button (the id is no longer a shipping Edge voice).
+export const APP_REVISION = 'r2026-11-30.330';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

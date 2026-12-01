@@ -493,10 +493,12 @@ export interface VoiceChoice {
 // variants (Tracy / Danny / Google 粤語).
 //
 // ---- Cantonese (yue) voice policy — owner decision 2026-11-22 --------------
-// Pixel limited the Edge neural pool to exactly three voices:
+// Pixel limited the Edge neural pool to exactly three voices; on 2026-12-01
+// the owner dropped the second female (Google returns byte-identical audio
+// for `yue` and `yue-HK`, so two buttons were one speaker):
 //   WanLung  (zh-HK-WanLungNeural)  male — the only Cantonese male
-//   HiuMaan  (zh-HK-HiuMaanNeural)  female — calmer register
-//   HiuGaai  (zh-HK-HiuGaaiNeural)  female — brighter register
+//   HiuMaan  (zh-HK-HiuMaanNeural)  female — the only Cantonese female
+// HiuGaai (zh-HK-HiuGaaiNeural) is no longer offered by the picker or cast.
 // No fourth vendor and no paid TTS API (Doubao / Volcano / Speechify declined;
 // they are proprietary and cannot be licensed here anyway). Every yue list
 // below therefore names its Edge voice FIRST, the Apple OS fallback SECOND
@@ -517,7 +519,7 @@ export const VOICE_MATRIX: Record<string, Partial<Record<Lang, VoiceChoice[]>>> 
   // genki idol — brightest, quickest voice in the cast
   kizuna: {
     yue: [
-      { lang: 'zh-HK', names: ['HiuGaai', 'Sin-ji', 'Female'], basePitch: 1.12, baseRate: 1.08 },
+      { lang: 'zh-HK', names: ['HiuMaan', 'Sin-ji', 'Female'], basePitch: 1.12, baseRate: 1.08 },
       { lang: 'zh-TW', names: ['Mei-Jia', 'Female'], basePitch: 1.14, baseRate: 1.06 },
     ],
     zh: [
@@ -549,7 +551,7 @@ export const VOICE_MATRIX: Record<string, Partial<Record<Lang, VoiceChoice[]>>> 
   // fiery streamer — hot-blooded, fast chatter
   ember: {
     yue: [
-      { lang: 'zh-HK', names: ['HiuGaai', 'Sin-ji', 'Female'], basePitch: 1.1, baseRate: 1.06 },
+      { lang: 'zh-HK', names: ['HiuMaan', 'Sin-ji', 'Female'], basePitch: 1.1, baseRate: 1.06 },
     ],
     zh: [
       { lang: 'zh-CN', names: ['Xiaorui', 'Female'], basePitch: 1.12, baseRate: 1.05 },
@@ -609,7 +611,7 @@ export const VOICE_MATRIX: Record<string, Partial<Record<Lang, VoiceChoice[]>>> 
   // sunny sportswoman — bright, crisp, energetic
   yuki: {
     yue: [
-      { lang: 'zh-HK', names: ['HiuGaai', 'Sin-ji', 'Female'], basePitch: 1.08, baseRate: 1.04 },
+      { lang: 'zh-HK', names: ['HiuMaan', 'Sin-ji', 'Female'], basePitch: 1.08, baseRate: 1.04 },
     ],
     zh: [
       { lang: 'zh-CN', names: ['Xiaorui', 'Female'], basePitch: 1.1, baseRate: 1.04 },
@@ -704,7 +706,7 @@ export const VOICE_MATRIX: Record<string, Partial<Record<Lang, VoiceChoice[]>>> 
   },
   mochi: {
     yue: [
-      { lang: 'zh-HK', names: ['HiuGaai', 'Sin-ji', 'Female'], basePitch: 1.16, baseRate: 0.96 },
+      { lang: 'zh-HK', names: ['HiuMaan', 'Sin-ji', 'Female'], basePitch: 1.16, baseRate: 0.96 },
       { lang: 'zh-TW', names: ['Mei-Jia', 'Female'], basePitch: 1.16, baseRate: 0.96 },
     ],
     zh: [
@@ -750,7 +752,7 @@ export const VOICE_MATRIX: Record<string, Partial<Record<Lang, VoiceChoice[]>>> 
   },
   rin: {
     yue: [
-      { lang: 'zh-HK', names: ['HiuGaai', 'Sin-ji', 'Female'], basePitch: 1.1, baseRate: 1.08 },
+      { lang: 'zh-HK', names: ['HiuMaan', 'Sin-ji', 'Female'], basePitch: 1.1, baseRate: 1.08 },
       { lang: 'zh-TW', names: ['Mei-Jia', 'Female'], basePitch: 1.12, baseRate: 1.06 },
     ],
     zh: [
@@ -813,7 +815,7 @@ export const VOICE_MATRIX: Record<string, Partial<Record<Lang, VoiceChoice[]>>> 
   // bubbly gyaru — highest pitch, fastest chatter
   marin: {
     yue: [
-      { lang: 'zh-HK', names: ['HiuGaai', 'Sin-ji', 'Female'], basePitch: 1.14, baseRate: 1.06 },
+      { lang: 'zh-HK', names: ['HiuMaan', 'Sin-ji', 'Female'], basePitch: 1.14, baseRate: 1.06 },
     ],
     zh: [
       { lang: 'zh-CN', names: ['Xiaoyi', 'Female'], basePitch: 1.15, baseRate: 1.06 },
@@ -919,7 +921,7 @@ export const VOICE_MATRIX: Record<string, Partial<Record<Lang, VoiceChoice[]>>> 
   // bouncy bunny — the highest, fastest giggle in the cast
   ruby: {
     yue: [
-      { lang: 'zh-HK', names: ['HiuGaai', 'Sin-ji', 'Female'], basePitch: 1.16, baseRate: 1.08 },
+      { lang: 'zh-HK', names: ['HiuMaan', 'Sin-ji', 'Female'], basePitch: 1.16, baseRate: 1.08 },
     ],
     zh: [
       { lang: 'zh-CN', names: ['Xiaoyi', 'Female'], basePitch: 1.17, baseRate: 1.08 },
@@ -980,7 +982,7 @@ export const VOICE_MATRIX: Record<string, Partial<Record<Lang, VoiceChoice[]>>> 
   // dhahlia — bright floral sprite, quick and sunny
   dhahlia: {
     yue: [
-      { lang: 'zh-HK', names: ['HiuGaai', 'Sin-ji', 'Female'], basePitch: 1.1, baseRate: 1.04 },
+      { lang: 'zh-HK', names: ['HiuMaan', 'Sin-ji', 'Female'], basePitch: 1.1, baseRate: 1.04 },
     ],
     zh: [
       { lang: 'zh-CN', names: ['Xiaorui', 'Female'], basePitch: 1.12, baseRate: 1.05 },
@@ -1025,7 +1027,7 @@ export const VOICE_MATRIX: Record<string, Partial<Record<Lang, VoiceChoice[]>>> 
   // kitagawa — bright gyaru cosplayer, bubbly and quick (r110)
   kitagawa: {
     yue: [
-      { lang: 'zh-HK', names: ['HiuGaai', 'Sin-ji', 'Female'], basePitch: 1.18, baseRate: 1.06 },
+      { lang: 'zh-HK', names: ['HiuMaan', 'Sin-ji', 'Female'], basePitch: 1.18, baseRate: 1.06 },
     ],
     zh: [
       { lang: 'zh-CN', names: ['Xiaoyi', 'Female'], basePitch: 1.16, baseRate: 1.05 },

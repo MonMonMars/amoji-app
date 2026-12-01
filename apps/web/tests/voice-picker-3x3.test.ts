@@ -15,8 +15,9 @@
  * different regions can resolve to one speaker.
  *
  * Where a language cannot reach three, the expected number is the catalogue
- * ceiling, not a wish — the free read-aloud pool lists exactly two Cantonese
- * females (HiuMaan, HiuGaai) and one Cantonese male (WanLung), and one
+ * ceiling, not a wish — the free read-aloud pool serves exactly one Cantonese
+ * female (HiuMaan after the owner dropped HiuGaai: `yue` and `yue-HK` are the
+ * same MP3 on the Google tier) and one Cantonese male (WanLung), plus one
  * Japanese female (Nanami) and one Japanese male (Keita) as of the 2026-12-01
  * probe. A fourth name there answers 502 and falls back to the locale default,
  * which is two buttons with one sound — the bug, not the fix.
@@ -42,7 +43,7 @@ const LOCALES: readonly VoiceLocale[] = ['yue', 'zh', 'ja', 'en'];
 /** Exactly what the picker must show. `3` is the rule; the smaller numbers are
  *  the free pool's real ceiling (see the header comment). */
 const EXPECTED: Record<VoiceLocale, { female: number; male: number }> = {
-  yue: { female: 2, male: 1 },
+  yue: { female: 1, male: 1 },
   zh: { female: 3, male: 3 },
   ja: { female: 1, male: 1 },
   en: { female: 3, male: 3 },
@@ -174,9 +175,9 @@ describe('the free-tier note explains a short row instead of looking broken', ()
     // The sentence the owner will actually read on the Cantonese picker.
     expect(t('en', 'voiceFreeTierLimit', {
       language: t('en', 'voiceRegionCantonese'),
-      female: '2',
+      female: '1',
       male: '1',
-    })).toBe('Cantonese: 2 female + 1 male available on the free voice tier.');
+    })).toBe('Cantonese: 1 female + 1 male available on the free voice tier.');
     expect(t('en', 'voiceFreeTierLimit', {
       language: t('en', 'voiceRegionJapanese'),
       female: '1',

@@ -1,9 +1,13 @@
 /**
- * Cantonese (yue) is limited to the owner's three Edge voices — 2026-11-22.
+ * Cantonese (yue) is limited to the owner's Edge voices — 2026-11-22, trimmed
+ * to two on 2026-12-01:
  *
  *   WanLung  zh-HK-WanLungNeural  male   — the ONLY Cantonese male
- *   HiuMaan  zh-HK-HiuMaanNeural  female — calmer
- *   HiuGaai  zh-HK-HiuGaaiNeural  female — brighter
+ *   HiuMaan  zh-HK-HiuMaanNeural  female — the ONLY Cantonese female
+ *
+ * HiuGaai was dropped with the second female picker button: `tl=yue` and
+ * `tl=yue-HK` return byte-identical MP3s on the Google tier, so two buttons
+ * were one speaker ("one button, one real voice").
  *
  * The OS fallback tier must stay intact underneath: Apple Sin-ji (female) /
  * Sin-ju (male), then the generic Female/Male token so Windows Tracy/Danny and
@@ -22,10 +26,10 @@ import {
   synthNameList,
 } from '../lib/voice-catalog';
 
-const YUE_EDGE = ['zh-HK-HiuGaaiNeural', 'zh-HK-HiuMaanNeural', 'zh-HK-WanLungNeural'] as const;
-const EDGE_NAMES = new Set(['WanLung', 'HiuMaan', 'HiuGaai']);
+const YUE_EDGE = ['zh-HK-HiuMaanNeural', 'zh-HK-WanLungNeural'] as const;
+const EDGE_NAMES = new Set(['WanLung', 'HiuMaan']);
 const MALE_NAME = /^(WanLung|Sin-ju|Male)$/i;
-const FEMALE_NAME = /^(HiuMaan|HiuGaai|Sin-ji|Female)$/i;
+const FEMALE_NAME = /^(HiuMaan|Sin-ji|Female)$/i;
 
 interface TestVoice {
   name: string;
@@ -36,7 +40,6 @@ interface TestVoice {
 const DECLARED_FALLBACK: readonly TestVoice[] = [
   { name: 'WanLung', lang: 'zh-HK' },
   { name: 'HiuMaan', lang: 'zh-HK' },
-  { name: 'HiuGaai', lang: 'zh-HK' },
   { name: 'Sin-ji', lang: 'zh-HK' },
   { name: 'Sin-ju', lang: 'zh-HK' },
   { name: 'Mei-Jia', lang: 'zh-TW' },
@@ -77,14 +80,14 @@ function matrixGender(characterId: string): 'female' | 'male' {
   return yueChoices(characterId, 'female')[0]?.names.includes('Male') ? 'male' : 'female';
 }
 
-describe('Cantonese Edge pool — exactly the owner’s three voices', () => {
-  it('lists no Cantonese Edge voice beyond WanLung / HiuMaan / HiuGaai', () => {
+describe('Cantonese Edge pool — exactly the owner’s two voices', () => {
+  it('lists no Cantonese Edge voice beyond WanLung / HiuMaan', () => {
     const edgeYue = VOICE_CATALOG.filter((v) => v.locale === 'yue' && v.engine === 'edge');
     expect([...new Set(edgeYue.map((v) => v.id))].sort()).toEqual([...YUE_EDGE].sort());
     expect(edgeYue.every((v) => v.shipping)).toBe(true);
   });
 
-  it('never resolves a pitch tier to a fourth Cantonese Edge id', () => {
+  it('never resolves a pitch tier to a third Cantonese Edge id', () => {
     const ids = new Set(
       (['deep', 'mid', 'bright'] as const).flatMap((tier) =>
         (['female', 'male'] as const).map((gender) => edgeVoiceIdForTier('yue', gender, tier)),
@@ -93,7 +96,7 @@ describe('Cantonese Edge pool — exactly the owner’s three voices', () => {
     expect([...ids].sort()).toEqual([...YUE_EDGE].sort());
   });
 
-  it('assigns the whole roster out of the same three ids', () => {
+  it('assigns the whole roster out of the same two ids', () => {
     expect(ROSTER.length).toBeGreaterThan(40);
     const used = new Set(ROSTER.map((c) => edgeCastVoice(c.id, 'yue')!.id));
     expect([...used].sort()).toEqual([...YUE_EDGE].sort());
@@ -131,13 +134,13 @@ describe('male cast reaches a male Cantonese voice', () => {
 describe('female cast reaches a female Cantonese voice', () => {
   const females = ROSTER.filter((c) => c.gender === 'female');
 
-  it('every female gets HiuMaan/HiuGaai on Edge and never WanLung on fallback', () => {
+  it('every female gets HiuMaan on Edge and never WanLung on fallback', () => {
     for (const c of females) {
       const edge = edgeCastVoice(c.id, 'yue')!;
-      expect(['zh-HK-HiuMaanNeural', 'zh-HK-HiuGaaiNeural'], c.id).toContain(edge.id);
+      expect(edge.id, c.id).toBe('zh-HK-HiuMaanNeural');
 
       const first = yueChoices(c.id, 'female')[0]!;
-      expect(['HiuMaan', 'HiuGaai'], c.id).toContain(first.names[0]);
+      expect(first.names[0], c.id).toBe('HiuMaan');
       expect(first.names, c.id).not.toContain('WanLung');
       expect(first.names, c.id).not.toContain('Sin-ju');
       expect(first.names, c.id).not.toContain('Male');
@@ -190,7 +193,7 @@ describe('no character resolves an empty Cantonese voice', () => {
     }
   });
 
-  it('every yue list starts on one of the three Edge names', () => {
+  it('every yue list starts on one of the two Edge names', () => {
     for (const id of Object.keys(VOICE_MATRIX)) {
       const first = VOICE_MATRIX[id]?.yue?.[0];
       if (!first) continue;

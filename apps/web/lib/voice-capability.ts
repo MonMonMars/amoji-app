@@ -285,8 +285,7 @@ interface VoiceSeed {
  * rule is one per accent/region, so the three female buttons are three
  * countries, not three spellings of one woman:
  *
- *   yue  HiuMaan  Cantonese, calmer register  (yue)
- *        HiuGaai  Cantonese, brighter register (yue-HK tag)
+ *   yue  HiuMaan  Cantonese female (the only one — see below)
  *   zh   Xiaoxiao Mainland standard  (zh-CN)
  *        HsiaoChen Taiwan             (zh-TW)
  *        Xiaoyi   Hong Kong Mandarin  (zh-HK tag; NOT Cantonese audio)
@@ -295,11 +294,15 @@ interface VoiceSeed {
  *        Sonia    UK
  *        Natasha  Australia
  *
+ * Owner decision 2026-12-01 (second pass): Cantonese ships ONE female. On the
+ * Google tier `tl=yue-HK` and `tl=yue` return byte-identical MP3s, so the two
+ * female buttons were one speaker behind two labels — the exact "many buttons,
+ * same voice" report. HiuGaai is dropped rather than kept as a second label.
  * The free read-aloud pool is the ceiling, not a preference: it lists exactly
- * three zh-HK voices (2F/1M) and two ja-JP voices (1F/1M) as of the 2026-12-01
- * probe, which is why yue and ja cannot reach three per gender. Adding a
- * fourth name there would answer 502 and fall back to the locale default =
- * two buttons, one sound — the bug this change removes.
+ * three zh-HK voices and two ja-JP voices (1F/1M) as of the 2026-12-01 probe,
+ * which is why yue and ja cannot reach three per gender. Adding a fourth name
+ * there would answer 502 and fall back to the locale default = two buttons,
+ * one sound — the bug this change removes.
  *
  * One seed = one button. The old deep/mid/bright expansion was three labels
  * over one unprocessed MP3 after the pitch chain was retired, so it is gone
@@ -314,13 +317,10 @@ const VOICE_SEEDS: readonly VoiceSeed[] = [
   // the free relay (probed 2026-12-01).
   //
   // CAVEAT measured 2026-12-01: `tl=yue-HK` and `tl=yue` return the SAME MP3
-  // bytes (15552 B each), so on the Google tier alone the two Cantonese
-  // females are one speaker. They are two real speakers on the Edge tier
-  // (HiuMaan calmer / HiuGaai brighter, owner decision in #561), which is the
-  // tier a desktop/Android browser reaches. Do not describe this row as two
-  // distinct gTTS speakers.
+  // bytes (15552 B each), so on the Google tier they are one speaker behind
+  // two labels. The owner's ruling: one button, one real voice — HiuGaai is
+  // gone, not renamed. Cantonese is HiuMaan (female) + WanLung (male) only.
   { locale: 'yue', tl: 'yue', deliveryGender: 'female', labelKey: 'voiceRegionCantonese', edgeVoiceId: 'zh-HK-HiuMaanNeural' },
-  { locale: 'yue', tl: 'yue-HK', deliveryGender: 'female', labelKey: 'voiceRegionCantoneseBright', edgeVoiceId: 'zh-HK-HiuGaaiNeural' },
 
   { locale: 'zh', tl: 'zh-CN', deliveryGender: 'female', labelKey: 'voiceRegionMandarin', edgeVoiceId: 'zh-CN-XiaoxiaoNeural' },
   { locale: 'zh', tl: 'zh-TW', deliveryGender: 'female', labelKey: 'voiceRegionTaiwan', edgeVoiceId: 'zh-TW-HsiaoChenNeural' },
@@ -523,10 +523,10 @@ export function relayMaleCount(locale: VoiceLocale): number {
  * so a note built from this can never disagree with the buttons above it.
  *
  * The ceiling is a fact about the free pool, not a preference: the Microsoft
- * read-aloud list has exactly two Cantonese females, one Cantonese male, one
- * Japanese female and one Japanese male (probed 2026-12-01). Inventing a
- * fourth name there returns 502 and falls back to the locale default — two
- * buttons, one sound.
+ * read-aloud list has one Cantonese female after the 2026-12-01 one-voice
+ * ruling, one Cantonese male, one Japanese female and one Japanese male
+ * (probed 2026-12-01). Inventing a fourth name there returns 502 and falls
+ * back to the locale default — two buttons, one sound.
  */
 export interface FreeTierCeiling {
   female: number;
@@ -557,7 +557,7 @@ export function freeTierCeiling(locale: VoiceLocale): FreeTierCeiling {
 /**
  * True when the free tier cannot fill the three-per-gender picker for this
  * language, so the picker must say why the row is short instead of looking
- * broken. Currently yue (2F/1M) and ja (1F/1M); false for zh and en, which
+ * broken. Currently yue (1F/1M) and ja (1F/1M); false for zh and en, which
  * reach 3+3.
  */
 export function showsFreeTierLimitNote(locale: VoiceLocale): boolean {

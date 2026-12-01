@@ -1,11 +1,36 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-11-29.313` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Tip on main:** `r2026-11-30.329` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
 **Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + r271–r313. Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
+
+## Priority now — one Cantonese female, one Cantonese male (r2026-11-30.329)
+
+Landed 2026-12-01. Owner decision: **drop the second Cantonese female entirely.**
+The picker used to show two female Cantonese buttons (HiuMaan and HiuGaai), but on
+the Google Translate audio tier `tl=yue` and `tl=yue-HK` return **byte-identical
+MP3s** — one speaker behind two labels, the “many buttons, same voice” report.
+Cantonese now ships **1 female (HiuMaan) + 1 male (WanLung)**. English, Mandarin
+and Japanese are untouched. The in-app note is derived from the live counts and
+now reads: `Cantonese: 1 female + 1 male available on the free voice tier.`
+
+### 0. Refresh first (stale shell hides the change)
+
+- [ ] Hard refresh, or tap **Refresh** on the “Update ready” chip, or remove + re-add the home-screen icon. Splash footer must read **`r2026-11-30.329`**.
+- [ ] Open Settings → Voice (and the select-screen voice row): Cantonese shows **exactly one female** and **exactly one male** button.
+
+### 1. Cantonese is one female + one male
+
+- [ ] Cantonese female row: is there **one** female button (HiuMaan), not two?
+- [ ] Is the male button still WanLung, and does it stay male when tapped?
+- [ ] Tap the Cantonese female, then the male, then the female again: do they sound like **two different people** (no repeat, no silence)?
+- [ ] Read the note under the Cantonese row: does it say **“Cantonese: 1 female + 1 male available on the free voice tier.”**?
+- [ ] If a female Cantonese voice was pinned **before** this update, does she still speak (fall back to HiuMaan) instead of going silent?
+- [ ] Spot-check English / Mandarin / Japanese rows: unchanged counts (English 3F/3M, Mandarin 3F/3M, Japanese 1F/1M)?
+- [ ] Report: `ROW: voice-canto-one DEVICE: <model>` + two-females / silent / repeat / wrong-note / en-zh-ja-changed / ok
 
 ## Priority now — the r2026-11-30 chat trigger rails (idle left · poke voice right)
 

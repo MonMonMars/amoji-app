@@ -112,7 +112,8 @@ export const PROMOTE_SELECT_ID = 'a104-simplebrownsailorjk';
 export const SELECT_LOWER_ID = 'a99-miyora';
 
 export const MALE_VOICE = { yue: 'zh-HK-WanLungNeural', en: 'en-HK-SamNeural' } as const;
-export const FEMALE_VOICE = { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' } as const;
+// HiuMaan is the only Cantonese female offered (HiuGaai dropped 2026-12-01).
+export const FEMALE_VOICE = { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' } as const;
 
 /** three-vrm: outlineWidthFactor = 0.01 * VRM0 _OutlineWidth. 0.075 → 0.00075. */
 export const REF_OUTLINE_WIDTH_FACTOR = 0.00075;
