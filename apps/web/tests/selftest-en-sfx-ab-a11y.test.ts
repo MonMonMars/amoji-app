@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
+import { hasAbsolutePath, scrubAbsolutePaths } from '../lib/selftest-scrub';
 import { SELFTEST_SUBSET_FILES, SELFTEST_TIMEOUT_MS } from '../lib/selftest-subset';
 
 const web = join(__dirname, '..');
@@ -99,8 +100,85 @@ describe('selftest page a11y + export budget', () => {
     expect(src).toContain("outcome: 'timeout'");
     expect(src).toContain("outcome: 'unavailable'");
     expect(src).toContain("outcome: 'crash'");
+    // A budget expiry must be described honestly: not a test failure, not a
+    // build failure.
+    expect(src).toContain('This is NOT a test failure');
     // One try/catch in collect, plus the outer net around the page body.
     expect(src).toContain('the self-test harness itself crashed');
+  });
+
+  it('never admits the subprocess / cwd-dependent tests the export build breaks', () => {
+    // Evidence 2026-11-30: run inside `next build`, these fail because they
+    // spawn a process or read the checkout — yet pass standalone in CI. Baking
+    // them back into the subset would make the deployed page announce a false
+    // red. They are named here on purpose so a future edit cannot quietly
+    // re-add one without this test failing.
+    const environmentHostile = [
+      'tests/crisis-api-route.test.ts',
+      'tests/repo-hygiene.test.ts',
+    ];
+    for (const rel of environmentHostile) {
+      expect(
+        SELFTEST_SUBSET_FILES as readonly string[],
+        `${rel} must stay out of the export subset`,
+      ).not.toContain(rel);
+    }
+  });
+});
+
+describe('baked selftest page is path-free', () => {
+  const pageSrc = read('app/selftest/page.tsx');
+
+  // Both shapes the 2026-11-30 export actually baked into out/selftest.html.
+  const samples = [
+    'at Object.<anonymous> (file:///D:/amoji-wt-bgmfix/apps/web/tests/x.test.ts:12:5)',
+    'Error: boom\n    at D:\\amoji-wt-bgmfix\\node_modules\\vitest\\dist\\worker.js:1:1',
+    '    at /home/runner/work/amoji-app/amoji-app/apps/web/tests/y.test.ts:3:9',
+    'C:/Users/runneradmin/AppData/Local/Temp/x.ts',
+    '\\\\build-server\\share\\checkout\\file.ts',
+  ];
+
+  it('scrubs file URLs, drive letters, UNC paths and CI roots', () => {
+    for (const sample of samples) {
+      const scrubbed = scrubAbsolutePaths(sample);
+      expect(scrubbed, sample).toContain('<path>');
+      expect(hasAbsolutePath(scrubbed), `still absolute: ${scrubbed}`).toBe(false);
+      expect(scrubbed).not.toMatch(/file:\/\//i);
+      expect(scrubbed).not.toMatch(/\b[A-Za-z]:[\\/]/);
+    }
+  });
+
+  it('scrubs before slicing so a 2000-char cut cannot leave a path fragment', () => {
+    // A long padding prefix deliberately puts the slice boundary inside a
+    // Windows path; scrub-then-slice leaves `<path>`, slice-then-scrub would
+    // leave a drive-letter fragment.
+    const value = `${'x'.repeat(1990)} D:\\amoji-wt-bgmfix\\node_modules\\vitest\\dist\\worker.js:1:1`;
+    const scrubbed = scrubAbsolutePaths(value).slice(0, 2000);
+    expect(scrubbed).not.toMatch(/\b[A-Za-z]:[\\/]/);
+    expect(hasAbsolutePath(scrubbed)).toBe(false);
+  });
+
+  it('the page scrubs every free-text channel before rendering', () => {
+    // Intent in source: failure messages, suite messages and the stdout/stderr
+    // tails all pass through the scrub before they are sliced for display.
+    expect(pageSrc).toContain('scrubAbsolutePaths');
+    expect(pageSrc).toMatch(/scrubAbsolutePaths\(message\)\.slice\(0, 2000\)/);
+    expect(pageSrc).toMatch(/scrubAbsolutePaths\(stdout\)\.slice\(-4000\)/);
+    expect(pageSrc).toMatch(/scrubAbsolutePaths\(stderr\)\.slice\(-4000\)/);
+  });
+
+  it('the built page (when present) contains no absolute path', () => {
+    // A real build is not part of `npm test`, so this only runs when out/ was
+    // produced locally or in the export job. The scrubbed-value tests above are
+    // the deterministic guard; this is the end-to-end one.
+    const built = join(web, 'out', 'selftest.html');
+    if (!existsSync(built)) return;
+    const html = readFileSync(built, 'utf8');
+    // The two patterns the defect named. (`hasAbsolutePath` is not used on the
+    // whole HTML because Next's flight payload legitimately contains escaped
+    // backslash pairs, which look like UNC paths to that stricter matcher.)
+    expect(html).not.toMatch(/file:\/\//i);
+    expect(html).not.toMatch(/\b[A-Za-z]:[\\/][^\s"'<>()[\]{}]*/);
   });
 });
 

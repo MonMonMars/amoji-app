@@ -14,6 +14,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { APP_REVISION } from '../../lib/revision';
+import { scrubAbsolutePaths } from '../../lib/selftest-scrub';
 import {
   SELFTEST_FULL_SUITE_URL,
   SELFTEST_SUBSET_FILES,
@@ -135,11 +136,15 @@ function failuresFrom(json: VitestJson): string[] {
     if (Array.isArray(s.assertionResults) && s.assertionResults.length > 0) {
       for (const a of s.assertionResults) {
         if (a.status === 'failed') {
-          failures.push(`✗ ${s.name} › ${a.fullName}\n${(a.failureMessages ?? []).join('\n').slice(0, 2000)}`);
+          // Scrub BEFORE slicing: the failure text carries stack traces with
+          // absolute checkout paths, and a 2000-char slice can cut through one.
+          const message = (a.failureMessages ?? []).join('\n');
+          failures.push(`✗ ${scrubAbsolutePaths(s.name)} › ${a.fullName}\n${scrubAbsolutePaths(message).slice(0, 2000)}`);
         }
       }
     } else {
-      failures.push(`✗ ${s.name} (suite failed to run)\n${(s.message ?? '(no message)').slice(0, 2000)}`);
+      const message = s.message ?? '(no message)';
+      failures.push(`✗ ${scrubAbsolutePaths(s.name)} (suite failed to run)\n${scrubAbsolutePaths(message).slice(0, 2000)}`);
     }
   }
   return failures;
@@ -178,8 +183,13 @@ async function collect(): Promise<SubsetRun> {
         ...base,
         outcome: 'crash',
         elapsedMs,
-        summary: `❌ could not parse the subset result (${error}) — exit ${code}`,
-        detail: '——— stdout tail ———\n' + stdout.slice(-4000) + '\n——— stderr tail ———\n' + stderr.slice(-4000),
+        summary: `❌ could not parse the subset result (${scrubAbsolutePaths(error)}) — exit ${code}`,
+        // Scrub the whole tail before slicing, for the same reason as above.
+        detail:
+          '——— stdout tail ———\n' +
+          scrubAbsolutePaths(stdout).slice(-4000) +
+          '\n——— stderr tail ———\n' +
+          scrubAbsolutePaths(stderr).slice(-4000),
       };
     }
     const ok = code === 0 && (json.numFailedTests ?? 0) === 0 && (json.numFailedTestSuites ?? 0) === 0;
@@ -189,7 +199,7 @@ async function collect(): Promise<SubsetRun> {
       outcome: ok ? 'pass' : 'fail',
       summary: `${ok ? '✅ PASS' : '❌ FAIL'} — ${json.numPassedTests ?? 0}/${json.numTotalTests ?? 0} tests passed · ${json.numFailedTests ?? 0} failed · ${json.numFailedTestSuites ?? 0} failed suites · ${filesReported} files, ${(elapsedMs / 1000).toFixed(1)} s`,
       failures,
-      detail: failures.length === 0 && !ok ? '——— stderr ———\n' + stderr.slice(-3000) : '',
+      detail: failures.length === 0 && !ok ? '——— stderr ———\n' + scrubAbsolutePaths(stderr).slice(-3000) : '',
       elapsedMs,
       filesReported,
       totalTests: json.numTotalTests ?? 0,
@@ -200,7 +210,7 @@ async function collect(): Promise<SubsetRun> {
       ...base,
       outcome: 'crash',
       elapsedMs: Date.now() - startedAt,
-      summary: '❌ subset harness crashed while running: ' + String(e).slice(0, 500),
+      summary: '❌ subset harness crashed while running: ' + scrubAbsolutePaths(String(e)).slice(0, 500),
     };
   }
 }
@@ -216,7 +226,7 @@ export default async function SelfTestPage() {
   } catch (e) {
     run = {
       outcome: 'crash',
-      summary: '❌ the self-test harness itself crashed: ' + String(e).slice(0, 500),
+      summary: '❌ the self-test harness itself crashed: ' + scrubAbsolutePaths(String(e)).slice(0, 500),
       failures: [],
       detail: '',
       elapsedMs: 0,
