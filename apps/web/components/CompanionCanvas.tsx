@@ -34,7 +34,7 @@ import {
 } from '../lib/poke-hit';
 import { pokeMotionFall, pokeMotionFor, type PokeMotion } from '../lib/poke-motion';
 import { pokeSectionBodyReaction, resolvePokeSection, type PokeSection, type PokeSectionId } from '../lib/poke-zones';
-import { clipFreesFeet, collectPlantRest, pinPlantedClipTracks } from '../lib/vrm/plant-feet';
+import { clipDrivesDanceLegs, clipFreesFeet, collectPlantRest, pinPlantedClipTracks } from '../lib/vrm/plant-feet';
 import { humanoidRestHipsY, sanitizeClipHipsScale } from '../lib/vrm/vrma-hips-scale';
 import { dancePerfClipSources } from '../lib/dance-clip-sources';
 import { markMartialFlowClipLoaded } from '../lib/martial-speak-guard';
@@ -2433,6 +2433,17 @@ export default function CompanionCanvas({
         // Mixer-owned idle A→B only — deferring IK on perf/entry bone ease
         // left feet unlocked for 0.7s then plantFeet snapped the body sideways.
         const idleLegGlide = idleSwapBlendActive(now, swapBlendUntil);
+        // Hips/legs ownership for THIS frame. `perfClipId` alone missed the
+        // listen-only case: a dance body played as the idle has no perf
+        // action, so plantFeet copied the rest hips back over the mixer and
+        // re-solved both ankles every frame while the VRMA keyed them — the
+        // "body and legs shaking" on the music button.
+        const feetFree = clipFreesFeet(perfClipId) || clipFreesFeet(idleClipId);
+        // A dance/sing body played as the IDLE is still a performance body:
+        // its own VRMA owns arms and hips, so the standing-idle rewrites
+        // (soften / hang) must not be stacked on top of it — that stack is
+        // what crawled wrists a full turn on the hand-less Rokoko clips.
+        const perfBodyIdle = clipDrivesDanceLegs(perfClipId) || clipDrivesDanceLegs(idleClipId);
 
         if (gameView) playGameBody(gameView.anim);
         // Calm upright: torso upright only — arm soften + hang on near-still
@@ -2440,8 +2451,9 @@ export default function CompanionCanvas({
         const allowArmRewrite = idleArmRewriteAllowed(idleClipId);
         if (avatar.clipDrivesBody) {
           mixer?.update(dt / 1000);
-          // Idle soften — skip during swap glide (fights mixer A→B).
-          if (!perfAction && boost === 0 && !gameView && !handDrag && !idleLegGlide) {
+          // Idle soften — skip during swap glide (fights mixer A→B) and on a
+          // performance body playing as the idle (its VRMA owns the arms).
+          if (!perfAction && !perfBodyIdle && boost === 0 && !gameView && !handDrag && !idleLegGlide) {
             applyIdleClipSoftening((name) => avatar!.getBoneNode(name), idleClipId);
           } else if (
             calmClipNow
@@ -2473,6 +2485,7 @@ export default function CompanionCanvas({
         if (!idleLegGlide) avatar.clampShoulderROM();
         if (
           allowArmRewrite
+          && !perfBodyIdle
           && !perfAction && boost === 0 && !gameView && !handDrag && !idleLegGlide
         ) {
           avatar.easeIdleHang();
@@ -2528,7 +2541,6 @@ export default function CompanionCanvas({
         // (twisted rest hips + leveled spine sheared the waist into a
         // blended legs/body read on the distorted cast). Thigh unblend
         // runs last so hanging adducted thighs open off the torso.
-        const feetFree = clipFreesFeet(perfClipId);
         // Kill stuck poke lean after poke ends — even mid idle A→B glide
         // (full plantFeet fights the mixer; hips-only clear is safe).
         // Also zero fall dir + side sign after the reaction window so the

@@ -168,3 +168,32 @@ export function clampAxialNoFlipBones(
     clampBoneByName(node.quaternion, name);
   }
 }
+
+/**
+ * Wrists. `AXIAL_NO_FLIP_BONES` stops at the forearms, so an additive wrist
+ * writer on a clip that ships no hand track could crawl a full turn with
+ * nothing to stop it (owner 2026-12-01: "hands rotate 360 slowly, like ghost").
+ * Cap the total local rotation at ~149° instead of anatomical euler limits:
+ * real wrist poses stay under ~90°, so normal clips are untouched, but a
+ * creeping overlay can never complete a turn.
+ */
+export const HAND_NO_SPIN_BONES = ['leftHand', 'rightHand'] as const;
+
+/** ≈149° — a relaxed/animated wrist never reaches this. */
+export const HAND_NO_SPIN_MAX_ANGLE = 2.6;
+
+const _identity = new THREE.Quaternion();
+
+export function clampHandNoSpinBones(
+  getBone: (name: string) => THREE.Object3D | null | undefined,
+): void {
+  for (const name of HAND_NO_SPIN_BONES) {
+    const node = getBone(name);
+    if (!node) continue;
+    const q = node.quaternion;
+    // Shortest angle from rest (identity) — |w| folds the double cover.
+    const angle = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+    if (angle <= HAND_NO_SPIN_MAX_ANGLE) continue;
+    q.slerp(_identity, 1 - HAND_NO_SPIN_MAX_ANGLE / angle);
+  }
+}

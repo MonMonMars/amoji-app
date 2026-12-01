@@ -99,7 +99,7 @@ import type { CastEyeProfile } from './cast-eye-profile';
 import { applyCastFix, captureCastFix, type CastFixState } from './cast-pose';
 import { needsFullUpright } from '../cast-adjust';
 import { shortestQuatSlerp } from './quat-blend';
-import { clampAxialNoFlipBones, clampBoneByName } from './bone-joint-limits';
+import { clampAxialNoFlipBones, clampBoneByName, clampHandNoSpinBones } from './bone-joint-limits';
 
 export type AvatarKind = 'v1' | 'generic';
 
@@ -1165,6 +1165,7 @@ class V1Avatar implements Avatar {
 
   clampAxialNoFlip(): void {
     clampAxialNoFlipBones((name) => this.getBoneNode(name));
+    clampHandNoSpinBones((name) => this.getBoneNode(name));
     this.acknowledgeHeadPose();
   }
 
@@ -1596,6 +1597,7 @@ class GenericAvatar implements Avatar {
 
   clampAxialNoFlip(): void {
     clampAxialNoFlipBones((name) => this.getBoneNode(name));
+    clampHandNoSpinBones((name) => this.getBoneNode(name));
   }
 
   unblendLegs(): void {

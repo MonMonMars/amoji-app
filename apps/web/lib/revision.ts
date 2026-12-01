@@ -1017,7 +1017,25 @@
 //   the 2D face expression so a chip is never dead there.
 // · `tests/chat-rails.test.tsx` asserts both rails are disjoint from the tall
 //   3D character column AND from the wide 2D face box at 375/390/430 px.
-export const APP_REVISION = 'r2026-11-30.333';
+// r2026-12-01.339: the music / song body stops ghost-spinning and shaking.
+// · WRIST CRAWL. `applyIdleClipSoftening` adds a local euler nudge on top of
+//   the mixer every frame; HypeMan / DJ / DJ02 (`lib_C116/C117/C128`) key no
+//   hand and no forearm track, so nothing reset the wrist and the nudge stacked
+//   into a slow full turn. The nudge now only applies to a bone the mixer
+//   rewrote this frame, and `clampHandNoSpinBones` caps any wrist at ~149°.
+// · LEG / BODY SHAKE. Those three bodies were missing from DANCE_LEG_CLIP_IDS,
+//   so their hip/leg tracks were pinned at load while plantFeet() copied the
+//   rest hips back every frame. They now own hips + legs, and the canvas frees
+//   the feet for the IDLE clip too (a dance body played as the idle has no
+//   perfAction), and skips the standing-idle arm rewrites on it.
+// · ONE WRITER. The quiet-body cadence defers while a music bed / performance
+//   body is live (`bodyMotionSuppressed`) instead of swapping the body mid-song.
+// · OWNER PICKS. His clip-level 採用 (IdleMixamoHappy, curated `sing` row) now
+//   composes into the sing body list, so his chosen sing motion plays instead
+//   of the hardcoded Rokoko shortlist.
+// · `tests/music-motion-ghost.test.ts` fails a 360° crawl over 10 s of frames
+//   and pins the guard, the ownership and the owner-pick precedence.
+export const APP_REVISION = 'r2026-12-01.339';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

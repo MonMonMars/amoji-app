@@ -127,6 +127,12 @@ function idleKeys(clipId: string): string[] {
 export const ownerIdleClipDeleted = (id: string) => idleKeys(id).some(isOwnerPickerDeleted);
 export const ownerIdleClipUse = (id: string) => idleKeys(id).some(isOwnerPickerUse);
 export const ownerIdleRailDeleted = (n: number) => ownerIdleClipDeleted(curatedRailByNum(n)?.clipId ?? `rail-${n}`);
+/**
+ * Owner ticked this rail — as the rail code only. r281 keeps CURATED RAIL STATE
+ * authoritative: a 採用 on the clip ("IdleMixamoHappy") must not force its rail
+ * on, or turning that rail off would be impossible. See
+ * `lib/owner-perf-body.ts` for the performance-body read of a clip-level 採用.
+ */
 export const ownerIdleRailUse = (n: number) => isOwnerPickerUse(`rail-${n}`) || isOwnerPickerUse(`ID-R${String(n).padStart(2, '0')}`);
 export const ownerMvDeleted = (c: string) => isOwnerPickerDeleted(c.trim().toUpperCase());
 export const ownerMvUse = (c: string) => isOwnerPickerUse(c.trim().toUpperCase());
