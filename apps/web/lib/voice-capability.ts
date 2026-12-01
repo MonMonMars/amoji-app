@@ -268,9 +268,21 @@ interface VoiceSeed {
  *
  *   en  → {en-US, en-PH, en-CA} {en-GB, en-IE, en-ZA, en-SG, en-HK,
  *          en-KE, en-TZ} {en-AU, en-NZ} {en-IN} {en-NG}
- *   zh  → {zh-CN, zh-HK, zh} {zh-TW}
+ *   zh  → {zh-CN, zh-HK} {zh-TW}   (zh-HK is the zh-CN MP3 — see below)
  *   ja  → {ja, ja-JP}
  *   yue → {yue} and the Mandarin buckets, which mispronounce Cantonese
+ *
+ * zh-HK IS NOT A THIRD MANDARIN SPEAKER — measured 2026-12-01, re-measured
+ * 2026-12-01 before this change. Fetching the same sentence at tl=zh-CN and
+ * tl=zh-HK returns the SAME MP3 (19008 B, md5 5E7BAF4BA011…), while tl=zh-TW
+ * is a genuinely different take (18240 B, md5 48C18F796972…). Repeated runs
+ * show the endpoint itself re-encodes the same speaker on a fresh request
+ * (two zh-CN fetches can differ byte-wise), but in every run zh-HK matched one
+ * of the zh-CN takes and zh-TW never did. `tl=zh` was NOT stable across four
+ * sentences and repeated runs either, so it is not a verified distinct tier
+ * and is not offered. Mandarin therefore ships TWO distinct females on gTTS:
+ * zh-CN and zh-TW. Do not re-add zh-HK as a Mandarin female: it is a
+ * Cantonese region tag, and the owner heard two buttons with one sound.
  *
  * Every one of those speakers is FEMALE. The endpoint has no voice-id
  * parameter, so a "male" seed here was the same woman with
@@ -288,7 +300,7 @@ interface VoiceSeed {
  *   yue  HiuMaan  Cantonese female (the only one — see below)
  *   zh   Xiaoxiao Mainland standard  (zh-CN)
  *        HsiaoChen Taiwan             (zh-TW)
- *        Xiaoyi   Hong Kong Mandarin  (zh-HK tag; NOT Cantonese audio)
+ *        (no third gTTS female — see the zh-HK note above)
  *   ja   Nanami   the only Japanese female the free read-aloud pool serves
  *   en   Jenny    US
  *        Sonia    UK
@@ -322,9 +334,12 @@ const VOICE_SEEDS: readonly VoiceSeed[] = [
   // gone, not renamed. Cantonese is HiuMaan (female) + WanLung (male) only.
   { locale: 'yue', tl: 'yue', deliveryGender: 'female', labelKey: 'voiceRegionCantonese', edgeVoiceId: 'zh-HK-HiuMaanNeural' },
 
+  // TWO Mandarin females, because gTTS really has two: zh-CN and zh-TW.
+  // zh-HK was here as "Hong Kong Mandarin" and is the SAME speaker as zh-CN on
+  // this endpoint (measured above) — the owner's "all female voices sound the
+  // same in Mandarin". It is also Cantonese, not a third Mandarin speaker.
   { locale: 'zh', tl: 'zh-CN', deliveryGender: 'female', labelKey: 'voiceRegionMandarin', edgeVoiceId: 'zh-CN-XiaoxiaoNeural' },
   { locale: 'zh', tl: 'zh-TW', deliveryGender: 'female', labelKey: 'voiceRegionTaiwan', edgeVoiceId: 'zh-TW-HsiaoChenNeural' },
-  { locale: 'zh', tl: 'zh-HK', deliveryGender: 'female', labelKey: 'voiceRegionHkZh', edgeVoiceId: 'zh-CN-XiaoyiNeural' },
 
   { locale: 'ja', tl: 'ja', deliveryGender: 'female', labelKey: 'voiceRegionJapanese', edgeVoiceId: 'ja-JP-NanamiNeural' },
 
@@ -557,8 +572,10 @@ export function freeTierCeiling(locale: VoiceLocale): FreeTierCeiling {
 /**
  * True when the free tier cannot fill the three-per-gender picker for this
  * language, so the picker must say why the row is short instead of looking
- * broken. Currently yue (1F/1M) and ja (1F/1M); false for zh and en, which
- * reach 3+3.
+ * broken. Currently yue (1F/1M), zh (2F/3M) and ja (1F/1M); false only for
+ * en, which reaches 3+3. Mandarin is short on purpose: gTTS has exactly two
+ * distinct female speakers there (zh-CN, zh-TW), and padding a third would
+ * repeat one of them — the bug this note explains.
  */
 export function showsFreeTierLimitNote(locale: VoiceLocale): boolean {
   const ceiling = freeTierCeiling(locale);

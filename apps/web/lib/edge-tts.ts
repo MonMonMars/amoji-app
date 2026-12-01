@@ -149,6 +149,17 @@ const VOICES: Record<string, { female: string; male: string; ssmlLang: string }>
  * r2026-10-04.52: flagship nine casted — genki idols get bright young HK
  * voices, Atlas a real male voice, every id gender-correct.
  * r2026-12-01.329: Cantonese female cast is HiuMaan only (HiuGaai dropped).
+ *
+ * MANDARIN FEMALES ARE DELIBERATELY SPREAD (r2026-12-01.338):
+ * owner report — "seems all female voice sound the same in mandarin". Every
+ * female zh id here used to be Xiaoxiao or Xiaoyi, and both are `tl=zh-CN` on
+ * the Google MP3 tier, so every female character was the SAME woman on the
+ * free tier. Measured 2026-12-01: `tl=zh-CN` and `tl=zh-HK` return the same
+ * MP3 (19008 B, md5 5E7BAF4BA011…); `tl=zh-TW` is a genuinely different take
+ * (18240 B, md5 48C18F796972…). So calm/adult females speak HsiaoChen
+ * (Taiwan) while young/bright ones keep Xiaoyi, and the flagship/2D faces keep
+ * Xiaoxiao. On the free tier that is two audible speakers, not one; on Edge
+ * it is three. No non-zh column changed.
  */
 const CAST: Record<string, Record<string, string>> = {
   kizuna:  { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoxiaoNeural', ja: 'ja-JP-NanamiNeural', en: 'en-US-JennyNeural' },
@@ -165,12 +176,12 @@ const CAST: Record<string, Record<string, string>> = {
   // soft face is a second, different character, not a restyle of Pixel.
   // HiuMaan carries calm/cheerful/confused styles; Aria the English set.
   'mira-face': { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoxiaoNeural', ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
-  sky:     { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoxiaoNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
+  sky:     { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-TW-HsiaoChenNeural', ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
   yuki:    { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoyiNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-HK-YanNeural' },
   hina:    { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoyiNeural',   ja: 'ja-JP-NanamiNeural', en: 'en-HK-YanNeural' },
-  mio:     { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoxiaoNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-HK-YanNeural' },
-  juno:  { yue: 'zh-HK-HiuMaanNeural',   zh: 'zh-CN-XiaoxiaoNeural', ja: 'ja-JP-NanamiNeural', en: 'en-US-JennyNeural' },
-  nova:  { yue: 'zh-HK-HiuMaanNeural',   zh: 'zh-CN-XiaoxiaoNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
+  mio:     { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-TW-HsiaoChenNeural', ja: 'ja-JP-NanamiNeural', en: 'en-HK-YanNeural' },
+  juno:  { yue: 'zh-HK-HiuMaanNeural',   zh: 'zh-TW-HsiaoChenNeural', ja: 'ja-JP-NanamiNeural', en: 'en-US-JennyNeural' },
+  nova:  { yue: 'zh-HK-HiuMaanNeural',   zh: 'zh-TW-HsiaoChenNeural', ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
   mochi: { yue: 'zh-HK-HiuMaanNeural',   zh: 'zh-CN-XiaoyiNeural',   ja: 'ja-JP-NanamiNeural', en: 'en-US-AnaNeural' },
   blaze: { yue: 'zh-HK-WanLungNeural',   zh: 'zh-CN-YunyangNeural',  ja: 'ja-JP-KeitaNeural',  en: 'en-US-GuyNeural' },
   kai:   { yue: 'zh-HK-WanLungNeural',   zh: 'zh-CN-YunxiNeural',    ja: 'ja-JP-KeitaNeural',  en: 'en-US-ChristopherNeural' },
@@ -178,10 +189,10 @@ const CAST: Record<string, Record<string, string>> = {
   rin:   { yue: 'zh-HK-HiuMaanNeural',   zh: 'zh-CN-XiaoyiNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-US-SaraNeural' },
   ren:   { yue: 'zh-HK-WanLungNeural',   zh: 'zh-CN-YunjianNeural',  ja: 'ja-JP-KeitaNeural',  en: 'en-US-EricNeural' },
   cloud:   { yue: 'zh-HK-WanLungNeural', zh: 'zh-CN-YunxiNeural',    ja: 'ja-JP-KeitaNeural',  en: 'en-US-ChristopherNeural' },
-  kasumi:  { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoxiaoNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
+  kasumi:  { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-TW-HsiaoChenNeural', ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
   marin:   { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoyiNeural',   ja: 'ja-JP-NanamiNeural', en: 'en-US-JennyNeural' },
-  ayane:   { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoxiaoNeural',  ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
-  hitomi:  { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-CN-XiaoxiaoNeural', ja: 'ja-JP-NanamiNeural', en: 'en-US-MichelleNeural' },
+  ayane:   { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-TW-HsiaoChenNeural', ja: 'ja-JP-NanamiNeural', en: 'en-US-AriaNeural' },
+  hitomi:  { yue: 'zh-HK-HiuMaanNeural', zh: 'zh-TW-HsiaoChenNeural', ja: 'ja-JP-NanamiNeural', en: 'en-US-MichelleNeural' },
 };
 
 const REST_STYLES = ['friendly', 'cheerful', 'calm', 'serious', 'chat', 'sweet', 'hopeful'];

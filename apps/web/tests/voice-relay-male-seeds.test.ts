@@ -111,8 +111,9 @@ describe('the relay gate decides whether a male button exists at all', () => {
   it('offers the male buttons while the relay is configured', () => {
     expect(edgeRelayAvailable()).toBe(true);
     // Numbering continues after that language's Google speakers: yue #1 → #2,
-    // zh #3–#5 → #6..#8, ja #1 → #2, en #3–#5 → #6..#8.
-    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 2, zh: 4, ja: 2, en: 4 };
+    // zh #2 (two real Mandarin females now, zh-HK removed) → #3..#5, ja #1 →
+    // #2, en #3–#5 → #6..#8.
+    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 2, zh: 3, ja: 2, en: 4 };
     const counts: Record<(typeof LOCALES)[number], number> = { yue: 1, zh: 3, ja: 1, en: 3 };
     for (const locale of LOCALES) {
       const buttons = selectRelayVoiceButtons(locale);
@@ -162,10 +163,12 @@ describe('the relay gate decides whether a male button exists at all', () => {
 });
 
 describe('the male seeds do not widen the gTTS contract', () => {
-  it('keeps the honest Google list at eight female speakers in every gate state', () => {
+  it('keeps the honest Google list at seven female speakers in every gate state', () => {
     for (const relay of [DEFAULT_TTS_PROXY, '']) {
       setTtsProxy(relay);
-      expect(selectTtsButtons()).toHaveLength(8);
+      // 1 yue + 2 zh + 1 ja + 3 en. zh dropped its duplicate `tl=zh-HK`
+      // button, which returned the same MP3 as `tl=zh-CN`.
+      expect(selectTtsButtons()).toHaveLength(7);
       expect(selectTtsButtons().every((b) => b.engine === 'gtts')).toBe(true);
       expect(selectTtsButtons().every((b) => b.deliveryGender === 'female')).toBe(true);
     }
@@ -187,7 +190,7 @@ describe('the preview/greeting path never speaks a male button with gTTS', () =>
     expect(greet).toContain('if (!relayMale) void speakGtts(');
     // The Edge hop is pinned to the seeded id, not the locale default.
     expect(greet).toContain(
-      'voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(choiceId, delivery) ?? edgeVoiceIdForTier',
+      'voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(lineChoice, delivery) ?? edgeVoiceIdForTier',
     );
     expect(greet).toMatch(/if \(neuralRetryUsed \|\| relayMale\)/);
   });

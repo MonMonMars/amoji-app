@@ -84,7 +84,7 @@ describe('Settings VoicePicker parity with select TtsVoiceRow', () => {
     // en reach the full 3+3 the owner asked for.
     expect(showsFreeTierLimitNote('yue')).toBe(true);
     expect(showsFreeTierLimitNote('ja')).toBe(true);
-    expect(showsFreeTierLimitNote('zh')).toBe(false);
+    expect(showsFreeTierLimitNote('zh')).toBe(true);
     expect(showsFreeTierLimitNote('en')).toBe(false);
   });
 
