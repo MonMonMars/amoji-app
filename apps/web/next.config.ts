@@ -27,7 +27,16 @@ const nextConfig: NextConfig = {
     };
     return config;
   },
-  ...(isStatic ? { output: "export" as const, images: { unoptimized: true } } : {}),
+  ...(isStatic
+    ? {
+        output: "export" as const,
+        images: { unoptimized: true },
+        // /selftest re-runs the full vitest suite during static export (180s
+        // harness timeout). Next's default 60s page timeout is too tight when
+        // CI already ran two production builds in the same job.
+        staticPageGenerationTimeout: 180,
+      }
+    : {}),
 };
 
 export default nextConfig;
