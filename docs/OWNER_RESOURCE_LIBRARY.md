@@ -209,7 +209,7 @@ Hold per bible — Edge 58-button list **removed** (`voice-catalog.ts`); use `vo
 | Catalog | `performance-clips.ts` (`PERFORMANCE_CLIPS`) |
 | Credits | `public/audio/LIBRARY.md` (CC0 / public domain) |
 | Demo prefs | `PREFERRED_DEMO_CLIPS` / `AVOID_DEMO_CLIPS` |
-| Owner listen/sing pins | `amoji.ownerPerfPicks.v1` · ship-set `apps/web/data/owner-perf-selection.json` |
+| Owner listen/sing pins | `amoji.ownerPerfPicks.v2` · ship-set `apps/web/data/owner-perf-selection.json` |
 | Used by | `music.ts`, `owner-perf-picks.ts`, `startLibraryPerformance` |
 
 **Restored 2026-11-23:** the owner's **2026-11-18 picker export** (`owner-picker-notes-2026-11-18.json`, 77/77 DC rows reviewed) marked 13 採用 / 64 刪除. Sung 採用 picks are `sing-m-happy-birthday`, `sing-m-shenandoah`, `sing-f-soave-long`; the four songs the app had been shipping by default (twinkle, silent-night, joy, bed-lullaby) were all 刪除 in that export. The picks now live in `owner-perf-selection.json` + `owner-music-allowlist.json` (`deletedClipIds`) + `owner-picker-selection.json` (`DC011`–`DC077` tri-state). Guard: `apps/web/tests/owner-song-picks.test.ts`.
@@ -218,11 +218,12 @@ Hold per bible — Edge 58-button list **removed** (`voice-catalog.ts`); use `vo
 
 ### Updating owner listen / sing picks
 
-1. **Runtime (same device):** In DevTools → Application → localStorage, set `amoji.ownerPerfPicks.v1` to JSON:
+1. **Runtime (same device):** In DevTools → Application → localStorage, set `amoji.ownerPerfPicks.v2` to JSON — but it must carry the committed `stamp` from `owner-perf-selection.json`, or it is discarded on read (that is what stops a months-old blob from replaying 刪除 songs):
    ```json
-   { "listenMvCodes": ["MV070", "MV085"], "songClipIds": ["sing-f-silent-night"] }
+   { "stamp": "2026-11-18.1", "listenMvCodes": ["MV070", "MV085"], "songClipIds": ["sing-m-happy-birthday"] }
    ```
-2. **Repo ship-set (all users until they override):** Edit `apps/web/data/owner-perf-selection.json` and bump `revision.ts`.
+   Never list an id the owner marked 刪除 (twinkle / silent-night / joy / lullaby) — `del-`/DC tri-state filters it out anyway.
+2. **Repo ship-set (all users until they override):** Edit `apps/web/data/owner-perf-selection.json`, **bump its `stamp`**, and bump `revision.ts`. Changing the stamp invalidates every runtime blob saved against the old selection.
 3. **Motion tri-state ship-set:** Export from owner-resources (notes v2), then repo root `node scripts/import-owner-picker-selection.mjs <export.json>` → `apps/web/data/owner-picker-selection.json`; runtime `owner-picker-decisions.ts` + `owner-picker-ship-set.ts`. Bump `revision.ts` / `sw.js` `CACHE` when shipping.
 4. **Pixel review page:** `docs/owner-resources.html` Music tab — per-row notes + **Save notes JSON**, or check MV/DC rows and use **Copy JSON (remove list)** for cuts only.
 

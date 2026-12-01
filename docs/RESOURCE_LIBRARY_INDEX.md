@@ -58,7 +58,7 @@ Frozen copies of this document under `docs/HANDOFF_2026-11-19/` and `docs/HANDOF
 |-----|------|
 | [`OWNER_RESOURCE_LIBRARY.md`](./OWNER_RESOURCE_LIBRARY.md) | SoT human library — wired vs optional, Want maps, CC0 cast freeze list |
 | [`owner-resource-manifest.json`](./owner-resource-manifest.json) | Exported manifest (`cmaWant` / `cmaArchive` / `cmaDelete`, idle stats, cast ids) |
-| [`DATA_ORGANIZATION.md`](./DATA_ORGANIZATION.md) | localStorage keys (`amoji.idleEnabled.v6`, `amoji.cmaReactionSfx.picks.v1`, `amoji.ownerPerfPicks.v1`, ...) |
+| [`DATA_ORGANIZATION.md`](./DATA_ORGANIZATION.md) | localStorage keys (`amoji.idleEnabled.v6`, `amoji.cmaReactionSfx.picks.v1`, `amoji.ownerPerfPicks.v2`, ...) |
 | [`PROJECT_STATUS.md`](./PROJECT_STATUS.md) | PR board — merged trains and milestone pointers |
 | [`AGENT_SMOKE.md`](./AGENT_SMOKE.md) | `npm run verify:live` / `verify:agent-smoke` after Pages deploy |
 | [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) | Owner-only Want SFX + idle verification rows |
@@ -146,7 +146,7 @@ Stream beds (Mixkit CDN), local CC0 performance library, vault expansions, and o
 | **Local CC0 performance audio** | `apps/web/lib/performance-clips.ts` (`PERFORMANCE_CLIPS`) | CC0-1.0 / PD | **82** `DC###` rows · files under `apps/web/public/audio/` |
 | **On-disk MP3 tree** | — | [`public/audio/LIBRARY.md`](../apps/web/public/audio/LIBRARY.md) | **82** MP3: `dance/` · `song-bed/` · `sing-female/` · `sing-male/` |
 | **Demo rotation bias** | `apps/web/lib/owner-perf-ship-set.ts` (`PREFERRED_DEMO_CLIPS` / `AVOID_DEMO_CLIPS`) | Twinkle, Silent Night, lullaby first | Deprioritize overtone / SFX-length beds |
-| **Owner listen / sing pins** | `apps/web/lib/owner-perf-picks.ts` · `apps/web/data/owner-perf-selection.json` | key `amoji.ownerPerfPicks.v1` | `listenMvCodes` · `songClipIds` |
+| **Owner listen / sing pins** | `apps/web/lib/owner-perf-picks.ts` · `apps/web/data/owner-perf-selection.json` | key `amoji.ownerPerfPicks.v2` (stamped) | `listenMvCodes` · `songClipIds` |
 | **Ask routing** | `apps/web/lib/music-ask.ts` | — | Dance to streams · song to local vocal clips |
 | **Allowlist gate** | `apps/web/lib/performance-music-allowlist.ts` | — | Only approved MV + CC0 clips play |
 | **BPM map** | `apps/web/public/audio/bpm-map.json` | — | Beat sync helpers |

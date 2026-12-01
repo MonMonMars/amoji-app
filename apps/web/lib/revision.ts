@@ -1035,7 +1035,19 @@
 //   of the hardcoded Rokoko shortlist.
 // · `tests/music-motion-ghost.test.ts` fails a 360° crawl over 10 s of frames
 //   and pins the guard, the ownership and the owner-pick precedence.
-export const APP_REVISION = 'r2026-12-01.339';
+// r2026-12-01.340: the owner's committed song / listen selection is authoritative.
+// · `data/owner-perf-selection.json` is now stamped (`stamp: 2026-11-18.1`);
+//   `hydrate()` trusts a runtime blob only when its stamp matches, and the old
+//   `amoji.ownerPerfPicks.v1` key is deleted on sight. Before this, a stale
+//   blob won over the committed set and `mergeOwnerSongClipIds` UNIONED it back
+//   in, so the four songs the owner 刪除 (twinkle / silent-night / joy /
+//   lullaby) kept replaying — and stale listen MVs widened the pool.
+// · Song picks now REPLACE (never union); a committed-DC guard drops 刪除 ids
+//   even if a stale picker-notes blob claims 採用, and the ship-set fallback is
+//   the owner's three 採用 picks instead of the deleted demo rotation.
+// · `tests/owner-perf-picks.test.ts` / `tests/owner-song-picks.test.ts` pin the
+//   stale-blob, real-music-button-query and listen-MV cases.
+export const APP_REVISION = 'r2026-12-01.340';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

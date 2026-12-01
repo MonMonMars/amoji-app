@@ -8,6 +8,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IDLE_POSES } from '../packages/vrm-renderer/src/idle-poses.ts';
 import { PERFORMANCE_CLIPS } from '../apps/web/lib/performance-clips.ts';
+import {
+  OWNER_PERF_PICKS_KEY,
+  OWNER_PERF_SELECTION_STAMP,
+  OWNER_SHIP_LISTEN_MV_CODES,
+  OWNER_SHIP_SONG_CLIP_IDS,
+} from '../apps/web/lib/owner-perf-ship-set.ts';
 import { STREAM_TRACKS } from '../apps/web/lib/music-catalog.ts';
 import { MUSIC_THEMES } from '../apps/web/lib/music.ts';
 import {
@@ -301,13 +307,25 @@ function defaultOnTag(): string {
 function pickerScript(_exportKey: string): string {
   const notesKey = JSON.stringify(OWNER_PICKER_NOTES_KEY);
   const notesSchema = JSON.stringify(OWNER_PICKER_NOTES_SCHEMA);
-  const perfKey = JSON.stringify('amoji.ownerPerfPicks.v1');
+  const perfKey = JSON.stringify(OWNER_PERF_PICKS_KEY);
+  const perfStamp = JSON.stringify(OWNER_PERF_SELECTION_STAMP);
+  const perfDefaults = JSON.stringify({
+    listenMvCodes: [...OWNER_SHIP_LISTEN_MV_CODES],
+    songClipIds: [...OWNER_SHIP_SONG_CLIP_IDS],
+  });
   const cmaKey = JSON.stringify(CMA_REACTION_GALLERY_KEY);
   const enableKeys = JSON.stringify([IDLE_ENABLED_KEY, ...LEGACY_IDLE_ENABLED_KEYS]);
   return `
     const NOTES_KEY = ${notesKey};
     const NOTES_SCHEMA = ${notesSchema};
     const PERF_PICKS_KEY = ${perfKey};
+    const PERF_PICKS_STAMP = ${perfStamp};
+    const PERF_PICKS_DEFAULTS = ${perfDefaults};
+    function savePerfBlob(blob) {
+      blob.stamp = PERF_PICKS_STAMP;
+      blob.savedAt = new Date().toISOString();
+      localStorage.setItem(PERF_PICKS_KEY, JSON.stringify(blob));
+    }
     const CMA_GALLERY_KEY_PICKER = ${cmaKey};
     const ENABLE_KEYS_PICKER = ${enableKeys};
     const DECISION_DEFAULT = 'keep';
@@ -337,15 +355,17 @@ function pickerScript(_exportKey: string): string {
       try {
         const mvCode = tr.dataset.mvCode;
         if (mvCode) {
-          const blob = JSON.parse(localStorage.getItem(PERF_PICKS_KEY) || '{}');
+          const blob = JSON.parse(localStorage.getItem(PERF_PICKS_KEY) || JSON.stringify(PERF_PICKS_DEFAULTS));
           const list = Array.isArray(blob.listenMvCodes) ? blob.listenMvCodes.slice() : [];
-          if (!list.includes(mvCode)) { blob.listenMvCodes = [...list, mvCode]; localStorage.setItem(PERF_PICKS_KEY, JSON.stringify(blob)); }
+          blob.listenMvCodes = list.includes(mvCode) ? list : [...list, mvCode];
+          savePerfBlob(blob);
         }
         const perfKind = tr.dataset.perfKind; const perfId = tr.dataset.id || '';
         if (perfKind === 'song' && perfId) {
-          const blob = JSON.parse(localStorage.getItem(PERF_PICKS_KEY) || '{}');
+          const blob = JSON.parse(localStorage.getItem(PERF_PICKS_KEY) || JSON.stringify(PERF_PICKS_DEFAULTS));
           const songList = Array.isArray(blob.songClipIds) ? blob.songClipIds.slice() : [];
-          if (!songList.includes(perfId)) { blob.songClipIds = [...songList, perfId]; localStorage.setItem(PERF_PICKS_KEY, JSON.stringify(blob)); }
+          blob.songClipIds = songList.includes(perfId) ? songList : [...songList, perfId];
+          savePerfBlob(blob);
         }
         const cma = tr.dataset.cmaCode;
         if (cma) { const picks = JSON.parse(localStorage.getItem(CMA_GALLERY_KEY_PICKER) || '{}'); picks[cma] = 'want'; localStorage.setItem(CMA_GALLERY_KEY_PICKER, JSON.stringify(picks)); }
@@ -1149,7 +1169,7 @@ function buildMusicPage(): PickerSection {
   }
 
   const holdNote = `<p class="lede"><span class="hold">Hold</span> — no copyrighted commercial masters in catalog; Mixkit + CC0/PD only per <code>docs/MUSIC_STREAMING.md</code>. Stripe / licensed spike #1 remains Hold elsewhere.</p>
-    <p class="lede">Runtime owner perf prefs: <code>amoji.ownerPerfPicks.v1</code> (<code>listenMvCodes</code>, <code>songClipIds</code>) — ship-set <code>apps/web/data/owner-perf-selection.json</code>. Checked MV stream rows → copy codes into that JSON; idle dance/sing body still uses <code>amoji.idlePick.v6</code> / <code>amoji.idleEnabled.v6</code>.</p>`;
+    <p class="lede">Runtime owner perf prefs: <code>amoji.ownerPerfPicks.v2</code> (<code>listenMvCodes</code>, <code>songClipIds</code>, <code>stamp</code>) — ship-set <code>apps/web/data/owner-perf-selection.json</code>. Checked rows save a blob stamped with the committed selection; an older blob is discarded, never merged. Checked MV stream rows → copy codes into that JSON; idle dance/sing body still uses <code>amoji.idlePick.v6</code> / <code>amoji.idleEnabled.v6</code>.</p>`;
 
   const totalTracks =
     PERFORMANCE_CLIPS.length +
