@@ -32,6 +32,34 @@ now reads: `Cantonese: 1 female + 1 male available on the free voice tier.`
 - [ ] Spot-check English / Mandarin / Japanese rows: unchanged counts (English 3F/3M, Mandarin 3F/3M, Japanese 1F/1M)?
 - [ ] Report: `ROW: voice-canto-one DEVICE: <model>` + two-females / silent / repeat / wrong-note / en-zh-ja-changed / ok
 
+## Priority now — the r2026-11-30 audio: hum gone, dings gone
+
+Landed 2026-11-30. Owner, twice in two minutes: *“the background hummmmmmmm sound is very
+annoying, please stop it”* and *“I don't know why there are always some ding ding sound at the
+app. please stop those all ding ding sound”*. Then, narrowing it: *“some outdoor wind sound or
+outdoor street background sound is fine, but not adding annoying hummmmmmmm sound”*.
+
+Both sounds were the ambient scene bed in `lib/sfx.ts`, synthesised from **pitched
+oscillators**: `drone` (the default `void` scene) was two sines at 110 Hz / 164.81 Hz started
+and never stopped; `hum` (`neon`) was 60 Hz + 120 Hz, literal mains hum; `thunder` added a
+46 Hz sine; `crickets` fired three 4300 Hz sine ticks every ~0.9 s and `twinkle` rang
+1250–2150 Hz pings every 2.5–7.5 s — the `ding ding`, also on the default scene, on a timer,
+with no user action. The low beds are now broadband filtered noise (`air`, `street`) with a
+sub-1 Hz gain gust and no pitch at all; `twinkle` is removed and `crickets` chirp as
+band-passed noise. Wind / rain / fire / birds / street stay **on by default**.
+
+The per-press button tick is now **opt-in** (Settings → Voice → 🔔 Button sounds, off by
+default, key `amoji.ui-sounds.v1`).
+
+- [ ] Fresh load (hard refresh first): **no hum**, no continuous low drone. Nothing lingers after you stop touching the screen.
+- [ ] Idle for ~30 s on the default scene: **no repeating ding/tick/ping**. Rain / meadow / neon scenes sound like weather / outdoors, not like a machine.
+- [ ] Reload: still silent of drone and dings.
+- [ ] Turn on Settings → Voice → 🔔 Button sounds: presses tick again. Turn it off: silent again.
+- [ ] Settings → Voice → 🔇 Background sound ON: wind/rain/street stops. OFF: it comes back.
+- [ ] **全部靜音 / Mute all** stops every non-speech sound (bed + any tick) immediately, with no 1 s tail.
+- [ ] Poke, hand-drag, movement foley, her spoken voice, and music you explicitly asked for all still work.
+- [ ] Report: `ROW: audio-silent DEVICE: <model>` + hum / ding / mute-all-tail / bed-restored / voice-ok / ok
+
 ## Priority now — the r2026-11-30 chat trigger rails (idle left · poke voice right)
 
 Landed 2026-11-30. Owner: *“while I select the button, you have blocked the view of the

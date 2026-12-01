@@ -967,10 +967,43 @@
 // so the published page differed per machine and leaked the local path. Every
 // free-text channel now passes through lib/selftest-scrub.ts before it is sliced.
 // (.325/.326/.327 went to the voice-dedupe, idle-cadence and BGM branches,
-// .328 to the voice trim, .329 to the illustrated select cards and .330 to the
-// Cantonese trim while this fix was in review, so the serial renumbers again
-// per the P2f ledger.)
-export const APP_REVISION = 'r2026-11-30.331';
+// .328 to the voice trim, .329 to the illustrated select cards, .330 to the
+// Cantonese trim and .331 to the bounded /selftest export while this fix was
+// in review, so the serial renumbers again per the P2f ledger.)
+// r2026-11-30.332: the hum and the "ding ding" are gone; button ticks are opt-in.
+// Owner, twice in two minutes: "the background hummmmmmmm sound is very
+// annoying" and "I don't know why there are always some ding ding sound at the
+// app. please stop those all ding ding sound". Both were the ambient scene bed
+// in `lib/sfx.ts`, and both were synthesised from pitched oscillators:
+// · HUMMM — the `drone` element (default scene `void`, plus aurora / ember /
+//   abyss / sunset / cloudsea / galaxy, and `AMBIENT_DEFAULT`) was two sine
+//   OscillatorNodes at 110 Hz and 164.81 Hz, started and never stopped for as
+//   long as the scene lived. It reads as mains hum, not as air.
+// · The `hum` element (`neon`) was worse: 60 Hz + 120 Hz sines, i.e. literal
+//   mains hum.
+// · `thunder` added a 46 Hz sine under the noise roll — same band, same tell.
+// · DING DING — `crickets` fired three 4300 Hz sine ticks every ~0.9 s, and
+//   `twinkle` rang 1250–2150 Hz sine pings every 2.5–7.5 s. On the default
+//   `void` scene both played at once, on a timer, with no user action — the
+//   "always some ding ding" the owner could not attribute to anything.
+// Fix: the low layers are now BROADBAND FILTERED NOISE with a slow gain gust
+// and no pitch (`air` = open-air room tone, `street` = distant traffic), and
+// the only OscillatorNodes left in any bed are < 1 Hz gain LFOs, which cannot
+// be heard as a tone. `twinkle` is removed; `crickets` chirp as band-passed
+// noise at a real cricket cadence; `thunder` is low-passed noise with a slow
+// swell. Owner's explicit steer: "some outdoor wind sound or outdoor street
+// background sound is fine" — wind / rain / fire / birds / street all stay on
+// by default, so the product does not become silent.
+// · The per-press UI tick (`playUiClick`, wired to every button by
+//   `components/UiClickSound.tsx`) is now OPT-IN under `amoji.ui-sounds.v1`
+//   (default off) with one switch in Settings → Voice, because it was the
+//   second half of "stop those all ding ding sound".
+// · Mute All and Background-sound-off now stop an ambient bed on the same tick
+//   instead of fading it over 1 s, so a mute never leaves a second of hum.
+// · `tests/ambient-no-hum.test.ts` drives the real graph and fails if ANY scene
+//   creates an oscillator at ≥ 20 Hz; `tests/ui-sound-optin.test.ts` pins the
+//   tick's default-off + persistence + Mute All behaviour.
+export const APP_REVISION = 'r2026-11-30.332';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

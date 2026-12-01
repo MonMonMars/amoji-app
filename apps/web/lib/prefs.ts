@@ -402,7 +402,10 @@ export type StrKey =
   | 'wipeServerDataDone' | 'wipeServerDataNoSession' | 'wipeServerDataNoApi'
   // Gate sound-check Stop control (2026-11-26). Appended here, away from the
   // gate cluster other agents are touching.
-  | 'gateAudioStop';
+  | 'gateAudioStop'
+  // Opt-in UI tick switch (2026-11-30). Appended at the end so branches that
+  // add keys in the middle do not move it.
+  | 'uiSounds' | 'uiSoundsHint';
 
 export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   chooseCharacter: { en: 'Choose your companion', yue: '揀你嘅小伙伴', zh: '选择你的伙伴', ja: '相棒を選ぶ' },
@@ -930,6 +933,13 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     yue: '靜音背景音樂同環境聲。佢把聲照樣出。',
     zh: '静音背景音乐与环境音。她的声音照常播放。',
     ja: 'BGMと環境音をミュート。彼女の声はそのまま聞こえます。',
+  },
+  uiSounds: { en: 'Button sounds', yue: '按鈕聲', zh: '按键音', ja: 'ボタン音' },
+  uiSoundsHint: {
+    en: 'A short tick when you press a button. Off by default.',
+    yue: '每次撳掣一聲。預設關閉。',
+    zh: '每次按键一声。默认关闭。',
+    ja: 'ボタンを押すたびに短い音。既定はオフ。',
   },
   testVoiceBtn: { en: '▶ Play', yue: '▶ 播一次', zh: '▶ 播放', ja: '▶ 再生' },
   voiceBlockedHint: {

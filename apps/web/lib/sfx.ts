@@ -4,8 +4,17 @@
 // no keys — the same philosophy as music.ts. Two layers:
 //   AMBIENT — the backdrop gains a voice: rain patter + distant thunder on
 //     the rainy-night scene, campfire crackle at the ember camp, wind and
-//     birdsong over the meadow, a warm drone under the stars… started by
-//     the chat panel, keyed by background id, crossfaded on scene change.
+//     birdsong over the meadow, open-air room tone under the stars… started
+//     by the chat panel, keyed by background id, crossfaded on scene change.
+//
+// r-bgmfix: NO ambient element may be a pitched oscillator in the 40–120 Hz
+// range. Owner report 2026-11-30: "the background hummmmmmmm sound is very
+// annoying". The old `drone` bed was two unstopped sines at 110 Hz / 164.81 Hz
+// (left connected for as long as the scene lived) and the old `hum` bed was
+// 60 Hz + 120 Hz — literal mains hum. Both read as a mains drone, not as air.
+// They are now broadband filtered noise (`air`, `street`) with a slow gain
+// gust and no pitch at all. Same for thunder (was a 46 Hz sine) and crickets
+// (was a 4300 Hz sine beep, the owner's "ding ding").
 //   ONE-SHOTS — her body makes noise now: a boing on every hop, whoosh-thud
 //     for kung fu, long chimes for tai chi, plucked notes for piano, a
 //     little violin phrase, ice-cream munching, jogging footsteps, a glass
@@ -26,6 +35,7 @@ import {
   backgroundSoundOnFactor, isBackgroundSoundMuted, subscribeBackgroundSound,
 } from './background-sound';
 import { subscribeBgmDuck, syncBgmDuck } from './bgm-duck';
+import { isUiSoundsEnabled } from './ui-sound';
 
 // ---------------------------------------------------------------------------
 // pure data — node-testable
@@ -37,26 +47,30 @@ export type AmbientElement =
   | 'fire'               // campfire crackle
   | 'wind' | 'birds'     // meadows, blossom
   | 'crickets'           // warm evenings
-  | 'drone' | 'twinkle'  // night-sky beds
-  | 'hum'                // city night
+  | 'air' | 'street'     // open-air room tone / distant city (was drone / hum)
   | 'bubbles';           // underwater
 
-/** backdrop id → its ambient recipe (mirrors the SCENE_LINES keys) */
+/**
+ * Backdrop id → its ambient recipe (mirrors the SCENE_LINES keys).
+ *
+ * Every low layer here is NOISE, never a fixed-pitch tone: a steady sine in
+ * the 40–120 Hz band is exactly what the owner hears as a hum.
+ */
 export const AMBIENT_MAP: Record<string, AmbientElement[]> = {
-  void: ['drone', 'twinkle', 'crickets'],
-  aurora: ['drone', 'twinkle', 'wind'],
-  ember: ['fire', 'drone'],
+  void: ['air', 'crickets'],
+  aurora: ['air', 'wind'],
+  ember: ['fire', 'air'],
   sakura: ['wind', 'birds'],
-  abyss: ['bubbles', 'drone'],
+  abyss: ['bubbles', 'air'],
   rain: ['rain', 'thunder'],
-  sunset: ['drone', 'crickets', 'birds'],
+  sunset: ['air', 'crickets', 'birds'],
   meadow: ['wind', 'birds'],
-  cloudsea: ['wind', 'drone'],
-  neon: ['hum', 'wind'],
-  snowmoon: ['wind', 'twinkle'],
-  galaxy: ['drone', 'twinkle'],
+  cloudsea: ['wind', 'air'],
+  neon: ['street', 'wind'],
+  snowmoon: ['wind', 'air'],
+  galaxy: ['air'],
 };
-export const AMBIENT_DEFAULT: AmbientElement[] = ['drone'];
+export const AMBIENT_DEFAULT: AmbientElement[] = ['air'];
 
 /** moves the backing-track engine already covers — no one-shot on top */
 export const MOVE_SFX_SKIP: MoveKind[] = ['dance', 'sing'];
@@ -200,6 +214,8 @@ function tone(c: AudioContext, dest: AudioNode, o: ToneOpts): void {
 interface BurstOpts {
   at: number; dur: number; vol: number;
   type?: BiquadFilterType; f0: number; f1?: number; q?: number;
+  /** fade-in seconds (default 0.012). A distant rumble needs a slow swell. */
+  attack?: number;
 }
 
 function burst(c: AudioContext, dest: AudioNode, o: BurstOpts): void {
@@ -214,7 +230,7 @@ function burst(c: AudioContext, dest: AudioNode, o: BurstOpts): void {
   f.Q.value = o.q ?? 1;
   const g = c.createGain();
   g.gain.setValueAtTime(0, o.at);
-  g.gain.linearRampToValueAtTime(vol, o.at + 0.012);
+  g.gain.linearRampToValueAtTime(vol, o.at + (o.attack ?? 0.012));
   g.gain.exponentialRampToValueAtTime(0.0001, o.at + o.dur);
   s.connect(f);
   f.connect(g);
@@ -329,11 +345,16 @@ export function resumeSfxContext(): void {
 }
 
 // t719 residual: resume inside unmute click (CustomEvent), before async import.
+// t-bgmfix: on MUTE, tear the ambient bed down on this same tick. master-mute's
+// silenceAllOutputs() would get there too, but only after dynamic imports; a
+// muted bed that keeps humming for a second is exactly what the owner reported.
 if (typeof window !== 'undefined') {
   subscribeMasterMute((muted) => {
     if (!muted) {
       try { resumeSfxContext(); } catch { /* ignore */ }
+      return;
     }
+    try { ambientStop(); } catch { /* ignore */ }
   });
 }
 
@@ -364,12 +385,16 @@ export function nextUiClickAt(now: number, busyUntil: number, gap = UI_CLICK_GAP
 let uiClickBusyUntil = 0;
 
 /**
- * One short UI tick. Used for every button press. Foley voice-hold does not
- * apply — a tap is the user's gesture, not movement noise over a speak.
+ * One short UI tick for a button press. OFF BY DEFAULT: the owner asked for
+ * the app's "ding ding" to stop, and a tick on every press was part of it.
+ * `lib/ui-sound.ts` owns the opt-in switch; Mute All still silences it via
+ * `sfxEnabled()`. Foley voice-hold does not apply — a tap is the user's
+ * gesture, not movement noise over a speak.
  * A press that lands while the tick is still playing is dropped.
  */
 export function playUiClick(): void {
   if (typeof window === 'undefined' || !sfxEnabled()) return;
+  if (!isUiSoundsEnabled()) return;
   const now = Date.now();
   const until = nextUiClickAt(now, uiClickBusyUntil);
   if (until === null) return;
@@ -421,6 +446,14 @@ export function ambientStart(sceneId: string): void {
   );
   master.connect(c.destination);
   const timers: ReturnType<typeof setTimeout>[] = [];
+  /**
+   * Every long-lived source in this bed. `teardown` STOPS them, not just
+   * disconnects: a looped BufferSource or a running OscillatorNode that is
+   * merely unplugged still occupies the render quantum and still counts as
+   * running audio. This is what makes "off" mean off.
+   */
+  const sources: AudioScheduledSourceNode[] = [];
+  const track = (n: AudioScheduledSourceNode): void => { sources.push(n); };
   const dead = { v: false };
   /** schedule fn once after a random delay in [min,max] ms */
   const later = (minMs: number, maxMs: number, fn: () => void): void => {
@@ -443,7 +476,7 @@ export function ambientStart(sceneId: string): void {
     loop();
   };
   const elements = AMBIENT_MAP[sceneId] ?? AMBIENT_DEFAULT;
-  for (const el of elements) buildElement(c, master, el, every, later);
+  for (const el of elements) buildElement(c, master, el, every, later, track);
   current = {
     scene: sceneId,
     handle: {
@@ -451,13 +484,17 @@ export function ambientStart(sceneId: string): void {
       teardown: () => {
         dead.v = true;
         timers.forEach(clearTimeout);
+        for (const src of sources) {
+          try { src.stop(); } catch { /* already stopped */ }
+        }
+        sources.length = 0;
         try { master.disconnect(); } catch { /* already gone */ }
       },
     },
   };
 }
 
-/** fade the current bed out and release it (~1s) */
+/** Fade the current bed out and release it (~1s). Instant when muted. */
 export function ambientStop(): void {
   if (!current) return;
   const { handle } = current;
@@ -465,6 +502,18 @@ export function ambientStop(): void {
   disarmAmbientDuck();
   const c = ac;
   if (!c) { handle.teardown(); return; }
+  // Mute All / Background-sound-off: a 1 s fade is still 1 s of sound the
+  // owner asked to stop. Kill it on the same tick; only an unmuted stop
+  // (scene change, unmount) keeps the gentle fade.
+  const silent = isMasterMuted() || isBackgroundSoundMuted();
+  if (silent) {
+    try {
+      handle.master.gain.cancelScheduledValues(c.currentTime);
+      handle.master.gain.setValueAtTime(0, c.currentTime);
+    } catch { /* context closed */ }
+    handle.teardown();
+    return;
+  }
   try {
     handle.master.gain.cancelScheduledValues(c.currentTime);
     handle.master.gain.setValueAtTime(handle.master.gain.value, c.currentTime);
@@ -503,8 +552,16 @@ if (typeof window !== 'undefined') {
 
 type EveryFn = (minMs: number, maxMs: number, fn: () => void) => void;
 type LaterFn = (minMs: number, maxMs: number, fn: () => void) => void;
+type TrackFn = (n: AudioScheduledSourceNode) => void;
 
-function buildElement(c: AudioContext, dest: AudioNode, el: string, every: EveryFn, later: LaterFn): void {
+function buildElement(
+  c: AudioContext,
+  dest: AudioNode,
+  el: string,
+  every: EveryFn,
+  later: LaterFn,
+  track: TrackFn,
+): void {
   const R = Math.random;
   switch (el) {
     case 'wind': {
@@ -519,18 +576,27 @@ function buildElement(c: AudioContext, dest: AudioNode, el: string, every: Every
       lfo.connect(lfoG); lfoG.connect(f.frequency);
       s.connect(f); f.connect(g); g.connect(dest);
       s.start(); lfo.start();
+      track(s); track(lfo);
       break;
     }
-    case 'drone': {
-      // a warm two-note night bed, gently beating
+    case 'air': {
+      // Open-air room tone: broadband noise, gently low-passed, with a slow
+      // gust swelling its level. Deliberately NO oscillator in the audio band:
+      // the old bed was two unstopped sines at 110 Hz / 164.81 Hz, which is
+      // exactly the `hummmmmmmm` the owner reported. The only oscillator here
+      // is a 0.06 Hz gain LFO (17 s swell) — far below hearing, inaudible as
+      // a pitch, and it modulates loudness only, never frequency.
+      const s = c.createBufferSource();
+      s.buffer = noise(c); s.loop = true;
+      const f = c.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 380; f.Q.value = 0.2;
       const g = c.createGain(); g.gain.value = 0.05;
-      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
-      [110, 164.81].forEach((f0, i) => {
-        const o = c.createOscillator();
-        o.type = 'sine'; o.frequency.value = f0; o.detune.value = i ? 5 : -5;
-        o.connect(lp); o.start();
-      });
-      lp.connect(g); g.connect(dest);
+      const gust = c.createOscillator(); gust.frequency.value = 0.06;
+      const gustG = c.createGain(); gustG.gain.value = 0.016;
+      gust.connect(gustG); gustG.connect(g.gain);
+      s.connect(f); f.connect(g); g.connect(dest);
+      s.start(); gust.start();
+      track(s); track(gust);
       break;
     }
     case 'rain': {
@@ -541,32 +607,41 @@ function buildElement(c: AudioContext, dest: AudioNode, el: string, every: Every
         const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq;
         const g = c.createGain(); g.gain.value = vol;
         s.connect(f); f.connect(g); g.connect(dest); s.start();
+        track(s);
       };
       mk('lowpass', 1300, 0.085);
       mk('highpass', 4200, 0.014);
       break;
     }
-    case 'hum': {
-      // the city never fully sleeps — mains hum + low traffic bed
-      const g = c.createGain(); g.gain.value = 0.02;
-      [60, 120].forEach((f0, i) => {
-        const o = c.createOscillator();
-        o.type = 'sine'; o.frequency.value = f0;
-        const og = c.createGain(); og.gain.value = i ? 0.4 : 1;
-        o.connect(og); og.connect(g); o.start();
-      });
-      g.connect(dest);
-      const s = c.createBufferSource(); s.buffer = noise(c); s.loop = true;
-      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 220;
-      const ng = c.createGain(); ng.gain.value = 0.018;
-      s.connect(f); f.connect(ng); ng.connect(dest); s.start();
+    case 'street': {
+      // Distant city: traffic rumble that swells, plus a faint mid-air layer
+      // for "far away cars". Broadband noise only — the previous version was
+      // 60 Hz + 120 Hz sines, i.e. literal mains hum. Each layer gets its own
+      // slow gain swell so it reads as a street, not a held note.
+      const mk = (type: BiquadFilterType, freq: number, vol: number, q: number): void => {
+        const s = c.createBufferSource();
+        s.buffer = noise(c); s.loop = true;
+        const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+        const g = c.createGain(); g.gain.value = vol;
+        const swell = c.createOscillator();
+        swell.frequency.value = 0.06 + R() * 0.05; // 10–17 s swell, inaudible
+        const swellG = c.createGain(); swellG.gain.value = vol * 0.55;
+        swell.connect(swellG); swellG.connect(g.gain);
+        s.connect(f); f.connect(g); g.connect(dest);
+        s.start(); swell.start();
+        track(s); track(swell);
+      };
+      mk('lowpass', 180, 0.028, 0.4);
+      mk('bandpass', 900, 0.008, 0.5);
       break;
     }
     case 'thunder': {
-      // a distant roll every so often, never a clap overhead
+      // a distant roll every so often, never a clap overhead. Low-passed noise
+      // with a slow swell — a 46 Hz sine (the old version) is in the same band
+      // as the hum and reads as one.
       later(12_000, 30_000, () => {
-        tone(c, dest, { freq: 46, at: c.currentTime, dur: 3.2, vol: 0.13, attack: 0.9 });
-        burst(c, dest, { at: c.currentTime, dur: 2.6, vol: 0.07, type: 'lowpass', f0: 180 });
+        burst(c, dest, { at: c.currentTime, dur: 3.2, vol: 0.16, type: 'lowpass', f0: 120, q: 0.4, attack: 0.9 });
+        burst(c, dest, { at: c.currentTime + 0.4, dur: 2.4, vol: 0.07, type: 'lowpass', f0: 210, q: 0.5, attack: 0.7 });
       });
       break;
     }
@@ -590,22 +665,16 @@ function buildElement(c: AudioContext, dest: AudioNode, el: string, every: Every
       break;
     }
     case 'crickets': {
-      // a steady little night pulse
-      every(650, 1_100, () => {
+      // Insect chirps are band-passed NOISE, not a sine beep. The old version
+      // fired three 4300 Hz sines every ~0.9 s — a continuous high tick the
+      // owner heard as "always some ding ding sound". Same pitch band, but
+      // noisy and rarer, so it reads as a cricket instead of a notification.
+      every(1_400, 2_600, () => {
         const t = c.currentTime;
-        for (let i = 0; i < 3; i++) {
-          tone(c, dest, { freq: 4300, at: t + i * 0.07, dur: 0.03, vol: 0.016 });
+        const f0 = 3_600 + R() * 900;
+        for (let i = 0; i < 2; i++) {
+          burst(c, dest, { at: t + i * 0.09, dur: 0.05, vol: 0.05, f0, q: 9, attack: 0.006 });
         }
-      });
-      break;
-    }
-    case 'twinkle': {
-      // slow high pings drifting by — starlight you can hear
-      every(2_500, 7_500, () => {
-        const f0 = 1250 + R() * 900;
-        const t = c.currentTime;
-        tone(c, dest, { freq: f0, at: t, dur: 1.15, vol: 0.042, attack: 0.02 });
-        tone(c, dest, { freq: f0 * 1.5, at: t + 0.03, dur: 0.9, vol: 0.016, attack: 0.02 });
       });
       break;
     }
@@ -614,6 +683,15 @@ function buildElement(c: AudioContext, dest: AudioNode, el: string, every: Every
       every(800, 2_800, () => {
         tone(c, dest, { freq: 230 + R() * 120, slideTo: 480 + R() * 260, at: c.currentTime, dur: 0.2, vol: 0.032 });
       });
+      break;
+    }
+    case 'drone':
+    case 'hum':
+    case 'twinkle': {
+      // Retired on purpose (owner 2026-11-30: the hum and the ding ding).
+      // Kept as an explicit no-op so an older stored scene recipe that still
+      // names one of these cannot resurrect a pitched bed. Never add an
+      // oscillator here — see the header comment.
       break;
     }
     default:
