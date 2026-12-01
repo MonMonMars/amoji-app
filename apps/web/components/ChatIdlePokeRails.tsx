@@ -10,10 +10,15 @@
 // margin of the stage, one chip per row, numbered so they take almost no
 // horizontal space.
 //
+// Owner 2026-12-01: the left rail is exactly `IDLE_RAIL_POSES.length` (10)
+// chips, each a different SITUATION (the table owns the name + purpose), and
+// the right rail is exactly 7 zone-agnostic poke voices (`POKE_VOICE_CHIPS`).
+// Chips and poses cannot drift: both lists are derived, never hand-written here.
+//
 // Geometry is owned by lib/chat-rails-geometry.ts — the same numbers this
 // component applies inline are the ones the layout test asserts against the
-// projected character column, so the test proves the real placement rather than
-// a copy of it.
+// projected character column AND the 2D face box, so the test proves the real
+// placement rather than a copy of it.
 //
 // Visible chip = 22 px, tap target = 44 px at ≥ 375 px (40 px on very narrow
 // phones). The hit area is the button box; the chip is a small span inside it.
@@ -22,18 +27,12 @@
 
 import { CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
 import { listIdlePickerRows } from '../lib/idle-chat-picker';
-import { POKE_SPEECH_ZONES, POKE_VOICE_CHIPS, type PokeSpeechZone } from '../lib/poke-speech';
+import { POKE_VOICE_CHIPS } from '../lib/poke-speech';
 import { t, type Lang } from '../lib/prefs';
 
 /** Mirrors `railHitPx` / `railChipPx` in chat-rails-geometry.ts. */
 const HIT_SIZE = `clamp(${CHAT_RAIL_METRICS.hitMin}px, ${CHAT_RAIL_METRICS.hitVw}vw, ${CHAT_RAIL_METRICS.hitMax}px)`;
 const CHIP_SIZE = `clamp(${CHAT_RAIL_METRICS.chipMin}px, ${CHAT_RAIL_METRICS.chipVw}vw, ${CHAT_RAIL_METRICS.chipMax}px)`;
-
-const ZONE_LABEL: Record<PokeSpeechZone, 'chatRailsPokeHead' | 'chatRailsPokeSide' | 'chatRailsPokeFront'> = {
-  head: 'chatRailsPokeHead',
-  side: 'chatRailsPokeSide',
-  front: 'chatRailsPokeFront',
-};
 
 const columnStyle = {
   top: `calc(${CHAT_RAIL_METRICS.topClearPx}px + env(safe-area-inset-top, 0px))`,
@@ -52,14 +51,10 @@ export default function ChatIdlePokeRails({
   pinnedClipId: string | null;
   onPick: (clipId: string) => void;
   onAuto: () => void;
-  /** `variant` is the existing `pokeN` index into that zone's bank. */
-  onPokeVoice: (zone: PokeSpeechZone, variant: number) => void;
+  /** `variant` is the index into the shared 7-line poke bank. */
+  onPokeVoice: (variant: number) => void;
 }) {
   const rows = listIdlePickerRows();
-  // Keep the rail narrow: one column per zone, three chips each (see
-  // POKE_VOICE_CHIPS). Order comes from the speech module, so the numbers never
-  // move if a bank is reordered.
-  const zones = POKE_SPEECH_ZONES;
 
   return (
     <div data-testid="chat-rails" className="pointer-events-none absolute inset-0 z-20">
@@ -99,7 +94,9 @@ export default function ChatIdlePokeRails({
         {rows.map((row, i) => {
           const n = i + 1;
           const selected = pinnedClipId === row.clipId;
-          const label = t(lang, 'chatRailsIdleAria', { n: String(n), name: row.shortName });
+          const name = t(lang, row.nameKey);
+          const purpose = t(lang, row.purposeKey);
+          const label = t(lang, 'chatRailsIdleAria', { n: String(n), name, purpose });
           return (
             <button
               key={`idle:${row.clipId}`}
@@ -110,7 +107,7 @@ export default function ChatIdlePokeRails({
               data-c-id={row.cId ?? ''}
               aria-pressed={selected}
               aria-label={label}
-              title={`${label} · ${row.label}`}
+              title={label}
               disabled={!row.playable}
               onClick={(e) => {
                 e.currentTarget.scrollIntoView({ block: 'nearest' });
@@ -137,8 +134,8 @@ export default function ChatIdlePokeRails({
         })}
       </div>
 
-      {/* RIGHT — poke voice. Grouped by zone with a small gap; numbers 1..9 are
-          stable (head, side, front × three variants). */}
+      {/* RIGHT — poke voice. Exactly 7 chips, zone-agnostic: the same seven
+          lines answer a poke anywhere, so no chip names a body part. */}
       <div
         data-testid="chat-rails-poke"
         role="group"
@@ -146,40 +143,34 @@ export default function ChatIdlePokeRails({
         className="chat-rail-scroll pointer-events-auto absolute flex flex-col items-center overflow-y-auto overscroll-contain"
         style={{ ...columnStyle, right: 'env(safe-area-inset-right, 0px)' }}
       >
-        {zones.map((zone, zi) => (
-          <div key={zone} className={`flex flex-col items-center ${zi > 0 ? 'mt-2' : ''}`}>
-            {POKE_VOICE_CHIPS.filter((chip) => chip.zone === zone).map((chip) => {
-              const zoneName = t(lang, ZONE_LABEL[zone]);
-              const label = t(lang, 'chatRailsPokeAria', { n: String(chip.n), zone: zoneName });
-              return (
-                <button
-                  key={`poke:${chip.n}`}
-                  type="button"
-                  data-testid={`chat-rail-poke-${chip.n}`}
-                  data-poke-rail-chip={chip.n}
-                  data-poke-zone={zone}
-                  data-poke-variant={chip.variant}
-                  aria-label={label}
-                  title={label}
-                  onClick={(e) => {
-                    e.currentTarget.scrollIntoView({ block: 'nearest' });
-                    onPokeVoice(zone, chip.variant);
-                  }}
-                  style={{ width: HIT_SIZE, height: HIT_SIZE }}
-                  className="flex shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
-                >
-                  <span
-                    aria-hidden
-                    style={{ width: CHIP_SIZE, height: CHIP_SIZE }}
-                    className="flex items-center justify-center rounded-md border border-sky-200/25 bg-black/35 text-[10px] font-bold leading-none text-sky-100/85"
-                  >
-                    {chip.n}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ))}
+        {POKE_VOICE_CHIPS.map((chip) => {
+          const label = t(lang, 'chatRailsPokeAria', { n: String(chip.n) });
+          return (
+            <button
+              key={`poke:${chip.n}`}
+              type="button"
+              data-testid={`chat-rail-poke-${chip.n}`}
+              data-poke-rail-chip={chip.n}
+              data-poke-variant={chip.variant}
+              aria-label={label}
+              title={label}
+              onClick={(e) => {
+                e.currentTarget.scrollIntoView({ block: 'nearest' });
+                onPokeVoice(chip.variant);
+              }}
+              style={{ width: HIT_SIZE, height: HIT_SIZE }}
+              className="flex shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
+            >
+              <span
+                aria-hidden
+                style={{ width: CHIP_SIZE, height: CHIP_SIZE }}
+                className="flex items-center justify-center rounded-md border border-sky-200/25 bg-black/35 text-[10px] font-bold leading-none text-sky-100/85"
+              >
+                {chip.n}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

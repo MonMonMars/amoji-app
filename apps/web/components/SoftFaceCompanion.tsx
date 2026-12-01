@@ -44,6 +44,11 @@ export interface SoftFaceCompanionProps {
   /** Body-only performances mapped to a face expression (owned by FaceCompanion). */
   moveFace?: Partial<Record<MoveKind, string>>;
   /**
+   * Attitude for the pose pinned on the chat rail (2D faces have no body).
+   * `undefined` = Auto rotation.
+   */
+  poseExpression?: string;
+  /**
    * When a text transcript already carries the conversation, the face is
    * decorative: it keeps drawing but is hidden from assistive tech.
    */
@@ -56,17 +61,20 @@ export default function SoftFaceCompanion({
   status = 'idle',
   onPoke,
   moveFace,
+  poseExpression,
   decorative = false,
 }: SoftFaceCompanionProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const statusRef = useRef<ChatStatus>(status);
   const onPokeRef = useRef(onPoke);
   const moveFaceRef = useRef(moveFace);
+  const poseRef = useRef<string | undefined>(poseExpression);
   const reducedRef = useRef(false);
   const pokeRef = useRef<(direction: string) => void>(() => {});
   statusRef.current = status;
   onPokeRef.current = onPoke;
   moveFaceRef.current = moveFace;
+  poseRef.current = poseExpression;
 
   const name = characterById(seedKey).name;
 
@@ -134,6 +142,8 @@ export default function SoftFaceCompanion({
     let laughSeen = -Infinity;
     let lastMoveAt = 0;
     let lastMoveKind: MoveKind | '' = '';
+    // `undefined` so a pin present on first mount applies on frame 1.
+    let lastPose: string | undefined = undefined;
 
     const loop = (now: number) => {
       const dt = Math.min(100, Math.max(0, now - last));
@@ -177,6 +187,15 @@ export default function SoftFaceCompanion({
         }
       }
 
+      // A changed rail pin (chip tap) shows its situation on the face while
+      // idle — a pinned pose must never be a dead chip on a 2D companion.
+      if (poseRef.current !== lastPose) {
+        lastPose = poseRef.current;
+        if (st !== 'thinking' && st !== 'listening' && poseRef.current) {
+          setSoftFaceReaction(state, poseRef.current, 1, 9000);
+        }
+      }
+
       advanceSoftFace(state, input, dt);
       painter.draw(state, { backdrop: 'halo' });
       raf = requestAnimationFrame(loop);
@@ -205,7 +224,7 @@ export default function SoftFaceCompanion({
       data-render="soft-face"
     >
       <div
-        className="relative h-[min(56vh,26rem)] w-[min(86vw,26rem)] cursor-pointer select-none touch-none"
+        className="relative h-[min(56vh,26rem)] w-[min(calc(100vw-6rem),26rem)] cursor-pointer select-none touch-none"
         onPointerDown={handlePointer}
       >
         <span

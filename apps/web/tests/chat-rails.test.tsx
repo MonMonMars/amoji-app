@@ -21,12 +21,14 @@ import {
   CHAT_RAIL_METRICS,
   characterColumnWidthPx,
   chatRailLayout,
+  faceColumnRect,
   railChipPx,
   railHitPx,
   rectsIntersect,
 } from '../lib/chat-rails-geometry';
 import { listIdlePickerRows } from '../lib/idle-chat-picker';
-import { POKE_LINES, POKE_SPEECH_ZONES, POKE_VOICE_CHIPS } from '../lib/poke-speech';
+import { IDLE_RAIL_POSES } from '../lib/idle-rail-poses';
+import { POKE_LINES, POKE_VOICE_CHIPS, POKE_VOICE_POOL } from '../lib/poke-speech';
 import { LANGS, t } from '../lib/prefs';
 
 const web = join(__dirname, '..');
@@ -90,7 +92,7 @@ describe('chat rails never cover the character', () => {
     expect(l.rightHit.left).toBeGreaterThan(l.characterColumn.left + l.characterColumn.width);
   });
 
-  it('shrink-wraps the chip instead of the tap target on very narrow phones', () => {
+  it('shrinks the chip instead of the tap target on very narrow phones', () => {
     expect(railHitPx(375)).toBe(44);
     expect(railChipPx(375)).toBe(22);
     expect(railHitPx(390)).toBe(44);
@@ -111,6 +113,40 @@ describe('chat rails never cover the character', () => {
   });
 });
 
+describe('2D faces (Pixel / Mira) get the rails without covering the face', () => {
+  for (const vp of VIEWPORTS) {
+    it(`keeps both rails off the face box at ${vp.name}`, () => {
+      const l = chatRailLayout({ width: vp.width, height: vp.height });
+      const face = faceColumnRect(vp.width, vp.height);
+      const detail = JSON.stringify({ face, leftHit: l.leftHit, rightHit: l.rightHit });
+      for (const rect of [l.leftHit, l.rightHit, l.leftChip, l.rightChip]) {
+        expect(rectsIntersect(face, rect), detail).toBe(false);
+      }
+      // The face leaves a gutter at least as wide as the tap column.
+      expect(face.left, detail).toBeGreaterThanOrEqual(l.hitPx);
+      expect(vp.width - (face.left + face.width), detail).toBeGreaterThanOrEqual(l.hitPx);
+    });
+  }
+
+  it('the face wrappers use the same 48 px gutter the geometry derives', () => {
+    for (const file of ['components/FaceCompanion.tsx', 'components/SoftFaceCompanion.tsx']) {
+      const src = read(file);
+      // 100vw - 6rem = 48 px gutter on each side, wider than the 44 px hit.
+      expect(src, file).toContain('w-[min(calc(100vw-6rem),26rem)]');
+      expect(src, file).not.toContain('w-[min(86vw,26rem)]');
+    }
+  });
+
+  it('the chat page no longer excludes face2d from the rails', () => {
+    const chat = read('app/chat/page.tsx');
+    // Quote the whole gate so a future edit cannot silently re-add faceOnly.
+    expect(chat).toContain('{bootReady && !gameChromeHidden && !inStory && !leaving && (');
+    expect(chat).not.toContain('!inStory && !leaving && !faceOnly');
+    // A pinned pose still does something visible on a face-only companion.
+    expect(chat).toContain('poseExpression');
+  });
+});
+
 describe('numbered chips: idle left, poke voice right', () => {
   it('numbers the idle rail 1..N in the stable picker order', () => {
     const rows = listIdlePickerRows();
@@ -123,31 +159,49 @@ describe('numbered chips: idle left, poke voice right', () => {
     expect(html).toContain('data-testid="chat-rail-idle-auto"');
   });
 
-  it('numbers the poke voice rail 1..9, grouped head → side → front', () => {
-    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(POKE_VOICE_CHIPS.map((c) => c.zone)).toEqual([
-      'head', 'head', 'head',
-      'side', 'side', 'side',
-      'front', 'front', 'front',
-    ]);
+  it('numbers the poke voice rail 1..7 — one shared bank, no zones', () => {
+    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(POKE_VOICE_CHIPS.map((c) => c.variant)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    // Owner 2026-12-01: the same 7 voices answer a poke anywhere, so a chip
+    // must not carry a body zone at all.
+    expect(POKE_VOICE_CHIPS.some((c) => 'zone' in c)).toBe(false);
     const html = markup('en');
-    for (let n = 1; n <= 9; n += 1) {
+    for (let n = 1; n <= 7; n += 1) {
       expect(html, `poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
     }
+    expect(html).not.toContain('data-testid="chat-rail-poke-8"');
   });
 
   it('every poke chip maps to exactly one shipped line in every language', () => {
     for (const lang of LANGS.map((l) => l.id)) {
+      expect(POKE_LINES[lang].length, lang).toBe(POKE_VOICE_CHIPS.length);
       for (const chip of POKE_VOICE_CHIPS) {
-        const bank = POKE_LINES[chip.zone][lang];
-        expect(bank[chip.variant], `${chip.zone}.${lang}.${chip.variant}`).toBeTruthy();
+        expect(POKE_LINES[lang][chip.variant], `${lang}.${chip.variant}`).toBeTruthy();
       }
     }
-    // The numbered list assumes every language has the same bank length.
-    for (const zone of POKE_SPEECH_ZONES) {
-      const lengths = LANGS.map((l) => POKE_LINES[zone][l.id].length);
-      expect(new Set(lengths).size, `${zone} bank length differs by language`).toBe(1);
+  });
+
+  it('ships 9–12 idle chips, exactly one per table row', () => {
+    const rows = listIdlePickerRows();
+    expect(IDLE_RAIL_POSES.length).toBeGreaterThanOrEqual(9);
+    expect(IDLE_RAIL_POSES.length).toBeLessThanOrEqual(12);
+    expect(rows).toHaveLength(IDLE_RAIL_POSES.length);
+    const html = markup('en');
+    for (let n = 1; n <= rows.length; n += 1) {
+      expect(html, `idle chip ${n}`).toContain(`data-testid="chat-rail-idle-${n}"`);
     }
+    // A 12-chip cap: the 13th number must not exist.
+    expect(html).not.toContain('data-testid="chat-rail-idle-13"');
+  });
+
+  it('keeps the extra poke candidates in an unwired pool (not selectable yet)', () => {
+    for (const lang of LANGS.map((l) => l.id)) {
+      expect(POKE_VOICE_POOL[lang].length, lang).toBeGreaterThan(0);
+    }
+    const src = read('components/ChatIdlePokeRails.tsx');
+    expect(src).not.toContain('POKE_VOICE_POOL');
+    const html = markup('en');
+    for (const line of POKE_VOICE_POOL.en) expect(html).not.toContain(line);
   });
 });
 
@@ -159,11 +213,17 @@ describe('rail accessibility and localisation', () => {
     }
     const labels = [...en.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1]);
     // 2 group labels + auto + every idle + every poke. All non-empty.
-    expect(labels.length).toBeGreaterThanOrEqual(2 + 1 + listIdlePickerRows().length + 9);
+    expect(labels.length).toBeGreaterThanOrEqual(2 + 1 + listIdlePickerRows().length + 7);
     for (const label of labels) expect(label?.trim().length).toBeGreaterThan(0);
-    // Each chip names its number.
-    for (let n = 1; n <= listIdlePickerRows().length; n += 1) {
-      expect(en).toContain(t('en', 'chatRailsIdleAria', { n: String(n), name: listIdlePickerRows()[n - 1]!.shortName }));
+    // Each chip names its number, its pose and its situation.
+    const rows = listIdlePickerRows();
+    for (let n = 1; n <= rows.length; n += 1) {
+      const row = rows[n - 1]!;
+      expect(en).toContain(t('en', 'chatRailsIdleAria', {
+        n: String(n),
+        name: t('en', row.nameKey),
+        purpose: t('en', row.purposeKey),
+      }));
     }
   });
 
@@ -243,6 +303,6 @@ describe('rails are passive overlay-free chips', () => {
     expect(chat).toContain('<ChatIdlePokeRails');
     expect(chat).not.toContain('idlePickerOpen');
     expect(chat).not.toContain('<IdlePickerSheet');
-    expect(chat).toContain('playPokeBurst(character.id, prefs.lang, zone, variant)');
+    expect(chat).toContain("playPokeBurst(character.id, prefs.lang, 'torso', variant)");
   });
 });

@@ -170,3 +170,36 @@ export function chatRailLayout({
     characterColumn,
   };
 }
+
+// ── 2D face (Pixel / Mira) ──────────────────────────────────────────────────
+//
+// The face2d canvas is NOT camera-projected; it is a fixed CSS box on a wide
+// layout (`w-[min(calc(100vw-6rem),26rem)] h-[min(56vh,26rem)]`, centred). The
+// 3D derivation above would be meaningless here, so the face box is derived
+// directly from those class values.
+//
+// Owner history: he has twice reported UI covering the character. At the old
+// `86vw` width the face reached to 27 px from each edge on a 390 px phone — a
+// 44 px rail column overlapped it by ~17 px. The box now leaves a 48 px gutter
+// on each side (`6rem` total = 2 × 48), which is wider than the tap column at
+// every phone width: 48 px gutter vs 44 px hit (40 px at 320 px).
+
+/** Gutter kept clear on EACH side of the 2D face box (px). Mirrors `6rem`. */
+export const FACE_RAIL_GUTTER_PX = 48;
+/** `26rem` — the same max the face wrappers use. */
+export const FACE_BOX_MAX_PX = 416;
+/** `56vh` — the same height cap the face wrappers use. */
+export const FACE_BOX_HEIGHT_VH = 0.56;
+
+/** The rect the 2D face actually occupies, for one viewport. */
+export function faceColumnRect(width: number, height: number): Rect {
+  const w = Math.max(0, Math.min(width - 2 * FACE_RAIL_GUTTER_PX, FACE_BOX_MAX_PX));
+  const h = Math.max(0, Math.min(height * FACE_BOX_HEIGHT_VH, FACE_BOX_MAX_PX));
+  return {
+    left: (width - w) / 2,
+    top: (height - h) / 2,
+    width: w,
+    height: h,
+  };
+}
+

@@ -8,6 +8,8 @@ import ChatPanel from '../../components/ChatPanel';
 import { resolveChatAutoIdle } from '../../lib/chat-auto-idle';
 import { FAREWELL_WAVE_CLIP_ID } from '../../lib/idle-farewell';
 import { clearIdlePick, idlePickFor, saveIdlePick } from '../../lib/idle-pick';
+import { idlePickerRowFor } from '../../lib/idle-chat-picker';
+import { idleRailPoseFor } from '../../lib/idle-rail-poses';
 import ChatIdlePokeRails from '../../components/ChatIdlePokeRails';
 import { playPokeBurst } from '../../lib/voice';
 import MiniGamePicker, { MiniGameMenuButton } from '../../components/MiniGamePicker';
@@ -107,7 +109,14 @@ function ChatRoom() {
   useEffect(() => {
     // A saved pin (idle picker) survives reload and wins over the greet pick;
     // otherwise fall back to the normal content-driven opening idle.
-    const pin = idlePickFor(character.id);
+    //
+    // 2026-12-01: the rail shrank from 13 poses to 10 (distinct situations), so
+    // a pin saved in `amoji.idlePick.v6` can point at a clip that no longer has
+    // a chip. That must degrade to Auto rotation — not a stuck pose with no
+    // selected chip. The pin is dropped so the next visit starts clean.
+    const saved = idlePickFor(character.id);
+    const pin = saved && idlePickerRowFor(saved) ? saved : null;
+    if (saved && !pin) clearIdlePick(character.id);
     pinnedIdleRef.current = pin;
     setPinnedIdle(pin);
     setIdleClip(pin ?? resolveChatAutoIdle({
@@ -154,6 +163,10 @@ function ChatRoom() {
   // Render discriminator — checked BEFORE any VRM mount. A face2d character
   // (the 2D robot face) has no model, so the WebGL canvas must never see it.
   const faceOnly = !gameChromeHidden && characterRender(canvasCharacter) === 'face2d';
+  // A pinned pose also drives the 2D face's expression (Pixel / Mira have no
+  // body): each rail row carries the attitude for its situation, so an idle
+  // chip is never a dead button on a face-only companion.
+  const pinnedPoseFace = idleRailPoseFor(pinnedIdle)?.face;
   const handlePoke = (zone: string, direction?: string, sectionId?: string) => {
     setPokeCount((c) => c + 1);
     setPokeZone(zone);
@@ -191,6 +204,7 @@ function ChatRoom() {
           accent={canvasCharacter.accent}
           seedKey={canvasCharacter.id}
           status={status}
+          poseExpression={gameChromeHidden ? undefined : pinnedPoseFace}
           onPoke={handlePoke}
         />
       ) : (
@@ -323,17 +337,21 @@ function ChatRoom() {
         />}
       </div>
       {/* r2026-11-30 — two in-room trigger rails. No sheet, no scrim: the left
-          column lists idle chips 1..N, the right column lists poke voice chips.
-          Both live in the side margin (see lib/chat-rails-geometry.ts), so the
-          character stays fully visible while a chip is tapped and while the
-          resulting line plays. */}
-      {bootReady && !gameChromeHidden && !inStory && !leaving && !faceOnly && (
+          column lists idle chips 1..N, the right column lists the 7 poke voice
+          chips. Both live in the side margin (see lib/chat-rails-geometry.ts),
+          so the character stays fully visible while a chip is tapped and while
+          the resulting line plays.
+          2026-12-01: no `faceOnly` exclusion — the owner asked for the rails on
+          Pixel and Mira too. The 2D face box now leaves a 48 px gutter each
+          side (faceColumnRect) so the chips cannot overlap it; a pinned pose
+          drives the face expression instead of a body pose. */}
+      {bootReady && !gameChromeHidden && !inStory && !leaving && (
         <ChatIdlePokeRails
           lang={prefs.lang}
           pinnedClipId={pinnedIdle}
           onPick={pickIdle}
           onAuto={resumeAutoIdle}
-          onPokeVoice={(zone, variant) => playPokeBurst(character.id, prefs.lang, zone, variant)}
+          onPokeVoice={(variant) => playPokeBurst(character.id, prefs.lang, 'torso', variant)}
         />
       )}
       {pickerOpen && (

@@ -248,7 +248,13 @@ export type StrKey =
   // in-room trigger rails (owner 2026-11-30): numbered idle chips on the left,
   // numbered poke-voice chips on the right, nothing covering the character.
   | 'chatRailsGroupIdle' | 'chatRailsGroupPoke' | 'chatRailsIdleAria' | 'chatRailsPokeAria'
-  | 'chatRailsPokeHead' | 'chatRailsPokeSide' | 'chatRailsPokeFront'
+  // One name + one situation per surviving rail pose (lib/idle-rail-poses.ts).
+  | 'idlePoseAttentive' | 'idlePoseBreathe' | 'idlePoseCheerful' | 'idlePoseCelebrate'
+  | 'idlePoseWave' | 'idlePoseStreet' | 'idlePoseShowOff' | 'idlePoseBashful'
+  | 'idlePoseRelaxed' | 'idlePoseSettled'
+  | 'idlePurposeAttentive' | 'idlePurposeBreathe' | 'idlePurposeCheerful' | 'idlePurposeCelebrate'
+  | 'idlePurposeWave' | 'idlePurposeStreet' | 'idlePurposeShowOff' | 'idlePurposeBashful'
+  | 'idlePurposeRelaxed' | 'idlePurposeSettled'
   // consolidated settings menu (r2026-10-02.7)
   | 'settingsCompanion' | 'settingsScene' | 'settingsVoice' | 'settingsData' | 'settingsHelp'
   | 'yourName' | 'yourNamePlaceholder' | 'yourGender' | 'genderMale' | 'genderFemale' | 'genderSecret'
@@ -806,24 +812,95 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   idlePickerOwner: { en: 'Picked by you', yue: '你揀嘅', zh: '你选的', ja: 'オーナー採用' },
   idlePickerNew: { en: 'New', yue: '新', zh: '新', ja: '新着' },
   // In-room trigger rails (owner 2026-11-30). `${n}` is the visible chip
-  // number; the rest names what the chip does.
+  // number; `${name}`/`${purpose}` say which pose and when it is for.
   chatRailsGroupIdle: { en: 'Idle poses', yue: '閒置姿勢', zh: '闲置姿势', ja: 'ポーズ' },
   chatRailsGroupPoke: { en: 'Poke voice lines', yue: '拮佢時講嘅嘢', zh: '戳她时的语音', ja: 'つついた時の声' },
   chatRailsIdleAria: {
-    en: 'Idle pose {n}: {name}',
-    yue: '閒置姿勢 {n}：{name}',
-    zh: '闲置姿势 {n}：{name}',
-    ja: 'ポーズ {n}：{name}',
+    en: 'Idle pose {n}: {name} — {purpose}',
+    yue: '閒置姿勢 {n}：{name} — {purpose}',
+    zh: '闲置姿势 {n}：{name} — {purpose}',
+    ja: 'ポーズ {n}：{name} — {purpose}',
   },
+  // Zone-agnostic since 2026-12-01: the same 7 voices answer any poke, so a
+  // chip must never claim a body part it no longer targets.
   chatRailsPokeAria: {
-    en: 'Poke voice {n}: {zone}',
-    yue: '拮聲 {n}：{zone}',
-    zh: '戳声 {n}：{zone}',
-    ja: 'つつき声 {n}：{zone}',
+    en: 'Poke voice {n}',
+    yue: '拮聲 {n}',
+    zh: '戳声 {n}',
+    ja: 'つつき声 {n}',
   },
-  chatRailsPokeHead: { en: 'Head', yue: '個頭', zh: '头', ja: '頭' },
-  chatRailsPokeSide: { en: 'Side', yue: '側邊', zh: '侧边', ja: '横' },
-  chatRailsPokeFront: { en: 'Front', yue: '前面', zh: '前面', ja: '前' },
+  // Pose names — one per IDLE_RAIL_POSES row.
+  idlePoseAttentive: { en: 'Attentive', yue: '留心聽', zh: '留心听', ja: '聞き上手' },
+  idlePoseBreathe: { en: 'Calm breath', yue: '慢慢呼吸', zh: '慢慢呼吸', ja: '静かな呼吸' },
+  idlePoseCheerful: { en: 'Cheerful', yue: '開朗', zh: '开朗', ja: 'ごきげん' },
+  idlePoseCelebrate: { en: 'Party dance', yue: '派對舞', zh: '派对舞', ja: 'パーティーダンス' },
+  idlePoseWave: { en: 'Arm wave', yue: '揮手舞', zh: '挥手舞', ja: 'ウェーブダンス' },
+  idlePoseStreet: { en: 'Street step', yue: '街舞步', zh: '街舞步', ja: 'ストリート' },
+  idlePoseShowOff: { en: 'Show-off', yue: '炫技', zh: '炫技', ja: '見せ場' },
+  idlePoseBashful: { en: 'Bashful', yue: '怕醜', zh: '害羞', ja: '照れ' },
+  idlePoseRelaxed: { en: 'Weight shift', yue: '換腳企', zh: '换脚站', ja: '重心移動' },
+  idlePoseSettled: { en: 'Settled', yue: '靜靜企', zh: '静静站', ja: 'すっくと立つ' },
+  // Pose situations — when to choose that chip.
+  idlePurposeAttentive: {
+    en: 'while she listens to you',
+    yue: '聽緊你講嘢',
+    zh: '在听你说话',
+    ja: '話を聞いている時',
+  },
+  idlePurposeBreathe: {
+    en: 'quiet moment, settling down',
+    yue: '靜落嚟嘅時候',
+    zh: '安静下来的时候',
+    ja: '静かに落ち着く時',
+  },
+  idlePurposeCheerful: {
+    en: 'good news, happy mood',
+    yue: '有好消息、心情好',
+    zh: '有好消息、心情好',
+    ja: 'いい知らせで嬉しい時',
+  },
+  idlePurposeCelebrate: {
+    en: 'party or celebration',
+    yue: '開派對、慶祝',
+    zh: '开派对、庆祝',
+    ja: 'パーティーやお祝い',
+  },
+  idlePurposeWave: {
+    en: 'waving, showing her arms',
+    yue: '揮手、展示身手',
+    zh: '挥手、展示身手',
+    ja: '手を振る、見せ場',
+  },
+  idlePurposeStreet: {
+    en: 'confident street attitude',
+    yue: '自信、有型',
+    zh: '自信、有型',
+    ja: '自信がある時',
+  },
+  idlePurposeShowOff: {
+    en: 'big show-off moment',
+    yue: '想炫技、搶眼',
+    zh: '想炫技、抢眼',
+    ja: '目立ちたい時',
+  },
+  idlePurposeBashful: {
+    en: 'complimented, shy mood',
+    yue: '俾人讚、怕醜',
+    zh: '被称赞、害羞',
+    ja: '褒められて照れる時',
+  },
+  idlePurposeRelaxed: {
+    en: 'waiting, weight on one leg',
+    yue: '等你、單腳企',
+    zh: '等你、单脚站',
+    ja: '待っている時',
+  },
+  idlePurposeSettled: {
+    en: 'nothing happening, simply present',
+    yue: '冇事發生、靜靜陪住',
+    zh: '没事发生、静静陪着',
+    ja: '何もない静かな時',
+  },
   settingsCompanion: { en: 'Companion', yue: '小伙伴', zh: '伙伴', ja: '相棒' },
   settingsScene: { en: 'Scene', yue: '場景', zh: '场景', ja: '場所' },
   settingsVoice: { en: 'Voice', yue: '聲音', zh: '声音', ja: '音声' },

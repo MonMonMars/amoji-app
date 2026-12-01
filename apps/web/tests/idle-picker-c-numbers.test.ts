@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { listIdlePickerRows, idlePickerRowFor } from '../lib/idle-chat-picker';
+import { IDLE_RAIL_POSES } from '../lib/idle-rail-poses';
 import { idleByClipId, IDLE_LIBRARY } from '../lib/idle-library';
 import { CHAT_IDLE_CURATED, curatedRailByClipId } from '../lib/idle-curated-rail';
 import { committedOwnerPickerSelection } from '../lib/owner-picker-ship-set';
@@ -57,15 +58,20 @@ afterEach(() => {
 });
 
 describe('in-chat idle picker rows (r282)', () => {
-  it('lists every owner 採用 idle clip with its C-code', () => {
+  it('lists the owner 採用 idles that survived the 9–12 duty pruning, with C-codes', () => {
     const picker = listIdlePickerRows();
     const ids = new Set(picker.map((r) => r.clipId));
+    // 2026-12-01: the rail is exactly the IDLE_RAIL_POSES table (10 rows).
+    expect(picker).toHaveLength(IDLE_RAIL_POSES.length);
     for (const clipId of committedOwnerPickerSelection().idleClipIds ?? []) {
-      expect(ids.has(clipId)).toBe(true);
+      // C15 (IdleMixamoStanding) is a second neutral stand — same situation as
+      // C14 — so it was deleted from the rail on purpose, not lost.
+      if (clipId === 'IdleMixamoStanding') continue;
+      expect(ids.has(clipId), clipId).toBe(true);
     }
-    // The four Mixamo owner clips keep their C-codes on the row.
+    expect(ids.has('IdleMixamoStanding')).toBe(false);
+    // Surviving Mixamo owner clips keep their C-codes on the row.
     expect(picker.find((r) => r.clipId === 'IdleMixamoIdle')?.label).toBe('C14');
-    expect(picker.find((r) => r.clipId === 'IdleMixamoStanding')?.label).toBe('C15');
     expect(picker.find((r) => r.clipId === 'IdleMixamoBreathing')?.label).toBe('C16');
     expect(picker.find((r) => r.clipId === 'IdleMixamoHappy')?.label).toBe('C18');
     // L-coded fallback where the library row has no C-code.
@@ -81,16 +87,20 @@ describe('in-chat idle picker rows (r282)', () => {
   });
 
   it('pins a picker idle and persists it across a cache reload', () => {
-    const row = idlePickerRowFor('lib_C164');
-    expect(row?.planted).toBe(true);
-    expect(row?.plantedAlternative).toBe(true);
+    const row = idlePickerRowFor('lib_C160');
+    expect(row?.playable).toBe(true);
 
-    expect(saveIdlePick('demo-char', 'lib_C164')).toBe('lib_C164');
-    expect(idlePickFor('demo-char')).toBe('lib_C164');
+    expect(saveIdlePick('demo-char', 'lib_C160')).toBe('lib_C160');
+    expect(idlePickFor('demo-char')).toBe('lib_C160');
 
     // Simulate a page reload: drop the in-memory cache, re-read localStorage.
     forgetIdlePickCache();
-    expect(idlePickFor('demo-char')).toBe('lib_C164');
+    expect(idlePickFor('demo-char')).toBe('lib_C160');
+
+    // A pin saved before the 9–12 pruning (C164 was a duplicate situation) no
+    // longer resolves to a rail row — the chat page drops it instead of
+    // rendering a dead chip.
+    expect(idlePickerRowFor('lib_C164')).toBeUndefined();
   });
 
   it('unpinning clears the pin so normal rotation resumes', () => {
@@ -149,9 +159,20 @@ describe('seven Shapeweld motions (r282)', () => {
 
   it('appears ONLY in the picker — never on a curated rail', () => {
     expect(CHAT_IDLE_CURATED).toHaveLength(39);
+    // C164/C165 are the two that were deleted from the rail on 2026-12-01
+    // (duplicate situations), so only C156–C160 are still listed there.
+    const STILL_ON_RAIL = ['lib_C156', 'lib_C157', 'lib_C158', 'lib_C159', 'lib_C160'];
+    const PRUNED = ['lib_C164', 'lib_C165'];
     for (const clipId of NEW) {
       expect(curatedRailByClipId(clipId)).toBeUndefined();
-      expect(listIdlePickerRows().some((r) => r.clipId === clipId)).toBe(true);
+    }
+    for (const clipId of STILL_ON_RAIL) {
+      expect(listIdlePickerRows().some((r) => r.clipId === clipId), clipId).toBe(true);
+    }
+    for (const clipId of PRUNED) {
+      expect(listIdlePickerRows().some((r) => r.clipId === clipId), clipId).toBe(false);
+      // Deleted from the rail, still shipped in the library (not deleted work).
+      expect(idleByClipId(clipId), clipId).toBeTruthy();
     }
     // And the curated rail membership itself did not grow.
     expect(IDLE_LIBRARY.filter((e) => e.num >= 127).map((e) => e.clipId)).toEqual(NEW);

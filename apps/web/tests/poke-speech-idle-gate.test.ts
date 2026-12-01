@@ -28,7 +28,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadingFillerKind, recordedPokeClip } from '../lib/voice-clips';
 import { setMasterMuted } from '../lib/master-mute';
-import { POKE_LINES, POKE_SPEECH_ZONES, pokeSpeechLine, pokeSpeechZone } from '../lib/poke-speech';
+import { POKE_LINES, POKE_VOICE_CHIPS, pokeSpeechLine, pokeSpeechZone } from '../lib/poke-speech';
 // Imported at collection time: `lib/voice` is a large module and its transform
 // must not be counted against a 5 s test timeout on a loaded CI box.
 import * as voice from '../lib/voice';
@@ -168,7 +168,9 @@ describe('poke gate: SFX always, speech only when idle', () => {
 
     await flush();
     const spoken = gttsCalls.map((c) => c.text).join(' | ');
-    expect(spoken).toContain('head');
+    // Zone-agnostic since 2026-12-01: a head poke speaks the shared bank, not
+    // a head-specific line. Deterministic pick, so index 0 is exact.
+    expect(spoken).toContain(POKE_LINES.en[0]!);
     expect(loadingFillerKind(gttsCalls[0]!.text)).toBeNull();
   }, 30_000);
 
@@ -251,27 +253,32 @@ describe('poke gate: SFX always, speech only when idle', () => {
 });
 
 describe('poke line bank', () => {
-  it('has three distinct, short, real lines per zone and language', () => {
-    for (const zone of POKE_SPEECH_ZONES) {
-      for (const lang of LANGS) {
-        const bank = POKE_LINES[zone][lang];
-        expect(bank.length, `${zone}/${lang} len`).toBeGreaterThanOrEqual(2);
-        expect(new Set(bank).size, `${zone}/${lang} distinct`).toBe(bank.length);
-        for (const line of bank) {
-          expect(line.trim(), `${zone}/${lang} empty`).not.toBe('');
-          // One short sentence, not a paragraph. CJK counts characters, so the
-          // English ceiling is looser (a clause is still ~5 words).
-          const ceiling = lang === 'en' ? 32 : 16;
-          expect(line.length, `${zone}/${lang} too long: ${line}`).toBeLessThanOrEqual(ceiling);
-          // Never a bare body-part noun (the old bug) or a filler TTS drops.
-          expect(line.replace(/[。.!?！？…]/g, '').length, `${zone}/${lang} too short: ${line}`)
-            .toBeGreaterThanOrEqual(4);
-          expect(loadingFillerKind(line), `${zone}/${lang} filler: ${line}`).toBeNull();
-          // No meta commentary and no fake continuity.
-          expect(line).not.toMatch(/where was i|as i was saying|唔記得|唔記|不記得|忘记|忘れ|resume/i);
-          // No template placeholders.
-          expect(line).not.toMatch(/\{|\}|<|>|…+|__/);
-        }
+  it('has seven distinct, short, real lines per language', () => {
+    // Owner 2026-12-01: "only the 7 poke voice can use ... use 7 for all body
+    // locations". The bank is zone-agnostic now, so it is checked per language.
+    expect(POKE_VOICE_CHIPS).toHaveLength(7);
+    for (const lang of LANGS) {
+      const bank = POKE_LINES[lang];
+      expect(bank.length, `${lang} len`).toBe(7);
+      expect(new Set(bank).size, `${lang} distinct`).toBe(bank.length);
+      for (const line of bank) {
+        expect(line.trim(), `${lang} empty`).not.toBe('');
+        // One short sentence, not a paragraph. CJK counts characters, so the
+        // English ceiling is looser (a clause is still ~5 words).
+        const ceiling = lang === 'en' ? 32 : 16;
+        expect(line.length, `${lang} too long: ${line}`).toBeLessThanOrEqual(ceiling);
+        // Never a bare body-part noun (the old bug) or a filler TTS drops.
+        expect(line.replace(/[。.!?！？…]/g, '').length, `${lang} too short: ${line}`)
+          .toBeGreaterThanOrEqual(4);
+        expect(loadingFillerKind(line), `${lang} filler: ${line}`).toBeNull();
+        // No meta commentary and no fake continuity.
+        expect(line).not.toMatch(/where was i|as i was saying|唔記得|唔記|不記得|忘记|忘れ|resume/i);
+        // No template placeholders.
+        expect(line).not.toMatch(/\{|\}|<|>|…+|__/);
+        // Zone-agnostic: no line may name a body location (owner's "個頭" was
+        // the body-specific claim that had to go).
+        expect(line, `${lang} names a body part: ${line}`)
+          .not.toMatch(/個頭|側邊|腰|前面|头|頭|head|side|waist|front/i);
       }
     }
   });
@@ -287,14 +294,16 @@ describe('poke line bank', () => {
   });
 
   it('picks deterministically and wraps on the bank length', () => {
-    for (const zone of POKE_SPEECH_ZONES) {
-      for (const lang of LANGS) {
-        const bank = POKE_LINES[zone][lang];
-        expect(pokeSpeechLine(zone, lang, 0)).toBe(bank[0]);
-        expect(pokeSpeechLine(zone, lang, 0)).toBe(pokeSpeechLine(zone, lang, bank.length));
-        expect(pokeSpeechLine(zone, lang, 1)).not.toBe(pokeSpeechLine(zone, lang, 0));
-        // A negative or absurd counter still lands inside the bank.
-        expect(bank).toContain(pokeSpeechLine(zone, lang, -7));
+    for (const lang of LANGS) {
+      const bank = POKE_LINES[lang];
+      expect(pokeSpeechLine('head', lang, 0)).toBe(bank[0]);
+      expect(pokeSpeechLine('head', lang, 0)).toBe(pokeSpeechLine('head', lang, bank.length));
+      expect(pokeSpeechLine('head', lang, 1)).not.toBe(pokeSpeechLine('head', lang, 0));
+      // A negative or absurd counter still lands inside the bank.
+      expect(bank).toContain(pokeSpeechLine('head', lang, -7));
+      // Zone-agnostic: the same counter gives the same line at any body zone.
+      for (const zone of ['head', 'side', 'front', 'torso']) {
+        expect(pokeSpeechLine(zone, lang, 2), `${zone}/${lang}`).toBe(bank[2]);
       }
     }
   });

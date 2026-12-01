@@ -1,7 +1,7 @@
 import type { Lang } from './prefs';
 
 /**
- * Short spoken reactions for a poke, keyed by the body zone that was hit.
+ * Short spoken reactions for a poke.
  *
  * WHY THIS FILE EXISTS (owner report 2026-11-29: "the poke talk is very weird,
  * not make sense"). The old spoken line was built by
@@ -26,38 +26,120 @@ import type { Lang } from './prefs';
  * Cantonese is the owner's first language, so the `yue` bank is written the way
  * a Hong Kong speaker actually reacts out loud, not a translation of the zh
  * line. Keep that property when editing.
+ *
+ * 2026-12-01 owner decision: "only the 7 poke voice can use, delete all others,
+ * and use 7 for all body locations poke voice". So the live bank is exactly
+ * SEVEN zone-agnostic lines. A poke on the head, the side, the hand or the front
+ * all draw from this one bank; `pokeSpeechZone()` is kept only because the
+ * impact SFX still picks a recorded clip per body zone, and because the
+ * body-location concept is likely to return when more voices exist.
+ *
+ * Extra candidates the owner asked to have ready ("fine more poke voice for me
+ * to select") live in `POKE_VOICE_POOL` below. NOTHING consumes that pool: it is
+ * not on the rail, not spoken, not selectable yet.
  */
 export type PokeSpeechZone = 'head' | 'side' | 'front';
 
 export const POKE_SPEECH_ZONES: readonly PokeSpeechZone[] = ['head', 'side', 'front'] as const;
 
-export const POKE_LINES: Record<PokeSpeechZone, Record<Lang, readonly string[]>> = {
-  head: {
-    yue: ['哎吔，拮親我個頭。', '喂，唔好拮頭啦。', '哎呀，好痕呀。'],
-    zh: ['哎哟，戳到我头了。', '喂，别戳头啦。', '哎呀，好痒呀。'],
-    ja: ['あっ、頭つついた。', 'ちょっと、頭はやめて。', 'いてっ、くすぐったい。'],
-    en: ["Hey, that's my head.", 'Easy on the head.', 'Oof, that tickles.'],
-  },
-  side: {
-    yue: ['喂，側邊好痕呀。', '哎吔，拮到我條腰。', '唔好拮側邊啦。'],
-    zh: ['喂，侧边好痒呀。', '哎哟，戳到我腰了。', '别戳侧边啦。'],
-    ja: ['わっ、横はくすぐったい。', 'あっ、腰つついた。', '横はやさしくね。'],
-    en: ["Hey, that's my side.", "Careful, that's my waist.", 'Easy on my side.'],
-  },
-  front: {
-    yue: ['喂，你做咩拮我？', '哎吔，細力啲啦。', '哎呀，唔好拮啦。'],
-    zh: ['喂，你干嘛戳我？', '哎哟，轻一点啦。', '哎呀，别戳啦。'],
-    ja: ['あっ、つついたね。', 'ちょっと、くすぐったい。', 'やさしくしてね。'],
-    en: ['Hey, you poked me.', 'Oof, gentle please.', 'That tickles.'],
-  },
+/**
+ * The 7 live poke voices. Every line must work for ANY body location, so none
+ * may name a body part (no head, side, waist, "my badge").
+ */
+export const POKE_LINES: Record<Lang, readonly string[]> = {
+  yue: [
+    '哎呀，你掂到我喇。',
+    '喂，做咩偷襲我呀？',
+    '嘻嘻，好痕呀。',
+    '你唔好成日拮我啦。',
+    '下次講聲先啦。',
+    '我知你喺度。',
+    '咁樣好易嚇親我。',
+  ],
+  zh: [
+    '哎哟，你碰到我了。',
+    '喂，干嘛偷袭我呀？',
+    '嘻嘻，好痒呀。',
+    '你别老戳我啦。',
+    '下次先说一声啦。',
+    '我知道你在。',
+    '这样很容易吓到我。',
+  ],
+  ja: [
+    'あっ、触ったね。',
+    'ちょっと、急に驚かさないで。',
+    'ふふ、くすぐったい。',
+    '何度もつつかないでよ。',
+    '次は先に言ってね。',
+    'そこにいるのは分かってるよ。',
+    'そういうの、びっくりするから。',
+  ],
+  en: [
+    'Ooh, you got me.',
+    'Hey, sneaking up on me?',
+    'Hehe, that tickles.',
+    'Stop poking me all the time.',
+    'Say something first next time.',
+    "I know you're there.",
+    'That startles me, you know.',
+  ],
 };
 
 /**
- * Map any poke zone id to one of the three spoken buckets.
+ * Extra authored candidates for a future owner picker. Deliberately NOT wired:
+ * `POKE_VOICE_CHIPS` (and therefore the right rail) never reads this pool.
+ * Same quality bar as `POKE_LINES`: complete utterances, no body-part nouns,
+ * no continuity filler, distinct from the live seven.
+ */
+export const POKE_VOICE_POOL: Record<Lang, readonly string[]> = {
+  yue: [
+    '喂，你搵我有事呀？',
+    '哈哈，你估我唔到呀？',
+    '咦，你想玩呀？',
+    '咁突然，我未準備好。',
+    '你好似好悶咁喎。',
+    '講啦，我聽住。',
+    '唔好意思，我啱啱發緊夢。',
+    '你再拮，我就走啦。',
+  ],
+  zh: [
+    '喂，你找我有事吗？',
+    '哈哈，没想到吧？',
+    '咦，你想玩呀？',
+    '这么突然，我还没准备好。',
+    '你好像很闷哦。',
+    '说吧，我听着。',
+    '不好意思，我刚在发呆。',
+    '你再戳，我就走啦。',
+  ],
+  ja: [
+    'ねえ、何か用？',
+    'ふふ、驚いた？',
+    'あれ、遊びたいの？',
+    '急すぎて、まだ心の準備が。',
+    '退屈そうだね。',
+    'どうぞ、聞いてるよ。',
+    'ごめん、ぼんやりしてた。',
+    'またつついたら、行っちゃうよ。',
+  ],
+  en: [
+    'Hey, did you need me?',
+    "Ha, didn't see that coming.",
+    'Oh, you want to play?',
+    "That was sudden, I wasn't ready.",
+    'You seem bored.',
+    "Go on, I'm listening.",
+    'Sorry, I was daydreaming.',
+    "Poke me again and I'll go.",
+  ],
+};
+
+/**
+ * Map any poke zone id to one of the three recorded-impact buckets.
  *
  * `lib/poke-zones.ts` has a much finer grid (armL, thighR, …) and the torso /
- * back ids differ per rig. Speech only needs the three places a person talks
- * about, so everything that is not a head hit or a limb side reads as "front".
+ * back ids differ per rig. The SPOKEN bank is zone-agnostic now, but the impact
+ * SFX still needs a coarse place to land, so this mapping stays.
  */
 export function pokeSpeechZone(zone: string | undefined): PokeSpeechZone {
   switch (zone) {
@@ -77,37 +159,35 @@ export function pokeSpeechZone(zone: string | undefined): PokeSpeechZone {
 }
 
 /**
- * Deterministic pick: same zone + lang + index always yields the same line, so
- * a test can assert the exact string (no Math.random, no time seed).
+ * Deterministic pick: same lang + index always yields the same line, so a test
+ * can assert the exact string (no Math.random, no time seed). The zone is
+ * accepted for call-site compatibility but does NOT select a different bank.
  */
 export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): string {
-  const bucket = pokeSpeechZone(zone);
-  const bank = POKE_LINES[bucket][lang] ?? POKE_LINES[bucket].en;
+  // `zone` is intentionally unused for the bank: the owner asked for the same
+  // 7 voices at every body location. Keep the parameter so playPokeBurst's
+  // existing signature (and its recorded SFX zone) stays unchanged.
+  void zone;
+  const bank = POKE_LINES[lang] ?? POKE_LINES.en;
   const i = Math.abs(Math.trunc(n)) % bank.length;
   return bank[i]!;
 }
 
 /**
  * The right-hand "poke voice" rail (owner 2026-11-30) needs a stable, numbered
- * list of every shipped poke line. Purely additive: appended after the speech
- * helpers, no rename, no bank edit. Numbering is head 1–3, side 4–6, front 7–9
- * in `POKE_SPEECH_ZONES` order, variant within the zone. `variant` is the same
- * index `playPokeBurst(..., pokeN)` already accepts, so tapping a rail chip
- * speaks exactly one deterministic line.
+ * list of every shipped poke line. Exactly 7 chips, zone-agnostic — one per
+ * `POKE_LINES` entry, in bank order. `variant` is the same index
+ * `playPokeBurst(..., pokeN)` accepts, so tapping a chip speaks exactly one
+ * deterministic line.
  */
 export interface PokeVoiceChip {
   /** Stable 1-based rail number. */
   n: number;
-  zone: PokeSpeechZone;
-  /** Index into that zone's bank — the existing `pokeN` argument. */
+  /** Index into the shared bank — the existing `pokeN` argument. */
   variant: number;
 }
 
-export const POKE_VOICE_CHIPS: readonly PokeVoiceChip[] = POKE_SPEECH_ZONES.flatMap((zone, zi) => {
-  const count = POKE_LINES[zone].en.length;
-  return Array.from({ length: count }, (_, variant) => ({
-    n: zi * count + variant + 1,
-    zone,
-    variant,
-  }));
-});
+export const POKE_VOICE_CHIPS: readonly PokeVoiceChip[] = POKE_LINES.en.map((_, variant) => ({
+  n: variant + 1,
+  variant,
+}));
