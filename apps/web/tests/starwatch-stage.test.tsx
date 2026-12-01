@@ -130,6 +130,24 @@ describe('night sky stays a child with its existing contract', () => {
     expect(markup).toContain('pointer-events-none');
   });
 
+  it('keeps the sky UNDER her and only the HUD over her', () => {
+    // Her stargazing close-up (r345) is the canvas at `z-[5]`, raised above the
+    // backdrop only while `stargazing` is on. So the sky wash must stay at
+    // `z-[4]`: an opaque z-50 wrapper around it buries the owner's "big head
+    // side view, right next to you" shot behind a star gradient (r347 did).
+    const markup = renderToStaticMarkup(<StarStage active lang="en" />);
+    const sky = markup.slice(markup.indexOf('data-testid="starwatch-sky"'));
+    const skyTag = sky.slice(0, sky.indexOf('>'));
+    expect(skyTag).toContain('fixed inset-0 z-[4]');
+    expect(skyTag).not.toContain('z-50');
+    // …and the HUD is the only layer above everything.
+    const stage = markup.slice(markup.indexOf('data-testid="starwatch-stage"'));
+    expect(stage.slice(0, stage.indexOf('>'))).toContain('fixed inset-0 z-50');
+    // The vignette/scrims ride with the sky so they can never darken her.
+    expect(sky).toContain('radial-gradient');
+    expect(stage).not.toContain('radial-gradient');
+  });
+
   it('looks like a screen, not chat: no composer, no history, own HUD', () => {
     const markup = renderToStaticMarkup(<StarStage active lang="en" />);
     expect(markup).toContain('data-testid="starwatch-title"');

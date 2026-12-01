@@ -1138,8 +1138,10 @@
 //   and ChatPanel renders no history / mic orb / composer while the stage owns
 //   the room (it stays mounted so the quit teardown still runs).
 // · Star framing is NOT written here — another agent owns `lib/camera-frame.ts`
-//   + `CompanionCanvas`. `STAR_CAMERA_HANDOFF` in `lib/star-scene.ts` is the one
-//   marked integration point (main exports only `DEFAULT_CAMERA_HOME` today).
+//   + `CompanionCanvas`. The r345 stargazing close-up is prop-driven
+//   (`stargazing={watchingStars}`), so the same state this quit clears eases her
+//   back to `chatHome`; `STAR_CAMERA_HANDOFF` in `lib/star-scene.ts` stays the
+//   one marked call site for any future imperative framing mode.
 // · `tests/starwatch-stage.test.tsx` proves the quit control runs the exit path,
 //   the camera hand-back, the chrome flags and repeat enter/quit; the existing
 //   `tests/watching-stars.test.ts` keeps its demo-bank assertions and pins the
@@ -1197,7 +1199,22 @@
 //   (family + code + file), that each file exists on disk, and that the right
 //   rail is a non-scrolling 7-chip grid; `tests/idle-picker-c-numbers.test.ts`
 //   asserts the rail comes from the owner pick, not from a static table.
-export const APP_REVISION = 'r2026-12-01.351';
+// r2026-12-01.352: the star screen stops burying her close-up.
+// · r347 wrapped the whole stage in ONE `z-50` layer while r345's stargazing
+//   close-up relies on `CompanionCanvas` raising itself to `z-[5]` — above the
+//   night wash (`z-[4]`), below the HUD. So the opaque star wash inside that
+//   z-50 wrapper painted OVER her: the owner's "big head side view watching
+//   upward, right next to you" became a star gradient with a HUD on it.
+// · `components/StarStage.tsx` is now two layers: sky wash + vignette + scrims
+//   at `z-[4]` (UNDER her), HUD + quit + title + footer at `z-50` (OVER her).
+//   The frame moved down with the sky so it can never darken her either. The
+//   sky root itself carries no z-index (r350), so the wash can never lift above
+//   the HUD and bury the quit control.
+// · Nothing else changes — same quit control, same one chrome flag, same
+//   strings. `tests/starwatch-stage.test.tsx` pins the two-layer contract and
+//   `tests/watching-stars.test.ts` pins the camera hand-back to the same
+//   `stargazing` prop the quit clears.
+export const APP_REVISION = 'r2026-12-01.352';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
