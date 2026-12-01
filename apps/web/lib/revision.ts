@@ -1035,7 +1035,7 @@
 //   of the hardcoded Rokoko shortlist.
 // · `tests/music-motion-ghost.test.ts` fails a 360° crawl over 10 s of frames
 //   and pins the guard, the ownership and the owner-pick precedence.
-// r2026-12-01.340: the owner's committed song / listen selection is authoritative.
+// r2026-12-01.341: the owner's committed song / listen selection is authoritative.
 // · `data/owner-perf-selection.json` is now stamped (`stamp: 2026-11-18.1`);
 //   `hydrate()` trusts a runtime blob only when its stamp matches, and the old
 //   `amoji.ownerPerfPicks.v1` key is deleted on sight. Before this, a stale
@@ -1156,7 +1156,26 @@
 //   two Mainland ids. No non-zh column changed.
 // · `tests/voice-zh-female-distinct.test.ts` pins the md5 finding, the two
 //   distinct buttons, the cast spread and the removed-pin fallback.
-export const APP_REVISION = 'r2026-12-01.349';
+// r2026-12-01.350: the stargazing scene is the REAL sky, and you can drag it.
+// · `lib/sky/stars.json` is a pruned Hipparcos subset (1 627 stars, mag ≤ 5,
+//   45 799 bytes) that replaces the old random `SceneFX fx="stars"` dots —
+//   invented sparkle is gone. Provenance + licence: docs/SKY_CATALOGUE.md.
+// · `lib/sky-projection.ts` does JD → GMST → LST → first-order precession →
+//   alt/az → stereographic screen in-house (no dependency): adding
+//   `astronomy-engine` would have churned pnpm-lock.yaml and broken the
+//   `--frozen-lockfile` CI gate. Stars below the horizon are never drawn.
+// · Observer comes from the place already cached for weather (no new network
+//   call, no new permission prompt); with no cached place it is Hong Kong and
+//   the scene says so in a faint corner note.
+// · Drag pans, wheel/pinch zooms (fov 25..120, alt 0..90 clamped). The wheel
+//   only preventDefaults when the zoom actually moved, so it never scroll-traps
+//   at a limit; the overlay mounts only while the scene is active and only the
+//   primary button pans, so the camera gestures are untouched.
+// · `lib/sky-orientation.ts` is the shared contract the 3D owner reads to aim
+//   the character at the same sky: get/set/subscribe over {az, alt, fov},
+//   default looking up 40° south. (Serial .350 — .342 and .344–.349 are held
+//   by sibling branches / already on main.)
+export const APP_REVISION = 'r2026-12-01.350';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
