@@ -1,4 +1,5 @@
 import { filterOwnerCmaCodes, isOwnerPickerDeleted } from './owner-picker-decisions';
+import { CMA_POKE_BATCH } from './cma-poke-batch';
 
 // CMA reaction SFX gallery + Want/Skip picks.
 // Owner EmotionClipRow #1–23 review (female-first order) → ship / archive / delete.
@@ -136,8 +137,11 @@ export interface CmaReactionClip {
   durationSec: number;
 }
 
-/** Ship-set after owner #1–23: 13 keepers (10 active + 3 archive). */
-export const CMA_REACTION_GALLERY: readonly CmaReactionClip[] = [
+/**
+ * Owner #1–23 review keepers: 13 rows (10 active + 3 archive). This is the
+ * original pack; the owner's "New poke" batches are appended below.
+ */
+const CMA_REACTION_OWNER_GALLERY: readonly CmaReactionClip[] = [
   {
     code: 'CMA00318',
     file: 'CMA00318_universal_male_effort.mp3',
@@ -283,6 +287,51 @@ export const CMA_REACTION_GALLERY: readonly CmaReactionClip[] = [
   },
 ] as const;
 
+/** Owner "New poke" batch ranges: 51 + 57 one-shot reaction SFX (2026-11-30/12-01). */
+export const CMA_REACTION_POKE_RANGE = { from: 448, to: 555 } as const;
+
+/**
+ * The full catalog: the owner #1–23 keepers plus the 108-clip New poke batch.
+ * Files live in public/voice-clips/cma-reaction/; the batch table is generated
+ * in cma-poke-batch.ts from the SFX library's own manifest.
+ */
+export const CMA_REACTION_GALLERY: readonly CmaReactionClip[] = [
+  ...CMA_REACTION_OWNER_GALLERY,
+  ...CMA_POKE_BATCH,
+];
+
+export type PokeReactionFamily = 'ouch' | 'oh' | 'what' | 'yelp' | 'arrr' | 'huh' | 'gasp';
+
+export interface PokeReactionSfx {
+  family: PokeReactionFamily;
+  code: string;
+  /** Filename under /voice-clips/cma-reaction/ */
+  file: string;
+}
+
+/**
+ * The seven right-rail poke voices (owner 2026-12-01: "the right buttons are
+ * the poke voice, but 1 to 7 are the same, any others?").
+ *
+ * One DIFFERENT recorded reaction FAMILY per chip — ouch / oh / what / yelp /
+ * arrr / huh / gasp — so the seven buttons are seven sounds, not seven
+ * sentences read by one TTS voice. These are one-shot SFX: never route them
+ * through the speech queue or speak them as sentences. The spoken poke lines
+ * remain `POKE_LINES` for body-hit pokes; they are not this rail.
+ *
+ * Every entry is one of the shortest takes in its family, all from the
+ * universal (language-neutral) batch.
+ */
+export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = [
+  { family: 'ouch', code: 'CMA00449', file: 'CMA00449_universal_female_ouch.mp3' },
+  { family: 'oh', code: 'CMA00480', file: 'CMA00480_universal_female_oh.mp3' },
+  { family: 'what', code: 'CMA00489', file: 'CMA00489_universal_female_what.mp3' },
+  { family: 'yelp', code: 'CMA00541', file: 'CMA00541_universal_female_yelp.mp3' },
+  { family: 'arrr', code: 'CMA00536', file: 'CMA00536_universal_female_arrr.mp3' },
+  { family: 'huh', code: 'CMA00496', file: 'CMA00496_universal_female_huh.mp3' },
+  { family: 'gasp', code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
+];
+
 export function cmaReactionPath(file: string): string {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
   return base + '/voice-clips/cma-reaction/' + file;
@@ -303,6 +352,9 @@ export function expectedCmaReactionCodes(): string[] {
     const code = 'CMA' + String(n).padStart(5, '0');
     if (dropped.has(code)) continue;
     out.push(code);
+  }
+  for (let n = CMA_REACTION_POKE_RANGE.from; n <= CMA_REACTION_POKE_RANGE.to; n++) {
+    out.push('CMA' + String(n).padStart(5, '0'));
   }
   return out;
 }

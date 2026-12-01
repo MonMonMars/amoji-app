@@ -12,7 +12,7 @@
  *      right group in DOM order (keyboard order);
  *   4. nothing animates (so `prefers-reduced-motion` cannot be ignored).
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -27,7 +27,13 @@ import {
   rectsIntersect,
 } from '../lib/chat-rails-geometry';
 import { listIdlePickerRows } from '../lib/idle-chat-picker';
-import { IDLE_RAIL_POSES } from '../lib/idle-rail-poses';
+import {
+  IDLE_RAIL_MAX,
+  IDLE_RAIL_MIN,
+  IDLE_RAIL_POSES,
+  resolveIdleRail,
+} from '../lib/idle-rail-poses';
+import { POKE_REACTION_SFX } from '../lib/cma-reaction-gallery';
 import { POKE_LINES, POKE_VOICE_CHIPS, POKE_VOICE_POOL } from '../lib/poke-speech';
 import { LANGS, t } from '../lib/prefs';
 
@@ -163,12 +169,20 @@ describe('numbered chips: idle left, poke voice right', () => {
     expect(html).toContain('data-testid="chat-rail-idle-auto"');
   });
 
-  it('numbers the poke voice rail 1..7 — one shared bank, no zones', () => {
+  it('numbers the poke voice rail 1..7 and gives each chip a distinct sound', () => {
     expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(POKE_VOICE_CHIPS.map((c) => c.variant)).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    // Owner 2026-12-01: the same 7 voices answer a poke anywhere, so a chip
+    // Owner 2026-12-01: the same 7 sounds answer a poke anywhere, so a chip
     // must not carry a body zone at all.
     expect(POKE_VOICE_CHIPS.some((c) => 'zone' in c)).toBe(false);
+    // The defect was seven sentences in one TTS voice. Assert the recorded
+    // layer is seven DIFFERENT files/families — not seven distinct labels.
+    expect(new Set(POKE_VOICE_CHIPS.map((c) => c.family)).size).toBe(7);
+    expect(new Set(POKE_VOICE_CHIPS.map((c) => c.code)).size).toBe(7);
+    expect(new Set(POKE_VOICE_CHIPS.map((c) => c.file)).size).toBe(7);
+    expect(POKE_VOICE_CHIPS.map((c) => c.family)).toEqual([
+      'ouch', 'oh', 'what', 'yelp', 'arrr', 'huh', 'gasp',
+    ]);
     const html = markup('en');
     for (let n = 1; n <= 7; n += 1) {
       expect(html, `poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
@@ -176,26 +190,127 @@ describe('numbered chips: idle left, poke voice right', () => {
     expect(html).not.toContain('data-testid="chat-rail-poke-8"');
   });
 
-  it('every poke chip maps to exactly one shipped line in every language', () => {
-    for (const lang of LANGS.map((l) => l.id)) {
-      expect(POKE_LINES[lang].length, lang).toBe(POKE_VOICE_CHIPS.length);
-      for (const chip of POKE_VOICE_CHIPS) {
-        expect(POKE_LINES[lang][chip.variant], `${lang}.${chip.variant}`).toBeTruthy();
-      }
+  it('keeps the 7 poke chips in a compact non-scrolling grid', () => {
+    const src = read('components/ChatIdlePokeRails.tsx');
+    const pokeGroup = src.slice(
+      src.indexOf('data-testid="chat-rails-poke"'),
+      src.indexOf('{POKE_VOICE_CHIPS.map'),
+    );
+    expect(pokeGroup.length).toBeGreaterThan(0);
+    // The owner asked for a non-scrolling grid: the right rail must not be a
+    // scroll container (the left rail may scroll when 12 chips are on it).
+    expect(pokeGroup).not.toContain('overflow-y-auto');
+    expect(pokeGroup).not.toContain('chat-rail-scroll');
+    expect(pokeGroup).toContain('overflow-visible');
+    // …and it must physically fit: 7 tap targets inside the rail band.
+    expect(POKE_VOICE_CHIPS).toHaveLength(7);
+    for (const [width, height] of [
+      [320, 568],
+      [375, 667],
+      [390, 844],
+      [430, 932],
+    ] as const) {
+      const layout = chatRailLayout({ width, height });
+      expect(
+        layout.columnHeight,
+        `${width}×${height}: 7 chips need ${7 * layout.hitPx}px`,
+      ).toBeGreaterThanOrEqual(7 * layout.hitPx);
     }
   });
 
-  it('ships 9–12 idle chips, exactly one per table row', () => {
+  it('every rail clip is a real file on disk', () => {
+    for (const sfx of POKE_REACTION_SFX) {
+      const file = join(web, 'public', 'voice-clips', 'cma-reaction', sfx.file);
+      expect(existsSync(file), `${sfx.family} → ${sfx.file}`).toBe(true);
+    }
+  });
+
+  it('keeps the spoken body-poke bank (POKE_LINES) separate from the rail', () => {
+    for (const lang of LANGS.map((l) => l.id)) {
+      expect(POKE_LINES[lang].length, lang).toBe(7);
+      for (const line of POKE_LINES[lang]) expect(line.trim().length).toBeGreaterThan(0);
+    }
+    // The rail reads recorded SFX files, never POKE_LINES.
+    const src = read('components/ChatIdlePokeRails.tsx');
+    expect(src).not.toContain('POKE_LINES');
+    const player = read('lib/poke-rail-sfx.ts');
+    expect(player).toContain('playVoiceClipOverlay');
+    // Strip comments first: the header explains *why* the rail never calls
+    // speak(), and that prose must not be read as a call.
+    const playerCode = player
+      .split(/\r?\n/)
+      .filter((line) => !line.trim().startsWith('//'))
+      .join('\n');
+    expect(playerCode).not.toMatch(/\bspeak\s*\(/);
+    expect(playerCode).not.toContain('lineQueue');
+    expect(playerCode).not.toContain('POKE_LINES');
+  });
+
+  it('tapping a poke chip plays one-shot and replaces instead of stacking', () => {
+    const player = read('lib/poke-rail-sfx.ts');
+    // `playVoiceClipOverlay` is the single-slot overlay channel: the player
+    // stops the previous rail clip before starting the new one.
+    expect(player).toContain('playVoiceClipOverlay(path)');
+    const clips = read('lib/play-voice-clip.ts');
+    const overlay = clips.slice(clips.indexOf('export function playVoiceClipOverlay'));
+    const stopAt = overlay.indexOf('stopVoiceClipOverlay()');
+    const newAudioAt = overlay.indexOf('new Audio');
+    expect(stopAt).toBeGreaterThan(-1);
+    expect(newAudioAt).toBeGreaterThan(stopAt);
+  });
+
+  it('renders 9–12 idle chips resolved from the owner pick, never a static table', () => {
     const rows = listIdlePickerRows();
-    expect(IDLE_RAIL_POSES.length).toBeGreaterThanOrEqual(9);
-    expect(IDLE_RAIL_POSES.length).toBeLessThanOrEqual(12);
-    expect(rows).toHaveLength(IDLE_RAIL_POSES.length);
+    const resolution = resolveIdleRail();
+    expect(rows.length).toBeGreaterThanOrEqual(IDLE_RAIL_MIN);
+    expect(rows.length).toBeLessThanOrEqual(IDLE_RAIL_MAX);
+    expect(rows.length).toBe(resolution.poses.length);
+
+    // Every rendered chip is either an owner pick or a declared top-up; nothing
+    // appears from an undocumented static list.
+    const toppedUp = new Set(resolution.toppedUp);
+    for (const entry of resolution.entries) {
+      expect(
+        entry.source === 'owner' || entry.source === 'substitute' || toppedUp.has(entry.pose.clipId),
+        `${entry.pose.clipId} has no owner/top-up provenance`,
+      ).toBe(true);
+    }
+
+    // Every owner-selected catalog pose survives onto the rail.
+    const rendered = new Set(rows.map((r) => r.clipId));
+    const expectedOwner = new Set(
+      resolution.ownerClipIds
+        .map((id) => IDLE_RAIL_POSES.find((p) => p.clipId === id)?.clipId)
+        .filter((id): id is string => Boolean(id)),
+    );
+    for (const clipId of expectedOwner) {
+      expect(rendered.has(clipId), `owner pick ${clipId} missing`).toBe(true);
+    }
+
+    // The owner's rule: one chip per situation; two poses that differ only in
+    // degrees are the same pose.
+    const purposes = rows.map((r) => r.purposeKey);
+    expect(new Set(purposes).size).toBe(purposes.length);
+
     const html = markup('en');
     for (let n = 1; n <= rows.length; n += 1) {
       expect(html, `idle chip ${n}`).toContain(`data-testid="chat-rail-idle-${n}"`);
     }
     // A 12-chip cap: the 13th number must not exist.
     expect(html).not.toContain('data-testid="chat-rail-idle-13"');
+  });
+
+  it('the resolver actually reads its owner input (not a fixed array)', () => {
+    // C160 is in the situation catalog but NOT in the committed owner pick, so
+    // the default rail excludes it. Feeding it as an owner pick must put it on
+    // the rail — that is the regression guard for PR #648.
+    expect(resolveIdleRail().poses.some((p) => p.clipId === 'lib_C160')).toBe(false);
+
+    const injected = resolveIdleRail({ ownerClipIds: ['lib_C160'], ownerRailNums: [] });
+    const c160 = injected.entries.find((e) => e.pose.clipId === 'lib_C160');
+    expect(c160?.source).toBe('owner');
+    expect(injected.poses.length).toBeGreaterThanOrEqual(IDLE_RAIL_MIN);
+    expect(injected.poses.length).toBeLessThanOrEqual(IDLE_RAIL_MAX);
   });
 
   it('keeps the extra poke candidates in an unwired pool (not selectable yet)', () => {
@@ -302,11 +417,15 @@ describe('rails are passive overlay-free chips', () => {
     expect(src).toContain('env(safe-area-inset-right');
   });
 
-  it('the chat room mounts the rails and no longer opens the old sheet', () => {
+  it('the chat room mounts the rails and plays the right-rail SFX', () => {
     const chat = read('app/chat/page.tsx');
     expect(chat).toContain('<ChatIdlePokeRails');
     expect(chat).not.toContain('idlePickerOpen');
     expect(chat).not.toContain('<IdlePickerSheet');
-    expect(chat).toContain("playPokeBurst(character.id, prefs.lang, 'torso', variant)");
+    // The right rail is the one-shot SFX player, not the spoken poke path.
+    expect(chat).toContain('playPokeRailSfx(variant)');
+    expect(chat).not.toContain("playPokeBurst(character.id, prefs.lang, 'torso', variant)");
+    // Body-hit pokes still use playPokeBurst inside the chat panel.
+    expect(read('components/ChatPanel.tsx')).toContain('playPokeBurst');
   });
 });

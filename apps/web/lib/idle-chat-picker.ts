@@ -1,21 +1,23 @@
-// In-chat idle picker rows (r282, table-driven since 2026-12-01).
+// In-chat idle picker rows (r282, owner-driven since 2026-12-01).
 //
-// The list of poses the owner can pick now lives in ONE place:
-// `lib/idle-rail-poses.ts` (`IDLE_RAIL_POSES`). This module only joins that
-// table to the asset library and adds the presentation fields. The chat rail
-// renders `listIdlePickerRows()`, so pruning a pose is a one-line table edit and
-// the chip list follows automatically.
+// The rail's poses come from `resolveIdleRail()` in `lib/idle-rail-poses.ts`,
+// which reads the owner's committed selection (`ownerIdleClipIds()` +
+// enabled `ownerIdleRailNums()`) and uses `IDLE_RAIL_POSES` as the catalog of
+// situations to join name/purpose/face from. This module only adds the asset
+// fields (label, libNum, playable). The chat rail renders
+// `listIdlePickerRows()`, so the owner's pick — not a hard-coded list — decides
+// which chips exist.
 //
 // History: this module used to concatenate `ownerIdleClipIds()` (6 clips from
 // data/owner-picker-selection.json) with `SHAPEWELD_IDLE_CLIP_IDS` (7 clips) and
 // the rail showed 13 chips. The owner asked for 9–12 with distinct purposes;
-// three rows shared another row's situation and were deleted from the table
+// three rows shared another row's situation and were deleted from the catalog
 // (C15, C164, C165). Do not re-add a second source here.
 
 import { isRetiredIdleClip } from './idle-retired';
 import { isHonorableIdleClip } from './idle-owner-migrate';
 import { idleByClipId } from './idle-library';
-import { IDLE_RAIL_POSES, idleRailPoseFor, type IdleRailPose } from './idle-rail-poses';
+import { resolveIdleRail, type IdleRailPose } from './idle-rail-poses';
 import type { ExpressionState } from './robot-face';
 import type { StrKey } from './prefs';
 
@@ -72,13 +74,14 @@ function cSortValue(row: IdlePickerRow): number {
 }
 
 /**
- * The rail's rows: exactly one per `IDLE_RAIL_POSES` entry, sorted by C-code.
- * `listIdlePickerRows().length` MUST equal `IDLE_RAIL_POSES.length` — a test
- * asserts it so the chips cannot silently drift from the table.
+ * The rail's rows: the owner-driven resolution from `resolveIdleRail()` (9–12
+ * chips, one per distinct situation), sorted by C-code for a stable number
+ * order. The resolver — not this function — decides membership, so a change to
+ * the owner's committed pick changes the rail without editing a table here.
  */
 export function listIdlePickerRows(): IdlePickerRow[] {
   const rows: IdlePickerRow[] = [];
-  for (const pose of IDLE_RAIL_POSES) {
+  for (const pose of resolveIdleRail().poses) {
     const row = toRow(pose);
     if (!row) continue;
     rows.push(row);
@@ -87,6 +90,6 @@ export function listIdlePickerRows(): IdlePickerRow[] {
 }
 
 export function idlePickerRowFor(clipId: string | null | undefined): IdlePickerRow | undefined {
-  if (!clipId || !idleRailPoseFor(clipId)) return undefined;
+  if (!clipId) return undefined;
   return listIdlePickerRows().find((row) => row.clipId === clipId);
 }
