@@ -5,8 +5,12 @@ star field. Every dot is a catalogued star projected for the observer's real
 place and the current minute. Nothing is scattered at random.
 
 - Shipped artefact: `apps/web/lib/sky/stars.json`
-- **1 627 stars**, magnitude cut **5.0**, **45 799 bytes**
+- **1 627 stars**, magnitude cut **5.0**, **45 799 bytes** (the git blob; a
+  Windows checkout with CRLF line endings is 45 800 bytes on disk)
 - SHA-256 `b906f4de3b176c68c1fbc0dbd63237ae345a31b09a4dcdae427845fb067e5860`
+  — that is the **blob** hash. Hash the blob, not the Windows working copy:
+  `git cat-file -p HEAD:apps/web/lib/sky/stars.json`, otherwise the CRLF copy
+  hashes to `12f37a59…e170` and this line looks wrong for no reason.
 
 ## 1. Star data
 
