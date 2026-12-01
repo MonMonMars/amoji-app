@@ -218,6 +218,7 @@ function ChatRoom() {
           lighting={background.setting === 'indoor' ? 'indoor' : 'outdoor'}
           onNotice={setNotice}
           idleClip={gameChromeHidden ? null : idleClip}
+          stargazing={watchingStars}
           onPoke={handlePoke}
           onHandHold={() => setHandHold((c) => c + 1)}
         />

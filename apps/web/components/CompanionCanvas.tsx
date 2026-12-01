@@ -15,7 +15,23 @@ import { characterById } from '../lib/prefs';
 import { characterRender, vrmCandidatesForCharacter } from '../lib/robot-character';
 import { modelUrl } from '../lib/asset';
 import { pokeStyleFor, poseIdsFor, lookFor } from '../lib/persona';
-import { DEFAULT_CAMERA_HOME, upperBodyHome } from '../lib/camera-frame';
+import {
+  CHAT_CAMERA_FOV,
+  DEFAULT_CAMERA_HOME,
+  STARVIEW_EASE_MS,
+  blendFraming,
+  chatHome,
+  sampleStarviewTween,
+  skyAltitudeDeg,
+  skyAzimuthDeg,
+  startStarviewTween,
+  stargazingFraming,
+  stargazingHeadPitchForSky,
+  stargazingHeadYaw,
+  type CameraFraming,
+  type StarviewTween,
+} from '../lib/camera-frame';
+import { prefersReducedMotion, watchReducedMotion } from '../lib/soft-face/motion';
 import { orderIdleClips, personalityMotion } from '../lib/personality';
 import {
   classifyPoke,
@@ -215,6 +231,27 @@ export interface CompanionCanvasProps {
   idleClip?: string | null;
   /** Optional story-room GLB path used by modelUrl(); loads behind the companion. */
   sceneGlbUrl?: string;
+  /**
+   * r334: the watch-the-stars moment. Owns an ABSOLUTE close-up camera pose
+   * (lib/camera-frame.ts STARGAZING_*) plus one additive head tilt. Only
+   * affects this canvas while true; entering and leaving are eased, and the
+   * normal orbit/hand/poke path is untouched at every other time.
+   */
+  stargazing?: boolean;
+  /**
+   * r341: the current sky view orientation, published by
+   * `lib/sky-orientation.ts` (owned by the sky agent) and handed in here so the
+   * character's neck follows what the observer is actually looking at.
+   *
+   * Read defensively (`skyAltitudeDeg` / `skyAzimuthDeg` accept field aliases
+   * and reject NaN), so a missing module, a pre-drag state or a different
+   * field name all fall back to the built-in ~40° look-up. Consumed ONLY while
+   * `stargazing` is on; it can never move the resting chat framing.
+   */
+  skyOrientation?: {
+    altitudeDeg?: number | null;
+    azimuthDeg?: number | null;
+  } | null;
 }
 
 // r2026-10-04.92 (Master Simon): start FURTHER AWAY and at a NORMAL STRAIGHT
@@ -329,6 +366,8 @@ export default function CompanionCanvas({
   libraryOnly = false,
   idleClip = null,
   sceneGlbUrl,
+  stargazing = false,
+  skyOrientation = null,
 }: CompanionCanvasProps) {
   // Cloth swap is gated off. A stored outfit must not replace the base VRM.
   const wardrobeHeadId = WARDROBE_ENABLED ? wardrobeHeadProp : undefined;
@@ -340,6 +379,15 @@ export default function CompanionCanvas({
   onPokeRef.current = onPoke;
   const onHandHoldRef = useRef(onHandHold);
   onHandHoldRef.current = onHandHold;
+  // r334: read inside the render loop, never a dependency — putting this in
+  // the WebGL effect's deps would tear the scene down and rebuild the model
+  // just to move a camera.
+  const stargazingRef = useRef(stargazing);
+  stargazingRef.current = stargazing;
+  // r341: the sky orientation the neck should follow. Same rule as above —
+  // a plain value read by the loop, never an effect dependency.
+  const skyOrientationRef = useRef(skyOrientation);
+  skyOrientationRef.current = skyOrientation;
   // Body swaps must not rebuild the WebGL scene ??the head mesh stays.
   const wardrobeBodyRef = useRef(wardrobeBodyId);
   wardrobeBodyRef.current = wardrobeBodyId;
@@ -409,7 +457,12 @@ export default function CompanionCanvas({
     // Cool sky hemi + white key + cool fill + ambient floor - no per-model lights.
     addCastDaylight(scene, seedKey);
 
-    const camera = new THREE.PerspectiveCamera(35, host.clientWidth / host.clientHeight, 0.1, 20);
+    const camera = new THREE.PerspectiveCamera(
+      CHAT_CAMERA_FOV,
+      host.clientWidth / host.clientHeight,
+      0.1,
+      20,
+    );
 
     // spherical orbit state + pannable look-target (home retargeted per VRM)
     const homeTarget = HOME_TARGET.clone();
@@ -419,6 +472,42 @@ export default function CompanionCanvas({
     // (HOME.dist stays the pre-mount default 2.6).
     let homeDist = HOME.dist;
     let framed = false;
+
+    // r334 stargazing (owner: "big head side view watching upward, right next
+    // to you on your side"). A SEPARATELY-OWNED absolute close-up framing.
+    //
+    // The camera history above is why this is not an orbit tweak that the
+    // speaking path can inherit: `starT` is the ONLY input. 0 = the ordinary
+    // orbit pose, byte-identical to every build before this one; 1 = the full
+    // close-up; the loop eases between them. Nothing in the speak/idle/poke
+    // cadence reads or writes these values, so the "she fell when talking
+    // began" class of bug cannot come back through this door. The reset tween
+    // (resetAnim) is deliberately NOT reused here: it can only aim at a look
+    // target inside the pan clamp (target.y <= 1.28), and this shot needs the
+    // head line at ~1.6 m with the lens 1.2 m to her side. Same one-shot
+    // from/to/eased shape, because that shape is what keeps a mid-transition
+    // exit clean.
+    let starT = 0;      // eased: 0 = home orbit, 1 = stargazing framing
+    let starGoal = 0;
+    let starTween: StarviewTween | null = null;
+    let starCamera: CameraFraming = stargazingFraming(null, camera.aspect);
+    const starHeadScratch = new THREE.Vector3();
+    /** Anchor the close-up to THIS cast's head, so short/tall rigs match. */
+    const measureStarCamera = (headY: number | null) => {
+      starCamera = stargazingFraming(headY, camera.aspect);
+    };
+    const liveHeadY = (): number | null => {
+      const headNode = avatar ? avatar.getBoneNode('head') : null;
+      if (!headNode) return null;
+      headNode.getWorldPosition(starHeadScratch);
+      return starHeadScratch.y;
+    };
+    // r341: reduced motion. The repo reads this through lib/soft-face/motion.ts
+    // everywhere else, so the same signal is reused here: no neck breathing,
+    // and the 1.7 s camera glide becomes an instant cut.
+    let reducedMotion = prefersReducedMotion();
+    const stopReducedWatch = watchReducedMotion((on) => { reducedMotion = on; });
+
     const applyCamera = () => {
       orbit.phi = clamp(orbit.phi, PHI_MIN, PHI_MAX);
       orbit.dist = clamp(orbit.dist, 0.7, 5);
@@ -429,7 +518,21 @@ export default function CompanionCanvas({
         target.y + orbit.dist * Math.cos(orbit.phi),
         target.z + orbit.dist * Math.sin(orbit.phi) * Math.cos(orbit.theta),
       );
-      camera.lookAt(target);
+      if (starT <= 0) {
+        camera.lookAt(target);
+        return;
+      }
+      // Position AND aim travel together, so the lens cannot whip through her
+      // shoulder on the way in or out. At starT <= 0 the branch above is the
+      // exact pre-r334 code path.
+      const b = blendFraming(
+        { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+        { x: target.x, y: target.y, z: target.z },
+        starCamera,
+        starT,
+      );
+      camera.position.set(b.position.x, b.position.y, b.position.z);
+      camera.lookAt(b.look.x, b.look.y, b.look.z);
     };
     applyCamera();
 
@@ -487,7 +590,7 @@ export default function CompanionCanvas({
         const hp = head.getWorldPosition(new THREE.Vector3());
         const ip = hips.getWorldPosition(new THREE.Vector3());
         const cp = chest ? chest.getWorldPosition(new THREE.Vector3()) : ip.clone().lerp(hp, 0.55);
-        const home = upperBodyHome({
+        const home = chatHome({
                   hipsY: ip.y,
                   chestY: cp.y,
                   headY: hp.y,
@@ -497,6 +600,10 @@ export default function CompanionCanvas({
         homeTarget.set(home.lookX, home.lookY, 0);
         homeDist = home.dist;
         orbit.dist = homeDist;
+        // r334: the stargazing close-up is anchored to this cast's real head
+        // height. Re-measure on every mount/re-frame so a stargaze that began
+        // before the model landed still frames the actual head.
+        measureStarCamera(hp.y);
         if (!resetAnim) {
           target.copy(homeTarget);
           orbit.theta = HOME.theta;
@@ -2101,6 +2208,28 @@ export default function CompanionCanvas({
         target.lerpVectors(resetAnim.fromTarget, homeTarget, ease);
         if (p >= 1) resetAnim = null;
       }
+      // r334: stargazing enter/exit. One eased scalar, RESTARTED (never
+      // stacked) whenever the goal flips — so leaving mid-enter begins at the
+      // current value and still lands exactly on 0. A minigame owns the
+      // camera outright, so it always wins.
+      const wantStar = !gameView && stargazingRef.current ? 1 : 0;
+      if (wantStar !== starGoal) {
+        starGoal = wantStar;
+        if (wantStar === 1) measureStarCamera(liveHeadY());
+        starTween = startStarviewTween(
+          starT,
+          wantStar,
+          now,
+          reducedMotion ? 1 : STARVIEW_EASE_MS,
+        );
+      }
+      if (starTween) {
+        starT = sampleStarviewTween(starTween, now);
+        if (now - starTween.t0 >= starTween.dur) {
+          starT = starTween.to;
+          starTween = null;
+        }
+      }
       if (!gameView) applyCamera();
 
       const frame = tickEngine(dt);
@@ -2332,14 +2461,32 @@ export default function CompanionCanvas({
 
         const b = targets.bones;
         const calmClipNow = isPixelCalmIdleClip(idleClipId);
+        // r341: the neck follows the SKY, not a fixed angle. Both numbers are
+        // 0 unless the star scene owns the frame, are rebuilt from scratch
+        // every frame (never `+=` on a bone), and are clamped inside the
+        // camera-frame helpers — so the resting chat head cannot be touched
+        // and the old unbounded "360° head crawl" cannot be reintroduced.
+        const sky = skyOrientationRef.current;
+        const starPitch = stargazingHeadPitchForSky(
+          skyAltitudeDeg(sky),
+          starT,
+          reducedMotion ? 0 : Math.sin(now / 2600),
+        );
+        const starYaw = stargazingHeadYaw(skyAzimuthDeg(sky), 0, starT);
         const poseTargets: AvatarPose = {
           // Calm idle: kill engine look-at-sky; poke/laugh still use headPitchAdd.
           headX: calmClipNow && !perfAction && boost === 0
             ? calmIdleHeadPitch(b.headPitch)
             : b.headPitch,
-          headY: calmClipNow && !perfAction && boost === 0 ? b.headYaw * 0.2 : b.headYaw,
+          headY: (calmClipNow && !perfAction && boost === 0 ? b.headYaw * 0.2 : b.headYaw) + starYaw,
           headZ: calmClipNow && !perfAction && boost === 0 ? b.headRoll * 0.25 : b.headRoll,
-          headPitchAdd: skHeadX,
+          // r334 stargazing: ONE additive head channel on the ONE head writer
+          // (applyPose / applyClipHeadAdd rebuild it from their own base every
+          // frame — this number is never `+=`-ed onto a bone). It is 0 unless
+          // the stargaze is on, is clamped here, and again by clampPoseHuman
+          // and clampBoneByName, so the old "slow 360° ghost rotation" from
+          // unbounded accumulation cannot be introduced here.
+          headPitchAdd: clamp(skHeadX + starPitch, -0.9, 0.9),
           headRollAdd: skHeadZ,
           spineX: b.spinePitch, chestX: b.chestPitch,
           leftUpperArm: b.leftUpperArm, rightUpperArm: b.rightUpperArm,
@@ -2720,6 +2867,10 @@ export default function CompanionCanvas({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      // r341: the stargazing side offset is a fraction of the VISIBLE width, so
+      // a rotation or a window resize has to re-derive it. Without this the
+      // profile drifts off its side position (and can crop) after a rotation.
+      if (starT > 0 || starGoal > 0) measureStarCamera(liveHeadY());
     };
     window.addEventListener('resize', onResize);
     // Mobile portrait↔landscape often fires orientationchange before layout
@@ -2743,6 +2894,7 @@ export default function CompanionCanvas({
       cancelAnimationFrame(raf);
       window.clearTimeout(orientResizeTimer);
       clearTimeout(loadWatchdog);
+      stopReducedWatch();
       // Match the r91 comment: retire the StatusPlate spinner on unmount so a
       // mid-load leave/chat remount never flashes a stale % or "preparing…".
       setLoadProgress(null);
@@ -2800,6 +2952,22 @@ export default function CompanionCanvas({
   // r91 (Master Simon): no overlay here at all ??the empty stage IS the
   // loading state, and the top-left name bar (StatusPlate) carries a mini
   // spinner + the real percentage through lib/load-progress.
-  return <div ref={hostRef} className="absolute inset-0 touch-none" aria-label={characterById(seedKey ?? '').name} />;
+  // r334: while stargazing the canvas must sit ABOVE the watch-the-stars
+  // backdrop (`fixed inset-0 z-[4]`) and below the HUD (z-10 / rails z-20), so
+  // the sky can never paint over her. The z-index is only raised in that one
+  // mode — every other surface (preview / thumbs / normal chat) keeps the
+  // plain `absolute inset-0` stacking it has always had.
+  // The canvas also stops taking pointer events while stargazing, so a stray
+  // drag cannot pull the shot off its framing (the backdrop is
+  // pointer-events-none, so nothing else receives it either).
+  return (
+    <div
+      ref={hostRef}
+      className={`absolute inset-0 touch-none ${
+        stargazing ? 'z-[5] pointer-events-none' : ''
+      }`}
+      aria-label={characterById(seedKey ?? '').name}
+    />
+  );
 }
 
