@@ -41,6 +41,17 @@ const DANCE_LEG_CLIP_IDS = new Set([
   'lib_C125',
   'lib_C126',
   'lib_C127',
+  // Rokoko perform bodies (owner 2026-12-01: "body and legs shaking" on the
+  // music / song button). These three key hips + both legs deliberately
+  // (HypeMan / DJ / DJ02 are the sing + disco bodies picked by
+  // performance-motion), but they were missing here, so:
+  //   * load-time `pinPlantedClipTracks` froze their hip/leg tracks, and
+  //   * every frame `plantFeet(true)` copied the captured rest hips back over
+  //     the mixer and re-solved both ankles while `unblendLegs()` re-fixed the
+  //     thighs — two writers on the same bones at frame rate = the shake.
+  'lib_C116',
+  'lib_C117',
+  'lib_C128',
 ]);
 
 /** True when the mixer should own hips/legs (locomotion or dance-with-music). */

@@ -13,7 +13,7 @@ import { DEFAULT_IDLE_CLIP_ID } from './idle-retired';
 import { detectMusicStyle, STYLE_CLIP_HINTS } from './music-catalog';
 import { resolvePerfMotion } from './performance-motion';
 import { ownerIdleClipDeleted } from './owner-picker-decisions';
-import { ownerDanceClipPrefs, ownerSingClipPrefs } from './owner-perf-picks';
+import { ownerDanceBodyPrefs, ownerSingBodyPrefs } from './owner-perf-body';
 
 const BREATHING_CLIPS = [
   DEFAULT_IDLE_CLIP_ID,
@@ -232,14 +232,14 @@ function preferredPerfIdle(
       style,
     },
     kind === 'dance'
-      ? { ownerDanceClips: ownerDanceClipPrefs(characterId) }
-      : { ownerSingClips: ownerSingClipPrefs(characterId) },
+      ? { ownerDanceClips: ownerDanceBodyPrefs(characterId) }
+      : { ownerSingClips: ownerSingBodyPrefs(characterId) },
   );
   return firstPlayable(profile.preferredClipIds);
 }
 
 function pickDanceClip(text: string, characterId?: string | null): string {
-  const owner = firstPlayable(ownerDanceClipPrefs(characterId));
+  const owner = firstPlayable(ownerDanceBodyPrefs(characterId));
   if (owner) return owner;
   const preferred = preferredPerfIdle('dance', text, 'cheerful pop', characterId);
   if (preferred) return preferred;
@@ -255,7 +255,7 @@ function pickDanceClip(text: string, characterId?: string | null): string {
 }
 
 function pickMusicClip(text: string, characterId?: string | null): string {
-  const owner = firstPlayable(ownerDanceClipPrefs(characterId));
+  const owner = firstPlayable(ownerDanceBodyPrefs(characterId));
   if (owner) return owner;
   const t = text.toLowerCase();
   // Genre cues share the dance shortlist so talk about music still moves.
@@ -283,7 +283,7 @@ function pickMusicClip(text: string, characterId?: string | null): string {
 }
 
 function pickSingClip(text: string, characterId?: string | null): string {
-  const owner = firstPlayable(ownerSingClipPrefs(characterId));
+  const owner = firstPlayable(ownerSingBodyPrefs(characterId));
   if (owner) return owner;
   const preferred = preferredPerfIdle('song', text, 'soft ballad', characterId);
   if (preferred) return preferred;

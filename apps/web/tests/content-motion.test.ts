@@ -92,7 +92,7 @@ describe('content-driven motion director (not LLM)', () => {
     expect(detectContentMove('來跳舞吧', '好呀！')).toBe('dance');
   });
 
-  it('dance / sing prefer performance-motion shortlist idle clips', () => {
+  it('dance / sing prefer performance-motion shortlist; the owner sing pick leads', () => {
     const dance = resolveContentMotion({ userText: '來跳舞吧', assistantText: '好！' });
     expect(dance.move).toBe('dance');
     const dancePref = preferredPerfIdleForContent('dance', '來跳舞吧');
@@ -109,8 +109,12 @@ describe('content-driven motion director (not LLM)', () => {
       kind: 'song',
       style: 'soft ballad',
     });
+    // Style shortlist still leads when the owner ticked no sing clip.
     expect(softProfile.preferredClipIds[0]).toBe('lib_C112');
-    expect(soft.idleClip).toBe('lib_C112');
+    // His 採用 IdleMixamoHappy is a curated `sing` row, so it IS his chosen
+    // sing body and must play (lib/owner-perf-body.ts). Before that read he
+    // fell through to the hand-less lib_C116/C117/C128 shortlist.
+    expect(soft.idleClip).toBe('IdleMixamoHappy');
   });
 
   it('session farewell pins goodbye + HelloWave', () => {

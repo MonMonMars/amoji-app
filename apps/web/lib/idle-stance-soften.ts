@@ -110,11 +110,64 @@ const CLIP_RULES: Record<string, SoftRule[]> = {
   ],
 };
 
+/**
+ * Last quaternion this module wrote per bone. A nudge is an ADDITIVE local
+ * rotation on top of the mixer's write, so it is only valid on a bone the
+ * active clip actually rewrote this frame.
+ *
+ * Owner 2026-12-01: "when I pressed the music or song button … the character
+ * hands rotate 360 slowly, like ghost." Rokoko HypeMan / DJ / DJ02
+ * (`lib_C116` / `lib_C117` / `lib_C128` — the sing + disco bodies picked by
+ * `performance-motion`) ship only 10 tracks: hips, spine, both upper arms,
+ * both upper/lower legs, both feet. They carry NO hand and NO forearm track.
+ * The mixer therefore never resets the wrist, and re-multiplying the
+ * DEFAULT_IDLE_RULES nudge (hand x 0.02 / z 0.015 rad, forearm x 0.08 rad)
+ * every frame compounded into ~0.025 rad/frame — a full wrist turn in about
+ * 4–5 s at 60 fps, plus windmilling forearms.
+ *
+ * Guard: if the bone still holds exactly what we wrote last frame, nothing
+ * rewrote it (unkeyed bone) — skip instead of stacking another nudge.
+ */
+const _nudged = new WeakMap<THREE.Object3D, { x: number; y: number; z: number; w: number }>();
+
+/** |dot| above this means "same orientation" (≈ 3e-4 rad). */
+const NUDGE_SAME_EPS = 1 - 1e-7;
+
+/**
+ * Which soften pass last touched each bone. The guard below is a CROSS-FRAME
+ * rule, so a second rule for the same bone inside ONE pass (DEFAULT_IDLE_RULES
+ * plus CLIP_RULES, e.g. IdleMixamoExcited's lowerArm x 0.08 + x 0.07) must
+ * still apply — otherwise the clip-specific soften would silently vanish the
+ * frame after its first rule ran.
+ */
+let _softenPass = 0;
+const _nudgePass = new WeakMap<THREE.Object3D, number>();
+
+function mixerRewroteSinceNudge(bone: THREE.Object3D): boolean {
+  const last = _nudged.get(bone);
+  if (!last) return true;
+  const q = bone.quaternion;
+  const dot = Math.abs(last.x * q.x + last.y * q.y + last.z * q.z + last.w * q.w);
+  return dot < NUDGE_SAME_EPS;
+}
+
 function applyEulerNudge(bone: THREE.Object3D, x: number, y: number, z: number): void {
   if (x === 0 && y === 0 && z === 0) return;
+  // One guard decision per bone per pass: the first rule asks the mixer, the
+  // rest of that pass compose on top of it.
+  if (_nudgePass.get(bone) !== _softenPass) {
+    _nudgePass.set(bone, _softenPass);
+    if (!mixerRewroteSinceNudge(bone)) return;
+  }
   _e.set(x, y, z);
   _q.setFromEuler(_e);
   bone.quaternion.multiply(_q);
+  noteSoftenWrite(bone);
+}
+
+function noteSoftenWrite(bone: THREE.Object3D): void {
+  const q = bone.quaternion;
+  _nudged.set(bone, { x: q.x, y: q.y, z: q.z, w: q.w });
 }
 
 function applyRuleList(getBone: GetBone, rules: readonly SoftRule[], gain: number): void {
@@ -150,6 +203,9 @@ function enforceIdleElbowFloor(getBone: GetBone, side: 'left' | 'right', floorX:
   if (_e.x >= floorX) return;
   _e.x = floorX;
   lower.quaternion.setFromEuler(_e);
+  // Absolute write — record it so next frame's nudge guard sees "we wrote
+  // this" and does not stack another forearm rotation on top of the floor.
+  noteSoftenWrite(lower);
 }
 
 /** Pull torso pitch toward upright so idle never freezes in a forward lean. */
@@ -177,6 +233,7 @@ export function applyIdleClipSoftening(getBone: GetBone, clipId: string | null |
   // Calm / owner-pinned stands play the damped VRMA as-is — torso pull here
   // fought near-still amp and read as arm/torso smear on phone.
   if (!idleArmRewriteAllowed(clipId)) return;
+  _softenPass += 1;
   // Kill residual forward lean on clips we actually rewrite (stiff / excited).
   pullIdleTorsoUpright(getBone);
   const gain = idleStiffClipGain(clipId);

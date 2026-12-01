@@ -233,6 +233,7 @@ import {
   type IdleCadenceState,
 } from '../lib/idle-cadence';
 import {
+  bodyMotionSuppressed,
   createIdleMotionCadence,
   idleMotionDue,
   nextQuietMotionClip,
@@ -247,7 +248,7 @@ import { resolveContentMotion } from '../lib/content-motion';
 import { clipLabel, PERFORMANCE_CLIPS, type PerformanceClip } from '../lib/performance-clips';
 import { resolvePerfMotion } from '../lib/performance-motion';
 import { setKnownTempo } from '../lib/live-beat';
-import { ownerDanceClipPrefs, ownerSingClipPrefs } from '../lib/owner-perf-picks';
+import { ownerDanceBodyPrefs, ownerSingBodyPrefs } from '../lib/owner-perf-body';
 import {
   SHOWCASE_START,
   SHOWCASE_YES_RE,
@@ -461,9 +462,9 @@ export default function ChatPanel({
           style: motionClip.style,
         },
         pending.bodyMove === 'dance'
-          ? { ownerDanceClips: ownerDanceClipPrefs(characterId) }
+          ? { ownerDanceClips: ownerDanceBodyPrefs(characterId) }
           : pending.bodyMove === 'sing'
-            ? { ownerSingClips: ownerSingClipPrefs(characterId) }
+            ? { ownerSingClips: ownerSingBodyPrefs(characterId) }
             : undefined,
       );
       setPerfMotionProfile(profile);
@@ -1233,12 +1234,27 @@ export default function ChatPanel({
   // onAutoIdle while a pin is set).
   useEffect(() => {
     const timer = setInterval(() => {
-      if (busyRef.current || isSpeaking() || speechPending() || actionGameRef.current) return;
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      if (hasOpenModal(typeof document === 'undefined' ? null : document)) return;
       const now = Date.now();
       const motion = quietMotionRef.current ?? createIdleMotionCadence(now);
       quietMotionRef.current = motion;
+      // ONE writer rule (owner 2026-12-01): while a music/song bed or a
+      // performance body is live, the canvas mixer owns the skeleton. Handing
+      // onAutoIdle a fresh stand mid-song swapped the body under the dance /
+      // sing VRMA and re-planted the feet — "body and legs shaking". Defer the
+      // dwell instead of firing it the instant the bed ends.
+      if (
+        bodyMotionSuppressed({
+          speaking: isSpeaking() || speechPending(),
+          busy: busyRef.current || !!actionGameRef.current,
+          hidden: typeof document !== 'undefined' && document.visibilityState === 'hidden',
+          modalOpen: hasOpenModal(typeof document === 'undefined' ? null : document),
+          musicPlaying: musicPlaying() || isLibraryClipAudible(),
+          performance: isLibraryClipAudible(),
+        })
+      ) {
+        quietMotionRef.current = noteIdleMotionBeat(motion, now);
+        return;
+      }
       if (!idleMotionDue(motion, now)) return;
       quietMotionRef.current = noteIdleMotionBeat(motion, now);
       const current =

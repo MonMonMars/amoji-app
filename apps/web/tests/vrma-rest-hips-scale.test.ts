@@ -39,11 +39,13 @@ import {
 //   lib_C117                 -3.948274718598840   scale -0.201500662
 //   lib_C128                 -3.948274718598840   scale -0.201500662
 //
-// Only the first seven reach the mixer with that scale (clipFreesFeet frees
-// their hips/legs). The other eight are pinned by pinPlantedClipTracks to the
-// rig rest pose before playback, so the scale is discarded and they are
-// visually benign: Sing, the four IdleMixamo idles, and the three Rokoko
-// DJ/HypeMan idles (whose hips translation is a constant anyway).
+// Only the ten whose feet are freed reach the mixer with that scale
+// (clipFreesFeet): the seven dance clips plus the three Rokoko perform bodies
+// lib_C116/C117/C128. CompanionCanvas calls sanitizeClipHipsScale on every
+// loaded VRMA before createVRMAnimationClip, so those ten play with scale 1
+// instead of a mirrored/inverted hips travel. The other five stay pinned by
+// pinPlantedClipTracks to the rig rest pose before playback: Sing and the four
+// IdleMixamo idles.
 const NEGATIVE_REST_HIPS: Record<string, number> = {
   'Dance.vrma': -0.272008627653122,
   'lib_C61.vrma': -0.272008627653122,
@@ -62,9 +64,12 @@ const NEGATIVE_REST_HIPS: Record<string, number> = {
   'lib_C128.vrma': -3.948274718598840,
 };
 
-/** The seven whose negative scale actually reaches the mixer. */
+/** The ten whose negative scale would reach the mixer if it were not repaired. */
 const LIVE_BROKEN = [
   'Dance', 'lib_C61', 'lib_C62', 'lib_C110', 'lib_C125', 'lib_C126', 'lib_C127',
+  // Owner 2026-12-01: these three key hips + legs on purpose (HypeMan / DJ /
+  // DJ02 drive the music + song bodies) and are freed so the mixer owns them.
+  'lib_C116', 'lib_C117', 'lib_C128',
 ];
 
 const animPath = (file: string) =>
@@ -173,13 +178,14 @@ describe('VRMA rest hips scale', () => {
     }
   }, 30_000);
 
-  it('classifies 7 of the 15 as reaching the mixer and 8 as pinned', () => {
-    // plant-feet.ts clipFreesFeet: dance clips keep authored hip+leg keys,
-    // everything else is pinned to the rig rest pose after clip creation.
+  it('classifies 10 of the 15 as reaching the mixer and 5 as pinned', () => {
+    // plant-feet.ts clipFreesFeet: dance / perform clips keep authored hip+leg
+    // keys, everything else is pinned to the rig rest pose after clip creation.
     const freed = Object.keys(NEGATIVE_REST_HIPS)
       .map((f) => f.replace(/\.vrma$/, ''))
       .filter((id) => clipFreesFeet(id));
     expect(freed.sort()).toEqual([...LIVE_BROKEN].sort());
+    expect(freed).toHaveLength(10);
   });
 
   it('never changes a healthy clip: byte-identical output', async () => {

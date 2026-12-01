@@ -75,7 +75,9 @@ describe('dance pose + owner dance picks', () => {
 
   it('ChatPanel commitPendingPerfDance passes owner dance clips on dance shows', () => {
     const panel = fs.readFileSync(path.join(ROOT, 'components/ChatPanel.tsx'), 'utf8');
-    expect(panel).toContain('ownerDanceClipPrefs');
-    expect(panel).toMatch(/ownerDanceClips: ownerDanceClipPrefs\(characterId\)/);
+    // Body picks are composed in lib/owner-perf-body (owner clip-level 採用 +
+    // enabled dance rails); owner-perf-picks.ts stays owned by the audio agent.
+    expect(panel).toContain('ownerDanceBodyPrefs');
+    expect(panel).toMatch(/ownerDanceClips: ownerDanceBodyPrefs\(characterId\)/);
   });
 });

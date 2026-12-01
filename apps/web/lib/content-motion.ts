@@ -21,7 +21,7 @@ import { idleClipById } from './idle-clips';
 import { detectMusicStyle, STYLE_CLIP_HINTS } from './music-catalog';
 import { musicAskListenOnly, resolveMusicAsk } from './music-ask';
 import { resolvePerfMotion } from './performance-motion';
-import { ownerDanceClipPrefs, ownerSingClipPrefs } from './owner-perf-picks';
+import { ownerDanceBodyPrefs, ownerSingBodyPrefs } from './owner-perf-body';
 
 export interface ContentMotionInput {
   /** Latest user line (preferred for intent). */
@@ -126,8 +126,8 @@ export function preferredPerfIdleForContent(
       style,
     },
     kind === 'dance'
-      ? { ownerDanceClips: ownerDanceClipPrefs(characterId) }
-      : { ownerSingClips: ownerSingClipPrefs(characterId) },
+      ? { ownerDanceClips: ownerDanceBodyPrefs(characterId) }
+      : { ownerSingClips: ownerSingBodyPrefs(characterId) },
   );
   return firstPlayable(profile.preferredClipIds);
 }

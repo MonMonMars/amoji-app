@@ -107,3 +107,34 @@ export function nextQuietMotionClip(
   const n = Number.isFinite(step) ? Math.floor(step) : 0;
   return candidates[Math.abs(n) % candidates.length]!;
 }
+
+/** Inputs that must hold the quiet body cadence still. */
+export interface BodyMotionGuard {
+  speaking?: boolean;
+  busy?: boolean;
+  hidden?: boolean;
+  modalOpen?: boolean;
+  /** A music / song bed is audible. */
+  musicPlaying?: boolean;
+  /** A performance body (dance / sing / martial show) is on stage. */
+  performance?: boolean;
+}
+
+/**
+ * Two writers must never drive the skeleton. While a music/song bed or a
+ * performance body is live, the canvas mixer owns hips/legs/arms — the
+ * quiet-stand cadence has to yield instead of handing `onAutoIdle` a new idle
+ * clip underneath it (owner 2026-12-01: "body and legs shaking" after the
+ * music / song button; the swap also pinned a hand-less Rokoko body as the
+ * idle, which is where the slow wrist spin came from).
+ */
+export function bodyMotionSuppressed(env: BodyMotionGuard): boolean {
+  return !!(
+    env.speaking
+    || env.busy
+    || env.hidden
+    || env.modalOpen
+    || env.musicPlaying
+    || env.performance
+  );
+}
