@@ -1,7 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import WatchingStarsBackdrop from '../components/WatchingStarsBackdrop';
 import { DEMO_PHASE_BUTTONS, demoPhaseLabel, demoPhasePrimaryPrompt } from '../lib/demo-phase';
 import {
   WATCHING_STARS_BED_CLIP_ID,
@@ -82,5 +85,61 @@ describe('watching stars demo chip', () => {
     const line = watchingStarsIntroLine('yue');
     expect(line).toMatch(/一齊|陪/);
     expect(line).not.toMatch(/天文課|科普|星座名|lecture about/i);
+  });
+});
+
+// The sky itself: real catalogue, real projection, real gestures. Behaviour is
+// covered by sky-projection/sky-catalogue/sky-view/sky-orientation tests; here
+// we pin the wiring and the pointer-events contract.
+describe('watching stars sky', () => {
+  const BACKDROP = fs.readFileSync(path.join(ROOT, 'components/WatchingStarsBackdrop.tsx'), 'utf8');
+
+  it('renders nothing while the scene is inactive, so it can never eat a chat tap', () => {
+    expect(renderToStaticMarkup(createElement(WatchingStarsBackdrop, { active: false }))).toBe('');
+    expect(BACKDROP).toContain('if (!active) return null');
+  });
+
+  it('renders the sky canvas while active', () => {
+    const html = renderToStaticMarkup(createElement(WatchingStarsBackdrop, { active: true }));
+    expect(html).toContain('data-testid="watching-stars-backdrop"');
+    expect(html).toContain('watching-stars-canvas');
+  });
+
+  it('keeps the root click-through and opts only the canvas into pointer events', () => {
+    const html = renderToStaticMarkup(createElement(WatchingStarsBackdrop, { active: true }));
+    expect(html).toMatch(/pointer-events-none fixed inset-0/);
+    expect(html).toContain('pointer-events-auto');
+    expect(html).toContain('touch-none');
+  });
+
+  it('draws the real catalogue instead of the old random particle field', () => {
+    expect(BACKDROP).not.toContain('SceneFX');
+    expect(BACKDROP).not.toContain('fx="stars"');
+    expect(BACKDROP).toContain('visibleShippedSky');
+    expect(BACKDROP).toContain('resolveSkyObserver');
+  });
+
+  it('pans on drag and zooms on wheel through the clamped helpers', () => {
+    expect(BACKDROP).toContain('dragView(');
+    expect(BACKDROP).toContain('zoomView(');
+    expect(BACKDROP).toContain("addEventListener('wheel', onWheel, { passive: false })");
+    // At a FOV limit the wheel must fall through to the page.
+    expect(BACKDROP).toContain('if (!changed) return;');
+  });
+
+  it('leaves the PC middle-drag camera gesture alone', () => {
+    expect(BACKDROP).toMatch(/e\.pointerType === 'mouse' && e\.button !== 0/);
+  });
+
+  it('publishes the view to the shared orientation store the camera reads', () => {
+    expect(BACKDROP).toContain("from '../lib/sky-orientation'");
+    expect(BACKDROP).toContain('setSkyOrientation(');
+    expect(BACKDROP).toContain('getSkyOrientation()');
+  });
+
+  it('never adds a second dependency manifest', () => {
+    expect(fs.existsSync(path.join(ROOT, 'package-lock.json'))).toBe(false);
+    expect(fs.existsSync(path.join(ROOT, '../../package-lock.json'))).toBe(false);
+    expect(fs.existsSync(path.join(ROOT, '../../apps/web/package-lock.json'))).toBe(false);
   });
 });
