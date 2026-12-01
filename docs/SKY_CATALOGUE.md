@@ -17,19 +17,30 @@ place and the current minute. Nothing is scattered at random.
 | | |
 |---|---|
 | Upstream file | `data/stars.6.json` from [d3-celestial](https://github.com/ofrohn/d3-celestial) (Olaf Frohn) |
-| Upstream project licence | **BSD-3-Clause** (`LICENSE` in that repository) |
+| Upstream project licence | **BSD-3-Clause** — verified 2026-12-02 (see below) |
 | Shape | GeoJSON `FeatureCollection`; `id` = **HIP number**, `properties.mag` (visual magnitude), `properties.bv` (B-V colour index), `geometry.coordinates` = `[ra, dec]` in degrees, RA in `-180..180` |
 | Staged source file | 656 721 bytes, 5 044 features, SHA-256 `0297b8fa3adfbc1dc26566f61c4abcc1df4f29c6a28729ca06b56d1c6d25602` |
 | Star positions derive from | the **Hipparcos** catalogue (ESA, 1997) — the `id` values are HIP numbers, so every row is traceable (32349 = Sirius, 11767 = Polaris, 91262 = Vega) |
 
 **What was verified locally, and what was not.** The staged file, its shape, the
 HIP ids and the magnitudes were inspected directly (see the checks in
-`tests/sky-catalogue.test.ts`). The BSD-3-Clause status is the upstream
-repository's stated licence; **this environment had no network access, so the
-upstream `LICENSE` file could not be re-read while writing this document**. The
-numeric content (positions, magnitudes, colour indices) is public scientific
-mission data, but before any commercial redistribution someone with network
-access should confirm the upstream licence and keep the notice below.
+`tests/sky-catalogue.test.ts`). The numeric content (positions, magnitudes,
+colour indices) is public scientific mission data.
+
+**Upstream licence — verified 2026-12-02.** The repository that ships this data
+file is licensed **BSD-3-Clause**. Confirmed two ways with network access:
+
+- GitHub's licence detection for `ofrohn/d3-celestial` reports SPDX
+  `BSD-3-Clause` ("BSD 3-Clause \"New\" or \"Revised\" License").
+- The upstream `LICENSE` file itself (raw, `master`) begins
+  `Copyright (c) 2015, Olaf Frohn / All rights reserved.` and carries all three
+  standard clauses, including both the source and binary redistribution
+  conditions.
+
+So the earlier open question is closed: the data may be redistributed under
+BSD-3-Clause provided the notice below is kept. That is not legal advice —
+BSD-3-Clause also forbids using the author's name to endorse this app, which we
+do not do.
 
 ### Attribution (keep this with the data)
 
