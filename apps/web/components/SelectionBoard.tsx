@@ -21,6 +21,7 @@ import { LangCardFace } from './selectors';
 import { assetUrl } from '../lib/asset';
 import { bigheadPath } from '../lib/bighead';
 import { playVoiceGreeting } from '../lib/voice';
+import { openChatAudio, silenceAllAudio } from '../lib/audio-silence';
 import { beginMicPreflightFromGesture, primeChatStartGesture } from '../lib/chat-start-gesture';
 import { primeLocationForChatEnter } from '../lib/live-tools';
 import { activeVoiceChoice } from '../lib/voice-picks';
@@ -54,6 +55,22 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
     if (mode !== 'start' || typeof window === 'undefined') return;
     absorbSelectReturnFromSearch(window.location.search);
   }, [mode]);
+
+  // Arrival-side guarantee (owner report 2026-12-01): the board is NEVER
+  // allowed to have chat audio bleeding underneath it. The chat room cuts
+  // everything on unmount; this covers the paths where that cleanup is not the
+  // one that ran (deep link into /select, history back, bfcache restore, a
+  // client that was already mounted when the fix shipped). Mount stays SILENT
+  // — nothing here speaks or greets; a greeting is still tap-only below.
+  //
+  // Leaving the board re-opens speech (lib/audio-silence.ts openChatAudio):
+  // otherwise the gate the chat room closed on its way out would keep every
+  // OTHER speaking surface silent for the rest of the session. This never
+  // resumes a cut line — it only allows the next deliberate one.
+  useEffect(() => {
+    silenceAllAudio('left-chat');
+    return () => openChatAudio();
+  }, []);
 
   // r2026-11-08 (ADULT ONLY): this board no longer filters the cast by the
   // kid-safe flag. The cast and every scene are always fully available; the

@@ -39,7 +39,10 @@ import { activeVoiceChoice } from '../lib/voice-picks';
 import { listenSupported } from '../lib/listen';
 import { requestMic } from '../lib/mic-preflight';
 import { patchEntryGateMic, type MicOutcome } from '../lib/entry-gate';
-import { isMasterMuted, setMasterMuted, subscribeMasterMute } from '../lib/master-mute';
+import {
+  isMasterMuted, setMasterMuted, subscribeMasterMute,
+} from '../lib/master-mute';
+import { openChatAudio, resumeAmbientAfterSettings, silenceAllAudio } from '../lib/audio-silence';
 import {
   isBackgroundSoundMuted, setBackgroundSoundMuted, subscribeBackgroundSound,
 } from '../lib/background-sound';
@@ -277,6 +280,32 @@ export default function SettingsSheet({
     };
   }, [open, onClose]);
 
+  // Owner 2026-12-01: "make all sound and voice stop at ... setting page."
+  // Settings is an overlay sheet, not a route, so the chat room keeps running
+  // underneath it. Opening the sheet silences EVERYTHING (the line she is on,
+  // queued lines, music/singing, reaction SFX, the ambient bed) and closes the
+  // chat speech gate so an idle/reply callback cannot start a new line while
+  // the user is reading settings. See lib/audio-silence.ts.
+  //
+  // On close nothing that was mid-sentence resumes — restarting a cut line
+  // sounds broken. The ambient scene bed IS re-armed (it is a continuous layer
+  // the chat room would otherwise lose for the rest of the session); speech,
+  // music and reactions wait for the user's next action.
+  // Depends on `open` ALONE: picking a scene or a voice inside the sheet must
+  // not re-run the silence pass (that would cut the voice preview the user just
+  // tapped, and would churn the ambient bed). The latest scene id is read from
+  // a ref at close time instead.
+  const ambientIdRef = useRef(prefs.background);
+  ambientIdRef.current = prefs.background;
+  useEffect(() => {
+    if (!open) return;
+    silenceAllAudio('settings-open');
+    return () => {
+      openChatAudio();
+      resumeAmbientAfterSettings(ambientIdRef.current);
+    };
+  }, [open]);
+
   // r2026-10-04.75: listen for the voice layer reporting a refused utterance
   // so the hint appears right where the toggles live.
   useEffect(() => {
@@ -299,6 +328,10 @@ export default function SettingsSheet({
     const line = pickLine('tutor', lang, tutorNRef.current++);
     feedUtterance(line);
     notifySpeaking(line);
+    // The sheet's open effect closed the chat speech gate, so re-open it for
+    // this deliberate tap BEFORE speak() — the Help tutorial line is the one
+    // path in Settings that goes through the normal speak() choke point.
+    openChatAudio();
     speak(line, prefs.character, lang);
     onClose();
   };
