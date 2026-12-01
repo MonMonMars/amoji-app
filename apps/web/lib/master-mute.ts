@@ -12,6 +12,7 @@
 
 import { applyPlaybackVolume } from './playback-volume';
 import { isBackgroundSoundMuted } from './background-sound';
+import { resumeSharedAudioOutput, suspendSharedAudioOutput } from './audio-output';
 
 const MUTE_KEY = 'amoji.mute.v1';
 const EVENT = 'amoji:master-mute';
@@ -81,6 +82,9 @@ export function kickOutputsSyncAfterUnmute(): void {
       speechSynthesis.resume();
     }
   } catch { /* ignore */ }
+  // t-bgmfix: silenceAllOutputs() suspends the shared context. Resume inside the
+  // unmute gesture so the next clip / SFX is not stuck silent until a reload.
+  try { resumeSharedAudioOutput(); } catch { /* ignore */ }
   restoreMediaElementsAfterUnmute();
 }
 
@@ -116,6 +120,15 @@ export async function silenceAllOutputs(): Promise<void> {
       const media = el as HTMLMediaElement;
       try { media.pause(); } catch { /* ignore */ }
     });
+  } catch { /* ignore */ }
+  // t-bgmfix: a zeroed gain is not "stopped". Every engine above disconnects its
+  // own nodes, but the shared AudioContext would otherwise keep running at
+  // 44.1 kHz with the render quantum scheduled — the OS still counts the app as
+  // playing audio, and it drains battery on a phone. Suspend the context too;
+  // restoreOutputsAfterUnmute() resumes it before the next line.
+  try {
+    if (!alive()) return;
+    suspendSharedAudioOutput();
   } catch { /* ignore */ }
 }
 

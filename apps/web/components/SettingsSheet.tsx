@@ -43,6 +43,9 @@ import { isMasterMuted, setMasterMuted, subscribeMasterMute } from '../lib/maste
 import {
   isBackgroundSoundMuted, setBackgroundSoundMuted, subscribeBackgroundSound,
 } from '../lib/background-sound';
+import {
+  isUiSoundsEnabled, setUiSoundsEnabled, subscribeUiSounds,
+} from '../lib/ui-sound';
 import { VOLUME_MAX, VOLUME_MIN, clampVolume, isVolumeStep, type VolumeStep } from '../lib/audio-levels';
 import { applyBgmLevel, applyDialogueLevel } from '../lib/music';
 import { applySfxLevel } from '../lib/sfx';
@@ -171,6 +174,12 @@ export default function SettingsSheet({
   const backgroundMuted = useSyncExternalStore(
     (onStoreChange) => subscribeBackgroundSound(() => onStoreChange()),
     isBackgroundSoundMuted,
+    () => null as boolean | null,
+  );
+  // Opt-in UI tick (owner 2026-11-30). Same boot-flash guard.
+  const uiSoundsOn = useSyncExternalStore(
+    (onStoreChange) => subscribeUiSounds(() => onStoreChange()),
+    isUiSoundsEnabled,
     () => null as boolean | null,
   );
   const [neuralOn, setNeuralOnState] = useState(neuralEnabled());
@@ -651,6 +660,21 @@ export default function SettingsSheet({
                 disabled={backgroundMuted === null}
                 accent={accent}
                 onClick={() => setBackgroundSoundMuted(backgroundMuted !== true)}
+              />
+            </div>
+            {/* Owner ask (2026-11-30): "stop those all ding ding sound". The
+                per-press UI tick is now opt-in; this is the single switch that
+                turns every button/UI sound in the app on or off at once. */}
+            <div className="flex items-center justify-between gap-3 py-2">
+              <span className={label}>🔔 {t(lang, 'uiSounds')}
+                <span className="block text-[11px] text-white/40">{t(lang, 'uiSoundsHint')}</span>
+              </span>
+              <Toggle
+                label={t(lang, 'uiSounds')}
+                on={uiSoundsOn === true}
+                disabled={uiSoundsOn === null}
+                accent={accent}
+                onClick={() => setUiSoundsEnabled(uiSoundsOn !== true)}
               />
             </div>
 <div className={row}>
