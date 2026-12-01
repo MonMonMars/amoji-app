@@ -265,4 +265,41 @@ describe('a removed button id falls back to that language default, never silence
     h.restore();
     vi.resetModules();
   });
+
+  it('a saved Cantonese pick on the dropped HiuGaai voice falls back to HiuMaan', async () => {
+    // HiuGaai (tl=yue-HK) was removed on 2026-12-01 because the Google tier
+    // returns byte-identical audio for `yue` and `yue-HK`. A user who pinned
+    // the second female button still has `gtts:yue-HK:f:mid` in storage; it
+    // must degrade to the one Cantonese female, never to silence.
+    const h = withStorage({
+      'amoji.voiceChoices.v2': JSON.stringify({
+        yue: { female: 'gtts:yue-HK:f:mid' },
+      }),
+    });
+    try {
+      vi.resetModules();
+      const picks = await import('../lib/voice-picks');
+      const capability = await import('../lib/voice-capability');
+
+      const femaleCharacter = CHARACTERS.find((c) => c.gender === 'female')!;
+      const effective = picks.effectiveVoiceChoice('yue', femaleCharacter.id);
+      const fallback = capability.defaultVoiceChoice('yue');
+
+      // The removed HiuGaai pin is gone...
+      expect(picks.voicePickFor('yue', 'female')).toBeNull();
+      // ...and the surviving Cantonese female speaks instead.
+      expect(fallback.edgeVoiceId).toBe('zh-HK-HiuMaanNeural');
+      expect(effective.id).toBe(fallback.id);
+      expect(effective.id).toBe('gtts:yue:f:mid');
+      expect(effective.pinned).toBe(false);
+      expect(effective.playable).toBe(true);
+      expect(effective.choice?.edgeVoiceId).toBe('zh-HK-HiuMaanNeural');
+      expect(isShippingEdgeVoice(effective.choice!.edgeVoiceId!), effective.id!).toBe(true);
+      // Never an empty/null voice.
+      expect(picks.activeVoiceChoice('yue', 'female').id).toBe(fallback.id);
+    } finally {
+      h.restore();
+      vi.resetModules();
+    }
+  });
 });

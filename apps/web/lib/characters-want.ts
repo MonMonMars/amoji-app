@@ -30,7 +30,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a01-shino.png',
     model: 'want/a01-shino.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Shino — gentle heart, steady cheer',
       yue: 'Shino——陪你傾偈嘅小伙伴~',
@@ -47,7 +47,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a02-shibu.png',
     model: 'want/a02-shibu.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Shibu — gentle heart, steady cheer',
       yue: 'Shibu——陪你傾偈嘅小伙伴~',
@@ -81,7 +81,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a10-agahomei-normal.png',
     model: 'want/a10-agahomei-normal.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'AgahoMei Normal — calm buddy, curious and caring',
       yue: 'AgahoMei Normal——陪你傾偈嘅小伙伴~',
@@ -98,7 +98,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a14-vivi.png',
     model: 'want/a14-vivi.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Vivi — warm friend, always listening',
       yue: 'Vivi——陪你傾偈嘅小伙伴~',
@@ -115,7 +115,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a16-vita.png',
     model: 'want/a16-vita.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Vita — warm friend, always listening',
       yue: 'Vita——陪你傾偈嘅小伙伴~',
@@ -132,7 +132,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a17-victoria-rubin.png',
     model: 'want/a17-victoria-rubin.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Victoria Rubin — sunny companion, kind voice',
       yue: 'Victoria Rubin——陪你傾偈嘅小伙伴~',
@@ -149,7 +149,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a23-hairsample-female.png',
     model: 'want/a23-hairsample-female.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Nagi — warm friend, always listening',
       yue: 'Nagi——陪你傾偈嘅小伙伴~',
@@ -183,7 +183,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a61-saori-kamiya-llunne.png',
     model: 'want/a61-saori-kamiya-llunne.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Saori Kamiya Llunne — calm buddy, curious and caring',
       yue: 'Saori Kamiya Llunne——陪你傾偈嘅小伙伴~',
@@ -200,7 +200,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a63-hinoame-satuki-mei-sirayuki.png',
     model: 'want/a63-hinoame-satuki-mei-sirayuki.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Hinoame Satuki Mei Sirayuki — calm buddy, curious and caring',
       yue: 'Hinoame Satuki Mei Sirayuki——陪你傾偈嘅小伙伴~',
@@ -217,7 +217,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a64-lily-lily-animeit.png',
     model: 'want/a64-lily-lily-animeit.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Lily Lily Animeit — gentle heart, steady cheer',
       yue: 'Lily Lily Animeit——陪你傾偈嘅小伙伴~',
@@ -234,7 +234,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a70-vtuber-aihina-sample.png',
     model: 'want/a70-vtuber-aihina-sample.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Aihina — sunny companion, kind voice',
       yue: 'Aihina——陪你傾偈嘅小伙伴~',
@@ -251,7 +251,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a71-mary-sweety.png',
     model: 'want/a71-mary-sweety.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Mary Sweety — calm buddy, curious and caring',
       yue: 'Mary Sweety——陪你傾偈嘅小伙伴~',
@@ -268,7 +268,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a74-mizuka.png',
     model: 'want/a74-mizuka.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Mizuka — sunny companion, kind voice',
       yue: 'Mizuka——陪你傾偈嘅小伙伴~',
@@ -285,7 +285,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a75-sorano.png',
     model: 'want/a75-sorano.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Sorano — sunny companion, kind voice',
       yue: 'Sorano——陪你傾偈嘅小伙伴~',
@@ -319,7 +319,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a79-amami-karasu.png',
     model: 'want/a79-amami-karasu.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Amami Karasu — warm friend, always listening',
       yue: 'Amami Karasu——陪你傾偈嘅小伙伴~',
@@ -336,7 +336,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a81-cinna.png',
     model: 'want/a81-cinna.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Cinna — gentle heart, steady cheer',
       yue: 'Cinna——陪你傾偈嘅小伙伴~',
@@ -353,7 +353,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a82-renel-bonnie.png',
     model: 'want/a82-renel-bonnie.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Renel Bonnie — warm friend, always listening',
       yue: 'Renel Bonnie——陪你傾偈嘅小伙伴~',
@@ -370,7 +370,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a83-ao-witch.png',
     model: 'want/a83-ao-witch.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Ao Witch — warm friend, always listening',
       yue: 'Ao Witch——陪你傾偈嘅小伙伴~',
@@ -387,7 +387,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a85-kara.png',
     model: 'want/a85-kara.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Kara — warm friend, always listening',
       yue: 'Kara——陪你傾偈嘅小伙伴~',
@@ -404,7 +404,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a89-rurina.png',
     model: 'want/a89-rurina.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Rurina — sunny companion, kind voice',
       yue: 'Rurina——陪你傾偈嘅小伙伴~',
@@ -438,7 +438,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a95-mizu.png',
     model: 'want/a95-mizu.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Mizu — warm friend, always listening',
       yue: 'Mizu——陪你傾偈嘅小伙伴~',
@@ -455,7 +455,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a96-pee-aruako.png',
     model: 'want/a96-pee-aruako.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Pee Aruako — sunny companion, kind voice',
       yue: 'Pee Aruako——陪你傾偈嘅小伙伴~',
@@ -472,7 +472,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a97-pee-saaya.png',
     model: 'want/a97-pee-saaya.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Pee Saaya — gentle heart, steady cheer',
       yue: 'Pee Saaya——陪你傾偈嘅小伙伴~',
@@ -506,7 +506,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a99-miyora.png',
     model: 'want/a99-miyora.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'MIYORA — sunny companion, kind voice',
       yue: 'MIYORA——陪你傾偈嘅小伙伴~',
@@ -523,7 +523,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a103-rockredgradientjk.png',
     model: 'want/a103-rockredgradientjk.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'RockRedGradientJK — gentle heart, steady cheer',
       yue: 'RockRedGradientJK——陪你傾偈嘅小伙伴~',
@@ -540,7 +540,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a104-simplebrownsailorjk.png',
     model: 'want/a104-simplebrownsailorjk.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'SimpleBrownSailorJK — calm buddy, curious and caring',
       yue: 'SimpleBrownSailorJK——陪你傾偈嘅小伙伴~',
@@ -574,7 +574,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a106-auroragradhairjk.png',
     model: 'want/a106-auroragradhairjk.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'AuroraGradHairJK — warm friend, always listening',
       yue: 'AuroraGradHairJK——陪你傾偈嘅小伙伴~',
@@ -608,7 +608,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a109-riona.png',
     model: 'want/a109-riona.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Riona — gentle heart, steady cheer',
       yue: 'Riona——陪你傾偈嘅小伙伴~',
@@ -625,7 +625,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a112-mahochan-jk.png',
     model: 'want/a112-mahochan-jk.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Mahochan JK — calm buddy, curious and caring',
       yue: 'Mahochan JK——陪你傾偈嘅小伙伴~',
@@ -642,7 +642,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a114-sailor-cardigan-girl.png',
     model: 'want/a114-sailor-cardigan-girl.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Sailor Cardigan Girl — warm friend, always listening',
       yue: 'Sailor Cardigan Girl——陪你傾偈嘅小伙伴~',
@@ -659,7 +659,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a116-haru-uniform.png',
     model: 'want/a116-haru-uniform.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Haru Uniform — warm friend, always listening',
       yue: 'Haru Uniform——陪你傾偈嘅小伙伴~',
@@ -676,7 +676,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a117-erigawa-risa.png',
     model: 'want/a117-erigawa-risa.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Erigawa Risa — warm friend, always listening',
       yue: 'Erigawa Risa——陪你傾偈嘅小伙伴~',
@@ -693,7 +693,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a119-kanami-uniform.png',
     model: 'want/a119-kanami-uniform.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Kanami Uniform — sunny companion, kind voice',
       yue: 'Kanami Uniform——陪你傾偈嘅小伙伴~',
@@ -710,7 +710,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a120-morikawa-yuki-summer-uniform.png',
     model: 'want/a120-morikawa-yuki-summer-uniform.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Morikawa Yuki Summer Uniform — warm friend, always listening',
       yue: 'Morikawa Yuki Summer Uniform——陪你傾偈嘅小伙伴~',
@@ -727,7 +727,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a121-nagano-mami-uniform.png',
     model: 'want/a121-nagano-mami-uniform.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Nagano Mami Uniform — calm buddy, curious and caring',
       yue: 'Nagano Mami Uniform——陪你傾偈嘅小伙伴~',
@@ -744,7 +744,7 @@ export const CHARACTERS_WANT = [
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a122-shiratori-hikari-shifuku.png',
     model: 'want/a122-shiratori-hikari-shifuku.vrm',
-    voiceHint: { yue: 'zh-HK-HiuGaaiNeural', en: 'en-HK-YanNeural' },
+    voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Shiratori Hikari Shifuku — warm friend, always listening',
       yue: 'Shiratori Hikari Shifuku——陪你傾偈嘅小伙伴~',

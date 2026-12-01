@@ -45,7 +45,7 @@ describe('per-character Edge cast', () => {
     expect(ids('en').size).toBeGreaterThan(10);
     expect(ids('zh').size).toBeGreaterThan(2);
     expect([...ids('yue')].every((id) => id.startsWith('zh-HK-'))).toBe(true);
-    expect(ids('yue').size).toBe(2);
+    expect(ids('yue').size).toBe(1);
     expect(ids('ja')).toEqual(new Set(['ja-JP-NanamiNeural']));
     const shared = females.filter((c) => edgeCastVoice(c.id, 'ja')!.id === 'ja-JP-NanamiNeural');
     const pitches = new Set(shared.map((c) => `${edgeCastVoice(c.id, 'ja')!.pitch}|${edgeCastVoice(c.id, 'ja')!.rate}`));

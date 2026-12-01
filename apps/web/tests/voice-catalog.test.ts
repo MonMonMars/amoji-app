@@ -23,7 +23,10 @@ describe('locale voice catalog', () => {
     }
     expect(edgeVoiceId('yue', 'female')).toBe('zh-HK-HiuMaanNeural');
     expect(edgeVoiceId('yue', 'male')).toBe('zh-HK-WanLungNeural');
-    expect(voicesForLocale('yue').some((v) => v.id === 'zh-HK-HiuGaaiNeural' && v.shipping)).toBe(true);
+    // The second Cantonese female (HiuGaai) was dropped 2026-12-01: `yue` and
+    // `yue-HK` are byte-identical on the Google tier, so it was one speaker
+    // behind two buttons. It must not be a shipping Edge voice any more.
+    expect(voicesForLocale('yue').some((v) => v.id === 'zh-HK-HiuGaaiNeural')).toBe(false);
 
     const engines = (locale: 'en' | 'ja' | 'zh') => voicesForLocale(locale).map((v) => v.engine);
     expect(engines('en')).toEqual(expect.arrayContaining(['kokoro', 'piper', 'melotts', 'speech', 'bark']));

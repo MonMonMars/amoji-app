@@ -74,8 +74,9 @@ export function extraVoiceId(
  * The entries stay listed because they are real `tl` codes with verified Edge
  * voices; if the owner ever raises the ceiling (or the free pool grows two
  * genuinely different Cantonese/Japanese speakers), they are the candidates.
- * Xiaoyi (zh-HK tag) and HiuGaai (yue-HK tag) were promoted to shipping, so
- * they are no longer here.
+ * Xiaoyi (zh-HK tag) was promoted to shipping. HiuGaai was dropped on
+ * 2026-12-01 with the second Cantonese female button (Google returns
+ * byte-identical audio for `yue` and `yue-HK`), so it is not a candidate.
  */
 export const VOICE_ADD_POOL: readonly VoiceAddCandidate[] = [
   { locale: 'en', tl: 'en-IE', deliveryGender: 'female', labelKey: 'voiceRegionIe', note: 'Irish English; distinct Edge female.', edgeVoiceId: 'en-IE-EmilyNeural' },

@@ -80,7 +80,7 @@ describe('Settings VoicePicker parity with select TtsVoiceRow', () => {
     expect(picker).toContain('activeVoiceChoice(locale, companionGender)');
     expect(row).toContain('activeVoiceChoice(locale, companionGender)');
     expect(row).toContain('activeIdFor(button.locale)');
-    // The note explains a tier shortfall: yue is 2F/1M, ja 1F/1M, while zh and
+    // The note explains a tier shortfall: yue is 1F/1M, ja 1F/1M, while zh and
     // en reach the full 3+3 the owner asked for.
     expect(showsFreeTierLimitNote('yue')).toBe(true);
     expect(showsFreeTierLimitNote('ja')).toBe(true);

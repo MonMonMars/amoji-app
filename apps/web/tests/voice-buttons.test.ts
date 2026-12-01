@@ -114,10 +114,10 @@ describe('one button per genuinely different voice', () => {
     // 58 Edge short names all collapsed to one voice; the old fix then made
     // female/male × deep/mid/bright clones of the SAME female MP3. The owner
     // then asked for a trim (2026-12-01) and no repeated voice: one button per
-    // real Google `tl` speaker, capped at three per gender. yue 2 + zh 3 +
-    // ja 1 + en 3 = 9.
-    expect(selectTtsButtons()).toHaveLength(9);
-    expect(selectTtsButtons('yue')).toHaveLength(2);
+    // real Google `tl` speaker, capped at three per gender. After the second
+    // pass Cantonese has one female, so yue 1 + zh 3 + ja 1 + en 3 = 8.
+    expect(selectTtsButtons()).toHaveLength(8);
+    expect(selectTtsButtons('yue')).toHaveLength(1);
     expect(selectTtsButtons('zh')).toHaveLength(3);
     expect(selectTtsButtons('ja')).toHaveLength(1);
     expect(selectTtsButtons('en')).toHaveLength(3);
@@ -131,14 +131,15 @@ describe('one button per genuinely different voice', () => {
     }
   });
 
-  it('marks single-speaker langs (ja) vs multi-speaker (yue/zh/en)', () => {
-    expect(distinctVoiceCount('yue')).toBe(2);
+  it('marks single-speaker langs (yue, ja) vs multi-speaker (zh/en)', () => {
+    expect(distinctVoiceCount('yue')).toBe(1);
     expect(distinctVoiceCount('ja')).toBe(1);
     expect(distinctVoiceCount('zh')).toBe(3);
     expect(distinctVoiceCount('en')).toBe(3);
-    // ja really has one female speaker; yue now has two (HiuMaan + HiuGaai).
+    // ja really has one female speaker; yue now has one after HiuGaai was
+    // dropped (yue and yue-HK are the same Google MP3).
     expect(isSingleVoiceLocale('ja')).toBe(true);
-    expect(isSingleVoiceLocale('yue')).toBe(false);
+    expect(isSingleVoiceLocale('yue')).toBe(true);
     expect(isSingleVoiceLocale('zh')).toBe(false);
     expect(isSingleVoiceLocale('en')).toBe(false);
   });
@@ -159,7 +160,7 @@ describe('one button per genuinely different voice', () => {
   });
 
   it('agrees with TIER_A_COUNTS', () => {
-    expect(TIER_A_COUNTS).toEqual({ yue: 2, zh: 3, ja: 1, en: 3 });
+    expect(TIER_A_COUNTS).toEqual({ yue: 1, zh: 3, ja: 1, en: 3 });
   });
 
   it('labels each button with its actual source gender and natural tier', () => {
@@ -170,9 +171,10 @@ describe('one button per genuinely different voice', () => {
   });
 
   it('Add cannot push a language past the three-per-gender ceiling', () => {
-    // Every language is already at its catalogue ceiling (yue 2F might look
-    // short, but the pool has no third Cantonese female), so Add is inert and
-    // hidden. It must never be the path that grows the row back to nine.
+    // Every language is already at its catalogue ceiling (yue 1F might look
+    // short, but the pool has no second Cantonese female after HiuGaai was
+    // dropped), so Add is inert and hidden. It must never be the path that
+    // grows the row back to nine.
     for (const locale of ['yue', 'zh', 'ja', 'en'] as const) {
       expect(voiceAddRemaining(locale), locale).toBe(0);
       expect(addVoiceOption(locale), locale).toBeNull();
@@ -191,7 +193,7 @@ describe('voice row and picker are capability-gated', () => {
   });
 
   it('the row explains a short row as a free-tier limit, not a bug', () => {
-    // yue is 2F/1M and ja is 1F/1M in the free pool, so the row says by how
+    // yue is 1F/1M and ja is 1F/1M in the free pool, so the row says by how
     // much the tier falls short instead of offering a duplicate speaker.
     expect(row).toContain('freeTierCeiling');
     expect(row).toContain('showsFreeTierLimitNote');

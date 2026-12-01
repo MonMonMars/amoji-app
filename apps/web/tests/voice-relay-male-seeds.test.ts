@@ -13,7 +13,8 @@
  *   3. with no relay they are inert — no button, no pin, no resolution — so a
  *      static export cannot show a male button that can only be silent or a
  *      woman's voice;
- *   4. the gTTS catalogue itself is untouched: still nine female speakers.
+ *   4. the gTTS catalogue itself is untouched: still eight female speakers
+ *      (Cantonese dropped to one on 2026-12-01).
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
@@ -109,9 +110,9 @@ describe('male seeds name real Edge male voices', () => {
 describe('the relay gate decides whether a male button exists at all', () => {
   it('offers the male buttons while the relay is configured', () => {
     expect(edgeRelayAvailable()).toBe(true);
-    // Numbering continues after that language's Google speakers: yue #2 → #3,
+    // Numbering continues after that language's Google speakers: yue #1 → #2,
     // zh #3–#5 → #6..#8, ja #1 → #2, en #3–#5 → #6..#8.
-    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 3, zh: 4, ja: 2, en: 4 };
+    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 2, zh: 4, ja: 2, en: 4 };
     const counts: Record<(typeof LOCALES)[number], number> = { yue: 1, zh: 3, ja: 1, en: 3 };
     for (const locale of LOCALES) {
       const buttons = selectRelayVoiceButtons(locale);
@@ -161,10 +162,10 @@ describe('the relay gate decides whether a male button exists at all', () => {
 });
 
 describe('the male seeds do not widen the gTTS contract', () => {
-  it('keeps the honest Google list at nine female speakers in every gate state', () => {
+  it('keeps the honest Google list at eight female speakers in every gate state', () => {
     for (const relay of [DEFAULT_TTS_PROXY, '']) {
       setTtsProxy(relay);
-      expect(selectTtsButtons()).toHaveLength(9);
+      expect(selectTtsButtons()).toHaveLength(8);
       expect(selectTtsButtons().every((b) => b.engine === 'gtts')).toBe(true);
       expect(selectTtsButtons().every((b) => b.deliveryGender === 'female')).toBe(true);
     }
