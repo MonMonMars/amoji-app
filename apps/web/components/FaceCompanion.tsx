@@ -69,6 +69,12 @@ export interface FaceCompanionProps {
   status?: ChatStatus;
   /** Poke is face-only: an expression + the drawn bob, not a body pose. */
   onPoke?: (zone: string, direction?: string, sectionId?: string) => void;
+  /**
+   * Attitude for the pose pinned on the chat rail. A 2D face has no body, so
+   * the pinned rail row's situation is shown as an expression instead of a
+   * dead chip. `undefined` = Auto rotation (no override).
+   */
+  poseExpression?: ExpressionState;
   /** Hide the face from assistive tech when a text transcript is visible. */
   decorative?: boolean;
 }
@@ -92,14 +98,17 @@ function RobotFaceCompanion({
   accent = '#7ad7d7',
   status = 'idle',
   onPoke,
+  poseExpression,
 }: FaceCompanionProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const faceRef = useRef<AmojiFace | null>(null);
   const statusRef = useRef<ChatStatus>(status);
   const onPokeRef = useRef(onPoke);
+  const poseRef = useRef<ExpressionState | undefined>(poseExpression);
   statusRef.current = status;
   onPokeRef.current = onPoke;
+  poseRef.current = poseExpression;
 
   const name = characterById(seedKey).name;
 
@@ -133,6 +142,7 @@ function RobotFaceCompanion({
     let lastMoodAt = 0;
     let lastMoveAt = 0;
     let lastMoveKind: MoveKind | '' = '';
+    let lastPose: ExpressionState | undefined = poseRef.current;
     let laughSeen = -Infinity;
 
     const loop = (now: number) => {
@@ -160,7 +170,15 @@ function RobotFaceCompanion({
         lastStatus = st;
         if (st === 'thinking') face.setExpression('thinking', 1, 120_000);
         else if (st === 'listening') face.setExpression('listening', 1, 120_000);
-        else if (st === 'idle') face.setExpression('idle', 1, 1400);
+        // Returning to idle re-asserts a pinned pose attitude, so a reply does
+        // not silently wipe the chip's expression.
+        else if (st === 'idle') face.setExpression(poseRef.current ?? 'idle', 1, poseRef.current ? 9000 : 1400);
+      }
+
+      // A changed rail pin (chip tap) takes the face immediately while idle.
+      if (poseRef.current !== lastPose) {
+        lastPose = poseRef.current;
+        if (st === 'idle' && poseRef.current) face.setExpression(poseRef.current, 1, 9000);
       }
 
       // Emotion from the shared engine (never during thinking/listening, where
@@ -224,7 +242,7 @@ function RobotFaceCompanion({
   return (
     <div ref={hostRef} className="absolute inset-0 flex items-center justify-center" data-testid="face2d-companion" data-render="face2d">
       <div
-        className="relative h-[min(56vh,26rem)] w-[min(86vw,26rem)] cursor-pointer select-none touch-none"
+        className="relative h-[min(56vh,26rem)] w-[min(calc(100vw-6rem),26rem)] cursor-pointer select-none touch-none"
         onPointerDown={poke}
       >
         <span

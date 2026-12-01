@@ -1,31 +1,23 @@
-// In-chat idle picker rows (r282). Owner asked for a small button beside the
-// character in the chat room that lists every idle with its C-code so she can
-// tap down the list one at a time.
+// In-chat idle picker rows (r282, table-driven since 2026-12-01).
 //
-// Sources:
-// - owner 採用 committed clips (idleClipIds) — C14/C15/C16/C18 + Sam/RPM.
-// - the seven Shapeweld motions added in r282 — C156–C160, C164, C165.
+// The list of poses the owner can pick now lives in ONE place:
+// `lib/idle-rail-poses.ts` (`IDLE_RAIL_POSES`). This module only joins that
+// table to the asset library and adds the presentation fields. The chat rail
+// renders `listIdlePickerRows()`, so pruning a pose is a one-line table edit and
+// the chip list follows automatically.
 //
-// These Shapeweld rows deliberately live ONLY here. They are not promoted onto
-// CHAT_IDLE_CURATED: promotion is what let C16 steal calm and C18 steal sing
-// before r281, so the picker is the safe way to let the owner compare them.
+// History: this module used to concatenate `ownerIdleClipIds()` (6 clips from
+// data/owner-picker-selection.json) with `SHAPEWELD_IDLE_CLIP_IDS` (7 clips) and
+// the rail showed 13 chips. The owner asked for 9–12 with distinct purposes;
+// three rows shared another row's situation and were deleted from the table
+// (C15, C164, C165). Do not re-add a second source here.
 
 import { isRetiredIdleClip } from './idle-retired';
 import { isHonorableIdleClip } from './idle-owner-migrate';
-import { ownerIdleClipDeleted } from './owner-picker-decisions';
 import { idleByClipId } from './idle-library';
-import { ownerIdleClipIds } from './idle-owner-pick';
-
-/** Picker order is numeric by C-code; L-coded owner clips follow. */
-export const SHAPEWELD_IDLE_CLIP_IDS = [
-  'lib_C156',
-  'lib_C157',
-  'lib_C158',
-  'lib_C159',
-  'lib_C160',
-  'lib_C164',
-  'lib_C165',
-] as const;
+import { IDLE_RAIL_POSES, idleRailPoseFor, type IdleRailPose } from './idle-rail-poses';
+import type { ExpressionState } from './robot-face';
+import type { StrKey } from './prefs';
 
 export interface IdlePickerRow {
   clipId: string;
@@ -34,53 +26,40 @@ export interface IdlePickerRow {
   cId: string | null;
   libNum: number;
   name: string;
-  /** Short human label under the C-code. */
-  shortName: string;
-  /** owner 採用 vs the r282 Shapeweld batch. */
-  source: 'owner' | 'shapeweld';
+  /** Localized pose name key ("Attentive", "Bashful", …). */
+  nameKey: StrKey;
+  /** Localized situation key ("listening to you", …). */
+  purposeKey: StrKey;
+  /** 2D-face attitude for this situation (Pixel / Mira). */
+  face: ExpressionState;
   playable: boolean;
   /** Library feet-planted flag. */
   planted: boolean;
   /**
-   * C164/C165 are the feet-planted stand-ins for the floating Mixamo
-   * C16/C18 — called out in the row/detail so the owner knows why they matter.
+   * C164/C165 were the feet-planted stand-ins for the floating Mixamo
+   * C16/C18. They are no longer on the rail (duplicate situations), so this is
+   * always false now — kept because the row shape is persisted in tests and
+   * downstream code reads it.
    */
   plantedAlternative: boolean;
 }
 
-const SHORT_NAME: Record<string, string> = {
-  IdleMixamoIdle: 'Mixamo idle',
-  IdleMixamoStanding: 'Mixamo stand',
-  IdleMixamoBreathing: 'Mixamo breathe',
-  IdleMixamoHappy: 'Mixamo happy',
-  IdleInnersceneSam: 'Innerscene stand',
-  IdleRpmFStanding001: 'RPM stand',
-  lib_C156: 'Samba',
-  lib_C157: 'Wave dance',
-  lib_C158: 'Uprock',
-  lib_C159: 'Breakdance',
-  lib_C160: 'Bashful',
-  lib_C164: 'Idle (feet planted)',
-  lib_C165: 'Happy idle (feet planted)',
-};
-
-const PLANTED_ALTERNATIVE = new Set<string>(['lib_C164', 'lib_C165']);
-
-function toRow(clipId: string, source: IdlePickerRow['source']): IdlePickerRow | null {
-  if (ownerIdleClipDeleted(clipId) || isRetiredIdleClip(clipId) || !isHonorableIdleClip(clipId)) return null;
-  const lib = idleByClipId(clipId);
+function toRow(pose: IdleRailPose): IdlePickerRow | null {
+  if (isRetiredIdleClip(pose.clipId) || !isHonorableIdleClip(pose.clipId)) return null;
+  const lib = idleByClipId(pose.clipId);
   if (!lib || lib.retired) return null;
   return {
-    clipId,
+    clipId: pose.clipId,
     label: lib.cId ?? `L${lib.num}`,
     cId: lib.cId,
     libNum: lib.num,
     name: lib.name,
-    shortName: SHORT_NAME[clipId] ?? lib.name,
-    source,
+    nameKey: pose.nameKey,
+    purposeKey: pose.purposeKey,
+    face: pose.face,
     playable: Boolean(lib.playable && lib.vrmaUrl),
     planted: lib.planted,
-    plantedAlternative: PLANTED_ALTERNATIVE.has(clipId),
+    plantedAlternative: false,
   };
 }
 
@@ -92,26 +71,22 @@ function cSortValue(row: IdlePickerRow): number {
   return 10_000 + row.libNum;
 }
 
-/** Owner 採用 clips first (by C number), then the r282 Shapeweld batch. */
+/**
+ * The rail's rows: exactly one per `IDLE_RAIL_POSES` entry, sorted by C-code.
+ * `listIdlePickerRows().length` MUST equal `IDLE_RAIL_POSES.length` — a test
+ * asserts it so the chips cannot silently drift from the table.
+ */
 export function listIdlePickerRows(): IdlePickerRow[] {
   const rows: IdlePickerRow[] = [];
-  const seen = new Set<string>();
-  for (const clipId of ownerIdleClipIds()) {
-    const row = toRow(clipId, 'owner');
-    if (!row || seen.has(row.clipId)) continue;
-    seen.add(row.clipId);
-    rows.push(row);
-  }
-  for (const clipId of SHAPEWELD_IDLE_CLIP_IDS) {
-    const row = toRow(clipId, 'shapeweld');
-    if (!row || seen.has(row.clipId)) continue;
-    seen.add(row.clipId);
+  for (const pose of IDLE_RAIL_POSES) {
+    const row = toRow(pose);
+    if (!row) continue;
     rows.push(row);
   }
   return rows.sort((a, b) => cSortValue(a) - cSortValue(b));
 }
 
 export function idlePickerRowFor(clipId: string | null | undefined): IdlePickerRow | undefined {
-  if (!clipId) return undefined;
+  if (!clipId || !idleRailPoseFor(clipId)) return undefined;
   return listIdlePickerRows().find((row) => row.clipId === clipId);
 }

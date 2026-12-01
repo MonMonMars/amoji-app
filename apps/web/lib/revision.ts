@@ -1003,7 +1003,21 @@
 // · `tests/ambient-no-hum.test.ts` drives the real graph and fails if ANY scene
 //   creates an oscillator at ≥ 20 Hz; `tests/ui-sound-optin.test.ts` pins the
 //   tick's default-off + persistence + Mute All behaviour.
-export const APP_REVISION = 'r2026-11-30.332';
+// r2026-11-30.333: the chat rails are the owner's list, exactly as asked.
+// · LEFT rail: 10 idle poses (9–12 allowed), each with a distinct SITUATION —
+//   `lib/idle-rail-poses.ts` is now the single table the rail reads. C15, C164
+//   and C165 were deleted because they duplicated another row's situation
+//   (neutral stand / calm idle / happy idle), not because they looked wrong.
+// · RIGHT rail: exactly 7 poke voices, zone-agnostic. Every body-location label
+//   ("個頭", "側邊", "前面") is gone; the extra authored lines are parked in the
+//   unconsumed `POKE_VOICE_POOL` instead of being deleted.
+// · Both rails now render on the 2D companions (Pixel, Mira) too — the old
+//   `!faceOnly` gate is removed. The face box leaves a 48 px gutter on each side
+//   (`faceColumnRect`) so the chips cannot cover her, and a pinned pose drives
+//   the 2D face expression so a chip is never dead there.
+// · `tests/chat-rails.test.tsx` asserts both rails are disjoint from the tall
+//   3D character column AND from the wide 2D face box at 375/390/430 px.
+export const APP_REVISION = 'r2026-11-30.333';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
