@@ -116,6 +116,15 @@ export function ownerPickerDecision(key: string): OwnerPickerDecision | null {
 export const isOwnerPickerDeleted = (k: string) => ownerPickerDecision(k) === 'delete';
 export const isOwnerPickerUse = (k: string) => ownerPickerDecision(k) === 'use';
 
+/** Tri-state from the committed JSON only (ignores the runtime notes blob). */
+function committedPickerDecision(key: string): OwnerPickerDecision | null {
+  const ship = committedOwnerPickerSelection();
+  for (const alias of aliasKeys(key)) if ((ship.delete ?? []).includes(alias)) return 'delete';
+  for (const alias of aliasKeys(key)) if ((ship.use ?? []).includes(alias)) return 'use';
+  return null;
+}
+export const isCommittedOwnerPickerDeleted = (k: string) => committedPickerDecision(k) === 'delete';
+
 function idleKeys(clipId: string): string[] {
   const keys = [clipId];
   for (const row of CHAT_IDLE_CURATED) {
@@ -142,6 +151,23 @@ export const ownerSongClipDeleted = (id: string) => {
   if (idx >= 0) keys.push(performanceClipOwnerCode(idx + 1));
   return keys.some(isOwnerPickerDeleted);
 };
+
+/**
+ * 刪除 in the COMMITTED export only (`data/owner-picker-selection.json`).
+ * `ownerSongClipDeleted` also reads the runtime `amoji.ownerPickerNotes.v1`
+ * blob, which an older picker session can leave in the same origin and which
+ * could claim 採用 for a clip the owner 刪除. This can never be overridden by
+ * localStorage, so every path (merge / validate / fallback) that must keep a
+ * deleted song unplayable uses it too (owner 2026-12-01).
+ */
+export function committedOwnerSongDeleted(id: string): boolean {
+  const idx = PERFORMANCE_CLIPS.findIndex((c) => c.id === id);
+  if (idx < 0) return isCommittedOwnerPickerDeleted(id);
+  return (
+    isCommittedOwnerPickerDeleted(id) ||
+    isCommittedOwnerPickerDeleted(performanceClipOwnerCode(idx + 1))
+  );
+}
 export const ownerCmaDeleted = isOwnerPickerDeleted;
 export const ownerCmaUse = isOwnerPickerUse;
 export const ownerDemoPhaseDeleted = (id: DemoPhaseId) => isOwnerPickerDeleted(id);
@@ -187,7 +213,7 @@ export function mergeOwnerSongClipIds(ids: readonly string[]): string[] {
   const keep: string[] = [];
   const seen = new Set<string>();
   const push = (id: string, bucket: 'use' | 'keep') => {
-    if (!id || seen.has(id) || ownerSongClipDeleted(id)) return;
+    if (!id || seen.has(id) || ownerSongClipDeleted(id) || committedOwnerSongDeleted(id)) return;
     seen.add(id);
     (bucket === 'use' ? use : keep).push(id);
   };

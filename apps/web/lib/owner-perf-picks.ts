@@ -6,8 +6,7 @@ import { listEnabledDanceClipIds, listEnabledSingClipIds } from './idle-enabled'
 import { idlePickFor } from './idle-pick';
 import { streamTrackById, tracksForStyle, type MusicStyleId, type StreamTrack } from './music-catalog';
 import {
-  mergeOwnerListenMvCodes,
-  mergeOwnerSongClipIds,
+  committedOwnerSongDeleted,
   ownerIdleClipDeleted,
   ownerMvDeleted,
   ownerSongClipDeleted,
@@ -16,6 +15,8 @@ import { PERFORMANCE_CLIPS, type ClipQuery } from './performance-clips';
 import {
   committedOwnerPerfSelection,
   OWNER_PERF_PICKS_KEY,
+  OWNER_PERF_PICKS_LEGACY_KEYS,
+  OWNER_PERF_SELECTION_STAMP,
   OWNER_SHIP_LISTEN_MV_CODES,
   OWNER_SHIP_SONG_CLIP_IDS,
   type OwnerPerfPicksBlob,
@@ -53,7 +54,9 @@ function validSongClipIds(ids: readonly string[]): string[] {
   const seen = new Set<string>();
   for (const id of ids) {
     const clip = PERFORMANCE_CLIPS.find((c) => c.id === id && c.kind === 'song');
-    if (!clip || seen.has(id) || ownerSongClipDeleted(id)) continue;
+    // `committedOwnerSongDeleted` is the localStorage-proof half: it drops the
+    // four songs the owner 刪除 even if a stale picker-notes blob says 採用.
+    if (!clip || seen.has(id) || ownerSongClipDeleted(id) || committedOwnerSongDeleted(id)) continue;
     seen.add(id);
     out.push(id);
   }
@@ -78,18 +81,41 @@ function parseBlob(raw: string): OwnerPerfPicksBlob {
     const singBodyClipIds = Array.isArray(o.singBodyClipIds)
       ? o.singBodyClipIds.filter((x): x is string => typeof x === 'string')
       : undefined;
-    return { listenMvCodes, songClipIds, singBodyClipIds };
+    return {
+      listenMvCodes,
+      songClipIds,
+      singBodyClipIds,
+      stamp: typeof o.stamp === 'string' ? o.stamp : undefined,
+      savedAt: typeof o.savedAt === 'string' ? o.savedAt : undefined,
+    };
   } catch {
     return {};
   }
 }
 
+/**
+ * Precedence rule (owner 2026-12-01: "I already selected the songs"):
+ *
+ *   1. The committed `owner-perf-selection.json` is authoritative.
+ *   2. A stored blob REPLACES it — never unions with it — and only when the
+ *      blob's `stamp` equals the committed stamp. A blob from an older
+ *      selection (or the legacy v1 key, which has no stamp) is discarded.
+ *   3. Every surviving id is re-validated: 刪除 ids (committed tri-state) and
+ *      unknown clips are dropped. If nothing survives, the committed set is
+ *      used.
+ *
+ * Why this over "intersect with the ship set": an intersection makes the
+ * owner picker unable to change the selection at all (every newly checked
+ * song would be silently dropped). The stamp gives the same guarantee —
+ * a stale blob cannot add anything — while a deliberate save against the
+ * current selection still wins.
+ */
 function mergePrefs(local: OwnerPerfPicksBlob): OwnerPerfPicksBlob {
   const ship = shipDefaults();
   const listenRaw = local.listenMvCodes?.length ? local.listenMvCodes : ship.listenMvCodes ?? OWNER_SHIP_LISTEN_MV_CODES;
   const songRaw = local.songClipIds?.length ? local.songClipIds : ship.songClipIds ?? OWNER_SHIP_SONG_CLIP_IDS;
-  const listen = validMvCodes(mergeOwnerListenMvCodes(listenRaw));
-  const songs = validSongClipIds(mergeOwnerSongClipIds(songRaw));
+  const listen = validMvCodes(listenRaw);
+  const songs = validSongClipIds(songRaw);
   const singBody = (local.singBodyClipIds ?? []).filter(
     (id) =>
       isHonorableIdleClip(id) &&
@@ -100,20 +126,33 @@ function mergePrefs(local: OwnerPerfPicksBlob): OwnerPerfPicksBlob {
     listenMvCodes: listen.length ? listen : validMvCodes(OWNER_SHIP_LISTEN_MV_CODES),
     songClipIds: songs.length ? songs : validSongClipIds(OWNER_SHIP_SONG_CLIP_IDS),
     singBodyClipIds: singBody.length ? singBody : undefined,
+    stamp: OWNER_PERF_SELECTION_STAMP,
   };
+}
+
+/** Read the stored blob only if it was saved against the committed selection. */
+function readStoredBlob(): OwnerPerfPicksBlob {
+  if (typeof localStorage === 'undefined') return {};
+  let raw: string | null = null;
+  try {
+    // The owner's stale v1 blob is what replayed deleted songs. Drop it on
+    // sight: it predates the stamp, so it can never be trusted again.
+    for (const legacy of OWNER_PERF_PICKS_LEGACY_KEYS) localStorage.removeItem(legacy);
+    raw = localStorage.getItem(OWNER_PERF_PICKS_KEY);
+  } catch { /* private mode */ }
+  if (raw == null) return {};
+  const blob = parseBlob(raw);
+  if (blob.stamp !== OWNER_PERF_SELECTION_STAMP) {
+    try { localStorage.removeItem(OWNER_PERF_PICKS_KEY); } catch { /* ignore */ }
+    return {};
+  }
+  return blob;
 }
 
 function hydrate(): OwnerPerfPicksBlob {
   if (loaded && memory) return memory;
   loaded = true;
-  let local: OwnerPerfPicksBlob = {};
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(OWNER_PERF_PICKS_KEY);
-      if (raw != null) local = parseBlob(raw);
-    }
-  } catch { /* private mode */ }
-  memory = mergePrefs(local);
+  memory = mergePrefs(readStoredBlob());
   return memory;
 }
 
@@ -126,11 +165,18 @@ export function resetOwnerPerfPicks(): void {
   memory = mergePrefs({});
   loaded = true;
   try {
-    if (typeof localStorage !== 'undefined') localStorage.removeItem(OWNER_PERF_PICKS_KEY);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(OWNER_PERF_PICKS_KEY);
+      for (const legacy of OWNER_PERF_PICKS_LEGACY_KEYS) localStorage.removeItem(legacy);
+    }
   } catch { /* ignore */ }
 }
 
-/** Persist owner export from Pixel (merges with ship-set validation). */
+/**
+ * Persist an owner pick from the Settings / owner picker. A save is stamped
+ * with the committed selection, so it REPLACES the ship-set until the next
+ * ship changes the stamp — it is never unioned back in.
+ */
 export function saveOwnerPerfPicks(next: OwnerPerfPicksBlob): OwnerPerfPicksBlob {
   const merged = mergePrefs(next);
   memory = merged;
@@ -139,7 +185,11 @@ export function saveOwnerPerfPicks(next: OwnerPerfPicksBlob): OwnerPerfPicksBlob
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(
         OWNER_PERF_PICKS_KEY,
-        JSON.stringify({ ...next, savedAt: new Date().toISOString() }),
+        JSON.stringify({
+          ...next,
+          stamp: OWNER_PERF_SELECTION_STAMP,
+          savedAt: new Date().toISOString(),
+        }),
       );
     }
   } catch { /* private mode */ }

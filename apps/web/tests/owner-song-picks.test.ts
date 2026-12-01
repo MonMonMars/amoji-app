@@ -5,7 +5,14 @@ import { PERFORMANCE_CLIPS } from '../lib/performance-clips';
 import { committedMusicAllowlist, isPlayablePerformanceClip } from '../lib/music-allowlist-config';
 import { committedOwnerPerfSelection, OWNER_SHIP_SONG_CLIP_IDS } from '../lib/owner-perf-ship-set';
 import { committedOwnerPickerSelection } from '../lib/owner-picker-ship-set';
-import { forgetOwnerPerfPicksCache, ownerSongClipIds } from '../lib/owner-perf-picks';
+import {
+  forgetOwnerPerfPicksCache,
+  ownerSongClipIds,
+  pickOwnerSongClipId,
+  resetOwnerPerfPicks,
+  saveOwnerPerfPicks,
+} from '../lib/owner-perf-picks';
+import { resolveLibraryPerformance } from '../lib/music';
 
 /**
  * The owner (Pixel) reviewed all 77 DC performance-clip rows in
@@ -29,7 +36,21 @@ const OWNER_DELETED_SONGS = [
   'bed-lullaby',
 ] as const;
 
+function mockStorage() {
+  const store = new Map<string, string>();
+  (globalThis as { localStorage: Storage }).localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => { store.set(k, v); },
+    removeItem: (k: string) => { store.delete(k); },
+    clear: () => store.clear(),
+    key: () => null,
+    get length() { return store.size; },
+  };
+  return store;
+}
+
 afterEach(() => {
+  resetOwnerPerfPicks();
   forgetOwnerPerfPicksCache();
 });
 
@@ -71,5 +92,47 @@ describe('owner singing picks (owner-picker-notes-2026-11-18)', () => {
       expect.arrayContaining(['DC014', 'DC015', 'DC016', 'DC010', 'DC053', 'DC054', 'DC056']),
     );
     for (const pick of OWNER_SONG_PICKS) expect(ship.use).not.toContain(pick.id);
+  });
+
+  it('does not keep the old demo songs as a repo fallback (owner marked all four 刪除)', () => {
+    // The previous `demoSongs` fallback in owner-perf-ship-set.ts was
+    // twinkle / silent-night / joy / lullaby — exactly the ids the owner
+    // deleted. The fallback is now the three 採用 picks only.
+    const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'owner-perf-ship-set.ts'), 'utf8');
+    for (const id of OWNER_DELETED_SONGS) {
+      expect(src, id).not.toContain(`'${id}'`);
+      expect(src, id).not.toContain(`"${id}"`);
+    }
+    expect(OWNER_SHIP_SONG_CLIP_IDS).toEqual(OWNER_SONG_PICKS.map((p) => p.id));
+  });
+
+  it('a stale localStorage blob cannot re-introduce the four 刪除 songs', () => {
+    const store = mockStorage();
+    store.set(
+      'amoji.ownerPerfPicks.v1',
+      JSON.stringify({ songClipIds: [...OWNER_DELETED_SONGS] }),
+    );
+    forgetOwnerPerfPicksCache();
+    expect(ownerSongClipIds()).toEqual(OWNER_SONG_PICKS.map((p) => p.id));
+    for (const id of OWNER_DELETED_SONGS) expect(ownerSongClipIds()).not.toContain(id);
+  });
+
+  it('a stamped save of a 刪除 song still resolves to the committed picks', () => {
+    mockStorage();
+    saveOwnerPerfPicks({ songClipIds: [...OWNER_DELETED_SONGS] });
+    expect(ownerSongClipIds()).toEqual(OWNER_SONG_PICKS.map((p) => p.id));
+    // The music path never plays them either.
+    const resolved = resolveLibraryPerformance({ kind: 'song', gender: 'female', n: 0, ms: 12_000 });
+    expect(OWNER_SONG_PICKS.map((p) => p.id)).toContain(resolved.id);
+  });
+
+  it('the song-button query resolves to one of the three committed picks', () => {
+    mockStorage();
+    for (const gender of ['male', 'female'] as const) {
+      const q = { kind: 'song' as const, characterId: 'a01-shino', lang: 'en', gender, n: 0, bed: false };
+      const id = pickOwnerSongClipId(q);
+      expect(id, `gender=${gender}`).toBeTruthy();
+      expect(OWNER_SONG_PICKS.map((p) => p.id)).toContain(id);
+    }
   });
 });

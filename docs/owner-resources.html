@@ -188,7 +188,7 @@
       <h2 id="music">Music &amp; performance audio</h2>
       
     <p class="lede"><span class="hold">Hold</span> — no copyrighted commercial masters in catalog; Mixkit + CC0/PD only per <code>docs/MUSIC_STREAMING.md</code>. Stripe / licensed spike #1 remains Hold elsewhere.</p>
-    <p class="lede">Runtime owner perf prefs: <code>amoji.ownerPerfPicks.v1</code> (<code>listenMvCodes</code>, <code>songClipIds</code>) — ship-set <code>apps/web/data/owner-perf-selection.json</code>. Checked MV stream rows → copy codes into that JSON; idle dance/sing body still uses <code>amoji.idlePick.v6</code> / <code>amoji.idleEnabled.v6</code>.</p>
+    <p class="lede">Runtime owner perf prefs: <code>amoji.ownerPerfPicks.v2</code> (<code>listenMvCodes</code>, <code>songClipIds</code>, <code>stamp</code>) — ship-set <code>apps/web/data/owner-perf-selection.json</code>. Checked rows save a blob stamped with the committed selection; an older blob is discarded, never merged. Checked MV stream rows → copy codes into that JSON; idle dance/sing body still uses <code>amoji.idlePick.v6</code> / <code>amoji.idleEnabled.v6</code>.</p>
     <p class="lede">Owner codes: <code>DC###</code> performance files · <code>MV039–MV118</code> Mixkit streams (registry <code>owner-catalog-registry.ts</code>).</p>
     <h2 id="dance-motion">Dance / sing body motion tags (performance-motion.ts)</h2>
     <p class="lede">Movement shortlist (<code>C03</code>…<code>C128</code>, generic sing/dance) — pairs with DC audio + idle VRMA. Note which tag to prefer per music style.</p>
@@ -22570,7 +22570,14 @@
   <script>
     const NOTES_KEY = "amoji.ownerPickerNotes.v1";
     const NOTES_SCHEMA = "owner-picker-notes-v2";
-    const PERF_PICKS_KEY = "amoji.ownerPerfPicks.v1";
+    const PERF_PICKS_KEY = "amoji.ownerPerfPicks.v2";
+    const PERF_PICKS_STAMP = "2026-11-18.1";
+    const PERF_PICKS_DEFAULTS = {"listenMvCodes":["MV069","MV079","MV084","MV096"],"songClipIds":["sing-m-happy-birthday","sing-m-shenandoah","sing-f-soave-long"]};
+    function savePerfBlob(blob) {
+      blob.stamp = PERF_PICKS_STAMP;
+      blob.savedAt = new Date().toISOString();
+      localStorage.setItem(PERF_PICKS_KEY, JSON.stringify(blob));
+    }
     const CMA_GALLERY_KEY_PICKER = "amoji.cmaReactionSfx.picks.v1";
     const ENABLE_KEYS_PICKER = ["amoji.idleEnabled.v6","amoji.idleEnabled.v5","amoji.idleEnabled.v4","amoji.idleEnabled.v3","amoji.idleEnabled.v2","amoji.idleEnabled.v1"];
     const DECISION_DEFAULT = 'keep';
@@ -22600,15 +22607,17 @@
       try {
         const mvCode = tr.dataset.mvCode;
         if (mvCode) {
-          const blob = JSON.parse(localStorage.getItem(PERF_PICKS_KEY) || '{}');
+          const blob = JSON.parse(localStorage.getItem(PERF_PICKS_KEY) || JSON.stringify(PERF_PICKS_DEFAULTS));
           const list = Array.isArray(blob.listenMvCodes) ? blob.listenMvCodes.slice() : [];
-          if (!list.includes(mvCode)) { blob.listenMvCodes = [...list, mvCode]; localStorage.setItem(PERF_PICKS_KEY, JSON.stringify(blob)); }
+          blob.listenMvCodes = list.includes(mvCode) ? list : [...list, mvCode];
+          savePerfBlob(blob);
         }
         const perfKind = tr.dataset.perfKind; const perfId = tr.dataset.id || '';
         if (perfKind === 'song' && perfId) {
-          const blob = JSON.parse(localStorage.getItem(PERF_PICKS_KEY) || '{}');
+          const blob = JSON.parse(localStorage.getItem(PERF_PICKS_KEY) || JSON.stringify(PERF_PICKS_DEFAULTS));
           const songList = Array.isArray(blob.songClipIds) ? blob.songClipIds.slice() : [];
-          if (!songList.includes(perfId)) { blob.songClipIds = [...songList, perfId]; localStorage.setItem(PERF_PICKS_KEY, JSON.stringify(blob)); }
+          blob.songClipIds = songList.includes(perfId) ? songList : [...songList, perfId];
+          savePerfBlob(blob);
         }
         const cma = tr.dataset.cmaCode;
         if (cma) { const picks = JSON.parse(localStorage.getItem(CMA_GALLERY_KEY_PICKER) || '{}'); picks[cma] = 'want'; localStorage.setItem(CMA_GALLERY_KEY_PICKER, JSON.stringify(picks)); }
