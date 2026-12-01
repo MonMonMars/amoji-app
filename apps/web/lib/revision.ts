@@ -1144,7 +1144,7 @@
 //   the camera hand-back, the chrome flags and repeat enter/quit; the existing
 //   `tests/watching-stars.test.ts` keeps its demo-bank assertions and pins the
 //   stage mount.
-// r2026-12-01.346: Mandarin's female voices are genuinely different now.
+// r2026-12-01.349: Mandarin's female voices are genuinely different now.
 // · Picker: removed the third Mandarin female (`tl=zh-HK`), which was the SAME
 //   MP3 as `tl=zh-CN` (19008 B, md5 5E7BAF4BA011…) and is a Cantonese tag.
 //   Mandarin honestly ships TWO distinct females: zh-CN and zh-TW.
@@ -1156,7 +1156,7 @@
 //   two Mainland ids. No non-zh column changed.
 // · `tests/voice-zh-female-distinct.test.ts` pins the md5 finding, the two
 //   distinct buttons, the cast spread and the removed-pin fallback.
-export const APP_REVISION = 'r2026-12-01.348';
+export const APP_REVISION = 'r2026-12-01.349';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
