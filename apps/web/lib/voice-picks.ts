@@ -43,6 +43,7 @@ import {
 } from './voice-capability';
 import type { VoiceLocale } from './voice-catalog';
 import { characterVoiceGender } from './voice-gender';
+import { edgeCastVoice } from './edge-cast';
 
 /** v2: one pin per (language, speaker gender). */
 const KEY = 'amoji.voiceChoices.v2';
@@ -221,8 +222,26 @@ function maleSeedChoice(locale: VoiceLocale): VoiceChoice | undefined {
  * identity can be heard is the play chain's question (Edge → device male voice),
  * not a reason to substitute a female id here.
  */
-function defaultChoiceForGender(locale: VoiceLocale, gender: VoiceGender): VoiceChoice | undefined {
+function defaultChoiceForGender(
+  locale: VoiceLocale,
+  gender: VoiceGender,
+  characterId?: string,
+): VoiceChoice | undefined {
   if (gender === 'male') return maleSeedChoice(locale);
+  // MANDARIN FEMALES ARE NOT ALL ONE WOMAN — owner report 2026-12-01: "seems
+  // all female voice sound the same in mandarin". The free tier has exactly
+  // two distinct Mandarin speakers, `tl=zh-CN` and `tl=zh-TW` (measured: zh-HK
+  // is the zh-CN MP3; zh-TW is 18240 B / md5 48C18F796972… vs 19008 B /
+  // 5E7BAF4BA011…). The character's region comes from `edgeCastVoice`, so a
+  // female cast to zh-TW defaults to the Taiwan button while the rest keep
+  // Mainland. A saved pin never reaches here — it wins in effectiveVoiceChoice
+  // — and yue/ja/en are untouched (#645 settled Cantonese at 1F+1M).
+  if (locale === 'zh' && characterId && edgeCastVoice(characterId, 'zh')?.ssmlLang === 'zh-TW') {
+    const taiwan = shippingVoiceChoicesFor('zh').find(
+      (c) => c.deliveryGender === 'female' && c.tl === 'zh-TW',
+    );
+    if (taiwan) return taiwan;
+  }
   return preferredVoiceChoiceForGender(locale, 'female');
 }
 
@@ -292,7 +311,7 @@ export function effectiveVoiceChoice(locale: string, characterId: string): Effec
       playable: pinnedChoice !== null,
     };
   }
-  const choice = defaultChoiceForGender(locale, requestedGender);
+  const choice = defaultChoiceForGender(locale, requestedGender, characterId);
   if (!choice) {
     return {
       id: null, choice: null, requestedGender, genderMatched: false, pinned: false, playable: false,

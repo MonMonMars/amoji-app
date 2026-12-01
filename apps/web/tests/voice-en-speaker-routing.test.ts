@@ -68,7 +68,7 @@ describe('en speaker routing (mic latch + gesture card)', () => {
     expect(preview).toContain('ensureCompanionPlaybackRoute()');
     expect(preview).toContain('primeDefaultSpeakerBeforeSynth()');
     expect(greet).toMatch(/greetGttsOpts[\s\S]*?lang,/);
-    expect(greet).toMatch(/tlForChoice\(lang, choiceId\)/);
+    expect(greet).toMatch(/tlForChoice\(lang, lineChoice\)/);
   });
 
   it('audio-output documents latch pre-pin for gesture paths', () => {

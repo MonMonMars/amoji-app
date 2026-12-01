@@ -115,10 +115,11 @@ describe('one button per genuinely different voice', () => {
     // female/male × deep/mid/bright clones of the SAME female MP3. The owner
     // then asked for a trim (2026-12-01) and no repeated voice: one button per
     // real Google `tl` speaker, capped at three per gender. After the second
-    // pass Cantonese has one female, so yue 1 + zh 3 + ja 1 + en 3 = 8.
-    expect(selectTtsButtons()).toHaveLength(8);
+    // pass Cantonese has one female and Mandarin has TWO real gTTS speakers
+    // (zh-HK is the zh-CN MP3), so yue 1 + zh 2 + ja 1 + en 3 = 7.
+    expect(selectTtsButtons()).toHaveLength(7);
     expect(selectTtsButtons('yue')).toHaveLength(1);
-    expect(selectTtsButtons('zh')).toHaveLength(3);
+    expect(selectTtsButtons('zh')).toHaveLength(2);
     expect(selectTtsButtons('ja')).toHaveLength(1);
     expect(selectTtsButtons('en')).toHaveLength(3);
   });
@@ -134,7 +135,9 @@ describe('one button per genuinely different voice', () => {
   it('marks single-speaker langs (yue, ja) vs multi-speaker (zh/en)', () => {
     expect(distinctVoiceCount('yue')).toBe(1);
     expect(distinctVoiceCount('ja')).toBe(1);
-    expect(distinctVoiceCount('zh')).toBe(3);
+    // zh has TWO, not three: zh-HK is the zh-CN MP3 (measured 2026-12-01), so
+    // the only genuinely distinct Mandarin females are zh-CN and zh-TW.
+    expect(distinctVoiceCount('zh')).toBe(2);
     expect(distinctVoiceCount('en')).toBe(3);
     // ja really has one female speaker; yue now has one after HiuGaai was
     // dropped (yue and yue-HK are the same Google MP3).
@@ -160,7 +163,7 @@ describe('one button per genuinely different voice', () => {
   });
 
   it('agrees with TIER_A_COUNTS', () => {
-    expect(TIER_A_COUNTS).toEqual({ yue: 1, zh: 3, ja: 1, en: 3 });
+    expect(TIER_A_COUNTS).toEqual({ yue: 1, zh: 2, ja: 1, en: 3 });
   });
 
   it('labels each button with its actual source gender and natural tier', () => {
@@ -224,7 +227,7 @@ describe('voice row and picker are capability-gated', () => {
       ? voice.indexOf('export function previewLibraryContent', greetStart)
       : voice.indexOf('export function previewLibraryClip', greetStart);
     const greet = voice.slice(greetStart, greetEnd);
-    expect(greet).toContain('tlForChoice(lang, choiceId)');
+    expect(greet).toContain('tlForChoice(lang, lineChoice)');
     expect(greet).toContain('tl,');
   });
 });

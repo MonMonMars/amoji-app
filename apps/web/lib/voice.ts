@@ -118,7 +118,7 @@ import { pauseAfterClause, pauseGttsForTabHide, resumeGttsForTabShow, splitClaus
 import { cardGreetGate } from './card-greet';
 import { chatSpeechGateOpen } from './chat-speech-gate';
 import { gttsCharacterPitchBias } from './gtts-timbre';
-import { effectiveVoiceChoiceId } from './voice-picks';
+import { effectiveVoiceChoiceId, voicePickFor } from './voice-picks';
 import { osVoicePinFor, saveOsVoicePin } from './os-voice-picks';
 import { resolveOsPin, resolvePinnedVoice } from './os-voice-resolve';
 import {
@@ -1941,7 +1941,9 @@ function performSpeak(
       ? deliveryGenderForChoice(lang, voicePin, companionGender)
       : companionGender);
   // The live free tier's speaker is chosen by Google `tl` alone. Read it once
-  // per line so a resume/tail and the chat line stay the same speaker.
+  // per line so a resume/tail and the chat line stay the same speaker. An
+  // unpinned Mandarin female already resolved to her cast region in voicePin,
+  // so two characters are not the same woman without a mid-reply re-read.
   const ttsTl = tlForChoice(lang, voicePin);
   /** Male delivery uses a slower gTTS pace base (male voice + male pace).
    *  Story rateBias (negative) slows fairy-tale / narrative lines only. */
@@ -2349,7 +2351,13 @@ export function playVoiceGreeting(
   // pitchBias matches the shipping voice the user selected.
   const companionGender = characterVoiceGender(characterId);
   const delivery = deliveryGenderForChoice(lang, choiceId, companionGender);
-  const tl = tlForChoice(lang, choiceId);
+  // Same line→speaker rule as chat: with no saved pin, a Mandarin female
+  // speaks her cast region, so tapping two different cards is not one woman.
+  // The picker saves a voice BEFORE greeting, so a real pick still wins.
+  const lineChoice = voicePickFor(lang, delivery)
+    ? choiceId
+    : effectiveVoiceChoiceId(lang, characterId);
+  const tl = tlForChoice(lang, lineChoice);
   // A relay male button IS an Edge voice. It must never be spoken by the gTTS
   // tier — that speaker is a woman, the exact "male button, female voice"
   // report — so the MP3 tier is not started at all for these choices.
@@ -2435,7 +2443,7 @@ export function playVoiceGreeting(
     // The tapped button's own Edge id (female and male alike), so the greeting
     // auditions exactly the speaker that button names. `edgeVoiceIdForTier` is
     // only the no-pick fallback — it is one id per (locale, gender).
-    voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(choiceId, delivery) ?? edgeVoiceIdForTier(lang, delivery, greetTier),
+    voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(lineChoice, delivery) ?? edgeVoiceIdForTier(lang, delivery, greetTier),
     forcePlain: true,
     expressiveness: 1.15,
     rateDelta: 0.04 + greetEdgeProsody.rate,

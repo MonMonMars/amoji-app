@@ -308,7 +308,7 @@ describe('the pipeline is wired to the pick, not to the tier', () => {
 
   it('greeting and preview pass the tapped id', () => {
     const greet = fnBody('playVoiceGreeting', 'previewLibraryClip');
-    expect(greet).toContain('edgeVoiceIdForChoice(choiceId, delivery)');
+    expect(greet).toContain('edgeVoiceIdForChoice(lineChoice, delivery)');
     const preview = fnBody('previewVoiceChoice', 'export function previewOsVoice');
     expect(preview).toContain('edgeVoiceIdForChoice(choiceId, previewGender)');
   });

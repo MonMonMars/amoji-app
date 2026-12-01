@@ -79,7 +79,13 @@ describe('buildEdgeSsml — the SSML the socket receives (r131)', () => {
     const ssml = buildEdgeSsml('你今天好嗎？', { ...base, character: 'juno', emotion: 'joy' });
     expect(ssml).not.toContain('express-as');
     expect(ssml).not.toContain('xmlns:mstts');
-    expect(ssml).toContain("voice name='zh-CN-XiaoxiaoNeural'");
+    // `juno` is a legacy id (not on the live roster), so it still resolves
+    // through the edge-tts CAST matrix. Its zh row is the Taiwan female now:
+    // Mandarin females are deliberately spread over zh-CN and zh-TW so every
+    // female character is not the one mainline speaker (owner: "all female
+    // voices sound the same in mandarin"). The SSML shape is what this test
+    // pins — the exact id is asserted so a silent recast is visible here.
+    expect(ssml).toContain("voice name='zh-TW-HsiaoChenNeural'");
     expect(ssml).toMatch(/<prosody[^>]*volume='\+0%'/);
   });
 

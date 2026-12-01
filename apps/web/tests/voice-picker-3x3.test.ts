@@ -44,7 +44,9 @@ const LOCALES: readonly VoiceLocale[] = ['yue', 'zh', 'ja', 'en'];
  *  the free pool's real ceiling (see the header comment). */
 const EXPECTED: Record<VoiceLocale, { female: number; male: number }> = {
   yue: { female: 1, male: 1 },
-  zh: { female: 3, male: 3 },
+  // Two, not three: gTTS has exactly two distinct Mandarin females (zh-CN,
+  // zh-TW). The old third button was tl=zh-HK, the same MP3 as zh-CN.
+  zh: { female: 2, male: 3 },
   ja: { female: 1, male: 1 },
   en: { female: 3, male: 3 },
 };
@@ -143,13 +145,14 @@ describe('the free-tier note explains a short row instead of looking broken', ()
   it('shows only where the tier is short of three per gender', () => {
     expect(showsFreeTierLimitNote('yue')).toBe(true);
     expect(showsFreeTierLimitNote('ja')).toBe(true);
-    expect(showsFreeTierLimitNote('zh')).toBe(false);
+    // zh is now short too: two real Mandarin females instead of one duplicated.
+    expect(showsFreeTierLimitNote('zh')).toBe(true);
     expect(showsFreeTierLimitNote('en')).toBe(false);
   });
 
   it('reads correctly in all four UI languages with the real numbers', () => {
     const UIS = ['en', 'yue', 'zh', 'ja'] as const;
-    for (const locale of ['yue', 'ja'] as const) {
+    for (const locale of ['yue', 'ja', 'zh'] as const) {
       const ceiling = freeTierCeiling(locale);
       const english = t('en', 'voiceFreeTierLimit', {
         language: t('en', ceiling.languageKey),

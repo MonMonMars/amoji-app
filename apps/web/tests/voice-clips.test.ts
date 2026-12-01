@@ -236,8 +236,9 @@ describe('TTS button registry', () => {
     // 58 Edge names collapsed to one sound; the pitch/male clones that
     // followed were also one female MP3. Then the owner trimmed the picker to
     // three per gender (2026-12-01), and a second pass dropped Cantonese's
-    // duplicate female: 1 yue + 3 zh + 1 ja + 3 en = 8.
-    expect(buttons).toHaveLength(8);
+    // duplicate female, then Mandarin's duplicate (zh-HK = zh-CN):
+    // 1 yue + 2 zh + 1 ja + 3 en = 7.
+    expect(buttons).toHaveLength(7);
     expect(buttons.every((b) => b.engine === 'gtts' && b.shipping)).toBe(true);
     expect(new Set(buttons.map(ttsButtonKey)).size).toBe(buttons.length);
     expect(new Set(buttons.map((b) => b.id)).size).toBe(buttons.length);
@@ -246,7 +247,7 @@ describe('TTS button registry', () => {
     expect(selectTtsButtons('ja')).toHaveLength(TIER_A_COUNTS.ja);
     expect(selectTtsButtons('en')).toHaveLength(TIER_A_COUNTS.en);
     expect(selectTtsButtons('yue').map((b) => b.tl)).toEqual(['yue']);
-    expect(selectTtsButtons('zh').map((b) => b.tl)).toEqual(['zh-CN', 'zh-TW', 'zh-HK']);
+    expect(selectTtsButtons('zh').map((b) => b.tl)).toEqual(['zh-CN', 'zh-TW']);
     expect(selectTtsButtons('ja').map((b) => b.tl)).toEqual(['ja']);
     const enTls = selectTtsButtons('en').map((b) => b.tl);
     expect(enTls).toEqual(['en-US', 'en-GB', 'en-AU']);
