@@ -16,7 +16,8 @@ import MiniGamePicker, { MiniGameMenuButton } from '../../components/MiniGamePic
 import DevPanel from '../../components/DevPanel';
 import FallbackNotice from '../../components/FallbackNotice';
 import SceneBackdrop from '../../components/SceneBackdrop';
-import WatchingStarsBackdrop from '../../components/WatchingStarsBackdrop';
+import StarStage from '../../components/StarStage';
+import { isStarSceneActive, quitStarScene, setStarSceneActive } from '../../lib/star-scene';
 import SettingsSheet from '../../components/SettingsSheet';
 import MuteButton from '../../components/MuteButton';
 import StatusPlate from '../../components/StatusPlate';
@@ -76,6 +77,25 @@ function ChatRoom() {
   const [pinnedIdle, setPinnedIdle] = useState<string | null>(null);
   const pinnedIdleRef = useRef<string | null>(null);
   const [watchingStars, setWatchingStars] = useState(false);
+
+  // ---- star-watching screen mode ------------------------------------------
+  // One explicit flag for "the star scene owns the room". It hides the same
+  // chrome the mini-game platform hides, through the same `gameChromeHidden`
+  // render switch below — but it does NOT touch the canvas character swap,
+  // because stargazing keeps the user's own companion on screen.
+  const starScene = watchingStars;
+  const chromeHidden = gameChromeHidden || starScene;
+
+  /** Enter/leave the scene. Both the demo chip and a typed turn go through here. */
+  const onWatchingStarsActive = (next: boolean) => {
+    const wasActive = isStarSceneActive();
+    setStarSceneActive(next);
+    setWatchingStars(next);
+    // A typed turn during stargazing is an exit too: run the same teardown so
+    // the bed-observing-star audio does not outlive the scene.
+    if (!next && wasActive) quitStarScene();
+  };
+
   // Hold chrome/canvas until amoji.prefs.v1 sync — same gate as /select prefsReady.
   const bootReady = prefsReady;
 
@@ -100,6 +120,21 @@ function ChatRoom() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Escape quits the star screen, in the capture phase so it cannot leak to the
+  // chat controls underneath (MiniGameOverlay / MiniGamePicker parity).
+  useEffect(() => {
+    if (!starScene) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      quitStarScene();
+      setWatchingStars(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [starScene]);
 
   useEffect(() => {
     setMemCount(memorySummaryCount(loadMemory()));
@@ -198,7 +233,13 @@ function ChatRoom() {
         className={`pointer-events-none absolute inset-0 z-30 ${leaving ? 'fx-route-veil-out' : 'fx-route-veil-in'}`}
       />
       {bootReady && <SceneBackdrop background={background} />}
-      {bootReady && <WatchingStarsBackdrop active={watchingStars} />}
+      {bootReady && (
+        <StarStage
+          active={starScene}
+          lang={prefs.lang}
+          onQuit={() => setWatchingStars(false)}
+        />
+      )}
       {bootReady && (faceOnly ? (
         <FaceCompanion
           accent={canvasCharacter.accent}
@@ -225,7 +266,7 @@ function ChatRoom() {
       ))}
       {/* top bar: status plate (left) + mini-games, wardrobe, settings (right).
           Hidden for the whole title → play session so the HUD does not overlap it. */}
-      {!gameChromeHidden && (
+      {!chromeHidden && (
         <div className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 ${bootReady ? '' : 'opacity-0'}`}>
           <div className="pointer-events-auto min-w-0 space-y-2">
             <StatusPlate
@@ -285,9 +326,9 @@ function ChatRoom() {
         </div>
       )}
 
-      {notice && !gameChromeHidden && <FallbackNotice reason={notice.reason} lang={prefs.lang} />}
-      {dev && !gameChromeHidden && <DevPanel />}
-      {!gameChromeHidden && (
+      {notice && !chromeHidden && <FallbackNotice reason={notice.reason} lang={prefs.lang} />}
+      {dev && !chromeHidden && <DevPanel />}
+      {!chromeHidden && (
         <SettingsSheet
           open={sheetOpen}
           prefs={prefs}
@@ -334,7 +375,8 @@ function ChatRoom() {
             if (pinnedIdleRef.current) return;
             setIdleClip(clip);
           }}
-          onWatchingStarsActive={setWatchingStars}
+          onWatchingStarsActive={onWatchingStarsActive}
+          starSceneActive={starScene}
         />}
       </div>
       {/* r2026-11-30 — two in-room trigger rails. No sheet, no scrim: the left
@@ -346,7 +388,7 @@ function ChatRoom() {
           Pixel and Mira too. The 2D face box now leaves a 48 px gutter each
           side (faceColumnRect) so the chips cannot overlap it; a pinned pose
           drives the face expression instead of a body pose. */}
-      {bootReady && !gameChromeHidden && !inStory && !leaving && (
+      {bootReady && !chromeHidden && !inStory && !leaving && (
         <ChatIdlePokeRails
           lang={prefs.lang}
           pinnedClipId={pinnedIdle}

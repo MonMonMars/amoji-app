@@ -1117,7 +1117,34 @@
 //   of the app. Closing Settings re-arms ONLY the continuous ambient bed.
 // · Tests: `audio-silence.test.ts`, `audio-silence-wiring.test.ts`,
 //   `chat-speech-gate.test.ts`.
-export const APP_REVISION = 'r2026-12-01.346';
+// r2026-12-01.347: stargazing is a game SCREEN, and its quit really quits.
+// · The star moment was a passive backdrop (`WatchingStarsBackdrop`, 19 lines,
+//   `pointer-events-none fixed inset-0 z-[4]`): nothing owned it, so nothing
+//   closed it and the chat chrome drew over the sky — the owner's "mixed" look
+//   and "it will not jump back to normal chat room".
+// · It is now `components/StarStage.tsx`: a fullscreen z-50 stage in the
+//   MiniGameOverlay family (same layer, same `aria-label={uiCopy(lang).back}`
+//   back control) with its own viewfinder frame, vignette, HUD type and footer
+//   line. The night sky stays a CHILD (`WatchingStarsBackdrop active`), so the
+//   sky agent's star map keeps its props contract.
+// · `lib/star-scene.ts` owns one flag and one exit handshake. `quitStarScene()`
+//   clears the flag, drops the shared `MiniGameView` camera override and fires
+//   `amoji:star-scene-exit`. ChatPanel answers by stopping the
+//   `bed-observing-star` bed (`endPerformanceMusic`), cutting her intro line,
+//   dropping the now-playing chip and handing the body back to normal idle.
+//   Escape (capture phase) is the same call site.
+// · Chat chrome is suppressed through ONE flag: the page's existing
+//   `gameChromeHidden` switch becomes `chromeHidden = gameChromeHidden || starScene`,
+//   and ChatPanel renders no history / mic orb / composer while the stage owns
+//   the room (it stays mounted so the quit teardown still runs).
+// · Star framing is NOT written here — another agent owns `lib/camera-frame.ts`
+//   + `CompanionCanvas`. `STAR_CAMERA_HANDOFF` in `lib/star-scene.ts` is the one
+//   marked integration point (main exports only `DEFAULT_CAMERA_HOME` today).
+// · `tests/starwatch-stage.test.tsx` proves the quit control runs the exit path,
+//   the camera hand-back, the chrome flags and repeat enter/quit; the existing
+//   `tests/watching-stars.test.ts` keeps its demo-bank assertions and pins the
+//   stage mount.
+export const APP_REVISION = 'r2026-12-01.347';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

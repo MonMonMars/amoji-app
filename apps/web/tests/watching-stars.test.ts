@@ -11,6 +11,8 @@ import {
 } from '../lib/watching-stars';
 import { PERFORMANCE_CLIPS } from '../lib/performance-clips';
 import { DEMO_PHASE_TO_REPLY_MODE } from '../lib/reply-mode';
+import { starSceneCopy } from '../lib/star-scene';
+import { LANGS } from '../lib/prefs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PANEL = fs.readFileSync(path.join(ROOT, 'components/ChatPanel.tsx'), 'utf8');
@@ -46,8 +48,34 @@ describe('watching stars demo chip', () => {
     expect(PANEL).toContain('watchingStarsIntroLine');
     expect(PANEL).toContain('onWatchingStarsActive?.(false)');
     expect(PANEL).not.toMatch(/watchingStars[\s\S]{0,80}setThinkingPose\(true\)/);
-    expect(CHAT_PAGE).toContain('WatchingStarsBackdrop');
-    expect(CHAT_PAGE).toContain('onWatchingStarsActive={setWatchingStars}');
+  });
+
+  // r2026-12-01.342 — the scene is a SCREEN now (components/StarStage.tsx), not
+  // a passive backdrop, so the night sky has one owner and a quit that works.
+  it('the chat page mounts StarStage and the scene flag, not a bare backdrop', () => {
+    expect(CHAT_PAGE).toContain("import StarStage from '../../components/StarStage'");
+    expect(CHAT_PAGE).toContain('<StarStage');
+    expect(CHAT_PAGE).toContain('active={starScene}');
+    expect(CHAT_PAGE).toContain('onWatchingStarsActive={onWatchingStarsActive}');
+    // Two owners of the sky would double-paint it.
+    expect(CHAT_PAGE).not.toContain('<WatchingStarsBackdrop');
+  });
+
+  it('the stage is the only place WatchingStarsBackdrop is mounted', () => {
+    const STAGE = fs.readFileSync(path.join(ROOT, 'components/StarStage.tsx'), 'utf8');
+    expect(STAGE).toContain('<WatchingStarsBackdrop active />');
+  });
+
+  it('enter/leave keeps the module flag and React state in step', () => {
+    expect(CHAT_PAGE).toContain('setStarSceneActive(next);');
+    expect(CHAT_PAGE).toContain('setWatchingStars(next);');
+    expect(CHAT_PAGE).toContain('if (!next && wasActive) quitStarScene();');
+  });
+
+  it('the scene label still matches the demo chip label in every language', () => {
+    for (const { id } of LANGS) {
+      expect(starSceneCopy(id).title).toBe(demoPhaseLabel(WATCHING_STARS_DEMO_ID, id));
+    }
   });
 
   it('yue intro is companion tone, not a lecture', () => {

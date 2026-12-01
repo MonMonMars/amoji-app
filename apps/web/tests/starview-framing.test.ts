@@ -935,7 +935,14 @@ describe('the chat surfaces are wired to these framings', () => {
 
   it('the chat page drives `stargazing` from the watch-the-stars moment', () => {
     expect(pageSrc).toContain('stargazing={watchingStars}');
-    expect(pageSrc).toContain('<WatchingStarsBackdrop active={watchingStars} />');
+    // r2026-12-01.347: the moment now opens the star GAME SCREEN, so the sky is
+    // mounted by `StarStage` instead of directly by the page. The sky still
+    // takes its one `active` signal from the same moment, which is what this
+    // test is actually pinning (the backdrop inside the stage keeps its
+    // `active` contract) — the mount moved, the wiring did not.
+    expect(pageSrc).toContain('<StarStage');
+    expect(pageSrc).toContain('active={starScene}');
+    expect(read('components/StarStage.tsx')).toContain('<WatchingStarsBackdrop active />');
     // …and the moment is ended by the bed clip ending, not by a second timer.
     expect(read('components/ChatPanel.tsx')).toContain('onWatchingStarsActive?.(false)');
   });

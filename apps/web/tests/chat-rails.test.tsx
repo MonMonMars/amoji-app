@@ -140,7 +140,11 @@ describe('2D faces (Pixel / Mira) get the rails without covering the face', () =
   it('the chat page no longer excludes face2d from the rails', () => {
     const chat = read('app/chat/page.tsx');
     // Quote the whole gate so a future edit cannot silently re-add faceOnly.
-    expect(chat).toContain('{bootReady && !gameChromeHidden && !inStory && !leaving && (');
+    // r2026-12-01.347: the mini-game-only `!gameChromeHidden` became the shared
+    // `!chromeHidden` (mini-game chrome OR the star screen), so the rails ride
+    // the same one switch and are still hidden for a whole game session.
+    expect(chat).toContain('{bootReady && !chromeHidden && !inStory && !leaving && (');
+    expect(chat).toContain('const chromeHidden = gameChromeHidden || starScene;');
     expect(chat).not.toContain('!inStory && !leaving && !faceOnly');
     // A pinned pose still does something visible on a face-only companion.
     expect(chat).toContain('poseExpression');
