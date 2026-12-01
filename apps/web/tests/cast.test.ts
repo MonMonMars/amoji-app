@@ -138,7 +138,7 @@ describe('cast roster', () => {
 
 describe('scene roster', () => {
   it('every scene ships a painted image, gradient fallback, and an fx layer', () => {
-    expect(BACKGROUNDS.length).toBe(12);
+    expect(BACKGROUNDS.length).toBe(44);
     for (const b of BACKGROUNDS) {
       expect(b.image).toBe(`/backgrounds/${b.id}.jpg`);
       expect(b.fx).toBeTruthy();
@@ -152,16 +152,52 @@ describe('scene roster', () => {
     expect(backgroundById(DEFAULT_PREFS.background).id).toBe(DEFAULT_PREFS.background);
   });
 
-  it('orders scenes daytime to nighttime and letters them A-L', () => {
+  it('orders scenes daytime to nighttime and letters them A-L, then new sunny scenes', () => {
     expect(BACKGROUNDS.map((b) => b.id)).toEqual([
       'meadow', 'sakura', 'sunset', 'cloudsea',
       'rain', 'ember', 'neon', 'aurora',
       'snowmoon', 'abyss', 'void', 'galaxy',
+      'beach',
+      'lakeside',
+      'plaza',
+      'sunflower',
+      'resort',
+      'hotel',
+      'pool',
+      'infinity',
+      'lagoon',
+      'forest',
+      'yard',
+      'ship',
+      'cruise',
+      'dock',
+      'school',
+      'playground',
+      'japangarden',
+      'fuji',
+      'zengarden',
+      'beachcove',
+      'beachresort',
+      'parkentrance',
+      'coaster',
+      'carousel',
+      'parkcastle',
+      'waterride',
+      'sakuraschool',
+      'sakurapark',
+      'sakurabusstop',
+      'sakurastreet',
+      'sakurashrine',
+      'sakurabridge',
     ]);
     expect(backgroundLetter('meadow')).toBe('A');
     expect(backgroundLetter('sakura')).toBe('B');
     expect(backgroundLetter('void')).toBe('K');
     expect(backgroundLetter('galaxy')).toBe('L');
+    expect(backgroundLetter('beach')).toBe('M');
+    expect(backgroundLetter('dock')).toBe('Z');
+    expect(backgroundLetter('school')).toBe('AA');
+    expect(backgroundLetter('sakurabridge')).toBe('AR');
     expect(backgroundLetter('missing')).toBe('');
   });
 });

@@ -136,11 +136,7 @@ describe('selection layout', () => {
       expect(files).toContain(`${id}_bighead.png`);
       expect(CHARACTERS.some((c) => c.id === id)).toBe(true);
     }
-    const missing = ['a112-mahochan-jk', 'a122-shiratori-hikari-shifuku'];
-    for (const id of missing) {
-      expect(bigheadPath(id)).toBeUndefined();
-      expect(CHARACTERS.some((c) => c.id === id)).toBe(true);
-    }
+    // 39–46 (a112…a122) now have packed VRM bigheads; leftover roster still falls back.
     expect(read('../components/ModelThumb.tsx')).toContain('onError');
   });
 
