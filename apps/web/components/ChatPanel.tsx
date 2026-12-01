@@ -307,6 +307,7 @@ import {
 } from '../lib/voice-chat-focus';
 import { startVad, waitForVadRelease } from '../lib/vad';
 import { ambientStart, ambientStop } from '../lib/sfx';
+import { openChatAudio, silenceAllAudio } from '../lib/audio-silence';
 import { t, backgroundById, type Lang, type StrKey } from '../lib/prefs';
 import { adaptiveBlock, pickSceneLine } from '../lib/adaptive';
 import { claimFactLineOnce, factTurnQuietActive } from '../lib/fact-turn-quiet';
@@ -718,11 +719,25 @@ export default function ChatPanel({
     return () => window.removeEventListener('amoji:brain-degraded', note);
   }, []);
   // never leave the mic (or the VAD) running if the panel unmounts
-  useEffect(() => () => {
-    micStopRef.current?.stop();
-    vadStopRef.current?.stop();
-    micModeRef.current = false;
-    leaveVoiceChatAudioSession();
+  useEffect(() => {
+    // Entering the room re-opens the chat speech gate that the previous panel
+    // closed on unmount (lib/audio-silence.ts). Without this, a chat → select →
+    // chat trip would leave every line silently dropped.
+    openChatAudio();
+    return () => {
+      micStopRef.current?.stop();
+      vadStopRef.current?.stop();
+      micModeRef.current = false;
+      leaveVoiceChatAudioSession();
+      // Leaving the room is COMPLETE SILENCE (owner 2026-12-01: "the character
+      // keep talking when I enter the character selection page"). The old
+      // cleanup stopped the mic and the ambient bed only, so the active TTS
+      // line (a module-scoped <audio> in lib/gtts.ts), every queued line, the
+      // performance bed and reaction clips all outlived the panel. This also
+      // CLOSES the speech gate, so a reply that resolves after unmount cannot
+      // start talking on /select.
+      silenceAllAudio('left-chat');
+    };
   }, []);
   const followLiveChatScroll = useCallback(() => {
     if (!shouldFollowLiveChat(!nearBottomRef.current)) return;

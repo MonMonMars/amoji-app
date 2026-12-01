@@ -116,6 +116,7 @@ import { edgeCastVoice } from './edge-cast';
 import { pauseEdgeForTabHide, resumeEdgeForTabShow, speakEdge, stopEdge, getTtsProxy, resolveEdgeVoice, edgeEndpointsDead, resetEdgeHealth } from './edge-tts';
 import { pauseAfterClause, pauseGttsForTabHide, resumeGttsForTabShow, splitClauses, stopGtts, speakGtts } from './gtts';
 import { cardGreetGate } from './card-greet';
+import { chatSpeechGateOpen } from './chat-speech-gate';
 import { gttsCharacterPitchBias } from './gtts-timbre';
 import { effectiveVoiceChoiceId } from './voice-picks';
 import { osVoicePinFor, saveOsVoicePin } from './os-voice-picks';
@@ -1709,6 +1710,12 @@ export function speak(
   rateBias = 0,
   opts?: SpeakOptions,
 ): void {
+  // The chat room's speech gate (lib/chat-speech-gate.ts). Closed when the chat
+  // room unmounts and while the Settings sheet is open, so a reply / idle line
+  // that resolves AFTER the user left cannot start talking on the select board
+  // (owner report 2026-12-01). Re-opened by the chat room's mount, never by
+  // silence itself — nothing auto-resumes a cut line.
+  if (!chatSpeechGateOpen()) return;
   // Companion lines wait their turn. stopSpeaking() is the only cut, and
   // only the user's mic or a user turn calls it.
   const cleaned = stripLaughTokens(cleanForSpeech(text));
@@ -2657,6 +2664,9 @@ export function playSelectGreeting(characterId: string, lang: Lang, gender: 'fem
  * pitch multipliers. Callers gate on voiceEnabled().
  */
 export function sing(text: string, characterId: string, lang: Lang): void {
+  // Same gate as speak(): singing is chat-room output and must not start on a
+  // page the owner left (see lib/chat-speech-gate.ts).
+  if (!chatSpeechGateOpen()) return;
   const cleaned = cleanForSpeech(text);
   if (!cleaned || !voiceOutputAllowed()) return;
   lineQueue.enqueue({ kind: 'sing', text: cleaned, characterId, lang, intensity: 1 });

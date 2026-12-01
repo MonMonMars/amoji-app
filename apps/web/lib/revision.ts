@@ -1094,7 +1094,30 @@
 //   close-up camera cannot outlive the 90 s timer. Poke hit zones needed no
 //   change: `classifyPoke` works in world space off her bones and the mesh
 //   raycast, so a closer lens moves the zones WITH her.
-export const APP_REVISION = 'r2026-12-01.345';
+// r2026-12-01.346: the character stops talking when you leave the chat room.
+// · Owner report: "the character keep talking when I enter the character
+//   selection page, please make all sound and voice stop at character select
+//   page and setting page." Nothing silenced speech on the way out: the panel's
+//   unmount cleanup stopped only the mic + VAD, so the active TTS line (a
+//   module-scoped <audio> in `lib/gtts.ts`), every queued line behind it, the
+//   performance bed and reaction clips all outlived the route change.
+// · `lib/audio-silence.ts` is the ONE "silence everything" routine
+//   (`silenceAllAudio(reason)`): speech queue + every TTS tier + captions + lip
+//   sync, reaction/gesture clips, band/piano/song beds, the ambient scene bed,
+//   stray <audio>/<video> (paused AND rewound), and the browser speechSynthesis
+//   queue with two later cancels so a queued utterance cannot re-fire.
+// · Surfaces: `ChatPanel` unmount, `SelectionBoard` mount (`/select` AND
+//   `/change` — covers deep links, history back and bfcache), and
+//   `SettingsSheet` open (an overlay, not a route).
+// · `lib/chat-speech-gate.ts` is the second half: `speak()`/`sing()` drop a
+//   line while the gate is closed, so a reply fetch or idle timeout that
+//   resolves AFTER the route changed cannot start talking on the select board.
+//   Nothing auto-resumes a cut line; the chat room mount and a deliberate
+//   Settings audition re-open it. The board's unmount re-opens it for the rest
+//   of the app. Closing Settings re-arms ONLY the continuous ambient bed.
+// · Tests: `audio-silence.test.ts`, `audio-silence-wiring.test.ts`,
+//   `chat-speech-gate.test.ts`.
+export const APP_REVISION = 'r2026-12-01.346';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
