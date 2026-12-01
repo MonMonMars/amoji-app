@@ -495,12 +495,17 @@ export default function ChatPanel({
           endPerformanceSession();
           clearMove();
           clearPerfMotionProfile();
+          // r334: the watch-the-stars bed is the stargazing moment. When that
+          // one bed ends, the moment ends — otherwise the close-up camera and
+          // the sky would stay on forever after the 90s timer. Only this clip
+          // id ends it; a song or a dance stopping must not touch the state.
+          if (detail.id === WATCHING_STARS_BED_CLIP_ID) onWatchingStarsActive?.(false);
         }
       }
     };
     window.addEventListener('amoji:library-clip', onClip);
     return () => window.removeEventListener('amoji:library-clip', onClip);
-  }, [commitPendingPerfDance, lang]);
+  }, [commitPendingPerfDance, lang, onWatchingStarsActive]);
   useEffect(() => {
     const onHint = (e: Event) => setReplayHint(!!((e as CustomEvent<{ armed?: boolean }>).detail?.armed));
     window.addEventListener('amoji:voice-replay-hint', onHint);

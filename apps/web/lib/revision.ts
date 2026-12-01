@@ -1063,7 +1063,38 @@
 //   trackpad swipe stays native, so its momentum feels exactly as before.
 // · The voice row is a wrapping grid with no horizontal overflow, so its cards
 //   are reached by the page wheel, which is left alone.
-export const APP_REVISION = 'r2026-12-01.343';
+// r2026-12-01.345: closer startup framing + the watch-the-stars close-up.
+// · STARTUP TOO FAR (owner: "please make the start up chat room character
+//   closer. now too far"). `lib/camera-frame.ts` `chatHome` / the exported
+//   `defaultChatFraming` replace `upperBodyHome` as the SHIPPED resting shot:
+//   the vendored default cast (seed-san, measured in bind pose) goes 2.15 m →
+//   1.518 m at the same 35° lens and the same upper-chest aim (1.208 m, still
+//   under the pan clamp), i.e. 1.42× bigger linearly, 2.01× the screen area,
+//   head 17.0 % → 24.0 % of the frame height with 0.10 m of air above the hair.
+//   Distance stays cast-relative (span × 2.83, clamped 1.40–2.15) and a crop
+//   guard — pinned to the MEASURED crown (0.23 m above the head bone, not the
+//   earlier 0.155 guess) — pushes the lens back out for a rig that would crop.
+//   That guard can never make a shot FURTHER than yesterday's. Double-tap
+//   reset, leave and the star QUIT path all read the same `homeDist`.
+// · STAR CLOSE-UP (owner: "big head side view watching upward, right next to
+//   you, on your side"). `stargazing` is a SEPARATE absolute framing (lens on
+//   her +X side, 1.2 m, aim 7 cm above the head bone), eased in/out over 1.7 s
+//   and only while the watch-the-stars moment is live; at blend 0 the canvas
+//   is byte-identical to the old orbit path. Her head centre is pinned into
+//   the side third — 58 % of the frame width on a phone (edge-limited: the
+//   skull is already ~75 % of the width) up to 81 % on a desktop window — with
+//   the trailing edge held at 90 % of the half-width at every aspect.
+// · HEAD FOLLOWS THE SKY. The neck pitch is a pure function of the published
+//   view altitude (fallback 40° above the horizon while no sky module exists),
+//   clamped to 0.55 rad, and the yaw follow wraps degrees and clamps to ±0.5
+//   rad. It is ONE additive channel rebuilt from its own base every frame, so
+//   the #649 ghost-spin class cannot return; `tests/starview-framing.test.ts`
+//   replays 10,000 frames and fails any accumulation.
+// · The watch-the-stars bed ending now ends the moment (ChatPanel), so the
+//   close-up camera cannot outlive the 90 s timer. Poke hit zones needed no
+//   change: `classifyPoke` works in world space off her bones and the mesh
+//   raycast, so a closer lens moves the zones WITH her.
+export const APP_REVISION = 'r2026-12-01.345';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
