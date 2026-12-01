@@ -15,7 +15,7 @@
  * cut off"; whether she *reads* as watching upward is a visual call that needs
  * a screen (see docs/PHONE_SMOKE.md).
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
@@ -30,6 +30,7 @@ import {
   STARGAZING_CAMERA,
   STARGAZING_DIST,
   STARGAZING_FOV,
+  STARGAZING_HEAD_EDGE,
   STARGAZING_HEAD_PITCH,
   STARGAZING_HEAD_PITCH_MAX,
   STARGAZING_HEAD_YAW_MAX,
@@ -37,12 +38,15 @@ import {
   STARGAZING_REF_ASPECT,
   STARGAZING_REF_HEAD_Y,
   STARGAZING_SIDE,
+  STARGAZING_SIDE_MAX,
   STARGAZING_SKY_ALT_DEG_DEFAULT,
   STARGAZING_THETA,
   STARVIEW_EASE_MS,
   blendFraming,
   chatHome,
+  cropSafeChatDist,
   defaultChatFraming,
+  defaultChatPose,
   framingCameraPosition,
   sampleStarviewTween,
   skyAltitudeDeg,
@@ -52,6 +56,7 @@ import {
   stargazingHeadPitch,
   stargazingHeadPitchForSky,
   stargazingHeadYaw,
+  stargazingSide,
   upperBodyHome,
   wrapDeg,
   type CameraHome,
@@ -66,6 +71,15 @@ const HEAD_M = 0.23;
 
 /** Reference cast used by upperBodyHome's own tuning. */
 const REF_BONES = { hipsY: 0.95, chestY: 1.25, headY: 1.55 };
+/**
+ * THE SHIPPED DEFAULT CAST, measured in bind pose from
+ * `public/models/seed-san.vrm` (see `measureVrmHead`): hips 0.796, chest
+ * 1.057, head bone 1.332, hair top 1.580. This is the rig the owner sees when
+ * the chat room opens, so the "closer startup" numbers are pinned to it.
+ */
+const SEED_BONES = { hipsY: 0.7956, chestY: 1.0565, headY: 1.332 };
+/** Hair top above the head bone on that same cast, metres. */
+const SEED_CROWN_M = 0.248;
 /** The resting distance every build before r341 shipped. */
 const OLD_DEFAULT_DIST = 2.15;
 
@@ -80,6 +94,115 @@ const frameHeightAt = (dist: number, fovDeg = STARGAZING_FOV) =>
 const halfWidthAt = (dist: number, aspect: number, fovDeg = STARGAZING_FOV) =>
   dist * Math.tan((fovDeg * Math.PI) / 360) * aspect;
 
+/**
+ * Half a head BONE → crown, metres, for the stargazing crop ellipsoid.
+ * Deliberately NOT HEAD_TOP_FROM_BONE_M: that constant is the *default chat*
+ * crop guard, which sits on top of the hair of a much shorter-standing cast.
+ */
+const HEAD_HALF_HEIGHT_M = 0.115;
+
+// ---------------------------------------------------------------------------
+// Bind-pose measurement of the vendored VRM, so the crop guard is pinned to a
+// REAL head instead of a guess. Reads the GLB JSON chunk only (no WebGL, no
+// three-vrm): node TRS world matrices + the POSITION accessor bounds of every
+// mesh. Good enough for "how far above the head bone does this cast's hair
+// reach", which is all the guard needs.
+// ---------------------------------------------------------------------------
+type Mat4 = number[];
+
+function measureVrmHead(glbPath: string): {
+  headY: number;
+  hipsY: number;
+  crown: number;
+  crownAboveHead: number;
+  skullAboveHead: number;
+} {
+  const buf = readFileSync(glbPath);
+  const jsonLen = buf.readUInt32LE(12);
+  const gltf = JSON.parse(buf.toString('utf8', 20, 20 + jsonLen));
+  const nodes: any[] = gltf.nodes ?? [];
+  const ident: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const mul = (a: Mat4, b: Mat4): Mat4 => {
+    const o = new Array(16).fill(0) as Mat4;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        let s = 0;
+        for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+        o[c * 4 + r] = s;
+      }
+    }
+    return o;
+  };
+  const local = (n: any): Mat4 => {
+    if (n.matrix) return n.matrix.slice();
+    const t = n.translation ?? [0, 0, 0];
+    const q = n.rotation ?? [0, 0, 0, 1];
+    const s = n.scale ?? [1, 1, 1];
+    const [x, y, z, w] = q;
+    const x2 = x + x, y2 = y + y, z2 = z + z;
+    const xx = x * x2, xy = x * y2, xz = x * z2;
+    const yy = y * y2, yz = y * z2, zz = z * z2;
+    const wx = w * x2, wy = w * y2, wz = w * z2;
+    return [
+      (1 - (yy + zz)) * s[0], (xy + wz) * s[0], (xz - wy) * s[0], 0,
+      (xy - wz) * s[1], (1 - (xx + zz)) * s[1], (yz + wx) * s[1], 0,
+      (xz + wy) * s[2], (yz - wx) * s[2], (1 - (xx + yy)) * s[2], 0,
+      t[0], t[1], t[2], 1,
+    ];
+  };
+  const parent = new Map<number, number>();
+  nodes.forEach((n, i) => (n.children ?? []).forEach((c: number) => parent.set(c, i)));
+  const world = new Map<number, Mat4>();
+  const worldOf = (i: number): Mat4 => {
+    const hit = world.get(i);
+    if (hit) return hit;
+    const p = parent.has(i) ? worldOf(parent.get(i)!) : ident;
+    const m = mul(p, local(nodes[i]));
+    world.set(i, m);
+    return m;
+  };
+  const humanoid =
+    gltf.extensions?.VRMC_vrm?.humanoid?.humanBones ??
+    gltf.extensions?.VRM?.humanoid?.humanBones;
+  const boneNode = (key: string): number | undefined => {
+    if (!humanoid) return undefined;
+    if (Array.isArray(humanoid)) return humanoid.find((b: any) => b.bone === key)?.node;
+    return humanoid[key]?.node;
+  };
+  const headIdx = boneNode('head')!;
+  const hipsIdx = boneNode('hips')!;
+  const headY = worldOf(headIdx)[13];
+  // Highest POSITION corner in world Y, split head-mesh vs everything (hair).
+  let crown = -Infinity;
+  let skull = -Infinity;
+  nodes.forEach((n, i) => {
+    if (n.mesh === undefined) return;
+    const m = worldOf(i);
+    for (const prim of gltf.meshes[n.mesh].primitives ?? []) {
+      const acc = gltf.accessors?.[prim.attributes?.POSITION];
+      if (!acc?.min || !acc?.max) continue;
+      const [x0, y0, z0] = acc.min;
+      const [x1, y1, z1] = acc.max;
+      for (const x of [x0, x1]) {
+        for (const y of [y0, y1]) {
+          for (const z of [z0, z1]) {
+            const wy = m[1] * x + m[5] * y + m[9] * z + m[13];
+            crown = Math.max(crown, wy);
+            if (String(n.name).toLowerCase().includes('head')) skull = Math.max(skull, wy);
+          }
+        }
+      }
+    }
+  });
+  return {
+    headY,
+    hipsY: worldOf(hipsIdx)[13],
+    crown,
+    crownAboveHead: crown - headY,
+    skullAboveHead: (Number.isFinite(skull) ? skull : crown) - headY,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Camera harness — mirrors CompanionCanvas.applyCamera exactly:
 //   camera.position = look + dist · (sinφ·sinθ, cosφ, sinφ·cosθ)
@@ -87,12 +210,15 @@ const halfWidthAt = (dist: number, aspect: number, fovDeg = STARGAZING_FOV) =>
 // ---------------------------------------------------------------------------
 function orbitCamera(home: CameraHome, aspect: number, theta = 0, phi = PHI_HOME) {
   const cam = new THREE.PerspectiveCamera(CHAT_CAMERA_FOV, aspect, 0.1, 20);
+  // Same clamps as CompanionCanvas.applyCamera — including the aim ceiling,
+  // which is what makes a very tall rig's shot identical before and after.
+  const lookY = Math.min(Math.max(home.lookY, 0.12), 1.28);
   cam.position.set(
     home.lookX + home.dist * Math.sin(phi) * Math.sin(theta),
-    home.lookY + home.dist * Math.cos(phi),
+    lookY + home.dist * Math.cos(phi),
     home.dist * Math.sin(phi) * Math.cos(theta),
   );
-  cam.lookAt(home.lookX, home.lookY, 0);
+  cam.lookAt(home.lookX, lookY, 0);
   cam.updateMatrixWorld(true);
   return cam;
 }
@@ -125,7 +251,7 @@ function headEllipsoidNdc(
     const a = (i / 64) * Math.PI * 2;
     // Local circle in her sagittal plane: forward (z) by depth, up (y) by height.
     const z0 = Math.cos(a) * HEAD_HALF_DEPTH_M;
-    const y0 = Math.sin(a) * HEAD_TOP_FROM_BONE_M;
+    const y0 = Math.sin(a) * HEAD_HALF_HEIGHT_M;
     // Chin-up rotation about her right axis (world X for a +Z facing cast).
     const z = z0 * Math.cos(pitch) - y0 * Math.sin(pitch);
     const y = y0 * Math.cos(pitch) + z0 * Math.sin(pitch);
@@ -182,19 +308,37 @@ describe('stargazing framing (named constant)', () => {
     );
   });
 
-  it('places her off-centre — lookZ is a real side offset, not a rounding error', () => {
+  it('places her in the side third — edge-anchored, never centred', () => {
     // Camera sits at +X, so screen-right is −Z and a +Z look target drops her
     // onto the right of frame.
     expect(STARGAZING_CAMERA.lookZ).toBeGreaterThan(0);
     const halfW = halfWidthAt(STARGAZING_DIST, STARGAZING_REF_ASPECT);
     expect(STARGAZING_CAMERA.lookZ / halfW).toBeCloseTo(STARGAZING_SIDE);
-    // Her head centre lands right of centre on BOTH a phone and a desktop
-    // window: the offset is a fraction of the visible width, not a fixed metre.
-    for (const aspect of [PHONE_ASPECT, DESKTOP_ASPECT]) {
+    // The phone is the primary device and it is EDGE-limited: at 1.2 m her
+    // skull already spans ~75 % of the width, so 58 % is the furthest right
+    // a whole head can sit there. That is the floor, not a preference.
+    expect(stargazingSide(PHONE_ASPECT)).toBeCloseTo(STARGAZING_SIDE);
+    for (const aspect of [PHONE_ASPECT, SMALL_PHONE_ASPECT, DESKTOP_ASPECT, 1]) {
       const f = stargazingFraming(STARGAZING_REF_HEAD_Y, aspect);
-      expect(f.lookZ / halfWidthAt(STARGAZING_DIST, aspect)).toBeCloseTo(STARGAZING_SIDE);
-      expect(STARGAZING_SIDE).toBeGreaterThan(0.12);
+      const hw = halfWidthAt(STARGAZING_DIST, aspect);
+      const side = stargazingSide(aspect);
+      // Head centre, as a fraction of the frame width.
+      const centre = 0.5 + (f.lookZ / hw) / 2;
+      const label = `aspect=${aspect.toFixed(3)}`;
+      expect(f.lookZ / hw, label).toBeCloseTo(side);
+      // A side third on both devices — never the middle of the frame.
+      expect(centre, label).toBeGreaterThan(0.55);
+      expect(centre, label).toBeLessThan(0.85);
+      // The back of her skull (hair included) still clears the right edge.
+      const trailing = side + HEAD_HALF_DEPTH_M / hw;
+      expect(trailing, label).toBeLessThanOrEqual(STARGAZING_HEAD_EDGE + 0.05);
+      expect(trailing, label).toBeLessThan(1);
     }
+    // A wider window lets her sit further into the side third; an ultrawide
+    // stops at the composition ceiling instead of drifting off-frame.
+    expect(stargazingSide(DESKTOP_ASPECT)).toBeGreaterThan(stargazingSide(PHONE_ASPECT));
+    expect(stargazingSide(1)).toBeGreaterThan(stargazingSide(SMALL_PHONE_ASPECT));
+    expect(stargazingSide(3)).toBeCloseTo(STARGAZING_SIDE_MAX);
     // …and it leaves open sky on the side she is facing (frame-left).
     const cam = starCamera(PHONE_ASPECT);
     const noseTip = ndcOf(
@@ -251,14 +395,19 @@ describe('stargazingFraming (pure function)', () => {
     expect(short.dist).toBe(tall.dist);
   });
 
-  it('keeps the side offset proportional to the visible width', () => {
+  it('moves her into the side third as the frame widens, and stops at the edge', () => {
     const portrait = stargazingFraming(1.45, 0.46);
     const wide = stargazingFraming(1.45, 1.6);
     expect(wide.lookZ).toBeGreaterThan(portrait.lookZ);
+    // Head height in frame is vertical-FOV locked: nothing about the aim on
+    // the vertical axis may change with the window shape.
     expect(wide.lookY).toBe(portrait.lookY);
-    expect(wide.lookZ / halfWidthAt(STARGAZING_DIST, 1.6)).toBeCloseTo(
-      portrait.lookZ / halfWidthAt(STARGAZING_DIST, 0.46),
-    );
+    // Her head centre stays at the same FRACTION of the width it can afford:
+    // floor on a phone, the ceiling on a wide window.
+    expect(portrait.lookZ / halfWidthAt(STARGAZING_DIST, 0.46)).toBeCloseTo(STARGAZING_SIDE);
+    expect(wide.lookZ / halfWidthAt(STARGAZING_DIST, 1.6)).toBeCloseTo(STARGAZING_SIDE_MAX);
+    // The offset is a fraction of the visible width, not a fixed metre.
+    expect(wide.lookZ).toBeGreaterThan(4 * portrait.lookZ);
   });
 
   it('falls back and clamps instead of producing NaN', () => {
@@ -397,76 +546,100 @@ describe('head pitch follows the sky orientation', () => {
 // B. The DEFAULT startup framing is closer (owner: "now too far")
 // ---------------------------------------------------------------------------
 describe('default startup framing is closer than before', () => {
-  it('brings the reference cast from 2.15 m to ~1.70 m', () => {
-    const home = defaultChatFraming(REF_BONES);
-    const old = upperBodyHome(REF_BONES);
+  it('brings the SHIPPED cast from 2.15 m to ~1.52 m', () => {
+    const home = defaultChatFraming(SEED_BONES);
+    const old = upperBodyHome(SEED_BONES);
     expect(old.dist).toBeCloseTo(OLD_DEFAULT_DIST, 6);
-    expect(home.dist).toBeCloseTo(1.7, 1);
-    // Concrete: 1.27× bigger linearly, 1.60× the on-screen area.
-    expect(OLD_DEFAULT_DIST / home.dist).toBeGreaterThan(1.25);
-    expect(OLD_DEFAULT_DIST / home.dist).toBeLessThan(1.32);
-    expect((OLD_DEFAULT_DIST / home.dist) ** 2).toBeGreaterThan(1.5);
+    expect(home.dist).toBeCloseTo(1.518, 2);
+    // Concrete: 1.42× bigger linearly, 2.01× the on-screen area.
+    expect(OLD_DEFAULT_DIST / home.dist).toBeGreaterThan(1.38);
+    expect(OLD_DEFAULT_DIST / home.dist).toBeLessThan(1.45);
+    expect((OLD_DEFAULT_DIST / home.dist) ** 2).toBeGreaterThan(1.9);
     // The aim is unchanged (still the upper chest), so this is a lens distance
     // change and not a re-aim.
-    expect(home.lookY).toBeCloseTo(1.28, 6);
+    expect(home.lookY).toBeCloseTo(old.lookY, 6);
+    expect(home.lookY).toBeLessThan(1.28);
     expect(home.lookX).toBeCloseTo(old.lookX, 6);
+    // Her head really is a bigger share of the frame: 17.0 % → 24.0 %.
+    const oldFrame = frameHeightAt(old.dist);
+    const newFrame = frameHeightAt(home.dist);
+    expect(HEAD_M / oldFrame).toBeCloseTo(0.17, 1);
+    expect(HEAD_M / newFrame).toBeCloseTo(0.24, 1);
   });
 
-  it('is closer for every cast, and never further than the old minimum', () => {
+  it('never moves the lens FURTHER than the shot it replaces', () => {
     for (const bones of [
-      { hipsY: 0.85, chestY: 1.05, headY: 1.3 },
+      { hipsY: 0.75, chestY: 0.95, headY: 1.2 },
+      SEED_BONES,
       REF_BONES,
       { hipsY: 1.0, chestY: 1.35, headY: 1.75 },
+      { hipsY: 1.1, chestY: 1.45, headY: 1.95 },
     ]) {
       const home = chatHome(bones);
       const old = upperBodyHome(bones);
       const label = `headY=${bones.headY}`;
-      expect(home.dist, label).toBeLessThan(old.dist);
+      // "Closer" can never become "further": the guard cannot push past the
+      // distance that shipped yesterday.
+      expect(home.dist, label).toBeLessThanOrEqual(old.dist + 1e-9);
       expect(home.dist, label).toBeGreaterThanOrEqual(CHAT_HOME_DIST_MIN - 1e-9);
-      // The artistic ceiling is CHAT_HOME_DIST_MAX; the crop guard is allowed
-      // to go past it for an unusual rig (a cropped head is worse than a
-      // slightly wide shot) but never past the historic far clamp.
       expect(home.dist, label).toBeLessThanOrEqual(CHAT_HOME_DIST_GUARD_MAX + 1e-9);
       expect(Number.isFinite(home.dist), label).toBe(true);
+      // Every rig below the aim ceiling gets a genuinely closer shot.
+      if (bones.headY <= 1.6) expect(home.dist, label).toBeLessThan(old.dist);
     }
   });
 
   it('never crops her head at the new distance (phone AND desktop)', () => {
-    const home = chatHome(REF_BONES);
+    const home = chatHome(SEED_BONES);
     for (const aspect of [PHONE_ASPECT, SMALL_PHONE_ASPECT, DESKTOP_ASPECT, 1]) {
       const cam = orbitCamera(home, aspect);
-      // The very top of her hair, including the crop guard's own margin.
-      const crown = ndcOf(cam, new THREE.Vector3(0, REF_BONES.headY + HEAD_TOP_FROM_BONE_M, 0));
-      const crownWithAir = ndcOf(
-        cam,
-        new THREE.Vector3(0, REF_BONES.headY + HEAD_TOP_FROM_BONE_M + CHAT_HOME_CROWN_MARGIN_M, 0),
-      );
+      // The MEASURED top of the hair (seed-san: 0.248 m above the head bone),
+      // not the guard's own constant — that would be circular.
+      const crown = ndcOf(cam, new THREE.Vector3(0, SEED_BONES.headY + SEED_CROWN_M, 0));
       const label = `aspect=${aspect.toFixed(3)}`;
+      // Real air above the hair, on the phone and on a wide window.
       expect(crown.y, label).toBeLessThan(0.9);
-      // The guard's margin is real air on screen, not a number on paper.
-      expect(crownWithAir.y, label).toBeLessThan(1.001);
+      expect(1 - crown.y, label).toBeGreaterThan(0.12);
       // Her hips stay inside the bottom of the frame: still a person, not a
       // floating head.
-      const hips = ndcOf(cam, new THREE.Vector3(0, REF_BONES.hipsY, 0));
+      const hips = ndcOf(cam, new THREE.Vector3(0, SEED_BONES.hipsY, 0));
       expect(hips.y, label).toBeGreaterThan(-1);
+      // …and her whole head is inside the WIDTH too (the phone is narrow).
+      const earL = ndcOf(cam, new THREE.Vector3(-0.11, SEED_BONES.headY, 0));
+      const earR = ndcOf(cam, new THREE.Vector3(0.11, SEED_BONES.headY, 0));
+      expect(Math.abs(earL.x), label).toBeLessThan(0.9);
+      expect(Math.abs(earR.x), label).toBeLessThan(0.9);
     }
   });
 
-  it('the crop guard pushes the lens out for an unusually tall rig', () => {
-    const tall = { hipsY: 1.05, chestY: 1.4, headY: 1.85 };
+  it('stops at the guard instead of cropping an unusually tall rig', () => {
+    const tall = { hipsY: 1.1, chestY: 1.45, headY: 1.95 };
     const home = chatHome(tall);
-    const cam = orbitCamera(home, PHONE_ASPECT);
-    const crown = ndcOf(cam, new THREE.Vector3(0, tall.headY + HEAD_TOP_FROM_BONE_M, 0));
-    expect(crown.y).toBeLessThan(0.9);
-    // …and the guard is what decided that, not the span factor.
-    expect(home.dist).toBeGreaterThan((tall.headY - tall.hipsY) * 2.83 - 1e-9);
+    const old = upperBodyHome(tall);
+    // The guard asks for more distance than the (clamped) portrait, and more
+    // than yesterday — so the ceiling keeps yesterday's shot exactly.
+    expect(cropSafeChatDist(home.lookY, tall.headY + HEAD_TOP_FROM_BONE_M)).toBeGreaterThan(
+      old.dist,
+    );
+    expect(home.dist).toBeCloseTo(old.dist, 6);
+    // Nothing is cropped any worse than it was BEFORE this change: the new
+    // camera projects her crown to exactly the same place the old one did.
+    const before = ndcOf(
+      orbitCamera(old, PHONE_ASPECT),
+      new THREE.Vector3(0, tall.headY + HEAD_TOP_FROM_BONE_M, 0),
+    );
+    const after = ndcOf(
+      orbitCamera(home, PHONE_ASPECT),
+      new THREE.Vector3(0, tall.headY + HEAD_TOP_FROM_BONE_M, 0),
+    );
+    expect(after.y).toBeCloseTo(before.y, 6);
   });
 
   it('is what a reset returns to (double-tap, leave, QUIT)', () => {
     // The canvas stores chatHome().dist as homeDist and resetAnim/orbit both
     // aim at it; pin the numbers so a QUIT button has one target.
-    const home = defaultChatFraming(REF_BONES);
-    expect(home).toEqual(chatHome(REF_BONES));
+    const home = defaultChatFraming(SEED_BONES);
+    expect(home).toEqual(chatHome(SEED_BONES));
     expect(Object.is(defaultChatFraming, chatHome)).toBe(true);
     // At home the lens is in FRONT of her (+Z) and above the aim, i.e. the
     // normal portrait — never the stargazing side-on pose.
@@ -478,8 +651,42 @@ describe('default startup framing is closer than before', () => {
       lookY: home.lookY,
       lookZ: 0,
     });
-    expect(cam.z).toBeGreaterThan(1.5);
+    expect(cam.z).toBeGreaterThan(1.4);
     expect(cam.x).toBeCloseTo(0, 6);
+  });
+
+  it('exports a camera POSE any other stage can reset to', () => {
+    const pose = defaultChatPose(SEED_BONES);
+    const home = defaultChatFraming(SEED_BONES);
+    // Byte-for-byte the pose CompanionCanvas.applyCamera builds at home…
+    const cam = orbitCamera(home, PHONE_ASPECT);
+    expect(pose.position.x).toBeCloseTo(cam.position.x, 9);
+    expect(pose.position.y).toBeCloseTo(cam.position.y, 9);
+    expect(pose.position.z).toBeCloseTo(cam.position.z, 9);
+    expect(pose.look).toEqual({ x: home.lookX, y: home.lookY, z: 0 });
+    // …which is the ordinary front-on portrait, NOT the star close-up.
+    expect(pose.position.z).toBeGreaterThan(1.4);
+    expect(pose.position.x).toBeCloseTo(0, 9);
+    expect(pose.position.x).not.toBeCloseTo(framingCameraPosition(STARGAZING_CAMERA).x, 1);
+  });
+
+  it('the crop-guard box matches the vendored VRM (skipped if not shipped)', () => {
+    const glb = join(web, 'public/models/seed-san.vrm');
+    if (!existsSync(glb)) {
+      // Open-source builds do not vendor the sample model — nothing to pin.
+      expect(HEAD_TOP_FROM_BONE_M).toBeGreaterThan(0.2);
+      return;
+    }
+    const measured = measureVrmHead(glb);
+    // The guard must never be more optimistic than the real skull/hair.
+    expect(measured.crownAboveHead).toBeGreaterThanOrEqual(HEAD_TOP_FROM_BONE_M - 0.001);
+    expect(measured.skullAboveHead).toBeGreaterThanOrEqual(HEAD_TOP_FROM_BONE_M - 0.06);
+    expect(measured.crownAboveHead - HEAD_TOP_FROM_BONE_M).toBeLessThanOrEqual(
+      CHAT_HOME_CROWN_MARGIN_M,
+    );
+    // …and the measured bones are the ones this suite frames.
+    expect(measured.headY).toBeCloseTo(SEED_BONES.headY, 2);
+    expect(measured.hipsY).toBeCloseTo(SEED_BONES.hipsY, 2);
   });
 });
 
@@ -592,16 +799,22 @@ describe('stargazing enter / exit', () => {
   it('converges back to home when the user leaves mid-transition', () => {
     const state = { blend: 0, goal: 0, tween: null as ReturnType<typeof startStarviewTween> | null };
     step(state, 0, 1);
+    // Halfway in (the tween is still travelling)…
     step(state, STARVIEW_EASE_MS * 0.5, 1);
     const strandedAt = state.blend;
     expect(strandedAt).toBeGreaterThan(0.1);
     expect(strandedAt).toBeLessThan(0.9);
 
-    step(state, STARVIEW_EASE_MS * 0.55, 0);
+    // …then leave. The new tween restarts FROM the current value…
+    const leaveAt = STARVIEW_EASE_MS * 0.5;
+    step(state, leaveAt, 0);
+    expect(state.blend).toBeCloseTo(strandedAt, 6);
+    // …and is already walking back a third of the way later.
+    step(state, leaveAt + STARVIEW_EASE_MS * 0.34, 0);
     expect(state.blend).toBeLessThan(strandedAt);
     expect(state.tween).not.toBeNull();
 
-    step(state, STARVIEW_EASE_MS * 1.5, 0);
+    step(state, leaveAt + STARVIEW_EASE_MS, 0);
     expect(state.blend).toBe(0);
     expect(state.tween).toBeNull();
   });
@@ -634,13 +847,23 @@ describe('poke hit zones still line up at the new default framing', () => {
     // no distance, no pixels. So a closer lens moves the zones WITH her.
     const hitSrc = read('lib/poke-hit.ts');
     expect(hitSrc).toContain('export function classifyPoke(');
+    // No 3D camera, no projection: the tier bands are world-space heights
+    // relative to the hips/chest/head bones. (`cameraRightXZ` is only the
+    // camera's ORIENTATION, flattened to XZ to pick the poke octant; it is
+    // passed in as plain numbers and cannot change with distance.)
+    expect(hitSrc).not.toMatch(/from 'three'/);
+    expect(hitSrc).not.toContain('PerspectiveCamera(');
+    expect(hitSrc).not.toContain('project(');
     expect(hitSrc).not.toContain('camera-frame');
-    expect(hitSrc).not.toContain('PerspectiveCamera');
-    expect(hitSrc).not.toContain('GRAB_PX');
     // The canvas picks the zone by raycasting her actual mesh.
     const canvasSrc = read('components/CompanionCanvas.tsx');
     expect(canvasSrc).toContain('raycaster.setFromCamera(ndc, camera)');
     expect(canvasSrc).toContain('raycaster.intersectObject(avatar.root, true)');
+    // …and the only screen-space poke number (the hand grab radius) is a fixed
+    // number of CSS pixels around the PROJECTED hand bone, so it tracks the
+    // hand wherever the lens puts it.
+    expect(canvasSrc).toContain('const GRAB_PX = 64;');
+    expect(canvasSrc).toContain('handScreen');
   });
 
   it('keeps every body tier on screen and separated at the new distance', () => {
@@ -674,5 +897,46 @@ describe('poke hit zones still line up at the new default framing', () => {
     expect(handPx).toBeGreaterThan(56);
     expect(handPx).toBeLessThan(90);
     expect(read('components/CompanionCanvas.tsx')).toContain('const GRAB_PX = 64;');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Wiring — the pure numbers are useless if the chat page never asks for them
+// ---------------------------------------------------------------------------
+describe('the chat surfaces are wired to these framings', () => {
+  const canvasSrc = read('components/CompanionCanvas.tsx');
+  const pageSrc = read('app/chat/page.tsx');
+
+  it('the canvas uses chatHome as its home and stargazingFraming for the star shot', () => {
+    // One home, one star shot — no inline orbit maths for either.
+    expect(canvasSrc).toContain('chatHome({');
+    expect(canvasSrc).not.toContain('upperBodyHome({');
+    expect(canvasSrc).toContain('measureStarCamera');
+    expect(canvasSrc).toContain('stargazingFraming(');
+    // The star pose is only absolute while its blend is running.
+    expect(canvasSrc).toContain('const wantStar = !gameView && stargazingRef.current ? 1 : 0;');
+    expect(canvasSrc).toContain('blendFraming(');
+    // A minigame owns the camera outright: the star blend may never fight it.
+    expect(canvasSrc).toContain('if (!gameView) applyCamera();');
+  });
+
+  it('only follows the sky through the read-only orientation prop', () => {
+    expect(canvasSrc).toContain('skyOrientationRef.current');
+    expect(canvasSrc).toContain('skyAltitudeDeg(sky)');
+    expect(canvasSrc).toContain('skyAzimuthDeg(sky)');
+    // Never a hard-coded neck angle in the canvas: the pitch comes from the
+    // pure helper (which owns the fallback), so one place decides it.
+    expect(canvasSrc).not.toMatch(/headPitchAdd:\s*-?\d/);
+    // The pitch is a pure function of the sky altitude + blend + breath.
+    expect(canvasSrc).toContain('stargazingHeadPitchForSky(');
+    // And the sky module itself is NOT created here — the sky agent owns it.
+    expect(read('lib/camera-frame.ts')).not.toContain("from './sky-orientation'");
+  });
+
+  it('the chat page drives `stargazing` from the watch-the-stars moment', () => {
+    expect(pageSrc).toContain('stargazing={watchingStars}');
+    expect(pageSrc).toContain('<WatchingStarsBackdrop active={watchingStars} />');
+    // …and the moment is ended by the bed clip ending, not by a second timer.
+    expect(read('components/ChatPanel.tsx')).toContain('onWatchingStarsActive?.(false)');
   });
 });

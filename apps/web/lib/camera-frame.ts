@@ -57,17 +57,16 @@ export function upperBodyHome(bones: BoneY): CameraHome {
 // tall rig keep the identical portrait and a tall rig cannot be cropped by a
 // fixed metre value.
 //
-// Reference cast (hips 0.95 / chest 1.25 / head 1.55, span 0.60 m), lens 35°
-// vertical, home tilt PHI_HOME (lens 0.07 m above the aim), aim clamped at
-// 1.28 m by CompanionCanvas.applyCamera — measured by projecting through a
-// real PerspectiveCamera (tests/starview-framing.test.ts):
-//   OLD  dist 2.15 m → frame 1.356 m tall, hips→crown = 56 % of it,
-//                      head = 17 % of it
-//   NEW  dist 1.70 m → frame 1.072 m tall, hips→crown = 71 % of it,
-//                      head = 21 % of it
-//   ⇒ 1.27× larger on screen (1.60× the area); crown lands at 90 % of the
-//     frame height with 0.10 m of clear air above the hair (the crop guard
-//     below), hips still at 20 % — a half-body portrait, not a floating head.
+// Numbers are MEASURED on the vendored default cast (`public/models/
+// seed-san.vrm`, bind pose: hips 0.796 / chest 1.057 / head 1.332, hair top
+// 1.580 → the crown is 0.248 m above the head bone), lens 35° vertical, home
+// tilt PHI_HOME, aim 1.208 m, projected through a real PerspectiveCamera in
+// tests/starview-framing.test.ts:
+//   OLD  dist 2.15 m → frame 1.356 m tall, head = 17.0 % of it,
+//                      crown (hair) 22 % from the top of frame
+//   NEW  dist 1.518 m → frame 0.957 m tall, head = 24.0 % of it,
+//                      crown 11 % from the top, i.e. 0.10 m of clear air
+//   ⇒ 1.42× larger on screen (2.01× the area) — the owner's "now too far".
 //   Neither the vertical framing nor the crop margin depends on the phone /
 //   desktop aspect: this lens is vertical-FOV locked.
 // Everything here is pure: no clock, no DOM, no scene.
@@ -78,8 +77,12 @@ export const CHAT_CAMERA_FOV = 35;
 
 /** span → lens distance for the resting portrait (upperBodyHome used 3.25). */
 export const CHAT_HOME_SPAN_FACTOR = 2.83;
-/** Never closer than this, whatever the bones claim (short rigs). */
-export const CHAT_HOME_DIST_MIN = 1.6;
+/**
+ * Never closer than this (a degenerate / very short rig). Deliberately BELOW
+ * the old 2.15 m floor: the crop guard below is the real closeness limit, so
+ * this only catches rigs whose bones are nonsense.
+ */
+export const CHAT_HOME_DIST_MIN = 1.4;
 /** Never further than this (tall rigs / odd root scales). */
 export const CHAT_HOME_DIST_MAX = 2.15;
 /**
@@ -91,11 +94,16 @@ export const CHAT_HOME_LOOK_Y_MAX = 1.28;
 /** Clear air wanted above the crown, metres (crop guard, pinned by tests). */
 export const CHAT_HOME_CROWN_MARGIN_M = 0.1;
 /**
- * Head bone → the very top of the head INCLUDING hair, metres. This is the
- * crop-guard box, deliberately generous: the crown of a VRM head sits ~0.12 m
- * above the head bone and a bun / long fringe adds a little more.
+ * Head bone → the crown of the SKULL, metres. MEASURED, not guessed: in
+ * `public/models/seed-san.vrm` the head bone sits at y 1.332 and the head mesh
+ * tops out at 1.559 (0.227), i.e. a VRM head is ~23 cm tall above its bone —
+ * the earlier 0.155 guess was 7 cm optimistic and would have cropped a taller
+ * rig. The hair reaches 1.580 (0.248); that extra 2 cm is absorbed by the
+ * CHAT_HOME_CROWN_MARGIN_M of air above this box.
+ * `tests/starview-framing.test.ts` re-measures the vendored VRM and fails if
+ * this constant ever becomes optimistic again.
  */
-export const HEAD_TOP_FROM_BONE_M = 0.155;
+export const HEAD_TOP_FROM_BONE_M = 0.23;
 /**
  * Half a head front-to-back including hair, metres. Used by the side-profile
  * crop guard: the stargazing lens must keep the whole skull inside the frame,
@@ -140,6 +148,10 @@ export function cropSafeChatDist(lookY: number, topY: number): number {
  * guard is exact for the vertical axis, and because the chat lens is a
  * VERTICAL-FOV camera the answer is the same on a phone (0.46) and on a wide
  * desktop window — the horizontal axis is never the binding one here.
+ *
+ * NEVER FURTHER THAN TODAY: the result is capped at `upperBodyHome`'s distance,
+ * so a rig whose crown needs the whole old frame keeps the old shot instead of
+ * being pushed back by the guard. "Closer" can therefore never become "further".
  */
 export function chatHome(bones: BoneY): CameraHome {
   const base = upperBodyHome(bones);
@@ -151,7 +163,9 @@ export function chatHome(bones: BoneY): CameraHome {
     0,
     CHAT_HOME_DIST_GUARD_MAX,
   );
-  return { lookX: base.lookX, lookY, dist: Math.max(portrait, guard) };
+  const ceiling = Math.min(base.dist, CHAT_HOME_DIST_GUARD_MAX);
+  const dist = clamp(Math.max(portrait, guard), 0, ceiling);
+  return { lookX: base.lookX, lookY, dist };
 }
 
 /**
@@ -160,6 +174,28 @@ export function chatHome(bones: BoneY): CameraHome {
  * from what the canvas actually uses on entry.
  */
 export const defaultChatFraming = chatHome;
+
+/**
+ * The default chat shot as a CAMERA POSE (world position + world look target),
+ * for a surface that owns its own camera — the star stage's QUIT button, a
+ * minigame exit, a test. Exactly the pose `CompanionCanvas.applyCamera` builds
+ * from `homeDist` + `HOME.theta` + `PHI_HOME` after `chatHome`, so resetting a
+ * camera to this is indistinguishable from leaving chat and coming back.
+ */
+export function defaultChatPose(bones: BoneY): { position: Vec3; look: Vec3 } {
+  const home = chatHome(bones);
+  return {
+    position: framingCameraPosition({
+      theta: 0,
+      phi: PHI_HOME,
+      dist: home.dist,
+      lookX: home.lookX,
+      lookY: home.lookY,
+      lookZ: 0,
+    }),
+    look: { x: home.lookX, y: home.lookY, z: 0 },
+  };
+}
 
 // ---------------------------------------------------------------------------
 // r334 stargazing close-up (owner: "big head side view watching upward, right
@@ -194,11 +230,12 @@ export const STARGAZING_PHI = 1.56;
  * ~1 % of the frame *past* the right edge (head half-width is ~61 % of the
  * half-frame at that distance).
  *
- * r341 final: 1.2 m. A profile is as wide as the head is DEEP, and on a phone
+ * r345 final: 1.2 m. A profile is as wide as the head is DEEP, and on a phone
  * (aspect 0.46) that depth is what fills the frame, not the shoulders. At
  * 1.2 m the half-frame is 0.174 m wide, the head box (HEAD_HALF_DEPTH_M, hair
- * included) spans ~77 % of the frame width, and the 0.16 side offset still
- * leaves ~7 % of margin at the right edge — the whole skull stays inside.
+ * included) spans ~75 % of the frame width, so the skull's trailing edge is
+ * pinned at 90 % of the half-width (see STARGAZING_HEAD_EDGE) — the whole
+ * skull stays inside with margin at every aspect.
  * Vertically the head is ~30 % of a 0.757 m frame (the resting chat shot is
  * 17 %), so it reads as a close-up while the top third stays open sky.
  */
@@ -206,12 +243,47 @@ export const STARGAZING_DIST = 1.2;
 /** Aim above the head bone so her head sits low and the sky above stays open. */
 export const STARGAZING_LOOK_UP = 0.07;
 /**
- * Side offset, as a fraction of the frame's horizontal half-width. Puts her
- * head centre at 58 % of the frame width, leaving the LEFT ~20 % as open sky —
- * the direction her profile is looking — while keeping the back of her head
- * off the right edge. See HEAD_HALF_DEPTH_M for the box this is pinned against.
+ * Side offset FLOOR, as a fraction of the frame's horizontal half-width.
+ * 0.16 puts her head centre at 58 % of the frame width — which is as far
+ * toward the side as a 1.2 m close-up CAN go on a phone, because a profile is
+ * as wide as the skull is deep (HEAD_HALF_DEPTH_M) and on a 0.46 aspect that
+ * depth already fills ~75 % of the frame width. See `stargazingSide`.
  */
 export const STARGAZING_SIDE = 0.16;
+/**
+ * Side offset CEILING, fraction of the half-width (head centre ≤ 81 % of the
+ * frame width). On a wide window the same head is a smaller share of the
+ * width, so she can sit properly in the side third instead of "just right of
+ * centre" — without ever running into the right edge on an ultrawide.
+ */
+export const STARGAZING_SIDE_MAX = 0.62;
+/**
+ * Where the TRAILING edge of her skull (hair included) is allowed to reach,
+ * as an NDC x (1 = frame edge). This is the composition rule the owner asked
+ * for — "right next to you, on your side" — expressed as a hard edge instead
+ * of a magic centre: place the head as far to the side as this edge allows.
+ */
+export const STARGAZING_HEAD_EDGE = 0.9;
+
+/**
+ * Side offset for a given aspect: push her head into the side third until the
+ * back of her skull reaches STARGAZING_HEAD_EDGE, then stop; never closer to
+ * centre than STARGAZING_SIDE.
+ *
+ *   phone 0.46   → 0.16 (58 % of width, edge-limited: the whole skull is
+ *                        already 75 % of the frame width at 1.2 m)
+ *   small 0.56   → 0.29 (64 %)
+ *   desktop 1.6  → 0.62 (81 %, the ceiling)
+ *
+ * Pure. `lookZ = stargazingSide(a) · halfWidthAt(a)`, which is exactly the
+ * NDC x of her head centre because the camera sits on her +X side.
+ */
+export function stargazingSide(aspect: number): number {
+  const a = Number.isFinite(aspect) && aspect > 0 ? clamp(aspect, 0.35, 2.4) : STARGAZING_REF_ASPECT;
+  const halfW = STARGAZING_DIST * Math.tan((STARGAZING_FOV * Math.PI) / 360) * a;
+  const edgeLimited = STARGAZING_HEAD_EDGE - HEAD_HALF_DEPTH_M / halfW;
+  return clamp(edgeLimited, STARGAZING_SIDE, STARGAZING_SIDE_MAX);
+}
 /** Fallback head height / aspect for the pre-mount and test path. */
 export const STARGAZING_REF_HEAD_Y = 1.45;
 export const STARGAZING_REF_ASPECT = 0.46;
@@ -393,7 +465,10 @@ export function stargazingFraming(
     // Sitting above the head bone pulls her head below the frame centre and
     // keeps the upper-left of the frame as open sky for the star layer.
     lookY: clamp(hy + STARGAZING_LOOK_UP, 0.5, 2.2),
-    lookZ: halfW * STARGAZING_SIDE,
+    // Side third, edge-anchored: the skull's trailing edge stops at
+    // STARGAZING_HEAD_EDGE on every screen, so a phone gets the tightest
+    // safe side placement and a desktop gets a true side third.
+    lookZ: halfW * stargazingSide(a),
   };
 }
 

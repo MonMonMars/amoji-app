@@ -257,8 +257,10 @@ export interface CompanionCanvasProps {
 // r2026-10-04.92 (Master Simon): start FURTHER AWAY and at a NORMAL STRAIGHT
 // angle ??the old phi 1.12 put the camera ~26簞 above her looking down (an
 // "upper camera" close-up). Now the lens sits ~2.4簞 above eye level, ~2.6m
-// back: upper body centered. Per-character home is unified via upperBodyHome
-// after mount so short/tall cast share the same portrait framing.
+// back: upper body centered. Per-character home is unified via chatHome
+// (lib/camera-frame.ts) after mount so short/tall cast share the same portrait
+// framing — that is the closer r2026-12-01.345 startup shot and the pose every
+// reset / star-scene exit returns to.
 const HOME = { theta: 0, phi: PHI_HOME, dist: DEFAULT_CAMERA_HOME.dist };
 const HOME_TARGET = new THREE.Vector3(DEFAULT_CAMERA_HOME.lookX, DEFAULT_CAMERA_HOME.lookY, 0);
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
@@ -468,7 +470,8 @@ export default function CompanionCanvas({
     const homeTarget = HOME_TARGET.clone();
     const target = homeTarget.clone();
     const orbit = { theta: HOME.theta, phi: HOME.phi, dist: HOME.dist };
-    // Per-cast unified dist from upperBodyHome; reset/double-tap must reuse it
+    // Per-cast unified dist from chatHome (the shipped closer portrait);
+    // reset / double-tap / star-scene exit must all reuse it
     // (HOME.dist stays the pre-mount default 2.6).
     let homeDist = HOME.dist;
     let framed = false;
@@ -2482,11 +2485,12 @@ export default function CompanionCanvas({
           headZ: calmClipNow && !perfAction && boost === 0 ? b.headRoll * 0.25 : b.headRoll,
           // r334 stargazing: ONE additive head channel on the ONE head writer
           // (applyPose / applyClipHeadAdd rebuild it from their own base every
-          // frame — this number is never `+=`-ed onto a bone). It is 0 unless
-          // the stargaze is on, is clamped here, and again by clampPoseHuman
-          // and clampBoneByName, so the old "slow 360° ghost rotation" from
-          // unbounded accumulation cannot be introduced here.
-          headPitchAdd: clamp(skHeadX + starPitch, -0.9, 0.9),
+          // frame — this number is never `+=`-ed onto a bone). It is exactly
+          // 0 unless the stargaze is on (so the resting pose is untouched),
+          // and `stargazingHeadPitchForSky` already bounds it to
+          // [-STARGAZING_HEAD_PITCH_MAX, 0] — deliberately no second clamp on
+          // the SUM, which would retune an existing poke head reaction.
+          headPitchAdd: skHeadX + starPitch,
           headRollAdd: skHeadZ,
           spineX: b.spinePitch, chestX: b.chestPitch,
           leftUpperArm: b.leftUpperArm, rightUpperArm: b.rightUpperArm,
@@ -2894,10 +2898,11 @@ export default function CompanionCanvas({
       cancelAnimationFrame(raf);
       window.clearTimeout(orientResizeTimer);
       clearTimeout(loadWatchdog);
-      stopReducedWatch();
       // Match the r91 comment: retire the StatusPlate spinner on unmount so a
       // mid-load leave/chat remount never flashes a stale % or "preparing…".
       setLoadProgress(null);
+      // r345: the reduced-motion subscription from the stargazing blend.
+      stopReducedWatch();
       document.removeEventListener('visibilitychange', onGameVis);
       registerGroundPick(null);
       disposeMiniGameStage(scene);
