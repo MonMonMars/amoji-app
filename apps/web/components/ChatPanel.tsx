@@ -333,6 +333,7 @@ import {
   WATCHING_STARS_DEMO_ID,
   watchingStarsIntroLine,
 } from '../lib/watching-stars';
+import { subscribeStarSceneExit } from '../lib/star-scene';
 
 interface Msg extends ChatTurn {
   role: 'user' | 'assistant';
@@ -369,6 +370,12 @@ export interface ChatPanelProps {
   onAutoIdle?: (clipId: string | null) => void;
   /** Night overlay while the stargazing demo chip is active — cleared on new send. */
   onWatchingStarsActive?: (active: boolean) => void;
+  /**
+   * True while `components/StarStage.tsx` owns the room. The chat UI is not
+   * rendered at all (same rule as an action mini-game) but this component
+   * stays mounted so its audio/body teardown effects can run on quit.
+   */
+  starSceneActive?: boolean;
 }
 
 // ── Idle cadence (owner 2026-11-30: fewer, later unprompted lines) ─────────
@@ -400,6 +407,7 @@ export default function ChatPanel({
   onMemCount,
   onAutoIdle,
   onWatchingStarsActive,
+  starSceneActive = false,
 }: ChatPanelProps) {
   /** Reshuffle demo-phase chips on each chat-room entry (ChatPanel mount). */
   const demoPhaseOrderSeed = useMemo(() => newDemoPhaseOrderSeed(), []);
@@ -2380,6 +2388,24 @@ export default function ChatPanel({
   }, [lang, characterId]);
 
   useEffect(() => subscribeMiniGameOpen(beginActionGame), [beginActionGame]);
+  // ---- star screen quit ⇒ full teardown ----------------------------------
+  // The only place the observing-star bed is taken down. Owner 2026-12-01:
+  // "it will not jump back to normal chat room". `endPerformanceMusic()` halts
+  // the clip bed (`bed-observing-star`) AND ends the performance session, so
+  // nothing can restart it; `showTrack(null)` drops the now-playing chip;
+  // `stopSpeaking()` cuts her intro line if it is still talking; the clearMove
+  // pair hands the body back to the normal chat idle.
+  useEffect(
+    () =>
+      subscribeStarSceneExit(() => {
+        stopSpeaking();
+        endPerformanceMusic();
+        showTrack(null);
+        clearMove();
+        clearPerfMotionProfile();
+      }),
+    [],
+  );
   useEffect(() => {
     setMiniGameChromeHidden(actionGame != null);
     return () => setMiniGameChromeHidden(false);
@@ -2401,6 +2427,12 @@ export default function ChatPanel({
       />
     );
   }
+
+  // Star screen parity with the minigames: the stage owns the room, so the
+  // history, mic orb and composer must not be rendered into the star field
+  // (owner: "hide other functions buttons or will have mixed"). This component
+  // stays mounted so the quit teardown effect above still runs.
+  if (starSceneActive) return null;
 
   return (
     <div className="pointer-events-auto relative mx-auto flex w-full max-w-2xl flex-col items-center gap-1.5 px-4 pb-4">
