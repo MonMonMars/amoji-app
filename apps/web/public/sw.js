@@ -1,4 +1,4 @@
-/* Amoji offline shell ??r2026-11-03.1
+﻿/* Amoji offline shell ??r2026-11-03.1
  * Hand-rolled service worker (zero dependencies, works with Next.js static
  * export where build-time PWA plugins struggle).
  *
@@ -13,12 +13,12 @@
  * r136: CACHE bumped (r117 ??r136) ??every client now drops the stale shell
  * and re-fetches; a stale cached shell was referencing dead JS chunks, which
  * is the classic "page renders but nothing is clickable / no voice" shape.
- * r163: CACHE must track APP_REVISION — stale r150 shell left phones on Oct
+ * r163: CACHE must track APP_REVISION ??stale r150 shell left phones on Oct
  * merges (no card voice, old poke/idle) despite green CI on main.
  */
 'use strict';
 
-var CACHE = 'amoji-r2026-12-01.351';
+var CACHE = 'amoji-r2026-12-01.352';
 var SHELL = [
   './',
   './chat',
@@ -87,7 +87,7 @@ self.addEventListener('activate', function (event) {
 
 function trim(cache) {
   return cache.keys().then(function (keys) {
-    // The shell is precached at install, which makes it the OLDEST entries —
+    // The shell is precached at install, which makes it the OLDEST entries ??
     // so a plain oldest-first trim deleted the offline pages first and left
     // 300 thumbnails. Installed app then opened to a blank frame with no
     // cached page to fall back to. The shell is the whole point of the cache:

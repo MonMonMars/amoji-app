@@ -75,6 +75,16 @@ describe('watching stars demo chip', () => {
     expect(CHAT_PAGE).toContain('if (!next && wasActive) quitStarScene();');
   });
 
+  // r2026-12-01.348 — the camera hand-back is the PROP, and it must be driven
+  // by the same state the quit clears. `stargazing` (r345) eases the close-up
+  // in and back out to `chatHome`; if quit cleared a different flag she would
+  // stay in the star close-up forever with the chat chrome back.
+  it('quitting flips the same state that drives the stargazing close-up', () => {
+    expect(CHAT_PAGE).toContain('stargazing={watchingStars}');
+    expect(CHAT_PAGE).toContain('onQuit={() => setWatchingStars(false)}');
+    expect(CHAT_PAGE).toContain('setWatchingStars(false);');
+  });
+
   it('the scene label still matches the demo chip label in every language', () => {
     for (const { id } of LANGS) {
       expect(starSceneCopy(id).title).toBe(demoPhaseLabel(WATCHING_STARS_DEMO_ID, id));

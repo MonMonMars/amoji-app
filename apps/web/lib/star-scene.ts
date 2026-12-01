@@ -69,23 +69,25 @@ export function subscribeStarSceneExit(fn: () => void): () => void {
  *
  * Camera hand-back: the star framing (distance / yaw / head pitch) belongs to
  * `lib/camera-frame.ts` + `CompanionCanvas`, which another agent owns. So this
- * function never writes camera numbers. What it does own is the shared
- * camera-override channel (`MiniGameView`): clearing it means a quit can never
- * leave the canvas stuck on a game rig. See STAR_CAMERA_HANDOFF below for the
- * single integration point when the star framing mode lands.
+ * function never writes camera numbers. The close-up that landed in r345 is
+ * prop-driven — `CompanionCanvas stargazing={watchingStars}` eases the
+ * stargazing framing in and back out to `chatHome` — so quitting restores the
+ * normal framing by flipping that one state (the stage's `onQuit`). What this
+ * function still owns is the shared camera-override channel (`MiniGameView`):
+ * clearing it means a quit can never leave the canvas stuck on a game rig.
  */
 export function quitStarScene(): void {
   active = false;
   // Shared override channel, not framing values: drop any stale game rig.
   setMiniGameView(null);
-  // STAR_CAMERA_HANDOFF — the ONE integration point (do not invent values here).
-  // Today `lib/camera-frame.ts` exports only the normal chat home framing,
-  // `DEFAULT_CAMERA_HOME` (`{ lookX: 0, lookY: 1.05, dist: 2.6 }`), which
-  // CompanionCanvas already uses as HOME — so on main there is no star framing
-  // to undo and a quit needs no camera write at all. When the starview agent's
-  // star-framing mode lands (it is NOT on main at r2026-12-01.347), call its
-  // off-switch / hand back `DEFAULT_CAMERA_HOME` here, so every exit path
-  // (button, Escape, typed turn) restores the room through this one call site.
+  // STAR_CAMERA_HANDOFF — the ONE camera call site for a star exit.
+  // Nothing imperative to call today: the stargazing close-up is the
+  // `stargazing` prop on CompanionCanvas (r2026-12-01.345), which the page
+  // drives from the same `watchingStars` state this quit clears, and the loop
+  // eases back to `chatHome` / `defaultChatFraming` on its own. If a future
+  // framing mode ever becomes imperative, its off-switch is called exactly
+  // here, so every exit path (button, Escape, typed turn, bed ending) restores
+  // the room through this one place.
   requestStarSceneExit();
 }
 
