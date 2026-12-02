@@ -75,6 +75,23 @@ const DANCE_LEG_CLIP_IDS = new Set([
   'lib_C159',
 ]);
 
+/**
+ * Locomotion / jump library clips (KayKit batch 2026-12-02). Their authored
+ * motion lives on the hips (step bob, dash travel, take-off arc), so planting
+ * would nail her to one spot and, for the jumps, cancel the airborne frames
+ * entirely. Measured on the shipped VRMAs before wiring: Run hips bob 6 cm and
+ * Walk 3 cm, DashFront carries 9 cm of forward hip travel with no vertical,
+ * Hop rises 23 cm and Jump 33 cm. Sitting / rolling / lunging poses are
+ * deliberately NOT here — see DEFERRED_DANCE_VRMA.md.
+ */
+const FREE_STEP_CLIP_IDS = new Set([
+  'lib_C130', // KayKit jump
+  'lib_C131', // KayKit hop
+  'lib_C132', // KayKit run
+  'lib_C133', // KayKit dash front
+  'lib_C139', // KayKit walk
+]);
+
 /** True when the mixer should own hips/legs (locomotion or dance-with-music). */
 export function clipFreesFeet(clipId: string | null | undefined): boolean {
   if (!clipId) return false;
@@ -82,6 +99,7 @@ export function clipFreesFeet(clipId: string | null | undefined): boolean {
     LOCOMOTION_CLIP_IDS.has(clipId)
     || DANCE_LEG_CLIP_IDS.has(clipId)
     || MARTIAL_FLOW_CLIP_IDS.has(clipId)
+    || FREE_STEP_CLIP_IDS.has(clipId)
   );
 }
 

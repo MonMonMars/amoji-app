@@ -91,3 +91,27 @@ PR4 action/dance: unused local VRMAs onto rails #99+ (after Batch4 #90-98). No c
 
 PR5 kungfu: FBX→VRMA convert for planted martial clips onto rails **#113-118** (after PR4 #99-112 @ 2aa3e3b). Defaults stay **#1+#2**. No voice/LLM/stories.
 **Skipped:** KayKit C134–C138 (6-bone Body/Head/arm* puppet — not VRM humanoid after inspect+retry); jump/locomotion/pose C130–C133/C139–C143; non-kungfu dance leftovers C125–C129/C144–C145.
+
+KayKit gap + UAL1 poke reactions (2026-12-02): the 16 clips PR5 skipped, converted
+in one batch onto **#135–150** (after the Shapeweld block at #133; nothing renumbered).
+Routes: 14 KayKit 6-bone puppet clips -> Mixamo-humanoid retarget (same as #99 C09 / #5 C04);
+C162/C163 Quaternius UAL1 DEF rig -> direct export (same as C146/C147). Both packs CC0.
+Feet freed for run/walk/dash/jump/hop (`FREE_STEP_CLIP_IDS` in `lib/vrm/plant-feet.ts`);
+kungfu, pose and poke-touch clips stay planted. Library-only — not on the curated rail.
+
+| 135 | lib_C134 | C134 Attack1h | yes | off |
+| 136 | lib_C135 | C135 AttackCombo | yes | off |
+| 137 | lib_C136 | C136 HeavyAttack | yes | off |
+| 138 | lib_C137 | C137 Block | yes | off |
+| 139 | lib_C138 | C138 AttackSpinning | yes | off |
+| 140 | lib_C140 | C140 Roll | yes | off |
+| 141 | lib_C141 | C141 PickUp | yes | off |
+| 142 | lib_C142 | C142 Climbing | yes | off |
+| 143 | lib_C143 | C143 Throw | yes | off |
+| 144 | lib_C132 | C132 Run | yes | off (feet freed) |
+| 145 | lib_C133 | C133 DashFront | yes | off (feet freed) |
+| 146 | lib_C139 | C139 Walk | yes | off (feet freed) |
+| 147 | lib_C130 | C130 Jump | yes | off (feet freed) |
+| 148 | lib_C131 | C131 Hop | yes | off (feet freed) |
+| 149 | lib_C162 | C162 UALHitChest | yes | off |
+| 150 | lib_C163 | C163 UALHitHead | yes | off |

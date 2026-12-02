@@ -1259,7 +1259,13 @@
 //   disco → C116, generic dance → C61) are untouched; the four dance bodies
 //   free the hips/legs in plant-feet (uprock/breakdance leave the ground),
 //   while C160 stays planted. Curated rail untouched — it is owner-pick driven.
-export const APP_REVISION = 'r2026-12-02.355';
+// r2026-12-02.356: 16 free-library motion clips converted to VRMA and wired
+//   into the idle library (#135–150): KayKit kungfu / pose / locomotion / jump
+//   retargeted onto the Mixamo humanoid (no legs in the source puppet) and two
+//   Quaternius UAL1 poke reactions exported direct. Jump/hop/run/walk/dash are
+//   freed from plant-feet so the take-off arc survives; kungfu/pose stay
+//   planted. Library-only rows, no curated-rail promotion.
+export const APP_REVISION = 'r2026-12-02.356';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
