@@ -1,0 +1,43 @@
+{
+  "handoffDate": "2026-12-02",
+  "demoChat": "https://monmonmars.github.io/amoji-app/chat",
+  "ownerResources": "https://monmonmars.github.io/amoji-app/owner-resources.html",
+  "revisionUrl": "https://monmonmars.github.io/amoji-app/revision.txt",
+  "statusBoard": "https://monmonmars.github.io/amoji-app/project-status.html",
+  "mainRevisionAtHandoff": "r2026-12-01.352",
+  "liveRevisionAtHandoff": "r2026-12-01.352",
+  "mainTipAtHandoff": "7df5d040e1094979e51c8e2c81f6e67b038e6a6f",
+  "mergedPrs": [649, 650, 651, 652, 653, 654, 655, 656, 657, 658, 659, 660, 661],
+  "mergedPrsWithSerial": [
+    { "pr": 649, "serial": "r2026-12-01.339" },
+    { "pr": 650, "serial": "r2026-12-01.340" },
+    { "pr": 651, "serial": "r2026-12-01.346" },
+    { "pr": 652, "serial": "r2026-12-01.343" },
+    { "pr": 653, "serial": "r2026-12-01.345" },
+    { "pr": 654, "serial": "r2026-12-01.347" },
+    { "pr": 655, "serial": "r2026-12-01.348" },
+    { "pr": 656, "serial": "r2026-12-01.350" },
+    { "pr": 657, "serial": "r2026-12-01.351" },
+    { "pr": 658, "serial": "r2026-12-01.349" },
+    { "pr": 659, "serial": "r2026-12-01.352" },
+    { "pr": 660, "serial": "r2026-12-01.352" },
+    { "pr": 661, "serial": "r2026-12-01.352" }
+  ],
+  "openPrs": [{ "pr": 20, "state": "open-draft", "mergeable": "CONFLICTING", "note": "CosyVoice TTS spike — parked research, do not merge" }],
+  "nextFreeSerial": "r2026-12-01.353",
+  "revisionStampsUnchanged": true,
+  "files": [
+    "README_HANDOFF.md",
+    "AGENT_FINISH_PIXEL_HANDOFF.md",
+    "PROJECT_STATUS.md",
+    "PHONE_SMOKE.md",
+    "AGENT_SMOKE.md",
+    "VOICE_SOUND_INVENTORY.md",
+    "RESOURCE_LIBRARY_INDEX.md",
+    "SKY_CATALOGUE.md",
+    "GROK_HANDOFF_CARDS_SUNNY_BG.md",
+    "LIVE_REVISION.txt",
+    "manifest.json",
+    "samples/owner-picker-notes-export-sample.json"
+  ]
+}
