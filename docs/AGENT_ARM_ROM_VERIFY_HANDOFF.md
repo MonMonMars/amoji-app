@@ -1,5 +1,9 @@
 # Arm / spine ROM clamp — verify handoff (2026-11-19)
 
+> **Shipped long ago — historical note, not a queue.** The clamp work below landed (#351 clamps · #545 / r274 blend fix · r275 verification tests) and `main` has since moved to **r2026-12-01.352** / `7df5d040` (2026-12-02). Nothing here needs re-shipping. **Current state:** [`PROJECT_STATUS.md`](./PROJECT_STATUS.md) · the 2026-12-02 pack (`HANDOFF_2026-12-02/`).
+>
+> Still worth knowing: `tests/music-motion-ghost.test.ts` (#649, `.339`) now guards exactly the wrist/hip ownership described below, so a 360° wrist crawl or a leg/body shake regression fails CI instead of reaching the owner.
+
 ## Status: **already shipped** (no new runtime clamp code this pass)
 
 Pixel’s skeleton ROM request is implemented on `main` via **#351** (`bone-joint-limits.ts`, `quat-blend.ts`, `avatar.clampAxialNoFlip`) and exercised in **CompanionCanvas** idle entry blend + per-frame poke path.

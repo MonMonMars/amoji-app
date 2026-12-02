@@ -1,6 +1,8 @@
 # Pixel merge train — agent handoff (2026-11-18 evening)
 
-> **Historical — do not follow as a queue.** Every PR in this ladder has since landed; live is now **r2026-11-19.284** / `9cda0774`. Current state: [`PROJECT_STATUS.md`](./PROJECT_STATUS.md) · [`HANDOFF_2026-11-21/STATE.md`](./HANDOFF_2026-11-21/STATE.md).
+> **Historical — do not follow as a queue.** Every PR in this ladder has since landed: #528–#548 plus the #530–#539 demo/docs tail in the **r271–r284** train, and the product has moved on to **r2026-12-01.352** / `7df5d040` (2026-12-02). Nothing below is an open merge — the "one-click merge" list would fail today because every PR in it is closed and merged.
+>
+> **Current state:** [`PROJECT_STATUS.md`](./PROJECT_STATUS.md) · the 2026-12-02 pack (`HANDOFF_2026-12-02/`) · live `r2026-12-01.352`.
 
 **Live at capture:** https://monmonmars.github.io/amoji-app/ · **`revision.txt`:** **r2026-11-18.237** (live = `main` tip **2026-11-19**)  
 **Coordination branch:** `cursor/no-history-resume-ask-0340` · handoff PR **#544** (later closed unmerged, split into #549–#551)  
@@ -73,6 +75,8 @@
 | 2 | **#545** → r265 | Hold chat 60–90s — no v2 crossfade smear / same-clip bone re-blend |
 
 ## One-click merge train (owner mental model — **no agent `gh pr merge`**)
+
+> **Do not run anything in this block.** Every PR below is closed and merged; the serials were consumed in the r271–r284 train and the live stamp is now `r2026-12-01.352`. It is kept only to explain how the serial ladder was deconflicted in November.
 
 Pixel merges are **serial squash merges on GitHub**, one PR at a time, in this order. After each merge, wait for Pages deploy + check live `revision.txt` before the next.
 

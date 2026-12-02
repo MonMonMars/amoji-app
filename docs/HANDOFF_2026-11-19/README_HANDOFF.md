@@ -2,7 +2,7 @@
 
 > **FROZEN SNAPSHOT — historical, not current state.** This folder is a byte-for-byte handoff pack captured on **2026-11-19** (live `r2026-11-19.264`–`r265`, `main` tip `91a857e3` / `r2026-11-18.237` at capture time). Every PR it lists as open/conflicting has since landed in the **r271–r280** train.
 >
-> **Current state:** [`../PROJECT_STATUS.md`](../PROJECT_STATUS.md) · [`../HANDOFF_2026-11-21/STATE.md`](../HANDOFF_2026-11-21/STATE.md) · live `r2026-11-19.280` / `99896449`.
+> **Current state (2026-12-02):** [`../PROJECT_STATUS.md`](../PROJECT_STATUS.md) · the 2026-12-02 pack (`../HANDOFF_2026-12-02/`) · live `r2026-12-01.352` / `7df5d040`. The 2026-11-21 pack is frozen history too — do not read its r280 numbers as today's.
 >
 > Inner revision numbers below are **kept deliberately** as dated history; do not update them, and do not read them as today's queue.
 
