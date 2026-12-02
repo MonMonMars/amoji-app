@@ -28,6 +28,7 @@
   "revisionStampsUnchanged": true,
   "files": [
     "README_HANDOFF.md",
+    "HANDOFF_PROMPT.md",
     "AGENT_FINISH_PIXEL_HANDOFF.md",
     "PROJECT_STATUS.md",
     "PHONE_SMOKE.md",

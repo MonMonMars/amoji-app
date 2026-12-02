@@ -165,6 +165,7 @@ No other open PRs at handoff time. Nothing is queued behind this pack.
 | File | Source |
 | --- | --- |
 | `README_HANDOFF.md` | this handoff |
+| `HANDOFF_PROMPT.md` | copy-pasteable handoff prompt; canonical copy at `docs/HANDOFF_PROMPT.md` |
 | `AGENT_FINISH_PIXEL_HANDOFF.md` | `docs/AGENT_FINISH_PIXEL_HANDOFF_2026-11-18.md` (main; historical — the 2026-11-18/19 ladder, already landed) |
 | `PROJECT_STATUS.md` | `docs/PROJECT_STATUS.md` (main; **stale**, last generated 2026-11-23 at `.290`) |
 | `PHONE_SMOKE.md` | `docs/PHONE_SMOKE.md` (main; includes the #661 star-gaze + startup-framing rows) |
