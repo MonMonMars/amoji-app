@@ -6,8 +6,12 @@
   "statusBoard": "https://monmonmars.github.io/amoji-app/project-status.html",
   "mainRevisionAtHandoff": "r2026-12-01.352",
   "liveRevisionAtHandoff": "r2026-12-01.352",
-  "mainTipAtHandoff": "7df5d040e1094979e51c8e2c81f6e67b038e6a6f",
-  "mergedPrs": [649, 650, 651, 652, 653, 654, 655, 656, 657, 658, 659, 660, 661],
+  "mainTipNote": "tip moves with each docs merge; use git rev-parse origin/main",
+  "mergedPrs": [
+    649, 650, 651, 652, 653, 654, 655, 656, 657, 658, 659, 660, 661,
+    662, 663, 664, 665, 667
+  ],
+  "mergedPrsExcluded": [{ "pr": 666, "state": "closed-unmerged" }],
   "mergedPrsWithSerial": [
     { "pr": 649, "serial": "r2026-12-01.339" },
     { "pr": 650, "serial": "r2026-12-01.340" },
@@ -21,7 +25,12 @@
     { "pr": 658, "serial": "r2026-12-01.349" },
     { "pr": 659, "serial": "r2026-12-01.352" },
     { "pr": 660, "serial": "r2026-12-01.352" },
-    { "pr": 661, "serial": "r2026-12-01.352" }
+    { "pr": 661, "serial": "r2026-12-01.352" },
+    { "pr": 662, "serial": "r2026-12-01.352" },
+    { "pr": 663, "serial": "r2026-12-01.352" },
+    { "pr": 664, "serial": "r2026-12-01.352" },
+    { "pr": 665, "serial": "r2026-12-01.352" },
+    { "pr": 667, "serial": "r2026-12-01.352" }
   ],
   "openPrs": [{ "pr": 20, "state": "open-draft", "mergeable": "CONFLICTING", "note": "CosyVoice TTS spike — parked research, do not merge" }],
   "nextFreeSerial": "r2026-12-01.353",

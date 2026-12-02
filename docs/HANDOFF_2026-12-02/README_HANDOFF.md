@@ -1,13 +1,14 @@
 # Pixel handoff — 2026-12-02
 
 > **FROZEN SNAPSHOT — historical, not current state.** This folder is a handoff pack captured on
-> **2026-12-02** (HKT), from `main` tip `7df5d040` = **`r2026-12-01.352`**, with live Pages also
+> **2026-12-02** (HKT), from `origin/main` at **`r2026-12-01.352`**, with live Pages also
 > reading **`r2026-12-01.352`**. Every serial below is dated history — do not update it, and do not
-> read it as today's queue.
+> read it as today's queue. The tip SHA is deliberately **not** pinned: docs-only merges move it
+> without moving the serial, so derive it with `git rev-parse origin/main`.
 >
 > **This pack is docs-only.** It ships **no** revision bump: `apps/web/lib/revision.ts`
 > (`APP_REVISION`), `apps/web/public/sw.js` (`CACHE`) and `apps/web/public/revision.txt` are
-> byte-identical to `main` at `7df5d040`.
+> byte-identical to `origin/main` when this pack was captured.
 
 Copy this entire folder to **`D:\Download\HANDOFF_2026-12-02`** on the owner PC.
 
@@ -20,7 +21,7 @@ Copy this entire folder to **`D:\Download\HANDOFF_2026-12-02`** on the owner PC.
 | `apps/web/public/sw.js` `CACHE` | `amoji-r2026-12-01.352` |
 | Live `revision.txt` (fetched) | `r2026-12-01.352` |
 | Live `sw.js` `CACHE` (fetched) | `amoji-r2026-12-01.352` |
-| `main` tip | `7df5d040e1094979e51c8e2c81f6e67b038e6a6f` |
+| `main` tip | not pinned — docs merges move it without moving the serial; read `git rev-parse origin/main` (capture serial: `r2026-12-01.352`) |
 
 **All three stamps agree, and live matches main.** There is no stale-bundle gap at handoff time.
 
@@ -58,6 +59,14 @@ already on `main`.
 | [#659](https://github.com/MonMonMars/amoji-app/pull/659) | fix(starwatch): stop the star screen burying her close-up (z-layer split) | `r2026-12-01.352` |
 | [#660](https://github.com/MonMonMars/amoji-app/pull/660) | docs(sky): the d3-celestial licence is verified BSD-3-Clause | `r2026-12-01.352` (docs) |
 | [#661](https://github.com/MonMonMars/amoji-app/pull/661) | docs(smoke): rows for the star screen and the resting distance | `r2026-12-01.352` (docs) |
+| [#662](https://github.com/MonMonMars/amoji-app/pull/662) | docs(handoff): refresh every stale status/handoff doc to r2026-12-01.352 | `r2026-12-01.352` (docs) |
+| [#663](https://github.com/MonMonMars/amoji-app/pull/663) | docs(handoff): 2026-12-02 Pixel handoff pack (r2026-12-01.352) | `r2026-12-01.352` (docs) |
+| [#664](https://github.com/MonMonMars/amoji-app/pull/664) | docs(handoff): make status banners serial-stable, drop the pinned tip SHA | `r2026-12-01.352` (docs) |
+| [#665](https://github.com/MonMonMars/amoji-app/pull/665) | docs(handoff): add the copy-pasteable handoff prompt | `r2026-12-01.352` (docs) |
+| [#667](https://github.com/MonMonMars/amoji-app/pull/667) | docs(handoff): record verified worktree topology and safe-delete checks | `r2026-12-01.352` (docs) |
+
+**#666 was closed unmerged** — it has no commit on `main` and is deliberately absent from this
+table and from `manifest.json` `mergedPrs`.
 
 ### Serial order along `main` (read this before reserving `.353`)
 
@@ -66,6 +75,7 @@ Merges landed in this order, and the serial **never goes backwards** along `main
 ```
 #649 .339 → #650 .340 → #652 .343 → #653 .345 → #651 .346 → #654 .347
 → #655 .348 → #658 .349 → #656 .350 → #657 .351 → #659 .352 → #660 .352 → #661 .352
+→ #662–#665 .352 → #667 .352   (the docs-only tail refreshed this pack)
 ```
 
 Gaps, stated honestly:
@@ -129,9 +139,11 @@ assertions without an owner-visible audio defect — the test is the guard for t
 
 ### Also still open, unrelated to this session
 
-- `PROJECT_STATUS.md` and `AGENT_SMOKE.md` in this pack are **stale snapshots** from main
-  (last regenerated around `.284`–`.290`); `PHONE_SMOKE.md`'s own header still says tip `.330`.
-  The live serial `.352` above is the authoritative number, not those headers.
+- The pack's `PROJECT_STATUS.md` and `AGENT_SMOKE.md` were refreshed to `.352` by #662/#663, so
+  their headers are current for this capture. `PHONE_SMOKE.md` is different: its **header** is
+  current, but its `## Priority now — …` sections are dated backlog blocks (2026-11-24 →
+  2026-12-01) whose serials record the stamp each change landed at, not today's stamp. The live
+  serial in this file's banner is the authoritative number.
 - Older smoke rows (R10–R13, Mira face, poke front/back, idle planted-vs-floating, news/search,
   C14/C15/C16/C18 feet) are still unanswered. See `PHONE_SMOKE.md`.
 
@@ -158,7 +170,14 @@ No other open PRs at handoff time. Nothing is queued behind this pack.
 11. https://github.com/MonMonMars/amoji-app/pull/659
 12. https://github.com/MonMonMars/amoji-app/pull/660
 13. https://github.com/MonMonMars/amoji-app/pull/661
-14. https://github.com/MonMonMars/amoji-app/pull/20 (spike — **do not merge**)
+14. https://github.com/MonMonMars/amoji-app/pull/662
+15. https://github.com/MonMonMars/amoji-app/pull/663
+16. https://github.com/MonMonMars/amoji-app/pull/664
+17. https://github.com/MonMonMars/amoji-app/pull/665
+18. https://github.com/MonMonMars/amoji-app/pull/667
+19. https://github.com/MonMonMars/amoji-app/pull/20 (spike — **do not merge**)
+
+(#666 is absent: closed unmerged, no commit on `main`.)
 
 ## Bundled files
 
@@ -167,9 +186,9 @@ No other open PRs at handoff time. Nothing is queued behind this pack.
 | `README_HANDOFF.md` | this handoff |
 | `HANDOFF_PROMPT.md` | copy-pasteable handoff prompt; canonical copy at `docs/HANDOFF_PROMPT.md` |
 | `AGENT_FINISH_PIXEL_HANDOFF.md` | `docs/AGENT_FINISH_PIXEL_HANDOFF_2026-11-18.md` (main; historical — the 2026-11-18/19 ladder, already landed) |
-| `PROJECT_STATUS.md` | `docs/PROJECT_STATUS.md` (main; **stale**, last generated 2026-11-23 at `.290`) |
+| `PROJECT_STATUS.md` | `docs/PROJECT_STATUS.md` (main; refreshed to `.352` by #662 — current for this capture) |
 | `PHONE_SMOKE.md` | `docs/PHONE_SMOKE.md` (main; includes the #661 star-gaze + startup-framing rows) |
-| `AGENT_SMOKE.md` | `docs/AGENT_SMOKE.md` (main; header still reads `.284` — stale, delivery layer #458–#462 unchanged) |
+| `AGENT_SMOKE.md` | `docs/AGENT_SMOKE.md` (main; header reads `.352` as of #662 — delivery layer #458–#462 unchanged) |
 | `VOICE_SOUND_INVENTORY.md` | `docs/VOICE_SOUND_INVENTORY.md` (main) |
 | `RESOURCE_LIBRARY_INDEX.md` | `docs/RESOURCE_LIBRARY_INDEX.md` (main) |
 | `SKY_CATALOGUE.md` | `docs/SKY_CATALOGUE.md` (main — provenance + the BSD-3-Clause licence proof from #660) |
@@ -190,8 +209,10 @@ not deleted.
 
 1. **Do not bump the serial for docs.** This pack is `r2026-12-01.352`; a docs follow-up stays on
    `.352`. Note: `npm run build` **rewrites `apps/web/public/revision.txt` with a trailing
-   newline** (same serial). If `git status` shows it after a build, `git checkout --
-   apps/web/public/revision.txt` — the committed bytes have no trailing newline.
+   newline**. The committed blob already ends in that one LF (since #656), so on this Windows
+   checkout (`core.autocrlf=true`) the build turns the file's CRLF into LF and `git status`
+   flags it with an empty `git diff`. If `git status` shows it after a build, `git checkout --
+   apps/web/public/revision.txt` — it is line-ending churn, not a revision change.
 2. Poll for owner phone rows before any new product work. The two rows that matter most are
    `ROW: star-gaze` and `ROW: startup-framing` — both merged with **zero** device evidence.
 3. If `star-gaze` comes back `buried` / `stuck-closeup`, the stage is `WatchingStarsBackdrop` plus

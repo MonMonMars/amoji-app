@@ -170,6 +170,16 @@ Known-safe cleanup candidates, checked **2026-12-02** (re-run the commands; the 
 vs `origin/main`, branch pushed. Every other worktree still held work not in `main`, and
 some branches existed only on that disk.
 
+Branches known to hold unique, un-merged work — checked **2026-12-02** (re-run the commands;
+the list dates):
+
+- `cursor/pc-middle-drag-camera-0340-0eac` — PC middle-button-drag camera panning (WIP
+  preservation commit `d123bfd2`, 5 files, +399/−10). It lived **only** on `D:\amoji-wt-camera`:
+  an interrupted push had left `origin` at the older `69ec7a8b`. Rescued 2026-12-02 with a plain
+  (non-force) push — `origin` now reports `d123bfd2`. Do not force-push, reset, or delete this
+  branch or that worktree — it is the only remote copy of that WIP, and nothing on `origin/main`
+  carries the change yet.
+
 Teardown order (from `docs/WORKTREE_SAFETY.md`), all three steps:
 
 ```powershell

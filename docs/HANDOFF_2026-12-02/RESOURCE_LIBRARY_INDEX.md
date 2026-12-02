@@ -1,6 +1,6 @@
 # Resource library index (agent map)
 
-**Measured at:** `origin/main` `2a42e2c7` · **`APP_REVISION`** `r2026-11-19.285` · 2026-11-23.
+**Measured at:** `origin/main` `2a42e2c7` · **`APP_REVISION`** `r2026-11-19.285` · 2026-11-23 — **frozen snapshot, dated history; not the current tip or serial** (read those from `origin/main`).
 
 **Purpose:** One landing page for where motion, voice, music, and SFX live in **MonMonMars/amoji-app** — canonical docs, TypeScript catalogs, on-disk assets, owner picker UI, and the scripts that regenerate them.
 
