@@ -90,6 +90,46 @@ character column at 375×667 / 390×844 / 430×932 / 1440×900.
 - [ ] With the phone's **Reduce Motion** on: do the rails stay put (no slide/fade entrance)?
 - [ ] Report: `ROW: chat-rails DEVICE: <model>` + covered / unnumbered / left-not-idle / right-not-poke / clipped / ok
 
+## The stargazing screen and the resting distance (r2026-12-01.352)
+
+Two owner complaints from 2026-12-01 are checkable here and had no row before.
+
+**The night sky** — tap **Watch stars** / 「睇星星」 in chat. This is a game screen: the chat
+chrome (rails, mic, input) is replaced by a HUD with its own quit control, and the sky behind her
+is a real Hipparcos catalogue (1 627 stars, magnitude ≤ 5) projected for your actual place and
+time. Drag to pan, pinch to zoom.
+
+What was broken until `.352`: the star wash painted **over** her. The close-up you asked for
+("big head side view watching upward, right next to you") was a starfield with a HUD on it and no
+character visible at all. The stage is now two layers — sky at `z-[4]`, **under** her; HUD at
+`z-50`, **over** her — pinned by `tests/starwatch-stage.test.tsx`.
+
+### 1. She is actually in the star screen
+- [ ] Is her **head and shoulders visible**, in **side profile**, looking **upward** — not hidden behind the stars?
+- [ ] Is she **off to one side** of the screen (on your side), not dead centre?
+- [ ] Does her head **lift** toward the sky as the screen opens, smoothly — no snap or flip?
+
+### 2. The sky is real and you can move it
+- [ ] Are these **real stars in their real places** for tonight (not evenly scattered sparkle)?
+- [ ] **Drag** the sky: does it pan smoothly and follow your finger?
+- [ ] **Pinch** to zoom: does it stop cleanly at the limits, or get stuck / trap the page scroll?
+- [ ] Is there a faint note saying which place the sky is for?
+
+### 3. The way out actually works
+- [ ] Is the **quit / back** control easy to hit and not buried under stars?
+- [ ] Tap it: do you land back in normal chat, with the **rails and input back** and her at the normal resting distance?
+- [ ] Press **Escape** (or send a chat message instead): does that also exit, and never leave her stuck in the star close-up?
+- [ ] While the star screen is open, are the **chat buttons gone** (no rails or input showing over the sky)?
+
+- [ ] Report: `ROW: star-gaze DEVICE: <model>` + buried / head-not-up / not-side / fake-sparse / drag-stuck / zoom-stuck / quit-missing / quit-dead / chrome-mixed / stuck-closeup / ok
+
+### 4. The resting chat room is closer
+- [ ] On entering chat at rest, is she noticeably **closer** than before — head and shoulders filling more of the frame?
+- [ ] Is any part of her **head cut off** at the top, on your phone (portrait)?
+- [ ] Does a **poke on her body** still land where you touched (hit zones followed the closer shot)?
+
+- [ ] Report: `ROW: startup-framing DEVICE: <model>` + still-far / head-clipped / poke-miss / ok
+
 ## Priority now — the r2026-11-29.323 soft face (Mira)
 
 Landed 2026-11-29 on `cursor/soft-face-tenmin-class-0340-0eac`. Owner: *“keep existing
