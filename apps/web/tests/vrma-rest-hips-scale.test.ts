@@ -235,4 +235,25 @@ describe('VRMA rest hips scale', () => {
     expect(sanitizeClipHipsScale(anim, humanoidY)).toBe(false);
     expect(humanoidY / anim.restHipsPosition.y).toBeCloseTo(0.846389197, 8);
   });
+
+  it('imports the Shapeweld catwalk with healthy rest hips (lib_C196)', async () => {
+    // Imported 2026-12-02 as #134 / C196 from C161_Shapeweld_CatwalkIdle.vrma.
+    // The C161 in the source filename is the free-library gallery's own C161
+    // (the repo's C161 is the retired IdleUAL2Phone row), so the clip takes the
+    // next free code instead. Rest hips are healthy like the lib_C112 control,
+    // so the clip factory sees a positive scale and no mirroring/inversion.
+    const anim = await parseAnim('lib_C196.vrma');
+    expect(anim.restHipsPosition.y).toBeGreaterThan(MIN_REST_HIPS_Y);
+    expect(sanitizeClipHipsScale(anim, humanoidY)).toBe(false);
+    expect(humanoidY / anim.restHipsPosition.y).toBeGreaterThan(0);
+
+    const clip = await silently(() => createVRMAnimationClip(anim, vrm));
+    expect(clip.tracks.length).toBeGreaterThan(0);
+    expect(yValues(hipsTrackValues(clip)).length).toBeGreaterThan(0);
+
+    // Planted exactly like lib_C160: neither is listed in clipFreesFeet, so both
+    // go through the same rest-pose plant as the other Shapeweld idle rows.
+    expect(clipFreesFeet('lib_C196')).toBe(false);
+    expect(clipFreesFeet('lib_C160')).toBe(false);
+  });
 });

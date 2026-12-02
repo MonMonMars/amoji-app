@@ -1536,6 +1536,25 @@ export const IDLE_LIBRARY: readonly IdleLibraryEntry[] = [
     vrmaUrl: VRMA('lib_C165'),
     defaultEnabled: false,
   },
+  // 2026-12-02: the last unused official clip in the same Shapeweld folder,
+  // Catwalk_Idle. Its source file is named C161_Shapeweld_CatwalkIdle.vrma, but
+  // the free-library gallery already assigns C161 (and this repo already uses
+  // C161 for the retired IdleUAL2Phone row), so it takes the next genuinely free
+  // code from notes/ANIMATION-IDS.json (`next: 196`). C166–C169 / C194 / C195
+  // are all already gallery cards (IdleUmplixDummy, IdleVuenaHero,
+  // IdleXcvgStanding, IdleXcvgCrouchIdle, IdleUmplixCrossArms, IdleCDmirMonk);
+  // C170–C193 are reserved Rocketbox numbers and never reused.
+  {
+    num: 134,
+    clipId: 'lib_C196',
+    cId: 'C196',
+    name: 'ShapeweldCatwalkIdle',
+    path: 'animations/idle/shapeweld/C161_Shapeweld_CatwalkIdle.vrma',
+    planted: true,
+    playable: true,
+    vrmaUrl: VRMA('lib_C196'),
+    defaultEnabled: false,
+  },
 ];
 
 const BY_NUM = new Map(IDLE_LIBRARY.map((e) => [e.num, e]));

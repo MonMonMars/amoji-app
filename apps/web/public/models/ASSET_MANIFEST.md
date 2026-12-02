@@ -225,8 +225,9 @@ Real VRMA animation clips (VRMC_vrm_animation), force-committed for GitHub Pages
 | anims/lib_C160.vrma | idle Shapeweld Bashful (#131, C160, r282 picker-only — NOT on curated rail) |
 | anims/lib_C164.vrma | idle Shapeweld Idle (#132, C164, feet-planted alternative to floating Mixamo C16/C18; picker-only — NOT on curated rail) |
 | anims/lib_C165.vrma | idle Shapeweld HappyIdle (#133, C165, feet-planted alternative to floating Mixamo C16/C18; picker-only — NOT on curated rail) |
+| anims/lib_C196.vrma | idle Shapeweld CatwalkIdle (#134, C196, planted — mirror of C160's plant treatment; picker-only — NOT on curated rail) |
 
-**Shapeweld licence (verbatim, 2026-11-20):** "Shapeweld official page (2026-11-20): free to use on any avatar in any project, commercial or not. Credit is welcome, not required. Not a named CC license." Sidecars copied verbatim beside the clips: `anims/LICENSE-SOURCE-Shapeweld-dance.txt`, `anims/LICENSE-SOURCE-Shapeweld-idle.txt`.
+**Shapeweld licence (verbatim, 2026-11-20):** "Shapeweld official page (2026-11-20): free to use on any avatar in any project, commercial or not. Credit is welcome, not required. Not a named CC license." Sidecars copied verbatim beside the clips: `anims/LICENSE-SOURCE-Shapeweld-dance.txt`, `anims/LICENSE-SOURCE-Shapeweld-idle.txt`. The idle sidecar also records `C161_Shapeweld_CatwalkIdle.vrma`, shipped 2026-12-02 as `lib_C196.vrma` (#134, C196 — both the gallery and the repo already assign C161/C166–C169/C194/C195 to other clips).
 
 Additional dormant clips ship on disk for future triggers (see repo `anims/` directory).
 

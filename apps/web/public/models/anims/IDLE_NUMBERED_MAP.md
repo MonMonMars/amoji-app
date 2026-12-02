@@ -55,6 +55,7 @@ Runtime default: curated rail **#10 IdleInnersceneSam** (`defaultCuratedRailNums
 | 131 | ShapeweldBashful | lib_C160 | C160 | yes | Shapeweld Bashful, planted, r282 · picker-only |
 | 132 | ShapeweldIdle | lib_C164 | C164 | yes | Shapeweld Idle, **feet planted**, r282 · C16/C18 alternative; picker-only |
 | 133 | ShapeweldHappyIdle | lib_C165 | C165 | yes | Shapeweld HappyIdle, **feet planted**, r282 · C16/C18 alternative; picker-only |
+| 134 | ShapeweldCatwalkIdle | lib_C196 | C196 | yes | Shapeweld CatwalkIdle, planted · source file `C161_…` and gallery C161 already taken (repo: retired IdleUAL2Phone) · picker-only |
 
 ## In-chat idle picker (r282)
 
