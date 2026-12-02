@@ -1,6 +1,6 @@
 # Amoji state — 2026-11-21 ~15:15 HKT (Asia/Hong_Kong)
 
-> **FROZEN SNAPSHOT — historical, not current state.** Everything below describes live **r2026-11-19.280** / `99896449` on 2026-11-21 and is kept byte-identical as dated history. The product is now **r2026-12-01.352** / `7df5d040` (2026-12-02). **Current state:** [`../PROJECT_STATUS.md`](../PROJECT_STATUS.md) · the 2026-12-02 pack (`../HANDOFF_2026-12-02/`). Do not action the "Open PRs" list below — only [#20](https://github.com/MonMonMars/amoji-app/pull/20) is still open, and it is not queued.
+> **FROZEN SNAPSHOT — historical, not current state.** Everything below describes live **r2026-11-19.280** / `99896449` on 2026-11-21 and is kept byte-identical as dated history. The product is now **r2026-12-01.352** (2026-12-02). **Current state:** [`../PROJECT_STATUS.md`](../PROJECT_STATUS.md) · the 2026-12-02 pack (`../HANDOFF_2026-12-02/`). Do not action the "Open PRs" list below — only [#20](https://github.com/MonMonMars/amoji-app/pull/20) is still open, and it is not queued.
 
 Verified live just before this pack was written.
 
