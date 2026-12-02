@@ -110,10 +110,11 @@ describe('male seeds name real Edge male voices', () => {
 describe('the relay gate decides whether a male button exists at all', () => {
   it('offers the male buttons while the relay is configured', () => {
     expect(edgeRelayAvailable()).toBe(true);
-    // Numbering continues after that language's Google speakers: yue #1 → #2,
-    // zh #2 (two real Mandarin females now, zh-HK removed) → #3..#5, ja #1 →
-    // #2, en #3–#5 → #6..#8.
-    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 2, zh: 3, ja: 2, en: 4 };
+    // Numbering continues after that language's Google speakers. 2026-12-02
+    // added a reachable second Cantonese female (HiuGaai) and two Japanese
+    // ones (Aoi, Mayu), so yue and ja males start later: yue #1..#2 → #3,
+    // zh #1..#2 → #3..#5, ja #1..#3 → #4, en #1..#3 → #4..#6.
+    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 3, zh: 3, ja: 4, en: 4 };
     const counts: Record<(typeof LOCALES)[number], number> = { yue: 1, zh: 3, ja: 1, en: 3 };
     for (const locale of LOCALES) {
       const buttons = selectRelayVoiceButtons(locale);
@@ -163,12 +164,12 @@ describe('the relay gate decides whether a male button exists at all', () => {
 });
 
 describe('the male seeds do not widen the gTTS contract', () => {
-  it('keeps the honest Google list at seven female speakers in every gate state', () => {
+  it('keeps the honest Google list at ten female speakers in every gate state', () => {
     for (const relay of [DEFAULT_TTS_PROXY, '']) {
       setTtsProxy(relay);
-      // 1 yue + 2 zh + 1 ja + 3 en. zh dropped its duplicate `tl=zh-HK`
-      // button, which returned the same MP3 as `tl=zh-CN`.
-      expect(selectTtsButtons()).toHaveLength(7);
+      // 2 yue + 2 zh + 3 ja + 3 en. zh dropped its duplicate `tl=zh-HK`
+      // button (same MP3 as `tl=zh-CN`); yue/ja got their Edge females back.
+      expect(selectTtsButtons()).toHaveLength(10);
       expect(selectTtsButtons().every((b) => b.engine === 'gtts')).toBe(true);
       expect(selectTtsButtons().every((b) => b.deliveryGender === 'female')).toBe(true);
     }

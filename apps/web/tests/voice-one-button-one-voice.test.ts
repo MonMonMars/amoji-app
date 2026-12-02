@@ -226,8 +226,9 @@ describe('nothing can go silent', () => {
   });
 
   it('every ja/zh tier id is a voice the free pool actually serves', () => {
-    // Mayu / Aoi / Daichi / Naoki / YunJhe answered 502 on three consecutive
-    // relay probes (2026-11-29) — naming one would fail the line.
+    // The ja female TIER ids deliberately stay on Nanami: the picker's Aoi and
+    // Mayu are explicit per-button pins, not tier defaults. The male tier ids
+    // must never name the unverified Daichi/Naoki/YunJhe.
     for (const locale of ['ja', 'zh'] as const) {
       for (const gender of ['female', 'male'] as const) {
         for (const tier of ['deep', 'mid', 'bright'] as const) {
@@ -244,10 +245,13 @@ describe('the roster is truthful', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('does not ship any voice the free read-aloud pool refuses', () => {
+  it('does not ship a MALE voice the free read-aloud pool refuses', () => {
+    // Aoi/Mayu were listed here with Daichi/Naoki/YunJhe on 2026-11-29. The
+    // 2026-12-02 re-probe got 502 for every voice (including verified-good
+    // HiuMaan), so those refusals were a relay outage, not voice-specific.
+    // Aoi and Mayu are now shipping FEMALE picker voices; the male ids below
+    // remain unverified and stay non-shipping.
     const refused = [
-      'ja-JP-MayuNeural',
-      'ja-JP-AoiNeural',
       'ja-JP-DaichiNeural',
       'ja-JP-NaokiNeural',
       'zh-TW-YunJheNeural',

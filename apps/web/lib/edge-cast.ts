@@ -1,9 +1,9 @@
-// Per-character Edge voice. The free read-aloud list does not have one
-// unique neural voice per companion in every language (zh-HK now has one
-// female and one male after the owner's 2026-12-01 one-voice ruling; ja-JP
-// has one of each). Every roster id still gets its own slot: a gender-correct
-// voice, then a pitch and pace no other character in that language shares.
-// Web Speech uses the same pitch and pace.
+// Per-character Edge voice. Every roster id still gets its own slot: a
+// gender-correct voice, then a pitch and pace no other character in that
+// language shares. The PICKER offers more females than the cast pool does
+// (Cantonese HiuMaan + HiuGaai; Japanese Nanami + Aoi + Mayu) so a user pick
+// can change the sound; the cast keeps one default female per language and
+// separates characters with pitch/pace. Web Speech uses the same pitch/pace.
 
 import { CHARACTERS } from './prefs';
 import type { VoiceLocale } from './voice-catalog';

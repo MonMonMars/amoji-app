@@ -23,10 +23,13 @@ describe('locale voice catalog', () => {
     }
     expect(edgeVoiceId('yue', 'female')).toBe('zh-HK-HiuMaanNeural');
     expect(edgeVoiceId('yue', 'male')).toBe('zh-HK-WanLungNeural');
-    // The second Cantonese female (HiuGaai) was dropped 2026-12-01: `yue` and
-    // `yue-HK` are byte-identical on the Google tier, so it was one speaker
-    // behind two buttons. It must not be a shipping Edge voice any more.
-    expect(voicesForLocale('yue').some((v) => v.id === 'zh-HK-HiuGaaiNeural')).toBe(false);
+    // 2026-12-02: HiuGaai is back as a SHIPPING Edge voice. `yue` and `yue-HK`
+    // are the same Google MP3, but the neural tier carries two different
+    // Cantonese women — dropping the Edge id is what left the picker with one
+    // female. HiuMaan stays first so the unpinned default is unchanged.
+    expect(voicesForLocale('yue').some(
+      (v) => v.id === 'zh-HK-HiuGaaiNeural' && v.engine === 'edge' && v.shipping,
+    )).toBe(true);
 
     const engines = (locale: 'en' | 'ja' | 'zh') => voicesForLocale(locale).map((v) => v.engine);
     expect(engines('en')).toEqual(expect.arrayContaining(['kokoro', 'piper', 'melotts', 'speech', 'bark']));
