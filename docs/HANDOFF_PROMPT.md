@@ -135,8 +135,61 @@ WORKTREE SAFETY — HARD RULE (this caused real data loss)
 
 - Guard before deleting or after anything odd:
   `node scripts/check-repo-hygiene.mjs` (add `--strict` for a hard junction check).
-- ~21 worktrees already exist on `D:\` — check `git worktree list` before making another,
-  and remove junctions with `cmd /c rmdir` only, never by deleting a directory.
+
+WORKTREES — VERIFIED 2026-12-02
+
+Two dozen worktrees exist on `D:\` (24 plus the primary when checked) — run
+`git worktree list` before making another.
+
+Good news: the 2026-11-23 topology is gone. Each checkout now has its **own** install. Every
+worktree's top-level `node_modules` and `apps/web/node_modules` is a real directory, and
+`apps/web/node_modules/@amoji/emotion-core` points at that worktree's own
+`packages/emotion-core`. The junctions that remain are ordinary pnpm store links internal to
+their own worktree (e.g. `apps/web/node_modules/next` -> the same worktree's
+`node_modules/.pnpm/...`). A scan for a top-level `node_modules` junction aimed at the
+primary found **none**.
+
+The hard rule still stands, because that safety holds only while nobody re-junctions it. One
+`pnpm install` inside a junctioned worktree re-points the shared links at the caller, and one
+recursive delete then follows that chain into the primary. Never junction; never recursively
+delete a path containing `node_modules`.
+
+**A worktree can hold the only copy of a commit.** Never delete one before proving it is
+clean and its branch already exists on `origin`:
+
+```powershell
+git worktree list                                # every checkout on disk
+git -C <wt> status --porcelain                   # must print nothing
+git -C <wt> log --oneline origin/main..HEAD      # commits that exist nowhere else
+git ls-remote --heads origin <branch>            # empty = branch was never pushed
+```
+
+Known-safe cleanup candidates, checked **2026-12-02** (re-run the commands; the list dates):
+`D:\amoji-wt-railsfix` (`cursor/chat-rails-honor-owner-0340-0eac`) and
+`D:\amoji-wt-starstage` (`cursor/starwatch-stage-layers-0340-0eac`) — both clean, `ahead=0`
+vs `origin/main`, branch pushed. Every other worktree still held work not in `main`, and
+some branches existed only on that disk.
+
+Teardown order (from `docs/WORKTREE_SAFETY.md`), all three steps:
+
+```powershell
+cmd /c rmdir node_modules              # link only; never recurses
+cmd /c rmdir apps\web\node_modules     # plus packages\*\node_modules if present
+git worktree remove <worktree>
+node scripts/check-repo-hygiene.mjs --strict
+```
+
+The primary checkout is **not on `main`** — it can sit on a feature branch with untracked
+files, so read state from `origin/main`, not from the primary's working tree.
+
+Detection gotcha: `Get-Item` `.LinkType` can be empty for a real junction, depending on
+PowerShell version; a naive `LinkType` scan once said "no junctions" here while hundreds
+existed. Test the attribute instead, and cross-check with `fsutil`:
+
+```powershell
+$i = Get-Item <path> -Force; [bool]($i.Attributes -band [IO.FileAttributes]::ReparsePoint)
+cmd /c fsutil reparsepoint query <path>
+```
 
 DEPENDENCY DISCIPLINE
 
