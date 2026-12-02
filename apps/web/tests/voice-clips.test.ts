@@ -235,10 +235,12 @@ describe('TTS button registry', () => {
     const buttons = selectTtsButtons();
     // 58 Edge names collapsed to one sound; the pitch/male clones that
     // followed were also one female MP3. Then the owner trimmed the picker to
-    // three per gender (2026-12-01), and a second pass dropped Cantonese's
-    // duplicate female, then Mandarin's duplicate (zh-HK = zh-CN):
-    // 1 yue + 2 zh + 1 ja + 3 en = 7.
-    expect(buttons).toHaveLength(7);
+    // three per gender (2026-12-01), and a second pass dropped Mandarin's
+    // duplicate (zh-HK = zh-CN). 2026-12-02 restored the reachable Edge
+    // females Cantonese can serve: 2 yue + 2 zh + 1 ja + 3 en = 8. Japanese
+    // stays at one because the pool refuses Aoi/Mayu (1007 "Unsupported
+    // voice"), and a refused id would be a second label over Nanami.
+    expect(buttons).toHaveLength(8);
     expect(buttons.every((b) => b.engine === 'gtts' && b.shipping)).toBe(true);
     expect(new Set(buttons.map(ttsButtonKey)).size).toBe(buttons.length);
     expect(new Set(buttons.map((b) => b.id)).size).toBe(buttons.length);
@@ -246,8 +248,10 @@ describe('TTS button registry', () => {
     expect(selectTtsButtons('zh')).toHaveLength(TIER_A_COUNTS.zh);
     expect(selectTtsButtons('ja')).toHaveLength(TIER_A_COUNTS.ja);
     expect(selectTtsButtons('en')).toHaveLength(TIER_A_COUNTS.en);
-    expect(selectTtsButtons('yue').map((b) => b.tl)).toEqual(['yue']);
+    expect(selectTtsButtons('yue').map((b) => b.tl)).toEqual(['yue', 'yue-HK']);
     expect(selectTtsButtons('zh').map((b) => b.tl)).toEqual(['zh-CN', 'zh-TW']);
+    // Japanese has ONE female in the free pool: Aoi/Mayu answer 502
+    // "Unsupported voice", so the single `ja` code names one Edge speaker.
     expect(selectTtsButtons('ja').map((b) => b.tl)).toEqual(['ja']);
     const enTls = selectTtsButtons('en').map((b) => b.tl);
     expect(enTls).toEqual(['en-US', 'en-GB', 'en-AU']);

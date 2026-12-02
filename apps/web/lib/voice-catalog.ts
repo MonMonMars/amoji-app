@@ -26,14 +26,21 @@ export interface VoiceOption {
 }
 
 export const VOICE_CATALOG: readonly VoiceOption[] = [
-  // Cantonese Edge pool — exactly two ids after the owner's 2026-12-01
-  // one-voice ruling: WanLung (the only male) and HiuMaan (the only female).
-  // HiuGaai was dropped: `tl=yue-HK` and `tl=yue` are byte-identical on the
-  // Google tier, so the second female button was one speaker behind two
-  // labels. No other zh-HK Edge voice may be added here; paid APIs were
+  // Cantonese Edge pool — THREE ids, because they are three real Edge
+  // speakers: WanLung (male) plus HiuMaan and HiuGaai (female).
+  //
+  // 2026-12-02 correction: HiuGaai was dropped on 2026-12-01 because
+  // `tl=yue-HK` and `tl=yue` return the same Google MP3. That is a property of
+  // the gTTS fallback only — the neural tier carries two different Cantonese
+  // women (HiuMaan calmer / HiuGaai brighter, owner decision in #561). Dropping
+  // the Edge id too left the picker with ONE female for both, which is the
+  // owner's "all female voices sound the same" report. The Edge id is back;
+  // the gTTS duplicate is handled by the button labels/ids, not by deleting a
+  // real voice. No other zh-HK Edge voice may be added here; paid APIs were
   // declined. The `speech` rows below are the OS fallback tier, not Edge
   // voices.
-  { locale: 'yue', engine: 'edge', gender: 'female', id: 'zh-HK-HiuMaanNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese female — the only one (owner 2026-12-01).' },
+  { locale: 'yue', engine: 'edge', gender: 'female', id: 'zh-HK-HiuMaanNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese female — calmer register.' },
+  { locale: 'yue', engine: 'edge', gender: 'female', id: 'zh-HK-HiuGaaiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese female — brighter register; a different Edge speaker from HiuMaan.' },
   { locale: 'yue', engine: 'edge', gender: 'male', id: 'zh-HK-WanLungNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese male — the only Cantonese male (owner pool).' },
   { locale: 'yue', engine: 'speech', gender: 'female', id: 'HiuMaan', shipping: true, license: 'browser', latency: 'low', notes: 'Prefer Microsoft HiuMaan when installed.' },
   { locale: 'yue', engine: 'speech', gender: 'female', id: 'HiuGaai', shipping: true, license: 'browser', latency: 'low', notes: 'Installed OS voice name (not a picker button); kept for device fallback.' },
@@ -70,13 +77,18 @@ export const VOICE_CATALOG: readonly VoiceOption[] = [
   { locale: 'zh', engine: 'piper', gender: 'female', id: 'zh_CN-huayan-medium', shipping: false, license: 'MIT', latency: 'low', notes: 'Piper zh_CN. Not bundled.' },
 
   { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-NanamiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Default Japanese female (mid pitch button).' },
-  // r2026-11-29.314: Mayu/Aoi/Daichi/Naoki are Azure neural voices, NOT in the
-  // free Edge read-aloud pool — each answers HTTP 502 on three consecutive
-  // probes through the relay (2026-11-29). They stay catalogued with
-  // `shipping: false` so nothing can name a voice the endpoint refuses; ja-JP
-  // therefore has exactly one real female (Nanami) and one real male (Keita).
-  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-MayuNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (502 ×3, 2026-11-29). Not a button.' },
-  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-AoiNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (502 ×3, 2026-11-29). Not a button.' },
+  // 2026-12-02 probe (via the voice proxy): Aoi and Mayu are NOT in the free
+  // read-aloud pool. `POST` with `<voice name="ja-JP-AoiNeural">` answers
+  // `upstream closed 1007: Unsupported voice ja-JP-AoiNeural` (502), and Mayu
+  // the same, while Nanami and Keita answered 200 audio/mpeg in the same run.
+  // They stay catalogued with `shipping: false`: a shipping id that the pool
+  // refuses falls back to the locale default after the 502, so the button
+  // would be a second label over Nanami's audio — the exact "many buttons, one
+  // sound" bug. Japanese therefore keeps one reachable female.
+  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-AoiNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (1007 Unsupported voice, 2026-12-02). Not a button.' },
+  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-MayuNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (1007 Unsupported voice, 2026-12-02). Not a button.' },
+  // Daichi/Naoki (male) deliberately stay non-shipping: the Japanese male row
+  // keeps the one verified male (Keita) rather than guessing at a second.
   { locale: 'ja', engine: 'edge', gender: 'male', id: 'ja-JP-KeitaNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Default (and only) Japanese male in the free pool.' },
   { locale: 'ja', engine: 'edge', gender: 'male', id: 'ja-JP-DaichiNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (502 ×3, 2026-11-29). Not a button.' },
   { locale: 'ja', engine: 'edge', gender: 'male', id: 'ja-JP-NaokiNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (502 ×3, 2026-11-29). Not a button.' },

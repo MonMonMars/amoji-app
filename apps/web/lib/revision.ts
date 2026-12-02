@@ -1214,7 +1214,28 @@
 //   strings. `tests/starwatch-stage.test.tsx` pins the two-layer contract and
 //   `tests/watching-stars.test.ts` pins the camera hand-back to the same
 //   `stargazing` prop the quit clears.
-export const APP_REVISION = 'r2026-12-01.352';
+// r2026-12-01.353: the second Cantonese female is REACHABLE again.
+// · Audit found Cantonese at 1 reachable female (HiuMaan) even though
+//   `zh-HK-HiuGaaiNeural` was already in the catalogue. It was not a
+//   `shipping` Edge id, so `resolveEdgeVoice` ignored it and every yue female
+//   tap fell back to HiuMaan — the owner's "all female voices sound the same".
+// · Cantonese ships HiuMaan + HiuGaai (2F/1M), and the proxy probe shows two
+//   genuinely different MP3s (28 944 vs 34 272 bytes, different hashes).
+//   Japanese stays at one female (Nanami): `ja-JP-AoiNeural` / `ja-JP-MayuNeural`
+//   answer `upstream closed 1007: Unsupported voice` (502) while Nanami and
+//   Keita answer 200 in the same run, so shipping them would be two labels
+//   over one sound. One button still = one Edge id, and a pick still applies
+//   to the NEXT reply through the existing utterance pin. The gTTS fallback
+//   caveat is unchanged: `yue`/`yue-HK` are one Google MP3, so the distinct
+//   Cantonese voices are heard on the Edge/relay tier.
+// · `tts-app-picks` duplicates stay de-duplicated at the button surface:
+//   TTS-002/003, 027/028/030/031/036, 058/059 and 115/117/118/120/140/144 have
+//   no audition control because the picker already offers that speaker.
+// · `tests/voice-distinct-females-per-locale.test.ts` is permanent: >= 2
+//   resolved female voices where the pool serves two, no duplicate resolved
+//   voice among tap-able buttons, and the refused Japanese ids stay out of the
+//   picker so the short row can never become two labels on one sound.
+export const APP_REVISION = 'r2026-12-01.353';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

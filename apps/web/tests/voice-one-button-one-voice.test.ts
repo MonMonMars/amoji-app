@@ -227,7 +227,9 @@ describe('nothing can go silent', () => {
 
   it('every ja/zh tier id is a voice the free pool actually serves', () => {
     // Mayu / Aoi / Daichi / Naoki / YunJhe answered 502 on three consecutive
-    // relay probes (2026-11-29) — naming one would fail the line.
+    // relay probes (2026-11-29) and again on 2026-12-02 (`upstream closed
+    // 1007: Unsupported voice` while Nanami/Keita/HiuMaan answered 200 in the
+    // same run) — naming one would fail the line.
     for (const locale of ['ja', 'zh'] as const) {
       for (const gender of ['female', 'male'] as const) {
         for (const tier of ['deep', 'mid', 'bright'] as const) {

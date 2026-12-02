@@ -48,9 +48,10 @@ describe('R10 Edge pitch-tier voice ids — huge persona gaps', () => {
     expect(edgeVoiceIdForTier('zh', 'female', 'mid')).toBe('zh-CN-XiaoxiaoNeural');
     expect(edgeVoiceIdForTier('zh', 'female', 'bright')).toBe('zh-CN-XiaoyiNeural');
     // Japanese serves exactly ONE neural voice per gender in the free
-    // read-aloud pool: Mayu / Aoi / Daichi / Naoki answered 502 on the relay,
-    // and naming one fails the whole line. All three tiers therefore name the
-    // real speaker and the deep≪mid≪bright gap is carried by prosody.
+    // read-aloud pool: Mayu / Aoi / Daichi / Naoki answer 502 "Unsupported
+    // voice" (re-probed 2026-12-02), and naming one fails the whole line. All
+    // three tiers therefore name the real speaker and the deep≪mid≪bright gap
+    // is carried by prosody.
     expect(edgeVoiceIdForTier('ja', 'female', 'deep')).toBe('ja-JP-NanamiNeural');
     expect(edgeVoiceIdForTier('ja', 'female', 'mid')).toBe('ja-JP-NanamiNeural');
     expect(edgeVoiceIdForTier('ja', 'female', 'bright')).toBe('ja-JP-NanamiNeural');

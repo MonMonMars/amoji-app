@@ -494,12 +494,14 @@ export interface VoiceChoice {
 // variants (Tracy / Danny / Google 粤語).
 //
 // ---- Cantonese (yue) voice policy — owner decision 2026-11-22 --------------
-// Pixel limited the Edge neural pool to exactly three voices; on 2026-12-01
-// the owner dropped the second female (Google returns byte-identical audio
-// for `yue` and `yue-HK`, so two buttons were one speaker):
-//   WanLung  (zh-HK-WanLungNeural)  male — the only Cantonese male
-//   HiuMaan  (zh-HK-HiuMaanNeural)  female — the only Cantonese female
-// HiuGaai (zh-HK-HiuGaaiNeural) is no longer offered by the picker or cast.
+// Pixel limited the Edge neural pool to the three real Cantonese voices. On
+// 2026-12-01 the second female was dropped (Google returns byte-identical
+// audio for `yue` and `yue-HK`), but that is the gTTS fallback only — on
+// 2026-12-02 HiuGaai came back as the distinct neural speaker it always was,
+// because dropping it left the picker with one female:
+//   WanLung  (zh-HK-WanLungNeural)  male   — the only Cantonese male
+//   HiuMaan  (zh-HK-HiuMaanNeural)  female — calmer register
+//   HiuGaai  (zh-HK-HiuGaaiNeural)  female — brighter register
 // No fourth vendor and no paid TTS API (Doubao / Volcano / Speechify declined;
 // they are proprietary and cannot be licensed here anyway). Every yue list
 // below therefore names its Edge voice FIRST, the Apple OS fallback SECOND

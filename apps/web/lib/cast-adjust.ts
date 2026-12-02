@@ -112,7 +112,8 @@ export const PROMOTE_SELECT_ID = 'a104-simplebrownsailorjk';
 export const SELECT_LOWER_ID = 'a99-miyora';
 
 export const MALE_VOICE = { yue: 'zh-HK-WanLungNeural', en: 'en-HK-SamNeural' } as const;
-// HiuMaan is the only Cantonese female offered (HiuGaai dropped 2026-12-01).
+// HiuMaan is the cast default Cantonese female; the picker also offers HiuGaai
+// as a distinct neural speaker (restored 2026-12-02).
 export const FEMALE_VOICE = { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' } as const;
 
 /** three-vrm: outlineWidthFactor = 0.01 * VRM0 _OutlineWidth. 0.075 → 0.00075. */

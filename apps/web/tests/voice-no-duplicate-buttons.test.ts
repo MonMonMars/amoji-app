@@ -266,11 +266,12 @@ describe('a removed button id falls back to that language default, never silence
     vi.resetModules();
   });
 
-  it('a saved Cantonese pick on the dropped HiuGaai voice falls back to HiuMaan', async () => {
+  it('a saved Cantonese pick on the restored HiuGaai voice keeps that voice', async () => {
     // HiuGaai (tl=yue-HK) was removed on 2026-12-01 because the Google tier
-    // returns byte-identical audio for `yue` and `yue-HK`. A user who pinned
-    // the second female button still has `gtts:yue-HK:f:mid` in storage; it
-    // must degrade to the one Cantonese female, never to silence.
+    // returns byte-identical audio for `yue` and `yue-HK`. It came back on
+    // 2026-12-02 as a distinct EDGE speaker, so a user who still has
+    // `gtts:yue-HK:f:mid` in storage keeps the brighter Cantonese woman
+    // instead of being silently moved to HiuMaan.
     const h = withStorage({
       'amoji.voiceChoices.v2': JSON.stringify({
         yue: { female: 'gtts:yue-HK:f:mid' },
@@ -283,20 +284,16 @@ describe('a removed button id falls back to that language default, never silence
 
       const femaleCharacter = CHARACTERS.find((c) => c.gender === 'female')!;
       const effective = picks.effectiveVoiceChoice('yue', femaleCharacter.id);
-      const fallback = capability.defaultVoiceChoice('yue');
 
-      // The removed HiuGaai pin is gone...
-      expect(picks.voicePickFor('yue', 'female')).toBeNull();
-      // ...and the surviving Cantonese female speaks instead.
-      expect(fallback.edgeVoiceId).toBe('zh-HK-HiuMaanNeural');
-      expect(effective.id).toBe(fallback.id);
-      expect(effective.id).toBe('gtts:yue:f:mid');
-      expect(effective.pinned).toBe(false);
+      expect(picks.voicePickFor('yue', 'female')).toBe('gtts:yue-HK:f:mid');
+      expect(effective.id).toBe('gtts:yue-HK:f:mid');
+      expect(effective.pinned).toBe(true);
       expect(effective.playable).toBe(true);
-      expect(effective.choice?.edgeVoiceId).toBe('zh-HK-HiuMaanNeural');
+      expect(effective.choice?.edgeVoiceId).toBe('zh-HK-HiuGaaiNeural');
       expect(isShippingEdgeVoice(effective.choice!.edgeVoiceId!), effective.id!).toBe(true);
-      // Never an empty/null voice.
-      expect(picks.activeVoiceChoice('yue', 'female').id).toBe(fallback.id);
+      // The OTHER Cantonese female stays available and distinct.
+      expect(picks.activeVoiceChoice('yue', 'female').id).toBe('gtts:yue-HK:f:mid');
+      expect(capability.defaultVoiceChoice('yue').edgeVoiceId).toBe('zh-HK-HiuMaanNeural');
     } finally {
       h.restore();
       vi.resetModules();
