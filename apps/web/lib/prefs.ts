@@ -411,7 +411,14 @@ export type StrKey =
   | 'gateAudioStop'
   // Opt-in UI tick switch (2026-11-30). Appended at the end so branches that
   // add keys in the middle do not move it.
-  | 'uiSounds' | 'uiSoundsHint';
+  | 'uiSounds' | 'uiSoundsHint'
+  // /cast — the card-only cast library gallery. Appended at the tail so
+  // concurrent branches adding keys in the middle do not move it. These labels
+  // never appear on a select card: nothing in the gallery is playable.
+  | 'castLibraryTitle' | 'castLibraryLead' | 'castLibraryNotice'
+  | 'castLibraryFilterAll' | 'castLibraryFilterFemale' | 'castLibraryFilterMale'
+  | 'castLibraryCount' | 'castLibraryCreator' | 'castLibrarySource'
+  | 'castLibraryLicense' | 'castLibraryClose';
 
 export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   chooseCharacter: { en: 'Choose your companion', yue: '揀你嘅小伙伴', zh: '选择你的伙伴', ja: '相棒を選ぶ' },
@@ -2060,6 +2067,38 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     zh: '停止',
     ja: '停止',
   },
+  // /cast gallery — card-only characters, explicitly not playable.
+  castLibraryTitle: {
+    en: 'Cast library',
+    yue: '角色圖庫',
+    zh: '角色图库',
+    ja: 'キャスト図鑑',
+  },
+  castLibraryLead: {
+    en: 'Owner-selected artwork from the free VRoid Hub character library. These are cards, not companions: no 3D model was imported, so nothing on this page can be picked for chat.',
+    yue: '呢啲係老闆喺免費 VRoid Hub 角色庫揀嘅卡牌美術。佢哋淨係卡，唔係夥伴：冇匯入立體模型，所以呢版任何一個都唔可以揀去傾偈。',
+    zh: '这些是老板从免费 VRoid Hub 角色库挑选的卡牌美术。它们只是卡牌，不是伙伴：没有导入立体模型，所以本页任何一个都不能选去聊天。',
+    ja: 'オーナーが無料の VRoid Hub キャラクターライブラリから選んだカード美術です。カードであって相棒ではありません。3D モデルは取り込んでいないため、このページの誰もチャットには選べません。',
+  },
+  castLibraryNotice: {
+    en: 'Artwork only — not playable',
+    yue: '淨係美術 — 未玩得',
+    zh: '仅美术 — 不可游玩',
+    ja: '美術のみ — プレイ不可',
+  },
+  castLibraryFilterAll: { en: 'All', yue: '全部', zh: '全部', ja: 'すべて' },
+  castLibraryFilterFemale: { en: 'Female', yue: '女', zh: '女', ja: '女性' },
+  castLibraryFilterMale: { en: 'Male', yue: '男', zh: '男', ja: '男性' },
+  castLibraryCount: {
+    en: '{n} cards',
+    yue: '{n} 張卡',
+    zh: '{n} 张卡',
+    ja: '{n} 枚のカード',
+  },
+  castLibraryCreator: { en: 'Creator', yue: '創作者', zh: '创作者', ja: '制作者' },
+  castLibrarySource: { en: 'Source', yue: '來源', zh: '来源', ja: '出典' },
+  castLibraryLicense: { en: 'Licence', yue: '授權', zh: '授权', ja: 'ライセンス' },
+  castLibraryClose: { en: 'Close', yue: '關閉', zh: '关闭', ja: '閉じる' },
 };
 
 export function t(lang: Lang, key: StrKey, vars?: Record<string, string>): string {
