@@ -1,10 +1,10 @@
 # Voice / sound accountability inventory
 
-**Generated:** 2026-11-18 (HKT) · **updated 2026-11-23 for r284** — current-state lines below read `r2026-11-19.284` / `9cda0774`; the 2026-11-18 audit-log rows are kept as dated history.  
+**Generated:** 2026-11-18 (HKT) · **updated 2026-11-23 for r284** — **FROZEN SNAPSHOT, dated history:** every serial/tip in the "current-state" lines below is the value at the **2026-11-23** audit (`r2026-11-19.284` / `9cda0774`), *not* today's. Read the live serial from `origin/main` (see `README_HANDOFF.md`). The 2026-11-18 audit-log rows are likewise dated history.  
 **Audience:** Pixel + agents — answer “where did the TTS / SFX / picker work go?”  
 **Honesty rule:** Assets are **not deleted** from git. Silence or “missing” UI is usually **unmerged fix PR**, **stale service worker**, or **regression on `main`**, not lost files.
 
-**Live canary:** [`revision.txt`](https://monmonmars.github.io/amoji-app/revision.txt) · **`main` tip:** `9cda0774` · **r2026-11-19.284** (verified 2026-11-23)
+**Live canary:** [`revision.txt`](https://monmonmars.github.io/amoji-app/revision.txt) · **`main` tip at this snapshot:** `9cda0774` · **r2026-11-19.284** (verified 2026-11-23 — dated, not current)
 
 ---
 
@@ -51,7 +51,7 @@
 - **Variety:** with only three Cantonese voices, per-character identity comes from `basePitch` / `baseRate` (OS matrix) and `edge-cast.ts` pitch/rate combos (Edge), not from a fourth speaker.
 - **Male path:** every male `yue` matrix names `WanLung` first, then `Sin-ju`, then the generic `Male` token (Windows Danny). The regression guard is `apps/web/tests/yue-three-voice.test.ts`.
 - **Catalogue:** `apps/web/data/tts-app-voice-picks.json` stays a 218-row keep/delete surface. TTS-001/002/003 are the three playable Edge rows (all `preferred`); the other 23 yue-tagged rows keep their evidence note and add “not wired and not planned under the current no-paid-API decision”.
-- **Status:** merged into `main` at `9cda0774` (**r2026-11-19.284**, #561); Pages is live on r284. Phone smoke still required; only the owner can mark voice quality Done.
+- **Status:** merged into `main` at `9cda0774` (**r2026-11-19.284**, #561) — Pages was live on r284 at this snapshot. Phone smoke still required; only the owner can mark voice quality Done.
 
 ### Merged voice PRs (recent, on `main`)
 

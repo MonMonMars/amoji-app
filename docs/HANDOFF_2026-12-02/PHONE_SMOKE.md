@@ -2,8 +2,13 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** `r2026-12-01.352` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271–r352 train, latest #649–#661 at `r2026-12-01.352`. Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271–r352 train, latest #649–#665 + #667 (docs tail) at `r2026-12-01.352`. Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
+
+> **Reading the dated sections below.** Each `## Priority now — …` block is a **dated backlog
+> block** (2026-11-24 → 2026-12-01). The serial in its heading is the stamp at which *that change
+> landed*, not today's stamp; "Splash footer must read …" inside a block means "at that landing".
+> Today's stamp is always the `Tip on main` line above, and `verify:live` is the authority.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
