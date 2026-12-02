@@ -53,6 +53,7 @@ type BucketCategory =
   | IdleCuratedCategory
   | 'greet'
   | 'scared'
+  | 'shy'
   | 'music'
   | 'talk';
 
@@ -105,6 +106,17 @@ const KEYWORD_BUCKETS: readonly Bucket[] = [
     ],
   },
   {
+    // Quiet bashful stand (Shapeweld C160). Placed BEFORE `scared` so 怕醜
+    // ("shy") is not eaten by the /怕/ (afraid) pattern. Emotion-only, never a
+    // dance: it is a planted idle for the shy / embarrassed moment.
+    category: 'shy',
+    patterns: [
+      /\b(shy|bashful|embarrass(?:ed|ing)?|flustered)\b/i,
+      /害羞|怕醜|怕羞|尷尬|尴尬|不好意思|臉紅|脸红/,
+      /恥ずかし|照れ|はにか/,
+    ],
+  },
+  {
     category: 'scared',
     patterns: [
       /\b(scared|afraid|frighten|spooky|creepy|yikes)\b/i,
@@ -132,6 +144,8 @@ const CATEGORY_CLIP: Record<BucketCategory | 'breathe' | 'look' | 'stretch' | 's
   music: 'lib_C112',
   martial: 'lib_C121',
   scared: 'lib_C146',
+  // Bashful stand (Shapeweld C160) — a calm planted idle, not a dance.
+  shy: 'lib_C160',
   react: 'Cheer',
   breathe: DEFAULT_IDLE_CLIP_ID,
   look: DEFAULT_IDLE_CLIP_ID,
@@ -224,7 +238,18 @@ function preferredPerfIdle(
   fallbackStyle: string,
   characterId?: string | null,
 ): string | null {
-  const style = perfStyleHint(text, fallbackStyle);
+  return preferredPerfIdleStyle(kind, perfStyleHint(text, fallbackStyle), characterId);
+}
+
+/**
+ * Same shortlist, but with an explicit style — used by genre asks (samba,
+ * uprock, breakdance, wave) where the text alone would map to a generic hint.
+ */
+function preferredPerfIdleStyle(
+  kind: 'song' | 'dance',
+  style: string,
+  characterId?: string | null,
+): string | null {
   const profile = resolvePerfMotion(
     {
       id: `chat-auto-${kind}`,
@@ -241,9 +266,28 @@ function preferredPerfIdle(
 function pickDanceClip(text: string, characterId?: string | null): string {
   const owner = firstPlayable(ownerDanceBodyPrefs(characterId));
   if (owner) return owner;
+  const t = text.toLowerCase();
+  // Shapeweld genre asks resolve BEFORE the generic hint. `preferredPerfIdle`
+  // with 'cheerful pop' always lands on lib_C61, which is why every genre
+  // branch below it was dead code — these must run first to actually play.
+  if (/samba|森巴|桑巴|latin|拉丁/.test(t)) {
+    return preferredPerfIdleStyle('dance', 'latin samba', characterId)
+      ?? (idleClipById('lib_C156') ? 'lib_C156' : idleClipById('lib_C62') ? 'lib_C62' : 'lib_C61');
+  }
+  if (/uprock|break[- ]?beat|b[- ]?boy|摇摆舞|搖擺舞/.test(t)) {
+    return preferredPerfIdleStyle('dance', 'breakbeat street', characterId)
+      ?? (idleClipById('lib_C158') ? 'lib_C158' : idleClipById('lib_C61') ? 'lib_C61' : 'lib_C03');
+  }
+  if (/break[- ]?dance|breakdancing|battle|hype|尬舞|霹靂舞|霹雳舞/.test(t)) {
+    return preferredPerfIdleStyle('dance', 'hype breakdance', characterId)
+      ?? (idleClipById('lib_C159') ? 'lib_C159' : idleClipById('lib_C125') ? 'lib_C125' : 'lib_C61');
+  }
+  if (/\bwave\b|waack|synthwave|mid[- ]?tempo|中板|慢搖|慢摇/.test(t)) {
+    return preferredPerfIdleStyle('dance', 'mid-tempo wave', characterId)
+      ?? (idleClipById('lib_C157') ? 'lib_C157' : idleClipById('lib_C112') ? 'lib_C112' : 'lib_C03');
+  }
   const preferred = preferredPerfIdle('dance', text, 'cheerful pop', characterId);
   if (preferred) return preferred;
-  const t = text.toLowerCase();
   if (/jazz|爵士/.test(t)) return idleClipById('lib_C60') ? 'lib_C60' : 'lib_C112';
   if (/robot|機器人|机器人/.test(t)) return idleClipById('lib_C111') ? 'lib_C111' : 'lib_C113';
   if (/party|派對|派对|club|夜店/.test(t)) return idleClipById('lib_C114') ? 'lib_C114' : 'lib_C61';

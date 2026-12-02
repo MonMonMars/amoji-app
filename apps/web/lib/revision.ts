@@ -1248,7 +1248,18 @@
 //   onto one spot. Shapeweld_Idle / Shapeweld_HappyIdle were already shipped
 //   byte-identically as C164/C165, so they were not re-imported. Picker-only,
 //   NOT on the curated rail, no song mapping.
-export const APP_REVISION = 'r2026-12-01.354';
+// r2026-12-02.355: the five Shapeweld clips that shipped as catalogue rows but
+//   had NO routing reference (C156 Samba / C157 WaveDance / C158 Uprock /
+//   C159 Breakdance / C160 Bashful) are now reachable. performance-motion gains
+//   four genre tags (samba/latin ~120, mid-tempo wave ~104, breakbeat ~112,
+//   breakdance ~132), chat-auto-idle asks for those styles explicitly (its
+//   generic 'cheerful pop' hint used to answer lib_C61 and make every genre
+//   branch dead code), and the shy/embarrassed mood resolves the bashful C160
+//   stand instead of dancing. The older first choices (soft ballad → C112,
+//   disco → C116, generic dance → C61) are untouched; the four dance bodies
+//   free the hips/legs in plant-feet (uprock/breakdance leave the ground),
+//   while C160 stays planted. Curated rail untouched — it is owner-pick driven.
+export const APP_REVISION = 'r2026-12-02.355';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

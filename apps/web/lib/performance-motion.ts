@@ -11,8 +11,14 @@
 //   Dance: C112 GentleSway, C113 DancingMedium, C114 DancingParty, C110 Twist,
 //          C118 ClubDancer01, C03 Dance_Loop; also C111 Robot, C119/C124,
 //          C60-62 Jazz/HipHop/Salsa, C09 KayKit
+//   Shapeweld genre bodies (r2026-12-02.355): C156 Samba ~120,
+//          C157 WaveDance ~104, C158 Uprock ~112, C159 Breakdance ~132
 // Soft/ballad → C112 (+ mic); upbeat/party → C114/C118; DJ → C117/C128/C116;
 // twist → C110; robot → C111; jazz/hiphop/salsa → C60/61/62; generic → C03/C113.
+// Genre asks the old router could not reach: samba/latin → C156, mid-tempo /
+// synthwave / wave → C157, breakbeat/uprock → C158, breakdance/hype → C159.
+// C160 ShapeweldBashful is a quiet planted STAND, not a dance — it is routed by
+// chat-auto-idle's shy bucket, never by this song→dance map.
 // Skip C144 sitting + float Mixamo chicken-dance.
 // See public/models/anims/DEFERRED_DANCE_VRMA.md for FBX→VRMA remaining IDs.
 
@@ -25,6 +31,7 @@ export type MotionTag =
   | 'C117' | 'C128' | 'C116' | 'C111'
   | 'C03' | 'C60' | 'C61' | 'C62' | 'C09' | 'C119' | 'C124'
   | 'C125' | 'C126' | 'C127'
+  | 'C156' | 'C157' | 'C158' | 'C159'
   | 'generic-sing' | 'generic-dance';
 
 export interface PerfMotionProfile {
@@ -73,6 +80,14 @@ export const STYLE_BPM: Readonly<Record<string, number>> = {
   cantopop: 104,
   jpop: 128,
   uspop: 112,
+  // Shapeweld genre asks (r2026-12-02.355). These are honest style tempos for
+  // the *track*, so mixer timeScale lands near 1 on each clip's authored rate:
+  // samba is genuinely fast (counted ~100–120 in 2/4), breakdance is the
+  // fastest floor work here, uprock/wave are mid-tempo.
+  'latin samba': 120,
+  'mid-tempo wave': 104,
+  'breakbeat street': 112,
+  'hype breakdance': 132,
 };
 
 export const PERF_MOTION_TAG_LABELS: Record<MotionTag, string> = {
@@ -95,6 +110,10 @@ export const PERF_MOTION_TAG_LABELS: Record<MotionTag, string> = {
   C125: 'BreakdanceFootwork1',
   C126: 'BreakdanceFootwork2',
   C127: 'RumbaDancing',
+  C156: 'ShapeweldSamba',
+  C157: 'ShapeweldWaveDance',
+  C158: 'ShapeweldUprock',
+  C159: 'ShapeweldBreakdance',
   'generic-sing': 'Sing',
   'generic-dance': 'Dance',
 };
@@ -122,6 +141,12 @@ const TAG_CLIP_BPM: Partial<Record<MotionTag, number>> = {
   C125: 112,
   C126: 112,
   C127: 96,
+  // Shapeweld genre bodies: authored loop rates (Samba is fast, Breakdance the
+  // fastest — do not inherit the ~100 Dance VRMA default).
+  C156: 120,
+  C157: 104,
+  C158: 112,
+  C159: 132,
   'generic-sing': 90,
   'generic-dance': 100,
 };
@@ -147,6 +172,12 @@ const PREFERRED: Partial<Record<MotionTag, readonly string[]>> = {
   C125: ['lib_C125', 'lib_C61', 'Dance'],
   C126: ['lib_C126', 'lib_C125', 'Dance'],
   C127: ['lib_C127', 'lib_C62', 'Dance'],
+  // Shapeweld genre bodies lead their own bucket so they are reachable; each
+  // chain then falls back to the proven leggy clips, never to a plant-only id.
+  C156: ['lib_C156', 'lib_C62', 'lib_C127', 'Dance'],
+  C157: ['lib_C157', 'lib_C112', 'lib_C03', 'Dance'],
+  C158: ['lib_C158', 'lib_C61', 'lib_C03', 'Dance'],
+  C159: ['lib_C159', 'lib_C125', 'lib_C61', 'Dance'],
   // Always have a real singing / dancing body clip in the preferred chain.
   'generic-sing': ['Sing', 'lib_C116', 'lib_C112', 'lib_C117'],
   'generic-dance': ['Dance', 'lib_C61', 'lib_C03', 'lib_C113'],
@@ -186,8 +217,15 @@ export function motionTagFor(
   if (cid.includes('robot')) return 'C111';
   if (cid.includes('jazz')) return 'C60';
   if (cid.includes('hiphop') || cid.includes('hip-hop')) return 'C61';
-  if (cid.includes('salsa') || cid.includes('samba') || cid.includes('rumba')) return 'C62';
-  if (cid.includes('footwork') || cid.includes('breakdance')) return 'C125';
+  // Shapeweld bodies lead their own genre before the generic Latin / footwork
+  // catch-alls (C62 salsa family, C125 breakdance-footwork).
+  if (cid.includes('samba')) return 'C156';
+  if (cid.includes('wavedance') || cid.includes('wave-dance') || cid.includes('wave_dance')) return 'C157';
+  if (cid.includes('uprock') || cid.includes('breakbeat') || cid.includes('break-beat')) return 'C158';
+  // Footwork ids are the older C125/C126 breakdance-footwork bodies.
+  if (cid.includes('footwork')) return 'C125';
+  if (cid.includes('breakdance')) return 'C159';
+  if (cid.includes('salsa') || cid.includes('rumba')) return 'C62';
   if (cid.includes('kaykit')) return 'C09';
   if (cid.includes('club')) return 'C118';
 
@@ -202,8 +240,20 @@ export function motionTagFor(
   if (s.includes('robot')) return 'C111';
   if (s.includes('jazz')) return 'C60';
   if (s.includes('hiphop') || s.includes('hip-hop')) return 'C61';
-  if (s.includes('salsa') || s.includes('samba') || s.includes('rumba')) return 'C62';
-  if (s.includes('break') || s.includes('footwork')) return 'C125';
+  // Shapeweld genre buckets (r2026-12-02.355). chat-auto-idle asks for these
+  // explicit style strings; order matters — samba before the salsa family and
+  // breakdance before the loose 'break' → C125 footwork catch below.
+  if (s.includes('samba') || s.includes('森巴') || s.includes('桑巴') || s.includes('latin')) return 'C156';
+  if (s.includes('uprock') || s.includes('breakbeat') || s.includes('street dance')) return 'C158';
+  // Footwork styles keep the older C125 body; only bare breakdance → C159.
+  if (s.includes('footwork')) return 'C125';
+  if (s.includes('breakdance') || s.includes('b-boy') || s.includes('hype')) return 'C159';
+  if (
+    s.includes('wave dance') || s.includes('wavedance')
+    || s.includes('mid-tempo') || s.includes('midtempo') || s.includes('synthwave')
+  ) return 'C157';
+  if (s.includes('salsa') || s.includes('rumba')) return 'C62';
+  if (s.includes('break')) return 'C125';
   if (s.includes('kaykit')) return 'C09';
   if (s.includes('opera') || s.includes('folk choral')) {
     return kind === 'song' ? 'C116' : 'C113';
