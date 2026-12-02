@@ -177,7 +177,8 @@ the list dates):
   preservation commit `d123bfd2`, 5 files, +399/−10). It lived **only** on `D:\amoji-wt-camera`:
   an interrupted push had left `origin` at the older `69ec7a8b`. Rescued 2026-12-02 with a plain
   (non-force) push — `origin` now reports `d123bfd2`. Do not force-push, reset, or delete this
-  branch or that worktree; that commit is still the only copy of the work in a reviewable form.
+  branch or that worktree — it is the only remote copy of that WIP, and nothing on `origin/main`
+  carries the change yet.
 
 Teardown order (from `docs/WORKTREE_SAFETY.md`), all three steps:
 
