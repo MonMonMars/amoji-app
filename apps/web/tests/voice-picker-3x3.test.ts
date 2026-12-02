@@ -16,9 +16,9 @@
  *
  * Where a language cannot reach three, the expected number is the catalogue
  * ceiling, not a wish — 2026-12-02: the Edge pool serves TWO Cantonese
- * females (HiuMaan, HiuGaai) and THREE Japanese females (Nanami, Aoi, Mayu),
- * but only one Cantonese male (WanLung) and one Japanese male (Keita). The
- * male rows therefore stop short and say so; the female rows reach the cap.
+ * females (HiuMaan, HiuGaai), but only one Cantonese male (WanLung) and, in
+ * Japanese, only one of each (Nanami, Keita — Aoi/Mayu answer 502 "Unsupported
+ * voice"). The short rows therefore stop short and say so.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { selectRelayVoiceButtons, selectTtsButtons } from '../lib/tts-button-registry';
@@ -45,7 +45,7 @@ const EXPECTED: Record<VoiceLocale, { female: number; male: number }> = {
   // Two, not three: gTTS has exactly two distinct Mandarin females (zh-CN,
   // zh-TW). The old third button was tl=zh-HK, the same MP3 as zh-CN.
   zh: { female: 2, male: 3 },
-  ja: { female: 3, male: 1 },
+  ja: { female: 1, male: 1 },
   en: { female: 3, male: 3 },
 };
 
@@ -181,8 +181,8 @@ describe('the free-tier note explains a short row instead of looking broken', ()
     })).toBe('Cantonese: 2 female + 1 male available on the free voice tier.');
     expect(t('en', 'voiceFreeTierLimit', {
       language: t('en', 'voiceRegionJapanese'),
-      female: '3',
+      female: '1',
       male: '1',
-    })).toBe('Japanese: 3 female + 1 male available on the free voice tier.');
+    })).toBe('Japanese: 1 female + 1 male available on the free voice tier.');
   });
 });

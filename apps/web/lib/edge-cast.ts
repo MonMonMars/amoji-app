@@ -1,9 +1,10 @@
 // Per-character Edge voice. Every roster id still gets its own slot: a
 // gender-correct voice, then a pitch and pace no other character in that
-// language shares. The PICKER offers more females than the cast pool does
-// (Cantonese HiuMaan + HiuGaai; Japanese Nanami + Aoi + Mayu) so a user pick
-// can change the sound; the cast keeps one default female per language and
-// separates characters with pitch/pace. Web Speech uses the same pitch/pace.
+// language shares. The PICKER offers both Cantonese females (HiuMaan +
+// HiuGaai) so a user pick can change the sound; Japanese still has one
+// reachable female (Nanami — the pool refuses Aoi/Mayu), so its characters are
+// separated by pitch/pace. The cast keeps one default female per language.
+// Web Speech uses the same pitch/pace.
 
 import { CHARACTERS } from './prefs';
 import type { VoiceLocale } from './voice-catalog';

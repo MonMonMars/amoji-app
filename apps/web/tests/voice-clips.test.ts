@@ -237,8 +237,10 @@ describe('TTS button registry', () => {
     // followed were also one female MP3. Then the owner trimmed the picker to
     // three per gender (2026-12-01), and a second pass dropped Mandarin's
     // duplicate (zh-HK = zh-CN). 2026-12-02 restored the reachable Edge
-    // females: 2 yue + 2 zh + 3 ja + 3 en = 10.
-    expect(buttons).toHaveLength(10);
+    // females Cantonese can serve: 2 yue + 2 zh + 1 ja + 3 en = 8. Japanese
+    // stays at one because the pool refuses Aoi/Mayu (1007 "Unsupported
+    // voice"), and a refused id would be a second label over Nanami.
+    expect(buttons).toHaveLength(8);
     expect(buttons.every((b) => b.engine === 'gtts' && b.shipping)).toBe(true);
     expect(new Set(buttons.map(ttsButtonKey)).size).toBe(buttons.length);
     expect(new Set(buttons.map((b) => b.id)).size).toBe(buttons.length);
@@ -248,10 +250,9 @@ describe('TTS button registry', () => {
     expect(selectTtsButtons('en')).toHaveLength(TIER_A_COUNTS.en);
     expect(selectTtsButtons('yue').map((b) => b.tl)).toEqual(['yue', 'yue-HK']);
     expect(selectTtsButtons('zh').map((b) => b.tl)).toEqual(['zh-CN', 'zh-TW']);
-    // Three Japanese females share the `ja` gTTS handle on purpose: each names
-    // its own Edge speaker (Nanami / Aoi / Mayu), so the audio still differs.
-    expect(selectTtsButtons('ja').map((b) => b.tl)).toEqual(['ja', 'ja', 'ja']);
-    expect(new Set(selectTtsButtons('ja').map((b) => b.edgeVoiceId)).size).toBe(3);
+    // Japanese has ONE female in the free pool: Aoi/Mayu answer 502
+    // "Unsupported voice", so the single `ja` code names one Edge speaker.
+    expect(selectTtsButtons('ja').map((b) => b.tl)).toEqual(['ja']);
     const enTls = selectTtsButtons('en').map((b) => b.tl);
     expect(enTls).toEqual(['en-US', 'en-GB', 'en-AU']);
     expect(new Set(enTls).size).toBe(3);

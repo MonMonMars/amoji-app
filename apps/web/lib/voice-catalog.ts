@@ -77,15 +77,16 @@ export const VOICE_CATALOG: readonly VoiceOption[] = [
   { locale: 'zh', engine: 'piper', gender: 'female', id: 'zh_CN-huayan-medium', shipping: false, license: 'MIT', latency: 'low', notes: 'Piper zh_CN. Not bundled.' },
 
   { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-NanamiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Default Japanese female (mid pitch button).' },
-  // 2026-12-02: Aoi and Mayu are real Edge neural speakers and are now
-  // shipping picker voices, so a Japanese female pick has more than one
-  // possible sound. The 2026-11-29 note below them claimed each answered 502
-  // on three probes; a re-probe on 2026-12-02 got 502 for EVERY voice,
-  // including zh-HK-HiuMaanNeural, which is verified good — so those 502s were
-  // a relay-wide outage, not a per-voice refusal. Nanami stays first so the
-  // unpinned default is unchanged.
-  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-AoiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Japanese female — second distinct speaker.' },
-  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-MayuNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Japanese female — third distinct speaker.' },
+  // 2026-12-02 probe (via the voice proxy): Aoi and Mayu are NOT in the free
+  // read-aloud pool. `POST` with `<voice name="ja-JP-AoiNeural">` answers
+  // `upstream closed 1007: Unsupported voice ja-JP-AoiNeural` (502), and Mayu
+  // the same, while Nanami and Keita answered 200 audio/mpeg in the same run.
+  // They stay catalogued with `shipping: false`: a shipping id that the pool
+  // refuses falls back to the locale default after the 502, so the button
+  // would be a second label over Nanami's audio — the exact "many buttons, one
+  // sound" bug. Japanese therefore keeps one reachable female.
+  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-AoiNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (1007 Unsupported voice, 2026-12-02). Not a button.' },
+  { locale: 'ja', engine: 'edge', gender: 'female', id: 'ja-JP-MayuNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Not in the free read-aloud pool (1007 Unsupported voice, 2026-12-02). Not a button.' },
   // Daichi/Naoki (male) deliberately stay non-shipping: the Japanese male row
   // keeps the one verified male (Keita) rather than guessing at a second.
   { locale: 'ja', engine: 'edge', gender: 'male', id: 'ja-JP-KeitaNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Default (and only) Japanese male in the free pool.' },

@@ -114,13 +114,14 @@ describe('one button per genuinely different voice', () => {
     // 58 Edge short names all collapsed to one voice; the old fix then made
     // female/male × deep/mid/bright clones of the SAME female MP3. The owner
     // then asked for a trim (2026-12-01) and no repeated voice: one button per
-    // real speaker, capped at three per gender. 2026-12-02 restored the
-    // Cantonese/Japanese Edge females (HiuGaai, Aoi, Mayu), so the female grid
-    // is yue 2 + zh 2 + ja 3 + en 3 = 10.
-    expect(selectTtsButtons()).toHaveLength(10);
+    // real speaker, capped at three per gender. 2026-12-02 restored the second
+    // Cantonese Edge female (HiuGaai), so the female grid is
+    // yue 2 + zh 2 + ja 1 + en 3 = 8. Japanese keeps ONE: the pool refuses
+    // Aoi/Mayu with 1007 "Unsupported voice".
+    expect(selectTtsButtons()).toHaveLength(8);
     expect(selectTtsButtons('yue')).toHaveLength(2);
     expect(selectTtsButtons('zh')).toHaveLength(2);
-    expect(selectTtsButtons('ja')).toHaveLength(3);
+    expect(selectTtsButtons('ja')).toHaveLength(1);
     expect(selectTtsButtons('en')).toHaveLength(3);
   });
 
@@ -132,17 +133,17 @@ describe('one button per genuinely different voice', () => {
     }
   });
 
-  it('marks single-speaker langs (ja on gTTS) vs multi-speaker (zh/en/yue)', () => {
+  it('marks single-speaker langs (ja) vs multi-speaker (zh/en/yue)', () => {
     expect(distinctVoiceCount('yue')).toBe(2);
-    expect(distinctVoiceCount('ja')).toBe(3);
+    expect(distinctVoiceCount('ja')).toBe(1);
     // zh has TWO, not three: zh-HK is the zh-CN MP3 (measured 2026-12-01), so
     // the only genuinely distinct Mandarin gTTS females are zh-CN and zh-TW.
     expect(distinctVoiceCount('zh')).toBe(2);
     expect(distinctVoiceCount('en')).toBe(3);
     // yue ships two Google codes (yue, yue-HK), so it is no longer a
     // single-code locale — the two Edge speakers differ even though the gTTS
-    // fallback is one woman. Japanese has one Google code for three Edge
-    // voices, so "single Google speaker" is still true there.
+    // fallback is one woman. Japanese keeps one code and one reachable Edge
+    // speaker (Aoi/Mayu 502 "Unsupported voice").
     expect(isSingleVoiceLocale('ja')).toBe(true);
     expect(isSingleVoiceLocale('yue')).toBe(false);
     expect(isSingleVoiceLocale('zh')).toBe(false);
@@ -165,7 +166,7 @@ describe('one button per genuinely different voice', () => {
   });
 
   it('agrees with TIER_A_COUNTS', () => {
-    expect(TIER_A_COUNTS).toEqual({ yue: 2, zh: 2, ja: 3, en: 3 });
+    expect(TIER_A_COUNTS).toEqual({ yue: 2, zh: 2, ja: 1, en: 3 });
   });
 
   it('labels each button with its actual source gender and natural tier', () => {
@@ -197,8 +198,8 @@ describe('voice row and picker are capability-gated', () => {
   });
 
   it('the row explains a short row as a free-tier limit, not a bug', () => {
-    // yue is 2F/1M and ja is 3F/1M in the free pool, so the row says by how
-    // much the MALE side falls short instead of offering a duplicate speaker.
+    // yue is 2F/1M and ja is 1F/1M in the free pool, so the row says by how
+    // much the tier falls short instead of offering a duplicate speaker.
     expect(row).toContain('freeTierCeiling');
     expect(row).toContain('showsFreeTierLimitNote');
     expect(row).toContain("t(lang, 'voiceFreeTierLimit'");

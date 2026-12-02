@@ -315,7 +315,6 @@ export type StrKey =
   | 'ttsPicksPreview' | 'ttsPicksEdge' | 'ttsPicksLinkOnly' | 'ttsPicksOfferedAbove'
   | 'voiceRegionCantonese' | 'voiceRegionCantoneseBright'
   | 'voiceRegionMandarin' | 'voiceRegionTaiwan' | 'voiceRegionJapanese'
-  | 'voiceRegionJapaneseAoi' | 'voiceRegionJapaneseMayu'
   | 'voiceRegionUs' | 'voiceRegionUk' | 'voiceRegionAu' | 'voiceRegionIn' | 'voiceRegionNg'
   | 'voiceRegionIe' | 'voiceRegionZa' | 'voiceRegionNz' | 'voiceRegionHkEn' | 'voiceRegionCa'
   | 'voiceRegionSg' | 'voiceRegionHkZh'
@@ -473,8 +472,6 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   voiceRegionMandarin: { en: 'Mandarin', yue: '國語', zh: '普通话', ja: '普通話' },
   voiceRegionTaiwan: { en: 'Taiwan Mandarin', yue: '台灣國語', zh: '台湾国语', ja: '台湾華語' },
   voiceRegionJapanese: { en: 'Japanese', yue: '日文', zh: '日语', ja: '日本語' },
-  voiceRegionJapaneseAoi: { en: 'Japanese (Aoi)', yue: '日文（葵）', zh: '日语（葵）', ja: '日本語（葵）' },
-  voiceRegionJapaneseMayu: { en: 'Japanese (Mayu)', yue: '日文（真夕）', zh: '日语（真夕）', ja: '日本語（真夕）' },
   voiceRegionUs: { en: 'US English', yue: '美國英文', zh: '美式英语', ja: 'アメリカ英語' },
   voiceRegionUk: { en: 'UK English', yue: '英國英文', zh: '英式英语', ja: 'イギリス英語' },
   voiceRegionAu: { en: 'Australian English', yue: '澳洲英文', zh: '澳洲英语', ja: 'オーストラリア英語' },

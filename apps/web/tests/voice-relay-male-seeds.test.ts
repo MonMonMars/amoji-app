@@ -111,10 +111,11 @@ describe('the relay gate decides whether a male button exists at all', () => {
   it('offers the male buttons while the relay is configured', () => {
     expect(edgeRelayAvailable()).toBe(true);
     // Numbering continues after that language's Google speakers. 2026-12-02
-    // added a reachable second Cantonese female (HiuGaai) and two Japanese
-    // ones (Aoi, Mayu), so yue and ja males start later: yue #1..#2 → #3,
-    // zh #1..#2 → #3..#5, ja #1..#3 → #4, en #1..#3 → #4..#6.
-    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 3, zh: 3, ja: 4, en: 4 };
+    // added a reachable second Cantonese female (HiuGaai, verified to
+    // synthesise different audio through the voice proxy), so the yue male
+    // starts at #3. Japanese has no second female in the free pool (Aoi/Mayu
+    // 502 "Unsupported voice"), so ja stays at #2.
+    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 3, zh: 3, ja: 2, en: 4 };
     const counts: Record<(typeof LOCALES)[number], number> = { yue: 1, zh: 3, ja: 1, en: 3 };
     for (const locale of LOCALES) {
       const buttons = selectRelayVoiceButtons(locale);
@@ -164,12 +165,13 @@ describe('the relay gate decides whether a male button exists at all', () => {
 });
 
 describe('the male seeds do not widen the gTTS contract', () => {
-  it('keeps the honest Google list at ten female speakers in every gate state', () => {
+  it('keeps the honest Google list at eight female speakers in every gate state', () => {
     for (const relay of [DEFAULT_TTS_PROXY, '']) {
       setTtsProxy(relay);
-      // 2 yue + 2 zh + 3 ja + 3 en. zh dropped its duplicate `tl=zh-HK`
-      // button (same MP3 as `tl=zh-CN`); yue/ja got their Edge females back.
-      expect(selectTtsButtons()).toHaveLength(10);
+      // 2 yue + 2 zh + 1 ja + 3 en. zh dropped its duplicate `tl=zh-HK` button
+      // (same MP3 as `tl=zh-CN`); yue got its second Edge female back. Japanese
+      // stays at one: the pool refuses Aoi/Mayu with 1007 "Unsupported voice".
+      expect(selectTtsButtons()).toHaveLength(8);
       expect(selectTtsButtons().every((b) => b.engine === 'gtts')).toBe(true);
       expect(selectTtsButtons().every((b) => b.deliveryGender === 'female')).toBe(true);
     }

@@ -114,12 +114,7 @@ describe('Settings VoicePicker parity with select TtsVoiceRow', () => {
       const buttons = selectTtsButtons(locale);
       expect(buttons.every((b) => b.deliveryGender === 'female'), locale).toBe(true);
       expect(buttons.every((b) => engineIsOffered(b.engine))).toBe(true);
-      // A gTTS pick is addressed by `gtts:<tl>:<gender>:<tier>`. Japanese has a
-      // single Google `tl` but three female Edge speakers, so its 2nd/3rd seeds
-      // carry the same stable `edge:<neural>` id the relay male row uses —
-      // otherwise all three would be `gtts:ja:f:mid` and two picks would
-      // overwrite each other (see voice-capability.ts VOICE_SEEDS).
-      expect(buttons.every((b) => b.id.startsWith('gtts:') || b.id.startsWith('edge:'))).toBe(true);
+      expect(buttons.every((b) => b.id.startsWith('gtts:'))).toBe(true);
     }
   });
 });

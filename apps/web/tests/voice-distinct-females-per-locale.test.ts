@@ -1,21 +1,30 @@
 /**
  * PERMANENT REGRESSION — owner report: "all female voices sound the same in
- * mandarin", and (2026-12-02 audit) Cantonese and Japanese each exposed ONE
- * reachable female voice.
+ * mandarin". The 2026-12-02 audit (every tap-able button resolved) found the
+ * real cause was REACHABILITY, not synthesis: Cantonese had ONE reachable
+ * female voice even though `zh-HK-HiuGaaiNeural` was already in the catalogue,
+ * because it was not a shipping Edge id, so `resolveEdgeVoice` ignored it and
+ * every female tap fell back to `zh-HK-HiuMaanNeural`. Two labels, one sound.
  *
- * Root cause was reachability, not synthesis: the catalogue already had
- * `zh-HK-HiuGaaiNeural`, `ja-JP-AoiNeural` and `ja-JP-MayuNeural`, but none of
- * them was a shipping Edge id, so `resolveEdgeVoice` ignored the id and every
- * female tap fell back to the locale default (`zh-HK-HiuMaanNeural`,
- * `ja-JP-NanamiNeural`). Two labels, one sound.
+ * Japanese was the same shape but cannot be fixed the same way: `ja-JP-AoiNeural`
+ * and `ja-JP-MayuNeural` are catalogued, but the free read-aloud pool refuses
+ * them (`upstream closed 1007: Unsupported voice`, HTTP 502) while Nanami and
+ * Keita answered 200 in the same run on 2026-12-02. Shipping a refused id
+ * would fall back to the locale default after the 502 — a second label over
+ * Nanami's audio, i.e. the very bug this file guards. So the test pins the
+ * honest ceiling instead of a wish, and pins that the refused ids cannot come
+ * back as buttons.
  *
- * This file asserts the two things the owner can hear:
+ * What it asserts:
  *
- *   1. every locale has at least TWO distinct resolved female voices; and
- *   2. no two TAP-ABLE buttons in one locale resolve to the same voice.
+ *   1. every locale reaches the number of distinct resolved female voices the
+ *      pool really serves (yue 2, zh 2, ja 1, en 3 — all >= 2 except the
+ *      refused Japanese pool);
+ *   2. no two TAP-ABLE buttons in one locale resolve to the same voice; and
+ *   3. every female-labelled button resolves to a female speaker.
  *
- * "Tap-able" is the same surface the Settings page renders: the picker grid +
- * the relay male row + user-added extras + catalogue rows that still get an
+ * "Tap-able" is the surface the Settings page renders: the picker grid + the
+ * relay male row + user-added extras + catalogue rows that still get an
  * audition control. A catalogue row whose voice the picker already offers is
  * not a button (see ttsAppPickHasAudition) — that is the de-dupe, and the pairs
  * the owner named are asserted here so the audition cannot quietly come back.
@@ -29,12 +38,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   isFemaleNeuralVoice,
   isMaleNeuralVoice,
+  isShippingEdgeVoice,
   type VoiceLocale,
 } from '../lib/voice-catalog';
 import {
   addVoiceOption,
   voiceAddRemaining,
   voiceChoiceById,
+  voiceChoicesFor,
 } from '../lib/voice-capability';
 import {
   pickerEdgeVoiceIds,
@@ -52,6 +63,16 @@ import { resetVoiceExtras } from '../lib/voice-extras';
 import { resetVoicePicks, saveVoicePick, voicePickFor } from '../lib/voice-picks';
 
 const LOCALES: readonly VoiceLocale[] = ['yue', 'zh', 'ja', 'en'];
+
+/**
+ * Distinct female voices the free pool really serves, as a MINIMUM: catalogue
+ * rows that are not picker buttons can add more (Mandarin's Xiaobei/Xiaoni/
+ * Xiaoyi/HsiaoYu auditions, English's regional extras). Japanese is 1 on
+ * purpose: Aoi/Mayu answer 502 "Unsupported voice" (probed 2026-12-02), and a
+ * refused id would just replay Nanami. Raised only with a probe that proves
+ * the second speaker returns audio.
+ */
+const REACHABLE_FEMALES: Record<VoiceLocale, number> = { yue: 2, zh: 2, ja: 1, en: 3 };
 
 interface TapButton {
   id: string;
@@ -114,7 +135,7 @@ afterEach(() => {
   setTtsProxy(DEFAULT_TTS_PROXY);
 });
 
-describe('every locale offers at least two distinct female voices', () => {
+describe('every locale exposes the female voices the pool really serves', () => {
   it('counts the resolved voices, not the labels', () => {
     for (const locale of LOCALES) {
       addEveryExtra(locale);
@@ -123,7 +144,12 @@ describe('every locale offers at least two distinct female voices', () => {
         .map((b) => resolved(locale, b));
       const distinct = new Set(female);
       expect(distinct.size, `${locale}: ${[...distinct].join(', ')}`)
-        .toBeGreaterThanOrEqual(2);
+        .toBeGreaterThanOrEqual(REACHABLE_FEMALES[locale]);
+      // Every locale except the refused Japanese pool still has a choice.
+      if (locale !== 'ja') {
+        expect(distinct.size, `${locale}: ${[...distinct].join(', ')}`)
+          .toBeGreaterThanOrEqual(2);
+      }
       // Female-labelled means a female speaker, never a man.
       for (const voice of distinct) {
         expect(isFemaleNeuralVoice(voice), `${locale} ${voice}`).toBe(true);
@@ -132,19 +158,34 @@ describe('every locale offers at least two distinct female voices', () => {
     }
   }, 20_000);
 
-  it('names the Cantonese and Japanese voices the audit found missing', () => {
+  it('names the Cantonese voice the audit found missing', () => {
     const yue = new Set(
       tapButtons('yue').filter((b) => b.gender === 'female').map((b) => resolved('yue', b)),
     );
     expect(yue.has('zh-HK-HiuMaanNeural'), 'HiuMaan').toBe(true);
     expect(yue.has('zh-HK-HiuGaaiNeural'), 'HiuGaai').toBe(true);
+    // Both are shipping ids: without that, resolveEdgeVoice falls back to
+    // HiuMaan and the second button is a second label over one woman.
+    expect(isShippingEdgeVoice('zh-HK-HiuGaaiNeural')).toBe(true);
+  }, 20_000);
 
+  it('keeps the voices the free pool refuses out of the picker', () => {
+    // Probed 2026-12-02: these answer `upstream closed 1007: Unsupported
+    // voice` (502), not audio, so a button for one would end up replaying
+    // Nanami — two buttons, one sound.
+    for (const id of ['ja-JP-AoiNeural', 'ja-JP-MayuNeural']) {
+      expect(isShippingEdgeVoice(id), id).toBe(false);
+      expect(pickerEdgeVoiceIds('ja'), id).not.toContain(id);
+    }
+    // ...and the one Japanese female that works is still a real button.
     const ja = new Set(
       tapButtons('ja').filter((b) => b.gender === 'female').map((b) => resolved('ja', b)),
     );
     expect(ja.has('ja-JP-NanamiNeural'), 'Nanami').toBe(true);
-    expect(ja.has('ja-JP-AoiNeural'), 'Aoi').toBe(true);
-    expect(ja.has('ja-JP-MayuNeural'), 'Mayu').toBe(true);
+    expect(
+      voiceChoicesFor('ja').some((c) => c.edgeVoiceId === 'ja-JP-NanamiNeural'),
+      'Nanami must stay a picker choice',
+    ).toBe(true);
   }, 20_000);
 });
 

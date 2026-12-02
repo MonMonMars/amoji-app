@@ -261,14 +261,6 @@ interface VoiceSeed {
    * verbatim, so two buttons can never collapse onto one neural speaker.
    */
   edgeVoiceId: string;
-  /**
-   * Stable picker/pin id, only needed when two seeds share one Google `tl`.
-   * gTTS selects a speaker by `tl` alone, so Japanese (one `tl`) cannot tell
-   * its three female Edge voices apart by code; those seeds use the same
-   * `edge:<neural name>` id the relay male row already uses. Every other seed
-   * derives its id from `tl` + gender + tier and leaves this unset.
-   */
-  id?: string;
 }
 
 /**
@@ -309,23 +301,29 @@ interface VoiceSeed {
  *        HiuGaai  Cantonese, brighter register  (yue-HK tag)
  *   zh   Xiaoxiao Mainland standard  (zh-CN)
  *        HsiaoChen Taiwan             (zh-TW)
- *   ja   Nanami / Aoi / Mayu — three real Edge speakers
+ *   ja   Nanami   the only Japanese female the free read-aloud pool serves
  *   en   Jenny    US
  *        Sonia    UK
  *        Natasha  Australia
  *
- * 2026-12-02 (reachability): Cantonese and Japanese were each down to ONE
- * reachable female because the picker's second/third Edge ids had been removed
- * or marked non-shipping. The catalogue always had them; the picker did not,
- * so every female tap resolved to the same woman. HiuGaai, Aoi and Mayu are
- * restored as shipping ids. The invariant is unchanged: one button = one Edge
- * id, and a tap applies to the NEXT reply (the utterance pin), never mid-line.
+ * 2026-12-02 (reachability): Cantonese was down to ONE reachable female because
+ * the picker's second Edge id had been removed with the second button. The
+ * catalogue always had HiuGaai; the picker did not, so every yue female tap
+ * resolved to HiuMaan. HiuGaai is restored as a shipping id and is a genuinely
+ * different speaker on the neural tier (probed 2026-12-02 through the voice
+ * proxy: 28 944 vs 34 272 bytes, different hashes). Japanese stays at ONE
+ * female because the pool REFUSES a second: `ja-JP-AoiNeural` and
+ * `ja-JP-MayuNeural` answer `upstream closed 1007: Unsupported voice` (502)
+ * while Nanami and Keita answer 200 in the same run. Shipping them would be a
+ * second label over Nanami's audio — the exact bug this file exists to stop.
+ * The invariant is unchanged: one button = one Edge id, and a tap applies to
+ * the NEXT reply (the utterance pin), never mid-line.
  *
  * The gTTS fallback caveat is honest and unavoidable: `tl=yue` and `tl=yue-HK`
- * return the same MP3, and Japanese has one `tl`. The distinct Cantonese and
- * Japanese voices are distinct on the Edge/relay tier, which is the audible
- * tier on desktop and Android. On the Google tier alone those buttons
- * collapse; that is a limit of the free MP3 endpoint, not of the picker.
+ * return the same MP3. The two Cantonese voices differ on the Edge/relay tier,
+ * which is the audible tier on desktop and Android. On the Google tier alone
+ * those buttons collapse; that is a limit of the free MP3 endpoint, not of the
+ * picker.
  */
 const VOICE_SEEDS: readonly VoiceSeed[] = [
   // One seed = one button = one Edge id. Every id below is a shipping Edge
@@ -345,22 +343,15 @@ const VOICE_SEEDS: readonly VoiceSeed[] = [
   { locale: 'zh', tl: 'zh-CN', deliveryGender: 'female', labelKey: 'voiceRegionMandarin', edgeVoiceId: 'zh-CN-XiaoxiaoNeural' },
   { locale: 'zh', tl: 'zh-TW', deliveryGender: 'female', labelKey: 'voiceRegionTaiwan', edgeVoiceId: 'zh-TW-HsiaoChenNeural' },
 
-  // Japanese has ONE Google `tl`, so the id must name the neural speaker
-  // instead of the code. Without explicit ids all three would be
-  // `gtts:ja:f:mid` and two picks would overwrite each other.
+  // Japanese: ONE Google `tl` and ONE reachable Edge female. Aoi/Mayu answer
+  // 502 "Unsupported voice" on the free read-aloud pool (probed 2026-12-02;
+  // Nanami/Keita answered 200 in the same run), so they are not buttons.
   { locale: 'ja', tl: 'ja', deliveryGender: 'female', labelKey: 'voiceRegionJapanese', edgeVoiceId: 'ja-JP-NanamiNeural' },
-  { locale: 'ja', tl: 'ja', deliveryGender: 'female', labelKey: 'voiceRegionJapaneseAoi', edgeVoiceId: 'ja-JP-AoiNeural', id: edgeChoiceSeedId('ja-JP-AoiNeural') },
-  { locale: 'ja', tl: 'ja', deliveryGender: 'female', labelKey: 'voiceRegionJapaneseMayu', edgeVoiceId: 'ja-JP-MayuNeural', id: edgeChoiceSeedId('ja-JP-MayuNeural') },
 
   { locale: 'en', tl: 'en-US', deliveryGender: 'female', labelKey: 'voiceRegionUs', edgeVoiceId: 'en-US-JennyNeural' },
   { locale: 'en', tl: 'en-GB', deliveryGender: 'female', labelKey: 'voiceRegionUk', edgeVoiceId: 'en-GB-SoniaNeural' },
   { locale: 'en', tl: 'en-AU', deliveryGender: 'female', labelKey: 'voiceRegionAu', edgeVoiceId: 'en-AU-NatashaNeural' },
 ];
-
-/** `edge:<neural name>` — same shape as the relay male row's stable id. */
-function edgeChoiceSeedId(edgeVoiceId: string): string {
-  return `edge:${edgeVoiceId}`;
-}
 
 function expandSeeds(seeds: readonly VoiceSeed[]): VoiceChoice[] {
   const counts: Partial<Record<VoiceLocale, number>> = {};
@@ -370,7 +361,7 @@ function expandSeeds(seeds: readonly VoiceSeed[]): VoiceChoice[] {
       const n = (counts[seed.locale] ?? 0) + 1;
       counts[seed.locale] = n;
       out.push({
-        id: seed.id ?? voiceChoiceId(seed.tl, seed.deliveryGender, pitchTier),
+        id: voiceChoiceId(seed.tl, seed.deliveryGender, pitchTier),
         locale: seed.locale,
         engine: 'gtts',
         tl: seed.tl,
@@ -439,12 +430,11 @@ const DEFAULT_TL: Record<VoiceLocale, string> = {
  *
  * Limits stated plainly: Cantonese has exactly one male (WanLung) and
  * Japanese exactly one (Keita) — the pool lists no other synthesisable MALE
- * ids for those languages. zh-TW-YunJhe, ja-JP-Daichi/Naoki and the
+ * ids for those languages. zh-TW-YunJhe, ja-JP-Mayu/Aoi/Daichi/Naoki and the
  * *Multilingual* near-duplicates answer 502, so they are not seeds.
- * `voice-one-button-one-voice.test.ts` pins that refusal. (The 2026-11-29
- * note here also listed ja-JP-Mayu/Aoi; the 2026-12-02 re-probe showed the
- * 502s were a relay-wide outage, and those two are FEMALE seeds in
- * VOICE_SEEDS above, not male seeds.)
+ * `voice-one-button-one-voice.test.ts` pins that refusal. (Aoi/Mayu are also
+ * non-shipping FEMALE ids for the same reason — see the 2026-12-02 probe in
+ * VOICE_SEEDS above.)
  */
 export const RELAY_MALE_SEEDS: readonly RelayMaleSeed[] = [
   { locale: 'yue', edgeVoiceId: 'zh-HK-WanLungNeural', labelKey: 'voiceNeuralWanLung' },
@@ -554,9 +544,10 @@ export function relayMaleCount(locale: VoiceLocale): number {
  * names it. Counted from the shipping grid and the male seed list themselves,
  * so a note built from this can never disagree with the buttons above it.
  *
- * 2026-12-02: yue and ja are no longer one-female languages. HiuGaai, Aoi and
- * Mayu are shipping Edge ids, so the female grid reaches 2 (yue) and 3 (ja).
- * The note still explains a short MALE row (one Cantonese / one Japanese man).
+ * 2026-12-02: yue is no longer a one-female language — HiuGaai ships, so the
+ * female grid reaches 2. Japanese stays at 1: the pool refuses Aoi/Mayu with
+ * 1007 "Unsupported voice". The note still explains a short MALE row (one
+ * Cantonese / one Japanese man) and the short Japanese female row.
  */
 export interface FreeTierCeiling {
   female: number;
@@ -587,10 +578,11 @@ export function freeTierCeiling(locale: VoiceLocale): FreeTierCeiling {
 /**
  * True when the free tier cannot fill the three-per-gender picker for this
  * language, so the picker must say why the row is short instead of looking
- * broken. Currently yue (2F/1M), zh (2F/3M) and ja (3F/1M); false only for
+ * broken. Currently yue (2F/1M), zh (2F/3M) and ja (1F/1M); false only for
  * en, which reaches 3+3. Mandarin is short on purpose: gTTS has exactly two
  * distinct female speakers there (zh-CN, zh-TW), and padding a third would
- * repeat one of them — the bug this note explains.
+ * repeat one of them — the bug this note explains. Japanese is short because
+ * the pool refuses Aoi/Mayu (502 "Unsupported voice").
  */
 export function showsFreeTierLimitNote(locale: VoiceLocale): boolean {
   const ceiling = freeTierCeiling(locale);
