@@ -80,25 +80,25 @@ export const CHATTER: Record<ChatterKind, Record<ChatterLang, string[]>> = {
   tutor: {
     en: [
       'Tip: tap my name plate (top left) to change my look, scene, or language — want to try it?',
-      'Tip: drag to spin the camera, scroll or pinch to zoom — give it a go?',
+      'Tip: drag to spin the camera (or hold the middle mouse button and drag to tilt), scroll or pinch to zoom — give it a go?',
       'Tip: tap me directly and see what happens. I dare you~',
       'Tip: the gear (top right) opens my settings — memory, kid mode and more. Fancy a look?',
     ],
     yue: [
       '貼士：撳左上角我個名牌，可以換造型、場景、語言——想唔想試下？',
-      '貼士：撳住拖轉鏡頭，滾輪或雙指縮放——試下吖？',
+      '貼士：撳住拖轉鏡頭（或者按住滑鼠中鍵拖）——滾輪或雙指縮放——試下吖？',
       '貼士：直接撳下我，睇下會點。够膽你就試~',
       '貼士：右上角個齒輪係設定——記憶、小朋友模式都有。想睇睇咩？',
     ],
     zh: [
       '小贴士：点左上角我的名牌，可以换造型、场景、语言——想不想试试？',
-      '小贴士：按住拖动旋转镜头，滚轮或双指缩放——试试看呀？',
+      '小贴士：按住拖动旋转镜头（或按住鼠标中键拖动），滚轮或双指缩放——试试看呀？',
       '小贴士：直接戳我一下，看看会发生什么。敢不敢试~',
       '小贴士：右上角齿轮是设置——记忆、儿童模式都在里面。想看看吗？',
     ],
     ja: [
       'ヒント：左上のネームプレートで相棒・背景・言語を変更——試してみる？',
-      'ヒント：ドラッグで回転、ホイールやピンチでズーム——やってみて？',
+      'ヒント：ドラッグで回転（マウス中ボタンを押したままでもOK）、ホイールやピンチでズーム——やってみて？',
       'ヒント：私を直接タップしてみて。どうなるかな〜',
       'ヒント：右上の歯車は設定——記憶やキッズモードがあるよ。覗いてみる？',
     ],

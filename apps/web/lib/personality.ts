@@ -317,7 +317,7 @@ const APP_TIPS: Record<Lang, readonly string[]> = {
     'Say sing or dance and I will perform.',
     'Tap the mic and talk with your voice.',
     'Type in the box below and I answer.',
-    'Drag to spin the camera. Scroll or pinch to zoom.',
+    'Drag to spin the camera. Hold the middle mouse button and drag to tilt. Scroll or pinch to zoom.',
   ],
   yue: [
     '溫柔咁撳我，我就會有反應。',
@@ -327,7 +327,7 @@ const APP_TIPS: Record<Lang, readonly string[]> = {
     '講唱歌或者跳舞，我就會表演。',
     '撳個咪高峰，就可以用把聲同我傾。',
     '喺下面個框打字，我就會答你。',
-    '拖嚟轉鏡頭，滾輪或者雙指可以縮放。',
+    '拖嚟轉鏡頭，按住滑鼠中鍵拖上下就係揭高揭低。滾輪或者雙指可以縮放。',
   ],
   zh: [
     '温柔地戳我，我就会有反应。',
@@ -337,7 +337,7 @@ const APP_TIPS: Record<Lang, readonly string[]> = {
     '说唱歌或者跳舞，我就会表演。',
     '点麦克风，就可以用声音和我聊。',
     '在下面的框里打字，我就会回答。',
-    '拖动旋转镜头，滚轮或双指可以缩放。',
+    '拖动旋转镜头，按住鼠标中键上下拖动可调整俯仰。滚轮或双指可以缩放。',
   ],
   ja: [
     'やさしくつつくと反応するよ。',
@@ -347,7 +347,7 @@ const APP_TIPS: Record<Lang, readonly string[]> = {
     '「歌って」か「踊って」と言うと披露するよ。',
     'マイクを押せば声で話せるよ。',
     '下の欄に文字を入れると答えるよ。',
-    'ドラッグで回転、ホイールやピンチでズーム。',
+    'ドラッグで回転、マウス中ボタンのドラッグで上下の角度調整。ホイールやピンチでズーム。',
   ],
 };
 

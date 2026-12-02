@@ -109,6 +109,7 @@ import { assembleModular, replaceBodyMeshes, type ModularAssembly } from '../lib
 import { loadModularGltf } from '../lib/modular/load';
 import { publishModularView } from '../lib/modular/storage';
 import { PHI_HOME, PHI_MAX, PHI_MIN } from '../lib/orbit-limits';
+import { applyOrbitDragDelta, attachMiddleDragOrbit } from '../lib/camera-orbit-drag';
 import { CAM_LERP, getMiniGameView, miniGameModelCandidates, registerGroundPick, resolveGameClip, type GameAnim } from '../lib/minigames';
 import { disposeMiniGameStage, updateMiniGameStage } from './minigameStage';
 
@@ -1710,6 +1711,9 @@ export default function CompanionCanvas({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      // PC middle-button drag is its own gesture (lib/camera-orbit-drag);
+      // keep it out of the touch bookkeeping so the two cannot double-apply.
+      if (e.button === 1) return;
       host.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: 0 });
       if (pointers.size === 2) {
@@ -1799,8 +1803,9 @@ export default function CompanionCanvas({
         resetAnim = null;
         applyCamera();
       } else if (p.moved > 6) {
-        orbit.theta -= dx * 0.006;
-        orbit.phi -= dy * 0.005;
+        // ONE shared orbit delta: the touch drag and the PC middle-button
+        // drag (lib/camera-orbit-drag) must never drift apart.
+        applyOrbitDragDelta(orbit, dx, dy);
         resetAnim = null;
         applyCamera();
       }
@@ -2019,6 +2024,15 @@ export default function CompanionCanvas({
     host.addEventListener('pointerup', onPointerUp);
     host.addEventListener('pointercancel', onPointerUp);
     host.addEventListener('wheel', onWheel, { passive: false });
+    // PC: hold the middle / scroll-wheel button and drag to orbit. Same
+    // delta math as the one-finger touch orbit, so PC tilts like iPhone;
+    // the helper also cancels the autoscroll puck and middle-click paste.
+    const detachMiddleDrag = attachMiddleDragOrbit({
+      host,
+      orbit,
+      onStart: () => { resetAnim = null; },
+      onChange: applyCamera,
+    });
 
     const groundNdc = new THREE.Vector2();
     const groundHit = new THREE.Vector3();
@@ -2745,6 +2759,7 @@ export default function CompanionCanvas({
       host.removeEventListener('pointerup', onPointerUp);
       host.removeEventListener('pointercancel', onPointerUp);
       host.removeEventListener('wheel', onWheel);
+      detachMiddleDrag();
       avatar?.root.removeFromParent();
       // dispose optional story-room GLB
       roomRoot.traverse((node) => {
