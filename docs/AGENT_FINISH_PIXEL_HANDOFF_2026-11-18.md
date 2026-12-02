@@ -1,6 +1,6 @@
 # Pixel merge train — agent handoff (2026-11-18 evening)
 
-> **Historical — do not follow as a queue.** Every PR in this ladder has since landed: #528–#548 plus the #530–#539 demo/docs tail in the **r271–r284** train, and the product has moved on to **r2026-12-01.352** / `7df5d040` (2026-12-02). Nothing below is an open merge — the "one-click merge" list would fail today because every PR in it is closed and merged.
+> **Historical — do not follow as a queue.** Every PR in this ladder has since landed: #528–#548 plus the #530–#539 demo/docs tail in the **r271–r284** train, and the product has moved on to **r2026-12-01.352** (2026-12-02). Nothing below is an open merge — the "one-click merge" list would fail today because every PR in it is closed and merged.
 >
 > **Current state:** [`PROJECT_STATUS.md`](./PROJECT_STATUS.md) · the 2026-12-02 pack (`HANDOFF_2026-12-02/`) · live `r2026-12-01.352`.
 

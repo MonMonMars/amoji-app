@@ -6,7 +6,7 @@
 **Phone smoke:** [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) — the only place an item becomes **Done**  
 **Visual board:** [Pages](https://monmonmars.github.io/amoji-app/docs/project-status.html) · repo [`project-status.html`](./project-status.html) — hand-maintained HTML that still carries its 2026-11-17 counts; **this file is the truth**, the HTML is decorative  
 **Pixel pickers:** [Pages owner-resources](https://monmonmars.github.io/amoji-app/docs/owner-resources.html) (music · poke · **idle** · **stories** · **news** · **demo** tabs) · local: `cd docs && python3 -m http.server 8765`  
-**`main` tip:** `7df5d040` (**r2026-12-01.352**)  
+**`main` tip:** **r2026-12-01.352** — the tip SHA moves with every docs merge; read it live with `git rev-parse --short origin/main`.  
 **Landed 2026-12-01/02 — #649→#661, `.339`–`.352`:** music/song ghost hand-spin + body shake (#649) · owner's song/listen picks authoritative (#650) · all audio silenced on leaving chat or opening Settings (#651) · PC mouse-wheel card scrolling (#652) · closer startup framing (1.518 m) + star close-up (#653) · star screen with a quit that quits (#654) · Mandarin's two real female speakers (#655) · real Hipparcos sky, 1 627 stars, draggable, no dependency (#656) · rails honour the owner's idle pick + 7 distinct poke sounds (#657) · serial re-stamp (#658) · star screen no longer buries her close-up (#659) · sky licence verified BSD-3-Clause (#660) · smoke rows `ROW: star-gaze` + `ROW: startup-framing` (#661).
 **Owner rule — Merged ≠ Done:** every item above is live and **none of it is device-verified**. Each one still needs a `ROW: … DEVICE: …` report from a real phone in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).
 **Handoff pack (2026-12-02, current):** `HANDOFF_2026-12-02/` in this folder — packed by a parallel agent; that pack carries the long detail, this board stays the short truth if the two ever disagree.  
@@ -14,7 +14,7 @@
 
 ## Waiting on Pixel (owner)
 
-**CI:** the 2026-12-01/02 train **landed** on `main` (`7df5d040`, **r2026-12-01.352**). Run `cd apps/web && npm run verify:live` — it must print **r2026-12-01.352**. All three stamps agree (verified 2026-12-02): `lib/revision.ts` `APP_REVISION` = `r2026-12-01.352`, `public/sw.js` `CACHE` = `amoji-r2026-12-01.352`, `public/revision.txt` = `r2026-12-01.352`; live `revision.txt` and live `sw.js` read the same. **No live gap.**
+**CI:** the 2026-12-01/02 train **landed** on `main` (**r2026-12-01.352**). Run `cd apps/web && npm run verify:live` — it must print **r2026-12-01.352**. All three stamps agree (verified 2026-12-02): `lib/revision.ts` `APP_REVISION` = `r2026-12-01.352`, `public/sw.js` `CACHE` = `amoji-r2026-12-01.352`, `public/revision.txt` = `r2026-12-01.352`; live `revision.txt` and live `sw.js` read the same. **No live gap.**
 
 **Pixel（粵）:** **r2026-12-01.352** 已經 live。請喺 **第一屏 hard refresh**（見到 amber **Refresh** 就 tap）。今次有五組要試，全部列喺 [`PHONE_SMOKE.md`](./PHONE_SMOKE.md)：**① 開房距離近咗、個頭有冇被 cut 咗（`ROW: startup-framing`）② 睇星星畫面 — 側面大頭望上天、拖／pinch zoom、quit 返正常 chat 有冇還原 chrome（`ROW: star-gaze`）③ 音樂／唱歌 — 手腕有冇 360° 自轉、身同腳有冇震 ④ 右邊 7 個 poke 掣係咪 7 把唔同聲 ⑤ 國語女聲係咪兩個真唔同人（zh-CN / zh-TW，zh-HK 重複已刪）**。舊問題仍然等答案：**C14 / C15 / C16 / C18 四隻 Mixamo idle 係「貼地」定「浮腳」？**
 
@@ -28,7 +28,7 @@
 | **Next stamp** | Nothing above **`.352`** exists yet, so the next unused stamp is **`r2026-12-01.353`** — confirm against `lib/revision.ts` before stamping. (`.341`/`.342`/`.344` were reserved on branches and never reached `main`; `.349` exists only because #658 re-stamped the Mandarin fix.) Bump `APP_REVISION` + `sw.js` `CACHE` + `revision.txt` together, never one of the three. |
 | Merged train (historical) | r271 #553 · r272 #554 · r273 #543 · r274 #545 · r275 #548 · r276 #534 · r277 #535 · r278 #555 · r279 #530 · r280 #556 |
 
-**Gap vs live (.352):** `main` and live both read **`r2026-12-01.352`** (`7df5d040`), and live `sw.js` serves `amoji-r2026-12-01.352`. **No live gap.** The whole #649–#661 train is merged *and* live — and **none of it is phone-verified**.
+**Gap vs live (.352):** `main` and live both read **`r2026-12-01.352`**, and live `sw.js` serves `amoji-r2026-12-01.352`. **No live gap.** The whole #649–#661 train is merged *and* live — and **none of it is phone-verified**.
 
 ## r282 idle picker (merged — superseded, kept as history)
 
@@ -48,7 +48,7 @@ Owner ask: *"add small button beside the character in the chat room … select o
 
 | Bucket | Count |
 | --- | ---: |
-| **Merged to `main`** | 100+ stack · through **`r2026-12-01.352`** / `7df5d040` (the #649–#661 train plus everything under it) |
+| **Merged to `main`** | 100+ stack · through **`r2026-12-01.352`** (the #649–#661 train plus everything under it) |
 | **Open PRs** | **1** — [#20](https://github.com/MonMonMars/amoji-app/pull/20) *Spike: optional CosyVoice TTS beside Edge*, a **draft, CONFLICTING spike that is NOT queued for merge** (open since 2026-10-17; Edge stays the default and Cosy is not bundled). Nothing else is open. |
 | **Outstanding** — agents (no PR yet) | Nothing queued. Do **not** start new product work until a phone row comes back from `docs/PHONE_SMOKE.md`. |
 | **Outstanding** — Pixel / human | **every `.339`–`.352` item is un-device-verified** · **R10–R13 not Done** · **r280 idle planted-vs-floating answer** · stale SW · [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) |
@@ -73,7 +73,7 @@ Owner ask: *"add small button beside the character in the chat room … select o
 
 ## Done (merged to `main`)
 
-Living tip through **#661** / **r2026-12-01.352** (`7df5d040`). Product bible: [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md).
+Living tip through **#661** / **r2026-12-01.352**. Product bible: [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md).
 
 ### Dec 1–2 train (#649–#661, `.339`→`.352`)
 
@@ -263,7 +263,7 @@ Unchanged — licensed music, Stripe live, PH, Search Console, modular GLBs, and
 
 | Document | Path | Status |
 | --- | --- | --- |
-| **This status board** | `docs/PROJECT_STATUS.md` | **Refreshed 2026-12-02 HKT** · live **r2026-12-01.352** · `7df5d040` |
+| **This status board** | `docs/PROJECT_STATUS.md` | **Refreshed 2026-12-02 HKT** · live **r2026-12-01.352** |
 | Handoff pack (current) | `docs/HANDOFF_2026-12-02/` | Written 2026-12-02 by a parallel agent — the long detail; pointer-only from here |
 | Handoff state (frozen) | `docs/HANDOFF_2026-11-21/` | r280 snapshot — **banner-only pointer**; do not read as current |
 | Handoff (frozen 2026-11-19) | `docs/HANDOFF_2026-11-19/` | r264–r265 snapshot — **banner-only pointer**; body kept byte-identical as history |

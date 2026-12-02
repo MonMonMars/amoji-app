@@ -1,7 +1,7 @@
 # Agent smoke (no phone required)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Current:** `main` @ `7df5d040` = **r2026-12-01.352** (#649–#661 train landed 2026-12-01/02)  
+**Current:** **r2026-12-01.352** on `main` (#649–#661 train landed 2026-12-01/02)  
 **Human checklist:** [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) — only the owner can mark **Done**.
 
 ## After every Pages deploy
