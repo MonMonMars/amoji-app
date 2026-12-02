@@ -1,37 +1,38 @@
 ﻿# Amoji project status board
 
-**Generated:** 2026-11-23 HKT (Asia/Hong_Kong)  
+**Generated:** 2026-12-02 HKT (Asia/Hong_Kong)  
 **Repo:** [MonMonMars/amoji-app](https://github.com/MonMonMars/amoji-app)  
-**Live:** [github.io/amoji-app](https://monmonmars.github.io/amoji-app/) · [`revision.txt`](https://monmonmars.github.io/amoji-app/revision.txt) **= r2026-11-19.290** (matches `main`)  
-**Phone smoke:** [`PHONE_SMOKE.md`](./PHONE_SMOKE.md)  
-**Visual board:** [Pages](https://monmonmars.github.io/amoji-app/docs/project-status.html) · repo [`project-status.html`](./project-status.html)  
+**Live:** [github.io/amoji-app](https://monmonmars.github.io/amoji-app/) · [`revision.txt`](https://monmonmars.github.io/amoji-app/revision.txt) **= r2026-12-01.352** (matches `main`)  
+**Phone smoke:** [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) — the only place an item becomes **Done**  
+**Visual board:** [Pages](https://monmonmars.github.io/amoji-app/docs/project-status.html) · repo [`project-status.html`](./project-status.html) — hand-maintained HTML that still carries its 2026-11-17 counts; **this file is the truth**, the HTML is decorative  
 **Pixel pickers:** [Pages owner-resources](https://monmonmars.github.io/amoji-app/docs/owner-resources.html) (music · poke · **idle** · **stories** · **news** · **demo** tabs) · local: `cd docs && python3 -m http.server 8765`  
-**`main` tip:** `b50ac7d9` (**r2026-11-19.290**)  
-**Merged r281–r288:** `dc7ab513` #557 (r281) → `e11c188b` #560 (r282) → `08e00c05` #558 (r283) → `9cda0774` #561 (r284) → `2a42e2c7` #564 #563 #565 (r285) → `01fb7804` #562 (r286) → `ff6f1273` #568 #569 #570 #566 #567 (r287) → `b053ccd2` #571 (r288). No unmerged product branch remains; #20 CosyVoice stays on Hold.
-**Owner bugs closed in r285–r288:** all-language voice buttons (#564) · card greet on tap (#564 + #562) · poke same-side lean, impact-first sound and speech interrupt (#562) · singing mouth / dancing beat from the real audio (#563) · dance bounce sign for the seven freed clips (#571). **All five still need a phone pass — see [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).**
-**Handoff pack (2026-11-21, historical snapshot):** [`HANDOFF_2026-11-21/`](./HANDOFF_2026-11-21/README.md) — r280 state + provenance + binding constraints  
-**Frozen snapshot (2026-11-19, historical):** [`HANDOFF_2026-11-19/`](./HANDOFF_2026-11-19/README_HANDOFF.md)
+**`main` tip:** `7df5d040` (**r2026-12-01.352**)  
+**Landed 2026-12-01/02 — #649→#661, `.339`–`.352`:** music/song ghost hand-spin + body shake (#649) · owner's song/listen picks authoritative (#650) · all audio silenced on leaving chat or opening Settings (#651) · PC mouse-wheel card scrolling (#652) · closer startup framing (1.518 m) + star close-up (#653) · star screen with a quit that quits (#654) · Mandarin's two real female speakers (#655) · real Hipparcos sky, 1 627 stars, draggable, no dependency (#656) · rails honour the owner's idle pick + 7 distinct poke sounds (#657) · serial re-stamp (#658) · star screen no longer buries her close-up (#659) · sky licence verified BSD-3-Clause (#660) · smoke rows `ROW: star-gaze` + `ROW: startup-framing` (#661).
+**Owner rule — Merged ≠ Done:** every item above is live and **none of it is device-verified**. Each one still needs a `ROW: … DEVICE: …` report from a real phone in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).
+**Handoff pack (2026-12-02, current):** `HANDOFF_2026-12-02/` in this folder — packed by a parallel agent; that pack carries the long detail, this board stays the short truth if the two ever disagree.  
+**Older packs (frozen history — pointer only, do not read as current):** [`HANDOFF_2026-11-21/`](./HANDOFF_2026-11-21/README.md) (r280 snapshot) · [`HANDOFF_2026-11-19/`](./HANDOFF_2026-11-19/README_HANDOFF.md) (r264–r265 snapshot)
 
 ## Waiting on Pixel (owner)
 
-**CI:** r281–r290 train **landed** on `main` (r289 #574 · r290 #577 → `b50ac7d9`). Run `cd apps/web && npm run verify:live` — must print **r2026-11-19.290**.
+**CI:** the 2026-12-01/02 train **landed** on `main` (`7df5d040`, **r2026-12-01.352**). Run `cd apps/web && npm run verify:live` — it must print **r2026-12-01.352**. All three stamps agree (verified 2026-12-02): `lib/revision.ts` `APP_REVISION` = `r2026-12-01.352`, `public/sw.js` `CACHE` = `amoji-r2026-12-01.352`, `public/revision.txt` = `r2026-12-01.352`; live `revision.txt` and live `sw.js` read the same. **No live gap.**
 
-**Pixel（粵）:** **r2026-11-19.290** 已經 live。第一屏 hard refresh（見到 amber **Refresh** 就 tap）。今次兩組要試，全部列喺 [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) 最上面：**① poke 前/後方向（向前拮 → 向前傾；向後拮 → 向後仰）② 連續五次對話每一句都有聲、鎖屏回來有聲、poke 完即刻再send都有聲**。
+**Pixel（粵）:** **r2026-12-01.352** 已經 live。請喺 **第一屏 hard refresh**（見到 amber **Refresh** 就 tap）。今次有五組要試，全部列喺 [`PHONE_SMOKE.md`](./PHONE_SMOKE.md)：**① 開房距離近咗、個頭有冇被 cut 咗（`ROW: startup-framing`）② 睇星星畫面 — 側面大頭望上天、拖／pinch zoom、quit 返正常 chat 有冇還原 chrome（`ROW: star-gaze`）③ 音樂／唱歌 — 手腕有冇 360° 自轉、身同腳有冇震 ④ 右邊 7 個 poke 掣係咪 7 把唔同聲 ⑤ 國語女聲係咪兩個真唔同人（zh-CN / zh-TW，zh-HK 重複已刪）**。舊問題仍然等答案：**C14 / C15 / C16 / C18 四隻 Mixamo idle 係「貼地」定「浮腳」？**
 
-**Pixel（粵）:** r2026-11-19.288 已經 live。請喺 **第一屏 hard refresh**（見到 amber **Refresh** 就 tap）。今次有五組要試，全部列喺 [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) 最上面：**① 各語言聲音按鈕 ② 卡片撳一下講 hello ③ poke 方向／撞擊聲／打斷講話 ④ 唱歌嘴型同跳舞節拍 ⑤ 跳舞彈起（唔再沉）**。另外舊問題仍然等答案：**C14 / C15 / C16 / C18 四隻 Mixamo idle 係「貼地」定「浮腳」？**
-
-> **Historical:** 2026-11-18/19 嘅 merge ladder（#528 → #543，r248–r266）**已全部 landed**，唔需要再跟。舊 ladder 文件 [`AGENT_FINISH_PIXEL_HANDOFF_2026-11-18.md`](./AGENT_FINISH_PIXEL_HANDOFF_2026-11-18.md) 只作歷史參考。
+> **Historical:** 2026-11-18/19 嘅 merge ladder（#528 → #543，r248–r266）同 r271–r290 train **已全部 landed**，唔需要再跟。舊 ladder 文件 [`AGENT_FINISH_PIXEL_HANDOFF_2026-11-18.md`](./AGENT_FINISH_PIXEL_HANDOFF_2026-11-18.md) 只作歷史參考。
 
 | Resource | Link |
 | --- | --- |
-| Handoff state (current) | [`HANDOFF_2026-11-21/STATE.md`](./HANDOFF_2026-11-21/STATE.md) |
+| Handoff state (current) | `HANDOFF_2026-12-02/` — packed 2026-12-02 by a parallel agent; see its `README_HANDOFF.md` |
+| Handoff state (frozen 2026-11-21) | [`HANDOFF_2026-11-21/STATE.md`](./HANDOFF_2026-11-21/STATE.md) — r280 snapshot |
 | Binding constraints | [`HANDOFF_2026-11-21/README.md`](./HANDOFF_2026-11-21/README.md) · [`PROVENANCE.md`](./HANDOFF_2026-11-21/PROVENANCE.md) |
-| **Next stamp** | **`r2026-11-19.291`** (next unused). r281–r290 are merged on `main` at `b50ac7d9`. |
+| **Next stamp** | Nothing above **`.352`** exists yet, so the next unused stamp is **`r2026-12-01.353`** — confirm against `lib/revision.ts` before stamping. (`.341`/`.342`/`.344` were reserved on branches and never reached `main`; `.349` exists only because #658 re-stamped the Mandarin fix.) Bump `APP_REVISION` + `sw.js` `CACHE` + `revision.txt` together, never one of the three. |
 | Merged train (historical) | r271 #553 · r272 #554 · r273 #543 · r274 #545 · r275 #548 · r276 #534 · r277 #535 · r278 #555 · r279 #530 · r280 #556 |
 
-**Gap vs live (r290):** `main` and live both read `r2026-11-19.290`. Two r290 owner regressions (poke front/back lean, intermittent chat voice) are **merged and live — not phone-verified**. No live gap.
+**Gap vs live (.352):** `main` and live both read **`r2026-12-01.352`** (`7df5d040`), and live `sw.js` serves `amoji-r2026-12-01.352`. **No live gap.** The whole #649–#661 train is merged *and* live — and **none of it is phone-verified**.
 
-## r282 idle picker (merged — phone Outstanding)
+## r282 idle picker (merged — superseded, kept as history)
+
+> **Superseded 2026-11-30 → 2026-12-01.** The full-screen bottom sheet this section describes was **deleted**, not restyled: #639 moved idle/poke into the side rails on 2026-11-30, and #657 made the left rail read the owner's own idle pick. Nothing here is a current UI description; the phone rows moved to [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) § chat rails.
 
 Owner ask: *"add small button beside the character in the chat room … select one by one … C18, C16 etc."*
 
@@ -41,19 +42,19 @@ Owner ask: *"add small button beside the character in the chat room … select o
 | C-coded rows + tap-to-pin + Auto rotation | code; pin persists in `amoji.idlePick.v6` |
 | Shapeweld C156–C160/C164/C165 | 7 VRMAs, library #127–133, **picker-only** (curated rail stays 39) |
 | 11 universal reaction SFX | appended to `CLIP_LIBRARY.universal`; existing #1–94 unchanged |
-| Phone smoke | **Outstanding** — thumb reach, row fit, reload persistence |
+| Phone smoke | **Obsolete** — the sheet is gone; the live rows are the chat-rail rows in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) |
 
 ## Snapshot
 
 | Bucket | Count |
 | --- | ---: |
-| **Done** — merged to `main` | 100+ stack · through **r284** / `9cda0774` (#557 #558 #559 #560 #561 + r271–r280 train) |
-| **Open product PRs** | None in the r271–r284 train (all landed) · tail docs PRs listed below · spikes Hold |
-| **Outstanding** — agents (no PR yet) | VRM pupil · picker polish |
-| **Outstanding** — Pixel / human | **R10–R13 not Done** · **r280 idle planted-vs-floating answer** · stale SW · [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) |
-| **Hold** | licensed music · Stripe · PH · Search Console · spikes #1 / #20 · NanoBanana / PSX / BreathCalm / head-body swap |
+| **Merged to `main`** | 100+ stack · through **`r2026-12-01.352`** / `7df5d040` (the #649–#661 train plus everything under it) |
+| **Open PRs** | **1** — [#20](https://github.com/MonMonMars/amoji-app/pull/20) *Spike: optional CosyVoice TTS beside Edge*, a **draft, CONFLICTING spike that is NOT queued for merge** (open since 2026-10-17; Edge stays the default and Cosy is not bundled). Nothing else is open. |
+| **Outstanding** — agents (no PR yet) | Nothing queued. Do **not** start new product work until a phone row comes back from `docs/PHONE_SMOKE.md`. |
+| **Outstanding** — Pixel / human | **every `.339`–`.352` item is un-device-verified** · **R10–R13 not Done** · **r280 idle planted-vs-floating answer** · stale SW · [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) |
+| **Hold** | licensed music · Stripe · PH · Search Console · spike [#20](https://github.com/MonMonMars/amoji-app/pull/20) · NanoBanana / PSX / BreathCalm / head-body swap |
 
-**Honesty:** Merged ≠ owner Done. **Do not mark R10–R13 Done** without owner OK on live **r2026-11-19.288** after deploy and SW hard-refresh.  
+**Honesty:** Merged ≠ owner Done. **Do not mark R10–R13 Done** — and do not call any `.339`–`.352` fix fixed — without an owner OK on live **r2026-12-01.352** after deploy and a SW hard-refresh.  
 **Pages:** hard-refresh service worker after each revision bump — stale SW still a phone blocker.
 
 ### Progress by category (% merged to `main`)
@@ -72,7 +73,28 @@ Owner ask: *"add small button beside the character in the chat room … select o
 
 ## Done (merged to `main`)
 
-Living tip through **#571** / **r2026-11-19.288**. Product bible: [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md).
+Living tip through **#661** / **r2026-12-01.352** (`7df5d040`). Product bible: [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md).
+
+### Dec 1–2 train (#649–#661, `.339`→`.352`)
+
+The serial column is the value in `apps/web/public/revision.txt` **at that PR's merge commit** (`git show <mergeSha>:apps/web/public/revision.txt`); sorted by merge time it rises monotonically `.339` → `.352`. It **skips `.341`/`.342`/`.344`** — those numbers were reserved on branches and never reached `main`. Two bookkeeping artefacts are worth knowing: `lib/revision.ts` carries a `.341` changelog note for the song-picks work that #656 backfilled, and the Mandarin fix shipped at `.348` before #658 re-stamped it to `.349`. **Only the last three rows matter for what is live today: `r2026-12-01.352`.**
+
+| Serial | PR | Item | Notes |
+| --- | --- | --- | --- |
+| `.339` | [#649](https://github.com/MonMonMars/amoji-app/pull/649) | Music/song body stops ghost hand-spinning and shaking | `applyIdleClipSoftening` only nudges bones the mixer rewrote that frame, `clampHandNoSpinBones` caps a wrist at ~149°; HypeMan/DJ/DJ02 now own hips + legs. `tests/music-motion-ghost.test.ts` fails a 360° crawl over 10 s |
+| `.340` | [#650](https://github.com/MonMonMars/amoji-app/pull/650) | Owner's committed song + listen picks are authoritative | `owner-perf-selection.json` stamped; stale runtime blobs deleted on sight; song picks **replace**, never union; a committed 刪除 id can no longer replay |
+| `.343` | [#652](https://github.com/MonMonMars/amoji-app/pull/652) | A mouse-wheel notch moves the cards on PC | `lib/wheel-nav.ts` is one policy for character/background/voice: one notch = one card, 260 ms apart; ArcFan + HScrollRow; ctrl+wheel and sideways trackpad untouched |
+| `.345` | [#653](https://github.com/MonMonMars/amoji-app/pull/653) | Closer startup framing + the stargazing close-up | resting shot 2.15 m → **1.518 m** at the same 35° lens (head 17.0 % → 24.0 % of the frame, 1.42× bigger linearly); separate 1.2 m side framing eased in over 1.7 s, head pitch follows the published sky altitude. `tests/starview-framing.test.ts` |
+| `.346` | [#651](https://github.com/MonMonMars/amoji-app/pull/651) | Every output is silenced when you leave chat or open Settings | `lib/audio-silence.ts` (`silenceAllAudio`) covers speech queue, all TTS tiers, captions, lip sync, reaction clips, beds, stray `<audio>`; `lib/chat-speech-gate.ts` drops a line that resolves after the route change |
+| `.347` | [#654](https://github.com/MonMonMars/amoji-app/pull/654) | Stargazing is a game screen whose quit really quits | `components/StarStage.tsx` + `lib/star-scene.ts`: one flag, one exit handshake, Escape, camera hand-back, chat chrome hidden while the stage owns the room |
+| `.348` → re-stamped `.349` | [#655](https://github.com/MonMonMars/amoji-app/pull/655) · [#658](https://github.com/MonMonMars/amoji-app/pull/658) | Mandarin's female voices are two real speakers | `tl=zh-HK` was the **same MP3** as `tl=zh-CN` (19008 B, md5 `5E7BAF4B…`) and is a Cantonese tag — removed. Mandarin ships zh-CN + zh-TW; unpinned female lines follow the character's cast region instead of collapsing onto one woman |
+| `.350` | [#656](https://github.com/MonMonMars/amoji-app/pull/656) | The real Hipparcos sky, draggable, no dependency | `lib/sky/stars.json` = 1 627 stars, mag ≤ 5, 45 799 B; `lib/sky-projection.ts` does JD → GMST → LST → precession → alt/az → stereographic in-house (adding `astronomy-engine` would have churned the lockfile); drag pans, wheel/pinch zooms 25–120° |
+| `.351` | [#657](https://github.com/MonMonMars/amoji-app/pull/657) | Left rail = the owner's idle pick; right rail = 7 distinct poke sounds | 9 chips from `committedOwnerPickerSelection()`, one per situation (his five owner ids + two neutral stands → `IdleMixamoIdle`, C156–C159 topping up); right rail is 7 recorded families (ouch / oh / what / yelp / arrr / huh / gasp) via `lib/poke-rail-sfx.ts`, not 7 TTS sentences |
+| `.352` | [#659](https://github.com/MonMonMars/amoji-app/pull/659) | The star screen stops burying her close-up | sky wash + vignette at `z-[4]` **under** her, HUD + quit + title + footer at `z-50` **over** her; `tests/starwatch-stage.test.tsx` pins the two-layer contract |
+| `.352` | [#660](https://github.com/MonMonMars/amoji-app/pull/660) | Sky catalogue licence verified BSD-3-Clause | docs only — `docs/SKY_CATALOGUE.md` |
+| `.352` | [#661](https://github.com/MonMonMars/amoji-app/pull/661) | Smoke rows for the star screen and the resting distance | docs only — `ROW: star-gaze` + `ROW: startup-framing` in `docs/PHONE_SMOKE.md` |
+
+> **Everything in this table is merged and live. Nothing in this table is Done.** See [Outstanding](#outstanding-actionable) for the per-feature phone rows.
 
 ### Nov 21 train (#553–#556 + queue, r271–r280)
 
@@ -163,7 +185,7 @@ Dance LoopRepeat, card greet, poke 我鍾意信 skip, news long read, unified ow
 | 5 | [#530](https://github.com/MonMonMars/amoji-app/pull/530) | **r279** | 時間 world clock chip — **merged** |
 | 6 | [#556](https://github.com/MonMonMars/amoji-app/pull/556) | **r280** | Planted Mixamo C14/C15/C16/C18 — **merged / live** |
 
-Still **open** (do not casually merge): #539, #538, #532, #531, #542, #537, #536, #533, #527, #526, #524, #521, #1, #20.
+**Superseded as of 2026-12-02:** none of the PRs listed here is open any more. The **only** open PR in the repo is [#20](https://github.com/MonMonMars/amoji-app/pull/20) (CosyVoice spike, draft + CONFLICTING, **not queued for merge**). Do not reopen or re-merge any of them.
 
 | — | [#512](https://github.com/MonMonMars/amoji-app/pull/512) | r218 | Chat report chip — **merged** |
 | — | [#549](https://github.com/MonMonMars/amoji-app/pull/549) | — | Handoff ladder + status board (docs) — **merged** |
@@ -192,45 +214,48 @@ Still **open** (do not casually merge): #539, #538, #532, #531, #542, #537, #536
 
 ### Agent branches (in flight)
 
-| Workstream | Branch hint | Notes |
-| --- | --- | --- |
-| VRM pupil pops | `cursor/vrm-pupil-*` | Surprise / jaw-drop polish |
+**None.** As of 2026-12-02 no product branch is in flight — #649–#661 all landed. The ~20 `D:\amoji-wt-*` worktrees are historical checkouts with their own installs; **never** junction their `node_modules` and never recursively delete them ([`WORKTREE_SAFETY.md`](./WORKTREE_SAFETY.md)).
 
 ---
 
 ## Outstanding (actionable)
 
+**The one rule:** merged is not done until `docs/PHONE_SMOKE.md` rows come back from a real phone. #649–#661 is merged **and** live at `r2026-12-01.352`; **not one of those items is device-verified.** Do not re-implement them, and do not describe them as fixed.
+
+### Unverified visuals — name them exactly (phone rows)
+
+1. **Startup framing (`.345`)** — the resting chat shot is 1.518 m, not 2.15 m. Open question: is she close enough now, and does the closer crop **cut off the top of her head** on a portrait phone? (`ROW: startup-framing`)
+2. **Star-gaze screen (`.345` + `.347` + `.350` + `.352`)** — does she read as a **big head, side profile, looking up**, on your side of the frame, instead of a starfield with a HUD over it? Does the sky **drag / pinch-zoom** feel right and stop cleanly at its limits? Does **quit** land you back in normal chat with the **rails, mic and composer restored** and her back at the resting distance? (`ROW: star-gaze`)
+3. **Seven poke sounds (`.351`)** — are the 7 right-rail chips **7 audibly different** recorded reactions (ouch / oh / what / yelp / arrr / huh / gasp)? They used to be 7 sentences read by one TTS voice, which is why every button sounded the same.
+4. **Mandarin two-speaker split (`.349`)** — do the two Mandarin female buttons sound like **two different women** (zh-CN vs zh-TW), with the `zh-HK` duplicate gone?
+5. **Song / music motion (`.339`)** — while a song or music bed plays: **no 360° wrist self-spin**, **no body or leg shake**. That was the owner's report; the fix is pinned by a 10 s frame crawl in `tests/music-motion-ghost.test.ts`, **not** by an eye on a phone.
+
+Still open from earlier trains: **C14 / C15 / C16 / C18 planted-vs-floating** (r280, R11) and **R10–R13** generally.
+
 ### Code (agents)
 
-1. **Next stamp only after Pixel answers** — r288 is live; the five phone rows in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) plus the C14/C15/C16/C18 planted-vs-floating question (idle work from r280) are still open. If floating → Rocketbox fallback at the next unused stamp (`r2026-11-19.289`). Do **not** bump `APP_REVISION` for docs.  
-2. **Phone smoke** — [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) after each new revision goes live  
-3. **Picker ship-set** — `node scripts/import-owner-picker-selection.mjs` after notes export (see `OWNER_RESOURCE_LIBRARY.md`)  
-4. **Stale SW** — hard-refresh until `revision.txt` shows **r2026-11-19.288**  
-5. **VRM pupil** — pop / size stability on surprise  
-6. **Owner picks apply** — **#543** / **r273** already on `main`; phone verify 採用 rails  
-7. **Duet path** — align with library performance gate ([`SING_DANCE_PIPELINE.md`](./SING_DANCE_PIPELINE.md))
+1. **Do not start new product work** until a phone row arrives — one surgical fix per reported row ([`PHASE_B_MAP.md`](./PHASE_B_MAP.md)).
+2. **Phone smoke** — [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) after each new revision goes live.
+3. **Known flaky test — not a product bug:** `ambient-no-hum` fails intermittently **on this Windows box** (inherited from #651's noise-bed rewrite). Re-run it alone to confirm; do **not** chase it as a regression and do **not** weaken the test to make CI green.
+4. **Picker ship-set** — `node scripts/import-owner-picker-selection.mjs` after a notes export (see `OWNER_RESOURCE_LIBRARY.md`).
+5. **Duet path** — align with the library performance gate ([`SING_DANCE_PIPELINE.md`](./SING_DANCE_PIPELINE.md)).
+6. **Stale SW** — hard-refresh until `revision.txt` shows **r2026-12-01.352**.
 
-Do **not:** re-merge closed #497–#511 / #515 work; mark R10–R13 Done without owner.
+Do **not:** re-merge closed #497–#511 / #515 work; bump `APP_REVISION` on a docs-only PR; or mark R10–R13 Done without the owner.
 
 ### Phone / human (not agent Done)
 
-1. **Stale SW** — hard-refresh until live `revision.txt` is **r2026-11-19.288**  
-2. **Card voice all langs** — **#519/#528/#547** on main (r263–r264); owner phone verify  
-3. **Idle planted vs floating (r280)** — C14/C15/C16/C18; R11 not Done until phone OK  
-4. **Mixkit HTML** — **#517/#541** on main; Music tab play/preview on Pages  
-5. **Hip-hop ask** — `main` through r284  
-6. **Pupil pops** — eye surprise on device  
-7. **Owner picks** — perf MV/sing/dance rails from picker  
-8. **Instant play** — **#515/#522** on `main`; **phone** verify song/dance  
-9. **Listen / dance / perf** — **r212–r214 / r268** still require owner pass  
-10. **R10 voice / R11 idle / R12 lighting / R13 poke** — **not Done**  
-11. Full [`PHONE_SMOKE.md`](./PHONE_SMOKE.md)
+1. **Stale SW** — hard-refresh until live `revision.txt` is **r2026-12-01.352** (tap the amber **Refresh** chip on the first screen, not mid-chat).
+2. **The five un-verified `.339`–`.352` rows above** — startup framing · star-gaze · 7 poke sounds · Mandarin split · song motion.
+3. **Idle planted vs floating (r280)** — C14/C15/C16/C18; R11 not Done until the phone says planted.
+4. **R10 voice / R11 idle / R12 lighting / R13 poke** — **not Done**.
+5. Full [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).
 
 ---
 
 ## Hold
 
-Unchanged — licensed music, Stripe live, PH, Search Console, modular GLBs, spikes #1 / #20. Plus the 2026-11-21 pack HOLDs: NanoBanana, PSX, BreathCalm, CMA00350–431 Want/Skip, head/body swap, no Higgsfield without Mon, no Cursor Flash / pool / Cloud without explicit go.
+Unchanged — licensed music, Stripe live, PH, Search Console, modular GLBs, and the open [#20](https://github.com/MonMonMars/amoji-app/pull/20) CosyVoice spike (the #1 bake-off is closed). Plus the 2026-11-21 pack HOLDs: NanoBanana, PSX, BreathCalm, CMA00350–431 Want/Skip, head/body swap, no Higgsfield without Mon, no Cursor Flash / pool / Cloud without explicit go.
 
 ---
 
@@ -238,10 +263,13 @@ Unchanged — licensed music, Stripe live, PH, Search Console, modular GLBs, spi
 
 | Document | Path | Status |
 | --- | --- | --- |
-| Handoff state (historical snapshot) | `docs/HANDOFF_2026-11-21/` | r280 snapshot (superseded by r284 on `main`) · provenance · binding constraints |
-| Handoff (frozen 2026-11-19) | `docs/HANDOFF_2026-11-19/` | Historical snapshot only — do not read as current |
-| Pixel handoff ladder | `docs/AGENT_FINISH_PIXEL_HANDOFF_2026-11-18.md` | r248–r261 ladder — **all merged**, historical reference |
-| This status board | `docs/PROJECT_STATUS.md` | Refreshed **2026-11-23 HKT** · live **r284** · `9cda0774` |
-| Agent smoke | `docs/AGENT_SMOKE.md` | `pixel-no-repeat.test.ts` demo rail + news/weather live-path guards |
-| Sing/dance pipeline | `docs/SING_DANCE_PIPELINE.md` | PerformanceSession on **r214** |
-| Phone smoke | `docs/PHONE_SMOKE.md` | Owner verify |
+| **This status board** | `docs/PROJECT_STATUS.md` | **Refreshed 2026-12-02 HKT** · live **r2026-12-01.352** · `7df5d040` |
+| Handoff pack (current) | `docs/HANDOFF_2026-12-02/` | Written 2026-12-02 by a parallel agent — the long detail; pointer-only from here |
+| Handoff state (frozen) | `docs/HANDOFF_2026-11-21/` | r280 snapshot — **banner-only pointer**; do not read as current |
+| Handoff (frozen 2026-11-19) | `docs/HANDOFF_2026-11-19/` | r264–r265 snapshot — **banner-only pointer**; body kept byte-identical as history |
+| Pixel handoff ladder | `docs/AGENT_FINISH_PIXEL_HANDOFF_2026-11-18.md` | r248–r266 ladder — **all merged**; banner refreshed, body kept as history |
+| ROM clamp verify note | `docs/AGENT_ARM_ROM_VERIFY_HANDOFF.md` | Shipped long ago (#351 clamps, r275 tests); banner-only pointer |
+| Agent smoke | `docs/AGENT_SMOKE.md` | `pixel-no-repeat.test.ts` demo rail + news/weather live-path guards; header pointer refreshed |
+| Phone smoke | `docs/PHONE_SMOKE.md` | Owner verify — carries the `star-gaze` and `startup-framing` rows |
+| Sing/dance pipeline | `docs/SING_DANCE_PIPELINE.md` | PerformanceSession on **r214** (working; phone pass still owed) |
+| Visual board | `docs/project-status.html` | Hand-maintained HTML, **not regenerated** — its counts are stale; trust this file |

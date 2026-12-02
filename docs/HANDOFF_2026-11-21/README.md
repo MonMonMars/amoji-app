@@ -1,5 +1,7 @@
 # Amoji handoff — 2026-11-21 (folded into repo)
 
+> **FROZEN SNAPSHOT — historical, not current state.** Written 2026-11-21 about live **r2026-11-19.280** / `99896449`; every number below is deliberately left as written. The product is now **r2026-12-01.352** / `7df5d040` (2026-12-02). **Current state:** [`../PROJECT_STATUS.md`](../PROJECT_STATUS.md) · the 2026-12-02 pack (`../HANDOFF_2026-12-02/`).
+>
 > **This is a repo copy, not the only copy.** Source: `D:\GrokBot_Files\AGENT_HANDOFF_2026-11-21\amoji\` (pack written 2026-11-21 ~15:15 HKT by GrokBot for the Momoto token-save handoff). Provenance and the `copies/` policy: [`PROVENANCE.md`](./PROVENANCE.md). State detail: [`STATE.md`](./STATE.md).
 >
 > The pack's `copies/` were snapshots of `origin/main` at `99896449` and are already in-tree; only `README.md` + `STATE.md` are mirrored here (`convert-summary.json` lives outside git under `D:\Blender\...\c14-18-planted\`).
