@@ -3,10 +3,12 @@
   "sourceLibrary": "free-library/characters/anime (off-repo, read-only)",
   "license": "VRoid Hub model — Commercial use Allowed. Attribution NOT required.",
   "licenseNote": "Each entry is a per-model grant from that model's VRoid Hub page, not an open licence. Do not relabel as CC0/MIT/Apache. This repo ships the rendered 384x512 card image only; the .vrm model file is NOT imported, committed, or served.",
+  "creditRequiredCount": 4,
+  "creditNote": "Most cards ship under the standard VRoid Hub grant above (attribution NOT required). Four cards carry an explicit per-creator credit requirement in their own licence file and display that credit on the card and in the detail sheet — see creditRequired/creditName.",
   "importedModels": false,
   "playable": false,
-  "count": 81,
-  "totalBytes": 9759570,
+  "count": 88,
+  "totalBytes": 10637821,
   "cards": [
     {
       "id": "A445",
@@ -18,7 +20,9 @@
       "card": "/cast-library/amamiv05.png",
       "bytes": 127905,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A443",
@@ -30,7 +34,9 @@
       "card": "/cast-library/masugakiseifuku.png",
       "bytes": 131646,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A438",
@@ -42,7 +48,9 @@
       "card": "/cast-library/shinojisan.png",
       "bytes": 121086,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A433",
@@ -54,7 +62,9 @@
       "card": "/cast-library/sokkurisan.png",
       "bytes": 106402,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A432",
@@ -66,7 +76,9 @@
       "card": "/cast-library/chilldark.png",
       "bytes": 100062,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A421",
@@ -78,7 +90,9 @@
       "card": "/cast-library/kimurasakura.png",
       "bytes": 122422,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A419",
@@ -90,7 +104,9 @@
       "card": "/cast-library/manv2.png",
       "bytes": 123110,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A416",
@@ -102,7 +118,9 @@
       "card": "/cast-library/tatsuoparka.png",
       "bytes": 130989,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A413",
@@ -114,7 +132,9 @@
       "card": "/cast-library/basicboy.png",
       "bytes": 126546,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A412",
@@ -126,7 +146,9 @@
       "card": "/cast-library/ftest2.png",
       "bytes": 126353,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A407",
@@ -138,7 +160,9 @@
       "card": "/cast-library/salzyouth.png",
       "bytes": 123168,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A401",
@@ -150,7 +174,9 @@
       "card": "/cast-library/rkunshirt.png",
       "bytes": 120877,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A396",
@@ -162,7 +188,9 @@
       "card": "/cast-library/swagrazor.png",
       "bytes": 118715,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A394",
@@ -174,7 +202,9 @@
       "card": "/cast-library/hypeventure.png",
       "bytes": 107624,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A391",
@@ -186,7 +216,9 @@
       "card": "/cast-library/ayrcomm.png",
       "bytes": 113325,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A387",
@@ -198,7 +230,9 @@
       "card": "/cast-library/tokurahiromasa.png",
       "bytes": 117761,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A386",
@@ -210,7 +244,9 @@
       "card": "/cast-library/keikatsuragi.png",
       "bytes": 118167,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A385",
@@ -222,7 +258,9 @@
       "card": "/cast-library/kengosakamoto.png",
       "bytes": 104891,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A383",
@@ -234,7 +272,9 @@
       "card": "/cast-library/shunin.png",
       "bytes": 119277,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A377",
@@ -246,7 +286,9 @@
       "card": "/cast-library/pinkoniisan.png",
       "bytes": 121550,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A376",
@@ -258,7 +300,9 @@
       "card": "/cast-library/actor3casual.png",
       "bytes": 136515,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A374",
@@ -270,7 +314,9 @@
       "card": "/cast-library/seisoonepiece.png",
       "bytes": 128269,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A372",
@@ -282,7 +328,9 @@
       "card": "/cast-library/nankikyoka.png",
       "bytes": 114216,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A369",
@@ -294,7 +342,9 @@
       "card": "/cast-library/kireinaabon.png",
       "bytes": 121228,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A366",
@@ -306,7 +356,9 @@
       "card": "/cast-library/kaishain.png",
       "bytes": 118968,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A362",
@@ -318,7 +370,9 @@
       "card": "/cast-library/kurobikini.png",
       "bytes": 125350,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A361",
@@ -330,7 +384,9 @@
       "card": "/cast-library/m58.png",
       "bytes": 117745,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A352",
@@ -342,7 +398,9 @@
       "card": "/cast-library/cocktailberry.png",
       "bytes": 140546,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A350",
@@ -354,7 +412,9 @@
       "card": "/cast-library/casualrockperson.png",
       "bytes": 118913,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A347",
@@ -366,7 +426,9 @@
       "card": "/cast-library/mobumale01.png",
       "bytes": 118529,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A343",
@@ -378,7 +440,9 @@
       "card": "/cast-library/msmiami.png",
       "bytes": 108273,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A339",
@@ -390,7 +454,9 @@
       "card": "/cast-library/yuiboy.png",
       "bytes": 123253,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A335",
@@ -402,7 +468,9 @@
       "card": "/cast-library/kira.png",
       "bytes": 164159,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A325",
@@ -414,7 +482,9 @@
       "card": "/cast-library/lillithswimsuit.png",
       "bytes": 120781,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A323",
@@ -426,7 +496,9 @@
       "card": "/cast-library/shorthair.png",
       "bytes": 122112,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A317",
@@ -438,7 +510,9 @@
       "card": "/cast-library/swimwear3.png",
       "bytes": 121931,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A314",
@@ -450,7 +524,9 @@
       "card": "/cast-library/oujiboy.png",
       "bytes": 114012,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A306",
@@ -462,7 +538,9 @@
       "card": "/cast-library/sidetailswim.png",
       "bytes": 142423,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A303",
@@ -474,7 +552,9 @@
       "card": "/cast-library/brown.png",
       "bytes": 125702,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A302",
@@ -486,7 +566,9 @@
       "card": "/cast-library/suitver.png",
       "bytes": 104799,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A299",
@@ -498,7 +580,9 @@
       "card": "/cast-library/blackbikini.png",
       "bytes": 108709,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A295",
@@ -510,7 +594,9 @@
       "card": "/cast-library/roauniform.png",
       "bytes": 123256,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A294",
@@ -522,7 +608,9 @@
       "card": "/cast-library/leopardswimsuit.png",
       "bytes": 120538,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A292",
@@ -534,7 +622,9 @@
       "card": "/cast-library/poolsidewear.png",
       "bytes": 136066,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A291",
@@ -546,7 +636,9 @@
       "card": "/cast-library/whiteswimsuit.png",
       "bytes": 121408,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A290",
@@ -558,7 +650,9 @@
       "card": "/cast-library/draymale.png",
       "bytes": 123607,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A289",
@@ -570,7 +664,9 @@
       "card": "/cast-library/mobstudentglasses.png",
       "bytes": 124658,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A288",
@@ -582,7 +678,9 @@
       "card": "/cast-library/inamorikeisuke.png",
       "bytes": 119483,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A287",
@@ -594,7 +692,9 @@
       "card": "/cast-library/originalavatar0006uniform.png",
       "bytes": 123360,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A284",
@@ -606,7 +706,9 @@
       "card": "/cast-library/largecompetitiveswimsuit.png",
       "bytes": 111211,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A282",
@@ -618,7 +720,9 @@
       "card": "/cast-library/fashionswimsuit2.png",
       "bytes": 121349,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A281",
@@ -630,7 +734,9 @@
       "card": "/cast-library/boy-piyachato.png",
       "bytes": 127892,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A275",
@@ -642,7 +748,9 @@
       "card": "/cast-library/kurachiyosuke.png",
       "bytes": 111090,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A272",
@@ -654,7 +762,9 @@
       "card": "/cast-library/vrc02male.png",
       "bytes": 123617,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A271",
@@ -666,7 +776,9 @@
       "card": "/cast-library/ukimatsuaoisamurai.png",
       "bytes": 116624,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A269",
@@ -678,7 +790,9 @@
       "card": "/cast-library/hoodieboy.png",
       "bytes": 103068,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A266",
@@ -690,7 +804,9 @@
       "card": "/cast-library/towadapamelonswimsuit.png",
       "bytes": 124430,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A262",
@@ -702,7 +818,9 @@
       "card": "/cast-library/sendagayashibu-daywear.png",
       "bytes": 116598,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A260",
@@ -714,7 +832,9 @@
       "card": "/cast-library/towadapacuteswimsuit.png",
       "bytes": 137407,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A249",
@@ -726,7 +846,9 @@
       "card": "/cast-library/pink-swimsuit.png",
       "bytes": 119850,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A248",
@@ -738,7 +860,9 @@
       "card": "/cast-library/houraikun.png",
       "bytes": 132139,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A246",
@@ -750,7 +874,9 @@
       "card": "/cast-library/malemodel-sajiro.png",
       "bytes": 124073,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A247",
@@ -762,7 +888,9 @@
       "card": "/cast-library/centerpart-male.png",
       "bytes": 124306,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A244",
@@ -774,7 +902,9 @@
       "card": "/cast-library/aoi-blackbikini.png",
       "bytes": 116430,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A243",
@@ -786,7 +916,9 @@
       "card": "/cast-library/aoi-competitiveswimsuit.png",
       "bytes": 115094,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A242",
@@ -798,7 +930,9 @@
       "card": "/cast-library/shinya-malemono.png",
       "bytes": 83378,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A239",
@@ -810,7 +944,9 @@
       "card": "/cast-library/towadapa-simpleswimsuit.png",
       "bytes": 123606,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A238",
@@ -822,7 +958,9 @@
       "card": "/cast-library/mire-swimsuit.png",
       "bytes": 112670,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A236",
@@ -834,7 +972,9 @@
       "card": "/cast-library/oratsukiotsukao.png",
       "bytes": 117359,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A235",
@@ -846,7 +986,9 @@
       "card": "/cast-library/isekaisummonboy.png",
       "bytes": 128661,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A224",
@@ -858,7 +1000,9 @@
       "card": "/cast-library/boy-gratiaxjuan.png",
       "bytes": 117192,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A221",
@@ -870,7 +1014,9 @@
       "card": "/cast-library/mef2.png",
       "bytes": 126008,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A220",
@@ -882,7 +1028,9 @@
       "card": "/cast-library/halterneck-bikini.png",
       "bytes": 108950,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A215",
@@ -894,7 +1042,9 @@
       "card": "/cast-library/riana.png",
       "bytes": 124305,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A212",
@@ -906,7 +1056,9 @@
       "card": "/cast-library/anna-bean.png",
       "bytes": 120920,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A206",
@@ -918,7 +1070,9 @@
       "card": "/cast-library/genericgirla.png",
       "bytes": 137295,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A202",
@@ -930,7 +1084,9 @@
       "card": "/cast-library/cutegirl-st4rzy.png",
       "bytes": 118426,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A198",
@@ -942,7 +1098,9 @@
       "card": "/cast-library/miho-shirtjeans.png",
       "bytes": 113524,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A191",
@@ -954,7 +1112,9 @@
       "card": "/cast-library/kanon-blazer.png",
       "bytes": 130681,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A190",
@@ -966,7 +1126,9 @@
       "card": "/cast-library/basicblackhoodie.png",
       "bytes": 101655,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
     },
     {
       "id": "A166",
@@ -978,7 +1140,107 @@
       "card": "/cast-library/shiranui-hakuchou.png",
       "bytes": 99077,
       "width": 384,
-      "height": 512
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
+    },
+    {
+      "id": "A158",
+      "slug": "schooluniformgirl-summer-a",
+      "name": "SchoolUniformGirl_Summer_A",
+      "gender": "female",
+      "creator": "七百屋",
+      "source": "https://hub.vroid.com/en/characters/7443348617497937928/models/7029269251832863264",
+      "card": "/cast-library/schooluniformgirl-summer-a.png",
+      "bytes": 123412,
+      "width": 384,
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
+    },
+    {
+      "id": "A156",
+      "slug": "tsumi-summeruniform",
+      "name": "Tsumi_SummerUniform",
+      "gender": "female",
+      "creator": "Hatsumi",
+      "source": "https://hub.vroid.com/en/characters/9029918198010619584/models/1359977749029716541",
+      "card": "/cast-library/tsumi-summeruniform.png",
+      "bytes": 125616,
+      "width": 384,
+      "height": 512,
+      "creditRequired": true,
+      "creditName": "Hatsumi"
+    },
+    {
+      "id": "A154",
+      "slug": "mayu",
+      "name": "Mayu",
+      "gender": "female",
+      "creator": "SlyBlue",
+      "source": "https://hub.vroid.com/en/characters/1766598934330885039/models/8382842097767822465",
+      "card": "/cast-library/mayu.png",
+      "bytes": 116388,
+      "width": 384,
+      "height": 512,
+      "creditRequired": true,
+      "creditName": "SlyBlue"
+    },
+    {
+      "id": "A152",
+      "slug": "cozygirly",
+      "name": "Cozygirly",
+      "gender": "female",
+      "creator": "Mug",
+      "source": "https://hub.vroid.com/en/characters/5200738916927817657/models/2991137573893400327",
+      "card": "/cast-library/cozygirly.png",
+      "bytes": 129219,
+      "width": 384,
+      "height": 512,
+      "creditRequired": true,
+      "creditName": "Mug"
+    },
+    {
+      "id": "A135",
+      "slug": "mamika",
+      "name": "Mamika",
+      "gender": "female",
+      "creator": "キャラクター紹介サイト管理人",
+      "source": "https://hub.vroid.com/en/characters/5938617396529854479/models/2866282854773185320",
+      "card": "/cast-library/mamika.png",
+      "bytes": 115628,
+      "width": 384,
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
+    },
+    {
+      "id": "A124",
+      "slug": "himekawa-mayu-shifuku",
+      "name": "Himekawa_Mayu_Shifuku",
+      "gender": "female",
+      "creator": "LIN",
+      "source": "https://hub.vroid.com/en/characters/5445823791688258048/models/5047636675546394177",
+      "card": "/cast-library/himekawa-mayu-shifuku.png",
+      "bytes": 128161,
+      "width": 384,
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null
+    },
+    {
+      "id": "A64",
+      "slug": "lily-lily-animeit",
+      "name": "Lily_Lily_Animeit",
+      "gender": "female",
+      "creator": "Animeit/Neural4D",
+      "source": "https://hub.vroid.com/en/characters/1915195360453509188/models/3985628193807806516",
+      "card": "/cast-library/lily-lily-animeit.png",
+      "bytes": 139827,
+      "width": 384,
+      "height": 512,
+      "creditRequired": true,
+      "creditName": "Animeit/Neural4D"
     }
   ]
 }

@@ -1,17 +1,22 @@
 'use client';
 // /cast — the cast library gallery. ARTWORK ONLY.
 //
-// These 81 characters were owner-selected from the free VRoid Hub library, but
-// only their 384x512 card images were imported (the `.vrm` bodies are ~1.27 GB
+// These 88 characters were owner-selected from the free VRoid Hub library, but
+// only their 384x512 card images were imported (the `.vrm` bodies are ~1.4 GB
 // and gitignored). Nothing here may be treated as a playable companion: this
 // page never writes `prefs.character`, no tile greets, and no tile routes to
 // /chat. The copy says so before the grid, and the detail sheet repeats it.
+//
+// Four cards (A156, A154, A152, A64) carry a per-creator credit requirement in
+// their own licence file, so their tile and detail sheet show the creator name
+// as real, translatable text. The other 84 show no credit line at all.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { assetUrl } from '../../lib/asset';
 import {
   CAST_LIBRARY_CARDS,
   CAST_LIBRARY_COUNT,
+  CAST_LIBRARY_CREDIT_NOTE,
   CAST_LIBRARY_LICENSE,
   CAST_LIBRARY_LICENSE_NOTE,
   CAST_LIBRARY_PLAYABLE,
@@ -19,7 +24,7 @@ import {
   type CastLibraryCard,
   type CastLibraryFilter,
 } from '../../lib/cast-library';
-import { t, usePrefs } from '../../lib/prefs';
+import { t, usePrefs, type Lang } from '../../lib/prefs';
 
 const FILTERS: readonly { id: CastLibraryFilter; key: 'castLibraryFilterAll' | 'castLibraryFilterFemale' | 'castLibraryFilterMale' }[] = [
   { id: 'all', key: 'castLibraryFilterAll' },
@@ -29,6 +34,11 @@ const FILTERS: readonly { id: CastLibraryFilter; key: 'castLibraryFilterAll' | '
 
 function genderMark(card: CastLibraryCard): string {
   return card.gender === 'female' ? '♀' : '♂';
+}
+
+/** The credit line for a card that requires one; `null` for the other 84. */
+function creditLine(lang: Lang, card: CastLibraryCard): string | null {
+  return card.creditRequired && card.creditName ? t(lang, 'castLibraryCredit', { name: card.creditName }) : null;
 }
 
 export default function CastLibraryPage() {
@@ -120,44 +130,56 @@ export default function CastLibraryPage() {
           data-testid="cast-library-grid"
           className={`grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6 ${ready ? '' : 'opacity-0'}`}
         >
-          {cards.map((card) => (
-            <li key={card.id} className="min-w-0">
-              <button
-                type="button"
-                onClick={() => open(card)}
-                aria-label={`${card.name} — ${card.id} ${genderMark(card)}`}
-                className="group block w-full overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 text-left transition-colors hover:border-white/30"
-              >
-                <span className="relative block aspect-[3/4] w-full overflow-hidden bg-neutral-900">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={assetUrl(card.card)}
-                    alt=""
-                    width={card.width}
-                    height={card.height}
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white/90">
-                    {card.id}
+          {cards.map((card) => {
+            const credit = creditLine(lang, card);
+            return (
+              <li key={card.id} className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => open(card)}
+                  aria-label={`${card.name} — ${card.id} ${genderMark(card)}${credit ? ` · ${credit}` : ''}`}
+                  className="group block w-full overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 text-left transition-colors hover:border-white/30"
+                >
+                  <span className="relative block aspect-[3/4] w-full overflow-hidden bg-neutral-900">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={assetUrl(card.card)}
+                      alt=""
+                      width={card.width}
+                      height={card.height}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                    <span className="absolute left-1.5 top-1.5 rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white/90">
+                      {card.id}
+                    </span>
                   </span>
-                </span>
-                <span className="block px-2 py-1.5">
-                  <span className="block truncate text-xs font-semibold text-white">{card.name}</span>
-                  <span className="block text-[10px] leading-none text-white/55">
-                    {genderMark(card)}
+                  <span className="block px-2 py-1.5">
+                    <span className="block truncate text-xs font-semibold text-white">{card.name}</span>
+                    <span className="block text-[10px] leading-none text-white/55">
+                      {genderMark(card)}
+                    </span>
+                    {credit && (
+                      <span
+                        data-testid={`cast-credit-${card.id}`}
+                        className="mt-0.5 block truncate text-[10px] leading-tight text-white/45"
+                      >
+                        {credit}
+                      </span>
+                    )}
                   </span>
-                </span>
-              </button>
-            </li>
-          ))}
+                </button>
+              </li>
+            );
+          })}
         </ul>
 
         <p className="text-xs leading-relaxed text-white/45">
           {CAST_LIBRARY_COUNT} cards · {CAST_LIBRARY_LICENSE}
         </p>
+        <p className="text-[11px] leading-relaxed text-white/40">{CAST_LIBRARY_CREDIT_NOTE}</p>
       </section>
 
       <nav className="flex flex-wrap gap-3 text-sm">
@@ -211,6 +233,12 @@ export default function CastLibraryPage() {
             </div>
 
             <dl className="mt-3 space-y-2 text-xs">
+              {selected.creditRequired && selected.creditName && (
+                <div className="flex flex-wrap gap-x-2" data-testid="cast-credit-detail">
+                  <dt className="text-white/45">{t(lang, 'castLibraryCreditLabel')}</dt>
+                  <dd className="break-words text-white/85">{selected.creditName}</dd>
+                </div>
+              )}
               <div className="flex flex-wrap gap-x-2">
                 <dt className="text-white/45">{t(lang, 'castLibraryCreator')}</dt>
                 <dd className="break-words text-white/85">{selected.creator}</dd>
