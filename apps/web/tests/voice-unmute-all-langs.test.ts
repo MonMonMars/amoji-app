@@ -33,11 +33,12 @@ describe('every locale has an audible original-TTS choice', () => {
       for (const choice of choices) {
         expect(choice.deliveryGender, `${locale} ${choice.tl}`).toBe('female');
         expect(choice.tl.length).toBeGreaterThan(0);
-        // Cantonese ships one female speaker (HiuMaan on the `yue` tag) and
-        // one male on the Edge tier; no other locale may borrow a Cantonese
-        // code.
-        if (locale === 'yue') expect(choice.tl).toBe('yue');
-        else expect(choice.tl).not.toBe('yue');
+        // Cantonese ships TWO female speakers (HiuMaan on the `yue` tag and
+        // HiuGaai on `yue-HK`, which gTTS treats as the same MP3 but Edge
+        // serves as a different woman) plus one male on the Edge tier; no other
+        // locale may borrow a Cantonese code.
+        if (locale === 'yue') expect(choice.tl.startsWith('yue')).toBe(true);
+        else expect(choice.tl.startsWith('yue')).toBe(false);
       }
     }
   });
