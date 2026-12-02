@@ -1544,13 +1544,20 @@ export const IDLE_LIBRARY: readonly IdleLibraryEntry[] = [
   // are all already gallery cards (IdleUmplixDummy, IdleVuenaHero,
   // IdleXcvgStanding, IdleXcvgCrouchIdle, IdleUmplixCrossArms, IdleCDmirMonk);
   // C170–C193 are reserved Rocketbox numbers and never reused.
+  //
+  // Unlike C160/C164/C165 this is NOT a standing pose — it is an in-place
+  // catwalk WALK loop (10.0 s, hips travel < 2 cm, full thigh/shin/foot/toe
+  // keys). So `planted: false`, and plant-feet.ts lists it in
+  // LOCOMOTION_CLIP_IDS: pinPlantedClipTracks would otherwise overwrite every
+  // leg key with the rig rest pose and plantFeet would solve both ankles onto
+  // one spot, rendering the walk as a statue with arm sway.
   {
     num: 134,
     clipId: 'lib_C196',
     cId: 'C196',
     name: 'ShapeweldCatwalkIdle',
     path: 'animations/idle/shapeweld/C161_Shapeweld_CatwalkIdle.vrma',
-    planted: true,
+    planted: false,
     playable: true,
     vrmaUrl: VRMA('lib_C196'),
     defaultEnabled: false,

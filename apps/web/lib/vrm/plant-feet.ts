@@ -8,7 +8,17 @@ import * as THREE from 'three';
 import { makePokeAxes, worldAxisDelta, type PokeAxes } from './frame-axes';
 
 /** Clips that are allowed to lift and step. Everything else stays planted. */
-const LOCOMOTION_CLIP_IDS = new Set(['Jump', 'Walk', 'Jog', 'Run']);
+const LOCOMOTION_CLIP_IDS = new Set([
+  'Jump',
+  'Walk',
+  'Jog',
+  'Run',
+  // Shapeweld Catwalk_Idle (#134, C196) is an in-place catwalk *walk* loop that
+  // lives in the idle library. Idle rows are pinned to the rig rest pose and
+  // ankle-solved to one ground point unless they are listed here, which
+  // flattened the entire stride.
+  'lib_C196',
+]);
 
 /**
  * Idle-rail martial forms (Rokoko tai chi / kata) — hips and legs must follow

@@ -8,7 +8,7 @@ import {
   createVRMAnimationClip,
   type VRMAnimation,
 } from '@pixiv/three-vrm-animation';
-import { clipFreesFeet } from '../lib/vrm/plant-feet';
+import { boneNameFromTrack, clipFreesFeet } from '../lib/vrm/plant-feet';
 import {
   MIN_REST_HIPS_Y,
   humanoidRestHipsY,
@@ -236,7 +236,7 @@ describe('VRMA rest hips scale', () => {
     expect(humanoidY / anim.restHipsPosition.y).toBeCloseTo(0.846389197, 8);
   });
 
-  it('imports the Shapeweld catwalk with healthy rest hips (lib_C196)', async () => {
+  it('imports the Shapeweld catwalk as a freed walk, not a pinned stand (lib_C196)', async () => {
     // Imported 2026-12-02 as #134 / C196 from C161_Shapeweld_CatwalkIdle.vrma.
     // The C161 in the source filename is the free-library gallery's own C161
     // (the repo's C161 is the retired IdleUAL2Phone row), so the clip takes the
@@ -249,11 +249,30 @@ describe('VRMA rest hips scale', () => {
 
     const clip = await silently(() => createVRMAnimationClip(anim, vrm));
     expect(clip.tracks.length).toBeGreaterThan(0);
-    expect(yValues(hipsTrackValues(clip)).length).toBeGreaterThan(0);
 
-    // Planted exactly like lib_C160: neither is listed in clipFreesFeet, so both
-    // go through the same rest-pose plant as the other Shapeweld idle rows.
-    expect(clipFreesFeet('lib_C196')).toBe(false);
+    // This is a WALK, not a standing pose, so it must be freed from the
+    // rest-pose plant — unlike the two standing Shapeweld idles from the same
+    // folder. pinPlantedClipTracks would overwrite every leg key with the rig
+    // rest quaternion and plantFeet would solve both ankles onto one spot, so
+    // the stride only survives because clipFreesFeet exempts it.
+    expect(clipFreesFeet('lib_C196')).toBe(true);
     expect(clipFreesFeet('lib_C160')).toBe(false);
+    expect(clipFreesFeet('lib_C164')).toBe(false);
+    expect(clipFreesFeet('lib_C165')).toBe(false);
+
+    // In-place catwalk: the hips bob a few millimetres, they do not cross the
+    // room, so it stays usable as an idle on a stationary avatar.
+    const hips = yValues(hipsTrackValues(clip));
+    expect(hips.length).toBeGreaterThan(0);
+    expect(span(hips)).toBeLessThan(0.05);
+
+    // The stride itself: both legs keep authored rotation keys.
+    const legTracks = clip.tracks.filter((t) => {
+      const bone = boneNameFromTrack(t.name);
+      // seed-san is VRM 1.0, so the factory emits humanoid normalized names
+      // (Normalized_thighL / shinL / footL / toeL), not J_Bip_* UpperLeg names.
+      return !!bone && /(thigh|shin|foot|toe)/i.test(bone);
+    });
+    expect(legTracks.length).toBeGreaterThanOrEqual(6);
   });
 });

@@ -192,15 +192,16 @@ describe('seven Shapeweld motions (r282)', () => {
     ]);
   });
 
-  it('adds the Shapeweld catwalk as #134 / C196, picker-only and planted', () => {
+  it('adds the Shapeweld catwalk as #134 / C196, picker-only and feet-free', () => {
     const row = idleByClipId('lib_C196');
     expect(row, 'lib_C196').toBeTruthy();
     expect(row!.num).toBe(134);
     expect(row!.cId).toBe('C196');
     expect(row!.playable).toBe(true);
     expect(row!.defaultEnabled).toBe(false);
-    // Same plant treatment as the other Shapeweld idles (lib_C160/C164/C165).
-    expect(row!.planted).toBe(true);
+    // It is a catwalk WALK loop, not a standing pose: marking it planted would
+    // pin the stride flat (plant-feet.ts frees it via LOCOMOTION_CLIP_IDS).
+    expect(row!.planted).toBe(false);
     // Source file is C161_Shapeweld_CatwalkIdle.vrma — that C161 belongs to the
     // free-library gallery and to the repo's retired IdleUAL2Phone row, so the
     // catwalk ships under C196 and must not alias the phone clip.
