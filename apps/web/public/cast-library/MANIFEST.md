@@ -1,14 +1,14 @@
-# Cast library — 81 owner-selected anime character cards
+# Cast library — 88 owner-selected anime character cards
 
 **Source:** `free-library/characters/anime/<CharacterDir>/companion-<name>.png` (off-repo, read-only)  
-**Imported:** 2026-12-02 · **Cards:** 81 · **Total:** 9759570 bytes (9.31 MiB)  
+**Imported:** 2026-12-02 · **Cards:** 88 · **Total:** 10637821 bytes (10.15 MiB)  
 **Surface:** `/cast` — artwork gallery only. **Not playable.**
 
 ## What is (and is not) imported
 
 - **Imported:** the `companion-<name>.png` card image for each character, 384×512 (3:4), copied to
   `apps/web/public/cast-library/<slug>.png`.
-- **NOT imported:** the `.vrm` model file in each folder (~15.6 MB each, ~1,267 MB for all 81).
+- **NOT imported:** the `.vrm` model file in each folder (~15.6 MB each, ~1.4 GB for all 88).
   That exceeds the whole current site, and `apps/web/public/models/*.vrm` is `.gitignore`d.
   These characters therefore have **no 3D body in the app** and are **not** selectable companions.
 
@@ -27,7 +27,26 @@ rendered still only; no VRM geometry, materials or rig is redistributed.
 Four entries list `Creator: unknown` in their own README and licence file (A443 MasugakiSeifuku,
 A438 ShinOjisan, A407 SalzYouth, A401 RKunShirt). Recorded as `unknown`, not invented.
 
-## The 81
+## Creator credit — the four exceptions
+
+84 of the 88 folders ship `LICENSE-HUB-COMMERCIAL.txt` with **"Attribution NOT required."**
+Four folders do **not** carry that blanket grant: their own licence file requires a visible
+creator credit, so the gallery prints it on the card and in the detail sheet. Those cards are
+marked `†` in the table below, and the manifest field is `creditRequired: true` with
+`creditName` set to the exact string the licence names.
+
+| ID | Character | Credit | Licence file that requires it |
+| --- | --- | --- | --- |
+| A156 | Tsumi_SummerUniform | Hatsumi | `LICENSE-HUB-COMMERCIAL.txt` — "Attribution REQUIRED — credit Hatsumi." |
+| A154 | Mayu | SlyBlue | `LICENSE-HUB-COMMERCIAL.txt` — "Attribution REQUIRED — credit SlyBlue." |
+| A152 | Cozygirly | Mug | `LICENSE-HUB-COMMERCIAL.txt` — "Attribution REQUIRED — credit Mug." |
+| A64 | Lily_Lily_Animeit | Animeit/Neural4D | `LICENSE-ATTRIBUTION.txt` — "Attribution REQUIRED — credit creator: Animeit/Neural4D", "Treat as CC-BY-like for app credit on gallery card." |
+
+The other 84 cards show **no** credit line: adding one where the licence does not ask for it
+would imply terms the creators never set. This is a rendering credit for the shipped card
+image, not a licence claim over the `.vrm` (still not imported).
+
+## The 88
 
 | # | ID | Character | Gender | Creator | Card | Source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -112,3 +131,12 @@ A438 ShinOjisan, A407 SalzYouth, A401 RKunShirt). Recorded as `unknown`, not inv
 | 79 | A191 | Kanon_Blazer | female | キャラクター紹介サイト管理人 | `kanon-blazer.png` | https://hub.vroid.com/en/characters/9177463402376721648/models/8274118571906497188 |
 | 80 | A190 | BasicBlackHoodie | female | RipplyFuture | `basicblackhoodie.png` | https://hub.vroid.com/en/characters/9179985646915894613/models/337749794093218266 |
 | 81 | A166 | Shiranui_Hakuchou | female | リン・クサハエル(LIN) | `shiranui-hakuchou.png` | https://hub.vroid.com/en/characters/5442646692578361456/models/6912561190022441148 |
+| 82 | A158 | SchoolUniformGirl_Summer_A | female | 七百屋 | `schooluniformgirl-summer-a.png` | https://hub.vroid.com/en/characters/7443348617497937928/models/7029269251832863264 |
+| 83 | A156 | Tsumi_SummerUniform | female | Hatsumi † | `tsumi-summeruniform.png` | https://hub.vroid.com/en/characters/9029918198010619584/models/1359977749029716541 |
+| 84 | A154 | Mayu | female | SlyBlue † | `mayu.png` | https://hub.vroid.com/en/characters/1766598934330885039/models/8382842097767822465 |
+| 85 | A152 | Cozygirly | female | Mug † | `cozygirly.png` | https://hub.vroid.com/en/characters/5200738916927817657/models/2991137573893400327 |
+| 86 | A135 | Mamika | female | キャラクター紹介サイト管理人 | `mamika.png` | https://hub.vroid.com/en/characters/5938617396529854479/models/2866282854773185320 |
+| 87 | A124 | Himekawa_Mayu_Shifuku | female | LIN | `himekawa-mayu-shifuku.png` | https://hub.vroid.com/en/characters/5445823791688258048/models/5047636675546394177 |
+| 88 | A64 | Lily_Lily_Animeit | female | Animeit/Neural4D † | `lily-lily-animeit.png` | https://hub.vroid.com/en/characters/1915195360453509188/models/3985628193807806516 |
+
+† Creator credit required by that folder's licence — see "Creator credit — the four exceptions".

@@ -418,7 +418,10 @@ export type StrKey =
   | 'castLibraryTitle' | 'castLibraryLead' | 'castLibraryNotice'
   | 'castLibraryFilterAll' | 'castLibraryFilterFemale' | 'castLibraryFilterMale'
   | 'castLibraryCount' | 'castLibraryCreator' | 'castLibrarySource'
-  | 'castLibraryLicense' | 'castLibraryClose';
+  | 'castLibraryLicense' | 'castLibraryClose'
+  // Attribution for the four cards whose own licence file requires a credit.
+  // Appended after the block above so the earlier keys keep their positions.
+  | 'castLibraryCredit' | 'castLibraryCreditLabel';
 
 export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   chooseCharacter: { en: 'Choose your companion', yue: '揀你嘅小伙伴', zh: '选择你的伙伴', ja: '相棒を選ぶ' },
@@ -2099,6 +2102,14 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   castLibrarySource: { en: 'Source', yue: '來源', zh: '来源', ja: '出典' },
   castLibraryLicense: { en: 'Licence', yue: '授權', zh: '授权', ja: 'ライセンス' },
   castLibraryClose: { en: 'Close', yue: '關閉', zh: '关闭', ja: '閉じる' },
+  // Only rendered on the cards whose licence requires it (4 of 88).
+  castLibraryCredit: {
+    en: 'Credit: {name}',
+    yue: '鳴謝：{name}',
+    zh: '鸣谢：{name}',
+    ja: 'クレジット: {name}',
+  },
+  castLibraryCreditLabel: { en: 'Credit', yue: '鳴謝', zh: '鸣谢', ja: 'クレジット' },
 };
 
 export function t(lang: Lang, key: StrKey, vars?: Record<string, string>): string {

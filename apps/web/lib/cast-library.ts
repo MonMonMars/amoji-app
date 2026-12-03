@@ -1,5 +1,5 @@
 /**
- * Cast library — 81 owner-selected anime character CARDS (artwork only).
+ * Cast library — 88 owner-selected anime character CARDS (artwork only).
  *
  * Source: `free-library/characters/anime/<CharacterDir>/companion-<name>.png`
  * (off-repo, read-only). Each source card was 384x512 32-bit ARGB; the PNGs in
@@ -7,15 +7,21 @@
  * slug.
  *
  * IMPORTANT — these are NOT playable companions. No `.vrm` was imported: the
- * 81 models are ~1,267 MB and `public/models/*.vrm` is `.gitignore`d. Every
+ * 88 models are ~1.4 GB and `public/models/*.vrm` is `.gitignore`d. Every
  * entry therefore has no 3D body, no greeting and no chat route. The only
  * surface that may render them is the `/cast` gallery (`app/cast/page.tsx`),
  * which states that plainly and never writes `prefs.character`.
  *
- * Licence: each model carries a VRoid Hub per-model grant ("Commercial use
+ * Licence: most models carry a VRoid Hub per-model grant ("Commercial use
  * Allowed. Attribution NOT required."). It is not CC0/MIT/Apache and must not
  * be relabelled as one. What ships here is the rendered card image, not the
- * model file. Full per-card provenance: `data/cast-library.json` and
+ * model file.
+ *
+ * Attribution: four cards do NOT carry that blanket grant — their own
+ * `LICENSE-*.txt` requires a visible creator credit (`creditRequired`, and
+ * `creditName` for the name to show). The gallery renders that credit on the
+ * card and in the detail sheet; cards without the requirement render no credit
+ * line at all. Full per-card provenance: `data/cast-library.json` and
  * `public/cast-library/MANIFEST.md`.
  */
 
@@ -33,6 +39,13 @@ export interface CastLibraryCard {
   gender: CastLibraryGender;
   /** Creator as written in README.txt; `unknown` when the source says so. */
   creator: string;
+  /**
+   * True when that character's own licence file requires a visible credit.
+   * False for the standard VRoid Hub grant ("Attribution NOT required.").
+   */
+  creditRequired: boolean;
+  /** Creator name to display when `creditRequired`; `null` otherwise. */
+  creditName: string | null;
   /** VRoid Hub source URL from README.txt. */
   source: string;
   /** Public path, base-path applied at render time via assetUrl(). */
@@ -45,6 +58,8 @@ export interface CastLibraryCard {
 export const CAST_LIBRARY_VERSION = data.version;
 export const CAST_LIBRARY_LICENSE = data.license;
 export const CAST_LIBRARY_LICENSE_NOTE = data.licenseNote;
+/** Why some cards carry a credit line while the licence line says otherwise. */
+export const CAST_LIBRARY_CREDIT_NOTE = data.creditNote;
 
 /** False by contract: no card here has a model, so none may be selected. */
 export const CAST_LIBRARY_PLAYABLE = false;
@@ -56,6 +71,12 @@ export const CAST_LIBRARY_CARDS: readonly CastLibraryCard[] = data.cards as Cast
 export const CAST_LIBRARY_COUNT = CAST_LIBRARY_CARDS.length;
 
 export const CAST_LIBRARY_TOTAL_BYTES = CAST_LIBRARY_CARDS.reduce((n, c) => n + c.bytes, 0);
+
+/** Cards whose own licence file requires the creator to be credited. */
+export const CAST_LIBRARY_CREDIT_REQUIRED_CARDS: readonly CastLibraryCard[] =
+  CAST_LIBRARY_CARDS.filter((c) => c.creditRequired);
+
+export const CAST_LIBRARY_CREDIT_REQUIRED_COUNT = CAST_LIBRARY_CREDIT_REQUIRED_CARDS.length;
 
 export type CastLibraryFilter = 'all' | CastLibraryGender;
 

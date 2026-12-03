@@ -1295,7 +1295,19 @@
 //   under `animations/dance/` is now a dance body. `lib_C160` Bashful ships
 //   under `animations/idle/`, so the planted STAND can never be selected as a
 //   dance. Regression: `tests/pinned-dance-body.test.ts`.
-export const APP_REVISION = 'r2026-12-02.359';
+// r2026-12-02.360: 7 more cards join `/cast`, plus per-card creator credit.
+// · 88 cards now (was 81). The 7 new ones are owner-picked at 384x512,
+//   ~0.84 MB total (10,637,821 bytes overall). Still NO `.vrm`: the gallery is
+//   artwork only and nothing on it is selectable.
+// · Four cards do not carry the blanket "Attribution NOT required" grant.
+//   Their own licence file requires a visible credit, so `/cast` prints
+//   "Credit: <creator>" as real translated text on the tile and in the detail
+//   sheet: A156 Hatsumi, A154 SlyBlue, A152 Mug, A64 Animeit/Neural4D. The
+//   other 84 cards show no credit line at all.
+// · `creditRequired`/`creditName` are per-card fields in
+//   `data/cast-library.json`; `tests/cast-credit-render.test.tsx` proves the
+//   four credits render and the others do not.
+export const APP_REVISION = 'r2026-12-02.360';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
