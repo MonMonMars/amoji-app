@@ -1307,7 +1307,30 @@
 // · `creditRequired`/`creditName` are per-card fields in
 //   `data/cast-library.json`; `tests/cast-credit-render.test.tsx` proves the
 //   four credits render and the others do not.
-export const APP_REVISION = 'r2026-12-02.360';
+// r2026-12-02.361: the last four Rokoko club dances ship as local VRMA.
+// · C115 DancingWithDrink, C129 Bouncer02, C144 ClubDancer03Sitting and
+//   C145 DrinkLeftHand convert with the #51 pipeline (Blender 5.2 + VRM Addon
+//   `bl_ext.user_default.vrm`), via `fbx_to_vrma_dance_r360.py`, which loads
+//   `fbx_to_vrma.py` and overrides only the clip table.
+// · C115 is the 52-bone `mixamorig:Reference` rig; the addon's auto-assign is
+//   correct there. C129/C144/C145 are the 62-bone `Sam` rig, where auto-assign
+//   is off by ONE level (head<-Neck, upperArm<-Shoulder, lowerArm<-Arm,
+//   hand<-ForeArm, spine<-Spine4) and leaves neck/chest/upperChest/shoulders/
+//   toes empty — the map the already-shipped C118/C119/C124 files carry. The
+//   wrapper applies the measured chain instead (Hips -> Spine1..Spine3 ->
+//   Neck -> Head, Shoulder -> Arm -> ForeArm -> Hand, Thigh -> Shin -> Foot ->
+//   Toe). Spine4 is 0.00 deg on all three Sam clips, so it is dropped lossless.
+// · Catalogue rows #175–#178 (`IDLE_LIBRARY`), `DANCE_CLIP_SOURCES` status
+//   `local`, and the numbered maps. They are NOT mapped in
+//   `performance-motion.ts` and take no curated rail row: a drink-in-hand or
+//   sitting pose is look-specific, so it must not hijack soft-ballad/party.
+// · All four join `DANCE_LEG_CLIP_IDS`. C144 matters most: it is a SITTING
+//   dance, so `pinPlantedClipTracks` would otherwise snap her hips/legs back
+//   onto the standing rest pose and destroy the pose.
+// · rest hips Y is 0.9399694 for every file (scale 0.8464, positive), so
+//   `sanitizeClipHipsScale` is a no-op and `rebaseClipHips` keeps authored
+//   hip travel. `tests/vrma-rest-hips-scale.test.ts` now covers all four.
+export const APP_REVISION = 'r2026-12-02.361';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -69,6 +69,12 @@ export const DANCE_CLIP_SOURCES: readonly DanceClipSource[] = [
   { id: 'lib_C128', cId: 'C128', label: 'DJ02', remoteUrls: [], localPreferred: true, status: 'local' },
   { id: 'lib_C60', cId: 'C60', label: 'JazzDancing', remoteUrls: [], localPreferred: true, status: 'local' },
   { id: 'lib_C09', cId: 'C09', label: 'KayKitDance', remoteUrls: [], localPreferred: true, status: 'local' },
+  // Rokoko dance B-sides (r2026-12-02.354). C115/C145 are drink-in-hand looks,
+  // C129 is Bouncer02, C144 is the sitting club dance — catalogue-only.
+  { id: 'lib_C115', cId: 'C115', label: 'DancingWithDrink', remoteUrls: [], localPreferred: true, status: 'local' },
+  { id: 'lib_C129', cId: 'C129', label: 'Bouncer02', remoteUrls: [], localPreferred: true, status: 'local' },
+  { id: 'lib_C144', cId: 'C144', label: 'ClubDancer03Sitting', remoteUrls: [], localPreferred: true, status: 'local' },
+  { id: 'lib_C145', cId: 'C145', label: 'DrinkLeftHand', remoteUrls: [], localPreferred: true, status: 'local' },
 ];
 
 export function dancePerfClipSources(animMirror: string): { id: string; urls: string[] }[] {

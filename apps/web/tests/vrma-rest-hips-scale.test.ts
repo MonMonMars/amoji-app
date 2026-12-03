@@ -315,4 +315,58 @@ describe('VRMA rest hips scale', () => {
       }
     }, 30_000);
   });
+
+  // r2026-12-02.361: C115 (Mixamo rig) + C129/C144/C145 (Sam rig, explicit
+  // humanoid map). All four land on our rest height, so the sanitize guard is
+  // a no-op and the positive scale reaches the mixer untouched.
+  it('keeps the Rokoko dance B-sides healthy (C115/C129/C144/C145)', async () => {
+    const files = ['lib_C115.vrma', 'lib_C129.vrma', 'lib_C144.vrma', 'lib_C145.vrma'];
+    for (const file of files) {
+      const anim = await parseAnim(file);
+      expect(anim.restHipsPosition.y, file).toBeGreaterThan(MIN_REST_HIPS_Y);
+      // C115 matches the C112 control exactly; the Sam rig differs at 1e-8.
+      expect(anim.restHipsPosition.y, file).toBeCloseTo(0.9399694, 6);
+      expect(sanitizeClipHipsScale(anim, humanoidY), file).toBe(false);
+      expect(humanoidY / anim.restHipsPosition.y, file).toBeCloseTo(0.8463892, 6);
+
+      const clip = await silently(() => createVRMAnimationClip(anim, vrm));
+      const quats = clip.tracks.filter((t) => t.name.endsWith('.quaternion'));
+      const positions = clip.tracks.filter((t) => t.name.endsWith('.position'));
+      // Full-body map. The Sam rig's shifted auto-assign emitted only 15
+      // rotation tracks (no chest/neck/shoulders/toes), so this guards a
+      // re-export that silently drops back to it.
+      expect(quats.length, file).toBeGreaterThanOrEqual(20);
+      // rebaseClipHips can only rebase a hips track that exists.
+      expect(positions.length, file).toBeGreaterThanOrEqual(1);
+      // ...and the hips/leg tracks must actually reach the mixer.
+      expect(clipFreesFeet(file.replace(/\.vrma$/, '')), file).toBe(true);
+    }
+  }, 60_000);
+
+  // r2026-12-02.361: C144 is a SITTING dance. rebaseClipHips normally
+  // re-anchors a freed clip's median hips Y onto our standing rest height
+  // (0.7956 on seed-san). For C144 that is +0.32 m and both soles hang in air.
+  // CompanionCanvas passes clipKeepsAuthoredHipsY(src.id) so the authored
+  // sitting height survives; this pins the data that decision depends on.
+  it('keeps the sitting dance (C144) on its authored hip height', async () => {
+    const anim = await parseAnim('lib_C144.vrma');
+    const clip = await silently(() => createVRMAnimationClip(anim, vrm));
+    const hips = clip.tracks.find((t) => t.name.endsWith('.position'))!;
+    const ys = yValues(hips.values).sort((a, b) => a - b);
+    const median = ys[Math.floor(ys.length / 2)]!;
+
+    // Authored sitting height: ~60% of our standing hips (0.480 vs 0.7956).
+    expect(median).toBeCloseTo(0.480, 2);
+    expect(median).toBeLessThan(humanoidY * 0.65);
+    // The standing re-anchor would lift her 31 cm off the chair-freed height.
+    expect(humanoidY - median).toBeGreaterThan(0.3);
+    // Standing siblings are authored near rest: the exception must stay narrow.
+    for (const file of ['lib_C112.vrma', 'lib_C129.vrma', 'lib_C145.vrma']) {
+      const other = await parseAnim(file);
+      const otherClip = await silently(() => createVRMAnimationClip(other, vrm));
+      const otherYs = yValues(otherClip.tracks.find((t) => t.name.endsWith('.position'))!.values)
+        .sort((a, b) => a - b);
+      expect(otherYs[Math.floor(otherYs.length / 2)]!, file).toBeGreaterThan(humanoidY * 0.9);
+    }
+  }, 60_000);
 });

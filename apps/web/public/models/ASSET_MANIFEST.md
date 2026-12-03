@@ -193,6 +193,10 @@ Real VRMA animation clips (VRMC_vrm_animation), force-committed for GitHub Pages
 | anims/lib_C116.vrma | perform HypeMan (Rokoko->VRMA local) |
 | anims/lib_C117.vrma | perform DJ (Rokoko->VRMA local) |
 | anims/lib_C128.vrma | perform DJ02 (Rokoko->VRMA local) |
+| anims/lib_C115.vrma | dance DancingWithDrink (Rokoko->VRMA local; mixamorig rig; picker-only #175) |
+| anims/lib_C129.vrma | dance Bouncer02 (Rokoko->VRMA local; Sam rig mapped; picker-only #176) |
+| anims/lib_C144.vrma | dance ClubDancer03Sitting (Rokoko->VRMA local; SEATED, authored hip Y kept; picker-only #177) |
+| anims/lib_C145.vrma | dance DrinkLeftHand (Rokoko->VRMA local; Sam rig mapped; picker-only #178) |
 | anims/lib_C60.vrma | dance JazzDancing (Mixamo->VRMA local) |
 | anims/lib_C09.vrma | dance KayKitDance (KayKit retarget->Mixamo->VRMA local) |
 | anims/lib_C04.vrma | idle KayKitIdle (KayKit retarget->Mixamo->VRMA local) |
