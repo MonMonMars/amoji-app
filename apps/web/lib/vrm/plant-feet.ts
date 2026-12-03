@@ -92,6 +92,20 @@ const FREE_STEP_CLIP_IDS = new Set([
   'lib_C139', // KayKit walk
 ]);
 
+/**
+ * Rocketbox standing idles whose feet genuinely leave the floor. Measured on the
+ * shipped VRMA through the production path (hips rebase + clip factory, sampled
+ * every 0.1 s): 22 of the 24 keep the ankle within 0.0–7.3 cm of its rest height,
+ * i.e. a weight shift that planting (one shared ground contact) should pin rather
+ * than let slide. These two lift the sole 15.3 cm and 25.4 cm — a real step — so
+ * the mixer must own their hips+legs; pinning them would freeze the step into a
+ * statue, exactly the Shapeweld catwalk failure.
+ */
+const ROCKETBOX_STEP_CLIP_IDS = new Set([
+  'lib_C188', // f_idle_neutral_07 — ankle lift 25.4 cm, foot travel 0.95 m
+  'lib_C191', // m_idle_neutral_08 — ankle lift 15.3 cm, foot travel 0.72 m
+]);
+
 /** True when the mixer should own hips/legs (locomotion or dance-with-music). */
 export function clipFreesFeet(clipId: string | null | undefined): boolean {
   if (!clipId) return false;
@@ -100,6 +114,7 @@ export function clipFreesFeet(clipId: string | null | undefined): boolean {
     || DANCE_LEG_CLIP_IDS.has(clipId)
     || MARTIAL_FLOW_CLIP_IDS.has(clipId)
     || FREE_STEP_CLIP_IDS.has(clipId)
+    || ROCKETBOX_STEP_CLIP_IDS.has(clipId)
   );
 }
 

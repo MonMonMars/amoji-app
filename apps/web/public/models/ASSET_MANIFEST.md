@@ -226,8 +226,34 @@ Real VRMA animation clips (VRMC_vrm_animation), force-committed for GitHub Pages
 | anims/lib_C164.vrma | idle Shapeweld Idle (#132, C164, feet-planted alternative to floating Mixamo C16/C18; picker-only — NOT on curated rail) |
 | anims/lib_C165.vrma | idle Shapeweld HappyIdle (#133, C165, feet-planted alternative to floating Mixamo C16/C18; picker-only — NOT on curated rail) |
 | anims/lib_C196.vrma | idle Shapeweld CatwalkIdle (#134, C196, in-place catwalk *walk* loop — feet free via `clipFreesFeet`; picker-only — NOT on curated rail) |
+| anims/lib_C170.vrma | idle Rocketbox Breathe F01 (#151, C170, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C171.vrma | idle Rocketbox Breathe M01 (#152, C171, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C172.vrma | idle Rocketbox Neutral F01 (#153, C172, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C173.vrma | idle Rocketbox Neutral M01 (#154, C173, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C174.vrma | idle Rocketbox Breathe F02 (#155, C174, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C175.vrma | idle Rocketbox Breathe M02 (#156, C175, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C176.vrma | idle Rocketbox Breathe F03 (#157, C176, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C177.vrma | idle Rocketbox Breathe M03 (#158, C177, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C178.vrma | idle Rocketbox Neutral F02 (#159, C178, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C179.vrma | idle Rocketbox Neutral M02 (#160, C179, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C180.vrma | idle Rocketbox Neutral F03 (#161, C180, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C181.vrma | idle Rocketbox Neutral M03 (#162, C181, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C182.vrma | idle Rocketbox Neutral F04 (#163, C182, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C183.vrma | idle Rocketbox Neutral M04 (#164, C183, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C184.vrma | idle Rocketbox Neutral F05 (#165, C184, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C185.vrma | idle Rocketbox Neutral M05 (#166, C185, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C186.vrma | idle Rocketbox Neutral F06 (#167, C186, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C187.vrma | idle Rocketbox Neutral M06 (#168, C187, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C188.vrma | idle Rocketbox Neutral F07 (#169, C188, Microsoft Rocketbox MIT © 2020 Microsoft, feet-free — real step, allowlisted in `clipFreesFeet`) |
+| anims/lib_C189.vrma | idle Rocketbox Neutral M07 (#170, C189, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C190.vrma | idle Rocketbox Neutral F08 (#171, C190, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C191.vrma | idle Rocketbox Neutral M08 (#172, C191, Microsoft Rocketbox MIT © 2020 Microsoft, feet-free — real step, allowlisted in `clipFreesFeet`) |
+| anims/lib_C192.vrma | idle Rocketbox Neutral F09 (#173, C192, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
+| anims/lib_C193.vrma | idle Rocketbox Neutral M09 (#174, C193, Microsoft Rocketbox MIT © 2020 Microsoft, planted) |
 
 **Shapeweld licence (verbatim, 2026-11-20):** "Shapeweld official page (2026-11-20): free to use on any avatar in any project, commercial or not. Credit is welcome, not required. Not a named CC license." Sidecars copied verbatim beside the clips: `anims/LICENSE-SOURCE-Shapeweld-dance.txt`, `anims/LICENSE-SOURCE-Shapeweld-idle.txt`. The idle sidecar also records `C161_Shapeweld_CatwalkIdle.vrma`, shipped 2026-12-02 as `lib_C196.vrma` (#134, C196 — both the gallery and the repo already assign C161/C166–C169/C194/C195 to other clips).
+
+**Microsoft Rocketbox licence (verbatim, MIT):** Microsoft Rocketbox, Copyright (c) 2020 Microsoft. MIT License — commercial use, modification and redistribution allowed with the copyright + permission notice. Official repository: <https://github.com/microsoft/Microsoft-Rocketbox> (`Assets/Animations/all_animations_max_motextr_static`). Full text beside the clips: `anims/LICENSE-SOURCE-Microsoft-Rocketbox.txt`. **Not CC0** — do not relabel.
 
 Additional dormant clips ship on disk for future triggers (see repo `anims/` directory).
 

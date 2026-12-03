@@ -266,6 +266,67 @@ describe('sixteen KayKit-gap / UAL1 motions (#135–150)', () => {
   });
 });
 
+describe('24 Microsoft Rocketbox standing idles (#151–174)', () => {
+  const BATCH = [
+    ['lib_C170', 'RocketboxBreatheF01', true],
+    ['lib_C171', 'RocketboxBreatheM01', true],
+    ['lib_C172', 'RocketboxNeutralF01', true],
+    ['lib_C173', 'RocketboxNeutralM01', true],
+    ['lib_C174', 'RocketboxBreatheF02', true],
+    ['lib_C175', 'RocketboxBreatheM02', true],
+    ['lib_C176', 'RocketboxBreatheF03', true],
+    ['lib_C177', 'RocketboxBreatheM03', true],
+    ['lib_C178', 'RocketboxNeutralF02', true],
+    ['lib_C179', 'RocketboxNeutralM02', true],
+    ['lib_C180', 'RocketboxNeutralF03', true],
+    ['lib_C181', 'RocketboxNeutralM03', true],
+    ['lib_C182', 'RocketboxNeutralF04', true],
+    ['lib_C183', 'RocketboxNeutralM04', true],
+    ['lib_C184', 'RocketboxNeutralF05', true],
+    ['lib_C185', 'RocketboxNeutralM05', true],
+    ['lib_C186', 'RocketboxNeutralF06', true],
+    ['lib_C187', 'RocketboxNeutralM06', true],
+    ['lib_C188', 'RocketboxNeutralF07', false],
+    ['lib_C189', 'RocketboxNeutralM07', true],
+    ['lib_C190', 'RocketboxNeutralF08', true],
+    ['lib_C191', 'RocketboxNeutralM08', false],
+    ['lib_C192', 'RocketboxNeutralF09', true],
+    ['lib_C193', 'RocketboxNeutralM09', true],
+  ] as const;
+
+  it('ships in IDLE_LIBRARY as contiguous nums 151–174', () => {
+    BATCH.forEach(([clipId, name], i) => {
+      const row = idleByClipId(clipId);
+      expect(row, clipId).toBeTruthy();
+      expect(row!.num).toBe(151 + i);
+      expect(row!.cId).toBe(clipId.replace('lib_', ''));
+      expect(row!.name).toBe(name);
+      expect(row!.playable).toBe(true);
+      expect(row!.defaultEnabled).toBe(false);
+      expect(row!.vrmaUrl).toContain(`${clipId}.vrma`);
+    });
+  });
+
+  it('plants all but the two that really step (C188, C191)', () => {
+    // Measured on the shipped VRMA through the production hips rebase + clip
+    // factory: 22 stay inside 0.0–7.3 cm of ankle rest height (a weight shift
+    // that planting pins instead of letting slide). C188 lifts 25.4 cm and
+    // C191 15.3 cm — real steps, so the mixer owns hips+legs.
+    for (const [clipId, , planted] of BATCH) {
+      expect(idleByClipId(clipId)!.planted, clipId).toBe(planted);
+    }
+  });
+
+  it('is library-only: never promoted onto a curated rail', () => {
+    for (const [clipId] of BATCH) {
+      expect(curatedRailByClipId(clipId), clipId).toBeUndefined();
+    }
+    expect(listEnabledIdleClipIds()).not.toContain('lib_C170');
+    expect(listEnabledIdleClipIds()).not.toContain('lib_C193');
+    expect(listIdlePickerRows().some((r) => r.clipId === 'lib_C170')).toBe(false);
+  });
+});
+
 describe('r281 rail authority still holds (r282 regression guard)', () => {
   it('keeps the owner ship-set rails at [4,5,10]', () => {
     expect(ownerIdleRailNums()).toEqual([4, 5, 10]);

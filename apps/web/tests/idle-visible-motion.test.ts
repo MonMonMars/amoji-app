@@ -12,7 +12,7 @@ describe('idle visible motion (r217)', () => {
   it('CompanionCanvas applies calm torso cap with visible VRMA amp', () => {
     const canvas = fs.readFileSync(path.join(root, 'components/CompanionCanvas.tsx'), 'utf8');
     expect(canvas).toContain('IDLE_CALM_TORSO_PITCH_MAX');
-    expect(canvas).toContain('dampenIdleClipAmplitude(clip)');
+    expect(canvas).toContain('dampenIdleClip(clip, src.id)');
     expect(canvas).toContain('mixer?.update(dt / 1000)');
     expect(IDLE_BODY_AMPLITUDE).toBeGreaterThan(0.25);
     expect(IDLE_PLAYBACK_TIME_SCALE).toBeGreaterThan(0.6);

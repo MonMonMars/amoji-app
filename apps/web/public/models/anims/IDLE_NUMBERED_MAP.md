@@ -193,3 +193,55 @@ Library-only rows, like the Shapeweld block: they are NOT added to the curated
 9–12 chip rail (anti-promotion rule), and nothing was added to
 `performance-motion.ts` / `DANCE_CLIP_SOURCES` because none of these is a
 song-dance body.
+
+## Microsoft Rocketbox standing idles (2026-12-02 Asia/Hong_Kong)
+
+Twenty-four standing idles from **Microsoft Rocketbox** (`Assets/Animations/
+all_animations_max_motextr_static`), MIT License © 2020 Microsoft — not CC0.
+Sidecar: `anims/LICENSE-SOURCE-Microsoft-Rocketbox.txt`. Converted headless in
+Blender (`blender/fbx_to_vrma_idle.py`) from the 3ds Max Biped rigs
+(`Bip01 *`, 121 bones); automatic humanoid guessing dropped the neck, so the
+Biped bone map is explicit and `filter_by_human_bone_hierarchy` is off. All 24
+ship 54 humanoid tracks and rest hips 0.895-0.919 m (positive scale vs
+`seed-san.vrm`), verified before wiring.
+
+Numbers continue after the KayKit/UAL block at **#150**, so nothing is
+renumbered.
+
+**Feet:** measured on the *shipped* VRMA through the production path (hips
+rebase + clip factory, sampled every 0.1 s against `seed-san.vrm`), the ankle
+stays within 0.0-7.3 cm of its rest height for 22 clips — a weight shift, so
+they ship `planted: true` and one shared ground contact pins the slide instead
+of freezing a step. Only two lift the sole for real and are allowlisted in
+`clipFreesFeet` (`ROCKETBOX_STEP_CLIP_IDS`): C188 (25.4 cm lift, 0.95 m travel)
+and C191 (15.3 cm lift, 0.72 m travel).
+
+| # | name | clipId | Cxx | playable | notes |
+|---|------|--------|-----|----------|-------|
+| 151 | RocketboxBreatheF01 | lib_C170 | C170 | yes | breathe; dampening bypassed (authored 0.2-1.0 deg) |
+| 152 | RocketboxBreatheM01 | lib_C171 | C171 | yes | breathe; dampening bypassed |
+| 153 | RocketboxNeutralF01 | lib_C172 | C172 | yes | planted |
+| 154 | RocketboxNeutralM01 | lib_C173 | C173 | yes | planted |
+| 155 | RocketboxBreatheF02 | lib_C174 | C174 | yes | breathe; dampening bypassed |
+| 156 | RocketboxBreatheM02 | lib_C175 | C175 | yes | breathe; dampening bypassed |
+| 157 | RocketboxBreatheF03 | lib_C176 | C176 | yes | breathe; dampening bypassed |
+| 158 | RocketboxBreatheM03 | lib_C177 | C177 | yes | breathe; dampening bypassed |
+| 159 | RocketboxNeutralF02 | lib_C178 | C178 | yes | planted |
+| 160 | RocketboxNeutralM02 | lib_C179 | C179 | yes | planted |
+| 161 | RocketboxNeutralF03 | lib_C180 | C180 | yes | planted |
+| 162 | RocketboxNeutralM03 | lib_C181 | C181 | yes | planted |
+| 163 | RocketboxNeutralF04 | lib_C182 | C182 | yes | planted |
+| 164 | RocketboxNeutralM04 | lib_C183 | C183 | yes | planted |
+| 165 | RocketboxNeutralF05 | lib_C184 | C184 | yes | planted |
+| 166 | RocketboxNeutralM05 | lib_C185 | C185 | yes | planted |
+| 167 | RocketboxNeutralF06 | lib_C186 | C186 | yes | planted (ankle lift 0.4 cm; pins the weight shift) |
+| 168 | RocketboxNeutralM06 | lib_C187 | C187 | yes | planted (ankle lift 4.9 cm, horizontal slide pinned) |
+| 169 | RocketboxNeutralF07 | lib_C188 | C188 | yes | **feet freed** — ankle lift 25.4 cm, 0.95 m step |
+| 170 | RocketboxNeutralM07 | lib_C189 | C189 | yes | planted |
+| 171 | RocketboxNeutralF08 | lib_C190 | C190 | yes | planted |
+| 172 | RocketboxNeutralM08 | lib_C191 | C191 | yes | **feet freed** — ankle lift 15.3 cm, 0.72 m step |
+| 173 | RocketboxNeutralF09 | lib_C192 | C192 | yes | planted |
+| 174 | RocketboxNeutralM09 | lib_C193 | C193 | yes | planted |
+
+Library-only rows, like the Shapeweld and KayKit blocks: not on the curated
+chip rail, not in `performance-motion.ts` / `DANCE_CLIP_SOURCES`.

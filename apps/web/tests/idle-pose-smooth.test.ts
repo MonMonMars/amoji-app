@@ -25,7 +25,7 @@ describe('idle pose smooth + catalog trim', () => {
     expect(idleStiffClipGain('IdleMixamoExcited')).toBeGreaterThan(1);
     const canvas = fs.readFileSync(path.join(root, 'components/CompanionCanvas.tsx'), 'utf8');
     expect(canvas).toContain('applyIdleClipSoftening');
-    expect(canvas).toContain('dampenIdleClipAmplitude');
+    expect(canvas).toContain('dampenIdleClip');
     expect(canvas).toContain('calmIdleHeadPitch');
     expect(canvas).toMatch(/!perfAction[\s\S]*applyIdleClipSoftening/);
     // Calm relaxed-hands gate follows Pixel calm idle set (not only legacy BreathCalm).
