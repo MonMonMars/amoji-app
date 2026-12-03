@@ -62,6 +62,17 @@ const DANCE_LEG_CLIP_IDS = new Set([
   'lib_C116',
   'lib_C117',
   'lib_C128',
+  // Shapeweld genre bodies (r2026-12-02.355) — picked by performance-motion
+  // (Samba / WaveDance / Uprock / Breakdance). All four are authored as
+  // full-body dance with hip + both leg keys, so pinning them to the captured
+  // standing rest would freeze the floorwork into arm-only flailing. Uprock
+  // and Breakdance genuinely leave the ground, so planting is wrong there even
+  // in principle. C160 ShapeweldBashful is deliberately NOT here: it is a
+  // quiet bashful stand (catalogue `planted: true`) and keeps both soles down.
+  'lib_C156',
+  'lib_C157',
+  'lib_C158',
+  'lib_C159',
 ]);
 
 /** True when the mixer should own hips/legs (locomotion or dance-with-music). */
