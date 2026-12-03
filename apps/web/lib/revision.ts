@@ -1265,7 +1265,18 @@
 //   Quaternius UAL1 poke reactions exported direct. Jump/hop/run/walk/dash are
 //   freed from plant-feet so the take-off arc survives; kungfu/pose stay
 //   planted. Library-only rows, no curated-rail promotion.
-export const APP_REVISION = 'r2026-12-02.356';
+// r2026-12-02.357: the 81 owner-selected anime cards get an honest home.
+// · `/cast` is a NON-PLAYABLE cast library gallery: 81 cards from the free
+//   VRoid Hub character library, 384x512 each (9,759,570 bytes total),
+//   lazy-loaded, with per-card creator, source URL and the per-model VRoid Hub
+//   grant. No `.vrm` was imported (81 models ~1.27 GB, `public/models/*.vrm`
+//   is gitignored), so no tile is selectable, no tile greets, and no tile
+//   routes to /chat — the "81 characters that render nothing" bug is
+//   impossible by construction (`tests/cast-library.test.ts`).
+// · All 17 swimwear/bikini entries are kept, per the owner. The gallery shows
+//   the card art exactly as supplied; no new surface is more revealing.
+// · `/credits` links to the gallery and `sitemap.xml` lists `/cast`.
+export const APP_REVISION = 'r2026-12-02.357';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

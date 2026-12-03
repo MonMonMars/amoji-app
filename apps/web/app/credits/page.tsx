@@ -85,6 +85,9 @@ export default function CreditsPage() {
       </section>
 
       <nav className="flex flex-col gap-2 text-sm">
+        <Link href="/cast" aria-label={t(lang, 'castLibraryTitle')} className="text-pink-200 underline-offset-4 hover:underline">
+          {t(lang, 'castLibraryTitle')}
+        </Link>
         <Link href="/setup#setup-privacy-heading" aria-label={t(lang, 'privacyTitle')} className="text-pink-200 underline-offset-4 hover:underline">
           {t(lang, 'privacyTitle')}
         </Link>
