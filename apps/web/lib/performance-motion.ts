@@ -19,7 +19,10 @@
 // synthwave / wave → C157, breakbeat/uprock → C158, breakdance/hype → C159.
 // C160 ShapeweldBashful is a quiet planted STAND, not a dance — it is routed by
 // chat-auto-idle's shy bucket, never by this song→dance map.
-// Skip C144 sitting + float Mixamo chicken-dance.
+// Deliberately NOT auto-selected (r2026-12-02.361): C144 sitting club dance,
+// C115/C145 drink-in-hand looks, C129 Bouncer02. They ship as catalogue rows
+// (#175-#178) so the owner can pin them, but their prop/sitting pose is
+// look-specific — mapping a soft ballad to a drink clip would read wrong.
 // See public/models/anims/DEFERRED_DANCE_VRMA.md for FBX→VRMA remaining IDs.
 
 import { measuredBpm } from './measured-bpm';

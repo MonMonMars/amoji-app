@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
-import { clipFreesFeet, clipDrivesDanceLegs, pinPlantedClipTracks, sharedGroundY, FootPlanter } from '../lib/vrm/plant-feet';
+import { clipFreesFeet, clipDrivesDanceLegs, clipKeepsAuthoredHipsY, pinPlantedClipTracks, sharedGroundY, FootPlanter } from '../lib/vrm/plant-feet';
 import { createV1Avatar } from '../lib/vrm/avatar';
 import { pokeBodyReaction } from '../lib/poke-hit';
 
@@ -35,6 +35,14 @@ describe('clipFreesFeet', () => {
     expect(clipFreesFeet('lib_C170')).toBe(false);
     expect(clipFreesFeet('lib_C185')).toBe(false);
     expect(clipDrivesDanceLegs('lib_C188')).toBe(false);
+    // Rokoko dance B-sides. C144 is a SITTING dance: her feet are not on the
+    // floor, so freeing hips/legs (instead of letting pinPlantedClipTracks
+    // snap her to the standing rest pose) is what keeps the pose intact.
+    expect(clipFreesFeet('lib_C115')).toBe(true);
+    expect(clipFreesFeet('lib_C129')).toBe(true);
+    expect(clipFreesFeet('lib_C144')).toBe(true);
+    expect(clipFreesFeet('lib_C145')).toBe(true);
+    expect(clipDrivesDanceLegs('lib_C144')).toBe(true);
     expect(clipDrivesDanceLegs('lib_C61')).toBe(true);
     expect(clipDrivesDanceLegs('Jump')).toBe(false);
     expect(clipFreesFeet(null)).toBe(false);
@@ -56,6 +64,19 @@ describe('clipFreesFeet', () => {
       'lib_C162', 'lib_C163',
     ];
     for (const id of planted) expect(clipFreesFeet(id), id).toBe(false);
+  });
+
+  it('keeps the seated dance on its authored hip height', () => {
+    // C144 sits at ~60% of standing hip height; rebaseClipHips must not lift
+    // it onto our standing rest (that would hang both soles ~32 cm in air).
+    expect(clipKeepsAuthoredHipsY('lib_C144')).toBe(true);
+    // Every standing / walking clip still lands its median on our rest height.
+    expect(clipKeepsAuthoredHipsY('lib_C112')).toBe(false);
+    expect(clipKeepsAuthoredHipsY('lib_C115')).toBe(false);
+    expect(clipKeepsAuthoredHipsY('lib_C129')).toBe(false);
+    expect(clipKeepsAuthoredHipsY('lib_C145')).toBe(false);
+    expect(clipKeepsAuthoredHipsY('Walk')).toBe(false);
+    expect(clipKeepsAuthoredHipsY(null)).toBe(false);
   });
 });
 

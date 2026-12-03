@@ -73,6 +73,13 @@ const DANCE_LEG_CLIP_IDS = new Set([
   'lib_C157',
   'lib_C158',
   'lib_C159',
+  // Rokoko dance B-sides (r2026-12-02.361). C144 is a SITTING club dance: her
+  // feet are not on the floor, so it must FREE hips/legs as well —
+  // pinPlantedClipTracks would snap her back onto the standing rest pose.
+  'lib_C115',
+  'lib_C129',
+  'lib_C144',
+  'lib_C145',
 ]);
 
 /**
@@ -121,6 +128,28 @@ export function clipFreesFeet(clipId: string | null | undefined): boolean {
 /** Dance / music clips that must keep leg motion for beat matching. */
 export function clipDrivesDanceLegs(clipId: string | null | undefined): boolean {
   return !!clipId && DANCE_LEG_CLIP_IDS.has(clipId);
+}
+
+/**
+ * Seated performances. The authored hips height IS the performance: C144 is a
+ * club dancer sitting on a chair, and her hips median sits at ~60% of standing
+ * height with both soles on the floor.
+ *
+ * `rebaseClipHips` re-anchors every freed clip's median hips Y onto OUR
+ * standing rest height (so foreign-rig clips do not drop her at first talk).
+ * For a seated clip that is a +0.32 m lift, and the feet come with it: measured
+ * on seed-san, as-shipped C144 played with soles at 0.38 m against a 0.076 m
+ * rest contact — visibly hovering over an invisible chair. These clips keep
+ * their authored hips Y (the horizontal clamp and the knee-deep floor guard
+ * still apply); every standing clip keeps the standing re-anchor.
+ */
+const SEATED_PERF_CLIP_IDS = new Set([
+  'lib_C144', // Rokoko ClubDancer03Sitting
+]);
+
+/** True when load-time hip rebasing must NOT lift the clip onto standing rest. */
+export function clipKeepsAuthoredHipsY(clipId: string | null | undefined): boolean {
+  return !!clipId && SEATED_PERF_CLIP_IDS.has(clipId);
 }
 
 /** One ground contact for both soles: the lower of the two rest heights. */

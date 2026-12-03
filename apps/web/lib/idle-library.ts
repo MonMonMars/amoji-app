@@ -2025,6 +2025,56 @@ export const IDLE_LIBRARY: readonly IdleLibraryEntry[] = [
     vrmaUrl: VRMA('lib_C193'),
     defaultEnabled: false,
   },
+  // Rokoko dance B-sides (r2026-12-02.361, #51 pipeline + Sam-rig humanoid map).
+  // Look-specific: catalogue + pickable, never auto-selected by song style.
+  // planted:false because clipFreesFeet holds the hips/legs (see plant-feet.ts);
+  // C144 is a SITTING dance, so pinning her to a standing rest pose would break it.
+  {
+    num: 175,
+    clipId: 'lib_C115',
+    cId: 'C115',
+    name: 'RokokoDancingWithDrink',
+    path: 'animations/dance/rokoko/C115_Rokoko_DancingwithDrink.fbx',
+    planted: false,
+    playable: true,
+    vrmaUrl: VRMA('lib_C115'),
+    defaultEnabled: false,
+  },
+  {
+    num: 176,
+    clipId: 'lib_C129',
+    cId: 'C129',
+    name: 'RokokoBouncer02',
+    path: 'animations/dance/rokoko/C129_Rokoko_Bouncer02.fbx',
+    planted: false,
+    playable: true,
+    vrmaUrl: VRMA('lib_C129'),
+    defaultEnabled: false,
+  },
+  {
+    num: 177,
+    clipId: 'lib_C144',
+    cId: 'C144',
+    name: 'RokokoClubDancer03Sitting',
+    path: 'animations/dance/rokoko/C144_Rokoko_ClubDancer03Sitting.fbx',
+    // Seated: clipKeepsAuthoredHipsY keeps her authored 0.48 hip height
+    // (rebaseClipHips would otherwise lift her onto the standing rest).
+    planted: false,
+    playable: true,
+    vrmaUrl: VRMA('lib_C144'),
+    defaultEnabled: false,
+  },
+  {
+    num: 178,
+    clipId: 'lib_C145',
+    cId: 'C145',
+    name: 'RokokoDrinkLeftHand',
+    path: 'animations/dance/rokoko/C145_Rokoko_DrinkLeftHand.fbx',
+    planted: false,
+    playable: true,
+    vrmaUrl: VRMA('lib_C145'),
+    defaultEnabled: false,
+  },
 ];
 
 const BY_NUM = new Map(IDLE_LIBRARY.map((e) => [e.num, e]));

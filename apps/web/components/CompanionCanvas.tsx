@@ -50,7 +50,7 @@ import {
 } from '../lib/poke-hit';
 import { pokeMotionFall, pokeMotionFor, type PokeMotion } from '../lib/poke-motion';
 import { pokeSectionBodyReaction, resolvePokeSection, type PokeSection, type PokeSectionId } from '../lib/poke-zones';
-import { clipDrivesDanceLegs, clipFreesFeet, collectPlantRest, pinPlantedClipTracks } from '../lib/vrm/plant-feet';
+import { clipDrivesDanceLegs, clipFreesFeet, clipKeepsAuthoredHipsY, collectPlantRest, pinPlantedClipTracks } from '../lib/vrm/plant-feet';
 import { humanoidRestHipsY, sanitizeClipHipsScale } from '../lib/vrm/vrma-hips-scale';
 import { dancePerfClipSources } from '../lib/dance-clip-sources';
 import { markMartialFlowClipLoaded } from '../lib/martial-speak-guard';
@@ -1271,7 +1271,7 @@ export default function CompanionCanvas({
       // at another scale can walk the hips METERS away in X/Z (she slid
       // right off the stage). Sway and steps survive; migration does not.
       const HORIZ_TRAVEL_MAX = 1.0; // meters of total hips X/Z drift from rest
-      const rebaseClipHips = (clip: THREE.AnimationClip, lockFeet: boolean) => {
+      const rebaseClipHips = (clip: THREE.AnimationClip, lockFeet: boolean, keepAuthoredY = false) => {
         if (!hipsNode || !hipsRestQ || !hipsRestP) return;
         const floorY = hipsRestP.y * FLOOR_FRAC;
         for (const track of clip.tracks) {
@@ -1338,7 +1338,11 @@ export default function CompanionCanvas({
                 if (y > maxY) maxY = y;
               }
               ys.sort((a, b) => a - b);
-              const anchorY = ys[Math.floor(ys.length / 2)]!;
+              // Seated clips (C144) are authored at a sitting hip height: the
+              // authored absolute Y is the pose, so re-anchor to 0 and keep it.
+              // Everything else lands its median on our standing rest height.
+              const anchorY = keepAuthoredY ? 0 : ys[Math.floor(ys.length / 2)]!;
+              const restY = keepAuthoredY ? 0 : hipsRestP.y;
               const span = maxY - minY;
               const spanScale = span > HIP_TRAVEL_MAX ? HIP_TRAVEL_MAX / span : 1;
               for (let i = 0; i < n; i++) {
@@ -1352,7 +1356,7 @@ export default function CompanionCanvas({
                   dz *= s;
                 }
                 v[i * 3] = dx + hipsRestP.x;
-                let y = (v[i * 3 + 1]! - anchorY) * spanScale + hipsRestP.y;
+                let y = (v[i * 3 + 1]! - anchorY) * spanScale + restY;
                 if (y < floorY) y = floorY;
                 v[i * 3 + 1] = y;
                 v[i * 3 + 2] = dz + hipsRestP.z;
@@ -1426,7 +1430,7 @@ export default function CompanionCanvas({
               // Martial / dance idles keep full hip+leg keys — planting at load
               // made lib_C121 tai chi raise arms once then freeze (Mon).
               const idlePlantLock = IDLE_IDS.has(src.id) && !clipFreesFeet(src.id);
-              rebaseClipHips(clip, idlePlantLock);
+              rebaseClipHips(clip, idlePlantLock, clipKeepsAuthoredHipsY(src.id));
               // Idle-only: crush VRMA thrash + baked sky-look before mixer play.
               // Rocketbox breathe rows keep authored amplitude (see idle-amplitude).
               if (IDLE_IDS.has(src.id)) dampenIdleClip(clip, src.id);

@@ -148,3 +148,16 @@ their authored motion is 0.2-1.0 deg and the 0.38 body scale flattened it.
 | 172 | lib_C191 | C191 RocketboxNeutralM08 | yes | off (**feet freed** (15.3 cm step)) |
 | 173 | lib_C192 | C192 RocketboxNeutralF09 | yes | off (planted) |
 | 174 | lib_C193 | C193 RocketboxNeutralM09 | yes | off (planted) |
+
+## Rokoko dance B-sides — #175–178 (r2026-12-02.361)
+
+`DANCE_CLIP_SOURCES` status `local`; not mapped in `performance-motion.ts` and no
+curated-rail row (a drink-in-hand or sitting pose is look-specific, so it must not
+hijack soft-ballad/party). All four free hips/legs in `lib/vrm/plant-feet.ts`.
+
+| # | clipId | Cxx | playable | notes |
+|---|--------|-----|----------|-------|
+| 175 | lib_C115 | C115 RokokoDancingWithDrink | yes | off (picker-only, NOT auto-selected) |
+| 176 | lib_C129 | C129 RokokoBouncer02 | yes | off (picker-only, NOT auto-selected) |
+| 177 | lib_C144 | C144 RokokoClubDancer03Sitting | yes | off (**sitting** club dance, feet FREE not planted) |
+| 178 | lib_C145 | C145 RokokoDrinkLeftHand | yes | off (picker-only, NOT auto-selected) |

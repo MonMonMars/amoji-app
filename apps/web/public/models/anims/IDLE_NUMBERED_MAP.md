@@ -242,6 +242,10 @@ and C191 (15.3 cm lift, 0.72 m travel).
 | 172 | RocketboxNeutralM08 | lib_C191 | C191 | yes | **feet freed** — ankle lift 15.3 cm, 0.72 m step |
 | 173 | RocketboxNeutralF09 | lib_C192 | C192 | yes | planted |
 | 174 | RocketboxNeutralM09 | lib_C193 | C193 | yes | planted |
+| 175 | RokokoDancingWithDrink | lib_C115 | C115 | yes | Rokoko dance, drink in hand, r361 · picker-only, NOT auto-selected |
+| 176 | RokokoBouncer02 | lib_C129 | C129 | yes | Rokoko club bouncer 02, r361 · picker-only, NOT auto-selected |
+| 177 | RokokoClubDancer03Sitting | lib_C144 | C144 | yes | Rokoko **sitting** club dance, r361 · picker-only, NOT auto-selected |
+| 178 | RokokoDrinkLeftHand | lib_C145 | C145 | yes | Rokoko dance, drink in left hand, r361 · picker-only, NOT auto-selected |
 
 Library-only rows, like the Shapeweld and KayKit blocks: not on the curated
 chip rail, not in `performance-motion.ts` / `DANCE_CLIP_SOURCES`.

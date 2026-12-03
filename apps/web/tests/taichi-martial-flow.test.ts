@@ -33,7 +33,10 @@ describe('taichi demo / idle rail (lib_C121)', () => {
 
   it('does not plant-lock martial tai chi at VRMA load', () => {
     expect(canvas).toContain('idlePlantLock');
-    expect(canvas).toMatch(/rebaseClipHips\(clip,\s*idlePlantLock\)/);
+    // Third arg: seated clips (lib_C144) keep their authored hip height.
+    expect(canvas).toMatch(
+      /rebaseClipHips\(clip,\s*idlePlantLock,\s*clipKeepsAuthoredHipsY\(src\.id\)\)/,
+    );
   });
 
   it('loops lib_C121 performances (no LoopOnce freeze)', () => {

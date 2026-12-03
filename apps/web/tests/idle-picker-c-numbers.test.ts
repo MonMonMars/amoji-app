@@ -327,6 +327,32 @@ describe('24 Microsoft Rocketbox standing idles (#151–174)', () => {
   });
 });
 
+describe('Rokoko dance B-sides are catalogue-only (r2026-12-02.361)', () => {
+  const NEW = ['lib_C115', 'lib_C129', 'lib_C144', 'lib_C145'];
+
+  it('ships in IDLE_LIBRARY as nums 175–178', () => {
+    NEW.forEach((clipId, i) => {
+      const row = idleByClipId(clipId);
+      expect(row, clipId).toBeTruthy();
+      expect(row!.num).toBe(175 + i);
+      expect(row!.cId).toBe(`C${clipId.replace('lib_C', '')}`);
+      expect(row!.playable).toBe(true);
+      expect(row!.defaultEnabled).toBe(false);
+      // Feet are free: this is a dance, and C144 is a SITTING dance.
+      expect(row!.planted, clipId).toBe(false);
+    });
+  });
+
+  it('is never auto-rotated in and never takes a curated rail row', () => {
+    for (const clipId of NEW) {
+      expect(curatedRailByClipId(clipId), clipId).toBeUndefined();
+      expect(listEnabledIdleClipIds(), clipId).not.toContain(clipId);
+    }
+    // The curated catalog itself did not grow.
+    expect(CHAT_IDLE_CURATED).toHaveLength(39);
+  });
+});
+
 describe('r281 rail authority still holds (r282 regression guard)', () => {
   it('keeps the owner ship-set rails at [4,5,10]', () => {
     expect(ownerIdleRailNums()).toEqual([4, 5, 10]);

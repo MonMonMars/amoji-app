@@ -1,4 +1,4 @@
-# Deferred dance / perform VRMA (FBX to VRMA)
+﻿# Deferred dance / perform VRMA (FBX to VRMA)
 
 Path B follow-up after #50/#51. Preferred clip ids are lib_C### under
 `apps/web/public/models/anims/`. Plant-feet runtime already pins hips/feet
@@ -26,6 +26,52 @@ Converted with Blender 5.2 + VRM Addon `bl_ext.user_default.vrm` 4.10.2
 | C128 | DJ02 | anims/lib_C128.vrma | idle/rokoko_perform/C128_Rokoko_DJ02.fbx |
 | C60 | JazzDancing | anims/lib_C60.vrma | dance/mixamo/JazzDancing.fbx |
 
+### r2026-12-02.361 ??Rokoko dance B-sides (C115/C129/C144/C145)
+
+Same Blender 5.2 + VRM Addon route. Wrapper
+`D:\Blender\projects\mon-character\free-library\fbx_to_vrma_dance_r360.py`
+loads `fbx_to_vrma.py` unmodified and overrides only its clip table, so the
+import -> VRM1 humanoid assign -> `export_scene.vrma` path is the #51 path.
+
+| Id | Name | File | Source FBX | Rig |
+|---|---|---|---|---|
+| C115 | DancingWithDrink | anims/lib_C115.vrma | dance/rokoko/C115_Rokoko_DancingwithDrink.fbx | mixamorig (52) |
+| C129 | Bouncer02 | anims/lib_C129.vrma | dance/rokoko/C129_Rokoko_Bouncer02.fbx | Sam (62) |
+| C144 | ClubDancer03Sitting | anims/lib_C144.vrma | dance/rokoko/C144_Rokoko_ClubDancer03Sitting.fbx | Sam (62) |
+| C145 | DrinkLeftHand | anims/lib_C145.vrma | dance/rokoko/C145_Rokoko_DrinkLeftHand.fbx | Sam (62) |
+
+Licence (`animations/dance/rokoko/LICENSE.txt`): Rokoko free mocap, dance pack
++ club venue pack. **Commercial OK** (passion project to commercial),
+**attribution not required**. Same terms for all four clips; no per-clip
+LICENSE-CC0.txt exists in this folder.
+
+**Sam-rig humanoid map.** The addon's auto-assign is off by one level on the
+62-bone Sam skeleton: `head<-Neck`, `upperArm<-Shoulder`,
+`lowerArm<-Arm`, `hand<-ForeArm`, `spine<-Spine4`, with
+neck/chest/upperChest/shoulders/toes unassigned. That is the map the already
+shipped C118/C119/C124 files carry (16 nodes). The wrapper applies the
+measured chain instead (23 nodes):
+`Hips -> Spine1 -> Spine2 -> Spine3 -> Neck -> Head`,
+`Spine4 -> Shoulder -> Arm -> ForeArm -> Hand`,
+`Hips -> Thigh -> Shin -> Foot -> Toe`. Spine1..Spine3 are keyed; Spine4 is
+0.00 deg on all three Sam clips, so collapsing 4 spine bones onto VRM's
+spine/chest/upperChest is lossless. Fingers stay unassigned (app relaxed-hand
+fallback owns the hands), matching the manual Mixamo fallback.
+
+C144 is a **sitting** dance: it is listed in `DANCE_LEG_CLIP_IDS`
+(`lib/vrm/plant-feet.ts`) so `pinPlantedClipTracks` does not snap her hips/legs
+back onto the standing rest pose. It is also the only entry in
+`SEATED_PERF_CLIP_IDS`, because `rebaseClipHips` normally re-anchors a freed
+clip's MEDIAN hips Y onto our standing rest height (0.7956 on seed-san). C144
+is authored sitting at 0.480 (60% of standing), so that re-anchor lifted her
++0.32 m and both soles played at ~0.38 m against a 0.076 m rest contact — an
+invisible-air chair. `clipKeepsAuthoredHipsY('lib_C144')` keeps the authored
+absolute hip Y (horizontal clamp + knee-deep floor guard still apply); the
+standing B-sides C115/C129/C145 keep the normal re-anchor. Guarded by
+`tests/vrma-rest-hips-scale.test.ts` ("keeps the sitting dance on its authored
+hip height") and `tests/plant-feet.test.ts`. None of the four is mapped in
+`performance-motion.ts` — look-specific, catalogue/pin only.
+
 ### #52 ??KayKit C09 retarget
 
 KayKit `Dance.fbx` is a **6-bone non-humanoid** (Body, Head, armLeft/Right,
@@ -46,7 +92,23 @@ for C110/C61/C62/C03 from #50 remain until local FBX for those ids lands.
 
 ## Still deferred
 
-None for the KayKit/Rokoko/Jazz dance shortlist above.
+C115/C129/C144/C145 shipped in r2026-12-02.361 (above).
+
+Still unconverted, **id collision** — the app's `lib_C125`/`lib_C126`/`lib_C127`
+are already the vendored 3dchat clips (BreakdanceFootwork1/2, RumbaDancing), so
+these free-library Rokoko FBX cannot reuse those lib ids:
+
+| Source FBX | Would be |
+|---|---|
+| dance/rokoko/C125_Rokoko_ClubDancer04Back.fbx | ClubDancer04Back |
+| dance/rokoko/C126_Rokoko_Bouncer01.fbx | Bouncer01 |
+| dance/rokoko/C127_Rokoko_DrinkInHand.fbx | DrinkInHand |
+
+Also unconverted: the three shipped Sam-rig files C118/C119/C124 still carry
+the shifted auto-assign map (16 nodes, `head<-Neck`, arm chain one level off).
+Re-running `fbx_to_vrma_dance_r360.py` with those ids in the clip table would
+re-emit them with the 23-node map — not done here to keep this change to the
+four approved clips. All three are `retired: true` in `idle-library.ts`.
 
 ## Local Mixamo-class dance legs (vendored)
 
