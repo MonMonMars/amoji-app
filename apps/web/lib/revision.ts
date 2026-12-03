@@ -1285,7 +1285,17 @@
 //   shared ground contact should pin instead of letting it slide), while only
 //   C188 (25.4 cm) and C191 (15.3 cm) really step and are allowlisted in
 //   clipFreesFeet. Library-only rows, no curated-rail promotion.
-export const APP_REVISION = 'r2026-12-02.358';
+// r2026-12-02.359: a pose-rail pin on C156 Samba / C157 WaveDance / C158
+//   Uprock / C159 Breakdance is honoured for DANCE too, not only while she is
+//   standing. `ownerDanceClipPrefs` accepted a pin only when its curated rail
+//   row had `category: 'dance'`, and those four Shapeweld dances are
+//   deliberately NOT on CHAT_IDLE_CURATED (anti-promotion rule) — so the
+//   moment music played the pin vanished and the hip-hop default took over:
+//   she stood as Samba, then danced hip-hop. A pin whose library source lives
+//   under `animations/dance/` is now a dance body. `lib_C160` Bashful ships
+//   under `animations/idle/`, so the planted STAND can never be selected as a
+//   dance. Regression: `tests/pinned-dance-body.test.ts`.
+export const APP_REVISION = 'r2026-12-02.359';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
