@@ -185,8 +185,11 @@ describe('seven Shapeweld motions (r282)', () => {
     }
     // And the curated rail membership itself did not grow. C196 (2026-12-02) is
     // the catwalk appended after the r282 seven; it is picker/library only,
-    // like them.
-    expect(IDLE_LIBRARY.filter((e) => e.num >= 127).map((e) => e.clipId)).toEqual([
+    // like them. Scoped to <= 134: #135–150 is the separate KayKit-gap batch,
+    // asserted in its own describe block below.
+    expect(
+      IDLE_LIBRARY.filter((e) => e.num >= 127 && e.num <= 134).map((e) => e.clipId),
+    ).toEqual([
       ...NEW,
       'lib_C196',
     ]);
@@ -218,6 +221,48 @@ describe('seven Shapeweld motions (r282)', () => {
     expect(curatedRailByClipId('lib_C196')).toBeUndefined();
     expect(listIdlePickerRows().some((r) => r.clipId === 'lib_C196')).toBe(false);
     expect(listEnabledIdleClipIds()).not.toContain('lib_C196');
+  });
+});
+
+describe('sixteen KayKit-gap / UAL1 motions (#135–150)', () => {
+  const BATCH = [
+    ['lib_C134', 'KayKitAttack1h'],
+    ['lib_C135', 'KayKitAttackCombo'],
+    ['lib_C136', 'KayKitHeavyAttack'],
+    ['lib_C137', 'KayKitBlock'],
+    ['lib_C138', 'KayKitAttackSpinning'],
+    ['lib_C140', 'KayKitRoll'],
+    ['lib_C141', 'KayKitPickUp'],
+    ['lib_C142', 'KayKitClimbing'],
+    ['lib_C143', 'KayKitThrow'],
+    ['lib_C132', 'KayKitRun'],
+    ['lib_C133', 'KayKitDashFront'],
+    ['lib_C139', 'KayKitWalk'],
+    ['lib_C130', 'KayKitJump'],
+    ['lib_C131', 'KayKitHop'],
+    ['lib_C162', 'UALHitChest'],
+    ['lib_C163', 'UALHitHead'],
+  ] as const;
+
+  it('ships in IDLE_LIBRARY as contiguous nums 135–150', () => {
+    BATCH.forEach(([clipId, name], i) => {
+      const row = idleByClipId(clipId);
+      expect(row, clipId).toBeTruthy();
+      expect(row!.num).toBe(135 + i);
+      expect(row!.cId).toBe(clipId.replace('lib_', ''));
+      expect(row!.name).toBe(name);
+      expect(row!.playable).toBe(true);
+      expect(row!.defaultEnabled).toBe(false);
+      expect(row!.vrmaUrl).toContain(`${clipId}.vrma`);
+    });
+  });
+
+  it('is library-only: never promoted onto a curated rail', () => {
+    for (const [clipId] of BATCH) {
+      expect(curatedRailByClipId(clipId), clipId).toBeUndefined();
+    }
+    expect(listEnabledIdleClipIds()).not.toContain('lib_C130');
+    expect(listEnabledIdleClipIds()).not.toContain('lib_C134');
   });
 });
 

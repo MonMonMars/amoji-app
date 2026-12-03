@@ -157,3 +157,39 @@ Defaults stay **#1+#2**. No voice/LLM/stories.
 Convert unused kungfu gallery FBX → VRMA; wire picker **#113-118** after PR4 #99-112 on main.
 Defaults stay **#1+#2**. No voice/LLM/stories.
 **Skipped:** KayKit Attack/Block C134–C138 (6-bone puppet, not humanoid); float/locomotion Jump/Hop/Run/Dash/Walk/Roll/Climb; dance C125–C129/C144–C145 (out of kungfu scope / already deferred).
+
+## KayKit gap + UAL1 poke reactions (2026-12-02 Asia/Hong_Kong)
+
+Converted the 16 C-coded motion clips the free library had only as GIF/FBX
+previews (the rows PR5 explicitly skipped). Numbers continue after the
+Shapeweld block at **#133**, so nothing is renumbered.
+
+Two routes, both already proven in this repo — the 14 KayKit clips are the same
+6-bone Body/Head/arm*/handSlot* puppet as #99 C09 / #5 C04 and go through the
+Mixamo-humanoid retarget (`kaykit_retarget_to_vrma.py` route, now with the
+vertical axis fixed); C162/C163 are Quaternius UAL1 DEF-rig clips exported
+direct (`fbx_to_vrma_research_def` route, as C146/C147). Both packs are CC0.
+
+| # | name | clipId | Cxx | playable | notes |
+|---|------|--------|-----|----------|-------|
+| 135 | KayKitAttack1h | lib_C134 | C134 | yes | kungfu; planted |
+| 136 | KayKitAttackCombo | lib_C135 | C135 | yes | kungfu; planted |
+| 137 | KayKitHeavyAttack | lib_C136 | C136 | yes | kungfu; planted |
+| 138 | KayKitBlock | lib_C137 | C137 | yes | kungfu; planted |
+| 139 | KayKitAttackSpinning | lib_C138 | C138 | yes | kungfu; planted (torso twist only) |
+| 140 | KayKitRoll | lib_C140 | C140 | yes | pose; planted — weakest of the batch, eyeball it |
+| 141 | KayKitPickUp | lib_C141 | C141 | yes | pose; planted |
+| 142 | KayKitClimbing | lib_C142 | C142 | yes | pose; planted |
+| 143 | KayKitThrow | lib_C143 | C143 | yes | pose; planted |
+| 144 | KayKitRun | lib_C132 | C132 | yes | locomotion; feet freed |
+| 145 | KayKitDashFront | lib_C133 | C133 | yes | locomotion; feet freed |
+| 146 | KayKitWalk | lib_C139 | C139 | yes | locomotion; feet freed |
+| 147 | KayKitJump | lib_C130 | C130 | yes | jump; feet freed, hips rise 42 % of hip height |
+| 148 | KayKitHop | lib_C131 | C131 | yes | jump; feet freed, hips rise 30 % |
+| 149 | UALHitChest | lib_C162 | C162 | yes | Quaternius UAL1 poke-touch; planted |
+| 150 | UALHitHead | lib_C163 | C163 | yes | Quaternius UAL1 poke-touch; planted |
+
+Library-only rows, like the Shapeweld block: they are NOT added to the curated
+9–12 chip rail (anti-promotion rule), and nothing was added to
+`performance-motion.ts` / `DANCE_CLIP_SOURCES` because none of these is a
+song-dance body.

@@ -28,6 +28,24 @@ describe('clipFreesFeet', () => {
     expect(clipDrivesDanceLegs('Jump')).toBe(false);
     expect(clipFreesFeet(null)).toBe(false);
   });
+
+  it('frees the KayKit walk/run/dash/jump/hop hips, keeps combat planted', () => {
+    // Locomotion + jump carry their motion on the hips: a take-off arc that
+    // plant-feet pins away is not a jump. Verified per clip on the source
+    // (Run/Walk 2-6 cm bob, Dash 26 %, Hop 30 %, Jump 42 % of hip height).
+    for (const id of ['lib_C130', 'lib_C131', 'lib_C132', 'lib_C133', 'lib_C139']) {
+      expect(clipFreesFeet(id), id).toBe(true);
+      expect(clipDrivesDanceLegs(id), id).toBe(false);
+    }
+    // Combat / pose / poke-touch stay planted: the 6-bone KayKit puppet has no
+    // leg keys, so a free hip pivot would drag the feet through the floor.
+    const planted = [
+      'lib_C134', 'lib_C135', 'lib_C136', 'lib_C137', 'lib_C138',
+      'lib_C140', 'lib_C141', 'lib_C142', 'lib_C143',
+      'lib_C162', 'lib_C163',
+    ];
+    for (const id of planted) expect(clipFreesFeet(id), id).toBe(false);
+  });
 });
 
 describe('sharedGroundY', () => {

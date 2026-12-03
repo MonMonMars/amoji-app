@@ -86,3 +86,42 @@ KayKit Idle (6-bone): kaykit_idle_retarget_to_vrma.py onto Bored Mixamo skeleton
 Shipped: lib_C04, lib_C25, lib_C36, lib_C37, lib_C38, lib_C39, lib_C41, lib_C44, lib_C57, lib_C64.
 Skipped gif-only: C02, C11, C65, C75, Kenney, PSX*, Squad.
 See IDLE_NUMBERED_MAP.md for full # map. Defaults remain #1+#2 only.
+
+## KayKit gap batch + UAL1 poke reactions (#134–#149, 2026-12-02)
+
+The 16 clips the free library held only as `C<id>_<Name>.gif` + FBX previews were
+converted in one batch (#134–#149). They are **idle-library rows, not dance
+performances**, so nothing was added to `DANCE_CLIP_SOURCES` /
+`performance-motion.ts`; the local status lives in `lib/idle-library.ts`.
+
+| Group | C-ids | Source | Route |
+|---|---|---|---|
+| kungfu | C134 C135 C136 C137 C138 | `animations/kungfu/kaykit/*.fbx` | KayKit retarget |
+| pose | C140 C141 C142 C143 | `animations/pose/kaykit/*.fbx` | KayKit retarget |
+| locomotion | C132 C133 C139 | `animations/locomotion/kaykit/*.fbx` | KayKit retarget |
+| jump | C130 C131 | `animations/jump/kaykit/*.fbx` | KayKit retarget |
+| react | C162 C163 | `animations/idle/quaternius_ual1/AnimationLibrary_Unity_Standard.fbx` | UAL1 DEF direct |
+
+Licences (read from each folder, not assumed): KayKit Character Animations —
+CC0 (OGA), commercial OK (`kungfu|pose|locomotion|jump/kaykit/License.txt`);
+Quaternius UAL1 — CC0 1.0 Universal, attribution not required
+(`react/quaternius_ual1/License-CC0.txt`).
+
+Script: `D:\Blender\projects\mon-character\free-library\kaykit_gap_to_vrma.py`
+(Blender 5.2 + VRM Addon, `bpy.ops.export_scene.vrma`). It generalises the C09
+retarget and **fixes its vertical axis**: these armature spaces are Y-up, so
+the Body bone's Y delta is the real rise — the C09 script damped X/Y and clamped
+Z, which zeroed hip travel. Vertical is now capped as a fraction of hip height
+per clip (Jump 0.42, Hop 0.30, Dash 0.26, Run 0.06, Walk 0.05) and horizontal
+travel is damped to ±9 % so she cannot slide off the stage. As shipped the jumps
+reach 33 cm and 23 cm of hip rise; DashFront has no vertical in its source, so
+it keeps only its 9 cm forward travel. The 6-bone puppet
+has **no leg bones**: legs stay at the avatar's rest pose for every KayKit clip,
+which is exactly what the 256px preview GIFs show. The two UAL1 clips are a
+full humanoid rig and keep their authored legs.
+
+Plant-feet: `FREE_STEP_CLIP_IDS` in `apps/web/lib/vrm/plant-feet.ts` frees
+run/walk/dash/jump/hop. Jumps **must** be free or the take-off arc is pinned
+away. Kungfu/pose/react stay planted (hip pivot with unwritten legs would drag
+the feet through the floor). Roll (C140) is the weakest of the batch: a full
+body tumble cannot be expressed on a rig whose legs are never animated.

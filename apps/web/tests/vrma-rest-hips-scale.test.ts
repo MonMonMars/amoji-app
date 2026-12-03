@@ -275,4 +275,44 @@ describe('VRMA rest hips scale', () => {
     });
     expect(legTracks.length).toBeGreaterThanOrEqual(6);
   });
+  // The #135–150 KayKit-gap batch: 14 six-bone-puppet clips retargeted onto a
+  // Mixamo humanoid and 2 Quaternius UAL1 DEF clips exported direct. They are
+  // authored by the same generator, so a single guard covers them: no repair,
+  // upright rest hips, and the vertical travel must survive the clip factory.
+  describe('KayKit gap batch (#135–#150)', () => {
+    const BATCH = [
+      'lib_C130', 'lib_C131', 'lib_C132', 'lib_C133', 'lib_C139',
+      'lib_C134', 'lib_C135', 'lib_C136', 'lib_C137', 'lib_C138',
+      'lib_C140', 'lib_C141', 'lib_C142', 'lib_C143',
+      'lib_C162', 'lib_C163',
+    ];
+
+    it('parses with upright rest hips that need no scale repair', async () => {
+      for (const id of BATCH) {
+        const anim = await parseAnim(`${id}.vrma`);
+        expect(anim.restHipsPosition.y, id).toBeGreaterThan(MIN_REST_HIPS_Y);
+        expect(anim.restHipsPosition.y, id).toBeLessThan(1.6);
+        // Positive, near 1: no mirroring, no 100x blow-up.
+        expect(humanoidY / anim.restHipsPosition.y, id).toBeGreaterThan(0.5);
+        expect(humanoidY / anim.restHipsPosition.y, id).toBeLessThan(1.5);
+        expect(sanitizeClipHipsScale(anim, humanoidY), id).toBe(false);
+      }
+    }, 60_000);
+
+    it('keeps the jump airborne: hips rise and the median sits on the ground', async () => {
+      for (const [id, minRise] of [['lib_C130', 0.2], ['lib_C131', 0.12]] as const) {
+        const anim = await parseAnim(`${id}.vrma`);
+        const ys = hipsTrackValues(
+          await silently(() => createVRMAnimationClip(anim, vrm)),
+        );
+        const yy = yValues(ys);
+        expect(span(yy), id).toBeGreaterThan(minRise);
+        // rebaseClipHips anchors the median to the rest pose: a take-off whose
+        // median were mid-air would sink through the floor on landing.
+        const sorted = [...yy].sort((a, b) => a - b);
+        const median = sorted[Math.floor(sorted.length / 2)]!;
+        expect(median - Math.min(...yy), id).toBeLessThan(0.06);
+      }
+    }, 30_000);
+  });
 });
