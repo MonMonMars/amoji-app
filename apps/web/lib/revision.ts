@@ -1235,7 +1235,20 @@
 //   resolved female voices where the pool serves two, no duplicate resolved
 //   voice among tap-able buttons, and the refused Japanese ids stay out of the
 //   picker so the short row can never become two labels on one sound.
-export const APP_REVISION = 'r2026-12-01.353';
+// r2026-12-01.354: Shapeweld Catwalk_Idle imported as #134 / C196
+//   (`lib_C196.vrma`) — the official in-place catwalk clip from the same folder
+//   as C160/C164/C165. It does NOT reuse the C161 in its own source filename:
+//   the free-library gallery and this repo already assign C161 (repo: retired
+//   IdleUAL2Phone), and C166–C169 / C194 / C195 are other gallery cards, so it
+//   takes the next free code from notes/ANIMATION-IDS.json (`next: 196`).
+//   Planted feet are WRONG for this one: it is an in-place catwalk *walk* loop
+//   (10.0 s, full thigh/shin/foot/toe keys), so it is the first idle-library
+//   row listed in `clipFreesFeet` (LOCOMOTION_CLIP_IDS). Pinned to the rest
+//   pose it would render as a statue with static legs and both ankles solved
+//   onto one spot. Shapeweld_Idle / Shapeweld_HappyIdle were already shipped
+//   byte-identically as C164/C165, so they were not re-imported. Picker-only,
+//   NOT on the curated rail, no song mapping.
+export const APP_REVISION = 'r2026-12-01.354';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

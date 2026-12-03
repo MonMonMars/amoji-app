@@ -36,6 +36,7 @@ Free-library: `D:\Blender\projects\mon-character\free-library\`
 | 131 | lib_C160 | C160 | yes | off (Shapeweld r282 · picker-only, NOT on curated rail) |
 | 132 | lib_C164 | C164 | yes | off (Shapeweld r282 · picker-only, NOT on curated rail; feet-planted C16/C18 alternative) |
 | 133 | lib_C165 | C165 | yes | off (Shapeweld r282 · picker-only, NOT on curated rail; feet-planted C16/C18 alternative) |
+| 134 | lib_C196 | C196 | yes | off (Shapeweld 2026-12-02 · CatwalkIdle, in-place **walk loop, feet free** · picker-only, NOT on curated rail) |
 
 Chat: `IdlePickRails` — curated rail **#1..39** (not full library #) plus **owner 採用 off-rail rows** C14/C15 (dashed buttons under the grid, never renumbered onto the rail). Tap a rail `#` / owner `C##` to pin; right-click/long-press toggles ON/OFF (`amoji.idleEnabled.v6`, migrates legacy library #). Off-rail owner toggles persist in `amoji.idleOwnerOff.v1` (empty/absent = ON).
 **Rail state is authoritative (r281):** rail 3 OFF ⇒ C16 `IdleMixamoBreathing` is not re-added from the owner 採用 list; rails 22+23 OFF ⇒ C18 `IdleMixamoHappy` is not re-added. C14 (#126) and C15 (#50) stay enabled by default because they have no curated rail row.

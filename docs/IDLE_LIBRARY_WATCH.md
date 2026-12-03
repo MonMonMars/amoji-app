@@ -10,7 +10,8 @@ This file records idle clips that **exist in the external free library as galler
 
 - External library root: `D:\Blender\projects\mon-character\free-library\` (out of repo, read-only from the app's point of view).
 - Gallery: `D:\Blender\projects\mon-character\free-library\gallery.html` (464,383 bytes, mtime 2026-12-02 15:09 HKT), with the sibling `index.html` kept in sync.
-- ID counter: `D:\Blender\projects\mon-character\free-library\notes\ANIMATION-IDS.json` — currently **count: 156**, **next: 196**, so the next free C-number is **C196**.
+- ID counter: `D:\Blender\projects\mon-character\free-library\notes\ANIMATION-IDS.json` — currently **count: 156**, **next: 196**. **C196 is now claimed** (2026-12-02) by the Shapeweld Catwalk import (`lib_C196`, #134 in `apps/web/docs/idle-library-numbers.md`), so the next free C-number is **C197**; **C197/C198 are still free**.
+- **Already-assigned codes to never reuse** (gallery `data-anim-id`): C166 `IdleUmplixDummy`, C167 `IdleVuenaHero`, C168 `IdleXcvgStanding`, C169 `IdleXcvgCrouchIdle`, C194 `IdleUmplixCrossArms`, C195 `IdleCDmirMonk`.
 - Shipped SoT: `apps/web/docs/idle-library-numbers.md` is the authoritative C-number → rail map for clips that are wired. If a C-number is not there, it is not shipping.
 
 ## The hard gate

@@ -9,4 +9,5 @@ Credit (optional): Shapeweld (shapeweld.com)
 Also staged 2026-11-20:
 - Shapeweld_Idle.vrma = official clip Male_Idle (quiet standing loop, 6s). API: https://shapeweld.com/api/tools/animations/Male_Idle/download
 - Shapeweld_HappyIdle.vrma = official clip Male_HappyIdle (already present). https://shapeweld.com/api/tools/animations/Male_HappyIdle/download
+- C161_Shapeweld_CatwalkIdle.vrma = official clip Catwalk_Idle (10 s in-place catwalk walk loop). Imported 2026-12-02 as lib_C196.vrma / C196 / #134 — the source's own C161 is already taken in both the free-library gallery and this repo (retired IdleUAL2Phone row), and C166–C169/C194/C195 are other gallery clips.
 Page: https://shapeweld.com/tools/vrm-animations

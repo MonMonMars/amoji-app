@@ -183,8 +183,41 @@ describe('seven Shapeweld motions (r282)', () => {
       // Deleted from the rail, still shipped in the library (not deleted work).
       expect(idleByClipId(clipId), clipId).toBeTruthy();
     }
-    // And the curated rail membership itself did not grow.
-    expect(IDLE_LIBRARY.filter((e) => e.num >= 127).map((e) => e.clipId)).toEqual(NEW);
+    // And the curated rail membership itself did not grow. C196 (2026-12-02) is
+    // the catwalk appended after the r282 seven; it is picker/library only,
+    // like them.
+    expect(IDLE_LIBRARY.filter((e) => e.num >= 127).map((e) => e.clipId)).toEqual([
+      ...NEW,
+      'lib_C196',
+    ]);
+  });
+
+  it('adds the Shapeweld catwalk as #134 / C196, picker-only and feet-free', () => {
+    const row = idleByClipId('lib_C196');
+    expect(row, 'lib_C196').toBeTruthy();
+    expect(row!.num).toBe(134);
+    expect(row!.cId).toBe('C196');
+    expect(row!.playable).toBe(true);
+    expect(row!.defaultEnabled).toBe(false);
+    // It is a catwalk WALK loop, not a standing pose: marking it planted would
+    // pin the stride flat (plant-feet.ts frees it via LOCOMOTION_CLIP_IDS).
+    expect(row!.planted).toBe(false);
+    // Source file is C161_Shapeweld_CatwalkIdle.vrma — that C161 belongs to the
+    // free-library gallery and to the repo's retired IdleUAL2Phone row, so the
+    // catwalk ships under C196 and must not alias the phone clip.
+    expect(row!.path).toContain('C161_Shapeweld_CatwalkIdle.vrma');
+    expect(row!.path).not.toBe(idleByClipId('IdleUAL2Phone')!.path);
+    expect(row!.clipId).not.toBe('IdleUAL2Phone');
+    // The codes the gallery already gave other clips must stay unclaimed here.
+    for (const taken of ['C161', 'C166', 'C167', 'C168', 'C169', 'C194', 'C195']) {
+      expect(
+        IDLE_LIBRARY.filter((e) => e.cId === taken && e.playable && !e.retired).map((e) => e.clipId),
+        taken,
+      ).not.toContain('lib_C196');
+    }
+    expect(curatedRailByClipId('lib_C196')).toBeUndefined();
+    expect(listIdlePickerRows().some((r) => r.clipId === 'lib_C196')).toBe(false);
+    expect(listEnabledIdleClipIds()).not.toContain('lib_C196');
   });
 });
 
