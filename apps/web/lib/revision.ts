@@ -1330,7 +1330,11 @@
 // · rest hips Y is 0.9399694 for every file (scale 0.8464, positive), so
 //   `sanitizeClipHipsScale` is a no-op and `rebaseClipHips` keeps authored
 //   hip travel. `tests/vrma-rest-hips-scale.test.ts` now covers all four.
-export const APP_REVISION = 'r2026-12-02.361';
+// r2026-12-02.362: 12 bighead stills re-packed 58% smaller (2.36 MB saved, same
+//   382x512). Assets are cache-first into a revision-named cache, so without
+//   this bump a returning client would keep serving the old heavy PNGs for the
+//   life of its cache. Image-only: no code path changed.
+export const APP_REVISION = 'r2026-12-02.362';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

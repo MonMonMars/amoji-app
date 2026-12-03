@@ -18,7 +18,7 @@
  */
 'use strict';
 
-var CACHE = 'amoji-r2026-12-02.361';
+var CACHE = 'amoji-r2026-12-02.362';
 var SHELL = [
   './',
   './chat',
