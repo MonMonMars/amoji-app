@@ -89,7 +89,7 @@ import {
 } from '../lib/idle-clip-family';
 import {
   calmIdleHeadPitch,
-  dampenIdleClipAmplitude,
+  dampenIdleClip,
   idlePlaybackTimeScale,
 } from '../lib/idle-amplitude';
 import {
@@ -1428,7 +1428,8 @@ export default function CompanionCanvas({
               const idlePlantLock = IDLE_IDS.has(src.id) && !clipFreesFeet(src.id);
               rebaseClipHips(clip, idlePlantLock);
               // Idle-only: crush VRMA thrash + baked sky-look before mixer play.
-              if (IDLE_IDS.has(src.id)) dampenIdleClipAmplitude(clip);
+              // Rocketbox breathe rows keep authored amplitude (see idle-amplitude).
+              if (IDLE_IDS.has(src.id)) dampenIdleClip(clip, src.id);
               if (!clipFreesFeet(src.id)) pinPlantedClipTracks(clip, plantRest);
               if (clip.tracks.length) {
                 clips.set(src.id, clip);

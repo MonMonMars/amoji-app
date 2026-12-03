@@ -15,6 +15,30 @@ export const IDLE_HEAD_AMPLITUDE = 0.1;
 /** Calm playback — slow enough to read as idle, fast enough to loop visibly. */
 export const IDLE_PLAYBACK_TIME_SCALE = 0.78;
 
+/**
+ * Rocketbox breathe idles are authored at ~1/10 the amplitude of the catalog
+ * stands (chest 0.2–1.0°, head ~1°). The shared 0.38 body / 0.1 head damp
+ * leaves them visually frozen, so these keep their authored motion. Rocketbox
+ * neutrals do NOT belong here — they gesture (arms up to 38°) and are damped.
+ */
+export const IDLE_UNDAMPED_CLIP_IDS: ReadonlySet<string> = new Set([
+  'lib_C170', // RocketboxBreatheF01
+  'lib_C171', // RocketboxBreatheM01
+  'lib_C174', // RocketboxBreatheF02
+  'lib_C175', // RocketboxBreatheM02
+  'lib_C176', // RocketboxBreatheF03
+  'lib_C177', // RocketboxBreatheM03
+]);
+
+/**
+ * Idle damp entry point. Skips the crush for clips authored too quietly for
+ * it; everything else keeps the calibrated 0.38 / 0.1.
+ */
+export function dampenIdleClip(clip: THREE.AnimationClip, clipId: string): void {
+  if (IDLE_UNDAMPED_CLIP_IDS.has(clipId)) return;
+  dampenIdleClipAmplitude(clip);
+}
+
 const HEADISH_RE = /(head|neck|eye)/i;
 
 const _q0 = new THREE.Quaternion();

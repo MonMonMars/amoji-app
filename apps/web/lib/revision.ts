@@ -1265,8 +1265,7 @@
 //   Quaternius UAL1 poke reactions exported direct. Jump/hop/run/walk/dash are
 //   freed from plant-feet so the take-off arc survives; kungfu/pose stay
 //   planted. Library-only rows, no curated-rail promotion.
-// r2026-12-02.357: the 81 owner-selected anime cards get an honest home.
-// · `/cast` is a NON-PLAYABLE cast library gallery: 81 cards from the free
+// r2026-12-02.357: the 81 owner-selected anime cards get an honest home.// · `/cast` is a NON-PLAYABLE cast library gallery: 81 cards from the free
 //   VRoid Hub character library, 384x512 each (9,759,570 bytes total),
 //   lazy-loaded, with per-card creator, source URL and the per-model VRoid Hub
 //   grant. No `.vrm` was imported (81 models ~1.27 GB, `public/models/*.vrm`
@@ -1276,7 +1275,17 @@
 // · All 17 swimwear/bikini entries are kept, per the owner. The gallery shows
 //   the card art exactly as supplied; no new surface is more revealing.
 // · `/credits` links to the gallery and `sitemap.xml` lists `/cast`.
-export const APP_REVISION = 'r2026-12-02.357';
+// r2026-12-02.358: 24 Microsoft Rocketbox standing idles (MIT © 2020 Microsoft,
+//   NOT CC0 — sidecar licence beside the clips) converted from the 3ds Max Biped
+//   rigs and wired at #151–174. The six breathe clips opt out of the idle
+//   amplitude dampener (their authored motion is 0.2–1.0°, so the 0.38 body
+//   scale flattened them into statues). Foot planting was decided by measuring
+//   the SHIPPED VRMA through the production hips rebase + clip factory against
+//   seed-san: 22 clips keep the ankle within 0.0–7.3 cm (a weight shift that one
+//   shared ground contact should pin instead of letting it slide), while only
+//   C188 (25.4 cm) and C191 (15.3 cm) really step and are allowlisted in
+//   clipFreesFeet. Library-only rows, no curated-rail promotion.
+export const APP_REVISION = 'r2026-12-02.358';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

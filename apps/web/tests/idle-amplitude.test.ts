@@ -5,10 +5,10 @@ import {
   IDLE_HEAD_AMPLITUDE,
   IDLE_PLAYBACK_TIME_SCALE,
   calmIdleHeadPitch,
+  dampenIdleClip,
   dampenIdleClipAmplitude,
   idlePlaybackTimeScale,
-} from '../lib/idle-amplitude';
-import { IDLE_VISIBLE_MIN_PLAYBACK } from '../lib/idle-v2-visible';
+} from '../lib/idle-amplitude';import { IDLE_VISIBLE_MIN_PLAYBACK } from '../lib/idle-v2-visible';
 
 function quatTrack(name: string, keys: Array<[number, number, number, number]>): THREE.QuaternionKeyframeTrack {
   const times = keys.map((_, i) => i);
@@ -61,6 +61,27 @@ describe('idle amplitude damp', () => {
     dampenIdleClipAmplitude(new THREE.AnimationClip('idle', -1, [hips]));
     expect(hips.values[4]).toBeCloseTo(q1.x, 5);
     expect(hips.values[5]).toBeCloseTo(q1.y, 5);
+  });
+
+  it('keeps Rocketbox breathe idles at authored amplitude', () => {
+    // These are authored at chest 0.2–1.0° / head ~1°; the 0.38 body and 0.1
+    // head damp leaves them frozen. Neutrals and every other idle still damp.
+    const build = () => {
+      const q0 = new THREE.Quaternion().identity();
+      const q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.03, 0.02, 0));
+      return quatTrack('J_Bip_C_Chest.quaternion', [
+        [q0.x, q0.y, q0.z, q0.w],
+        [q1.x, q1.y, q1.z, q1.w],
+      ]);
+    };
+    const breathe = build();
+    const breatheBefore = Array.from(breathe.values);
+    dampenIdleClip(new THREE.AnimationClip('idle', -1, [breathe]), 'lib_C170');
+    expect(Array.from(breathe.values)).toEqual(breatheBefore);
+
+    const neutral = build();
+    dampenIdleClip(new THREE.AnimationClip('idle', -1, [neutral]), 'lib_C186');
+    expect(Array.from(neutral.values)).not.toEqual(breatheBefore);
   });
 
   it('scales playback and kills look-up head pitch', () => {

@@ -1,0 +1,68 @@
+Microsoft Rocketbox — idle animation clips (lib_C170–C193)
+=========================================================
+
+Source: Microsoft Rocketbox
+  https://github.com/microsoft/Microsoft-Rocketbox
+  In-place / static animation folder:
+  https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Animations/all_animations_max_motextr_static
+
+Licence: MIT License, Copyright (c) 2020 Microsoft.
+This is the official repository licence (updated to MIT in December 2020),
+not the older 2020 research-blog wording.
+
+Clips shipped here (FBX -> VRMA via free-library/fbx_to_vrma_idle.py):
+  lib_C170  f_idle_breathe_01.max.fbx
+  lib_C171  m_idle_breathe_01.max.fbx
+  lib_C172  f_idle_neutral_01.max.fbx
+  lib_C173  m_idle_neutral_01.max.fbx
+  lib_C174  f_idle_breathe_02.max.fbx
+  lib_C175  m_idle_breathe_02.max.fbx
+  lib_C176  f_idle_breathe_03.max.fbx
+  lib_C177  m_idle_breathe_03.max.fbx
+  lib_C178  f_idle_neutral_02.max.fbx
+  lib_C179  m_idle_neutral_02.max.fbx
+  lib_C180  f_idle_neutral_03.max.fbx
+  lib_C181  m_idle_neutral_03.max.fbx
+  lib_C182  f_idle_neutral_04.max.fbx
+  lib_C183  m_idle_neutral_04.max.fbx
+  lib_C184  f_idle_neutral_05.max.fbx
+  lib_C185  m_idle_neutral_05.max.fbx
+  lib_C186  f_idle_neutral_06.max.fbx
+  lib_C187  m_idle_neutral_06.max.fbx
+  lib_C188  f_idle_neutral_07.max.fbx
+  lib_C189  m_idle_neutral_07.max.fbx
+  lib_C190  f_idle_neutral_08.max.fbx
+  lib_C191  m_idle_neutral_08.max.fbx
+  lib_C192  f_idle_neutral_09.max.fbx
+  lib_C193  m_idle_neutral_09.max.fbx
+
+Rig: 3ds Max Biped (Bip01 *) skeleton, 121 bones, FBX 7700. The converter maps
+the Biped humanoid chain explicitly (hips/spine/chest/upper_chest/neck/head)
+because VRM auto-assignment otherwise drops the neck and one spine segment.
+
+The MIT notice below is the licence text from the official LICENSE.md that
+ships beside the FBX sources; keep it with any redistributed copy.
+
+--------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

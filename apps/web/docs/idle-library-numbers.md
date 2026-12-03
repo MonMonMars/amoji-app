@@ -115,3 +115,36 @@ kungfu, pose and poke-touch clips stay planted. Library-only — not on the cura
 | 148 | lib_C131 | C131 Hop | yes | off (feet freed) |
 | 149 | lib_C162 | C162 UALHitChest | yes | off |
 | 150 | lib_C163 | C163 UALHitHead | yes | off |
+
+## Microsoft Rocketbox standing idles — #151–174 (2026-12-02)
+
+MIT © 2020 Microsoft (not CC0). Sidecar `anims/LICENSE-SOURCE-Microsoft-Rocketbox.txt`.
+Breathe clips opt out of `idle-amplitude.ts` dampening (`IDLE_UNDAMPED_CLIP_IDS`) because
+their authored motion is 0.2-1.0 deg and the 0.38 body scale flattened it.
+
+| # | clipId | Cxx | playable | notes |
+|---|--------|-----|----------|-------|
+| 151 | lib_C170 | C170 RocketboxBreatheF01 | yes | off (breathe; dampening bypassed) |
+| 152 | lib_C171 | C171 RocketboxBreatheM01 | yes | off (breathe; dampening bypassed) |
+| 153 | lib_C172 | C172 RocketboxNeutralF01 | yes | off (planted) |
+| 154 | lib_C173 | C173 RocketboxNeutralM01 | yes | off (planted) |
+| 155 | lib_C174 | C174 RocketboxBreatheF02 | yes | off (breathe; dampening bypassed) |
+| 156 | lib_C175 | C175 RocketboxBreatheM02 | yes | off (breathe; dampening bypassed) |
+| 157 | lib_C176 | C176 RocketboxBreatheF03 | yes | off (breathe; dampening bypassed) |
+| 158 | lib_C177 | C177 RocketboxBreatheM03 | yes | off (breathe; dampening bypassed) |
+| 159 | lib_C178 | C178 RocketboxNeutralF02 | yes | off (planted) |
+| 160 | lib_C179 | C179 RocketboxNeutralM02 | yes | off (planted) |
+| 161 | lib_C180 | C180 RocketboxNeutralF03 | yes | off (planted) |
+| 162 | lib_C181 | C181 RocketboxNeutralM03 | yes | off (planted) |
+| 163 | lib_C182 | C182 RocketboxNeutralF04 | yes | off (planted) |
+| 164 | lib_C183 | C183 RocketboxNeutralM04 | yes | off (planted) |
+| 165 | lib_C184 | C184 RocketboxNeutralF05 | yes | off (planted) |
+| 166 | lib_C185 | C185 RocketboxNeutralM05 | yes | off (planted) |
+| 167 | lib_C186 | C186 RocketboxNeutralF06 | yes | off (planted (0.4 cm ankle lift)) |
+| 168 | lib_C187 | C187 RocketboxNeutralM06 | yes | off (planted (4.9 cm lift, slide pinned)) |
+| 169 | lib_C188 | C188 RocketboxNeutralF07 | yes | off (**feet freed** (25.4 cm step)) |
+| 170 | lib_C189 | C189 RocketboxNeutralM07 | yes | off (planted) |
+| 171 | lib_C190 | C190 RocketboxNeutralF08 | yes | off (planted) |
+| 172 | lib_C191 | C191 RocketboxNeutralM08 | yes | off (**feet freed** (15.3 cm step)) |
+| 173 | lib_C192 | C192 RocketboxNeutralF09 | yes | off (planted) |
+| 174 | lib_C193 | C193 RocketboxNeutralM09 | yes | off (planted) |

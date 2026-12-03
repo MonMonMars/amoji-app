@@ -24,6 +24,17 @@ describe('clipFreesFeet', () => {
     expect(clipFreesFeet('lib_C125')).toBe(true);
     expect(clipFreesFeet('lib_C121')).toBe(true);
     expect(clipFreesFeet('lib_C120')).toBe(true);
+    // Rocketbox idles: only the two whose sole truly leaves the floor
+    // (C188 25.4 cm, C191 15.3 cm ankle lift through the production rebase +
+    // clip factory) hand hips+legs to the mixer. The other 22 stay within
+    // 0.0–7.3 cm, a weight shift planting should pin rather than let slide.
+    expect(clipFreesFeet('lib_C188')).toBe(true);
+    expect(clipFreesFeet('lib_C191')).toBe(true);
+    expect(clipFreesFeet('lib_C186')).toBe(false);
+    expect(clipFreesFeet('lib_C187')).toBe(false);
+    expect(clipFreesFeet('lib_C170')).toBe(false);
+    expect(clipFreesFeet('lib_C185')).toBe(false);
+    expect(clipDrivesDanceLegs('lib_C188')).toBe(false);
     expect(clipDrivesDanceLegs('lib_C61')).toBe(true);
     expect(clipDrivesDanceLegs('Jump')).toBe(false);
     expect(clipFreesFeet(null)).toBe(false);
