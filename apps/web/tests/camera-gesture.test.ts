@@ -64,9 +64,23 @@ describe('CompanionCanvas wiring', () => {
     expect(CANVAS).toContain('resolveCameraGesture(pointers.size)');
     expect(CANVAS).toContain("if (gesture === 'pan')");
     expect(CANVAS).toContain("else if (gesture === 'orbit' && p.moved > 6)");
-    // the old "two pointers, otherwise orbit" shape is gone
-    expect(CANVAS).not.toContain('if (pointers.size === 2) {\n        panArm = null;');
-    expect(CANVAS).not.toContain('} else if (p.moved > 6) {');
+    // The old "two pointers, otherwise orbit" shape must be gone from the MOVE
+    // handler. Scope this to onPointerMove: `if (pointers.size === 2)` is still
+    // legitimate in onPointerDown, where a second finger arriving arms the
+    // pinch and clears panArm. A blanket not.toContain() over the whole file
+    // failed CI on 2026-12-05 by matching that correct setup code.
+    const moveStart = CANVAS.indexOf('const onPointerMove');
+    expect(moveStart).toBeGreaterThan(-1);
+    const moveEnd = CANVAS.indexOf('const onPointerUp', moveStart);
+    expect(moveEnd).toBeGreaterThan(moveStart);
+    const MOVE = CANVAS.slice(moveStart, moveEnd);
+    expect(MOVE).not.toContain('pointers.size === 2');
+    expect(MOVE).not.toContain('} else if (p.moved > 6) {');
+    // The pinch setup that clears panArm on a second finger must stay.
+    const downStart = CANVAS.indexOf('const onPointerDown');
+    const DOWN = CANVAS.slice(downStart, moveStart);
+    expect(DOWN).toContain('pointers.size === 2');
+    expect(DOWN).toContain('panArm = null');
   });
 
   it('gates the PC pan arm behind the mouse-only gate', () => {
