@@ -35,10 +35,10 @@ describe('recorded fillers and poke', () => {
     expect(recordedFillerClip('female', 'ha', 'yue')).toMatch(/\/voice-clips\/yue\/female\/um_long/);
     expect(recordedFillerClip('male', 'think', 'ja')).toMatch(/\/voice-clips\/ja\/male\/um_long/);
     expect(recordedFillerClip('male', 'think', 'ja')).not.toContain('think.mp3');
-    // Female/male poke defaults are CMA gallery ouches (EmotionClipRow ship-set).
+    // Body pokes answer rail chip 2 (`oh`) for both genders (J-036).
     // See poke-voice-motion-sync.test.ts.
-    expect(recordedPokeClip('female')).toBe('/voice-clips/cma-reaction/CMA00351_universal_female_ouch_oh.mp3');
-    expect(recordedPokeClip('male')).toBe('/voice-clips/cma-reaction/CMA00318_universal_male_effort.mp3');
+    expect(recordedPokeClip('female')).toBe('/voice-clips/cma-reaction/CMA00480_universal_female_oh.mp3');
+    expect(recordedPokeClip('male')).toBe('/voice-clips/cma-reaction/CMA00560_universal_male_oh.mp3');
     expect(loadingFillerKind('um……')).toBe('um');
     expect(loadingFillerKind('ha……')).toBe('um');
     expect(loadingFillerKind('um…… let me think.')).toBe('think');

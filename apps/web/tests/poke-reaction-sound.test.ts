@@ -24,7 +24,8 @@ import {
   pokeZoneClipPaths,
   recordedPokeClip,
 } from '../lib/voice-clips';
-import { CMA_REACTION_GALLERY, cmaCodeFromPath } from '../lib/cma-reaction-gallery';
+import { CMA_REACTION_GALLERY, CMA_REACTION_GALLERY_KEY, cmaCodeFromPath, forgetCmaReactionPickCache, pokeReactionTake, resetCmaReactionPicks } from '../lib/cma-reaction-gallery';
+import { POKE_VOICE_DEFAULT_FAMILY } from '../lib/poke-speech';
 import { POKE_REACTION_MS } from '../lib/poke-hit';
 import { LineQueue } from '../lib/speech-queue';
 
@@ -70,12 +71,19 @@ describe('poke reaction sound: files and gender', () => {
     }
   });
 
-  it('female zones are distinguishable; every male zone has a male clip', () => {
-    expect(recordedPokeClip('female', 'head')).not.toBe(recordedPokeClip('female', 'belly'));
-    expect(recordedPokeClip('female', 'chest')).not.toBe(recordedPokeClip('female', 'torso'));
+  it('answers every body location with rail chip 2 (`oh`), one voice per character', () => {
+    // Owner 2026-12-05 (J-036): "use either 2 or 7 for the poke voice." The body
+    // poke is no longer per-zone variety — every location answers the default
+    // family from poke-speech.ts, and the gender still decides WHICH take plays.
+    expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
+    const oh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'female')!;
+    const ohMale = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'male')!;
     for (const zone of ZONES) {
-      expect(recordedPokeClip('male', zone)).toMatch(/CMA00318_universal_male_effort\.mp3$/);
+      expect(recordedPokeClip('female', zone), `female ${zone}`).toContain(oh.file);
+      expect(recordedPokeClip('male', zone), `male ${zone}`).toContain(ohMale.file);
     }
+    expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'belly'));
+    expect(recordedPokeClip('female', 'chest')).toBe(recordedPokeClip('female', 'torso'));
   });
 
   it('every mapped clip fits the reaction window', () => {
@@ -288,8 +296,26 @@ describe('poke SFX is wired through one call site with the hit zone', () => {
     expect(page).toContain('setPokeZone(zone)');
   });
 
-  it('the owner zone table is the only source (no parallel poke clip registry)', () => {
-    expect(RECORDED_POKE_ZONE.female.chest).toBe(recordedPokeClip('female', 'breast'));
-    expect(RECORDED_POKE_ZONE.male.chest).toBe(recordedPokeClip('male', 'belly'));
+  it('falls back to the owner zone table only when the default take is skipped', () => {
+    // J-036: the zone table still exists as the documented fallback, so a Skipped
+    // default take must hand the call back to it rather than to silence.
+    const store = new Map<string, string>();
+    (globalThis as { localStorage?: Storage }).localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+      clear: () => store.clear(),
+      key: () => null,
+      length: 0,
+    } as Storage;
+    const femaleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'female')!;
+    const maleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'male')!;
+    store.set(CMA_REACTION_GALLERY_KEY, JSON.stringify({ [femaleOh.code]: 'skip', [maleOh.code]: 'skip' }));
+    forgetCmaReactionPickCache();
+    expect(recordedPokeClip('female', 'chest')).toBe(RECORDED_POKE_ZONE.female.chest);
+    expect(recordedPokeClip('male', 'belly')).toBe(RECORDED_POKE_ZONE.male.chest);
+    resetCmaReactionPicks();
+    forgetCmaReactionPickCache();
+    delete (globalThis as { localStorage?: Storage }).localStorage;
   });
 });

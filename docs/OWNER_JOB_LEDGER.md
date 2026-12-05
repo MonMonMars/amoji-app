@@ -1200,6 +1200,48 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Remains:** the owner's phone check of the right rail — tap 2, 6, 7 and the new 8–11, confirm the
   deleted five are gone and 2 is the default. **Not done** — merged is not done.
 
+### J-036 — A poke on the body must answer chip 2 (`oh`), not the old per-zone variety
+
+- **Opened:** 2026-12-05
+- **Status:** shipped, awaiting phone
+- **Owner:** "the poke sound on the right, keep 2 , 6, 7, and use either 2 or 7 for the poke
+  voice. and delete others, and move in new poke voice for me to select." (quoted verbatim — the
+  second half, "use either 2 or 7 for the poke voice", is this row)
+- **What was wrong:** `J-035` shipped the rail and declared `POKE_VOICE_DEFAULT_FAMILY = 'oh'`, but
+  `recordedPokeClip()` in `apps/web/lib/voice-clips.ts` never read it — a poke on the **body** still
+  walked `RECORDED_POKE_ZONE` and answered a different clip per location (smile on the head, soft on
+  the chest, fast-soft on the belly). The owner's "use either 2 or 7 for the poke voice" half of the
+  sentence was documented but not wired. This row wires it; `J-035` is left as written.
+- **Chosen:** **chip 2 (`oh`)** — `POKE_VOICE_DEFAULT_FAMILY` was already `'oh'`, and `oh` has a
+  take for both genders (female `CMA00480`, male `CMA00560`), so no character is left without a body
+  voice. Chip 7 (`gasp`) was the alternative, but it has no male recording — a male character would
+  have gone silent on every body tap.
+- **Changed:** `apps/web/lib/voice-clips.ts` — `recordedPokeClip()` resolves the default family's take
+  for the character's gender **before** the zone map; the zone map stays as the one documented
+  fallback (that take is Skipped/deleted in the gallery). `apps/web/lib/early-audio-preload.ts` —
+  warm the body take with the other critical chat audio, so the first poke is not a beat late.
+  No rail chip, no `POKE_REACTION_SFX`, no picker panel and no microphone code was touched.
+- **Gender rule kept:** `pokeReactionTake(family, gender)` returns `null` for a gender with no take
+  and the fallback is the *same gender's* zone table — never the other gender's clip (`J-024`).
+  `tests/poke-body-default.test.ts` asserts the mechanism on `grunt` (no male) and `argh` (no
+  female), not only on `oh` where both exist.
+- **Tests updated, not deleted:** `tests/poke-reaction-sound.test.ts` (per-zone distinctness →
+  one-voice, plus the Skipped-take fallback), `tests/poke-voice-motion-sync.test.ts`,
+  `tests/voice-clips.test.ts` (zone block → body-voice block), `tests/talk-history.test.ts`. New
+  `tests/poke-body-default.test.ts` pins: default family is chip **2** and within the owner's `{2,7}`
+  allowance, every one of 18 body zones answers the SAME `oh` file per gender, gender never crosses,
+  the clip is a real MP3 inside `POKE_REACTION_MS`, and it is on the preload list.
+- **Evidence:** `npx vitest run` on the nine affected poke files = **97 passed**; new
+  `tests/poke-body-default.test.ts` = **6 passed**; full `npm test -- --run` and
+  `node scripts/check-repo-hygiene.mjs` results are recorded in the PR. Revision bumped to
+  **`r2026-12-05.369`** in `lib/revision.ts`, `public/revision.txt`, `public/sw.js` (origin/main was
+  already at `.368` from `#705`; this row takes the next number, never a duplicate).
+- **Remains:** owner phone check — poke the body anywhere and confirm it answers chip 2's `oh`
+  instead of a different clip per location, on a female character **and** on a male cast character,
+  then tap the rail. **Not done** until that phone row exists. A selectable poke-voice **panel** is
+  still not on `main` (the `J-029` files remain uncommitted and quarantined); this row only makes the
+  default honest, it does not re-enable that panel.
+
 ---
 
 ## Change log (this file)
@@ -1212,3 +1254,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-05 | **Status corrections after verification, not on a report.** Set `J-001`, `J-004`, `J-005`, `J-006` to `shipped, awaiting phone`; `J-009` to `shipped, awaiting phone` after the parent reproduced the summary end-to-end; `J-010` to `done` after fetching `.364` from the live site. Reverted `J-008` (mic) from `shipped, awaiting phone` **back to `open`**: the owner reports it still fails, it worked before, and it fails on PC Chrome *and* iPhone Safari — a regression, and the pending change was not in the build they tested. Added the `parked` status for `J-003` (owner decision: no source art, not planned). Added `J-024`. |
 | 2026-12-05 | Added the `parked` status to `tests/owner-job-ledger.test.ts` — the guard correctly rejected the invented word, which is the behaviour we want. |
 | 2026-12-05 | Appended `J-034` (news summary budget 4–5 sentences + Rule 14) after J-033 closed the raw-snippet leak; no existing row was edited or renumbered. |
+| 2026-12-05 | Appended `J-036` (body poke answers chip 2 `oh`; the `J-035` default was declared but never read by `recordedPokeClip`). `J-035` is left exactly as its author wrote it. |
