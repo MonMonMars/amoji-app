@@ -1,12 +1,11 @@
 // In-chat idle picker rows (r282, owner-driven since 2026-12-01).
 //
 // The rail's poses come from `resolveIdleRail()` in `lib/idle-rail-poses.ts`,
-// which reads the owner's committed selection (`ownerIdleClipIds()` +
-// enabled `ownerIdleRailNums()`) and uses `IDLE_RAIL_POSES` as the catalog of
-// situations to join name/purpose/face from. This module only adds the asset
-// fields (label, libNum, playable). The chat rail renders
+// which emits the committed 25-chip owner order (`lib/idle-rail-ship-set.ts`)
+// with name/purpose/face joined from the situation table. This module only adds
+// the asset fields (label, libNum, playable). The chat rail renders
 // `listIdlePickerRows()`, so the owner's pick — not a hard-coded list — decides
-// which chips exist.
+// which chips exist, and in which order.
 //
 // History: this module used to concatenate `ownerIdleClipIds()` (6 clips from
 // data/owner-picker-selection.json) with `SHAPEWELD_IDLE_CLIP_IDS` (7 clips) and
@@ -65,19 +64,15 @@ function toRow(pose: IdleRailPose): IdlePickerRow | null {
   };
 }
 
-function cSortValue(row: IdlePickerRow): number {
-  if (row.cId) {
-    const n = Number.parseInt(row.cId.replace(/^C/, ''), 10);
-    if (Number.isFinite(n)) return n;
-  }
-  return 10_000 + row.libNum;
-}
-
 /**
- * The rail's rows: the owner-driven resolution from `resolveIdleRail()` (9–12
- * chips, one per distinct situation), sorted by C-code for a stable number
- * order. The resolver — not this function — decides membership, so a change to
- * the owner's committed pick changes the rail without editing a table here.
+ * The rail's rows: the owner-driven resolution from `resolveIdleRail()` (25
+ * chips, one per distinct situation), in RESOLUTION ORDER.
+ *
+ * 2026-12-05 (J-031): this used to re-sort by C-code, which silently defeated
+ * the owner's numbered order — he asked for chips 8 and 9 to stay `lib_C158`
+ * and `lib_C159`, but a C-code sort put the L-coded rows (L42/L90) there. Do
+ * not reintroduce a sort here: the number the owner taps must be the number
+ * the ship set assigns.
  */
 export function listIdlePickerRows(): IdlePickerRow[] {
   const rows: IdlePickerRow[] = [];
@@ -86,7 +81,7 @@ export function listIdlePickerRows(): IdlePickerRow[] {
     if (!row) continue;
     rows.push(row);
   }
-  return rows.sort((a, b) => cSortValue(a) - cSortValue(b));
+  return rows;
 }
 
 export function idlePickerRowFor(clipId: string | null | undefined): IdlePickerRow | undefined {

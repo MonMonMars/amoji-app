@@ -77,7 +77,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-028` | Pre-chat pop-up turning on voice + mic | in progress |
 | `J-029` | Hide poke voice until the mic is confirmed | open |
 | `J-030` | Chat opens silent — audio gate skipped | in progress |
-| `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | open |
+| `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | shipped, awaiting phone |
 | `J-032` | Frozen revision marker — stale service-worker bundles | done |
 
 ---
@@ -964,10 +964,29 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-031 — Left idle rail: keep only chips 8 and 9, replace 1–7 with other poses
 
 - **Opened:** 2026-12-05 (22:21 HKT)
-- **Status:** open
+- **Status:** shipped, awaiting phone
+- **2026-12-05 23:20 — owner clarified, and the 25-chip rail is committed.** Asked what "another
+  poses" meant, the owner answered verbatim: *"Keep the existing 8 and 9 as it is. The new added
+  number will add on from 9. Please add another 15 new number and new poses. Which is from 10 to 25.
+  At the chat room left."* So chips **8/9 stay exactly as they are** (`lib_C158` Street /
+  `lib_C159` ShowOff), **1–7 are seven new poses**, and **10–25 are sixteen more**.
+- **15 vs 16 — recorded because the arithmetic is ambiguous:** he said "15 new" but named the range
+  "10 to 25", which is **sixteen** numbers. The explicit range was treated as the concrete signal,
+  so the rail carries **25 chips**. If he meant fifteen, the free trim is chip 25 (`lib_C04`).
+- **Committed order 1–25** (emitted verbatim from `lib/idle-rail-ship-set.ts`):
+  1 `lib_C113` Hip-hop · 2 `lib_C114` Dance party · 3 `lib_C111` Robot dance · 4 `ThumbsUp`
+  Thumbs up · 5 `Cheer` Big cheer · 6 `YesCheer` Hurray · 7 `TaDa` Ta-da! ·
+  **8 `lib_C158` Street (KEEP)** · **9 `lib_C159` ShowOff (KEEP)** · 10 `lib_C120` Kata ·
+  11 `lib_C121` Tai chi · 12 `lib_C122` Draw sword · 13 `lib_C123` Sword taunt ·
+  14 `lib_C146` Punch jab · 15 `StompAngry` Angry stomp · 16 `PlayPunch` Playful punch ·
+  17 `Bow` Bow · 18 `lib_C112` Gentle sway · 19 `lib_C25` Bored · 20 `Thinking` Thinking ·
+  21 `lib_C42` Glance around · 22 `Relax` Stretch out · 23 `IdleMixamoArmStretch` Arm stretch ·
+  24 `IdleQuaterniusHuman` Easy stand · 25 `lib_C04` Simple stand.
+  Every chip is a distinct situation (`purposeKey`), playable, with its VRMA present; no
+  `ARMS_INTO_TORSO_CLIP_IDS` row is on the rail.
 - **Owner:** "In the chat room. Only keep 8 and 9 the idle pose on the left side. And delete and
   replace 1 to 7 to another poses."
-- **What is actually on the rail today** (dumped from `resolveIdleRail()`, not assumed):
+- **What was on the rail before this change** (dumped from `resolveIdleRail()`, not assumed):
 
   | # | clipId | situation |
   |---|---|---|
@@ -982,23 +1001,34 @@ This table is a regenerated index, not the record. The numbered rows below are p
   | **9** | **`lib_C159`** | **ShowOff — KEEP** |
 
   So "keep 8 and 9" means keeping **Street** and **ShowOff**, and removing the seven calm/neutral
-  poses that currently precede them. Note what that implies: the two he wants kept are the most
-  expressive rows, so the seven replacements must not be filled with more calm standing idles.
-- **Constraint that makes this non-trivial:** `resolveIdleRail()` in `lib/idle-rail-poses.ts` builds the
-  rail from the owner 採用 list plus enabled rail toggles, then **tops up from the table to reach the
-  9-chip minimum** (`IDLE_RAIL_MIN = 9`). Slots 6–9 are currently **top-up**, not owner picks. Simply
-  deleting rows will re-top-up with the same table order and silently undo the change. The replacement
-  must be an explicit owner pick, or the table order must change.
-- **Ambiguity — resolved by asking, not guessing:** "replace 1 to 7 to another poses" does not name the
-  seven. Which seven they are is the owner's aesthetic call; an agent choosing silently is exactly the
-  behaviour that produced the earlier "you did something totally off" complaint.
-- **Remains:** the owner's choice of seven replacements, then the rail change, then his look at it.
-  **Not done.**
-- **Changed:** nothing yet — the current rail was dumped read-only to establish the table above.
-- **Evidence:** `resolveIdleRail()` output at 22:2x HKT shows 5 owner rows + 4 top-up rows (`lib_C156`,
-  `lib_C157`, `lib_C158`, `lib_C159`), so slots 6–9 are filler from table order. `IDLE_RAIL_MIN = 9`
-  and `IDLE_RAIL_MAX = 12` in `lib/idle-rail-poses.ts`. The curated pool holds 39 numbered rows, so
-  there is ample material to replace 1–7 without creating new clips.
+  poses that preceded them. The two he kept are the most expressive rows, so the seven replacements
+  were chosen as expressive poses, not more calm standing idles.
+- **Constraint that made this non-trivial:** `resolveIdleRail()` in `lib/idle-rail-poses.ts` used to
+  build the rail from the owner 採用 list plus enabled rail toggles, then **top up from the table to
+  reach the 9-chip minimum**. Slots 6–9 were that top-up, not owner picks, so deleting rows re-topped
+  up with the same table order and silently undid the change. The fix is an explicit committed order
+  (`lib/idle-rail-ship-set.ts`) that the resolver emits verbatim; **`IDLE_RAIL_MIN` is now 25** and
+  `IDLE_RAIL_MAX` is 25. Top-up survives only as a fallback and cannot re-order the committed list.
+- **Ambiguity — resolved by asking, not guessing:** "replace 1 to 7 to another poses" did not name the
+  seven. Which seven they are is the owner's aesthetic call; the answer above now governs.
+- **Height (25 chips in one column):** 25 × 44 px does not fit the phone band, so the left column
+  scrolls vertically at the unchanged 44 px tap target and carries a 10 px bottom fade as the "more
+  below" cue. The right poke rail stays non-scrolling. No chip is silently dropped, and the column
+  still stops above the mic orb / input row.
+- **Remains:** the owner's look at the 25-chip rail on a real phone. **Not done** — merged is not done.
+- **Changed:** new `apps/web/lib/idle-rail-ship-set.ts` (committed 25-id order);
+  `apps/web/lib/idle-rail-poses.ts` re-ordered to the 25 shipped rows plus the off-rail catalogue and
+  `IDLE_RAIL_MIN` raised 9 → 25; `apps/web/lib/idle-chat-picker.ts` no longer re-sorts by C-code, so
+  the number the owner taps is the ship-set number; `apps/web/components/ChatIdlePokeRails.tsx` left
+  column scrolls with a bottom fade; `apps/web/lib/prefs.ts` gained 23 name/purpose pairs in
+  en/yue/zh/ja (chips 8 and 9 keep their existing copy); `apps/web/tests/chat-rails.test.tsx` and
+  `apps/web/tests/idle-picker-c-numbers.test.ts` updated; new guard
+  `apps/web/tests/idle-rail-25.test.ts`.
+- **Evidence:** `npx vitest run tests/idle-rail-25.test.ts tests/chat-rails.test.tsx
+  tests/idle-picker-c-numbers.test.ts` = **70/70 pass**; full `npm test -- --run` in the shared tree =
+  **482 files passed, 3788 passed, 3 skipped**; `node scripts/check-repo-hygiene.mjs` = ok;
+  `npx tsc --noEmit` = clean. `resolveIdleRail()` returns exactly 25 entries, `poses[7] = lib_C158`,
+  `poses[8] = lib_C159`, `toppedUp`/`dropped`/`missingClipIds` all empty.
 
 ### J-032 — Frozen revision marker left returning clients on stale service-worker bundles
 

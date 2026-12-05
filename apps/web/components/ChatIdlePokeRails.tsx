@@ -10,11 +10,18 @@
 // margin of the stage, one chip per row, numbered so they take almost no
 // horizontal space.
 //
-// Owner 2026-12-01: the left rail is 9–12 chips resolved from the owner's
-// committed selection (`resolveIdleRail()` → `listIdlePickerRows()`), each a
-// different SITUATION; the right rail is exactly 7 distinct recorded reaction
-// SFX (`POKE_VOICE_CHIPS`). Both lists are derived, never hand-written here, so
-// the owner's pick and the chips cannot drift apart.
+// Owner 2026-12-01: the left rail is the owner-driven idle rail resolved from
+// `resolveIdleRail()` → `listIdlePickerRows()`, each a different SITUATION; the
+// right rail is exactly 7 distinct recorded reaction SFX (`POKE_VOICE_CHIPS`).
+// Both lists are derived, never hand-written here, so the owner's pick and the
+// chips cannot drift apart.
+//
+// Owner 2026-12-05 (J-031): the left rail is 25 chips — 1–7 new poses, 8/9 the
+// two he kept (`lib_C158` Street / `lib_C159` ShowOff), 10–25 sixteen more.
+// 25 × 44 px does not fit a phone band, so the column scrolls vertically
+// (`overflow-y-auto`, 44 px tap targets unchanged). A 10 px bottom fade is the
+// only "there is more below" cue; without it the invisible scrollbar made the
+// first screen look like the whole list.
 //
 // Geometry is owned by lib/chat-rails-geometry.ts — the same numbers this
 // component applies inline are the ones the layout test asserts against the
@@ -39,6 +46,22 @@ const columnStyle = {
   top: `calc(${CHAT_RAIL_METRICS.topClearPx}px + env(safe-area-inset-top, 0px))`,
   bottom: `calc(${CHAT_RAIL_METRICS.bottomClearPx}px + env(safe-area-inset-bottom, 0px))`,
   width: HIT_SIZE,
+} as const;
+
+/**
+ * Left (idle) column only: stop one tap target + gap short of the bottom so
+ * the pose-preview trigger (`components/PosePicker.tsx`, J-025) can sit in
+ * that slot without ever covering a scrolling idle chip. Same left edge, same
+ * width, so the two read as one column.
+ */
+const idleColumnStyle = {
+  ...columnStyle,
+  bottom: `calc(${CHAT_RAIL_METRICS.bottomClearPx}px + ${HIT_SIZE} + 8px + env(safe-area-inset-bottom, 0px))`,
+  // J-031: 25 chips overflow the band on every phone, and the scrollbar is
+  // hidden. Fade the last 10 px so the owner can tell there is more below.
+  // Kept above the visible chip's bottom edge so a chip at rest never dims.
+  maskImage: 'linear-gradient(to bottom, #000 0, #000 calc(100% - 10px), transparent 100%)',
+  WebkitMaskImage: 'linear-gradient(to bottom, #000 0, #000 calc(100% - 10px), transparent 100%)',
 } as const;
 
 export default function ChatIdlePokeRails({
@@ -66,7 +89,7 @@ export default function ChatIdlePokeRails({
         role="group"
         aria-label={t(lang, 'chatRailsGroupIdle')}
         className="chat-rail-scroll pointer-events-auto absolute flex flex-col items-center overflow-y-auto overscroll-contain"
-        style={{ ...columnStyle, left: 'env(safe-area-inset-left, 0px)' }}
+        style={{ ...idleColumnStyle, left: 'env(safe-area-inset-left, 0px)' }}
       >
         <button
           type="button"
@@ -141,7 +164,7 @@ export default function ChatIdlePokeRails({
           NON-SCROLLING (owner 2026-12-01): seven chips always fit the rail
           band, even on a 320×568 phone (7 × 40 px = 280 px inside a 360 px
           band), so this group is deliberately NOT a scroll container. Only the
-          left rail may scroll, and only when the owner pick needs 12 chips. */}
+          left rail may scroll (J-031: it now carries 25 chips). */}
       <div
         data-testid="chat-rails-poke"
         role="group"
