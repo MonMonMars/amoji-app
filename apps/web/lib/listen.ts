@@ -40,6 +40,7 @@ interface RecognitionLike {
   onresult: ((e: { results: ArrayLike<SpeechResult>; resultIndex?: number }) => void) | null;
   onerror: ((e: { error?: string }) => void) | null;
   onend: (() => void) | null;
+  onstart?: (() => void) | null;
   start: () => void;
   stop: () => void;
   abort: () => void;
@@ -55,6 +56,86 @@ function ctor(): RecognitionCtor | undefined {
 
 export function listenSupported(): boolean {
   return ctor() !== undefined;
+}
+
+/**
+ * What a short "can this browser actually start speech input?" probe found.
+ * Deliberately small and honest: we can prove the service refused or never
+ * came up; we cannot prove a silent room would transcribe.
+ */
+export type SpeechInputProbe =
+  | 'ok' // recognizer attached and did not report a service/capture failure
+  | 'unsupported' // no SpeechRecognition in this browser (iPhone Chrome)
+  | 'blocked' // not-allowed / service-not-allowed (permission or dictation)
+  | 'busy' // capture device held by another app (audio-capture)
+  | 'unreachable' // 'network' — the speech service did not answer
+  | 'error'; // start() threw or the recognizer never attached
+
+/**
+ * Start a recognizer just long enough to learn whether it can attach.
+ *
+ * The pre-chat gate uses this after `getUserMedia` succeeds: permission "on"
+ * does not mean speech input works. Chrome's recognizer needs Google's online
+ * service, so a granted mic plus a blocked service used to look identical to a
+ * working mic that never hears anything. This probe turns that into a visible
+ * sentence the owner can act on. It is a check, never a block: chat entry and
+ * typing stay available whatever it returns.
+ */
+export function probeSpeechInput(
+  lang: string,
+  opts?: { settleMs?: number; timeoutMs?: number },
+): Promise<SpeechInputProbe> {
+  const C = ctor();
+  if (!C) return Promise.resolve('unsupported');
+  const settleMs = opts?.settleMs ?? 1_200;
+  const timeoutMs = opts?.timeoutMs ?? 4_000;
+  return new Promise<SpeechInputProbe>((resolve) => {
+    const rec = new C();
+    rec.lang = LANG_MAP[lang] ?? 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.continuous = false;
+    let settled = false;
+    let started = false;
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    let hardTimer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (result: SpeechInputProbe) => {
+      if (settled) return;
+      settled = true;
+      if (settleTimer) clearTimeout(settleTimer);
+      if (hardTimer) clearTimeout(hardTimer);
+      try { rec.abort(); } catch { /* already ended */ }
+      resolve(result);
+    };
+    rec.onstart = () => {
+      started = true;
+      // A service failure ('network') usually follows start() immediately;
+      // give it a moment before calling this attach healthy.
+      settleTimer = setTimeout(() => finish('ok'), settleMs);
+    };
+    rec.onresult = () => finish('ok');
+    rec.onerror = (e) => {
+      const code = e?.error ?? 'error';
+      if (code === 'no-speech') { finish('ok'); return; }
+      if (code === 'aborted') return;
+      if (code === 'network') { finish('unreachable'); return; }
+      if (code === 'not-allowed' || code === 'service-not-allowed') { finish('blocked'); return; }
+      if (code === 'audio-capture') { finish('busy'); return; }
+      finish('error');
+    };
+    rec.onend = () => {
+      // Ending with no error and no words is a normal quiet stretch once the
+      // recognizer attached; attaching is the thing this probe tests.
+      if (!settled) finish(started ? 'ok' : 'error');
+    };
+    hardTimer = setTimeout(() => finish(started ? 'ok' : 'error'), timeoutMs);
+    try {
+      rec.start();
+    } catch (thrown) {
+      const reason = recognitionReasonFromThrown(thrown);
+      finish(reason === 'not-allowed' ? 'blocked' : reason === 'audio-capture' ? 'busy' : 'error');
+    }
+  });
 }
 
 export interface ListenOptions {
@@ -146,6 +227,17 @@ export interface ContinuousListenHandle {
 /** Consecutive failed attaches (no words in between) before we give up. */
 const MAX_ATTACH_FAILURES = 4;
 
+/**
+ * Consecutive 'network' errors (no words in between) before we give up.
+ *
+ * Chrome's recognizer depends on an online speech service. On a network that
+ * blocks it, every attach errors with `network` and restarts — forever, under a
+ * glowing "listening" orb, with no transcript. That is the owner's "user cannot
+ * speak". A single blip must still recover (so the streak resets on any word),
+ * but a service that never answers has to end with the real reason.
+ */
+const MAX_NETWORK_FAILURES = 3;
+
 /** Map a thrown start() onto a Web Speech `onerror` code (same vocabulary). */
 function recognitionReasonFromThrown(thrown: unknown): string {
   const name = (thrown as { name?: string } | null | undefined)?.name ?? '';
@@ -167,6 +259,8 @@ export function listenContinuous(lang: string, opts: ContinuousListenOptions): C
   let restartTimer: ReturnType<typeof setTimeout> | undefined;
   /** Consecutive attaches that produced no recognized word at all. */
   let failedAttaches = 0;
+  /** Consecutive 'network' errors with no recognized word in between. */
+  let networkFailures = 0;
 
   const giveUp = (reason: string) => {
     active = false;
@@ -197,6 +291,7 @@ export function listenContinuous(lang: string, opts: ContinuousListenOptions): C
     rec.onresult = (e) => {
       // Words arrived — this attach is healthy, so the failure streak resets.
       failedAttaches = 0;
+      networkFailures = 0;
       // Only finals the browser reports as NEW (resultIndex) are a new
       // utterance. Folding from 0 re-emitted every previous final on each
       // later event — the chat then re-sent the same user message forever.
@@ -222,9 +317,20 @@ export function listenContinuous(lang: string, opts: ContinuousListenOptions): C
       // 'no-speech' is the normal end of a quiet stretch and 'aborted' is our
       // own stop(): both keep the old restart-forever behaviour.
       if (err === 'no-speech' || err === 'aborted') return;
-      // 'audio-capture' / 'network' / anything else means this device could
-      // not attach. Retry a few times (transient), then say so instead of
-      // spinning invisibly under a "listening" button.
+      // 'network' is the recognizer SERVICE being unreachable, not this device
+      // failing to open the mic. A blip must keep restarting (the old behaviour
+      // that saved healthy sessions), but a service that never answers used to
+      // restart forever under a "listening" button with no transcript — the
+      // owner's "user cannot speak". After a consecutive streak with no words,
+      // end with the real reason so the UI can say it.
+      if (err === 'network') {
+        networkFailures += 1;
+        if (networkFailures >= MAX_NETWORK_FAILURES) giveUp('network');
+        return;
+      }
+      // 'audio-capture' / anything else means this device could not attach.
+      // Retry a few times (transient), then say so instead of spinning
+      // invisibly under a "listening" button.
       failedAttaches += 1;
       if (failedAttaches >= MAX_ATTACH_FAILURES) giveUp(err);
     };

@@ -6,30 +6,34 @@ import { t } from '../lib/prefs';
 const web = join(__dirname, '..');
 const chatPanel = readFileSync(join(web, 'components/ChatPanel.tsx'), 'utf8');
 
-describe('mic-unsupported alert is localized for every language', () => {
-  it('uses t(lang, micUnsupported) instead of a yue/English ternary', () => {
-    expect(chatPanel).toContain("window.alert(t(lang, 'micUnsupported'))");
+describe('a browser with no speech API says so honestly (iPhone Chrome)', () => {
+  it('never uses a modal alert and never latches a silent dead mic', () => {
+    // iPhone Chrome is WKWebView: no SpeechRecognition. An alert was both
+    // unusable advice and dismissible; the sentence must stay on screen.
+    expect(chatPanel).not.toContain('window.alert');
+    expect(chatPanel).toContain("setMicIssue('no-speech-api')");
+    expect(chatPanel).toContain("setMicDismissed(true)");
+    // On arrival, not only after a doomed tap.
+    expect(chatPanel).toMatch(/useEffect\(\(\) => \{\s*if \(!listenSupported\(\)\)/);
+    expect(chatPanel).toContain('data-testid="mic-issue"');
+  });
+
+  it('names Safari in the hero mic accessible label instead of “tap to turn on”', () => {
+    expect(chatPanel).toContain("t(lang, 'micVoiceUnavailable')");
+    const en = t('en', 'micVoiceUnavailable');
+    expect(en).toContain('Safari');
+    expect(t('en', 'micVoiceUnavailable')).not.toBe(t('en', 'micOff'));
   });
 
   it('no longer falls through to English for zh and ja', () => {
-    // The old code was `lang === 'yue' ? <canto> : <english>`, so only
-    // Cantonese users ever saw a translated message.
-    expect(chatPanel).not.toContain("lang === 'yue'\n        ? '你嘅瀏覽器唔支援語音輸入");
-    expect(chatPanel).not.toContain('Speech input is not supported in this browser');
-  });
-
-  it('every shipped language resolves, and CJK differs from English', () => {
-    const en = t('en', 'micUnsupported');
-    expect(en.length).toBeGreaterThan(0);
     for (const lang of ['yue', 'zh', 'ja'] as const) {
-      const s = t(lang, 'micUnsupported');
-      expect(s.length).toBeGreaterThan(0);
-      expect(s).not.toBe(en);
+      expect(t(lang, 'micVoiceUnavailable').length).toBeGreaterThan(0);
+      expect(t(lang, 'micVoiceUnavailable')).not.toBe(t('en', 'micVoiceUnavailable'));
     }
   });
 
-  it('keeps the actionable advice in English (latest Chrome or Safari)', () => {
-    expect(t('en', 'micUnsupported')).toContain('Chrome');
-    expect(t('en', 'micUnsupported')).toContain('Safari');
+  it('keeps the actionable advice in English (Safari or Chrome)', () => {
+    expect(t('en', 'micVoiceUnavailable')).toContain('Safari');
+    expect(t('en', 'micVoiceUnavailable').toLowerCase()).toContain('type');
   });
 });
