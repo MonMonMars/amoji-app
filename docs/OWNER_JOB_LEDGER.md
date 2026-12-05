@@ -75,6 +75,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-026` | BGM much quieter | open |
 | `J-027` | Protect `main` from direct pushes | done |
 | `J-028` | Pre-chat pop-up turning on voice + mic | in progress |
+| `J-029` | Hide poke voice until the mic is confirmed | open |
 
 ---
 
@@ -800,6 +801,26 @@ This table is a regenerated index, not the record. The numbered rows below are p
   `passEntryGate` and `setMicPreflightSession`, which is why this is a rebuild rather than a new build.
 - **Remains:** the gate rebuild, then the owner entering the chat room and confirming the pop-up
   appears and the mic is live. **Not done.**
+
+### J-029 — Hide the poke voice in chat until the mic is confirmed working
+
+- **Opened:** 2026-12-05
+- **Status:** open
+- **Owner:** asked whether to keep the other in-flight changes out of the release while the mic is the
+  open wound, the owner chose **"Auto-hide the poke voice in chat until the mic is confirmed working"**.
+- **Why:** the poke voice picker (`J-024`) was added to the chat room the same day the mic broke. Two
+  new audio surfaces in one room makes the owner's own mic test ambiguous — a silent poke clip could be
+  mistaken for a dead microphone. Removing it from the room removes that confusion.
+- **Comply:** hide it with a **single reversible flag** (not by deleting the picker or its audio). It
+  must be trivially re-enabled when the owner confirms the mic, and the poke clips should stay on disk
+  so nothing has to be re-imported. Do not delete the component, the clips, or the tests.
+- **Important:** this is **temporary quarantine, not rejection**. `J-024` is not cancelled — the poke
+  voice returns when the mic is confirmed. Do not record `J-024` as abandoned or superseded.
+- **Remains:** the flag, then the release, then the owner confirming the mic. **Not done.**
+- **Changed:** nothing yet.
+- **Evidence:** the poke voice picker is uncommitted working-tree work; the mic suites
+  (`mic-recovery`, `mic-auto-on-enter`, `entry-gate`, `early-audio-unlock`, `pre-chat-audio-gate-stop`)
+  are 63/63 green, so the mic layer is ready to release independently of the poke surface.
 
 ---
 
