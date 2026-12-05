@@ -1,8 +1,8 @@
 import type { Lang } from './prefs';
 import {
-  POKE_RAIL_FAMILIES,
-  pokeReactionSfx,
+  POKE_REACTION_SFX,
   type PokeReactionFamily,
+  type PokeReactionTake,
 } from './cma-reaction-gallery';
 
 /**
@@ -183,48 +183,48 @@ export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): str
  * the poke voice, but 1 to 7 are the same, any others?" — seven TTS readings
  * of seven sentences are one voice, so they were heard as the same button.
  *
- * The seven chips are now seven DISTINCT recorded reaction families
- * (`POKE_RAIL_FAMILIES`: ouch / oh / ah / grunt / argh / huh / gasp). They are
- * one-shot SFX, not sentences: the rail plays the clip directly and never
- * routes it through `speak()`. `n` and `variant` keep their old 1..7 / 0..6
- * meaning, so the rail markup and callbacks stay stable.
+ * Owner 2026-12-05: "the poke sound on the right, keep 2 , 6, 7, and use either
+ * 2 or 7 for the poke voice. and delete others, and move in new poke voice for
+ * me to select." The rail keeps the chips numbered 2 (`oh`), 6 (`huh`) and 7
+ * (`gasp`), drops 1/3/4/5, and carries four new voices (8–11) from the
+ * 2026-12-02 pm batch. See `POKE_REACTION_SFX` in cma-reaction-gallery.ts for
+ * the per-gender takes and the silence rule.
+ *
+ * They are one-shot SFX, not sentences: the rail plays the clip directly and
+ * never routes it through `speak()`. `n` is the owner-facing number and
+ * `variant` is the 0-based list index the rail callbacks pass around.
  *
  * `POKE_LINES` still answers a body-hit poke; it is deliberately not deleted.
  */
 export interface PokeVoiceChip {
-  /** Stable 1-based rail number. */
+  /** Owner-facing rail number (2, 6, 7, 8, 9, 10, 11 — not the list index). */
   n: number;
   /** Index into the rail's SFX list — the existing `pokeN`-style argument. */
   variant: number;
   /** Distinct reaction family, so two chips can never share one sound. */
   family: PokeReactionFamily;
-  /**
-   * Default (female) take, or `null` when the family has no female recording
-   * (chip 5, `argh`). The sound a male character hears is resolved per gender
-   * at tap time by `poke-rail-sfx.ts`, never from this field.
-   */
-  code: string | null;
-  /** Filename of the default take under /voice-clips/cma-reaction/. */
-  file: string | null;
+  /** Recorded takes; a missing gender means silence for that character. */
+  takes: { female?: PokeReactionTake; male?: PokeReactionTake };
 }
 
+export const POKE_VOICE_CHIPS: readonly PokeVoiceChip[] = POKE_REACTION_SFX.map((sfx, variant) => ({
+  n: sfx.n,
+  variant,
+  family: sfx.family,
+  takes: sfx.takes,
+}));
+
 /**
- * Seven chips, seven families, owner numbering preserved (J-035).
+ * The single "poke voice" — the reaction family a poke uses when no chip has
+ * been picked.
  *
- * Built from `POKE_RAIL_FAMILIES` rather than from a per-gender table so the
- * rail is always seven slots even when a family has no recording for one
- * gender. A slot with no take for the character on stage is silent — the
- * accepted behaviour, not a hole to fill with the other gender's voice.
+ * Owner 2026-12-05: "use either 2 or 7 for the poke voice." Chip 2 is `oh`,
+ * chip 7 is `gasp`. `oh` was chosen because it is the most neutral reaction
+ * and the least jarring when a poke fires repeatedly. The owner can switch to
+ * gasp by changing this ONE string to `'gasp'`.
  */
-export const POKE_VOICE_CHIPS: readonly PokeVoiceChip[] = POKE_RAIL_FAMILIES.map(
-  (family, variant) => {
-    const female = pokeReactionSfx(family, 'female');
-    return {
-      n: variant + 1,
-      variant,
-      family,
-      code: female?.code ?? null,
-      file: female?.file ?? null,
-    };
-  },
-);
+export const POKE_VOICE_DEFAULT_FAMILY: PokeReactionFamily = 'oh';
+
+/** The default family's rail chip (variant index into `POKE_VOICE_CHIPS`). */
+export const POKE_VOICE_DEFAULT_VARIANT: number =
+  POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY)?.variant ?? 0;

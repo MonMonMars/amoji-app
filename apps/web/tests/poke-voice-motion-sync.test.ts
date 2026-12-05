@@ -31,9 +31,11 @@ import {
 import { criticalChatAudioPaths } from '../lib/early-audio-preload';
 import {
   forgetCmaReactionPickCache,
+  pokeReactionTake,
   resetCmaReactionPicks,
   resetWantedCmaReactionRotation,
 } from '../lib/cma-reaction-gallery';
+import { POKE_VOICE_DEFAULT_FAMILY } from '../lib/poke-speech';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const GENDERS = ['female', 'male'] as const;
@@ -139,20 +141,16 @@ describe('poke SFX answers the zone that was hit', () => {
     }
   });
 
-  it('plays the same clip on every body tap — one owner-chosen poke voice', () => {
-    // Owner 2026-12-05 (J-035): every body location answers with chip 2 (`oh`),
-    // so the sound is identical across zones AND across repeated taps. The
-    // early defect was a rotating pick; a per-zone split is no longer wanted.
+  it('plays the same clip every time the same zone is poked', () => {
     for (const zone of ['head', 'chest', 'belly', 'torso', 'side', 'back'] as const) {
       const first = recordedPokeClip('female', zone);
-      expect(first, `female ${zone}`).toContain('CMA00480_universal_female_oh.mp3');
       for (let i = 0; i < 8; i++) {
         expect(recordedPokeClip('female', zone), `female ${zone} tap ${i}`).toBe(first);
       }
     }
+    // Owner 2026-12-05 (J-036): one body-poke voice, so head and belly agree.
     expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'belly'));
     expect(recordedPokeClip('female', 'torso')).toBe(recordedPokeClip('female', 'chest'));
-    expect(recordedPokeClip('male', 'head')).toContain('CMA00560_universal_male_oh.mp3');
   });
 
   it('wraps soft-vs-hard female poke zones from the CMA ship-set', () => {
@@ -182,9 +180,6 @@ describe('poke audio is warm before the first tap', () => {
         const expected = RECORDED_POKE_ZONE[gender][zone]!;
         expect(paths, `${gender} ${zone}`).toContain(expected);
       }
-      // The clip a body poke now actually plays (chip 2, `oh`) must be warm too,
-      // or the first tap of a fresh session is a beat late.
-      expect(paths, `${gender} body take`).toContain(recordedPokeClip(gender, 'torso'));
       // A background warm must never enqueue the same URL twice.
       expect(new Set(paths).size).toBe(paths.length);
     }
@@ -317,10 +312,11 @@ describe('poke reaction clock', () => {
     expect(Math.abs(tail.spinePitch)).toBeLessThan(0.15);
   });
 
-  it('keeps the owner chip-2 take in force when no gallery pick exists', () => {
-    const rel = withEmptyGallery(() => recordedPokeClip('female', 'chest'));
-    expect(rel).toContain('CMA00480_universal_female_oh.mp3');
-    expect(rel).toBe(withEmptyGallery(() => recordedPokeClip('female', 'belly')));
+  it('answers chip 2 (`oh`) when no gallery pick exists', () => {
+    const femaleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'female')!;
+    const maleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'male')!;
+    expect(withEmptyGallery(() => recordedPokeClip('female', 'chest'))).toContain(femaleOh.file);
+    expect(withEmptyGallery(() => recordedPokeClip('male', 'chest'))).toContain(maleOh.file);
   });
 
   it('ChatPanel keeps poke off persisted chat history', () => {

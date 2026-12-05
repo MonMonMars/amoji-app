@@ -7,7 +7,6 @@ import {
   CMA_REACTION_KEEP_CODES,
   CMA_REACTION_OWNER_DELETE_CODES,
   CMA_REACTION_RANGE,
-  POKE_BODY_POKE_VOICE_FAMILY,
   clearSkippedCmaReactionPicks,
   countCmaReactionPicks,
   cmaCodeFromPath,
@@ -24,6 +23,7 @@ import {
   parseCmaReactionPicksJson,
   pickEnabledPokeReactionPath,
   pickWantedCmaReactionPath,
+  pokeReactionTake,
   pokeRoleClips,
   resetCmaReactionPicks,
   resetWantedCmaReactionRotation,
@@ -33,6 +33,7 @@ import {
   wantedCmaReactionCodes,
 } from '../lib/cma-reaction-gallery';
 import { pokeZoneClipPaths, recordedPokeClip, VOICE_CLIP_GENDERS } from '../lib/voice-clips';
+import { POKE_VOICE_DEFAULT_FAMILY } from '../lib/poke-speech';
 
 function mockStorage() {
   const store = new Map<string, string>();
@@ -60,8 +61,9 @@ describe('CMA reaction gallery catalog', () => {
     expect(CMA_REACTION_OWNER_DELETE_CODES).toContain('CMA00352');
     expect(CMA_REACTION_OWNER_DELETE_CODES).toContain('CMA00358');
     expect(CMA_REACTION_DROPPED_CODES.length).toBeGreaterThanOrEqual(50);
-    // 13 owner #1–23 keepers + 108 New-poke batch clips (CMA00448–CMA00555).
-    expect(CMA_REACTION_GALLERY).toHaveLength(121);
+    // 13 owner #1–23 keepers + 108 New-poke batch clips (CMA00448–CMA00555)
+    // + 10 hand-picked 2026-12-02 pm clips (CMA00557–CMA00645).
+    expect(CMA_REACTION_GALLERY).toHaveLength(131);
     expect(missingCmaReactionCodes()).toEqual([]);
     expect(listCmaReactionCodes()).toEqual(expectedCmaReactionCodes());
     expect(cmaReactionByCode('CMA00304')).toBeNull();
@@ -295,29 +297,30 @@ describe('poke SFX inventory + selection → playback pool', () => {
     expect(path).toMatch(/CMA003\d+/);
   });
 
-  it('body poke answers rail chip 2 (oh) for every zone; Want does not rotate', () => {
+  it('body poke stays on chip 2; Want does not rotate; Skip falls back', () => {
     const store = mockStorage();
     store.set(CMA_REACTION_GALLERY_KEY, '{}');
     forgetCmaReactionPickCache();
     resetWantedCmaReactionRotation();
 
-    // Owner 2026-12-05 (J-035): "use either 2 or 7 for the poke voice." Chip 2
-    // is family `oh`, so every body location answers with it — one sound per
-    // tap, both genders, no rotation and no per-zone variation any more.
-    expect(POKE_BODY_POKE_VOICE_FAMILY).toBe('oh');
-    for (const zone of ['belly', 'torso', 'head', 'chest', 'nonsense']) {
-      expect(recordedPokeClip('female', zone), zone).toContain('CMA00480');
-    }
-    expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'head'));
-    expect(recordedPokeClip('male', 'chest')).toContain('CMA00560');
+    // Owner 2026-12-05 (J-036): one body-poke voice — chip 2 (`oh`) — not the
+    // per-location table. The table is only the Skipped-take fallback.
+    const femaleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'female')!;
+    const maleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'male')!;
+    expect(recordedPokeClip('female', 'belly')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'torso')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'head')).toContain(femaleOh.file);
+    expect(recordedPokeClip('male', 'chest')).toContain(maleOh.file);
 
     // Wanting other clips must not steal the body-poke answer.
     setCmaReactionVerdict('CMA00363', 'want');
     setCmaReactionVerdict('CMA00366', 'want');
-    expect(recordedPokeClip('female', 'belly')).toContain('CMA00480');
+    expect(recordedPokeClip('female', 'belly')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'head')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'head'));
 
-    // Skipping the body take is the only way back to the owner zone table.
-    setCmaReactionVerdict('CMA00480', 'skip');
+    // Skip the body take itself → the gender's zone table, not a rotating Want.
+    setCmaReactionVerdict(femaleOh.code, 'skip');
     expect(recordedPokeClip('female', 'head')).toContain('CMA00354');
   });
 });

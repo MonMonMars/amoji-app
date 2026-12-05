@@ -11,15 +11,14 @@
 
 import { stripBasePath } from './asset';
 import {
-  POKE_BODY_POKE_VOICE_FAMILY,
   cmaCodeFromPath,
   cmaReactionPath,
   pickWantedCmaReactionPath,
-  pokeReactionSfx,
+  pokeReactionTake,
   skippedCmaReactionCodes,
 } from './cma-reaction-gallery';
+import { POKE_VOICE_DEFAULT_FAMILY } from './poke-speech';
 import { isOwnerPickerDeleted } from './owner-picker-decisions';
-import { ownerPokeVoicePath } from './poke-voice-picker';
 
 export const VOICE_CLIP_LANGS = ['yue', 'zh', 'ja', 'en'] as const;
 export type VoiceClipLang = (typeof VOICE_CLIP_LANGS)[number];
@@ -450,26 +449,21 @@ function pokePathAllowed(path: string): boolean {
 }
 
 export function recordedPokeClip(gender: VoiceClipGender, zone?: string): string {
-  // Owner 2026-12-05: the in-room poke-voice button can pin one recorded
-  // reaction as THE answer to every poke. An explicit pick wins over the
-  // body-poke default — but only while it is still a shipped clip (a Skip in
-  // /sfx-gallery or an owner delete falls straight through below).
-  const chosen = ownerPokeVoicePath(gender);
-  if (chosen && pokePathAllowed(chosen)) return chosen;
-
-  // Owner 2026-12-05 (J-035): "use either 2 or 7 for the poke voice." A poke on
-  // the BODY answers with rail chip 2 — family `oh` — for every location, for
-  // both genders, instead of the per-zone table. Same clip on every tap, so a
-  // second poke never sounds like a different event.
-  const body = pokeReactionSfx(POKE_BODY_POKE_VOICE_FAMILY, gender);
-  if (body) {
-    const bodyPath = cmaReactionPath(body.file);
-    if (pokePathAllowed(bodyPath)) return bodyPath;
+  // Owner 2026-12-05: "use either 2 or 7 for the poke voice." A poke on the BODY
+  // answers the rail's default family — chip 2 (`oh`), `POKE_VOICE_DEFAULT_FAMILY`
+  // in poke-speech.ts — for every location, and it never borrows the other
+  // gender's take. The per-zone table below is only the fallback for the one
+  // case this cannot answer: that family's take was deleted/Skipped in the
+  // gallery for this gender.
+  const defaultTake = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, gender);
+  if (defaultTake) {
+    const defaultPath = cmaReactionPath(defaultTake.file);
+    if (pokePathAllowed(defaultPath)) return defaultPath;
   }
 
-  // Fallback only when the body-poke take is Skipped/deleted from the gallery:
-  // the owner #1–23 zone map in RECORDED_POKE_ZONE. Want/Skip picks must not
-  // rotate poke SFX across taps (that made every press sound random).
+  // Same body location → same clip every tap. Different locations use the
+  // owner #1–23 zone map in RECORDED_POKE_ZONE. Want/Skip gallery picks must
+  // not rotate poke SFX across taps (that made every press sound random).
   const table = RECORDED_POKE_ZONE[gender];
   let key = (zone || 'default').toLowerCase();
   key = POKE_ZONE_ALIASES[key] ?? key;

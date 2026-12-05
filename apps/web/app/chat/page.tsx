@@ -11,10 +11,8 @@ import { clearIdlePick, idlePickFor, saveIdlePick } from '../../lib/idle-pick';
 import { idlePickerRowFor } from '../../lib/idle-chat-picker';
 import { idleRailPoseFor } from '../../lib/idle-rail-poses';
 import ChatIdlePokeRails from '../../components/ChatIdlePokeRails';
-import PokeVoicePicker from '../../components/PokeVoicePicker';
-import { POKE_VOICE_IN_CHAT_ENABLED } from '../../lib/poke-voice-picker';
-import { rosterGender } from '../../lib/cast-adjust';
 import { playPokeRailSfx } from '../../lib/poke-rail-sfx';
+import { rosterGender } from '../../lib/cast-adjust';
 import MiniGamePicker, { MiniGameMenuButton } from '../../components/MiniGamePicker';
 import DevPanel from '../../components/DevPanel';
 import FallbackNotice from '../../components/FallbackNotice';
@@ -397,22 +395,12 @@ function ChatRoom() {
           pinnedClipId={pinnedIdle}
           onPick={pickIdle}
           onAuto={resumeAutoIdle}
-          // Right rail = seven distinct one-shot reaction SFX. Body-hit pokes
-          // still go through playPokeBurst (spoken line + zone SFX) in ChatPanel.
+          // Right rail = one-shot reaction SFX. The character's gender decides
+          // which take plays; a family with no take for that gender is silent
+          // by the owner's 2026-12-05 decision (never the other gender's clip).
+          // Body-hit pokes still go through playPokeBurst (spoken line + zone
+          // SFX) in ChatPanel.
           onPokeVoice={(variant) => playPokeRailSfx(variant, rosterGender(character.id))}
-        />
-      )}
-      {/* Owner 2026-12-05 (J-035): "move in new poke voice for me to select."
-          One more small chip in the right margin (below the seven preview chips,
-          above the composer clear zone) opens the pin list. The pick persists in
-          `amoji.pokeVoice.v1` and recordedPokeClip reads it on the next body tap;
-          Auto hands the call back to rail chip 2 (`oh`). Nothing here is a sheet:
-          no scrim, no full-screen panel, and the character stays visible.
-          J-029's quarantine is superseded in J-035 — the owner asked to select. */}
-      {bootReady && !chromeHidden && !inStory && !leaving && POKE_VOICE_IN_CHAT_ENABLED && (
-        <PokeVoicePicker
-          lang={prefs.lang}
-          gender={character.gender === 'male' ? 'male' : 'female'}
         />
       )}
       {pickerOpen && (

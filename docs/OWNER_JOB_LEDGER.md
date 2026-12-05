@@ -79,7 +79,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-030` | Chat opens silent — audio gate skipped | in progress |
 | `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | shipped, awaiting phone |
 | `J-032` | Frozen revision marker — stale service-worker bundles | done |
-| `J-036` | Mic input truth: name the real failure (speech service / unsupported) | shipped, awaiting phone |
+| `J-035` | Right poke rail: keep 2/6/7, delete 1/3/4/5, add new voices | shipped, awaiting phone |
 
 ---
 
@@ -446,25 +446,6 @@ This table is a regenerated index, not the record. The numbered rows below are p
   14:23 HKT. Uncommitted; no mic row in `PHONE_SMOKE.md`.
 - **Remains:** iPhone-level proof, especially the sticky WebKit "Don't allow" state; add a phone
   row, then commit.
-- **2026-12-05 22:20 — THE "NO VOICE AND NO SOUND AT ALL" HOLE (uncommitted, not live):** the owner
-  reported *"Mic button still not working. Now have no voice and no sound at all. Getting worse."*
-  Live is still `r2026-12-02.364`, so this is a pre-existing hole, not a new build. Cause:
-  `components/RequireChatAudio.tsx` was a pass-through — on mount it called `markChatAudioReady()`
-  with **no user gesture** and never rendered the audio gate. Consequences: (1) the room mounted
-  before any tap, and every browser refuses audio on a document with no gesture, so her voice,
-  music and one-shots were silently dropped — the "no sound at all" symptom; (2) the gate is the
-  only place that runs `primeAudioForChatEnter()` / `setVoiceEnabled(true)` /
-  `setMasterMuted(false)`, so a persisted mute survived — "no voice"; (3) the gate is the only
-  place that calls `requestMic()`, so the in-room mic had nothing — "mic dead". A second defect:
-  `hasChatAudioReady()` read `sessionStorage`, which **survives a reload while the audio unlock does
-  not**. Fix: readiness is now module-scoped per document (plus a `pagehide` reset); `RequireChatAudio`
-  renders `PreChatAudioGate` in place behind an opaque first-paint blocker (same shape as
-  `RequireEntryGate`), and a failed gate falls through to the room with a `chat-sound-off` notice
-  whose tap primes audio in the gesture. `pre-chat-audio-gate.test.ts` no longer asserts
-  `RequireChatAudio` contains `markChatAudioReady` (that assertion *was* the bug); it now pins the
-  render-swap, no-mark-on-mount, per-load readiness, reload re-arm and honest fallback.
-  `npx vitest run` 480 files / 3776 pass, `npx tsc --noEmit` clean. **Not committed, not on live,
-  no phone row** — do not tell the owner it is fixed until a build is deployed and he hears her.
 
 ### J-009 — News: summarise first, never dump the article
 
@@ -906,16 +887,6 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Changed:** nothing yet — the gate rebuild is in flight.
 - **Evidence:** the gate mounts at `app/gate/audio/page.tsx` and already imports `requestMic`,
   `passEntryGate` and `setMicPreflightSession`, which is why this is a rebuild rather than a new build.
-- **2026-12-05 22:20 — the pop-up now actually appears at the door (uncommitted, not live):**
-  `RequireChatAudio` renders `PreChatAudioGate` **in place** on `/chat` whenever this document load
-  has not answered it, instead of marking audio ready and letting the room mount. First `/chat` load,
-  reload and PWA relaunch all show the voice + microphone + location door; answering it (Enter is
-  always enabled) mounts the room in place with no redirect. Coming through `/gate/audio` in the same
-  document does not double-ask. A gate that fails to render falls through to the room with a
-  `chat-sound-off` notice rather than trapping the owner. The gate passes its honest `audioHeard`
-  answer to the guard, so "no sound" is shown in the room instead of being silent. Tests:
-  `pre-chat-audio-gate.test.ts` 20/20 (incl. new per-load readiness + reload re-arm), full suite
-  3776 pass. **Not live; the owner has not seen this pop-up yet.**
 - **Remains:** the gate rebuild, then the owner entering the chat room and confirming the pop-up
   appears and the mic is live. **Not done.**
 
@@ -1151,110 +1122,138 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Audit:** `apps/web/lib/live-tools.ts` · `newsSpokenBodyBeats` · was: capped at `NEWS_SPOKEN_MAX_BEATS = 8` beats with a 200 CJK / 420 Latin char budget — a rich feed could be read as a long body, and a thin one could stay a one-line tell; now: explicit `NEWS_SUMMARY_MAX_SENTENCES = 5` plus 360 CJK / 800 Latin chars, so the tell is 4–5 finished sentences with the CTA / promo tail still stripped → **budget was too loose, fixed**.
 - **Changed:** added `NEWS_SUMMARY_MAX_SENTENCES` and raised the spoken news budget; `apps/web/tests/summarize-before-speak.test.ts` proves a 12-sentence feed yields at most five spoken beats and the marketing tail is still dropped. Rule 14 was added to `docs/USER_PRODUCT_BIBLE.md` as the explicit internet → speech rule; J-033's widened Rule 2 remains the general data-flow principle. No new speech path was added.
 - **Evidence:** full `npm test -- --run` = **476 test files passed, 3698 tests passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules junctions`; focused `tests/summarize-before-speak.test.ts` proves a 12-sentence feed yields at most five spoken beats and the marketing tail is still dropped, and `tests/news-summary.test.ts` keeps the CJK date/token guards green. Shipped in PR #701 (`cursor/summarize-before-speak-0340-0eac`).
+- **Revision:** `.367` had already deployed to Pages before this merge (the J-033 fix), so its cache name did not cover the new budget. A follow-up PR bumped all three stamps (`APP_REVISION`, `revision.txt`, `sw.js` `CACHE`) to `r2026-12-05.368` so a returning client must refetch.
 - **Remains:** owner phone check of 「今日有咩新聞？」 with sound on; no device proof is claimed here.
 
-### J-035 — Right poke rail: keep chips 2 / 6 / 7, replace the rest, body poke uses chip 2
+### J-035 — Right poke rail: keep chips 2/6/7, delete the rest, add the new poke voices
+
+- **Opened:** 2026-12-05 (23:52 HKT)
+- **Status:** shipped, awaiting phone
+- **Owner:** "the poke sound on the right, keep 2 , 6, 7, and use either 2 or 7 for the poke
+  voice. and delete others, and move in new poke voice for me to select." (quoted verbatim)
+- **Source:** owner message routed through the task brief, 2026-12-05. The chip numbers refer to the
+  seven-chip right rail shipped in `J-013` (`POKE_REACTION_SFX`).
+- **What was on the rail before** (verified from `POKE_REACTION_SFX`, not assumed): 1 `ouch`
+  `CMA00449` · **2 `oh` `CMA00480`** · 3 `what` `CMA00489` · 4 `yelp` `CMA00541` · 5 `arrr`
+  `CMA00536` · **6 `huh` `CMA00496`** · **7 `gasp` `CMA00483`**.
+- **What is on the rail now** (owner-facing numbers kept, so "keep 2, 6, 7" is literal):
+
+  | # | Family | Female take | Male take |
+  |---|---|---|---|
+  | 2 | `oh` | `CMA00480` female | `CMA00560` male |
+  | 6 | `huh` | `CMA00496` female | `CMA00498` male |
+  | 7 | `gasp` | `CMA00483` female | — silent |
+  | 8 | `ah` | `CMA00557` female | — silent |
+  | 9 | `grunt` | `CMA00624` female | — silent |
+  | 10 | `argh` | — silent | `CMA00645` male |
+  | 11 | `ow` | — silent | `CMA00561` male |
+
+  Deleted: 1 `ouch`, 3 `what`, 4 `yelp`, 5 `arrr`. The old files stay in the catalog for body-zone
+  playback; they are no longer chips.
+- **Default "poke voice":** `POKE_VOICE_DEFAULT_FAMILY = 'oh'` in `apps/web/lib/poke-speech.ts`
+  (chip 2). `oh` was chosen over chip 7 (`gasp`) as the most neutral reaction and the least jarring
+  when a poke fires repeatedly; changing that one string to `'gasp'` moves the default.
+- **New clips — shipped vs rejected:** all ten owner clips were copied into
+  `apps/web/public/voice-clips/cma-reaction/` (non-zero size, valid MP3 header, measured durations)
+  and catalogued in `CMA_REACTION_NEW_POKE_CLIPS`. Used as rail voices: `CMA00560` (male `oh`),
+  `CMA00561` (male `ow`), `CMA00645` (male `argh`), `CMA00557` (female `ah`), `CMA00624` (female
+  `grunt`), plus `CMA00498` (male `huh`, already on disk) for family `huh`.
+  **Catalog-only, not chips:** `CMA00621` (a second female `ah` performance — same family as chip 8,
+  so shipping it as another button would break Bible rule 3), `CMA00565` (male `yelp`), `CMA00566`
+  (male `ouch`), `CMA00642` (male `arrr`) and `CMA00623` (female `ouch`) — their families are the ones
+  the owner just deleted. No byte-identical duplicates were found among the ten (MD5 checked).
+- **Male/female rule:** `pokeReactionTake(family, gender)` returns `null` when a family has no take
+  for that gender, and `pokeRailSfxPath` then returns `null` → **silence**. No fallback to the other
+  gender's clip, per the owner's 2026-12-05 decision recorded in `J-024` ("Skip that sound for male
+  characters entirely"). `rosterGender(character.id)` from `apps/web/lib/cast-adjust.ts` is threaded
+  from `app/chat/page.tsx`. Consequence stated honestly: chips 7/8/9 are silent for male characters
+  and chips 10/11 are silent for female characters; that is the accepted behaviour, not a bug.
+  It also supersedes the uncommitted `J-024` proxy that gave male gasp `CMA00487` (male "oh").
+- **Chip count/height:** still **seven** chips (2, 6, 7, 8, 9, 10, 11). Seven tap targets fit the
+  non-scrolling band even at 320×568 (7 × 40 px = 280 px inside a 360 px band), so the right rail
+  stays deliberately NON-scrolling and no chip was dropped or compacted. Left rail untouched.
+- **Picker panel:** `POKE_VOICE_IN_CHAT_ENABLED` / `lib/poke-voice-picker.ts` / `PokeVoicePicker.tsx`
+  exist only as **uncommitted** files in the shared working tree, not on `origin/main`. This branch
+  leaves them untouched and does not enable any panel; selection is satisfied by the rail chips.
+- **Scope note:** `J-030`'s owner decision said its release should ship alone. This is a separate PR
+  after that release; it changes the already-shipped rail, it does not add the quarantined picker.
+- **Changed:** `apps/web/lib/cma-reaction-gallery.ts` (family union, `PokeReactionTake`,
+  `PokeReactionSfx` with `n` + per-gender `takes`, new `POKE_REACTION_SFX`, `pokeReactionTake`,
+  `CMA_REACTION_NEW_POKE_CLIPS`, catalog count 121 → 131); `apps/web/lib/poke-speech.ts`
+  (`PokeVoiceChip.takes`, `POKE_VOICE_DEFAULT_FAMILY`, `POKE_VOICE_DEFAULT_VARIANT`);
+  `apps/web/lib/poke-rail-sfx.ts` (gender-aware, silence when no take);
+  `apps/web/components/ChatIdlePokeRails.tsx` (`data-poke-family` / `data-poke-voice-default`,
+  updated comments); `apps/web/app/chat/page.tsx` (passes `rosterGender(character.id)`);
+  `apps/web/docs/cma-reaction-sfx-gallery.md`; ten new MP3s under
+  `apps/web/public/voice-clips/cma-reaction/`; tests `chat-rails.test.tsx`,
+  `cma-reaction-gallery.test.ts`, `voice-reaction-cma-numbered.test.ts` and new
+  `tests/poke-rail-select.test.ts`.
+- **Evidence:** full `cd apps/web && npm test -- --run` in the worktree = **476 files passed, 3703
+  passed, 8 skipped**; `npx tsc --noEmit` clean; `node scripts/check-repo-hygiene.mjs` = ok (45
+  tracked package paths, no risky junctions). `tests/poke-rail-select.test.ts` pins the rail families,
+  the 2/6/7/8–11 numbers, on-disk audio, the `oh` default and the silence rule.
+- **Live proof (2026-12-05):** Pages run for `1bf297f5` (PR #705) = `success`; live
+  `revision.txt` = `r2026-12-05.368`; live `sw.js` serves `var CACHE = 'amoji-r2026-12-05.368';`;
+  the deployed `chat/page-*.js` contains `data-poke-family` / `data-poke-voice-default`, and chunk
+  `89-*.js` contains `CMA00561_universal_male_ow` / `CMA00645_universal_male_argh`.
+- **Revision:** `origin/main` had already advanced to `r2026-12-05.367` (PR #703) before this branch
+  merged, so this PR deliberately did **not** invent a competing number. The parallel PR #705 then
+  merged and **shipped `r2026-12-05.368`**, and #705 already contained #706 in its history — so this
+  work ships inside `.368` with no competing bump. The bump PR #708 was opened first and **closed as
+  a duplicate (it did not ship)**; its content is contained in `.368`. Live proof is below.
+- **Numbering:** opened as `J-034`, renumbered to **`J-035`** when `origin/main` took `J-034` for the
+  news-summary-length row while this branch was open. One id per owner ask; nothing was deleted.
+- **Remains:** the owner's phone check of the right rail — tap 2, 6, 7 and the new 8–11, confirm the
+  deleted five are gone and 2 is the default. **Not done** — merged is not done.
+
+### J-036 — A poke on the body must answer chip 2 (`oh`), not the old per-zone variety
 
 - **Opened:** 2026-12-05
 - **Status:** shipped, awaiting phone
 - **Owner:** "the poke sound on the right, keep 2 , 6, 7, and use either 2 or 7 for the poke
-  voice. and delete others, and move in new poke voice for me to select."
-- **What the rail held before this row:** seven families in chip order — 1 `ouch`
-  (CMA00449) · 2 `oh` (CMA00480) · 3 `what` (CMA00489) · 4 `yelp` (CMA00541) · 5 `arrr`
-  (CMA00536) · 6 `huh` (CMA00496) · 7 `gasp` (CMA00483). All seven were female takes.
-- **Kept exactly, by number:** chip **2** `oh` **CMA00480** · chip **6** `huh` **CMA00496** ·
-  chip **7** `gasp` **CMA00483**. Same family, same code, same file. The chip number is
-  positional (`n = variant + 1` in `lib/poke-speech.ts`), so the order was not touched.
-- **Deleted from the rail:** `what`, `yelp`, `arrr`, and the old `ouch` take (CMA00449). Those
-  four families' old clips stay in the /sfx-gallery catalogue but are no longer rail chips.
-- **New voices moved in (four freed slots, four distinct NEW families):**
-  | chip | family | female take | male take |
-  |---|---|---|---|
-  | 1 | `ouch` (new take) | CMA00623 `Aie` | CMA00566 `Funny hurt` |
-  | 3 | `ah` | CMA00621 `Ah-HA` | — none, male chip stays silent |
-  | 4 | `grunt` | CMA00624 `Expiration hit` | — none, male chip stays silent |
-  | 5 | `argh` | — none, female chip stays silent | CMA00645 `Arrggh` |
-- **Body poke:** owner said "use either 2 or 7". **Chip 2 (`oh`) was chosen** and applied:
-  `POKE_BODY_POKE_VOICE_FAMILY = 'oh'` in `lib/cma-reaction-gallery.ts`, resolved in
-  `recordedPokeClip()` before the old per-zone table. Both genders have an `oh` take
-  (CMA00480 female / CMA00560 male), so no character is left without a body-poke voice. The
-  per-zone map remains only as the fallback when that take is Skipped/deleted in the gallery.
-- **Gender rule preserved (J-024):** a family with no take for the character's gender returns
-  `null` from `pokeReactionSfx()` and the chip is **silent** — never the other gender's recording.
-  `pokeReactionSfx` no longer falls back to the female table, so the earlier abort-on-missing-
-  male-take decision is intact.
-- **J-029 supersession (the old row is not rewritten):** `POKE_VOICE_IN_CHAT_ENABLED` was flipped
-  from `false` to `true`. The quarantine assumed the mic would be confirmed first; the owner has now
-  asked to *select* a new poke voice in the room, which a hidden picker cannot do. The flag and the
-  constant are kept — it is still a one-line reversal. J-029's mic concern is accepted as a risk, not
-  deleted.
-- **Changed:** `lib/cma-reaction-gallery.ts` (family type, `POKE_RAIL_FAMILIES`, both gender tables,
-  `POKE_BODY_POKE_VOICE_FAMILY`, gender-honest resolver) · `lib/poke-speech.ts` (chips built from the
-  family list, nullable default code/file) · `lib/poke-rail-sfx.ts` (null = silent chip) ·
-  `lib/voice-clips.ts` (body poke → chip 2) · `lib/early-audio-preload.ts` (warm the body take) ·
-  `lib/poke-voice-picker.ts` (flag enabled, picker list = both gender rail tables + the batch extras,
-  no duplicate rows) · `app/chat/page.tsx` (already threads `rosterGender(character.id)` into the rail
-  and mounts the picker; unchanged by this row) · ten 2026-12-02 MP3s now tracked under
-  `public/voice-clips/cma-reaction/` · new `tests/poke-rail-j035.test.ts` · expectations updated in
-  `tests/chat-rails.test.tsx`, `tests/cma-reaction-gallery.test.ts`, `tests/poke-voice-picker.test.tsx`,
-  `tests/voice-clips.test.ts`, `tests/poke-reaction-sound.test.ts`,
-  `tests/poke-voice-motion-sync.test.ts`, `tests/talk-history.test.ts`. Revision stamps bumped to
-  **`r2026-12-05.368`** in `lib/revision.ts`, `public/revision.txt`, `public/sw.js`.
-- **Evidence:** full `npm test -- --run` = **485 test files passed, 3807 tests passed, 3 skipped**;
-  `npx tsc --noEmit` clean; `node scripts/check-repo-hygiene.mjs` = ok. `tests/poke-rail-j035.test.ts`
-  pins the contract: 7 chips, chip 2 = `oh` CMA00480, chip 6 = `huh` CMA00496, chip 7 = `gasp`
-  CMA00483, four new slots with four distinct families and real MP3s, body family `oh`, and the two
-  honest male-silent holes (`ah`, `grunt`). Live revision proof is appended below after deploy.
-- **Remains:** owner phone check — tap chips 1–7 on a female character (6 and 5 are deliberately
-  silent on the male cast), poke the body and confirm it answers with chip 2, then open the 声 chip and
-  select a new voice. **Not done** until that phone row exists.
-
-### J-036 — Mic input truth: name the real failure instead of a glowing dead orb
-
-- **Opened:** 2026-12-06
-- **Status:** shipped, awaiting phone
-- **Owner:** "mic still not working, but the talking voice is working, just user cannot speak, the character can speak."
-- **What this row fixes:** output is confirmed working; the remaining fault is INPUT. The old
-  `listenContinuous` path treated a `network` recognizer error as a restful blip: it restarted
-  forever, so on a network that blocks Chrome's online speech service the orb stayed latched
-  "listening" and no transcript ever appeared. That is the owner's "user cannot speak". A granted
-  `getUserMedia` was also treated as proof that speech worked, which it is not.
-- **Classified causes now surfaced in the room (all four languages):**
-  - `service-unreachable` — NEW: recognizer `network`, i.e. the speech service did not answer while
-    the microphone is fine. Copy says so plainly, and Retry is a real re-probe.
-  - `no-speech-api` — iPhone Chrome is WKWebView with no `SpeechRecognition`. The notice appears on
-    arrival (not only after a doomed tap), names Safari, and no longer uses a modal `window.alert`.
-  - `denied` / `service-blocked` — sticky site denial vs Dictation/permission-service off; each
-    keeps its own Settings path.
-  - `busy` / `no-device` / `constraint` / `error` — still separate; a busy device is never rendered
-    as a permission block.
-- **Gate self-test:** the pre-chat mic button now also starts `probeSpeechInput()` from the tap and
-  shows one plain sentence — microphone works / blocked / busy / no device / this browser cannot do
-  speech input (use Safari) / speech service unreachable / temporary failure. It is a check, not a
-  gate: the Enter button and typing remain always available. The sound-test tap only requests the
-  mic, so the recognizer never starts over her own voice.
-- **Changed:** `lib/mic-recovery.ts` (new `service-unreachable` classification + copy in en/yue/zh/ja;
-  `network` mapping) · `lib/listen.ts` (`MAX_NETWORK_FAILURES=3` with a word-reset so one blip still
-  recovers; `probeSpeechInput()` with an attach/settle/timeout contract) · `components/ChatPanel.tsx`
-  (unsupported notice on mount, no alert, Safari-specific aria label, failed attach always clears
-  `listening`) · `components/PreChatAudioGate.tsx` (visible `pre-chat-speech-result` self-test wired
-  to the mic tap) · `lib/prefs.ts` (`micVoiceUnavailable` + nine `gateSpeech*` keys, all four
-  languages; removed the now-unreferenced `micUnsupported` key) · tests `mic-recovery.test.ts`,
-  `mic-unsupported-i18n.test.ts`, `pre-chat-mic-gate.test.ts`, `chat-composer-aria-label.test.ts`,
-  new `mic-truth.test.ts` · revision stamps `r2026-12-05.369` in `lib/revision.ts`,
-  `public/revision.txt`, `public/sw.js`.
-- **Evidence:** full `npm test -- --run` = **486 test files passed, 3820 tests passed, 3 skipped**;
-  `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths
-  present, no risky node_modules junctions`. New guards: repeated `network` errors end with the real
-  reason and stop restarting; a word resets the streak; `probeSpeechInput` reports
-  ok/unsupported/blocked/busy/unreachable/error/timeout honestly; the unsupported browser shows the
-  notice and Safari guidance instead of a dead glowing mic; a failed attach clears `listening`.
-  Shipped in PR #707 (`cursor/mic-truth-0340-0eac`); live revision proof is appended after deploy.
-- **Remains:** owner phone check. On **PC Chrome** the most likely remaining cause is the online
-  speech service being unreachable from his network (the app now says "The speech service could not
-  be reached" and offers Retry); try Retry, another network/mobile hotspot, or a VPN off/on, and
-  compare with Safari on the iPhone. On **iPhone Chrome** voice input can never work — Safari can;
-  the room now says this. Do not mark `J-008` done: no owner `ROW: … DEVICE: …` exists yet.
+  voice. and delete others, and move in new poke voice for me to select." (quoted verbatim — the
+  second half, "use either 2 or 7 for the poke voice", is this row)
+- **What was wrong:** `J-035` shipped the rail and declared `POKE_VOICE_DEFAULT_FAMILY = 'oh'`, but
+  `recordedPokeClip()` in `apps/web/lib/voice-clips.ts` never read it — a poke on the **body** still
+  walked `RECORDED_POKE_ZONE` and answered a different clip per location (smile on the head, soft on
+  the chest, fast-soft on the belly). The owner's "use either 2 or 7 for the poke voice" half of the
+  sentence was documented but not wired. This row wires it; `J-035` is left as written.
+- **Chosen:** **chip 2 (`oh`)** — `POKE_VOICE_DEFAULT_FAMILY` was already `'oh'`, and `oh` has a
+  take for both genders (female `CMA00480`, male `CMA00560`), so no character is left without a body
+  voice. Chip 7 (`gasp`) was the alternative, but it has no male recording — a male character would
+  have gone silent on every body tap.
+- **Changed:** `apps/web/lib/voice-clips.ts` — `recordedPokeClip()` resolves the default family's take
+  for the character's gender **before** the zone map; the zone map stays as the one documented
+  fallback (that take is Skipped/deleted in the gallery). `apps/web/lib/early-audio-preload.ts` —
+  warm the body take with the other critical chat audio, so the first poke is not a beat late.
+  No rail chip, no `POKE_REACTION_SFX`, no picker panel and no microphone code was touched.
+- **Gender rule kept:** `pokeReactionTake(family, gender)` returns `null` for a gender with no take
+  and the fallback is the *same gender's* zone table — never the other gender's clip (`J-024`).
+  `tests/poke-body-default.test.ts` asserts the mechanism on `grunt` (no male) and `argh` (no
+  female), not only on `oh` where both exist.
+- **Tests updated, not deleted:** `tests/poke-reaction-sound.test.ts` (per-zone distinctness →
+  one-voice, plus the Skipped-take fallback), `tests/poke-voice-motion-sync.test.ts`,
+  `tests/voice-clips.test.ts` (zone block → body-voice block), `tests/talk-history.test.ts`. New
+  `tests/poke-body-default.test.ts` pins: default family is chip **2** and within the owner's `{2,7}`
+  allowance, every one of 18 body zones answers the SAME `oh` file per gender, gender never crosses,
+  the clip is a real MP3 inside `POKE_REACTION_MS`, and it is on the preload list.
+- **Evidence:** `npx vitest run` on the nine affected poke files = **97 passed**; new
+  `tests/poke-body-default.test.ts` = **6 passed**; full `npm test -- --run` in the worktree =
+  **478 test files passed, 3715 passed, 8 skipped**; `npx tsc --noEmit` clean;
+  `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky
+  node_modules junctions`. CI `build` on the PR = **pass (2m30s)**. Revision bumped to
+  **`r2026-12-05.369`** in `lib/revision.ts`, `public/revision.txt`, `public/sw.js` (origin/main was
+  already at `.368` from `#705`; this row takes the next number, never a duplicate).
+- **Live proof (Rule 12, 2026-12-05 16:31 UTC):** merged in PR **#709** as `7ad35eb1`; the `pages`
+  workflow for that exact SHA = **success**; `revision.txt` served
+  **`r2026-12-05.369`**; `sw.js` served **`var CACHE = 'amoji-r2026-12-05.369'`**; the body takes
+  returned **HTTP 200** — `CMA00480_universal_female_oh.mp3` and `CMA00560_universal_male_oh.mp3`.
+  Merged is still not done: the owner's phone poke is the only remaining proof.
+- **Remains:** owner phone check — poke the body anywhere and confirm it answers chip 2's `oh`
+  instead of a different clip per location, on a female character **and** on a male cast character,
+  then tap the rail. **Not done** until that phone row exists. A selectable poke-voice **panel** is
+  still not on `main` (the `J-029` files remain uncommitted and quarantined); this row only makes the
+  default honest, it does not re-enable that panel.
 
 ---
 
@@ -1262,11 +1261,11 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 | Date (HKT) | Change |
 |------------|--------|
-| 2026-12-06 | Appended `J-036` (mic input truth): output is working, input is the remaining fault; the recognizer's `network` failure is surfaced as "speech service unreachable", iPhone Chrome is told plainly that Safari can do voice, and the pre-chat gate runs a visible speech-input self-test. `J-008` is not rewritten; it stays `open` until an owner phone row proves the mic. |
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
 | 2026-12-05 | Appended `J-019` (R11 idle planted/floating) and `J-020` (R12 lighting) after sweeping `PROJECT_STATUS.md` § Outstanding for owner asks that were still “Not Done”. No existing row was edited or renumbered. |
 | 2026-12-05 | Swept the extracted owner-message file and appended `J-021` (song picks lost), `J-022` (streaming music), `J-023` (chat-history scrim) — three owner asks that had no row. `J-022` is blocked on an owner decision, not on code. |
 | 2026-12-05 | **Status corrections after verification, not on a report.** Set `J-001`, `J-004`, `J-005`, `J-006` to `shipped, awaiting phone`; `J-009` to `shipped, awaiting phone` after the parent reproduced the summary end-to-end; `J-010` to `done` after fetching `.364` from the live site. Reverted `J-008` (mic) from `shipped, awaiting phone` **back to `open`**: the owner reports it still fails, it worked before, and it fails on PC Chrome *and* iPhone Safari — a regression, and the pending change was not in the build they tested. Added the `parked` status for `J-003` (owner decision: no source art, not planned). Added `J-024`. |
 | 2026-12-05 | Added the `parked` status to `tests/owner-job-ledger.test.ts` — the guard correctly rejected the invented word, which is the behaviour we want. |
 | 2026-12-05 | Appended `J-034` (news summary budget 4–5 sentences + Rule 14) after J-033 closed the raw-snippet leak; no existing row was edited or renumbered. |
-| 2026-12-05 | Appended `J-035` (right poke rail: keep chips 2/6/7, four new voices, body poke = chip 2, J-029 quarantine superseded). `J-029` and `J-024` are left as written; the supersession is recorded inside J-035. |
+| 2026-12-05 | Appended `J-035` (right poke rail: keep 2/6/7, delete 1/3/4/5, add seven-chip rail with new voices, default `oh`). **Corrected its revision bullet after deploy:** PR #708 was closed as a duplicate and did not ship; the parallel PR #705 shipped `r2026-12-05.368` and already contained #706. Added the live-proof bullet (`revision.txt`, `sw.js` `CACHE`, chunk strings) so the row states what actually shipped. |
+| 2026-12-05 | Appended `J-036` (body poke answers chip 2 `oh`; the `J-035` default was declared but never read by `recordedPokeClip`). `J-035` is left exactly as its author wrote it. |

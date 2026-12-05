@@ -21,8 +21,9 @@ describe('select reaction row = numbered CMA newer set only', () => {
     expect(CMA_REACTION_ARCHIVE_CODES).toHaveLength(3);
     expect(CMA_REACTION_OWNER_DELETE_CODES).toHaveLength(10);
     expect(CMA_REACTION_DROPPED_CODES.length).toBeGreaterThanOrEqual(50);
-    // 13 owner #1–23 keepers + 108 New-poke batch clips (CMA00448–CMA00555).
-    expect(CMA_REACTION_GALLERY).toHaveLength(121);
+    // 13 owner #1–23 keepers + 108 New-poke batch clips (CMA00448–CMA00555)
+    // + 10 hand-picked 2026-12-02 pm clips (CMA00557–CMA00645).
+    expect(CMA_REACTION_GALLERY).toHaveLength(131);
     expect(CMA_REACTION_GALLERY.map((c) => c.code)).toEqual(expectedCmaReactionCodes());
     expect(row).toContain('CMA_REACTION_GALLERY');
     expect(row).toContain('data-reaction-n={n}');

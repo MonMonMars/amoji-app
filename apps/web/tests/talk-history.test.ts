@@ -35,8 +35,8 @@ describe('recorded fillers and poke', () => {
     expect(recordedFillerClip('female', 'ha', 'yue')).toMatch(/\/voice-clips\/yue\/female\/um_long/);
     expect(recordedFillerClip('male', 'think', 'ja')).toMatch(/\/voice-clips\/ja\/male\/um_long/);
     expect(recordedFillerClip('male', 'think', 'ja')).not.toContain('think.mp3');
-    // Poke defaults are rail chip 2 (`oh`) for both genders (owner 2026-12-05,
-    // J-035) — see poke-rail-j035.test.ts.
+    // Body pokes answer rail chip 2 (`oh`) for both genders (J-036).
+    // See poke-voice-motion-sync.test.ts.
     expect(recordedPokeClip('female')).toBe('/voice-clips/cma-reaction/CMA00480_universal_female_oh.mp3');
     expect(recordedPokeClip('male')).toBe('/voice-clips/cma-reaction/CMA00560_universal_male_oh.mp3');
     expect(loadingFillerKind('um……')).toBe('um');

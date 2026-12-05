@@ -34,7 +34,12 @@ import {
   resolveIdleRail,
 } from '../lib/idle-rail-poses';
 import { POKE_REACTION_SFX } from '../lib/cma-reaction-gallery';
-import { POKE_LINES, POKE_VOICE_CHIPS, POKE_VOICE_POOL } from '../lib/poke-speech';
+import {
+  POKE_LINES,
+  POKE_VOICE_CHIPS,
+  POKE_VOICE_DEFAULT_FAMILY,
+  POKE_VOICE_POOL,
+} from '../lib/poke-speech';
 import { LANGS, t } from '../lib/prefs';
 
 const web = join(__dirname, '..');
@@ -169,34 +174,43 @@ describe('numbered chips: idle left, poke voice right', () => {
     expect(html).toContain('data-testid="chat-rail-idle-auto"');
   });
 
-  it('numbers the poke voice rail 1..7 and gives each chip a distinct sound', () => {
-    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  it('keeps the owner-selected poke chips (2/6/7) and drops the deleted ones', () => {
+    // Owner 2026-12-05: "keep 2 , 6, 7 … delete others … move in new poke
+    // voice for me to select." The numbers stay the owner's old numbers, so the
+    // new voices continue at 8–11 instead of renumbering 2/6/7 to 1/2/3.
+    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([2, 6, 7, 8, 9, 10, 11]);
     expect(POKE_VOICE_CHIPS.map((c) => c.variant)).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    // Owner 2026-12-01: the same 7 sounds answer a poke anywhere, so a chip
-    // must not carry a body zone at all.
-    expect(POKE_VOICE_CHIPS.some((c) => 'zone' in c)).toBe(false);
-    // The defect was seven sentences in one TTS voice. Assert the recorded
-    // layer is seven DIFFERENT files/families — not seven distinct labels.
-    expect(new Set(POKE_VOICE_CHIPS.map((c) => c.family)).size).toBe(7);
-    // Owner 2026-12-05 (J-035): chips 2/6/7 keep their families, the other four
-    // slots are new voices. Still seven DIFFERENT reactions, one per button.
     expect(POKE_VOICE_CHIPS.map((c) => c.family)).toEqual([
-      'ouch', 'oh', 'ah', 'grunt', 'argh', 'huh', 'gasp',
+      'oh', 'huh', 'gasp', 'ah', 'grunt', 'argh', 'ow',
     ]);
-    // Six female takes: chip 5 (`argh`) has no female recording on purpose, so
-    // its default code/file are null rather than a mislabelled male clip.
-    const femaleCodes = POKE_VOICE_CHIPS.map((c) => c.code).filter((c): c is string => c != null);
-    const femaleFiles = POKE_VOICE_CHIPS.map((c) => c.file).filter((f): f is string => f != null);
-    expect(femaleCodes).toHaveLength(6);
-    expect(new Set(femaleCodes).size).toBe(6);
-    expect(new Set(femaleFiles).size).toBe(6);
-    expect(POKE_VOICE_CHIPS[4]!.family).toBe('argh');
-    expect(POKE_VOICE_CHIPS[4]!.code).toBeNull();
+    // The four families the owner deleted are NOT on the rail any more.
+    for (const gone of ['ouch', 'what', 'yelp', 'arrr']) {
+      expect(POKE_VOICE_CHIPS.map((c) => c.family), gone).not.toContain(gone);
+    }
+    // Owner 2026-12-01: the same sounds answer a poke anywhere, so a chip must
+    // not carry a body zone at all.
+    expect(POKE_VOICE_CHIPS.some((c) => 'zone' in c)).toBe(false);
+    // The default "poke voice" is chip 2 (`oh`), one line to flip to gasp.
+    expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
+    expect(POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY)?.n).toBe(2);
     const html = markup('en');
-    for (let n = 1; n <= 7; n += 1) {
+    for (const n of [2, 6, 7, 8, 9, 10, 11]) {
       expect(html, `poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
     }
-    expect(html).not.toContain('data-testid="chat-rail-poke-8"');
+    for (const n of [1, 3, 4, 5, 12]) {
+      expect(html, `deleted poke chip ${n}`).not.toContain(`data-testid="chat-rail-poke-${n}"`);
+    }
+  });
+
+  it('one chip = one distinct recorded performance, never one sound twice', () => {
+    // Bible rule 3: no enabled button may share a speaker with another one.
+    const families = POKE_VOICE_CHIPS.map((c) => c.family);
+    expect(new Set(families).size).toBe(families.length);
+    const takes = POKE_VOICE_CHIPS.flatMap((c) =>
+      [c.takes.female, c.takes.male].filter((x): x is NonNullable<typeof x> => Boolean(x)),
+    );
+    expect(new Set(takes.map((x) => x.code)).size).toBe(takes.length);
+    expect(new Set(takes.map((x) => x.file)).size).toBe(takes.length);
   });
 
   it('keeps the 7 poke chips in a compact non-scrolling grid', () => {
@@ -207,7 +221,7 @@ describe('numbered chips: idle left, poke voice right', () => {
     );
     expect(pokeGroup.length).toBeGreaterThan(0);
     // The owner asked for a non-scrolling grid: the right rail must not be a
-    // scroll container (the left rail may scroll when 12 chips are on it).
+    // scroll container (the left rail may scroll when 25 chips are on it).
     expect(pokeGroup).not.toContain('overflow-y-auto');
     expect(pokeGroup).not.toContain('chat-rail-scroll');
     expect(pokeGroup).toContain('overflow-visible');
@@ -229,9 +243,19 @@ describe('numbered chips: idle left, poke voice right', () => {
 
   it('every rail clip is a real file on disk', () => {
     for (const sfx of POKE_REACTION_SFX) {
-      const file = join(web, 'public', 'voice-clips', 'cma-reaction', sfx.file);
-      expect(existsSync(file), `${sfx.family} → ${sfx.file}`).toBe(true);
+      for (const gender of ['female', 'male'] as const) {
+        const take = sfx.takes[gender];
+        if (!take) continue;
+        const file = join(web, 'public', 'voice-clips', 'cma-reaction', take.file);
+        expect(existsSync(file), `${sfx.family}/${gender} → ${take.file}`).toBe(true);
+      }
     }
+  });
+
+  it('plays nothing for a gender with no recorded take (never the other gender)', () => {
+    const player = read('lib/poke-rail-sfx.ts');
+    expect(player).toContain('pokeReactionTake');
+    expect(player).toContain('if (path) playVoiceClipOverlay(path)');
   });
 
   it('keeps the spoken body-poke bank (POKE_LINES) separate from the rail', () => {
@@ -432,8 +456,8 @@ describe('rails are passive overlay-free chips', () => {
     expect(chat).not.toContain('idlePickerOpen');
     expect(chat).not.toContain('<IdlePickerSheet');
     // The right rail is the one-shot SFX player, not the spoken poke path.
-    // J-035 keeps the J-024 gender pass-through: a male character must hear the
-    // male table, and a family with no male take stays silent.
+    // The character's gender selects the take (rosterGender), so a family with
+    // no take for that gender is silent rather than borrowing the other one.
     expect(chat).toContain('playPokeRailSfx(variant, rosterGender(character.id))');
     expect(chat).not.toContain("playPokeBurst(character.id, prefs.lang, 'torso', variant)");
     // Body-hit pokes still use playPokeBurst inside the chat panel.
