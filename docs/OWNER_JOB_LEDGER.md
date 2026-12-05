@@ -729,6 +729,27 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Remains:** measure the current level against her TTS output, lower the bed, and verify on a phone
   that speech is clearly dominant. **Not done.**
 
+### J-027 — Protect `main` from direct pushes
+
+- **Opened:** 2026-12-05
+- **Status:** done
+- **Owner:** asked *"Do you want me to lock `main` so nothing can be pushed to it directly?"* → **"protect"**.
+- **Why:** a commit authored by `privacy-audit@users.noreply.github.com`, titled
+  *"ci: temporary annotation probe (not for main)"* (`f1232d67`), landed directly on `main`. It added
+  `.github/workflows/ci-debug.yml` and **deleted 226 lines of this ledger and 19 of the bible**,
+  including the `J-008` mic retraction. The content was restored in `ceedd4ea` and the probe removed,
+  but a later agent reading the file in between would have inherited the wrong record — the exact
+  failure this file exists to prevent.
+- **Changed:** GitHub branch protection on `main` — pull request required (0 required approvals, so an
+  author may self-merge and the flow is not blocked), `enforce_admins` on, force-push off, deletion
+  off. Verified by reading the setting back after applying it. `AGENTS.md` now documents the branch →
+  PR → merge flow and two hard rules that would have prevented the collateral: **stage explicit
+  paths, never `git add -A`** in a shared tree, and **never `git reset` the shared branch** to tidy up.
+- **Evidence:** `enforce_admins: true`, `pr_required: true`, `force_push: false`, `deletions: false`.
+  Only three workflows remain tracked: `ci.yml`, `pages.yml`, `publish.yml`.
+- **Remains:** none. If a genuine emergency hotfix is needed, protection must be lifted deliberately
+  and re-applied — the escape hatch exists, but it is not silent.
+
 ---
 
 ## Change log (this file)
