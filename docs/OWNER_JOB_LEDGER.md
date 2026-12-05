@@ -76,6 +76,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-027` | Protect `main` from direct pushes | done |
 | `J-028` | Pre-chat pop-up turning on voice + mic | in progress |
 | `J-029` | Hide poke voice until the mic is confirmed | open |
+| `J-030` | Chat opens silent — audio gate skipped | in progress |
 
 ---
 
@@ -208,7 +209,11 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-005 — No two voice buttons may play the same speaker
 
 - **Opened:** 2026-11-29
-- **Status:** shipped, awaiting phone
+- **Status:** in progress
+- **Why not `shipped, awaiting phone`:** the build that shipped `.364` **kept** the duplicate buttons and
+  labelled them `≈ same system voice`, and the owner subsequently **rejected** that approach in favour
+  of deleting them. So the shipped behaviour is the one he asked us to undo; calling this "shipped"
+  would tell a reader the row is waiting on his phone when in fact the code needs reversing.
 - **2026-12-05 owner clarification — direction changed to DELETE:** asked *"do you want the
   duplicates removed, or kept but made to sound different?"* the owner chose
   **"Delete the duplicate buttons."** The shipped work instead **kept** overflow buttons and
@@ -599,6 +604,10 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 - **Opened:** 2026-11-29
 - **Status:** open
+- **Split note (2026-12-05):** this row covers **two** complaints. The **BGM half** is now tracked
+  separately by **`J-026`**, where the owner gave a real target ("much quieter — barely audible under
+  her voice"); do that work there and do not fix BGM twice. What remains uniquely here is the
+  **flat/robotic female voice** half, which is still unaddressed.
 - **Owner:** "1. girls voices too flat. 2. BGM too loud, make it less loud." and "the voice now
   sound like robot, any method to make it more emotion"
 - **Source:** transcript `96d845d8…jsonl`, owner messages of 2026-11-29 18:29 and 18:45 HKT
@@ -897,6 +906,53 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Evidence:** the poke voice picker is uncommitted working-tree work; the mic suites
   (`mic-recovery`, `mic-auto-on-enter`, `entry-gate`, `early-audio-unlock`, `pre-chat-audio-gate-stop`)
   are 63/63 green, so the mic layer is ready to release independently of the poke surface.
+
+### J-030 — The chat room opens with no sound because the audio gate is skipped
+
+- **Opened:** 2026-12-05 (owner report 22:18 HKT)
+- **Status:** in progress
+- **Owner:** "Mic button still not working. Now have no voice and no sound at all. Getting worse."
+- **Live at the time of the report:** `r2026-12-02.364` — **verified, unchanged.** This is therefore **not**
+  a new deployment regression. It is a pre-existing hole in `.364` that the owner has now reached from a
+  new direction, which is why it looks like it got worse.
+- **ROOT CAUSE (found by the parent, not guessed):** `apps/web/components/RequireChatAudio.tsx` is a
+  pass-through that declares success instead of checking it:
+  ```tsx
+  useEffect(() => {
+    if (!hasChatAudioReady()) markChatAudioReady();   // marks READY immediately, never asks
+  }, []);
+  return <>{children}</>;
+  ```
+  It never renders `PreChatAudioGate`, so the room mounts **without any user gesture**. That single
+  hole produces all three of the owner's symptoms at once:
+  1. **No sound at all** — Chrome and iOS Safari refuse all audio on a document until a real gesture
+     unlocks it. Nothing is unlocked, so her voice, the music and every one-shot are silently refused.
+  2. **No voice** — the gate is the only caller of `primeAudioForChatEnter()`, `setVoiceEnabled(true)`
+     and `setMasterMuted(false)`.
+  3. **Mic dead** — `requestMic()` lives only in the gate, so the microphone is never requested and the
+     in-room button has nothing to work with.
+- **Second defect in the same area:** `hasChatAudioReady()` stores its flag in `sessionStorage`, but the
+  browser's audio unlock is **per document**. A reload keeps the flag while losing the unlock, so even a
+  successful earlier gate leaves the next load silent.
+- **Why it "worked before and stopped":** passing the entry gate, then reloading `/chat`, reopening the
+  PWA or restoring the tab now lands directly in the silent room. The owner was right that his settings
+  never changed; the earlier permission-denial theory recorded in this row was **wrong** and is retracted.
+- **The bug was written down as a test.** `apps/web/tests/pre-chat-audio-gate.test.ts` asserts
+  `RequireChatAudio.tsx` contains `markChatAudioReady` — a regression test that enforces the defect.
+  It must be replaced, not satisfied.
+- **Changed:** in progress. The fix makes `RequireChatAudio` render the gate in place (the same
+  render-swap shape as `RequireEntryGate`), scopes readiness to the document load, never hard-blocks the
+  room, and keeps typing usable without sound.
+- **Evidence:** `RequireChatAudio.tsx` read in full tonight — it imports only `hasChatAudioReady` and
+  `markChatAudioReady` and returns `<>{children}</>`; it has no reference to `PreChatAudioGate`,
+  `primeAudioForChatEnter`, `setVoiceEnabled` or `requestMic`. `app/chat/page.tsx:56-58` wraps
+  `ChatRoom` in it. `RequireEntryGate.tsx:48` shows the correct render-swap pattern to copy. Live
+  `revision.txt` fetched at 22:18 HKT and matched `.364`, proving no new deploy caused this.
+- **This row also delivers `J-028`.** The owner's requested pop-up and the fix for the silence are the
+  same change. Do not close `J-028` separately on the strength of a passing test; close both only when
+  the owner confirms sound and mic on his phone.
+- **Remains:** the fix, then a release, then **live verification by fetching `revision.txt` before the
+  owner is asked to test** (bible rule 12). **Not done.**
 
 ---
 
