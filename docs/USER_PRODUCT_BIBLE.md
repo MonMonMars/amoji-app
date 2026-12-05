@@ -181,6 +181,25 @@ git grep -c '<symbol you claim to have shipped>' <live-commit> -- <file>
 - Never present a diagnosis-only change as a cure. Telling the owner *why* the mic failed is not the
   same as making the mic work, and he will test it and report failure again.
 
+### 13. Say plainly when a shipped fix failed (2026-12-05)
+
+> Asked directly whether to keep reporting failures honestly or stay quiet until something works, the
+> owner chose: **"Yes — keep telling me when a fix was live and failed."**
+
+**Rule:** When a fix the owner has already been told about turns out not to have worked, lead with
+that fact. Do not bury it, soften it into "still investigating", or let a new attempt imply the last
+one succeeded.
+**Why:** on 2026-12-05 the owner said, *"It works before but not working now. It must be your
+programming problem"* and had to repeat the complaint three times. A large part of that loop was the
+builder reporting progress instead of reporting outcome. He tests on a real phone; if we do not tell
+him a fix failed, he discovers it himself and it looks like nothing is happening.
+**Comply:**
+- "That fix was live and it did not work" is the required sentence when it is true. Say it early.
+- Never let a queue of pending work stand in for a result. Pending is not progress.
+- Do not ask him to re-test the same thing without a change that plausibly explains the previous
+  failure.
+- Equally, do not announce a success he has not confirmed. His phone is the only authority.
+
 ---
 
 ## Done (on `main` — verify on Pages)
