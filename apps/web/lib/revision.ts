@@ -1357,7 +1357,13 @@
 //   not the feed body read aloud (owner 2026-12-05).
 // · Owner job ledger + operating rules recorded in docs, with a parity test.
 //   No service-worker logic change; CACHE moves so returning clients re-fetch.
-export const APP_REVISION = 'r2026-12-05.367';
+// r2026-12-05.368: right poke rail follows the owner's 2026-12-05 selection —
+//   chips 2 `oh`, 6 `huh`, 7 `gasp` kept at their old numbers, 1/3/4/5
+//   (`ouch`/`what`/`yelp`/`arrr`) deleted, four new voices added (8 `ah`,
+//   9 `grunt`, 10 `argh`, 11 `ow`), default poke voice = chip 2. Per-family
+//   male/female takes; a missing take is silence, never the other gender.
+//   Ten new one-shot MP3s. Still seven chips, so the rail stays non-scrolling.
+export const APP_REVISION = 'r2026-12-05.368';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

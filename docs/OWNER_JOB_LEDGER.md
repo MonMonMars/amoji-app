@@ -1191,9 +1191,9 @@ This table is a regenerated index, not the record. The numbered rows below are p
   passed, 8 skipped**; `npx tsc --noEmit` clean; `node scripts/check-repo-hygiene.mjs` = ok (45
   tracked package paths, no risky junctions). `tests/poke-rail-select.test.ts` pins the rail families,
   the 2/6/7/8–11 numbers, on-disk audio, the `oh` default and the silence rule.
-- **Revision:** `origin/main` had already advanced to `r2026-12-05.367` (PR #703) before this branch
-  merged, so this PR deliberately did **not** invent a competing number. A follow-up bump PR ships
-  `.368` if the live `sw.js` cache name still predates this merge.
+- **Revision:** `origin/main` was already at `r2026-12-05.367` (PR #703) when this merged (PR #706),
+  and the live `sw.js` cache name was still `amoji-r2026-12-05.367`, so the follow-up bump PR ships
+  **`r2026-12-05.368`** with `APP_REVISION`, `public/revision.txt` and the `CACHE` name all agreeing.
 - **Numbering:** opened as `J-034`, renumbered to **`J-035`** when `origin/main` took `J-034` for the
   news-summary-length row while this branch was open. One id per owner ask; nothing was deleted.
 - **Remains:** the owner's phone check of the right rail — tap 2, 6, 7 and the new 8–11, confirm the
@@ -1211,3 +1211,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-05 | **Status corrections after verification, not on a report.** Set `J-001`, `J-004`, `J-005`, `J-006` to `shipped, awaiting phone`; `J-009` to `shipped, awaiting phone` after the parent reproduced the summary end-to-end; `J-010` to `done` after fetching `.364` from the live site. Reverted `J-008` (mic) from `shipped, awaiting phone` **back to `open`**: the owner reports it still fails, it worked before, and it fails on PC Chrome *and* iPhone Safari — a regression, and the pending change was not in the build they tested. Added the `parked` status for `J-003` (owner decision: no source art, not planned). Added `J-024`. |
 | 2026-12-05 | Added the `parked` status to `tests/owner-job-ledger.test.ts` — the guard correctly rejected the invented word, which is the behaviour we want. |
 | 2026-12-05 | Appended `J-034` (news summary budget 4–5 sentences + Rule 14) after J-033 closed the raw-snippet leak; no existing row was edited or renumbered. |
+| 2026-12-05 | Appended `J-035` (right poke rail: keep 2/6/7, delete 1/3/4/5, add voices 8–11). Opened as `J-034`, renumbered because `J-034` was taken by the news-length row while the branch was open. Follow-up `.368` bump shipped in a separate PR so the merge reaches returning clients. |
