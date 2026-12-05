@@ -1192,8 +1192,9 @@ This table is a regenerated index, not the record. The numbered rows below are p
   tracked package paths, no risky junctions). `tests/poke-rail-select.test.ts` pins the rail families,
   the 2/6/7/8–11 numbers, on-disk audio, the `oh` default and the silence rule.
 - **Revision:** `origin/main` was already at `r2026-12-05.367` (PR #703) when this merged (PR #706),
-  and the live `sw.js` cache name was still `amoji-r2026-12-05.367`, so the follow-up bump PR ships
-  **`r2026-12-05.368`** with `APP_REVISION`, `public/revision.txt` and the `CACHE` name all agreeing.
+  and the live `sw.js` cache name was still `amoji-r2026-12-05.367`, so the follow-up bump PR (#708)
+  ships **`r2026-12-05.368`** with `APP_REVISION`, `public/revision.txt` and the `CACHE` name all
+  agreeing.
 - **Numbering:** opened as `J-034`, renumbered to **`J-035`** when `origin/main` took `J-034` for the
   news-summary-length row while this branch was open. One id per owner ask; nothing was deleted.
 - **Remains:** the owner's phone check of the right rail — tap 2, 6, 7 and the new 8–11, confirm the
