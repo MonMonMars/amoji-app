@@ -49,7 +49,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 |----|-------|--------|
 | `J-001` | 89-character cast list on `/cast` — **playable** per owner | shipped, awaiting phone |
 | `J-002` | Restore the 12 illustrated cards | shipped, awaiting phone |
-| `J-003` | Illustrated renders for cast 30–38 | parked |
+| `J-003` | Cards 30–42 use the bighead renders — **owner was right** | open |
 | `J-004` | Nine owner-chosen poses/dances | shipped, awaiting phone |
 | `J-005` | Duplicate voice buttons — owner chose **delete** | shipped, awaiting phone |
 | `J-006` | Playable 3D cast via CDN | shipped, awaiting phone |
@@ -119,20 +119,37 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Remains:** no `ROW:` in `PHONE_SMOKE.md`; owner phone check. Cards **30–38** were not part of
   this fix — they never had illustrated renders made, which is `J-003`.
 
-### J-003 — Illustrated renders for cast 30–38
+### J-003 — Illustrated renders for cards 30–42
 
 - **Opened:** 2026-12-02
-- **Status:** parked
-- **2026-12-05 owner decision:** the owner confirmed the art pack
-  (`D:\GrokBot_Files\amoji-cards-sunny-bg-2026-12-01\`) covers **only** 17, 18, 25, 26 and 39–46.
-  There is no illustrated source for 30–38 and none will be generated. Cards 30–38 keep their
-  existing cards. Recorded so this is not re-litigated as a shipping defect.
-- **Evidence (2026-12-05):** `bigheads_illustrated\png_382x512\` holds exactly 12 PNGs,
-  `bigheads\` holds reference stills for the same 12 only, and a full-disk search for `a97`, `a98`,
-  `a99`, `a103`, `a104`, `a105`, `a106`, `a107`, `a109` returns nothing. The pack's section 2.2
-  cites `a104-simplebrownsailorjk` and `a105-serizawa-aoi` as *style references*, i.e. their
-  current cards are the approved ones.
+- **Status:** open
+- **2026-12-05 CORRECTION — the owner was right and the earlier "parked" conclusion was wrong.**
+  Asked which link he meant, the owner supplied nine exact URLs under
+  `https://monmonmars.github.io/amoji-app/thumbs/bighead/`, and **all nine files exist on disk**:
+
+  | Card | Character | File | Bytes |
+  |---|---|---|---|
+  | 30 | Pee Saaya | `a97-pee-saaya_bighead.png` | 348,812 |
+  | 31 | ETHAN | `a98-ethan_bighead.png` | 306,450 |
+  | 32 | MIYORA | `a99-miyora_bighead.png` | 344,274 |
+  | 33 | RockRedGradientJK | `a103-rockredgradientjk_bighead.png` | 324,809 |
+  | 34 | SimpleBrownSailorJK | `a104-simplebrownsailorjk_bighead.png` | 329,674 |
+  | 35 | Serizawa Aoi | `a105-serizawa-aoi_bighead.png` | 333,270 |
+  | 36 | AuroraGradHairJK | `a106-auroragradhairjk_bighead.png` | 363,686 |
+  | 37 | DM Office Casual | `a107-dm-office-casual_bighead.png` | 320,314 |
+  | 38 | Riona | `a109-riona_bighead.png` | 369,242 |
+
+  So **"30 to 42" was literal and correct**: 30–38 use these nine bighead renders, and 39–42 were
+  already covered by the sunny-bg pack. Nothing needed generating.
+- **Why the earlier search missed them:** it looked for the source art in
+  `D:\GrokBot_Files\amoji-cards-sunny-bg-2026-12-01\` and did not look in the app's own
+  `apps/web/public/thumbs/bighead/`. The renders were shipping in the repo the whole time. Recorded
+  so no future agent repeats a "full-disk search" that omits `apps/web/public/`.
+- **Still to do:** the cards for 30–38 must actually **use** these renders instead of the 3D screen
+  capture, and 39–42 must be verified on the illustrated pack. The files existing is not the card
+  being fixed.
 - **Owner:** "This must be the old version. 30 to 42 characters card should has new rendered images."
+  → clarified 2026-12-05: *"Here are the full links, ready to copy"*.
 - **Source:** same report as `J-002`; the owner expected 30–42, but the supplied art pack covered
   only 17, 18, 25, 26 and 39–46.
 - **Changed:** none. Cast **30–38** (`a97-pee-saaya`, `a98-ethan`, `a99-miyora`,
