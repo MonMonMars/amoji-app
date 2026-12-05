@@ -70,7 +70,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-021` | Owner's chosen songs disappeared | shipped, awaiting phone |
 | `J-022` | Stream music instead of pre-downloading | blocked |
 | `J-023` | Chat history words stick to background | shipped, awaiting phone |
-| `J-024` | Poke voice button + new TTS audit | in progress |
+| `J-024` | Poke voice button + TTS audit — **no 2nd JA female voice exists** | in progress, hidden |
 | `J-025` | Pose button in the chat room for previewing | open |
 | `J-026` | BGM much quieter | open |
 | `J-027` | Protect `main` from direct pushes | done |
@@ -705,8 +705,39 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Two parts:** (a) audit the new poke clips up to `CMA00652` and any usable new TTS voice;
   (b) add a poke-voice picker to the chat room, reusing the existing poke path rather than building
   a second one.
-- **Changed:** nothing yet — the galleries are being read and the picker is being built in the
-  working tree. No revision bump; this ships in a later revision than `.364`.
+- **Changed:** the picker is built and tested — new `lib/poke-voice-picker.ts`,
+  `components/PokeVoicePicker.tsx`, `tests/poke-voice-picker.test.tsx`; modified `app/chat/page.tsx`
+  (+13), `lib/prefs.ts`, `lib/voice-clips.ts` (+8), `lib/early-audio-preload.ts` (+5); 10 MP3s in
+  `public/voice-clips/cma-reaction/`. **66/66 green** across picker, rails and clips; `tsc` clean.
+  **But it is hidden**: `POKE_VOICE_IN_CHAT_ENABLED = false` in `lib/poke-voice-picker.ts` per the
+  owner's `J-029` quarantine decision. Uncommitted, not live, not visible.
+- **2026-12-05 audit result — the TTS question has a definitive answer: there is NO usable second
+  Japanese female neural voice.** The owner asked us to check whether the catalog offers one. It does
+  not.
+  - Edge `ja-JP` exposes exactly two voices, `NanamiNeural` (F) and `KeitaNeural` (M). `AoiNeural` and
+    `MayuNeural` appear in catalogs but return **1007 Unsupported Voice** from the free read-aloud
+    endpoint — they are not servable.
+  - Every other Japanese female option needs local weights this repo does not have (Kokoro
+    `jf_alpha`, Piper `ja_JP-natsuya`, MeloTTS, VOICEVOX, Style-Bert-VITS2, Bark) or carries a licence
+    our policy rejects (XTTS-v2 non-commercial/CPML, Llasa-1B CC-BY-NC, JyutVoice research-only). The
+    newer catalog rows (tiny-voca-chinese, Vachik, VelvetVoice, Chotu, cyclone-mini, Mithi Mini,
+    Sophon-Realtime, Haru-4B, Flock Speech) are **link-only with no weights**.
+  - **The accepted gap is therefore exhausted, not merely postponed:** 77 Japanese female characters
+    share `NanamiNeural` across 50 voice/pitch/pace slots, wrapping combinations. Do not re-open this
+    as "find another JA female voice". The only real remedies are a paid multi-speaker engine or
+    recruiting more JA female voices — owner decisions, not engineering tasks.
+- **2026-12-05 poke clip audit:** the two new tabs hold **97 clips** (`CMA00556`–`CMA00652`), all on
+  disk, 0.92 MB, 10 female / 87 male, licences 68 CC0 + 14 CC-BY-3.0 + 11 CC-BY-4.0 + 4 CC-BY-SA-4.0,
+  no NSFW flags, **zero byte-identical duplicates** of anything shipped. **4 unusable** for exceeding
+  the 1.2 s reaction window (`CMA00556` 1.384 s, `CMA00559` 1.985 s, `CMA00622`/`CMA00625` 1.202 s).
+  The **4 CC-BY-SA 4.0** takes are deliberately unwired — share-alike would propagate to the bundle;
+  owner decision if ever wanted. **10 wired** (all CC0, 0.44–1.07 s, +0.108 MB): `CMA00557`,
+  `CMA00560`, `CMA00561`, `CMA00565`, `CMA00566`, `CMA00621`, `CMA00623`, `CMA00624`, `CMA00642`,
+  `CMA00645`.
+- **WARNING for whoever re-enables the poke voice:** `POKE_REACTION_SFX` labels **all seven rail clips
+  as female**, so a male character's picker offers only male takes while his room's rail previews
+  female yelps. **Pre-existing**, lives in `ChatIdlePokeRails` / `CompanionCanvas`, which this work was
+  not allowed to touch. Fix before re-enabling or the male cast has a mismatched voice in his room.
 - **Evidence:** the two gallery files exist on disk as stated by the owner; the existing poke path
   is `apps/web/lib/voice-clips.ts` (`recordedPokeClip`, `clipFile`, `clipLibraryFile`) plus
   `tests/poke-speech-idle-gate.test.ts`. No owner `ROW:` yet.
