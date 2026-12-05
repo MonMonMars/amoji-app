@@ -79,6 +79,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-030` | Chat opens silent — audio gate skipped | in progress |
 | `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | shipped, awaiting phone |
 | `J-032` | Frozen revision marker — stale service-worker bundles | done |
+| `J-036` | Mic input truth: name the real failure (speech service / unsupported) | shipped, awaiting phone |
 
 ---
 
@@ -1208,12 +1209,60 @@ This table is a regenerated index, not the record. The numbered rows below are p
   silent on the male cast), poke the body and confirm it answers with chip 2, then open the 声 chip and
   select a new voice. **Not done** until that phone row exists.
 
+### J-036 — Mic input truth: name the real failure instead of a glowing dead orb
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "mic still not working, but the talking voice is working, just user cannot speak, the character can speak."
+- **What this row fixes:** output is confirmed working; the remaining fault is INPUT. The old
+  `listenContinuous` path treated a `network` recognizer error as a restful blip: it restarted
+  forever, so on a network that blocks Chrome's online speech service the orb stayed latched
+  "listening" and no transcript ever appeared. That is the owner's "user cannot speak". A granted
+  `getUserMedia` was also treated as proof that speech worked, which it is not.
+- **Classified causes now surfaced in the room (all four languages):**
+  - `service-unreachable` — NEW: recognizer `network`, i.e. the speech service did not answer while
+    the microphone is fine. Copy says so plainly, and Retry is a real re-probe.
+  - `no-speech-api` — iPhone Chrome is WKWebView with no `SpeechRecognition`. The notice appears on
+    arrival (not only after a doomed tap), names Safari, and no longer uses a modal `window.alert`.
+  - `denied` / `service-blocked` — sticky site denial vs Dictation/permission-service off; each
+    keeps its own Settings path.
+  - `busy` / `no-device` / `constraint` / `error` — still separate; a busy device is never rendered
+    as a permission block.
+- **Gate self-test:** the pre-chat mic button now also starts `probeSpeechInput()` from the tap and
+  shows one plain sentence — microphone works / blocked / busy / no device / this browser cannot do
+  speech input (use Safari) / speech service unreachable / temporary failure. It is a check, not a
+  gate: the Enter button and typing remain always available. The sound-test tap only requests the
+  mic, so the recognizer never starts over her own voice.
+- **Changed:** `lib/mic-recovery.ts` (new `service-unreachable` classification + copy in en/yue/zh/ja;
+  `network` mapping) · `lib/listen.ts` (`MAX_NETWORK_FAILURES=3` with a word-reset so one blip still
+  recovers; `probeSpeechInput()` with an attach/settle/timeout contract) · `components/ChatPanel.tsx`
+  (unsupported notice on mount, no alert, Safari-specific aria label, failed attach always clears
+  `listening`) · `components/PreChatAudioGate.tsx` (visible `pre-chat-speech-result` self-test wired
+  to the mic tap) · `lib/prefs.ts` (`micVoiceUnavailable` + nine `gateSpeech*` keys, all four
+  languages; removed the now-unreferenced `micUnsupported` key) · tests `mic-recovery.test.ts`,
+  `mic-unsupported-i18n.test.ts`, `pre-chat-mic-gate.test.ts`, `chat-composer-aria-label.test.ts`,
+  new `mic-truth.test.ts` · revision stamps `r2026-12-05.369` in `lib/revision.ts`,
+  `public/revision.txt`, `public/sw.js`.
+- **Evidence:** full `npm test -- --run` = **486 test files passed, 3820 tests passed, 3 skipped**;
+  `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths
+  present, no risky node_modules junctions`. New guards: repeated `network` errors end with the real
+  reason and stop restarting; a word resets the streak; `probeSpeechInput` reports
+  ok/unsupported/blocked/busy/unreachable/error/timeout honestly; the unsupported browser shows the
+  notice and Safari guidance instead of a dead glowing mic; a failed attach clears `listening`.
+  Shipped in PR #707 (`cursor/mic-truth-0340-0eac`); live revision proof is appended after deploy.
+- **Remains:** owner phone check. On **PC Chrome** the most likely remaining cause is the online
+  speech service being unreachable from his network (the app now says "The speech service could not
+  be reached" and offers Retry); try Retry, another network/mobile hotspot, or a VPN off/on, and
+  compare with Safari on the iPhone. On **iPhone Chrome** voice input can never work — Safari can;
+  the room now says this. Do not mark `J-008` done: no owner `ROW: … DEVICE: …` exists yet.
+
 ---
 
 ## Change log (this file)
 
 | Date (HKT) | Change |
 |------------|--------|
+| 2026-12-06 | Appended `J-036` (mic input truth): output is working, input is the remaining fault; the recognizer's `network` failure is surfaced as "speech service unreachable", iPhone Chrome is told plainly that Safari can do voice, and the pre-chat gate runs a visible speech-input self-test. `J-008` is not rewritten; it stays `open` until an owner phone row proves the mic. |
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
 | 2026-12-05 | Appended `J-019` (R11 idle planted/floating) and `J-020` (R12 lighting) after sweeping `PROJECT_STATUS.md` § Outstanding for owner asks that were still “Not Done”. No existing row was edited or renumbered. |
 | 2026-12-05 | Swept the extracted owner-message file and appended `J-021` (song picks lost), `J-022` (streaming music), `J-023` (chat-history scrim) — three owner asks that had no row. `J-022` is blocked on an owner decision, not on code. |

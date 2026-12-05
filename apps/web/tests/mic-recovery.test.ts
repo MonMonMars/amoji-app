@@ -119,7 +119,11 @@ describe('mic failure is classified, never a bare "denied"', () => {
     const named = (name: string) => classifyMicError(Object.assign(new Error(name), { name }));
     expect(named('NotReadableError')).toBe('busy');
     expect(named('AbortError')).toBe('busy');
+    // Legacy Chromium name for a device another stream still holds.
+    expect(named('DeviceInUseError')).toBe('busy');
     expect(named('NotFoundError')).toBe('no-device');
+    // OUR audio options were rejected — not a missing microphone.
+    expect(named('OverconstrainedError')).toBe('constraint');
     expect(named('SecurityError')).toBe('insecure');
     expect(named('SomethingElse')).toBe('error');
     expect(micIssueRetryable('busy')).toBe(true);
@@ -131,6 +135,9 @@ describe('mic failure is classified, never a bare "denied"', () => {
     expect(micIssueFromRecognitionError('not-allowed')).toBe('denied');
     // The service being off is NOT the per-site permission — different screen.
     expect(micIssueFromRecognitionError('service-not-allowed')).toBe('service-blocked');
+    // 'network' is the online speech service being unreachable while the mic
+    // itself is fine — the desktop-Chrome failure with no transcript.
+    expect(micIssueFromRecognitionError('network')).toBe('service-unreachable');
     expect(micIssueFromRecognitionError('audio-capture')).toBe('no-device');
     expect(micIssueFromRecognitionError('no-speech')).toBeNull();
     expect(micIssueFromRecognitionError('aborted')).toBeNull();
@@ -141,6 +148,12 @@ describe('mic failure is classified, never a bare "denied"', () => {
     expect(copy.body).toContain('Enable Dictation');
     expect(copy.body).not.toContain('Safari › Microphone');
     expect(copy.retry).not.toBeNull();
+    // Unreachable speech service is a THIRD cause, not "mic blocked".
+    const net = micIssueCopy('service-unreachable', 'en', { apple: false, standalone: false });
+    expect(net.title).toContain('speech service');
+    expect(net.body).toContain('microphone is fine');
+    expect(net.retry).not.toBeNull();
+    expect(net.reload).toBeNull();
   });
 });
 
@@ -183,8 +196,10 @@ describe('platform gaps degrade to an explanation, not a dead button', () => {
       'no-media-devices',
       'denied',
       'service-blocked',
+      'service-unreachable',
       'busy',
       'no-device',
+      'constraint',
       'error',
     ];
     for (const issue of issues) {
@@ -324,6 +339,36 @@ describe('listenContinuous escalates a dead attach instead of spinning', () => {
     expect(reasons).toHaveLength(1);
     // The caller maps it to an actionable "no microphone" notice.
     expect(micIssueFromRecognitionError(reasons[0])).toBe('no-device');
+  });
+
+  it('ends with "network" when the speech service never answers', () => {
+    // Desktop Chrome's recognizer needs Google's online service. A network
+    // that blocks it used to restart forever under a glowing "listening" orb
+    // with no transcript — the owner's "user cannot speak".
+    install();
+    const reasons: (string | undefined)[] = [];
+    listenContinuous('en', { onFinal: () => {}, onEnd: (r) => reasons.push(r) });
+    for (let i = 0; i < 3; i += 1) failAttach('network');
+    expect(reasons).toEqual(['network']);
+    const count = FakeRecognition.instances.length;
+    vi.advanceTimersByTime(5_000);
+    expect(FakeRecognition.instances.length).toBe(count);
+    expect(micIssueFromRecognitionError(reasons[0])).toBe('service-unreachable');
+  });
+
+  it('recovers from a network blip once a word is heard', () => {
+    install();
+    const reasons: (string | undefined)[] = [];
+    listenContinuous('en', { onFinal: () => {}, onEnd: (r) => reasons.push(r) });
+    failAttach('network');
+    failAttach('network');
+    latest().onresult?.({ results: [{ isFinal: true, 0: { transcript: 'hello' }, length: 1 }], resultIndex: 0 });
+    // A word resets the streak: three MORE errors are needed to escalate.
+    failAttach('network');
+    failAttach('network');
+    expect(reasons).toEqual([]);
+    failAttach('network');
+    expect(reasons).toEqual(['network']);
   });
 
   it('keeps restarting through silence (no-speech / bare onend) forever', () => {

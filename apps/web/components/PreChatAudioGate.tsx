@@ -12,8 +12,12 @@ import {
   stopSpeaking,
 } from '../lib/voice';
 import { isMasterMuted, setMasterMuted } from '../lib/master-mute';
-import { listenSupported } from '../lib/listen';
-import { requestMic } from '../lib/mic-preflight';
+import { listenSupported, probeSpeechInput, type SpeechInputProbe } from '../lib/listen';
+import {
+  requestMic,
+  reacquireMicForVoiceMode,
+  type MicProbe,
+} from '../lib/mic-preflight';
 import { passEntryGate, setMicPreflightSession, type MicOutcome } from '../lib/entry-gate';
 import { markChatAudioReady, stashPriorMasterMuteForChat } from '../lib/pre-chat-audio';
 import { primeChatStartGesture } from '../lib/chat-start-gesture';
@@ -26,6 +30,88 @@ export type LocationGateUi = 'idle' | 'asked' | 'ready' | 'denied' | 'unsupporte
 
 /** Soft sound-check step after the sample finishes (or is replayed). */
 export type SoundCheckUi = 'idle' | 'asked' | 'ok' | 'help';
+
+/**
+ * What the gate SHOWS for the microphone. This is presentation only: the real
+ * failure classification is `classifyMicError()` in `lib/mic-recovery.ts`,
+ * already applied by `probeMic()`. Keeping the two separate is what stops a
+ * BUSY device or a missing one from being rendered as a permission "block" —
+ * the dishonest collapse that made a working retry look like a dead button.
+ */
+export type MicUi =
+  | 'idle'
+  | 'asking'
+  | 'granted'
+  | 'blocked'
+  | 'no-device'
+  | 'busy'
+  | 'unsupported'
+  | 'error';
+
+/** Map an already-classified probe onto the gate's visible state. */
+export function micUiFromProbe(probe: Pick<MicProbe, 'outcome' | 'issue'>): MicUi {  if (probe.outcome === 'granted') return 'granted';
+  if (probe.outcome === 'unsupported') return 'unsupported';
+  switch (probe.issue) {
+    case 'denied':
+    // The recognizer's own service is off: the user must act, but it is not a
+    // site-permission denial, so the copy names dictation instead.
+    case 'service-blocked':
+      return 'blocked';
+    case 'no-device':
+      return 'no-device';
+    case 'busy':
+      return 'busy';
+    case 'insecure':
+    case 'no-media-devices':
+    case 'no-speech-api':
+      return 'unsupported';
+    default:
+      return 'error';
+  }
+}
+
+/**
+ * Visible result of the speech-input self-test. A granted `getUserMedia` is
+ * NOT proof that speech works: Chrome's recognizer can be blocked from its
+ * online service while the mic is perfectly fine. These states name that.
+ */
+export type SpeechSelfTestUi =
+  | 'idle'
+  | 'checking'
+  | 'ok'
+  | 'blocked'
+  | 'unsupported'
+  | 'busy'
+  | 'no-device'
+  | 'unreachable'
+  | 'error';
+
+/** Map a classified mic probe onto the self-test state (when speech never ran). */
+export function speechUiFromProbe(probe: Pick<MicProbe, 'outcome' | 'issue'>): SpeechSelfTestUi {
+  if (probe.outcome === 'granted') return 'ok';
+  if (probe.outcome === 'unsupported') return 'unsupported';
+  switch (probe.issue) {
+    case 'denied':
+    case 'service-blocked':
+      return 'blocked';
+    case 'busy':
+      return 'busy';
+    case 'no-device':
+      return 'no-device';
+    case 'service-unreachable':
+      return 'unreachable';
+    default:
+      return 'error';
+  }
+}
+
+/** Persisted entry-gate vocabulary from the richer on-screen state. */
+function micOutcomeFromUi(ui: MicUi): MicOutcome {
+  if (ui === 'granted') return 'granted';
+  if (ui === 'unsupported') return 'unsupported';
+  if (ui === 'idle' || ui === 'asking') return 'skipped';
+  return 'denied';
+}
 
 export type GateSoundButtonProps = {
   'data-testid': string;
@@ -105,10 +191,19 @@ export default function PreChatAudioGate({
   const [soundUi, setSoundUi] = useState<SoundCheckUi>('idle');
   const [heard, setHeard] = useState<'yes' | 'no' | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [mic, setMic] = useState<MicOutcome | 'pending'>(() =>
-    listenSupported() ? 'pending' : 'unsupported',
+  const [mic, setMic] = useState<MicUi>(() =>
+    listenSupported() ? 'idle' : 'unsupported',
   );
-  const [micBusy, setMicBusy] = useState(false);
+  const [speechTest, setSpeechTest] = useState<SpeechSelfTestUi>(() =>
+    listenSupported() ? 'idle' : 'unsupported',
+  );
+  const [voiceOn, setVoiceOn] = useState(() => {
+    try {
+      return voiceEnabled() && !isMasterMuted();
+    } catch {
+      return false;
+    }
+  });
   const [locationUi, setLocationUi] = useState<LocationGateUi>('idle');
   const [locationBusy, setLocationBusy] = useState(false);
   const primedExtras = useRef(false);
@@ -156,18 +251,56 @@ export default function PreChatAudioGate({
     stashPriorMasterMuteForChat();
   }, []);
 
-  const allowMic = useCallback(async () => {
-    // Re-click re-triggers the browser/iOS permission prompt.
-    setMicBusy(true);
+  /**
+   * Ask the browser for the microphone.
+   *
+   * getUserMedia MUST be started in THIS task — the owner's tap — before any
+   * await. Chrome and WebKit reject a call made after an await with
+   * NotAllowedError (and show the mic as crossed out), which is the dead mic
+   * the owner reported. `reacquireMicForVoiceMode()` runs
+   * releaseMicCaptureNow() + probeMic() synchronously before its first await,
+   * so the permission prompt belongs to the tap; it also tears down a leaked /
+   * busy stream and retries once. Re-click re-prompts in a fresh gesture.
+   */
+  const allowMic = useCallback(async (opts?: { testSpeech?: boolean }): Promise<MicOutcome> => {
+    setMic('asking');
+    // SpeechRecognition is still started below, from this same user tap.
+    if (opts?.testSpeech) setSpeechTest('checking');
+    const probeTask = reacquireMicForVoiceMode();
     try {
-      const outcome = await requestMic();
-      setMic(outcome);
-      if (outcome === 'granted') setMicPreflightSession(true);
-      else setMicPreflightSession(false);
-      return outcome;
-    } finally {
-      setMicBusy(false);
+      const probe = await probeTask;
+      setMic(micUiFromProbe(probe));
+      setMicPreflightSession(probe.outcome === 'granted');
+      if (probe.outcome === 'granted') {
+        // A granted permission is not proof that speech works. Only an
+        // EXPLICIT mic-button tap runs the recognizer check — preOpenExtras
+        // (sound test) must not start a recognizer over her own voice.
+        if (opts?.testSpeech) {
+          try {
+            setSpeechTest(await probeSpeechInput(lang));
+          } catch {
+            setSpeechTest('error');
+          }
+        }
+      } else {
+        setSpeechTest(speechUiFromProbe(probe));
+      }
+      return probe.outcome;
+    } catch {
+      // Never latch a failure: the button stays tappable and re-prompts.
+      setMic('error');
+      setSpeechTest('error');
+      setMicPreflightSession(false);
+      return 'denied';
     }
+  }, [lang]);
+
+  /** Item 1 — enable her voice and clear a stored master mute, in the tap. */
+  const turnOnVoice = useCallback(() => {
+    try { primeAudioForChatEnter(); } catch { /* ignore */ }
+    try { if (isMasterMuted()) setMasterMuted(false); } catch { /* ignore */ }
+    try { if (!voiceEnabled()) setVoiceEnabled(true); } catch { /* ignore */ }
+    setVoiceOn(true);
   }, []);
 
   const allowLocation = useCallback(() => {
@@ -199,9 +332,12 @@ export default function PreChatAudioGate({
     try { companionPlaybackSession(); } catch { /* ignore */ }
     try { if (isMasterMuted()) setMasterMuted(false); } catch { /* ignore */ }
     try { if (!voiceEnabled()) setVoiceEnabled(true); } catch { /* ignore */ }
+    try { setVoiceOn(true); } catch { /* ignore */ }
     if (!primedExtras.current) {
       primedExtras.current = true;
       if (listenSupported()) {
+        // Called synchronously: allowMic() starts getUserMedia in this task,
+        // before the sample below begins. TTS cannot invalidate it.
         void allowMic().catch(() => { /* Allow button remains */ });
       }
       try { allowLocation(); } catch { /* Allow button remains */ }
@@ -254,7 +390,6 @@ export default function PreChatAudioGate({
   }, [armStopMop, markPlaying]);
 
   const speakerOk = soundTested && !isMasterMuted() && voiceEnabled();
-  const micOk = mic === 'granted' || mic === 'unsupported';
 
   const enter = useCallback(() => {
     // Enter is a real user gesture — re-probe mic + prime location so Start
@@ -263,18 +398,31 @@ export default function PreChatAudioGate({
       primeChatStartGesture();
       try { primeAudioForChatEnter(); } catch { /* ignore */ }
       try { companionPlaybackSession(); } catch { /* ignore */ }
-      let micOutcome: MicOutcome = mic === 'pending' ? 'skipped' : mic;
+      let micOutcome: MicOutcome = micOutcomeFromUi(mic);
       if (listenSupported() && micOutcome !== 'unsupported') {
         try {
+          // Called synchronously inside this tap. A denied mic never blocks
+          // entry — the honest state is shown on the item, then we continue.
           const outcome = await requestMic();
           micOutcome = outcome;
-          setMic(outcome);
-          if (outcome === 'granted') setMicPreflightSession(true);
+          if (outcome === 'granted') {
+            setMicPreflightSession(true);
+            setMic('granted');
+          } else {
+            setMicPreflightSession(false);
+            // Never downgrade a specific reason (busy / no device) to "blocked".
+            setMic((prev) =>
+              outcome === 'unsupported'
+                ? 'unsupported'
+                : prev === 'busy' || prev === 'no-device' || prev === 'error'
+                  ? prev
+                  : 'blocked',
+            );
+          }
         } catch {
           /* keep prior outcome */
         }
       }
-      if (micOutcome === 'granted') setMicPreflightSession(true);
       try {
         if (typeof navigator !== 'undefined' && navigator.geolocation) {
           primeLocationForChatEnter();
@@ -293,7 +441,9 @@ export default function PreChatAudioGate({
         audioHeard,
         mic: micOutcome,
       });
-      markChatAudioReady();
+      // Hand the honest answer to the /chat guard: 'no' means the room mounts
+      // (never trapped) but must SHOW that sound is off instead of going silent.
+      markChatAudioReady(audioHeard);
       if (onDone) onDone();
       else router.replace(nextHref);
     })();
@@ -306,13 +456,45 @@ export default function PreChatAudioGate({
 
   const hearReady = soundTested && !playing;
   const micStatus =
-    mic === 'pending'
-      ? '\u00a0'
-      : mic === 'granted'
-        ? t(lang, 'gateMicGranted')
-        : mic === 'unsupported'
-          ? t(lang, 'gateMicUnsupported')
-          : t(lang, 'gateMicDenied');
+    mic === 'idle'
+      ? t(lang, 'gateMicStateIdle')
+      : mic === 'asking'
+        ? t(lang, 'gateMicStateAsking')
+        : mic === 'granted'
+          ? t(lang, 'gateMicGranted')
+          : mic === 'unsupported'
+            ? t(lang, 'gateMicUnsupported')
+            : mic === 'busy'
+              ? t(lang, 'gateMicStateBusy')
+              : mic === 'no-device'
+                ? t(lang, 'gateMicStateNoDevice')
+                : mic === 'error'
+                  ? t(lang, 'gateMicStateError')
+                  : t(lang, 'gateMicDenied');
+  const speechStatus =
+    speechTest === 'checking'
+      ? t(lang, 'gateSpeechChecking')
+      : speechTest === 'ok'
+        ? t(lang, 'gateSpeechOk')
+        : speechTest === 'blocked'
+          ? t(lang, 'gateSpeechBlocked')
+          : speechTest === 'unsupported'
+            ? t(lang, 'gateSpeechUnsupported')
+            : speechTest === 'busy'
+              ? t(lang, 'gateSpeechBusy')
+              : speechTest === 'no-device'
+                ? t(lang, 'gateSpeechNoDevice')
+                : speechTest === 'unreachable'
+                  ? t(lang, 'gateSpeechUnreachable')
+                  : speechTest === 'error'
+                    ? t(lang, 'gateSpeechError')
+                    : t(lang, 'gateSpeechIdle');
+  const speechTone =
+    speechTest === 'ok'
+      ? 'text-emerald-200'
+      : speechTest === 'idle' || speechTest === 'checking'
+        ? 'text-white/70'
+        : 'text-amber-200';
   const locationStatus =
     locationUi === 'idle'
       ? '\u00a0'
@@ -342,102 +524,73 @@ export default function PreChatAudioGate({
           <LangChips value={lang} onChange={pickLang} />
         </section>
 
-        {/* Fixed width: label swaps to Stop while the line is in flight so the
-            owner is never locked out of cutting it (data-action=stop). */}
-        <GateSoundButton
-          data-testid="pre-chat-test-sound"
-          playing={playing}
-          onPlay={() => void playSample()}
-          onStop={stopSample}
-          testLabel={t(lang, 'gateAudioTest')}
-          stopLabel={t(lang, 'gateAudioStop')}
-          className="mt-3 h-12"
-        />
-
-        <p className="mt-2 min-h-4 text-xs text-amber-100/90">
-          {isMasterMuted() && soundTested ? t(lang, 'preChatUnmuteHint') : '\u00a0'}
-        </p>
-
-        {/* Hear ask always mounted so yes/no does not shove the page on first play. */}
-        <div data-testid="pre-chat-hear-ask" className="mt-2 space-y-3">
-          <p className={`text-sm ${hearReady ? 'text-white/80' : 'text-white/35'}`}>
-            {t(lang, 'gateAudioQuestion')}
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <button
-              type="button"
-              data-testid="pre-chat-hear-yes"
-              disabled={!hearReady}
-              onClick={() => {
-                setHeard('yes');
-                setSoundUi('ok');
-              }}
-              className="ui-btn h-11 flex-1 rounded-full bg-emerald-400/90 font-semibold text-neutral-950 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              {t(lang, 'gateAudioYes')}
-            </button>
-            <button
-              type="button"
-              data-testid="pre-chat-hear-no"
-              disabled={!hearReady}
-              onClick={() => {
-                setHeard('no');
-                setSoundUi('help');
-              }}
-              className="ui-btn h-11 flex-1 rounded-full border border-white/25 bg-white/10 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              {t(lang, 'gateAudioNo')}
-            </button>
-          </div>
+        {/* The door: three named switches, each with its own live state and a
+            real button. Put them ABOVE the long sound test so the mic is the
+            first thing the owner sees, not something below the fold. */}
+        <div className="mt-4 space-y-1">
+          <h2 data-testid="pre-chat-checklist-title" className="text-sm font-semibold text-white/90">
+            {t(lang, 'preChatChecklistTitle')}
+          </h2>
+          <p className="text-xs text-white/55">{t(lang, 'preChatChecklistNote')}</p>
         </div>
 
-        {/* Reserved feedback slot — ok / help swap inside fixed min-height. */}
-        <div className="mt-4 min-h-[9.5rem]">
-          {soundUi === 'ok' && (
-            <p
-              data-testid="pre-chat-hear-ok"
-              className="rounded-2xl border border-emerald-300/35 bg-emerald-400/10 p-3 text-sm text-emerald-50"
-            >
-              {t(lang, 'preChatHeardOk')}
-            </p>
-          )}
-          {soundUi === 'help' && (
-            <div
-              data-testid="pre-chat-hear-help"
-              className="space-y-3 rounded-2xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-50"
-            >
-              <p className="font-semibold">{t(lang, 'gateHelpTitle')}</p>
-              <ul className="list-disc space-y-2 pl-5 text-amber-50/90">
-                <li>{t(lang, 'gateHelpSwitch')}</li>
-                <li>{t(lang, 'gateHelpVolume')}</li>
-                <li>{t(lang, 'gateHelpBluetooth')}</li>
-                <li>{t(lang, 'gateHelpTabMuted')}</li>
-              </ul>
-              <p className="text-xs text-amber-100/80">{t(lang, 'gateHelpNote')}</p>
-              <GateSoundButton
-                data-testid="pre-chat-hear-retry"
-                playing={playing}
-                onPlay={() => void playSample()}
-                onStop={stopSample}
-                testLabel={t(lang, 'gateHelpRetry')}
-                stopLabel={t(lang, 'gateAudioStop')}
-                className="h-10"
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Mic optional: permission button only — no composer / typing field. */}
-        <section data-testid="pre-chat-mic-section" aria-labelledby="pre-chat-mic-heading" className="mt-5 space-y-3">
-          <div className="space-y-2">
-            <h2 id="pre-chat-mic-heading" className="text-sm font-semibold text-white/90">
-              {t(lang, 'gateMicTitle')}
+        {/* 1 — Voice / sound on. Enables her voice and clears a stored mute. */}
+        <section
+          data-testid="pre-chat-voice-section"
+          aria-labelledby="pre-chat-voice-heading"
+          className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="pre-chat-voice-heading" className="flex items-center gap-2 text-sm font-semibold text-white/90">
+              <span aria-hidden className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs">1</span>
+              {t(lang, 'gateVoiceTitle')}
             </h2>
-            <p className="text-xs text-white/55">{t(lang, 'gateMicBody')}</p>
+            <span className={`text-xs font-semibold ${voiceOn ? 'text-emerald-200' : 'text-amber-200'}`}>
+              {voiceOn ? t(lang, 'gateItemDone') : t(lang, 'gateItemNeedsYou')}
+            </span>
           </div>
-
           <p
             role="status"
+            aria-live="polite"
+            data-testid="pre-chat-voice-state"
+            data-on={voiceOn ? '1' : '0'}
+            className="min-h-5 text-sm text-white/75"
+          >
+            {voiceOn ? t(lang, 'gateVoiceStateOn') : t(lang, 'gateVoiceStateOff')}
+          </p>
+          <button
+            type="button"
+            data-testid="pre-chat-voice-on"
+            onClick={turnOnVoice}
+            aria-label={t(lang, 'gateVoiceOnAria')}
+            className="ui-btn h-11 w-full rounded-full bg-white font-semibold text-black"
+          >
+            {t(lang, 'gateVoiceOn')}
+          </button>
+        </section>
+
+        {/* 2 — Microphone on. The label says the browser will ask; the live state
+            says which of idle / asking / on / blocked / no device / busy. */}
+        <section
+          data-testid="pre-chat-mic-section"
+          aria-labelledby="pre-chat-mic-heading"
+          className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="pre-chat-mic-heading" className="flex items-center gap-2 text-sm font-semibold text-white/90">
+              <span aria-hidden className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs">2</span>
+              {t(lang, 'gateMicTitle')}
+            </h2>
+            <span className={`text-xs font-semibold ${mic === 'granted' || mic === 'unsupported' ? 'text-emerald-200' : 'text-amber-200'}`}>
+              {mic === 'granted' || mic === 'unsupported' ? t(lang, 'gateItemDone') : t(lang, 'gateItemNeedsYou')}
+            </span>
+          </div>
+          <p className="text-xs text-white/55">{t(lang, 'gateMicGateBody')}</p>
+
+          <p
+            id="pre-chat-mic-status"
+            role="status"
+            aria-live="polite"
             data-testid="pre-chat-mic-result"
             data-outcome={mic}
             className="min-h-5 text-sm text-white/75"
@@ -445,31 +598,84 @@ export default function PreChatAudioGate({
             {micStatus}
           </p>
 
-          {/* Allow stays clickable so re-click re-triggers the iPhone/browser popup. */}
+          {/* The self-test: a granted permission is not proof of speech input.
+              This sentence is the honest answer for "mic not working". */}
+          <p
+            role="status"
+            aria-live="polite"
+            data-testid="pre-chat-speech-result"
+            data-state={speechTest}
+            className={`min-h-5 text-sm ${speechTone}`}
+          >
+            {speechStatus}
+          </p>
+
+          {/* Stays clickable so a re-click re-prompts in a fresh gesture. */}
           {listenSupported() && mic !== 'unsupported' && (
             <button
               type="button"
               data-testid="pre-chat-mic-allow"
-              disabled={micBusy}
-              onClick={() => void allowMic()}
-              className="ui-btn h-11 w-full rounded-full bg-white font-semibold text-black"
+              disabled={mic === 'asking' || speechTest === 'checking'}
+              aria-pressed={mic === 'granted'}
+              aria-label={mic === 'granted' ? t(lang, 'gateMicReaskAria') : t(lang, 'gateMicAllowAria')}
+              aria-describedby="pre-chat-mic-status"
+              onClick={() => void allowMic({ testSpeech: true })}
+              className="ui-btn h-11 w-full rounded-full bg-white font-semibold text-black disabled:opacity-60"
             >
-              {t(lang, 'gateMicAllow')}
+              {mic === 'asking'
+                ? t(lang, 'gateMicAsking')
+                : mic === 'granted'
+                  ? t(lang, 'gateMicReask')
+                  : t(lang, 'gateMicAllow')}
             </button>
+          )}
+
+          {/* Shown ONLY for a real denial. Never the default explanation, and
+              never phrased as "your settings are wrong". */}
+          {mic === 'blocked' || speechTest === 'blocked' ? (
+            <div
+              data-testid="pre-chat-mic-help"
+              className="space-y-2 rounded-2xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-50"
+            >
+              <p className="font-semibold">{t(lang, 'gateMicFixTitle')}</p>
+              <p>{t(lang, 'gateMicFixChrome')}</p>
+              <p>{t(lang, 'gateMicFixIphone')}</p>
+              <p className="text-xs text-amber-100/80">{t(lang, 'gateMicFixNote')}</p>
+            </div>
+          ) : null}
+
+          {/* Busy / no device / transient are NOT blocks — say so plainly. */}
+          {(mic === 'busy' || mic === 'no-device' || mic === 'error') && (
+            <p data-testid="pre-chat-mic-hint" className="text-xs text-white/60">
+              {mic === 'busy'
+                ? t(lang, 'gateMicBusyHint')
+                : mic === 'no-device'
+                  ? t(lang, 'gateMicNoDeviceHint')
+                  : t(lang, 'gateMicErrorHint')}
+            </p>
           )}
         </section>
 
-        {/* Location on the same confirm page — Start must not surprise-ask later. */}
-        <section data-testid="pre-chat-location-section" aria-labelledby="pre-chat-location-heading" className="mt-5 space-y-3">
-          <div className="space-y-2">
-            <h2 id="pre-chat-location-heading" className="text-sm font-semibold text-white/90">
+        {/* 3 — Location on the same confirm page, so Start cannot surprise-ask. */}
+        <section
+          data-testid="pre-chat-location-section"
+          aria-labelledby="pre-chat-location-heading"
+          className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="pre-chat-location-heading" className="flex items-center gap-2 text-sm font-semibold text-white/90">
+              <span aria-hidden className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs">3</span>
               {t(lang, 'gateLocationTitle')}
             </h2>
-            <p className="text-xs text-white/55">{t(lang, 'gateLocationBody')}</p>
+            <span className={`text-xs font-semibold ${locationUi === 'ready' || locationUi === 'asked' ? 'text-emerald-200' : 'text-amber-200'}`}>
+              {locationUi === 'ready' || locationUi === 'asked' ? t(lang, 'gateItemDone') : t(lang, 'gateItemNeedsYou')}
+            </span>
           </div>
+          <p className="text-xs text-white/55">{t(lang, 'gateLocationBody')}</p>
 
           <p
             role="status"
+            aria-live="polite"
             data-testid="pre-chat-location-result"
             data-outcome={locationUi}
             className="min-h-5 text-sm text-white/75"
@@ -488,8 +694,101 @@ export default function PreChatAudioGate({
           </button>
         </section>
 
+        {/* The existing sound check, kept intact — it is the proof for item 1. */}
+        <section data-testid="pre-chat-sound-check" aria-labelledby="pre-chat-sound-heading" className="mt-4 space-y-2">
+          <h2 id="pre-chat-sound-heading" className="text-sm font-semibold text-white/90">
+            {t(lang, 'gateAudioTitle')}
+          </h2>
+          <p className="text-xs text-white/55">{t(lang, 'gateAudioBody')}</p>
+
+          {/* Fixed width: label swaps to Stop while the line is in flight so the
+              owner is never locked out of cutting it (data-action=stop). */}
+          <GateSoundButton
+            data-testid="pre-chat-test-sound"
+            playing={playing}
+            onPlay={() => void playSample()}
+            onStop={stopSample}
+            testLabel={t(lang, 'gateAudioTest')}
+            stopLabel={t(lang, 'gateAudioStop')}
+            className="mt-1 h-12"
+          />
+
+          <p className="mt-2 min-h-4 text-xs text-amber-100/90">
+            {isMasterMuted() && soundTested ? t(lang, 'preChatUnmuteHint') : '\u00a0'}
+          </p>
+
+          {/* Hear ask always mounted so yes/no does not shove the page on first play. */}
+          <div data-testid="pre-chat-hear-ask" className="mt-2 space-y-3">
+            <p className={`text-sm ${hearReady ? 'text-white/80' : 'text-white/35'}`}>
+              {t(lang, 'gateAudioQuestion')}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                data-testid="pre-chat-hear-yes"
+                disabled={!hearReady}
+                onClick={() => {
+                  setHeard('yes');
+                  setSoundUi('ok');
+                }}
+                className="ui-btn h-11 flex-1 rounded-full bg-emerald-400/90 font-semibold text-neutral-950 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {t(lang, 'gateAudioYes')}
+              </button>
+              <button
+                type="button"
+                data-testid="pre-chat-hear-no"
+                disabled={!hearReady}
+                onClick={() => {
+                  setHeard('no');
+                  setSoundUi('help');
+                }}
+                className="ui-btn h-11 flex-1 rounded-full border border-white/25 bg-white/10 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {t(lang, 'gateAudioNo')}
+              </button>
+            </div>
+          </div>
+
+          {/* Reserved feedback slot — ok / help swap inside fixed min-height. */}
+          <div className="mt-4 min-h-[9.5rem]">
+            {soundUi === 'ok' && (
+              <p
+                data-testid="pre-chat-hear-ok"
+                className="rounded-2xl border border-emerald-300/35 bg-emerald-400/10 p-3 text-sm text-emerald-50"
+              >
+                {t(lang, 'preChatHeardOk')}
+              </p>
+            )}
+            {soundUi === 'help' && (
+              <div
+                data-testid="pre-chat-hear-help"
+                className="space-y-3 rounded-2xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-50"
+              >
+                <p className="font-semibold">{t(lang, 'gateHelpTitle')}</p>
+                <ul className="list-disc space-y-2 pl-5 text-amber-50/90">
+                  <li>{t(lang, 'gateHelpSwitch')}</li>
+                  <li>{t(lang, 'gateHelpVolume')}</li>
+                  <li>{t(lang, 'gateHelpBluetooth')}</li>
+                  <li>{t(lang, 'gateHelpTabMuted')}</li>
+                </ul>
+                <p className="text-xs text-amber-100/80">{t(lang, 'gateHelpNote')}</p>
+                <GateSoundButton
+                  data-testid="pre-chat-hear-retry"
+                  playing={playing}
+                  onPlay={() => void playSample()}
+                  onStop={stopSample}
+                  testLabel={t(lang, 'gateHelpRetry')}
+                  stopLabel={t(lang, 'gateAudioStop')}
+                  className="h-10"
+                />
+              </div>
+            )}
+          </div>
+        </section>
+
         <p className="mt-4 min-h-4 text-xs text-white/45">
-          {!speakerOk || !micOk ? t(lang, 'setupSoundFailLead') : '\u00a0'}
+          {!speakerOk ? t(lang, 'setupSoundFailLead') : '\u00a0'}
         </p>
 
         {/* Next always stays enabled — soft gate never traps the user. */}

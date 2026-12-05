@@ -28,8 +28,10 @@ export type MicIssue =
   | 'no-media-devices' // navigator.mediaDevices missing (old WebView / locked-down browser)
   | 'denied' // NotAllowedError — the sticky one on iOS
   | 'service-blocked' // recognizer 'service-not-allowed' — dictation/service off, NOT the site permission
-  | 'busy' // NotReadableError / AbortError — another app holds the mic
-  | 'no-device' // NotFoundError / OverconstrainedError
+  | 'service-unreachable' // recognizer 'network' — the speech service is blocked/unreachable, mic is fine
+  | 'busy' // NotReadableError / AbortError — another app or a stale track holds the mic
+  | 'no-device' // NotFoundError — this device has no capture hardware
+  | 'constraint' // OverconstrainedError — the browser rejected OUR audio options
   | 'error'; // anything else — a transient failure, always retryable
 
 /**
@@ -56,11 +58,16 @@ export function classifyMicError(err: unknown): MicIssue {
       return 'insecure';
     case 'NotFoundError':
     case 'DevicesNotFoundError':
-    case 'OverconstrainedError':
       return 'no-device';
+    // The device exists but rejected the audio options WE asked for. Calling
+    // this "no microphone" sent the owner to check hardware for our bug.
+    case 'OverconstrainedError':
+    case 'ConstraintNotSatisfiedError':
+      return 'constraint';
     case 'NotReadableError':
     case 'AbortError':
     case 'TrackStartError':
+    case 'DeviceInUseError':
       return 'busy';
     default:
       return 'error';
@@ -76,6 +83,7 @@ export function micIssueFromRecognitionError(reason?: string): MicIssue | null {
   // — telling the owner to fix the site permission sends them to a toggle
   // that is already on.
   if (reason === 'service-not-allowed') return 'service-blocked';
+  if (reason === 'network') return 'service-unreachable';
   if (reason === 'audio-capture') return 'no-device';
   // A quiet stretch ending ('no-speech') or our own stop() ('aborted') is not
   // a failure.
@@ -117,7 +125,7 @@ export interface MicIssueCopy {
   reload: string | null;
 }
 
-type CopyKey = 'no-speech-api' | 'unavailable' | 'denied' | 'service-blocked' | 'busy' | 'no-device' | 'error';
+type CopyKey = 'no-speech-api' | 'unavailable' | 'denied' | 'service-blocked' | 'service-unreachable' | 'busy' | 'no-device' | 'constraint' | 'error';
 
 const KEY: Record<MicIssue, CopyKey> = {
   'no-speech-api': 'no-speech-api',
@@ -125,8 +133,10 @@ const KEY: Record<MicIssue, CopyKey> = {
   'no-media-devices': 'unavailable',
   denied: 'denied',
   'service-blocked': 'service-blocked',
+  'service-unreachable': 'service-unreachable',
   busy: 'busy',
   'no-device': 'no-device',
+  constraint: 'constraint',
   error: 'error',
 };
 
@@ -135,19 +145,19 @@ const COPY: Record<CopyKey, Record<Lang, { title: string; body: string }>> = {
   'no-speech-api': {
     en: {
       title: 'Voice input is not available in this browser',
-      body: 'This browser has no speech recognition, so the mic cannot listen here. Typing works exactly the same.',
+      body: 'This browser has no speech recognition, so the mic cannot listen here. On iPhone, open this page in Safari — it can. Typing works exactly the same.',
     },
     yue: {
       title: '呢個瀏覽器冇語音輸入',
-      body: '呢個瀏覽器冇語音識別，所以個咪聽唔到嘢。打字一樣得。',
+      body: '呢個瀏覽器冇語音識別，所以個咪聽唔到嘢。iPhone 就用 Safari 開呢一頁——Safari 得。打字一樣得。',
     },
     zh: {
       title: '此浏览器不支持语音输入',
-      body: '这个浏览器没有语音识别，麦克风无法在这里收音。打字完全一样可以。',
+      body: '这个浏览器没有语音识别，麦克风无法在这里收音。在 iPhone 上请用 Safari 打开此页——它可以。打字完全一样可以。',
     },
     ja: {
       title: 'このブラウザは音声入力に対応していません',
-      body: '音声認識がないため、このブラウザではマイクが使えません。入力は同じように使えます。',
+      body: '音声認識がないため、このブラウザではマイクが使えません。iPhone は Safari でこのページを開いてください——Safari なら使えます。入力は同じように使えます。',
     },
   },
   unavailable: {
@@ -204,6 +214,24 @@ const COPY: Record<CopyKey, Record<Lang, { title: string; body: string }>> = {
       body: 'この端末は音声サービスにマイクを使わせていません。iPhone は「音声入力（ディクテーション）」をオンに：{settings}。パソコンはこのページのマイクを許可してから「再試行」を押してください。',
     },
   },
+  'service-unreachable': {
+    en: {
+      title: 'The speech service could not be reached',
+      body: 'Your microphone is fine — the browser’s speech recognition service did not answer. Tap Try again, switch networks (or turn off a VPN), or type. On iPhone, Safari uses Apple’s speech service and usually works.',
+    },
+    yue: {
+      title: '連唔到語音識別服務',
+      body: '個咪冇問題——係瀏覽器嘅語音識別服務冇回應。撳「再試一次」、換個網絡（或者關 VPN），或者打字。iPhone 用 Safari 會用 Apple 嘅語音服務，通常得。',
+    },
+    zh: {
+      title: '无法连接语音识别服务',
+      body: '麦克风没有问题——是浏览器的语音识别服务没有响应。请点「重试」、换一个网络（或关闭 VPN），或者打字。在 iPhone 上，Safari 使用 Apple 的语音服务，通常可用。',
+    },
+    ja: {
+      title: '音声認識サービスに接続できません',
+      body: 'マイクは正常です。ブラウザの音声認識サービスが応答していません。「再試行」を押すか、ネットワークを変える（VPN を切る）、または入力してください。iPhone の Safari は Apple の音声サービスを使うので通常は動作します。',
+    },
+  },
   busy: {
     en: {
       title: 'The microphone is busy',
@@ -238,6 +266,24 @@ const COPY: Record<CopyKey, Record<Lang, { title: string; body: string }>> = {
     ja: {
       title: 'マイクが見つかりません',
       body: 'マイクを接続または有効にして（ヘッドセットを外して）から「再試行」を押してください。',
+    },
+  },
+  constraint: {
+    en: {
+      title: 'The microphone settings were rejected',
+      body: 'This device would not accept the audio options we asked for. Tap Try again — the retry uses the device default.',
+    },
+    yue: {
+      title: '咪高峰設定被拒絕',
+      body: '呢部機唔接受我哋要求嘅錄音設定。撳「再試一次」— 重試會用裝置預設。',
+    },
+    zh: {
+      title: '麦克风设置被拒绝',
+      body: '此设备不接受我们请求的录音设置。请点「重试」— 重试会使用设备默认。',
+    },
+    ja: {
+      title: 'マイク設定が拒否されました',
+      body: 'この端末は要求した録音設定を受け付けませんでした。「再試行」を押してください — 端末の既定設定で試します。',
     },
   },
   error: {

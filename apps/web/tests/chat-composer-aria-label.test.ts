@@ -17,7 +17,12 @@ describe("ChatPanel composer field a11y", () => {
   });
 
   it("keeps mic + send controls labeled", () => {
-    expect(chat).toMatch(/aria-label=\{listening[\s\S]*micOff/);
+    // The hero mic label now names "voice unavailable" first (iPhone Chrome),
+    // then listening / micOff for the working states.
+    const start = chat.indexOf('data-mic-issue={micIssue');
+    const button = chat.slice(start, chat.indexOf('</button>', start));
+    expect(button).toMatch(/aria-label=\{[\s\S]*micOff/);
+    expect(button).toContain("t(lang, 'micVoiceUnavailable')");
     expect(chat).toContain("aria-label={t(lang, 'sendBtn')}");
   });
 });

@@ -248,12 +248,20 @@ export type StrKey =
   // in-room trigger rails (owner 2026-11-30): numbered idle chips on the left,
   // numbered poke-voice chips on the right, nothing covering the character.
   | 'chatRailsGroupIdle' | 'chatRailsGroupPoke' | 'chatRailsIdleAria' | 'chatRailsPokeAria'
-  // Poke-voice picker (owner 2026-12-05, J-035): pin which recorded reaction
-  // answers a poke on the body, with a one-shot preview per chip.
+  // poke-voice picker (owner 2026-12-05): pin which recorded reaction answers
+  // a poke on the body, with a one-shot preview per chip.
   | 'pokeVoiceTitle' | 'pokeVoiceOpen' | 'pokeVoiceAria' | 'pokeVoiceAuto' | 'pokeVoiceAutoDesc'
   | 'pokeVoiceOuch' | 'pokeVoiceOh' | 'pokeVoiceWhat' | 'pokeVoiceYelp' | 'pokeVoiceArrr'
   | 'pokeVoiceHuh' | 'pokeVoiceGasp' | 'pokeVoiceAh' | 'pokeVoiceGrunt' | 'pokeVoiceOw'
   | 'pokeVoiceArgh'
+  // pose preview (owner 2026-12-05, J-025): apply any playable pose to the
+  // character on stage so the owner can judge it before any rail decision.
+  // Group headings are honest — C121 is a martial form, never a dance.
+  | 'posePickerTitle' | 'posePickerOpen' | 'posePickerAria' | 'posePickerAuto'
+  | 'posePickerAutoDesc' | 'posePickerGroupOwner' | 'posePickerGroupDances'
+  | 'posePickerGroupMartial' | 'posePickerGroupOther'
+  | 'posePickerTagDance' | 'posePickerTagMartial' | 'posePickerTagPose'
+  | 'posePickerFeetFree'
   // One name + one situation per surviving rail pose (lib/idle-rail-poses.ts).
   | 'idlePoseAttentive' | 'idlePoseBreathe' | 'idlePoseCheerful' | 'idlePoseCelebrate'
   | 'idlePoseWave' | 'idlePoseStreet' | 'idlePoseShowOff' | 'idlePoseBashful'
@@ -317,8 +325,8 @@ export type StrKey =
   // Appended at the tail on purpose: other PRs also insert into this union,
   // so keeping new blocks away from theirs avoids merge conflicts.
   | 'fallbackWebgl' | 'fallbackAsset'
-  // mic not supported in this browser (was a yue/English ternary — zh/ja got English)
-  | 'micUnsupported'
+  // chat hero mic when this browser has no speech input at all (iPhone Chrome)
+  | 'micVoiceUnavailable'
   // worldwide weather/news location (Settings → Your city)
   | 'settingsLocation' | 'locationHint' | 'locationDeniedHint' | 'locationCityPlaceholder' | 'locationSave'
   | 'locationClear' | 'locationSaved' | 'locationNotFound' | 'locationDetected'
@@ -406,6 +414,18 @@ export type StrKey =
   | 'gateHelpTabMuted' | 'gateHelpRetry' | 'gateHelpContinue' | 'gateHelpNote'
   | 'gateMicTitle' | 'gateMicBody' | 'gateMicAllow' | 'gateMicSkip'
   | 'gateMicGranted' | 'gateMicDenied' | 'gateMicUnsupported' | 'gateEnter'
+  | 'gateMicGateBody' | 'gateMicStateIdle' | 'gateMicStateAsking'
+  | 'gateMicStateBusy' | 'gateMicStateNoDevice' | 'gateMicStateError'
+  | 'gateMicAsking' | 'gateMicReask' | 'gateMicAllowAria' | 'gateMicReaskAria'
+  | 'gateMicFixTitle' | 'gateMicFixChrome' | 'gateMicFixIphone' | 'gateMicFixNote'
+  | 'gateMicBusyHint' | 'gateMicNoDeviceHint' | 'gateMicErrorHint'
+  // Honest "can this browser actually hear me?" self-test at the door.
+  | 'gateSpeechIdle' | 'gateSpeechChecking' | 'gateSpeechOk' | 'gateSpeechBlocked'
+  | 'gateSpeechUnsupported' | 'gateSpeechBusy' | 'gateSpeechNoDevice'
+  | 'gateSpeechUnreachable' | 'gateSpeechError'
+  | 'gateVoiceTitle' | 'gateVoiceStateOn' | 'gateVoiceStateOff' | 'gateVoiceOn'
+  | 'gateVoiceOnAria' | 'gateItemDone' | 'gateItemNeedsYou'
+  | 'preChatChecklistTitle' | 'preChatChecklistNote'
   | 'gateLocationTitle' | 'gateLocationBody' | 'gateLocationAllow'
   | 'gateLocationReady' | 'gateLocationDenied' | 'gateLocationUnsupported'
   // In-app consent before the Time chip calls navigator.geolocation
@@ -413,6 +433,8 @@ export type StrKey =
   | 'timeGeoAskBody' | 'timeGeoAllow' | 'timeGeoSkip'
   | 'preChatGateTitle' | 'preChatGateLead' | 'preChatEnterChat' | 'preChatUnmuteHint'
   | 'preChatHeardOk'
+  // In-room honesty when the audio door was skipped / came in without sound.
+  | 'chatSoundOffTitle' | 'chatSoundOffBody' | 'chatSoundOffFix' | 'chatSoundOffDismiss'
   // adult-only replacement for the old Kid Mode row in Settings
   | 'settingsAdultOnly'
   // Appended after the safety keys for the 2026-11-08 licensing pass: the
@@ -888,8 +910,8 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     zh: '戳声 {n}',
     ja: 'つつき声 {n}',
   },
-  // Poke-voice picker (owner 2026-12-05, J-035). A tap pins a recorded one-shot
-  // as the answer to every body poke; Auto hands the call back to rail chip 2.
+  // Poke-voice picker (owner 2026-12-05). A tap pins a recorded one-shot as the
+  // answer to every body poke; Auto returns to the shipped per-zone table.
   pokeVoiceTitle: { en: 'Poke voice', yue: '拮佢把聲', zh: '戳她声音', ja: 'つつき声' },
   pokeVoiceOpen: { en: 'Choose poke voice', yue: '揀拮聲', zh: '选择戳声', ja: 'つつき声を選ぶ' },
   pokeVoiceAria: {
@@ -911,6 +933,27 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   pokeVoiceGrunt: { en: 'Grunt', yue: '哼', zh: '哼', ja: 'ぐっ' },
   pokeVoiceOw: { en: 'Ow', yue: '痛', zh: '痛', ja: 'いた' },
   pokeVoiceArgh: { en: 'Argh', yue: '唉呀', zh: '哎呀', ja: 'うー' },
+  // Pose preview (owner 2026-12-05, J-025). The panel groups the owner's nine
+  // first, then real dances, then martial forms (C120/C121 — never a dance),
+  // then everything else. `${name}` is the C-code plus the clip name.
+  posePickerTitle: { en: 'Pose preview', yue: '姿勢預覽', zh: '姿势预览', ja: 'ポーズを見る' },
+  posePickerOpen: { en: 'Choose pose', yue: '揀姿勢', zh: '选择姿势', ja: 'ポーズを選ぶ' },
+  posePickerAria: {
+    en: 'Preview {name} on her',
+    yue: '喺佢身上試 {name}',
+    zh: '在她身上预览 {name}',
+    ja: '{name} を彼女で試す',
+  },
+  posePickerAuto: { en: 'Auto', yue: '自動', zh: '自动', ja: '自動' },
+  posePickerAutoDesc: { en: 'Back to idle', yue: '返去待機', zh: '回到待机', ja: '待機に戻る' },
+  posePickerGroupOwner: { en: 'Your picks', yue: '你揀嘅', zh: '你选的', ja: 'オーナー採用' },
+  posePickerGroupDances: { en: 'Dances', yue: '舞蹈', zh: '舞蹈', ja: 'ダンス' },
+  posePickerGroupMartial: { en: 'Martial forms', yue: '武術套路', zh: '武术套路', ja: '武術の型' },
+  posePickerGroupOther: { en: 'Other poses & moves', yue: '其他姿勢同動作', zh: '其他姿势和动作', ja: 'その他のポーズ' },
+  posePickerTagDance: { en: 'Dance', yue: '舞', zh: '舞', ja: 'ダンス' },
+  posePickerTagMartial: { en: 'Martial form', yue: '武術', zh: '武术', ja: '武術' },
+  posePickerTagPose: { en: 'Pose', yue: '姿勢', zh: '姿势', ja: 'ポーズ' },
+  posePickerFeetFree: { en: 'feet free', yue: '腳部自由', zh: '脚部自由', ja: '足が動く' },
   // Pose names — one per IDLE_RAIL_POSES row.
   idlePoseAttentive: { en: 'Attentive', yue: '留心聽', zh: '留心听', ja: '聞き上手' },
   idlePoseBreathe: { en: 'Calm breath', yue: '慢慢呼吸', zh: '慢慢呼吸', ja: '静かな呼吸' },
@@ -1333,11 +1376,13 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     zh: '3D 模型无法加载 — 先显示占位图，聊天仍可正常使用。',
     ja: '3D モデルを読み込めません — 代わりにプレースホルダーを表示しています。チャットは使えます。',
   },
-  micUnsupported: {
-    en: 'Speech input is not supported in this browser — try the latest Chrome or Safari.',
-    yue: '你嘅瀏覽器唔支援語音輸入，請用最新版 Chrome 或者 Safari 再試。',
-    zh: '这个浏览器不支持语音输入，请使用最新版 Chrome 或 Safari 再试。',
-    ja: 'このブラウザは音声入力に対応していません。最新の Chrome か Safari でお試しください。',
+  // iPhone Chrome is WKWebView: no SpeechRecognition, so the mic button must
+  // not look like a working control. Safari on the same phone can do voice.
+  micVoiceUnavailable: {
+    en: 'Voice input is not available in this browser — use Safari, or type below.',
+    yue: '呢個瀏覽器冇語音輸入——用 Safari，或者喺下面打字。',
+    zh: '此浏览器不支持语音输入——请用 Safari，或在下方打字。',
+    ja: 'このブラウザは音声入力に対応していません——Safari を使うか、下で入力してください。',
   },
   // Worldwide location: weather and light news follow the city she should use.
   settingsLocation: {
@@ -1684,10 +1729,10 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     ja: '入力の代わりに話しかけられます。いま聞いておくのは、iPhone ではマイクを一度拒否すると、再読み込みするまでページ全体で使えなくなるからです。',
   },
   gateMicAllow: {
-    en: 'Allow microphone',
-    yue: '允許用咪高峰',
-    zh: '允许使用麦克风',
-    ja: 'マイクを許可',
+    en: 'Turn on microphone',
+    yue: '開咪高峰',
+    zh: '开启麦克风',
+    ja: 'マイクをオンにする',
   },
   gateMicSkip: {
     en: 'Not now',
@@ -1702,16 +1747,220 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     ja: 'マイクの準備ができました。',
   },
   gateMicDenied: {
-    en: 'The microphone is blocked — typing still works, and you can allow it again in your browser settings.',
-    yue: '咪高峰被封鎖——打字一樣得，你亦可以喺瀏覽器設定再開返。',
-    zh: '麦克风被阻止——打字仍然可用，你也可以在浏览器设置里重新允许。',
-    ja: 'マイクがブロックされています——入力は使えます。ブラウザ設定で許可し直せます。',
+    en: 'The browser is holding an old “no” for the microphone. Typing still works — the steps below re-open it.',
+    yue: '瀏覽器記住咗舊嘅「唔允許」。打字一樣得——下面嘅步驟可以開返。',
+    zh: '浏览器记住了旧的「不允许」。打字仍然可用——下面的步骤可以重新打开。',
+    ja: 'ブラウザが古い「許可しない」を覚えています。入力は使えます——下の手順で開き直せます。',
   },
   gateMicUnsupported: {
-    en: 'This browser cannot take speech input — typing works the same.',
-    yue: '呢個瀏覽器收唔到語音輸入——打字一樣得。',
-    zh: '这个浏览器不支持语音输入——打字一样可以。',
-    ja: 'このブラウザは音声入力に対応していません——入力は同じように使えます。',
+    en: 'This browser cannot take speech input — on iPhone use Safari, which can. Typing works the same.',
+    yue: '呢個瀏覽器收唔到語音輸入——iPhone 就用 Safari，Safari 得。打字一樣得。',
+    zh: '这个浏览器不支持语音输入——在 iPhone 上请用 Safari，它可以。打字一样可以。',
+    ja: 'このブラウザは音声入力に対応していません——iPhone は Safari なら使えます。入力は同じように使えます。',
+  },
+  // Gate microphone item (2026-12-05). The owner asked for an explicit
+  // "turn on the mic and all voice before entering chat" step, with an honest
+  // live state. Only `blocked` shows a Settings path; busy and no-device say
+  // plainly that they are not blocks.
+  gateMicGateBody: {
+    en: 'Tap “Turn on microphone” — the browser will ask you once. If you skip it, typing works the same.',
+    yue: '撳「開咪高峰」——瀏覽器會問你一次。唔開都得，打字一樣得。',
+    zh: '点「开启麦克风」——浏览器会询问你一次。跳过也可以，打字一样可以。',
+    ja: '「マイクをオンにする」を押すと、ブラウザが一度だけ確認します。スキップしても入力は使えます。',
+  },
+  gateMicStateIdle: {
+    en: 'Not asked yet.',
+    yue: '仲未問過。',
+    zh: '还没询问。',
+    ja: 'まだ確認していません。',
+  },
+  gateMicStateAsking: {
+    en: 'Asking the browser now…',
+    yue: '而家問緊瀏覽器…',
+    zh: '正在向浏览器请求…',
+    ja: 'ブラウザに確認しています…',
+  },
+  gateMicStateBusy: {
+    en: 'The microphone is busy — another app or tab is using it. Close that, then tap again.',
+    yue: '個咪俾其他程式用緊——關咗佢，再撳一次。',
+    zh: '麦克风正被占用——先关掉另一个应用或标签页，再点一次。',
+    ja: 'マイクが使用中です。他のアプリやタブを閉じてから、もう一度押してください。',
+  },
+  gateMicStateNoDevice: {
+    en: 'No microphone found on this device. Keep typing, or connect one and tap again.',
+    yue: '呢部機搵唔到咪高峰。你可以照打字，或者插返個咪再撳一次。',
+    zh: '这台设备没有找到麦克风。你可以继续打字，或接上麦克风再点一次。',
+    ja: 'この端末にマイクが見つかりません。入力は続けられます。マイクを接続してからもう一度押してください。',
+  },
+  gateMicStateError: {
+    en: 'The microphone did not start. Tap again — this is retryable.',
+    yue: '個咪開唔到。再撳一次就得——可以再試。',
+    zh: '麦克风没有启动。再点一次就好——可以重试。',
+    ja: 'マイクが起動しませんでした。もう一度押してください。やり直せます。',
+  },
+  gateMicAsking: {
+    en: 'Asking…',
+    yue: '問緊…',
+    zh: '询问中…',
+    ja: '確認中…',
+  },
+  gateMicReask: {
+    en: 'Ask again',
+    yue: '再問一次',
+    zh: '再询问一次',
+    ja: 'もう一度確認',
+  },
+  gateMicAllowAria: {
+    en: 'Ask the browser to turn on the microphone',
+    yue: '叫瀏覽器開咪高峰',
+    zh: '请浏览器开启麦克风',
+    ja: 'ブラウザにマイクの使用を確認する',
+  },
+  gateMicReaskAria: {
+    en: 'Ask the browser for the microphone again',
+    yue: '再叫瀏覽器開一次咪高峰',
+    zh: '再次请浏览器开启麦克风',
+    ja: 'ブラウザにもう一度マイクを確認する',
+  },
+  gateMicFixTitle: {
+    en: 'If the browser will not open it',
+    yue: '如果瀏覽器唔肯開',
+    zh: '如果浏览器不肯打开',
+    ja: 'ブラウザが開かないとき',
+  },
+  gateMicFixChrome: {
+    en: 'On Chrome (computer): tap the mic or padlock icon at the left of the address bar, set Microphone to Allow, then reload this page.',
+    yue: '電腦 Chrome：撳網址欄左邊個咪或者鎖頭圖示，將「咪高峰」設做「允許」，然後重新載入呢一頁。',
+    zh: '电脑 Chrome：点地址栏左边的麦克风或锁形图标，把「麦克风」设为「允许」，然后重新加载此页面。',
+    ja: 'パソコンの Chrome：アドレスバー左のマイク／鍵アイコンを押し、「マイク」を「許可」にしてから、このページを再読み込みします。',
+  },
+  gateMicFixIphone: {
+    en: 'On iPhone Safari: tap the “aA” at the left of the address bar → Website Settings → Microphone → Allow, then reload.',
+    yue: 'iPhone Safari：撳網址欄左邊個「aA」→「網站設定」→「咪高峰」→「允許」，然後重新載入。',
+    zh: 'iPhone Safari：点地址栏左边的「aA」→「网站设置」→「麦克风」→「允许」，然后重新加载。',
+    ja: 'iPhone の Safari：アドレスバー左の「aA」→「Webサイト設定」→「マイク」→「許可」にして、再読み込みします。',
+  },
+  gateMicFixNote: {
+    en: 'Nothing else needs changing. This only clears an old “no” the browser remembered.',
+    yue: '其他嘢唔使改。呢步只係清走瀏覽器記住咗嘅舊「唔允許」。',
+    zh: '其他都不用改。这一步只是清掉浏览器记住的旧「不允许」。',
+    ja: 'ほかの設定を変える必要はありません。ブラウザが覚えている古い「許可しない」を消すだけです。',
+  },
+  gateMicBusyHint: {
+    en: 'Nothing is blocked — the mic is just in use. Close the other app, then tap again.',
+    yue: '唔係封鎖——只係個咪用緊。關咗另一個程式，再撳一次。',
+    zh: '不是被封鎖——只是麦克风正被占用。关掉另一个应用，再点一次。',
+    ja: 'ブロックではありません。マイクが使用中なだけです。他のアプリを閉じて、もう一度押してください。',
+  },
+  gateMicNoDeviceHint: {
+    en: 'This device is not reporting a microphone. You can keep typing.',
+    yue: '呢部機報唔到有咪高峰。你可以照打字。',
+    zh: '这台设备没有报告麦克风。你可以继续打字。',
+    ja: 'この端末はマイクを認識していません。入力は続けられます。',
+  },
+  gateMicErrorHint: {
+    en: 'That was a temporary failure, not a block. Tap again.',
+    yue: '今次係一時失誤，唔係封鎖。再撳一次。',
+    zh: '这只是暂时失败，不是被封鎖。再点一次。',
+    ja: '一時的な失敗で、ブロックではありません。もう一度押してください。',
+  },
+  // The mic self-test: a granted permission is NOT proof that speech works.
+  gateSpeechIdle: {
+    en: 'Tap “Turn on microphone” and this will check whether speech input really works here.',
+    yue: '撳「開咪高峰」，呢度會順便檢查語音輸入係咪真係用得。',
+    zh: '点「开启麦克风」，这里会顺便检查语音输入是否真的可用。',
+    ja: '「マイクをオンにする」を押すと、音声入力が本当に使えるかも確認します。',
+  },
+  gateSpeechChecking: {
+    en: 'Checking speech input…',
+    yue: '檢查緊語音輸入…',
+    zh: '正在检查语音输入…',
+    ja: '音声入力を確認しています…',
+  },
+  gateSpeechOk: {
+    en: 'Microphone works — she can hear you.',
+    yue: '咪高峰用得——佢聽到你講嘢。',
+    zh: '麦克风可用——她听得到你说话。',
+    ja: 'マイクは使えます——彼女に声が届きます。',
+  },
+  gateSpeechBlocked: {
+    en: 'Microphone blocked — allow it in this site’s settings, then test again.',
+    yue: '咪高峰被封鎖——喺呢個網站嘅設定度允許返，再試一次。',
+    zh: '麦克风被阻止——请在此网站的设置中允许，然后重新测试。',
+    ja: 'マイクがブロックされています——このサイトの設定で許可してから、もう一度テストしてください。',
+  },
+  gateSpeechUnsupported: {
+    en: 'This browser cannot do speech input — on iPhone use Safari, or type instead.',
+    yue: '呢個瀏覽器做唔到語音輸入——iPhone 就用 Safari，或者打字。',
+    zh: '此浏览器无法进行语音输入——在 iPhone 上请用 Safari，或者打字。',
+    ja: 'このブラウザは音声入力ができません——iPhone は Safari を使うか、入力してください。',
+  },
+  gateSpeechBusy: {
+    en: 'The microphone is busy — another app or tab is using it. Close that, then test again.',
+    yue: '咪高峰俾其他程式用緊——關咗佢，再試一次。',
+    zh: '麦克风正被占用——先关掉另一个应用或标签页，再测试一次。',
+    ja: 'マイクが使用中です——他のアプリやタブを閉じてから、もう一度テストしてください。',
+  },
+  gateSpeechNoDevice: {
+    en: 'No microphone found — connect one, then test again. Typing still works.',
+    yue: '搵唔到咪高峰——接返一個，再試一次。打字一樣得。',
+    zh: '未找到麦克风——请连接一个，再测试一次。打字仍然可用。',
+    ja: 'マイクが見つかりません——接続してから、もう一度テストしてください。入力は使えます。',
+  },
+  gateSpeechUnreachable: {
+    en: 'Speech service unreachable — the microphone works, but the browser’s speech service did not answer. Try again, change network, or type; on iPhone, Safari usually works.',
+    yue: '連唔到語音識別服務——個咪冇問題，但瀏覽器嘅語音服務冇回應。再試、換網絡，或者打字；iPhone 用 Safari 通常得。',
+    zh: '无法连接语音识别服务——麦克风没有问题，但浏览器的语音服务没有响应。请重试、换网络，或者打字；iPhone 用 Safari 通常可用。',
+    ja: '音声認識サービスに接続できません——マイクは正常ですが、ブラウザの音声サービスが応答しません。再試行するか、ネットワークを変える、または入力してください。iPhone の Safari は通常動作します。',
+  },
+  gateSpeechError: {
+    en: 'Speech input did not start — that was a temporary failure. Tap “Turn on microphone” to try again, or type.',
+    yue: '語音輸入開唔到——今次係一時失誤。撳「開咪高峰」再試，或者打字。',
+    zh: '语音输入未能启动——这只是暂时失败。请点「开启麦克风」再试，或者打字。',
+    ja: '音声入力が起動しませんでした——一時的な失敗です。「マイクをオンにする」でもう一度試すか、入力してください。',
+  },
+  // The three-item checklist at the door (2026-12-05).
+  gateVoiceTitle: {
+    en: 'Voice and sound',
+    yue: '聲音',
+    zh: '声音',
+    ja: '声',
+  },
+  gateVoiceStateOn: {
+    en: 'Voice is on and not muted — you will hear her.',
+    yue: '聲音開住，冇靜音——你會聽到佢講嘢。',
+    zh: '声音已开，没有静音——你会听到她说话。',
+    ja: '声はオンでミュートされていません。彼女の声が聞こえます。',
+  },
+  gateVoiceStateOff: {
+    en: 'Voice is still muted — turn it on so you can hear her.',
+    yue: '聲音仲係靜音——開返佢，先會聽到佢。',
+    zh: '声音仍是静音——开启后才能听到她。',
+    ja: '声がまだミュートです。オンにすると彼女の声が聞こえます。',
+  },
+  gateVoiceOn: {
+    en: 'Turn on voice',
+    yue: '開返聲音',
+    zh: '开启声音',
+    ja: '声をオンにする',
+  },
+  gateVoiceOnAria: {
+    en: 'Turn on her voice and unmute all sound',
+    yue: '開返佢把聲，順便取消全部靜音',
+    zh: '开启她的声音，并取消全部静音',
+    ja: '彼女の声をオンにして、すべてのミュートを解除',
+  },
+  gateItemDone: {
+    en: 'On',
+    yue: '開好',
+    zh: '已开',
+    ja: 'オン',
+  },
+  gateItemNeedsYou: {
+    en: 'Needs you',
+    yue: '等你',
+    zh: '待开启',
+    ja: '要設定',
   },
   gateEnter: {
     en: 'Enter Amoji',
@@ -1773,12 +2022,24 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     zh: '跳过',
     ja: 'スキップ',
   },
-  preChatGateTitle: { en: 'Turn on voice chat', yue: '開聲傾偈', zh: '开启语音聊天', ja: 'ボイスチャットをオンに' },
+  preChatGateTitle: { en: 'Turn on voice and microphone', yue: '開好聲同咪，先入去', zh: '先开好声音和麦克风', ja: '声とマイクをオンにしてから' },
   preChatGateLead: {
-    en: 'Before you meet her, confirm sound, microphone, and location on this page. This is a voice companion — typing alone will feel broken.',
-    yue: '見佢之前，喺呢一頁一次過確認聲、咪高峰同位置。Amoji 係語音伙伴——淨係打字會好似壞咗咁。',
-    zh: '见她之前，请在这一页一次确认声音、麦克风和位置。Amoji 是语音伙伴——只打字会像坏了一样。',
-    ja: '会う前に、このページでスピーカー・マイク・位置情報をまとめて確認。音声コンパニオンなので、入力だけだと壊れたように感じます。',
+    en: 'Before you go into the chat room, switch on all voice and the microphone on this page. If you skip the microphone you can still type.',
+    yue: '入傾偈房之前，喺呢一頁一次過開好所有聲同咪高峰。唔開咪都得，你一樣可以打字。',
+    zh: '进入聊天室之前，请在这里一次开好所有声音和麦克风。不开启麦克风也可以，你一样可以打字。',
+    ja: 'チャットルームに入る前に、ここで声とマイクをまとめてオンにしてください。マイクをスキップしても、入力はできます。',
+  },
+  preChatChecklistTitle: {
+    en: 'Three things to switch on',
+    yue: '入去之前，開好呢三樣',
+    zh: '进入之前，先开好这三样',
+    ja: '入る前に、この3つをオンに',
+  },
+  preChatChecklistNote: {
+    en: 'Voice and the microphone are what make her feel alive. The microphone is optional — you can still type.',
+    yue: '有聲同有咪，佢先似真嘅。咪高峰係可選嘅，你一樣可以打字。',
+    zh: '有声音和麦克风，她才像真的。麦克风是可选的，你一样可以打字。',
+    ja: '声とマイクがあると、彼女が生きているように感じます。マイクは任意で、入力だけでも大丈夫です。',
   },
   preChatEnterChat: { en: 'Enter chat room', yue: '入傾偈房', zh: '进入聊天室', ja: 'チャットに入る' },
   preChatUnmuteHint: {
@@ -1792,6 +2053,31 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     yue: '聲測試 OK——可以繼續，或者下一步允許咪高峰。',
     zh: '声音测试 OK——可以继续，或下一步允许麦克风。',
     ja: '音チェックOK——続けても、次にマイクを許可しても大丈夫です。',
+  },
+  // J-008: the room says plainly that sound is off instead of being silent.
+  chatSoundOffTitle: {
+    en: 'Sound is off in this room',
+    yue: '呢間房而家冇聲',
+    zh: '这个聊天室现在没有声音',
+    ja: 'この部屋は音がオフです',
+  },
+  chatSoundOffBody: {
+    en: 'You came in without the sound check, so the browser keeps her voice muted. Tap to switch sound on.',
+    yue: '你冇做聲音測試就入咗嚟，瀏覽器會鎖住佢把聲。撳一下開返聲。',
+    zh: '你没有做声音测试就进来了，浏览器会锁住她的声音。点一下打开声音。',
+    ja: '音のテストをせずに入ったため、ブラウザが彼女の声を止めています。タップで音をオンにできます。',
+  },
+  chatSoundOffFix: {
+    en: 'Turn sound on',
+    yue: '開返聲',
+    zh: '打开声音',
+    ja: '音をオンにする',
+  },
+  chatSoundOffDismiss: {
+    en: 'Dismiss sound notice',
+    yue: '收埋呢個提示',
+    zh: '关闭声音提示',
+    ja: '音の通知を閉じる',
   },
   settingsAdultOnly: {
     en: '18+ · adult only',

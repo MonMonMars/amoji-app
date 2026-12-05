@@ -2202,8 +2202,11 @@ export default function ChatPanel({
   const beginVoiceMode = async (opts?: { cutCompanion?: boolean }) => {
     if (micModeRef.current) return;
     if (!listenSupported()) {
-      window.alert(t(lang, 'micUnsupported'));
+      // iPhone Chrome is WKWebView and has no SpeechRecognition. Do not alert
+      // (a modal is unusable advice on iOS) and do not light the orb: the
+      // persistent notice names Safari and typing stays available.
       setMicIssue('no-speech-api');
+      setMicDismissed(true);
       return;
     }
     await waitForVadRelease();
@@ -2359,7 +2362,6 @@ export default function ChatPanel({
         return;
       }
       if (probe.outcome === 'unsupported') {
-        window.alert(t(lang, 'micUnsupported'));
         setMicIssue(probe.issue ?? 'no-speech-api');
         setMicDismissed(true);
         return;
@@ -2386,6 +2388,17 @@ export default function ChatPanel({
 
   // Copy for the failure notice is derived here so the render stays tiny.
   const micCopy = micIssue ? micIssueCopy(micIssue, lang) : null;
+
+  // A browser with no SpeechRecognition at all (iPhone Chrome/WKWebView) must
+  // say so on arrival. Without this, auto-open returned early and the hero mic
+  // still rendered as an inviting, glowing orb over a recognizer that does not
+  // exist — the owner's "mic still not working" with nothing on screen.
+  useEffect(() => {
+    if (!listenSupported()) {
+      setMicIssue('no-speech-api');
+      setMicDismissed(true);
+    }
+  }, []);
 
   // Grok-style: mic opens as soon as you enter chat (default ON). Do not wait
   // for the open cheer — cutCompanion:false keeps her greeting while listening.
@@ -2951,8 +2964,24 @@ export default function ChatPanel({
           type="button"
           onClick={() => mic()}
           data-mic-issue={micIssue ?? undefined}
-          title={listening ? t(lang, 'micTitle') : micDismissed ? t(lang, 'micOff') : t(lang, 'micTitle')}
-          aria-label={listening ? t(lang, 'micTitle') : micDismissed ? t(lang, 'micOff') : t(lang, 'micTitle')}
+          title={
+            micIssue === 'no-speech-api'
+              ? t(lang, 'micVoiceUnavailable')
+              : listening
+                ? t(lang, 'micTitle')
+                : micDismissed
+                  ? t(lang, 'micOff')
+                  : t(lang, 'micTitle')
+          }
+          aria-label={
+            micIssue === 'no-speech-api'
+              ? t(lang, 'micVoiceUnavailable')
+              : listening
+                ? t(lang, 'micTitle')
+                : micDismissed
+                  ? t(lang, 'micOff')
+                  : t(lang, 'micTitle')
+          }
           aria-pressed={listening}
           className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-black/55 transition active:scale-95"
           style={
