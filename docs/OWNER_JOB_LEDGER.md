@@ -48,10 +48,12 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | ID | Title | Status |
 |----|-------|--------|
 | `J-003` | Illustrated cards for cast 30–38 | parked |
-| `J-008` | Mic stuck off / cannot re-enable | open — regression, fails on both devices |
+| `J-008` | Mic stuck off / cannot re-enable | open — cause: browser permission denial |
 | `J-016` | BGM too loud / female voices flat | open |
 | `J-022` | Streaming/YouTube music instead of pre-download | blocked |
 | `J-024` | Poke voice button + new TTS audit | in progress |
+| `J-025` | Pose button in the chat room for previewing | open |
+| `J-026` | BGM much quieter | open |
 | `J-001` | 89-character cast list on `/cast` | shipped, awaiting phone |
 | `J-002` | Restore the 12 illustrated cards | shipped, awaiting phone |
 | `J-004` | Nine owner-chosen poses/dances | shipped, awaiting phone |
@@ -144,6 +146,13 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 - **Opened:** 2026-12-02
 - **Status:** shipped, awaiting phone
+- **2026-12-05 owner clarification (asked because agents had been guessing):**
+  - *"The 89 characters … should they be playable 3D companions, or gallery cards?"* → **playable**.
+  - *"The nine poses/motions — do all nine need to be on the curated rail?"* → **"Put pose button at the
+    chat room and let me see how the work in my model first."** So the deliverable is a **pose button in
+    the chat room** that applies a pose to the character the owner is currently looking at, so they can
+    preview it on their own model before it is committed to a rail. This supersedes "does it belong on
+    the curated rail" — that decision is deferred until the owner has previewed.
 - **2026-12-05 update:** all nine resolved. Five were already live (`C112` #102, `C113` #103,
   `C114` #104, `C121` #114, `Shapeweld_HappyIdle` #133). `C118`/`C119` were retired on a broken
   16-node rig map and are re-converted with the 23-node Sam map and un-retired. `C125`
@@ -176,6 +185,13 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 - **Opened:** 2026-11-29
 - **Status:** shipped, awaiting phone
+- **2026-12-05 owner clarification — direction changed to DELETE:** asked *"do you want the
+  duplicates removed, or kept but made to sound different?"* the owner chose
+  **"Delete the duplicate buttons."** The shipped work instead **kept** overflow buttons and
+  labelled them `≈ same system voice`. That is now the wrong behaviour and needs reversing: where
+  two buttons resolve to the same speaker and cannot be differentiated, the extra button is
+  **removed**, not annotated. The honest-label work stays useful only for the transient case where a
+  device reports fewer voices than the row was built for.
 - **2026-12-05 update — two distinct causes found and fixed:**
   1. The device `speechSynthesis` fallback discarded the button identity and took the first voice
      matching the gender, so every female button in a language resolved to one speaker
@@ -331,6 +347,10 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Honest limit:** this is a deterministic **extractive** summary (real source sentences, promo
   dropped, length capped), not an LLM. The static GitHub Pages build has no model at this step.
 - **Tests:** `news-summary.test.ts` 15 + `news-chrome-series.test.ts` 13 = 28 green; `live-tools.test.ts` 111 green.
+- **2026-12-05 owner clarification — longer:** asked whether the length was right, the owner chose
+  **longer, 4–5 sentences with more detail**. The shipped budget is 200 CJK chars / 3 beats, which
+  produces the approved 126-character example. It must be widened to roughly 4–5 sentences while
+  still dropping promo tails, keeping `12月5日`/`啟德主場館` intact and never splitting a digit from CJK.
 - **Owner:** "The news phase button still non sense. You should summarize first and read."
 - **Source:** owner report of 2026-12-05, routed to the news task brief. Earlier verbatim reports:
   "and not directlly read the news online, better make a summary from it." (2026-11-29 18:35) and
@@ -605,6 +625,39 @@ This table is a regenerated index, not the record. The numbered rows below are p
   voice would lift it.
 - **When done:** append the new clips wired, the TTS verdict table, and the MB added to
   `apps/web/public/`.
+
+### J-025 — Pose button in the chat room, so the owner can preview a pose on their model
+
+- **Opened:** 2026-12-05
+- **Status:** open
+- **Owner:** "Put pose button at the chat room and let me see how the work in my model first"
+- **Why:** the nine poses from `J-004` are wired into the idle/dance library, but the owner cannot
+  judge them on their own character before they are committed to a curated rail. This row is the
+  preview surface: a button in the chat room that applies a chosen pose to the character on stage so
+  he can look at it on the model he actually uses.
+- **Changed:** nothing yet.
+- **Evidence:** the pose clips exist and are playable (`idle-library.ts`, `lib_C197`/`lib_C198`,
+  `dance-clip-sources.ts`); the app already applies poses to the live VRM through
+  `apps/web/lib/vrm/plant-feet.ts` and the idle picker. Reuse that path rather than a second one.
+- **Remains:** add the chat-room control, wire it to the existing pose application path, and let the
+  owner preview. Whether any pose graduates to a curated rail is the owner's call **after**
+  previewing. **Not done.**
+
+### J-026 — BGM is too loud; make it much quieter
+
+- **Opened:** 2026-12-05
+- **Status:** open
+- **Owner:** "BGM too loud" (see `J-016`), clarified 2026-12-05 as **"much quieter — barely audible
+  under her voice"**.
+- **Why it could not close before:** "too loud" had no target, so any change would have been a guess.
+  The target is now explicit: the music bed must sit well below her speaking voice.
+- **Comply:** lower the chat music bed substantially rather than by a token amount, and keep it
+  resolvable — the owner wants to hear her, not silence the music entirely.
+- **Changed:** nothing yet.
+- **Evidence:** no phone row; `J-016` records the original report and remains open alongside this
+  row. The music bed lives in the chat audio path, not in `public/`.
+- **Remains:** measure the current level against her TTS output, lower the bed, and verify on a phone
+  that speech is clearly dominant. **Not done.**
 
 ---
 
