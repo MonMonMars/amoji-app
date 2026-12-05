@@ -77,6 +77,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-028` | Pre-chat pop-up turning on voice + mic | in progress |
 | `J-029` | Hide poke voice until the mic is confirmed | open |
 | `J-030` | Chat opens silent — audio gate skipped | in progress |
+| `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | open |
 
 ---
 
@@ -953,6 +954,50 @@ This table is a regenerated index, not the record. The numbered rows below are p
   the owner confirms sound and mic on his phone.
 - **Remains:** the fix, then a release, then **live verification by fetching `revision.txt` before the
   owner is asked to test** (bible rule 12). **Not done.**
+- **2026-12-05 owner decision — ship this alone.** Asked whether to release the fix on its own or hold it
+  to bundle the other pending work, the owner chose **"Ship this fix on its own as soon as it's ready."**
+  So the release for this row contains **only** the audio-gate fix. Do **not** fold in the poke voice
+  (`J-024`/`J-029`), the pose button (`J-025`), the BGM change (`J-026`), the card art (`J-003`) or the
+  male poke voices. One change, so a failed phone test can only mean one thing.
+
+### J-031 — Left idle rail: keep only chips 8 and 9, replace 1–7 with other poses
+
+- **Opened:** 2026-12-05 (22:21 HKT)
+- **Status:** open
+- **Owner:** "In the chat room. Only keep 8 and 9 the idle pose on the left side. And delete and
+  replace 1 to 7 to another poses."
+- **What is actually on the rail today** (dumped from `resolveIdleRail()`, not assumed):
+
+  | # | clipId | situation |
+  |---|---|---|
+  | 1 | `IdleInnersceneSam` | Settled |
+  | 2 | `IdleRpmFStanding001` | Relaxed |
+  | 3 | `IdleMixamoIdle` | Attentive |
+  | 4 | `IdleMixamoBreathing` | Breathe |
+  | 5 | `IdleMixamoHappy` | Cheerful |
+  | 6 | `lib_C156` | Celebrate |
+  | 7 | `lib_C157` | Wave |
+  | **8** | **`lib_C158`** | **Street — KEEP** |
+  | **9** | **`lib_C159`** | **ShowOff — KEEP** |
+
+  So "keep 8 and 9" means keeping **Street** and **ShowOff**, and removing the seven calm/neutral
+  poses that currently precede them. Note what that implies: the two he wants kept are the most
+  expressive rows, so the seven replacements must not be filled with more calm standing idles.
+- **Constraint that makes this non-trivial:** `resolveIdleRail()` in `lib/idle-rail-poses.ts` builds the
+  rail from the owner 採用 list plus enabled rail toggles, then **tops up from the table to reach the
+  9-chip minimum** (`IDLE_RAIL_MIN = 9`). Slots 6–9 are currently **top-up**, not owner picks. Simply
+  deleting rows will re-top-up with the same table order and silently undo the change. The replacement
+  must be an explicit owner pick, or the table order must change.
+- **Ambiguity — resolved by asking, not guessing:** "replace 1 to 7 to another poses" does not name the
+  seven. Which seven they are is the owner's aesthetic call; an agent choosing silently is exactly the
+  behaviour that produced the earlier "you did something totally off" complaint.
+- **Remains:** the owner's choice of seven replacements, then the rail change, then his look at it.
+  **Not done.**
+- **Changed:** nothing yet — the current rail was dumped read-only to establish the table above.
+- **Evidence:** `resolveIdleRail()` output at 22:2x HKT shows 5 owner rows + 4 top-up rows (`lib_C156`,
+  `lib_C157`, `lib_C158`, `lib_C159`), so slots 6–9 are filler from table order. `IDLE_RAIL_MIN = 9`
+  and `IDLE_RAIL_MAX = 12` in `lib/idle-rail-poses.ts`. The curated pool holds 39 numbered rows, so
+  there is ample material to replace 1–7 without creating new clips.
 
 ---
 
