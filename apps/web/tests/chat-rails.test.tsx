@@ -156,7 +156,13 @@ describe('2D faces (Pixel / Mira) get the rails without covering the face', () =
     // the same one switch and are still hidden for a whole game session.
     expect(chat).toContain('{bootReady && !chromeHidden && !inStory && !leaving && (');
     expect(chat).toContain('const chromeHidden = gameChromeHidden || starScene;');
-    expect(chat).not.toContain('!inStory && !leaving && !faceOnly');
+    // Scope the no-faceOnly guard to the rails block: the pose preview (J-025)
+    // is a separate control and is intentionally hidden on a 2D face, which has
+    // no body to pose. The RAILS must still render for face2d.
+    const railsStart = chat.indexOf('<ChatIdlePokeRails');
+    const rails = chat.slice(railsStart, chat.indexOf('/>', railsStart));
+    expect(rails).not.toContain('faceOnly');
+    expect(rails.length).toBeGreaterThan(0);
     // A pinned pose still does something visible on a face-only companion.
     expect(chat).toContain('poseExpression');
   });

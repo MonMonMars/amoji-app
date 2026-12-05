@@ -71,8 +71,8 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-022` | Stream music instead of pre-downloading | blocked |
 | `J-023` | Chat history words stick to background | shipped, awaiting phone |
 | `J-024` | Poke voice button + TTS audit — **no 2nd JA female voice exists** | in progress, hidden |
-| `J-025` | Pose button in the chat room for previewing | open |
-| `J-026` | BGM much quieter | open |
+| `J-025` | Pose button in the chat room for previewing | shipped, awaiting phone |
+| `J-026` | BGM much quieter | shipped, awaiting phone |
 | `J-027` | Protect `main` from direct pushes | done |
 | `J-028` | Pre-chat pop-up turning on voice + mic | in progress |
 | `J-029` | Hide poke voice until the mic is confirmed | open |
@@ -810,35 +810,47 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-025 — Pose button in the chat room, so the owner can preview a pose on their model
 
 - **Opened:** 2026-12-05
-- **Status:** open
+- **Status:** shipped, awaiting phone
 - **Owner:** "Put pose button at the chat room and let me see how the work in my model first"
 - **Why:** the nine poses from `J-004` are wired into the idle/dance library, but the owner cannot
   judge them on their own character before they are committed to a curated rail. This row is the
   preview surface: a button in the chat room that applies a chosen pose to the character on stage so
   he can look at it on the model he actually uses.
-- **Changed:** nothing yet.
-- **Evidence:** the pose clips exist and are playable (`idle-library.ts`, `lib_C197`/`lib_C198`,
-  `dance-clip-sources.ts`); the app already applies poses to the live VRM through
-  `apps/web/lib/vrm/plant-feet.ts` and the idle picker. Reuse that path rather than a second one.
-- **Remains:** add the chat-room control, wire it to the existing pose application path, and let the
-  owner preview. Whether any pose graduates to a curated rail is the owner's call **after**
-  previewing. **Not done.**
+- **Changed:** 2026-12-06 — a small `姿` chip at the bottom of the LEFT rail band opens an upward
+  popup of every playable clip — the owner's nine first (each tagged by real type), then Dances /
+  Martial forms / Other. A pick applies through the existing `idleClip` path (`CompanionCanvas` →
+  `playNamedIdle` → `playClipAsIdle`), so `plant-feet.ts` keeps the freed/planted decision; the
+  preview is a separate pin (`amoji.posePreview.v1`) and never touches `amoji.idlePick.v6` or the
+  25-chip rail. Files: `lib/pose-picker.ts` (new), `components/PosePicker.tsx` (new),
+  `app/chat/page.tsx`, `lib/prefs.ts` (13 strings × 4 languages), `lib/vrm/plant-feet.ts`
+  (`isMartialFlowClip`); `ChatIdlePokeRails.tsx` already reserved the slot on `main`. Release
+  `r2026-12-05.370`.
+- **Evidence:** 2026-12-06 — `tests/pose-picker.test.tsx` 18/18, `chat-rails.test.tsx` 38/38,
+  `idle-picker-c-numbers.test.ts` 21/21; full suite 480 files / 3739 passed / 8 skipped;
+  `npx tsc --noEmit` clean; `node scripts/check-repo-hygiene.mjs` ok. Live proof appended after the
+  Pages deploy.
+- **Remains:** owner phone preview — does the chip open, and can he see each pose on his own model?
+  Whether any pose graduates to a curated rail stays his call **after** previewing. **Not done.**
 
 ### J-026 — BGM is too loud; make it much quieter
 
 - **Opened:** 2026-12-05
-- **Status:** open
+- **Status:** shipped, awaiting phone
 - **Owner:** "BGM too loud" (see `J-016`), clarified 2026-12-05 as **"much quieter — barely audible
   under her voice"**.
 - **Why it could not close before:** "too loud" had no target, so any change would have been a guess.
   The target is now explicit: the music bed must sit well below her speaking voice.
 - **Comply:** lower the chat music bed substantially rather than by a token amount, and keep it
   resolvable — the owner wants to hear her, not silence the music entirely.
-- **Changed:** nothing yet.
-- **Evidence:** no phone row; `J-016` records the original report and remains open alongside this
-  row. The music bed lives in the chat audio path, not in `public/`.
-- **Remains:** measure the current level against her TTS output, lower the bed, and verify on a phone
-  that speech is clearly dominant. **Not done.**
+- **Changed:** 2026-12-06 — `BGM_IDLE_TRIM` 0.55 → 0.20 (≈ −14 dB, ~8.8 dB quieter than the `.364`
+  ship) and `BGM_DUCK_DB` −12 → −15 dB in `lib/bgm-mix.ts`; target constants updated to −24 dB idle
+  / −39 dB speaking. Comment corrections in `lib/music.ts`; `bgm-duck-balance.test.ts` updated and
+  `bgm-quiet-bed.test.ts` added. Release `r2026-12-05.370`.
+- **Evidence:** 2026-12-06 — `bgm-quiet-bed.test.ts` 6/6, `bgm-duck-balance.test.ts` 12/12; full
+  suite 480 files / 3739 passed / 8 skipped; `npx tsc --noEmit` clean. Live proof appended after the
+  Pages deploy.
+- **Remains:** measure on the owner's phone that her voice is clearly dominant and the bed is still
+  resolvable when she is silent. `J-016`'s flat/robotic female-voice half stays open. **Not done.**
 
 ### J-027 — Protect `main` from direct pushes
 

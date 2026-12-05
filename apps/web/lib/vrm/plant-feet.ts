@@ -131,6 +131,15 @@ export function clipFreesFeet(clipId: string | null | undefined): boolean {
   );
 }
 
+/**
+ * Idle-rail martial forms (Rokoko kata / tai chi). Exported so the chat pose
+ * preview can label the groups honestly: C121 is a martial form, NOT a dance,
+ * and must never be listed under a dance heading.
+ */
+export function isMartialFlowClip(clipId: string | null | undefined): boolean {
+  return !!clipId && MARTIAL_FLOW_CLIP_IDS.has(clipId);
+}
+
 /** Dance / music clips that must keep leg motion for beat matching. */
 export function clipDrivesDanceLegs(clipId: string | null | undefined): boolean {
   return !!clipId && DANCE_LEG_CLIP_IDS.has(clipId);
