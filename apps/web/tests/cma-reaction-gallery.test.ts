@@ -7,6 +7,7 @@ import {
   CMA_REACTION_KEEP_CODES,
   CMA_REACTION_OWNER_DELETE_CODES,
   CMA_REACTION_RANGE,
+  POKE_BODY_POKE_VOICE_FAMILY,
   clearSkippedCmaReactionPicks,
   countCmaReactionPicks,
   cmaCodeFromPath,
@@ -294,26 +295,29 @@ describe('poke SFX inventory + selection → playback pool', () => {
     expect(path).toMatch(/CMA003\d+/);
   });
 
-  it('recordedPokeClip stays zone-stable; Want does not rotate; Skip falls back', () => {
+  it('body poke answers rail chip 2 (oh) for every zone; Want does not rotate', () => {
     const store = mockStorage();
     store.set(CMA_REACTION_GALLERY_KEY, '{}');
     forgetCmaReactionPickCache();
     resetWantedCmaReactionRotation();
 
-    expect(recordedPokeClip('female', 'belly')).toContain('CMA00363');
-    expect(recordedPokeClip('female', 'torso')).toContain('CMA00350');
-    expect(recordedPokeClip('female', 'head')).toContain('CMA00354');
-    expect(recordedPokeClip('male', 'chest')).toContain('CMA00318');
+    // Owner 2026-12-05 (J-035): "use either 2 or 7 for the poke voice." Chip 2
+    // is family `oh`, so every body location answers with it — one sound per
+    // tap, both genders, no rotation and no per-zone variation any more.
+    expect(POKE_BODY_POKE_VOICE_FAMILY).toBe('oh');
+    for (const zone of ['belly', 'torso', 'head', 'chest', 'nonsense']) {
+      expect(recordedPokeClip('female', zone), zone).toContain('CMA00480');
+    }
+    expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'head'));
+    expect(recordedPokeClip('male', 'chest')).toContain('CMA00560');
 
-    // Wanting other clips must not steal another location's sound.
+    // Wanting other clips must not steal the body-poke answer.
     setCmaReactionVerdict('CMA00363', 'want');
     setCmaReactionVerdict('CMA00366', 'want');
-    expect(recordedPokeClip('female', 'belly')).toContain('CMA00363');
-    expect(recordedPokeClip('female', 'head')).toContain('CMA00354');
-    expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'head'));
+    expect(recordedPokeClip('female', 'belly')).toContain('CMA00480');
 
-    // Skip this zone's clip → gender default, not a rotating Wanted pick.
-    setCmaReactionVerdict('CMA00354', 'skip');
-    expect(recordedPokeClip('female', 'head')).toContain('CMA00351');
+    // Skipping the body take is the only way back to the owner zone table.
+    setCmaReactionVerdict('CMA00480', 'skip');
+    expect(recordedPokeClip('female', 'head')).toContain('CMA00354');
   });
 });

@@ -178,11 +178,20 @@ describe('numbered chips: idle left, poke voice right', () => {
     // The defect was seven sentences in one TTS voice. Assert the recorded
     // layer is seven DIFFERENT files/families — not seven distinct labels.
     expect(new Set(POKE_VOICE_CHIPS.map((c) => c.family)).size).toBe(7);
-    expect(new Set(POKE_VOICE_CHIPS.map((c) => c.code)).size).toBe(7);
-    expect(new Set(POKE_VOICE_CHIPS.map((c) => c.file)).size).toBe(7);
+    // Owner 2026-12-05 (J-035): chips 2/6/7 keep their families, the other four
+    // slots are new voices. Still seven DIFFERENT reactions, one per button.
     expect(POKE_VOICE_CHIPS.map((c) => c.family)).toEqual([
-      'ouch', 'oh', 'what', 'yelp', 'arrr', 'huh', 'gasp',
+      'ouch', 'oh', 'ah', 'grunt', 'argh', 'huh', 'gasp',
     ]);
+    // Six female takes: chip 5 (`argh`) has no female recording on purpose, so
+    // its default code/file are null rather than a mislabelled male clip.
+    const femaleCodes = POKE_VOICE_CHIPS.map((c) => c.code).filter((c): c is string => c != null);
+    const femaleFiles = POKE_VOICE_CHIPS.map((c) => c.file).filter((f): f is string => f != null);
+    expect(femaleCodes).toHaveLength(6);
+    expect(new Set(femaleCodes).size).toBe(6);
+    expect(new Set(femaleFiles).size).toBe(6);
+    expect(POKE_VOICE_CHIPS[4]!.family).toBe('argh');
+    expect(POKE_VOICE_CHIPS[4]!.code).toBeNull();
     const html = markup('en');
     for (let n = 1; n <= 7; n += 1) {
       expect(html, `poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
@@ -423,7 +432,9 @@ describe('rails are passive overlay-free chips', () => {
     expect(chat).not.toContain('idlePickerOpen');
     expect(chat).not.toContain('<IdlePickerSheet');
     // The right rail is the one-shot SFX player, not the spoken poke path.
-    expect(chat).toContain('playPokeRailSfx(variant)');
+    // J-035 keeps the J-024 gender pass-through: a male character must hear the
+    // male table, and a family with no male take stays silent.
+    expect(chat).toContain('playPokeRailSfx(variant, rosterGender(character.id))');
     expect(chat).not.toContain("playPokeBurst(character.id, prefs.lang, 'torso', variant)");
     // Body-hit pokes still use playPokeBurst inside the chat panel.
     expect(read('components/ChatPanel.tsx')).toContain('playPokeBurst');

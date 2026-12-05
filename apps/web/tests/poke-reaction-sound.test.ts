@@ -24,7 +24,7 @@ import {
   pokeZoneClipPaths,
   recordedPokeClip,
 } from '../lib/voice-clips';
-import { CMA_REACTION_GALLERY, cmaCodeFromPath } from '../lib/cma-reaction-gallery';
+import { CMA_REACTION_GALLERY, POKE_BODY_POKE_VOICE_FAMILY, cmaCodeFromPath, pokeReactionSfx } from '../lib/cma-reaction-gallery';
 import { POKE_REACTION_MS } from '../lib/poke-hit';
 import { LineQueue } from '../lib/speech-queue';
 
@@ -70,11 +70,17 @@ describe('poke reaction sound: files and gender', () => {
     }
   });
 
-  it('female zones are distinguishable; every male zone has a male clip', () => {
-    expect(recordedPokeClip('female', 'head')).not.toBe(recordedPokeClip('female', 'belly'));
-    expect(recordedPokeClip('female', 'chest')).not.toBe(recordedPokeClip('female', 'torso'));
+  it('answers every body tap with the owner chip-2 take, gender-correct', () => {
+    // Owner 2026-12-05 (J-035): "use either 2 or 7 for the poke voice" — chip 2
+    // (`oh`) now answers every body location, so zones no longer vary. What must
+    // still hold: the answer is stable and a male never gets the female take.
+    expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'belly'));
+    expect(recordedPokeClip('female', 'head')).toContain('CMA00480_universal_female_oh.mp3');
+    expect(recordedPokeClip('male', 'head')).toBe(recordedPokeClip('male', 'belly'));
+    expect(recordedPokeClip('male', 'head')).toContain('CMA00560_universal_male_oh.mp3');
     for (const zone of ZONES) {
-      expect(recordedPokeClip('male', zone)).toMatch(/CMA00318_universal_male_effort\.mp3$/);
+      expect(recordedPokeClip('male', zone), zone).toMatch(/_male_/);
+      expect(recordedPokeClip('female', zone), zone).toMatch(/_female_/);
     }
   });
 
@@ -288,8 +294,16 @@ describe('poke SFX is wired through one call site with the hit zone', () => {
     expect(page).toContain('setPokeZone(zone)');
   });
 
-  it('the owner zone table is the only source (no parallel poke clip registry)', () => {
-    expect(RECORDED_POKE_ZONE.female.chest).toBe(recordedPokeClip('female', 'breast'));
-    expect(RECORDED_POKE_ZONE.male.chest).toBe(recordedPokeClip('male', 'belly'));
+  it('the body-poke answer is rail chip 2 — no parallel poke clip registry', () => {
+    // Owner 2026-12-05 (J-035): the body poke resolves the SAME family the rail
+    // chip 2 plays, through the one gallery table. Aliases still land together.
+    const oh = pokeReactionSfx(POKE_BODY_POKE_VOICE_FAMILY, 'female');
+    expect(oh).not.toBeNull();
+    expect(recordedPokeClip('female', 'chest')).toBe(recordedPokeClip('female', 'breast'));
+    expect(recordedPokeClip('female', 'chest')).toContain(oh!.file);
+    expect(recordedPokeClip('male', 'belly')).toBe(recordedPokeClip('male', 'chest'));
+    expect(recordedPokeClip('male', 'belly')).toContain(
+      pokeReactionSfx(POKE_BODY_POKE_VOICE_FAMILY, 'male')!.file,
+    );
   });
 });

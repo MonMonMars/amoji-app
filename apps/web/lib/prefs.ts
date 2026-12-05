@@ -248,6 +248,12 @@ export type StrKey =
   // in-room trigger rails (owner 2026-11-30): numbered idle chips on the left,
   // numbered poke-voice chips on the right, nothing covering the character.
   | 'chatRailsGroupIdle' | 'chatRailsGroupPoke' | 'chatRailsIdleAria' | 'chatRailsPokeAria'
+  // Poke-voice picker (owner 2026-12-05, J-035): pin which recorded reaction
+  // answers a poke on the body, with a one-shot preview per chip.
+  | 'pokeVoiceTitle' | 'pokeVoiceOpen' | 'pokeVoiceAria' | 'pokeVoiceAuto' | 'pokeVoiceAutoDesc'
+  | 'pokeVoiceOuch' | 'pokeVoiceOh' | 'pokeVoiceWhat' | 'pokeVoiceYelp' | 'pokeVoiceArrr'
+  | 'pokeVoiceHuh' | 'pokeVoiceGasp' | 'pokeVoiceAh' | 'pokeVoiceGrunt' | 'pokeVoiceOw'
+  | 'pokeVoiceArgh'
   // One name + one situation per surviving rail pose (lib/idle-rail-poses.ts).
   | 'idlePoseAttentive' | 'idlePoseBreathe' | 'idlePoseCheerful' | 'idlePoseCelebrate'
   | 'idlePoseWave' | 'idlePoseStreet' | 'idlePoseShowOff' | 'idlePoseBashful'
@@ -882,6 +888,29 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     zh: '戳声 {n}',
     ja: 'つつき声 {n}',
   },
+  // Poke-voice picker (owner 2026-12-05, J-035). A tap pins a recorded one-shot
+  // as the answer to every body poke; Auto hands the call back to rail chip 2.
+  pokeVoiceTitle: { en: 'Poke voice', yue: '拮佢把聲', zh: '戳她声音', ja: 'つつき声' },
+  pokeVoiceOpen: { en: 'Choose poke voice', yue: '揀拮聲', zh: '选择戳声', ja: 'つつき声を選ぶ' },
+  pokeVoiceAria: {
+    en: 'Play {name}',
+    yue: '播放 {name}',
+    zh: '播放 {name}',
+    ja: '{name} を再生',
+  },
+  pokeVoiceAuto: { en: 'Auto', yue: '自動', zh: '自动', ja: '自動' },
+  pokeVoiceAutoDesc: { en: 'Body-part voice', yue: '跟身體部位', zh: '按身体部位', ja: '部位ごとの声' },
+  pokeVoiceOuch: { en: 'Ouch', yue: '哎呀', zh: '哎哟', ja: 'イタッ' },
+  pokeVoiceOh: { en: 'Oh', yue: '哦', zh: '哦', ja: 'あっ' },
+  pokeVoiceWhat: { en: 'What?', yue: '乜事？', zh: '什么？', ja: 'なに？' },
+  pokeVoiceYelp: { en: 'Yelp', yue: '嘩', zh: '啊', ja: 'キャッ' },
+  pokeVoiceArrr: { en: 'Arrr', yue: '哎呀呀', zh: '哎哟呀', ja: 'うわっ' },
+  pokeVoiceHuh: { en: 'Huh', yue: '吓？', zh: '咦？', ja: 'え？' },
+  pokeVoiceGasp: { en: 'Gasp', yue: '倒抽氣', zh: '倒吸气', ja: 'はっ' },
+  pokeVoiceAh: { en: 'Ah', yue: '啊', zh: '啊', ja: 'あー' },
+  pokeVoiceGrunt: { en: 'Grunt', yue: '哼', zh: '哼', ja: 'ぐっ' },
+  pokeVoiceOw: { en: 'Ow', yue: '痛', zh: '痛', ja: 'いた' },
+  pokeVoiceArgh: { en: 'Argh', yue: '唉呀', zh: '哎呀', ja: 'うー' },
   // Pose names — one per IDLE_RAIL_POSES row.
   idlePoseAttentive: { en: 'Attentive', yue: '留心聽', zh: '留心听', ja: '聞き上手' },
   idlePoseBreathe: { en: 'Calm breath', yue: '慢慢呼吸', zh: '慢慢呼吸', ja: '静かな呼吸' },

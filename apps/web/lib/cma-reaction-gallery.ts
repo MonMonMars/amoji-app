@@ -300,7 +300,10 @@ export const CMA_REACTION_GALLERY: readonly CmaReactionClip[] = [
   ...CMA_POKE_BATCH,
 ];
 
-export type PokeReactionFamily = 'ouch' | 'oh' | 'what' | 'yelp' | 'arrr' | 'huh' | 'gasp';
+export type PokeReactionFamily = 'ouch' | 'oh' | 'ah' | 'grunt' | 'argh' | 'huh' | 'gasp';
+
+/** Which recorded voice answers a poke. Source of truth: `rosterGender()`. */
+export type PokeReactionGender = 'female' | 'male';
 
 export interface PokeReactionSfx {
   family: PokeReactionFamily;
@@ -310,27 +313,103 @@ export interface PokeReactionSfx {
 }
 
 /**
- * The seven right-rail poke voices (owner 2026-12-01: "the right buttons are
- * the poke voice, but 1 to 7 are the same, any others?").
+ * The seven right-rail poke SLOTS, in chip order — the owner's numbering.
  *
- * One DIFFERENT recorded reaction FAMILY per chip — ouch / oh / what / yelp /
- * arrr / huh / gasp — so the seven buttons are seven sounds, not seven
- * sentences read by one TTS voice. These are one-shot SFX: never route them
- * through the speech queue or speak them as sentences. The spoken poke lines
- * remain `POKE_LINES` for body-hit pokes; they are not this rail.
+ * Owner 2026-12-05 (J-035): "the poke sound on the right, keep 2 , 6, 7, and
+ * use either 2 or 7 for the poke voice. and delete others, and move in new
+ * poke voice for me to select."
  *
- * Every entry is one of the shortest takes in its family, all from the
- * universal (language-neutral) batch.
+ *  · chips **2 / 6 / 7** keep their exact families AND files — `oh` / `huh` /
+ *    `gasp`, unchanged CMA codes (CMA00480 / CMA00496 / CMA00483);
+ *  · the other four slots are refilled. `what`, `yelp` and `arrr` are gone from
+ *    the rail entirely; `ouch` returns as a NEW take, never the deleted
+ *    CMA00449. New: `ah`, `grunt`, `argh`.
+ *
+ * The chip number is positional (`n = variant + 1` in `poke-speech.ts`), so
+ * this order is what preserves the "2, 6, 7" the owner named — never sort it.
+ *
+ * Families are DIFFERENT reactions, not different takes of one sound (owner
+ * rule 3 in the bible). A family that has no take for the character's gender is
+ * silent on that character (owner decision 2026-12-05: "Skip that sound for male
+ * characters entirely") — never cross over to the other gender's recording.
+ */
+export const POKE_RAIL_FAMILIES: readonly PokeReactionFamily[] = [
+  'ouch', 'oh', 'ah', 'grunt', 'argh', 'huh', 'gasp',
+];
+
+/**
+ * The FEMALE (and legacy default) rail: one takes from the universal
+ * (language-neutral) batch, in `POKE_RAIL_FAMILIES` order. There is no female
+ * `argh` recording, so chip 5 is absent here on purpose and stays silent for a
+ * female character. A male character must not hear these: resolve with
+ * `pokeReactionSfx(family, rosterGender(id))` instead of reading this list.
  */
 export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = [
-  { family: 'ouch', code: 'CMA00449', file: 'CMA00449_universal_female_ouch.mp3' },
+  { family: 'ouch', code: 'CMA00623', file: 'CMA00623_universal_female_ouch.mp3' },
   { family: 'oh', code: 'CMA00480', file: 'CMA00480_universal_female_oh.mp3' },
-  { family: 'what', code: 'CMA00489', file: 'CMA00489_universal_female_what.mp3' },
-  { family: 'yelp', code: 'CMA00541', file: 'CMA00541_universal_female_yelp.mp3' },
-  { family: 'arrr', code: 'CMA00536', file: 'CMA00536_universal_female_arrr.mp3' },
+  { family: 'ah', code: 'CMA00621', file: 'CMA00621_universal_female_ah.mp3' },
+  { family: 'grunt', code: 'CMA00624', file: 'CMA00624_universal_female_grunt.mp3' },
+  // family 'argh' — no female take on disk; skipped for female characters.
   { family: 'huh', code: 'CMA00496', file: 'CMA00496_universal_female_huh.mp3' },
   { family: 'gasp', code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
 ];
+
+/**
+ * The male rail, in the same family order. Missing on purpose: `ah` and `grunt`
+ * have no male recording, so those chips stay silent for a male character
+ * rather than borrowing a female take.
+ *
+ * There is NO male `gasp` recording in this repo (the gallery has gasp only for
+ * `CMA00359`, `CMA00360`, `CMA00366` and `CMA00483`, all female). The gasp chip
+ * therefore uses `CMA00487`, a distinct male cartoon-surprised take
+ * (`male_reaction_cartoon_surprised take2`, 0.47 s measured) — a male voice, not
+ * the female gasp. It is a proxy, not a relabel: do not claim a male gasp exists.
+ *
+ * Rejected for exceeding the 1.2 s reaction window: `CMA00552` (1.358 s),
+ * `CMA00553` (1.202 s), `CMA00554` (2.403 s), `CMA00555` (1.985 s).
+ */
+export const POKE_REACTION_MALE_SFX: readonly PokeReactionSfx[] = [
+  { family: 'ouch', code: 'CMA00566', file: 'CMA00566_universal_male_ouch.mp3' },
+  { family: 'oh', code: 'CMA00560', file: 'CMA00560_universal_male_oh.mp3' },
+  // families 'ah' / 'grunt' — no male take on disk; skipped for male characters.
+  { family: 'argh', code: 'CMA00645', file: 'CMA00645_universal_male_argh.mp3' },
+  { family: 'huh', code: 'CMA00498', file: 'CMA00498_universal_male_huh.mp3' },
+  { family: 'gasp', code: 'CMA00487', file: 'CMA00487_universal_male_oh.mp3' },
+];
+
+/** Per-gender rail tables. `female` is the legacy export. */
+export const POKE_REACTION_SFX_BY_GENDER: Record<
+  PokeReactionGender,
+  readonly PokeReactionSfx[]
+> = {
+  female: POKE_REACTION_SFX,
+  male: POKE_REACTION_MALE_SFX,
+};
+
+/**
+ * Which family answers a poke on the BODY (not a rail chip tap).
+ *
+ * Owner 2026-12-05 (J-035): "use either 2 or 7 for the poke voice." Chip 2 is
+ * `oh`, so `oh` is the body-poke family. It has both a female (CMA00480) and a
+ * male (CMA00560) take, so no character has to fall back across gender.
+ */
+export const POKE_BODY_POKE_VOICE_FAMILY: PokeReactionFamily = 'oh';
+
+/**
+ * Resolve one rail family for the character on stage. Defaults to female so
+ * existing callers that have no character id keep their shipped sound.
+ *
+ * Returns `null` when that gender has no recording for the family — the caller
+ * must SKIP the sound. Falling back to the other gender's take is forbidden
+ * (owner 2026-12-05: "Skip that sound for male characters entirely").
+ */
+export function pokeReactionSfx(
+  family: PokeReactionFamily,
+  gender: PokeReactionGender = 'female',
+): PokeReactionSfx | null {
+  const table = POKE_REACTION_SFX_BY_GENDER[gender] ?? POKE_REACTION_SFX;
+  return table.find((sfx) => sfx.family === family) ?? null;
+}
 
 export function cmaReactionPath(file: string): string {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';

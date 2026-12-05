@@ -1,5 +1,9 @@
 import type { Lang } from './prefs';
-import { POKE_REACTION_SFX, type PokeReactionFamily } from './cma-reaction-gallery';
+import {
+  POKE_RAIL_FAMILIES,
+  pokeReactionSfx,
+  type PokeReactionFamily,
+} from './cma-reaction-gallery';
 
 /**
  * Short spoken reactions for a poke.
@@ -180,7 +184,7 @@ export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): str
  * of seven sentences are one voice, so they were heard as the same button.
  *
  * The seven chips are now seven DISTINCT recorded reaction families
- * (`POKE_REACTION_SFX`: ouch / oh / what / yelp / arrr / huh / gasp). They are
+ * (`POKE_RAIL_FAMILIES`: ouch / oh / ah / grunt / argh / huh / gasp). They are
  * one-shot SFX, not sentences: the rail plays the clip directly and never
  * routes it through `speak()`. `n` and `variant` keep their old 1..7 / 0..6
  * meaning, so the rail markup and callbacks stay stable.
@@ -194,16 +198,33 @@ export interface PokeVoiceChip {
   variant: number;
   /** Distinct reaction family, so two chips can never share one sound. */
   family: PokeReactionFamily;
-  /** CMA code of the recorded one-shot. */
-  code: string;
-  /** Filename under /voice-clips/cma-reaction/. */
-  file: string;
+  /**
+   * Default (female) take, or `null` when the family has no female recording
+   * (chip 5, `argh`). The sound a male character hears is resolved per gender
+   * at tap time by `poke-rail-sfx.ts`, never from this field.
+   */
+  code: string | null;
+  /** Filename of the default take under /voice-clips/cma-reaction/. */
+  file: string | null;
 }
 
-export const POKE_VOICE_CHIPS: readonly PokeVoiceChip[] = POKE_REACTION_SFX.map((sfx, variant) => ({
-  n: variant + 1,
-  variant,
-  family: sfx.family,
-  code: sfx.code,
-  file: sfx.file,
-}));
+/**
+ * Seven chips, seven families, owner numbering preserved (J-035).
+ *
+ * Built from `POKE_RAIL_FAMILIES` rather than from a per-gender table so the
+ * rail is always seven slots even when a family has no recording for one
+ * gender. A slot with no take for the character on stage is silent — the
+ * accepted behaviour, not a hole to fill with the other gender's voice.
+ */
+export const POKE_VOICE_CHIPS: readonly PokeVoiceChip[] = POKE_RAIL_FAMILIES.map(
+  (family, variant) => {
+    const female = pokeReactionSfx(family, 'female');
+    return {
+      n: variant + 1,
+      variant,
+      family,
+      code: female?.code ?? null,
+      file: female?.file ?? null,
+    };
+  },
+);

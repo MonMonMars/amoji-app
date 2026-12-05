@@ -10,6 +10,12 @@ import { createDefaultAudioContext, pinDefaultOutput } from './audio-output';
 import { resumeSfxContext } from './sfx';
 import { preloadVadRuntime } from './vad';
 import { pokeZoneClipPaths, POKE_PREFETCH_ZONES, type VoiceClipGender } from './voice-clips';
+import { ownerPokeVoicePath } from './poke-voice-picker';
+import {
+  POKE_BODY_POKE_VOICE_FAMILY,
+  cmaReactionPath,
+  pokeReactionSfx,
+} from './cma-reaction-gallery';
 
 /** Edge readaloud origin (wss host). Preconnect only — no audible open. */
 export const EDGE_SPEECH_ORIGIN = 'https://speech.platform.bing.com';
@@ -48,6 +54,19 @@ export function criticalChatAudioPaths(
   for (const path of pokeZoneClipPaths(gender, POKE_PREFETCH_ZONES)) {
     if (!paths.includes(path)) paths.push(path);
   }
+  // Owner 2026-12-05 (J-035): a poke on the body answers with rail chip 2
+  // (`oh`) for every location, so warm that clip too — otherwise the first
+  // poke of a fresh session is a beat late. The zone clips above stay warmed as
+  // the fallback used only when that take is Skipped/deleted in the gallery.
+  const body = pokeReactionSfx(POKE_BODY_POKE_VOICE_FAMILY, gender);
+  if (body) {
+    const bodyPath = cmaReactionPath(body.file);
+    if (!paths.includes(bodyPath)) paths.push(bodyPath);
+  }
+  // Owner 2026-12-05: a pinned poke voice answers every body tap, so warm that
+  // one clip too — otherwise the first tap of a fresh session is a beat late.
+  const pinned = ownerPokeVoicePath(gender);
+  if (pinned && !paths.includes(pinned)) paths.push(pinned);
   return paths;
 }
 

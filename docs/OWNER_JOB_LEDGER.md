@@ -445,6 +445,25 @@ This table is a regenerated index, not the record. The numbered rows below are p
   14:23 HKT. Uncommitted; no mic row in `PHONE_SMOKE.md`.
 - **Remains:** iPhone-level proof, especially the sticky WebKit "Don't allow" state; add a phone
   row, then commit.
+- **2026-12-05 22:20 — THE "NO VOICE AND NO SOUND AT ALL" HOLE (uncommitted, not live):** the owner
+  reported *"Mic button still not working. Now have no voice and no sound at all. Getting worse."*
+  Live is still `r2026-12-02.364`, so this is a pre-existing hole, not a new build. Cause:
+  `components/RequireChatAudio.tsx` was a pass-through — on mount it called `markChatAudioReady()`
+  with **no user gesture** and never rendered the audio gate. Consequences: (1) the room mounted
+  before any tap, and every browser refuses audio on a document with no gesture, so her voice,
+  music and one-shots were silently dropped — the "no sound at all" symptom; (2) the gate is the
+  only place that runs `primeAudioForChatEnter()` / `setVoiceEnabled(true)` /
+  `setMasterMuted(false)`, so a persisted mute survived — "no voice"; (3) the gate is the only
+  place that calls `requestMic()`, so the in-room mic had nothing — "mic dead". A second defect:
+  `hasChatAudioReady()` read `sessionStorage`, which **survives a reload while the audio unlock does
+  not**. Fix: readiness is now module-scoped per document (plus a `pagehide` reset); `RequireChatAudio`
+  renders `PreChatAudioGate` in place behind an opaque first-paint blocker (same shape as
+  `RequireEntryGate`), and a failed gate falls through to the room with a `chat-sound-off` notice
+  whose tap primes audio in the gesture. `pre-chat-audio-gate.test.ts` no longer asserts
+  `RequireChatAudio` contains `markChatAudioReady` (that assertion *was* the bug); it now pins the
+  render-swap, no-mark-on-mount, per-load readiness, reload re-arm and honest fallback.
+  `npx vitest run` 480 files / 3776 pass, `npx tsc --noEmit` clean. **Not committed, not on live,
+  no phone row** — do not tell the owner it is fixed until a build is deployed and he hears her.
 
 ### J-009 — News: summarise first, never dump the article
 
@@ -886,6 +905,16 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Changed:** nothing yet — the gate rebuild is in flight.
 - **Evidence:** the gate mounts at `app/gate/audio/page.tsx` and already imports `requestMic`,
   `passEntryGate` and `setMicPreflightSession`, which is why this is a rebuild rather than a new build.
+- **2026-12-05 22:20 — the pop-up now actually appears at the door (uncommitted, not live):**
+  `RequireChatAudio` renders `PreChatAudioGate` **in place** on `/chat` whenever this document load
+  has not answered it, instead of marking audio ready and letting the room mount. First `/chat` load,
+  reload and PWA relaunch all show the voice + microphone + location door; answering it (Enter is
+  always enabled) mounts the room in place with no redirect. Coming through `/gate/audio` in the same
+  document does not double-ask. A gate that fails to render falls through to the room with a
+  `chat-sound-off` notice rather than trapping the owner. The gate passes its honest `audioHeard`
+  answer to the guard, so "no sound" is shown in the room instead of being silent. Tests:
+  `pre-chat-audio-gate.test.ts` 20/20 (incl. new per-load readiness + reload re-arm), full suite
+  3776 pass. **Not live; the owner has not seen this pop-up yet.**
 - **Remains:** the gate rebuild, then the owner entering the chat room and confirming the pop-up
   appears and the mic is live. **Not done.**
 
@@ -1123,6 +1152,62 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Evidence:** full `npm test -- --run` = **476 test files passed, 3698 tests passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules junctions`; focused `tests/summarize-before-speak.test.ts` proves a 12-sentence feed yields at most five spoken beats and the marketing tail is still dropped, and `tests/news-summary.test.ts` keeps the CJK date/token guards green. Shipped in PR #701 (`cursor/summarize-before-speak-0340-0eac`).
 - **Remains:** owner phone check of 「今日有咩新聞？」 with sound on; no device proof is claimed here.
 
+### J-035 — Right poke rail: keep chips 2 / 6 / 7, replace the rest, body poke uses chip 2
+
+- **Opened:** 2026-12-05
+- **Status:** shipped, awaiting phone
+- **Owner:** "the poke sound on the right, keep 2 , 6, 7, and use either 2 or 7 for the poke
+  voice. and delete others, and move in new poke voice for me to select."
+- **What the rail held before this row:** seven families in chip order — 1 `ouch`
+  (CMA00449) · 2 `oh` (CMA00480) · 3 `what` (CMA00489) · 4 `yelp` (CMA00541) · 5 `arrr`
+  (CMA00536) · 6 `huh` (CMA00496) · 7 `gasp` (CMA00483). All seven were female takes.
+- **Kept exactly, by number:** chip **2** `oh` **CMA00480** · chip **6** `huh` **CMA00496** ·
+  chip **7** `gasp` **CMA00483**. Same family, same code, same file. The chip number is
+  positional (`n = variant + 1` in `lib/poke-speech.ts`), so the order was not touched.
+- **Deleted from the rail:** `what`, `yelp`, `arrr`, and the old `ouch` take (CMA00449). Those
+  four families' old clips stay in the /sfx-gallery catalogue but are no longer rail chips.
+- **New voices moved in (four freed slots, four distinct NEW families):**
+  | chip | family | female take | male take |
+  |---|---|---|---|
+  | 1 | `ouch` (new take) | CMA00623 `Aie` | CMA00566 `Funny hurt` |
+  | 3 | `ah` | CMA00621 `Ah-HA` | — none, male chip stays silent |
+  | 4 | `grunt` | CMA00624 `Expiration hit` | — none, male chip stays silent |
+  | 5 | `argh` | — none, female chip stays silent | CMA00645 `Arrggh` |
+- **Body poke:** owner said "use either 2 or 7". **Chip 2 (`oh`) was chosen** and applied:
+  `POKE_BODY_POKE_VOICE_FAMILY = 'oh'` in `lib/cma-reaction-gallery.ts`, resolved in
+  `recordedPokeClip()` before the old per-zone table. Both genders have an `oh` take
+  (CMA00480 female / CMA00560 male), so no character is left without a body-poke voice. The
+  per-zone map remains only as the fallback when that take is Skipped/deleted in the gallery.
+- **Gender rule preserved (J-024):** a family with no take for the character's gender returns
+  `null` from `pokeReactionSfx()` and the chip is **silent** — never the other gender's recording.
+  `pokeReactionSfx` no longer falls back to the female table, so the earlier abort-on-missing-
+  male-take decision is intact.
+- **J-029 supersession (the old row is not rewritten):** `POKE_VOICE_IN_CHAT_ENABLED` was flipped
+  from `false` to `true`. The quarantine assumed the mic would be confirmed first; the owner has now
+  asked to *select* a new poke voice in the room, which a hidden picker cannot do. The flag and the
+  constant are kept — it is still a one-line reversal. J-029's mic concern is accepted as a risk, not
+  deleted.
+- **Changed:** `lib/cma-reaction-gallery.ts` (family type, `POKE_RAIL_FAMILIES`, both gender tables,
+  `POKE_BODY_POKE_VOICE_FAMILY`, gender-honest resolver) · `lib/poke-speech.ts` (chips built from the
+  family list, nullable default code/file) · `lib/poke-rail-sfx.ts` (null = silent chip) ·
+  `lib/voice-clips.ts` (body poke → chip 2) · `lib/early-audio-preload.ts` (warm the body take) ·
+  `lib/poke-voice-picker.ts` (flag enabled, picker list = both gender rail tables + the batch extras,
+  no duplicate rows) · `app/chat/page.tsx` (already threads `rosterGender(character.id)` into the rail
+  and mounts the picker; unchanged by this row) · ten 2026-12-02 MP3s now tracked under
+  `public/voice-clips/cma-reaction/` · new `tests/poke-rail-j035.test.ts` · expectations updated in
+  `tests/chat-rails.test.tsx`, `tests/cma-reaction-gallery.test.ts`, `tests/poke-voice-picker.test.tsx`,
+  `tests/voice-clips.test.ts`, `tests/poke-reaction-sound.test.ts`,
+  `tests/poke-voice-motion-sync.test.ts`, `tests/talk-history.test.ts`. Revision stamps bumped to
+  **`r2026-12-05.368`** in `lib/revision.ts`, `public/revision.txt`, `public/sw.js`.
+- **Evidence:** full `npm test -- --run` = **485 test files passed, 3807 tests passed, 3 skipped**;
+  `npx tsc --noEmit` clean; `node scripts/check-repo-hygiene.mjs` = ok. `tests/poke-rail-j035.test.ts`
+  pins the contract: 7 chips, chip 2 = `oh` CMA00480, chip 6 = `huh` CMA00496, chip 7 = `gasp`
+  CMA00483, four new slots with four distinct families and real MP3s, body family `oh`, and the two
+  honest male-silent holes (`ah`, `grunt`). Live revision proof is appended below after deploy.
+- **Remains:** owner phone check — tap chips 1–7 on a female character (6 and 5 are deliberately
+  silent on the male cast), poke the body and confirm it answers with chip 2, then open the 声 chip and
+  select a new voice. **Not done** until that phone row exists.
+
 ---
 
 ## Change log (this file)
@@ -1135,3 +1220,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-05 | **Status corrections after verification, not on a report.** Set `J-001`, `J-004`, `J-005`, `J-006` to `shipped, awaiting phone`; `J-009` to `shipped, awaiting phone` after the parent reproduced the summary end-to-end; `J-010` to `done` after fetching `.364` from the live site. Reverted `J-008` (mic) from `shipped, awaiting phone` **back to `open`**: the owner reports it still fails, it worked before, and it fails on PC Chrome *and* iPhone Safari — a regression, and the pending change was not in the build they tested. Added the `parked` status for `J-003` (owner decision: no source art, not planned). Added `J-024`. |
 | 2026-12-05 | Added the `parked` status to `tests/owner-job-ledger.test.ts` — the guard correctly rejected the invented word, which is the behaviour we want. |
 | 2026-12-05 | Appended `J-034` (news summary budget 4–5 sentences + Rule 14) after J-033 closed the raw-snippet leak; no existing row was edited or renumbered. |
+| 2026-12-05 | Appended `J-035` (right poke rail: keep chips 2/6/7, four new voices, body poke = chip 2, J-029 quarantine superseded). `J-029` and `J-024` are left as written; the supersession is recorded inside J-035. |
