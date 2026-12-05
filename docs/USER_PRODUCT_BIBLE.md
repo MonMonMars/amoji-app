@@ -153,6 +153,34 @@ commands — just run them.
 - If a command fails because of permissions, report it as an environment fact; do not work around a
   sandbox by escalating.
 
+### 12. Prove a fix is live before telling the owner to test it (2026-12-05)
+
+> "The point is I am using the same setting. It works before but not working now. It must be your
+> programming problem"
+
+**Rule:** Never say a fix is ready for the owner to try until you have **fetched the live
+`revision.txt`** and confirmed the commit you believe you shipped is the one serving. Read the live
+value; do not infer it from `APP_REVISION` in the working tree, from a merge, or from another agent's
+report.
+**Why this rule exists:** on 2026-12-05 two agents reported *different* live revisions for the same
+site (`.363` vs `.364`), and one concluded the owner was testing a build with no mic work at all.
+The truth was the opposite: `.364` **was** live and **did** contain the first mic fixes — so the
+owner had been testing them and they simply had not worked. Both reports were wrong in opposite
+directions, and either one would have sent the owner on another wasted round of testing. One command
+settles it:
+
+```bash
+curl -s https://monmonmars.github.io/amoji-app/revision.txt   # or: cd apps/web && npm run verify:live
+git grep -c '<symbol you claim to have shipped>' <live-commit> -- <file>
+```
+
+**Comply:**
+- A fix that is committed but not deployed is **not** ready for the owner. Say "not live yet".
+- A fix that **is** live and did not work must be admitted plainly. "It is live and still failing" is
+  a more useful sentence than "the fix is coming".
+- Never present a diagnosis-only change as a cure. Telling the owner *why* the mic failed is not the
+  same as making the mic work, and he will test it and report failure again.
+
 ---
 
 ## Done (on `main` — verify on Pages)
