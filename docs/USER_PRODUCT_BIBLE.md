@@ -212,6 +212,24 @@ him a fix failed, he discovers it himself and it looks like nothing is happening
   failure.
 - Equally, do not announce a success he has not confirmed. His phone is the only authority.
 
+### 14. Summarise internet content before reading it aloud (2026-12-05)
+
+> "Every thing you found in internet. Please analyze and summarize the content.  Never direct read the news or story or info on internet.  Read your summary instead of direct read."
+
+**Rule:** Everything fetched from the internet is analysed and summarised first, and what is spoken
+is the summary. Raw page text, article bodies, feed bodies, search snippets, and extracted HTML are
+never read aloud.
+**Comply:**
+- The spoken line must be derived from the summary, never the source body. A truncated or sliced
+  source is still direct reading; truncation is not summarisation.
+- No silent raw fallback. If the summariser returns nothing or is unavailable, speak a brief honest
+  localised line (`recapFailedLine`, or the equivalent `StrKey`) rather than the fetched text.
+- This covers every internet → speech path: news feeds, search snippets, "read this article/page",
+  and story/reading features.
+- Summaries stay substantial: a news tell is roughly 4–5 finished sentences, CJK words and dates stay
+  intact (`12月5日`, `啟德主場館`), and a marketing/CTA tail is never part of it.
+- Do not weaken the crisis guard, disclaimers, or AI disclosure while summarising.
+
 ---
 
 ## Done (on `main` — verify on Pages)

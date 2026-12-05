@@ -1108,6 +1108,15 @@ This table is a regenerated index, not the record. The numbered rows below are p
   cache name at deploy still predates the merge, a follow-up bump PR to `.367` ships it.
 - **Remains:** the owner's phone check of one news tap and one web lookup, with sound on. **Not done** —
   merged is not done.
+### J-034 — News summaries must be substantial (4–5 sentences), not a one-line tell
+
+- **Opened:** 2026-12-05
+- **Status:** shipped, awaiting phone
+- **Owner:** "The news phase button still non sense.  You should summarize first and read. 今日有咩新聞？" — the length half of that ask: the summary must be a real retelling, roughly 4–5 sentences, not a headline plus one line. J-033 carries the verbatim "never direct read" quote and closed the raw-snippet leak; this row records the budget that was still too loose.
+- **Audit:** `apps/web/lib/live-tools.ts` · `newsSpokenBodyBeats` · was: capped at `NEWS_SPOKEN_MAX_BEATS = 8` beats with a 200 CJK / 420 Latin char budget — a rich feed could be read as a long body, and a thin one could stay a one-line tell; now: explicit `NEWS_SUMMARY_MAX_SENTENCES = 5` plus 360 CJK / 800 Latin chars, so the tell is 4–5 finished sentences with the CTA / promo tail still stripped → **budget was too loose, fixed**.
+- **Changed:** added `NEWS_SUMMARY_MAX_SENTENCES` and raised the spoken news budget; `apps/web/tests/summarize-before-speak.test.ts` proves a 12-sentence feed yields at most five spoken beats and the marketing tail is still dropped. Rule 14 was added to `docs/USER_PRODUCT_BIBLE.md` as the explicit internet → speech rule; J-033's widened Rule 2 remains the general data-flow principle. No new speech path was added.
+- **Evidence:** full `npm test -- --run` = **476 test files passed, 3698 tests passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules junctions`; focused `tests/summarize-before-speak.test.ts` proves a 12-sentence feed yields at most five spoken beats and the marketing tail is still dropped, and `tests/news-summary.test.ts` keeps the CJK date/token guards green. Shipped in PR #701 (`cursor/summarize-before-speak-0340-0eac`).
+- **Remains:** owner phone check of 「今日有咩新聞？」 with sound on; no device proof is claimed here.
 
 ---
 
@@ -1120,3 +1129,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-05 | Swept the extracted owner-message file and appended `J-021` (song picks lost), `J-022` (streaming music), `J-023` (chat-history scrim) — three owner asks that had no row. `J-022` is blocked on an owner decision, not on code. |
 | 2026-12-05 | **Status corrections after verification, not on a report.** Set `J-001`, `J-004`, `J-005`, `J-006` to `shipped, awaiting phone`; `J-009` to `shipped, awaiting phone` after the parent reproduced the summary end-to-end; `J-010` to `done` after fetching `.364` from the live site. Reverted `J-008` (mic) from `shipped, awaiting phone` **back to `open`**: the owner reports it still fails, it worked before, and it fails on PC Chrome *and* iPhone Safari — a regression, and the pending change was not in the build they tested. Added the `parked` status for `J-003` (owner decision: no source art, not planned). Added `J-024`. |
 | 2026-12-05 | Added the `parked` status to `tests/owner-job-ledger.test.ts` — the guard correctly rejected the invented word, which is the behaviour we want. |
+| 2026-12-05 | Appended `J-034` (news summary budget 4–5 sentences + Rule 14) after J-033 closed the raw-snippet leak; no existing row was edited or renumbered. |
