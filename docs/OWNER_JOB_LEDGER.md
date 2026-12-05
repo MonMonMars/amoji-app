@@ -1192,9 +1192,15 @@ This table is a regenerated index, not the record. The numbered rows below are p
   passed, 8 skipped**; `npx tsc --noEmit` clean; `node scripts/check-repo-hygiene.mjs` = ok (45
   tracked package paths, no risky junctions). `tests/poke-rail-select.test.ts` pins the rail families,
   the 2/6/7/8–11 numbers, on-disk audio, the `oh` default and the silence rule.
+- **Live proof (2026-12-05):** Pages run for `1bf297f5` (PR #705) = `success`; live
+  `revision.txt` = `r2026-12-05.368`; live `sw.js` serves `var CACHE = 'amoji-r2026-12-05.368';`;
+  the deployed `chat/page-*.js` contains `data-poke-family` / `data-poke-voice-default`, and chunk
+  `89-*.js` contains `CMA00561_universal_male_ow` / `CMA00645_universal_male_argh`.
 - **Revision:** `origin/main` had already advanced to `r2026-12-05.367` (PR #703) before this branch
-  merged, so this PR deliberately did **not** invent a competing number. A follow-up bump PR ships
-  `.368` if the live `sw.js` cache name still predates this merge.
+  merged, so this PR deliberately did **not** invent a competing number. The parallel PR #705 then
+  merged and **shipped `r2026-12-05.368`**, and #705 already contained #706 in its history — so this
+  work ships inside `.368` with no competing bump. The bump PR #708 was opened first and **closed as
+  a duplicate (it did not ship)**; its content is contained in `.368`. Live proof is below.
 - **Numbering:** opened as `J-034`, renumbered to **`J-035`** when `origin/main` took `J-034` for the
   news-summary-length row while this branch was open. One id per owner ask; nothing was deleted.
 - **Remains:** the owner's phone check of the right rail — tap 2, 6, 7 and the new 8–11, confirm the
@@ -1254,4 +1260,5 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-05 | **Status corrections after verification, not on a report.** Set `J-001`, `J-004`, `J-005`, `J-006` to `shipped, awaiting phone`; `J-009` to `shipped, awaiting phone` after the parent reproduced the summary end-to-end; `J-010` to `done` after fetching `.364` from the live site. Reverted `J-008` (mic) from `shipped, awaiting phone` **back to `open`**: the owner reports it still fails, it worked before, and it fails on PC Chrome *and* iPhone Safari — a regression, and the pending change was not in the build they tested. Added the `parked` status for `J-003` (owner decision: no source art, not planned). Added `J-024`. |
 | 2026-12-05 | Added the `parked` status to `tests/owner-job-ledger.test.ts` — the guard correctly rejected the invented word, which is the behaviour we want. |
 | 2026-12-05 | Appended `J-034` (news summary budget 4–5 sentences + Rule 14) after J-033 closed the raw-snippet leak; no existing row was edited or renumbered. |
+| 2026-12-05 | Appended `J-035` (right poke rail: keep 2/6/7, delete 1/3/4/5, add seven-chip rail with new voices, default `oh`). **Corrected its revision bullet after deploy:** PR #708 was closed as a duplicate and did not ship; the parallel PR #705 shipped `r2026-12-05.368` and already contained #706. Added the live-proof bullet (`revision.txt`, `sw.js` `CACHE`, chunk strings) so the row states what actually shipped. |
 | 2026-12-05 | Appended `J-036` (body poke answers chip 2 `oh`; the `J-035` default was declared but never read by `recordedPokeClip`). `J-035` is left exactly as its author wrote it. |
