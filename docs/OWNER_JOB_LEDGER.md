@@ -743,15 +743,31 @@ This table is a regenerated index, not the record. The numbered rows below are p
   as female**, so a male character's picker offers only male takes while his room's rail previews
   female yelps. **Pre-existing**, lives in `ChatIdlePokeRails` / `CompanionCanvas`, which this work was
   not allowed to touch. Fix before re-enabling or the male cast has a mismatched voice in his room.
+- **2026-12-05 gender fix — the rail is now gender-aware (uncommitted, not live).** Added
+  `POKE_REACTION_MALE_SFX` + `pokeReactionSfx(family, gender)` in `lib/cma-reaction-gallery.ts`
+  (`POKE_REACTION_SFX` stays the female/legacy default, seven families and order unchanged);
+  `playPokeRailSfx(variant, gender)` in `lib/poke-rail-sfx.ts`; the chat room passes
+  `rosterGender(character.id)` from `lib/cast-adjust.ts` at `app/chat/page.tsx` — no second gender
+  table, and neither `CompanionCanvas.tsx` nor `camera-gesture.ts` was touched. Male takes:
+  ouch `CMA00566` 0.705 s · oh `CMA00560` 0.967 s · what `CMA00549` 0.679 s · yelp `CMA00565`
+  0.758 s · arrr `CMA00642` 0.575 s · huh `CMA00498` 0.444 s. **There is no male `gasp`** on disk;
+  the gasp chip uses the male cartoon-surprised `CMA00487` (0.470 s) as an explicit proxy, not the
+  female clip. Rejected over 1.2 s: `CMA00552` 1.384 s, `CMA00553` 1.228 s, `CMA00554` 2.429 s,
+  `CMA00555` 2.011 s. 88/88 tests incl. `camera-gesture.test.ts`, `tsc` clean. `POKE_VOICE_IN_CHAT_ENABLED`
+  remains `false`.
 - **Evidence:** the two gallery files exist on disk as stated by the owner; the existing poke path
   is `apps/web/lib/voice-clips.ts` (`recordedPokeClip`, `clipFile`, `clipLibraryFile`) plus
   `tests/poke-speech-idle-gate.test.ts`. No owner `ROW:` yet.
-- **Remains:** finish the gallery audit, wire the new poke clips, add the picker with tests, then
-  ship in a revision after `.364`. **Not done.**
-- **Highest-value question for the TTS audit:** whether a usable **second Japanese female neural**
-  exists. `J-005` records that Japanese is limited to one reachable female voice, so 27 of 77 female
-  characters must reuse a voice/pitch/pace combination. The owner accepted that ceiling; a second
-  voice would lift it.
+- **2026-12-05 OWNER DECISION — no female fallback for male characters.** Asked what should happen
+  when a family has **no male recording**, the owner chose **"Skip that sound for male characters
+  entirely."** So if `what`/`huh`/`gasp` (or any family) has no male take, a male character simply
+  plays **nothing** for that poke rather than borrowing the female clip. Rationale: a male character
+  making a female noise is a worse outcome than a missing one-shot, and it is the kind of mismatch the
+  owner notices instantly. Do not add a silent fallback later "to avoid a hole" — the hole is the
+  accepted behaviour.
+- **Remains:** male takes selected per family, gender threaded from `rosterGender`, then the release.
+  The picker stays behind `POKE_VOICE_IN_CHAT_ENABLED = false` until the mic is confirmed.
+  **Not done.**
 - **When done:** append the new clips wired, the TTS verdict table, and the MB added to
   `apps/web/public/`.
 
