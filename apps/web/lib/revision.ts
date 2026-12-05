@@ -1334,7 +1334,10 @@
 //   382x512). Assets are cache-first into a revision-named cache, so without
 //   this bump a returning client would keep serving the old heavy PNGs for the
 //   life of its cache. Image-only: no code path changed.
-export const APP_REVISION = 'r2026-12-02.362';
+// r2026-12-02.363: restore the 12 illustrated select cards (cast 17/18/25/26/39-46).
+//   The .362 "re-pack" commit wrongly replaced them with the older 3D captures;
+//   bytes here now match bigheads_illustrated/png_382x512 exactly.
+export const APP_REVISION = 'r2026-12-02.363';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
