@@ -73,6 +73,8 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-024` | Poke voice button + new TTS audit | in progress |
 | `J-025` | Pose button in the chat room for previewing | open |
 | `J-026` | BGM much quieter | open |
+| `J-027` | Protect `main` from direct pushes | done |
+| `J-028` | Pre-chat pop-up turning on voice + mic | in progress |
 
 ---
 
@@ -749,6 +751,35 @@ This table is a regenerated index, not the record. The numbered rows below are p
   Only three workflows remain tracked: `ci.yml`, `pages.yml`, `publish.yml`.
 - **Remains:** none. If a genuine emergency hotfix is needed, protection must be lifted deliberately
   and re-applied — the escape hatch exists, but it is not silent.
+
+### J-028 — A pop-up before the chat room that turns on voice and the mic
+
+- **Opened:** 2026-12-05
+- **Status:** in progress
+- **Owner:** "The mic still not working. Please show a pop up of mic on to turn on all voice and mic
+  before enter the chat room"
+- **Why this is a separate row from `J-008`:** `J-008` is the question "why is the mic dead". This row
+  is the owner's chosen **shape of the fix** — do not let a code fix in `J-008` be recorded as closing
+  this one. Both must be true: the mic works, **and** the owner is asked to switch on voice + mic at
+  the door rather than discovering a dead button inside the room.
+- **Why a gate also helps technically:** Chrome and Safari grant `getUserMedia` only inside a live
+  user-gesture task. Acquiring the permission once at the door, on a real tap, is both the UX the owner
+  asked for and the most probable cure for a mic that was being requested after an `await`.
+- **Shape required:** three clearly labelled items — **voice/sound on**, **microphone on**, **location**
+  — each individually actionable with honest live state (not asked / asking / on / blocked / no
+  device / busy). **Busy must not be reported as blocked**, and a retry must genuinely re-prompt.
+  The owner reads Chinese, so the new copy must be native in `en`, `yue`, `zh`, `ja`.
+- **Do not hard-block entry on a denied mic.** The mic is optional for typing; trapping the owner out
+  of his own app would be worse than a clear warning. This is an agent decision, stated here so it can
+  be overruled.
+- **Existing surface:** `apps/web/components/PreChatAudioGate.tsx` at `/gate/audio` already has an
+  `allowMic()` and a mic re-probe on entry, so this is a rebuild of the existing gate, not a new screen.
+  Do not add a second gate.
+- **Changed:** nothing yet — the gate rebuild is in flight.
+- **Evidence:** the gate mounts at `app/gate/audio/page.tsx` and already imports `requestMic`,
+  `passEntryGate` and `setMicPreflightSession`, which is why this is a rebuild rather than a new build.
+- **Remains:** the gate rebuild, then the owner entering the chat room and confirming the pop-up
+  appears and the mic is live. **Not done.**
 
 ---
 
