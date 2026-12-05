@@ -47,28 +47,32 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 | ID | Title | Status |
 |----|-------|--------|
-| `J-003` | Illustrated cards for cast 30–38 | parked |
-| `J-008` | Mic stuck off / cannot re-enable | open — cause: browser permission denial |
-| `J-016` | BGM too loud / female voices flat | open |
-| `J-022` | Streaming/YouTube music instead of pre-download | blocked |
-| `J-024` | Poke voice button + new TTS audit | in progress |
-| `J-025` | Pose button in the chat room for previewing | open |
-| `J-026` | BGM much quieter | open |
-| `J-001` | 89-character cast list on `/cast` | shipped, awaiting phone |
+| `J-001` | 89-character cast list on `/cast` — **playable** per owner | shipped, awaiting phone |
 | `J-002` | Restore the 12 illustrated cards | shipped, awaiting phone |
+| `J-003` | Illustrated renders for cast 30–38 | parked |
 | `J-004` | Nine owner-chosen poses/dances | shipped, awaiting phone |
-| `J-005` | Duplicate voice buttons | shipped, awaiting phone |
+| `J-005` | Duplicate voice buttons — owner chose **delete** | shipped, awaiting phone |
 | `J-006` | Playable 3D cast via CDN | shipped, awaiting phone |
 | `J-007` | One-finger orbit / two-finger pan | shipped, awaiting phone |
-| `J-009` | News: summarise before speaking | shipped, awaiting phone |
+| `J-008` | Mic stuck off — **treated as our code regression** | open |
+| `J-009` | News: summarise first, never dump — length 3→4-5 | in progress |
 | `J-010` | Revision bump `.364`+ and deploy | done |
+| `J-011` | Create this ledger and amend the bible | done |
+| `J-012` | Demo link for an iPhone | done |
 | `J-013` | Idle left rail + poke voice right rail | shipped, awaiting phone |
 | `J-014` | Poke side/lean + poke speech | shipped, awaiting phone |
 | `J-015` | Star screen + closer startup framing | shipped, awaiting phone |
+| `J-016` | BGM too loud / female voices flat | open |
+| `J-017` | Handoff pack | done |
+| `J-018` | r282 full-screen idle picker | superseded by J-013 |
 | `J-019` | Idle planted vs floating (R11) | shipped, awaiting phone |
 | `J-020` | Unify cast lighting (R12) | shipped, awaiting phone |
 | `J-021` | Owner's chosen songs disappeared | shipped, awaiting phone |
+| `J-022` | Stream music instead of pre-downloading | blocked |
 | `J-023` | Chat history words stick to background | shipped, awaiting phone |
+| `J-024` | Poke voice button + new TTS audit | in progress |
+| `J-025` | Pose button in the chat room for previewing | open |
+| `J-026` | BGM much quieter | open |
 
 ---
 
@@ -286,7 +290,27 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 - **Opened:** 2026-12-05
 - **Status:** open
-- **Reason:** regression — still failing on the owner's devices (2026-12-05)
+- **Direction (2026-12-05):** the owner rejects the permission hypothesis; treat this as our regression.
+- **2026-12-05 owner pushback (verbatim):** *"The point is I am using the same setting. It works
+  before but not working now. It must be your programming problem"* — and separately
+  *"Mic still not working."*
+  **The previous entry on this row was wrong to conclude a browser site-permission denial.** The owner
+  did not change a setting; the same configuration worked earlier. A permission that was granted does
+  not un-grant itself, so "it worked before" is evidence *against* the permission story and *for* a
+  regression in our own code. The ledger records this retraction rather than quietly deleting it,
+  because an agent that follows this row must not repeat the mistake of sending the owner to
+  `chrome://settings`.
+  The "blocked / crossed-out mic in the address bar" symptom the owner reported is **consistent with a
+  code regression too**: Chrome and WebKit reject `getUserMedia` with `NotAllowedError` when it is
+  called **outside a user gesture** (e.g. after an `await`), and Safari shows the mic as crossed out in
+  that state. It also rejects instantly when a stored `deviceId: { exact: … }` no longer matches, and
+  when a previous `MediaStream` track was left open (`DeviceInUse`). The live code has explicit
+  machinery for exactly these cases — `lib/vad.ts` serialises destroy→`getUserMedia` "so off→on does
+  not hit DeviceInUse", and several files carry comments about keeping the call inside the tap. A
+  refactor that broke that ordering would reproduce every symptom the owner describes.
+  **Therefore: treat this as a bug in our code until proven otherwise.** Do not close this row on the
+  strength of a correct error message; close it only when the owner's mic opens on his own devices with
+  the settings he already had.
 - **2026-12-05 16:35 — CAUSE IDENTIFIED (owner-confirmed symptom):** asked what happens when
   tapping the mic on PC Chrome, the owner answered **"the address bar shows the mic is blocked"**.
   That is a **browser-level site-permission denial**, not a code fault: after a denial Chrome (and
@@ -333,7 +357,14 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-009 — News: summarise first, never dump the article
 
 - **Opened:** 2026-11-29 (first report), re-opened 2026-12-05
-- **Status:** shipped, awaiting phone
+- **Status:** in progress — the summarise-first half is done and verified; the **length** half is not
+- **2026-12-05 owner clarification — longer:** asked whether the length was right, the owner chose
+  **longer, 4–5 sentences with more detail**. The shipped budget is 200 CJK chars / 3 beats, which
+  produces the approved 126-character example. It must be widened to roughly 4–5 sentences while
+  still dropping promo tails, keeping `12月5日`/`啟德主場館` intact and never splitting a digit from CJK.
+  A follow-up agent is raising the budget behind an explicit `NEWS_SUMMARY_MAX_SENTENCES` cap; the row
+  stays **in progress** until the longer read-out is heard on a phone. Unit tests passing is not the
+  owner hearing it.
 - **Owner approved the read-out style on 2026-12-05** ("That reads naturally — ship it").
 - **2026-12-05 update:** fixed, verified end-to-end by the parent against the owner's exact pasted
   article. Spoken output is now 126 characters instead of the article body:
