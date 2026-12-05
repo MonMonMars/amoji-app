@@ -289,6 +289,11 @@ This table is a regenerated index, not the record. The numbered rows below are p
   pulls the whole object server-side on the first request per isolate. The client now streams a `206`
   immediately, but true server-side partial reads would require migrating the models to R2. That is a
   real architectural change, not a bug, and it is **not** in progress.
+  **2026-12-05 owner decision — deferred.** Asked whether to leave it, plan an R2 move, or measure real
+  phone load times first, the owner chose **"Leave it — streaming already works."** Do not schedule the
+  R2 migration and do not describe it as pending work. If a future phone smoke shows a model load that
+  is genuinely slow, measure it before proposing storage changes — the client-side streaming fix may
+  already have removed the reason for the migration.
 - **2026-12-05 parity audit — the roster/cast count gap is NOT a bug, and the "85 vs 84" question is
   closed.** `want-roster.json` holds 85 rows including one deliberately retired row, `a94-rita`
   (`retired: true`, `blendShapeGroups: []` — mute, no expressions). `characters-want.ts` is *generated*
