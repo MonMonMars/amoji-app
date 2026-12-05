@@ -5,8 +5,8 @@
 actually changed, what is proven, and what is still open.
 
 **Last entry:** 2026-12-05 (Asia/Hong_Kong)  
-**Live at last check:** `r2026-12-02.363` — `cd apps/web && npm run verify:live` = OK on 2026-12-05.  
-**Repo state at last check:** `main` tip `d7bb3116`; the working tree also carries uncommitted work by
+**Live at last check:** `r2026-12-05.365` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-05.  
+**Repo state at last check:** `main` tip `515da6e3`; the working tree also carries uncommitted work by
 parallel agents. Those edits are recorded below as `in progress`, **not** as shipped.
 
 ---
@@ -78,6 +78,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-029` | Hide poke voice until the mic is confirmed | open |
 | `J-030` | Chat opens silent — audio gate skipped | in progress |
 | `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | open |
+| `J-032` | Frozen revision marker — stale service-worker bundles | done |
 
 ---
 
@@ -998,6 +999,34 @@ This table is a regenerated index, not the record. The numbered rows below are p
   `lib_C157`, `lib_C158`, `lib_C159`), so slots 6–9 are filler from table order. `IDLE_RAIL_MIN = 9`
   and `IDLE_RAIL_MAX = 12` in `lib/idle-rail-poses.ts`. The curated pool holds 39 numbered rows, so
   there is ample material to replace 1–7 without creating new clips.
+
+### J-032 — Frozen revision marker left returning clients on stale service-worker bundles
+
+- **Opened:** 2026-12-05
+- **Status:** done
+- **Owner:** reported that the live site still showed the old character card art for cards 30–42 and
+  asked whether GitHub Pages deployment was delayed. (These are the words recorded in the task brief;
+  the captured owner message is not in this file's transcripts.)
+- **Diagnosis:** GitHub Pages was **not** delayed — run `47530774136` for `3b31b8bc` concluded
+  success. `lib/bighead.ts` already maps all nine J-003 ids (`a97`–`a109`) and `SelectionBoard` passes
+  `bigheadPath(c.id)` to `ModelThumb`, which prefers it over the release still; all nine
+  `public/thumbs/bighead/<id>_bighead.png` files are tracked and return HTTP 200. The real defect was
+  the app version marker: `APP_REVISION`, `public/revision.txt` and the `sw.js` `CACHE` name had been
+  frozen at `r2026-12-02.364` since 2026-12-02 while user-facing commits kept merging, so a returning
+  device kept the old service-worker cache forever. Fresh visitors saw the new cards; the owner's
+  phone did not.
+- **Changed:** bumped all three stamps together from `r2026-12-02.364` to **`r2026-12-05.365`** —
+  `apps/web/lib/revision.ts` (`APP_REVISION`), `apps/web/public/revision.txt` (bare value, trailing
+  LF) and `apps/web/public/sw.js` (`var CACHE`). No product behaviour change; shipped in PR #697,
+  merged as `515da6e3`.
+- **Evidence:** full suite `npm test -- --run` = **480 files passed, 3776 tests passed, 3 skipped**;
+  `node scripts/check-repo-hygiene.mjs` = ok. Pages run `47531864065` for `515da6e3` concluded
+  **success**, and the live site then served `revision.txt` = **`r2026-12-05.365`** and `sw.js` =
+  **`var CACHE = 'amoji-r2026-12-05.365';`** (both fetched 2026-12-05 ~22:52 HKT). The only remaining
+  `2026-12-02.364` strings are historical ledger/comment text, not live stamp assignments.
+- **Remains:** nothing for the marker itself; the owner still needs one normal load for the old
+  service worker to adopt the new cache, then can confirm cards 30–42 on his phone. That phone proof
+  belongs to `J-003` and is **not** claimed here.
 
 ---
 
