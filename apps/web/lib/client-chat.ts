@@ -92,7 +92,7 @@ import {
   wantsContentContinuationTurn,
 } from './content-continuation';
 import { preferLiveReply, worldBlock } from './live-tools';
-import { guardSpokenSummary, searchSourceFromWorld } from './web-summary';
+import { guardSpokenSummary, newsSourceFromWorld, searchSourceFromWorld } from './web-summary';
 import { userAsksForRecipe } from './recipe-reply';
 import { replyLooksNonsense, STRICT_REPLY_APPENDIX } from './reply-sanity';
 import { shapeCompanionReply } from './reply-shape';
@@ -1198,8 +1198,14 @@ function packageReply(
   // a domain), replace it with an honest "I couldn't summarise that" line —
   // never read the raw page aloud and never claim she cannot search.
   const webSource = searchSourceFromWorld(ctx.world);
-  if (webSource) {
-    const guarded = guardSpokenSummary(reply, webSource, ctx.language);
+  // Widened Rule 2 (owner 2026-12-05): a news fact line is fetched story text
+  // too. Normal news turns have a deterministic `worldSpoken` summary, so this
+  // only runs for a caller that sent `world` without one; it then stops a model
+  // reply that recites the headline/summary instead of letting it through raw.
+  const newsSource = !webSource && !ctx.worldSpoken?.trim() ? newsSourceFromWorld(ctx.world) : '';
+  const guardSource = webSource || newsSource;
+  if (guardSource) {
+    const guarded = guardSpokenSummary(reply, guardSource, ctx.language);
     if (guarded.rejected) reply = guarded.reply;
   }
   return { ...done, reply };

@@ -49,14 +49,26 @@ and leave the code alone. The camera regression (`efd37744`, a PC-only pan armed
 worked example: it was committed as an unrelated "PC improvement" on a task that never mentioned
 panning.
 
-### 2. Summarise, do not dump (2026-11-29, restated 2026-12-05)
+### 2. Summarise, do not dump (2026-11-29, restated 2026-12-05, widened 2026-12-05)
 
 > "The news phase button still non sense. You should summarize first and read."
 
-**Rule:** Anything read aloud must be summarised before it is spoken.
+> "Every thing you found in internet. Please analyze and summarize the content. Never direct read
+> the news or story or info on internet. Read your summary instead of direct read."
+
+**Rule:** Nothing fetched from the internet may be surfaced raw — not spoken, not shown, not
+pasted into the chat. Analyse it, summarise it, and let the app read **the summary**. The fetched
+page is an input to a summary step, never a display step.
 **Comply:** Never read an article body, feed chrome, or a marketing tail. Keep CJK words and dates
 intact — `12月5日` must not become `12` / `5`. The news row in the ledger carries the earlier verbatim
 reports and the current test evidence.
+
+The 2026-12-05 widening makes this a **data-flow rule, not a presentation rule**: there must be no
+code path where internet text reaches the user (screen, speech, or chat bubble) without passing
+through the summariser first. That covers news, stories told from the web, search results, and any
+"fetch this URL and tell me" tool. If the summariser fails, say plainly that you could not summarise
+— never fall back to dumping the original. A length target does not license a dump either: a longer
+summary is still a summary.
 
 ### 3. One button, one distinct voice (2026-11-29)
 

@@ -793,7 +793,11 @@ describe('gatherLiveContext', () => {
     };
     const live = await gatherLiveContext('who is Marie Curie?', { lang: 'en', fetch: fetchImpl, cache: new Map() });
     expect(live.prompt).toContain('physicist');
-    expect(live.spoken.startsWith('I looked that up')).toBe(true);
+    // Widened Rule 2 (owner 2026-12-05): the deterministic fallback has no
+    // model, so it cannot summarise — and must not read the fetched sentence.
+    expect(live.spoken).toBe(recapFailedLine('en'));
+    expect(live.spoken).not.toContain('physicist');
+    expect(live.spoken).not.toContain('chemist');
   });
 
   it('never puts HK01 series chrome into the spoken fallback', async () => {
@@ -915,7 +919,8 @@ describe('gatherLiveContext', () => {
     const live = await gatherLiveContext('teach me basic guitar', { lang: 'en', fetch: fetchImpl, cache: new Map() });
     expect(live.prompt).toContain('Learn:');
     expect(live.prompt).toContain('fretted string');
-    expect(live.spoken.toLowerCase()).toContain('guitar');
+    expect(live.spoken).toBe(recapFailedLine('en'));
+    expect(live.spoken).not.toContain('fretted');
   });
 
   it('asks for Settings city or browser location when weather needs a place', async () => {
