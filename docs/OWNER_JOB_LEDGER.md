@@ -268,8 +268,27 @@ This table is a regenerated index, not the record. The numbered rows below are p
   verified: all 41 URLs return `200` with `access-control-allow-origin: *` and valid `glTF`
   payloads of 14–17 MB; all 44 local model paths exist. Roster is now 85 characters
   (was 43). Owner decision was CDN, female characters first.
-- **Known limitation:** the Worker does not yet support HTTP `Range`, so a model is one blocking
-  14–17 MB download. Range support is in progress.
+- **Known limitation — RESOLVED 2026-12-05.** The Worker did not support HTTP `Range`, so a model was
+  one blocking 14–17 MB download. It now does, verified live by the parent with `curl` against
+  `.../vrm/a148-iinchou-jk.vrm`: `HEAD` → `200` with `Content-Length: 15243800` and
+  `Accept-Ranges: bytes`; `Range: bytes=0-15` → **`206`** with `Content-Range: bytes 0-15/15243800`,
+  `Content-Length: 16`; suffix `bytes=-16` → `206 bytes 15243784-15243799/15243800`; unsatisfiable
+  `bytes=999999999-` → `416` with `Content-Range: bytes */15243800`; `Access-Control-Allow-Origin: *`
+  present on the `206`. 15/15 offline tests pass (`node --test server/amoji-cast-cdn/worker.test.mjs`).
+  Also fixed in the same change: `HEAD` had **no** `Content-Length` at all, `OPTIONS` returned `405`
+  (now `204`), and `.vrm` had **no** `Content-Type` (now `model/gltf-binary`).
+- **Why the source was lost — do not repeat:** the live Worker source was **never in this repo**. It
+  lived only in `D:\AI app development\amoji-cast-cdn\` as pure Workers Static Assets, which is
+  exactly why `Range` was ignored and why nobody could see the Worker. The source is now committed at
+  `server/amoji-cast-cdn/` (4 files, 522 lines, no binaries) with tests and a README. **The deploy
+  directory and the repo copy must be kept in sync** — today they are byte-identical (SHA-256 on
+  `worker.js` and `wrangler.jsonc`), but they are two copies and will silently diverge if someone
+  deploys without copying. Deploy with `cd "D:\AI app development\amoji-cast-cdn"; npx wrangler deploy`;
+  rollback config is `wrangler.assets-only.bak.jsonc`.
+- **Remaining inherent limit:** the backing store is Workers Static Assets, not R2, so the Worker still
+  pulls the whole object server-side on the first request per isolate. The client now streams a `206`
+  immediately, but true server-side partial reads would require migrating the models to R2. That is a
+  real architectural change, not a bug, and it is **not** in progress.
 - **2026-12-05 parity audit — the roster/cast count gap is NOT a bug, and the "85 vs 84" question is
   closed.** `want-roster.json` holds 85 rows including one deliberately retired row, `a94-rita`
   (`retired: true`, `blendShapeGroups: []` — mute, no expressions). `characters-want.ts` is *generated*
