@@ -1178,19 +1178,24 @@ const NEWS_FOOTER_CHROME =
 export const NEWS_SPOKEN_MIN_BODY_CHARS = 90;
 /** A real tell needs several finished sentences of story body, not one line. */
 export const NEWS_SPOKEN_MIN_BODY_SENTENCES = 3;
-/** Spoken body beats kept per tell — several sentences, still a short read. */
+/** Spoken body beats kept per tell — an absolute ceiling, not the target. */
 export const NEWS_SPOKEN_MAX_BEATS = 8;
+/** Owner 2026-12-05 wants a substantial tell: roughly 4–5 finished sentences
+ *  of story body, still a summary rather than the article. This is the
+ *  explicit sentence cap J-009 asked for, independent of the character budget. */
+export const NEWS_SUMMARY_MAX_SENTENCES = 5;
 
 /**
  * Owner 2026-12-05: "You should summarize first and read." The news tell had
  * no summariser at all — it joined the feed body sentences and read them out,
  * so an article closed with its own marketing tail (「…一應俱全，出發前記得
  * 先細閱！」) and read like a page, not a summary. These are the spoken
- * summary budgets: the story is retold in a handful of sentences, and a
- * marketing / CTA sentence is never part of it.
+ * summary budgets: the story is retold in a handful of sentences (4–5, with
+ * a little more detail per the owner's later instruction), and a marketing /
+ * CTA sentence is never part of it.
  */
-export const NEWS_SUMMARY_MAX_CJK_CHARS = 200;
-export const NEWS_SUMMARY_MAX_LATIN_CHARS = 420;
+export const NEWS_SUMMARY_MAX_CJK_CHARS = 360;
+export const NEWS_SUMMARY_MAX_LATIN_CHARS = 800;
 /** One spoken summary sentence — long enough for a real fact, short enough to
  *  breathe; a longer feed sentence is condensed at a clause mark, never cut
  *  mid-token. */
@@ -3463,6 +3468,8 @@ export function newsSpokenBodyBeats(lead: Headline, lang?: Lang4): string[] {
     if (!stripped) return;
     for (const sentence of newsBodySentences(stripped)) {
       if (beats.length >= NEWS_SPOKEN_MAX_BEATS) return;
+      // Owner 2026-12-05: 4–5 real sentences of story, never the whole body.
+      if (beats.length >= NEWS_SUMMARY_MAX_SENTENCES) return;
       // A source-truncated tail ("…", "...") is half a thought; dropping it is
       // better than speaking "香港區用戶目前 …" as a finished sentence.
       if (/(?:\.{2,}|…)\s*$/u.test(sentence)) continue;
@@ -3497,7 +3504,7 @@ export function newsSpokenBodyBeats(lead: Headline, lang?: Lang4): string[] {
   const details = lead.details?.length ? lead.details : newsDetailsFromText(lead.summary ?? '', lead.title);
   for (const d of details) pushBeat(d);
   if (lead.summary?.trim()) pushBeat(lead.summary);
-  return beats.slice(0, NEWS_SPOKEN_MAX_BEATS);
+  return beats.slice(0, Math.min(NEWS_SPOKEN_MAX_BEATS, NEWS_SUMMARY_MAX_SENTENCES));
 }
 
 /**

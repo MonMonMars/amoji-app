@@ -87,7 +87,7 @@ describe('news summary: the owner’s Stray Kids exchange cannot be read out aga
     const line = sayRecent('yue', OWNER_LEAD, NOW);
     const sourceChars = Array.from(`${OWNER_TITLE}${OWNER_BODY}`).length;
     // A summary: clearly shorter than the source it was extracted from. The
-    // spoken body budget is NEWS_SUMMARY_MAX_CJK_CHARS (200) code points; the
+    // spoken body budget is NEWS_SUMMARY_MAX_CJK_CHARS (360) code points; the
     // title, one-clause intro and attribution sit outside that body budget.
     expect(Array.from(line).length).toBeLessThan(Math.round(sourceChars * 0.6));
     expect(Array.from(line).length).toBeLessThanOrEqual(NEWS_SUMMARY_MAX_CJK_CHARS + 80);
