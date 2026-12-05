@@ -255,6 +255,20 @@ export type StrKey =
   | 'idlePurposeAttentive' | 'idlePurposeBreathe' | 'idlePurposeCheerful' | 'idlePurposeCelebrate'
   | 'idlePurposeWave' | 'idlePurposeStreet' | 'idlePurposeShowOff' | 'idlePurposeBashful'
   | 'idlePurposeRelaxed' | 'idlePurposeSettled'
+  // J-031 (owner 2026-12-05): the rail is 25 chips, so each new chip needs its
+  // own name AND its own situation — 23 new pairs, all four languages.
+  | 'idlePoseHipHop' | 'idlePoseDanceParty' | 'idlePoseRobotDance' | 'idlePoseThumbsUp'
+  | 'idlePoseBigCheer' | 'idlePoseHurray' | 'idlePoseTaDa' | 'idlePoseKata'
+  | 'idlePoseTaiChi' | 'idlePoseDrawSword' | 'idlePoseSwordTaunt' | 'idlePosePunchJab'
+  | 'idlePoseAngryStomp' | 'idlePosePlayPunch' | 'idlePoseBow' | 'idlePoseGentleSway'
+  | 'idlePoseBored' | 'idlePoseThinking' | 'idlePoseGlanceAround' | 'idlePoseStretchOut'
+  | 'idlePoseArmStretch' | 'idlePoseEasyStand' | 'idlePoseSimpleStand'
+  | 'idlePurposeHipHop' | 'idlePurposeDanceParty' | 'idlePurposeRobotDance' | 'idlePurposeThumbsUp'
+  | 'idlePurposeBigCheer' | 'idlePurposeHurray' | 'idlePurposeTaDa' | 'idlePurposeKata'
+  | 'idlePurposeTaiChi' | 'idlePurposeDrawSword' | 'idlePurposeSwordTaunt' | 'idlePurposePunchJab'
+  | 'idlePurposeAngryStomp' | 'idlePurposePlayPunch' | 'idlePurposeBow' | 'idlePurposeGentleSway'
+  | 'idlePurposeBored' | 'idlePurposeThinking' | 'idlePurposeGlanceAround' | 'idlePurposeStretchOut'
+  | 'idlePurposeArmStretch' | 'idlePurposeEasyStand' | 'idlePurposeSimpleStand'
   // consolidated settings menu (r2026-10-02.7)
   | 'settingsCompanion' | 'settingsScene' | 'settingsVoice' | 'settingsData' | 'settingsHelp'
   | 'yourName' | 'yourNamePlaceholder' | 'yourGender' | 'genderMale' | 'genderFemale' | 'genderSecret'
@@ -939,6 +953,170 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     yue: '冇事發生、靜靜陪住',
     zh: '没事发生、静静陪着',
     ja: '何もない静かな時',
+  },
+  // J-031 (owner 2026-12-05) — the 23 new rail chips, slots 1–7 and 10–25.
+  // Chip 8 (idlePoseStreet) and chip 9 (idlePoseShowOff) keep their existing
+  // copy above unchanged.
+  idlePoseHipHop: { en: 'Hip-hop', yue: '街頭舞', zh: '街舞', ja: 'ヒップホップ' },
+  idlePoseDanceParty: { en: 'Dance party', yue: '派對舞步', zh: '派对舞步', ja: 'ダンスパーティー' },
+  idlePoseRobotDance: { en: 'Robot dance', yue: '機械人舞', zh: '机器人舞', ja: 'ロボットダンス' },
+  idlePoseThumbsUp: { en: 'Thumbs up', yue: '舉拇指讚', zh: '竖大拇指', ja: 'サムズアップ' },
+  idlePoseBigCheer: { en: 'Big cheer', yue: '大聲打氣', zh: '大声打气', ja: '大きな声援' },
+  idlePoseHurray: { en: 'Hurray', yue: '勝利歡呼', zh: '胜利欢呼', ja: 'やったー' },
+  idlePoseTaDa: { en: 'Ta-da!', yue: '登場喇！', zh: '闪亮登场！', ja: 'じゃじゃーん！' },
+  idlePoseKata: { en: 'Kata', yue: '套路', zh: '套路', ja: '型' },
+  idlePoseTaiChi: { en: 'Tai chi', yue: '太極', zh: '太极', ja: '太極拳' },
+  idlePoseDrawSword: { en: 'Draw sword', yue: '拔劍', zh: '拔剑', ja: '抜刀' },
+  idlePoseSwordTaunt: { en: 'Sword taunt', yue: '舞劍挑釁', zh: '舞剑挑衅', ja: '剣で挑発' },
+  idlePosePunchJab: { en: 'Punch jab', yue: '出拳', zh: '出拳', ja: 'ジャブ' },
+  idlePoseAngryStomp: { en: 'Angry stomp', yue: '嬲到踏地', zh: '生气跺脚', ja: '怒りの足踏み' },
+  idlePosePlayPunch: { en: 'Playful punch', yue: '玩住打一拳', zh: '玩闹出拳', ja: 'ふざけてパンチ' },
+  idlePoseBow: { en: 'Bow', yue: '鞠躬', zh: '鞠躬', ja: 'お辞儀' },
+  idlePoseGentleSway: { en: 'Gentle sway', yue: '輕輕搖擺', zh: '轻轻摇摆', ja: 'ゆるやかに揺れる' },
+  idlePoseBored: { en: 'Bored', yue: '悶', zh: '无聊', ja: '退屈' },
+  idlePoseThinking: { en: 'Thinking', yue: '思考緊', zh: '思考中', ja: '考え中' },
+  idlePoseGlanceAround: { en: 'Glance around', yue: '周圍望', zh: '四处张望', ja: 'きょろきょろ' },
+  idlePoseStretchOut: { en: 'Stretch out', yue: '伸展', zh: '伸展', ja: 'ストレッチ' },
+  idlePoseArmStretch: { en: 'Arm stretch', yue: '拉伸手臂', zh: '拉伸手臂', ja: '腕を伸ばす' },
+  idlePoseEasyStand: { en: 'Easy stand', yue: '輕鬆企', zh: '轻松站', ja: '楽な立ち' },
+  idlePoseSimpleStand: { en: 'Simple stand', yue: '簡單站', zh: '简单站', ja: 'ふつうの立ち' },
+  idlePurposeHipHop: {
+    en: 'busting a quick dance',
+    yue: '跳返兩下舞',
+    zh: '跳两下舞',
+    ja: 'ちょっと踊る時',
+  },
+  idlePurposeDanceParty: {
+    en: 'party mood, dancing with you',
+    yue: '開派對、同你一齊跳',
+    zh: '派对气氛、和你一起跳',
+    ja: 'パーティー気分で一緒に踊る時',
+  },
+  idlePurposeRobotDance: {
+    en: 'being silly and playful',
+    yue: '貪玩、搞笑',
+    zh: '贪玩、搞笑',
+    ja: 'おちゃめに遊ぶ時',
+  },
+  idlePurposeThumbsUp: {
+    en: 'approving what you said',
+    yue: '贊成你講嘅嘢',
+    zh: '赞成你说的话',
+    ja: 'あなたの話に賛成する時',
+  },
+  idlePurposeBigCheer: {
+    en: 'cheering for good news',
+    yue: '為好消息打氣',
+    zh: '为好消息欢呼',
+    ja: 'いい知らせを喜ぶ時',
+  },
+  idlePurposeHurray: {
+    en: 'agreeing with you happily',
+    yue: '開心應承你',
+    zh: '开心地答应你',
+    ja: 'うれしく同意する時',
+  },
+  idlePurposeTaDa: {
+    en: 'showing off something new',
+    yue: '晒新嘢俾你睇',
+    zh: '秀新东西给你看',
+    ja: '新しいものを見せる時',
+  },
+  idlePurposeKata: {
+    en: 'practising a martial form',
+    yue: '練緊武術套路',
+    zh: '在练武术套路',
+    ja: '武術の型を練習する時',
+  },
+  idlePurposeTaiChi: {
+    en: 'slow tai-chi breathing',
+    yue: '慢慢打太極',
+    zh: '慢慢打太极',
+    ja: 'ゆっくり太極拳をする時',
+  },
+  idlePurposeDrawSword: {
+    en: 'drawing a sword to look ready',
+    yue: '拔劍擺好陣勢',
+    zh: '拔剑摆好架式',
+    ja: '剣を抜いて構える時',
+  },
+  idlePurposeSwordTaunt: {
+    en: 'taunting with a sword',
+    yue: '持劍挑釁',
+    zh: '持剑挑衅',
+    ja: '剣で挑発する時',
+  },
+  idlePurposePunchJab: {
+    en: 'throwing a quick jab',
+    yue: '快速出拳',
+    zh: '快速出拳',
+    ja: 'すばやくジャブを打つ時',
+  },
+  idlePurposeAngryStomp: {
+    en: 'annoyed and stomping',
+    yue: '嬲到踏地',
+    zh: '生气跺脚',
+    ja: '怒って足を踏む時',
+  },
+  idlePurposePlayPunch: {
+    en: 'mucking about with you',
+    yue: '同你玩住打',
+    zh: '和你玩闹打拳',
+    ja: 'ふざけて遊ぶ時',
+  },
+  idlePurposeBow: {
+    en: 'greeting you politely',
+    yue: '有禮貌咁打招呼',
+    zh: '有礼貌地打招呼',
+    ja: '丁寧に挨拶する時',
+  },
+  idlePurposeGentleSway: {
+    en: 'a slow song moment',
+    yue: '慢歌時刻',
+    zh: '慢歌时刻',
+    ja: 'スローバラードの時',
+  },
+  idlePurposeBored: {
+    en: 'waiting and a bit bored',
+    yue: '等緊、有啲悶',
+    zh: '等着、有点闷',
+    ja: '待っていて少し退屈な時',
+  },
+  idlePurposeThinking: {
+    en: 'working something out',
+    yue: '諗緊嘢',
+    zh: '正在想办法',
+    ja: '何かを考えている時',
+  },
+  idlePurposeGlanceAround: {
+    en: 'looking around the room',
+    yue: '周圍望下',
+    zh: '四处看看',
+    ja: 'あたりを見回す時',
+  },
+  idlePurposeStretchOut: {
+    en: 'loosening up',
+    yue: '鬆一鬆筋骨',
+    zh: '松松筋骨',
+    ja: '体をほぐす時',
+  },
+  idlePurposeArmStretch: {
+    en: 'stretching her arms',
+    yue: '拉伸手臂',
+    zh: '拉伸手臂',
+    ja: '腕を伸ばす時',
+  },
+  idlePurposeEasyStand: {
+    en: 'just standing easily',
+    yue: '輕輕鬆鬆企喺度',
+    zh: '轻轻松松站着',
+    ja: '気楽に立っている時',
+  },
+  idlePurposeSimpleStand: {
+    en: 'a plain quiet stand',
+    yue: '靜靜咁企',
+    zh: '安静地站着',
+    ja: '静かに立っている時',
   },
   settingsCompanion: { en: 'Companion', yue: '小伙伴', zh: '伙伴', ja: '相棒' },
   settingsScene: { en: 'Scene', yue: '場景', zh: '场景', ja: '場所' },

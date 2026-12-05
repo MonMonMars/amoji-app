@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { listIdlePickerRows, idlePickerRowFor } from '../lib/idle-chat-picker';
-import { IDLE_RAIL_MAX, IDLE_RAIL_MIN, IDLE_RAIL_POSES, resolveIdleRail } from '../lib/idle-rail-poses';
+import { IDLE_RAIL_MAX, IDLE_RAIL_MIN } from '../lib/idle-rail-poses';
+import { OWNER_IDLE_RAIL_CLIP_IDS } from '../lib/idle-rail-ship-set';
 import { idleByClipId, IDLE_LIBRARY } from '../lib/idle-library';
 import { CHAT_IDLE_CURATED, curatedRailByClipId } from '../lib/idle-curated-rail';
-import { committedOwnerPickerSelection } from '../lib/owner-picker-ship-set';
 import { ownerIdleRailNums } from '../lib/idle-owner-pick';
 import { listOwnerOffRailIdleRows } from '../lib/idle-owner-offrail';
 import {
@@ -58,38 +58,40 @@ afterEach(() => {
 });
 
 describe('in-chat idle picker rows (r282)', () => {
-  it('lists the owner 採用 idles that survived the 9–12 duty pruning, with C-codes', () => {
+  it('lists the 25-chip owner rail: 8/9 kept, the seven old poses replaced', () => {
     const picker = listIdlePickerRows();
     const ids = new Set(picker.map((r) => r.clipId));
-    // 2026-12-01: the rail is resolved from the committed owner pick (9–12).
-    // IDLE_RAIL_POSES is the situation catalog, not the rail itself.
+    // J-031: the rail is the committed 25-chip owner order, not the 採用 list
+    // plus a top-up any more.
+    expect(picker.length).toBe(25);
     expect(picker.length).toBeGreaterThanOrEqual(IDLE_RAIL_MIN);
     expect(picker.length).toBeLessThanOrEqual(IDLE_RAIL_MAX);
-    const resolution = resolveIdleRail();
-    for (const id of resolution.ownerClipIds) {
-      if (id === 'IdleMixamoStanding' || id === 'IdleNeutral') continue;
-      expect(ids.has(id), `owner pick ${id} missing from rail`).toBe(true);
+    // The two poses the owner told us to keep are still here.
+    expect(ids.has('lib_C158')).toBe(true);
+    expect(ids.has('lib_C159')).toBe(true);
+    // The seven he told us to delete and replace are gone from the rail …
+    for (const clipId of [
+      'IdleInnersceneSam', 'IdleRpmFStanding001', 'IdleMixamoIdle',
+      'IdleMixamoBreathing', 'IdleMixamoHappy', 'lib_C156', 'lib_C157',
+    ]) {
+      expect(ids.has(clipId), clipId).toBe(false);
+      // … but they still exist in the library, nothing was deleted.
+      expect(idleByClipId(clipId), clipId).toBeTruthy();
+      expect(idleByClipId(clipId)!.retired, clipId).not.toBe(true);
     }
-    for (const clipId of committedOwnerPickerSelection().idleClipIds ?? []) {
-      // C15 (IdleMixamoStanding) is a second neutral stand — same situation as
-      // C14 — so it was deleted from the rail on purpose, not lost.
-      if (clipId === 'IdleMixamoStanding') continue;
-      expect(ids.has(clipId), clipId).toBe(true);
-    }
-    expect(ids.has('IdleMixamoStanding')).toBe(false);
-    // Surviving Mixamo owner clips keep their C-codes on the row.
-    expect(picker.find((r) => r.clipId === 'IdleMixamoIdle')?.label).toBe('C14');
-    expect(picker.find((r) => r.clipId === 'IdleMixamoBreathing')?.label).toBe('C16');
-    expect(picker.find((r) => r.clipId === 'IdleMixamoHappy')?.label).toBe('C18');
-    // L-coded fallback where the library row has no C-code.
-    expect(picker.find((r) => r.clipId === 'IdleInnersceneSam')?.label).toBe('L90');
-    expect(picker.find((r) => r.clipId === 'IdleRpmFStanding001')?.label).toBe('L42');
+    // C-coded rows keep their C-codes on the rail.
+    expect(picker.find((r) => r.clipId === 'lib_C158')?.label).toBe('C158');
+    expect(picker.find((r) => r.clipId === 'lib_C159')?.label).toBe('C159');
+    expect(picker.find((r) => r.clipId === 'IdleMixamoIdle')).toBeUndefined();
   });
 
-  it('orders rows numerically by C-code and keeps every row playable', () => {
+  it('renders in the committed rail order, not a C-code re-sort', () => {
+    // The C-code sort put the L-coded rows at positions 8/9 and broke the
+    // owner's "keep 8 and 9" instruction; the ship set now owns the order.
     const labels = listIdlePickerRows().map((r) => r.label);
-    const cNums = labels.filter((l) => l.startsWith('C')).map((l) => Number(l.slice(1)));
-    expect([...cNums].sort((a, b) => a - b)).toEqual(cNums);
+    expect(labels).toEqual([...OWNER_IDLE_RAIL_CLIP_IDS].map(
+      (id) => idleByClipId(id)!.cId ?? `L${idleByClipId(id)!.num}`,
+    ));
     expect(listIdlePickerRows().every((r) => r.playable)).toBe(true);
   });
 
@@ -168,10 +170,11 @@ describe('seven Shapeweld motions (r282)', () => {
   it('appears ONLY in the picker — never on a curated rail', () => {
     expect(CHAT_IDLE_CURATED).toHaveLength(39);
     // C164/C165 were deleted from the catalog on 2026-12-01 (duplicate
-    // situations). The owner-driven rail tops up to 9, so C156–C159 are listed;
-    // C160 stays in the library right after them and is not on the rail.
-    const STILL_ON_RAIL = ['lib_C156', 'lib_C157', 'lib_C158', 'lib_C159'];
-    const PRUNED = ['lib_C160', 'lib_C164', 'lib_C165'];
+    // situations). J-031 (2026-12-05): the owner kept ONLY C158 and C159, so
+    // C156/C157 are off the rail too; C160 stays in the library right after
+    // them and is not on the rail.
+    const STILL_ON_RAIL = ['lib_C158', 'lib_C159'];
+    const PRUNED = ['lib_C156', 'lib_C157', 'lib_C160', 'lib_C164', 'lib_C165'];
     for (const clipId of NEW) {
       expect(curatedRailByClipId(clipId)).toBeUndefined();
     }
@@ -412,3 +415,4 @@ describe('r281 rail authority still holds (r282 regression guard)', () => {
     }
   });
 });
+

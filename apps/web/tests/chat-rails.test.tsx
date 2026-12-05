@@ -259,7 +259,7 @@ describe('numbered chips: idle left, poke voice right', () => {
     expect(newAudioAt).toBeGreaterThan(stopAt);
   });
 
-  it('renders 9–12 idle chips resolved from the owner pick, never a static table', () => {
+  it('renders 25 idle chips resolved from the owner pick, never a static table', () => {
     const rows = listIdlePickerRows();
     const resolution = resolveIdleRail();
     expect(rows.length).toBeGreaterThanOrEqual(IDLE_RAIL_MIN);
@@ -296,8 +296,8 @@ describe('numbered chips: idle left, poke voice right', () => {
     for (let n = 1; n <= rows.length; n += 1) {
       expect(html, `idle chip ${n}`).toContain(`data-testid="chat-rail-idle-${n}"`);
     }
-    // A 12-chip cap: the 13th number must not exist.
-    expect(html).not.toContain('data-testid="chat-rail-idle-13"');
+    // A 25-chip cap: the 26th number must not exist.
+    expect(html).not.toContain('data-testid="chat-rail-idle-26"');
   });
 
   it('the resolver actually reads its owner input (not a fixed array)', () => {
