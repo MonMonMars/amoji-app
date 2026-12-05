@@ -1232,10 +1232,17 @@ This table is a regenerated index, not the record. The numbered rows below are p
   allowance, every one of 18 body zones answers the SAME `oh` file per gender, gender never crosses,
   the clip is a real MP3 inside `POKE_REACTION_MS`, and it is on the preload list.
 - **Evidence:** `npx vitest run` on the nine affected poke files = **97 passed**; new
-  `tests/poke-body-default.test.ts` = **6 passed**; full `npm test -- --run` and
-  `node scripts/check-repo-hygiene.mjs` results are recorded in the PR. Revision bumped to
+  `tests/poke-body-default.test.ts` = **6 passed**; full `npm test -- --run` in the worktree =
+  **478 test files passed, 3715 passed, 8 skipped**; `npx tsc --noEmit` clean;
+  `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky
+  node_modules junctions`. CI `build` on the PR = **pass (2m30s)**. Revision bumped to
   **`r2026-12-05.369`** in `lib/revision.ts`, `public/revision.txt`, `public/sw.js` (origin/main was
   already at `.368` from `#705`; this row takes the next number, never a duplicate).
+- **Live proof (Rule 12, 2026-12-05 16:31 UTC):** merged in PR **#709** as `7ad35eb1`; the `pages`
+  workflow for that exact SHA = **success**; `revision.txt` served
+  **`r2026-12-05.369`**; `sw.js` served **`var CACHE = 'amoji-r2026-12-05.369'`**; the body takes
+  returned **HTTP 200** — `CMA00480_universal_female_oh.mp3` and `CMA00560_universal_male_oh.mp3`.
+  Merged is still not done: the owner's phone poke is the only remaining proof.
 - **Remains:** owner phone check — poke the body anywhere and confirm it answers chip 2's `oh`
   instead of a different clip per location, on a female character **and** on a male cast character,
   then tap the rail. **Not done** until that phone row exists. A selectable poke-voice **panel** is
