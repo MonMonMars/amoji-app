@@ -24,19 +24,35 @@
   (`lib/cma-poke-batch.ts`, generated from the SFX library manifest) and are listed in
   `/sfx-gallery` so the owner can Want `any others`. They do **not** join body-poke
   rotation until Wanted; the rail never waits for a Want pick.
+- **New poke batch (2026-12-02 pm):** the ten hand-picked clips `CMA00557`, `CMA00560`,
+  `CMA00561`, `CMA00565`, `CMA00566`, `CMA00621`, `CMA00623`, `CMA00624`, `CMA00642`,
+  `CMA00645` are catalog rows in `CMA_REACTION_NEW_POKE_CLIPS` and are on disk. Four of them
+  are also rail chips (see below); the rest stay gallery-only.
 - **Right chat rail (7 chips, one-shot):** `POKE_REACTION_SFX` in `lib/cma-reaction-gallery.ts`
   → played by `lib/poke-rail-sfx.ts` through `playVoiceClipOverlay` (single slot, so a tap
   replaces the previous chip instead of stacking).
+  Owner 2026-12-05: "keep 2 , 6, 7 … and delete others, and move in new poke voice for me to
+  select." Chip numbers stay the old numbers (`n` in `POKE_REACTION_SFX`, NOT `index + 1`).
+  The default "poke voice" is chip 2 (`oh`) via `POKE_VOICE_DEFAULT_FAMILY` in
+  `lib/poke-speech.ts` — change that one string to `'gasp'` to switch.
 
-  | # | Family | Code | File |
-  |---|--------|------|------|
-  | 1 | ouch | `CMA00449` | `CMA00449_universal_female_ouch.mp3` |
-  | 2 | oh | `CMA00480` | `CMA00480_universal_female_oh.mp3` |
-  | 3 | what | `CMA00489` | `CMA00489_universal_female_what.mp3` |
-  | 4 | yelp | `CMA00541` | `CMA00541_universal_female_yelp.mp3` |
-  | 5 | arrr | `CMA00536` | `CMA00536_universal_female_arrr.mp3` |
-  | 6 | huh | `CMA00496` | `CMA00496_universal_female_huh.mp3` |
-  | 7 | gasp | `CMA00483` | `CMA00483_universal_female_gasp.mp3` |
+  | # | Family | Female take | Male take |
+  |---|--------|-------------|-----------|
+  | 2 | oh | `CMA00480` `CMA00480_universal_female_oh.mp3` | `CMA00560` `CMA00560_universal_male_oh.mp3` |
+  | 6 | huh | `CMA00496` `CMA00496_universal_female_huh.mp3` | `CMA00498` `CMA00498_universal_male_huh.mp3` |
+  | 7 | gasp | `CMA00483` `CMA00483_universal_female_gasp.mp3` | — (silent) |
+  | 8 | ah | `CMA00557` `CMA00557_universal_female_ah.mp3` | — (silent) |
+  | 9 | grunt | `CMA00624` `CMA00624_universal_female_grunt.mp3` | — (silent) |
+  | 10 | argh | — (silent) | `CMA00645` `CMA00645_universal_male_argh.mp3` |
+  | 11 | ow | — (silent) | `CMA00561` `CMA00561_universal_male_ow.mp3` |
+
+  Deleted from the rail: chips 1 `ouch`, 3 `what`, 4 `yelp`, 5 `arrr` (their old files stay
+  in the catalog for body-zone playback). `CMA00565` (male yelp), `CMA00566` (male ouch),
+  `CMA00642` (male arrr) and `CMA00623` (female ouch) are catalogued but deliberately not
+  chips, because their families are the deleted ones. `CMA00621` is a second female `ah`
+  take — same family as chip 8, so it is gallery-only rather than a duplicate button.
+  A gender with no take is **silent**, never the other gender's recording (owner
+  2026-12-05: "Skip that sound for male characters entirely").
 
   These are SOUNDS, not sentences: never route them through `speak()`. Body-hit pokes keep
   the spoken `POKE_LINES` bank (7 zone-agnostic lines) in `lib/poke-speech.ts`.

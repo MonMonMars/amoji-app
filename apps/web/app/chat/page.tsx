@@ -12,6 +12,7 @@ import { idlePickerRowFor } from '../../lib/idle-chat-picker';
 import { idleRailPoseFor } from '../../lib/idle-rail-poses';
 import ChatIdlePokeRails from '../../components/ChatIdlePokeRails';
 import { playPokeRailSfx } from '../../lib/poke-rail-sfx';
+import { rosterGender } from '../../lib/cast-adjust';
 import MiniGamePicker, { MiniGameMenuButton } from '../../components/MiniGamePicker';
 import DevPanel from '../../components/DevPanel';
 import FallbackNotice from '../../components/FallbackNotice';
@@ -394,9 +395,12 @@ function ChatRoom() {
           pinnedClipId={pinnedIdle}
           onPick={pickIdle}
           onAuto={resumeAutoIdle}
-          // Right rail = seven distinct one-shot reaction SFX. Body-hit pokes
-          // still go through playPokeBurst (spoken line + zone SFX) in ChatPanel.
-          onPokeVoice={(variant) => playPokeRailSfx(variant)}
+          // Right rail = one-shot reaction SFX. The character's gender decides
+          // which take plays; a family with no take for that gender is silent
+          // by the owner's 2026-12-05 decision (never the other gender's clip).
+          // Body-hit pokes still go through playPokeBurst (spoken line + zone
+          // SFX) in ChatPanel.
+          onPokeVoice={(variant) => playPokeRailSfx(variant, rosterGender(character.id))}
         />
       )}
       {pickerOpen && (
