@@ -40,10 +40,12 @@ import {
 import { emotionClipPath, resetEmotionClipPicks, saveEmotionClip } from '../lib/emotion-clip-picks';
 import {
   forgetCmaReactionPickCache,
+  pokeReactionTake,
   resetCmaReactionPicks,
   resetWantedCmaReactionRotation,
   setCmaReactionVerdict,
 } from '../lib/cma-reaction-gallery';
+import { POKE_VOICE_DEFAULT_FAMILY } from '../lib/poke-speech';
 import { TIER_A_COUNTS, selectTtsButtons, ttsButtonKey } from '../lib/tts-button-registry';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -290,19 +292,22 @@ describe('TTS button registry', () => {
   });
 });
 
-describe('zone poke clips (SFX only)', () => {
-  it('remaps head←smile, breast/chest←soft, belly←fast soft (owner #1–23)', () => {
-    expect(recordedPokeClip('female', 'head')).toContain('CMA00354');
-    expect(recordedPokeClip('female', 'chest')).toContain('CMA00351');
+describe('body poke voice (SFX only)', () => {
+  it('answers every body location with rail chip 2 (`oh`) (owner 2026-12-05, J-036)', () => {
+    // "use either 2 or 7 for the poke voice" — chip 2 was chosen; the old
+    // per-zone variety is now only the Skipped-take fallback.
+    const femaleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'female')!;
+    const maleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'male')!;
+    expect(recordedPokeClip('female', 'head')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'chest')).toContain(femaleOh.file);
     expect(recordedPokeClip('female', 'breast')).toBe(recordedPokeClip('female', 'chest'));
-    expect(recordedPokeClip('female', 'belly')).toContain('CMA00363');
-    expect(recordedPokeClip('female', 'torso')).toContain('CMA00350');
-    expect(recordedPokeClip('female', 'head')).not.toBe(recordedPokeClip('female', 'belly'));
-    expect(recordedPokeClip('female', 'chest')).not.toBe(recordedPokeClip('female', 'belly'));
-    // Male ship-set is the single surviving keeper after owner deletes.
-    expect(recordedPokeClip('male', 'head')).toContain('CMA00318');
-    expect(recordedPokeClip('male', 'chest')).toContain('CMA00318');
-    expect(recordedPokeClip('male', 'belly')).toContain('CMA00318');
+    expect(recordedPokeClip('female', 'belly')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'torso')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'belly'));
+    // Male body pokes use the male `oh` take, never the female one.
+    expect(recordedPokeClip('male', 'head')).toContain(maleOh.file);
+    expect(recordedPokeClip('male', 'chest')).toContain(maleOh.file);
+    expect(recordedPokeClip('male', 'belly')).toContain(maleOh.file);
     expect(recordedPokeClip('male', 'head')).not.toMatch(/\/ja\//);
     expect(recordedPokeClip('male', 'torso')).not.toContain('laugh');
   });
@@ -311,8 +316,8 @@ describe('zone poke clips (SFX only)', () => {
     const zones = ['head', 'chest', 'breast', 'torso', 'belly', 'butt', 'hand', 'hands', 'arm', 'armL', 'legs', 'legL', 'foot', 'side', 'back'];
     for (const gender of VOICE_CLIP_GENDERS) {
       const paths = new Set(zones.map((z) => recordedPokeClip(gender, z)));
-      if (gender === 'female') expect(paths.size).toBeGreaterThan(1);
-      else expect(paths.size).toBe(1); // only CMA00318 survived
+      // One body-poke voice per character, so every zone resolves the same file.
+      expect(paths.size, gender).toBe(1);
       for (const z of zones) {
         const rel = recordedPokeClip(gender, z);
         const file = path.resolve(here, '../public', rel.slice(1));
@@ -425,26 +430,29 @@ describe('Wanted CMA reaction SFX wire', () => {
     expect(afterSkipOnly.startsWith('/voice-clips/')).toBe(true);
   });
 
-  it('poke stays on the zone map; Want does not rotate; Skip falls back to default', () => {
+  it('body poke stays on chip 2; Want does not rotate; a Skipped take falls back', () => {
     const store = mockStorage();
     store.set('amoji.cmaReactionSfx.picks.v1', '{}');
     forgetCmaReactionPickCache();
     resetWantedCmaReactionRotation();
 
-    expect(recordedPokeClip('female', 'head')).toContain('CMA00354');
-    expect(recordedPokeClip('female', 'torso')).toContain('CMA00350');
-    expect(recordedPokeClip('female', 'belly')).toContain('CMA00363');
+    const femaleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'female')!;
+    const maleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'male')!;
+    expect(recordedPokeClip('female', 'head')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'torso')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'belly')).toContain(femaleOh.file);
 
     setCmaReactionVerdict('CMA00350', 'want');
     setCmaReactionVerdict('CMA00366', 'want');
-    // Same location keeps its mapped clip even when other clips are Wanted.
-    expect(recordedPokeClip('female', 'head')).toContain('CMA00354');
+    // Wanted clips must not steal the body-poke answer.
+    expect(recordedPokeClip('female', 'head')).toContain(femaleOh.file);
     expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'head'));
-    expect(recordedPokeClip('female', 'torso')).toContain('CMA00350');
+    expect(recordedPokeClip('female', 'torso')).toContain(femaleOh.file);
 
-    setCmaReactionVerdict('CMA00354', 'skip');
-    expect(recordedPokeClip('female', 'head')).toContain('CMA00351');
-
+    // Only a Skip on the body take itself hands the call back to the zone map.
+    setCmaReactionVerdict(femaleOh.code, 'skip');
+    expect(recordedPokeClip('female', 'head')).toContain('CMA00354');
+    setCmaReactionVerdict(maleOh.code, 'skip');
     expect(recordedPokeClip('male', 'head')).toContain('CMA00318');
   });
 });

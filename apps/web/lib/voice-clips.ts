@@ -12,9 +12,12 @@
 import { stripBasePath } from './asset';
 import {
   cmaCodeFromPath,
+  cmaReactionPath,
   pickWantedCmaReactionPath,
+  pokeReactionTake,
   skippedCmaReactionCodes,
 } from './cma-reaction-gallery';
+import { POKE_VOICE_DEFAULT_FAMILY } from './poke-speech';
 import { isOwnerPickerDeleted } from './owner-picker-decisions';
 
 export const VOICE_CLIP_LANGS = ['yue', 'zh', 'ja', 'en'] as const;
@@ -446,6 +449,18 @@ function pokePathAllowed(path: string): boolean {
 }
 
 export function recordedPokeClip(gender: VoiceClipGender, zone?: string): string {
+  // Owner 2026-12-05: "use either 2 or 7 for the poke voice." A poke on the BODY
+  // answers the rail's default family — chip 2 (`oh`), `POKE_VOICE_DEFAULT_FAMILY`
+  // in poke-speech.ts — for every location, and it never borrows the other
+  // gender's take. The per-zone table below is only the fallback for the one
+  // case this cannot answer: that family's take was deleted/Skipped in the
+  // gallery for this gender.
+  const defaultTake = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, gender);
+  if (defaultTake) {
+    const defaultPath = cmaReactionPath(defaultTake.file);
+    if (pokePathAllowed(defaultPath)) return defaultPath;
+  }
+
   // Same body location → same clip every tap. Different locations use the
   // owner #1–23 zone map in RECORDED_POKE_ZONE. Want/Skip gallery picks must
   // not rotate poke SFX across taps (that made every press sound random).

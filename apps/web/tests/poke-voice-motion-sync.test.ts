@@ -31,9 +31,11 @@ import {
 import { criticalChatAudioPaths } from '../lib/early-audio-preload';
 import {
   forgetCmaReactionPickCache,
+  pokeReactionTake,
   resetCmaReactionPicks,
   resetWantedCmaReactionRotation,
 } from '../lib/cma-reaction-gallery';
+import { POKE_VOICE_DEFAULT_FAMILY } from '../lib/poke-speech';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const GENDERS = ['female', 'male'] as const;
@@ -146,8 +148,9 @@ describe('poke SFX answers the zone that was hit', () => {
         expect(recordedPokeClip('female', zone), `female ${zone} tap ${i}`).toBe(first);
       }
     }
-    expect(recordedPokeClip('female', 'head')).not.toBe(recordedPokeClip('female', 'belly'));
-    expect(recordedPokeClip('female', 'torso')).not.toBe(recordedPokeClip('female', 'chest'));
+    // Owner 2026-12-05 (J-036): one body-poke voice, so head and belly agree.
+    expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'belly'));
+    expect(recordedPokeClip('female', 'torso')).toBe(recordedPokeClip('female', 'chest'));
   });
 
   it('wraps soft-vs-hard female poke zones from the CMA ship-set', () => {
@@ -309,9 +312,11 @@ describe('poke reaction clock', () => {
     expect(Math.abs(tail.spinePitch)).toBeLessThan(0.15);
   });
 
-  it('keeps the default table in force when no gallery pick exists', () => {
-    const rel = withEmptyGallery(() => recordedPokeClip('female', 'chest'));
-    expect(rel).toBe(RECORDED_POKE_ZONE.female.chest);
+  it('answers chip 2 (`oh`) when no gallery pick exists', () => {
+    const femaleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'female')!;
+    const maleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'male')!;
+    expect(withEmptyGallery(() => recordedPokeClip('female', 'chest'))).toContain(femaleOh.file);
+    expect(withEmptyGallery(() => recordedPokeClip('male', 'chest'))).toContain(maleOh.file);
   });
 
   it('ChatPanel keeps poke off persisted chat history', () => {
