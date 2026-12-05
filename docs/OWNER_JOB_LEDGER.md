@@ -271,6 +271,21 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Opened:** 2026-12-05
 - **Status:** open
 - **Reason:** regression — still failing on the owner's devices (2026-12-05)
+- **2026-12-05 16:35 — CAUSE IDENTIFIED (owner-confirmed symptom):** asked what happens when
+  tapping the mic on PC Chrome, the owner answered **"the address bar shows the mic is blocked"**.
+  That is a **browser-level site-permission denial**, not a code fault: after a denial Chrome (and
+  WebKit) reject `getUserMedia` with `NotAllowedError` instantly and silently, forever, with no
+  prompt. It explains everything at once — "worked before, stopped recently" (a prompt was denied
+  at some point), and failing on **both** PC Chrome and iPhone Safari (each denied independently).
+  No application change can override it; the owner must re-allow the microphone per site.
+  **User-side fix given:** Chrome — click the microphone icon in the address bar → Always allow, or
+  remove `https://monmonmars.github.io` from `chrome://settings/content/microphone`; iPhone —
+  Settings → Privacy & Security → Microphone → Safari ON, then the `aA` → Website Settings →
+  Microphone → Allow.
+  **Code-side obligation (shipped in `.364`):** `classifyMicError` maps `NotAllowedError` →
+  `denied` and `micIssueCopy` produces the correct Settings path per device, including the distinct
+  dictation-service case. The ledger stays `open` until the owner confirms the mic works, because
+  the message being correct is not the same as the mic working.
 - **2026-12-05 owner follow-up:** "The mic button and mic still does not work". Questioned: the
   mic **worked before and stopped recently**; devices are **PC Chrome and iPhone Safari** (Safari
   both before and after, so *not* a browser switch); it is broken on **both** platforms.
