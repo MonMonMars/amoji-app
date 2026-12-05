@@ -1102,10 +1102,15 @@ This table is a regenerated index, not the record. The numbered rows below are p
   no risky junctions). `tests/no-raw-internet-dump.test.ts` proves a clean English and CJK snippet both
   yield the notice (not the sentence), `saySearch` contains `recapFailedLine` and not the probe,
   `buildNewsSpokenLine` consumes `newsSpokenBodyBeats` + `guardNewsTell`, and both reply boundaries
-  wire the news source.
+  wire the news source. **Shipped:** PR #702 merged as `60e0fd85`; the live `sw.js` was still
+  `.366` from PR #700 (predates that merge), so follow-up PR #703 bumped all three stamps to
+  `.367` and merged as `a5ac0db9`. Pages run `47538940202` for `6927238a` concluded **success**;
+  live `https://monmonmars.github.io/amoji-app/revision.txt` = **`r2026-12-05.367`** and live
+  `sw.js` = **`var CACHE = 'amoji-r2026-12-05.367';`** (both fetched 2026-12-05 ~23:56 HKT).
 - **Revision:** `origin/main` had already advanced to `r2026-12-05.366` (PR #700) before this branch
-  merged, so this PR deliberately did **not** invent `.367` in the same change. If the live `sw.js`
-  cache name at deploy still predates the merge, a follow-up bump PR to `.367` ships it.
+  merged, so PR #702 deliberately did **not** invent `.367` in the same change. PR #703 shipped the
+  coordinated `.367` bump after confirming the live cache name predated the merge. All three literals
+  agree.
 - **Remains:** the owner's phone check of one news tap and one web lookup, with sound on. **Not done** —
   merged is not done.
 ### J-034 — News summaries must be substantial (4–5 sentences), not a one-line tell
