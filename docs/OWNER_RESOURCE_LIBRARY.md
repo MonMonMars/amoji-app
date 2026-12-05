@@ -167,6 +167,21 @@ See `SFX_WANT_LIST.md` and `CMA_REACTION_OWNER_DELETE_CODES` in manifest.
 
 **Placeholder (owner supplied, not all in repo):** Full VRoid Hub sample downloads beyond Want release; Simon pixiv-gated exports — paste paths in `want-roster.json` + rerun `scripts/generate-want-cast.mjs`.
 
+### Card-only cast library (2026-12-02)
+
+| Field | Value |
+|-------|-------|
+| Owner decision | "cards, all 81" — keep every swimwear/bikini entry |
+| Cards | `apps/web/public/cast-library/<slug>.png` (81 × 384×512, 9,759,570 bytes) |
+| Data | `apps/web/data/cast-library.json` · `apps/web/lib/cast-library.ts` |
+| Provenance | `apps/web/public/cast-library/MANIFEST.md` (per card: `A###`, gender, creator, source, licence line) |
+| Surface | `/cast` — artwork gallery, explicitly **not playable** |
+| Models | **Not imported.** 81 `.vrm` ≈ 1,267 MB; `public/models/*.vrm` is `.gitignore`d |
+| Licence | VRoid Hub per-model grant — *Commercial use Allowed. Attribution NOT required.* Not CC0/MIT/Apache; a rendered card, not the model file |
+
+Guard: `apps/web/tests/cast-library.test.ts` (81 cards, real PNGs, no playable-id
+collision, gallery never writes prefs).
+
 ---
 
 ## 4. Voice / TTS

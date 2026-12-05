@@ -52,11 +52,13 @@ describe('asset governance', () => {
     }
   });
 
-  it('manifest documents the want-list release; cast VRMs stream from GitHub', () => {
+  it('manifest documents the want-list release and every model source', () => {
     expect(MANIFEST).toContain(WANT_CAST_RELEASE);
     expect(MANIFEST).toContain('seed-san.vrm');
     for (const c of CHARACTERS) {
-      expect(c.model).toMatch(/^want\/[a-z0-9-]+\.vrm$/);
+      // Relative = downloaded from the release into public/models/want/.
+      // Absolute = streamed from the CORS-enabled CDN (CDN-hosted cast).
+      expect(c.model, c.id).toMatch(/^(want\/[a-z0-9-]+\.vrm|https:\/\/[^\s]+\.vrm)$/);
       expect(MANIFEST).toContain(c.id);
     }
   });

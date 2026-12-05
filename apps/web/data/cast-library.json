@@ -7,8 +7,8 @@
   "creditNote": "Most cards ship under the standard VRoid Hub grant above (attribution NOT required). Four cards carry an explicit per-creator credit requirement in their own licence file and display that credit on the card and in the detail sheet — see creditRequired/creditName.",
   "importedModels": false,
   "playable": false,
-  "count": 88,
-  "totalBytes": 10637821,
+  "count": 89,
+  "totalBytes": 10753505,
   "cards": [
     {
       "id": "A445",
@@ -1241,6 +1241,21 @@
       "height": 512,
       "creditRequired": true,
       "creditName": "Animeit/Neural4D"
+    },
+    {
+      "id": "A148",
+      "slug": "iinchou-jk",
+      "name": "Iinchou_JK",
+      "gender": "female",
+      "creator": "VRoid Hub",
+      "source": "https://hub.vroid.com/",
+      "card": "/cast-library/iinchou-jk.png",
+      "bytes": 115684,
+      "width": 384,
+      "height": 512,
+      "creditRequired": false,
+      "creditName": null,
+      "provenanceNote": "Folder README records only the bare VRoid Hub homepage and a placeholder creator; specific model page not recorded. Owner-approved to ship the card on 2026-12-05."
     }
   ]
 }

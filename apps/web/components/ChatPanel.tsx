@@ -299,6 +299,7 @@ import {
 import { listenContinuous, listenSupported } from '../lib/listen';
 import { getEntryGateRecord, micPreflightGrantedThisSession } from '../lib/entry-gate';
 import { reacquireMicForVoiceMode } from '../lib/mic-preflight';
+import { micIssueCopy, micEnvIssue, micIssueFromRecognitionError, type MicIssue } from '../lib/mic-recovery';
 import {
   bindVoiceChatFocusLifecycle,
   duckExternalAudioForCompanion,
@@ -420,6 +421,13 @@ export default function ChatPanel({
   const [listening, setListening] = useState(false);
   /** User turned voice mode off (distinct from pre-first-open idle). */
   const [micDismissed, setMicDismissed] = useState(false);
+  /**
+   * Why the last mic attempt failed — never a latch. Every tap and every new
+   * session clears it, so a denial or a transient error can never leave the
+   * hero mic as a dead button with no explanation (owner: "cannot turn on the
+   * mic button").
+   */
+  const [micIssue, setMicIssue] = useState<MicIssue | null>(null);
   const [speakingNow, setSpeakingNow] = useState(false);
   /** Clause synced to active TTS (movie subtitle) — front row only. */
   const [speechCaption, setSpeechCaption] = useState('');
@@ -2195,6 +2203,7 @@ export default function ChatPanel({
     if (micModeRef.current) return;
     if (!listenSupported()) {
       window.alert(t(lang, 'micUnsupported'));
+      setMicIssue('no-speech-api');
       return;
     }
     await waitForVadRelease();
@@ -2207,6 +2216,7 @@ export default function ChatPanel({
     listeningRef.current = true;
     setListening(true);
     setMicDismissed(false);
+    setMicIssue(null);
     // Auto-open on chat enter must not cancel the first reply still loading on gTTS.
     if (opts?.cutCompanion !== false) stopSpeakingForInterrupt();
     let bargeInArmed = true; // first real speech of a burst cuts her off
@@ -2258,10 +2268,16 @@ export default function ChatPanel({
         // generating so the user line lands in history, not the composer.
         enqueueVoiceTurn(said);
       },
-      onEnd: () => {
+      onEnd: (reason) => {
         // Stale session (user already toggled off/on) must not dismiss the new one.
         if (sessionGen !== micSessionGenRef.current) return;
-        // mic error / permission denied — drop out of voice mode
+        // mic error / permission denied — drop out of voice mode, but SAY why
+        // and stay retryable instead of leaving a silent crossed mic.
+        if (reason === 'unsupported') setMicIssue('no-speech-api');
+        else {
+          const issue = micIssueFromRecognitionError(reason);
+          if (issue) setMicIssue(issue);
+        }
         micModeRef.current = false;
         micStopRef.current = null;
         if (vadGraceRef.current) { clearTimeout(vadGraceRef.current); vadGraceRef.current = null; }
@@ -2323,26 +2339,53 @@ export default function ChatPanel({
       endVoiceMode();
       return;
     }
+    // Every tap is a fresh attempt: clear the previous explanation first, so a
+    // stale error can never latch this control off.
+    setMicIssue(null);
     // After a mid-chat refresh this tap is the iPhone audio + mic gesture.
     try { primeAudioForChatEnter(); } catch { /* ignore */ }
     // Manual on must re-probe getUserMedia in THIS click — the gate gesture is
     // gone, and off left stopped tracks / play-and-record that block a bare start.
     void (async () => {
-      const outcome = await reacquireMicForVoiceMode();
-      if (outcome === 'unsupported') {
-        window.alert(t(lang, 'micUnsupported'));
-        setMicDismissed(true);
-        return;
-      }
-      if (outcome === 'denied') {
+      let probe: Awaited<ReturnType<typeof reacquireMicForVoiceMode>>;
+      try {
+        probe = await reacquireMicForVoiceMode();
+      } catch {
+        // The probe itself failed — stay tappable and say so.
+        setMicIssue('error');
         setMicDismissed(true);
         listeningRef.current = false;
         setListening(false);
         return;
       }
-      if (!micModeRef.current) await beginVoiceMode();
+      if (probe.outcome === 'unsupported') {
+        window.alert(t(lang, 'micUnsupported'));
+        setMicIssue(probe.issue ?? 'no-speech-api');
+        setMicDismissed(true);
+        return;
+      }
+      if (probe.outcome === 'denied') {
+        // Actionable notice + retry; iPad/iPhone gets the real Settings path.
+        setMicIssue(probe.issue ?? 'denied');
+        setMicDismissed(true);
+        listeningRef.current = false;
+        setListening(false);
+        return;
+      }
+      setMicIssue(null);
+      try {
+        if (!micModeRef.current) await beginVoiceMode();
+      } catch {
+        setMicIssue('error');
+        setMicDismissed(true);
+        listeningRef.current = false;
+        setListening(false);
+      }
     })();
   };
+
+  // Copy for the failure notice is derived here so the render stays tiny.
+  const micCopy = micIssue ? micIssueCopy(micIssue, lang) : null;
 
   // Grok-style: mic opens as soon as you enter chat (default ON). Do not wait
   // for the open cheer — cutCompanion:false keeps her greeting while listening.
@@ -2361,8 +2404,11 @@ export default function ChatPanel({
     if (!preflight) {
       const rec = getEntryGateRecord();
       // Stale "denied" must not permanently block default-open — Start re-probes
-      // mic in-gesture; only skip when the device has no speech recognition.
-      if (rec?.mic === 'unsupported') return;
+      // mic in-gesture; only skip when the device genuinely has no capture.
+      // The stored "unsupported" is re-checked against THIS load's environment
+      // (micEnvIssue), so an old non-secure/blocked probe can never latch the
+      // mic off forever after a reload.
+      if (rec?.mic === 'unsupported' && micEnvIssue()) return;
       // Hard refresh clears the in-memory Start gesture. Auto-opening on a
       // timeout is not a tap — iPhone then denies the mic and can wedge the button.
       if (isAppleTouchDevice()) return;
@@ -2386,6 +2432,30 @@ export default function ChatPanel({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang, characterId]);
+
+  // iOS/WebKit kills a live speech session when the page is backgrounded, the
+  // screen locks, or the tab is hidden. Nothing reconciled that: `listening`
+  // and micModeRef stayed latched ON over a recognizer that no longer existed,
+  // so the next tap ran endVoiceMode() (OFF) instead of turning the mic on —
+  // the mic could not be turned back on. Owner 2026-12-05: "The mic button and
+  // mic still does not work". Ending the session on hide leaves an honest OFF
+  // state; the next tap is a real gesture and opens a fresh session.
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const endIfLive = () => {
+      if (micModeRef.current) endVoiceMode();
+    };
+    const onVis = () => {
+      if (document.hidden) endIfLive();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', endIfLive);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', endIfLive);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => subscribeMiniGameOpen(beginActionGame), [beginActionGame]);
   // ---- star screen quit ⇒ full teardown ----------------------------------
@@ -2822,6 +2892,44 @@ export default function ChatPanel({
             }}
           />
         )}
+      {/* Mic failure notice — the hero mic ALWAYS stays tappable. This says
+          why it did not open and offers Retry / Reload (an iPhone denial also
+          names the real Settings path). Never rendered from a latch: mic()
+          clears it on every tap and a successful open clears it again. */}
+      {micIssue && micCopy && (
+        <div
+          data-testid="mic-issue"
+          data-issue={micIssue}
+          role="status"
+          aria-live="polite"
+          className="relative z-20 w-full rounded-2xl border border-amber-300/35 bg-amber-300/10 px-3 py-2 text-left text-xs leading-relaxed text-amber-50"
+        >
+          <p className="font-semibold">🎤 {micCopy.title}</p>
+          <p className="mt-0.5 text-amber-50/85">{micCopy.body}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {micCopy.retry && (
+              <button
+                type="button"
+                data-testid="mic-issue-retry"
+                onClick={() => mic()}
+                className="ui-btn rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-black"
+              >
+                {micCopy.retry}
+              </button>
+            )}
+            {micCopy.reload && (
+              <button
+                type="button"
+                data-testid="mic-issue-reload"
+                onClick={() => { try { window.location.reload(); } catch { /* ignore */ } }}
+                className="ui-btn rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white"
+              >
+                {micCopy.reload}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       <div className="relative flex w-full items-center gap-2.5">
         {/* r119: the voice watchdog armed a replay — a silent line is waiting
             for ANY tap to be re-spoken. Floating chip above the mic;
@@ -2842,6 +2950,7 @@ export default function ChatPanel({
         <button
           type="button"
           onClick={() => mic()}
+          data-mic-issue={micIssue ?? undefined}
           title={listening ? t(lang, 'micTitle') : micDismissed ? t(lang, 'micOff') : t(lang, 'micTitle')}
           aria-label={listening ? t(lang, 'micTitle') : micDismissed ? t(lang, 'micOff') : t(lang, 'micTitle')}
           aria-pressed={listening}
@@ -2857,6 +2966,12 @@ export default function ChatPanel({
                     // she is speaking — soft accent halo, no border line
                     boxShadow: `0 0 26px -4px ${accent}99, inset 0 0 0 1px rgba(255,255,255,0.14)`,
                   }
+                : micIssue
+                  ? {
+                      // A failed attempt is explained above — amber ring, but
+                      // the button itself stays fully tappable (never disabled).
+                      boxShadow: 'inset 0 0 0 1px rgba(252,211,77,0.55), 0 4px 18px -12px rgba(0,0,0,0.85)',
+                    }
                 : micDismissed
                   ? {
                       // voice mode OFF — muted ring, unmistakable idle mic

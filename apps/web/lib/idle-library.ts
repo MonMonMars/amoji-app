@@ -1214,9 +1214,10 @@ export const IDLE_LIBRARY: readonly IdleLibraryEntry[] = [
     cId: 'C118',
     name: 'RokokoClubDancer01',
     path: 'animations/dance/rokoko/C118_Rokoko_ClubDancer01.fbx',
-    planted: true,
-    playable: false,
-    retired: true,
+    // Re-converted 2026-12-05 with the measured 23-node Sam humanoid map
+    // (the r320 auto-assign was one level off: head<-Neck, arm<-Shoulder).
+    planted: false,
+    playable: true,
     vrmaUrl: VRMA('lib_C118'),
     defaultEnabled: false,
   },
@@ -1226,9 +1227,9 @@ export const IDLE_LIBRARY: readonly IdleLibraryEntry[] = [
     cId: 'C119',
     name: 'RokokoClubDancer02',
     path: 'animations/dance/rokoko/C119_Rokoko_ClubDancer02.fbx',
-    planted: true,
-    playable: false,
-    retired: true,
+    // Same 2026-12-05 re-convert as C118.
+    planted: false,
+    playable: true,
     vrmaUrl: VRMA('lib_C119'),
     defaultEnabled: false,
   },
@@ -2073,6 +2074,34 @@ export const IDLE_LIBRARY: readonly IdleLibraryEntry[] = [
     planted: false,
     playable: true,
     vrmaUrl: VRMA('lib_C145'),
+    defaultEnabled: false,
+  },
+  // Owner picks 2026-12-05. Both are standing club/social dances, so planted
+  // is false and plant-feet frees their hips+legs. The free-library gallery
+  // labels them C125 (ClubDancer04Back) and C03 (Dance_Loop), but those codes
+  // are already the app's vendored 3dchat clips (BreakdanceFootwork1 /
+  // hipHopDance), so each takes the next free catalogue id instead — same
+  // collision rule as Shapeweld Catwalk #134.
+  {
+    num: 179,
+    clipId: 'lib_C197',
+    cId: 'C197',
+    name: 'RokokoClubDancer04Back',
+    path: 'animations/dance/rokoko/C125_Rokoko_ClubDancer04Back.fbx',
+    planted: false,
+    playable: true,
+    vrmaUrl: VRMA('lib_C197'),
+    defaultEnabled: false,
+  },
+  {
+    num: 180,
+    clipId: 'lib_C198',
+    cId: 'C198',
+    name: 'UAL1DanceLoop',
+    path: 'animations/dance/quaternius_ual1/AnimationLibrary_Unity_Standard.fbx',
+    planted: false,
+    playable: true,
+    vrmaUrl: VRMA('lib_C198'),
     defaultEnabled: false,
   },
 ];

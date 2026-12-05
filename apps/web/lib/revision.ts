@@ -1337,7 +1337,27 @@
 // r2026-12-02.363: restore the 12 illustrated select cards (cast 17/18/25/26/39-46).
 //   The .362 "re-pack" commit wrongly replaced them with the older 3D captures;
 //   bytes here now match bigheads_illustrated/png_382x512 exactly.
-export const APP_REVISION = 'r2026-12-02.363';
+// r2026-12-02.364: the verified 2026-12-05 tree ships together.
+// · Voice capacity: HiuGaai restored beside HiuMaan (100 Cantonese female slots
+//   for 77 characters); a short pool now degrades with one warning instead of
+//   throwing at module load and making the app unbootable. Japanese still has
+//   one female neural and repeats slots (owner accepted).
+// · Camera gestures: one pointer orbits, two pan/pinch, mutually exclusive; the
+//   PC hold-to-pan only arms for a mouse.
+// · Mic recovery: the failure reason is state, cleared on every tap, so a denial
+//   cannot latch the mic off. The recognizer also ends an unrecoverable attach
+//   after four failed starts instead of spinning under a "listening" button.
+// · Distinct voice buttons: button identity reaches the device voice; collisions
+//   are labelled "≈ same system voice" instead of pretending to be speakers.
+// · Nine owner poses/dances wired (lib_C118/C119/C197/C198 plus catalogue rows).
+// · Playable cast: 41 roster models stream from amoji-cast-cdn (CORS, real
+//   glTF); the 77 female + 7 male want characters are reachable on `/select`.
+// · `89 cast cards on `/cast` (adds A148 iinchou-jk) and `/credits` art.
+// · News: the spoken tell is now an extractive summary with a character budget,
+//   not the feed body read aloud (owner 2026-12-05).
+// · Owner job ledger + operating rules recorded in docs, with a parity test.
+//   No service-worker logic change; CACHE moves so returning clients re-fetch.
+export const APP_REVISION = 'r2026-12-02.364';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

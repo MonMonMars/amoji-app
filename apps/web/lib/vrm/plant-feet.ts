@@ -80,6 +80,12 @@ const DANCE_LEG_CLIP_IDS = new Set([
   'lib_C129',
   'lib_C144',
   'lib_C145',
+  // Owner picks 2026-12-05. C197 ClubDancer04Back is a standing club dance
+  // (hips median 0.7448 vs 0.7956 rest, knees dip to 0.6624) and C198 is the
+  // Quaternius UAL1 Dance_Loop (median 0.7711). Both are authored full-body
+  // dances, so the mixer must own hips+legs or the legs freeze into arm sway.
+  'lib_C197',
+  'lib_C198',
 ]);
 
 /**

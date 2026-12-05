@@ -38,7 +38,9 @@ describe('chat mic auto-on + external audio duck', () => {
     expect(chat).toMatch(/const mic = \(\) => \{[\s\S]*?primeAudioForChatEnter\(\)/);
     expect(micPre).toContain('export async function reacquireMicForVoiceMode');
     expect(micPre).toContain('getUserMedia');
-    expect(micPre).toMatch(/const probe = requestMic\(\);[\s\S]*await waitForVadRelease\(\);[\s\S]*return probe/);
+    // The in-tap getUserMedia probe must start BEFORE the VAD-release await
+    // (a denied-with-no-prompt regression when the await came first).
+    expect(micPre).toMatch(/const probe = probeMic\(\);[\s\S]*await waitForVadRelease\(\);[\s\S]*return probe/);
     expect(listen).toMatch(/stop: \(\) => \{[\s\S]*?rec\?\.abort\(\)/);
     expect(vad).toContain('destroyActiveVad');
     expect(vad).toContain('await destroyActiveVad()');

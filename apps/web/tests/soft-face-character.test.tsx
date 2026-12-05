@@ -66,7 +66,7 @@ describe('face renderer selection', () => {
     expect(characterById(SOFT_FACE_ID).id).toBe(SOFT_FACE_ID);
     expect(characterById(SOFT_FACE_ID).render).toBe('face2d');
     expect(selectionBadge(SOFT_FACE_ID)).toBe(SOFT_FACE_BADGE);
-    expect(SOFT_FACE_BADGE).toBe(48);
+    expect(SOFT_FACE_BADGE).toBe(89);
     const numbers = ALL_CHARACTERS.map((c) => selectionBadge(c.id));
     expect(new Set(numbers).size).toBe(ALL_CHARACTERS.length);
     expect(vrmCandidatesForCharacter(SOFT_FACE_CHARACTER)).toEqual([]);

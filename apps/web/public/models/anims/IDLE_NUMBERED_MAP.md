@@ -130,8 +130,8 @@ Research pack claimed #61–80; PR #64 already shipped rails #61–89 @ c77df56.
 | 102 | RokokoGentleSway | lib_C112 | C112 | yes | |
 | 103 | RokokoDancingMedium | lib_C113 | C113 | yes | |
 | 104 | RokokoDancingParty | lib_C114 | C114 | yes | |
-| 105 | RokokoClubDancer01 | lib_C118 | C118 | yes | |
-| 106 | RokokoClubDancer02 | lib_C119 | C119 | yes | |
+| 105 | RokokoClubDancer01 | lib_C118 | C118 | yes | dance; feet freed · re-converted 2026-12-05 with the measured Sam map |
+| 106 | RokokoClubDancer02 | lib_C119 | C119 | yes | dance; feet freed · re-converted 2026-12-05 with the measured Sam map |
 | 107 | RokokoClubDancer05 | lib_C124 | C124 | yes | |
 | 108 | PlayPunch | PlayPunch | -- | yes | app action VRMA |
 | 109 | YesCheer | YesCheer | -- | yes | |
@@ -246,6 +246,30 @@ and C191 (15.3 cm lift, 0.72 m travel).
 | 176 | RokokoBouncer02 | lib_C129 | C129 | yes | Rokoko club bouncer 02, r361 · picker-only, NOT auto-selected |
 | 177 | RokokoClubDancer03Sitting | lib_C144 | C144 | yes | Rokoko **sitting** club dance, r361 · picker-only, NOT auto-selected |
 | 178 | RokokoDrinkLeftHand | lib_C145 | C145 | yes | Rokoko dance, drink in left hand, r361 · picker-only, NOT auto-selected |
+| 179 | RokokoClubDancer04Back | lib_C197 | C197 | yes | Rokoko club dance (gallery C125), r2026-12-05 · picker-only, feet freed |
+| 180 | UAL1DanceLoop | lib_C198 | C198 | yes | Quaternius UAL1 Dance_Loop (gallery C03), r2026-12-05 · picker-only, feet freed |
+
+## Owner picks 2026-12-05 (C118/C119 re-convert + C197/C198)
+
+- **C118 ClubDancer01 (#105)** and **C119 ClubDancer02 (#106)** already existed
+  but were `retired: true` because the r320 auto-assign emitted the shifted
+  16-node Sam map (`head<-Neck`, `upperArm<-Shoulder`, `lowerArm<-Arm`,
+  `hand<-ForeArm`). Re-converted with the measured 23-node chain
+  (`Hips -> Spine1..Spine3 -> Neck -> Head`, `Shoulder -> Arm -> ForeArm ->
+  Hand`, `Thigh -> Shin -> Foot -> Toe`) via
+  `fbx_to_vrma_owner_2026_12_05.py`, and un-retired. 21 humanoid quaternion
+  tracks, rest hips Y 0.939969 (healthy positive), no scale repair.
+- **C197 ClubDancer04Back** is the free-library gallery's C125; the app's
+  `lib_C125` is the vendored 3dchat BreakdanceFootwork1, so it takes the next
+  free catalogue id. **C198 Dance_Loop** is the gallery's C03; the app's
+  `lib_C03` is hipHopDance, same collision rule.
+- Both new clips are standing dances, so `planted: false` and both are in
+  `DANCE_LEG_CLIP_IDS`. Measured hips on seed-san: C197 median 0.7448 (rest
+  0.7956), min 0.6624, max 0.8636; C198 median 0.7711, min 0.7332,
+  max 0.7907. Neither is seated, so no `SEATED_PERF_CLIP_IDS` entry.
+- Library-only rows: not on the curated chip rail and not mapped in
+  `performance-motion.ts`. `DANCE_CLIP_SOURCES` marks them `local` so a pin
+  can load them as dance bodies.
 
 Library-only rows, like the Shapeweld and KayKit blocks: not on the curated
 chip rail, not in `performance-motion.ts` / `DANCE_CLIP_SOURCES`.

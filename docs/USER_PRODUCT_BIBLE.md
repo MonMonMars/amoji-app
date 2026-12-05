@@ -24,6 +24,118 @@
 
 ---
 
+## Owner operating rules (added 2026-12-05)
+
+This section is additive. It records how the owner wants agents to work, not what the product
+looks like. The per-request record is [`OWNER_JOB_LEDGER.md`](./OWNER_JOB_LEDGER.md) — **the ledger
+is the task history, this file is the rules.** Each rule keeps the date and the owner's words that
+created it. Rules may be amended, but not silently deleted: strike old text through with a date and
+add the replacement (rule 10).
+
+**A note on the tables above.** The headings `Done (on main — verify on Pages)` and the
+`Done` column predate these rules and use "Done" for "merged". Under rule 5 that is
+`shipped, awaiting phone`, not accepted. The tables are left as written because this is the owner's
+product bible; the ledger's status columns are authoritative for per-request state. The same applies
+to the old standing rule that asks for `OWNER_REQUEST_LOG.md`: that narrative log still exists, and
+the ledger is the durable, append-only index.
+
+### 1. Do only what was asked (2026-12-05)
+
+> "The previous cameras control by using one finger rotate and two finger to drag is fine. How come you have changed right now. I didn't ask you to change."
+
+**Rule:** Never fold an unrequested behaviour change into a fix.
+**Comply:** If you spot an improvement outside the row, write it in the ledger as an open suggestion
+and leave the code alone. The camera regression (`efd37744`, a PC-only pan armed on touch) is the
+worked example: it was committed as an unrelated "PC improvement" on a task that never mentioned
+panning.
+
+### 2. Summarise, do not dump (2026-11-29, restated 2026-12-05)
+
+> "The news phase button still non sense. You should summarize first and read."
+
+**Rule:** Anything read aloud must be summarised before it is spoken.
+**Comply:** Never read an article body, feed chrome, or a marketing tail. Keep CJK words and dates
+intact — `12月5日` must not become `12` / `5`. The news row in the ledger carries the earlier verbatim
+reports and the current test evidence.
+
+### 3. One button, one distinct voice (2026-11-29)
+
+> "there are many voice button in each language, but they all sound like the same voice. Please make sure one voice has one button, each language at least has one male and one fmale voice. Can give me more voice if available"
+
+**Rule:** No enabled button may fall back to a speaker another button already uses.
+**Comply:** When the device has fewer voices than buttons, either mark the shared one honestly or
+withhold the duplicate — never label one voice as two people. A later version of the report was
+"you have few female voice buttons, but many voice are the same. Please don't use the Same voice in
+different voice buttons." Do not fix this by adding buttons the platform cannot voice.
+
+### 4. One finger rotates, two fingers pan — settled (2026-12-05)
+
+> "The previous cameras control by using one finger rotate and two finger to drag is fine. How come you have changed right now. I didn't ask you to change."
+
+**Rule:** On touch, one pointer orbits and two or more pointers pan/pinch; do not "improve" it again.
+**Comply:** Route pointer moves through `apps/web/lib/camera-gesture.ts`. A mouse-only pan may arm
+only for `pointerType === 'mouse'`; touch and pen always orbit on one pointer. `camera-gesture.test.ts`
+is the guard, not a preference.
+
+### 5. Merged is not done (2026-11-15)
+
+> "nothing fixed" / "getting worst"
+
+**Rule:** A product row becomes `done` only when `PHONE_SMOKE.md` has a real
+`ROW: … DEVICE: …` report; merged or live is `shipped, awaiting phone`.
+**Comply:** Set the ledger status from evidence, not from a green CI run. If the change is docs-only
+and needs no device, say why `done` applies. Do not relabel an old `Done` table entry as accepted
+without a phone row.
+
+### 6. Bump the three revision stamps together (2026-11-29)
+
+> "actually I have opened the github link, and the version is very updated, did you uploaded our latest version app on the git hub or we have newer version in PC? please give me the latest version link"
+
+**Rule:** Bump `APP_REVISION`, `public/revision.txt` and `public/sw.js` `CACHE` in the same change.
+**Comply:** All three must agree before `verify:live` is called green. A single-stamp bump leaves
+mobile users on a stale cached bundle. This is the existing `AGENTS.md` branch rule, restated here
+because it is the cause of "nothing changed" reports.
+
+### 7. Never silently drop owner-supplied assets (2026-12-05)
+
+> "seems you always forgot what I just said, and do something totally off, please make a record of my request …"
+
+**Rule:** Every asset the owner supplies with a path must ship or be reported as unshippable with a
+reason in the ledger.
+**Comply:** Walk the list item by item. "I only got to some of them" is not a status. The 89
+character paths, the nine animation paths, and the 12 illustrated cards each have a ledger row for
+this reason; `J-003` is the honest "not produced" case.
+
+### 8. Record first, then code (2026-12-05)
+
+> "please make a record of my request, and write down which one is done and which one is outstanding, and keep updating the job list continuously …"
+
+**Rule:** Start from a ledger row, and append to it when you finish.
+**Comply:** If the request is not in the ledger, add a new row before touching code. Quote the
+owner verbatim, Cantonese included. If the request is too ambiguous to record without guessing, ask
+instead of inventing a row.
+
+### 9. No unrequested refactors or "re-packing" (2026-12-02)
+
+> "Do not invent characters 47–48. Do not change other characters' thumbs."
+
+**Rule:** An optimisation that rewrites owner artwork or owner-selected assets needs explicit owner
+approval; size savings are not a reason.
+**Comply:** The `.362` commit (`6349d6c8`) re-packed 12 illustrated cards down 58% and replaced newer
+owner artwork with older screen captures; `d7bb3116` had to restore it. Touch only the ids named in
+the row. A "cleanup" that changes bytes the owner chose is a product change, not a chore.
+
+### 10. Rule changes are visible (2026-12-05)
+
+> "the rules could be change, the task record always here for history check"
+
+**Rule:** Superseded rules are struck through with a date, never silently removed.
+**Comply:** Edit by adding a dated amendment under the old text. Strike the old sentence with
+`~~…~~` and name the date. The ledger is append-only: close a row with a status, never delete it or
+renumber it. History is the point.
+
+---
+
 ## Done (on `main` — verify on Pages)
 
 | Item | Evidence |

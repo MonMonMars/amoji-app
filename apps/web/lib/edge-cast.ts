@@ -1,10 +1,12 @@
 // Per-character Edge voice. Every roster id still gets its own slot: a
 // gender-correct voice, then a pitch and pace no other character in that
-// language shares. The PICKER offers both Cantonese females (HiuMaan +
-// HiuGaai) so a user pick can change the sound; Japanese still has one
-// reachable female (Nanami — the pool refuses Aoi/Mayu), so its characters are
-// separated by pitch/pace. The cast keeps one default female per language.
-// Web Speech uses the same pitch/pace.
+// language shares. Cantonese uses BOTH reachable female neurals (HiuGaai +
+// HiuMaan), alternating across the roster so 77 females fit in 2 × 10 × 5
+// slots; other languages separate same-timbre characters by pitch/pace
+// (Japanese still has one reachable female — Nanami; the pool refuses
+// Aoi/Mayu). When a list shrinks below the roster the cast wraps combinations
+// and warns once instead of throwing: a voice pool must never make the app
+// unbootable at module load. Web Speech uses the same pitch/pace.
 
 import { CHARACTERS } from './prefs';
 import type { VoiceLocale } from './voice-catalog';
@@ -28,8 +30,14 @@ interface PoolVoice {
 const POOLS: Record<VoiceLocale, { female: PoolVoice[]; male: PoolVoice[] }> = {
   yue: {
     female: [
-      // HiuGaai dropped with the second Cantonese female button (2026-12-01).
-      // Pitch + pace below still separate every female character.
+      // Dropped 2026-12-01 with the second Cantonese female picker button.
+      // Restored 2026-12-05 on owner decision after the 77-character roster
+      // outgrew the single-HiuMaan pool (1 voice × 10 pitch × 5 pace = 50) and
+      // threw at module load. Re-verified present and servable on the live
+      // consumer list (speech.platform.bing.com/voices/list, HTTP 200, 315
+      // voices) the day it was restored. HiuGaai sits first so the brighter
+      // timbre anchors the alternating cast.
+      { id: 'zh-HK-HiuGaaiNeural', ssmlLang: 'zh-HK' },
       { id: 'zh-HK-HiuMaanNeural', ssmlLang: 'zh-HK' },
     ],
     male: [
@@ -125,24 +133,51 @@ const FEMALE_RATE = [0, 0.04, -0.04, 0.08, -0.06];
 const MALE_PITCH = [0, -0.04, -0.08, -0.06, -0.1, -0.12, -0.02, -0.14];
 const MALE_RATE = [0, -0.04, 0.04, -0.06, 0.06];
 
+interface Combo {
+  pitch: number;
+  rate: number;
+}
+
+function squareCombos(
+  pitchN: number,
+  rateN: number,
+  pitches: readonly number[],
+  rates: readonly number[],
+): Combo[] {
+  const out: Combo[] = [];
+  for (let r = 0; r < rateN; r++) {
+    for (let p = 0; p < pitchN; p++) out.push({ pitch: pitches[p]!, rate: rates[r]! });
+  }
+  return out;
+}
+
+/**
+ * The smallest pitch × pace square that, times the pool, covers `count`.
+ * If even the whole table falls short it returns the whole table and the
+ * caller wraps. This must never throw: a shrunken voice list has to degrade,
+ * not take the app down at module load.
+ */
 function combosFor(
   poolSize: number,
   count: number,
   pitches: readonly number[],
   rates: readonly number[],
-): { pitch: number; rate: number }[] {
+): Combo[] {
   for (let rateN = 1; rateN <= rates.length; rateN++) {
     for (let pitchN = 1; pitchN <= pitches.length; pitchN++) {
       if (poolSize * pitchN * rateN >= count) {
-        const out: { pitch: number; rate: number }[] = [];
-        for (let r = 0; r < rateN; r++) {
-          for (let p = 0; p < pitchN; p++) out.push({ pitch: pitches[p]!, rate: rates[r]! });
-        }
-        return out;
+        return squareCombos(pitchN, rateN, pitches, rates);
       }
     }
   }
-  throw new Error(`edge cast: ${count} characters and only ${poolSize} voices`);
+  return squareCombos(pitches.length, rates.length, pitches, rates);
+}
+
+/** One warning per degraded cast — never one per character. */
+function warnShortfall(label: string, count: number, slots: number): void {
+  console.warn(
+    `edge cast: ${count} ${label} characters but only ${slots} voice/pitch/pace slots — wrapping combinations instead of failing.`,
+  );
 }
 
 function assign(
@@ -150,15 +185,40 @@ function assign(
   pool: readonly PoolVoice[],
   pitches: readonly number[],
   rates: readonly number[],
+  label: string,
 ): Map<string, EdgeCastVoice> {
-  const combos = combosFor(pool.length, ids.length, pitches, rates);
   const map = new Map<string, EdgeCastVoice>();
+  if (ids.length === 0) return map;
+  if (pool.length === 0 || pitches.length === 0 || rates.length === 0) {
+    warnShortfall(label, ids.length, 0);
+    return map;
+  }
+  const combos = combosFor(pool.length, ids.length, pitches, rates);
+  const slots = pool.length * combos.length;
+  if (ids.length > slots) warnShortfall(label, ids.length, slots);
   ids.forEach((id, i) => {
     const picked = pool[i % pool.length]!;
-    const combo = combos[Math.floor(i / pool.length)]!;
+    // `% combos.length` is the degradation: wrap cyclically when the pool is
+    // too small for every character to get its own combination.
+    const combo = combos[Math.floor(i / pool.length) % combos.length] ?? { pitch: 0, rate: 0 };
     map.set(id, { id: picked.id, ssmlLang: picked.ssmlLang, pitch: combo.pitch, rate: combo.rate });
   });
   return map;
+}
+
+/**
+ * Pure cast builder behind the female cast table below. Exported so a test can
+ * prove a deliberately tiny pool still yields a complete cast instead of
+ * throwing.
+ */
+export function buildEdgeCast(
+  ids: readonly string[],
+  pool: readonly { id: string; ssmlLang: string }[],
+  pitches: readonly number[],
+  rates: readonly number[],
+  label = 'roster',
+): Map<string, EdgeCastVoice> {
+  return assign(ids, pool, pitches, rates, label);
 }
 
 const FEMALE_IDS = CHARACTERS.filter((c) => c.gender === 'female').map((c) => c.id).sort();
@@ -176,8 +236,16 @@ function assignTuned(
   pool: readonly PoolVoice[],
   pitches: readonly number[],
   rates: readonly number[],
+  label: string,
 ): Map<string, EdgeCastVoice> {
   const map = new Map<string, EdgeCastVoice>();
+  if (ids.length === 0) return map;
+  if (pool.length === 0 || pitches.length === 0 || rates.length === 0) {
+    warnShortfall(label, ids.length, 0);
+    return map;
+  }
+  const slots = pool.length * pitches.length * rates.length;
+  if (ids.length > slots) warnShortfall(label, ids.length, slots);
   ids.forEach((id, i) => {
     const picked = pool[i % pool.length]!;
     map.set(id, {
@@ -191,10 +259,10 @@ function assignTuned(
 }
 
 const CAST: Record<VoiceLocale, Map<string, EdgeCastVoice>> = {
-  yue: merge(assign(FEMALE_IDS, POOLS.yue.female, FEMALE_PITCH, FEMALE_RATE), assignTuned(MALE_IDS, POOLS.yue.male, YUE_MALE_PITCH, YUE_MALE_RATE)),
-  zh: merge(assign(FEMALE_IDS, POOLS.zh.female, FEMALE_PITCH, FEMALE_RATE), assign(MALE_IDS, POOLS.zh.male, MALE_PITCH, MALE_RATE)),
-  ja: merge(assign(FEMALE_IDS, POOLS.ja.female, FEMALE_PITCH, FEMALE_RATE), assign(MALE_IDS, POOLS.ja.male, MALE_PITCH, MALE_RATE)),
-  en: merge(assign(FEMALE_IDS, POOLS.en.female, FEMALE_PITCH, FEMALE_RATE), assign(MALE_IDS, POOLS.en.male, MALE_PITCH, MALE_RATE)),
+  yue: merge(assign(FEMALE_IDS, POOLS.yue.female, FEMALE_PITCH, FEMALE_RATE, 'yue female'), assignTuned(MALE_IDS, POOLS.yue.male, YUE_MALE_PITCH, YUE_MALE_RATE, 'yue male')),
+  zh: merge(assign(FEMALE_IDS, POOLS.zh.female, FEMALE_PITCH, FEMALE_RATE, 'zh female'), assign(MALE_IDS, POOLS.zh.male, MALE_PITCH, MALE_RATE, 'zh male')),
+  ja: merge(assign(FEMALE_IDS, POOLS.ja.female, FEMALE_PITCH, FEMALE_RATE, 'ja female'), assign(MALE_IDS, POOLS.ja.male, MALE_PITCH, MALE_RATE, 'ja male')),
+  en: merge(assign(FEMALE_IDS, POOLS.en.female, FEMALE_PITCH, FEMALE_RATE, 'en female'), assign(MALE_IDS, POOLS.en.male, MALE_PITCH, MALE_RATE, 'en male')),
 };
 
 function merge(a: Map<string, EdgeCastVoice>, b: Map<string, EdgeCastVoice>): Map<string, EdgeCastVoice> {

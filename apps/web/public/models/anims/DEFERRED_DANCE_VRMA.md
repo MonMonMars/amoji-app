@@ -94,21 +94,22 @@ for C110/C61/C62/C03 from #50 remain until local FBX for those ids lands.
 
 C115/C129/C144/C145 shipped in r2026-12-02.361 (above).
 
-Still unconverted, **id collision** — the app's `lib_C125`/`lib_C126`/`lib_C127`
+Still unconverted **id collision** — the app's `lib_C125`/`lib_C126`/`lib_C127`
 are already the vendored 3dchat clips (BreakdanceFootwork1/2, RumbaDancing), so
 these free-library Rokoko FBX cannot reuse those lib ids:
 
-| Source FBX | Would be |
+| Source FBX | Status |
 |---|---|
-| dance/rokoko/C125_Rokoko_ClubDancer04Back.fbx | ClubDancer04Back |
-| dance/rokoko/C126_Rokoko_Bouncer01.fbx | Bouncer01 |
-| dance/rokoko/C127_Rokoko_DrinkInHand.fbx | DrinkInHand |
+| dance/rokoko/C125_Rokoko_ClubDancer04Back.fbx | **shipped 2026-12-05 as `lib_C197`** |
+| dance/rokoko/C126_Rokoko_Bouncer01.fbx | still deferred (next free id) |
+| dance/rokoko/C127_Rokoko_DrinkInHand.fbx | still deferred (next free id) |
 
-Also unconverted: the three shipped Sam-rig files C118/C119/C124 still carry
-the shifted auto-assign map (16 nodes, `head<-Neck`, arm chain one level off).
-Re-running `fbx_to_vrma_dance_r360.py` with those ids in the clip table would
-re-emit them with the 23-node map — not done here to keep this change to the
-four approved clips. All three are `retired: true` in `idle-library.ts`.
+C118/C119 were re-converted on 2026-12-05 with the measured 23-node Sam map
+(`fbx_to_vrma_owner_2026_12_05.py`, the same chain as C129/C144/C145) and
+un-retired — together with C197 they now ship 21 humanoid quaternion tracks
+instead of the shifted 16-node map. C124 ClubDancer05 still carries the old
+auto-assign and stays `retired: true`; re-run the same wrapper with
+`C124 → lib_C124` to fix it.
 
 ## Local Mixamo-class dance legs (vendored)
 

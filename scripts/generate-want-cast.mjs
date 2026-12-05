@@ -40,9 +40,11 @@ const RETIRED_CAST_NO = [
   ['a94-rita', 27],
 ];
 
-function castNoOf(id) {
-  const n = SHIPPED_CAST_NO[id];
-  if (!n) throw new Error(`no shipped castNo for ${id} — add it to SHIPPED_CAST_NO`);
+function castNoOf(id, entry) {
+  // Roster entries added after the original 46 carry their badge number
+  // explicitly; the map above stays the frozen record for the shipped 46.
+  const n = entry?.castNo ?? SHIPPED_CAST_NO[id];
+  if (!n) throw new Error(`no shipped castNo for ${id} — set castNo in want-roster.json`);
   return n;
 }
 
@@ -101,6 +103,10 @@ lines.push('// (a04, a05) were removed for licensing, so numbering skips those t
 lines.push('// numbers on purpose — renumbering would change the badge on every later');
 lines.push('// card and mismatch any cached thumb keyed by number.');
 lines.push('//');
+lines.push('// Model source: `model` is the runtime URL. A relative `want/<file>.vrm` is');
+lines.push('// downloaded from the release at build time; an absolute https URL streams');
+lines.push('// from the CORS-enabled CDN in want-roster.json (`cdn.base`).');
+lines.push('//');
 lines.push('// FROZEN: a14-vivi / a16-vita / a17-victoria-rubin are CC0 only because they');
 lines.push('// are β-era VRoid Studio exports. v0.14.0 disabled CC0 export for the renamed');
 lines.push('// samples (AvatarSample_E/F/G), so re-exporting any of them would lose the');
@@ -122,7 +128,12 @@ roster.characters.forEach((c, i) => {
   // emitting a CHARACTERS entry. The index `i` still counts retired rows so a
   // removal does not reshuffle every later character's persona hook.
   if (c.retired) return;
-  const tl = taglineEn(c.name);
+  const tl = c.tagline ?? {
+    en: taglineEn(c.name),
+    yue: taglineYue(c.name),
+    zh: taglineZh(c.name),
+    ja: taglineJa(c.name),
+  };
   lines.push('  {');
   lines.push(`    id: '${c.id}',`);
   lines.push(`    name: '${esc(c.name)}',`);
@@ -130,15 +141,15 @@ roster.characters.forEach((c, i) => {
   lines.push(`    accent: '${c.accent}',`);
   lines.push(`    kidSafe: ${c.kidSafe !== false},`);
   lines.push(`    image: '${c.imageUrl}',`);
-  lines.push(`    model: 'want/${c.modelFile}',`);
+  lines.push(`    model: '${c.modelUrl ?? `want/${c.modelFile}`}',`);
   lines.push(`    voiceHint: { yue: '${c.voiceHint.yue}', en: '${c.voiceHint.en}' },`);
   lines.push('    tagline: {');
-  lines.push(`      en: '${esc(tl)}',`);
-  lines.push(`      yue: '${esc(taglineYue(c.name))}',`);
-  lines.push(`      zh: '${esc(taglineZh(c.name))}',`);
-  lines.push(`      ja: '${esc(taglineJa(c.name))}',`);
+  lines.push(`      en: '${esc(tl.en)}',`);
+  lines.push(`      yue: '${esc(tl.yue)}',`);
+  lines.push(`      zh: '${esc(tl.zh)}',`);
+  lines.push(`      ja: '${esc(tl.ja)}',`);
   lines.push('    },');
-  lines.push(`    persona: '${esc(persona(c.name, c.gender, i))}',`);
+  lines.push(`    persona: '${esc(c.persona ?? persona(c.name, c.gender, i))}',`);
   lines.push('  },');
 });
 
@@ -161,7 +172,7 @@ const castNoLines = [
   '// Retired ids still resolve, so a saved prefs/localStorage value cannot come',
   '// back as "unknown character".',
   'export const CAST_NO = {',
-  ...roster.characters.filter((c) => !c.retired).map((c) => `  '${c.id}': ${castNoOf(c.id)},`),
+  ...roster.characters.filter((c) => !c.retired).map((c) => `  '${c.id}': ${castNoOf(c.id, c)},`),
   // Retired ids keep their number so a stale pick is identifiable, never 0.
   ...RETIRED_CAST_NO.map(([id, n]) => `  '${id}': ${n}, // retired — removed from the live roster`),
   '} as const;',

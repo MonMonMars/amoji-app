@@ -19,7 +19,9 @@ describe('early splash audio unlock + honest voice row (Mon voice queue)', () =>
     // Every real voice the language has is shown, with no gender sub-headings:
     // the live voices are not gendered, so a male/female split would label a
     // difference the audio does not have.
-    expect(row).toContain('selectTtsButtons(lang)');
+    // Still every real voice in the row, but the registry's distinctness
+    // filter withholds a duplicate Google `tl` speaker when there is no relay.
+    expect(row).toContain('distinctHostedButtons(lang, relayUp)');
     expect(row).toContain("data-voice-id={button.id}");
     expect(row).not.toContain("(['female', 'male'] as const)");
     expect(row).not.toContain('genderMale');

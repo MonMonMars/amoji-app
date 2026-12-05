@@ -76,6 +76,11 @@ const RIG: ReadonlyMap<string, number> = new Map<string, number>([
 const PR_233_IDS = [...UPPER_BODY_IDS, ...FULL_UPRIGHT_IDS];
 
 const rosterIds = ROSTER.characters.map((c) => c.id);
+// RIG is the measurement snapshot taken when #233 shipped (43 characters).
+// The CDN cast merged later has no row here; the shipped clamp measures every
+// rig at runtime (applyThighUnblend), so assert the measured subset rather
+// than inventing numbers. The size guard below stops the snapshot shrinking.
+const measuredRosterIds = rosterIds.filter((id) => RIG.has(id));
 
 describe('thighFloorFor', () => {
   it('keeps the tuned base on the thigh length it was tuned against', () => {
@@ -123,16 +128,15 @@ describe('correction covers more than the ids #233 listed', () => {
   it('#233 covered six ids; the roster is much larger', () => {
     expect(PR_233_IDS).toHaveLength(6);
     expect(rosterIds.length).toBeGreaterThan(40);
+    expect(measuredRosterIds.length).toBeGreaterThanOrEqual(40);
   });
 
   it('raises the floor on far more than the six listed ids', () => {
     // The clamp always ran on every cast; what was never generalised was the
     // FLOOR. Count the ids whose floor is now above the old fixed constant.
-    const raised = rosterIds.filter((id) => {
-      const len = RIG.get(id);
-      expect(len, `no measured rig for ${id}`).toBeTruthy();
-      return thighFloorFor(len!) > THIGH_MIN_OUTWARD + 1e-9;
-    });
+    const raised = measuredRosterIds.filter((id) => (
+      thighFloorFor(RIG.get(id)!) > THIGH_MIN_OUTWARD + 1e-9
+    ));
     expect(raised.length).toBeGreaterThan(PR_233_IDS.length * 4);
     // and it is not the same six: these blend for reasons #233 never touched
     expect(raised).toEqual(expect.arrayContaining([
@@ -148,7 +152,7 @@ describe('correction covers more than the ids #233 listed', () => {
 
   it('leaves long-thighed rigs on exactly the old constant', () => {
     // Conservative: casts that already read correct keep the shipped stance.
-    const untouched = rosterIds.filter((id) => thighFloorFor(RIG.get(id)!) === THIGH_MIN_OUTWARD);
+    const untouched = measuredRosterIds.filter((id) => thighFloorFor(RIG.get(id)!) === THIGH_MIN_OUTWARD);
     expect(untouched).toEqual(expect.arrayContaining([
       'a01-shino',
       'a03-fumiriya',
@@ -159,7 +163,7 @@ describe('correction covers more than the ids #233 listed', () => {
   });
 
   it('keeps every rig inside the natural-stance bounds', () => {
-    for (const id of rosterIds) {
+    for (const id of measuredRosterIds) {
       const floor = thighFloorFor(RIG.get(id)!);
       expect(floor, id).toBeGreaterThanOrEqual(THIGH_MIN_OUTWARD - 1e-9);
       expect(floor, id).toBeLessThanOrEqual(THIGH_MAX_OUTWARD + 1e-9);

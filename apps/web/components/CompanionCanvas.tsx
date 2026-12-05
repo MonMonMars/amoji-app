@@ -125,6 +125,7 @@ import { assembleModular, replaceBodyMeshes, type ModularAssembly } from '../lib
 import { loadModularGltf } from '../lib/modular/load';
 import { publishModularView } from '../lib/modular/storage';
 import { PHI_HOME, PHI_MAX, PHI_MIN } from '../lib/orbit-limits';
+import { pointerMayArmPcPan, resolveCameraGesture } from '../lib/camera-gesture';
 import { CAM_LERP, getMiniGameView, miniGameModelCandidates, registerGroundPick, resolveGameClip, type GameAnim } from '../lib/minigames';
 import { disposeMiniGameStage, updateMiniGameStage } from './minigameStage';
 
@@ -1810,8 +1811,9 @@ export default function CompanionCanvas({
       return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     };
 
-    // PC: hold on a blank area away from the bottom scroll strip, then drag
-    // vertically to pan. A quick drag is still orbit. Two-finger pan is unchanged.
+    // PC (mouse ONLY): hold on a blank area away from the bottom scroll strip,
+    // then drag vertically to pan. A quick drag is still orbit. Touch and pen
+    // never arm this — one finger must always orbit (lib/camera-gesture.ts).
     let panArm: { id: number; sx: number; sy: number; t: number; on: boolean } | null = null;
     const PAN_HOLD_MS = 320;
     const distantBlank = (cx: number, cy: number) => {
@@ -1857,7 +1859,12 @@ export default function CompanionCanvas({
             break;
           }
         }
-        if (!handDrag && !rayHit(e.clientX, e.clientY) && distantBlank(e.clientX, e.clientY)) {
+        if (
+          !handDrag
+          && pointerMayArmPcPan(e.pointerType, e.button)
+          && !rayHit(e.clientX, e.clientY)
+          && distantBlank(e.clientX, e.clientY)
+        ) {
           panArm = { id: e.pointerId, sx: e.clientX, sy: e.clientY, t: performance.now(), on: false };
         }
       }
@@ -1896,7 +1903,12 @@ export default function CompanionCanvas({
         }
         if (pull > 10 && held < PAN_HOLD_MS) panArm = null;
       }
-      if (pointers.size === 2) {
+      // ONE mapping decides the camera move (lib/camera-gesture.ts):
+      //   two (or more) pointers → pan + pinch zoom
+      //   one pointer            → orbit
+      // The two are mutually exclusive, so a drag can never rotate AND pan.
+      const gesture = resolveCameraGesture(pointers.size);
+      if (gesture === 'pan') {
         panArm = null;
         // pinch zoom + two-finger pan
         const pts = [...pointers.values()];
@@ -1913,7 +1925,7 @@ export default function CompanionCanvas({
         lastMid = m;
         resetAnim = null;
         applyCamera();
-      } else if (p.moved > 6) {
+      } else if (gesture === 'orbit' && p.moved > 6) {
         orbit.theta -= dx * 0.006;
         orbit.phi -= dy * 0.005;
         resetAnim = null;

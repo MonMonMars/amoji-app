@@ -104,6 +104,44 @@ export function ttsButtonById(id: string): TtsButtonVoice | undefined {
 }
 
 /**
+ * The Google Translate speaker behind a `tl`, as an identity key.
+ *
+ * `yue` and `yue-HK` are the SAME speaker on the MP3 endpoint (measured: same
+ * bytes), so two buttons carrying them are one voice whenever the neural
+ * relay is unavailable. Every other shipped code is its own speaker.
+ */
+export function gttsSpeakerKey(tl: string): string {
+  return tl === 'yue-HK' ? 'yue' : tl;
+}
+
+/**
+ * Hosted buttons that can actually produce DIFFERENT audio on the tiers
+ * available right now.
+ *
+ * With the Edge relay up, each button has its own neural id and all ship.
+ * Without it, two buttons with the same Google `tl` speaker would be one
+ * woman behind two labels — the owner's report. Keep the first and withhold
+ * the duplicate instead of rendering it.
+ *
+ * The registry itself stays complete: canonic pins, the catalogue and the
+ * tests still resolve every shipping id. Only the RENDERED row is trimmed.
+ */
+export function distinctHostedButtons(
+  locale: VoiceLocale,
+  relayAvailable: boolean,
+): readonly TtsButtonVoice[] {
+  const buttons = selectTtsButtons(locale);
+  if (relayAvailable) return buttons;
+  const seen = new Set<string>();
+  return buttons.filter((button) => {
+    const key = gttsSpeakerKey(button.tl);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
  * Every neural voice the picker already offers for a language: the gTTS grid
  * (shipping seeds + user-added extras) plus the relay male row.
  *

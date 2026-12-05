@@ -27,7 +27,9 @@ export const SOFT_FACE_ID = 'mira-face';
  * Hand-maintained select badge. Next free number after Pixel (47); badge
  * numbers never renumber, so this value must never be reused.
  */
-export const SOFT_FACE_BADGE = 48;
+// See ROBOT_FACE_BADGE: the hand-maintained faces must stay past the highest
+// generated cast number (now 87), otherwise two cards share one badge.
+export const SOFT_FACE_BADGE = 89;
 
 export const SOFT_FACE_CHARACTER: CharacterDef = {
   id: SOFT_FACE_ID,

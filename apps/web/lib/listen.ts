@@ -133,7 +133,31 @@ export interface ContinuousListenHandle {
  *
  * r87 — with externalEndpoint, that timer is disarmed and the caller's VAD
  * triggers flush() instead; the returned handle is { stop, flush }.
+ *
+ * r2026-12-05 — attach escalation: a quiet stretch must keep restarting
+ * forever, but a device that CANNOT attach (no microphone captured, start()
+ * throwing, recognizer service down) used to retry every 250ms indefinitely
+ * while the UI still showed "listening". That is the owner's "mic does not
+ * work": a glowing button over a dead recognizer, and the next tap is spent
+ * turning the (nonexistent) session off. After a few consecutive failed
+ * attaches with no recognized word in between, end the session with the real
+ * reason so the caller can explain it and reset to an OFF, tappable mic.
  */
+/** Consecutive failed attaches (no words in between) before we give up. */
+const MAX_ATTACH_FAILURES = 4;
+
+/** Map a thrown start() onto a Web Speech `onerror` code (same vocabulary). */
+function recognitionReasonFromThrown(thrown: unknown): string {
+  const name = (thrown as { name?: string } | null | undefined)?.name ?? '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+    return 'not-allowed';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError') {
+    return 'audio-capture';
+  }
+  return 'error';
+}
+
 export function listenContinuous(lang: string, opts: ContinuousListenOptions): ContinuousListenHandle {
   const C = ctor();
   if (!C) { opts.onEnd?.('unsupported'); return { stop: () => {}, flush: () => {} }; }
@@ -141,6 +165,14 @@ export function listenContinuous(lang: string, opts: ContinuousListenOptions): C
   let rec: RecognitionLike | null = null;
   let bargeInFired = false;
   let restartTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Consecutive attaches that produced no recognized word at all. */
+  let failedAttaches = 0;
+
+  const giveUp = (reason: string) => {
+    active = false;
+    if (restartTimer) clearTimeout(restartTimer);
+    opts.onEnd?.(reason);
+  };
 
   const start = () => {
     if (!active) return;
@@ -163,6 +195,8 @@ export function listenContinuous(lang: string, opts: ContinuousListenOptions): C
       if (endpointTimer) { clearTimeout(endpointTimer); endpointTimer = undefined; }
     };
     rec.onresult = (e) => {
+      // Words arrived — this attach is healthy, so the failure streak resets.
+      failedAttaches = 0;
       // Only finals the browser reports as NEW (resultIndex) are a new
       // utterance. Folding from 0 re-emitted every previous final on each
       // later event — the chat then re-sent the same user message forever.
@@ -183,15 +217,33 @@ export function listenContinuous(lang: string, opts: ContinuousListenOptions): C
       if (err === 'not-allowed' || err === 'service-not-allowed') {
         active = false;
         opts.onEnd?.(err);
+        return;
       }
-      // 'no-speech' / 'aborted' / network hiccups fall through to onend → restart
+      // 'no-speech' is the normal end of a quiet stretch and 'aborted' is our
+      // own stop(): both keep the old restart-forever behaviour.
+      if (err === 'no-speech' || err === 'aborted') return;
+      // 'audio-capture' / 'network' / anything else means this device could
+      // not attach. Retry a few times (transient), then say so instead of
+      // spinning invisibly under a "listening" button.
+      failedAttaches += 1;
+      if (failedAttaches >= MAX_ATTACH_FAILURES) giveUp(err);
     };
     rec.onend = () => {
       disarmEndpoint();
       if (!active) return;
       restartTimer = setTimeout(start, 250);
     };
-    try { rec.start(); opts.onStart?.(); } catch { restartTimer = setTimeout(start, 500); }
+    try {
+      rec.start();
+      opts.onStart?.();
+    } catch (thrown) {
+      failedAttaches += 1;
+      if (failedAttaches >= MAX_ATTACH_FAILURES) {
+        giveUp(recognitionReasonFromThrown(thrown));
+        return;
+      }
+      restartTimer = setTimeout(start, 500);
+    }
   };
   start();
 

@@ -134,6 +134,7 @@ import { cantoNanoAvailable, speakCantoNano } from './canto-nano';
 import { auditionRoute } from './voice-audition';
 import { formatVoiceChain, freeVoiceHops } from './tts-chain';
 import { chatMaleEdgeVoiceId, currentDeviceVoices, maleVoiceRoute } from './male-voice-route';
+import { currentPlatform, planSynthFallbackForChoice } from './voice-synth-plan';
 import { stopThinkingSound } from './thinking-sound';
 import { runEarlyAudioPreload } from './early-audio-preload';
 // r2026-10-05.112: tier 0 — OpenAI gpt-4o-mini-tts (ChatGPT-style emotional
@@ -1196,7 +1197,18 @@ function rotateNames(names: string[], by: number): string[] {
   return names.slice(n).concat(names.slice(0, n));
 }
 
-function pickVoice(characterId: string, lang: Lang, genderOverride?: 'female' | 'male'): { voice: SpeechSynthesisVoice | null; pitch: number; rate: number } {
+function pickVoice(
+  characterId: string,
+  lang: Lang,
+  genderOverride?: 'female' | 'male',
+  /**
+   * The tapped/pinned picker button. When present it owns the device-voice
+   * choice: the button's position in its language+gender row selects a
+   * DIFFERENT installed voice, never the first one. Without it (legacy calls,
+   * singing) the character matrix still applies.
+   */
+  choiceId?: string,
+): { voice: SpeechSynthesisVoice | null; pitch: number; rate: number } {
   refresh();
   const gender = genderOverride ?? characterVoiceGender(characterId);
   const color = edgeCastVoice(characterId, lang);
@@ -1218,11 +1230,27 @@ function pickVoice(characterId: string, lang: Lang, genderOverride?: 'female' | 
   // so a stale pin degrades to a working voice instead of silence.
   const pinned = resolveOsPin(cached, osVoicePinFor(lang, gender));
   if (pinned) return { voice: pinned, pitch, rate };
-  const preferred = rotateNames(synthNameList(lang, gender), hashId(characterId));
+  // A picker button has a device voice of its own. The plan assigns installed
+  // voices in button order, so #1/#2/#3 are three speakers when the device has
+  // three, not three labels over the first one. If this device has fewer
+  // voices than buttons, the plan still names the shared voice here (audio
+  // must not go silent) — the picker marks that button via the same plan.
+  if (choiceId && isVoiceLocale(lang)) {
+    const plan = planSynthFallbackForChoice(choiceId, lang, gender, {
+      voices: cached,
+      platform: currentPlatform(),
+    });
+    const planVoice = plan.voiceName
+      ? pool.find((voice) => voice.name === plan.voiceName)
+      : null;
+    if (planVoice) return { voice: planVoice, pitch, rate };
+  }
+  const seed = choiceId ? `${characterId}|${choiceId}` : characterId;
+  const preferred = rotateNames(synthNameList(lang, gender), hashId(seed));
   // Exact gender, then a matching-lang voice whose name does not say.
   // iPhone voices ("Nicky", "Ting-Ting") are unlabeled; requiring a gender
   // word rejected every one of them and Safari stayed silent.
-  const hit = selectBrowserVoice(pool, gender, preferred);
+  const hit = selectBrowserVoice(pool, gender, preferred, hashId(seed));
   if (hit) return { voice: hit, pitch, rate };
   const matrixFallback = gender === 'male' ? 'atlas' : 'juno';
   const choices = VOICE_MATRIX[characterId]?.[lang] ?? VOICE_MATRIX[matrixFallback]?.[lang] ?? [];
@@ -1959,7 +1987,7 @@ function performSpeak(
     if (typeof speechSynthesis === 'undefined') return false;
     try {
       companionPlaybackSession();
-      synthSpeak(text, characterId, lang, emotion, expr, tic, amp, undefined, onDone, spokenGender, value, false, rateBias);
+      synthSpeak(text, characterId, lang, emotion, expr, tic, amp, undefined, onDone, spokenGender, value, false, rateBias, voicePin ?? undefined);
       reportVoiceStatus('synth', true, 'browser voice queued');
       return true;
     } catch (err3) {
@@ -1976,7 +2004,7 @@ function performSpeak(
     if (typeof speechSynthesis === 'undefined') return false;
     try {
       companionPlaybackSession();
-      synthSpeak(rest, characterId, lang, emotion, expr, undefined, amp, undefined, onDone, spokenGender, value, false, rateBias);
+      synthSpeak(rest, characterId, lang, emotion, expr, undefined, amp, undefined, onDone, spokenGender, value, false, rateBias, voicePin ?? undefined);
       reportVoiceStatus('synth', true, 'browser voice queued (tail)');
       return true;
     } catch (err3) {
@@ -2498,6 +2526,7 @@ export function playVoiceGreeting(
       0.7,
       true,
       greetEdgeProsody.rate * 0.9,
+      choiceId,
     );
   };
   const runSynthAudition = (tag: string) => {
@@ -2979,6 +3008,7 @@ export function previewVoiceChoice(locale: Lang, choiceId: string): Promise<void
       0.7,
       true,
       previewEdgeProsody.rate * 0.9,
+      choiceId,
     );
   };
   // Same as playVoiceGreeting: retry gTTS→Edge once, then the device voice.
@@ -3492,6 +3522,8 @@ function synthSpeak(
   syncGesture = false,
   /** Story / fairy-tale only — slightly slower pace. */
   rateBias = 0,
+  /** Picker button id, so the device fallback uses that button's own voice. */
+  choiceId?: string,
 ): void {
   let lineDone = false;
   let safety: ReturnType<typeof setTimeout> | undefined;
@@ -3506,7 +3538,7 @@ function synthSpeak(
   haltSynthQueue();
   const gen = synthGeneration;
 
-  const { voice, pitch: basePitch, rate: baseRate } = pickVoice(characterId, lang, genderOverride);
+  const { voice, pitch: basePitch, rate: baseRate } = pickVoice(characterId, lang, genderOverride, choiceId);
   const locale = speechLocale(lang);
   const em = EMOTION_PROSODY[emotion] ?? EMOTION_PROSODY['neutral']!;
   // Same intensity curve as Edge (emotionIntensityScale).

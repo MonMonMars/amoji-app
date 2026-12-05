@@ -1,5 +1,5 @@
 /**
- * Cast library — 88 owner-selected anime character CARDS (artwork only).
+ * Cast library — 89 owner-selected anime character CARDS (artwork only).
  *
  * Source: `free-library/characters/anime/<CharacterDir>/companion-<name>.png`
  * (off-repo, read-only). Each source card was 384x512 32-bit ARGB; the PNGs in
@@ -7,7 +7,7 @@
  * slug.
  *
  * IMPORTANT — these are NOT playable companions. No `.vrm` was imported: the
- * 88 models are ~1.4 GB and `public/models/*.vrm` is `.gitignore`d. Every
+ * 89 models are ~1.4 GB and `public/models/*.vrm` is `.gitignore`d. Every
  * entry therefore has no 3D body, no greeting and no chat route. The only
  * surface that may render them is the `/cast` gallery (`app/cast/page.tsx`),
  * which states that plainly and never writes `prefs.character`.
@@ -53,6 +53,11 @@ export interface CastLibraryCard {
   bytes: number;
   width: number;
   height: number;
+  /**
+   * Only set when the folder could not yield a specific model URL, so the
+   * bare Hub homepage is recorded instead. A148 Iinchou_JK is the only case.
+   */
+  provenanceNote?: string;
 }
 
 export const CAST_LIBRARY_VERSION = data.version;

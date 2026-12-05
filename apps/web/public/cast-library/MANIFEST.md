@@ -1,14 +1,14 @@
-# Cast library — 88 owner-selected anime character cards
+# Cast library — 89 owner-selected anime character cards
 
 **Source:** `free-library/characters/anime/<CharacterDir>/companion-<name>.png` (off-repo, read-only)  
-**Imported:** 2026-12-02 · **Cards:** 88 · **Total:** 10637821 bytes (10.15 MiB)  
+**Imported:** 2026-12-02 · **Cards:** 89 · **Total:** 10753505 bytes (10.25 MiB)  
 **Surface:** `/cast` — artwork gallery only. **Not playable.**
 
 ## What is (and is not) imported
 
 - **Imported:** the `companion-<name>.png` card image for each character, 384×512 (3:4), copied to
   `apps/web/public/cast-library/<slug>.png`.
-- **NOT imported:** the `.vrm` model file in each folder (~15.6 MB each, ~1.4 GB for all 88).
+- **NOT imported:** the `.vrm` model file in each folder (~15.6 MB each, ~1.4 GB for all 89).
   That exceeds the whole current site, and `apps/web/public/models/*.vrm` is `.gitignore`d.
   These characters therefore have **no 3D body in the app** and are **not** selectable companions.
 
@@ -27,9 +27,14 @@ rendered still only; no VRM geometry, materials or rig is redistributed.
 Four entries list `Creator: unknown` in their own README and licence file (A443 MasugakiSeifuku,
 A438 ShinOjisan, A407 SalzYouth, A401 RKunShirt). Recorded as `unknown`, not invented.
 
+One entry (A148 Iinchou_JK) records the bare Hub homepage `https://hub.vroid.com/` and the
+placeholder creator `VRoid Hub`; no specific model page exists in its folder. Its provenance is
+therefore recorded as **unverified** (`provenanceNote` in the data) rather than invented. The
+owner approved shipping this one card on 2026-12-05; it is the only such exception.
+
 ## Creator credit — the four exceptions
 
-84 of the 88 folders ship `LICENSE-HUB-COMMERCIAL.txt` with **"Attribution NOT required."**
+84 of the 89 folders ship `LICENSE-HUB-COMMERCIAL.txt` with **"Attribution NOT required."**
 Four folders do **not** carry that blanket grant: their own licence file requires a visible
 creator credit, so the gallery prints it on the card and in the detail sheet. Those cards are
 marked `†` in the table below, and the manifest field is `creditRequired: true` with
@@ -46,7 +51,7 @@ The other 84 cards show **no** credit line: adding one where the licence does no
 would imply terms the creators never set. This is a rendering credit for the shipped card
 image, not a licence claim over the `.vrm` (still not imported).
 
-## The 88
+## The 89
 
 | # | ID | Character | Gender | Creator | Card | Source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -138,5 +143,6 @@ image, not a licence claim over the `.vrm` (still not imported).
 | 86 | A135 | Mamika | female | キャラクター紹介サイト管理人 | `mamika.png` | https://hub.vroid.com/en/characters/5938617396529854479/models/2866282854773185320 |
 | 87 | A124 | Himekawa_Mayu_Shifuku | female | LIN | `himekawa-mayu-shifuku.png` | https://hub.vroid.com/en/characters/5445823791688258048/models/5047636675546394177 |
 | 88 | A64 | Lily_Lily_Animeit | female | Animeit/Neural4D † | `lily-lily-animeit.png` | https://hub.vroid.com/en/characters/1915195360453509188/models/3985628193807806516 |
+| 89 | A148 | Iinchou_JK | female | VRoid Hub (placeholder) | `iinchou-jk.png` | https://hub.vroid.com/ — provenance unverified, see above |
 
 † Creator credit required by that folder's licence — see "Creator credit — the four exceptions".

@@ -39,8 +39,8 @@ const YUE_EDGE = [
 ] as const;
 /** The two ids the legacy pitch-tier table still names (no third tier voice). */
 const YUE_TIER_EDGE = ['zh-HK-HiuMaanNeural', 'zh-HK-WanLungNeural'] as const;
-/** The cast table still routes every Cantonese female to HiuMaan. */
-const YUE_CAST_EDGE = ['zh-HK-HiuMaanNeural', 'zh-HK-WanLungNeural'] as const;
+/** The cast table alternates the two Cantonese female neurals (HiuGaai/HiuMaan). */
+const YUE_CAST_EDGE = ['zh-HK-HiuGaaiNeural', 'zh-HK-HiuMaanNeural', 'zh-HK-WanLungNeural'] as const;
 const EDGE_NAMES = new Set(['WanLung', 'HiuMaan', 'HiuGaai']);
 const MALE_NAME = /^(WanLung|Sin-ju|Male)$/i;
 const FEMALE_NAME = /^(HiuMaan|HiuGaai|Sin-ji|Female)$/i;
@@ -53,6 +53,7 @@ interface TestVoice {
 /** The fallback tier the app declares: Edge names + Apple + generic. */
 const DECLARED_FALLBACK: readonly TestVoice[] = [
   { name: 'WanLung', lang: 'zh-HK' },
+  { name: 'HiuGaai', lang: 'zh-HK' },
   { name: 'HiuMaan', lang: 'zh-HK' },
   { name: 'Sin-ji', lang: 'zh-HK' },
   { name: 'Sin-ju', lang: 'zh-HK' },
@@ -113,7 +114,7 @@ describe('Cantonese Edge pool — the owner’s three voices', () => {
     expect(isShippingEdgeVoice('zh-HK-HiuGaaiNeural')).toBe(true);
   });
 
-  it('assigns the whole roster out of the two cast ids (HiuMaan / WanLung)', () => {
+  it('assigns the whole roster out of the three cast ids (HiuGaai / HiuMaan / WanLung)', () => {
     expect(ROSTER.length).toBeGreaterThan(40);
     const used = new Set(ROSTER.map((c) => edgeCastVoice(c.id, 'yue')!.id));
     expect([...used].sort()).toEqual([...YUE_CAST_EDGE].sort());
@@ -151,13 +152,13 @@ describe('male cast reaches a male Cantonese voice', () => {
 describe('female cast reaches a female Cantonese voice', () => {
   const females = ROSTER.filter((c) => c.gender === 'female');
 
-  it('every female gets HiuMaan on Edge and never WanLung on fallback', () => {
+  it('every female gets a female Cantonese Edge voice and never WanLung on fallback', () => {
     for (const c of females) {
       const edge = edgeCastVoice(c.id, 'yue')!;
-      expect(edge.id, c.id).toBe('zh-HK-HiuMaanNeural');
+      expect(['zh-HK-HiuGaaiNeural', 'zh-HK-HiuMaanNeural'], c.id).toContain(edge.id);
 
       const first = yueChoices(c.id, 'female')[0]!;
-      expect(first.names[0], c.id).toBe('HiuMaan');
+      expect(first.names[0], c.id).toMatch(/^(HiuGaai|HiuMaan)$/);
       expect(first.names, c.id).not.toContain('WanLung');
       expect(first.names, c.id).not.toContain('Sin-ju');
       expect(first.names, c.id).not.toContain('Male');

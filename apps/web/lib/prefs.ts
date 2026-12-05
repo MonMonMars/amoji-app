@@ -326,6 +326,11 @@ export type StrKey =
   | 'voiceNeuralYunxi' | 'voiceNeuralYunyang' | 'voiceNeuralYunxia'
   | 'voiceNeuralChristopher' | 'voiceNeuralEric' | 'voiceNeuralRyan' | 'voiceNeuralSam'
   | 'voiceRelayMales' | 'voiceRelayOff'
+  // Honest device limit: the OS has fewer voices than the row has buttons.
+  | 'voiceDeviceShared' | 'voiceDeviceSharedNote'
+  // The second Cantonese female is an EDGE-only speaker; without the relay
+  // Google returns the same MP3 for yue and yue-HK, so the button is withheld.
+  | 'voiceEdgeOnlyHidden'
   | 'voicePitchBright' | 'voicePitchMid' | 'voicePitchDeep'
   | 'voiceAdd' | 'voiceAddHint' | 'voiceAddNone'
   // OS-provided voices (speechSynthesis). These exist because the OS genuinely
@@ -518,6 +523,30 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     yue: '男聲神經語音要經 TTS 中繼，呢部機而家關咗。',
     zh: '男声神经语音需要 TTS 中继，本机目前关闭。',
     ja: '男性ニューラル音声は TTS リレーが必要ですが、この端末ではオフです。',
+  },
+  // A button the device cannot give its own speaker. The hosted tier may still
+  // play it; when it cannot, the card must not pretend the shared system voice
+  // is a different person.
+  voiceDeviceShared: {
+    en: 'same system voice as another button when online voices are unavailable',
+    yue: '網上聲線用唔到嗰陣，同另一個掣用同一把系統聲',
+    zh: '在线声音不可用时，与另一个按钮共用同一系统声音',
+    ja: 'オンライン音声が使えないとき、別のボタンと同じシステム音声になります',
+  },
+  voiceDeviceSharedNote: {
+    en: '{language}: this device has only {n} distinct system voice(s) for this row, so buttons marked ≈ share one when online voices fail.',
+    yue: '{language}：呢部機嘅系統聲線只得 {n} 把，所以標咗 ≈ 嘅掣喺網上聲線失效時會共用一把。',
+    zh: '{language}：本机系统声音只有 {n} 个，因此标 ≈ 的按钮在在线声音失效时会共用一个。',
+    ja: '{language}：この端末のシステム音声は {n} 種類だけなので、≈ のボタンはオンライン音声が使えないとき同じ声を共有します。',
+  },
+  // Cantonese has two FEMALE Edge speakers but only ONE Google `tl` speaker:
+  // `yue` and `yue-HK` return the same MP3. The second button is withheld
+  // without the relay instead of being a second label over the same woman.
+  voiceEdgeOnlyHidden: {
+    en: '{language}: the second female speaker needs the neural relay. Without it Google returns one Cantonese female, so the duplicate button is hidden.',
+    yue: '{language}：第二把女聲要經神經語音中繼。冇中繼時 Google 只有一把廣東話女聲，所以隱藏重複嘅掣。',
+    zh: '{language}：第二个女声需要神经语音中继。没有中继时 Google 只有一个粤语女声，因此隐藏重复的按钮。',
+    ja: '{language}：2人目の女性音声にはニューラル中継が必要です。中継がないと Google の広東語女性音声は1つだけなので、重複ボタンは表示しません。',
   },
   voicePitchDeep: { en: 'Deep', yue: '低沉', zh: '低沉', ja: '低め' },
   voicePitchMid: { en: 'Mid', yue: '中音', zh: '中音', ja: '中間' },
@@ -2102,7 +2131,7 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   castLibrarySource: { en: 'Source', yue: '來源', zh: '来源', ja: '出典' },
   castLibraryLicense: { en: 'Licence', yue: '授權', zh: '授权', ja: 'ライセンス' },
   castLibraryClose: { en: 'Close', yue: '關閉', zh: '关闭', ja: '閉じる' },
-  // Only rendered on the cards whose licence requires it (4 of 88).
+  // Only rendered on the cards whose licence requires it (4 of 89).
   castLibraryCredit: {
     en: 'Credit: {name}',
     yue: '鳴謝：{name}',

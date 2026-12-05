@@ -2,7 +2,7 @@
 
 Every binary in this directory (top level or under `cast/`) must have an entry. CI fails on unmanifested files.
 
-Live companion cast (**43 characters**) streams from GitHub Releases; binaries are **not** committed to git (`models/want/` stays `.gitkeep`). Pages downloads each roster `modelUrl` at build time.
+Live companion cast (**84 characters**) streams from GitHub Releases; binaries are **not** committed to git (`models/want/` stays `.gitkeep`). Pages downloads each relative roster `modelUrl` at build time; absolute CDN URLs stream at runtime.
 
 - **`free-library-want-2026-10-12`** ??the want-list release ([release](https://github.com/MonMonMars/amoji-app/releases/tag/free-library-want-2026-10-12)). It carries 46 assets; the app ships 43. `a04-avatarsample-a` and `a05-avatarsample-c` left the roster on 2026-11-08 (licensing); `a94-rita` left on 2026-11-25 (no expressions/visemes). See "Removed from the roster" below.
 
@@ -12,7 +12,7 @@ Live companion cast (**43 characters**) streams from GitHub Releases; binaries a
 |---|---|---|---|
 | seed-san.vrm | VRM Public License 1.0 (https://vrm.dev/en/licenses/1.0/index) ??"Seed-san" model by VirtualCast, Inc.; credit notation required | Official VRM 1.0 conformance sample: https://github.com/vrm-c/vrm-specification/tree/master/samples/Seed-san | Licensed fallback avatar for open-source and GitHub Pages builds. Also the universal fallback whenever a cast file is missing or fails to load. Credit: Seed-san model by VirtualCast, Inc. |
 
-## Live cast — free-library WANT list (43 characters)
+## Live cast — free-library WANT list (84 characters)
 
 Source of truth: `apps/web/lib/want-roster.json` ??generated `apps/web/lib/characters-want.ts` (`node scripts/generate-want-cast.mjs`).
 
@@ -62,7 +62,61 @@ Source of truth: `apps/web/lib/want-roster.json` ??generated `apps/web/lib/chara
 | a121-nagano-mami-uniform | female | `??a121-nagano-mami-uniform.vrm` |
 | a122-shiratori-hikari-shifuku | female | `??a122-shiratori-hikari-shifuku.vrm` |
 
-Base URL for every row: `https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/` (matching PNG portraits at the same path with `.png`).
+| a158-schooluniformgirl-summer-a | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a158-schooluniformgirl-summer-a.vrm` |
+| a156-tsumi-summeruniform | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a156-tsumi-summeruniform.vrm` |
+| a154-mayu | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a154-mayu.vrm` |
+| a152-cozygirly | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a152-cozygirly.vrm` |
+| a148-iinchou-jk | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a148-iinchou-jk.vrm` |
+| a135-mamika | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a135-mamika.vrm` |
+| a124-himekawa-mayu-shifuku | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a124-himekawa-mayu-shifuku.vrm` |
+| a282-fashionswimsuit2 | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a282-fashionswimsuit2.vrm` |
+| a266-towadapamelonswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a266-towadapamelonswimsuit.vrm` |
+| a262-sendagayashibu-daywear | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a262-sendagayashibu-daywear.vrm` |
+| a260-towadapacuteswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a260-towadapacuteswimsuit.vrm` |
+| a249-pink-swimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a249-pink-swimsuit.vrm` |
+| a244-aoi-blackbikini | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a244-aoi-blackbikini.vrm` |
+| a243-aoi-competitiveswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a243-aoi-competitiveswimsuit.vrm` |
+| a239-towadapa-simpleswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a239-towadapa-simpleswimsuit.vrm` |
+| a238-mire-swimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a238-mire-swimsuit.vrm` |
+| a220-halterneck-bikini | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a220-halterneck-bikini.vrm` |
+| a215-riana | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a215-riana.vrm` |
+| a212-anna-bean | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a212-anna-bean.vrm` |
+| a206-genericgirla | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a206-genericgirla.vrm` |
+| a202-cutegirl-st4rzy | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a202-cutegirl-st4rzy.vrm` |
+| a198-miho-shirtjeans | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a198-miho-shirtjeans.vrm` |
+| a191-kanon-blazer | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a191-kanon-blazer.vrm` |
+| a190-basicblackhoodie | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a190-basicblackhoodie.vrm` |
+| a166-shiranui-hakuchou | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a166-shiranui-hakuchou.vrm` |
+| a443-masugakiseifuku | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a443-masugakiseifuku.vrm` |
+| a421-kimurasakura | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a421-kimurasakura.vrm` |
+| a374-seisoonepiece | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a374-seisoonepiece.vrm` |
+| a372-nankikyoka | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a372-nankikyoka.vrm` |
+| a362-kurobikini | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a362-kurobikini.vrm` |
+| a352-cocktailberry | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a352-cocktailberry.vrm` |
+| a343-msmiami | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a343-msmiami.vrm` |
+| a335-kira | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a335-kira.vrm` |
+| a325-lillithswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a325-lillithswimsuit.vrm` |
+| a317-swimwear3 | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a317-swimwear3.vrm` |
+| a306-sidetailswim | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a306-sidetailswim.vrm` |
+| a299-blackbikini | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a299-blackbikini.vrm` |
+| a294-leopardswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a294-leopardswimsuit.vrm` |
+| a292-poolsidewear | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a292-poolsidewear.vrm` |
+| a291-whiteswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a291-whiteswimsuit.vrm` |
+| a284-largecompetitiveswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a284-largecompetitiveswimsuit.vrm` |
+
+### CDN-hosted cast (added 2026-12-05)
+
+The 41 owner-selected female characters above stream from
+`https://amoji-cast-cdn.monmonmars.workers.dev` (Cloudflare Workers static
+assets) instead of this release. That worker sends `Access-Control-Allow-Origin: *`,
+which GitHub release downloads do not — three.js GLTFLoader needs it for a
+cross-origin fetch. Only the relative `want/<id>.vrm` rows are downloaded into
+Pages; `scripts/fetch-want-vrms.mjs` skips every absolute `modelUrl`.
+Portraits are the same `<id>.png` under `/img/`.
+
+Base URL for every row (release-hosted): `https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/` (matching PNG portraits at the same path with `.png`).
+
+New CDN rows use `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/<id>.vrm` and `/img/<id>.png`.
 
 ### FROZEN — do not re-export (a14, a16, a17)
 
@@ -187,8 +241,8 @@ Real VRMA animation clips (VRMC_vrm_animation), force-committed for GitHub Pages
 | anims/lib_C113.vrma | dance DancingMedium (Rokoko->VRMA local) |
 | anims/lib_C114.vrma | dance DancingParty (Rokoko->VRMA local) |
 | anims/lib_C111.vrma | dance DoTheRobot (Rokoko->VRMA local) |
-| anims/lib_C118.vrma | dance ClubDancer01 (Rokoko->VRMA local) |
-| anims/lib_C119.vrma | dance ClubDancer02 (Rokoko->VRMA local) |
+| anims/lib_C118.vrma | dance ClubDancer01 (Rokoko->VRMA local; re-converted 2026-12-05 with the measured Sam map; feet free) |
+| anims/lib_C119.vrma | dance ClubDancer02 (Rokoko->VRMA local; re-converted 2026-12-05 with the measured Sam map; feet free) |
 | anims/lib_C124.vrma | dance ClubDancer05 (Rokoko->VRMA local) |
 | anims/lib_C116.vrma | perform HypeMan (Rokoko->VRMA local) |
 | anims/lib_C117.vrma | perform DJ (Rokoko->VRMA local) |
@@ -197,6 +251,8 @@ Real VRMA animation clips (VRMC_vrm_animation), force-committed for GitHub Pages
 | anims/lib_C129.vrma | dance Bouncer02 (Rokoko->VRMA local; Sam rig mapped; picker-only #176) |
 | anims/lib_C144.vrma | dance ClubDancer03Sitting (Rokoko->VRMA local; SEATED, authored hip Y kept; picker-only #177) |
 | anims/lib_C145.vrma | dance DrinkLeftHand (Rokoko->VRMA local; Sam rig mapped; picker-only #178) |
+| anims/lib_C197.vrma | dance ClubDancer04Back (Rokoko->VRMA local; Sam rig mapped; gallery C125, app ships C197; feet free; picker-only #179) |
+| anims/lib_C198.vrma | dance UAL1 Dance_Loop (Quaternius UAL1 DEF->VRMA local; gallery C03, app ships C198; feet free; picker-only #180) |
 | anims/lib_C60.vrma | dance JazzDancing (Mixamo->VRMA local) |
 | anims/lib_C09.vrma | dance KayKitDance (KayKit retarget->Mixamo->VRMA local) |
 | anims/lib_C04.vrma | idle KayKitIdle (KayKit retarget->Mixamo->VRMA local) |

@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isRemoteModelUrl } from '../../../scripts/lib/model-source.mjs';
+import { CHARACTERS } from '../lib/prefs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const ROSTER_PATH = path.resolve(here, '../lib/want-roster.json');
+const WANT_DIR = path.resolve(here, '../public/models/want');
+const FETCHER = path.resolve(here, '../../../scripts/fetch-want-vrms.mjs');
+
+const roster = JSON.parse(fs.readFileSync(ROSTER_PATH, 'utf8')) as {
+  releaseTag: string;
+  cdn?: { base: string };
+  characters: {
+    id: string;
+    libraryId: string;
+    name: string;
+    gender: 'female' | 'male';
+    modelFile: string;
+    imageFile: string;
+    modelUrl: string;
+    imageUrl: string;
+    persona?: string;
+    tagline?: { en: string; yue: string; zh: string; ja: string };
+    castNo?: number;
+    retired?: boolean;
+  }[];
+};
+const live = roster.characters.filter((c) => !c.retired);
+const CDN_HOST = new URL(roster.cdn!.base).hostname;
+
+describe('want roster model sources', () => {
+  it('ids and model URLs are unique across the roster', () => {
+    expect(new Set(live.map((c) => c.id)).size).toBe(live.length);
+    expect(new Set(live.map((c) => c.modelUrl)).size).toBe(live.length);
+  });
+
+  it('every model URL is either a CDN https URL or an existing local want/ file', () => {
+    const wantDirHasFiles =
+      fs.existsSync(WANT_DIR) && fs.readdirSync(WANT_DIR).some((f) => f.endsWith('.vrm'));
+
+    for (const c of live) {
+      if (isRemoteModelUrl(c.modelUrl)) {
+        // CDN entries: absolute https on the roster's declared CDN host.
+        expect(c.modelUrl, c.id).toMatch(new RegExp(`^https://${CDN_HOST.replace(/\./g, '\\.')}/`));
+        expect(c.modelUrl.endsWith(`/${c.modelFile}`), c.id).toBe(true);
+      } else {
+        // Release-hosted entries: a relative path the fetcher downloads.
+        expect(c.modelUrl, c.id).toBe(`want/${c.modelFile}`);
+        expect(c.modelUrl, c.id).toMatch(/^want\/[a-z0-9-]+\.vrm$/);
+        // Only enforced when the build-time download has populated the dir
+        // (a fresh checkout keeps want/ empty and gitignored).
+        if (wantDirHasFiles) {
+          const file = path.join(WANT_DIR, c.modelFile);
+          expect(fs.existsSync(file), `${c.id} missing ${c.modelFile}`).toBe(true);
+          expect(fs.statSync(file).size).toBeGreaterThan(1000);
+        }
+      }
+    }
+  });
+
+  it('CDN-hosted entries are played from the CDN, not downloaded into Pages', () => {
+    const remote = live.filter((c) => isRemoteModelUrl(c.modelUrl));
+    expect(remote.length).toBeGreaterThan(0);
+    // The new owner-selected cast is female-first.
+    for (const c of remote) expect(c.gender).toBe('female');
+
+    // The fetcher's guard is the shared predicate, not a re-typed regex.
+    const src = fs.readFileSync(FETCHER, 'utf8');
+    expect(src).toContain('isRemoteModelUrl');
+    expect(src).toContain('continue');
+    expect(src).not.toContain('download(c.modelUrl');
+  });
+
+  it('the fetch predicate treats CDN URLs as remote and want/ paths as local', () => {
+    expect(isRemoteModelUrl(`https://${CDN_HOST}/vrm/a154-mayu.vrm`)).toBe(true);
+    expect(isRemoteModelUrl('http://example.test/x.vrm')).toBe(true);
+    expect(isRemoteModelUrl('want/a154-mayu.vrm')).toBe(false);
+    expect(isRemoteModelUrl(undefined)).toBe(false);
+  });
+
+  it('new characters carry distinct, kid-safe personas and 4-language taglines', () => {
+    const added = live.filter((c) => c.castNo !== undefined);
+    expect(added.length).toBeGreaterThan(0);
+
+    for (const c of added) {
+      for (const lang of ['en', 'yue', 'zh', 'ja'] as const) {
+        expect(c.tagline?.[lang], `${c.id}.${lang}`).toBeTruthy();
+      }
+      expect(c.persona!.length).toBeGreaterThan(20);
+    }
+
+    // No persona is copy-pasted across characters (roster + generated fallback).
+    const personas = (CHARACTERS as { persona: string }[]).map((c) => c.persona);
+    expect(new Set(personas).size).toBe(personas.length);
+    expect(personas.length).toBe(live.length);
+  });
+});

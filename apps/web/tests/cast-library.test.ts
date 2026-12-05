@@ -28,13 +28,13 @@ function pngSize(file: string): { w: number; h: number } {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
-describe('cast library: 88 cards, artwork only', () => {
-  it('holds exactly the 88 owner-selected characters', () => {
-    expect(CAST_LIBRARY_COUNT).toBe(88);
-    expect(CAST_LIBRARY_CARDS).toHaveLength(88);
-    expect(new Set(CAST_LIBRARY_CARDS.map((c) => c.id)).size).toBe(88);
-    expect(new Set(CAST_LIBRARY_CARDS.map((c) => c.slug)).size).toBe(88);
-    expect(new Set(CAST_LIBRARY_CARDS.map((c) => c.source)).size).toBe(88);
+describe('cast library: 89 cards, artwork only', () => {
+  it('holds exactly the 89 owner-selected characters', () => {
+    expect(CAST_LIBRARY_COUNT).toBe(89);
+    expect(CAST_LIBRARY_CARDS).toHaveLength(89);
+    expect(new Set(CAST_LIBRARY_CARDS.map((c) => c.id)).size).toBe(89);
+    expect(new Set(CAST_LIBRARY_CARDS.map((c) => c.slug)).size).toBe(89);
+    expect(new Set(CAST_LIBRARY_CARDS.map((c) => c.source)).size).toBe(89);
   });
 
   it('is explicitly not playable and imported no models', () => {
@@ -73,25 +73,25 @@ describe('cast library: card files match the manifest', () => {
 
   it('ships only PNG cards and the manifest — no .vrm here', () => {
     const entries = fs.readdirSync(CARDS_DIR).sort();
-    expect(entries.filter((f) => f.endsWith('.png'))).toHaveLength(88);
+    expect(entries.filter((f) => f.endsWith('.png'))).toHaveLength(89);
     expect(entries.filter((f) => /\.(vrm|vrma|glb)$/i.test(f))).toEqual([]);
     expect(entries).toContain('MANIFEST.md');
   });
 
-  it('total bytes is the sum of the cards (~10.1 MiB)', () => {
+  it('total bytes is the sum of the cards (~10.25 MiB)', () => {
     const sum = CAST_LIBRARY_CARDS.reduce((n, c) => n + c.bytes, 0);
     expect(CAST_LIBRARY_TOTAL_BYTES).toBe(sum);
-    expect(CAST_LIBRARY_TOTAL_BYTES).toBe(10_637_821);
-    // The 7 cards added on top of the original 81 add ~0.84 MB, not 1.3 GB.
+    expect(CAST_LIBRARY_TOTAL_BYTES).toBe(10_753_505);
+    // The 8 cards added on top of the original 81 add ~0.95 MB, not 1.3 GB.
     expect(CAST_LIBRARY_TOTAL_BYTES / 1024 / 1024).toBeLessThan(11);
   });
 
   it('filters and lookups follow the manifest', () => {
-    expect(castLibraryCards('all')).toHaveLength(88);
+    expect(castLibraryCards('all')).toHaveLength(89);
     const female = castLibraryCards('female');
     const male = castLibraryCards('male');
-    expect(female.length + male.length).toBe(88);
-    expect(female.length).toBe(42);
+    expect(female.length + male.length).toBe(89);
+    expect(female.length).toBe(43);
     expect(male.length).toBe(46);
     expect(castLibraryCardById('A445')?.name).toBe('AmamiV05');
     expect(castLibraryCardById('nope')).toBeUndefined();
@@ -104,7 +104,7 @@ describe('cast library: licence stays a per-model VRoid Hub grant', () => {
     expect(CAST_LIBRARY_LICENSE).not.toMatch(/cc0|mit|apache|public domain/i);
   });
 
-  it('the public manifest lists all 88 ids, sources and the card-vs-model distinction', () => {
+  it('the public manifest lists all 89 ids, sources and the card-vs-model distinction', () => {
     for (const card of CAST_LIBRARY_CARDS) {
       expect(MANIFEST).toContain(`| ${card.id} |`);
       expect(MANIFEST).toContain(card.source);
@@ -159,14 +159,21 @@ describe('cast library: creator attribution is declared per card', () => {
     expect(MANIFEST).toContain('LICENSE-ATTRIBUTION.txt');
   });
 
-  it('no card cites a bare VRoid Hub homepage as its source', () => {
-    // The candidate dropped on 2026-12-03 was the one whose provenance was the
-    // bare https://hub.vroid.com/ homepage with a placeholder creator name.
-    // Every shipped card must point at a specific character or model page.
+  it('no card cites a bare VRoid Hub homepage as its source, except A148 with a written note', () => {
+    // Every shipped card must point at a specific character or model page. The
+    // single exception is A148 Iinchou_JK: its folder records only the bare
+    // homepage and a placeholder creator, so it is shipped with an explicit
+    // provenanceNote instead of an invented URL. Owner-approved 2026-12-05.
     for (const card of CAST_LIBRARY_CARDS) {
+      if (card.id === 'A148') {
+        expect(card.source).toBe('https://hub.vroid.com/');
+        expect((card as { provenanceNote?: string }).provenanceNote?.trim()).toBeTruthy();
+        expect(MANIFEST).toContain('provenance unverified');
+        continue;
+      }
       expect(card.source, `${card.id} source`).toMatch(/^https:\/\/hub\.vroid\.com\/en\/(characters\/\d+\/models|models)\/\d+/);
     }
-    expect(CAST_LIBRARY_CARDS.some((c) => /^(vroid hub|unknown placeholder)$/i.test(c.creator))).toBe(false);
+    expect(CAST_LIBRARY_CARDS.some((c) => /^(vroid hub|unknown placeholder)$/i.test(c.creator) && c.id !== 'A148')).toBe(false);
   });
 });
 

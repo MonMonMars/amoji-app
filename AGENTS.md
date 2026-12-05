@@ -5,7 +5,7 @@
 
 ## Before coding
 
-1. Read `docs/USER_PRODUCT_BIBLE.md` and `docs/OWNER_RESOURCE_LIBRARY.md`.
+1. Read `docs/OWNER_JOB_LEDGER.md` — find your row and quote the owner verbatim — then `docs/USER_PRODUCT_BIBLE.md` (rules) and `docs/OWNER_RESOURCE_LIBRARY.md`.
 2. Run `cd apps/web && npm run verify:live` — must match `APP_REVISION`.
 3. Read `docs/AGENT_SMOKE.md` — delivery layer **#458–#462** is complete; **do not** re-ship SW/voice churn without owner failure rows. Before claiming a Pixel repeat is fixed, run the **Pixel no-repeat checklist** in `docs/AGENT_SMOKE.md` (`pixel-no-repeat.test.ts`).
 
@@ -20,6 +20,10 @@
 ```bash
 cd apps/web && npm test -- --run
 ```
+
+## When you finish
+
+1. Append a dated entry to `docs/OWNER_JOB_LEDGER.md` and set the row's status honestly. `shipped, awaiting phone` is not `done`; never delete or rewrite an old row.
 
 ## Branches
 

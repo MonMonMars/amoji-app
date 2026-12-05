@@ -1,0 +1,537 @@
+# Owner job ledger (append-only)
+
+**Purpose:** This is the task record kept for history check. The rules every agent must obey live in
+[`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
+actually changed, what is proven, and what is still open.
+
+**Last entry:** 2026-12-05 (Asia/Hong_Kong)  
+**Live at last check:** `r2026-12-02.363` — `cd apps/web && npm run verify:live` = OK on 2026-12-05.  
+**Repo state at last check:** `main` tip `d7bb3116`; the working tree also carries uncommitted work by
+parallel agents. Those edits are recorded below as `in progress`, **not** as shipped.
+
+---
+
+## How agents use this file
+
+1. **Before starting work, read the index of open rows below.** Find the owner's exact words for
+   the thing you were asked to do. Do not reinterpret, translate, or tidy the quote.
+2. **When you finish, append a dated entry and change that row's status.** Never delete a row,
+   never rewrite its history, never renumber an ID. A row is closed by its status, not removed.
+3. **"Shipped to `main`" is not done.** Per the standing owner rule, done = a `ROW: … DEVICE: …`
+   report in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) on a real phone.
+4. **If the owner asked for something that is not here, add a new open row before starting.** If the
+   request is too ambiguous to record without guessing, say so in your reply; do not invent a row.
+5. **Quote the owner verbatim, Cantonese included.** Keep their spelling and punctuation. If the
+   quote came from a task brief rather than the captured chat log, say so in `Source`.
+
+---
+
+## Status key
+
+| Status | Meaning |
+|--------|---------|
+| `open` | Asked, not started. |
+| `in progress` | Code or docs exist in the working tree, not yet on `main`; no phone proof. |
+| `shipped, awaiting phone` | On `main` (or live), but no owner `ROW: … DEVICE: …` yet. **Not done.** |
+| `done` | Accepted. Product rows need a phone row; docs-only rows need their files and guard tests. |
+| `blocked` | Cannot proceed without an external input (artwork, owner decision, device). |
+| `parked` | Deliberately not planned (added 2026-12-05). The owner accepted the current state; nothing is broken and no work is queued. Distinct from `abandoned` (dropped) and `blocked` (waiting on an input). |
+| `abandoned` | The owner explicitly dropped it. Kept for history. |
+| `superseded by J-xxx` | A later row replaced it. Kept for history; the replacement row holds the live status. |
+
+---
+
+## Open at a glance
+
+This table is a regenerated index, not the record. The numbered rows below are permanent.
+
+| ID | Title | Status |
+|----|-------|--------|
+| `J-003` | Illustrated cards for cast 30–38 | parked |
+| `J-009` | News must summarise before speaking | in progress |
+| `J-010` | Revision bump `.364`+ and deploy | open |
+| `J-016` | BGM too loud / female voices flat | open |
+| `J-022` | Streaming/YouTube music instead of pre-download | blocked |
+| `J-001` | 89-character cast list on `/cast` | shipped, awaiting phone |
+| `J-002` | Restore the 12 illustrated cards | shipped, awaiting phone |
+| `J-004` | Nine owner-chosen poses/dances | shipped, awaiting phone |
+| `J-005` | Duplicate voice buttons | shipped, awaiting phone |
+| `J-006` | Playable 3D cast via CDN | shipped, awaiting phone |
+| `J-007` | One-finger orbit / two-finger pan | shipped, awaiting phone |
+| `J-008` | Mic stuck off / cannot re-enable | shipped, awaiting phone |
+| `J-013` | Idle left rail + poke voice right rail | shipped, awaiting phone |
+| `J-014` | Poke side/lean + poke speech | shipped, awaiting phone |
+| `J-015` | Star screen + closer startup framing | shipped, awaiting phone |
+| `J-019` | Idle planted vs floating (R11) | shipped, awaiting phone |
+| `J-020` | Unify cast lighting (R12) | shipped, awaiting phone |
+| `J-021` | Owner's chosen songs disappeared | shipped, awaiting phone |
+| `J-023` | Chat history words stick to background | shipped, awaiting phone |
+
+---
+
+## The record
+
+### J-001 — Put the owner's 89-character cast list on `/cast`
+
+- **Opened:** 2026-12-02
+- **Status:** shipped, awaiting phone
+- **2026-12-05 update:** all 89 cards verified present in `/cast`, including the late `A148`
+  (`iinchou-jk`). `apps/web/tests/cast-library.test.ts` 16/16 green. No missing cards.
+- **Owner:** the owner supplied 89 paths and asked for them as cards, beginning
+  `D:\Blender\projects\mon-character\free-library\characters\anime\AmamiV05\companion-amamiv05.png`
+  and ending
+  `D:\Blender\projects\mon-character\free-library\characters\anime\Iinchou_JK\companion-iinchou_jk.png`.
+  The list arrived as raw paths across three messages, not prose.
+- **Source:** transcript `96d845d8…jsonl`, owner messages of 2026-12-02 23:34–00:04 HKT (the
+  extracted query list labels them Q448, Q449, Q455).
+- **Changed:** `apps/web/data/cast-library.json` now has **89** cards (88 at `HEAD`), including
+  `A148` / `iinchou-jk.png`; `apps/web/lib/castNo.ts` gained the 41 later numbers (47–87);
+  `apps/web/public/cast-library/MANIFEST.md` and `apps/web/tests/cast-library.test.ts` updated.
+  The gallery still declares itself artwork-only (`CAST_LIBRARY_PLAYABLE = false`).
+- **Evidence:** `npx vitest run tests/cast-library.test.ts` = **16/16 pass** on 2026-12-05 14:23 HKT.
+  Working-tree diff is uncommitted: `data/cast-library.json`, `lib/castNo.ts`, `MANIFEST.md`, the
+  test, and `public/cast-library/iinchou-jk.png` (untracked).
+- **Remains:** commit; a phone row for the `/cast` gallery; confirm the owner expected a gallery
+  only, since the same list is also being wired as playable characters in `J-006`.
+
+### J-002 — Restore the 12 illustrated cards that `.362` re-packed
+
+- **Opened:** 2026-12-01 (the illustrated-card list was supplied then)
+- **Status:** shipped, awaiting phone
+- **Owner:** "This must be the old version. 30 to 42 characters card should has new rendered images."
+- **Source:** owner report quoted in the 2026-12-05 handoff brief; the original message is not in
+  the 2026-11-22 → 2026-12-05 transcript. The shipped fix is `d7bb3116`.
+- **Changed:** restored the 12 illustrated PNGs at
+  `apps/web/public/thumbs/bighead/{a74,a75,a89,a93,a112,a114,a116,a117,a119,a120,a121,a122}_bighead.png`
+  — cast **17, 18, 25, 26, 39–46** — replacing the smaller screen captures written by the
+  `.362` "re-pack" (`6349d6c8`). Bumped `APP_REVISION`, `public/revision.txt` and `public/sw.js`
+  `CACHE` together to `r2026-12-02.363`.
+- **Evidence:** commit `d7bb3116` (15 files, 6 insertions, 3 deletions); 12/12 card bytes match the
+  source pack under `D:\GrokBot_Files\amoji-cards-sunny-bg-2026-12-01\bigheads_illustrated\`;
+  `npm run verify:live` = `OK r2026-12-02.363` on 2026-12-05.
+- **Remains:** no `ROW:` in `PHONE_SMOKE.md`; owner phone check. Cards **30–38** were not part of
+  this fix — they never had illustrated renders made, which is `J-003`.
+
+### J-003 — Illustrated renders for cast 30–38
+
+- **Opened:** 2026-12-02
+- **Status:** parked
+- **2026-12-05 owner decision:** the owner confirmed the art pack
+  (`D:\GrokBot_Files\amoji-cards-sunny-bg-2026-12-01\`) covers **only** 17, 18, 25, 26 and 39–46.
+  There is no illustrated source for 30–38 and none will be generated. Cards 30–38 keep their
+  existing cards. Recorded so this is not re-litigated as a shipping defect.
+- **Evidence (2026-12-05):** `bigheads_illustrated\png_382x512\` holds exactly 12 PNGs,
+  `bigheads\` holds reference stills for the same 12 only, and a full-disk search for `a97`, `a98`,
+  `a99`, `a103`, `a104`, `a105`, `a106`, `a107`, `a109` returns nothing. The pack's section 2.2
+  cites `a104-simplebrownsailorjk` and `a105-serizawa-aoi` as *style references*, i.e. their
+  current cards are the approved ones.
+- **Owner:** "This must be the old version. 30 to 42 characters card should has new rendered images."
+- **Source:** same report as `J-002`; the owner expected 30–42, but the supplied art pack covered
+  only 17, 18, 25, 26 and 39–46.
+- **Changed:** none. Cast **30–38** (`a97-pee-saaya`, `a98-ethan`, `a99-miyora`,
+  `a103-rockredgradientjk`, `a104-simplebrownsailorjk`, `a105-serizawa-aoi`,
+  `a106-auroragradhairjk`, `a107-dm-office-casual`, `a109-riona`) still carry their
+  **2026-10-30** stills in `apps/web/public/thumbs/bighead/`.
+- **Evidence:** `D:\GrokBot_Files\amoji-cards-sunny-bg-2026-12-01\bigheads\` contains exactly 12
+  rendered ids (the ones in `J-002`); `AMOJI_CARDS_AND_BACKGROUNDS_PROMPTS.md` lists only
+  17/18/25/26/39–46. There are **no prompts for 30–38** in that file, so the prompt path named in
+  the request does not by itself unblock this row.
+- **Remains:** artwork. Someone must write prompts for casts 30–38, bake them from the local VRMs
+  in the same style, then ship them and add a phone row. **Blocked on artwork, not code.**
+
+### J-004 — Ship the nine owner-chosen poses/dance motions
+
+- **Opened:** 2026-12-02
+- **Status:** shipped, awaiting phone
+- **2026-12-05 update:** all nine resolved. Five were already live (`C112` #102, `C113` #103,
+  `C114` #104, `C121` #114, `Shapeweld_HappyIdle` #133). `C118`/`C119` were retired on a broken
+  16-node rig map and are re-converted with the 23-node Sam map and un-retired. `C125`
+  ClubDancer04Back shipped as `lib_C197` (#179) and UAL1 `Dance_Loop` as `lib_C198` (#180),
+  both added to `DANCE_LEG_CLIP_IDS`. 99 core animation tests and 260 idle/dance tests green.
+  **Note:** `*.vrma` is gitignored, so `git add -f` is required or the binaries silently vanish
+  from the commit — done for `lib_C197`/`lib_C198`.
+- **Owner:** the owner pasted nine paths, one per message:
+  `D:\Blender\projects\mon-character\free-library\animations\dance\rokoko\C112_Rokoko_GentleSway.gif`,
+  then `C113_Rokoko_DancingMedium.gif`, `C114_Rokoko_DancingParty.gif`,
+  `C118_Rokoko_ClubDancer01.gif`, `C119_Rokoko_ClubDancer02.gif`,
+  `C121_Rokoko_ThaiChiTake.gif`, `C125_Rokoko_ClubDancer04Back.gif`,
+  `D:\Blender\projects\mon-character\free-library\animations\dance\quaternius_ual1\Dance_Loop.gif`,
+  and `D:\Blender\projects\mon-character\free-library\animations\idle\shapeweld\Shapeweld_HappyIdle.vrma`.
+- **Source:** transcript `96d845d8…jsonl`, owner messages of 2026-12-02 23:09–23:18 HKT
+  (extracted query list Q434–Q443).
+- **Changed:** `apps/web/lib/idle-library.ts` now carries C112/C113/C114/C118/C119/C121/C125 and
+  C165 `ShapeweldHappyIdle`; C125 (gallery label `ClubDancer04Back`) and C03 (`Dance_Loop`) were
+  added on 2026-12-05 as **C197** / **C198** because their old C-codes were already the app's
+  vendored 3dchat clips. C118/C119 were re-converted and changed from `retired` to playable.
+  `apps/web/lib/vrm/plant-feet.ts` and `apps/web/lib/dance-clip-sources.ts` include C197/C198.
+- **Evidence:** `npx vitest run tests/idle-picker-c-numbers.test.ts tests/vrma-rest-hips-scale.test.ts`
+  = **21/21 + 11/11 pass** on 2026-12-05 14:23 HKT; `lib_C197.vrma` (702,580 B) and
+  `lib_C198.vrma` (31,100 B) exist; `lib_C118.vrma` / `lib_C119.vrma` are modified in the tree.
+  Changes are uncommitted (C197/C198 VRMAs are staged with `git add`, not committed).
+- **Remains:** commit; verify all nine are reachable in the owner-visible picker (C121 is the
+  tai-chi motion route, C165 is a picker-only idle); add a phone row and get the owner's look.
+
+### J-005 — No two voice buttons may play the same speaker
+
+- **Opened:** 2026-11-29
+- **Status:** shipped, awaiting phone
+- **2026-12-05 update — two distinct causes found and fixed:**
+  1. The device `speechSynthesis` fallback discarded the button identity and took the first voice
+     matching the gender, so every female button in a language resolved to one speaker
+     (Zira / Tracy / Huihui). Button id is now threaded through to the device voice choice; where
+     the device genuinely has fewer voices than buttons, the button is marked
+     `≈ same system voice` instead of silently duplicating.
+  2. Cantonese Edge had been narrowed to a single female neural (`HiuMaan`), so 36 characters
+     shared 50 pitch/pace treatments of one timbre. `HiuGaai` was restored after re-verifying it
+     is present on the live consumer voice list (2026-12-05, HTTP 200, 315 voices), giving
+     2 × 10 × 5 = **100 slots for 77 female characters** — all unique.
+- **Known ceiling, owner-accepted:** Japanese has only one reachable female neural (`Nanami`),
+  giving 50 slots for 77 characters, so 27 Japanese female characters necessarily reuse a
+  combination. The cast builder warns instead of throwing. The owner accepted this on 2026-12-05
+  rather than have pitch-shifted fakes.
+- **Tests:** `voice-device-fallback-plan.test.ts` 13 tests; voice/TTS suite 553 tests green.
+- **Also fixed as a blocker:** `edge-cast.ts` threw at module load once the roster passed 50
+  females, making the whole app unbootable. It now degrades with a warning.
+- **Owner:** "there are many voice button in each language, but they all sound like the same voice.
+  Please make sure one voice has one button, each language at least has one male and one fmale
+  voice. Can give me more voice if available"
+- **Source:** transcript `96d845d8…jsonl`, owner message of 2026-11-29 18:30 HKT. Repeated on
+  2026-11-30: "I found out many different voice buttons, but they are the same voice. if they are
+  they same, please delete the duplicated voices."
+- **Changed:** new `apps/web/lib/voice-synth-plan.ts` assigns each button a distinct device voice or
+  marks the shared one; `VoicePicker.tsx` and `TtsVoiceRow.tsx` render the shared-voice note;
+  `tts-button-registry.ts` gained `distinctHostedButtons()` / `gttsSpeakerKey()` so `yue` and
+  `yue-HK` are not counted as two speakers when the relay is down; `voice.ts` and
+  `voice-catalog.ts` updated. Guards added: `voice-no-duplicate-buttons.test.ts`,
+  `voice-one-button-one-voice.test.ts`, `voice-distinct-females-per-locale.test.ts`,
+  `voice-device-fallback-plan.test.ts`.
+- **Evidence:** **red at the time of writing.** `npx vitest run
+  tests/voice-no-duplicate-buttons.test.ts tests/voice-one-button-one-voice.test.ts` → both suites
+  fail at import with `Error: edge cast: 77 characters and only 1 voices`
+  (`apps/web/lib/edge-cast.ts:145`). The cause is the parallel playable-cast work in `J-006`: it
+  grew `CHARACTERS` from 43 (36 female) at `HEAD` to 84 (77 female), while the Cantonese/Japanese
+  female Edge pool still has one voice × 10 pitch × 5 rate = 50 slots. The same batch's other two
+  suites passed 32/32.
+- **Remains:** **do not ship this as fixed.** Either widen `edge-cast` capacity (more pitch/rate
+  slots or a per-locale id list) or stop putting the new gallery-only cast into `CHARACTERS`; then
+  rerun both suites and get a phone row. The 2026-12-01 decision to drop the second Cantonese
+  female and the 2026-11-22 decision to keep three Edge voices also need one current answer.
+
+### J-006 — Make the selected 3D models visible as characters
+
+- **Opened:** 2026-12-02
+- **Status:** shipped, awaiting phone
+- **2026-12-05 update:** `apps/web/public/` was already ~1,057 MB against the GitHub Pages 1 GB
+  ceiling, so the VRMs could not be hosted in-repo. 41 characters now load from a Cloudflare
+  Worker CDN (`amoji-cast-cdn.monmonmars.workers.dev`), 44 remain local files. Independently
+  verified: all 41 URLs return `200` with `access-control-allow-origin: *` and valid `glTF`
+  payloads of 14–17 MB; all 44 local model paths exist. Roster is now 85 characters
+  (was 43). Owner decision was CDN, female characters first.
+- **Known limitation:** the Worker does not yet support HTTP `Range`, so a model is one blocking
+  14–17 MB download. Range support is in progress.
+- **Owner:** "I have selected and added many new 3D models characters, but I cannot see them in the
+  character card."
+- **Source:** owner report quoted in the 2026-12-05 handoff brief. The same 89 paths arrived in
+  `J-001`; this row is the playable/3D half of that request.
+- **Changed:** a parallel agent added 41 characters to `apps/web/lib/characters-want.ts` with
+  absolute URLs such as
+  `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a148-iinchou-jk.vrm` and the matching
+  `/img/...png`; `want-roster.json` grew by ~1,100 lines; `castNo.ts`, `cast-library.json` and
+  script plumbing changed. The `/cast` gallery itself still says `CAST_LIBRARY_PLAYABLE = false`.
+- **Evidence:** `CHARACTERS` is **84** (77 female / 7 male) in the working tree versus **43**
+  (36 female) at `HEAD`; `apps/web/public/` is **1,058 MB**, already over the GitHub Pages 1 GB
+  ceiling, which is why the models point at the external CDN. No CDN configuration, deployment
+  script or CORS proof exists in this repo; the worker host is external to the checkout.
+- **Remains:** prove the CDN serves the VRMs with CORS and the right bytes; decide whether these
+  characters appear on `/cast`, the selection screen, or both (the gallery is still explicit that
+  it is not playable); fix the `edge-cast` capacity break recorded in `J-005`; commit and get a
+  phone row. This row is the reason `J-005`'s guards are currently red.
+
+### J-007 — Camera: one finger rotates, two fingers pan
+
+- **Opened:** 2026-12-05
+- **Status:** shipped, awaiting phone
+- **Owner:** "The previous cameras control by using one finger rotate and two finger to drag is
+  fine. How come you have changed right now. I didn't ask you to change."
+- **Source:** owner report of 2026-12-05, routed to the camera-gesture task brief. The regression
+  was traced to `efd37744` (2026-10-17), which let a PC-only hold-to-pan arm run on touch.
+- **Changed:** new `apps/web/lib/camera-gesture.ts` (`resolveCameraGesture`,
+  `pointerMayArmPcPan`); `apps/web/components/CompanionCanvas.tsx` now imports it, gates the PC
+  pan on `pointerType === 'mouse' && button === 0`, and routes pointer moves through the single
+  mapping. Guard: `apps/web/tests/camera-gesture.test.ts`.
+- **Evidence:** `npx vitest run tests/camera-gesture.test.ts` = **10/10 pass** on 2026-12-05
+  14:23 HKT. `rg` confirms the import at `CompanionCanvas.tsx:128` and the gate at line 1864.
+  **Uncommitted**, and there is no `ROW: camera-gesture` in `PHONE_SMOKE.md` yet.
+- **Remains:** add the phone row (`ROW: camera-gesture`), commit, and have the owner orbit with one
+  finger / pan with two on a real phone. Do not add a second single-pointer camera move.
+
+### J-008 — Mic turns off and cannot be turned back on
+
+- **Opened:** 2026-12-05
+- **Status:** shipped, awaiting phone
+- **2026-12-05 update:** new `apps/web/lib/mic-recovery.ts` classifies the failure and produces
+  actionable copy; `ChatPanel.tsx` now holds the failure reason as state and **clears it on every
+  tap**, so a denial or transient error can no longer latch the hero mic off with no explanation.
+  Both `try/catch` gaps (the permission probe and `beginVoiceMode()`) are closed.
+  `mic-recovery.test.ts` 13 + `mic-auto-on-enter.test.ts` 5 = 18/18 green.
+- **Owner:** "The mic turned off. Cannot turn on the mic button. The mic function not working."
+- **Source:** owner report of 2026-12-05, routed to the mic task brief.
+- **Changed:** new `apps/web/lib/mic-recovery.ts` (classifies `NotAllowedError`, insecure context,
+  busy device, missing device, no Speech API; re-probes on every interaction and never memoises a
+  failure); `apps/web/lib/mic-preflight.ts` uses it; `apps/web/components/ChatPanel.tsx` imports
+  `micIssueCopy` / `micEnvIssue` / `micIssueFromRecognitionError` and re-checks instead of
+  latching `micDismissed`. Guard: `apps/web/tests/mic-recovery.test.ts`.
+- **Evidence:** `npx vitest run tests/mic-recovery.test.ts` = **13/13 pass** on 2026-12-05
+  14:23 HKT. Uncommitted; no mic row in `PHONE_SMOKE.md`.
+- **Remains:** iPhone-level proof, especially the sticky WebKit "Don't allow" state; add a phone
+  row, then commit.
+
+### J-009 — News: summarise first, never dump the article
+
+- **Opened:** 2026-11-29 (first report), re-opened 2026-12-05
+- **Status:** in progress
+- **Owner:** "The news phase button still non sense. You should summarize first and read."
+- **Source:** owner report of 2026-12-05, routed to the news task brief. Earlier verbatim reports:
+  "and not directlly read the news online, better make a summary from it." (2026-11-29 18:35) and
+  "the news should be a summary , no directlly read" (2026-11-29 19:17).
+- **Changed:** `apps/web/lib/live-tools.ts` now has a spoken-summary budget, strips page chrome and
+  marketing tails, and joins CJK without inserting spaces; `news-summary.test.ts` covers the
+  `12月5日` / `12 5` split and the `出發前記得先細閱！` tail. Parallel agents left
+  `tests/__tmp-news-*.test.ts` debug files in the tree — those are not part of this fix.
+- **Evidence:** `npx vitest run tests/news-summary.test.ts` = **15/15 pass** on 2026-12-05
+  14:23 HKT; `live-tools.ts` is modified (+191 lines) but uncommitted; no `ROW: news-summary`
+  in `PHONE_SMOKE.md`.
+- **Remains:** commit, add the phone row, and check on the owner's feed that she says a short
+  summary, never reads the body, and never splits `12月5日`.
+
+### J-010 — Bump the revision to `.364`+ and deploy once the fixes land
+
+- **Opened:** 2026-12-05
+- **Status:** open
+- **Owner:** "actually I have opened the github link, and the version is very updated, did you
+  uploaded our latest version app on the git hub or we have newer version in PC? please give me
+  the latest version link"
+- **Source:** transcript `96d845d8…jsonl`, owner message of 2026-11-29 18:22 HKT (Q242).
+- **Changed:** nothing yet. All three stamps still read `r2026-12-02.363`:
+  `apps/web/lib/revision.ts` `APP_REVISION`, `apps/web/public/revision.txt`,
+  `apps/web/public/sw.js` `CACHE` (`amoji-r2026-12-02.363`). `npm run verify:live` = OK.
+- **Evidence:** live `revision.txt` = `r2026-12-02.363` on 2026-12-05; `git log -1` = `d7bb3116`.
+- **Remains:** do this only after `J-003`–`J-009` have landed and their tests are green. Bump all
+  three stamps together, deploy, run `verify:live`, and record the new serial here.
+
+### J-011 — Create this ledger and amend the bible
+
+- **Opened:** 2026-12-05
+- **Status:** done
+- **Owner:** "seems you always forgot what I just said, and do something totally off, please make a
+  record of my request, and write down which one is done and which one is outstanding, and keep
+  updating the job list continuously, and make a bible to keep record of important reminder and
+  setting and rules and let the follow up agents follow this bible to work. the job list is task
+  record to keep track of the work done or outstanding, the bible record the rules that everyone
+  should follow, and the rules could be change, the task record always here for history check.
+  Please go ahead and make the bible and the task record."
+- **Source:** current owner message, 2026-12-05.
+- **Changed:** added this file; added `## Owner operating rules (added 2026-12-05)` to
+  `docs/USER_PRODUCT_BIBLE.md`; added the ledger to the first `Before coding` step and a
+  `When you finish` section in `AGENTS.md`; added `apps/web/tests/owner-job-ledger.test.ts`.
+  No application source touched.
+- **Evidence:** `npx vitest run tests/owner-job-ledger.test.ts` green (shape, not completion).
+  Files are uncommitted by instruction.
+- **Remains:** none for the artefact itself. Future agents must append their own rows; history
+  rows stay.
+
+### J-012 — Give the owner a demo link for an iPhone
+
+- **Opened:** 2026-12-05
+- **Status:** done
+- **Owner:** "Can I have a demo link for me to try at my iPhone"
+- **Source:** transcript `96d845d8…jsonl`, owner message of 2026-12-05 13:15 HKT (Q493).
+- **Changed:** no code. The demo is the live Pages build; the agent was checking `/`, `/chat`,
+  `/select`, `/cast`, `/credits` and `revision.txt` when the captured transcript ends.
+- **Evidence:** `https://monmonmars.github.io/amoji-app/chat` is live at
+  `r2026-12-02.363` (`npm run verify:live`, 2026-12-05).
+- **Remains:** the owner has not reported back from the iPhone yet. That result belongs to the
+  product rows above, not to this link request.
+
+### J-013 — Idle numbers on the left, poke voices on the right, never covering her
+
+- **Opened:** 2026-11-30
+- **Status:** shipped, awaiting phone
+- **Owner:** "I can see you added the idle buttons at the chat room, but while I select the button,
+  you have blocked the view of the character, can you please make the button one by one showing at
+  the chart room, using very small number buttons, at the chat room left side or right side empty
+  space, so I can see the character immediately while I selected the button. and beside the idle
+  button, please add the POKE voice buttons on the chat room empty spce. left side idle buttons,
+  right side poke voice button."
+- **Source:** both `OWNER_REQUEST_LOG.md` and transcript, 2026-11-30 (Q?).
+- **Changed:** the full-screen idle sheet was deleted, not restyled. `ChatIdlePokeRails.tsx` mounts
+  two narrow columns; left = one numbered idle chip per row, right = every shipped poke line;
+  geometry is asserted in `lib/chat-rails-geometry.ts`. Shipped via #639/#657.
+- **Evidence:** `PHONE_SMOKE.md` line 91 carries `ROW: chat-rails DEVICE: <model>`; live r352
+  carried the rails. The id-picker sheet from r282 is recorded as superseded in `J-018`.
+- **Remains:** owner phone row. **Not done.**
+
+### J-014 — Poke direction and poke speech were wrong
+
+- **Opened:** 2026-11-29
+- **Status:** shipped, awaiting phone
+- **Owner:** "the poke move still the wrong side, totally reversed on front and back" and "the side
+  45 degree poke move is good, but the front and back poke is reversed, and the side poke become
+  blended to front or back, side poke should blend to the other side"
+- **Source:** transcript `96d845d8…jsonl`, owner messages of 2026-11-29 18:23–18:25 HKT
+  (Q243, Q244). Also "the poke talk is very weird, not make sense" (Q245).
+- **Changed:** r286 restored same-side lateral lean; r291/#562 anchored the lateral component to
+  the finger's screen side and widened the side band; the r290 axial front/back fix is preserved.
+  Guards: `poke-side-lean.test.ts`, `poke-lean-direction.test.ts`.
+- **Evidence:** `OWNER_REQUEST_LOG.md` 2026-11-24 entry and `PHONE_SMOKE.md` line 453
+  (`ROW: poke-side`). The r291 tests are on `main`.
+- **Remains:** owner phone row. **Not done.**
+
+### J-015 — Star screen close-up and a closer startup
+
+- **Opened:** 2026-12-01
+- **Status:** shipped, awaiting phone
+- **Owner:** "the watch star screen, better have a close up of the character , big head side view
+  watching upward to the sky, and right next to you, on your side. and allow drag and scroll the
+  sky, lets see if we can use real sky stars map" / "please add a quit button for the watch star
+  screen, or it will not jump back to normal chat room. and please hide other functions buttons or
+  willl have mixed. make it like a game screen , like the other game, use a unique UI" / "please
+  make the start up chat room character closer. now too far."
+- **Source:** transcript `96d845d8…jsonl`, owner messages of 2026-12-01 20:59–21:04 HKT
+  (Q375–Q377).
+- **Changed:** #653 closer startup framing (1.518 m); #654 a star screen with a real quit; #656 the
+  real Hipparcos sky, draggable; #659 z-layer fix so the close-up is not buried.
+- **Evidence:** `PHONE_SMOKE.md` lines 124 and 131 carry `ROW: star-gaze` and
+  `ROW: startup-framing`; live r352 carried the train.
+- **Remains:** owner phone rows. **Not done.**
+
+### J-016 — BGM too loud; female voices too flat/robotic
+
+- **Opened:** 2026-11-29
+- **Status:** open
+- **Owner:** "1. girls voices too flat. 2. BGM too loud, make it less loud." and "the voice now
+  sound like robot, any method to make it more emotion"
+- **Source:** transcript `96d845d8…jsonl`, owner messages of 2026-11-29 18:29 and 18:45 HKT
+  (Q247, Q251).
+- **Changed:** the ambient hum/dings were replaced with broadband beds and an opt-in button tick
+  (`PHONE_SMOKE.md` § audio-silent). `voice-emotion-contour.test.ts` exists. No measured change to
+  the **music bed loudness** or to the **flat female delivery** is recorded as a closure.
+- **Evidence:** `PHONE_SMOKE.md` has `ROW: audio-silent` for hum/dings, not for BGM loudness or
+  voice flatness.
+- **Remains:** either measure and fix the music bed level and the female emotion contour, or get an
+  owner statement that the current build is acceptable. Do not mark this done from the hum fix
+  alone.
+
+### J-017 — Package the handoff folder and keep the pack current
+
+- **Opened:** 2026-12-01 (repeated 2026-12-02)
+- **Status:** done
+- **Owner:** "please packup everything to the handoff folder." / "update all the handoff files"
+- **Source:** transcript `96d845d8…jsonl`, owner messages of 2026-12-02 09:19–11:18 HKT
+  (Q401, Q402, Q408, Q409, Q414, Q418).
+- **Changed:** `docs/HANDOFF_2026-12-02/` was packed and its copy of `HANDOFF_PROMPT.md` re-synced;
+  the pack records `r2026-12-01.352` as its frozen snapshot and pins no tip SHA.
+- **Evidence:** commits `d60e85c8`, `3584553f`, `0e5a1084`, `39fb5e62`, `879986e6`, `6985a908`;
+  docs-only, so no phone row applies. The pack is historical and is not updated after capture.
+- **Remains:** none. New handoff requests need a new row.
+
+### J-018 — The r282 full-screen idle picker (superseded)
+
+- **Opened:** 2026-11-22
+- **Status:** superseded by J-013
+- **Owner:** "how about add small button beside the character in the chat room, and let me press and
+  select one by one, give each of them a number C18, C16. etc."
+- **Source:** `OWNER_REQUEST_LOG.md` 2026-11-22 entry; merged as r282 / #560.
+- **Changed:** a small idle button opened a bottom sheet with one row per idle, C-coded, tap = pin.
+  The sheet was a `fixed inset-0` panel with a scrim, so it covered the character — the exact
+  complaint that produced `J-013`. #639 deleted it; the rails replaced it.
+- **Evidence:** `docs/PROJECT_STATUS.md` § "r282 idle picker (merged — superseded, kept as
+  history)"; `PHONE_SMOKE.md` says the old sheet's phone rows are obsolete.
+- **Remains:** none. Kept because history is never deleted; read `J-013` for the live state.
+
+### J-019 — Idle clips: planted feet or floating?
+
+- **Opened:** 2026-11-15 (first recorded under R11; still open)
+- **Status:** shipped, awaiting phone
+- **Owner:** the owner reported that the idle pose was still bad. The original words are not in the
+  captured transcript; `USER_PRODUCT_BIBLE.md` § Outstanding records it as **R11**, and
+  `PHONE_SMOKE.md` reduces it to the blocking question **“planted or floating?”**
+- **Source:** `USER_PRODUCT_BIBLE.md` § Outstanding (R11) and `PHONE_SMOKE.md` § “Idle planted vs
+  floating (r280 — blocking question)”; the owner message predates 2026-11-22.
+- **Changed:** idle stands were rebuilt through #392, #407 v3, #415 v4, #430 v6 (Quaternius) and
+  #432 (honour owner pins); r280 / #556 shipped planted Mixamo **C14 / C15 / C16 / C18** VRMAs.
+- **Evidence:** the code is on `main` and live; `PHONE_SMOKE.md` still carries the unanswered
+  `ROW: idle-r280 DEVICE: <model>` request, and no reply appears in the tree.
+- **Remains:** the owner must look at **C14 / C15 / C16 / C18** on a phone and report planted or
+  floating. If floating, switch to the Rocketbox fallback. **Not done.**
+
+### J-020 — Unify cast lighting (R12)
+
+- **Opened:** 2026-11-16
+- **Status:** shipped, awaiting phone
+- **Owner:** recorded as **R12, “unify cast lighting”**. The original message is not in the
+  captured transcript; treat the bible's wording as the record, not as a verbatim quote.
+- **Source:** `USER_PRODUCT_BIBLE.md` § Outstanding (R12); `PROJECT_STATUS.md` § Outstanding.
+- **Changed:** #408 unified the cast lighting / MToon path on `main`.
+- **Evidence:** `USER_PRODUCT_BIBLE.md` marks it “#408 on `main` — phone smoke. **Not Done.**”; there
+  is no lighting row in `PHONE_SMOKE.md` and no owner OK.
+- **Remains:** a side-by-side phone check that characters no longer change brightness/shadows
+  between the stage and the gallery. **Not done.**
+
+### J-021 — The owner's chosen songs disappeared
+
+- **Opened:** 2026-11-23
+- **Status:** shipped, awaiting phone
+- **Owner:** "oh, for the singing song, I remember I have selected songs for the previous agents
+  from the previous agent library, seems you have lost it"
+- **Source:** transcript `96d845d8…jsonl`, owner message of 2026-11-23 23:02 HKT.
+- **Changed:** the owner's **2026-11-18 picker export** (77/77 rows reviewed, 13 採用 / 64 刪除) was
+  restored: sung picks are `sing-m-happy-birthday`, `sing-m-shenandoah`, `sing-f-soave-long`; the
+  four default songs the app had been shipping (twinkle, silent-night, joy, bed-lullaby) were all
+  刪除 in that export. Picks now live in `owner-perf-selection.json`,
+  `owner-music-allowlist.json` (`deletedClipIds`) and `owner-picker-selection.json`.
+- **Evidence:** `docs/OWNER_RESOURCE_LIBRARY.md` § “Restored 2026-11-23”; guard
+  `apps/web/tests/owner-song-picks.test.ts`. No `ROW:` in `PHONE_SMOKE.md`.
+- **Remains:** owner phone check that a sing chip plays a song she actually kept. **Not done.**
+
+### J-022 — Search and play music from YouTube/streaming instead of pre-downloading
+
+- **Opened:** 2026-11-23
+- **Status:** blocked
+- **Owner:** "Do you think you can make the character search and play music from YouTube or other
+  streaming platforms. So we don't need to pre download any music or song"
+- **Source:** transcript `96d845d8…jsonl`, owner message of 2026-11-23 23:56 HKT.
+- **Changed:** nothing shipped. The feasibility answer is recorded: dance/lip-sync needs
+  `createMediaElementSource` → `AnalyserNode`, which cannot read audio from a cross-origin YouTube
+  iframe; the app would get "song plays, character does not move" — the exact complaint that
+  produced the current music work. Spotify/Apple Music are the same. A CORS-open royalty-free
+  source is the only route that keeps motion.
+- **Evidence:** no code, no test, no commit. The analysis is in the 2026-11-23 reply, not in the tree.
+- **Remains:** an owner decision — accept a silent character (no dance/lip-sync) for streaming
+  search, or stay with CORS-clear files. **Do not implement either without that answer.**
+
+### J-023 — Chat history words stick to the background
+
+- **Opened:** 2026-11-24
+- **Status:** shipped, awaiting phone
+- **Owner:** "the chat history , the words seems stick to the background ,please add 10 to 25
+  percent grey background for the chat history, in gradient from bottom to top . and keep the
+  words in light color."
+- **Source:** transcript `96d845d8…jsonl`, owner message of 2026-11-24 00:36 HKT.
+- **Changed:** a bottom-strong translucent scrim behind the chat history: `a9e5ffe1` (PR #579) added
+  it, `61440649` darkened the clear-grey version and dropped the backdrop blur. The rule and the
+  owner quote are recorded at `apps/web/app/globals.css:420` (`chat-history-scrim`).
+- **Evidence:** commits `6972c4ef` / `61440649`; `.chat-history-scrim` exists in `globals.css`. No
+  `ROW:` in `PHONE_SMOKE.md`.
+- **Remains:** owner phone check that light text now separates from the background at 10–25% grey.
+  **Not done.**
+
+---
+
+## Change log (this file)
+
+| Date (HKT) | Change |
+|------------|--------|
+| 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
+| 2026-12-05 | Appended `J-019` (R11 idle planted/floating) and `J-020` (R12 lighting) after sweeping `PROJECT_STATUS.md` § Outstanding for owner asks that were still “Not Done”. No existing row was edited or renumbered. |
+| 2026-12-05 | Swept the extracted owner-message file and appended `J-021` (song picks lost), `J-022` (streaming music), `J-023` (chat-history scrim) — three owner asks that had no row. `J-022` is blocked on an owner decision, not on code. |

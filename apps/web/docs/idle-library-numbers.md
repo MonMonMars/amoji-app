@@ -71,8 +71,8 @@ Batch4 remap: research #61–80 → picker #90+ after PR#64 rails #61–89. VERI
 | 102 | lib_C112 | C112 GentleSway | yes | off |
 | 103 | lib_C113 | C113 DancingMedium | yes | off |
 | 104 | lib_C114 | C114 DancingParty | yes | off |
-| 105 | lib_C118 | C118 ClubDancer01 | yes | off |
-| 106 | lib_C119 | C119 ClubDancer02 | yes | off |
+| 105 | lib_C118 | C118 ClubDancer01 | yes | off (dance; re-converted 2026-12-05, feet FREE) |
+| 106 | lib_C119 | C119 ClubDancer02 | yes | off (dance; re-converted 2026-12-05, feet FREE) |
 | 107 | lib_C124 | C124 ClubDancer05 | yes | off |
 | 108 | PlayPunch | -- | yes | off |
 | 109 | YesCheer | -- | yes | off |
@@ -161,3 +161,14 @@ hijack soft-ballad/party). All four free hips/legs in `lib/vrm/plant-feet.ts`.
 | 176 | lib_C129 | C129 RokokoBouncer02 | yes | off (picker-only, NOT auto-selected) |
 | 177 | lib_C144 | C144 RokokoClubDancer03Sitting | yes | off (**sitting** club dance, feet FREE not planted) |
 | 178 | lib_C145 | C145 RokokoDrinkLeftHand | yes | off (picker-only, NOT auto-selected) |
+
+## Owner picks 2026-12-05 — #179–180
+
+`DANCE_CLIP_SOURCES` status `local`; no `performance-motion.ts` mapping and no
+curated-rail row. Both are standing dances and free hips/legs in
+`lib/vrm/plant-feet.ts`.
+
+| # | clipId | Cxx | playable | notes |
+|---|--------|-----|----------|-------|
+| 179 | lib_C197 | C197 RokokoClubDancer04Back | yes | off (gallery C125; app C125 is 3dchat BreakdanceFootwork1); feet FREE |
+| 180 | lib_C198 | C198 UAL1DanceLoop | yes | off (gallery C03; app C03 is hipHopDance); feet FREE |

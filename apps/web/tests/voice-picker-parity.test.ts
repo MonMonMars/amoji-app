@@ -27,7 +27,10 @@ const row = fs.readFileSync(path.resolve(here, '../components/TtsVoiceRow.tsx'),
 describe('Settings VoicePicker parity with select TtsVoiceRow', () => {
   it('both read the same gated registry', () => {
     expect(picker).toContain('selectTtsButtons');
-    expect(row).toContain('selectTtsButtons');
+    // Both render through the registry's distinctness filter, so a duplicate
+    // Google `tl` speaker is withheld from each surface identically.
+    expect(picker).toContain('distinctHostedButtons');
+    expect(row).toContain('distinctHostedButtons');
     expect(picker).not.toContain('EDGE_VOICE_BUTTONS');
     expect(row).not.toContain('EDGE_VOICE_BUTTONS');
   });

@@ -75,6 +75,11 @@ export const DANCE_CLIP_SOURCES: readonly DanceClipSource[] = [
   { id: 'lib_C129', cId: 'C129', label: 'Bouncer02', remoteUrls: [], localPreferred: true, status: 'local' },
   { id: 'lib_C144', cId: 'C144', label: 'ClubDancer03Sitting', remoteUrls: [], localPreferred: true, status: 'local' },
   { id: 'lib_C145', cId: 'C145', label: 'DrinkLeftHand', remoteUrls: [], localPreferred: true, status: 'local' },
+  // Owner picks 2026-12-05. Gallery labels are C125 (ClubDancer04Back) and
+  // C03 (UAL1 Dance_Loop); the app already uses those codes for the 3dchat
+  // BreakdanceFootwork1 / hipHopDance, so they ship as local C197/C198.
+  { id: 'lib_C197', cId: 'C197', label: 'ClubDancer04Back', remoteUrls: [], localPreferred: true, status: 'local' },
+  { id: 'lib_C198', cId: 'C198', label: 'Dance_Loop', remoteUrls: [], localPreferred: true, status: 'local' },
 ];
 
 export function dancePerfClipSources(animMirror: string): { id: string; urls: string[] }[] {

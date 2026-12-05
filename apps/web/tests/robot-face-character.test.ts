@@ -108,7 +108,7 @@ describe('robot-face character definition', () => {
     // hand-inserted there. selectionBadge() owns the hand-maintained number.
     expect(castNo(ROBOT_FACE_ID)).toBe(0);
     expect(selectionBadge(ROBOT_FACE_ID)).toBe(ROBOT_FACE_BADGE);
-    expect(ROBOT_FACE_BADGE).toBe(47);
+    expect(ROBOT_FACE_BADGE).toBe(88);
     const numbers = ALL_CHARACTERS.map((c) => selectionBadge(c.id));
     expect(new Set(numbers).size).toBe(ALL_CHARACTERS.length);
   });

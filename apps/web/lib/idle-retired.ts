@@ -11,7 +11,7 @@ import { ownerIdleClipDeleted } from './owner-picker-decisions';
  */
 export const RETIRED_IDLE_NUMS = new Set([
   14, 24, 25, 36, 47, 48, 54, 55, 56, 57, 58, 59,
-  96, 97, 98, 99, 100, 105, 106, 107,
+  96, 97, 98, 99, 100, 107,
 ]);
 
 export const RETIRED_IDLE_CLIP_IDS = new Set(

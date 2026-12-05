@@ -316,11 +316,36 @@ describe('VRMA rest hips scale', () => {
     }, 30_000);
   });
 
+  // 2026-12-05 owner picks. C118/C119 are re-converts of the old shifted
+  // Sam auto-assign (16-node map); C197 ClubDancer04Back and C198 UAL1
+  // Dance_Loop are new. All four are standing dances whose hips+legs must
+  // reach the mixer, so clipFreesFeet has to keep them out of the plant.
+  it('keeps the 2026-12-05 owner dances healthy and feet-free', async () => {
+    const files = ['lib_C118.vrma', 'lib_C119.vrma', 'lib_C197.vrma', 'lib_C198.vrma'];
+    for (const file of files) {
+      const anim = await parseAnim(file);
+      expect(anim.restHipsPosition.y, file).toBeGreaterThan(MIN_REST_HIPS_Y);
+      expect(anim.restHipsPosition.y, file).toBeLessThan(1.6);
+      // Positive, near 1: no mirrored / inverted hips travel.
+      expect(humanoidY / anim.restHipsPosition.y, file).toBeGreaterThan(0.5);
+      expect(humanoidY / anim.restHipsPosition.y, file).toBeLessThan(1.5);
+      expect(sanitizeClipHipsScale(anim, humanoidY), file).toBe(false);
+
+      const clip = await silently(() => createVRMAnimationClip(anim, vrm));
+      const quats = clip.tracks.filter((t) => t.name.endsWith('.quaternion'));
+      const positions = clip.tracks.filter((t) => t.name.endsWith('.position'));
+      // The Sam re-exports carry the full 23-node chain (21 keyed tracks);
+      // the old shifted map emitted only 15-16 rotation tracks.
+      expect(quats.length, file).toBeGreaterThanOrEqual(20);
+      expect(positions.length, file).toBeGreaterThanOrEqual(1);
+      expect(clipFreesFeet(file.replace(/\.vrma$/, '')), file).toBe(true);
+    }
+  }, 120_000);
+
   // r2026-12-02.361: C115 (Mixamo rig) + C129/C144/C145 (Sam rig, explicit
   // humanoid map). All four land on our rest height, so the sanitize guard is
   // a no-op and the positive scale reaches the mixer untouched.
-  it('keeps the Rokoko dance B-sides healthy (C115/C129/C144/C145)', async () => {
-    const files = ['lib_C115.vrma', 'lib_C129.vrma', 'lib_C144.vrma', 'lib_C145.vrma'];
+  it('keeps the Rokoko dance B-sides healthy (C115/C129/C144/C145)', async () => {    const files = ['lib_C115.vrma', 'lib_C129.vrma', 'lib_C144.vrma', 'lib_C145.vrma'];
     for (const file of files) {
       const anim = await parseAnim(file);
       expect(anim.restHipsPosition.y, file).toBeGreaterThan(MIN_REST_HIPS_Y);

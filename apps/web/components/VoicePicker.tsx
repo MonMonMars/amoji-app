@@ -13,8 +13,15 @@
 // button pulls optional same-bucket regional codes from the test pool for
 // auditioning.
 
-import { useState } from 'react';
-import { selectRelayVoiceButtons, selectTtsButtons, ttsButtonSpeaker, type RelayVoiceButton, type TtsButtonVoice } from '../lib/tts-button-registry';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  distinctHostedButtons,
+  selectRelayVoiceButtons,
+  selectTtsButtons,
+  ttsButtonSpeaker,
+  type RelayVoiceButton,
+  type TtsButtonVoice,
+} from '../lib/tts-button-registry';
 import { activeVoiceChoice, loadVoicePicks, saveVoicePick, type VoicePickMap } from '../lib/voice-picks';
 import {
   addVoiceOption,
@@ -27,6 +34,12 @@ import {
 import { previewVoiceChoice, previewOsVoice } from '../lib/voice';
 import { t, type Lang } from '../lib/prefs';
 import type { VoiceLocale } from '../lib/voice-catalog';
+import { loadVoices, onVoicesChanged, type RawVoice } from '../lib/browser-voices';
+import {
+  currentPlatform,
+  synthFallbackMap,
+  type SynthFallbackAssignment,
+} from '../lib/voice-synth-plan';
 import OsVoiceRow from './OsVoiceRow';
 import OsVoiceDiagnostics from './OsVoiceDiagnostics';
 import TtsLabPanel from './TtsLabPanel';
@@ -60,6 +73,17 @@ export default function VoicePicker({
   const [showDiag, setShowDiag] = useState(false);
   const [rev, setRev] = useState(0);
   const [addNote, setAddNote] = useState<Partial<Record<VoiceLocale, string>>>({});
+  // The device voice list, so a button that would share the last installed
+  // speaker can say so instead of silently claiming to be a different person.
+  const [deviceVoices, setDeviceVoices] = useState<readonly RawVoice[] | null>(null);
+  const platform = useMemo(() => currentPlatform(), []);
+
+  useEffect(() => {
+    let alive = true;
+    void loadVoices().then((list) => { if (alive) setDeviceVoices(list); });
+    const off = onVoicesChanged((list) => { if (alive) setDeviceVoices(list); });
+    return () => { alive = false; off(); };
+  }, []);
 
   const onTap = (button: TtsButtonVoice | RelayVoiceButton) => {
     const next = saveVoicePick(button.locale, button.id);
@@ -104,7 +128,12 @@ export default function VoicePicker({
         </p>
       )}
       {LOCALES.map((locale) => {
-        const rows = selectTtsButtons(locale);
+        // Without the relay, two buttons carrying the same Google `tl` speaker
+        // are one woman behind two labels. Keep the first; the withheld count
+        // is explained below. With the relay every button has its own neural id.
+        const allHosted = selectTtsButtons(locale);
+        const rows = distinctHostedButtons(locale, relayUp);
+        const hiddenDuplicates = allHosted.length - rows.length;
         // Edge neural male buttons. Empty — not disabled, not silent — when the
         // relay is unavailable, so no male button can exist without audio.
         const maleRows = selectRelayVoiceButtons(locale);
@@ -118,9 +147,34 @@ export default function VoicePicker({
         const pinned = companionGender ? row?.[companionGender] : (row?.female ?? row?.male);
         const pinnedRenderable = !!pinned
           && (rows.some((b) => b.id === pinned) || maleRows.some((b) => b.id === pinned));
-        const activeId = pinnedRenderable
+        const preferredActive = pinnedRenderable
           ? pinned
           : activeVoiceChoice(locale, companionGender).id;
+        // A pin can name a button this render withheld (the duplicate
+        // Cantonese female without the relay). Select the first VISIBLE button
+        // rather than leaving the row with no pressed control.
+        const activeId = [...rows, ...maleRows].some((b) => b.id === preferredActive)
+          ? preferredActive
+          : (rows[0]?.id ?? maleRows[0]?.id ?? preferredActive);
+        // Which installed voice each button will fall back to. When the device
+        // has fewer voices than buttons, the overflow is marked "≈ same
+        // system voice" and the plan names the button it shares with. No
+        // device list yet (cold load / SSR) means no claim either way.
+        const fallbackOptions = { voices: deviceVoices ?? [], platform };
+        const femaleFallback = deviceVoices?.length
+          ? synthFallbackMap(locale, 'female', fallbackOptions)
+          : new Map<string, SynthFallbackAssignment>();
+        const maleFallback = deviceVoices?.length
+          ? synthFallbackMap(locale, 'male', fallbackOptions)
+          : new Map<string, SynthFallbackAssignment>();
+        const sharedFor = (id: string) => femaleFallback.get(id) ?? maleFallback.get(id);
+        const sharedRows = [...femaleFallback.values(), ...maleFallback.values()]
+          .filter((assignment) => !assignment.distinct);
+        const deviceVoiceCount = new Set(
+          [...femaleFallback.values(), ...maleFallback.values()]
+            .map((assignment) => assignment.voiceName)
+            .filter((name): name is string => !!name),
+        ).size;
         // The free tier tops out below three speakers per gender for some
         // languages (yue 2F/1M, ja 1F/1M). Show the real numbers so the short
         // row is explained, not a mystery. Counts come from the catalogue.
@@ -135,16 +189,21 @@ export default function VoicePicker({
           const numLabel = `#${button.n} ${t(lang, button.labelKey)} · ${genderLabel} · ${pitchLabel}`;
           const selected = button.id === activeId;
           const live = playing === button.id;
+          const assignment = sharedFor(button.id);
+          const sharesDeviceVoice = !!assignment && !assignment.distinct && !!assignment.voiceName;
+          const sharedNote = sharesDeviceVoice ? t(lang, 'voiceDeviceShared') : null;
           return (
             <button
               key={button.id}
               type="button"
               aria-label={numLabel}
+              aria-describedby={sharesDeviceVoice ? `voice-shared-note-${button.id}` : undefined}
               aria-pressed={selected}
-              title={ttsButtonSpeaker(button)}
+              title={sharedNote ? `${ttsButtonSpeaker(button)} · ${sharedNote}` : ttsButtonSpeaker(button)}
               data-voice-n={button.n}
               data-voice-id={button.id}
               data-voice-engine={button.engine}
+              data-voice-shared={sharesDeviceVoice ? assignment?.sharedWith : undefined}
               onClick={() => onTap(button)}
               className={`ui-btn min-h-11 rounded-xl border px-2.5 py-1.5 text-left leading-tight ${
                 selected ? 'border-white/80 text-white' : 'border-white/10 bg-white/5 text-white/80 hover:bg-white/10'
@@ -153,6 +212,15 @@ export default function VoicePicker({
             >
               <span className="block text-[12px] font-medium">{numLabel}</span>
               {live && <span className="block text-[10px] text-white/55">…</span>}
+              {sharesDeviceVoice && (
+                <span
+                  id={`voice-shared-note-${button.id}`}
+                  className="block text-[9px] text-white/45"
+                  data-testid={`voice-shared-${button.id}`}
+                >
+                  ≈ {sharedNote}
+                </span>
+              )}
             </button>
           );
         };
@@ -202,6 +270,19 @@ export default function VoicePicker({
                   language: t(lang, ceiling.languageKey),
                   female: String(ceiling.female),
                   male: String(ceiling.male),
+                })}
+              </p>
+            )}
+            {!relayUp && hiddenDuplicates > 0 && (
+              <p className="text-[10px] leading-relaxed text-white/40" role="status" data-testid={`voice-edge-only-${locale}`}>
+                {t(lang, 'voiceEdgeOnlyHidden', { language: t(lang, ceiling.languageKey) })}
+              </p>
+            )}
+            {!relayUp && sharedRows.length > 0 && (
+              <p className="text-[10px] leading-relaxed text-white/40" role="status" data-testid={`voice-device-shared-${locale}`}>
+                {t(lang, 'voiceDeviceSharedNote', {
+                  language: t(lang, ceiling.languageKey),
+                  n: String(deviceVoiceCount),
                 })}
               </p>
             )}

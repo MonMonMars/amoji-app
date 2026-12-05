@@ -130,8 +130,8 @@ describe('idle pose smooth + catalog trim', () => {
     expect(canvas).toMatch(/action\.time = Math\.min\(0\.08/);
   });
 
-  it('Pixel #94–118: retired 96–100, 105–107 off rotation; keeps still in library', () => {
-    const retiredBatch = [96, 97, 98, 99, 100, 105, 106, 107];
+  it('Pixel #94–118: retired 96–100, 107 off rotation; C118/C119 re-shipped 2026-12-05', () => {
+    const retiredBatch = [96, 97, 98, 99, 100, 107];
     for (const n of retiredBatch) {
       expect(RETIRED_IDLE_NUMS.has(n)).toBe(true);
       expect(IDLE_CLIP_OPTIONS.some((o) => o.libNum === n)).toBe(false);
@@ -139,9 +139,13 @@ describe('idle pose smooth + catalog trim', () => {
     }
     expect(resolveIdleClipId('lib_C60')).toBe('IdleQuaterniusHuman');
     expect(resolveIdleClipId('lib_C124')).toBe('IdleQuaterniusHuman');
+    // C118/C119 were re-converted with the measured Sam humanoid map, so the
+    // old retirement remap must no longer swallow them.
+    expect(resolveIdleClipId('lib_C118')).toBe('lib_C118');
+    expect(resolveIdleClipId('lib_C119')).toBe('lib_C119');
 
     const keepNums = [
-      94, 95, 101, 102, 103, 104, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118,
+      94, 95, 101, 102, 103, 104, 105, 106, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118,
     ];
     for (const n of keepNums) {
       const e = idleByNum(n);

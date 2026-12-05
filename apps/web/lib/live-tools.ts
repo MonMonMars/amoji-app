@@ -1181,6 +1181,49 @@ export const NEWS_SPOKEN_MIN_BODY_SENTENCES = 3;
 /** Spoken body beats kept per tell — several sentences, still a short read. */
 export const NEWS_SPOKEN_MAX_BEATS = 8;
 
+/**
+ * Owner 2026-12-05: "You should summarize first and read." The news tell had
+ * no summariser at all — it joined the feed body sentences and read them out,
+ * so an article closed with its own marketing tail (「…一應俱全，出發前記得
+ * 先細閱！」) and read like a page, not a summary. These are the spoken
+ * summary budgets: the story is retold in a handful of sentences, and a
+ * marketing / CTA sentence is never part of it.
+ */
+export const NEWS_SUMMARY_MAX_CJK_CHARS = 200;
+export const NEWS_SUMMARY_MAX_LATIN_CHARS = 420;
+/** One spoken summary sentence — long enough for a real fact, short enough to
+ *  breathe; a longer feed sentence is condensed at a clause mark, never cut
+ *  mid-token. */
+export const NEWS_SUMMARY_SENTENCE_CJK_CHARS = 140;
+export const NEWS_SUMMARY_SENTENCE_LATIN_CHARS = 280;
+
+/**
+ * Marketing / CTA prose that closes a listicle and is not the story:
+ * 「出發前記得先細閱」「一應俱全」「必睇攻略」「Read more」. Kept narrow so
+ * ordinary reporting that happens to say 記得帶傘 still survives.
+ */
+const NEWS_PROMO_LINE =
+  /(?:一應俱全|應有盡有|不容錯過|萬勿錯過|切勿錯過|必睇|必看|即睇|即看|按此|詳情請|更多詳情|閱讀全文|繼續閱讀|全文如下|多圖|圖輯|(?:出發|入場|前往|去)?之前記得(?:先)?(?:細閱|閱讀|睇|看|收藏|bookmark)|記得(?:先)?(?:細閱|閱讀|睇|看)|\beverything you need to know\b|\bfull (?:guide|breakdown)\b|\bread (?:the )?full\b|\bclick here\b|\bsee below\b|\bbookmark\b)/iu;
+
+/** True when a body sentence is closing marketing / CTA, never story substance. */
+export function isNewsPromoLine(text: string): boolean {
+  const t = String(text || '').trim();
+  if (!t) return true;
+  return NEWS_PROMO_LINE.test(t);
+}
+
+/**
+ * A feed that re-emits the headline as a keyword list before the lede:
+ * 「VIP入場時間、安檢、交通攻略 - 韓國人氣男團…開唱！」. The list is a table of
+ * contents, not a sentence; strip it so the tell starts on the real fact.
+ */
+const NEWS_KEYWORD_LIST_PREFIX =
+  /^(?:(?:[^、。！？!?，,\n]{1,14})[、／/]){2,}[^、。！？!?，,\n]{0,14}\s*[-–—|]\s*/u;
+
+function stripNewsKeywordListPrefix(text: string): string {
+  return String(text || '').replace(NEWS_KEYWORD_LIST_PREFIX, '').trim();
+}
+
 /** ISIN / fund ticker tokens in Google News “AI” search results — not news stories. */
 const NEWS_FUND_ISIN_RE = /\b0P000[A-Z0-9]{4,}\b|\bLU\d{6}[A-Z0-9]{4,}\b/i;
 const NEWS_FUND_LISTING_RE =
@@ -1297,6 +1340,17 @@ export function scrubNewsTitleForSpeech(title: string, source = ''): string {
   s = s.replace(HK_NEWS_VIDEO_PREFIX, '');
   s = s.replace(/^(?:科學與中國|科学与中国|科學中國|科学中国|RTHK\s*科學)[丨｜|·\s]+/u, '');
   s = s.replace(/^(?:\d{4})\s*[:：]\s*/, '');
+  // A pipe-separated keyword list is not part of the story name:
+  // "Stray Kids 12月5日啟德演唱會懶人包｜VIP入場時間、安檢、交通攻略" must be
+  // spoken as the concert, not as four bullet labels. Only cut when the tail is
+  // a real list ("、"/"／" separated); a pipe before prose keeps both halves.
+  const bar = s.search(/[丨｜|]/u);
+  if (bar > 0) {
+    const head = s.slice(0, bar).trim();
+    const tail = s.slice(bar + 1).trim();
+    const listTail = /[、／/]/.test(tail) && tail.split(/[、／/]/u).filter((p) => p.trim()).length >= 2;
+    if (listTail && Array.from(head).length >= 6) s = head;
+  }
   s = s.replace(/[丨｜]/g, ' ').replace(/\s+/g, ' ').trim();
   const src = source.trim();
   if (src) {
@@ -1400,7 +1454,20 @@ export function scrubNewsFeedBody(text: string, title = ''): string {
     if (!compact) continue;
     kept.push(compact);
   }
-  return kept.join(' ').replace(/\s+/g, ' ').trim();
+  // The feed hard-wrapped mid-clause: lines were split at a column, not at a
+  // word. Joining them with a space made "5時正" / "在啟德" read with a pause
+  // (and "12" / "月5日" a broken date); join tightly when both sides are CJK or
+  // a number, and keep a space only across Latin word boundaries.
+  let joined = '';
+  for (const part of kept) {
+    if (!joined) { joined = part; continue; }
+    const prev = joined.slice(-1);
+    const next = part.slice(0, 1);
+    const tight = /[\u3400-\u9fff\u3040-\u30ff0-9０-９]/.test(prev)
+      && /[\u3400-\u9fff\u3040-\u30ff0-9０-９]/.test(next);
+    joined += tight ? part : ` ${part}`;
+  }
+  return joined.replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -1411,10 +1478,13 @@ export function scrubNewsFeedBody(text: string, title = ''): string {
  */
 export function tidyNewsSpacing(raw: string): string {
   const CJK = '\\u3400-\\u9fff\\u3040-\\u30ff';
+  // A hard-wrapped line break is not a space inside a CJK/number token:
+  // "在\n澳門" is 在澳門, and a feed that wraps "12月5日" as "12\n月5日" or
+  // "月\n5日" must stay one token — inserting a space there is what split the
+  // owner's date into "12" … "5" with a pause in the middle.
+  const TOKEN_CHARS = `${CJK}0-9０-９`;
   let s = String(raw || '').replace(/\r\n?/g, '\n');
-  // A hard-wrapped CJK line break is not a space: "在\n澳門" is 在澳門, and
-  // inserting one there is what made the pause fall inside 在…簽署.
-  s = s.replace(new RegExp(`([${CJK}])\\n+(?=[${CJK}])`, 'g'), '$1');
+  s = s.replace(new RegExp(`([${TOKEN_CHARS}])\\n+(?=[${TOKEN_CHARS}])`, 'g'), '$1');
   s = s.replace(/\n+/g, ' ').replace(/[ \t]+/g, ' ').trim();
   // 08400 HK / 08400 . HK → 08400.HK
   s = s.replace(/\b(\d{4,5})\s*\.?\s*(HK)\b/g, '$1.$2');
@@ -1424,7 +1494,17 @@ export function tidyNewsSpacing(raw: string): string {
       .replace(new RegExp(`([（「『【])\\s+([${CJK}])`, 'g'), '$1$2')
       // A space after a one-character function word is never meaningful in
       // Chinese ("在 澳門", "與 集團") — it is a feed artefact that became a pause.
-      .replace(new RegExp(`([在於與与對对為为從从向由同])\\s+(?=[${CJK}])`, 'g'), '$1');
+      .replace(new RegExp(`([在於與与對对為为從从向由同])\\s+(?=[${CJK}])`, 'g'), '$1')
+      // The hard wrap can also land just BEFORE the particle ("5時正 在啟德"):
+      // decodeXml flattens feed newlines to a space, so join that seam too.
+      .replace(new RegExp(`([${CJK}0-9０-９])\\s+(?=[在於與与對对為为從从向由同和及或])`, 'g'), '$1')
+      // A line-join leaves a space where a feed hard-wrapped a date: the body
+      // came in as "Stray Kids 12" / "月5日", and scrubNewsFeedBody joins feed
+      // lines with a space — so tidyNewsSpacing must close the gap the newline
+      // rule cannot see ("12 月5日"). A digit and the CJK date unit it belongs
+      // to are one token; a caption splitter must never say "12" … "月5日".
+      .replace(/([0-9０-９])[ \t]+(?=[年月日號号時时點点分秒])/g, '$1')
+      .replace(/([年月日號号時时點点分秒])[ \t]+(?=[0-9０-９])/g, '$1');
   }
   return s.replace(/[ \t]+/g, ' ').trim();
 }
@@ -1979,22 +2059,22 @@ export function newsTodayGapIntro(lang: Lang4, day: NewsDayDescriptor | null, no
   const today = newsDateLabel(lang, nowMs);
   if (lang === 'en') {
     return day
-      ? `Nothing new for today yet. Today is ${today}, and the newest story I have is from ${label}:`
-      : `Nothing with today's date yet. Today is ${today}, and the newest story I have has no date:`;
+      ? `Nothing new for today yet — today is ${today}, and the newest story I have is from ${label}:`
+      : `Nothing with today's date yet — today is ${today}, and the newest story I have has no date:`;
   }
   if (lang === 'ja') {
     return day
-      ? `今日はまだ新しいニュースがないよ。今日は${today}、いちばん新しいのは${label}の：`
-      : `今日付きのニュースはまだ見当たらないよ。今日は${today}、いちばん新しいのはこれ：`;
+      ? `今日はまだ新しいニュースがないよ、今日は${today}、いちばん新しいのは${label}の：`
+      : `今日付きのニュースはまだ見当たらないよ、今日は${today}、いちばん新しいのはこれ：`;
   }
   if (lang === 'zh') {
     return day
-      ? `还没看到写着今天的新闻。今天是${today}，最近一条是${label}的：`
-      : `还没看到写着今天的新闻。今天是${today}，我手上最新的一条没有写日期：`;
+      ? `还没看到写着今天的新闻，今天是${today}，最近一条是${label}的：`
+      : `还没看到写着今天的新闻，今天是${today}，我手上最新的一条没有写日期：`;
   }
   return day
-    ? `今日暫時未有新嘅新聞。今日係${today}，最近一條係${label}嘅：`
-    : `今日暫時未有新嘅新聞。今日係${today}，我手頭上最新嘅一條冇寫日期：`;
+    ? `今日暫時未有新嘅新聞，今日${today}，最新一單係${label}嘅：`
+    : `今日暫時未有新嘅新聞，今日${today}，我手頭上最新嘅一條冇寫日期：`;
 }
 
 /** A same-day story for a `今日` ask — name the date so "today" is checkable. */
@@ -3375,15 +3455,21 @@ export function newsSpokenBodyBeats(lead: Headline, lang?: Lang4): string[] {
   const source = lead.source ?? '';
   const beats: string[] = [];
   const seen = new Set<string>();
+  let used = 0;
   const pushBeat = (raw: string) => {
-    const stripped = stripLeadingNewsSource(stripLeadingNewsTitle(raw, lead.title)).trim();
+    const stripped = stripNewsKeywordListPrefix(
+      stripLeadingNewsSource(stripLeadingNewsTitle(raw, lead.title)).trim(),
+    );
     if (!stripped) return;
     for (const sentence of newsBodySentences(stripped)) {
       if (beats.length >= NEWS_SPOKEN_MAX_BEATS) return;
       // A source-truncated tail ("…", "...") is half a thought; dropping it is
       // better than speaking "香港區用戶目前 …" as a finished sentence.
       if (/(?:\.{2,}|…)\s*$/u.test(sentence)) continue;
-      const s = clip(spokenHeadline(sentence, source, lang), 420).trim();
+      // A closing marketing / CTA sentence is the page's own promo, not the
+      // story ("…一應俱全，出發前記得先細閱！"). Never speak it.
+      if (isNewsPromoLine(sentence)) continue;
+      const s = condenseNewsSummarySentence(spokenHeadline(sentence, source, lang)).trim();
       if (!s || isNewsBeatChrome(s)) continue;
       const key = normalizeNewsTitle(s);
       if (!key || key === titleKey) continue;
@@ -3395,7 +3481,14 @@ export function newsSpokenBodyBeats(lead: Headline, lang?: Lang4): string[] {
         return Boolean(bk) && (bk.includes(key) || key.includes(bk));
       });
       if (covered) continue;
+      // Extractive summary budget: a handful of sentences capped by spoken
+      // characters (never bytes). Everything past it is left out — the tell is
+      // a summary, not the article.
+      const cost = Array.from(s).length;
+      const budget = CJK_IN_HEADLINE.test(s) ? NEWS_SUMMARY_MAX_CJK_CHARS : NEWS_SUMMARY_MAX_LATIN_CHARS;
+      if (beats.length && used + cost > budget) return;
       seen.add(key);
+      used += cost;
       beats.push(s);
     }
   };
@@ -3405,6 +3498,32 @@ export function newsSpokenBodyBeats(lead: Headline, lang?: Lang4): string[] {
   for (const d of details) pushBeat(d);
   if (lead.summary?.trim()) pushBeat(lead.summary);
   return beats.slice(0, NEWS_SPOKEN_MAX_BEATS);
+}
+
+/**
+ * Condense one feed sentence to a spoken-summary length. A sentence that fits
+ * the budget is returned unchanged (proper nouns, dates and numbers stay
+ * intact); a longer one is cut at the last clause mark — never mid-token — and
+ * closed with a full stop so the splitter never sees half a clause.
+ */
+function condenseNewsSummarySentence(sentence: string): string {
+  const text = String(sentence || '').trim();
+  if (!text) return '';
+  const max = CJK_IN_HEADLINE.test(text)
+    ? NEWS_SUMMARY_SENTENCE_CJK_CHARS
+    : NEWS_SUMMARY_SENTENCE_LATIN_CHARS;
+  const chars = Array.from(text);
+  if (chars.length <= max) return text;
+  let cut = max;
+  for (let i = max - 1; i >= Math.floor(max / 2); i--) {
+    if (/[，,、；;：:]/u.test(chars[i] ?? '')) {
+      cut = i + 1;
+      break;
+    }
+  }
+  const out = chars.slice(0, cut).join('').replace(/[\s，,、；;：:]+$/u, '').trim();
+  if (Array.from(out).length < 4) return '';
+  return newsHasSentenceTerminal(out) ? out : `${out}。`;
 }
 
 function newsBodyBeats(lead: Headline): string[] {
@@ -3489,6 +3608,18 @@ export function breakLongNewsSpeechRuns(text: string): string {
           break;
         }
       }
+      // Never cut inside a number/date token: 2026年12月5日下午5時正 must stay
+      // whole, so the splitter cannot say "…12" and then "5日…" as two clauses.
+      let safe = cut;
+      while (safe > start + 20 && newsCutSplitsToken(chars, safe)) safe -= 1;
+      if (safe > start + 20) {
+        cut = safe;
+      } else {
+        // The token started too close to the boundary: finish the token instead.
+        let fwd = cut;
+        while (fwd < chars.length && newsTokenContinues(chars[fwd - 1] ?? '', chars[fwd] ?? '', chars[fwd + 1] ?? '')) fwd += 1;
+        if (fwd > cut) cut = fwd;
+      }
       // Never leave a one/two-glyph orphan for the wrapper to slice.
       if (chars.length - cut < 3) cut = chars.length;
       const piece = chars.slice(start, cut).join('').replace(/[\s，,、；;：:]+$/u, '').trim();
@@ -3499,6 +3630,33 @@ export function breakLongNewsSpeechRuns(text: string): string {
     if (tail) pieces.push(tail);
     return pieces.join('。');
   });
+}
+
+const NEWS_DIGIT_CHAR = /[\d０-９]/u;
+const NEWS_DATE_UNIT_CHAR = /[年月日號号時时點点分秒]/u;
+
+/** Would a boundary right after `chars[i-1]` split a number/date token? */
+function newsCutSplitsToken(chars: string[], i: number): boolean {
+  // Skip whitespace at the boundary: a space inserted by a feed line-join must
+  // not hide a split token ("12 | 月5日" is still one date).
+  let left = i - 1;
+  while (left >= 0 && /\s/u.test(chars[left] ?? '')) left -= 1;
+  let right = i;
+  while (right < chars.length && /\s/u.test(chars[right] ?? '')) right += 1;
+  const prev = chars[left] ?? '';
+  const next = chars[right] ?? '';
+  if (NEWS_DIGIT_CHAR.test(prev) && (NEWS_DIGIT_CHAR.test(next) || NEWS_DATE_UNIT_CHAR.test(next))) return true;
+  if (NEWS_DATE_UNIT_CHAR.test(prev) && NEWS_DIGIT_CHAR.test(next)) return true;
+  if (NEWS_DIGIT_CHAR.test(prev) && /[.:：]/u.test(next) && NEWS_DIGIT_CHAR.test(chars[right + 1] ?? '')) return true;
+  if (/[.:：]/u.test(prev) && NEWS_DIGIT_CHAR.test(next)) return true;
+  return false;
+}
+
+function newsTokenContinues(prev: string, next: string, after: string): boolean {
+  if (NEWS_DIGIT_CHAR.test(prev) && (NEWS_DIGIT_CHAR.test(next) || NEWS_DATE_UNIT_CHAR.test(next))) return true;
+  if (NEWS_DATE_UNIT_CHAR.test(prev) && (NEWS_DIGIT_CHAR.test(next) || NEWS_DATE_UNIT_CHAR.test(next))) return true;
+  if (/[.:：]/u.test(prev) && NEWS_DIGIT_CHAR.test(next)) return true;
+  return NEWS_DIGIT_CHAR.test(prev) && /[.:：]/u.test(next) && NEWS_DIGIT_CHAR.test(after);
 }
 
 export interface NewsTellGuard {
@@ -3543,6 +3701,9 @@ export function guardNewsTell(lang: Lang4, spoken: string, source = ''): NewsTel
   if (source.trim() && finished.length < 2) flaws.push('too-few-sentences');
   const fragments = sentences.filter((s) => isNewsFragmentSentence(s));
   if (fragments.length >= 2) flaws.push('fragment-chain');
+  // A marketing / CTA sentence ("出發前記得先細閱！") is the page's promo, not
+  // a summary of the story — refuse the tell rather than read it aloud.
+  if (sentences.some((s) => isNewsPromoLine(s))) flaws.push('promo-copy');
   // Three short noun-only sentences in a row is an entity dump, not a tell.
   let nounRun = 0;
   let nounRunMax = 0;

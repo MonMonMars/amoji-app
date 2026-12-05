@@ -302,10 +302,12 @@ describe('selection layout', () => {
     expect(selectors).toContain('aspect-[6/8.4]');
     expect(selectors).not.toContain('rounded-full px-4');
     const row = read('../components/TtsVoiceRow.tsx');
-    expect(row).toContain('selectTtsButtons');
+    // TtsVoiceRow now renders the engine-audited distinct buttons; the raw
+    // registry list is still the source, but no longer called from the row.
+    expect(row).toContain('distinctHostedButtons');
     expect(row).toContain('companionGender');
     expect(row).toContain('button.n');
-    expect(row).toContain('selectTtsButtons(lang)');
+    expect(row).toContain('distinctHostedButtons(lang, relayUp)');
     expect(row).toContain('saveVoicePick');
     expect(row).toContain('playVoiceGreeting');
     expect(row).toContain('text-[10px]');

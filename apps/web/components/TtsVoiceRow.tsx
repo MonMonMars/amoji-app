@@ -17,8 +17,8 @@
 
 import { useState } from 'react';
 import {
+  distinctHostedButtons,
   selectRelayVoiceButtons,
-  selectTtsButtons,
   ttsButtonKey,
   ttsButtonSpeaker,
   type RelayVoiceButton,
@@ -26,6 +26,7 @@ import {
 } from '../lib/tts-button-registry';
 import {
   addVoiceOption,
+  edgeRelayAvailable,
   freeTierCeiling,
   pitchTierLabelKey,
   showsFreeTierLimitNote,
@@ -60,8 +61,15 @@ export default function TtsVoiceRow({
   // button at all. When the relay is configured but cannot speak right now
   // (breaker open, no male device voice) the button renders disabled with a
   // reason instead of offering a dead option.
+  // Without the relay, a second hosted button with the same Google `tl`
+  // speaker is the same woman behind another label, so it is withheld here
+  // too. The registry keeps every id; only the rendered row is trimmed.
+  const relayUp = edgeRelayAvailable();
+  const hosted = showAll
+    ? (['yue', 'zh', 'ja', 'en'] as const).flatMap((locale) => distinctHostedButtons(locale, relayUp))
+    : distinctHostedButtons(lang, relayUp);
   const buttons: Array<TtsButtonVoice | RelayVoiceButton> = [
-    ...(showAll ? selectTtsButtons() : selectTtsButtons(lang)),
+    ...hosted,
     ...(showAll ? selectRelayVoiceButtons() : selectRelayVoiceButtons(lang)),
   ];
   // A pin can name a relay male voice that is not rendered right now (relay
@@ -70,7 +78,11 @@ export default function TtsVoiceRow({
   const activeIdFor = (locale: Lang) => {
     const pinned = voicePickFor(locale, companionGender);
     if (pinned && buttons.some((b) => b.id === pinned)) return pinned;
-    return activeVoiceChoice(locale, companionGender).id;
+    const fallback = activeVoiceChoice(locale, companionGender).id;
+    // The active voice can be a withheld duplicate (the second Cantonese
+    // female without the relay). Select a button that is actually on screen.
+    if (buttons.some((b) => b.id === fallback)) return fallback;
+    return buttons.find((b) => b.locale === locale)?.id ?? fallback;
   };
   const activeId = activeIdFor(lang);
   // The free tier cannot give every language three speakers per gender. Say

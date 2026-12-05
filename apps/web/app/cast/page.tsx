@@ -1,7 +1,7 @@
 'use client';
 // /cast — the cast library gallery. ARTWORK ONLY.
 //
-// These 88 characters were owner-selected from the free VRoid Hub library, but
+// These 89 characters were owner-selected from the free VRoid Hub library, but
 // only their 384x512 card images were imported (the `.vrm` bodies are ~1.4 GB
 // and gitignored). Nothing here may be treated as a playable companion: this
 // page never writes `prefs.character`, no tile greets, and no tile routes to

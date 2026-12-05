@@ -353,6 +353,40 @@ describe('Rokoko dance B-sides are catalogue-only (r2026-12-02.361)', () => {
   });
 });
 
+describe('owner picks 2026-12-05 (C118/C119 re-convert + C197/C198)', () => {
+  it('ships the two new dances as nums 179–180, picker-only and feet-free', () => {
+    const BATCH = [
+      ['lib_C197', 'RokokoClubDancer04Back', 'C197', 179],
+      ['lib_C198', 'UAL1DanceLoop', 'C198', 180],
+    ] as const;
+    for (const [clipId, name, cId, num] of BATCH) {
+      const row = idleByClipId(clipId);
+      expect(row, clipId).toBeTruthy();
+      expect(row!.num).toBe(num);
+      expect(row!.cId).toBe(cId);
+      expect(row!.name).toBe(name);
+      expect(row!.playable).toBe(true);
+      expect(row!.defaultEnabled).toBe(false);
+      // Standing dances, so the catalogue's planted flag is false even though
+      // the gallery labels C125/C03 are already taken by the 3dchat clips.
+      expect(row!.planted, clipId).toBe(false);
+      expect(row!.path).toMatch(/^animations\/dance\//);
+      expect(curatedRailByClipId(clipId), clipId).toBeUndefined();
+      expect(listEnabledIdleClipIds(), clipId).not.toContain(clipId);
+    }
+  });
+
+  it('un-retires the re-converted C118/C119 club dances', () => {
+    for (const [num, clipId] of [[105, 'lib_C118'], [106, 'lib_C119']] as const) {
+      const row = idleByClipId(clipId)!;
+      expect(row.num, clipId).toBe(num);
+      expect(row.retired, clipId).not.toBe(true);
+      expect(row.playable, clipId).toBe(true);
+      expect(row.planted, clipId).toBe(false);
+    }
+  });
+});
+
 describe('r281 rail authority still holds (r282 regression guard)', () => {
   it('keeps the owner ship-set rails at [4,5,10]', () => {
     expect(ownerIdleRailNums()).toEqual([4, 5, 10]);

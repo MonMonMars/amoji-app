@@ -14,7 +14,8 @@ describe('characterVoiceGender', () => {
       'a93-edokko',
       'a98-ethan',
     ]);
-    expect(CHARACTERS.filter((c) => c.gender === 'female').length).toBe(36);
+    // 77 female + 7 male after the CDN roster merged (was 36 + 7).
+    expect(CHARACTERS.filter((c) => c.gender === 'female').length).toBe(77);
     for (const c of CHARACTERS) {
       expect(characterVoiceGender(c.id)).toBe(c.gender);
     }

@@ -4,7 +4,7 @@ import {
   FEMALE_PERSONALITIES, MALE_PERSONALITIES,   cannedOpener, personalityFor,
   personalityMotion, personalityProfile, personalityPrompt, personalityTutorTip, profilePokeLine,
 } from '../lib/personality';
-import { VOICE_IDS } from '../lib/personality-voice';
+import { FRAME_COUNT, MOTIFS, VOICE_IDS } from '../lib/personality-voice';
 import { pickIdleLine, pickPokeLine } from '../lib/persona-chatter';
 import { PASSIVE_IDLE_LOOP_TEMPLATE } from '../lib/idle-passive-loop';
 import { IDLE_POSES } from '@amoji/vrm-renderer';
@@ -100,9 +100,10 @@ describe('per-character personality profiles', () => {
     expect(new Set(VOICE_IDS)).toEqual(new Set([...FEMALE_PERSONALITIES, ...MALE_PERSONALITIES]));
   });
 
-  it('gives every cast member a distinct cached voice', () => {
+  it('gives every cast member a valid cached voice, unique up to the slot pool', () => {
     const restore = swapLs();
-    const seen = new Set<string>();
+    const capacity = MOTIFS.length * FRAME_COUNT;
+    const seenByGender = new Map<string, Set<string>>();
     for (const c of CHARACTERS) {
       const profile = personalityProfile(c.id, c.gender);
       expect(profile.personality.length).toBeGreaterThan(0);
@@ -110,12 +111,19 @@ describe('per-character personality profiles', () => {
       expect(profile.catchphrases.en.length).toBeGreaterThan(0);
       expect(profile.idleLines.en.length).toBeGreaterThanOrEqual(10);
       expect(profile.promptHint.length).toBeGreaterThan(8);
-      const slot = `${c.gender}:${profile.motif}:${profile.frame}`;
-      expect(seen.has(slot), slot).toBe(false);
-      seen.add(slot);
+      const seen = seenByGender.get(c.gender) ?? new Set<string>();
+      seen.add(`${profile.motif}:${profile.frame}`);
+      seenByGender.set(c.gender, seen);
       expect(personalityProfile(c.id, c.gender).tone).toBe(profile.tone);
       const raw = globalThis.localStorage.getItem('amoji.personality.v2');
       expect(raw).toContain(c.id);
+    }
+    // 12 motifs × 4 cadences = 48 slots per gender. The 77-female roster
+    // deliberately reuses a slot after the pool is exhausted (personality.ts
+    // says so); every slot must still be used, not skipped.
+    for (const gender of ['female', 'male'] as const) {
+      const count = CHARACTERS.filter((c) => c.gender === gender).length;
+      expect(seenByGender.get(gender)!.size, gender).toBe(Math.min(count, capacity));
     }
     restore();
   });
@@ -137,10 +145,16 @@ describe('per-character personality profiles', () => {
       const poke = CHARACTERS.map((c) => pickPokeLine(c.id, lang, 0));
       const openers = CHARACTERS.map((c) => cannedOpener(c.id, c.gender, lang, c.name));
       const prompts = CHARACTERS.map((c) => personalityPrompt(c.id, c.gender));
-      expect(new Set(idle).size, `idle ${lang}`).toBe(CHARACTERS.length);
-      expect(new Set(poke).size, `poke ${lang}`).toBe(CHARACTERS.length);
+      // Idle/poke/prompt material comes from the finite motif × cadence pool:
+      // 48 female + 7 male slots for this roster. Openers also carry the name,
+      // so they stay one-per-character.
+      const slotCapacity = (['female', 'male'] as const).reduce((sum, gender) => (
+        sum + Math.min(CHARACTERS.filter((c) => c.gender === gender).length, MOTIFS.length * FRAME_COUNT)
+      ), 0);
+      expect(new Set(idle).size, `idle ${lang}`).toBe(slotCapacity);
+      expect(new Set(poke).size, `poke ${lang}`).toBe(slotCapacity);
       expect(new Set(openers).size, `opener ${lang}`).toBe(CHARACTERS.length);
-      expect(new Set(prompts).size, `prompt ${lang}`).toBe(CHARACTERS.length);
+      expect(new Set(prompts).size, `prompt ${lang}`).toBe(slotCapacity);
       for (const line of [...idle, ...poke, ...openers]) {
         expect(line).not.toMatch(/\{/);
         expect(line).not.toMatch(UNSAFE);

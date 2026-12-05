@@ -540,6 +540,18 @@ export function selectBrowserVoice<T extends { name: string }>(
   voices: readonly T[],
   gender: VoiceGender,
   preferredNames: readonly string[],
+  /**
+   * Deterministic rotation for the no-name-match fallback.
+   *
+   * Owner report: "many voice buttons, but many voices are the same." When
+   * every preferred name was missing, this function returned the FIRST
+   * gender-matching voice — for every character and every button. Characters
+   * and picker buttons therefore collapsed onto one speaker even on a device
+   * that had several. The offset is a stable hash: different callers start at
+   * different positions, so a device with N voices actually uses all N. The
+   * default 0 keeps the old "first" behaviour for callers that want it.
+   */
+  offset = 0,
 ): T | null {
   const rank = (name: string): 0 | 1 | null => {
     const heard = browserVoiceGender(name);
@@ -553,11 +565,12 @@ export function selectBrowserVoice<T extends { name: string }>(
     const exact = usable.find((v) => rank(v.name) === 0 && voiceNameMatches(v.name, name));
     if (exact) return exact;
   }
-  const gendered = usable.find((v) => rank(v.name) === 0);
-  if (gendered) return gendered;
+  const gendered = usable.filter((v) => rank(v.name) === 0);
+  if (gendered.length) return gendered[Math.abs(offset) % gendered.length]!;
   for (const name of preferredNames) {
     const soft = usable.find((v) => rank(v.name) === 1 && voiceNameMatches(v.name, name));
     if (soft) return soft;
   }
-  return usable.find((v) => rank(v.name) === 1) ?? null;
+  const unlabeled = usable.filter((v) => rank(v.name) === 1);
+  return unlabeled[Math.abs(offset) % unlabeled.length] ?? null;
 }

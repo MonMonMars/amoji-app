@@ -25,7 +25,9 @@ export const ROBOT_FACE_ID = 'pixel-face';
  * (a122-shiratori-hikari-shifuku = 46); 4, 5 and 27 stay retired. Badge
  * numbers never renumber, so this value must never be reused.
  */
-export const ROBOT_FACE_BADGE = 47;
+// Kept after the generated roster: castNo.ts now reaches 87 with the CDN cast,
+// so the old 47/48 collided with a158 (47) and a156 (48) on the select board.
+export const ROBOT_FACE_BADGE = 88;
 
 /** Local still rendered from the face itself (glowing eyes + smile). */
 export const ROBOT_FACE_PORTRAIT = '/portraits/pixel-face.svg';

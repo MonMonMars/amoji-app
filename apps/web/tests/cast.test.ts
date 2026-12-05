@@ -18,17 +18,20 @@ const DROPPED_REALISTIC_IDS = [
 const REMOVED_LICENSING_IDS = ['a04-avatarsample-a', 'a05-avatarsample-c'];
 
 describe('cast roster', () => {
-  it('has 43 want-list characters with taglines in every language', () => {
-    // 46 minus a04-avatarsample-a and a05-avatarsample-c, removed 2026-11-08:
-    // both are VRoidPreset originals whose pixiv terms forbid redistributing
-    // the sample VRM file in exchange for a fee. Minus a94-rita, removed
-    // 2026-11-25: the rig has blendShapeGroups: [] (no expressions, no visemes).
-    expect(CHARACTERS.length).toBe(43);
+  it('has 84 want-list characters with taglines in every language', () => {
+    // 46 from the original release minus a04-avatarsample-a and
+    // a05-avatarsample-c (removed 2026-11-08: VRoidPreset originals whose pixiv
+    // terms forbid redistributing the sample VRM file in exchange for a fee)
+    // minus a94-rita (removed 2026-11-25: blendShapeGroups: [], i.e. mute), plus
+    // 41 owner-selected female characters added 2026-12-05 and streamed from
+    // the CDN in want-roster.json.
+    expect(CHARACTERS.length).toBe(84);
     expect(WANT_CAST_RELEASE).toBe('free-library-want-2026-10-12');
     expect(CHARACTERS.map((c) => c.id)).not.toEqual(expect.arrayContaining(DROPPED_REALISTIC_IDS));
     expect(CHARACTERS.map((c) => c.id)).not.toEqual(expect.arrayContaining(REMOVED_LICENSING_IDS));
     for (const c of CHARACTERS) {
-      expect(c.image, c.id).toBe(`${WANT_RELEASE}${c.id}.png`);
+      expect(c.image, c.id).toMatch(/^https:\/\/.+\/[a-z0-9-]+\.png$/);
+      expect(c.image!.endsWith(`/${c.id}.png`), c.id).toBe(true);
       for (const l of ['en', 'yue', 'zh', 'ja'] as Lang[]) expect(c.tagline[l].length).toBeGreaterThan(0);
       expect(c.persona.length).toBeGreaterThan(20);
       expect(['female', 'male']).toContain(c.gender);
@@ -36,9 +39,9 @@ describe('cast roster', () => {
     }
   });
 
-  it('every character maps to a distinct same-origin want-list VRM path', () => {
+  it('every character maps to a distinct model URL — local want/ path or CDN', () => {
     for (const c of CHARACTERS) {
-      expect(c.model).toMatch(/^want\/[a-z0-9-]+\.vrm$/);
+      expect(c.model, c.id).toMatch(/^(want\/[a-z0-9-]+\.vrm|https:\/\/[^\s]+\.vrm)$/);
     }
     expect(new Set(CHARACTERS.map((c) => c.model)).size).toBe(CHARACTERS.length);
   });
@@ -90,13 +93,16 @@ describe('cast roster', () => {
     expect(CHARACTERS.find((c) => c.id === 'a107-dm-office-casual')?.gender).toBe('male');
   });
 
-  it('every character has a stable number — unique, 1..46, with 4, 5 and 27 retired', () => {
+  it('every character has a stable number — unique, 1..87, with 4, 5 and 27 retired', () => {
     const numbers = CHARACTERS.map((c) => castNo(c.id));
     for (const n of numbers) {
       expect(n).toBeGreaterThanOrEqual(1);
-      expect(n).toBeLessThanOrEqual(46);
+      expect(n).toBeLessThanOrEqual(87);
     }
     expect(castNo('a122-shiratori-hikari-shifuku')).toBe(46);
+    // 47+ are the owner-selected female cast added 2026-12-05 (CDN-hosted).
+    expect(castNo('a158-schooluniformgirl-summer-a')).toBe(47);
+    expect(castNo('a284-largecompetitiveswimsuit')).toBe(87);
     expect(castNo('a75-sorano')).toBe(18);
     expect(castNo('a77-sasha')).toBe(19);
     expect(castNo('a94-rita')).toBe(27);

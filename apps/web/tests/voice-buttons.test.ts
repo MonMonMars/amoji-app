@@ -190,8 +190,10 @@ describe('one button per genuinely different voice', () => {
 
 describe('voice row and picker are capability-gated', () => {
   it('the row builds its buttons from the gated registry, not Edge names', () => {
-    expect(row).toContain('selectTtsButtons');
-    expect(row).toContain("selectTtsButtons(lang)");
+    // The row goes through the same gated registry, then withholds a hosted
+    // button whose Google `tl` speaker is already on the row (no relay).
+    expect(row).toContain('distinctHostedButtons');
+    expect(row).toContain('distinctHostedButtons(lang, relayUp)');
     expect(row).not.toContain('EDGE_VOICE_BUTTONS');
     expect(row).not.toContain('genderFemale');
     expect(row).not.toContain('genderMale');
