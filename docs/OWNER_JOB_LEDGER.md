@@ -726,6 +726,11 @@ This table is a regenerated index, not the record. The numbered rows below are p
     share `NanamiNeural` across 50 voice/pitch/pace slots, wrapping combinations. Do not re-open this
     as "find another JA female voice". The only real remedies are a paid multi-speaker engine or
     recruiting more JA female voices — owner decisions, not engineering tasks.
+  - **2026-12-05 OWNER DECISION — accepted.** Asked whether to accept the gap or pursue a paid
+    multi-speaker engine, the owner chose **"Accept it — 50 variations is enough for Japanese."**
+    This is **closed**. Do not add a row for it, do not re-audit the TTS catalog for a second JA
+    female voice, and do not describe the wrap as a bug. One `console.warn` at module load is the
+    intended behaviour and must not become a crash.
 - **2026-12-05 poke clip audit:** the two new tabs hold **97 clips** (`CMA00556`–`CMA00652`), all on
   disk, 0.92 MB, 10 female / 87 male, licences 68 CC0 + 14 CC-BY-3.0 + 11 CC-BY-4.0 + 4 CC-BY-SA-4.0,
   no NSFW flags, **zero byte-identical duplicates** of anything shipped. **4 unusable** for exceeding
