@@ -331,6 +331,26 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Opened:** 2026-12-05
 - **Status:** open
 - **Direction (2026-12-05):** the owner rejects the permission hypothesis; treat this as our regression.
+- **2026-12-05 STATE CHECK (verified, corrects two conflicting agent reports):** live is
+  **`r2026-12-02.364`** (`786f2d62`), **not** `.363`. That build **does** already contain the mic
+  diagnostic card (`micIssue`), the recognizer-failure escalation (`MAX_ATTACH_FAILURES`) and the
+  iOS `visibilitychange` session reset. So the owner has been testing a build **with** those fixes —
+  and the mic still fails. An agent report claiming "the mic fix was never on the live site, Pixel
+  tested `.363`" was **wrong**; do not repeat that summary. The real position is harder: **the
+  first-generation fixes are live and did not solve it.**
+- **Silent dead-ends that were live in `.364` and are now fixed in the working tree (uncommitted):**
+  1. `lib/listen.ts` escalated **`network`** errors the same as a capture failure. `network` is the
+     recognizer *service* being unreachable, not this device failing to open the mic, so a few network
+     blips killed a healthy session and the mic "turned itself off". Now `network` restarts and only a
+     real capture failure escalates.
+  2. `service-not-allowed` was rendered as *"browser remembered Don't allow"*, which points at
+     Safari › Microphone. On iPhone the actual cause is usually **Dictation switched off**, so the
+     owner was sent to a toggle that was already on. Now a distinct `service-blocked` state that names
+     `Settings › General › Keyboard › Enable Dictation`.
+- **Uncommitted mic work at this moment:** `PreChatAudioGate.tsx` (being rebuilt for `J-028`),
+  `listen.ts`, `mic-preflight.ts`, `mic-recovery.ts`, `vad.ts` (+34), `mic-recovery.test.ts`.
+  **None of it is on live yet** — that is the current gap between "fixed in the tree" and "the owner
+  can feel it".
 - **2026-12-05 owner pushback (verbatim):** *"The point is I am using the same setting. It works
   before but not working now. It must be your programming problem"* — and separately
   *"Mic still not working."*
