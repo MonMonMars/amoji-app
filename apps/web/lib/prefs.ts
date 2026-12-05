@@ -245,6 +245,14 @@ export type StrKey =
   | 'idlePickerOpen' | 'idlePickerTitle' | 'idlePickerAuto' | 'idlePickerAutoDesc'
   | 'idlePickerSelected' | 'idlePickerPlanted' | 'idlePickerOwner' | 'idlePickerNew'
   | 'idlePickerFloating'
+  // pose preview (owner 2026-12-05, J-025): apply any playable pose to the
+  // character on stage so the owner can judge it before any rail decision.
+  // Group headings are honest — C121 is a martial form, never a dance.
+  | 'posePickerTitle' | 'posePickerOpen' | 'posePickerAria' | 'posePickerAuto'
+  | 'posePickerAutoDesc' | 'posePickerGroupOwner' | 'posePickerGroupDances'
+  | 'posePickerGroupMartial' | 'posePickerGroupOther'
+  | 'posePickerTagDance' | 'posePickerTagMartial' | 'posePickerTagPose'
+  | 'posePickerFeetFree'
   // in-room trigger rails (owner 2026-11-30): numbered idle chips on the left,
   // numbered poke-voice chips on the right, nothing covering the character.
   | 'chatRailsGroupIdle' | 'chatRailsGroupPoke' | 'chatRailsIdleAria' | 'chatRailsPokeAria'
@@ -892,6 +900,27 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   idlePickerFloating: { en: 'floating feet', yue: '浮腳', zh: '浮脚', ja: '足が浮く' },
   idlePickerOwner: { en: 'Picked by you', yue: '你揀嘅', zh: '你选的', ja: 'オーナー採用' },
   idlePickerNew: { en: 'New', yue: '新', zh: '新', ja: '新着' },
+  // Pose preview (owner 2026-12-05, J-025). The panel groups the owner's nine
+  // first, then real dances, then martial forms (C120/C121 — never a dance),
+  // then everything else. `${name}` is the C-code plus the clip name.
+  posePickerTitle: { en: 'Pose preview', yue: '姿勢預覽', zh: '姿势预览', ja: 'ポーズを見る' },
+  posePickerOpen: { en: 'Choose pose', yue: '揀姿勢', zh: '选择姿势', ja: 'ポーズを選ぶ' },
+  posePickerAria: {
+    en: 'Preview {name} on her',
+    yue: '喺佢身上試 {name}',
+    zh: '在她身上预览 {name}',
+    ja: '{name} を彼女で試す',
+  },
+  posePickerAuto: { en: 'Auto', yue: '自動', zh: '自动', ja: '自動' },
+  posePickerAutoDesc: { en: 'Back to idle', yue: '返去待機', zh: '回到待机', ja: '待機に戻る' },
+  posePickerGroupOwner: { en: 'Your picks', yue: '你揀嘅', zh: '你选的', ja: 'オーナー採用' },
+  posePickerGroupDances: { en: 'Dances', yue: '舞蹈', zh: '舞蹈', ja: 'ダンス' },
+  posePickerGroupMartial: { en: 'Martial forms', yue: '武術套路', zh: '武术套路', ja: '武術の型' },
+  posePickerGroupOther: { en: 'Other poses & moves', yue: '其他姿勢同動作', zh: '其他姿势和动作', ja: 'その他のポーズ' },
+  posePickerTagDance: { en: 'Dance', yue: '舞', zh: '舞', ja: 'ダンス' },
+  posePickerTagMartial: { en: 'Martial form', yue: '武術', zh: '武术', ja: '武術' },
+  posePickerTagPose: { en: 'Pose', yue: '姿勢', zh: '姿势', ja: 'ポーズ' },
+  posePickerFeetFree: { en: 'feet free', yue: '腳部自由', zh: '脚部自由', ja: '足が動く' },
   // In-room trigger rails (owner 2026-11-30). `${n}` is the visible chip
   // number; `${name}`/`${purpose}` say which pose and when it is for.
   chatRailsGroupIdle: { en: 'Idle poses', yue: '閒置姿勢', zh: '闲置姿势', ja: 'ポーズ' },

@@ -329,7 +329,7 @@ function stepLinear(step: number | undefined, key: VolumeKey): number {
 // the owner's "BGM too loud" report is answered by: a lower idle bed and a
 // deep duck under her voice, applied everywhere at once.
 //
-// `duck` is 1 while she is silent and ~0.251 while she speaks. The signal is
+// `duck` is 1 while she is silent and ~0.178 while she speaks. The signal is
 // speech.ts `isSpeaking()` (audio-driven `speakingUntil`), so it holds for the
 // whole utterance including clause gaps and never pumps between clauses.
 
@@ -416,7 +416,7 @@ export function backgroundSoundSnapshot(): {
   clip: number;
   bedVolume: number;
   bedMuted: boolean;
-  /** shared speech-duck factor: 1 idle, ~0.251 while she speaks */
+  /** shared speech-duck factor: 1 idle, ~0.178 while she speaks */
   duck: number;
 } {
   const read = (node: GainNode | null): number => {
@@ -605,7 +605,7 @@ function primeLibraryBedPlayback(): void {
 }
 
 function writeClipGain(stepLinear: number): void {
-  // Shared contract: dance / stream beds are trimmed 0.55 (−5.2 dB) while a
+  // Shared contract: dance / stream beds are trimmed 0.20 (−14.0 dB) while a
   // sung performance (`voiceVol`, foreground content) keeps its level; both
   // duck under a spoken line. `backgroundSoundOnFactor()` is the mute switch.
   const role = clipVolumeKey === 'bgmVol' ? 'bgmVol' : 'voiceVol';

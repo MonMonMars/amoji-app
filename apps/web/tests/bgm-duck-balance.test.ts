@@ -3,8 +3,8 @@
 // missing mute switch).
 //
 // Contract under test:
-//   • the default bed sits at or below −15 dB under her voice at idle;
-//   • while she speaks the bed drops a further −12 dB and STAYS down for the
+//   • the default bed sits at or below −24 dB under her voice at idle;
+//   • while she speaks the bed drops a further −15 dB and STAYS down for the
 //     whole utterance (clause gaps included), then returns smoothly;
 //   • Settings → Background sound mute still yields exactly 0;
 //   • the band, the piano, the clip beds and the ambient scene all obey the
@@ -18,6 +18,7 @@ import { CLIP_BASE_GAIN, performanceGain } from '../lib/performance-clips';
 import {
   BGM_DUCK_DB,
   BGM_DUCK_FACTOR,
+  BGM_IDLE_TRIM,
   BGM_TARGET_IDLE_UNDER_VOICE_DB,
   BGM_TARGET_SPEAKING_UNDER_VOICE_DB,
   bgmDb,
@@ -236,11 +237,11 @@ afterEach(() => {
 });
 
 describe('BGM default level vs her voice', () => {
-  it('the loudest idle bed is at least 15 dB under speech at the default step', () => {
+  it('the loudest idle bed is at least 24 dB under speech at the default step', () => {
     const bed = bgmGain(CLIP_BASE_GAIN.dance, 0.8, 'bgmVol');
-    // −15.7 dB actual; the asserted contract is "at or below −15 dB".
+    // −24.4 dB actual; the asserted contract is "at or below −24 dB".
     expect(bgmDb(bed / VOICE_DEFAULT)).toBeLessThanOrEqual(BGM_TARGET_IDLE_UNDER_VOICE_DB);
-    expect(bed).toBeCloseTo(CLIP_BASE_GAIN.dance * 0.8 * 0.55, 5);
+    expect(bed).toBeCloseTo(CLIP_BASE_GAIN.dance * 0.8 * BGM_IDLE_TRIM, 5);
     // Strictly below the pre-fix 0.24 (which was only −10.5 dB under her).
     expect(bed).toBeLessThan(CLIP_BASE_GAIN.dance * 0.8);
   });
@@ -290,7 +291,7 @@ describe('speech duck is real, deep and spans the whole utterance', () => {
     expect(ducked.duck).toBeCloseTo(BGM_DUCK_FACTOR, 6);
     expect(ducked.band).toBeCloseTo(idle * BGM_DUCK_FACTOR, 6);
     expect(bgmDb(ducked.band / idle)).toBeLessThanOrEqual(BGM_DUCK_DB + 0.2);
-    // The same bed now sits ≈ −27.7 dB under her voice while she talks.
+    // The same bed now sits ≈ −39.4 dB under her voice while she talks.
     expect(bgmDb(ducked.band / VOICE_DEFAULT)).toBeLessThanOrEqual(BGM_TARGET_SPEAKING_UNDER_VOICE_DB);
 
     // Clause gap: still inside the same utterance, no pump back up.
