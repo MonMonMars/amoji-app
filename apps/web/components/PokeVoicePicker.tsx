@@ -40,7 +40,7 @@ const CHIP_SIZE = `clamp(${CHAT_RAIL_METRICS.chipMin}px, ${CHAT_RAIL_METRICS.chi
 
 /** Visible label: localized family, plus the take name when the family repeats. */
 function optionLabel(lang: Lang, option: PokeVoiceOption): string {
-  const family = t(lang, option.labelKey);
+  const family = option.labelText?.[lang] ?? (option.labelKey ? t(lang, option.labelKey) : option.family);
   return option.take ? `${family} · ${option.take}` : family;
 }
 
