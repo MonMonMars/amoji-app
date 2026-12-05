@@ -291,46 +291,279 @@ const CMA_REACTION_OWNER_GALLERY: readonly CmaReactionClip[] = [
 export const CMA_REACTION_POKE_RANGE = { from: 448, to: 555 } as const;
 
 /**
- * The full catalog: the owner #1–23 keepers plus the 108-clip New poke batch.
- * Files live in public/voice-clips/cma-reaction/; the batch table is generated
- * in cma-poke-batch.ts from the SFX library's own manifest.
+ * The ten clips hand-picked from the owner's "New poke (2026-12-02 pm)" tab
+ * (CMA00556–CMA00652) and copied into `public/voice-clips/cma-reaction/`.
+ * Metadata mirrors the library's own labels; the durations were measured with
+ * `ffprobe` on the shipped MP3, not copied from a list.
+ *
+ * All ten are catalogued so the /sfx-gallery and the Want/Skip picks can see
+ * them. The right rail only uses the distinct reaction families among them —
+ * see `POKE_REACTION_SFX` below.
+ */
+export const CMA_REACTION_NEW_POKE_CLIPS: readonly CmaReactionClip[] = [
+  {
+    code: 'CMA00557',
+    file: 'CMA00557_universal_female_ah.mp3',
+    lang: 'universal',
+    gender: 'female',
+    burst: 'ah',
+    use: 'poke',
+    license: 'CC0 1.0',
+    source: 'Owner New poke 2026-12-02 pm — female "ah" (Reitanna take)',
+    durationSec: 0.443,
+  },
+  {
+    code: 'CMA00560',
+    file: 'CMA00560_universal_male_oh.mp3',
+    lang: 'universal',
+    gender: 'male',
+    burst: 'oh',
+    use: 'poke',
+    license: 'CC0 1.0',
+    source: 'Owner New poke 2026-12-02 pm — male "ooh"',
+    durationSec: 0.909,
+  },
+  {
+    code: 'CMA00561',
+    file: 'CMA00561_universal_male_ow.mp3',
+    lang: 'universal',
+    gender: 'male',
+    burst: 'ow',
+    use: 'poke',
+    license: 'CC0 1.0',
+    source: 'Owner New poke 2026-12-02 pm — male "ow"',
+    durationSec: 0.45,
+  },
+  {
+    code: 'CMA00565',
+    file: 'CMA00565_universal_male_yelp.mp3',
+    lang: 'universal',
+    gender: 'male',
+    burst: 'yelp',
+    use: 'poke',
+    license: 'CC0 1.0',
+    source: 'Owner New poke 2026-12-02 pm — male "the yelp"',
+    durationSec: 0.68,
+  },
+  {
+    code: 'CMA00566',
+    file: 'CMA00566_universal_male_ouch.mp3',
+    lang: 'universal',
+    gender: 'male',
+    burst: 'ouch',
+    use: 'poke',
+    license: 'CC0 1.0',
+    source: 'Owner New poke 2026-12-02 pm — male "funny hurt"',
+    durationSec: 0.64,
+  },
+  {
+    code: 'CMA00621',
+    file: 'CMA00621_universal_female_ah.mp3',
+    lang: 'universal',
+    gender: 'female',
+    burst: 'ah',
+    use: 'poke',
+    license: 'CC0 1.0',
+    source: 'Owner New poke 2026-12-02 pm — female "ah-HA" (longer take)',
+    durationSec: 1.015,
+  },
+  {
+    code: 'CMA00623',
+    file: 'CMA00623_universal_female_ouch.mp3',
+    lang: 'universal',
+    gender: 'female',
+    burst: 'ouch',
+    use: 'poke',
+    license: 'CC0 1.0',
+    source: 'Owner New poke 2026-12-02 pm — female "aie"',
+    durationSec: 0.76,
+  },
+  {
+    code: 'CMA00624',
+    file: 'CMA00624_universal_female_grunt.mp3',
+    lang: 'universal',
+    gender: 'female',
+    burst: 'grunt',
+    use: 'poke',
+    license: 'CC0 1.0',
+    source: 'Owner New poke 2026-12-02 pm — female grunt ("expiration hit")',
+    durationSec: 0.38,
+  },
+  {
+    code: 'CMA00642',
+    file: 'CMA00642_universal_male_arrr.mp3',
+    lang: 'universal',
+    gender: 'male',
+    burst: 'arrr',
+    use: 'poke',
+    license: 'CC0 1.0',
+    source: 'Owner New poke 2026-12-02 pm — male "arrrch"',
+    durationSec: 0.5,
+  },
+  {
+    code: 'CMA00645',
+    file: 'CMA00645_universal_male_argh.mp3',
+    lang: 'universal',
+    gender: 'male',
+    burst: 'argh',
+    use: 'poke',
+    license: 'CC0 1.0',
+    source: 'Owner New poke 2026-12-02 pm — male "arrggh"',
+    durationSec: 0.63,
+  },
+];
+
+/**
+ * The full catalog: the owner #1–23 keepers, the 108-clip New poke batch, and
+ * the ten 2026-12-02 pm clips the owner asked to put on the rail.
+ * Files live in public/voice-clips/cma-reaction/; the 448–555 table is
+ * generated in cma-poke-batch.ts from the SFX library's own manifest.
  */
 export const CMA_REACTION_GALLERY: readonly CmaReactionClip[] = [
   ...CMA_REACTION_OWNER_GALLERY,
   ...CMA_POKE_BATCH,
+  ...CMA_REACTION_NEW_POKE_CLIPS,
 ];
 
-export type PokeReactionFamily = 'ouch' | 'oh' | 'what' | 'yelp' | 'arrr' | 'huh' | 'gasp';
+/**
+ * Reaction families the right rail can offer.
+ *
+ * `ouch`/`what`/`yelp`/`arrr` stay in the union because the older catalog
+ * still carries those recordings and `recordedPokeClip` uses them per body
+ * zone; they are no longer rail chips (owner 2026-12-05: "keep 2, 6, 7 …
+ * and delete others").
+ */
+export type PokeReactionFamily =
+  | 'ouch'
+  | 'oh'
+  | 'what'
+  | 'yelp'
+  | 'arrr'
+  | 'huh'
+  | 'gasp'
+  | 'ah'
+  | 'grunt'
+  | 'argh'
+  | 'ow';
 
-export interface PokeReactionSfx {
-  family: PokeReactionFamily;
+export type PokeReactionGender = 'female' | 'male';
+
+export interface PokeReactionTake {
   code: string;
   /** Filename under /voice-clips/cma-reaction/ */
   file: string;
 }
 
+export interface PokeReactionSfx {
+  /** Stable 1-based number the owner uses to name the chip ("keep 2, 6, 7"). */
+  n: number;
+  family: PokeReactionFamily;
+  /**
+   * Recorded takes per character gender. A gender with no key is SILENT — the
+   * owner decided on 2026-12-05 that a character must never borrow the other
+   * gender's reaction ("Skip that sound for male characters entirely"). Do not
+   * add a fallback to the other take.
+   */
+  takes: { female?: PokeReactionTake; male?: PokeReactionTake };
+}
+
 /**
- * The seven right-rail poke voices (owner 2026-12-01: "the right buttons are
- * the poke voice, but 1 to 7 are the same, any others?").
+ * The right-rail poke voices.
  *
- * One DIFFERENT recorded reaction FAMILY per chip — ouch / oh / what / yelp /
- * arrr / huh / gasp — so the seven buttons are seven sounds, not seven
- * sentences read by one TTS voice. These are one-shot SFX: never route them
- * through the speech queue or speak them as sentences. The spoken poke lines
- * remain `POKE_LINES` for body-hit pokes; they are not this rail.
+ * Owner 2026-12-05: "the poke sound on the right, keep 2 , 6, 7, and use either
+ * 2 or 7 for the poke voice. and delete others, and move in new poke voice for
+ * me to select."
  *
- * Every entry is one of the shortest takes in its family, all from the
- * universal (language-neutral) batch.
+ * So the rail keeps chips 2 (`oh`), 6 (`huh`) and 7 (`gasp`) at their existing
+ * numbers, drops 1/3/4/5 (`ouch`/`what`/`yelp`/`arrr`), and adds four new
+ * voices from the 2026-12-02 pm batch. `n` is deliberately NOT `index + 1`:
+ * the owner thinks in the old numbers, so 2/6/7 must still be 2/6/7.
+ *
+ * Each chip is ONE recorded family, never the same performance twice:
+ *  - `oh`     female CMA00480 (shipped since 2026-12-01) + male CMA00560
+ *  - `huh`    female CMA00496 (shipped) + male CMA00498
+ *  - `gasp`   female CMA00483 (shipped); no male gasp recording → silent male
+ *  - `ah`     female CMA00557 (the 0.44 s take; CMA00621 is the same family
+ *             and is catalogued but not a second chip)
+ *  - `grunt`  female CMA00624; no male grunt → silent male
+ *  - `argh`   male CMA00645; no female argh → silent female
+ *  - `ow`     male CMA00561; no female ow → silent female
+ *
+ * Rejected from the rail, though still catalogued: male `yelp` CMA00565, male
+ * `ouch` CMA00566, male `arrr` CMA00642 and female `ouch` CMA00623 — their
+ * families are ones the owner just deleted, and putting them back as new chips
+ * would undo "delete others".
+ *
+ * These are one-shot SFX: never route them through the speech queue or speak
+ * them as sentences. The spoken poke lines remain `POKE_LINES` for body-hit
+ * pokes; they are not this rail.
  */
 export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = [
-  { family: 'ouch', code: 'CMA00449', file: 'CMA00449_universal_female_ouch.mp3' },
-  { family: 'oh', code: 'CMA00480', file: 'CMA00480_universal_female_oh.mp3' },
-  { family: 'what', code: 'CMA00489', file: 'CMA00489_universal_female_what.mp3' },
-  { family: 'yelp', code: 'CMA00541', file: 'CMA00541_universal_female_yelp.mp3' },
-  { family: 'arrr', code: 'CMA00536', file: 'CMA00536_universal_female_arrr.mp3' },
-  { family: 'huh', code: 'CMA00496', file: 'CMA00496_universal_female_huh.mp3' },
-  { family: 'gasp', code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
+  {
+    n: 2,
+    family: 'oh',
+    takes: {
+      female: { code: 'CMA00480', file: 'CMA00480_universal_female_oh.mp3' },
+      male: { code: 'CMA00560', file: 'CMA00560_universal_male_oh.mp3' },
+    },
+  },
+  {
+    n: 6,
+    family: 'huh',
+    takes: {
+      female: { code: 'CMA00496', file: 'CMA00496_universal_female_huh.mp3' },
+      male: { code: 'CMA00498', file: 'CMA00498_universal_male_huh.mp3' },
+    },
+  },
+  {
+    n: 7,
+    family: 'gasp',
+    takes: {
+      female: { code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
+    },
+  },
+  {
+    n: 8,
+    family: 'ah',
+    takes: {
+      female: { code: 'CMA00557', file: 'CMA00557_universal_female_ah.mp3' },
+    },
+  },
+  {
+    n: 9,
+    family: 'grunt',
+    takes: {
+      female: { code: 'CMA00624', file: 'CMA00624_universal_female_grunt.mp3' },
+    },
+  },
+  {
+    n: 10,
+    family: 'argh',
+    takes: {
+      male: { code: 'CMA00645', file: 'CMA00645_universal_male_argh.mp3' },
+    },
+  },
+  {
+    n: 11,
+    family: 'ow',
+    takes: {
+      male: { code: 'CMA00561', file: 'CMA00561_universal_male_ow.mp3' },
+    },
+  },
 ];
+
+/**
+ * The recorded take for one family and character gender, or `null` when that
+ * gender has no recording. `null` means SILENCE, never the other gender's clip
+ * (owner 2026-12-05: "Skip that sound for male characters entirely").
+ */
+export function pokeReactionTake(
+  family: PokeReactionFamily,
+  gender: PokeReactionGender,
+): PokeReactionTake | null {
+  const sfx = POKE_REACTION_SFX.find((s) => s.family === family);
+  return sfx?.takes[gender] ?? null;
+}
 
 export function cmaReactionPath(file: string): string {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
@@ -356,6 +589,9 @@ export function expectedCmaReactionCodes(): string[] {
   for (let n = CMA_REACTION_POKE_RANGE.from; n <= CMA_REACTION_POKE_RANGE.to; n++) {
     out.push('CMA' + String(n).padStart(5, '0'));
   }
+  // The 2026-12-02 pm batch (CMA00557–CMA00645) is not a contiguous range, so
+  // it is appended from its catalog table in the same order the gallery uses.
+  for (const clip of CMA_REACTION_NEW_POKE_CLIPS) out.push(clip.code);
   return out;
 }
 

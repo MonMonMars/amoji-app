@@ -79,6 +79,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-030` | Chat opens silent — audio gate skipped | in progress |
 | `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | shipped, awaiting phone |
 | `J-032` | Frozen revision marker — stale service-worker bundles | done |
+| `J-035` | Right poke rail: keep 2/6/7, delete 1/3/4/5, add new voices | shipped, awaiting phone |
 
 ---
 
@@ -1122,6 +1123,81 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Changed:** added `NEWS_SUMMARY_MAX_SENTENCES` and raised the spoken news budget; `apps/web/tests/summarize-before-speak.test.ts` proves a 12-sentence feed yields at most five spoken beats and the marketing tail is still dropped. Rule 14 was added to `docs/USER_PRODUCT_BIBLE.md` as the explicit internet → speech rule; J-033's widened Rule 2 remains the general data-flow principle. No new speech path was added.
 - **Evidence:** full `npm test -- --run` = **476 test files passed, 3698 tests passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules junctions`; focused `tests/summarize-before-speak.test.ts` proves a 12-sentence feed yields at most five spoken beats and the marketing tail is still dropped, and `tests/news-summary.test.ts` keeps the CJK date/token guards green. Shipped in PR #701 (`cursor/summarize-before-speak-0340-0eac`).
 - **Remains:** owner phone check of 「今日有咩新聞？」 with sound on; no device proof is claimed here.
+
+### J-035 — Right poke rail: keep chips 2/6/7, delete the rest, add the new poke voices
+
+- **Opened:** 2026-12-05 (23:52 HKT)
+- **Status:** shipped, awaiting phone
+- **Owner:** "the poke sound on the right, keep 2 , 6, 7, and use either 2 or 7 for the poke
+  voice. and delete others, and move in new poke voice for me to select." (quoted verbatim)
+- **Source:** owner message routed through the task brief, 2026-12-05. The chip numbers refer to the
+  seven-chip right rail shipped in `J-013` (`POKE_REACTION_SFX`).
+- **What was on the rail before** (verified from `POKE_REACTION_SFX`, not assumed): 1 `ouch`
+  `CMA00449` · **2 `oh` `CMA00480`** · 3 `what` `CMA00489` · 4 `yelp` `CMA00541` · 5 `arrr`
+  `CMA00536` · **6 `huh` `CMA00496`** · **7 `gasp` `CMA00483`**.
+- **What is on the rail now** (owner-facing numbers kept, so "keep 2, 6, 7" is literal):
+
+  | # | Family | Female take | Male take |
+  |---|---|---|---|
+  | 2 | `oh` | `CMA00480` female | `CMA00560` male |
+  | 6 | `huh` | `CMA00496` female | `CMA00498` male |
+  | 7 | `gasp` | `CMA00483` female | — silent |
+  | 8 | `ah` | `CMA00557` female | — silent |
+  | 9 | `grunt` | `CMA00624` female | — silent |
+  | 10 | `argh` | — silent | `CMA00645` male |
+  | 11 | `ow` | — silent | `CMA00561` male |
+
+  Deleted: 1 `ouch`, 3 `what`, 4 `yelp`, 5 `arrr`. The old files stay in the catalog for body-zone
+  playback; they are no longer chips.
+- **Default "poke voice":** `POKE_VOICE_DEFAULT_FAMILY = 'oh'` in `apps/web/lib/poke-speech.ts`
+  (chip 2). `oh` was chosen over chip 7 (`gasp`) as the most neutral reaction and the least jarring
+  when a poke fires repeatedly; changing that one string to `'gasp'` moves the default.
+- **New clips — shipped vs rejected:** all ten owner clips were copied into
+  `apps/web/public/voice-clips/cma-reaction/` (non-zero size, valid MP3 header, measured durations)
+  and catalogued in `CMA_REACTION_NEW_POKE_CLIPS`. Used as rail voices: `CMA00560` (male `oh`),
+  `CMA00561` (male `ow`), `CMA00645` (male `argh`), `CMA00557` (female `ah`), `CMA00624` (female
+  `grunt`), plus `CMA00498` (male `huh`, already on disk) for family `huh`.
+  **Catalog-only, not chips:** `CMA00621` (a second female `ah` performance — same family as chip 8,
+  so shipping it as another button would break Bible rule 3), `CMA00565` (male `yelp`), `CMA00566`
+  (male `ouch`), `CMA00642` (male `arrr`) and `CMA00623` (female `ouch`) — their families are the ones
+  the owner just deleted. No byte-identical duplicates were found among the ten (MD5 checked).
+- **Male/female rule:** `pokeReactionTake(family, gender)` returns `null` when a family has no take
+  for that gender, and `pokeRailSfxPath` then returns `null` → **silence**. No fallback to the other
+  gender's clip, per the owner's 2026-12-05 decision recorded in `J-024` ("Skip that sound for male
+  characters entirely"). `rosterGender(character.id)` from `apps/web/lib/cast-adjust.ts` is threaded
+  from `app/chat/page.tsx`. Consequence stated honestly: chips 7/8/9 are silent for male characters
+  and chips 10/11 are silent for female characters; that is the accepted behaviour, not a bug.
+  It also supersedes the uncommitted `J-024` proxy that gave male gasp `CMA00487` (male "oh").
+- **Chip count/height:** still **seven** chips (2, 6, 7, 8, 9, 10, 11). Seven tap targets fit the
+  non-scrolling band even at 320×568 (7 × 40 px = 280 px inside a 360 px band), so the right rail
+  stays deliberately NON-scrolling and no chip was dropped or compacted. Left rail untouched.
+- **Picker panel:** `POKE_VOICE_IN_CHAT_ENABLED` / `lib/poke-voice-picker.ts` / `PokeVoicePicker.tsx`
+  exist only as **uncommitted** files in the shared working tree, not on `origin/main`. This branch
+  leaves them untouched and does not enable any panel; selection is satisfied by the rail chips.
+- **Scope note:** `J-030`'s owner decision said its release should ship alone. This is a separate PR
+  after that release; it changes the already-shipped rail, it does not add the quarantined picker.
+- **Changed:** `apps/web/lib/cma-reaction-gallery.ts` (family union, `PokeReactionTake`,
+  `PokeReactionSfx` with `n` + per-gender `takes`, new `POKE_REACTION_SFX`, `pokeReactionTake`,
+  `CMA_REACTION_NEW_POKE_CLIPS`, catalog count 121 → 131); `apps/web/lib/poke-speech.ts`
+  (`PokeVoiceChip.takes`, `POKE_VOICE_DEFAULT_FAMILY`, `POKE_VOICE_DEFAULT_VARIANT`);
+  `apps/web/lib/poke-rail-sfx.ts` (gender-aware, silence when no take);
+  `apps/web/components/ChatIdlePokeRails.tsx` (`data-poke-family` / `data-poke-voice-default`,
+  updated comments); `apps/web/app/chat/page.tsx` (passes `rosterGender(character.id)`);
+  `apps/web/docs/cma-reaction-sfx-gallery.md`; ten new MP3s under
+  `apps/web/public/voice-clips/cma-reaction/`; tests `chat-rails.test.tsx`,
+  `cma-reaction-gallery.test.ts`, `voice-reaction-cma-numbered.test.ts` and new
+  `tests/poke-rail-select.test.ts`.
+- **Evidence:** full `cd apps/web && npm test -- --run` in the worktree = **476 files passed, 3703
+  passed, 8 skipped**; `npx tsc --noEmit` clean; `node scripts/check-repo-hygiene.mjs` = ok (45
+  tracked package paths, no risky junctions). `tests/poke-rail-select.test.ts` pins the rail families,
+  the 2/6/7/8–11 numbers, on-disk audio, the `oh` default and the silence rule.
+- **Revision:** `origin/main` had already advanced to `r2026-12-05.367` (PR #703) before this branch
+  merged, so this PR deliberately did **not** invent a competing number. A follow-up bump PR ships
+  `.368` if the live `sw.js` cache name still predates this merge.
+- **Numbering:** opened as `J-034`, renumbered to **`J-035`** when `origin/main` took `J-034` for the
+  news-summary-length row while this branch was open. One id per owner ask; nothing was deleted.
+- **Remains:** the owner's phone check of the right rail — tap 2, 6, 7 and the new 8–11, confirm the
+  deleted five are gone and 2 is the default. **Not done** — merged is not done.
 
 ---
 

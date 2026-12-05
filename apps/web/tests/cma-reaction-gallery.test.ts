@@ -59,8 +59,9 @@ describe('CMA reaction gallery catalog', () => {
     expect(CMA_REACTION_OWNER_DELETE_CODES).toContain('CMA00352');
     expect(CMA_REACTION_OWNER_DELETE_CODES).toContain('CMA00358');
     expect(CMA_REACTION_DROPPED_CODES.length).toBeGreaterThanOrEqual(50);
-    // 13 owner #1–23 keepers + 108 New-poke batch clips (CMA00448–CMA00555).
-    expect(CMA_REACTION_GALLERY).toHaveLength(121);
+    // 13 owner #1–23 keepers + 108 New-poke batch clips (CMA00448–CMA00555)
+    // + 10 hand-picked 2026-12-02 pm clips (CMA00557–CMA00645).
+    expect(CMA_REACTION_GALLERY).toHaveLength(131);
     expect(missingCmaReactionCodes()).toEqual([]);
     expect(listCmaReactionCodes()).toEqual(expectedCmaReactionCodes());
     expect(cmaReactionByCode('CMA00304')).toBeNull();

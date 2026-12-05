@@ -35,7 +35,7 @@
 
 import { CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
 import { listIdlePickerRows } from '../lib/idle-chat-picker';
-import { POKE_VOICE_CHIPS } from '../lib/poke-speech';
+import { POKE_VOICE_CHIPS, POKE_VOICE_DEFAULT_FAMILY } from '../lib/poke-speech';
 import { t, type Lang } from '../lib/prefs';
 
 /** Mirrors `railHitPx` / `railChipPx` in chat-rails-geometry.ts. */
@@ -158,13 +158,17 @@ export default function ChatIdlePokeRails({
         })}
       </div>
 
-      {/* RIGHT — poke voice. Exactly 7 chips, one distinct recorded reaction
-          family each (ouch / oh / what / yelp / arrr / huh / gasp), so no two
-          buttons can sound the same.
-          NON-SCROLLING (owner 2026-12-01): seven chips always fit the rail
-          band, even on a 320×568 phone (7 × 40 px = 280 px inside a 360 px
-          band), so this group is deliberately NOT a scroll container. Only the
-          left rail may scroll (J-031: it now carries 25 chips). */}
+      {/* RIGHT — poke voice. Seven chips, one distinct recorded reaction
+          family each (oh / huh / gasp / ah / grunt / argh / ow), so no two
+          buttons can sound the same. Owner 2026-12-05: "keep 2 , 6, 7 … and
+          delete others, and move in new poke voice for me to select" — the
+          numbers are 2/6/7 plus the four new 8–11, and the deleted 1/3/4/5 are
+          gone. A chip with no recording for the current character's gender is
+          silent by decision (`takes` in POKE_REACTION_SFX); it is not a bug.
+          NON-SCROLLING: seven chips still fit the rail band even on a 320×568
+          phone (7 × 40 px = 280 px inside a 360 px band), so this group stays
+          deliberately NOT a scroll container. Only the left rail may scroll
+          (J-031: it carries 25 chips). */}
       <div
         data-testid="chat-rails-poke"
         role="group"
@@ -181,6 +185,8 @@ export default function ChatIdlePokeRails({
               data-testid={`chat-rail-poke-${chip.n}`}
               data-poke-rail-chip={chip.n}
               data-poke-variant={chip.variant}
+              data-poke-family={chip.family}
+              data-poke-voice-default={chip.family === POKE_VOICE_DEFAULT_FAMILY ? '1' : undefined}
               aria-label={label}
               title={label}
               onClick={() => onPokeVoice(chip.variant)}
