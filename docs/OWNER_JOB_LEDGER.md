@@ -48,17 +48,18 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | ID | Title | Status |
 |----|-------|--------|
 | `J-003` | Illustrated cards for cast 30–38 | parked |
-| `J-009` | News must summarise before speaking | in progress |
-| `J-010` | Revision bump `.364`+ and deploy | open |
+| `J-008` | Mic stuck off / cannot re-enable | open — regression, fails on both devices |
 | `J-016` | BGM too loud / female voices flat | open |
 | `J-022` | Streaming/YouTube music instead of pre-download | blocked |
+| `J-024` | Poke voice button + new TTS audit | in progress |
 | `J-001` | 89-character cast list on `/cast` | shipped, awaiting phone |
 | `J-002` | Restore the 12 illustrated cards | shipped, awaiting phone |
 | `J-004` | Nine owner-chosen poses/dances | shipped, awaiting phone |
 | `J-005` | Duplicate voice buttons | shipped, awaiting phone |
 | `J-006` | Playable 3D cast via CDN | shipped, awaiting phone |
 | `J-007` | One-finger orbit / two-finger pan | shipped, awaiting phone |
-| `J-008` | Mic stuck off / cannot re-enable | shipped, awaiting phone |
+| `J-009` | News: summarise before speaking | shipped, awaiting phone |
+| `J-010` | Revision bump `.364`+ and deploy | done |
 | `J-013` | Idle left rail + poke voice right rail | shipped, awaiting phone |
 | `J-014` | Poke side/lean + poke speech | shipped, awaiting phone |
 | `J-015` | Star screen + closer startup framing | shipped, awaiting phone |
@@ -268,7 +269,19 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-008 — Mic turns off and cannot be turned back on
 
 - **Opened:** 2026-12-05
-- **Status:** shipped, awaiting phone
+- **Status:** open
+- **Reason:** regression — still failing on the owner's devices (2026-12-05)
+- **2026-12-05 owner follow-up:** "The mic button and mic still does not work". Questioned: the
+  mic **worked before and stopped recently**; devices are **PC Chrome and iPhone Safari** (Safari
+  both before and after, so *not* a browser switch); it is broken on **both** platforms.
+  Two consequences:
+  1. This is a **regression**, not a permissions/iOS quirk. A gesture-timing bug would leave
+     desktop working, so that hypothesis is falsified.
+  2. The owner's test ran the **live `.363`** build, which did *not* contain the pending
+     `mic-recovery` change. That change is now live in `.364` but remains **unproven on device**.
+     It must not be recorded as a fix until a phone row proves it.
+- **Pending:** `apps/web/lib/mic-recovery.ts` (see below) plus a read-only history bisect to find
+  the commit that broke it. `ROW: mic-recovery` still outstanding from the owner.
 - **2026-12-05 update:** new `apps/web/lib/mic-recovery.ts` classifies the failure and produces
   actionable copy; `ChatPanel.tsx` now holds the failure reason as state and **clears it on every
   tap**, so a denial or transient error can no longer latch the hero mic off with no explanation.
@@ -289,7 +302,20 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-009 — News: summarise first, never dump the article
 
 - **Opened:** 2026-11-29 (first report), re-opened 2026-12-05
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
+- **Owner approved the read-out style on 2026-12-05** ("That reads naturally — ship it").
+- **2026-12-05 update:** fixed, verified end-to-end by the parent against the owner's exact pasted
+  article. Spoken output is now 126 characters instead of the article body:
+  `有條新聞：Stray Kids 12月5日啟德演唱會懶人包。韓國人氣男團Stray Kids世界巡迴演唱會 RUN IT HONG KONG 將於2026年12月5日下午5時正在啟德主場館 Kai Tak Stadium 開唱！呢單新聞由香港01報道。`
+  `12月5日`, `2026年12月5日下午5時` and `啟德主場館` are intact; `出發前記得先細閱` and the
+  keyword-list labels are gone.
+- **Root cause (three attempts missed it):** the outlet hard-wraps *inside* the date (`12` / newline /
+  `月5日`) and the feed decoder flattens those newlines to **spaces**, so the body arrived as
+  `12 月5日`. That broke title de-duplication and silently emptied the body, which is why the app
+  fell back to reading the article aloud. The bug was in whitespace handling upstream of the summary.
+- **Honest limit:** this is a deterministic **extractive** summary (real source sentences, promo
+  dropped, length capped), not an LLM. The static GitHub Pages build has no model at this step.
+- **Tests:** `news-summary.test.ts` 15 + `news-chrome-series.test.ts` 13 = 28 green; `live-tools.test.ts` 111 green.
 - **Owner:** "The news phase button still non sense. You should summarize first and read."
 - **Source:** owner report of 2026-12-05, routed to the news task brief. Earlier verbatim reports:
   "and not directlly read the news online, better make a summary from it." (2026-11-29 18:35) and
@@ -307,7 +333,19 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-010 — Bump the revision to `.364`+ and deploy once the fixes land
 
 - **Opened:** 2026-12-05
-- **Status:** open
+- **Status:** done
+- **2026-12-05 update — shipped and verified live:**
+  - commit `786f2d62` — "feat(release): ship voice capacity, gestures, mic, cdn cast, news
+    (r2026-12-02.364)", 75 files.
+  - Live `revision.txt` and `sw.js` `CACHE` both read `r2026-12-02.364` (fetched from
+    https://monmonmars.github.io/amoji-app/ after the Pages workflow completed).
+  - Pages workflow run `47498624805`: success.
+  - **CI run `47498624774` went red on one test** — `camera-gesture.test.ts` asserted the old
+    gesture shape was absent from the *whole* of `CompanionCanvas.tsx`, but the same line is
+    legitimate in `onPointerDown` (a second finger arms the pinch and clears `panArm`). The
+    product was correct; the guard was over-broad. Fixed in `d3026a85` by scoping the negative
+    assertion to the move handler and positively asserting the pinch setup remains. 10/10 green.
+  - Full suite at release: **3669 passed, 1 failed, 16 skipped** — the single failure was that guard.
 - **Owner:** "actually I have opened the github link, and the version is very updated, did you
   uploaded our latest version app on the git hub or we have newer version in PC? please give me
   the latest version link"
@@ -526,6 +564,33 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Remains:** owner phone check that light text now separates from the background at 10–25% grey.
   **Not done.**
 
+### J-024 — Poke voice button in the chat room, and use any newly available TTS
+
+- **Opened:** 2026-12-05
+- **Status:** in progress
+- **Owner:** "The poke-voice gallery is at `D:\GrokBot_Files\amoji-reaction-sfx-library\gallery.html`.
+  The newest clips are on the “New poke (2026-12-02)” and “New poke (2026-12-02 pm)” tabs (through
+  CMA00652). The TTS catalog is at `D:\GrokBot_Files\libraries\tts-voices\tts-voices-catalog.html`.
+  Both are linked from the main library index: `D:\GrokBot_Files\libraries\index.html` (last updated
+  14:29 HKT on 2 Dec, Asia/Hong Kong). Please check it any new TTS that we can use. and add the poke
+  voice button to the chat room."
+- **Two parts:** (a) audit the new poke clips up to `CMA00652` and any usable new TTS voice;
+  (b) add a poke-voice picker to the chat room, reusing the existing poke path rather than building
+  a second one.
+- **Changed:** nothing yet — the galleries are being read and the picker is being built in the
+  working tree. No revision bump; this ships in a later revision than `.364`.
+- **Evidence:** the two gallery files exist on disk as stated by the owner; the existing poke path
+  is `apps/web/lib/voice-clips.ts` (`recordedPokeClip`, `clipFile`, `clipLibraryFile`) plus
+  `tests/poke-speech-idle-gate.test.ts`. No owner `ROW:` yet.
+- **Remains:** finish the gallery audit, wire the new poke clips, add the picker with tests, then
+  ship in a revision after `.364`. **Not done.**
+- **Highest-value question for the TTS audit:** whether a usable **second Japanese female neural**
+  exists. `J-005` records that Japanese is limited to one reachable female voice, so 27 of 77 female
+  characters must reuse a voice/pitch/pace combination. The owner accepted that ceiling; a second
+  voice would lift it.
+- **When done:** append the new clips wired, the TTS verdict table, and the MB added to
+  `apps/web/public/`.
+
 ---
 
 ## Change log (this file)
@@ -535,3 +600,5 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
 | 2026-12-05 | Appended `J-019` (R11 idle planted/floating) and `J-020` (R12 lighting) after sweeping `PROJECT_STATUS.md` § Outstanding for owner asks that were still “Not Done”. No existing row was edited or renumbered. |
 | 2026-12-05 | Swept the extracted owner-message file and appended `J-021` (song picks lost), `J-022` (streaming music), `J-023` (chat-history scrim) — three owner asks that had no row. `J-022` is blocked on an owner decision, not on code. |
+| 2026-12-05 | **Status corrections after verification, not on a report.** Set `J-001`, `J-004`, `J-005`, `J-006` to `shipped, awaiting phone`; `J-009` to `shipped, awaiting phone` after the parent reproduced the summary end-to-end; `J-010` to `done` after fetching `.364` from the live site. Reverted `J-008` (mic) from `shipped, awaiting phone` **back to `open`**: the owner reports it still fails, it worked before, and it fails on PC Chrome *and* iPhone Safari — a regression, and the pending change was not in the build they tested. Added the `parked` status for `J-003` (owner decision: no source art, not planned). Added `J-024`. |
+| 2026-12-05 | Added the `parked` status to `tests/owner-job-ledger.test.ts` — the guard correctly rejected the invented word, which is the behaviour we want. |
