@@ -1058,6 +1058,57 @@ This table is a regenerated index, not the record. The numbered rows below are p
   service worker to adopt the new cache, then can confirm cards 30–42 on his phone. That phone proof
   belongs to `J-003` and is **not** claimed here.
 
+### J-033 — Internet text must be summarised before it reaches speech or screen (widened Rule 2)
+
+- **Opened:** 2026-12-05 (23:28 HKT)
+- **Status:** shipped, awaiting phone
+- **Owner:** *"Every thing you found in internet. Please analyze and summarize the content. Never
+  direct read the news or story or info on internet. Read your summary instead of direct read."*
+  (verbatim, 2026-12-05). Written into `docs/USER_PRODUCT_BIBLE.md` Rule 2 as a **data-flow** rule: no fetched
+  text may reach speech, the chat bubble or the screen without a summariser pass; on failure say so,
+  never dump the original.
+- **Ingress → sink audit (all paths traced, not assumed):**
+
+  | Ingress | Route to the user | Verdict |
+  |---|---|---|
+  | Google News / Bing News / 16 publisher RSS feeds (`fetchNews`, `parseRssItems`, `parseBingNews`) | `newsSpokenBodyBeats` → `condenseNewsSummarySentence` → `guardNewsTell` → `worldSpoken` → TTS + chat | **safe**, extractive summary with promo/chrome/CTA filter; read-aloud entry point consumes the summary, never `lead.summary` |
+  | Web lookup (`webLookup`: Wikipedia, DuckDuckGo, Brave, search proxy) | `Web:` / `Learn:` line → `WEB_SEARCH_RULE` model summary → `guardSpokenSummary` → TTS + chat | **safe on the model path**; the deterministic fallback was the leak (below) |
+  | `/api/chat` direct caller (`serverLiveContext`) | same `preferLiveReply` + guard → JSON reply → chat/TTS | **safe**, but a caller-supplied news `world` without `worldSpoken` was unguarded (below) |
+  | `extractArticle` (`lib/web-extract.ts`) | re-exported by `web-search.ts`; no production caller | **not wired to a sink**; tests only |
+  | Recipe (`fetchMeal`, `fetchWikiRecipe` in `live-lifestyle.ts`) | bounded 4-step cook-along from `strInstructions` | **safe for the cook-along by design**: a selected subset of the structured instructions (4 of ≤6 steps, clipped), not an article body or feed dump. If the owner extends Rule 2 to recipes as prose, that is a separate product decision |
+  | Optional Node API (`server/backend/src/live.ts`) | one Google News headline spoken when the model is unavailable | **published Pages app does not call it** (browser sends its own `world`/`worldSpoken`); residual for any direct self-hosted API caller |
+  | `server/amoji-search-proxy` | returns raw upstream `body` **and** a `prompt` field; the browser uses `prompt` only | **safe as used**, but the raw field exists for other callers |
+
+- **Leaks closed:**
+  1. `apps/web/lib/live-tools.ts` `saySearch` returned `I looked that up — ${bit}` where `bit` was an
+     unsummarised slice of the fetched snippet (even a clean one-sentence Wikipedia extract). It now
+     returns `recapFailedLine(lang)` in all four voices. `searchTellFromSnippet` remains only as a
+     snippet-safety probe for tests; its output is never spoken.
+  2. `apps/web/lib/client-chat.ts` `packageReply` only guarded `Web:`/`Learn:` worlds. A news `world`
+     block arriving without `worldSpoken` (older caller / hand-built retry) could let a reciting model
+     reply through. It now guards `newsSourceFromWorld(ctx.world)` in that case; normal news turns
+     keep the shipped deterministic summary.
+  3. `apps/web/app/api/chat/route.ts` `liveReply` had the same gap for direct API callers; it now uses
+     the news fact line as the guard source when no `worldSpoken` was supplied.
+  4. New `newsSourceFromWorld` in `apps/web/lib/web-summary.ts` (kept separate from
+     `searchSourceFromWorld`, whose web-only contract is unchanged and tested).
+- **Changed:** `apps/web/lib/live-tools.ts`, `apps/web/lib/web-summary.ts`, `apps/web/lib/client-chat.ts`,
+  `apps/web/app/api/chat/route.ts`; new `apps/web/tests/no-raw-internet-dump.test.ts` (8 tests);
+  two `apps/web/tests/live-tools.test.ts` expectations updated from "spoke the snippet" to
+  "spoke the notice". The news length target is unchanged; `POKE_VOICE_IN_CHAT_ENABLED` stays
+  `false`; idle rail, mic, audio gate and `ChatPanel.tsx` untouched.
+- **Evidence:** full `npm test -- --run` in the worktree = **475 files passed, 3692 passed, 8 skipped**;
+  `npx tsc --noEmit` = clean; `node scripts/check-repo-hygiene.mjs` = ok (45 tracked package paths,
+  no risky junctions). `tests/no-raw-internet-dump.test.ts` proves a clean English and CJK snippet both
+  yield the notice (not the sentence), `saySearch` contains `recapFailedLine` and not the probe,
+  `buildNewsSpokenLine` consumes `newsSpokenBodyBeats` + `guardNewsTell`, and both reply boundaries
+  wire the news source.
+- **Revision:** `origin/main` had already advanced to `r2026-12-05.366` (PR #700) before this branch
+  merged, so this PR deliberately did **not** invent `.367` in the same change. If the live `sw.js`
+  cache name at deploy still predates the merge, a follow-up bump PR to `.367` ships it.
+- **Remains:** the owner's phone check of one news tap and one web lookup, with sound on. **Not done** —
+  merged is not done.
+
 ---
 
 ## Change log (this file)

@@ -4038,20 +4038,21 @@ function isSpeakableSearchSentence(told: string): boolean {
 }
 
 /**
- * Reduce a fetched `Web:` / `Learn:` snippet to ONE short fact sentence, or ''.
+ * Snippet-safety probe: reduce a fetched `Web:` / `Learn:` snippet to ONE
+ * clean finished sentence, or '' when it is not prose.
  *
- * The model is asked for her own summary (WEB_SEARCH_RULE); this is only the
- * spoken fallback when it returns nothing. Owner, three times: "the news
- * should be a summary, no directlly read" — so a snippet survives only when it
- * is already prose: one finished sentence, a real predicate, no chrome / nav /
- * domain / ticker, no bullet or entity run, no mid-clause truncation. Anything
- * else is refused and the caller says the honest line instead.
+ * Owner 2026-12-05 (widened Rule 2): a fetched snippet may never be spoken.
+ * The spoken summary is produced on the LLM path (WEB_SEARCH_RULE) and checked
+ * by `guardSpokenSummary`; this helper answers only "does this snippet hold one
+ * clean finished prose sentence?" and its result is NOT handed to TTS. It is
+ * kept as the gate vocabulary for chrome / fragment / entity-run rejection so
+ * a future summariser can reuse it without re-deriving those rules.
  *
  * Owner 2026-11-30: sentence selection happens FIRST. Each finished sentence
- * is tested on its own, and the first one that passes every guard is spoken;
- * a trailing truncated fragment is simply not a candidate and is never spoken.
- * This is what lets `clean prose。系列1 先由IT行業說起` speak the clean sentence
- * while chrome-only text, an entity run or a ticker still gets the honest line.
+ * is tested on its own, and the first one that passes every guard is the only
+ * candidate the probe accepts; a trailing truncated fragment is simply not a
+ * candidate. This is what lets `clean prose。系列1 先由IT行業說起` identify the
+ * clean sentence while chrome-only text, an entity run or a ticker is refused.
  *
  * Reuses the shipped chrome vocabulary (`isPageChromeText`), the news chrome
  * predicates (`isNewsSeriesChrome`, `NEWS_OUTLET_IN_CONTENT`,
@@ -4071,17 +4072,22 @@ export function searchTellFromSnippet(lang: Lang4, snippet: string): string {
 
 function saySearch(lang: Lang4, snippet: string): string {
   markFactTurnSpoken();
-  const raw = String(snippet ?? '').trim();
-  if (!raw) return sayMiss(lang, 'search');
-  // The lookup found something; if it cannot be reduced to one clean sentence,
-  // admit that instead of reading page chrome aloud. Same honest line as the
-  // shipped LLM-output guard (#633): found it, could not summarise it cleanly.
-  const bit = searchTellFromSnippet(lang, raw);
-  if (!bit) return recapFailedLine(lang);
-  if (lang === 'en') return `I looked that up — ${bit}`;
-  if (lang === 'zh') return `我查了一下 — ${bit}`;
-  if (lang === 'ja') return `調べてみたよ — ${bit}`;
-  return `我查過喇 — ${bit}`;
+  if (!String(snippet ?? '').trim()) return sayMiss(lang, 'search');
+  // Owner 2026-12-05 (widened Rule 2): "Every thing you found in internet.
+  // Please analyze and summarize the content. Never direct read the news or
+  // story or info on internet. Read your summary instead of direct read."
+  //
+  // This deterministic fallback has no model, so it cannot produce a summary.
+  // It must therefore never read the fetched snippet back, however clean the
+  // sentence looks: the snippet is the model's *source*, not her line. The
+  // summary is produced on the LLM path (WEB_SEARCH_RULE) and checked by
+  // `guardSpokenSummary`; when that path is unavailable the honest
+  // "found it, could not summarise it" line is the whole answer.
+  //
+  // `searchTellFromSnippet` remains the snippet-safety probe (chrome, fragments,
+  // entity runs) used by tests and by any future gate, but its output is
+  // deliberately never spoken.
+  return recapFailedLine(lang);
 }
 
 /** t777: no GPS and no city yet — ask before weather/local news. */

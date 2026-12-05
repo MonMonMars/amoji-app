@@ -34,6 +34,31 @@ export function searchSourceFromWorld(world?: string): string {
   return lines.join('\n');
 }
 
+/**
+ * The `Light news` / `Recent news` fact line from a live-facts prompt.
+ *
+ * This is internet-fetched story text (headline + Summary + Key details), so a
+ * model reply that recites it must be rejected when the deterministic
+ * `worldSpoken` summary is missing — e.g. an older caller that sends `world`
+ * without `worldSpoken`, or a streaming retry that builds its world by hand.
+ * With a normal news turn `packageReply` uses `worldSpoken` instead, so this
+ * guard never argues with the shipped news summary behaviour. Empty when the
+ * world block carries no story.
+ */
+export function newsSourceFromWorld(world?: string): string {
+  if (!world) return '';
+  const lines: string[] = [];
+  for (const raw of world.split(/\n+/)) {
+    const m = /^\s*(?:Light|Recent)\s+news\b[^:]*:\s*(.+)$/i.exec(raw);
+    if (!m?.[1]) continue;
+    const fact = m[1].trim();
+    // An honest "no news came back" line is not a source to summarise.
+    if (!fact || /^unavailable/i.test(fact)) continue;
+    lines.push(fact);
+  }
+  return lines.join('\n');
+}
+
 function latinWords(text: string): string[] {
   return text
     .toLowerCase()
