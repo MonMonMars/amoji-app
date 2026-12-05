@@ -357,7 +357,8 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-009 — News: summarise first, never dump the article
 
 - **Opened:** 2026-11-29 (first report), re-opened 2026-12-05
-- **Status:** in progress — the summarise-first half is done and verified; the **length** half is not
+- **Status:** in progress
+- **Scope note:** the summarise-first half is done and verified; the **length** half is not.
 - **2026-12-05 owner clarification — longer:** asked whether the length was right, the owner chose
   **longer, 4–5 sentences with more detail**. The shipped budget is 200 CJK chars / 3 beats, which
   produces the approved 126-character example. It must be widened to roughly 4–5 sentences while
