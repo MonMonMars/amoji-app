@@ -39,6 +39,7 @@ import {
   POKE_VOICE_CHIPS,
   POKE_VOICE_DEFAULT_FAMILY,
   POKE_VOICE_POOL,
+  pokeVoiceChipsFor,
 } from '../lib/poke-speech';
 import { LANGS, t } from '../lib/prefs';
 
@@ -54,10 +55,15 @@ const VIEWPORTS = [
 
 const noop = () => undefined;
 
-function markup(lang: 'en' | 'yue' | 'zh' | 'ja', pinnedClipId: string | null = null) {
+function markup(
+  lang: 'en' | 'yue' | 'zh' | 'ja',
+  pinnedClipId: string | null = null,
+  gender: 'female' | 'male' = 'female',
+) {
   return renderToStaticMarkup(
     <ChatIdlePokeRails
       lang={lang}
+      gender={gender}
       pinnedClipId={pinnedClipId}
       onPick={noop}
       onAuto={noop}
@@ -180,32 +186,51 @@ describe('numbered chips: idle left, poke voice right', () => {
     expect(html).toContain('data-testid="chat-rail-idle-auto"');
   });
 
-  it('keeps the owner-selected poke chips (2/6/7) and drops the deleted ones', () => {
-    // Owner 2026-12-05: "keep 2 , 6, 7 … delete others … move in new poke
-    // voice for me to select." The numbers stay the owner's old numbers, so the
-    // new voices continue at 8–11 instead of renumbering 2/6/7 to 1/2/3.
-    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([2, 6, 7, 8, 9, 10, 11]);
-    expect(POKE_VOICE_CHIPS.map((c) => c.variant)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  it('keeps 2/6/7/8, deletes 9, and continues the owner numbers at 10–15', () => {
+    // Owner 2026-12-06 round 2: "2, 6,7,8 sound good. Keep them. 9 sound bad.
+    // Delete 9. 10,11 have no sound. Please add another round". Numbers stay
+    // the owner's, so nothing is renumbered; 9 is gone and 12–15 are new.
+    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([2, 6, 7, 8, 10, 11, 12, 13, 14, 15]);
+    expect(POKE_VOICE_CHIPS.map((c) => c.variant)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(POKE_VOICE_CHIPS.map((c) => c.family)).toEqual([
-      'oh', 'huh', 'gasp', 'ah', 'grunt', 'argh', 'ow',
+      'oh', 'huh', 'gasp', 'ah', 'argh', 'ow', 'ouch', 'smile', 'giggle', 'ha',
     ]);
-    // The four families the owner deleted are NOT on the rail any more.
-    for (const gone of ['ouch', 'what', 'yelp', 'arrr']) {
+    // The old families the owner deleted (2026-12-05) plus chip 9 (`grunt`).
+    for (const gone of ['what', 'yelp', 'arrr', 'grunt']) {
       expect(POKE_VOICE_CHIPS.map((c) => c.family), gone).not.toContain(gone);
     }
+    // `ouch` is back ONLY as chip 12, with different takes from old chip 1;
+    // the deleted CMA00449 performance is never reused.
+    expect(POKE_VOICE_CHIPS.filter((c) => c.family === 'ouch').map((c) => c.n)).toEqual([12]);
+    expect(POKE_VOICE_CHIPS.find((c) => c.family === 'ouch')?.takes.female?.code).toBe('CMA00623');
     // Owner 2026-12-01: the same sounds answer a poke anywhere, so a chip must
     // not carry a body zone at all.
     expect(POKE_VOICE_CHIPS.some((c) => 'zone' in c)).toBe(false);
     // The default "poke voice" is chip 2 (`oh`), one line to flip to gasp.
     expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
     expect(POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY)?.n).toBe(2);
-    const html = markup('en');
-    for (const n of [2, 6, 7, 8, 9, 10, 11]) {
-      expect(html, `poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
+
+    // The owner tests on a female character: all ten chips must render.
+    const female = markup('en', null, 'female');
+    for (const n of [2, 6, 7, 8, 10, 11, 12, 13, 14, 15]) {
+      expect(female, `female poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
     }
-    for (const n of [1, 3, 4, 5, 12]) {
-      expect(html, `deleted poke chip ${n}`).not.toContain(`data-testid="chat-rail-poke-${n}"`);
+    for (const n of [1, 3, 4, 5, 9]) {
+      expect(female, `deleted poke chip ${n}`).not.toContain(`data-testid="chat-rail-poke-${n}"`);
     }
+
+    // A male character renders only chips with a male take — never a silent
+    // chip, and never another gender's recording. 7/8/13/14/15 have no male take.
+    const male = markup('en', null, 'male');
+    for (const n of [2, 6, 10, 11, 12]) {
+      expect(male, `male poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
+    }
+    for (const n of [7, 8, 13, 14, 15]) {
+      expect(male, `male must not render silent chip ${n}`).not.toContain(
+        `data-testid="chat-rail-poke-${n}"`,
+      );
+    }
+    expect(male).toContain('data-poke-rail-gender="male"');
   });
 
   it('one chip = one distinct recorded performance, never one sound twice', () => {
@@ -219,20 +244,23 @@ describe('numbered chips: idle left, poke voice right', () => {
     expect(new Set(takes.map((x) => x.file)).size).toBe(takes.length);
   });
 
-  it('keeps the 7 poke chips in a compact non-scrolling grid', () => {
+  it('scrolls ten female poke chips without dropping or shrinking a target', () => {
+    // The right rail was a non-scrolling 7-chip grid. The owner's "another
+    // round" makes it ten for a female character, which cannot fit the 360 px
+    // band on a 320×568 phone (10 × 40 px = 400 px), so it now scrolls with
+    // the same 44 px targets and the same bottom fade as the 25-chip left rail.
     const src = read('components/ChatIdlePokeRails.tsx');
-    const pokeGroup = src.slice(
-      src.indexOf('data-testid="chat-rails-poke"'),
-      src.indexOf('{POKE_VOICE_CHIPS.map'),
-    );
+    const pokeGroup = src.slice(src.indexOf('data-testid="chat-rails-poke"'));
     expect(pokeGroup.length).toBeGreaterThan(0);
-    // The owner asked for a non-scrolling grid: the right rail must not be a
-    // scroll container (the left rail may scroll when 25 chips are on it).
-    expect(pokeGroup).not.toContain('overflow-y-auto');
-    expect(pokeGroup).not.toContain('chat-rail-scroll');
-    expect(pokeGroup).toContain('overflow-visible');
-    // …and it must physically fit: 7 tap targets inside the rail band.
-    expect(POKE_VOICE_CHIPS).toHaveLength(7);
+    expect(pokeGroup).toContain('overflow-y-auto');
+    expect(pokeGroup).toContain('chat-rail-scroll');
+    // The rendered list is the gender-filtered one, so a chip with no take for
+    // the character on stage is never in the DOM.
+    expect(src).toContain('const pokeChips = pokeVoiceChipsFor(gender);');
+    expect(pokeGroup).toContain('pokeChips.map');
+    // Ten chips are really there for the gender the owner tests on.
+    expect(pokeVoiceChipsFor('female')).toHaveLength(10);
+    expect(POKE_VOICE_CHIPS).toHaveLength(10);
     for (const [width, height] of [
       [320, 568],
       [375, 667],
@@ -240,10 +268,19 @@ describe('numbered chips: idle left, poke voice right', () => {
       [430, 932],
     ] as const) {
       const layout = chatRailLayout({ width, height });
-      expect(
-        layout.columnHeight,
-        `${width}×${height}: 7 chips need ${7 * layout.hitPx}px`,
-      ).toBeGreaterThanOrEqual(7 * layout.hitPx);
+      // A single tap target always fits and is never shrunk below the 40 px
+      // floor. On a 320×568 phone the ten-chip stack (10 × 40 px = 400 px)
+      // overflows the 360 px band, which is exactly why the rail scrolls.
+      expect(layout.columnHeight, `${width}×${height}: one chip fits`).toBeGreaterThanOrEqual(
+        layout.hitPx,
+      );
+      expect(layout.hitPx).toBeGreaterThanOrEqual(40);
+      if (width === 320) {
+        expect(
+          layout.columnHeight,
+          `${height}: the 400px stack must overflow the ${layout.columnHeight}px band`,
+        ).toBeLessThan(10 * layout.hitPx);
+      }
     }
   });
 
@@ -371,7 +408,7 @@ describe('rail accessibility and localisation', () => {
     }
     const labels = [...en.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1]);
     // 2 group labels + auto + every idle + every poke. All non-empty.
-    expect(labels.length).toBeGreaterThanOrEqual(2 + 1 + listIdlePickerRows().length + 7);
+    expect(labels.length).toBeGreaterThanOrEqual(2 + 1 + listIdlePickerRows().length + 10);
     for (const label of labels) expect(label?.trim().length).toBeGreaterThan(0);
     // Each chip names its number, its pose and its situation.
     const rows = listIdlePickerRows();

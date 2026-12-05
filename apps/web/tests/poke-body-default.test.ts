@@ -69,10 +69,13 @@ describe('body poke answers rail chip 2 (`oh`) — J-036', () => {
   });
 
   it('never crosses gender — a missing take is silence, not the other take', () => {
-    // `oh` has both takes today, so prove the mechanism on a family that does
-    // not: a female-only family must have NO male take at all.
-    expect(pokeReactionTake('grunt', 'male')).toBeNull();
-    expect(pokeReactionTake('argh', 'female')).toBeNull();
+    // `oh` has both takes, so prove the mechanism on families that do not:
+    // `gasp` / `smile` are female-only and must have NO male take at all.
+    // (10 `argh` and 11 `ow` were male-only until 2026-12-06; they now have
+    // genuine female takes, so they are not used to prove absence any more.)
+    expect(pokeReactionTake('gasp', 'male')).toBeNull();
+    expect(pokeReactionTake('smile', 'male')).toBeNull();
+    expect(pokeReactionTake('argh', 'female')).toBeTruthy();
     expect(recordedPokeClip('female', 'head')).toContain('_female_');
     expect(recordedPokeClip('female', 'head')).not.toContain('_male_');
     expect(recordedPokeClip('male', 'head')).toContain('_male_');

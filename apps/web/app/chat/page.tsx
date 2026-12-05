@@ -437,6 +437,7 @@ function ChatRoom() {
       {bootReady && !chromeHidden && !inStory && !leaving && (
         <ChatIdlePokeRails
           lang={prefs.lang}
+          gender={rosterGender(character.id)}
           pinnedClipId={pinnedIdle}
           onPick={pickIdle}
           onAuto={resumeAutoIdle}

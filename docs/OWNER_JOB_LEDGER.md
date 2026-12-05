@@ -80,6 +80,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | shipped, awaiting phone |
 | `J-032` | Frozen revision marker — stale service-worker bundles | done |
 | `J-035` | Right poke rail: keep 2/6/7, delete 1/3/4/5, add new voices | shipped, awaiting phone |
+| `J-037` | Right poke rail round 2: delete 9, fix silent 10/11, add 12–15 | shipped, awaiting phone |
 
 ---
 
@@ -1266,6 +1267,52 @@ This table is a regenerated index, not the record. The numbered rows below are p
   then tap the rail. **Not done** until that phone row exists. A selectable poke-voice **panel** is
   still not on `main` (the `J-029` files remain uncommitted and quarantined); this row only makes the
   default honest, it does not re-enable that panel.
+
+### J-037 — Right poke rail round 2: delete chip 9, fix silent 10/11, add 12–15
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "Poke voice button on the right. 2, 6,7,8 sound good. Keep them. 9 sound bad. Delete 9. 10,11 have no sound. Please add another round" (quoted verbatim).
+- **What was wrong:** chips 10 (`argh`, `CMA00645`) and 11 (`ow`, `CMA00561`) shipped with a **male take only**. The owner tests on a female character, and the `J-024` / `J-029` gender rule says a family with no take for the character's gender plays **nothing** rather than borrowing the other gender's recording. So 10/11 were behaving as designed — and looked broken. Chip 9 (`grunt`) was a female `CMA00624` take the owner rejected by ear.
+- **Approach for 10/11 (chosen):** genuine female takes already in `CMA_REACTION_GALLERY`, not substitution. `argh` female is **`CMA00469`** (`CMA00469_universal_female_arrr.mp3`, the CC0 "Ouch! Ow! Arggh! take3 argh" recording already catalogued as `arrr`); `ow` female is **`CMA00500`** (`CMA00500_universal_female_ouch.mp3`, the CC0 "ow voice 1" recording already catalogued as `ouch`). Neither clip is used by another chip, so Rule 3's distinct-speaker rule is kept. A family with both genders can no longer go silent for either.
+- **Before → after (owner numbers kept, nothing renumbered):**
+
+  | n | family | female take | male take | state |
+  |---|---|---|---|---|
+  | 2 | `oh` | `CMA00480` | `CMA00560` | kept exactly |
+  | 6 | `huh` | `CMA00496` | `CMA00498` | kept exactly |
+  | 7 | `gasp` | `CMA00483` | — | kept exactly |
+  | 8 | `ah` | `CMA00557` | — | kept exactly |
+  | 9 | `grunt` | `CMA00624` | — | **deleted** |
+  | 10 | `argh` | **`CMA00469`** (was none) | `CMA00645` | **fixed** |
+  | 11 | `ow` | **`CMA00500`** (was none) | `CMA00561` | **fixed** |
+  | 12 | `ouch` | `CMA00623` | `CMA00566` | **new** |
+  | 13 | `smile` | `CMA00354` | — | **new** |
+  | 14 | `giggle` | `CMA00364` | — | **new** |
+  | 15 | `ha` | `CMA00350` | — | **new** |
+
+  13–15 are female-only because the gallery has no male smile/giggle/ha recording; the owner tests on a female character, and the guard below means a male character never sees a silent version of them.
+- **Silent chips are now structurally impossible:** `pokeVoiceChipsFor(gender)` filters `POKE_VOICE_CHIPS` to chips that have a take for the character on stage, and `ChatIdlePokeRails` maps **that** list (`const pokeChips = pokeVoiceChipsFor(gender)`), not the full chip list. A chip without a recording is never mounted, so it cannot be tapped and cannot be silent. `pokeRailSfxPath` still returns `null` for a stale caller asking for a missing take, preserving the `abort_family` rule — the other gender's clip is never substituted. The right rail also scrolls now: ten female chips (10 × 40 px = 400 px) do not fit the 360 px band on a 320×568 phone, and no target was shrunk or dropped.
+- **Changed:** `apps/web/lib/cma-reaction-gallery.ts` (chip table, `smile`/`giggle`/`ha` families, `CMA00624` dropped from `CMA_REACTION_NEW_POKE_CLIPS`, new `pokeReactionSfxForGender`), `apps/web/lib/poke-speech.ts` (`pokeVoiceChipsFor`, ten-chip `POKE_VOICE_CHIPS`), `apps/web/components/ChatIdlePokeRails.tsx` (gender prop, filtered chips, scrolling right rail), `apps/web/app/chat/page.tsx` (pass `rosterGender`), `apps/web/lib/poke-rail-sfx.ts` (stale-caller null, comments), `apps/web/lib/poke-voice-picker.ts` + `components/PokeVoicePicker.tsx` (takes-based options, `labelText` for new families), `apps/web/docs/cma-reaction-sfx-gallery.md`. Binaries: **none added** — every referenced MP3 was already tracked on `origin/main`, verified with `git ls-files --error-unmatch`; `CMA00624_universal_female_grunt.mp3` is deliberately left on disk, unreferenced.
+- **Tests:** rewrote `tests/poke-rail-select.test.ts` to pin chip 9 gone, 2/6/7/8 exact, 10/11 female takes, 12–15, no duplicate family/code/file per gender, every take a real MP3 within `POKE_REACTION_MS`, and the filtered list contains no silent chip; updated `tests/chat-rails.test.tsx` (female 10 chips / male 5, scroll), `tests/poke-rail-j035.test.ts` (legacy deletion guard), `tests/cma-reaction-gallery.test.ts` and `tests/voice-reaction-cma-numbered.test.ts` (130 gallery), `tests/poke-body-default.test.ts`, `tests/poke-speech-idle-gate.test.ts`, `tests/poke-voice-picker.test.tsx`.
+- **Evidence:** (pre-deploy) the eight affected suites =
+  **94 passed**; `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision bumped to
+  **`r2026-12-05.371`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`
+  (`var CACHE = 'amoji-r2026-12-05.371'`); origin was at `.370`.
+- **Not green, stated plainly (Rule 13):** full `npm test -- --run` on this worktree =
+  **482 files passed, 2 failed; 3774 passed, 2 failed, 8 skipped**. Both failures are **pre-existing
+  on `origin/main`** and in files this row did not touch: `tests/ambient-no-hum.test.ts` (BGM
+  teardown source-started assertion) and `tests/string-table-hygiene.test.ts` (orphan
+  `chatSoundOffTitle` / `chatSoundOffBody` keys owned by the in-flight `PreChatAudioGate` work).
+  `npx tsc --noEmit` likewise reports 13 pre-existing errors in `components/PreChatAudioGate.tsx`
+  and duplicate `posePicker*` keys in `lib/prefs.ts`; **none** are in this row's files. Both files
+  are on the shared-tree "do not edit" list, so they were left untouched.
+- **Live proof (Rule 12):** filled in after deploy in the change log below.
+- **Remains:** owner phone check on a **female** character — tap 2, 6, 7, 8, 10, 11, 12, 13, 14, 15
+  and confirm every one sounds, that 9 is gone, and that 10/11 are no longer silent. Then check a
+  male cast character sees only 2, 6, 10, 11, 12 (no silent buttons). **Merged is not done** until
+  that phone row exists.
 
 ---
 

@@ -16,9 +16,10 @@
 //    never speak them as sentences;
 //  - a tap REPLACES the previous rail clip (`playVoiceClipOverlay` is a single
 //    overlay slot that stops the old audio first), so rapid taps cannot stack;
-//  - a gender with no recorded take plays NOTHING. Never fall back to the other
-//    gender's clip (owner 2026-12-05: "Skip that sound for male characters
-//    entirely");
+//  - a gender with no recorded take is NOT RENDERED on the rail (owner
+//    2026-12-06: "10,11 have no sound. Please …"), and if a stale caller asks
+//    for it anyway it plays NOTHING. Never fall back to the other gender's clip
+//    (owner 2026-12-05: "Skip that sound for male characters entirely");
 //  - body-hit pokes keep their existing spoken behaviour (playPokeBurst).
 
 import {
@@ -34,7 +35,8 @@ import { playVoiceClipOverlay } from './play-voice-clip';
 
 /**
  * Resolve a rail chip's SFX path, or `null` when that chip has no recording for
- * this character's gender (silence is the accepted behaviour, not a bug).
+ * this character's gender. The rail does not render such a chip (see
+ * `pokeVoiceChipsFor`); `null` here is the stale-caller safety net.
  *
  * `gender` is the character ON STAGE — pass `rosterGender(character.id)` from
  * lib/cast-adjust.ts. Defaults to female so a caller with no character id keeps
