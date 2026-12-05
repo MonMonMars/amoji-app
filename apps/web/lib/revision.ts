@@ -1357,7 +1357,7 @@
 //   not the feed body read aloud (owner 2026-12-05).
 // · Owner job ledger + operating rules recorded in docs, with a parity test.
 //   No service-worker logic change; CACHE moves so returning clients re-fetch.
-export const APP_REVISION = 'r2026-12-05.365';
+export const APP_REVISION = 'r2026-12-05.366';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
