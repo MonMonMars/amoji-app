@@ -156,7 +156,7 @@ describe('poke SFX ordering (impact first)', () => {
       )
       .replace(/\/\/[^\n]*/g, '');
     const speakAt = burst.indexOf('speak(');
-    const clipAt = burst.indexOf('lineQueue.enqueue(');
+    const clipAt = burst.indexOf('enqueueSpeechJob(');
     expect(speakAt).toBeGreaterThan(-1);
     expect(clipAt).toBeGreaterThan(-1);
     expect(clipAt).toBeLessThan(speakAt);
@@ -170,9 +170,10 @@ describe('poke SFX ordering (impact first)', () => {
       voice.indexOf('export function playLaughBurst'),
     );
     // The marker moved from "POKE INTERRUPTS SPEECH" (2026-11-23) to the
-    // 2026-11-29 owner decision: sound always, words only when she is idle.
-    expect(burst).toMatch(/OWNER 2026-11-29/);
-    expect(burst).toMatch(/THE SFX ALWAYS PLAYS/);
+    // 2026-11-29 "never cut her" decision and now to the 2026-12-07 priority +
+    // resume contract: the clip sounds alone, then the reply continues.
+    expect(burst).toMatch(/OWNER 2026-12-07/);
+    expect(burst).toMatch(/THE SFX ALWAYS PLAYS, ALONE/);
     expect(burst).toContain('POKE_REACTION_MS');
   });
 
@@ -182,7 +183,7 @@ describe('poke SFX ordering (impact first)', () => {
       voice.indexOf('export function playPokeBurst'),
       voice.indexOf('export function playLaughBurst'),
     );
-    const clipAt = burst.indexOf('lineQueue.enqueue(');
+    const clipAt = burst.indexOf('enqueueSpeechJob(');
     const drainAt = burst.indexOf('drainSpeech()');
     expect(drainAt).toBeGreaterThan(clipAt);
   });
@@ -209,12 +210,13 @@ describe('poke SFX ordering (impact first)', () => {
 });
 
 /**
- * Owner decision (2026-11-29, explicit, supersedes the 2026-11-23 cut):
- * "no need response if the character is talking a topic, just let her keep
- * continue talking." A poke therefore must NOT interrupt anything; the impact
- * uses the parallel overlay channel so her sentence is not even delayed.
+ * Owner 2026-12-07, superseding the 2026-11-29 "never cut her" decision:
+ * "the poke voice now overlap with the talking, please show the poke first and
+ * continue the talking after the poke voice. never over lap"
+ * A poke therefore CUTS the utterance, plays the clip alone, and the reply
+ * continues — the cut + resume pair lives in voice.ts, not in the handler.
  */
-describe('poke never interrupts her (owner decision)', () => {
+describe('poke has priority, then the reply continues (owner 2026-12-07)', () => {
   function burstBody(): string {
     const voice = readFileSync(join(here, '../lib/voice.ts'), 'utf8');
     return voice.slice(
@@ -223,23 +225,33 @@ describe('poke never interrupts her (owner decision)', () => {
     );
   }
 
-  it('has no speech teardown at all', () => {
+  it('cuts through the priority + resume hold, not a bare stop', () => {
     const burst = burstBody().replace(/\/\/[^\n]*/g, '');
-    expect(burst).not.toContain('interruptSpeechForPoke');
+    // The handler asks for the shared contract; it does not tear speech down
+    // itself (a bare stop here would drop the reply).
+    expect(burst).toContain('playPokeSfxPriority');
     expect(burst).not.toContain('stopSpeaking');
     expect(burst).not.toContain('lineQueue.interrupt');
     expect(burst).not.toContain('capturePokeResume');
     expect(burst).not.toContain('pokeResume');
-    // The impact while she talks is the parallel one-shot channel.
-    expect(burst).toContain('playVoiceClipOverlay');
+
+    const voice = readFileSync(join(here, '../lib/voice.ts'), 'utf8');
+    const helper = voice.slice(
+      voice.indexOf('export function playPokeSfxPriority'),
+      voice.indexOf('export function playPokeBurst'),
+    );
+    // Cut first, then the clip, then continue — one shared implementation.
+    expect(helper).toContain('pauseSpeechForOverlay');
+    expect(helper).toContain('playVoiceClipOverlay');
+    expect(helper).toContain('resumeSpeechAfterOverlay');
   });
 
   it('reads her state before touching the serial queue', () => {
     const burst = burstBody();
     const gate = burst.indexOf('isSpeaking()');
     expect(gate).toBeGreaterThan(-1);
-    expect(gate).toBeLessThan(burst.indexOf('lineQueue.enqueue('));
-    expect(burst).toContain('lineQueue.pending()');
+    expect(gate).toBeLessThan(burst.indexOf('enqueueSpeechJob('));
+    expect(burst).toContain('speechPending()');
     expect(burst).toContain('isLibraryClipAudible()');
   });
 
@@ -270,7 +282,7 @@ describe('poke never interrupts her (owner decision)', () => {
         voice.indexOf('function performSpeak('),
       )
       .replace(/\/\/[^\n]*/g, '');
-    expect(speakBody).toContain('lineQueue.enqueue(');
+    expect(speakBody).toContain('enqueueSpeechJob(');
     expect(speakBody).not.toContain('lineQueue.interrupt');
     expect(speakBody).not.toContain('stopSpeaking');
     expect(speakBody).not.toContain('stopVoiceClip');

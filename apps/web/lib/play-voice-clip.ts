@@ -120,6 +120,25 @@ export function playVoiceClip(file: string, caption: string, onPlay?: () => void
 let overlay: HTMLAudioElement | null = null;
 /** Resolved url of the element holding the overlay slot (for re-warming). */
 let overlayUrl: string | null = null;
+let overlayTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * How long the overlay may own the speaker before it is cut and reported done.
+ * Poke clips finish inside POKE_REACTION_MS (1.2s); this only exists so a clip
+ * whose load never fires `error` or `ended` cannot deadlock the resumed speech.
+ */
+export const OVERLAY_CLIP_FALLBACK_MS = 8_000;
+
+export interface OverlayClipOptions {
+  /**
+   * The clip is over and the speaker is free: fired on `ended`, on `error`, or
+   * by the load-failure fallback. NOT fired when a newer overlay replaces it or
+   * `stopVoiceClipOverlay()` drops it — that clip never owned the speaker.
+   */
+  onEnded?: () => void;
+  /** Override for tests; defaults to {@link OVERLAY_CLIP_FALLBACK_MS}. */
+  endFallbackMs?: number;
+}
 
 /**
  * Preloaded elements for overlay clips, keyed by resolved url.
@@ -203,20 +222,26 @@ function rebuildWarmLater(url: string | null): void {
 }
 
 /**
- * Play one clip OVER whatever is already sounding.
+ * Play one clip over the speaker (the poke SFX).
  *
- * Used by the poke SFX when she is mid-line or mid-performance: the poke must
- * be heard at t=0, but it must not cut, delay or reorder her speech. So this
- * path never touches the serial speech queue, the `current` gesture clip, or
- * lip sync (a non-speech impact must not drive her mouth).
+ * The speech queue is NOT cut here — the caller that needs priority cuts it
+ * first (`pauseSpeechForOverlay` in voice.ts), starts this, and resumes the
+ * queue from `onEnded`. That ordering is the contract: the utterance is already
+ * stopped before this starts, so the two can never be audible together. This
+ * path still never touches the `current` gesture clip or lip sync (a non-speech
+ * impact must not drive her mouth).
  *
  * Reuses the warmed element for a known path (`currentTime` reset to 0), so a
  * tap after warm-up starts from memory. The single-slot rule is unchanged: the
  * previous overlay is stopped before the new one starts, so rapid taps replace
- * rather than stack.
+ * rather than stack, and only the LAST clip reports `onEnded`.
  */
-export function playVoiceClipOverlay(file: string): void {
-  if (typeof Audio === 'undefined') return;
+export function playVoiceClipOverlay(file: string, opts?: OverlayClipOptions): void {
+  if (typeof Audio === 'undefined') {
+    // No element to wait for — report done at once so a queue never stalls.
+    opts?.onEnded?.();
+    return;
+  }
   stopVoiceClipOverlay();
   const url = assetUrl(file);
   const audio = takeWarm(url) ?? new Audio(url);
@@ -225,29 +250,38 @@ export function playVoiceClipOverlay(file: string): void {
   applyPlaybackVolume(audio);
   // A recycled element sits at its end; every overlay clip starts at t=0.
   try { audio.currentTime = 0; } catch { /* not seekable yet (stub) */ }
-  audio.onended = () => {
+  let done = false;
+  const finish = (cut: boolean) => {
+    if (done) return;
+    done = true;
+    // Replaced/stopped under us: this element no longer owns the speaker, and
+    // `overlayTimer` now belongs to the newer clip.
     if (overlay !== audio) return;
+    if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
     overlay = null;
     overlayUrl = null;
-    releaseWarm(url, audio);
+    audio.onended = null;
+    audio.onerror = null;
+    if (cut) {
+      // A timed-out / failed clip must not keep sounding under resumed speech.
+      try { audio.pause(); } catch { /* ignore */ }
+      // Do NOT re-warm here: a 404 would rebuild the same failing element forever.
+      try { audio.src = ''; } catch { /* ignore */ }
+    } else {
+      releaseWarm(url, audio);
+    }
+    opts?.onEnded?.();
   };
-  audio.onerror = () => {
-    if (overlay !== audio) return;
-    overlay = null;
-    overlayUrl = null;
-    // Do NOT re-warm here: a 404 would rebuild the same failing element forever.
-    try { audio.src = ''; } catch { /* ignore */ }
-  };
-  void startHtmlAudioOnDefaultSpeakers(audio, 'gesture-safe').catch(() => {
-    if (overlay !== audio) return;
-    overlay = null;
-    overlayUrl = null;
-    releaseWarm(url, audio);
-  });
+  audio.onended = () => finish(false);
+  audio.onerror = () => finish(true);
+  // A dead load that never fires `ended` still resumes the talk.
+  overlayTimer = setTimeout(() => finish(true), opts?.endFallbackMs ?? OVERLAY_CLIP_FALLBACK_MS);
+  void startHtmlAudioOnDefaultSpeakers(audio, 'gesture-safe').catch(() => finish(true));
 }
 
-/** Drop the overlay impact (never called by stopSpeaking — it is not speech). */
+/** Drop the overlay clip without reporting it ended (it was replaced). */
 export function stopVoiceClipOverlay(): void {
+  if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
   const audio = overlay;
   const url = overlayUrl;
   overlay = null;
@@ -262,6 +296,7 @@ export function stopVoiceClipOverlay(): void {
 
 /** Test helper — drop the warm pool between vitest cases. */
 export function resetVoiceClipWarmForTests(): void {
+  if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
   warmById.clear();
   warmWanted.clear();
   overlay = null;

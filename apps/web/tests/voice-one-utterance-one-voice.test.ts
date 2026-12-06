@@ -9,16 +9,17 @@
  * first chunk was still talking therefore swapped the speaker for the second:
  *   chunk 1 tl = en-GB, chunk 2 tl = en-US   (one reply, two speakers)
  * The poke continuation used to re-speak the line through speak() with no
- * memory of the voice it started in. That continuation is gone (owner
- * 2026-11-29: a poke must not cut her at all), so the poke case now proves the
- * opposite invariant: the line she is on is never cut or rebuilt.
+ * memory of the voice it started in. Since 2026-12-07 a poke DOES cut the line
+ * (priority + resume), so the poke case proves the invariant that matters: the
+ * resumed job is the SAME SpeechJob, carrying the pin it started with — never a
+ * rebuilt utterance that re-reads the picker mid-reply.
  *
  * Now ChatPanel opens one SpeechUtterance per reply, its first chunk captures
  * the choice id, and every later chunk derives `tl` / Edge id / delivery gender
  * from that same id. This suite pins:
  *   1. a mid-reply pick does NOT change the rest of the reply, and the NEXT
  *      reply does use the new pick;
- *   2. a poke mid-reply leaves the running line (and its speaker) untouched;
+ *   2. a poke mid-reply resumes the interrupted line in its original voice;
  *   3. the wiring that makes (1) and (2) true cannot be removed silently.
  */
 import { readFileSync } from 'node:fs';
@@ -75,13 +76,30 @@ vi.mock('../lib/edge-tts', () => ({
   resetEdgeHealth: () => {},
 }));
 
+const pokeEnds: Array<() => void> = [];
+
 vi.mock('../lib/play-voice-clip', () => ({
   isVoiceClipPlaying: () => false,
   playGestureClipSync: () => {},
   playVoiceClip: () => Promise.resolve(),
-  playVoiceClipOverlay: () => {},
+  playVoiceClipOverlay: (_file: string, opts?: { onEnded?: () => void }) => {
+    if (opts?.onEnded) pokeEnds.push(opts.onEnded);
+  },
   stopVoiceClip: () => {},
 }));
+
+// Sound ON: a poke with an audible impact cuts the line (priority + resume).
+// In the node env the real `sfxEnabled()` is false, which would make the poke
+// deliberately silent AND non-cutting.
+vi.mock('../lib/sfx', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/sfx')>();
+  return {
+    ...actual,
+    sfxEnabled: () => true,
+    sfxVoiceHold: () => {},
+    sfxVoiceRelease: () => {},
+  };
+});
 
 async function flush(): Promise<void> {
   for (let i = 0; i < 32; i += 1) await Promise.resolve();
@@ -93,6 +111,7 @@ async function teardown(): Promise<void> {
   vi.clearAllTimers();
   vi.useRealTimers();
   gttsCalls.length = 0;
+  pokeEnds.length = 0;
   resetVoicePicks();
 }
 
@@ -182,7 +201,7 @@ describe('a poke never re-speaks the reply in another voice', () => {
 
   afterEach(teardown);
 
-  it('leaves the line she is on untouched when the pick changes mid-reply', async () => {
+  it('resumes the interrupted line in the voice it started with, not the new pick', async () => {
     const voice = await import('../lib/voice');
     saveVoicePick('en', VOICE_A);
 
@@ -195,15 +214,20 @@ describe('a poke never re-speaks the reply in another voice', () => {
     saveVoicePick('en', VOICE_B);
     voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });
     await flush();
-
-    // No reaction line and no rebuild: the SAME job still owns the speaker, in
-    // the voice the reply started with (a poke is SFX only mid-utterance).
+    // Cut first: nothing spoken over the impact.
     expect(gttsCalls).toHaveLength(1);
-    expect(gttsCalls[0]!.opts.tl).toBe(TL_A);
 
-    gttsCalls[0]!.resolve();
+    // The clip ends and the SAME job continues — in the voice the reply
+    // started with, never re-picked mid-utterance.
+    pokeEnds.at(-1)!();
     await flush();
-    expect(gttsCalls).toHaveLength(1);
+    expect(gttsCalls).toHaveLength(2);
+    expect(gttsCalls[1]!.text).toBe('The answer she is still giving.');
+    expect(gttsCalls[1]!.opts.tl).toBe(TL_A);
+
+    gttsCalls[1]!.resolve();
+    await flush();
+    expect(gttsCalls).toHaveLength(2);
   }, 20_000);
 });
 
@@ -242,11 +266,21 @@ describe('wiring: one reply opens one utterance and threads it through every chu
     expect((perf.match(/effectiveVoiceChoiceId\(/g) ?? []).length).toBe(1);
   });
 
-  it('a poke no longer snapshots a reply to continue it', () => {
-    // Owner 2026-11-29: a poke must not cut the reply at all, so the snapshot
-    // that fed the old resume is gone — there is nothing to re-name.
+  it('a poke resume re-enqueues the SAME job, pin included — never a re-named copy', () => {
+    // The 2026-12-07 priority+resume contract keeps the old defect out: no
+    // re-speak by rebuilding an utterance and re-picking a voice.
     expect(voiceSrc).not.toContain('capturePokeResume');
     expect(voiceSrc).not.toContain('pokeResume');
     expect(voiceSrc).not.toContain('speechUtteranceFor(head.lang');
+
+    const resume = voiceSrc.slice(
+      voiceSrc.indexOf('export function resumeSpeechAfterOverlay'),
+      voiceSrc.indexOf('export function stopSpeaking('),
+    );
+    // The snapshot holds the job object (with its captured voicePin) and puts
+    // it back on the queue unchanged; context loss drops it instead.
+    expect(resume).toContain('for (const job of held.jobs) lineQueue.enqueue(job)');
+    expect(resume).toContain('chatSpeechGateOpen()');
+    expect(resume).toContain('voiceOutputAllowed()');
   });
 });
