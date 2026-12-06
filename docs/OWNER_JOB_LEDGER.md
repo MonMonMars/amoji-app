@@ -82,6 +82,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-035` | Right poke rail: keep 2/6/7, delete 1/3/4/5, add new voices | shipped, awaiting phone |
 | `J-037` | Pages red — reconcile #712/#713 so the site deploys again | done |
 | `J-038` | Right poke rail round 2: delete 9, fix silent 10/11, add 12–15 | shipped, awaiting phone |
+| `J-039` | Poke voice 2 late against the poke move — preload, not a long recording | shipped, awaiting phone |
 
 ---
 
@@ -1410,6 +1411,74 @@ This table is a regenerated index, not the record. The numbered rows below are p
   male cast character sees only 2, 6, 10, 11, 12 (no silent buttons). **Merged is not done** until
   that phone row exists.
 
+### J-039 — Poke voice 2 sounds late against the poke move (preload, not a long recording)
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "The poke voice 2. Now is a bit delayed according to the poke move. I believe is the mp4 is too long at the beginning. Please try and trim a little bit at the beginning of poke voice 2 during the poke move." (quoted verbatim)
+- **Measured before anything was cut (Rule 13 — the recording is not the cause):** chip 2's female
+  take `CMA00480_universal_female_oh.mp3` is **0.236 s / 5,058 bytes**. Its per-10 ms RMS is already
+  **-38.6 dB in the first window** and crosses **-35 dB at 10 ms**; `silencedetect` at -25/-30/-35/
+  -40 dB (`d=0.02`) finds **no leading silence**. There is no beginning to trim — cutting 20 ms would
+  be inaudible and risk the vowel. **No trim was applied to this file**, and saying so is the honest
+  answer to "the mp4 is too long at the beginning".
+- **Every rail take measured** (same method, time from first byte to the first 10 ms window above
+  -35 dBFS). Nine takes did have more than 30 ms of inaudible lead-in and were trimmed to leave one
+  10 ms pre-attack window (only audio quieter than -40 dB was removed, never the first consonant):
+
+  | n | gender | file | onset before | onset after | bytes before → after |
+  |---|---|---|---|---|---|
+  | 2 | female | `CMA00480` | 10 ms | **untouched** | 5,058 |
+  | 2 | male | `CMA00560` | 110 ms | 20 ms | 15,507 → 14,254 |
+  | 6 | female | `CMA00496` | 40 ms | 20 ms | 6,312 → 6,313 |
+  | 6 | male | `CMA00498` | 90 ms | 20 ms | 7,148 → 5,895 |
+  | 7 | female | `CMA00483` | 0 ms | untouched | 4,640 |
+  | 8 | female | `CMA00557` | 100 ms | 10 ms | 7,984 → 6,731 |
+  | 10 | female | `CMA00469` | 10 ms | untouched | — |
+  | 10 | male | `CMA00645` | 120 ms | 40 ms | 11,327 → 10,075 |
+  | 11 | female | `CMA00500` | 10 ms | untouched | — |
+  | 11 | male | `CMA00561` | 100 ms | 10 ms | 8,402 → 6,731 |
+  | 12 | female | `CMA00623` | 0 ms | untouched | — |
+  | 12 | male | `CMA00566` | 120 ms | 20 ms | 11,327 → 9,657 |
+  | 13 | female | `CMA00354` | 70 ms | 20 ms | 12,229 → 11,394 |
+  | 14 | female | `CMA00364` | 40 ms | 20 ms | 14,704 → 14,287 |
+  | 15 | female | `CMA00350` | 20 ms | untouched | — |
+
+  Chip 10 male still measures 40 ms: that take is a slow-blooming "aarrrgh" whose breath is audible
+  before -35 dB, so cutting further would take real performance, not silence. All trims are valid
+  128 kbps / 44.1 kHz mono MP3s (LAME re-encode, ID3v2 header + frame sync verified, zero decode
+  errors); the originals remain in git history.
+- **What was actually late:** `playVoiceClipOverlay` built a **brand-new `Audio` and assigned its
+  `src` at tap time**, with nothing preloaded. On a phone that is a network fetch (the clips are not
+  in the service-worker pre-cache) plus decode before the first sample — the 100–400 ms heard as
+  "late against the move". The early warm only fetched chip 2 into the HTTP cache for the body poke;
+  the rail's other chips and a decoded element were never prepared.
+- **Changed:** `apps/web/lib/play-voice-clip.ts` — module-level warm pool keyed by resolved url;
+  `warmVoiceClipOverlay` / `warmVoiceClipOverlays` build the element with `preload = 'auto'` and
+  `load()`, **never `play()`** (so warming needs no gesture and cannot breach autoplay).
+  `playVoiceClipOverlay` takes the warmed element (`currentTime = 0`, volume re-applied) and only
+  falls back to `new Audio` when the path was never warmed. The single overlay slot is unchanged, so
+  a rapid tap still stops/clears the previous clip. `stopVoiceClipOverlay` keeps its exact contract
+  (pause, null handlers, clear `src`); because clearing `src` discards the decoded buffer it rebuilds
+  a warm spare one task later (deferred so the tap that just replaced the clip is not handed a
+  microsecond-old element), while a clip that ends naturally is recycled into the pool.
+  `apps/web/lib/poke-rail-sfx.ts` — `pokeRailSfxPaths(gender)` lists exactly the takes the on-stage
+  gender can play (via `pokeReactionSfxForGender`, no other gender's file) and `warmPokeRailSfx`.
+  `apps/web/app/chat/page.tsx` — silent warm on `[bootReady, character.id]`.
+- **Not touched:** `POKE_VOICE_IN_CHAT_ENABLED`; no animation lead to fix
+  (`apps/web/lib/poke-voice-motion-sync.ts` does not exist in this repo, so the audio has no
+  configured motion offset to align to).
+- **Evidence:** `npx tsc --noEmit` clean; `npm test -- --run` = **485 test files passed, 3,788 passed,
+  8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok. New `apps/web/tests/poke-rail-preload.test.ts`
+  (12 tests: warm builds one silent element per on-stage take, idempotent, tap reuses it at
+  `currentTime` 0, cold tap still plays, rapid taps replace with one sounding, natural end recycles,
+  stop clears but leaves a spare, chip 2 female byte-identical, the nine trims and their before/after
+  onsets, MP3 still valid, chat mount warm effect). Revision **`r2026-12-05.372`**.
+- **Live proof (Rule 12):** filled in after deploy.
+- **Remains:** owner phone check — tap 2 and the other chips on the **move**; the sound should now
+  coincide with the poke rather than trail it. If it is still late, the remaining cost is browser
+  media start-up on that device, not the file (the recording answers in 10 ms).
+
 ---
 
 ## Change log (this file)
@@ -1426,3 +1495,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-05 | Appended `J-036` (body poke answers chip 2 `oh`; the `J-035` default was declared but never read by `recordedPokeClip`). `J-035` is left exactly as its author wrote it. |
 | 2026-12-06 | Appended `J-037` (Pages red after #712/#713: migrate the stale flat-`PokeReactionSfx` consumers to the new `takes` shape, de-duplicate `posePicker*`, fix the `markChatAudioReady` call, restore the dropped pin lookup and picker mount). Set to `done` after the live fetch: PR #714 / `17d9057b`, Pages run `47587509067` success, live `r2026-12-05.370` + `var CACHE = 'amoji-r2026-12-05.370'`. |
 | 2026-12-06 | Appended `J-038` (right poke rail round 2: delete chip 9, give 10/11 genuine female takes, add 12–15, render only chips a gender can play). The stranded commit wrote it as `J-037`; renumbered here because the build repair took that id. Merged after #714 onto the repaired `main`: `poke-voice-picker.ts` and `voice-clips.ts` keep the repair's structure, and two round-2 test assertions were aligned to it. |
+| 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |

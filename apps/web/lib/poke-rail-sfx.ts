@@ -28,10 +28,12 @@ import {
 } from './poke-speech';
 import {
   cmaReactionPath,
+  pokeReactionSfxForGender,
   pokeReactionTake,
   type PokeReactionGender,
+  type PokeReactionTake,
 } from './cma-reaction-gallery';
-import { playVoiceClipOverlay } from './play-voice-clip';
+import { playVoiceClipOverlay, warmVoiceClipOverlays } from './play-voice-clip';
 
 /**
  * Resolve a rail chip's SFX path, or `null` when that chip has no recording for
@@ -61,4 +63,31 @@ export function playPokeRailSfx(
 ): void {
   const path = pokeRailSfxPath(variant, gender);
   if (path) playVoiceClipOverlay(path);
+}
+
+/**
+ * Every rail clip path this character gender can play, in rail order.
+ *
+ * `pokeReactionSfxForGender` already drops families with no take for the
+ * gender, so this list is exactly what the on-stage character's chips can
+ * sound — no silent-path prefetch, no other gender's recording.
+ */
+export function pokeRailSfxPaths(gender: PokeReactionGender = 'female'): string[] {
+  return pokeReactionSfxForGender(gender)
+    .map((sfx) => sfx.takes[gender])
+    .filter((take): take is PokeReactionTake => take != null)
+    .map((take) => cmaReactionPath(take.file));
+}
+
+/**
+ * Preload the rail's takes ahead of the first tap (owner 2026-12-06: "poke
+ * voice 2 … a bit delayed according to the poke move").
+ *
+ * The delay was not the recording's beginning (chip 2 female has 10 ms of
+ * lead-in); it was the tap-time fetch of an unloaded MP3. Warming is silent —
+ * it never calls `play()` — so it is safe on mount and needs no gesture.
+ * Call on chat mount and whenever the on-stage character/gender changes.
+ */
+export function warmPokeRailSfx(gender: PokeReactionGender = 'female'): void {
+  warmVoiceClipOverlays(pokeRailSfxPaths(gender));
 }
