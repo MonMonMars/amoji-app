@@ -417,11 +417,12 @@ export type StrKey =
   | 'gateMicGateBody' | 'gateMicStateIdle' | 'gateMicStateAsking'
   | 'gateMicStateBusy' | 'gateMicStateNoDevice' | 'gateMicStateError'
   | 'gateMicAsking' | 'gateMicReask' | 'gateMicAllowAria' | 'gateMicReaskAria'
-  | 'gateMicFixTitle' | 'gateMicFixChrome' | 'gateMicFixIphone' | 'gateMicFixNote'
+  | 'gateMicFixTitle' | 'gateMicFixChrome' | 'gateMicFixChromeGlobal' | 'gateMicFixWindows'
+  | 'gateMicFixIphone' | 'gateMicFixNote'
   | 'gateMicBusyHint' | 'gateMicNoDeviceHint' | 'gateMicErrorHint'
   // Honest "can this browser actually hear me?" self-test at the door.
   | 'gateSpeechIdle' | 'gateSpeechChecking' | 'gateSpeechOk' | 'gateSpeechBlocked'
-  | 'gateSpeechUnsupported' | 'gateSpeechBusy' | 'gateSpeechNoDevice'
+  | 'gateSpeechUnsupported' | 'gateSpeechServiceOff' | 'gateSpeechBusy' | 'gateSpeechNoDevice'
   | 'gateSpeechUnreachable' | 'gateSpeechError'
   | 'gateVoiceTitle' | 'gateVoiceStateOn' | 'gateVoiceStateOff' | 'gateVoiceOn'
   | 'gateVoiceOnAria' | 'gateItemDone' | 'gateItemNeedsYou'
@@ -1747,10 +1748,10 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     ja: 'マイクの準備ができました。',
   },
   gateMicDenied: {
-    en: 'The browser is holding an old “no” for the microphone. Typing still works — the steps below re-open it.',
-    yue: '瀏覽器記住咗舊嘅「唔允許」。打字一樣得——下面嘅步驟可以開返。',
-    zh: '浏览器记住了旧的「不允许」。打字仍然可用——下面的步骤可以重新打开。',
-    ja: 'ブラウザが古い「許可しない」を覚えています。入力は使えます——下の手順で開き直せます。',
+    en: 'The browser is holding an old “no” for the microphone, and the app cannot override it. Typing still works — the steps below re-open it.',
+    yue: '瀏覽器記住咗舊嘅「唔允許」，App 冇權蓋過佢。打字一樣得——下面嘅步驟可以開返。',
+    zh: '浏览器记住了旧的「不允许」，应用无法覆盖它。打字仍然可用——下面的步骤可以重新打开。',
+    ja: 'ブラウザが古い「許可しない」を覚えており、アプリ側では解除できません。入力は使えます——下の手順で開き直せます。',
   },
   gateMicUnsupported: {
     en: 'This browser cannot take speech input — on iPhone use Safari, which can. Typing works the same.',
@@ -1823,16 +1824,28 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     ja: 'ブラウザにもう一度マイクを確認する',
   },
   gateMicFixTitle: {
-    en: 'If the browser will not open it',
-    yue: '如果瀏覽器唔肯開',
-    zh: '如果浏览器不肯打开',
-    ja: 'ブラウザが開かないとき',
+    en: 'The browser is blocking the microphone — the app cannot override it',
+    yue: '瀏覽器封鎖咗個咪高峰——App 冇權蓋過佢',
+    zh: '浏览器阻止了麦克风——应用无法覆盖它',
+    ja: 'ブラウザがマイクをブロックしています——アプリ側では解除できません',
   },
   gateMicFixChrome: {
-    en: 'On Chrome (computer): tap the mic or padlock icon at the left of the address bar, set Microphone to Allow, then reload this page.',
-    yue: '電腦 Chrome：撳網址欄左邊個咪或者鎖頭圖示，將「咪高峰」設做「允許」，然後重新載入呢一頁。',
-    zh: '电脑 Chrome：点地址栏左边的麦克风或锁形图标，把「麦克风」设为「允许」，然后重新加载此页面。',
-    ja: 'パソコンの Chrome：アドレスバー左のマイク／鍵アイコンを押し、「マイク」を「許可」にしてから、このページを再読み込みします。',
+    en: 'On Chrome (computer), step 1: click the mic or padlock icon at the left of the address bar, set Microphone to Allow, then reload this page.',
+    yue: '電腦 Chrome 第 1 步：撳網址欄左邊個咪或者鎖頭圖示，將「咪高峰」設做「允許」，然後重新載入呢一頁。',
+    zh: '电脑 Chrome 第 1 步：点地址栏左边的麦克风或锁形图标，把「麦克风」设为「允许」，然后重新加载此页面。',
+    ja: 'パソコンの Chrome 手順 1：アドレスバー左のマイク／鍵アイコンを押し、「マイク」を「許可」にしてから、このページを再読み込みします。',
+  },
+  gateMicFixChromeGlobal: {
+    en: 'Step 2 — no Allow option? Open chrome://settings/content/microphone, turn on “Sites can ask to use your microphone”, and remove this site from “Not allowed”.',
+    yue: '第 2 步——冇「允許」揀？開 chrome://settings/content/microphone，開返「網站可以要求使用你嘅咪高峰」，再將呢個網站喺「不允許」度移走。',
+    zh: '第 2 步——没有「允许」选项？打开 chrome://settings/content/microphone，开启「网站可以请求使用你的麦克风」，并把此网站从「不允许」中移除。',
+    ja: '手順 2——「許可」がない場合：chrome://settings/content/microphone を開き、「サイトにマイクの使用を許可する」をオンにして、このサイトを「ブロック」から外します。',
+  },
+  gateMicFixWindows: {
+    en: 'Step 3 — on Windows: Settings › Privacy & security › Microphone → turn on Microphone access and “Let desktop apps access your microphone”.',
+    yue: '第 3 步——Windows：設定 › 私隱與安全性 › 咪高峰 → 開「咪高峰存取」同「讓桌面應用程式存取你嘅咪高峰」。',
+    zh: '第 3 步——Windows：设置 › 隐私和安全性 › 麦克风 → 开启「麦克风访问」和「允许桌面应用访问你的麦克风」。',
+    ja: '手順 3——Windows：設定 › プライバシーとセキュリティ › マイク → 「マイクへのアクセス」と「デスクトップアプリにマイクへのアクセスを許可する」をオンにします。',
   },
   gateMicFixIphone: {
     en: 'On iPhone Safari: tap the “aA” at the left of the address bar → Website Settings → Microphone → Allow, then reload.',
@@ -1841,10 +1854,10 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     ja: 'iPhone の Safari：アドレスバー左の「aA」→「Webサイト設定」→「マイク」→「許可」にして、再読み込みします。',
   },
   gateMicFixNote: {
-    en: 'Nothing else needs changing. This only clears an old “no” the browser remembered.',
-    yue: '其他嘢唔使改。呢步只係清走瀏覽器記住咗嘅舊「唔允許」。',
-    zh: '其他都不用改。这一步只是清掉浏览器记住的旧「不允许」。',
-    ja: 'ほかの設定を変える必要はありません。ブラウザが覚えている古い「許可しない」を消すだけです。',
+    en: 'These are the only places that can lift a browser block — the app has no way to grant itself the microphone. Nothing else needs changing.',
+    yue: '只有呢幾個地方可以解開瀏覽器嘅封鎖——App 冇辦法自己批准用咪。其他嘢唔使改。',
+    zh: '只有这几个地方能解除浏览器的封锁——应用无法自己授予麦克风权限。其他都不用改。',
+    ja: 'ブラウザのブロックを解除できるのはこれらの設定だけです。アプリ側でマイクを許可することはできません。ほかの設定を変える必要はありません。',
   },
   gateMicBusyHint: {
     en: 'Nothing is blocked — the mic is just in use. Close the other app, then tap again.',
@@ -1884,10 +1897,16 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     ja: 'マイクは使えます——彼女に声が届きます。',
   },
   gateSpeechBlocked: {
-    en: 'Microphone blocked — allow it in this site’s settings, then test again.',
-    yue: '咪高峰被封鎖——喺呢個網站嘅設定度允許返，再試一次。',
-    zh: '麦克风被阻止——请在此网站的设置中允许，然后重新测试。',
-    ja: 'マイクがブロックされています——このサイトの設定で許可してから、もう一度テストしてください。',
+    en: 'Microphone blocked by the browser — the app cannot override it. Follow the steps below, then test again.',
+    yue: '咪高峰俾瀏覽器封鎖咗——App 冇權蓋過佢。照下面嘅步驟做，再試一次。',
+    zh: '麦克风被浏览器阻止——应用无法覆盖它。请按下面的步骤操作，然后重新测试。',
+    ja: 'マイクがブラウザにブロックされています——アプリ側では解除できません。下の手順を行ってから、もう一度テストしてください。',
+  },
+  gateSpeechServiceOff: {
+    en: 'Speech recognition is turned off for this browser — this is not the site’s microphone permission. Allow this site’s mic, and if this is a managed computer, check that your organisation has not disabled speech recognition; or type instead.',
+    yue: '呢個瀏覽器嘅語音識別關咗——呢個唔係網站嘅咪高峰權限。允許呢個網站用咪；如果係公司管理嘅電腦，就要檢查公司有冇停用語音識別；或者打字。',
+    zh: '此浏览器的语音识别已关闭——这不是网站的麦克风权限。请允许此网站使用麦克风；如果这是公司管理的电脑，请检查公司是否禁用了语音识别；或者打字。',
+    ja: 'このブラウザの音声認識がオフになっています——サイトのマイク権限とは別の設定です。このサイトのマイクを許可し、会社管理のパソコンなら会社が音声認識を無効にしていないか確認してください。入力でも構いません。',
   },
   gateSpeechUnsupported: {
     en: 'This browser cannot do speech input — on iPhone use Safari, or type instead.',

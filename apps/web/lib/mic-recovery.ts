@@ -119,11 +119,109 @@ function isStandalonePwa(): boolean {
 export interface MicIssueCopy {
   title: string;
   body: string;
+  /**
+   * Ordered recovery steps, plain sentences. Non-empty for a permission block,
+   * where the browser's own settings are the only thing that can lift it — the
+   * app cannot override a block the browser already recorded.
+   */
+  steps: string[];
   /** label for the in-place re-probe button, or null when it cannot help */
   retry: string | null;
   /** label for the reload button, or null when a reload would not help */
   reload: string | null;
 }
+
+/**
+ * Which settings screen a denial can actually be fixed on. The owner's report
+ * ("Pc chrome" + "blocked / no option to allow") is a desktop-Chrome block, so
+ * the copy must name Chrome's own site controls, Chrome's global mic switch,
+ * and the Windows privacy toggle — not an iPhone Settings path.
+ */
+export type MicPlatform = 'chrome-desktop' | 'apple' | 'other';
+
+export function micPlatform(): MicPlatform {
+  if (typeof navigator === 'undefined') return 'other';
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'apple';
+  // Desktop Chrome/Chromium (Edge is Chromium too and uses the same settings
+  // screens); `Mobile`/`Android` are excluded so an Android phone is not sent
+  // to a desktop chrome:// path.
+  if (/Chrome\/|Chromium\//i.test(ua) && !/Mobile|Android|iPhone|iPad|iPod/i.test(ua)) {
+    return 'chrome-desktop';
+  }
+  return 'other';
+}
+
+/**
+ * Browser/OS recovery path for a hard desktop-Chrome block, in order.
+ * `chrome://settings/content/microphone` is a literal URL in every language.
+ */
+const DENIED_CHROME_STEPS: Record<Lang, string[]> = {
+  en: [
+    'Click the mic or padlock icon at the left of the address bar → Microphone → Allow.',
+    'No Allow option? Open chrome://settings/content/microphone, turn on “Sites can ask to use your microphone”, and remove this site from “Not allowed”.',
+    'On Windows: Settings › Privacy & security › Microphone → turn on Microphone access and “Let desktop apps access your microphone”.',
+    'Reload this page, then tap Try again.',
+  ],
+  yue: [
+    '撳網址欄左邊個咪或者鎖頭圖示 →「咪高峰」→「允許」。',
+    '冇「允許」揀？開 chrome://settings/content/microphone，開返「網站可以要求使用你嘅咪高峰」，再將呢個網站喺「不允許」度移走。',
+    'Windows：設定 › 私隱與安全性 › 咪高峰 → 開「咪高峰存取」同「讓桌面應用程式存取你嘅咪高峰」。',
+    '重新載入呢一頁，再撳「再試一次」。',
+  ],
+  zh: [
+    '点地址栏左侧的麦克风或锁形图标 →「麦克风」→「允许」。',
+    '没有「允许」选项？打开 chrome://settings/content/microphone，开启「网站可以请求使用你的麦克风」，并把此网站从「不允许」中移除。',
+    'Windows：设置 › 隐私和安全性 › 麦克风 → 开启「麦克风访问」和「允许桌面应用访问你的麦克风」。',
+    '重新加载此页面，然后点「重试」。',
+  ],
+  ja: [
+    'アドレスバー左のマイク／鍵アイコンを押し、「マイク」→「許可」にします。',
+    '「許可」がない場合は chrome://settings/content/microphone を開き、「サイトにマイクの使用を許可する」をオンにして、このサイトを「ブロック」から外します。',
+    'Windows：設定 › プライバシーとセキュリティ › マイク → 「マイクへのアクセス」と「デスクトップアプリにマイクへのアクセスを許可する」をオンにします。',
+    'このページを再読み込みしてから「再試行」を押します。',
+  ],
+};
+
+/** Recovery steps on a non-Apple, non-Chrome browser (Firefox, Edge-branded, …). */
+const DENIED_OTHER_STEPS: Record<Lang, string[]> = {
+  en: [
+    'Open your browser’s site settings for this page and set Microphone to Allow.',
+    'Reload this page, then tap Try again.',
+  ],
+  yue: [
+    '去瀏覽器嘅網站設定，將呢一頁嘅「咪高峰」設做「允許」。',
+    '重新載入呢一頁，再撳「再試一次」。',
+  ],
+  zh: [
+    '打开浏览器的网站设置，把此页面的「麦克风」设为「允许」。',
+    '重新加载此页面，然后点「重试」。',
+  ],
+  ja: [
+    'ブラウザのサイト設定で、このページの「マイク」を「許可」にします。',
+    'このページを再読み込みしてから「再試行」を押します。',
+  ],
+};
+
+/** A desktop-Chrome block gets its own title/body, not the generic browser note. */
+const DENIED_CHROME: Record<Lang, { title: string; body: string }> = {
+  en: {
+    title: 'Chrome is blocking the microphone',
+    body: 'Chrome has this site’s microphone set to Block, so it does not even ask — and this app cannot override a browser block. Only Chrome (or Windows) can undo it. Do these in order, then tap Try again.',
+  },
+  yue: {
+    title: 'Chrome 封鎖咗個咪高峰',
+    body: 'Chrome 將呢個網站嘅咪高峰設咗做「封鎖」，所以連問都唔會問——App 冇權蓋過瀏覽器嘅封鎖。只有 Chrome（或者 Windows）可以解返。照下面次序做，再撳「再試一次」。',
+  },
+  zh: {
+    title: 'Chrome 阻止了麦克风',
+    body: 'Chrome 已把此网站的麦克风设为「阻止」，所以连询问都不会出现——应用无法覆盖浏览器的封锁。只有 Chrome（或 Windows）能解除。请按顺序操作，然后点「重试」。',
+  },
+  ja: {
+    title: 'Chrome がマイクをブロックしています',
+    body: 'Chrome がこのサイトのマイクを「ブロック」に設定しているため、確認すら表示されません。アプリ側でブラウザのブロックを解除することはできません。Chrome（または Windows）でのみ解除できます。順番に操作してから「再試行」を押してください。',
+  },
+};
 
 type CopyKey = 'no-speech-api' | 'unavailable' | 'denied' | 'service-blocked' | 'service-unreachable' | 'busy' | 'no-device' | 'constraint' | 'error';
 
@@ -181,19 +279,19 @@ const COPY: Record<CopyKey, Record<Lang, { title: string; body: string }>> = {
   denied: {
     en: {
       title: 'The microphone is blocked',
-      body: 'Your browser remembered “Don’t allow”, so it will not ask again. Allow it here: {settings} — then reload this page.',
+      body: 'Your browser remembered “Don’t allow”, so it will not ask again — and the app cannot override a browser block. Allow it here: {settings} — then reload this page.',
     },
     yue: {
       title: '咪高峰被封鎖',
-      body: '瀏覽器記住咗「不允許」，唔會再問。去呢度開返：{settings}，然後重新載入呢一頁。',
+      body: '瀏覽器記住咗「不允許」，唔會再問——App 冇權蓋過瀏覽器嘅封鎖。去呢度開返：{settings}，然後重新載入呢一頁。',
     },
     zh: {
       title: '麦克风被阻止',
-      body: '浏览器记住了「不允许」，不会再询问。请在这里允许：{settings}，然后重新加载此页面。',
+      body: '浏览器记住了「不允许」，不会再询问——应用无法覆盖浏览器的封锁。请在这里允许：{settings}，然后重新加载此页面。',
     },
     ja: {
       title: 'マイクがブロックされています',
-      body: 'ブラウザが「許可しない」を記憶しており、もう確認しません。ここで許可してください：{settings} — そのあとページを再読み込みします。',
+      body: 'ブラウザが「許可しない」を記憶しており、もう確認しません——アプリ側でブラウザのブロックは解除できません。ここで許可してください：{settings} — そのあとページを再読み込みします。',
     },
   },
   'service-blocked': {
@@ -373,22 +471,37 @@ export function micDictationPath(lang: Lang, apple: boolean): string {
 export function micIssueCopy(
   issue: MicIssue,
   lang: Lang,
-  opts?: { apple?: boolean; standalone?: boolean },
+  opts?: { apple?: boolean; standalone?: boolean; platform?: MicPlatform },
 ): MicIssueCopy {
   const key = KEY[issue];
   const text = COPY[key][lang] ?? COPY[key].en;
   const apple = opts?.apple ?? (typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
   const standalone = opts?.standalone ?? isStandalonePwa();
+  // Explicit apple:false keeps a platform test deterministic; otherwise the
+  // live device decides, so a desktop-Chrome block names Chrome's own screens.
+  const platform: MicPlatform =
+    opts?.platform ?? (opts?.apple === true ? 'apple' : opts?.apple === false ? 'other' : micPlatform());
   // A site-permission denial and a switched-off dictation service need two
   // different Settings screens — naming the mic toggle for both sent the owner
   // to a setting that was already on.
   const settings = issue === 'service-blocked'
     ? micDictationPath(lang, apple)
     : micSettingsPath(lang, apple, standalone);
-  const body = text.body.replace('{settings}', settings);
+  const chromeBlock = issue === 'denied' && platform === 'chrome-desktop';
+  const title = chromeBlock ? DENIED_CHROME[lang].title : text.title;
+  const body = chromeBlock ? DENIED_CHROME[lang].body : text.body.replace('{settings}', settings);
+  const steps =
+    issue === 'denied'
+      ? platform === 'chrome-desktop'
+        ? DENIED_CHROME_STEPS[lang]
+        : platform === 'other'
+          ? DENIED_OTHER_STEPS[lang]
+          : []
+      : [];
   return {
-    title: text.title,
+    title,
     body,
+    steps,
     retry: micIssueRetryable(issue) ? LABEL[lang].retry : null,
     reload: micIssueNeedsReload(issue) ? LABEL[lang].reload : null,
   };

@@ -8,14 +8,12 @@
 // language. Ten buttons, one sound.
 //
 // Now the row is driven by tts-button-registry, which is gated on the engine
-// audit: a dead or unbundled engine cannot appear here. Some languages end up
-// with exactly one button — Japanese and Cantonese each have a single Google
-// speaker, and every Google speaker this app ships is female — and when that
-// happens the row says so plainly instead of inventing a pitched-down "male"
-// or three identical pitch variants. An Add button pulls optional test-pool
-// voices for the current language.
+// audit: a dead or unbundled engine cannot appear here. A button whose speaker
+// this row cannot make genuinely different is REMOVED (owner 2026-12-05:
+// "Delete the duplicate buttons") — never rendered twice with a note. An Add
+// button pulls optional test-pool voices for the current language.
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   distinctHostedButtons,
   selectRelayVoiceButtons,
@@ -32,6 +30,8 @@ import {
   showsFreeTierLimitNote,
   voiceAddRemaining,
 } from '../lib/voice-capability';
+import { loadVoices, onVoicesChanged, type RawVoice } from '../lib/browser-voices';
+import { currentPlatform, planRenderedRow } from '../lib/voice-synth-plan';
 import { playVoiceGreeting } from '../lib/voice';
 import { saveVoicePick, voicePickFor, activeVoiceChoice } from '../lib/voice-picks';
 import { isDevMode, devMark } from '../lib/dev-mode';
@@ -55,23 +55,44 @@ export default function TtsVoiceRow({
   const [showAll, setShowAll] = useState(false);
   const [showDev] = useState(() => typeof window !== 'undefined' && isDevMode());
   const [addNote, setAddNote] = useState<string | null>(null);
+  // The device voice list, so a button the platform cannot give its OWN
+  // speaker to is REMOVED from the row instead of rendered as a second label
+  // over the same woman (owner 2026-12-05: "Delete the duplicate buttons").
+  const [deviceVoices, setDeviceVoices] = useState<readonly RawVoice[] | null>(null);
+  const platform = useMemo(() => currentPlatform(), []);
+
+  useEffect(() => {
+    let alive = true;
+    void loadVoices().then((list) => { if (alive) setDeviceVoices(list); });
+    const off = onVoicesChanged((list) => { if (alive) setDeviceVoices(list); });
+    return () => { alive = false; off(); };
+  }, []);
 
   // gTTS speakers first, then the relay male buttons (Edge neural). The male
   // array is empty when no relay is configured, so a missing relay adds no
   // button at all. When the relay is configured but cannot speak right now
   // (breaker open, no male device voice) the button renders disabled with a
   // reason instead of offering a dead option.
-  // Without the relay, a second hosted button with the same Google `tl`
-  // speaker is the same woman behind another label, so it is withheld here
-  // too. The registry keeps every id; only the rendered row is trimmed.
+  // Without the relay, two hosted buttons with the same speaker are one woman
+  // behind two labels. The row is trimmed BEFORE rendering: the duplicate is
+  // absent, not annotated.
   const relayUp = edgeRelayAvailable();
+  const plannedLocales = showAll ? (['yue', 'zh', 'ja', 'en'] as const) : ([lang] as const);
+  const omitted = new Set(plannedLocales.flatMap((locale) => planRenderedRow({
+    locale,
+    relayAvailable: relayUp,
+    hosted: distinctHostedButtons(locale, relayUp),
+    male: selectRelayVoiceButtons(locale),
+    voices: deviceVoices ?? [],
+    platform,
+  }).omitted));
   const hosted = showAll
     ? (['yue', 'zh', 'ja', 'en'] as const).flatMap((locale) => distinctHostedButtons(locale, relayUp))
     : distinctHostedButtons(lang, relayUp);
   const buttons: Array<TtsButtonVoice | RelayVoiceButton> = [
     ...hosted,
     ...(showAll ? selectRelayVoiceButtons() : selectRelayVoiceButtons(lang)),
-  ];
+  ].filter((button) => !omitted.has(button.id));
   // A pin can name a relay male voice that is not rendered right now (relay
   // cleared, or the Edge breaker tripped). Only honour pins whose button is
   // actually on screen, otherwise no button would look selected.

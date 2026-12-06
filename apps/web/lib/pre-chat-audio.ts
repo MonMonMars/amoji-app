@@ -3,8 +3,59 @@
 import { isDevMode } from './dev-mode';
 import { isMasterMuted, setMasterMuted } from './master-mute';
 
+/**
+ * Session record of what the owner chose at the door. This is a NOTE, not a
+ * gate: it is never read to decide whether the door still needs asking. See
+ * the readiness comment below for why reading it was a bug.
+ */
 export const CHAT_AUDIO_READY_KEY = 'amoji.chatAudio.ready.v1';
 export const CHAT_AUDIO_PRIOR_MUTE_KEY = 'amoji.chatAudio.priorMasterMute.v1';
+
+/** Did the owner say "I heard her" ('yes') or come in without sound ('no')? */
+export type ChatAudioEntry = 'yes' | 'no';
+
+/**
+ * READINESS IS PER DOCUMENT LOAD — deliberately in memory only.
+ *
+ * The browser's audio unlock (and its "this document has had a user gesture"
+ * flag) dies with the document. A reload, a PWA relaunch or a bfcache restore
+ * therefore loses the unlock while a `sessionStorage` flag survives — so the
+ * room would mount "already ready", never get the tap that unlocks sound, and
+ * every voice line / music cue / one-shot would be refused silently. The owner
+ * reported exactly that: "Now have no voice and no sound at all."
+ *
+ * So the flag lives in module scope: a new document starts with `null` and the
+ * door is asked again. `pagehide` clears it as well, for the bfcache case where
+ * the module survives but the document did not really stay live.
+ */
+let entryThisLoad: ChatAudioEntry | null = null;
+let skippedThisLoad = false;
+let pagehideArmed = false;
+const listeners = new Set<() => void>();
+
+function emit(): void {
+  for (const cb of [...listeners]) {
+    try {
+      cb();
+    } catch {
+      /* one bad subscriber must not stop the rest */
+    }
+  }
+}
+
+function resetThisLoad(): void {
+  entryThisLoad = null;
+  skippedThisLoad = false;
+  try {
+    if (typeof window !== 'undefined') window.sessionStorage.removeItem(CHAT_AUDIO_READY_KEY);
+  } catch {
+    /* ignore */
+  }
+  emit();
+}
+
+/** Cold-start blocker → gate → room (ready) or room + honest "sound off". */
+export type ChatAudioGateState = 'boot' | 'gate' | 'ready' | 'off';
 
 export function canBypassChatAudioGate(): boolean {
   if (!isDevMode()) return false;
@@ -17,23 +68,75 @@ export function canBypassChatAudioGate(): boolean {
   }
 }
 
-export function hasChatAudioReady(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (canBypassChatAudioGate()) return true;
-  try {
-    return window.sessionStorage.getItem(CHAT_AUDIO_READY_KEY) === '1';
-  } catch {
-    return false;
-  }
+/**
+ * What /chat must render right now.
+ *  - 'boot'  — server / first paint; render an opaque blocker (never the room)
+ *  - 'gate'  — this document has not answered the door yet
+ *  - 'ready' — answered with sound on; the room may mount
+ *  - 'off'   — answered "no sound" or dismissed; the room mounts, honestly
+ */
+export function chatAudioGateState(): ChatAudioGateState {
+  if (typeof window === 'undefined') return 'boot';
+  if (canBypassChatAudioGate()) return 'ready';
+  if (entryThisLoad === 'yes') return 'ready';
+  if (entryThisLoad === 'no' || skippedThisLoad) return 'off';
+  return 'gate';
 }
 
-export function markChatAudioReady(): void {
-  if (typeof window === 'undefined') return;
+/** True once this document has answered the door (with or without sound). */
+export function hasChatAudioReady(): boolean {
+  const state = chatAudioGateState();
+  return state === 'ready' || state === 'off';
+}
+
+/**
+ * Called from a real gesture only: the gate's Enter tap, or the in-room
+ * "turn sound on" notice. Marking ready on mount was the pass-through bug — it
+ * declared audio unlocked before any gesture existed.
+ */
+export function markChatAudioReady(heard: ChatAudioEntry = 'yes'): void {
+  entryThisLoad = heard;
+  skippedThisLoad = false;
   try {
-    window.sessionStorage.setItem(CHAT_AUDIO_READY_KEY, '1');
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem(CHAT_AUDIO_READY_KEY, heard === 'yes' ? '1' : 'no');
+    }
   } catch {
     /* ignore */
   }
+  emit();
+}
+
+/**
+ * Escape hatch (gate crashed / owner dismissed). The room is never trapped:
+ * typing must always work. State becomes 'off' so the room says sound is off.
+ */
+export function skipChatAudioForThisLoad(): void {
+  skippedThisLoad = true;
+  entryThisLoad = null;
+  emit();
+}
+
+/** Forget this load's answer — asks the door again, in place (dev / recovery). */
+export function resetChatAudioGateForThisLoad(): void {
+  resetThisLoad();
+}
+
+/** Same-tab subscription for the /chat guard. */
+export function subscribeChatAudio(cb: () => void): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+  listeners.add(cb);
+  if (!pagehideArmed) {
+    pagehideArmed = true;
+    try {
+      window.addEventListener('pagehide', resetThisLoad);
+    } catch {
+      /* ignore */
+    }
+  }
+  return () => {
+    listeners.delete(cb);
+  };
 }
 
 export function stashPriorMasterMuteForChat(): void {

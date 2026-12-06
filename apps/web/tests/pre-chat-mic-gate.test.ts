@@ -72,8 +72,9 @@ describe('pre-chat gate: voice + microphone at the door', () => {
     // preOpenExtras must not start a recognizer over her own voice.
     expect(src).toContain('allowMic({ testSpeech: true })');
     expect(src).toContain('opts?.testSpeech');
-    // A granted permission is not proof; the probe can still fail.
-    expect(src).toMatch(/probe\.outcome === 'granted'[\s\S]*?setSpeechTest\(await probeSpeechInput\(lang\)\)/);
+    // A granted permission is not proof; the probe can still fail, and the
+    // detail form keeps the recognizer's own reason separate from a block.
+    expect(src).toMatch(/probe\.outcome === 'granted'[\s\S]*?probeSpeechInputDetail\(lang\)/);
   });
 
   it('states each self-test outcome in every language', () => {

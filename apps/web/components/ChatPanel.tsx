@@ -2919,6 +2919,16 @@ export default function ChatPanel({
         >
           <p className="font-semibold">🎤 {micCopy.title}</p>
           <p className="mt-0.5 text-amber-50/85">{micCopy.body}</p>
+          {micCopy.steps.length > 0 && (
+            <ol
+              data-testid="mic-issue-steps"
+              className="mt-1 list-decimal space-y-0.5 pl-4 text-amber-50/85"
+            >
+              {micCopy.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          )}
           <div className="mt-2 flex flex-wrap gap-2">
             {micCopy.retry && (
               <button

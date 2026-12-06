@@ -128,7 +128,9 @@ describe('in-chat idle picker rows (r282)', () => {
   it('the chat page lets a pin override content-driven rotation', () => {
     const chat = read('app/chat/page.tsx');
     expect(chat).toContain('idlePickFor(character.id)');
-    expect(chat).toContain('setIdleClip(pin ?? resolveChatAutoIdle(');
+    // J-025: a stored pose preview outranks the rail pin; with no preview the
+    // pin still outranks content-driven rotation (the ordering is explicit).
+    expect(chat).toContain('setIdleClip(preview ?? pin ?? resolveChatAutoIdle(');
     expect(chat).toMatch(/if \(pinnedIdleRef\.current\) return;/);
     expect(chat).toContain('saveIdlePick(character.id, clipId)');
     // The trigger lives in the room itself — two rails, never a sheet over her.

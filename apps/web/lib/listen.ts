@@ -85,11 +85,30 @@ export function probeSpeechInput(
   lang: string,
   opts?: { settleMs?: number; timeoutMs?: number },
 ): Promise<SpeechInputProbe> {
+  return probeSpeechInputDetail(lang, opts).then((detail) => detail.state);
+}
+
+/**
+ * The same probe with the recognizer's raw error code attached, so the gate can
+ * tell a per-site permission block (`not-allowed`) from the recognizer's own
+ * service being switched off (`service-not-allowed`). Both used to collapse to
+ * one "blocked" sentence, which sent the owner to the wrong settings screen.
+ */
+export interface SpeechInputProbeDetail {
+  state: SpeechInputProbe;
+  /** recognizer error code, when one was reported */
+  code?: string;
+}
+
+export function probeSpeechInputDetail(
+  lang: string,
+  opts?: { settleMs?: number; timeoutMs?: number },
+): Promise<SpeechInputProbeDetail> {
   const C = ctor();
-  if (!C) return Promise.resolve('unsupported');
+  if (!C) return Promise.resolve({ state: 'unsupported' });
   const settleMs = opts?.settleMs ?? 1_200;
   const timeoutMs = opts?.timeoutMs ?? 4_000;
-  return new Promise<SpeechInputProbe>((resolve) => {
+  return new Promise<SpeechInputProbeDetail>((resolve) => {
     const rec = new C();
     rec.lang = LANG_MAP[lang] ?? 'en-US';
     rec.interimResults = false;
@@ -99,13 +118,13 @@ export function probeSpeechInput(
     let started = false;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
     let hardTimer: ReturnType<typeof setTimeout> | undefined;
-    const finish = (result: SpeechInputProbe) => {
+    const finish = (state: SpeechInputProbe, code?: string) => {
       if (settled) return;
       settled = true;
       if (settleTimer) clearTimeout(settleTimer);
       if (hardTimer) clearTimeout(hardTimer);
       try { rec.abort(); } catch { /* already ended */ }
-      resolve(result);
+      resolve(code ? { state, code } : { state });
     };
     rec.onstart = () => {
       started = true;
@@ -118,10 +137,10 @@ export function probeSpeechInput(
       const code = e?.error ?? 'error';
       if (code === 'no-speech') { finish('ok'); return; }
       if (code === 'aborted') return;
-      if (code === 'network') { finish('unreachable'); return; }
-      if (code === 'not-allowed' || code === 'service-not-allowed') { finish('blocked'); return; }
-      if (code === 'audio-capture') { finish('busy'); return; }
-      finish('error');
+      if (code === 'network') { finish('unreachable', code); return; }
+      if (code === 'not-allowed' || code === 'service-not-allowed') { finish('blocked', code); return; }
+      if (code === 'audio-capture') { finish('busy', code); return; }
+      finish('error', code);
     };
     rec.onend = () => {
       // Ending with no error and no words is a normal quiet stretch once the
@@ -133,7 +152,10 @@ export function probeSpeechInput(
       rec.start();
     } catch (thrown) {
       const reason = recognitionReasonFromThrown(thrown);
-      finish(reason === 'not-allowed' ? 'blocked' : reason === 'audio-capture' ? 'busy' : 'error');
+      finish(
+        reason === 'not-allowed' ? 'blocked' : reason === 'audio-capture' ? 'busy' : 'error',
+        reason === 'not-allowed' ? 'not-allowed' : undefined,
+      );
     }
   });
 }

@@ -13,41 +13,52 @@
 //   • lib/sfx.ts    — the ambient scene bed (rain, fire, wind, crickets…)
 //
 // TARGET RELATIONSHIP (default 80 step; her voice is 0.80 linear ≈ −1.9 dBFS)
-//   idle, music bed : 0.30 × 0.80 × 0.55 = 0.132  ≈ −17.6 dBFS → −15.7 dB
-//   speaking        : 0.132 × 0.251 (−12 dB) = 0.033 ≈ −29.6 dBFS → −27.7 dB
+//   idle, music bed : 0.30 × 0.80 × 0.20 = 0.048  ≈ −26.4 dBFS → −24.4 dB
+//   speaking        : 0.048 × 0.178 (−15 dB) = 0.0085 ≈ −41.4 dBFS → −39.4 dB
 // Broadcast practice keeps music 15–20 dB under dialogue for intelligibility;
-// −16 dB idle with a further −12 dB while she speaks is inside that window and
-// leaves the bed clearly present but never competing with a word.
+// the owner (2026-12-05) asked for MORE than that — "much quieter — barely
+// audible under her voice" — so the idle bed now sits ~24 dB down and ducks a
+// further 15 dB while she speaks. Still resolvable when she is silent (≈−26
+// dBFS is a quiet room bed, not silence); effectively gone under a syllable.
 //
 // A sung performance (CLIP_BASE_GAIN.song, `voiceVol`) is foreground content,
 // not a bed: it keeps its level while idle, but it still ducks under a spoken
 // line so TTS is never masked by her own song.
 //
-// Headroom: peak voice 0.80 + ducked bed 0.033 + one-shot SFX ≤0.16 = 0.99
+// Headroom: peak voice 0.80 + ducked bed 0.0085 + one-shot SFX ≤0.16 = 0.97
 // worst case, and foley is voice-held for the speaking window (lib/sfx.ts
 // `sfxVoiceHold`), so the audible sum stays below full scale.
 
 export type BgmRole = 'bgmVol' | 'voiceVol';
 
-/** Idle trim applied to every music bed: 0.55 linear ≈ −5.2 dB. */
-export const BGM_IDLE_TRIM = 0.55;
+/**
+ * Idle trim applied to every music bed: 0.20 linear ≈ −14.0 dB.
+ *
+ * History: 0.55 (r2026-11-29.314) still read as "BGM too loud" to the owner
+ * on 2026-12-05, so this is the substantial cut, not a token nudge: 8.8 dB
+ * quieter at idle than the .364 ship. The owner's slider stays meaningful —
+ * this is one constant applied to every bed, not a magic number per call.
+ */
+export const BGM_IDLE_TRIM = 0.2;
 
 /** Same number in dB, derived so the two can never drift apart. */
 export const BGM_IDLE_TRIM_DB = 20 * Math.log10(BGM_IDLE_TRIM);
 
-/** Extra attenuation while she is speaking: −12 dB below the idle bed. */
-export const BGM_DUCK_DB = -12;
+/**
+ * Extra attenuation while she is speaking. −12 dB (r314) still left the bed
+ * audible under words, so 2026-12-05 takes it to −15 dB.
+ */
+export const BGM_DUCK_DB = -15;
 
-/** Linear form of {@link BGM_DUCK_DB} ≈ 0.251. */
+/** Linear form of {@link BGM_DUCK_DB} ≈ 0.178. */
 export const BGM_DUCK_FACTOR = Math.pow(10, BGM_DUCK_DB / 20);
 
 /**
  * Contract targets, in dB relative to her spoken voice at the default step.
- * The loudest idle bed measures −15.7 dB (inside the −15 dB target) and
- * −27.7 dB while she speaks (inside the −27 dB target).
+ * The loudest idle bed measures −24.4 dB and −39.4 dB while she speaks.
  */
-export const BGM_TARGET_IDLE_UNDER_VOICE_DB = -15;
-export const BGM_TARGET_SPEAKING_UNDER_VOICE_DB = -27;
+export const BGM_TARGET_IDLE_UNDER_VOICE_DB = -24;
+export const BGM_TARGET_SPEAKING_UNDER_VOICE_DB = -39;
 
 /** How often the speech-active signal is polled (see lib/bgm-duck.ts). */
 export const BGM_DUCK_POLL_MS = 100;
