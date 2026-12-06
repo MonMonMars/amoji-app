@@ -233,24 +233,29 @@ describe('ChatPanel keeps the hero mic recoverable', () => {
 
   it('clears the last error on every tap and re-probes in that tap', () => {
     const micFn = chat.slice(chat.indexOf('const mic = () => {'), chat.indexOf('const micCopy ='));
-    expect(micFn).toContain('setMicIssue(null)');
+    // Every tap re-enters the machine at `requesting`, which cannot carry a
+    // stale `failed` reason, so the control can never latch off.
+    expect(micFn).toContain("dispatchMic({ type: 'request' })");
     expect(micFn).toContain('reacquireMicForVoiceMode()');
     // Retry button calls the same mic() path, not a dead setState-only branch.
     expect(chat).toMatch(/data-testid="mic-issue-retry"[\s\S]*?onClick=\{\(\) => mic\(\)\}/);
   });
 
   it('explains a denial from the probe and from the recognizer onerror', () => {
-    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]*?setMicIssue\(probe\.issue \?\? 'denied'\)/);
+    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]{0,240}?dispatchMic\(\{ type: 'fail', issue: probe\.issue \?\? 'denied' \}\)/);
     expect(chat).toContain('onEnd: (reason)');
     expect(chat).toMatch(/onEnd: \(reason\)[\s\S]*?micIssueFromRecognitionError\(reason\)/);
-    // A failed probe must not leave listening stuck on.
-    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]*?setListening\(false\)/);
+    // A failed probe must not leave listening stuck on: a `failed` state is not
+    // `isMicLive`, so the orb goes dark by construction, not by a second flag.
+    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]{0,240}?dispatchMic\(\{ type: 'fail'/);
   });
 
   it('clears the notice on a successful open', () => {
     const begin = chat.slice(chat.indexOf('const beginVoiceMode'), chat.indexOf('const mic = () => {'));
-    expect(begin).toContain('setMicIssue(null)');
-    expect(begin).toContain('setMicDismissed(false)');
+    // `requesting → armed` is the only path to a lit orb, and neither branch of
+    // the union can hold a failure reason.
+    expect(begin).toContain("dispatchMic({ type: 'request' })");
+    expect(begin).toContain("dispatchMic({ type: 'opened' })");
   });
 
   it('does not let a stored "unsupported" gate record latch auto-open off', () => {
@@ -266,7 +271,7 @@ describe('ChatPanel keeps the hero mic recoverable', () => {
     expect(chat).toContain("document.addEventListener('visibilitychange', onVis)");
     expect(chat).toContain("window.addEventListener('pagehide', endIfLive)");
     expect(chat).toMatch(/if \(document\.hidden\) endIfLive\(\)/);
-    expect(chat).toMatch(/if \(micModeRef\.current\) endVoiceMode\(\)/);
+    expect(chat).toMatch(/if \(isMicLive\(micStateRef\.current\)\) endVoiceMode\(\)/);
   });
 });
 

@@ -301,6 +301,14 @@ import { getEntryGateRecord, micPreflightGrantedThisSession } from '../lib/entry
 import { reacquireMicForVoiceMode } from '../lib/mic-preflight';
 import { micIssueCopy, micEnvIssue, micIssueFromRecognitionError, type MicIssue } from '../lib/mic-recovery';
 import {
+  MIC_OFF,
+  isMicLive,
+  micFailedIssue,
+  transitionMic,
+  type MicEvent,
+  type MicState,
+} from '../lib/mic-machine';
+import {
   bindVoiceChatFocusLifecycle,
   duckExternalAudioForCompanion,
   enterVoiceChatAudioSession,
@@ -418,16 +426,31 @@ export default function ChatPanel({
   const speechCaptionRef = useRef('');
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [listening, setListening] = useState(false);
-  /** User turned voice mode off (distinct from pre-first-open idle). */
-  const [micDismissed, setMicDismissed] = useState(false);
   /**
-   * Why the last mic attempt failed — never a latch. Every tap and every new
-   * session clears it, so a denial or a transient error can never leave the
-   * hero mic as a dead button with no explanation (owner: "cannot turn on the
-   * mic button").
+   * The microphone lifecycle is ONE state machine (lib/mic-machine.ts):
+   * off | requesting | armed | listening | failed(reason).
+   *
+   * `listening`, `micIssue` and `micDismissed` below are DERIVED from this —
+   * they are no longer independent booleans. The orb therefore cannot glow
+   * while inert (`listening` is only true for armed/listening), and a failure
+   * is a separate branch of the union, so it cannot coexist with a live
+   * session. `micStateRef` mirrors the state for the synchronous recognizer /
+   * VAD callbacks, where React state would be one tick stale.
    */
-  const [micIssue, setMicIssue] = useState<MicIssue | null>(null);
+  const [micState, setMicState] = useState<MicState>(MIC_OFF);
+  const micStateRef = useRef<MicState>(MIC_OFF);
+  const dispatchMic = useCallback((event: MicEvent) => {
+    const next = transitionMic(micStateRef.current, event);
+    if (next === micStateRef.current) return;
+    micStateRef.current = next;
+    setMicState(next);
+  }, []);
+  /** A session is genuinely on — the only thing that may light the orb. */
+  const listening = isMicLive(micState);
+  /** Why the last attempt failed, or null. Drives the visible recovery notice. */
+  const micIssue = micFailedIssue(micState);
+  /** Voice mode is off (either never opened this mount or turned off). */
+  const micDismissed = micState.phase === 'off';
   const [speakingNow, setSpeakingNow] = useState(false);
   /** Clause synced to active TTS (movie subtitle) — front row only. */
   const [speechCaption, setSpeechCaption] = useState('');
@@ -619,8 +642,8 @@ export default function ChatPanel({
   const idleAutoAfterUserRef = useRef(false);
   /** Last topical/demo content turn — mutes offtopic dance/sing/music offers. */
   const lastTopicalContentAtRef = useRef(0);
-  const listeningRef = useRef(false);
-  const micModeRef = useRef(false);
+  // The mic's on/off state lives ONLY in `micState`/`micStateRef` above; read it
+  // through `isMicLive(...)` so no second boolean can drift out of sync.
   /** Bumps on each begin/end so stale VAD/onEnd cannot dismiss a newer session. */
   const micSessionGenRef = useRef(0);
   const sendGenRef = useRef(0);
@@ -743,7 +766,7 @@ export default function ChatPanel({
     return () => {
       micStopRef.current?.stop();
       vadStopRef.current?.stop();
-      micModeRef.current = false;
+      micStateRef.current = MIC_OFF;
       leaveVoiceChatAudioSession();
       // Leaving the room is COMPLETE SILENCE (owner 2026-12-01: "the character
       // keep talking when I enter the character selection page"). The old
@@ -781,7 +804,7 @@ export default function ChatPanel({
       const speaking = isSpeaking();
       setSpeakingNow(speaking);
       onStatusRef.current?.(
-        listeningRef.current ? 'listening' : busyRef.current ? 'thinking' : speaking ? 'speaking' : 'idle',
+        isMicLive(micStateRef.current) ? 'listening' : busyRef.current ? 'thinking' : speaking ? 'speaking' : 'idle',
       );
     }, 250);
     return () => clearInterval(id);
@@ -919,15 +942,13 @@ export default function ChatPanel({
     setThinkingPose(false);
     endPerformanceMusic();
     showTrack(null);
-    micModeRef.current = false;
+    dispatchMic({ type: 'turn-off' });
     micStopRef.current?.stop();
     micStopRef.current = null;
     if (vadGraceRef.current) { clearTimeout(vadGraceRef.current); vadGraceRef.current = null; }
     vadStopRef.current?.stop();
     vadStopRef.current = null;
     setUserSpeaking(false);
-    listeningRef.current = false;
-    setListening(false);
     setLiveText('');
     setActionGame(kind);
   };
@@ -2179,18 +2200,15 @@ export default function ChatPanel({
   // noise can never fake it) and knows the true moment you stop talking. If
   // the VAD can't load, everything falls back to the r86 behaviour exactly.
   const endVoiceMode = () => {
-    if (!micModeRef.current) return;
+    if (!isMicLive(micStateRef.current) && micStateRef.current.phase !== 'requesting') return;
     micSessionGenRef.current += 1;
-    micModeRef.current = false;
+    dispatchMic({ type: 'turn-off' });
     micStopRef.current?.stop();
     micStopRef.current = null;
     if (vadGraceRef.current) { clearTimeout(vadGraceRef.current); vadGraceRef.current = null; }
     vadStopRef.current?.stop();
     vadStopRef.current = null;
     setUserSpeaking(false);
-    listeningRef.current = false;
-    setListening(false);
-    setMicDismissed(true);
     setLiveText('');
     // Leave play-and-record so the next on can re-open a clean session.
     leaveVoiceChatAudioSession();
@@ -2200,26 +2218,31 @@ export default function ChatPanel({
   };
 
   const beginVoiceMode = async (opts?: { cutCompanion?: boolean }) => {
-    if (micModeRef.current) return;
+    if (isMicLive(micStateRef.current)) return;
     if (!listenSupported()) {
       // iPhone Chrome is WKWebView and has no SpeechRecognition. Do not alert
       // (a modal is unusable advice on iOS) and do not light the orb: the
       // persistent notice names Safari and typing stays available.
-      setMicIssue('no-speech-api');
-      setMicDismissed(true);
+      dispatchMic({ type: 'fail', issue: 'no-speech-api' });
       return;
     }
+    // Move to `requesting` before the first await: the orb shows "asking", not
+    // a live glow, until the session actually starts.
+    dispatchMic({ type: 'request' });
+    const beginGen = micSessionGenRef.current;
     await waitForVadRelease();
-    if (micModeRef.current) return;
+    // The user turned the mic off while the previous VAD was releasing, or a
+    // newer session already took over — do not resurrect this one.
+    if (beginGen !== micSessionGenRef.current || isMicLive(micStateRef.current)) {
+      if (micStateRef.current.phase === 'requesting') dispatchMic({ type: 'reset' });
+      return;
+    }
     const sessionGen = ++micSessionGenRef.current;
     enterVoiceChatAudioSession();
     duckExternalAudioForCompanion();
-    micModeRef.current = true;
     micOpenedThisMountRef.current = true;
-    listeningRef.current = true;
-    setListening(true);
-    setMicDismissed(false);
-    setMicIssue(null);
+    // `requesting → armed` is the ONLY path to a lit orb.
+    dispatchMic({ type: 'opened' });
     // Auto-open on chat enter must not cancel the first reply still loading on gTTS.
     if (opts?.cutCompanion !== false) stopSpeakingForInterrupt();
     let bargeInArmed = true; // first real speech of a burst cuts her off
@@ -2276,21 +2299,17 @@ export default function ChatPanel({
         if (sessionGen !== micSessionGenRef.current) return;
         // mic error / permission denied — drop out of voice mode, but SAY why
         // and stay retryable instead of leaving a silent crossed mic.
-        if (reason === 'unsupported') setMicIssue('no-speech-api');
-        else {
-          const issue = micIssueFromRecognitionError(reason);
-          if (issue) setMicIssue(issue);
-        }
-        micModeRef.current = false;
+        const issue: MicIssue | null =
+          reason === 'unsupported' ? 'no-speech-api' : micIssueFromRecognitionError(reason);
         micStopRef.current = null;
         if (vadGraceRef.current) { clearTimeout(vadGraceRef.current); vadGraceRef.current = null; }
         vadStopRef.current?.stop();
         vadStopRef.current = null;
         setUserSpeaking(false);
-        listeningRef.current = false;
-        setListening(false);
-        setMicDismissed(true);
         setLiveText('');
+        // A classified reason becomes the visible `failed` branch; a clean end
+        // is just off. The two can never be true at the same time.
+        dispatchMic(issue ? { type: 'fail', issue } : { type: 'turn-off' });
         leaveVoiceChatAudioSession();
       },
     });
@@ -2302,6 +2321,7 @@ export default function ChatPanel({
     void startVad({
       onSpeechStart: () => {
         if (sessionGen !== micSessionGenRef.current) return;
+        dispatchMic({ type: 'speech-start' });
         setUserSpeaking(true);
         if (vadGraceRef.current) { clearTimeout(vadGraceRef.current); vadGraceRef.current = null; }
         // Silero hears raw mic frames — her own TTS from the speakers trips
@@ -2318,6 +2338,7 @@ export default function ChatPanel({
       },
       onSpeechEnd: () => {
         if (sessionGen !== micSessionGenRef.current) return;
+        dispatchMic({ type: 'speech-end' });
         setUserSpeaking(false);
         // ~0.7s grace: a genuinely finished sentence flushes its pending
         // words into the chat; a mid-thought pause just keeps listening
@@ -2329,7 +2350,7 @@ export default function ChatPanel({
     }).then((vadHandle) => {
       // r87b: .then() receives the VadHandle ({stop()}) or null — store it
       // as-is and call .stop() everywhere; a bare function call was TS2349.
-      if (sessionGen === micSessionGenRef.current && micModeRef.current) {
+      if (sessionGen === micSessionGenRef.current && isMicLive(micStateRef.current)) {
         vadStopRef.current = vadHandle;
       } else {
         vadHandle?.stop();
@@ -2338,50 +2359,43 @@ export default function ChatPanel({
   };
 
   const mic = () => {
-    if (micModeRef.current) {
+    if (isMicLive(micStateRef.current)) {
       endVoiceMode();
       return;
     }
-    // Every tap is a fresh attempt: clear the previous explanation first, so a
-    // stale error can never latch this control off.
-    setMicIssue(null);
+    // Every tap is a fresh attempt. Moving to `requesting` clears any stale
+    // `failed`/`off` state, so this control can never latch off with no action.
+    dispatchMic({ type: 'request' });
     // After a mid-chat refresh this tap is the iPhone audio + mic gesture.
     try { primeAudioForChatEnter(); } catch { /* ignore */ }
     // Manual on must re-probe getUserMedia in THIS click — the gate gesture is
-    // gone, and off left stopped tracks / play-and-record that block a bare start.
+    // gone, and off left stopped tracks / play-and-record that block a bare
+    // start. `reacquireMicForVoiceMode()` stops the previous Silero capture and
+    // calls getUserMedia synchronously, before its first await, so the call
+    // still belongs to the tap (Chrome/WebKit deny a post-await call).
     void (async () => {
       let probe: Awaited<ReturnType<typeof reacquireMicForVoiceMode>>;
       try {
         probe = await reacquireMicForVoiceMode();
       } catch {
         // The probe itself failed — stay tappable and say so.
-        setMicIssue('error');
-        setMicDismissed(true);
-        listeningRef.current = false;
-        setListening(false);
+        dispatchMic({ type: 'fail', issue: 'error' });
         return;
       }
       if (probe.outcome === 'unsupported') {
-        setMicIssue(probe.issue ?? 'no-speech-api');
-        setMicDismissed(true);
+        dispatchMic({ type: 'fail', issue: probe.issue ?? 'no-speech-api' });
         return;
       }
       if (probe.outcome === 'denied') {
-        // Actionable notice + retry; iPad/iPhone gets the real Settings path.
-        setMicIssue(probe.issue ?? 'denied');
-        setMicDismissed(true);
-        listeningRef.current = false;
-        setListening(false);
+        // Actionable notice + retry; desktop Chrome gets the real
+        // chrome://settings path, iPhone gets the Safari path.
+        dispatchMic({ type: 'fail', issue: probe.issue ?? 'denied' });
         return;
       }
-      setMicIssue(null);
       try {
-        if (!micModeRef.current) await beginVoiceMode();
+        if (!isMicLive(micStateRef.current)) await beginVoiceMode();
       } catch {
-        setMicIssue('error');
-        setMicDismissed(true);
-        listeningRef.current = false;
-        setListening(false);
+        dispatchMic({ type: 'fail', issue: 'error' });
       }
     })();
   };
@@ -2394,11 +2408,8 @@ export default function ChatPanel({
   // still rendered as an inviting, glowing orb over a recognizer that does not
   // exist — the owner's "mic still not working" with nothing on screen.
   useEffect(() => {
-    if (!listenSupported()) {
-      setMicIssue('no-speech-api');
-      setMicDismissed(true);
-    }
-  }, []);
+    if (!listenSupported()) dispatchMic({ type: 'fail', issue: 'no-speech-api' });
+  }, [dispatchMic]);
 
   // Grok-style: mic opens as soon as you enter chat (default ON). Do not wait
   // for the open cheer — cutCompanion:false keeps her greeting while listening.
@@ -2406,7 +2417,7 @@ export default function ChatPanel({
     const scope = `${characterId}:${lang}`;
     if (micAutoScopeRef.current !== scope) {
       micAutoScopeRef.current = scope;
-      if (!micModeRef.current) {
+      if (!isMicLive(micStateRef.current)) {
         micAutoArmedRef.current = false;
         micOpenedThisMountRef.current = false;
       }
@@ -2431,11 +2442,11 @@ export default function ChatPanel({
     // OPEN_CHEER_MS — that felt like “mic not open at start”.
     const micDelay = 0;
     const t0 = window.setTimeout(() => {
-      if (!micModeRef.current) void beginVoiceMode({ cutCompanion: false });
+      if (!isMicLive(micStateRef.current)) void beginVoiceMode({ cutCompanion: false });
     }, micDelay);
     // One retry if listen never stuck (permission race after gate Allow).
     const t1 = window.setTimeout(() => {
-      if (!micOpenedThisMountRef.current && !micModeRef.current) {
+      if (!micOpenedThisMountRef.current && !isMicLive(micStateRef.current)) {
         void beginVoiceMode({ cutCompanion: false });
       }
     }, micDelay + 700);
@@ -2447,16 +2458,16 @@ export default function ChatPanel({
   }, [lang, characterId]);
 
   // iOS/WebKit kills a live speech session when the page is backgrounded, the
-  // screen locks, or the tab is hidden. Nothing reconciled that: `listening`
-  // and micModeRef stayed latched ON over a recognizer that no longer existed,
-  // so the next tap ran endVoiceMode() (OFF) instead of turning the mic on —
-  // the mic could not be turned back on. Owner 2026-12-05: "The mic button and
-  // mic still does not work". Ending the session on hide leaves an honest OFF
-  // state; the next tap is a real gesture and opens a fresh session.
+  // screen locks, or the tab is hidden. Nothing reconciled that: the machine
+  // stayed armed over a recognizer that no longer existed, so the next tap ran
+  // endVoiceMode() (OFF) instead of turning the mic on — the mic could not be
+  // turned back on. Owner 2026-12-05: "The mic button and mic still does not
+  // work". Ending the session on hide leaves an honest OFF state; the next tap
+  // is a real gesture and opens a fresh session.
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const endIfLive = () => {
-      if (micModeRef.current) endVoiceMode();
+      if (isMicLive(micStateRef.current)) endVoiceMode();
     };
     const onVis = () => {
       if (document.hidden) endIfLive();
