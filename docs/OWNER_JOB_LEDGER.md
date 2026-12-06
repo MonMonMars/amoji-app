@@ -1740,7 +1740,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-045 — Right poke rail round 4: delete chip 13, number every chip, body poke is always chip 2
 
 - **Opened:** 2026-12-07
-- **Status:** shipped, awaiting phone
+- **Status:** in progress
 - **Owner:** "for the poke voice on the right, delete 13, keep all others. please add number to the
   voices in side the Poke voice button on the right, so I can tell you which one to keep" and "as I
   said, all poke voice use number 2 for now, but many new added character still using 13, which
@@ -1792,7 +1792,10 @@ This table is a regenerated index, not the record. The numbered rows below are p
   no junctions); `tests/owner-job-ledger.test.ts` passes. Revision **`r2026-12-07.380`** in
   `lib/revision.ts`, `public/revision.txt` and `public/sw.js` (`var CACHE =
   'amoji-r2026-12-07.380'`); `origin/main` was `.378`.
-- **Shipped:** branch `cursor/poke-rail-0340-0eac` (PR link appended after creation).
+- **Shipped:** **not merged yet.** Branch `cursor/poke-rail-0340-0eac` is pushed at `6dcde1c8`
+  (verified clean locally). `gh pr create --fill` could not run because `gh auth status` says "You
+  are not logged into any GitHub hosts"; no token was hunted. Live remains `r2026-12-07.378`, so
+  nothing in this row is on the phone yet.
 - **Remains:** owner phone check — open the right rail as a female **and** a male character: the
   chips must read 2…12 with no 13, every chip must show its number, and poking her body anywhere
   must answer chip 2 (`oh`). The deleted family stays out even after a gallery Skip. **Merged is not
