@@ -1481,7 +1481,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
-### J-039 — Left idle rail: give back the previous 9 and 10 (Relaxed standing / Settled)
+### J-040 — Left idle rail: give back the previous 9 and 10 (Relaxed standing / Settled)
 
 - **Opened:** 2026-12-06
 - **Status:** shipped, awaiting phone
