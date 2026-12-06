@@ -14,8 +14,12 @@
 // Rules:
 //  - one-shot only: never route these through speak() / the speech queue and
 //    never speak them as sentences;
-//  - a tap REPLACES the previous rail clip (`playVoiceClipOverlay` is a single
-//    overlay slot that stops the old audio first), so rapid taps cannot stack;
+//  - PRIORITY + RESUME (owner 2026-12-07: "the poke voice now overlap with the
+//    talking, please show the poke first and continue the talking after the
+//    poke voice. never over lap"): a tap cuts the line she is on, plays the
+//    clip alone, then the reply continues in order (`playPokeSfxPriority`);
+//  - a tap REPLACES the previous rail clip (single overlay slot), so rapid taps
+//    cannot stack and the reply resumes once, after the last clip;
 //  - a gender with no recorded take is NOT RENDERED on the rail (owner
 //    2026-12-06: "10,11 have no sound. Please …"), and if a stale caller asks
 //    for it anyway it plays NOTHING. Never fall back to the other gender's clip
@@ -33,7 +37,8 @@ import {
   type PokeReactionGender,
   type PokeReactionTake,
 } from './cma-reaction-gallery';
-import { playVoiceClipOverlay, warmVoiceClipOverlays } from './play-voice-clip';
+import { warmVoiceClipOverlays } from './play-voice-clip';
+import { playPokeSfxPriority } from './voice';
 
 /**
  * Resolve a rail chip's SFX path, or `null` when that chip has no recording for
@@ -56,13 +61,17 @@ export function pokeRailSfxPath(
   return take ? cmaReactionPath(take.file) : null;
 }
 
-/** Play the tapped chip's one-shot, replacing any rail clip already sounding. */
+/**
+ * Play the tapped chip's one-shot with priority over speech: cut her line,
+ * play the clip alone, then continue the reply. A second tap replaces the clip
+ * and still resumes exactly once, after the last one.
+ */
 export function playPokeRailSfx(
   variant: number,
   gender: PokeReactionGender = 'female',
 ): void {
   const path = pokeRailSfxPath(variant, gender);
-  if (path) playVoiceClipOverlay(path);
+  if (path) playPokeSfxPriority(path);
 }
 
 /**
