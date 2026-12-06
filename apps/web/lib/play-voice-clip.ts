@@ -118,6 +118,89 @@ export function playVoiceClip(file: string, caption: string, onPlay?: () => void
  * between them (nor be the first match for `playVoiceClip`).
  */
 let overlay: HTMLAudioElement | null = null;
+/** Resolved url of the element holding the overlay slot (for re-warming). */
+let overlayUrl: string | null = null;
+
+/**
+ * Preloaded elements for overlay clips, keyed by resolved url.
+ *
+ * Owner 2026-12-06: "The poke voice 2. Now is a bit delayed according to the
+ * poke move." The recording was not the cause — chip 2 female answers 10 ms
+ * after its first byte (`docs/OWNER_JOB_LEDGER.md`, J-037). The delay was this
+ * path building a brand-new `Audio` at tap time: the phone then had to fetch
+ * the MP3 over the network and decode it before the first sample could sound,
+ * which is the 100–400 ms the owner hears as "late against the move". The rail
+ * warms one element per clip ahead of the tap (`warmVoiceClipOverlay`), so the
+ * tap consumes already-fetched bytes and `play()` starts immediately.
+ *
+ * Warming is SILENT by contract: it sets `preload` and calls `load()`, never
+ * `play()`. It therefore needs no user gesture and cannot breach autoplay.
+ */
+const warmById = new Map<string, HTMLAudioElement>();
+/** Urls the app asked to keep warm — only these are rebuilt after a stop. */
+const warmWanted = new Set<string>();
+
+function buildWarmElement(url: string): HTMLAudioElement {
+  const audio = new Audio();
+  audio.preload = 'auto';
+  audio.src = url;
+  applyPlaybackVolume(audio);
+  try { audio.load(); } catch { /* stub element without load() */ }
+  return audio;
+}
+
+/**
+ * Preload one overlay clip so a later tap can start it without a fetch/decode
+ * wait. Idempotent per path. Safe on chat mount and on character/gender change.
+ */
+export function warmVoiceClipOverlay(file: string): void {
+  if (typeof Audio === 'undefined') return;
+  const url = assetUrl(file);
+  warmWanted.add(url);
+  if (warmById.has(url) || overlayUrl === url) return;
+  warmById.set(url, buildWarmElement(url));
+}
+
+/** Warm a whole rail at once (see `warmPokeRailSfx`). */
+export function warmVoiceClipOverlays(files: readonly string[]): void {
+  for (const file of files) warmVoiceClipOverlay(file);
+}
+
+/** Take the warmed element for `url` out of the pool, or `null` if unwarmed. */
+function takeWarm(url: string): HTMLAudioElement | null {
+  const audio = warmById.get(url) ?? null;
+  if (audio) warmById.delete(url);
+  return audio;
+}
+
+/**
+ * Put a finished element back in the pool. Its `src` and decoded buffer are
+ * still valid, so it is the cheapest possible warm element for the next tap.
+ */
+function releaseWarm(url: string, audio: HTMLAudioElement): void {
+  if (!warmWanted.has(url) || warmById.has(url)) return;
+  try { audio.currentTime = 0; } catch { /* not seekable (stub) */ }
+  warmById.set(url, audio);
+}
+
+/**
+ * Rebuild a warm spare after the stop path cleared its `src`.
+ *
+ * Clearing `src` throws the decoded buffer away, so the stopped element cannot
+ * be the warmed one the next tap reuses. The rebuild is deferred one task so it
+ * cannot race a tap that is replacing this clip right now: that tap would
+ * otherwise be handed an element created microseconds earlier, which is no
+ * better than no preload at all.
+ */
+function rebuildWarmLater(url: string | null): void {
+  if (!url || !warmWanted.has(url)) return;
+  const rebuild = () => {
+    if (warmById.has(url) || overlayUrl === url) return;
+    warmById.set(url, buildWarmElement(url));
+  };
+  if (typeof setTimeout === 'function') setTimeout(rebuild, 0);
+  else rebuild();
+}
 
 /**
  * Play one clip OVER whatever is already sounding.
@@ -126,27 +209,61 @@ let overlay: HTMLAudioElement | null = null;
  * be heard at t=0, but it must not cut, delay or reorder her speech. So this
  * path never touches the serial speech queue, the `current` gesture clip, or
  * lip sync (a non-speech impact must not drive her mouth).
+ *
+ * Reuses the warmed element for a known path (`currentTime` reset to 0), so a
+ * tap after warm-up starts from memory. The single-slot rule is unchanged: the
+ * previous overlay is stopped before the new one starts, so rapid taps replace
+ * rather than stack.
  */
 export function playVoiceClipOverlay(file: string): void {
   if (typeof Audio === 'undefined') return;
   stopVoiceClipOverlay();
-  const audio = new Audio(assetUrl(file));
+  const url = assetUrl(file);
+  const audio = takeWarm(url) ?? new Audio(url);
   overlay = audio;
+  overlayUrl = url;
   applyPlaybackVolume(audio);
-  audio.onended = () => { if (overlay === audio) overlay = null; };
-  audio.onerror = () => { if (overlay === audio) overlay = null; };
+  // A recycled element sits at its end; every overlay clip starts at t=0.
+  try { audio.currentTime = 0; } catch { /* not seekable yet (stub) */ }
+  audio.onended = () => {
+    if (overlay !== audio) return;
+    overlay = null;
+    overlayUrl = null;
+    releaseWarm(url, audio);
+  };
+  audio.onerror = () => {
+    if (overlay !== audio) return;
+    overlay = null;
+    overlayUrl = null;
+    // Do NOT re-warm here: a 404 would rebuild the same failing element forever.
+    try { audio.src = ''; } catch { /* ignore */ }
+  };
   void startHtmlAudioOnDefaultSpeakers(audio, 'gesture-safe').catch(() => {
-    if (overlay === audio) overlay = null;
+    if (overlay !== audio) return;
+    overlay = null;
+    overlayUrl = null;
+    releaseWarm(url, audio);
   });
 }
 
 /** Drop the overlay impact (never called by stopSpeaking — it is not speech). */
 export function stopVoiceClipOverlay(): void {
   const audio = overlay;
+  const url = overlayUrl;
   overlay = null;
+  overlayUrl = null;
   if (!audio) return;
   audio.onended = null;
   audio.onerror = null;
   try { audio.pause(); } catch { /* ignore */ }
   try { audio.src = ''; } catch { /* ignore */ }
+  rebuildWarmLater(url);
+}
+
+/** Test helper — drop the warm pool between vitest cases. */
+export function resetVoiceClipWarmForTests(): void {
+  warmById.clear();
+  warmWanted.clear();
+  overlay = null;
+  overlayUrl = null;
 }
