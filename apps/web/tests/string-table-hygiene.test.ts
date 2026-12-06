@@ -36,7 +36,12 @@ describe('string table hygiene', () => {
   it('CJK values are genuinely translated, not copied English', () => {
     // `confirmCta` is the stylised "START" wordmark shown in every locale; it is
     // the one key allowed to be identical across languages.
-    const INTENTIONAL = new Set(['confirmCta']);
+    //
+    // `preChatEnterChat` joins it by owner request (2026-12-07): "the bottom
+    // button, Enter the room to chat, sound like very dirty talk, please simply
+    // use ENTER or NEXT or OK". He chose `OK`, and `OK` is the same universal
+    // word in en / yue / zh / ja — no locale needs a variant.
+    const INTENTIONAL = new Set(['confirmCta', 'preChatEnterChat']);
     const copied: string[] = [];
     for (const [key, vals] of Object.entries(STRINGS)) {
       if (INTENTIONAL.has(key)) continue;

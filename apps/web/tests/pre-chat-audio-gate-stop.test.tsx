@@ -94,8 +94,9 @@ describe('gate sound-check Stop control', () => {
     expect(guard).toBeGreaterThan(-1);
     expect(verified).toBeGreaterThan(guard);
 
-    // The hear question still needs a completed sample.
-    expect(src).toContain('const hearReady = soundTested && !playing;');
+    // The hear question is armed by the sample tap (not by the probe chain) —
+    // owner 2026-12-07: both answers stayed grey while he could hear the line.
+    expect(src).toContain('const hearReady = hearAnswersEnabled(');
   });
 
   it('keeps cutting after stop because the chain falls through on cancel', () => {
