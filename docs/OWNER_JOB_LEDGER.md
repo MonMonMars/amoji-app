@@ -80,7 +80,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | shipped, awaiting phone |
 | `J-032` | Frozen revision marker — stale service-worker bundles | done |
 | `J-035` | Right poke rail: keep 2/6/7, delete 1/3/4/5, add new voices | shipped, awaiting phone |
-| `J-037` | Pages red — reconcile #712/#713 so the site deploys again | in progress |
+| `J-037` | Pages red — reconcile #712/#713 so the site deploys again | done |
 
 ---
 
@@ -1271,7 +1271,11 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-037 — Pages is red: reconcile the #712 / #713 merge so the site can deploy
 
 - **Opened:** 2026-12-06
-- **Status:** in progress
+- **Status:** done
+- **Why `done` and not `shipped, awaiting phone`:** this is a delivery/build row, not a product row.
+  Its evidence is the live fetch recorded below (the Pages run for the merge commit and the served
+  `revision.txt` / `sw.js`), which is the strongest proof available without a device. Every product
+  row it unblocked keeps its own `shipped, awaiting phone` status.
 - **Owner:** no new owner message opened this row. It is the deploy-blocking consequence of the
   standing "nothing fixed" / "getting worst" complaint (quoted in the bible). The request that
   opened it is the 2026-12-06 emergency brief: "`main` IS BROKEN — the site cannot deploy."
@@ -1313,9 +1317,14 @@ This table is a regenerated index, not the record. The numbered rows below are p
   8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok, 45 tracked package paths present, no
   junctions. Revision left at **`r2026-12-05.370`** (all three literals already agree; a build repair
   is not a product change).
-- **Remains:** merge → the Pages run for the merge commit must conclude `success`, then
-  `revision.txt` and `sw.js` must serve `.370`. Merged is not enough; this row is not `done` until
-  that is fetched.
+- **Live proof (Rule 12, 2026-12-06 00:26 UTC):** shipped in PR **#714**, merge commit
+  **`17d9057b`**. The `pages` workflow for that exact SHA (`47587509067`) concluded **success** —
+  `build` 1m46s (including `static export build`) and `deploy` 32s. `revision.txt` served
+  **`r2026-12-05.370`** and `sw.js` served **`var CACHE = 'amoji-r2026-12-05.370'`**. The site is
+  deployable again and `.370` — carrying #712 and #713 — has reached the owner for the first time.
+- **Remains:** nothing for the build. The product rows behind `.370` (`J-035` rail, `J-036` body
+  poke, `J-025` pose preview, `J-026` BGM, `J-028`/`J-030` mic door) are still `shipped, awaiting
+  phone`; this row only repairs delivery.
 
 ---
 
@@ -1331,4 +1340,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-05 | Appended `J-034` (news summary budget 4–5 sentences + Rule 14) after J-033 closed the raw-snippet leak; no existing row was edited or renumbered. |
 | 2026-12-05 | Appended `J-035` (right poke rail: keep 2/6/7, delete 1/3/4/5, add seven-chip rail with new voices, default `oh`). **Corrected its revision bullet after deploy:** PR #708 was closed as a duplicate and did not ship; the parallel PR #705 shipped `r2026-12-05.368` and already contained #706. Added the live-proof bullet (`revision.txt`, `sw.js` `CACHE`, chunk strings) so the row states what actually shipped. |
 | 2026-12-05 | Appended `J-036` (body poke answers chip 2 `oh`; the `J-035` default was declared but never read by `recordedPokeClip`). `J-035` is left exactly as its author wrote it. |
-| 2026-12-06 | Appended `J-037` (Pages red after #712/#713: migrate the stale flat-`PokeReactionSfx` consumers to the new `takes` shape, de-duplicate `posePicker*`, fix the `markChatAudioReady` call, restore the dropped pin lookup and picker mount). Status is `in progress` until the merge commit's Pages run is proven and live serves `.370`. |
+| 2026-12-06 | Appended `J-037` (Pages red after #712/#713: migrate the stale flat-`PokeReactionSfx` consumers to the new `takes` shape, de-duplicate `posePicker*`, fix the `markChatAudioReady` call, restore the dropped pin lookup and picker mount). Set to `done` after the live fetch: PR #714 / `17d9057b`, Pages run `47587509067` success, live `r2026-12-05.370` + `var CACHE = 'amoji-r2026-12-05.370'`. |
