@@ -39,8 +39,10 @@ describe('chat mic auto-on + external audio duck', () => {
     expect(micPre).toContain('export async function reacquireMicForVoiceMode');
     expect(micPre).toContain('getUserMedia');
     // The in-tap getUserMedia probe must start BEFORE the VAD-release await
-    // (a denied-with-no-prompt regression when the await came first).
-    expect(micPre).toMatch(/const probe = probeMic\(\);[\s\S]*await waitForVadRelease\(\);[\s\S]*return probe/);
+    // (a denied-with-no-prompt regression when the await came first), and the
+    // previous Silero stream must be stopped first so DeviceInUse cannot race.
+    expect(micPre).toMatch(/releaseMicCaptureNow\(\);[\s\S]*?const first = probeMic\(\);[\s\S]*?await released;/);
+    expect(micPre).toContain('waitForVadRelease');
     expect(listen).toMatch(/stop: \(\) => \{[\s\S]*?rec\?\.abort\(\)/);
     expect(vad).toContain('destroyActiveVad');
     expect(vad).toContain('await destroyActiveVad()');

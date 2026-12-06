@@ -12,7 +12,8 @@ import {
   stopSpeaking,
 } from '../lib/voice';
 import { isMasterMuted, setMasterMuted } from '../lib/master-mute';
-import { listenSupported, probeSpeechInput, type SpeechInputProbe } from '../lib/listen';
+import { listenSupported, probeSpeechInputDetail, type SpeechInputProbe } from '../lib/listen';
+import type { MicIssue } from '../lib/mic-recovery';
 import {
   requestMic,
   reacquireMicForVoiceMode,
@@ -80,6 +81,8 @@ export type SpeechSelfTestUi =
   | 'checking'
   | 'ok'
   | 'blocked'
+  /** recognizer is present but its own speech service/dictation is off */
+  | 'service-off'
   | 'unsupported'
   | 'busy'
   | 'no-device'
@@ -92,8 +95,11 @@ export function speechUiFromProbe(probe: Pick<MicProbe, 'outcome' | 'issue'>): S
   if (probe.outcome === 'unsupported') return 'unsupported';
   switch (probe.issue) {
     case 'denied':
-    case 'service-blocked':
       return 'blocked';
+    // The recognizer's own service is off — a different settings screen from
+    // the per-site permission, so it gets its own verdict.
+    case 'service-blocked':
+      return 'service-off';
     case 'busy':
       return 'busy';
     case 'no-device':
@@ -197,6 +203,14 @@ export default function PreChatAudioGate({
   const [speechTest, setSpeechTest] = useState<SpeechSelfTestUi>(() =>
     listenSupported() ? 'idle' : 'unsupported',
   );
+  /**
+   * The exact classified reason behind the visible state. Without it the gate
+   * could only say "blocked" and the owner would not know whether it was the
+   * site permission, Chrome's global switch, Windows, or the recognizer.
+   */
+  const [micIssue, setMicIssue] = useState<MicIssue | null>(null);
+  /** Recognizer code for a blocked self-test (not-allowed vs service-not-allowed). */
+  const [speechReason, setSpeechReason] = useState<string | null>(null);
   const [voiceOn, setVoiceOn] = useState(() => {
     try {
       return voiceEnabled() && !isMasterMuted();
@@ -264,11 +278,14 @@ export default function PreChatAudioGate({
    */
   const allowMic = useCallback(async (opts?: { testSpeech?: boolean }): Promise<MicOutcome> => {
     setMic('asking');
+    setMicIssue(null);
+    setSpeechReason(null);
     // SpeechRecognition is still started below, from this same user tap.
     if (opts?.testSpeech) setSpeechTest('checking');
     const probeTask = reacquireMicForVoiceMode();
     try {
       const probe = await probeTask;
+      setMicIssue(probe.issue);
       setMic(micUiFromProbe(probe));
       setMicPreflightSession(probe.outcome === 'granted');
       if (probe.outcome === 'granted') {
@@ -277,18 +294,28 @@ export default function PreChatAudioGate({
         // (sound test) must not start a recognizer over her own voice.
         if (opts?.testSpeech) {
           try {
-            setSpeechTest(await probeSpeechInput(lang));
+            const detail = await probeSpeechInputDetail(lang);
+            setSpeechReason(detail.code ?? null);
+            // service-not-allowed is the recognizer's own service/dictation,
+            // NOT the site permission — keep it separate so the copy is true.
+            setSpeechTest(
+              detail.state === 'blocked' && detail.code === 'service-not-allowed'
+                ? 'service-off'
+                : detail.state,
+            );
           } catch {
             setSpeechTest('error');
           }
         }
       } else {
+        // The classified reason drives the visible verdict, not a generic gap.
         setSpeechTest(speechUiFromProbe(probe));
       }
       return probe.outcome;
     } catch {
       // Never latch a failure: the button stays tappable and re-prompts.
       setMic('error');
+      setMicIssue('error');
       setSpeechTest('error');
       setMicPreflightSession(false);
       return 'denied';
@@ -441,11 +468,9 @@ export default function PreChatAudioGate({
         audioHeard,
         mic: micOutcome,
       });
-      // `passEntryGate` above carries the honest audio answer to the /chat
-      // guard: 'no' still mounts the room, which must SHOW that sound is off
-      // instead of going silent. This session flag records only that the gate
-      // was passed, so it takes no argument.
-      markChatAudioReady();
+      // Hand the honest answer to the /chat guard: 'no' means the room mounts
+      // (never trapped) but must SHOW that sound is off instead of going silent.
+      markChatAudioReady(audioHeard);
       if (onDone) onDone();
       else router.replace(nextHref);
     })();
@@ -480,7 +505,9 @@ export default function PreChatAudioGate({
         ? t(lang, 'gateSpeechOk')
         : speechTest === 'blocked'
           ? t(lang, 'gateSpeechBlocked')
-          : speechTest === 'unsupported'
+          : speechTest === 'service-off'
+            ? t(lang, 'gateSpeechServiceOff')
+            : speechTest === 'unsupported'
             ? t(lang, 'gateSpeechUnsupported')
             : speechTest === 'busy'
               ? t(lang, 'gateSpeechBusy')
@@ -595,6 +622,7 @@ export default function PreChatAudioGate({
             aria-live="polite"
             data-testid="pre-chat-mic-result"
             data-outcome={mic}
+            data-issue={micIssue ?? undefined}
             className="min-h-5 text-sm text-white/75"
           >
             {micStatus}
@@ -607,6 +635,7 @@ export default function PreChatAudioGate({
             aria-live="polite"
             data-testid="pre-chat-speech-result"
             data-state={speechTest}
+            data-reason={speechReason ?? undefined}
             className={`min-h-5 text-sm ${speechTone}`}
           >
             {speechStatus}
@@ -640,7 +669,11 @@ export default function PreChatAudioGate({
               className="space-y-2 rounded-2xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-50"
             >
               <p className="font-semibold">{t(lang, 'gateMicFixTitle')}</p>
-              <p>{t(lang, 'gateMicFixChrome')}</p>
+              <ol className="list-decimal space-y-1 pl-5">
+                <li>{t(lang, 'gateMicFixChrome')}</li>
+                <li>{t(lang, 'gateMicFixChromeGlobal')}</li>
+                <li>{t(lang, 'gateMicFixWindows')}</li>
+              </ol>
               <p>{t(lang, 'gateMicFixIphone')}</p>
               <p className="text-xs text-amber-100/80">{t(lang, 'gateMicFixNote')}</p>
             </div>

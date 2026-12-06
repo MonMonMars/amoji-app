@@ -47,6 +47,8 @@ let loadPromise: Promise<boolean> | null = null;
 /** Serialize destroy → getUserMedia so off→on does not hit DeviceInUse. */
 let vadLifecycle: Promise<void> = Promise.resolve();
 let activeMicVad: { destroy(): void } | null = null;
+/** Bumped by every release; an in-flight MicVAD load from an older epoch is discarded. */
+let vadEpoch = 0;
 
 function injectScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -88,6 +90,30 @@ export function waitForVadRelease(): Promise<void> {
   return vadLifecycle;
 }
 
+/**
+ * Stop the live Silero capture in THIS task, then wait for the browser to let
+ * the device go. `destroyActiveVad()` defers `destroy()` into a microtask on a
+ * chained promise, so a mic tap that probes straight afterwards can still race
+ * the open track and get NotReadableError / DeviceInUse — the "mic turns off
+ * and will not come back" shape. Callers that are about to call getUserMedia
+ * from a click use this instead.
+ */
+export function releaseMicCaptureNow(): Promise<void> {
+  // Any MicVAD still loading must not become active after this release.
+  vadEpoch += 1;
+  const prev = activeMicVad;
+  activeMicVad = null;
+  if (prev) {
+    try { prev.destroy(); } catch { /* already gone */ }
+  }
+  if (!prev) return vadLifecycle;
+  // Let the browser release the stopped track before the next capture opens.
+  vadLifecycle = vadLifecycle
+    .then(() => new Promise<void>((r) => setTimeout(r, 80)))
+    .catch(() => undefined);
+  return vadLifecycle;
+}
+
 function destroyActiveVad(): Promise<void> {
   vadLifecycle = vadLifecycle.then(async () => {
     const prev = activeMicVad;
@@ -119,6 +145,7 @@ export async function startVad(hooks: VadHooks): Promise<VadHandle | null> {
   if (!micVadStatic) return null;
   try {
     await vadLifecycle;
+    const epoch = vadEpoch;
     const micVad = (await micVadStatic['new']({
       baseAssetPath: ASSET_BASE,
       onnxWASMBasePath: WASM_BASE,
@@ -134,6 +161,13 @@ export async function startVad(hooks: VadHooks): Promise<VadHandle | null> {
       onSpeechStart: () => hooks.onSpeechStart(),
       onSpeechEnd: () => hooks.onSpeechEnd(),
     })) as { destroy(): void };
+    if (epoch !== vadEpoch) {
+      // A mic tap released the device while this VAD was still loading. Its
+      // stream is stale — destroy it so it cannot compete with the capture the
+      // tap just opened (the extra client is what made the recognizer fail).
+      try { micVad.destroy(); } catch { /* already gone */ }
+      return null;
+    }
     activeMicVad = micVad;
     return {
       stop: () => {

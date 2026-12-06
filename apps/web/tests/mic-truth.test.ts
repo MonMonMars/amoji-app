@@ -124,15 +124,15 @@ describe('the chat room renders the classified reason instead of swallowing it',
     expect(chat).toMatch(/onEnd: \(reason\)[\s\S]*?micIssueFromRecognitionError\(reason\)/);
     expect(chat).toContain('{micIssue && micCopy && (');
     expect(chat).toContain('data-testid="mic-issue-retry"');
-    // A failed attach must always clear the latched listening state.
-    expect(chat).toMatch(/onEnd: \(reason\)[\s\S]*?setListening\(false\)/);
-    expect(chat).toMatch(/onEnd: \(reason\)[\s\S]*?setMicDismissed\(true\)/);
+    // A failed attach dispatches the machine's `failed` branch, which is
+    // exclusive with `armed`/`listening` — it cannot leave the orb latched on.
+    expect(chat).toMatch(/onEnd: \(reason\)[\s\S]*?dispatchMic\(issue \? \{ type: 'fail', issue \}/);
   });
 
   it('the retry is the same gesture-bound mic() path, not a dead branch', () => {
     expect(chat).toMatch(/data-testid="mic-issue-retry"[\s\S]*?onClick=\{\(\) => mic\(\)\}/);
     const mic = chat.slice(chat.indexOf('const mic = () => {'), chat.indexOf('const micCopy ='));
-    expect(mic).toContain('setMicIssue(null)');
+    expect(mic).toContain("dispatchMic({ type: 'request' })");
     expect(mic).toContain('reacquireMicForVoiceMode()');
   });
 });

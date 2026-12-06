@@ -11,10 +11,12 @@ describe('a browser with no speech API says so honestly (iPhone Chrome)', () => 
     // iPhone Chrome is WKWebView: no SpeechRecognition. An alert was both
     // unusable advice and dismissible; the sentence must stay on screen.
     expect(chatPanel).not.toContain('window.alert');
-    expect(chatPanel).toContain("setMicIssue('no-speech-api')");
-    expect(chatPanel).toContain("setMicDismissed(true)");
+    // The machine's `failed` branch IS the persistent notice — one state, so it
+    // can never coexist with a lit orb.
+    expect(chatPanel).toContain("dispatchMic({ type: 'fail', issue: 'no-speech-api' })");
+    expect(chatPanel).toContain('const micIssue = micFailedIssue(micState)');
     // On arrival, not only after a doomed tap.
-    expect(chatPanel).toMatch(/useEffect\(\(\) => \{\s*if \(!listenSupported\(\)\)/);
+    expect(chatPanel).toMatch(/useEffect\(\(\) => \{\s*if \(!listenSupported\(\)\) dispatchMic/);
     expect(chatPanel).toContain('data-testid="mic-issue"');
   });
 

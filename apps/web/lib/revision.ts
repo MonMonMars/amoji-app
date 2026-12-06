@@ -1372,7 +1372,17 @@
 //   10"). His old Relaxed standing / Settled return at 10/11; Street stays 8 and
 //   ShowOff stays 9, and the J-031 chips 10-25 shift to 12-27 with none dropped.
 //   No service-worker logic change; CACHE moves so returning clients re-fetch.
-export const APP_REVISION = 'r2026-12-05.373';
+// · Mic rewrite (owner 2026-12-06: "The mic still not working." / "It works
+//   before but not working now. It must be your programming problem"). One
+//   state machine (`lib/mic-machine.ts`) replaces the competing `listening`,
+//   `micDismissed`, `micIssue` and `micModeRef` booleans, so the orb can never
+//   glow while inert and a failure can never latch the button off.
+//   `getUserMedia` runs synchronously inside the tap, after
+//   `releaseMicCaptureNow()` so a lingering Silero stream cannot cause
+//   DeviceInUse. A hard desktop-Chrome block now names
+//   chrome://settings/content/microphone and the Windows privacy toggle, and
+//   the door renders in place instead of marking audio ready with no gesture.
+export const APP_REVISION = 'r2026-12-05.374';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

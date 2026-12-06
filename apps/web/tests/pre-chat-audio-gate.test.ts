@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LANGS, t, type StrKey } from '../lib/prefs';
 
 const read = (rel: string) => readFileSync(join(__dirname, '..', rel), 'utf8');
@@ -8,8 +8,6 @@ const read = (rel: string) => readFileSync(join(__dirname, '..', rel), 'utf8');
 describe('pre-chat audio gate', () => {
   it('soft-gates audio after rules; select goes straight to chat', () => {
     expect(read('app/chat/page.tsx')).toContain('RequireChatAudio');
-    expect(read('components/RequireChatAudio.tsx')).toContain('markChatAudioReady');
-    expect(read('components/RequireChatAudio.tsx')).not.toContain('blocked');
     expect(read('lib/pre-chat-audio.ts')).toContain('CHAT_AUDIO_READY_KEY');
     expect(read('components/SelectionBoard.tsx')).toContain("router.push('/chat')");
     expect(read('components/SelectionBoard.tsx')).not.toContain("'/gate/audio?next=/chat'");
@@ -144,5 +142,207 @@ describe('pre-chat audio gate', () => {
   it('Grok-style audio focus lifecycle', () => {
     expect(read('lib/voice-chat-focus.ts')).toContain('bindVoiceChatFocusLifecycle');
     expect(read('components/ChatPanel.tsx')).toContain('bindVoiceChatFocusLifecycle');
+  });
+
+  it('the in-room sound-off notice speaks all four languages', () => {
+    const keys: StrKey[] = [
+      'chatSoundOffTitle',
+      'chatSoundOffBody',
+      'chatSoundOffFix',
+      'chatSoundOffDismiss',
+    ];
+    for (const key of keys) {
+      for (const { id } of LANGS) expect(t(id, key).trim(), `${key}.${id}`).toBeTruthy();
+      for (const lang of ['yue', 'zh', 'ja'] as const) {
+        expect(t(lang, key), `${key}.${lang}`).not.toBe(t('en', key));
+      }
+    }
+  });
+});
+
+/**
+ * The old guard was a pass-through: on mount it called markChatAudioReady()
+ * with no user gesture and never rendered the gate. That declared the browser
+ * "unlocked" when it was not, so her voice, the music and every one-shot were
+ * refused silently; voice/master-mute were never turned on; and the mic was
+ * never requested. `expect(RequireChatAudio).toContain('markChatAudioReady')`
+ * encoded that bug as the contract. These tests pin the real contract.
+ */
+describe('RequireChatAudio renders the door instead of pretending', () => {
+  const guard = () => read('components/RequireChatAudio.tsx');
+
+  it('renders PreChatAudioGate IN PLACE when this load has not answered', () => {
+    expect(guard()).toContain('PreChatAudioGate');
+    expect(guard()).toMatch(/state === 'gate'[\s\S]*?<PreChatAudioGate/);
+    // Render-swap, not redirect: the room must never mount and then bounce.
+    expect(guard()).not.toContain('router.replace');
+    expect(guard()).not.toContain('useRouter');
+  });
+
+  it('never marks audio ready on mount — that was the bug', () => {
+    // The old code was `useEffect(() => { if (!hasChatAudioReady())
+    // markChatAudioReady(); }, [])`. No mount path may declare audio unlocked.
+    expect(guard()).not.toMatch(/useEffect\(\(\) => \{\s*markChatAudioReady/);
+    expect(guard()).not.toMatch(/if \(!hasChatAudioReady\(\)\) markChatAudioReady/);
+    expect(guard()).not.toContain('hasChatAudioReady()');
+  });
+
+  it('blocks the first paint with an opaque panel before it knows', () => {
+    expect(guard()).toContain('useSyncExternalStore');
+    expect(guard()).toContain('chat-audio-gate-boot');
+    expect(guard()).toMatch(/state === 'boot'[\s\S]*?fixed inset-0/);
+  });
+
+  it('never hard-blocks: a crashed gate falls through to an honest room', () => {
+    expect(guard()).toContain('AudioGateBoundary');
+    expect(guard()).toContain('componentDidCatch');
+    expect(guard()).toContain('skipChatAudioForThisLoad');
+    expect(guard()).toContain('chat-sound-off');
+  });
+
+  it('the in-room notice turns sound on inside the tap (no remount, no await)', () => {
+    const src = guard();
+    const turn = src.slice(src.indexOf('const turnOn = () =>'), src.indexOf('if (hidden) return null'));
+    expect(turn).toContain('primeAudioForChatEnter()');
+    expect(turn).toContain('setMasterMuted(false)');
+    expect(turn).toContain('setVoiceEnabled(true)');
+    expect(turn).toContain("markChatAudioReady('yes')");
+    // An await before the primes would drop the gesture and stay silent.
+    expect(turn).not.toMatch(/\bawait\b/);
+  });
+
+  it('the gate hands its honest answer to the guard', () => {
+    // 'no' must not mean silent: the room shows the sound-off notice.
+    expect(read('components/PreChatAudioGate.tsx')).toContain('markChatAudioReady(audioHeard)');
+  });
+});
+
+/** Minimal browser for the readiness unit tests (node has no window). */
+function fakeBrowser(seed: Record<string, string> = {}) {
+  const g = globalThis as unknown as {
+    window?: unknown;
+    sessionStorage?: unknown;
+    localStorage?: unknown;
+  };
+  const prev = { window: g.window, sessionStorage: g.sessionStorage, localStorage: g.localStorage };
+  const map = new Map<string, string>(Object.entries(seed));
+  const storage = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => { map.set(k, v); },
+    removeItem: (k: string) => { map.delete(k); },
+    clear: () => map.clear(),
+    key: (i: number) => [...map.keys()][i] ?? null,
+    get length() { return map.size; },
+  } as unknown as Storage;
+  const handlers = new Map<string, Set<() => void>>();
+  const win = {
+    sessionStorage: storage,
+    localStorage: storage,
+    location: { search: '' },
+    addEventListener: (type: string, cb: () => void) => {
+      const set = handlers.get(type) ?? new Set<() => void>();
+      set.add(cb);
+      handlers.set(type, set);
+    },
+    removeEventListener: (type: string, cb: () => void) => {
+      handlers.get(type)?.delete(cb);
+    },
+    dispatchEvent: () => true,
+  };
+  g.window = win;
+  g.sessionStorage = storage;
+  g.localStorage = storage;
+  return {
+    map,
+    fire: (type: string) => {
+      for (const cb of [...(handlers.get(type) ?? [])]) cb();
+    },
+    restore: () => {
+      if (prev.window === undefined) delete g.window;
+      else g.window = prev.window;
+      if (prev.sessionStorage === undefined) delete g.sessionStorage;
+      else g.sessionStorage = prev.sessionStorage;
+      if (prev.localStorage === undefined) delete g.localStorage;
+      else g.localStorage = prev.localStorage;
+    },
+  };
+}
+
+const READY_KEY = 'amoji.chatAudio.ready.v1';
+/** Fresh module registry = a fresh DOCUMENT (module state starts empty). */
+async function freshGuard() {
+  vi.resetModules();
+  return import('../lib/pre-chat-audio');
+}
+
+describe('chat audio readiness is per document load', () => {
+  afterEach(() => {
+    vi.resetModules();
+  });
+
+  it('a sessionStorage "ready" from an earlier load does NOT unlock the room', async () => {
+    const env = fakeBrowser({ [READY_KEY]: '1' });
+    try {
+      const m = await freshGuard();
+      // The audio unlock died with the old document, so the flag must be
+      // ignored — this is exactly the reload that went silent for the owner.
+      expect(m.chatAudioGateState()).toBe('gate');
+      expect(m.hasChatAudioReady()).toBe(false);
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('a fresh document load re-shows the gate even after it was answered', async () => {
+    const env = fakeBrowser();
+    try {
+      const first = await freshGuard();
+      expect(first.chatAudioGateState()).toBe('gate');
+      first.markChatAudioReady('yes');
+      expect(first.chatAudioGateState()).toBe('ready');
+
+      // Reload: same tab storage, brand-new document/module.
+      const second = await freshGuard();
+      expect(second.chatAudioGateState()).toBe('gate');
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('pagehide re-arms the gate (bfcache restore) and tells the guard', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      const onChange = vi.fn();
+      const unsub = m.subscribeChatAudio(onChange);
+      m.markChatAudioReady('yes');
+      expect(m.chatAudioGateState()).toBe('ready');
+
+      env.fire('pagehide');
+      expect(m.chatAudioGateState()).toBe('gate');
+      expect(onChange).toHaveBeenCalled();
+      unsub();
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('"no sound" and skip let the room through but report sound off', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      m.markChatAudioReady('no');
+      expect(m.chatAudioGateState()).toBe('off');
+      expect(m.hasChatAudioReady()).toBe(true); // never trapped out of the room
+
+      m.resetChatAudioGateForThisLoad();
+      expect(m.chatAudioGateState()).toBe('gate');
+
+      m.skipChatAudioForThisLoad();
+      expect(m.chatAudioGateState()).toBe('off');
+      expect(m.hasChatAudioReady()).toBe(true);
+    } finally {
+      env.restore();
+    }
   });
 });
