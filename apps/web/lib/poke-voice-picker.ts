@@ -111,6 +111,8 @@ const FAMILY_LABEL_TEXT: Partial<Record<PokeVoiceFamily, Record<Lang, string>>> 
   smile: { en: 'Smile', yue: '笑住', zh: '笑一下', ja: 'にっこり' },
   giggle: { en: 'Giggle', yue: '偷笑', zh: '偷笑', ja: 'くすっ' },
   ha: { en: 'Ha', yue: '哈哈', zh: '哈哈', ja: 'はっ' },
+  um: { en: 'Um', yue: '嗯…', zh: '嗯…', ja: 'うーん' },
+  wow: { en: 'Wow', yue: '哇', zh: '哇', ja: 'わっ' },
 };
 
 /**

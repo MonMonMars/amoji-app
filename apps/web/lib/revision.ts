@@ -1382,7 +1382,7 @@
 //   DeviceInUse. A hard desktop-Chrome block now names
 //   chrome://settings/content/microphone and the Windows privacy toggle, and
 //   the door renders in place instead of marking audio ready with no gesture.
-export const APP_REVISION = 'r2026-12-05.374';
+export const APP_REVISION = 'r2026-12-05.375';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -438,7 +438,9 @@ export type PokeReactionFamily =
   | 'ow'
   | 'smile'
   | 'giggle'
-  | 'ha';
+  | 'ha'
+  | 'um'
+  | 'wow';
 
 export type PokeReactionGender = 'female' | 'male';
 
@@ -582,6 +584,31 @@ export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = [
     family: 'ha',
     takes: {
       female: { code: 'CMA00350', file: 'CMA00350_universal_female_ouch_ha.mp3' },
+    },
+  },
+  // Owner 2026-12-06 round 3: "Please add another round", and when asked what
+  // to add he chose "Add every usable reaction clip you can find, even if that
+  // is many buttons". These two are the only catalogued `use: 'poke'` clips
+  // that are a genuinely DIFFERENT performance and were never on the rail.
+  //
+  // Deliberately NOT re-added: `what` CMA00489 and `yelp` CMA00541 — those are
+  // the exact performances of the old chips 3 and 4 that the owner deleted on
+  // 2026-12-05 ("delete others"), and `tests/poke-rail-select.test.ts` guards
+  // against resurrecting them. The other ~110 files on disk are further takes
+  // of families already here (`oh` x10, `ouch` x30, `arrr` x6) — adding them
+  // would recreate the "many buttons, same voice" complaint.
+  {
+    n: 16,
+    family: 'um',
+    takes: {
+      female: { code: 'CMA00363', file: 'CMA00363_universal_female_ouch_um.mp3' },
+    },
+  },
+  {
+    n: 17,
+    family: 'wow',
+    takes: {
+      female: { code: 'CMA00366', file: 'CMA00366_universal_female_ouch_wow.mp3' },
     },
   },
 ];

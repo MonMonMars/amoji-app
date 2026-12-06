@@ -71,7 +71,7 @@ function take(sfx: (typeof POKE_REACTION_SFX)[number], gender: 'female' | 'male'
 
 describe('poke rail round 2 (2026-12-06)', () => {
   it('keeps chips 2 / 6 / 7 / 8 exactly and continues at 10–15', () => {
-    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([2, 6, 7, 8, 10, 11, 12, 13, 14, 15]);
+    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([2, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17]);
     const byN = new Map(POKE_VOICE_CHIPS.map((c) => [c.n, c]));
     for (const kept of KEPT) {
       const chip = byN.get(kept.n)!;
@@ -182,7 +182,7 @@ describe('poke rail round 2 (2026-12-06)', () => {
       }
     }
     // Female sees the owner's test surface: 10 chips, including 2/6/7/8 and 10–15.
-    expect(pokeVoiceChipsFor('female').map((c) => c.n)).toEqual([2, 6, 7, 8, 10, 11, 12, 13, 14, 15]);
+    expect(pokeVoiceChipsFor('female').map((c) => c.n)).toEqual([2, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17]);
     // Male sees only chips with a male recording — 7/8/13/14/15 are not rendered.
     expect(pokeVoiceChipsFor('male').map((c) => c.n)).toEqual([2, 6, 10, 11, 12]);
   });

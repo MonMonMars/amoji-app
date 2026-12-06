@@ -80,7 +80,7 @@ afterEach(() => {
 describe('poke rail preload (owner J-037)', () => {
   it('warms exactly the on-stage gender takes, silently', () => {
     const femalePaths = pokeRailSfxPaths('female');
-    expect(femalePaths.length).toBe(10);
+    expect(femalePaths.length).toBe(12);
     warmPokeRailSfx('female');
     expect(FakeAudio.instances.length).toBe(femalePaths.length);
     expect(FakeAudio.instances.map((a) => a.src)).toEqual(femalePaths.map(assetUrl));

@@ -138,11 +138,11 @@ describe('poke voice list is real, distinct and short', () => {
       expect(n).toBeLessThanOrEqual(652);
     }
     // The 88 clips that were not copied must not be advertised.
-    expect(POKE_VOICE_OPTIONS.length).toBe(18);
-    // The rail now carries 10 female / 5 male takes; the picker adds the one
+    expect(POKE_VOICE_OPTIONS.length).toBe(20);
+    // The rail now carries 12 female / 5 male takes; the picker adds the one
     // uncatalogued female `ah` (CMA00621) and the two male extras whose
     // families are not rail chips (`yelp` CMA00565, `arrr` CMA00642).
-    expect(pokeVoiceOptionsFor('female').length).toBe(11);
+    expect(pokeVoiceOptionsFor('female').length).toBe(13);
     expect(pokeVoiceOptionsFor('male').length).toBe(7);
     // A male list never advertises a female recording.
     for (const o of pokeVoiceOptionsFor('male')) expect(o.file).toContain('_male_');
@@ -259,6 +259,6 @@ describe('J-029 quarantine superseded — the rail is the in-room surface', () =
     expect(open).toContain('data-testid="poke-voice-trigger"');
     expect(open).toContain('data-testid="poke-voice-panel"');
     // Every option still resolves to a shipped clip.
-    expect(POKE_VOICE_OPTIONS.length).toBe(18);
+    expect(POKE_VOICE_OPTIONS.length).toBe(20);
   });
 });
