@@ -14,7 +14,7 @@ import ChatIdlePokeRails from '../../components/ChatIdlePokeRails';
 import PokeVoicePicker from '../../components/PokeVoicePicker';
 import { POKE_VOICE_IN_CHAT_ENABLED } from '../../lib/poke-voice-picker';
 import PosePicker from '../../components/PosePicker';
-import { playPokeRailSfx } from '../../lib/poke-rail-sfx';
+import { playPokeRailSfx, warmPokeRailSfx } from '../../lib/poke-rail-sfx';
 import { clearPosePreview, posePreviewFor, savePosePreview } from '../../lib/pose-picker';
 import { rosterGender } from '../../lib/cast-adjust';
 import MiniGamePicker, { MiniGameMenuButton } from '../../components/MiniGamePicker';
@@ -151,6 +151,15 @@ function ChatRoom() {
   }, []);
 
   const character = characterById(prefs.character);
+  // Owner 2026-12-06: "The poke voice 2. Now is a bit delayed according to the
+  // poke move." The recording is not late (chip 2 female answers 10 ms after
+  // its first byte); the tap-time fetch of an unloaded MP3 was. Silent preload
+  // of the on-stage gender's rail takes on mount and on every character change,
+  // so the first tap plays from memory. Warming never calls `play()`.
+  useEffect(() => {
+    if (!bootReady) return;
+    warmPokeRailSfx(rosterGender(character.id));
+  }, [bootReady, character.id]);
   useEffect(() => {
     // A saved pin (idle picker) survives reload and wins over the greet pick;
     // otherwise fall back to the normal content-driven opening idle.

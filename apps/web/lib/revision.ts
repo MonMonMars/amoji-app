@@ -1362,7 +1362,13 @@
 //   with no take for the character's gender is no longer rendered, so a silent
 //   chip is structurally impossible; the rail scrolls the ten female chips.
 //   No service-worker logic change; CACHE moves so returning clients re-fetch.
-export const APP_REVISION = 'r2026-12-05.371';
+// · Poke voice felt late (owner 2026-12-06: "a bit delayed according to the poke
+//   move"). The recordings were not the cause — chip 2 female answers 10 ms
+//   after its first byte — so the rail now silently preloads the on-stage
+//   gender's takes on chat mount / character change, and a tap reuses that
+//   element instead of fetching and decoding at tap time. Nine takes that did
+//   have >30 ms of inaudible lead-in were trimmed (see ledger J-039).
+export const APP_REVISION = 'r2026-12-05.372';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
