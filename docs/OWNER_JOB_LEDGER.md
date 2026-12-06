@@ -1671,9 +1671,13 @@ This table is a regenerated index, not the record. The numbered rows below are p
   `poke-speech-idle-gate`, `poke-reaction-sound`, `voice-sequence-sink` (incl. a new "SFX off ⇒ no
   cut" guard), `voice-one-utterance-one-voice`, `performance-silence`, `chat-rails`.
 - **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npx vitest run` = **491 files passed,
-  3848 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok. Revision
-  **`r2026-12-05.376`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`
-  (`var CACHE = 'amoji-r2026-12-05.376'`); `origin/main` was `.375`.
+  3848 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok; `tests/owner-job-ledger.test.ts`
+  = 12 passed. Revision **`r2026-12-05.376`** in `lib/revision.ts`, `public/revision.txt` and
+  `public/sw.js` (`var CACHE = 'amoji-r2026-12-05.376'`); `origin/main` was `.375`.
+- **Shipped:** PR **#724** → merge `e90ef971`; PR check `build` passed (2m29s); Pages run
+  [`47683579807`](https://github.com/MonMonMars/amoji-app/actions/runs/47683579807) = success. Live
+  proof after deploy: `revision.txt` = `r2026-12-05.376`, `sw.js` = `var CACHE = 'amoji-r2026-12-05.376'`,
+  and `npm run verify:live` = `OK r2026-12-05.376 @ https://monmonmars.github.io/amoji-app`.
 - **Remains:** owner phone check — poke a chip (and her body) **while she is mid-reply**: the poke must
   be heard alone, then the same reply must continue in order with no overlap and no sentence said
   twice. **Merged is not done** until that `ROW: J-043 … DEVICE: …` line exists in
