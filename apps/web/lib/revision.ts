@@ -1382,13 +1382,24 @@
 //   DeviceInUse. A hard desktop-Chrome block now names
 //   chrome://settings/content/microphone and the Windows privacy toggle, and
 //   the door renders in place instead of marking audio ready with no gesture.
+// · A poke no longer overlaps the talking (owner 2026-12-07: "the poke voice now
+//   overlap with the talking, please show the poke first and continue the
+//   talking after the poke voice. never over lap"). A poke (rail chip or body
+//   touch) now CUTS the line she is on first, plays the impact alone, and then
+//   continues the same reply in order — the interrupted sentence restarts from
+//   its own start, queued sentences follow, nothing is duplicated or dropped,
+//   and a second tap still resumes exactly once after the last clip. Mute or
+//   leaving the room drops the resume instead of talking into the wrong
+//   context, and a clip that never reports its end cannot wedge the queue
+//   (ledger J-043). No service-worker logic change; CACHE moves so returning
+//   clients re-fetch.
 // · News today-only (owner 2026-12-07: "The news button response very weird, I
 //   prefer today news only.  no old news."). One HK clock
 //   (`lib/news-freshness.ts`) now feeds both the spoken date and the window;
 //   a 今日 ask keeps only rows dated today in Asia/Hong_Kong, drops undated
 //   rows, and answers with one clean "今日暫時未有新聞。" instead of the old
-//   "no news today / today is 12月6號 / newest is 禮拜四" contradiction.
-export const APP_REVISION = 'r2026-12-07.376';
+//   "no news today / today is 12月6號 / newest is 禮拜四" contradiction (J-044).
+export const APP_REVISION = 'r2026-12-07.377';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

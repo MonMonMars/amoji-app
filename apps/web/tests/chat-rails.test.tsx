@@ -359,7 +359,7 @@ describe('numbered chips: idle left, poke voice right', () => {
   it('plays nothing for a gender with no recorded take (never the other gender)', () => {
     const player = read('lib/poke-rail-sfx.ts');
     expect(player).toContain('pokeReactionTake');
-    expect(player).toContain('if (path) playVoiceClipOverlay(path)');
+    expect(player).toContain('if (path) playPokeSfxPriority(path)');
   });
 
   it('keeps the spoken body-poke bank (POKE_LINES) separate from the rail', () => {
@@ -371,7 +371,7 @@ describe('numbered chips: idle left, poke voice right', () => {
     const src = read('components/ChatIdlePokeRails.tsx');
     expect(src).not.toContain('POKE_LINES');
     const player = read('lib/poke-rail-sfx.ts');
-    expect(player).toContain('playVoiceClipOverlay');
+    expect(player).toContain('playPokeSfxPriority');
     // Strip comments first: the header explains *why* the rail never calls
     // speak(), and that prose must not be read as a call.
     const playerCode = player
@@ -385,9 +385,9 @@ describe('numbered chips: idle left, poke voice right', () => {
 
   it('tapping a poke chip plays one-shot and replaces instead of stacking', () => {
     const player = read('lib/poke-rail-sfx.ts');
-    // `playVoiceClipOverlay` is the single-slot overlay channel: the player
-    // stops the previous rail clip before starting the new one.
-    expect(player).toContain('playVoiceClipOverlay(path)');
+    // The priority helper cuts the line, starts the single-slot overlay clip
+    // (a second tap replaces the first), and resumes once when it ends.
+    expect(player).toContain('playPokeSfxPriority(path)');
     const clips = read('lib/play-voice-clip.ts');
     const overlay = clips.slice(clips.indexOf('export function playVoiceClipOverlay'));
     const stopAt = overlay.indexOf('stopVoiceClipOverlay()');

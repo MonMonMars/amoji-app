@@ -15,6 +15,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sink: Array<{ text: string; settle: () => void }> = [];
+/** Poke overlay end callbacks (priority + resume). */
+const pokeEnds: Array<() => void> = [];
 /** Test switch: the tier accepts the line but never starts audio (gated <audio>). */
 let tierSilent = false;
 
@@ -51,13 +53,18 @@ vi.mock('../lib/play-voice-clip', () => ({
   isVoiceClipPlaying: () => false,
   playGestureClipSync: () => {},
   playVoiceClip: () => Promise.resolve(),
-  playVoiceClipOverlay: () => {},
+  playVoiceClipOverlay: (_file: string, opts?: { onEnded?: () => void }) => {
+    if (opts?.onEnded) pokeEnds.push(opts.onEnded);
+  },
   stopVoiceClip: () => {},
 }));
 
+/** SFX switch: a poke with sound cuts the line; with sound off it must not. */
+let sfxOn = false;
+
 vi.mock('../lib/sfx', () => ({
-  sfxEnabled: () => false,
-  setSfxEnabled: () => {},
+  sfxEnabled: () => sfxOn,
+  setSfxEnabled: (on: boolean) => { sfxOn = on; },
   playSfx: () => {},
   resumeSfxContext: () => {},
   sfxVoiceHold: () => {},
@@ -141,10 +148,13 @@ describe('chat voice: several replies in sequence', () => {
   });
 });
 
-describe('chat voice: a poke during a reply changes nothing in the queue', () => {
+describe('chat voice: a poke cuts the line, then the reply continues', () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     sink.length = 0;
+    pokeEnds.length = 0;
+    // Sound ON: the impact is audible, so the line may be cut for it.
+    sfxOn = true;
   });
 
   afterEach(async () => {
@@ -153,45 +163,76 @@ describe('chat voice: a poke during a reply changes nothing in the queue', () =>
     vi.clearAllTimers();
     vi.useRealTimers();
     sink.length = 0;
+    pokeEnds.length = 0;
+    sfxOn = false;
   });
 
-  it('does not speak and does not cut the line she is giving', async () => {
+  it('resumes the interrupted line once and never speaks over the clip', async () => {
     const voice = await import('../lib/voice');
     voice.speak('A reply she is still giving.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
     await flush();
     expect(sink).toHaveLength(1);
 
-    // Owner 2026-11-29: SFX only while she is on a topic.
+    // Owner 2026-12-07: the poke is heard FIRST, alone.
     voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });
     await flush();
-    expect(sink).toHaveLength(1);
+    expect(sink).toHaveLength(1);            // nothing sounded over the clip
+    expect(voice.speechPending()).toBe(true); // the reply is held, not dropped
 
-    // Her sentence was never cut: the SAME job is still the active line and
-    // settles it normally. (A cut would have dropped this job and started a
-    // new one, which the length check above would already have caught.)
-    sink[0]!.settle();
+    // Clip ends → the SAME line continues from its start, exactly once.
+    pokeEnds.at(-1)!();
     await flush();
-    expect(sink).toHaveLength(1);
+    expect(sink).toHaveLength(2);
+    expect(sink[1]!.text).toBe('A reply she is still giving.');
 
+    sink[1]!.settle();
+    await flush();
     await speakAndFinish('The next reply.');
-    expect(sink[1]!.text).toBe('The next reply.');
+    expect(sink[2]!.text).toBe('The next reply.');
   }, 30_000);
 
-  it('a queued remainder still speaks after the poke', async () => {
+  it('a queued remainder still speaks, in order, after the poke', async () => {
     const voice = await import('../lib/voice');
     voice.speak('Lead sentence.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
     voice.speak('Remainder sentence.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
     await flush();
+    expect(sink).toHaveLength(1);
 
     voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });
     await flush();
     expect(sink).toHaveLength(1);
 
-    sink[0]!.settle();
+    pokeEnds.at(-1)!();
     await flush();
     // The poke neither inserted a line nor dropped the tail of the reply.
     expect(sink).toHaveLength(2);
-    expect(sink[1]!.text).toBe('Remainder sentence.');
+    expect(sink[1]!.text).toBe('Lead sentence.');
+
+    sink[1]!.settle();
+    await flush();
+    expect(sink).toHaveLength(3);
+    expect(sink[2]!.text).toBe('Remainder sentence.');
+  }, 30_000);
+
+  it('with SFX off the line is never cut for a silent impact', async () => {
+    // Cutting her sentence to play NOTHING would be a worse bug than the
+    // overlap: no sound, no cut, the reply simply keeps going.
+    sfxOn = false;
+    const voice = await import('../lib/voice');
+    voice.speak('A reply that must not be interrupted.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
+    await flush();
+    expect(sink).toHaveLength(1);
+
+    voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });
+    await flush();
+    expect(pokeEnds).toHaveLength(0);   // no clip, so no hold
+    expect(sink).toHaveLength(1);
+    expect(voice.speechPending()).toBe(true);
+
+    sink[0]!.settle();
+    await flush();
+    expect(sink).toHaveLength(1);       // the line finished where it was
+    expect(voice.speechPending()).toBe(false);
   }, 30_000);
 });
 
