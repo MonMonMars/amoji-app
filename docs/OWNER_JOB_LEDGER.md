@@ -81,6 +81,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-032` | Frozen revision marker — stale service-worker bundles | done |
 | `J-035` | Right poke rail: keep 2/6/7, delete 1/3/4/5, add new voices | shipped, awaiting phone |
 | `J-037` | Pages red — reconcile #712/#713 so the site deploys again | done |
+| `J-038` | Right poke rail round 2: delete 9, fix silent 10/11, add 12–15 | shipped, awaiting phone |
 
 ---
 
@@ -1326,6 +1327,89 @@ This table is a regenerated index, not the record. The numbered rows below are p
   poke, `J-025` pose preview, `J-026` BGM, `J-028`/`J-030` mic door) are still `shipped, awaiting
   phone`; this row only repairs delivery.
 
+### J-038 — Right poke rail round 2: delete chip 9, fix silent 10/11, add 12–15
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "Poke voice button on the right. 2, 6,7,8 sound good. Keep them. 9 sound bad. Delete 9. 10,11 have no sound. Please add another round" (quoted verbatim).
+- **Numbering note (2026-12-06 merge):** this row was written as `J-037` on
+  `cursor/poke-round2-0340-0eac`, but the build repair (`J-037`, #714) landed on `main` first and took
+  that id. It is renumbered **`J-038`** here so the append-only record keeps two distinct rows; no
+  other row was edited.
+- **What was wrong:** chips 10 (`argh`, `CMA00645`) and 11 (`ow`, `CMA00561`) shipped with a **male
+  take only**. The owner tests on a female character, and the `J-024` / `J-029` gender rule says a
+  family with no take for the character's gender plays **nothing** rather than borrowing the other
+  gender's recording. So 10/11 were behaving as designed — and looked broken. Chip 9 (`grunt`) was a
+  female `CMA00624` take the owner rejected by ear.
+- **Approach for 10/11 (chosen):** genuine female takes already in `CMA_REACTION_GALLERY`, not
+  substitution. `argh` female is **`CMA00469`** (`CMA00469_universal_female_arrr.mp3`, the CC0
+  "Ouch! Ow! Arggh! take3 argh" recording already catalogued as `arrr`); `ow` female is **`CMA00500`**
+  (`CMA00500_universal_female_ouch.mp3`, the CC0 "ow voice 1" recording already catalogued as
+  `ouch`). Neither clip is used by another chip, so Rule 3's distinct-speaker rule is kept. A family
+  with both genders can no longer go silent for either.
+- **Before → after (owner numbers kept, nothing renumbered):**
+
+  | n | family | female take | male take | state |
+  |---|---|---|---|---|
+  | 2 | `oh` | `CMA00480` | `CMA00560` | kept exactly |
+  | 6 | `huh` | `CMA00496` | `CMA00498` | kept exactly |
+  | 7 | `gasp` | `CMA00483` | — | kept exactly |
+  | 8 | `ah` | `CMA00557` | — | kept exactly |
+  | 9 | `grunt` | `CMA00624` | — | **deleted** |
+  | 10 | `argh` | **`CMA00469`** (was none) | `CMA00645` | **fixed** |
+  | 11 | `ow` | **`CMA00500`** (was none) | `CMA00561` | **fixed** |
+  | 12 | `ouch` | `CMA00623` | `CMA00566` | **new** |
+  | 13 | `smile` | `CMA00354` | — | **new** |
+  | 14 | `giggle` | `CMA00364` | — | **new** |
+  | 15 | `ha` | `CMA00350` | — | **new** |
+
+  7, 8 and 13–15 are female-only because the gallery has no male gasp/ah/smile/giggle/ha recording;
+  the owner tests on a female character, and the guard below means a male character never sees a
+  silent version of them. Every female chip therefore has a female take.
+- **Silent chips are now structurally impossible:** `pokeVoiceChipsFor(gender)` filters
+  `POKE_VOICE_CHIPS` to chips that have a take for the character on stage, and `ChatIdlePokeRails`
+  maps **that** list (`const pokeChips = pokeVoiceChipsFor(gender)`), not the full chip list. A chip
+  without a recording is never mounted, so it cannot be tapped and cannot be silent. `pokeRailSfxPath`
+  still returns `null` for a stale caller asking for a missing take, preserving the `abort_family`
+  rule — the other gender's clip is never substituted. The right rail also scrolls now: ten female
+  chips (10 × 40 px = 400 px) do not fit the 360 px band on a 320×568 phone, and no target was shrunk
+  or dropped.
+- **Changed:** `apps/web/lib/cma-reaction-gallery.ts` (chip table, `smile`/`giggle`/`ha` families,
+  `CMA00624` dropped from `CMA_REACTION_NEW_POKE_CLIPS`, new `pokeReactionSfxForGender`),
+  `apps/web/lib/poke-speech.ts` (`pokeVoiceChipsFor`, ten-chip `POKE_VOICE_CHIPS`),
+  `apps/web/components/ChatIdlePokeRails.tsx` (gender prop, filtered chips, scrolling right rail),
+  `apps/web/app/chat/page.tsx` (pass `rosterGender`), `apps/web/lib/poke-rail-sfx.ts` (stale-caller
+  null, comments), `apps/web/lib/poke-voice-picker.ts` + `components/PokeVoicePicker.tsx`
+  (takes-based options, `labelText` for new families), `apps/web/docs/cma-reaction-sfx-gallery.md`.
+  Binaries: **none added** — every referenced MP3 was already tracked on `origin/main`, verified with
+  `git ls-tree`; `CMA00624_universal_female_grunt.mp3` is deliberately left on disk, unreferenced.
+- **Merge with the build repair (2026-12-06):** the branch's merge-base was `75a2d3cd`, before #714
+  repaired `main`. Conflicts were resolved in favour of the repaired `main`: `poke-voice-picker.ts`
+  keeps `railVoiceOption` typed `PokeReactionSfx` and returning `null` for a missing take (this row
+  only adds `familyLabels`/`labelText`), and `apps/web/lib/voice-clips.ts` keeps the restored
+  `ownerPokeVoicePath` branch, so a pinned voice answers a body poke. Two round-2 test assertions
+  that contradicted the repair were updated to the repaired contract: the chat page carries **both**
+  the numbered rail and the J-035 `PokeVoicePicker` chip, and a pinned take answers a body poke
+  (Auto returns to chip 2 `oh`). `prefs.ts` was not touched by this row.
+- **Tests:** rewrote `tests/poke-rail-select.test.ts` to pin chip 9 gone, 2/6/7/8 exact, 10/11 female
+  takes, 12–15, no duplicate family/code/file per gender, every take a real MP3 within
+  `POKE_REACTION_MS`, and the filtered list contains no silent chip; updated `tests/chat-rails.test.tsx`
+  (female 10 chips / male 5, scroll), `tests/poke-rail-j035.test.ts` (legacy deletion guard),
+  `tests/cma-reaction-gallery.test.ts` and `tests/voice-reaction-cma-numbered.test.ts` (130 gallery),
+  `tests/poke-body-default.test.ts`, `tests/poke-speech-idle-gate.test.ts`,
+  `tests/poke-voice-picker.test.tsx`.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0) on the merged tree; `npm test -- --run` =
+  **484 test files passed, 3776 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision bumped to
+  **`r2026-12-05.371`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`
+  (`var CACHE = 'amoji-r2026-12-05.371'`); `origin/main` was at `.370`.
+- **Live proof (Rule 12):** filled in after deploy in the change log below; the MP3 HEAD checks are
+  recorded there too.
+- **Remains:** owner phone check on a **female** character — tap 2, 6, 7, 8, 10, 11, 12, 13, 14, 15
+  and confirm every one sounds, that 9 is gone, and that 10/11 are no longer silent. Then check a
+  male cast character sees only 2, 6, 10, 11, 12 (no silent buttons). **Merged is not done** until
+  that phone row exists.
+
 ---
 
 ## Change log (this file)
@@ -1341,3 +1425,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-05 | Appended `J-035` (right poke rail: keep 2/6/7, delete 1/3/4/5, add seven-chip rail with new voices, default `oh`). **Corrected its revision bullet after deploy:** PR #708 was closed as a duplicate and did not ship; the parallel PR #705 shipped `r2026-12-05.368` and already contained #706. Added the live-proof bullet (`revision.txt`, `sw.js` `CACHE`, chunk strings) so the row states what actually shipped. |
 | 2026-12-05 | Appended `J-036` (body poke answers chip 2 `oh`; the `J-035` default was declared but never read by `recordedPokeClip`). `J-035` is left exactly as its author wrote it. |
 | 2026-12-06 | Appended `J-037` (Pages red after #712/#713: migrate the stale flat-`PokeReactionSfx` consumers to the new `takes` shape, de-duplicate `posePicker*`, fix the `markChatAudioReady` call, restore the dropped pin lookup and picker mount). Set to `done` after the live fetch: PR #714 / `17d9057b`, Pages run `47587509067` success, live `r2026-12-05.370` + `var CACHE = 'amoji-r2026-12-05.370'`. |
+| 2026-12-06 | Appended `J-038` (right poke rail round 2: delete chip 9, give 10/11 genuine female takes, add 12–15, render only chips a gender can play). The stranded commit wrote it as `J-037`; renumbered here because the build repair took that id. Merged after #714 onto the repaired `main`: `poke-voice-picker.ts` and `voice-clips.ts` keep the repair's structure, and two round-2 test assertions were aligned to it. |

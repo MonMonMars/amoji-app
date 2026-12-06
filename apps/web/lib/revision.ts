@@ -1356,8 +1356,13 @@
 // · News: the spoken tell is now an extractive summary with a character budget,
 //   not the feed body read aloud (owner 2026-12-05).
 // · Owner job ledger + operating rules recorded in docs, with a parity test.
+// · Poke right rail round 2 (owner 2026-12-06): chip 9 deleted; 10 `argh` and
+//   11 `ow` got genuine female takes so they stop being silent on a female
+//   character; new chips 12 `ouch`, 13 `smile`, 14 `giggle`, 15 `ha`. A chip
+//   with no take for the character's gender is no longer rendered, so a silent
+//   chip is structurally impossible; the rail scrolls the ten female chips.
 //   No service-worker logic change; CACHE moves so returning clients re-fetch.
-export const APP_REVISION = 'r2026-12-05.370';
+export const APP_REVISION = 'r2026-12-05.371';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

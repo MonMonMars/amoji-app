@@ -2,6 +2,7 @@ import type { Lang } from './prefs';
 import {
   POKE_REACTION_SFX,
   type PokeReactionFamily,
+  type PokeReactionGender,
   type PokeReactionTake,
 } from './cma-reaction-gallery';
 
@@ -187,17 +188,23 @@ export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): str
  * 2 or 7 for the poke voice. and delete others, and move in new poke voice for
  * me to select." The rail keeps the chips numbered 2 (`oh`), 6 (`huh`) and 7
  * (`gasp`), drops 1/3/4/5, and carries four new voices (8–11) from the
- * 2026-12-02 pm batch. See `POKE_REACTION_SFX` in cma-reaction-gallery.ts for
- * the per-gender takes and the silence rule.
+ * 2026-12-02 pm batch.
+ *
+ * Owner 2026-12-06 round 2: 2/6/7/8 are kept byte-for-byte, 9 (`grunt`) is
+ * deleted, 10/11 gain genuine female takes, and 12–15 are a new round. The rail
+ * renders only the chips that have a take for the character's gender (see
+ * `pokeVoiceChipsFor`), so a silent chip can no longer appear at all.
  *
  * They are one-shot SFX, not sentences: the rail plays the clip directly and
  * never routes it through `speak()`. `n` is the owner-facing number and
- * `variant` is the 0-based list index the rail callbacks pass around.
+ * `variant` is the 0-based list index the rail callbacks pass around. The
+ * `variant` index stays the index into the FULL `POKE_REACTION_SFX` list, even
+ * when a gender filtered some chips out, so `n` and the callback never drift.
  *
  * `POKE_LINES` still answers a body-hit poke; it is deliberately not deleted.
  */
 export interface PokeVoiceChip {
-  /** Owner-facing rail number (2, 6, 7, 8, 9, 10, 11 — not the list index). */
+  /** Owner-facing rail number (2, 6, 7, 8, 10, 11, 12–15 — not the list index). */
   n: number;
   /** Index into the rail's SFX list — the existing `pokeN`-style argument. */
   variant: number;
@@ -213,6 +220,18 @@ export const POKE_VOICE_CHIPS: readonly PokeVoiceChip[] = POKE_REACTION_SFX.map(
   family: sfx.family,
   takes: sfx.takes,
 }));
+
+/**
+ * The chips the rail may render for a character gender.
+ *
+ * A chip with no take for that gender is not returned, so the UI cannot draw a
+ * button that would play nothing. `variant` still indexes the full chip list,
+ * which is why the rail passes `chip.variant` (not the filtered position) to
+ * `playPokeRailSfx`.
+ */
+export function pokeVoiceChipsFor(gender: PokeReactionGender): readonly PokeVoiceChip[] {
+  return POKE_VOICE_CHIPS.filter((chip) => chip.takes[gender] != null);
+}
 
 /**
  * The single "poke voice" — the reaction family a poke uses when no chip has
