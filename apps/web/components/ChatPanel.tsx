@@ -189,6 +189,7 @@ import {
   userUndecided,
 } from '../lib/topic-suggestions';
 import { speak, stopSpeaking, stopSpeakingForInterrupt, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, type SpeechUtterance } from '../lib/voice';
+import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { isAppleTouchDevice } from '../lib/apple-touch';
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
@@ -1245,6 +1246,7 @@ export default function ChatPanel({
     // before the user has spoken), so the floor is enforced in one place.
     return () => {
       clearTimeout(t1);
+      resetPokeResponseCadence();
       markChatRoomClosed();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1261,8 +1263,13 @@ export default function ChatPanel({
     reengageStageRef.current = 0;
     // A tap on the hand is a grab in CompanionCanvas, so it must stay SFX-only
     // too (the same `hand` zone also arrives here from that quick-tap path).
+    // Owner 2026-12-06: the spoken line is not 1:1 — pokes 1–4 of a run stay
+    // silent, poke 5 speaks once, and a run restarts after 20 s with no poke.
+    // Only the spoken response is gated; the impact SFX and the canvas recoil
+    // still fire on every poke.
+    const speaks = pokeZone !== 'hand' && shouldSpeakPokeResponse(Date.now());
     playPokeBurst(characterId, lang, pokeZone || 'torso', pokeCount, {
-      allowSpeech: pokeZone !== 'hand',
+      allowSpeech: speaks,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pokeCount]);
