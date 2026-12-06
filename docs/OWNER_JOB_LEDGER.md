@@ -1628,7 +1628,58 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
-## Change log (this file)
+### J-043 — A poke cuts her line, then the reply continues (never overlap)
+
+- **Opened:** 2026-12-07
+- **Status:** shipped, awaiting phone
+- **Owner:** "the poke voice now overlap with the talking , please show the poke first and continue the
+  talking after the poke voice. never over lap" (quoted verbatim).
+- **What was actually wrong.** A poke SFX was played on a one-shot overlay channel that deliberately
+  touched neither the speech queue nor lip sync, so a rail chip or a body poke could sound **on top
+  of** an utterance. That overlay was introduced for the 2026-11-29 decision ("no need response if
+  the character is talking a topic, just let her keep continue talking"), which is now explicitly
+  superseded: the owner wants the poke **first**, alone, and the talk **after**.
+- **Changed:** one shared contract in `apps/web/lib/voice.ts` —
+  - `pauseSpeechForOverlay()` snapshots the line that is playing (first) plus everything still queued
+    behind it, in play order, cuts the serial queue **synchronously before the clip starts**, and
+    parks the snapshot in a `heldSpeech` state. A second tap returns the SAME token, so two rapid
+    pokes still resume exactly once, after the last clip.
+  - `drainSpeech()` refuses to start anything while held and `enqueueSpeechJob()` diverts lines that
+    arrive mid-poke into `deferred`, so a sentence that lands a beat after the tap cannot talk over
+    the impact either.
+  - `resumeSpeechAfterOverlay(token)` puts the interrupted line back at the FRONT of the queue (same
+    `SpeechJob` object, so it keeps the voice pin it started with), then the queued sentences in
+    their original order, then the deferred ones. Not restarted from the top of the reply, nothing
+    dropped, no sentence duplicated, and no extra "poke line" is ever added.
+  - `playPokeSfxPriority(file)` is the single entry point used by the right-rail chips
+    (`lib/poke-rail-sfx.ts`) and by body pokes (`playPokeBurst`). It no longer cuts when the impact
+    would be inaudible (SFX off) — cutting her to play nothing is a worse bug than the overlap.
+- **No deadlock.** `playVoiceClipOverlay()` (`lib/play-voice-clip.ts`) now accepts `onEnded` and a
+  fallback. It reports done on `ended`, on `error`, and after `OVERLAY_CLIP_FALLBACK_MS` (8 s) if
+  neither ever fires, cutting the element first so a dead clip cannot keep sounding under resumed
+  speech; `voice.ts` adds a second belt-and-braces `SPEECH_HOLD_MAX_MS` (10 s) hold release.
+  Replaced clips never report done, which is what makes "double tap → one resume" true.
+- **Context loss is a drop, not a wrong-context resume.** Leaving the room closes the speech gate and
+  muting/unloading calls `stopSpeaking()`; both retire the hold, so the reply is dropped rather than
+  spoken into a room the owner has left. A new user turn (queue epoch moves) also drops it.
+- **Tests (the six asked for):** `tests/poke-talk-priority.test.ts` — (1) ordering, the engine is
+  stopped *before* the poke element starts; (2) resume order, interrupted line said once from its
+  start then queued lines in order, nothing appended; (3) two rapid pokes resume exactly once after
+  the last clip; (5) mute and (5b) leaving the room drop the resume; (6) a plain reply still plays
+  start to finish. `tests/poke-overlay-fallback.test.ts` — (4) a clip that never fires `ended` still
+  resumes the queue, plus the replaced-clip rule. Aligned the older suites to the new contract:
+  `poke-speech-idle-gate`, `poke-reaction-sound`, `voice-sequence-sink` (incl. a new "SFX off ⇒ no
+  cut" guard), `voice-one-utterance-one-voice`, `performance-silence`, `chat-rails`.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npx vitest run` = **491 files passed,
+  3848 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok. Revision
+  **`r2026-12-05.376`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`
+  (`var CACHE = 'amoji-r2026-12-05.376'`); `origin/main` was `.375`.
+- **Remains:** owner phone check — poke a chip (and her body) **while she is mid-reply**: the poke must
+  be heard alone, then the same reply must continue in order with no overlap and no sentence said
+  twice. **Merged is not done** until that `ROW: J-043 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
 
 | Date (HKT) | Change |
 |------------|--------|
@@ -1643,3 +1694,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-06 | Appended `J-037` (Pages red after #712/#713: migrate the stale flat-`PokeReactionSfx` consumers to the new `takes` shape, de-duplicate `posePicker*`, fix the `markChatAudioReady` call, restore the dropped pin lookup and picker mount). Set to `done` after the live fetch: PR #714 / `17d9057b`, Pages run `47587509067` success, live `r2026-12-05.370` + `var CACHE = 'amoji-r2026-12-05.370'`. |
 | 2026-12-06 | Appended `J-038` (right poke rail round 2: delete chip 9, give 10/11 genuine female takes, add 12–15, render only chips a gender can play). The stranded commit wrote it as `J-037`; renumbered here because the build repair took that id. Merged after #714 onto the repaired `main`: `poke-voice-picker.ts` and `voice-clips.ts` keep the repair's structure, and two round-2 test assertions were aligned to it. |
 | 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |
+| 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
