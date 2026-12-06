@@ -144,7 +144,7 @@ describe('news summary: the owner’s Stray Kids exchange cannot be read out aga
 
 describe('news summary: end-to-end 今日有咩新聞？', () => {
   it('gathers the owner’s story and speaks a summary, not the body', async () => {
-    const xml = rss(OWNER_TITLE, rssEscape(OWNER_BODY), NOW - 2 * 86_400_000);
+    const xml = rss(OWNER_TITLE, rssEscape(OWNER_BODY), NOW - 3_600_000);
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) return new Response(xml, { status: 200 });
@@ -164,8 +164,8 @@ describe('news summary: end-to-end 今日有咩新聞？', () => {
     expect(live.spoken).not.toContain('一應俱全');
     expect(live.spoken).not.toContain('\n');
     expect(live.newsKey).toBeTruthy();
-    // The today-ask honesty line survives, folded into one clause.
-    expect(live.spoken).toMatch(/^今日暫時未有新嘅新聞，今日12月5號/u);
+    // Today-only ask: the story is dated today, so the date is spoken first.
+    expect(live.spoken).toMatch(/^今日12月5號有條新聞：/u);
     for (const clause of captionLines(live.spoken)) {
       if (/[\d０-９]$/u.test(clause)) {
         expect(clause).not.toMatch(/12$/u);

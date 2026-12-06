@@ -91,7 +91,8 @@ describe('freshness: an old story is rejected, never re-dated', () => {
     // Exact age from the story's own date field, in HK calendar days.
     expect(Math.round((Date.UTC(2026, 10, 29) - Date.UTC(2026, 2, 27)) / 86_400_000)).toBe(247);
     expect(NEWS_MAX_AGE_DAYS).toBe(14);
-    expect(NEWS_TODAY_MAX_AGE_DAYS).toBe(3);
+    // Owner 2026-12-07: today-only — there is no multi-day fallback window.
+    expect(NEWS_TODAY_MAX_AGE_DAYS).toBe(0);
   });
 
   it('rejects it for both a 今日 ask and a general ask', async () => {
@@ -127,27 +128,17 @@ describe('freshness: an old story is rejected, never re-dated', () => {
   });
 });
 
-describe('today ask: the date is spoken', () => {
-  it('names today and the real day when nothing is dated today', async () => {
+describe('today ask: today only, no stale fallback', () => {
+  it('says one clean no-news line when nothing is dated today', async () => {
     const xml = rss(item(FRESH_STORY.title, FRESH_STORY.summary, NOW - 3 * 86_400_000));
     const live = await gather('今日有咩新聞？', feeds(xml));
-    expect(live.spoken).toMatch(/^今日暫時未有新嘅新聞/);
-    expect(live.spoken).toContain('11月29號');
-    expect(live.spoken).toContain('禮拜四');
-  });
-
-  it('names today even when the whole pool is stale or chrome', async () => {
-    const xml = rss(
-      item('亞洲先鋒娛樂 08400.HK 與Cartamundi簽署戰略合作協議',
-        '於2026年3月27日在澳門簽署戰略合作協議。',
-        Date.parse('2026-03-27T06:00:00Z')),
-    );
-    const live = await gather('今日有咩新聞？', feeds(xml));
-    // C1: the question was "today" — the answer must say today's date and admit
-    // there is nothing from today, never a generic "can't find news".
-    expect(live.spoken).toContain('11月29號');
-    expect(live.spoken).toMatch(/今日/);
-    expect(live.spoken).not.toContain('Cartamundi');
+    // Owner 2026-12-07: "I prefer today news only. no old news."
+    expect(live.spoken).toBe('今日暫時未有新聞。');
+    // The observed contradiction: no old story, no weekday fallback, no date-only fragment.
+    expect(live.spoken).not.toContain('海濱長廊');
+    expect(live.spoken).not.toContain('禮拜');
+    expect(live.spoken).not.toContain('最新一單');
+    expect(live.spoken).not.toContain('11月29號');
   });
 
   it('names today when the story is from today', async () => {

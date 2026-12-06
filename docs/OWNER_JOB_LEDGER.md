@@ -1626,6 +1626,58 @@ This table is a regenerated index, not the record. The numbered rows below are p
   the bottom of the right rail and each makes a different sound from 2/6/7/8/10–15. **Merged is not
   done** until that phone row exists.
 
+### J-044 — News: today only in Hong Kong, one clean line when today is empty
+
+- **Opened:** 2026-12-07
+- **Status:** shipped, awaiting phone
+- **Owner:** "The news button response very weird, I prefer today news only.  no old news." — with the
+  exchange he saw, verbatim:
+  `今日有咩新聞？` → `今日暫時未有新嘅新聞` / `今日12月6號` / `最新一單係禮拜四嘅`.
+- **What was wrong (four defects confirmed in code):**
+  1. **Contradiction.** `gatherLiveContext`'s `poolFor` fell back to `pack.headlines` whenever no row
+     was dated today (`lib/live-tools.ts`), and `sayRecent` / `sayNews` / `sayTopicalNews` called
+     `newsTodayGapIntro`, which literally said "no news today … the newest is <weekday>". The owner
+     heard a denial followed by the old story. `NEWS_TODAY_MAX_AGE_DAYS` was **3**, so a Thursday
+     item passed on a Sunday/Monday ask.
+  2. **Stale window.** The `今日` ask admitted up to three calendar days of fallback; it was not
+     strictly today.
+  3. **Speech fragments.** The gap intro was a comma chain (`今日暫時未有新嘅新聞，今日12月6號，
+     最新一單係禮拜四嘅：`) so the speech queue split it into three disconnected captions, one of
+     which was only a date.
+  4. **Wrong date.** The shipping helper already used `Intl.DateTimeFormat` with
+     `Asia/Hong_Kong` at request time — there was no hardcoded literal, no build-time constant and no
+     cached feed date. Re-checked on 2026-12-07 01:22 HKT: the same helper returns `12月7號`; it is
+     not reproducible as a UTC bug. The `12月6號` line can only have been generated before midnight
+     HKT (the report arrived just after) or from a device clock behind; it was **not** a timezone,
+     hardcoded-date or stale-cache defect in the code. The real actionable defect was the 3-day
+     fallback above. The source is a live Google News/RSS fetch, not a committed snapshot.
+- **What "today" now means:** one module, `apps/web/lib/news-freshness.ts`, is the only clock. Both
+  the spoken date (`hkNewsDateLabel`) and the window (`isHkNewsToday` / `hkTodayNews` /
+  `hkCalendarDayOffset`) derive the same `Asia/Hong_Kong` calendar day from the request instant.
+  Undated rows are dropped too: unknown is not today.
+- **What she says when today is empty:** exactly `今日暫時未有新聞。` (en `There is no news from
+  today yet.`), one sentence, no date-only fragment, no weekday, no "newest is". `sayRecent`,
+  `sayNews` and `sayTopicalNews` return that line for any non-today row even if a caller passes one,
+  so the observed contradiction is structurally impossible.
+- **Changed:** new `apps/web/lib/news-freshness.ts`; `apps/web/lib/live-tools.ts` (re-export the one
+  timezone, today-only `newsStaleReason`, no `poolFor` fallback, `todayOnly` feed filter,
+  `sayNoTodayNews` one-liner, `newsTodayGapIntro` delegates to it, `requestNow` for the HK day
+  instead of the rotation-skewed clock). Tests updated, not deleted, where they had pinned the old
+  fallback: `tests/news-freshness-topic.test.ts`, `tests/news-chrome-series.test.ts`,
+  `tests/news-summary.test.ts`, `tests/live-tools.test.ts`. New `tests/news-today-only.test.ts`
+  pins: a previous-day feed gives exactly one no-news line; the spoken date equals the HKT date at
+  00:30 and 22:30 HKT and for a UTC-yesterday instant; no-news + an old story is impossible in all
+  four languages; a 01:00 HKT item is included at 08:30 HKT even though its UTC date is yesterday;
+  Rule 2 drops HTML/URL/marketing tail and stays shorter than the raw body.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npm test -- --run` = **493 files passed,
+  3864 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths
+  present, no risky node_modules junctions`. Revision **`r2026-12-07.378`** in `lib/revision.ts`,
+  `public/revision.txt` and `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.378'`); `origin/main`
+  was `.377`. Live proof is added below after the Pages run (never claimed before it is green).
+- **Remains:** owner phone check — tap the news chip on a day with no same-day story and confirm she
+  says only `今日暫時未有新聞。` and stops; on a day with a today story confirm the date is today's
+  HKT date. **Merged is not done** until that phone row exists.
+
 ---
 
 ### J-043 — A poke cuts her line, then the reply continues (never overlap)
@@ -1698,4 +1750,5 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-06 | Appended `J-037` (Pages red after #712/#713: migrate the stale flat-`PokeReactionSfx` consumers to the new `takes` shape, de-duplicate `posePicker*`, fix the `markChatAudioReady` call, restore the dropped pin lookup and picker mount). Set to `done` after the live fetch: PR #714 / `17d9057b`, Pages run `47587509067` success, live `r2026-12-05.370` + `var CACHE = 'amoji-r2026-12-05.370'`. |
 | 2026-12-06 | Appended `J-038` (right poke rail round 2: delete chip 9, give 10/11 genuine female takes, add 12–15, render only chips a gender can play). The stranded commit wrote it as `J-037`; renumbered here because the build repair took that id. Merged after #714 onto the repaired `main`: `poke-voice-picker.ts` and `voice-clips.ts` keep the repair's structure, and two round-2 test assertions were aligned to it. |
 | 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |
+| 2026-12-07 | Appended `J-044` (news today-only in Asia/Hong_Kong; one clean no-news line, no weekday fallback; renumbered from `J-043` after the poke row took that id on `origin/main`). Diagnosed the wrong date honestly: the clock was already HK-zoned at request time and does not reproduce at 01:22 HKT, so it was not a hardcoded/UTC/cache date; the actionable defect was the 3-day fallback and the gap intro. |
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |

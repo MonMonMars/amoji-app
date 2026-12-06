@@ -1406,7 +1406,13 @@
 //   safe-area padding for the notch. The final button is `OK` in en / yue / zh
 //   / ja (ledger J-044). No service-worker logic change; CACHE moves so
 //   returning clients re-fetch.
-export const APP_REVISION = 'r2026-12-05.377';
+// · News today-only (owner 2026-12-07: "The news button response very weird, I
+//   prefer today news only.  no old news."). One HK clock
+//   (`lib/news-freshness.ts`) now feeds both the spoken date and the window;
+//   a 今日 ask keeps only rows dated today in Asia/Hong_Kong, drops undated
+//   rows, and answers with one clean "今日暫時未有新聞。" instead of the old
+//   "no news today / today is 12月6號 / newest is 禮拜四" contradiction (J-044).
+export const APP_REVISION = 'r2026-12-07.378';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -37,6 +37,14 @@ import {
 import { sanitizeWebForSpeech, stripLaughTokens } from './speak-text';
 import { markFactTurnSpoken } from './fact-turn-quiet';
 import { isPageChromeText, recapFailedLine } from './web-summary';
+import {
+  NEWS_TIMEZONE,
+  hkCalendarDay,
+  hkCalendarDayOffset,
+  hkNewsDateLabel,
+  hkTodayNews,
+  isHkNewsToday,
+} from './news-freshness';
 
 export interface Place {
   latitude: number;
@@ -1782,8 +1790,8 @@ function decodeXml(s: string): string {
     .trim();
 }
 
-/** Calendar day for spoken news intros (owner locale). */
-export const NEWS_SPEECH_TIMEZONE = 'Asia/Hong_Kong';
+/** Calendar day for spoken news intros (owner locale) — one source of truth. */
+export const NEWS_SPEECH_TIMEZONE = NEWS_TIMEZONE;
 
 /** One tellable story — title plus optional lede/details from the feed (never invented). */
 export interface Headline {
@@ -1802,21 +1810,6 @@ export function parseNewsPublishedAt(raw: string | undefined | null): number | u
   return Number.isFinite(t) ? t : undefined;
 }
 
-/** Calendar day in the owner's timezone → UTC midnight, for whole-day maths. */
-function newsDayStamp(ms: number, timeZone: string): { stamp: number; year: number; month: number; day: number } {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date(ms));
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  const year = get('year');
-  const month = get('month');
-  const day = get('day');
-  return { stamp: Date.UTC(year, month - 1, day), year, month, day };
-}
-
 /**
  * Whole calendar days between a story and "now" in the owner's timezone
  * (0 = today, 1 = yesterday). `null` when the feed gave no date — never guess.
@@ -1826,10 +1819,7 @@ export function newsCalendarDayOffset(
   nowMs = Date.now(),
   timeZone = NEWS_SPEECH_TIMEZONE,
 ): number | null {
-  if (publishedAt == null || !Number.isFinite(publishedAt)) return null;
-  const pub = newsDayStamp(publishedAt, timeZone);
-  const now = newsDayStamp(nowMs, timeZone);
-  return Math.round((now.stamp - pub.stamp) / 86_400_000);
+  return hkCalendarDayOffset(publishedAt, nowMs, timeZone);
 }
 
 export function isNewsPublishedToday(
@@ -1837,7 +1827,7 @@ export function isNewsPublishedToday(
   nowMs = Date.now(),
   timeZone = NEWS_SPEECH_TIMEZONE,
 ): boolean {
-  return newsCalendarDayOffset(publishedAt, nowMs, timeZone) === 0;
+  return isHkNewsToday(publishedAt, nowMs, timeZone);
 }
 
 /**
@@ -1848,13 +1838,15 @@ export function isNewsPublishedToday(
  *   Two weeks is the absolute ceiling: it covers a slow weekend and a weekly
  *   column, while still meaning "current news". A 247-day-old IR wire item
  *   (27 March vs 29 November) is nowhere near the boundary.
- * - A `今日` ask tolerates at most 3 days as a fallback, and only after it has
- *   honestly said that nothing is dated today. Same-day stories are preferred.
+ * - A `今日` ask is today-only (owner 2026-12-07: "I prefer today news only.
+ *   no old news"). There is no fallback window: yesterday is already too old,
+ *   and the app says one clean "no news today" line instead.
  *
  * A stale story is never re-dated and never passed off as today.
  */
 export const NEWS_MAX_AGE_DAYS = 14;
-export const NEWS_TODAY_MAX_AGE_DAYS = 3;
+/** A `今日` ask accepts only offset 0 — kept exported for old callers/tests. */
+export const NEWS_TODAY_MAX_AGE_DAYS = 0;
 
 /** Full explicit calendar dates in a title/lede, in HK calendar-day stamps. */
 export function newsExplicitDates(text: string, timeZone = NEWS_SPEECH_TIMEZONE): number[] {
@@ -1892,7 +1884,7 @@ function monthNumber(name: string): number {
 
 /** Day offset of an explicit date stamp (UTC midnight) from "today" in HK. */
 function explicitDateAgeDays(stamp: number, nowMs: number, timeZone: string): number {
-  const now = newsDayStamp(nowMs, timeZone);
+  const now = hkCalendarDay(nowMs, timeZone);
   return Math.round((now.stamp - stamp) / 86_400_000);
 }
 
@@ -1904,6 +1896,11 @@ export type NewsStaleReason = 'stale-published-at' | 'stale-body-date';
  * with an old event date in the body, so a single source of truth is not
  * enough. Historical references deeper in an article are ignored; only the
  * title and the first ~200 characters of the lede count.
+ *
+ * A `今日` ask is strict (owner 2026-12-07: "I prefer today news only. no old
+ * news"): the story must be dated today in Hong Kong. Undated rows and rows
+ * whose lede names another full date are rejected — there is no 3-day
+ * fallback, and no old story is ever spoken after a "no news today" line.
  */
 export function newsStaleReason(
   lead: Pick<Headline, 'title' | 'summary' | 'details' | 'publishedAt'>,
@@ -1911,9 +1908,15 @@ export function newsStaleReason(
   opts?: { todayAsked?: boolean; timeZone?: string },
 ): NewsStaleReason | undefined {
   const timeZone = opts?.timeZone ?? NEWS_SPEECH_TIMEZONE;
-  const ceiling = opts?.todayAsked ? NEWS_TODAY_MAX_AGE_DAYS : NEWS_MAX_AGE_DAYS;
+  const todayAsked = Boolean(opts?.todayAsked);
+  const ceiling = todayAsked ? 0 : NEWS_MAX_AGE_DAYS;
   const pubAge = newsCalendarDayOffset(lead.publishedAt, nowMs, timeZone);
-  if (pubAge != null && pubAge > ceiling) return 'stale-published-at';
+  if (todayAsked) {
+    // 0 = today; null (undated) and any other day are rejected outright.
+    if (pubAge !== 0) return 'stale-published-at';
+  } else if (pubAge != null && pubAge > ceiling) {
+    return 'stale-published-at';
+  }
   const lede = [
     lead.title,
     (lead.summary ?? '').slice(0, 140),
@@ -1964,8 +1967,8 @@ export function newsDayDescriptor(
 ): NewsDayDescriptor | null {
   const offset = newsCalendarDayOffset(publishedAt, nowMs, timeZone);
   if (offset == null) return null;
-  const pub = newsDayStamp(publishedAt!, timeZone);
-  const weekday = new Date(pub.stamp).getUTCDay();
+  const pub = hkCalendarDay(publishedAt!, timeZone);
+  const weekday = pub.weekday;
   // Future-dated feeds (UTC vs HK skew) are treated as today, never "tomorrow".
   const clamped = Math.max(0, offset);
   const kind: NewsDayKind = clamped === 0
@@ -2048,38 +2051,20 @@ export function newsDayIntro(lang: Lang4, day: NewsDayDescriptor | null): string
  */
 /** Today's calendar date as it should be spoken ("11月29號" / "29 November"). */
 export function newsDateLabel(lang: Lang4, nowMs = Date.now(), timeZone = NEWS_SPEECH_TIMEZONE): string {
-  const p = newsDayStamp(nowMs, timeZone);
-  if (lang === 'en') return `${p.day} ${EN_MONTHS[p.month - 1] ?? ''}`.trim();
-  if (lang === 'zh' || lang === 'ja') return `${p.month}月${p.day}日`;
-  return `${p.month}月${p.day}號`;
+  return hkNewsDateLabel(lang, nowMs, timeZone);
 }
 
 /**
- * A `今日` ask with no same-day story. The date must be spoken: the owner
- * heard an eight-month-old story as if it were today's, with no admission of
- * its age (2026-11-29). The prefix is stable so tests can pin it.
+ * A `今日` ask with no same-day story. Old wording used to name the date and
+ * then read the newest stale story in the same breath — the owner heard the
+ * contradiction verbatim ("今日暫時未有新嘅新聞 / 今日12月6號 / 最新一單係
+ * 禮拜四嘅"). Owner 2026-12-07: today only, no old news. This now delegates to
+ * the single clean line; the parameters stay for call-site compatibility.
  */
 export function newsTodayGapIntro(lang: Lang4, day: NewsDayDescriptor | null, nowMs = Date.now()): string {
-  const label = newsDayLabel(lang, day);
-  const today = newsDateLabel(lang, nowMs);
-  if (lang === 'en') {
-    return day
-      ? `Nothing new for today yet — today is ${today}, and the newest story I have is from ${label}:`
-      : `Nothing with today's date yet — today is ${today}, and the newest story I have has no date:`;
-  }
-  if (lang === 'ja') {
-    return day
-      ? `今日はまだ新しいニュースがないよ、今日は${today}、いちばん新しいのは${label}の：`
-      : `今日付きのニュースはまだ見当たらないよ、今日は${today}、いちばん新しいのはこれ：`;
-  }
-  if (lang === 'zh') {
-    return day
-      ? `还没看到写着今天的新闻，今天是${today}，最近一条是${label}的：`
-      : `还没看到写着今天的新闻，今天是${today}，我手上最新的一条没有写日期：`;
-  }
-  return day
-    ? `今日暫時未有新嘅新聞，今日${today}，最新一單係${label}嘅：`
-    : `今日暫時未有新嘅新聞，今日${today}，我手頭上最新嘅一條冇寫日期：`;
+  void day;
+  void nowMs;
+  return sayNoTodayNews(lang);
 }
 
 /** A same-day story for a `今日` ask — name the date so "today" is checkable. */
@@ -2108,31 +2093,16 @@ export function sayStaleNews(lang: Lang4): string {
 }
 
 /**
- * A `今日` ask with nothing usable at all still has to answer the question that
- * was asked: name today's date and admit there is no story from today (owner
- * 2026-11-29: "the question is today news, but the answer is not today news").
- * `stale` says the pool existed but everything in it was too old to trust.
+ * A `今日` ask with no story dated today. Owner 2026-12-07: "I prefer today
+ * news only. no old news" — one clean sentence, then stop. Never append the
+ * newest stale story, never state the date as its own fragment, never offer a
+ * weekday fallback. This is the whole reply.
  */
-export function sayNoTodayNews(lang: Lang4, nowMs = Date.now(), stale = false): string {
-  const today = newsDateLabel(lang, nowMs);
-  if (lang === 'en') {
-    return stale
-      ? `Today is ${today}. Everything I found is older than I'd trust, so I don't have a story from today.`
-      : `Today is ${today}. I don't have a story dated today yet.`;
-  }
-  if (lang === 'zh') {
-    return stale
-      ? `今天是${today}，我找到的新闻都太旧了，没有一条是今天的。`
-      : `今天是${today}，我暂时还没有今天的新闻。`;
-  }
-  if (lang === 'ja') {
-    return stale
-      ? `今日は${today}。見つかったニュースはどれも古すぎて、今日のニュースはないよ。`
-      : `今日は${today}。今日のニュースはまだ見当たらないよ。`;
-  }
-  return stale
-    ? `今日${today}，我搵到嘅新聞都太舊，冇一條係今日嘅。`
-    : `今日${today}，我暫時未有今日嘅新聞。`;
+export function sayNoTodayNews(lang: Lang4): string {
+  if (lang === 'en') return 'There is no news from today yet.';
+  if (lang === 'zh') return '今天暂时还没有新闻。';
+  if (lang === 'ja') return '今日のニュースはまだないよ。';
+  return '今日暫時未有新聞。';
 }
 
 function rssItemPublishedAt(itemXml: string): number | undefined {
@@ -2842,6 +2812,8 @@ interface FetchNewsOpts {
   diversifySlot?: number;
   /** Explicit light-news intent: its own query and a hard topic filter. */
   topic?: NewsTopic;
+  /** A `今日` ask: keep only rows dated today in Hong Kong (no fallback). */
+  todayOnly?: boolean;
 }
 
 /** Old enough that it is no longer "news" — never enters a candidate pool. */
@@ -2864,7 +2836,10 @@ async function fetchRecentHeadlines(
   const allowHeavy = Boolean(opts.allowHeavy);
   const widen = Boolean(opts.widen);
   const topic = opts.topic;
-  const now = (opts.now ?? nowArg) + (opts.diversifySlot ?? 0) * 3_600_000;
+  // Rotation may skew the slot forward, but the HK "today" window must use the
+  // actual request instant — a late-night +3h skew must not roll the day over.
+  const requestNow = opts.now ?? nowArg;
+  const now = requestNow + (opts.diversifySlot ?? 0) * 3_600_000;
   const poolMax = widen ? NEWS_POOL_WIDE : NEWS_POOL_MAX;
   const region = newsRegionFromPlace(place, lang);
   // t780: default = light category feeds + light Google query; heavy opt-in keeps world wires.
@@ -2885,6 +2860,9 @@ async function fetchRecentHeadlines(
     preferHeadlinesForLang(lang, mergeHeadlines([feed, ...regionalAndPortal], poolMax)),
     now,
   );
+  // `今日` asks never widen into yesterday: undated rows and rows from another
+  // HK calendar day are dropped here, before ranking or enrichment.
+  if (opts.todayOnly) return hkTodayNews(fresh, requestNow);
   if (allowHeavy) return fresh;
   if (topic && topic !== 'general') {
     // An explicit intent is a hard filter. If a funny ask has nothing funny,
@@ -2913,7 +2891,7 @@ async function fetchAreaNews(
   cache: Map<string, { at: number; body: string }>,
   allowHeavy = false,
   now = Date.now(),
-  opts?: { widen?: boolean; diversifySlot?: number; topic?: NewsTopic },
+  opts?: { widen?: boolean; diversifySlot?: number; topic?: NewsTopic; todayOnly?: boolean },
 ): Promise<NewsPack> {
   const fetchOpts: FetchNewsOpts = {
     allowHeavy,
@@ -2921,6 +2899,7 @@ async function fetchAreaNews(
     ...(opts?.widen ? { widen: true } : {}),
     ...(opts?.diversifySlot ? { diversifySlot: opts.diversifySlot } : {}),
     ...(opts?.topic ? { topic: opts.topic } : {}),
+    ...(opts?.todayOnly ? { todayOnly: true } : {}),
   };
   if (topical === RECENT_MARK) {
     return {
@@ -2929,8 +2908,9 @@ async function fetchAreaNews(
     };
   }
   if (topical) {
+    const fetched = await fetchNews(fetchImpl, topical, lang, rssKey, cache, false, newsRegionFromPlace(place, lang));
     const raw = dropStaleNews(
-      await fetchNews(fetchImpl, topical, lang, rssKey, cache, false, newsRegionFromPlace(place, lang)),
+      opts?.todayOnly ? hkTodayNews(fetched, now) : fetched,
       now,
     );
     const filtered = allowHeavy
@@ -2957,7 +2937,10 @@ async function fetchAreaNews(
       now,
       opts?.widen ? NEWS_POOL_WIDE : NEWS_POOL_MAX,
     );
-    const topicalPortal = dropStaleNews(portal, now)
+    const topicalPortal = dropStaleNews(
+      opts?.todayOnly ? hkTodayNews(portal, now) : portal,
+      now,
+    )
       .filter((h) => !isJunkNewsHeadline(h.title, h.summary ?? ''))
       .filter((h) => topicalHeadlineMatches(topical, h.title))
       .filter((h) => newsTopicMatches(opts?.topic, h.title, h.summary ?? ''));
@@ -2980,14 +2963,16 @@ async function fetchAreaNews(
   }
   if (place && !opts?.widen) {
     const region = newsRegionFromPlace(place, lang);
+    const primaryRows = await fetchNews(fetchImpl, lightNewsQuery(place, lang, opts?.topic), lang, rssKey, cache, false, region);
     const primary = dropStaleNews(
-      await fetchNews(fetchImpl, lightNewsQuery(place, lang, opts?.topic), lang, rssKey, cache, false, region),
+      opts?.todayOnly ? hkTodayNews(primaryRows, now) : primaryRows,
       now,
     );
     let picked = pickLightHeadlines(preferHeadlinesForLang(lang, primary), place);
     if (!picked.length && (place.city || place.region)) {
+      const broaderRows = await fetchNews(fetchImpl, place.city || place.region, lang, rssKey, cache, false, region);
       const broader = dropStaleNews(
-        await fetchNews(fetchImpl, place.city || place.region, lang, rssKey, cache, false, region),
+        opts?.todayOnly ? hkTodayNews(broaderRows, now) : broaderRows,
         now,
       );
       picked = pickLightHeadlines(preferHeadlinesForLang(lang, broader), place);
@@ -3811,9 +3796,7 @@ export function sayNews(
   // A `今日` ask must say the date and admit it when this story is not today's
   // (owner 2026-11-29: "the question is today news, but the answer is not").
   if (opts?.todayAsked) {
-    if (day?.kind !== 'today') {
-      return buildNewsSpokenLine(lang, newsTodayGapIntro(lang, day, nowMs), story);
-    }
+    if (day?.kind !== 'today') return sayNoTodayNews(lang);
     const date = newsDateLabel(lang, nowMs);
     const whereEn = place ? `Around ${place}` : 'Around here';
     const whereCjk = place ? `${place}附近` : '你附近';
@@ -3904,7 +3887,7 @@ export function sayTopicalNews(
   const day = newsDayDescriptor(story.publishedAt, nowMs);
   const label = newsDayLabel(lang, day);
   if (opts?.todayAsked && day?.kind !== 'today') {
-    return buildNewsSpokenLine(lang, newsTodayGapIntro(lang, day, nowMs), story);
+    return sayNoTodayNews(lang);
   }
   if (lang === 'en') {
     const head = !day
@@ -3950,10 +3933,11 @@ export function sayRecent(
 ): string {
   const story = typeof lead === 'string' ? { title: lead, source: '' } : lead;
   const day = newsDayDescriptor(story.publishedAt, nowMs);
-  // Asked-for-today: name today's date, and if the story is older say both
-  // plainly. Never let an old story pass as current.
+  // Asked-for-today: name today's date when the story IS today; when it is not,
+  // answer with the single no-news line and stop — never append the stale story.
+  if (opts?.todayAsked && day?.kind !== 'today') return sayNoTodayNews(lang);
   const intro = opts?.todayAsked
-    ? (day?.kind === 'today' ? newsTodayIntro(lang, nowMs) : newsTodayGapIntro(lang, day, nowMs))
+    ? newsTodayIntro(lang, nowMs)
     : newsDayIntro(lang, day);
   return buildNewsSpokenLine(lang, intro, story);
 }
@@ -4172,7 +4156,11 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
     plan.news
       ? fetchAreaNews(
         fetchImpl, place, topicalNews, lang, opts.rssKey, cache, plan.heavyNews, now,
-        { diversifySlot: newsDiversify, ...(plan.newsTopic ? { topic: plan.newsTopic } : {}) },
+        {
+          diversifySlot: newsDiversify,
+          ...(plan.newsTopic ? { topic: plan.newsTopic } : {}),
+          ...(plan.todayNews ? { todayOnly: true } : {}),
+        },
       )
       : Promise.resolve({ headlines: [] as Headline[], recent: false }),
     (async () => {
@@ -4259,13 +4247,12 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
   if (plan.news) {
     let activePack = newsPack;
     const todayAsked = Boolean(plan.todayNews);
-    // A `今日` ask prefers the same calendar day; if every same-day row was
-    // already told, the caller retries the full pack and uses the honest gap
-    // intro. It never silently re-dates the older story.
+    // A `今日` ask is today-only. When no row is dated today the pool is EMPTY;
+    // it is never widened to yesterday or to "the newest story I have" (owner
+    // 2026-12-07: "I prefer today news only. no old news").
     const poolFor = (pack: NewsPack): Headline[] => {
       if (!todayAsked) return pack.headlines;
-      const today = pack.headlines.filter((h) => isNewsPublishedToday(h.publishedAt, now));
-      return today.length ? today : pack.headlines;
+      return pack.headlines.filter((h) => isNewsPublishedToday(h.publishedAt, now));
     };
     const matchesAsk = (h: Headline): boolean => {
       if (!plan.newsQuery) return true;
@@ -4290,14 +4277,12 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
             widen: true,
             diversifySlot: newsDiversify + (round === 1 ? 1 : 3),
             ...(plan.newsTopic ? { topic: plan.newsTopic } : {}),
+            ...(plan.todayNews ? { todayOnly: true } : {}),
           },
         );
       }
       for (let attempt = 0; attempt < 5 && !chosen; attempt++) {
-        let candidate = selectNewsLead(poolFor(activePack), newsStorage, now, { todayAsked });
-        if (!candidate && todayAsked && poolFor(activePack) !== activePack.headlines) {
-          candidate = selectNewsLead(activePack.headlines, newsStorage, now, { todayAsked });
-        }
+        const candidate = selectNewsLead(poolFor(activePack), newsStorage, now, { todayAsked });
         if (!candidate) break;
         if (!matchesAsk(candidate)) {
           topicalRejected = true;
@@ -4334,13 +4319,9 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
           : `Light news${label ? ` near ${label}` : ''} (${regionTag})`;
       promptLines.push(`${where}: ${formatNewsFactLine(chosen)}.`);
       if (plan.todayNews) {
-        // Never let the model call an older story "today".
-        const day = newsDayDescriptor(chosen.publishedAt, now);
-        promptLines.push(day?.kind === 'today'
-          ? "The user asked for today's news and this story is from today."
-          : `The user asked for today's news but no story is dated today; the newest is from ${
-            newsDayLabel(lang, day) || 'an undated feed'
-          }. Say that honestly, then tell it.`);
+        // Selection already dropped every non-today row; the model must not
+        // soften the answer with an older story or its own date guess.
+        promptLines.push("The user asked for today's news and this story is from today.");
       }
       promptLines.push('Summarise this one story in your own words. Never read the feed text aloud.');
       spoken.push(chosenLine);
@@ -4357,12 +4338,10 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
         promptLines.push('News: nothing genuinely funny or heartwarming today. Say so honestly; never relabel straight news as funny.');
         spoken.push(sayNoFunnyToday(lang));
       } else if (plan.todayNews) {
-        // Nothing dated today: name today and say so, instead of a generic miss
-        // that leaves the owner wondering whether the question was heard.
-        promptLines.push(allStale
-          ? 'News: every candidate is older than the freshness window and none is dated today. Do not re-date one; say there is no story from today.'
-          : 'News: nothing is dated today. Do not re-date an older story; say there is no story from today.');
-        spoken.push(sayNoTodayNews(lang, now, allStale));
+        // Nothing dated today: one clean sentence and stop. No date-only
+        // fragment, no weekday fallback, no "the newest is…" append.
+        promptLines.push('News: nothing is dated today. Do not re-date an older story, do not mention an older story, and do not state the date on its own — say in one sentence that there is no news today.');
+        spoken.push(sayNoTodayNews(lang));
       } else if (allStale) {
         promptLines.push('News: every candidate is older than the freshness window. Do not re-date or pass an old story off as current.');
         spoken.push(sayStaleNews(lang));

@@ -117,7 +117,8 @@ describe('news tell: summarisable story, all four languages', () => {
     for (const lang of ['yue', 'zh', 'ja', 'en'] as const) {
       const line = sayRecent(lang, REAL_STORY, NOW);
       expect(line.trim().length).toBeGreaterThan(20);
-      expect(newsTodayGapIntro(lang, null).trim().length).toBeGreaterThan(10);
+      expect(newsTodayGapIntro(lang, null).trim().length).toBeGreaterThan(5);
+      expect(newsTodayGapIntro(lang, null)).not.toContain('最新一單');
       const local = sayNews(lang, 'Hong Kong', REAL_STORY, NOW);
       expect(local.trim().length).toBeGreaterThan(20);
     }
@@ -127,10 +128,13 @@ describe('news tell: summarisable story, all four languages', () => {
 describe('news tell: today ask with no same-day story', () => {
   const older: Headline = { ...REAL_STORY, publishedAt: NOW - 2 * 86_400_000 };
 
-  it('says there is nothing new today and speaks the real day', () => {
+  it('says one clean no-news line and never the stale story', () => {
     const line = sayRecent('yue', older, NOW, { todayAsked: true });
-    expect(line).toMatch(/^今日暫時未有新嘅新聞/);
-    expect(line).toContain('前日');
+    // Owner 2026-12-07: today only, no old news. No date-only fragment and no
+    // "前日" / weekday fallback appended after the no-news sentence.
+    expect(line).toBe('今日暫時未有新聞。');
+    expect(line).not.toContain('前日');
+    expect(line).not.toContain('最新一單');
     expect(line).not.toMatch(/^最近有條新聞/);
     expect(line).not.toMatch(/\b近日\b|最近一條都唔知/);
   });
@@ -182,10 +186,9 @@ describe('news tell: all sources fail → honest no-story line', () => {
       lang: 'yue', fetch: fetchImpl, cache: new Map(), storage: memKv(),
       locate: async () => HK, now: NOW,
     });
-    // A `今日` ask names today and admits there is nothing from today; it never
-    // falls back to a story or a fragment.
-    expect(live.spoken).toMatch(/^今日11月27號/);
-    expect(live.spoken).toMatch(/未有今日嘅新聞|搵唔到新聞/);
+    // A `今日` ask with nothing dated today is ONE clean sentence; it never
+    // names the date alone and never falls back to a story or a fragment.
+    expect(live.spoken).toBe('今日暫時未有新聞。');
     expect(live.spoken.length).toBeLessThan(60);
   });
 });
