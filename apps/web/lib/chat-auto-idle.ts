@@ -38,7 +38,7 @@ const TALK_CALM_CLIPS = [
 ] as const;
 
 const SING_INTENT =
-  /(唱歌|唱首歌|唱一首|唱k|一齊唱|一齐唱|\bsing(?:ing)?\b|\bkaraoke\b|カラオケ|歌を歌)/i;
+  /(唱歌|唱首歌|唱首歌仔|唱隻歌|唱只歌|唱支歌|唱一首|唱番首|唱番隻|唱k|一齊唱|一齐唱|唱吓|唱吓歌|\bsing(?:ing)?\b|\bkaraoke\b|カラオケ|歌を歌)/i;
 
 const TALK_CALM_PATTERNS: readonly RegExp[] = [
   /\b(weather|forecast|temperature|raining|rainy|sunny|cloudy|snowy|umbrella)\b/i,
@@ -85,7 +85,7 @@ const KEYWORD_BUCKETS: readonly Bucket[] = [
     category: 'dance',
     patterns: [
       /\b(danc(?:e|ing)|let(?:'s| us)\s+dance|dance\s+with)\b/i,
-      /(跳舞|跳個舞|跳支舞|跳一支舞|舞一段|來跳舞|来跳舞)/,
+      /(跳舞|跳隻舞|跳只舞|跳個舞|跳个舞|跳支舞|跳番隻舞|跳返隻舞|跳番支舞|跳下舞|跳吓舞|跳陣舞|跳阵舞|跳一支舞|舞一段|來跳舞|来跳舞)/,
       /ダンス|踊って|踊ろう/,
     ],
   },
@@ -140,8 +140,8 @@ const CATEGORY_CLIP: Record<BucketCategory | 'breathe' | 'look' | 'stretch' | 's
   think: 'Thinking',
   // Hip-hop / dance-loop with real leg keys (feet free while music plays).
   dance: 'lib_C61',
-  // Listening-to-music: sway + light footwork, not LookAround.
-  music: 'lib_C112',
+  // Listening-to-music: the dedicated listen clip, not a dance.
+  music: 'lib_C41',
   martial: 'lib_C121',
   scared: 'lib_C146',
   // Bashful stand (Shapeweld C160) — a calm planted idle, not a dance.
@@ -318,8 +318,9 @@ function pickMusicClip(text: string, characterId?: string | null): string {
     if (hip) return hip;
     return idleClipById('lib_C61') ? 'lib_C61' : idleClipById('lib_C03') ? 'lib_C03' : pickFromPool(text, MUSIC_POSE_CLIPS);
   }
-  if (/listen|聽歌|听歌|concert|演唱會|演唱会|音樂會|音乐会/.test(t)) {
-    return idleClipById('lib_C112') ? 'lib_C112' : pickFromPool(text, MUSIC_POSE_CLIPS);
+  if (/listen|聽歌|听歌|播歌|concert|演唱會|演唱会|音樂會|音乐会/.test(t)) {
+    // Owner 2026-12-07: listening music = lib_C41 listening motion.
+    return idleClipById('lib_C41') ? 'lib_C41' : pickFromPool(text, MUSIC_POSE_CLIPS);
   }
   const preferred = preferredPerfIdle('dance', text, 'chill', characterId);
   if (preferred) return preferred;

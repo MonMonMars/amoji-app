@@ -247,8 +247,18 @@ import { PASSIVE_IDLE_LOOP_TEMPLATE, resolvePassiveBodyIdleClip } from '../lib/i
 import { resolveContentMotion } from '../lib/content-motion';
 import { clipLabel, PERFORMANCE_CLIPS, type PerformanceClip } from '../lib/performance-clips';
 import { resolvePerfMotion } from '../lib/performance-motion';
+import {
+  danceIntroLine,
+  danceReplyLine,
+  isIdleWaitReply,
+  musicMotionClipIds,
+  musicRailEntries,
+  musicRailEntryForId,
+  musicRailTitleForId,
+  type MusicMotion,
+  type MusicRailEntry,
+} from '../lib/music-rail-catalog';
 import { setKnownTempo } from '../lib/live-beat';
-import { ownerDanceBodyPrefs, ownerSingBodyPrefs } from '../lib/owner-perf-body';
 import {
   SHOWCASE_START,
   SHOWCASE_YES_RE,
@@ -336,6 +346,7 @@ import { loadProfile, type Gender } from '../lib/profile';
 import type { ChatStatus } from '../lib/status';
 import EmotionOrb from './EmotionOrb';
 import DemoPhaseRail from './DemoPhaseRail';
+import ChatMusicRail from './ChatMusicRail';
 import { demoPhaseFacetIndex, newDemoPhaseOrderSeed } from '../lib/demo-phase';
 import {
   WATCHING_STARS_BED_CLIP_ID,
@@ -477,6 +488,8 @@ export default function ChatPanel({
   const [replayHint, setReplayHint] = useState(false);
   // premade sing/dance clip currently on stage — the name is the visible pick
   const [nowPlaying, setNowPlaying] = useState<string | null>(null);
+  /** Numbered music-rail row currently chosen (owner 2026-12-07). */
+  const [activeMusicRailId, setActiveMusicRailId] = useState<string | null>(null);
   /** Song/genre chips — only when user explicitly asks to choose. */
   const [musicPicks, setMusicPicks] = useState<MusicPickOption[] | null>(null);
   /** Pending Time ask waiting for the in-app location consent card. */
@@ -492,6 +505,8 @@ export default function ChatPanel({
   const commitPendingPerfDance = useCallback((playingId: string) => {
     const pending = takePendingBodyForPlaying(playingId);
     if (!pending) return;
+    const motion = pending.motion;
+    const mapping = musicMotionClipIds(motion, characterId);
     const motionClip = PERFORMANCE_CLIPS.find((c) => c.id === playingId)
       ?? performanceClipForPlaying(playingId);
     if (motionClip) {
@@ -501,19 +516,30 @@ export default function ChatPanel({
           kind: motionClip.kind,
           style: motionClip.style,
         },
-        pending.bodyMove === 'dance'
-          ? { ownerDanceClips: ownerDanceBodyPrefs(characterId) }
-          : pending.bodyMove === 'sing'
-            ? { ownerSingClips: ownerSingBodyPrefs(characterId) }
+        motion === 'dance'
+          ? { ownerDanceClips: mapping.preferred }
+          : motion === 'sing'
+            ? { ownerSingClips: mapping.preferred }
             : undefined,
       );
-      setPerfMotionProfile(profile);
+      // Owner 2026-12-07: the motion is chosen by the ACTIVITY, not by the
+      // bed's genre. Sing → Sing, listen → lib_C41, dance → his dance clip.
+      setPerfMotionProfile({
+        ...profile,
+        preferredClipIds: mapping.preferred,
+        fallbackClipIds: [
+          ...mapping.fallback,
+          ...profile.fallbackClipIds.filter((id) => !mapping.fallback.includes(id)),
+        ],
+      });
       // Known/measured tempo is the floor. A same-origin bed's analyser
       // replaces it once it locks; CORS-blocked streams keep this clock (a
       // tempo match without onset phase lock, stated honestly in the report).
       setKnownTempo(profile.bpm, performance.now());
     }
-    triggerMove(pending.bodyMove);
+    // `listen` has no MoveKind of its own; the dance carrier runs the loop and
+    // the profile above supplies lib_C41. Anything else plays its own motion.
+    triggerMove(motion === 'listen' ? 'dance' : motion);
     holdMove(pending.holdMs);
   }, [characterId]);
   useEffect(() => {
@@ -966,9 +992,10 @@ export default function ChatPanel({
     bed = false,
     styleHint?: string,
     afterStart?: () => void,
-    pick?: { clipId?: string; streamId?: string; genre?: string },
+    pick?: { clipId?: string; streamId?: string; genre?: string; title?: string },
     listenOnly = false,
     introOverride?: string,
+    motion: MusicMotion = kind === 'song' ? 'sing' : 'dance',
   ) => {
     // Retire any bed still on stage BEFORE the intro line. Since owner
     // 2026-11-26 ("don't talk while singing or music time") speak() is silent
@@ -990,16 +1017,26 @@ export default function ChatPanel({
     };
     // Same pick for announce + play so the spoken title matches the bed.
     const clip = resolveLibraryPerformance(query);
-    const title = clipTitle(clip, lang);
+    // Truthful title: the rail row when this is an owner pick, otherwise the
+    // clip's own catalogue label with any "(long)" version tag removed. The
+    // owner heard "Soave long" as an invented song name (2026-12-07).
+    const title = pick?.title?.trim()
+      || musicRailTitleForId(clip.id)
+      || clipTitle(clip, lang).replace(/\s*\((?:long|short|extended|full)[^)]*\)\s*$/i, '').trim();
     // Only name a genre the user asked for (or a pick chip). Do not append
     // the clip's internal style tag — that made "Soave · soft ballad".
     const genre = pick?.genre || styleHint;
+    // Owner 2026-12-07: a dance gets a dance line, never "this music is
+    // called <clip name>". Listen-only stays a music intro (calm idle).
+    const effectiveMotion: MusicMotion = listenOnly ? 'listen' : motion;
     const intro =
       introOverride?.trim()
-      || performanceIntroLine(kind === 'song' ? 'song' : 'music', title, lang, genre, clip.artist);
+      || (effectiveMotion === 'dance'
+        ? danceIntroLine(lang)
+        : performanceIntroLine(kind === 'song' ? 'song' : 'music', title, lang, genre, clip.artist));
     const hold = Math.max(clip.durationMs + 600, ms);
     // Listen-only BGM: intro + bed, calm idle — no VRMA until user asks to dance.
-    beginPerformanceSession(kind, clip, hold, listenOnly);
+    beginPerformanceSession(kind, clip, hold, listenOnly, effectiveMotion);
     // Name on the now-playing chip immediately; audio waits for the intro.
     showTrack(clip, hold);
     sayLocal(intro, { joy: kind === 'song' ? 0.82 : 0.7 });
@@ -1050,6 +1087,72 @@ export default function ChatPanel({
         genre: option.genre,
       },
       !!option.listenOnly,
+      undefined,
+      // Owner 2026-12-07: a song chip sings; a music chip listens (lib_C41).
+      option.kind === 'song' ? 'sing' : 'listen',
+    );
+  };
+
+  /**
+   * Dance row from the numbered rail. Motion only — an already-playing bed
+   * keeps playing, so "use the dance move when listen music" works without
+   * restarting the track. With no bed she still dances on her own.
+   */
+  const performDanceMove = (entry: MusicRailEntry) => {
+    setActiveMusicRailId(entry.id);
+    const mapping = musicMotionClipIds('dance', characterId, entry.clipId ?? entry.id);
+    const base = resolvePerfMotion(
+      { id: entry.id, kind: 'dance', style: 'cheerful pop' },
+      { ownerDanceClips: mapping.preferred },
+    );
+    setPerfMotionProfile({
+      ...base,
+      preferredClipIds: mapping.preferred,
+      fallbackClipIds: mapping.fallback,
+    });
+    setKnownTempo(base.bpm, performance.now());
+    triggerMove('dance');
+    holdMove(9_000);
+    sayLocal(danceIntroLine(lang), { joy: 0.7 });
+  };
+
+  /** One tap on a numbered music-rail chip. */
+  const playMusicRailEntry = (entry: MusicRailEntry) => {
+    if (entry.kind === 'dance') {
+      performDanceMove(entry);
+      return;
+    }
+    setActiveMusicRailId(entry.id);
+    perfCountRef.current += 1;
+    const seed = randomMusicSeed();
+    if (entry.kind === 'sing') {
+      beginShow(
+        'song',
+        18_000,
+        undefined,
+        seed,
+        false,
+        undefined,
+        undefined,
+        { clipId: entry.clipId ?? entry.id, title: entry.title, genre: 'song' },
+        false,
+        undefined,
+        'sing',
+      );
+      return;
+    }
+    beginShow(
+      'dance',
+      18_000,
+      undefined,
+      seed,
+      true,
+      undefined,
+      undefined,
+      { streamId: entry.streamId, title: entry.title, genre: 'music' },
+      false,
+      undefined,
+      'listen',
     );
   };
 
@@ -1096,9 +1199,10 @@ export default function ChatPanel({
         // The rest of THIS turn is spoken before the bed, never over it
         // (owner 2026-11-26: "don't talk while singing or music time").
         // beginShow's whenSpeechIdle holds the bed until speech is idle.
-        beginShow('dance', 9300, mood, laughCountRef.current, false, detectMusicStyle(userText));
+        beginShow('dance', 9300, mood, laughCountRef.current, false, detectMusicStyle(userText), undefined, undefined, false, undefined, 'dance');
         const rest = speechRemainder(reply, alreadySpoken.text);
-        if (rest) speak(rest, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true }, utterance));
+        const safeRest = isIdleWaitReply(rest) ? danceReplyLine(lang) : rest;
+        if (safeRest) speak(safeRest, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true }, utterance));
       } else if (mv) triggerMove(mv);
       notifySpeaking(reply);
       if (mv !== 'dance') {
@@ -1112,16 +1216,19 @@ export default function ChatPanel({
     // the clip and read as nonsense. TTS does not sing over the clip.
     if (mv === 'sing') {
       const style = detectMusicStyle(userText);
-      beginShow('song', 9300, mood, laughCountRef.current, false, style);
+      beginShow('song', 9300, mood, laughCountRef.current, false, style, undefined, undefined, false, undefined, 'sing');
       return '';
     }
     if (mv === 'dance' && !isListenOnlyPerformance()) {
       // Announce first, bed second: beginShow's whenSpeechIdle holds the music
       // until this line is done, so she never talks over her own dance bed.
-      beginShow('dance', 9300, mood, laughCountRef.current, false, detectMusicStyle(userText));
-      notifySpeaking(reply);
-      speak(reply, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true }, utterance));
-      return reply;
+      // Owner 2026-12-07: a dance gets a dance line and the dance motion; the
+      // idle/wait bank answer (我喺度㗎 / 慢慢嚟) is impossible here.
+      const line = isIdleWaitReply(reply) ? danceReplyLine(lang) : reply;
+      beginShow('dance', 9300, mood, laughCountRef.current, false, detectMusicStyle(userText), undefined, undefined, false, undefined, 'dance');
+      notifySpeaking(line);
+      speak(line, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true }, utterance));
+      return line;
     }
     // r86 — the piano performance finally SOUNDS like a piano: the theme's
     // melody in her right hand over rolling broken chords in her left, on a
@@ -1783,6 +1890,10 @@ export default function ChatPanel({
           undefined,
           undefined,
           musicAskListenOnly(ask.kind, ask),
+          undefined,
+          // Owner 2026-12-07: 播歌 / 聽歌 → listen-music motion (lib_C41);
+          // 唱首歌 → Sing; 跳隻舞 → his dance clip.
+          ask.kind === 'song' ? 'sing' : ask.kind === 'dance' ? 'dance' : 'listen',
         );
         done();
         return;
@@ -1830,14 +1941,26 @@ export default function ChatPanel({
         return;
       }
       if (kind === 'music') {
-        beginShow('dance', 18_000, undefined, perfCountRef.current, true, undefined, undefined, undefined, true);
+        beginShow('dance', 18_000, undefined, perfCountRef.current, true, undefined, undefined, undefined, true, undefined, 'listen');
         done();
         return;
       }
       // Body waits for library-clip playing via beginShow — do not triggerMove here.
       // Intro names the piece; skip generic SHOWCASE_START / bank ditties so
       // we don't double-talk or paste 月光光 under a different clip title.
-      beginShow(kind === 'song' ? 'song' : 'dance', 12_000, undefined, perfCountRef.current);
+      beginShow(
+        kind === 'song' ? 'song' : 'dance',
+        12_000,
+        undefined,
+        perfCountRef.current,
+        false,
+        undefined,
+        undefined,
+        undefined,
+        false,
+        undefined,
+        kind === 'song' ? 'sing' : 'dance',
+      );
       done();
       return;
     }
@@ -1880,6 +2003,11 @@ export default function ChatPanel({
         randomMusicSeed(),
         false,
         style,
+        undefined,
+        undefined,
+        false,
+        undefined,
+        requested === 'sing' ? 'sing' : 'dance',
       );
       done();
       return;
@@ -2667,6 +2795,15 @@ export default function ChatPanel({
           <span>{nowPlaying.replace(/^♪\s*/, '')}</span>
         </div>
       )}
+      {/* Owner 2026-12-07: one numbered chip per owner song / listen track /
+          dance move, always in the chat room. The ≡ chip opens the full list.
+          Nothing is pre-deleted — he decides by number. */}
+      <ChatMusicRail
+        lang={lang}
+        activeId={activeMusicRailId}
+        disabled={busy}
+        onPick={playMusicRailEntry}
+      />
       {musicPicks && musicPicks.length > 0 && (
         <div
           data-testid="music-pick-rail"
@@ -2795,6 +2932,8 @@ export default function ChatPanel({
                     undefined,
                     undefined,
                     musicAskListenOnly(ask.kind, ask),
+                    undefined,
+                    ask.kind === 'song' ? 'sing' : ask.kind === 'dance' ? 'dance' : 'listen',
                   );
                   return;
                 }

@@ -77,7 +77,13 @@ describe('dance pose + owner dance picks', () => {
     const panel = fs.readFileSync(path.join(ROOT, 'components/ChatPanel.tsx'), 'utf8');
     // Body picks are composed in lib/owner-perf-body (owner clip-level 採用 +
     // enabled dance rails); owner-perf-picks.ts stays owned by the audio agent.
-    expect(panel).toContain('ownerDanceBodyPrefs');
-    expect(panel).toMatch(/ownerDanceClips: ownerDanceBodyPrefs\(characterId\)/);
+    // 2026-12-07: the activity→clip map lives in lib/music-rail-catalog, which
+    // composes those same owner prefs behind `musicMotionClipIds`.
+    expect(panel).toContain('musicMotionClipIds');
+    expect(panel).toMatch(/musicMotionClipIds\(motion, characterId\)/);
+    expect(panel).toMatch(/ownerDanceClips: mapping\.preferred/);
+    const catalog = fs.readFileSync(path.join(ROOT, 'lib/music-rail-catalog.ts'), 'utf8');
+    expect(catalog).toContain('ownerDanceBodyPrefs');
+    expect(catalog).toContain('OWNER_DANCE_CLIP_IDS');
   });
 });

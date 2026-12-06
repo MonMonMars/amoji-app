@@ -1737,6 +1737,83 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-045 — One numbered music rail: his songs, his music, his dances, his motions
+
+- **Opened:** 2026-12-07
+- **Status:** shipped, awaiting phone
+- **Owner:** "The song button response is strange, and the songs are bad, actually I have select songs
+  for you already … 唱首歌嚟聽下 → 好嘢 / 好 / 呢首叫 Soave long / 我而家唱俾你聽"; "use the dance move
+  and listen song move that I have selected before, when listen music. and use the singing move when
+  singing. and please use the song and music I selected"; "please show a list of song buttons, music
+  button at the chat room like poke voice, give each of the song or music a number, we decide which
+  one to use or delete"; "Strange dance reply" — 跳隻舞嚟睇下 → 我喺度㗎 / 慢慢嚟 (quoted verbatim).
+- **What was actually wrong (verified in code, not assumed):**
+  1. **The spoken title came from the raw clip label.** `beginShow` spoke `clipTitle(clip)` — the
+     catalogue label is `Soave (long)`, so TTS said "Soave long" as if it were the name. No title
+     check existed against a catalogue.
+  2. **隻 / 只 was missing from every intent regex.** `MOVE_TRIGGERS.dance` / `sing`,
+     `SING_RE` / `DANCE_RE` / `MUSIC_RE` in `music-ask.ts`, and the idle-cadence regexes in
+     `chat-auto-idle.ts` only knew 個 / 支 / 首, so `跳隻舞嚟睇下` matched nothing, fell through to
+     ordinary chat, and the zero-latency bank answered as if the owner had gone quiet
+     (`我喺度㗎，慢慢嚟——唔使急。`) with no clip and no motion.
+  3. **Listening was wired as a dance bed.** `CATEGORY_CLIP.music` and every `mv === 'music'` path
+     used a dance/idle clip; `聽歌` resolved to `kind: 'song'` (a sung performance) instead of a
+     listen track.
+  4. **There was no owner-facing list.** The curated picks existed only inside rotation helpers; the
+     owner could not see or choose a row from the chat room.
+- **One catalogue, his order:** new `apps/web/lib/music-rail-catalog.ts` reads
+  `apps/web/data/owner-perf-selection.json` (the 2026-11-18 owner export, `songClipIds` +
+  `listenMvCodes`) and the J-004 / J-031 dance picks. Nothing invented, no popularity rotation.
+  **18 rows**, numbered 1–18:
+  1 Happy Birthday (`sing-m-happy-birthday`, sings) · 2 Shenandoah (`sing-m-shenandoah`) · 3 Soave
+  (`sing-f-soave-long`; the "(long)" version tag is stripped for speech) · 4 Pop Track 01 (MV069,
+  listen) · 5 Synth Pop (MV079) · 6 Happy Home (MV084) · 7 I Can Hear Your Heartbeat (MV096) ·
+  8 Gentle sway (lib_C112) · 9 Hip-hop (lib_C113) · 10 Dance party (lib_C114) · 11 Club dancer 01
+  (lib_C118) · 12 Club dancer 02 (lib_C119) · 13 Tai chi (lib_C121) · 14 Club dancer 04 back
+  (lib_C197) · 15 Dance loop (lib_C198) · 16 Robot dance (lib_C111) · 17 Street (lib_C158) ·
+  18 Show off (lib_C159).
+- **Motion, explicit in one table:** `sing → 'Sing'` (the dedicated singing motion),
+  `listen → 'lib_C41'` (his Rokoko `Idle_ListeningtoMusic_MIXAMO_WHS` clip),
+  `dance → 'lib_C113'` (his rail chip #1) with the other owner dance ids as the ordered fallback.
+  `beginPerformanceSession(..., motion)` now carries the activity, `commitPendingPerfDance` applies
+  `musicMotionClipIds(motion, characterId)`, and a dance row passes its own clip as the override.
+  Missing clip → the documented fallback chain (never Sing for listening); no wrong clip is played
+  silently.
+- **Intent matching:** 跳隻舞 / 跳只舞 / 跳舞 / 跳個舞 / 跳支舞 / 跳番隻舞 / dance → dance; 唱首歌 /
+  唱隻歌 / 唱支歌 / 唱歌 / sing → song; 播歌 / 播隻歌 / 播啲音樂 / 聽歌 / play music → listen track.
+  The zero-latency lane (`localFallbackReply`) now returns `danceReplyLine` for any dance turn, and
+  `speakReply` replaces an idle/wait shape with a dance line, so the owner's exact
+  `我喺度㗎 + 慢慢嚟` answer is structurally impossible on a dance turn. New lines: 跳隻舞 →
+  `好，我而家跳隻舞俾你睇！` / `好，睇住——我跳俾你睇！`; 唱首歌 → `好，呢首叫「Soave」——我而家唱俾你聽。`;
+  播歌 → `好，呢段音樂叫「Pop Track 01」——我哋開始！`.
+- **Rail + picker:** new `apps/web/components/ChatMusicRail.tsx`, mounted unconditionally above the
+  chat composer: **18 numbered chips** (side-scrollable, vertical wheel converted to horizontal,
+  a11y label `歌曲 N：<title>`), plus a `≡` trigger that opens `#music-rail-panel` listing all 18
+  rows once each, grouped 她唱 / 聽嘅音樂 / 跳舞. Nothing is pre-deleted. Four-language strings in
+  `lib/prefs.ts`.
+- **Changed:** new `lib/music-rail-catalog.ts`, `lib/dance-reply.ts`, `components/ChatMusicRail.tsx`;
+  `lib/moves.ts`, `lib/music-ask.ts`, `lib/chat-auto-idle.ts`, `lib/client-chat.ts`,
+  `lib/dance-audio-gate.ts`, `lib/performance-session.ts`, `lib/prefs.ts`, `components/ChatPanel.tsx`
+  (sing / listen / dance branches, rail mount, motion profile).
+- **Tests (new + aligned):** new `tests/music-rail-catalog.test.ts` (catalogue size/order, contiguous
+  numbers, Soave not "Soave long", motion mapping), `tests/music-intent-rail.test.ts` (10 dance, 9
+  sing, 9 listen phrasings; forbidden idle reply rejected; fallback sanitised),
+  `tests/chat-music-rail.test.tsx` (18 chips, contiguous numbers, a11y number+title, wheel scroll,
+  picker lists each row once, rail mounted unconditionally, dance row does not restart the bed).
+  Aligned `dance-audio-gate`, `performance-session`, `performance-silence`, `dance-pose-picks`,
+  `demo-phase`, `music-ask` to the owner's 2026-12-07 contract.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npm test -- --run` = **496 files passed,
+  3916 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths
+  present, no risky node_modules junctions`. Revision **`r2026-12-07.379`** in `lib/revision.ts`,
+  `public/revision.txt` and `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.379'`); `origin/main`
+  was `.378`. Live proof is added below only after the Pages run is green.
+- **Remains:** owner phone check — 跳隻舞嚟睇下 must dance with a dance line; 唱首歌 must name one of
+  his three songs (never "Soave long"); 播歌 must play one of his four tracks with the
+  listening-to-music body; the numbered rail and the ≡ panel must be reachable in the chat room.
+  **Merged is not done** until that `ROW: J-045 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -1752,3 +1829,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |
 | 2026-12-07 | Appended `J-044` (news today-only in Asia/Hong_Kong; one clean no-news line, no weekday fallback; renumbered from `J-043` after the poke row took that id on `origin/main`). Diagnosed the wrong date honestly: the clock was already HK-zoned at request time and does not reproduce at 01:22 HKT, so it was not a hardcoded/UTC/cache date; the actionable defect was the 3-day fallback and the gap intro. |
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
+| 2026-12-07 | Appended `J-045` (one numbered music rail: his 3 sung songs, 4 listen tracks and 11 dance moves in his order; sing → Sing, listen → lib_C41, dance → lib_C113; 隻/只 classifiers fixed; the idle/wait dance answer made impossible). `J-037` already existed for the Pages build repair, so this row took the next free id. |

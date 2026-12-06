@@ -256,6 +256,10 @@ export type StrKey =
   // in-room trigger rails (owner 2026-11-30): numbered idle chips on the left,
   // numbered poke-voice chips on the right, nothing covering the character.
   | 'chatRailsGroupIdle' | 'chatRailsGroupPoke' | 'chatRailsIdleAria' | 'chatRailsPokeAria'
+  // numbered music rail (owner 2026-12-07): every owner song / listen track /
+  // dance move gets one visible number, and the picker lists all of them.
+  | 'musicRailGroup' | 'musicRailAria' | 'musicRailOpen' | 'musicRailClose'
+  | 'musicRailPickerTitle' | 'musicRailGroupSing' | 'musicRailGroupListen' | 'musicRailGroupDance'
   // poke-voice picker (owner 2026-12-05): pin which recorded reaction answers
   // a poke on the body, with a one-shot preview per chip.
   | 'pokeVoiceTitle' | 'pokeVoiceOpen' | 'pokeVoiceAria' | 'pokeVoiceAuto' | 'pokeVoiceAutoDesc'
@@ -940,6 +944,21 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     zh: '戳声 {n}',
     ja: 'つつき声 {n}',
   },
+  // Numbered music rail (owner 2026-12-07). `${n}` is the visible chip number;
+  // `${title}` is the catalogue row's real title — never a raw filename.
+  musicRailGroup: { en: 'Songs and music', yue: '歌同音樂', zh: '歌曲和音乐', ja: '曲と音楽' },
+  musicRailAria: {
+    en: 'Music {n}: {title}',
+    yue: '歌曲 {n}：{title}',
+    zh: '歌曲 {n}：{title}',
+    ja: '曲 {n}：{title}',
+  },
+  musicRailOpen: { en: 'Show all songs and music', yue: '睇晒所有歌同音樂', zh: '查看全部歌曲和音乐', ja: '曲を全部見る' },
+  musicRailClose: { en: 'Hide the song list', yue: '收埋個歌單', zh: '收起歌曲列表', ja: '曲リストを閉じる' },
+  musicRailPickerTitle: { en: 'All songs, music and dances', yue: '全部歌、音樂同舞步', zh: '全部歌曲、音乐和舞步', ja: '曲・音楽・ダンス' },
+  musicRailGroupSing: { en: 'She sings', yue: '佢唱', zh: '她唱', ja: '歌う' },
+  musicRailGroupListen: { en: 'Music to listen', yue: '聽嘅音樂', zh: '听的音乐', ja: '聴く曲' },
+  musicRailGroupDance: { en: 'Dance moves', yue: '舞步', zh: '舞步', ja: 'ダンス' },
   // Poke-voice picker (owner 2026-12-05). A tap pins a recorded one-shot as the
   // answer to every body poke; Auto returns to the shipped per-zone table.
   pokeVoiceTitle: { en: 'Poke voice', yue: '拮佢把聲', zh: '戳她声音', ja: 'つつき声' },
