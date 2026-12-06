@@ -19,6 +19,7 @@ import {
 } from './cma-reaction-gallery';
 import { POKE_VOICE_DEFAULT_FAMILY } from './poke-speech';
 import { isOwnerPickerDeleted } from './owner-picker-decisions';
+import { ownerPokeVoicePath } from './poke-voice-picker';
 
 export const VOICE_CLIP_LANGS = ['yue', 'zh', 'ja', 'en'] as const;
 export type VoiceClipLang = (typeof VOICE_CLIP_LANGS)[number];
@@ -449,6 +450,13 @@ function pokePathAllowed(path: string): boolean {
 }
 
 export function recordedPokeClip(gender: VoiceClipGender, zone?: string): string {
+  // Owner 2026-12-05: the in-room poke-voice button pins one recorded reaction
+  // as THE answer to every poke. An explicit pick wins over the body-poke
+  // default — but only while it is still a shipped clip (a Skip in
+  // /sfx-gallery or an owner delete falls straight through below).
+  const chosen = ownerPokeVoicePath(gender);
+  if (chosen && pokePathAllowed(chosen)) return chosen;
+
   // Owner 2026-12-05: "use either 2 or 7 for the poke voice." A poke on the BODY
   // answers the rail's default family — chip 2 (`oh`), `POKE_VOICE_DEFAULT_FAMILY`
   // in poke-speech.ts — for every location, and it never borrows the other

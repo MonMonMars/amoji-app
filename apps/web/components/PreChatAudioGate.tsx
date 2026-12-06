@@ -441,9 +441,11 @@ export default function PreChatAudioGate({
         audioHeard,
         mic: micOutcome,
       });
-      // Hand the honest answer to the /chat guard: 'no' means the room mounts
-      // (never trapped) but must SHOW that sound is off instead of going silent.
-      markChatAudioReady(audioHeard);
+      // `passEntryGate` above carries the honest audio answer to the /chat
+      // guard: 'no' still mounts the room, which must SHOW that sound is off
+      // instead of going silent. This session flag records only that the gate
+      // was passed, so it takes no argument.
+      markChatAudioReady();
       if (onDone) onDone();
       else router.replace(nextHref);
     })();

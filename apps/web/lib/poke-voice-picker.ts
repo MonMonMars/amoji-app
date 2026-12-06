@@ -24,7 +24,6 @@
 // Want pass, so the Pages size budget does not grow for near-duplicate takes.
 
 import {
-  POKE_REACTION_MALE_SFX,
   POKE_REACTION_SFX,
   type PokeReactionSfx,
 } from './cma-reaction-gallery';
@@ -123,28 +122,43 @@ const NEW_POKE_VOICE_CLIPS: readonly PokeVoiceOption[] = [
 /** Codes the 2026-12-02 batch contributed, whether they own a rail slot or not. */
 const NEW_BATCH_CODES = new Set(NEW_POKE_VOICE_CLIPS.map((o) => o.code));
 
-/** One picker row for a rail take. Batch takes are marked NEW, wherever they sit. */
-function railVoiceOption(sfx: PokeReactionSfx, gender: PokeVoiceGender): PokeVoiceOption {
+/**
+ * One picker row for a rail take, or `null` when that chip has no recording for
+ * this gender. The chip stores both takes under `takes`, so the picker lists
+ * exactly the clips the rail can actually play — never a parallel copy. Batch
+ * takes are marked NEW, wherever they sit.
+ */
+function railVoiceOption(
+  sfx: PokeReactionSfx,
+  gender: PokeVoiceGender,
+): PokeVoiceOption | null {
+  const take = sfx.takes[gender];
+  if (!take) return null;
   return {
-    id: sfx.code,
-    code: sfx.code,
-    file: sfx.file,
+    id: take.code,
+    code: take.code,
+    file: take.file,
     gender,
     family: sfx.family as PokeVoiceFamily,
     labelKey: FAMILY_LABEL_KEY[sfx.family],
-    ...(NEW_BATCH_CODES.has(sfx.code) ? { added: '2026-12-02' as const } : {}),
+    ...(NEW_BATCH_CODES.has(take.code) ? { added: '2026-12-02' as const } : {}),
   };
 }
 
 /**
- * Both genders' rail takes first (J-035 swapped four of the seven families), so
- * the picker is always a superset of the rail — never a parallel system — and a
- * male character sees only male recordings.
+ * Every recorded rail take first (J-035 kept 2 / 6 / 7 and added four new
+ * families), so the picker is always a superset of the rail — never a parallel
+ * system — and a male character sees only male recordings. A chip whose gender
+ * has no take contributes nothing here, exactly as it plays nothing on the rail.
  */
-const RAIL_VOICE_OPTIONS: readonly PokeVoiceOption[] = [
-  ...POKE_REACTION_SFX.map((sfx) => railVoiceOption(sfx, 'female')),
-  ...POKE_REACTION_MALE_SFX.map((sfx) => railVoiceOption(sfx, 'male')),
-];
+const RAIL_VOICE_OPTIONS: readonly PokeVoiceOption[] = POKE_REACTION_SFX.flatMap((sfx) => {
+  const options: PokeVoiceOption[] = [];
+  for (const gender of ['female', 'male'] as const) {
+    const option = railVoiceOption(sfx, gender);
+    if (option) options.push(option);
+  }
+  return options;
+});
 
 /**
  * Batch clips that do NOT already own a rail slot for their gender: a second

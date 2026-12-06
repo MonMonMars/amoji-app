@@ -441,8 +441,6 @@ export type StrKey =
   | 'timeGeoAskBody' | 'timeGeoAllow' | 'timeGeoSkip'
   | 'preChatGateTitle' | 'preChatGateLead' | 'preChatEnterChat' | 'preChatUnmuteHint'
   | 'preChatHeardOk'
-  // In-room honesty when the audio door was skipped / came in without sound.
-  | 'chatSoundOffTitle' | 'chatSoundOffBody' | 'chatSoundOffFix' | 'chatSoundOffDismiss'
   // adult-only replacement for the old Kid Mode row in Settings
   | 'settingsAdultOnly'
   // Appended after the safety keys for the 2026-11-08 licensing pass: the
@@ -962,27 +960,6 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   pokeVoiceGrunt: { en: 'Grunt', yue: '哼', zh: '哼', ja: 'ぐっ' },
   pokeVoiceOw: { en: 'Ow', yue: '痛', zh: '痛', ja: 'いた' },
   pokeVoiceArgh: { en: 'Argh', yue: '唉呀', zh: '哎呀', ja: 'うー' },
-  // Pose preview (owner 2026-12-05, J-025). The panel groups the owner's nine
-  // first, then real dances, then martial forms (C120/C121 — never a dance),
-  // then everything else. `${name}` is the C-code plus the clip name.
-  posePickerTitle: { en: 'Pose preview', yue: '姿勢預覽', zh: '姿势预览', ja: 'ポーズを見る' },
-  posePickerOpen: { en: 'Choose pose', yue: '揀姿勢', zh: '选择姿势', ja: 'ポーズを選ぶ' },
-  posePickerAria: {
-    en: 'Preview {name} on her',
-    yue: '喺佢身上試 {name}',
-    zh: '在她身上预览 {name}',
-    ja: '{name} を彼女で試す',
-  },
-  posePickerAuto: { en: 'Auto', yue: '自動', zh: '自动', ja: '自動' },
-  posePickerAutoDesc: { en: 'Back to idle', yue: '返去待機', zh: '回到待机', ja: '待機に戻る' },
-  posePickerGroupOwner: { en: 'Your picks', yue: '你揀嘅', zh: '你选的', ja: 'オーナー採用' },
-  posePickerGroupDances: { en: 'Dances', yue: '舞蹈', zh: '舞蹈', ja: 'ダンス' },
-  posePickerGroupMartial: { en: 'Martial forms', yue: '武術套路', zh: '武术套路', ja: '武術の型' },
-  posePickerGroupOther: { en: 'Other poses & moves', yue: '其他姿勢同動作', zh: '其他姿势和动作', ja: 'その他のポーズ' },
-  posePickerTagDance: { en: 'Dance', yue: '舞', zh: '舞', ja: 'ダンス' },
-  posePickerTagMartial: { en: 'Martial form', yue: '武術', zh: '武术', ja: '武術' },
-  posePickerTagPose: { en: 'Pose', yue: '姿勢', zh: '姿势', ja: 'ポーズ' },
-  posePickerFeetFree: { en: 'feet free', yue: '腳部自由', zh: '脚部自由', ja: '足が動く' },
   // Pose names — one per IDLE_RAIL_POSES row.
   idlePoseAttentive: { en: 'Attentive', yue: '留心聽', zh: '留心听', ja: '聞き上手' },
   idlePoseBreathe: { en: 'Calm breath', yue: '慢慢呼吸', zh: '慢慢呼吸', ja: '静かな呼吸' },
@@ -2082,31 +2059,6 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     yue: '聲測試 OK——可以繼續，或者下一步允許咪高峰。',
     zh: '声音测试 OK——可以继续，或下一步允许麦克风。',
     ja: '音チェックOK——続けても、次にマイクを許可しても大丈夫です。',
-  },
-  // J-008: the room says plainly that sound is off instead of being silent.
-  chatSoundOffTitle: {
-    en: 'Sound is off in this room',
-    yue: '呢間房而家冇聲',
-    zh: '这个聊天室现在没有声音',
-    ja: 'この部屋は音がオフです',
-  },
-  chatSoundOffBody: {
-    en: 'You came in without the sound check, so the browser keeps her voice muted. Tap to switch sound on.',
-    yue: '你冇做聲音測試就入咗嚟，瀏覽器會鎖住佢把聲。撳一下開返聲。',
-    zh: '你没有做声音测试就进来了，浏览器会锁住她的声音。点一下打开声音。',
-    ja: '音のテストをせずに入ったため、ブラウザが彼女の声を止めています。タップで音をオンにできます。',
-  },
-  chatSoundOffFix: {
-    en: 'Turn sound on',
-    yue: '開返聲',
-    zh: '打开声音',
-    ja: '音をオンにする',
-  },
-  chatSoundOffDismiss: {
-    en: 'Dismiss sound notice',
-    yue: '收埋呢個提示',
-    zh: '关闭声音提示',
-    ja: '音の通知を閉じる',
   },
   settingsAdultOnly: {
     en: '18+ · adult only',
