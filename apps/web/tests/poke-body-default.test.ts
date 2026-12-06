@@ -70,11 +70,11 @@ describe('body poke answers rail chip 2 (`oh`) — J-036', () => {
 
   it('never crosses gender — a missing take is silence, not the other take', () => {
     // `oh` has both takes, so prove the mechanism on families that do not:
-    // `gasp` / `smile` are female-only and must have NO male take at all.
-    // (10 `argh` and 11 `ow` were male-only until 2026-12-06; they now have
-    // genuine female takes, so they are not used to prove absence any more.)
+    // `gasp` / `giggle` are female-only and must have NO male take at all.
+    // (`smile` was the other example until the owner deleted chip 13 on
+    // 2026-12-07; `giggle` is still a rail chip and still female-only.)
     expect(pokeReactionTake('gasp', 'male')).toBeNull();
-    expect(pokeReactionTake('smile', 'male')).toBeNull();
+    expect(pokeReactionTake('giggle', 'male')).toBeNull();
     expect(pokeReactionTake('argh', 'female')).toBeTruthy();
     expect(recordedPokeClip('female', 'head')).toContain('_female_');
     expect(recordedPokeClip('female', 'head')).not.toContain('_male_');
@@ -104,10 +104,14 @@ describe('body poke answers rail chip 2 (`oh`) — J-036', () => {
     }
   });
 
-  it('keeps the zone table as the documented Skipped-take fallback', () => {
-    // The table is not dead code: voice-clips.ts still returns it when the
-    // default take is removed in the gallery. Assert the table is intact.
+  it('keeps the zone table as a last-resort fallback — never the deleted chip 13', () => {
+    // Owner 2026-12-07: the default is now unconditional (a gallery Skip must
+    // not push a new character onto an old take), so this table only answers a
+    // gender with no chip-2 recording. It must never carry the deleted chip 13
+    // clip (CMA00354) again.
     expect(RECORDED_POKE_ZONE.female.chest).toMatch(/^\/voice-clips\//);
     expect(RECORDED_POKE_ZONE.male.chest).toMatch(/^\/voice-clips\//);
+    const all = [...Object.values(RECORDED_POKE_ZONE.female), ...Object.values(RECORDED_POKE_ZONE.male)];
+    expect(all).not.toContain('/voice-clips/cma-reaction/CMA00354_universal_female_ouch_smile.mp3');
   });
 });

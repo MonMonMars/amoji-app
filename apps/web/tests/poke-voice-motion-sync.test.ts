@@ -154,10 +154,12 @@ describe('poke SFX answers the zone that was hit', () => {
   });
 
   it('wraps soft-vs-hard female poke zones from the CMA ship-set', () => {
-    // Owner #1–23: smile head, soft chest, fast soft belly, punch torso.
+    // Owner #1–23 map, except head/arms, which moved off the deleted chip 13
+    // (`smile`, CMA00354) to chip 2 (`oh`, CMA00480) on 2026-12-07.
     expect(RECORDED_POKE_ZONE.female.chest).toContain('CMA00351');
     expect(RECORDED_POKE_ZONE.female.breast).toBe(RECORDED_POKE_ZONE.female.chest);
-    expect(RECORDED_POKE_ZONE.female.head).toContain('CMA00354');
+    expect(RECORDED_POKE_ZONE.female.head).toContain('CMA00480');
+    expect(RECORDED_POKE_ZONE.female.head).not.toContain('CMA00354');
     expect(RECORDED_POKE_ZONE.female.head).not.toBe(RECORDED_POKE_ZONE.female.chest);
     expect(RECORDED_POKE_ZONE.female.belly).toContain('CMA00363');
     expect(RECORDED_POKE_ZONE.female.torso).toContain('CMA00350');

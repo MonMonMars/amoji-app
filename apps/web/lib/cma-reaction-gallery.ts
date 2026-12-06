@@ -424,6 +424,10 @@ export const CMA_REACTION_GALLERY: readonly CmaReactionClip[] = [
  * zone; they are no longer rail chips (owner 2026-12-05: "keep 2, 6, 7 …
  * and delete others"). `grunt` was removed on 2026-12-06 with rail chip 9:
  * the owner said "9 sound bad. Delete 9." The MP3 stays on disk.
+ * `smile` was removed on 2026-12-07 with rail chip 13: the owner said
+ * "for the poke voice on the right, delete 13, keep all others." The CMA00354
+ * recording stays catalogued (it still answers a laugh/smile burst), but it is
+ * not a poke-voice family and no poke path may resolve to it.
  */
 export type PokeReactionFamily =
   | 'ouch'
@@ -436,7 +440,6 @@ export type PokeReactionFamily =
   | 'ah'
   | 'argh'
   | 'ow'
-  | 'smile'
   | 'giggle'
   | 'ha'
   | 'um'
@@ -472,22 +475,26 @@ export interface PokeReactionSfx {
  *
  * Owner 2026-12-06 (round 2): "Poke voice button on the right. 2, 6,7,8 sound
  * good. Keep them. 9 sound bad. Delete 9. 10,11 have no sound. Please add
- * another round". So:
- *  - 2/6/7/8 keep their exact `n`, family, code and file;
- *  - 9 (`grunt`) is gone;
- *  - 10 (`argh`) and 11 (`ow`) got GENUINE female takes from the gallery, so a
- *    female character is no longer silent;
- *  - 12–15 are a new round of distinct families.
+ * another round". 9 (`grunt`) is gone; 10/11 gained genuine female takes; a
+ * new round of distinct families followed.
  *
- * `n` is deliberately NOT `index + 1`: the owner thinks in the old numbers, so
- * 2/6/7/8/10/11 must still be those numbers.
+ * Owner 2026-12-07 (round 4, this table): "for the poke voice on the right,
+ * delete 13, keep all others. please add number to the voices in side the Poke
+ * voice button on the right, so I can tell you which one to keep".
+ *  - chip 13 (`smile`, CMA00354) is GONE — not re-used, not re-filled;
+ *  - every other chip is kept, in the same visual order;
+ *  - the remaining chips are numbered with NO GAPS. The first live number stays
+ *    `2` because chip 2 is the body-poke default the owner names ("all poke
+ *    voice use number 2 for now"). Starting the column at 1 would silently move
+ *    his anchor from `2` to `1`, so slot 1 stays retired with the original
+ *    chip 1 he deleted on 2026-12-05; numbers run 2…12 here and every chip is
+ *    exactly one more than the row above it.
  *
  * Each chip is ONE recorded family, never the same performance twice. The
- * catalog burst label is not authoritative for 10/11 — the Freesound source
- * string is: CMA00469 is the "Arggh! take3 argh" performance (catalogued as
- * `arrr`) and CMA00500 is the "ow voice 1" performance (catalogued as `ouch`).
- * Both are female, so using them as the female argh/ow is honest, not a
- * gender-borrowed file.
+ * catalog burst label is not authoritative: CMA00469 is the "Arggh! take3
+ * argh" performance (catalogued as `arrr`) and CMA00500 is the "ow voice 1"
+ * performance (catalogued as `ouch`). Both are female, so using them as the
+ * female argh/ow is honest, not a gender-borrowed file.
  *
  *  - `oh`     female CMA00480 (shipped since 2026-12-01) + male CMA00560
  *  - `huh`    female CMA00496 (shipped) + male CMA00498
@@ -497,14 +504,15 @@ export interface PokeReactionSfx {
  *  - `argh`   female CMA00469 + male CMA00645 (both genders sound)
  *  - `ow`     female CMA00500 + male CMA00561 (both genders sound)
  *  - `ouch`   female CMA00623 + male CMA00566 (round 2, both genders)
- *  - `smile`  female CMA00354; no male smile recording → female-only
  *  - `giggle` female CMA00364; no male giggle recording → female-only
  *  - `ha`     female CMA00350; no male ha recording → female-only
+ *  - `um`     female CMA00363; no male um recording → female-only
+ *  - `wow`    female CMA00366; no male wow recording → female-only
  *
- * A male character therefore sees only chips 2/6/10/11/12; the female-only
- * chips are not rendered for him at all (see `pokeReactionSfxForGender` and
- * `pokeVoiceChipsFor`). That is the structural fix for "tap a chip, hear
- * nothing": availability, not a silent fallback.
+ * A male character therefore sees only 2/3/6/7/8 (the chips with a male take);
+ * the female-only chips are not rendered for him at all (see
+ * `pokeReactionSfxForGender` and `pokeVoiceChipsFor`). That is the structural
+ * fix for "tap a chip, hear nothing": availability, not a silent fallback.
  *
  * These are one-shot SFX: never route them through the speech queue or speak
  * them as sentences. The spoken poke lines remain `POKE_LINES` for body-hit
@@ -520,7 +528,7 @@ export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = [
     },
   },
   {
-    n: 6,
+    n: 3,
     family: 'huh',
     takes: {
       female: { code: 'CMA00496', file: 'CMA00496_universal_female_huh.mp3' },
@@ -528,21 +536,21 @@ export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = [
     },
   },
   {
-    n: 7,
+    n: 4,
     family: 'gasp',
     takes: {
       female: { code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
     },
   },
   {
-    n: 8,
+    n: 5,
     family: 'ah',
     takes: {
       female: { code: 'CMA00557', file: 'CMA00557_universal_female_ah.mp3' },
     },
   },
   {
-    n: 10,
+    n: 6,
     family: 'argh',
     takes: {
       female: { code: 'CMA00469', file: 'CMA00469_universal_female_arrr.mp3' },
@@ -550,7 +558,7 @@ export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = [
     },
   },
   {
-    n: 11,
+    n: 7,
     family: 'ow',
     takes: {
       female: { code: 'CMA00500', file: 'CMA00500_universal_female_ouch.mp3' },
@@ -558,7 +566,7 @@ export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = [
     },
   },
   {
-    n: 12,
+    n: 8,
     family: 'ouch',
     takes: {
       female: { code: 'CMA00623', file: 'CMA00623_universal_female_ouch.mp3' },
@@ -566,52 +574,58 @@ export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = [
     },
   },
   {
-    n: 13,
-    family: 'smile',
-    takes: {
-      female: { code: 'CMA00354', file: 'CMA00354_universal_female_ouch_smile.mp3' },
-    },
-  },
-  {
-    n: 14,
+    n: 9,
     family: 'giggle',
     takes: {
       female: { code: 'CMA00364', file: 'CMA00364_universal_female_ouch_giggle_full.mp3' },
     },
   },
   {
-    n: 15,
+    n: 10,
     family: 'ha',
     takes: {
       female: { code: 'CMA00350', file: 'CMA00350_universal_female_ouch_ha.mp3' },
     },
   },
-  // Owner 2026-12-06 round 3: "Please add another round", and when asked what
-  // to add he chose "Add every usable reaction clip you can find, even if that
-  // is many buttons". These two are the only catalogued `use: 'poke'` clips
-  // that are a genuinely DIFFERENT performance and were never on the rail.
-  //
-  // Deliberately NOT re-added: `what` CMA00489 and `yelp` CMA00541 — those are
-  // the exact performances of the old chips 3 and 4 that the owner deleted on
-  // 2026-12-05 ("delete others"), and `tests/poke-rail-select.test.ts` guards
-  // against resurrecting them. The other ~110 files on disk are further takes
-  // of families already here (`oh` x10, `ouch` x30, `arrr` x6) — adding them
-  // would recreate the "many buttons, same voice" complaint.
   {
-    n: 16,
+    n: 11,
     family: 'um',
     takes: {
       female: { code: 'CMA00363', file: 'CMA00363_universal_female_ouch_um.mp3' },
     },
   },
   {
-    n: 17,
+    n: 12,
     family: 'wow',
     takes: {
       female: { code: 'CMA00366', file: 'CMA00366_universal_female_ouch_wow.mp3' },
     },
   },
 ];
+
+/**
+ * The owner-facing numbers on the right rail, top to bottom. Kept as a derived
+ * value so a test can prove the column has no gaps and that chip 2 is still the
+ * body-poke anchor. Slot 1 is retired with the original chip 1 (2026-12-05).
+ */
+export const POKE_REACTION_NUMBERS: readonly number[] = POKE_REACTION_SFX.map((s) => s.n);
+
+/** The chip the owner means by "number 2" — the body-poke default. */
+export const POKE_REACTION_DEFAULT_CHIP: PokeReactionSfx = POKE_REACTION_SFX[0]!;
+
+/**
+ * True when a code/file belongs to the deleted chip 13 (`smile`, CMA00354).
+ * The recording stays in the catalog for laugh/smile bursts, but no poke path
+ * may resolve it: this predicate is the one guard tests and callers share.
+ */
+export const POKE_CHIP_13_DELETED_CODE = 'CMA00354' as const;
+export const POKE_CHIP_13_DELETED_FILE = 'CMA00354_universal_female_ouch_smile.mp3' as const;
+
+export function isDeletedPokeChip13(codeOrFile: string | null | undefined): boolean {
+  if (!codeOrFile) return false;
+  const v = codeOrFile.trim();
+  return v === POKE_CHIP_13_DELETED_CODE || v === POKE_CHIP_13_DELETED_FILE;
+}
 
 /**
  * The recorded take for one family and character gender, or `null` when that

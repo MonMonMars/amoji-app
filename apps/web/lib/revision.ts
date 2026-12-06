@@ -1412,7 +1412,7 @@
 //   a 今日 ask keeps only rows dated today in Asia/Hong_Kong, drops undated
 //   rows, and answers with one clean "今日暫時未有新聞。" instead of the old
 //   "no news today / today is 12月6號 / newest is 禮拜四" contradiction (J-044).
-export const APP_REVISION = 'r2026-12-07.378';
+export const APP_REVISION = 'r2026-12-07.380';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

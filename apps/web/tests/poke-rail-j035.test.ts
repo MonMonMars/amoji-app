@@ -26,10 +26,12 @@ import { recordedPokeClip } from '../lib/voice-clips';
 const web = join(__dirname, '..');
 const CLIP_DIR = join(web, 'public', 'voice-clips', 'cma-reaction');
 
+// Numbers were compacted on 2026-12-07 (chip 13 deleted, no gaps); the
+// approved families/codes/files are unchanged, only their slot numbers moved.
 const KEPT = [
   { n: 2, family: 'oh', code: 'CMA00480', file: 'CMA00480_universal_female_oh.mp3' },
-  { n: 6, family: 'huh', code: 'CMA00496', file: 'CMA00496_universal_female_huh.mp3' },
-  { n: 7, family: 'gasp', code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
+  { n: 3, family: 'huh', code: 'CMA00496', file: 'CMA00496_universal_female_huh.mp3' },
+  { n: 4, family: 'gasp', code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
 ] as const;
 
 const DELETED_FILES = [
@@ -40,7 +42,7 @@ const DELETED_FILES = [
 ] as const;
 
 describe('J-035 legacy guard', () => {
-  it('keeps chips 2 / 6 / 7 at their original family, code and file', () => {
+  it('keeps the approved chips (now 2 / 3 / 4) at their original family, code and file', () => {
     const byN = new Map(POKE_VOICE_CHIPS.map((c) => [c.n, c]));
     for (const kept of KEPT) {
       const chip = byN.get(kept.n)!;

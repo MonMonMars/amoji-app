@@ -430,7 +430,7 @@ describe('Wanted CMA reaction SFX wire', () => {
     expect(afterSkipOnly.startsWith('/voice-clips/')).toBe(true);
   });
 
-  it('body poke stays on chip 2; Want does not rotate; a Skipped take falls back', () => {
+  it('body poke stays on chip 2; Want does not rotate; even a Skip keeps chip 2', () => {
     const store = mockStorage();
     store.set('amoji.cmaReactionSfx.picks.v1', '{}');
     forgetCmaReactionPickCache();
@@ -449,10 +449,14 @@ describe('Wanted CMA reaction SFX wire', () => {
     expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'head'));
     expect(recordedPokeClip('female', 'torso')).toContain(femaleOh.file);
 
-    // Only a Skip on the body take itself hands the call back to the zone map.
+    // Owner 2026-12-07: "all poke voice use number 2 for now". A gallery Skip
+    // no longer downgrades the body answer to an old per-zone take — that was
+    // how new characters kept landing on the deleted chip 13.
     setCmaReactionVerdict(femaleOh.code, 'skip');
-    expect(recordedPokeClip('female', 'head')).toContain('CMA00354');
+    expect(recordedPokeClip('female', 'head')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'head')).not.toContain('CMA00354');
     setCmaReactionVerdict(maleOh.code, 'skip');
-    expect(recordedPokeClip('male', 'head')).toContain('CMA00318');
+    expect(recordedPokeClip('male', 'head')).toContain(maleOh.file);
+    expect(recordedPokeClip('male', 'head')).not.toContain('CMA00318');
   });
 });

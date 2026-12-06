@@ -80,7 +80,7 @@ afterEach(() => {
 describe('poke rail preload (owner J-037)', () => {
   it('warms exactly the on-stage gender takes, silently', () => {
     const femalePaths = pokeRailSfxPaths('female');
-    expect(femalePaths.length).toBe(12);
+    expect(femalePaths.length).toBe(11);
     warmPokeRailSfx('female');
     expect(FakeAudio.instances.length).toBe(femalePaths.length);
     expect(FakeAudio.instances.map((a) => a.src)).toEqual(femalePaths.map(assetUrl));
@@ -143,7 +143,7 @@ describe('poke rail preload (owner J-037)', () => {
     await flush();
     const first = FakeAudio.instances.find((a) => a.played === 1)!;
 
-    playPokeRailSfx(1, 'female'); // chip 6 `huh`, while the first is still sounding
+    playPokeRailSfx(1, 'female'); // chip 3 `huh`, while the first is still sounding
     await flush();
 
     expect(first.paused).toBe(true);

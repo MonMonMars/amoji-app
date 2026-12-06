@@ -1737,6 +1737,69 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-045 — Right poke rail round 4: delete chip 13, number every chip, body poke is always chip 2
+
+- **Opened:** 2026-12-07
+- **Status:** shipped, awaiting phone
+- **Owner:** "for the poke voice on the right, delete 13, keep all others. please add number to the
+  voices in side the Poke voice button on the right, so I can tell you which one to keep" and "as I
+  said, all poke voice use number 2 for now, but many new added character still using 13, which
+  sound bad." (quoted verbatim).
+- **What was actually wrong (sentence 2).** It was never a per-character table — there is no cast
+  poke mapping. `recordedPokeClip` took the chip-2 default, then called `pokePathAllowed()`; when
+  that clip was not allowed (a gallery Skip, or the cached verdict written by the SFX gallery), it
+  fell through to `RECORDED_POKE_ZONE[gender]`, whose female `head`, `arm`, `armL` and `armR` rows
+  all pointed at `CMA00354_universal_female_ouch_smile.mp3` — rail chip 13. Every female character
+  (and any new character, which inherits the female default) could therefore land on 13, and the
+  guard test showed it happening for `head`/arms on both genders' fallback paths.
+- **Changed:** `apps/web/lib/cma-reaction-gallery.ts` —
+  - chip 13 identity before this change: `n: 13`, family `smile`, female take `CMA00354` /
+    `CMA00354_universal_female_ouch_smile.mp3` (no male take). It is removed from
+    `PokeReactionFamily` and from `POKE_REACTION_SFX`; slot 13 is not re-filled and nothing was
+    substituted into it.
+  - the remaining 11 chips keep their exact visual order and are renumbered **contiguously 2…12**
+    (`POKE_REACTION_NUMBERS`). Slot 1 stays retired from the 2026-12-05 deletion so the owner's
+    "number 2" keeps meaning the same chip.
+  - exported `POKE_REACTION_DEFAULT_CHIP`, `POKE_CHIP_13_DELETED_CODE` / `_FILE` and
+    `isDeletedPokeChip13()` so a caller cannot re-admit the deleted take silently.
+- **New table (number → family → clip).** `2 oh CMA00480 female / CMA00560 male` ·
+  `3 huh CMA00496 / CMA00498` · `4 gasp CMA00483` · `5 ah CMA00557` · `6 argh CMA00469 / CMA00645` ·
+  `7 ow CMA00500 / CMA00561` · `8 ouch CMA00623 / CMA00566` · `9 giggle CMA00364` · `10 ha
+  CMA00350` · `11 um CMA00363` · `12 wow CMA00366`. Chip 2 is byte-for-byte the same recording as
+  before (`oh`), so the body-poke default did not move.
+- **Changed:** `apps/web/lib/voice-clips.ts` — female `head`/`arm`/`armL`/`armR` now point at the
+  chip-2 `oh` file instead of CMA00354, and `recordedPokeClip()` returns the chip-2 take
+  **unconditionally** (only an explicit owner pin in `amoji.pokeVoice.v1` still wins; a stale pin to
+  `CMA00354` fails closed onto chip 2). The per-zone table is now only reachable for a gender with
+  no chip-2 take, so a character added later inherits chip 2 with no mapping edit — the resolver
+  takes a gender, never a character id.
+- **Numbers on screen:** `PokeVoiceChip`/`railVoiceOption` carry `n`; `ChatIdlePokeRails` renders
+  `data-poke-number` + `data-poke-number-badge` and already puts `#N` in the aria-label via
+  `chatRailsPokeAria`; `PokeVoicePicker` prepends `#N ` to each row's label, stamps
+  `data-poke-voice-number` / `data-poke-voice-number-badge`, and includes `#N` in the aria-label.
+- **Tests:** new `tests/poke-rail-chip2-guard.test.tsx` (15 tests) — chip count 12→11, no `n: 13` /
+  `smile` / `CMA00354`, contiguous 2…12, chip 2 clip unchanged, whole-cast body-poke (every
+  `ALL_CHARACTERS` entry × 19 body zones) equals chip 2 for that gender, a synthetic
+  `zz-poke-rail-future-cast` inherits it, both genders use their own take, stale pin fails closed,
+  no poke-voice surface offers the deleted clip, Rule 3 uniqueness (family/code/file) per gender,
+  and every rendered chip shows its number + aria. Aligned the older suites to the new contract:
+  `poke-rail-select`, `poke-rail-j035`, `poke-rail-preload`, `poke-speech-idle-gate`,
+  `poke-voice-picker`, `chat-rails`, `poke-body-default`, `voice-clips`, `cma-reaction-gallery`,
+  `poke-voice-motion-sync`, `poke-reaction-sound` (a Skipped default take now keeps chip 2 instead
+  of falling back to the zone table).
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npx vitest run` = **494 files passed,
+  3883 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok (45 tracked package paths,
+  no junctions); `tests/owner-job-ledger.test.ts` passes. Revision **`r2026-12-07.380`** in
+  `lib/revision.ts`, `public/revision.txt` and `public/sw.js` (`var CACHE =
+  'amoji-r2026-12-07.380'`); `origin/main` was `.378`.
+- **Shipped:** branch `cursor/poke-rail-0340-0eac` (PR link appended after creation).
+- **Remains:** owner phone check — open the right rail as a female **and** a male character: the
+  chips must read 2…12 with no 13, every chip must show its number, and poking her body anywhere
+  must answer chip 2 (`oh`). The deleted family stays out even after a gallery Skip. **Merged is not
+  done** until a `ROW: J-045 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -1752,3 +1815,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |
 | 2026-12-07 | Appended `J-044` (news today-only in Asia/Hong_Kong; one clean no-news line, no weekday fallback; renumbered from `J-043` after the poke row took that id on `origin/main`). Diagnosed the wrong date honestly: the clock was already HK-zoned at request time and does not reproduce at 01:22 HKT, so it was not a hardcoded/UTC/cache date; the actionable defect was the 3-day fallback and the gap intro. |
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
+| 2026-12-07 | Appended `J-045` ("delete 13, keep all others … add number to the voices … many new added character still using 13"). Removed rail chip 13 (`smile`, CMA00354) without re-filling it, renumbered the remaining 11 chips 2…12 in visual order, stamped the number into every rail chip and picker row, and made `recordedPokeClip` return chip 2 unconditionally so cast added later inherits it (the old Skip→zone-table fallback was the path to CMA00354). Guard test iterates the whole cast. |
