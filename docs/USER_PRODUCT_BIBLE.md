@@ -230,6 +230,21 @@ never read aloud.
   intact (`12月5日`, `啟德主場館`), and a marketing/CTA tail is never part of it.
 - Do not weaken the crisis guard, disclaimers, or AI disclosure while summarising.
 
+### 15. Answer the owner in Traditional Chinese (2026-12-06)
+
+> "Please reply me every thing in traditional Chinese"
+
+**Rule:** Every word addressed to the owner is written in Traditional Chinese (Hong Kong) — chat
+replies, progress updates, status reports, summaries, and above all the explanations he reads when
+something is late, broken, or changed.
+**Comply:**
+- Traditional Chinese, never Simplified; where usage differs, prefer Hong Kong usage
+  (`檔案` not `文档`, `程式` not `程序`).
+- Keep code, identifiers, file paths, commands, commit messages, logs, test names, and pull-request
+  titles in English — translating those breaks tooling.
+- This governs **agent replies only**, never in-app copy: the UI is already localised
+  (`en` / `yue` / `zh` / `ja`). Do not change any UI string because of this rule.
+
 ---
 
 ## Done (on `main` — verify on Pages)
