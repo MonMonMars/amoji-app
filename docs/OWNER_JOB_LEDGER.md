@@ -1669,11 +1669,11 @@ This table is a regenerated index, not the record. The numbered rows below are p
   00:30 and 22:30 HKT and for a UTC-yesterday instant; no-news + an old story is impossible in all
   four languages; a 01:00 HKT item is included at 08:30 HKT even though its UTC date is yesterday;
   Rule 2 drops HTML/URL/marketing tail and stays shorter than the raw body.
-- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npm test -- --run` = **492 files passed,
-  3856 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths
-  present, no risky node_modules junctions`. Revision **`r2026-12-07.377`** in `lib/revision.ts`,
-  `public/revision.txt` and `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.377'`); `origin/main`
-  was `.376`. Live proof is added below after the Pages run (never claimed before it is green).
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npm test -- --run` = **493 files passed,
+  3864 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths
+  present, no risky node_modules junctions`. Revision **`r2026-12-07.378`** in `lib/revision.ts`,
+  `public/revision.txt` and `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.378'`); `origin/main`
+  was `.377`. Live proof is added below after the Pages run (never claimed before it is green).
 - **Remains:** owner phone check — tap the news chip on a day with no same-day story and confirm she
   says only `今日暫時未有新聞。` and stops; on a day with a today story confirm the date is today's
   HKT date. **Merged is not done** until that phone row exists.
