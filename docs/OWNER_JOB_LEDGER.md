@@ -1806,7 +1806,11 @@ This table is a regenerated index, not the record. The numbered rows below are p
   3916 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths
   present, no risky node_modules junctions`. Revision **`r2026-12-07.379`** in `lib/revision.ts`,
   `public/revision.txt` and `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.379'`); `origin/main`
-  was `.378`. Live proof is added below only after the Pages run is green.
+  was `.378`.
+- **Deploy state (honest):** branch `cursor/music-rail-0340-0eac` pushed at `67f47c4e`; `gh pr create --fill`
+  could not run because `gh` is unauthenticated on this machine (`To get started with GitHub CLI, please
+  run: gh auth login`, exit 4). No PR number, no merge, no Pages run, so the live site is still
+  `r2026-12-07.378`. Nothing is claimed live.
 - **Remains:** owner phone check — 跳隻舞嚟睇下 must dance with a dance line; 唱首歌 must name one of
   his three songs (never "Soave long"); 播歌 must play one of his four tracks with the
   listening-to-music body; the numbered rail and the ≡ panel must be reachable in the chat room.
