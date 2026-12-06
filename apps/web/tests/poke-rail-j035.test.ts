@@ -21,15 +21,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
-  POKE_BODY_POKE_VOICE_FAMILY,
-  POKE_RAIL_FAMILIES,
-  POKE_REACTION_MALE_SFX,
   POKE_REACTION_SFX,
-  pokeReactionSfx,
+  pokeReactionTake,
 } from '../lib/cma-reaction-gallery';
 import { mp3DurationSec } from '../lib/clip-duration';
 import { POKE_REACTION_MS } from '../lib/poke-hit';
-import { POKE_VOICE_CHIPS } from '../lib/poke-speech';
+import { POKE_VOICE_CHIPS, POKE_VOICE_DEFAULT_FAMILY } from '../lib/poke-speech';
 import { pokeRailSfxPath } from '../lib/poke-rail-sfx';
 import { POKE_VOICE_IN_CHAT_ENABLED } from '../lib/poke-voice-picker';
 import { recordedPokeClip } from '../lib/voice-clips';
@@ -64,50 +61,61 @@ function assertPlayableMp3(file: string) {
 }
 
 describe('J-035 — the seven right-rail poke chips', () => {
-  it('is still exactly seven chips with the owner numbering 1..7', () => {
+  it('is still exactly seven chips with the owner numbering 2, 6, 7 then 8..11', () => {
     expect(POKE_VOICE_CHIPS).toHaveLength(7);
-    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    // 2 / 6 / 7 keep the numbers the owner already uses ("keep 2, 6, 7"); the
+    // four replacement voices continue the sequence at 8–11.
+    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([2, 6, 7, 8, 9, 10, 11]);
     expect(POKE_VOICE_CHIPS.map((c) => c.variant)).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    expect(POKE_RAIL_FAMILIES).toHaveLength(7);
+    const families = POKE_REACTION_SFX.map((sfx) => sfx.family);
+    expect(families).toHaveLength(7);
     // Seven chips, seven different reaction families — never two buttons that
     // sound like the same reaction (bible rule 3).
-    expect(new Set(POKE_VOICE_CHIPS.map((c) => c.family)).size).toBe(7);
+    expect(new Set(families).size).toBe(7);
   });
 
   it('keeps chips 2, 6 and 7 at their exact original family, code and file', () => {
     for (const kept of KEPT) {
-      const chip = POKE_VOICE_CHIPS[kept.n - 1]!;
+      // Chips are keyed by the owner's number, not list index: 2 / 6 / 7 are
+      // now at positions 0 / 1 / 2.
+      const chip = POKE_VOICE_CHIPS.find((c) => c.n === kept.n)!;
       expect(chip.n, `chip ${kept.n}`).toBe(kept.n);
       expect(chip.family, `chip ${kept.n} family`).toBe(kept.family);
-      expect(chip.code, `chip ${kept.n} code`).toBe(kept.code);
-      expect(chip.file, `chip ${kept.n} file`).toBe(kept.file);
-      const resolved = pokeReactionSfx(kept.family, 'female');
+      const resolved = pokeReactionTake(kept.family, 'female');
       expect(resolved?.code, `chip ${kept.n} resolves`).toBe(kept.code);
       expect(resolved?.file).toBe(kept.file);
+      // The chip and the resolver must agree — one source of truth, not two.
+      expect(chip.takes.female?.code, `chip ${kept.n} code`).toBe(kept.code);
+      expect(chip.takes.female?.file, `chip ${kept.n} file`).toBe(kept.file);
       assertPlayableMp3(kept.file);
     }
   });
 
   it('deletes the four old families from the rail (no what / yelp / arrr / old ouch)', () => {
-    const files = POKE_VOICE_CHIPS.map((c) => c.file).filter((f): f is string => f != null);
+    const files = POKE_VOICE_CHIPS.flatMap((c) =>
+      [c.takes.female?.file, c.takes.male?.file].filter((f): f is string => f != null),
+    );
     for (const gone of DELETED) expect(files, gone).not.toContain(gone);
     const families = new Set(POKE_VOICE_CHIPS.map((c) => c.family));
-    expect(families.has('what' as never)).toBe(false);
-    expect(families.has('yelp' as never)).toBe(false);
-    expect(families.has('arrr' as never)).toBe(false);
+    expect(families.has('what')).toBe(false);
+    expect(families.has('yelp')).toBe(false);
+    expect(families.has('arrr')).toBe(false);
+    expect(families.has('ouch')).toBe(false);
   });
 
   it('fills the four freed slots with distinct NEW families and real clips', () => {
     const keptFamilies = new Set(KEPT.map((k) => k.family as string));
-    const newSlots = [1, 3, 4, 5].map((n) => POKE_VOICE_CHIPS[n - 1]!);
+    // The four voices added in J-035 are numbered 8–11, not 1/3/4/5 (2/6/7
+    // keep their old numbers even though they now sit at indices 0–2).
+    const newSlots = POKE_VOICE_CHIPS.filter((c) => c.n >= 8);
     expect(newSlots).toHaveLength(4);
     expect(new Set(newSlots.map((c) => c.family)).size).toBe(4);
     for (const chip of newSlots) {
       // Distinct from the three the owner kept — a fourth "oh" is not a voice.
       expect(keptFamilies.has(chip.family), `chip ${chip.n} reprises a kept family`).toBe(false);
       // Every freed slot has a take for at least one gender and that file ships.
-      const female = pokeReactionSfx(chip.family, 'female');
-      const male = pokeReactionSfx(chip.family, 'male');
+      const female = pokeReactionTake(chip.family, 'female');
+      const male = pokeReactionTake(chip.family, 'male');
       expect(Boolean(female || male), `chip ${chip.n} has no recording`).toBe(true);
       if (female) assertPlayableMp3(female.file);
       if (male) {
@@ -117,22 +125,29 @@ describe('J-035 — the seven right-rail poke chips', () => {
       // The old four families are not re-used by name.
       expect(DELETED.some((d) => d.includes(`_${chip.family}_`)), chip.family).toBe(false);
     }
-    // At least one freed slot is a MALE take: all three kept chips are female,
-    // and the owner has repeatedly objected to an all-female rail.
-    expect(newSlots.some((c) => pokeReactionSfx(c.family, 'male') !== null)).toBe(true);
+    // At least one freed slot is a MALE take: the three kept families are
+    // female-only except `oh`, and the owner has objected to an all-female rail.
+    expect(newSlots.some((c) => pokeReactionTake(c.family, 'male') !== null)).toBe(true);
   });
 
-  it('wires the new male takes the owner was given, and ships their files', () => {
-    for (const sfx of POKE_REACTION_MALE_SFX) {
-      expect(sfx.file, `${sfx.family} male take`).toContain('_male_');
-      assertPlayableMp3(sfx.file);
+  it('wires every recorded take the owner was given, and ships its file', () => {
+    for (const sfx of POKE_REACTION_SFX) {
+      const takes = [sfx.takes.female, sfx.takes.male].filter((t) => t != null);
+      // Every chip now records at least one gender; a chip with no take at all
+      // would be a silent button and must not be on the rail.
+      expect(takes.length, `${sfx.family} has no recording`).toBeGreaterThan(0);
+      for (const take of takes) assertPlayableMp3(take.file);
+      if (sfx.takes.male) {
+        expect(sfx.takes.male.file, `${sfx.family} male take`).toContain('_male_');
+      }
     }
-    for (const sfx of POKE_REACTION_SFX) assertPlayableMp3(sfx.file);
+    // Four male takes: oh / huh were kept, argh / ow are male-only additions.
+    expect(POKE_REACTION_SFX.filter((sfx) => sfx.takes.male != null)).toHaveLength(4);
   });
 
   it('answers a BODY poke with chip 2 (`oh`), for both genders', () => {
-    expect(POKE_BODY_POKE_VOICE_FAMILY).toBe('oh');
-    expect(POKE_VOICE_CHIPS[1]!.family).toBe(POKE_BODY_POKE_VOICE_FAMILY);
+    expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
+    expect(POKE_VOICE_CHIPS.find((c) => c.n === 2)!.family).toBe(POKE_VOICE_DEFAULT_FAMILY);
     // Every body location resolves the same family, so a tap never depends on
     // where it landed.
     for (const zone of ['head', 'torso', 'chest', 'belly', 'side', 'back', 'hand', 'legL']) {
@@ -147,8 +162,8 @@ describe('J-035 — the seven right-rail poke chips', () => {
 
   it('never crosses gender: a missing take is silence, not the other voice', () => {
     for (const chip of POKE_VOICE_CHIPS) {
-      const female = pokeReactionSfx(chip.family, 'female');
-      const male = pokeReactionSfx(chip.family, 'male');
+      const female = pokeReactionTake(chip.family, 'female');
+      const male = pokeReactionTake(chip.family, 'male');
       const femalePath = pokeRailSfxPath(chip.variant, 'female');
       const malePath = pokeRailSfxPath(chip.variant, 'male');
       if (!female) {
@@ -166,9 +181,12 @@ describe('J-035 — the seven right-rail poke chips', () => {
     }
     // The two honest holes, pinned so a later "fix" cannot quietly fill them
     // with the other gender's clip.
-    expect(pokeReactionSfx('ah', 'male')).toBeNull();
-    expect(pokeReactionSfx('grunt', 'male')).toBeNull();
-    expect(pokeReactionSfx('argh', 'female')).toBeNull();
+    expect(pokeReactionTake('ah', 'male')).toBeNull();
+    expect(pokeReactionTake('grunt', 'male')).toBeNull();
+    expect(pokeReactionTake('argh', 'female')).toBeNull();
+    // `ow` and `gasp` are the other one-gender chips; keep those holes too.
+    expect(pokeReactionTake('ow', 'female')).toBeNull();
+    expect(pokeReactionTake('gasp', 'male')).toBeNull();
   });
 
   it('enables the in-room picker the owner is now asked to select from', () => {

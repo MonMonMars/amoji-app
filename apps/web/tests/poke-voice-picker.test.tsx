@@ -111,12 +111,17 @@ describe('poke voice list is real, distinct and short', () => {
     expect(bad).toEqual([]);
   });
 
-  it('is a superset of the seven rail families (patched, not parallel)', () => {
+  it('is a superset of every rail take (patched, not parallel)', () => {
     for (const sfx of POKE_REACTION_SFX) {
-      const option = POKE_VOICE_OPTIONS.find((o) => o.code === sfx.code);
-      expect(option, `${sfx.code} is on the rail but not in the poke-voice list`).toBeTruthy();
-      expect(option!.file).toBe(sfx.file);
-      expect(option!.family).toBe(sfx.family);
+      for (const gender of ['female', 'male'] as const) {
+        const take = sfx.takes[gender];
+        if (!take) continue;
+        const option = POKE_VOICE_OPTIONS.find((o) => o.code === take.code);
+        expect(option, `${take.code} is on the rail but not in the poke-voice list`).toBeTruthy();
+        expect(option!.file).toBe(take.file);
+        expect(option!.family).toBe(sfx.family);
+        expect(option!.gender).toBe(gender);
+      }
     }
   });
 
@@ -131,12 +136,15 @@ describe('poke voice list is real, distinct and short', () => {
       expect(n).toBeLessThanOrEqual(652);
     }
     // The 87 clips that were not copied must not be advertised.
-    expect(POKE_VOICE_OPTIONS.length).toBe(15);
-    // Six batch takes now own a rail slot (J-035), so the per-gender split is
-    // 7 female / 8 male: 6 female rail takes + 1 extra `ah`, 5 male rail takes
-    // + 3 extras (`ow`, `yelp`, `arrr`).
+    expect(POKE_VOICE_OPTIONS.length).toBe(14);
+    // Five batch takes own a rail slot after J-035 (CMA00560 male `oh`,
+    // CMA00557 female `ah`, CMA00624 female `grunt`, CMA00645 male `argh`,
+    // CMA00561 male `ow`). The other five are extras that do not duplicate a
+    // rail take for their gender (CMA00621 / CMA00623 female, CMA00565 /
+    // CMA00566 / CMA00642 male). That gives 5 rail + 2 extras female and
+    // 4 rail + 3 extras male: 7 / 7.
     expect(pokeVoiceOptionsFor('female').length).toBe(7);
-    expect(pokeVoiceOptionsFor('male').length).toBe(8);
+    expect(pokeVoiceOptionsFor('male').length).toBe(7);
     // A male list never advertises a female recording.
     for (const o of pokeVoiceOptionsFor('male')) expect(o.file).toContain('_male_');
     for (const o of pokeVoiceOptionsFor('female')) expect(o.file).toContain('_female_');
@@ -241,6 +249,6 @@ describe('J-029 quarantine superseded by J-035 — picker is enabled', () => {
     expect(open).toContain('data-testid="poke-voice-trigger"');
     expect(open).toContain('data-testid="poke-voice-panel"');
     // Every option still resolves to a shipped clip.
-    expect(POKE_VOICE_OPTIONS.length).toBe(15);
+    expect(POKE_VOICE_OPTIONS.length).toBe(14);
   });
 });

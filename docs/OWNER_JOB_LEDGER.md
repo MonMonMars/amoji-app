@@ -80,6 +80,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | shipped, awaiting phone |
 | `J-032` | Frozen revision marker — stale service-worker bundles | done |
 | `J-035` | Right poke rail: keep 2/6/7, delete 1/3/4/5, add new voices | shipped, awaiting phone |
+| `J-037` | Pages red — reconcile #712/#713 so the site deploys again | in progress |
 
 ---
 
@@ -1267,6 +1268,55 @@ This table is a regenerated index, not the record. The numbered rows below are p
   still not on `main` (the `J-029` files remain uncommitted and quarantined); this row only makes the
   default honest, it does not re-enable that panel.
 
+### J-037 — Pages is red: reconcile the #712 / #713 merge so the site can deploy
+
+- **Opened:** 2026-12-06
+- **Status:** in progress
+- **Owner:** no new owner message opened this row. It is the deploy-blocking consequence of the
+  standing "nothing fixed" / "getting worst" complaint (quoted in the bible). The request that
+  opened it is the 2026-12-06 emergency brief: "`main` IS BROKEN — the site cannot deploy."
+- **Source:** emergency task brief (2026-12-06), not a captured owner chat message. The owner-visible
+  symptom is the standing "nothing fixed" complaint: the last two Pages deploys both failed at the
+  static-export type check, so nothing has reached the owner since `r2026-12-05.369` while
+  `origin/main` already carries `.370`. Code is on the branch at the time of this entry; live proof
+  is appended after merge.
+- **What broke:** PR #712 (mic capture race + selectable poke voice) and PR #713 (pose picker +
+  quieter BGM) were merged without reconciling their shared files. `cma-reaction-gallery.ts` on
+  `main` defines `POKE_REACTION_SFX` in the NEW `takes: { female, male }` shape, but
+  `poke-voice-picker.ts` and two tests still consumed the OLD flat `.code` / `.file` shape and the
+  removed `POKE_REACTION_MALE_SFX` / `POKE_RAIL_FAMILIES` / `POKE_BODY_POKE_VOICE_FAMILY` /
+  `pokeReactionSfx` exports. `prefs.ts` defined the whole `posePicker*` block twice (J-025 landed on
+  both branches). `PreChatAudioGate` passed `audioHeard` to `markChatAudioReady()`, which takes no
+  argument.
+- **Kept, not reverted:** the new `takes` shape in `cma-reaction-gallery.ts` — it is what shipped to
+  the owner and what the owner is giving feedback on. No rail clip, family, ordering or picker-flag
+  value was changed. `POKE_VOICE_IN_CHAT_ENABLED` is `true` on `main` by J-035 (the J-029 quarantine
+  was deliberately superseded); it was left `true`, and the picker mount that #713 dropped from
+  `app/chat/page.tsx` was restored to match it.
+- **Changed:**
+  `lib/poke-voice-picker.ts` — rail options derive each gender's take from `sfx.takes[gender]` (no
+  parallel male export); `railVoiceOption` is typed `PokeReactionSfx`.
+  `lib/prefs.ts` — one `posePicker*` definition (both copies were byte-identical) and the four
+  `chatSoundOff*` keys removed: they were added to `main` by #712 but no merged UI renders them, so
+  the string-table guard correctly reported them as prose orphans. They return with the in-room
+  sound-off notice on `cursor/mic-ship`.
+  `components/PreChatAudioGate.tsx` — `markChatAudioReady()` with no argument; the honest
+  `audioHeard` answer already travels via `passEntryGate`. No `await` was added before
+  `requestMic()`; the tap still calls `getUserMedia` synchronously.
+  `lib/voice-clips.ts` — restored the pinned-poke-voice branch (`ownerPokeVoicePath`) that #713
+  dropped, so the owner's selected voice actually answers a body poke.
+  `app/chat/page.tsx` — restored the J-035 `PokeVoicePicker` mount (one chip, no sheet) that #713
+  dropped.
+  Tests `poke-rail-j035.test.ts` / `poke-voice-picker.test.tsx` translated to `takes`, owner numbers
+  2/6/7/8–11, and 7 female / 7 male options (14 total); no assertion was deleted.
+- **Evidence:** `npx tsc --noEmit` clean; `npm test -- --run` = **484 test files passed, 3779 passed,
+  8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok, 45 tracked package paths present, no
+  junctions. Revision left at **`r2026-12-05.370`** (all three literals already agree; a build repair
+  is not a product change).
+- **Remains:** merge → the Pages run for the merge commit must conclude `success`, then
+  `revision.txt` and `sw.js` must serve `.370`. Merged is not enough; this row is not `done` until
+  that is fetched.
+
 ---
 
 ## Change log (this file)
@@ -1281,3 +1331,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-05 | Appended `J-034` (news summary budget 4–5 sentences + Rule 14) after J-033 closed the raw-snippet leak; no existing row was edited or renumbered. |
 | 2026-12-05 | Appended `J-035` (right poke rail: keep 2/6/7, delete 1/3/4/5, add seven-chip rail with new voices, default `oh`). **Corrected its revision bullet after deploy:** PR #708 was closed as a duplicate and did not ship; the parallel PR #705 shipped `r2026-12-05.368` and already contained #706. Added the live-proof bullet (`revision.txt`, `sw.js` `CACHE`, chunk strings) so the row states what actually shipped. |
 | 2026-12-05 | Appended `J-036` (body poke answers chip 2 `oh`; the `J-035` default was declared but never read by `recordedPokeClip`). `J-035` is left exactly as its author wrote it. |
+| 2026-12-06 | Appended `J-037` (Pages red after #712/#713: migrate the stale flat-`PokeReactionSfx` consumers to the new `takes` shape, de-duplicate `posePicker*`, fix the `markChatAudioReady` call, restore the dropped pin lookup and picker mount). Status is `in progress` until the merge commit's Pages run is proven and live serves `.370`. |
