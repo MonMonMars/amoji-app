@@ -1,18 +1,154 @@
 'use client';
+/**
+ * Renders the voice + microphone + location door INSTEAD of the chat room
+ * until that door has been answered FOR THIS DOCUMENT LOAD.
+ *
+ * Why render-swap rather than a redirect: a redirect lets the room mount and
+ * paint first, then bounce. The room loads the 3D model and plays a greeting,
+ * so the user would hear/see the app before answering. Here the room never
+ * mounts at all.
+ *
+ * Why per document and not per session: the browser's audio unlock is bound to
+ * the document that received a user gesture. A reload / PWA relaunch keeps a
+ * `sessionStorage` flag but loses the unlock — which is precisely how the old
+ * pass-through produced "no voice and no sound at all". See
+ * `lib/pre-chat-audio.ts`.
+ *
+ * It never hard-blocks: the gate's Enter is always enabled, and a gate that
+ * fails to render falls through to the room with an honest "sound is off"
+ * notice. Typing always works.
+ */
+import { Component, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  chatAudioGateState,
+  markChatAudioReady,
+  skipChatAudioForThisLoad,
+  subscribeChatAudio,
+  type ChatAudioGateState,
+} from '../lib/pre-chat-audio';
+import { primeAudioForChatEnter, setVoiceEnabled, voiceEnabled } from '../lib/voice';
+import { isMasterMuted, setMasterMuted } from '../lib/master-mute';
+import { loadPrefs, t, type Lang } from '../lib/prefs';
+import PreChatAudioGate from './PreChatAudioGate';
 
 /**
- * Soft session marker only — never hard-blocks /chat.
- * Audio is prompted earlier (/gate/audio after rules). If the user skipped or
- * sessionStorage was cleared, chat still mounts; we mark ready so later hops
- * do not bounce into a stuck gate.
+ * A gate that throws must not trap the owner out of his own room. Catching it
+ * flips the state to 'off', which renders the room plus the sound-off notice.
  */
-import { useEffect, type ReactNode } from 'react';
-import { hasChatAudioReady, markChatAudioReady } from '../lib/pre-chat-audio';
+class AudioGateBoundary extends Component<
+  { onFail: () => void; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch() {
+    this.props.onFail();
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** Honest in-room notice: sound is off, with one tap to turn it on again. */
+function ChatSoundOffNotice() {
+  // Render-only-on-client: this branch can only be reached after a gesture.
+  const [lang] = useState<Lang>(() => {
+    try {
+      return loadPrefs().lang;
+    } catch {
+      return 'en';
+    }
+  });
+  const [hidden, setHidden] = useState(false);
+
+  /**
+   * Turn sound on WITHOUT remounting the room (a remount would drop the
+   * conversation). This tap is the user gesture the browser needs, so every
+   * call here is synchronous — an `await` before them would lose the gesture
+   * and reproduce the exact silence this notice is about.
+   */
+  const turnOn = () => {
+    try { primeAudioForChatEnter(); } catch { /* ignore */ }
+    try { if (isMasterMuted()) setMasterMuted(false); } catch { /* ignore */ }
+    try { if (!voiceEnabled()) setVoiceEnabled(true); } catch { /* ignore */ }
+    markChatAudioReady('yes');
+    setHidden(true);
+  };
+
+  if (hidden) return null;
+
+  return (
+    <div
+      data-testid="chat-sound-off"
+      role="status"
+      aria-live="polite"
+      className="fixed inset-x-3 top-14 z-[9000] flex flex-wrap items-center gap-2 rounded-2xl border border-amber-300/35 bg-neutral-950/90 px-3 py-2 text-left text-xs leading-relaxed text-amber-50 shadow-lg backdrop-blur-md"
+    >
+      <p className="min-w-0 flex-1">
+        <span className="font-semibold">🔇 {t(lang, 'chatSoundOffTitle')}</span>{' '}
+        <span className="text-amber-50/85">{t(lang, 'chatSoundOffBody')}</span>
+      </p>
+      <button
+        type="button"
+        data-testid="chat-sound-off-retry"
+        onClick={turnOn}
+        className="ui-btn rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-black"
+      >
+        {t(lang, 'chatSoundOffFix')}
+      </button>
+      <button
+        type="button"
+        data-testid="chat-sound-off-dismiss"
+        aria-label={t(lang, 'chatSoundOffDismiss')}
+        onClick={() => setHidden(true)}
+        className="ui-btn rounded-full border border-white/25 bg-white/10 px-2 py-1 text-[11px] font-semibold text-white"
+      >
+        ✕
+      </button>
+    </div>
+  );
+}
 
 export default function RequireChatAudio({ children }: { children: ReactNode }) {
-  useEffect(() => {
-    if (!hasChatAudioReady()) markChatAudioReady();
-  }, []);
+  const state = useSyncExternalStore(
+    (onStoreChange) => subscribeChatAudio(onStoreChange),
+    chatAudioGateState,
+    () => 'boot' as ChatAudioGateState,
+  );
 
-  return <>{children}</>;
+  // First paint: opaque blocker. Returning null here would let the room show
+  // for a frame before the gate — the same reason RequireEntryGate blocks.
+  if (state === 'boot') {
+    return (
+      <div
+        data-testid="chat-audio-gate-boot"
+        className="fixed inset-0 z-[9000] bg-neutral-950"
+        aria-busy="true"
+        aria-hidden="true"
+      />
+    );
+  }
+
+  if (state === 'gate') {
+    return (
+      <AudioGateBoundary onFail={skipChatAudioForThisLoad}>
+        {/* `onDone` = rendered IN PLACE: after Enter the store flips to
+            ready/off and the room mounts here. No navigation, no /setup back
+            arrow behind the room. */}
+        <PreChatAudioGate showBack={false} nextHref="/chat" onDone={() => undefined} />
+      </AudioGateBoundary>
+    );
+  }
+
+  return (
+    <>
+      {state === 'off' && <ChatSoundOffNotice />}
+      {children}
+    </>
+  );
 }

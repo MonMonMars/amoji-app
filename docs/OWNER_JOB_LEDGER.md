@@ -1530,6 +1530,58 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-041 — Mic input: one state machine, gesture-bound probe, actionable Chrome block
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "The mic still not working." / "I suggest to rewrite the mic on off section program if
+  necessary" / "It works before but not working now. It must be your programming problem" /
+  "mic still not working, but the talking voice is working, just user cannot speak, the character
+  can speak." (all quoted verbatim). Browser given when asked: **PC Chrome**; permission state:
+  **blocked** (`prompt_blocked`).
+- **Reported symptom, restated exactly:** audio OUTPUT works (the character speaks), audio INPUT is
+  dead. So the failure is capture, not the audio route or the speech queue.
+- **Established cause:** microphone lifecycle was spread across independent React booleans in
+  `ChatPanel.tsx` (`listening`, `micDismissed`, `micIssue`, plus a `micModeRef`), so a one-way latch
+  could leave the button looking live while capture was never armed, and there was no single
+  authority to move out of that state. On Chrome the prompt was also being requested after
+  asynchronous work had already left the user-gesture task, which makes the browser answer
+  `NotAllowedError` immediately — indistinguishable, from the owner's side, from a denied permission.
+- **Changed:** new `apps/web/lib/mic-machine.ts` — `MicPhase` `off | requesting | armed | listening |
+  failed`, with `MicFailureReason` covering `denied`, `busy`, `no-device`, `constraint`, `network`,
+  `unsupported`, plus `transitionMic`, `isMicLive`, `isMicFailed`, `micFailedIssue` and
+  `micNeedsAttention`. `ChatPanel.tsx` now derives the button from that machine instead of the
+  competing booleans, so it can no longer glow while inert or latch off. The probe calls
+  `releaseMicCaptureNow()` (`lib/vad.ts`) **synchronously** inside the gesture task and then calls
+  `navigator.mediaDevices.getUserMedia` in the same task with no preceding `await`, `setTimeout` or
+  state round-trip; that also stops a lingering Silero stream from producing `NotReadableError` /
+  `DeviceInUse`. `mic-recovery.ts`, `mic-preflight.ts`, `listen.ts` and `pre-chat-audio.ts` were
+  aligned to the machine.
+- **What the owner now sees when Chrome blocks him** (localized en/yue/zh/ja, never a silent
+  failure): step 1 — press the microphone/key icon in the address bar, set Microphone to Allow, then
+  reload the page; step 2 — if there is no Allow option at all, open
+  `chrome://settings/content/microphone`, turn on "Sites can ask to use your microphone", and remove
+  this site from "Not allowed". The copy therefore tells him the app is not the blocker and names the
+  exact setting.
+- **Tests:** new `mic-machine.test.ts` (states/transitions, cannot be both `armed` and `failed`),
+  `mic-gesture-order.test.ts` (getUserMedia synchronously in the task, asserted by ordering),
+  `mic-blocked-copy.test.ts` (each failure reason yields distinct actionable text), `mic-busy-retry.test.ts`
+  (`DeviceInUse` recovers after `releaseMicCaptureNow`); `pre-chat-audio-gate.test.ts` extended;
+  `mic-auto-on-enter`, `mic-recovery`, `mic-truth`, `mic-unsupported-i18n`, `chat-hero-mic-state` and
+  `pre-chat-mic-gate` re-aligned.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); targeted run of the six mic/ledger suites =
+  **6 files, 63 tests passed**. Revision **`r2026-12-05.374`** in `lib/revision.ts`,
+  `public/revision.txt` and `public/sw.js` (`var CACHE = 'amoji-r2026-12-05.374'`); `origin/main` was
+  `.373`.
+- **Remains:** honest status (Rule 13) — the code no longer asks for the mic outside the gesture and now says
+  what to fix, but **this row is not proof that capture works on the owner's machine** — his Chrome
+  site permission for this origin is currently blocked, and no code change can grant that. He must
+  allow the microphone at `chrome://settings/content/microphone` **and** in Windows Settings → Privacy
+  → Microphone, then reload. **Merged is not done** until he reports a `ROW: J-041 … DEVICE: …` line
+  from `docs/PHONE_SMOKE.md`.
+
+---
+
 ## Change log (this file)
 
 | Date (HKT) | Change |
