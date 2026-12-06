@@ -190,10 +190,10 @@ describe('numbered chips: idle left, poke voice right', () => {
     // Owner 2026-12-06 round 2: "2, 6,7,8 sound good. Keep them. 9 sound bad.
     // Delete 9. 10,11 have no sound. Please add another round". Numbers stay
     // the owner's, so nothing is renumbered; 9 is gone and 12–15 are new.
-    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([2, 6, 7, 8, 10, 11, 12, 13, 14, 15]);
-    expect(POKE_VOICE_CHIPS.map((c) => c.variant)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([2, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17]);
+    expect(POKE_VOICE_CHIPS.map((c) => c.variant)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(POKE_VOICE_CHIPS.map((c) => c.family)).toEqual([
-      'oh', 'huh', 'gasp', 'ah', 'argh', 'ow', 'ouch', 'smile', 'giggle', 'ha',
+      'oh', 'huh', 'gasp', 'ah', 'argh', 'ow', 'ouch', 'smile', 'giggle', 'ha', 'um', 'wow',
     ]);
     // The old families the owner deleted (2026-12-05) plus chip 9 (`grunt`).
     for (const gone of ['what', 'yelp', 'arrr', 'grunt']) {
@@ -212,7 +212,7 @@ describe('numbered chips: idle left, poke voice right', () => {
 
     // The owner tests on a female character: all ten chips must render.
     const female = markup('en', null, 'female');
-    for (const n of [2, 6, 7, 8, 10, 11, 12, 13, 14, 15]) {
+    for (const n of [2, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17]) {
       expect(female, `female poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
     }
     for (const n of [1, 3, 4, 5, 9]) {
@@ -225,7 +225,7 @@ describe('numbered chips: idle left, poke voice right', () => {
     for (const n of [2, 6, 10, 11, 12]) {
       expect(male, `male poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
     }
-    for (const n of [7, 8, 13, 14, 15]) {
+    for (const n of [7, 8, 13, 14, 15, 16, 17]) {
       expect(male, `male must not render silent chip ${n}`).not.toContain(
         `data-testid="chat-rail-poke-${n}"`,
       );
@@ -258,9 +258,9 @@ describe('numbered chips: idle left, poke voice right', () => {
     // the character on stage is never in the DOM.
     expect(src).toContain('const pokeChips = pokeVoiceChipsFor(gender);');
     expect(pokeGroup).toContain('pokeChips.map');
-    // Ten chips are really there for the gender the owner tests on.
-    expect(pokeVoiceChipsFor('female')).toHaveLength(10);
-    expect(POKE_VOICE_CHIPS).toHaveLength(10);
+    // Twelve chips are really there for the gender the owner tests on.
+    expect(pokeVoiceChipsFor('female')).toHaveLength(12);
+    expect(POKE_VOICE_CHIPS).toHaveLength(12);
     for (const [width, height] of [
       [320, 568],
       [375, 667],

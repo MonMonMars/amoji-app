@@ -253,11 +253,11 @@ describe('poke gate: SFX always, speech only when idle', () => {
 });
 
 describe('poke line bank', () => {
-  it('has ten rail chips and seven distinct, short, real lines per language', () => {
+  it('has twelve rail chips and seven distinct, short, real lines per language', () => {
     // Owner 2026-12-01: "only the 7 poke voice can use ... use 7 for all body
     // locations". The spoken bank is still seven zone-agnostic lines; the
-    // recorded rail grew to ten chips for a female character on 2026-12-06.
-    expect(POKE_VOICE_CHIPS).toHaveLength(10);
+    // recorded rail grew to twelve chips on 2026-12-06 round 3.
+    expect(POKE_VOICE_CHIPS).toHaveLength(12);
     for (const lang of LANGS) {
       const bank = POKE_LINES[lang];
       expect(bank.length, `${lang} len`).toBe(7);

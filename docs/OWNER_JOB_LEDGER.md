@@ -1582,6 +1582,52 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-042 — Right poke rail round 3: add the two remaining distinct reaction voices
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "Poke voice button on the right. 2, 6,7,8 sound good. Keep them. 9 sound bad. Delete 9.
+  10,11 have no sound. Please add another round" and, when asked what to add, he chose
+  **"Add every usable reaction clip you can find, even if that is many buttons"** (both quoted
+  verbatim).
+- **What was actually left.** All 131 MP3s in `public/voice-clips/cma-reaction/` were measured —
+  duration via `ffprobe`, one entry per file. The rail already used 15 of them. Of the remainder,
+  the overwhelming majority are **further takes of a family already on the rail** (`oh` ×10,
+  `ouch` ×30, `arrr` ×6, `yelp` ×7, `what` ×5). Adding those would knowingly recreate the exact
+  complaint he raised twice: *"you have few female voice buttons, but many voice are the same. Please
+  don't use the Same voice in different voice buttons."* So "every usable clip" was read as every
+  usable **distinct performance**, not every file on disk.
+- **Deliberately NOT re-added, and why.** `CMA00489` (female `what`, old chip 3) and `CMA00541`
+  (female `yelp`, old chip 4) are the exact performances he deleted on 2026-12-05
+  (*"delete others"*). `tests/poke-rail-select.test.ts` already guards that these exact files never
+  return. Round 3 briefly wired them and the guard caught it — the guard was right, so they were
+  removed rather than the test being weakened.
+- **Changed:** two genuinely new families, both catalogued `use: 'poke'`, never on the rail, never
+  deleted, and distinct from every existing chip:
+  - **16 `um`** — female **`CMA00363`** (`CMA00363_universal_female_ouch_um.mp3`, 0.76 s)
+  - **17 `wow`** — female **`CMA00366`** (`CMA00366_universal_female_ouch_wow.mp3`, 0.86 s)
+
+  `PokeReactionFamily` gained `um` | `wow`; labels for en/yue/zh/ja were added to the round-2 label
+  bank in `lib/poke-voice-picker.ts` (Um / 嗯… / 嗯… / うーん, Wow / 哇 / 哇 / わっ). No prefs string
+  was deleted or invented elsewhere. Both are female-only because the gallery holds no male `um`
+  or `wow`; the existing gender filter means a male character simply never sees 16/17 instead of
+  seeing a silent button.
+- **Rail shape:** chips `2, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17` — the owner's numbers are kept,
+  nothing is renumbered, 9 stays deleted, and the rail scrolls as it already did.
+- **Tests:** `poke-rail-select` (exact chip list 2/6/7/8/10–17, families list, deleted-performance
+  guard, no duplicate family/code/file per gender), `chat-rails` (12 female chips, male still
+  renders only 2/6/10/11/12, 7/8/13–17 absent for male), `poke-voice-picker` (options 20, female 13),
+  `poke-rail-preload` (warms exactly 12 female takes), `poke-speech-idle-gate` (12 chips).
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npx vitest run` = **489 files passed,
+  3836 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok. Revision
+  **`r2026-12-05.375`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`
+  (`var CACHE = 'amoji-r2026-12-05.375'`); `origin/main` was `.374`.
+- **Remains:** owner phone check on a **female** character — confirm chips **16** and **17** appear at
+  the bottom of the right rail and each makes a different sound from 2/6/7/8/10–15. **Merged is not
+  done** until that phone row exists.
+
+---
+
 ## Change log (this file)
 
 | Date (HKT) | Change |
