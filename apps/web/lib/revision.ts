@@ -1382,7 +1382,13 @@
 //   DeviceInUse. A hard desktop-Chrome block now names
 //   chrome://settings/content/microphone and the Windows privacy toggle, and
 //   the door renders in place instead of marking audio ready with no gesture.
-export const APP_REVISION = 'r2026-12-05.375';
+// · News today-only (owner 2026-12-07: "The news button response very weird, I
+//   prefer today news only.  no old news."). One HK clock
+//   (`lib/news-freshness.ts`) now feeds both the spoken date and the window;
+//   a 今日 ask keeps only rows dated today in Asia/Hong_Kong, drops undated
+//   rows, and answers with one clean "今日暫時未有新聞。" instead of the old
+//   "no news today / today is 12月6號 / newest is 禮拜四" contradiction.
+export const APP_REVISION = 'r2026-12-07.376';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
