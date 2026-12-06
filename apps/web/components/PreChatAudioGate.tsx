@@ -119,6 +119,30 @@ function micOutcomeFromUi(ui: MicUi): MicOutcome {
   return 'denied';
 }
 
+/**
+ * Can the owner answer the hear question yet?
+ *
+ * Owner 2026-12-07: he heard the sample, but BOTH answers stayed grey and
+ * would not press. They were gated on `soundTested`, which only flips after
+ * the whole `testVoiceChain()` fallback chain settles — one tier at a time,
+ * each with a 28–32s timeout. A tier that is audibly playing can fail to
+ * report its `ended` event after Chrome switches the output for the mic, so
+ * the pair sat disabled for a minute or more while he was listening.
+ *
+ * They also must never depend on the microphone: hearing the speakers is a
+ * separate concern from a blocked mic, and a blocked mic must not keep him
+ * out of the room. The sample tap is the only thing that arms them; the
+ * probe result and the mic verdict are deliberately ignored here.
+ */
+export function hearAnswersEnabled(state: {
+  started: boolean;
+  playing: boolean;
+  soundTested: boolean;
+  mic: MicUi;
+}): boolean {
+  return state.started;
+}
+
 export type GateSoundButtonProps = {
   'data-testid': string;
   /** True while the sound-check line is actually in flight. */
@@ -194,6 +218,11 @@ export default function PreChatAudioGate({
     }
   }, []);
   const [soundTested, setSoundTested] = useState(false);
+  /**
+   * Set in the tap that starts the sample, BEFORE any await. This is what arms
+   * the two hear answers — never the probe result, never the microphone.
+   */
+  const [hearArmed, setHearArmed] = useState(false);
   const [soundUi, setSoundUi] = useState<SoundCheckUi>('idle');
   const [heard, setHeard] = useState<'yes' | 'no' | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -377,6 +406,9 @@ export default function PreChatAudioGate({
     const attempt = ++attemptSeq.current;
     setHeard(null);
     setSoundUi('asked');
+    // Arm the answers from THIS tap, before the async chain can stall. The
+    // owner can already hear the line; he must be able to confirm it.
+    setHearArmed(true);
     markPlaying(true);
     try {
       preOpenExtras();
@@ -416,7 +448,11 @@ export default function PreChatAudioGate({
     armStopMop();
   }, [armStopMop, markPlaying]);
 
-  const speakerOk = soundTested && !isMasterMuted() && voiceEnabled();
+  // A confirmed "I can hear it" is proof enough. The probe chain can still be
+  // unwinding (or stalled) after the line was audible, so `soundTested` alone
+  // must not make us tell him the sound failed after he just said it worked.
+  const speakerOk =
+    (soundTested || heard === 'yes') && !isMasterMuted() && voiceEnabled();
 
   const enter = useCallback(() => {
     // Enter is a real user gesture — re-probe mic + prime location so Start
@@ -481,7 +517,7 @@ export default function PreChatAudioGate({
       ? t(lang, 'preChatEnterChat')
       : t(lang, 'next');
 
-  const hearReady = soundTested && !playing;
+  const hearReady = hearAnswersEnabled({ started: hearArmed, playing, soundTested, mic });
   const micStatus =
     mic === 'idle'
       ? t(lang, 'gateMicStateIdle')
@@ -534,10 +570,28 @@ export default function PreChatAudioGate({
           : t(lang, 'gateLocationDenied');
 
   return (
-    <main data-testid="pre-chat-audio-gate" className="fx-page flex min-h-dvh items-center justify-center bg-neutral-950 px-5 py-8 text-white">
+    <main
+      data-testid="pre-chat-audio-gate"
+      // Safe centering: a plain `items-center` on a flex row that is taller
+      // than the viewport overflows ABOVE the scroll origin, so the title and
+      // the top half of the language row were unreachable (owner 2026-12-07).
+      // `items-center-safe` falls back to flex-start exactly when it overflows.
+      className={`fx-page flex min-h-dvh items-center-safe justify-center bg-neutral-950 px-5 text-white ${showBack ? 'pb-8' : 'py-8'}`}
+      style={{
+        paddingTop: showBack
+          ? 'max(4rem, calc(env(safe-area-inset-top, 0px) + 2rem))'
+          : 'max(2rem, calc(env(safe-area-inset-top, 0px) + 1rem))',
+      }}
+    >
       <EarlyAudioUnlock />
       {showBack && (
-        <button type="button" data-testid="pre-chat-audio-back" onClick={() => router.push('/setup')} className="ui-btn absolute left-4 top-4">
+        <button
+          type="button"
+          data-testid="pre-chat-audio-back"
+          onClick={() => router.push('/setup')}
+          className="ui-btn absolute left-4"
+          style={{ top: 'max(1rem, env(safe-area-inset-top, 0px))' }}
+        >
           ← {t(lang, 'back')}
         </button>
       )}

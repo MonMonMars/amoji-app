@@ -1393,7 +1393,20 @@
 //   context, and a clip that never reports its end cannot wedge the queue
 //   (ledger J-043). No service-worker logic change; CACHE moves so returning
 //   clients re-fetch.
-export const APP_REVISION = 'r2026-12-05.376';
+// · Start-up gate (owner 2026-12-07: both "I can hear" buttons grey and dead;
+//   "the top of the page got trimmed"; "the bottom button, Enter the room to
+//   chat, sound like very dirty talk ... simply use ENTER or NEXT or OK").
+//   The two hear answers were gated on the WHOLE TTS fallback chain settling,
+//   so a tier that played audibly but never fired `ended` after Chrome switched
+//   the output for the mic left both disabled for a minute or more (a blocked
+//   mic never gated them, but it made the page look broken). They now arm in
+//   the sample tap, and a confirmed "I can hear it" also clears the false
+//   sound-failed hint. The page safe-centers a tall child instead of clipping
+//   the title and half the language row above the scroll origin, with
+//   safe-area padding for the notch. The final button is `OK` in en / yue / zh
+//   / ja (ledger J-044). No service-worker logic change; CACHE moves so
+//   returning clients re-fetch.
+export const APP_REVISION = 'r2026-12-05.377';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

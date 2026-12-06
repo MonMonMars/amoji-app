@@ -2068,7 +2068,7 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     zh: '有声音和麦克风，她才像真的。麦克风是可选的，你一样可以打字。',
     ja: '声とマイクがあると、彼女が生きているように感じます。マイクは任意で、入力だけでも大丈夫です。',
   },
-  preChatEnterChat: { en: 'Enter chat room', yue: '入傾偈房', zh: '进入聊天室', ja: 'チャットに入る' },
+  preChatEnterChat: { en: 'OK', yue: 'OK', zh: 'OK', ja: 'OK' },
   preChatUnmuteHint: {
     en: 'Master mute is still on — use “Unmute all” or play the test again.',
     yue: '全部靜音仲開住——撳「取消全部靜音」或者再試播聲。',
