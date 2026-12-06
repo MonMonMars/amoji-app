@@ -58,21 +58,24 @@ afterEach(() => {
 });
 
 describe('in-chat idle picker rows (r282)', () => {
-  it('lists the 25-chip owner rail: 8/9 kept, the seven old poses replaced', () => {
+  it('lists the 27-chip owner rail: 8/9 kept, old 9/10 restored at 10/11', () => {
     const picker = listIdlePickerRows();
     const ids = new Set(picker.map((r) => r.clipId));
-    // J-031: the rail is the committed 25-chip owner order, not the 採用 list
-    // plus a top-up any more.
-    expect(picker.length).toBe(25);
+    // J-031 + J-039: the rail is the committed 27-chip owner order, not the
+    // 採用 list plus a top-up any more.
+    expect(picker.length).toBe(27);
     expect(picker.length).toBeGreaterThanOrEqual(IDLE_RAIL_MIN);
     expect(picker.length).toBeLessThanOrEqual(IDLE_RAIL_MAX);
     // The two poses the owner told us to keep are still here.
     expect(ids.has('lib_C158')).toBe(true);
     expect(ids.has('lib_C159')).toBe(true);
-    // The seven he told us to delete and replace are gone from the rail …
+    // His old rail 9 and 10 came back at 10/11 (J-039), not at 9/10, because 9
+    // is ShowOff which he approved keeping.
+    expect(picker[9]!.clipId).toBe('IdleRpmFStanding001');
+    expect(picker[10]!.clipId).toBe('IdleInnersceneSam');
+    // The rest of the old poses he told us to delete and replace are still gone.
     for (const clipId of [
-      'IdleInnersceneSam', 'IdleRpmFStanding001', 'IdleMixamoIdle',
-      'IdleMixamoBreathing', 'IdleMixamoHappy', 'lib_C156', 'lib_C157',
+      'IdleMixamoIdle', 'IdleMixamoBreathing', 'IdleMixamoHappy', 'lib_C156', 'lib_C157',
     ]) {
       expect(ids.has(clipId), clipId).toBe(false);
       // … but they still exist in the library, nothing was deleted.

@@ -248,7 +248,7 @@ describe('numbered chips: idle left, poke voice right', () => {
     // The right rail was a non-scrolling 7-chip grid. The owner's "another
     // round" makes it ten for a female character, which cannot fit the 360 px
     // band on a 320×568 phone (10 × 40 px = 400 px), so it now scrolls with
-    // the same 44 px targets and the same bottom fade as the 25-chip left rail.
+    // the same 44 px targets and the same bottom fade as the 27-chip left rail.
     const src = read('components/ChatIdlePokeRails.tsx');
     const pokeGroup = src.slice(src.indexOf('data-testid="chat-rails-poke"'));
     expect(pokeGroup.length).toBeGreaterThan(0);
@@ -281,6 +281,67 @@ describe('numbered chips: idle left, poke voice right', () => {
           `${height}: the 400px stack must overflow the ${layout.columnHeight}px band`,
         ).toBeLessThan(10 * layout.hitPx);
       }
+    }
+  });
+
+  it('shows the restored old 9/10 at chips 10 and 11, Street/ShowOff still 8/9', () => {
+    // J-039: the owner asked for his old rail 9 and 10 back. They render at 10
+    // (Relaxed standing) and 11 (Settled) because 9 is ShowOff, which he kept.
+    const rows = listIdlePickerRows();
+    expect(rows[7]!.clipId).toBe('lib_C158');
+    expect(rows[8]!.clipId).toBe('lib_C159');
+    expect(rows[9]!.clipId).toBe('IdleRpmFStanding001');
+    expect(rows[10]!.clipId).toBe('IdleInnersceneSam');
+
+    const html = markup('en');
+    expect(html).toContain('data-testid="chat-rail-idle-10"');
+    expect(html).toContain('data-testid="chat-rail-idle-11"');
+    // The chip names the pose, not the raw clip id.
+    expect(html).not.toContain('IdleRpmFStanding001');
+    expect(html).not.toContain('IdleInnersceneSam');
+    const label10 = t('en', 'chatRailsIdleAria', {
+      n: '10',
+      name: t('en', 'idlePoseRelaxed'),
+      purpose: t('en', 'idlePurposeRelaxed'),
+    });
+    expect(html).toContain(label10);
+    const label11 = t('en', 'chatRailsIdleAria', {
+      n: '11',
+      name: t('en', 'idlePoseSettled'),
+      purpose: t('en', 'idlePurposeSettled'),
+    });
+    expect(html).toContain(label11);
+  });
+
+  it('scrolls the 27 idle chips at 44px instead of shrinking or clipping them', () => {
+    const src = read('components/ChatIdlePokeRails.tsx');
+    const idleGroup = src.slice(
+      src.indexOf('data-testid="chat-rails-idle"'),
+      src.indexOf('data-testid="chat-rails-poke"'),
+    );
+    // Vertical touch scroll inside the column, hidden scrollbar, safe-area set
+    // by the inline style — never a shrunken hit target.
+    expect(idleGroup).toContain('overflow-y-auto');
+    expect(idleGroup).toContain('chat-rail-scroll');
+    expect(idleGroup).toContain('overscroll-contain');
+    expect(listIdlePickerRows()).toHaveLength(27);
+
+    for (const [width, height] of [
+      [375, 667],
+      [390, 844],
+      [430, 932],
+      [1440, 900],
+    ] as const) {
+      const layout = chatRailLayout({ width, height });
+      // The idle column stops one tap target + 8 px short of the poke band for
+      // the pose-picker trigger. 27 × 44 px must overflow that band, which is
+      // exactly why the column scrolls instead of shrinking each chip.
+      const idleBand = layout.columnHeight - layout.hitPx - 8;
+      expect(idleBand, `${width}×${height}`).toBeLessThan(27 * layout.hitPx);
+      expect(layout.hitPx, `${width}×${height}`).toBeGreaterThanOrEqual(44);
+      // The two columns are on opposite edges; the left never reaches the right.
+      expect(layout.leftHit.left + layout.leftHit.width, `${width}×${height}`)
+        .toBeLessThan(layout.rightHit.left);
     }
   });
 
@@ -335,7 +396,7 @@ describe('numbered chips: idle left, poke voice right', () => {
     expect(newAudioAt).toBeGreaterThan(stopAt);
   });
 
-  it('renders 25 idle chips resolved from the owner pick, never a static table', () => {
+  it('renders 27 idle chips resolved from the owner pick, never a static table', () => {
     const rows = listIdlePickerRows();
     const resolution = resolveIdleRail();
     expect(rows.length).toBeGreaterThanOrEqual(IDLE_RAIL_MIN);
@@ -372,8 +433,8 @@ describe('numbered chips: idle left, poke voice right', () => {
     for (let n = 1; n <= rows.length; n += 1) {
       expect(html, `idle chip ${n}`).toContain(`data-testid="chat-rail-idle-${n}"`);
     }
-    // A 25-chip cap: the 26th number must not exist.
-    expect(html).not.toContain('data-testid="chat-rail-idle-26"');
+    // A 27-chip cap: the 28th number must not exist.
+    expect(html).not.toContain('data-testid="chat-rail-idle-28"');
   });
 
   it('the resolver actually reads its owner input (not a fixed array)', () => {

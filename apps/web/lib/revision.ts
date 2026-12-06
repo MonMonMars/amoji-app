@@ -1362,7 +1362,7 @@
 //   with no take for the character's gender is no longer rendered, so a silent
 //   chip is structurally impossible; the rail scrolls the ten female chips.
 //   No service-worker logic change; CACHE moves so returning clients re-fetch.
-export const APP_REVISION = 'r2026-12-05.371';
+export const APP_REVISION = 'r2026-12-05.373';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
