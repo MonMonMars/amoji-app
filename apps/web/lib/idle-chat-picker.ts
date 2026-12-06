@@ -1,7 +1,7 @@
 // In-chat idle picker rows (r282, owner-driven since 2026-12-01).
 //
 // The rail's poses come from `resolveIdleRail()` in `lib/idle-rail-poses.ts`,
-// which emits the committed 25-chip owner order (`lib/idle-rail-ship-set.ts`)
+// which emits the committed 27-chip owner order (`lib/idle-rail-ship-set.ts`)
 // with name/purpose/face joined from the situation table. This module only adds
 // the asset fields (label, libNum, playable). The chat rail renders
 // `listIdlePickerRows()`, so the owner's pick — not a hard-coded list — decides
@@ -65,7 +65,7 @@ function toRow(pose: IdleRailPose): IdlePickerRow | null {
 }
 
 /**
- * The rail's rows: the owner-driven resolution from `resolveIdleRail()` (25
+ * The rail's rows: the owner-driven resolution from `resolveIdleRail()` (27
  * chips, one per distinct situation), in RESOLUTION ORDER.
  *
  * 2026-12-05 (J-031): this used to re-sort by C-code, which silently defeated

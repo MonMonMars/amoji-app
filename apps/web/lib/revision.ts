@@ -1368,7 +1368,11 @@
 //   gender's takes on chat mount / character change, and a tap reuses that
 //   element instead of fetching and decoding at tap time. Nine takes that did
 //   have >30 ms of inaudible lead-in were trimmed (see ledger J-039).
-export const APP_REVISION = 'r2026-12-05.372';
+// · Left idle rail (owner 2026-12-06: "Please give me back the previous 9 and
+//   10"). His old Relaxed standing / Settled return at 10/11; Street stays 8 and
+//   ShowOff stays 9, and the J-031 chips 10-25 shift to 12-27 with none dropped.
+//   No service-worker logic change; CACHE moves so returning clients re-fetch.
+export const APP_REVISION = 'r2026-12-05.373';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

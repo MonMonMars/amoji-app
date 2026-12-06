@@ -18,7 +18,9 @@
 //
 // Owner 2026-12-05 (J-031): the left rail is 25 chips — 1–7 new poses, 8/9 the
 // two he kept (`lib_C158` Street / `lib_C159` ShowOff), 10–25 sixteen more.
-// 25 × 44 px does not fit a phone band, so the column scrolls vertically
+// Owner 2026-12-06 (J-039): his old rail 9 and 10 return at 10/11 (Relaxed
+// standing / Settled) and the rest shift up two, so the column carries 27
+// chips. 27 × 44 px does not fit a phone band, so the column scrolls vertically
 // (`overflow-y-auto`, 44 px tap targets unchanged). A 10 px bottom fade is the
 // only "there is more below" cue; without it the invisible scrollbar made the
 // first screen look like the whole list.
@@ -58,7 +60,7 @@ const columnStyle = {
 const idleColumnStyle = {
   ...columnStyle,
   bottom: `calc(${CHAT_RAIL_METRICS.bottomClearPx}px + ${HIT_SIZE} + 8px + env(safe-area-inset-bottom, 0px))`,
-  // J-031: 25 chips overflow the band on every phone, and the scrollbar is
+  // J-039: 27 chips overflow the band on every phone, and the scrollbar is
   // hidden. Fade the last 10 px so the owner can tell there is more below.
   // Kept above the visible chip's bottom edge so a chip at rest never dims.
   maskImage: 'linear-gradient(to bottom, #000 0, #000 calc(100% - 10px), transparent 100%)',

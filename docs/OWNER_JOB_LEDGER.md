@@ -1481,6 +1481,55 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-040 — Left idle rail: give back the previous 9 and 10 (Relaxed standing / Settled)
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "As I said before. I keep idle model button 9 and 10 on the left previously. But you have
+  deleted and replaced by new button now. Please give me back the previous 9 and 10" (quoted verbatim).
+- **Disambiguation (what "the previous 9 and 10" means).** Two readings were offered and the owner
+  chose the second:
+  1. move the `J-031` keepers (Street / ShowOff) from 8/9 to 9/10 — **not chosen**;
+  2. **restore the OLD rail's 9 and 10** — chosen, quoted: *"Relaxed standing + Settled — the old
+     rail's 9 and 10, add them back into the rail"*.
+
+  The old table (in `lib/idle-rail-poses.ts` at `8b276bbf~1`, i.e. the rail before the `J-031`
+  25-chip expansion) numbered `9 IdleRpmFStanding001` (`idlePoseRelaxed`) and
+  `10 IdleInnersceneSam` (`idlePoseSettled`). Those are the two clips restored here.
+- **Why they land at 10 and 11, not 9 and 10.** `J-031` shipped with the owner's other instruction,
+  *"Keep the existing 8 and 9 as it is"* — chip 8 `lib_C158` Street, chip 9 `lib_C159` ShowOff. Chip 9
+  is therefore already owned by ShowOff, and moving it would silently undo an approval he gave
+  separately. Placing the restored pair at 10/11 satisfies both approvals without deleting,
+  renumbering or replacing anything he approved. Stated plainly here rather than pretending they
+  landed at 9/10; the order can be swapped in one commit if he prefers them at exactly 9/10 and
+  accepts ShowOff moving.
+- **Changed:** `OWNER_IDLE_RAIL_CLIP_IDS` grows 25 → 27. `1`–`7` the `J-031` new poses, `8` Street and
+  `9` ShowOff **unchanged**, `10 IdleRpmFStanding001` (Relaxed standing) and `11 IdleInnersceneSam`
+  (Settled) **restored**, and the previous `J-031` chips `10`–`25` shift to `12`–`27` with **none
+  dropped**. `IDLE_RAIL_MIN` / `IDLE_RAIL_MAX` are `27`, and `IDLE_RAIL_SHIP_VERSION` is
+  `idle-rail-ship-v2`. Both restored rows reuse their **existing** `nameKey` / `purposeKey`
+  (`idlePoseRelaxed` / `idlePurposeRelaxed`, `idlePoseSettled` / `idlePurposeSettled`) and their
+  existing en/yue/zh/ja copy in `prefs.ts` — no new strings were invented and no old label was
+  deleted.
+- **Layout:** `ChatIdlePokeRails.tsx` already scrolled the column (`overflow-y-auto`, 44 px tap
+  targets, 10 px bottom fade); only the comments changed to describe 27 chips. Nothing shrank, no
+  hit target moved, and the right poke rail is untouched.
+- **Tests:** added `tests/idle-rail-27.test.ts` (renamed from `idle-rail-25.test.ts`) asserting the 27
+  chips, Street pinned at 8, ShowOff pinned at 9, Relaxed standing at 10, Settled at 11, the shifted
+  `12`–`27` tail with no drop, no duplicate clip, and one unique name/purpose per chip; extended
+  `tests/chat-rails.test.tsx` for the rebuilt rail and adjusted
+  `tests/idle-picker-c-numbers.test.ts` to the new numbers.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); `npx vitest run tests/idle-rail-27.test.ts
+  tests/chat-rails.test.tsx tests/idle-picker-c-numbers.test.ts` = **3 files, 71 tests passed**.
+  Revision `r2026-12-05.373` in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`
+  (`var CACHE = 'amoji-r2026-12-05.373'`).
+- **Remains:** owner phone check — open the chat room, scroll the left rail to the bottom, and confirm
+  that **10 Relaxed standing** and **11 Settled** are the two poses he kept before, that **8** and **9**
+  are still Street and ShowOff, and that nothing from `12`–`27` disappeared. **Merged is not done**
+  until that phone row exists.
+
+---
+
 ## Change log (this file)
 
 | Date (HKT) | Change |
