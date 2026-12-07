@@ -1793,13 +1793,19 @@ This table is a regenerated index, not the record. The numbered rows below are p
   clip change; and a real VRM fixture (`a02-shibu.vrm`) asserts the new signal moves the tip
   >1.15× the old one and that bust stiffness/drag are shaped (`0.75→0.5625`, `0.05→0.035`).
 - **Evidence:** `npx tsc --noEmit` = clean (exit 0); `npx vitest run tests/chest-bounce.test.ts` =
-  20/20; full `npx vitest run` = **493 files, 3879 passed, 7 skipped, 2 failed** — both failures are
+  20/20; full `npx vitest run` = **493 files, 3878 passed, 7 skipped, 3 failed**. Two are
   `want-roster*` and only assert that gitignored local VRM binaries (`a03-fumiriya.vrm`, …) exist on
-  disk; this checkout does not carry them and the tests do not touch this change.
-  `node scripts/check-repo-hygiene.mjs` = ok. Revision **`r2026-12-07.383`** in `lib/revision.ts`,
-  `public/revision.txt`, `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.383'`); `origin/main` was
-  `.378`. Id **J-046**: max on `origin/main` was `J-044`, and `J-045` is claimed by an in-flight
-  branch.
+  disk (they skip on a clean checkout where `want/` is empty; this worktree holds the `a02-shibu.vrm`
+  fixture, which turns the guard on) and do not touch this change. The third is the ledger
+  `has no gaps` guard: this row is `J-046` while `J-045` has not landed on `origin/main` yet (four
+  in-flight branches claim `J-045`, none has a PR); the file goes green as soon as any of them
+  merges, and no duplicate id is created. `node scripts/check-repo-hygiene.mjs` = ok.
+  Revision **`r2026-12-07.383`** in `lib/revision.ts`, `public/revision.txt`,
+  `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.383'`); `origin/main` was `.378`. Id **J-046**:
+  max on `origin/main` was `J-044`, and `J-045` is claimed by in-flight branches.
+- **Ship state:** branch `cursor/chest-spring-0340-0eac` pushed (`73d04122`). `gh pr create --fill`
+  failed with `gh auth login` required (exit 4, no token), so there is **no PR and no merge**;
+  nothing was deployed and live `revision.txt` is still `r2026-12-07.378`.
 - **Remains:** owner phone check — id **J-046**: poke the chest/breast repeatedly and dance; the
   bounce must read bigger **and** always settle back upright, never stay rotated backward. Also
   confirm hair/skirt/tail still swing normally. **Merged is not done** until a
