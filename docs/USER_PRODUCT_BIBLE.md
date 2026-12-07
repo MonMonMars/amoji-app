@@ -339,6 +339,16 @@ unrepresentable rather than merely unobserved.
 | Settings TTS-001–218 keep/delete catalog | #555 / **r278** |
 | 時間 chip — device local + world cities | #530 / **r279** |
 | Planted Mixamo C14/C15/C16/C18 idle VRMAs (code) | #556 / **r280** — **phone planted-vs-float answer open** |
+| Left idle rail rebuilt around chips 8/9 (code) | #696 (J-031) — **Outstanding phone** |
+| Body poke always answers chip 2 `oh` (code) | #709 / **r2026-12-05.369** (J-036) — **Outstanding phone** |
+| Right poke rail round 2: 9 deleted, 10/11 voiced, 12–15 added (code) | #716 / **r2026-12-05.371** (J-038) — **Outstanding phone** |
+| Poke voice 2 preloaded, no late sound (code) | #717 / **r2026-12-05.372** (J-039) — **Outstanding phone** |
+| Left idle rail 27 chips: old 9/10 restored at 10/11 (code) | #718 / **r2026-12-05.373** (J-040) — **Outstanding phone** |
+| Chat mic: one state machine, gesture-bound probe, Chrome-block copy (code) | #720 / **r2026-12-05.374** (J-041) — **Outstanding phone** |
+| Right poke rail round 3: chips 16 `um` / 17 `wow` (code) | #721 / **r2026-12-05.375** (J-042) — **Outstanding phone** |
+| Poke cuts her line first, reply resumes in order (code) | #724 + #726 / **r2026-12-05.376–.377** (J-043) — **Outstanding phone** |
+| News today-only in Hong Kong, one no-news line (code) | #723 / **r2026-12-07.378** (J-044) — **Outstanding phone** |
+| Pre-chat gate: hear buttons pressable, top not clipped, `OK` copy (code) | #725 / **r2026-12-05.377** (gate defects recorded as J-052 on a docs branch) — **Outstanding phone** |
 
 ---
 
