@@ -2024,6 +2024,72 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-052 — "many voices are the same": audio-level audit, and the chain now refuses a speaker another button owns
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "same request, if the voice is the same , please delete the duplicated voice button,
+  now seems many voice are the same" (quoted verbatim, 2026-12-07 21:20). Third report of the same
+  defect; J-048 fixed its first instance by configuration, which was not enough.
+- **Method (audio, not configuration):** every enabled button was rendered through the chain the
+  app actually uses — the Edge neural relay for neural ids, `translate_tts` for the Google tier —
+  with one fixed probe per language (`你好，我係呢把聲。` / `你好，我是这个声音。` /
+  `こんにちは、この声です。` / `Hello, this is this voice.`), stored outside the repo
+  (`C:\Users\User\voice-audit\renders`), decoded to 16 kHz mono and fingerprinted (md5, bytes,
+  duration, 20-band log filterbank, 32-bin RMS envelope, autocorrelation F0). 65 renders
+  succeeded; `en-IN-PrabhatNeural` answered HTTP 502 on the relay and is not an enabled button, so
+  it was left alone rather than judged.
+- **Verdict — one duplicate cluster in 65 renders:** `gtts:yue` vs `gtts:yue-HK` are BYTE-IDENTICAL
+  (23 232 B, 2.904 s, md5 `6F1533878530C921584B8C55F7D301A6`, distance 0.0000, same F0 213.3 Hz).
+  Every other pair is far above the 0.12 cluster threshold; the closest surviving pair is 0.2627.
+  The Cantonese women are 0.389 apart once HiuGaai is delivered on her own neural id
+  (`zh-HK-HiuGaaiNeural` 19 152 B / 3.19 s / F0 222 Hz vs `zh-HK-HiuMaanNeural` 17 136 B / 2.86 s
+  / F0 213 Hz) — different women, so deleting either would be the mistake in reverse.
+- **Deleted: 0 buttons.** No enabled button has a render that duplicates another; the duplicate was
+  the DELIVERY PATH (a second label pointed at the first button's Google speaker), not a voice. No
+  catalogue row, picker button, i18n label or character default was removed or re-pointed. Counts
+  per language/gender are unchanged: `yue` 2F/1M, `zh` 2F/3M, `ja` 1F/1M, `en` 3F/3M (8F + 8M).
+- **Changed:** Rule 3 enforced in the chain, not in a comment. `buttonNeedsNeuralFirst` only asked
+  for Edge first and still fell back to the shared Google MP3 when Edge failed — and
+  `playVoiceGreeting` (the SELECT BOARD, the surface the owner taps) never consulted it at all, so
+  the 127 ms gTTS answer beat the 830 ms relay on every Cantonese tap. Replaced with
+  `buttonCannotUseGtts(locale, choiceId)` + `gttsSpeakerOwnerId(locale, tl)`: the first button that
+  names a Google speaker owns it, and any other button resolving to that speaker may not use the
+  MP3 tier. `freeVoiceHops` takes `neuralOnly` and returns `['edge']` ONLY — no gTTS, no device
+  voice (the OS voice is shared for the same reason) — so the line fails closed with a
+  `voiceUnavailable` status instead of quietly producing the duplicate. `deliveredButtonTier()`
+  reports `withheld` for such a button when the relay is not usable, and the picker/select row
+  already trims it via `distinctHostedButtons(locale, relayAvailable)`.
+- **Three fail-open sites closed:** `previewVoiceChoice` (Settings preview), `playVoiceGreeting`
+  (select board — the one that was still racing), and `runFreeChain`/`performSpeak` (chat). Each
+  now refuses gTTS for a neural-only button and refuses to "salvage" it with the device voice.
+- **Tests:** new `tests/voice-audio-fingerprints.test.ts` (12) loads the committed fixture
+  `tests/fixtures/voice-audio-fingerprints.json` (65 renders, no network in CI) and asserts every
+  enabled button resolves to a recorded render, every pair within one language/gender is at least
+  0.12 apart with different md5, the Cantonese pair stays > 3× the threshold, the chain gives a
+  neural-only button Edge only, `deliveredButtonTier` withholds it without a relay, and the frozen
+  per-language/gender counts. New `tests/voice-neural-only-chain.test.ts` (5) is BEHAVIOURAL: it
+  replaces `speakGtts`/`speakEdge` with spies and proves the select-board greeting and the Settings
+  preview never call the MP3 tier for HiuGaai, still do for HiuMaan, and stay off gTTS when Edge
+  fails. `tests/voice-cantonese-female-distinct.test.ts` (7) and
+  `tests/voice-relay-male-seeds.test.ts` (14) were strengthened to the new rule-3 wording.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` in the worktree = **503 files
+  passed, 4007 passed, 8 skipped** (batch baseline 501/3990); `node scripts/check-repo-hygiene.mjs`
+  = ok (45 tracked package paths, no junctions); `npx vitest run tests/owner-job-ledger.test.ts` =
+  green. Batch revision **`r2026-12-07.379`** unchanged in all three stamps; `origin/main` is
+  still `.378`. Batch contracts re-verified by the full run: 18-entry music rail, poke chips 2–12
+  (no 13, no CMA00354), body poke chip 2, weather location first, chest spring clamp, phrase wheel,
+  1-in-5 cadence.
+- **Ship state:** `cursor/voice-dedupe-0340-0eac` off `origin/cursor/owner-batch-0340-0eac`
+  (`87b07d50`); `gh` unauthenticated, so no PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner check on a real phone — in Settings → Voice tap every enabled button in each
+  language: each must be a different person, the two Cantonese women must still BOTH be present and
+  sound different, and with the relay off the second Cantonese woman must disappear rather than
+  repeat the first. **Merged is not done** until a `ROW: J-052 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -2041,3 +2107,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
 | 2026-12-07 | Appended the six-row owner batch `J-045`–`J-050` after main's `J-044` (one integration branch, one revision `.379`): `J-045` numbered 18-entry music rail; `J-046` poke rail 2–12 with chip 13 deleted and body poke always chip 2; `J-047` weather names the resolved place first (main's PR #723 news kept; branch 3's extra today-only widening dropped); `J-048` Cantonese female voices proven distinct and HiuGaai neural-first, no voice deleted; `J-049` chest bounce bigger, symmetric clamp and rest-return; `J-050` PC wheel scroll on the phrase rail. The six unmerged branch rows were renumbered into this contiguous run; no pre-existing row was edited. |
 | 2026-12-07 | Appended `J-051` (spoken poke response once per five pokes; the run resets 20 000 ms after the LAST poke). Merged `origin/cursor/poke-cadence-0340-0eac` into the batch; the pure cadence module gates only `allowSpeech`, so rail SFX, body recoil and motion stay on every poke. Kept the batch's single `r2026-12-07.379`; no pre-existing row was edited. |
+| 2026-12-07 | Appended `J-052`: the third "same voice" report audited at AUDIO level (65 renders through the real relay + Google MP3 tier, fingerprinted, clustered). One duplicate cluster only: `tl=yue` and `tl=yue-HK` are byte-identical; the Cantonese women are genuinely different neural speakers (0.389 apart), so **0 buttons were deleted** and no character was re-pointed. Root cause fixed in the chain: `buttonCannotUseGtts` / `gttsSpeakerOwnerId` make the first button that names a Google speaker its owner, `freeVoiceHops({neuralOnly})` returns Edge only and fails closed, and the select-board greeting (which never consulted J-048's rule and kept racing gTTS) is closed with the other two sites. Committed fingerprint fixture + 12-test pairwise-distinct guard; J-048's `preferEdge` fallback is left in place but no caller uses it. Ledger id `J-052`; other agents were claiming it concurrently, and it was free in this worktree (last row `J-051`). No pre-existing row was edited. |
