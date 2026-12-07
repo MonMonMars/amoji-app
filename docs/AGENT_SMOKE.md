@@ -1,7 +1,7 @@
 # Agent smoke (no phone required)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Current:** **r2026-12-07.378** on `main` (verified 2026-12-07 21:33 HKT; the old `.352` banner was stale)  
+**Current:** **r2026-12-07.379** on `main` (verified 2026-12-08 01:37 HKT; the old `.352` banner was stale)  
 **Human checklist:** [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) — only the owner can mark **Done**.
 
 ## After every Pages deploy

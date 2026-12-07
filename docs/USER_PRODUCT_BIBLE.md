@@ -349,6 +349,13 @@ unrepresentable rather than merely unobserved.
 | Poke cuts her line first, reply resumes in order (code) | #724 + #726 / **r2026-12-05.376–.377** (J-043) — **Outstanding phone** |
 | News today-only in Hong Kong, one no-news line (code) | #723 / **r2026-12-07.378** (J-044) — **Outstanding phone** |
 | Pre-chat gate: hear buttons pressable, top not clipped, `OK` copy (code) | #725 / **r2026-12-05.377** (gate defects recorded as J-052 on a docs branch) — **Outstanding phone** |
+| One numbered music rail for his songs/music/dances/motions (code) | `87b07d50` / **r2026-12-07.379** (J-045) — **Outstanding phone** |
+| Right poke rail round 4: chip 13 gone, chips numbered, body poke is chip 2 (code) | `87b07d50` / **r2026-12-07.379** (J-046) — **Outstanding phone** |
+| Weather names the resolved place first (code) | `87b07d50` / **r2026-12-07.379** (J-047) — **Outstanding phone** |
+| Second Cantonese female on her own neural speaker (code) | `87b07d50` / **r2026-12-07.379** (J-048) — **Outstanding phone** |
+| Breast bounce: more motion, symmetric clamp, returns to rest (code) | `87b07d50` / **r2026-12-07.379** (J-049) — **Outstanding phone** |
+| Phrase rail above the text box scrolls with the PC wheel (code) | `87b07d50` / **r2026-12-07.379** (J-050) — **Outstanding phone** |
+| One spoken poke response per five pokes, resets after 20 s (code) | `87b07d50` / **r2026-12-07.379** (J-051) — **Outstanding phone** |
 
 ---
 
