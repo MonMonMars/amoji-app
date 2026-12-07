@@ -133,6 +133,7 @@ import { createAuditionClaim } from './audition-claim';
 import { cantoNanoAvailable, speakCantoNano } from './canto-nano';
 import { auditionRoute } from './voice-audition';
 import { formatVoiceChain, freeVoiceHops } from './tts-chain';
+import { buttonNeedsNeuralFirst } from './tts-button-registry';
 import { chatMaleEdgeVoiceId, currentDeviceVoices, maleVoiceRoute } from './male-voice-route';
 import { currentPlatform, planSynthFallbackForChoice } from './voice-synth-plan';
 import { stopThinkingSound } from './thinking-sound';
@@ -2039,11 +2040,18 @@ function performSpeak(
     if (!isVoiceLocale(lang)) return companionGender;
     return deliveryGenderForChoice(lang, voicePin, companionGender);
   })();
+  // A pinned Cantonese female whose Google `tl` is shared with the other
+  // Cantonese female button (yue == yue-HK) must be tried on the neural tier
+  // first, or the shared Google speaker wins and two buttons sound identical.
+  const preferNeuralFirst = chainGenderPeek !== 'male'
+    && isVoiceLocale(lang)
+    && buttonNeedsNeuralFirst(lang, voicePin);
   const chain = formatVoiceChain(
     freeVoiceHops(lang, {
       cantoNano: cantoNanoAvailable(),
       edge: edgeOn,
       preferMale: chainGenderPeek === 'male',
+      preferEdge: preferNeuralFirst,
     }),
     useOpenAi ? 'openai' : null,
   );
@@ -2152,11 +2160,18 @@ function performSpeak(
     }
   };
   const runFreeChain = (): void => {
+    // The second Cantonese female button (HiuGaai) names a real neural speaker
+    // that the gTTS tier cannot produce: `yue` and `yue-HK` are one MP3. Edge
+    // first makes the pinned button audible as itself; gTTS stays the fallback.
+    const preferNeuralFirst = spokenGender !== 'male'
+      && isVoiceLocale(lang)
+      && buttonNeedsNeuralFirst(lang, voicePin);
     const hops = freeVoiceHops(lang, {
       cantoNano: cantoNanoAvailable(),
       edge: edgeOn,
       // Male: Edge neural / OS synth first — gTTS one-speaker pitch still sounds female.
       preferMale: spokenGender === 'male',
+      preferEdge: preferNeuralFirst,
     });
     // A male line must have a real male speaker. `maleVoiceRoute` reuses the
     // same notions of availability as the picker (relay live? device male voice
@@ -3076,10 +3091,16 @@ export function previewVoiceChoice(locale: Lang, choiceId: string): Promise<void
   const choice = voiceChoiceById(choiceId);
   const relayMale = choice?.engine === 'edge' || choiceId.startsWith('edge:');
   const relayEdgeVoice = choice?.edgeVoiceId;
+  // Cantonese `yue` and `yue-HK` are one Google MP3, so the second female
+  // button (HiuGaai) must be auditioned on Edge first. Starting gTTS for it
+  // would play the shared Google woman and make the two buttons sound equal.
+  const neuralFirst = !relayMale
+    && isVoiceLocale(locale)
+    && buttonNeedsNeuralFirst(locale, choiceId);
   // Same rotating short greet as select-board voice cards.
   const text = nextCardGreetPhrase(locale);
   let spokenBy: 'edge' | 'gtts' | 'synth' | null = null;
-  let gttsPending = !relayMale;
+  let gttsPending = !relayMale && !neuralFirst;
   let neuralRetryUsed = false;
   const markGttsDone = () => { gttsPending = false; };
   /**
@@ -3218,8 +3239,10 @@ export function previewVoiceChoice(locale: Lang, choiceId: string): Promise<void
   // Exactly one tier speaks: whoever starts first claims the speaker and the
   // loser's element is stopped (lib/audition-claim.ts).
   // Pitch comes from the tapped button (deep/mid/bright), not a character hash.
-  // A relay male button never starts this tier at all.
-  const gtts: Promise<void> = relayMale ? Promise.resolve() : speakGtts(text, previewGttsOpts()).then(() => {
+  // A relay male button never starts this tier at all, and neither does a
+  // Cantonese female button whose gTTS `tl` is shared with the other one — that
+  // button's identity exists only on the neural tier (HiuGaai vs HiuMaan).
+  const gtts: Promise<void> = relayMale || neuralFirst ? Promise.resolve() : speakGtts(text, previewGttsOpts()).then(() => {
     markGttsDone();
   }).catch((e: unknown) => {
     markGttsDone();

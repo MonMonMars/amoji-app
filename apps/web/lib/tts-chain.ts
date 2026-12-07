@@ -18,6 +18,13 @@ export function freeVoiceHops(
      * gTTS is one speaker per `tl` — pitch-shifting it still sounds female.
      */
     preferMale?: boolean;
+    /**
+     * The pinned button's Google `tl` is shared with another button in this
+     * language (Cantonese `yue` == `yue-HK`), so the MP3 tier cannot tell them
+     * apart. Try the button's own neural id first; gTTS stays as the fallback.
+     * See `buttonNeedsNeuralFirst` in lib/tts-button-registry.ts.
+     */
+    preferEdge?: boolean;
   },
 ): FreeVoiceHop[] {
   const hops: FreeVoiceHop[] = [];
@@ -26,6 +33,16 @@ export function freeVoiceHops(
     if (opts?.edge !== false) hops.push('edge');
     hops.push('synth');
     if (opts?.gtts !== false) hops.push('gtts');
+    if (locale === 'yue' && opts?.cantoNano) hops.push('canto-nano');
+    return hops;
+  }
+  // A button whose gTTS `tl` is shared with another button (Cantonese only)
+  // must hear its own neural speaker, not the shared Google woman. Edge first;
+  // the normal gTTS/synth order stays as the fallback if the relay is down.
+  if (opts?.preferEdge) {
+    if (opts?.edge !== false) hops.push('edge');
+    if (opts?.gtts !== false) hops.push('gtts');
+    hops.push('synth');
     if (locale === 'yue' && opts?.cantoNano) hops.push('canto-nano');
     return hops;
   }

@@ -201,7 +201,10 @@ describe('the preview/greeting path never speaks a male button with gTTS', () =>
   it('preview skips the MP3 tier and resolves without hanging on a silenced Edge element', () => {
     const preview = fnBody('previewVoiceChoice', 'const TEST_LINES');
     expect(preview).toContain("const relayMale = choice?.engine === 'edge'");
-    expect(preview).toContain('relayMale ? Promise.resolve() : speakGtts(');
+    // Male AND the neural-first Cantonese female both skip the gTTS tier: the
+    // latter would play the shared yue/yue-HK Google woman over HiuGaai.
+    expect(preview).toContain('relayMale || neuralFirst ? Promise.resolve() : speakGtts(');
+    expect(preview).toContain('buttonNeedsNeuralFirst(locale, choiceId)');
     expect(preview).toContain(
       'voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(choiceId, previewGender) ?? edgeVoiceIdForTier',
     );
