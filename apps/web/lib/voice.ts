@@ -137,6 +137,7 @@ import { buttonNeedsNeuralFirst } from './tts-button-registry';
 import { chatMaleEdgeVoiceId, currentDeviceVoices, maleVoiceRoute } from './male-voice-route';
 import { currentPlatform, planSynthFallbackForChoice } from './voice-synth-plan';
 import { stopThinkingSound } from './thinking-sound';
+import { primeAudioUnlockInGesture } from './audio-unlock';
 import { runEarlyAudioPreload } from './early-audio-preload';
 // r2026-10-05.112: tier 0 — OpenAI gpt-4o-mini-tts (ChatGPT-style emotional
 // voice via natural-language instructions). Sits AHEAD of the free chain;
@@ -1558,6 +1559,11 @@ function drainSpeech(): void {
  * Primes AudioContext + silent media + synth gate + SFX context so first chat TTS can play.
  * Does not clear Mute All — speak() still respects voiceOutputAllowed() / isMasterMuted(). */
 export function primeAudioForChatEnter(): void {
+  // FIRST and SYNCHRONOUSLY: one warm element for every later line.
+  // iOS keeps a media element authorised after a gesture-initiated play();
+  // it does NOT extend that permission to a `new Audio()` created after an
+  // await (which is exactly what a TTS fetch produces). See lib/audio-unlock.
+  try { primeAudioUnlockInGesture(); } catch { /* never block the gesture */ }
   unlockAudio(true);
   // force: a prior stopSpeaking/cancel must not leave a false synthPrimed latch.
   primeSynthInGesture(true);

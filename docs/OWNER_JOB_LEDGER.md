@@ -2024,6 +2024,53 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-052 — iPhone Safari: voice does not sound and the mic hears nothing (PC Chrome fine)
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "both voice and mic not working in my iphone safari, but both working in my PC
+  chrome" (quoted verbatim, 2026-12-07 ~21:35 HKT). Two minutes earlier he confirmed the same two
+  features were fine — that confirmation was on **PC Chrome**, which is why that path is treated as
+  good and must not change.
+- **What was wrong (verified in code, not assumed):**
+  1. **Mic** — the chat mic was Web Speech (`lib/listen.ts` builds
+     `SpeechRecognition || webkitSpeechRecognition`). Safari's implementation is prefix-only, needs
+     the system Dictation service, and ends a `continuous` session after one utterance without
+     firing an error, so the orb could glow over a recogniser that never delivered a word.
+     `micEnvIssue()` never caught it because the constructor exists.
+  2. **Voice** — every TTS tier created `new Audio(url)` **after** a fetch settled. WebKit refuses
+     `play()` on an element that was not started inside a real gesture, and the old
+     `playSilentUnblock()` threw its element away, so the next line had no authorisation. Nothing
+     rendered a state: the line simply never sounded. `playsinline` was never set on TTS elements.
+- **Changed:** new `apps/web/lib/audio-capability.ts` (real feature detection: `capture` =
+  `speech-recognition | recorder | none`, mp4-vs-webm via `MediaRecorder.isTypeSupported`), new
+  `apps/web/lib/audio-unlock.ts` (`idle → priming → unlocked | blocked` + reason, one reusable
+  `playsinline` element, re-armed on `visibilitychange`/`pageshow`), new
+  `apps/web/lib/mic-recorder.ts` (`idle → requesting → recording → uploading → failed`, mp4 on
+  Safari / webm on Chrome, silence endpointer with a 20 s cap), new
+  `apps/web/lib/speech-to-text.ts` (posts the recording to the worker `/stt` route), and a new
+  `POST /stt` route in `server/amoji-proxy/worker.js` (Workers AI Whisper with the `[ai]` binding,
+  OpenAI transcription relay when the caller brings their own key, `501 stt-unconfigured`
+  otherwise) plus `[ai]` in `wrangler.toml`. Wiring: `ChatPanel.tsx` takes the recorder path on
+  iOS (tap-to-talk, never auto-opened), `primeAudioForChatEnter()` primes the warm element first,
+  `gtts.ts` / `edge-tts.ts` / `openai-tts.ts` take their element from `acquireTtsAudioElement`
+  (a plain `new Audio(src)` on non-Apple), and a refused line raises a visible "sound needs one
+  tap" notice. New `mic-recovery` issues `no-recorder`, `transcribe-unavailable`, `heard-nothing`;
+  the old `no-speech-api` copy no longer promises Safari (that advice was false).
+- **Evidence:** `npx tsc --noEmit` = exit 0; new suites `audio-capability` (12), `audio-unlock`
+  (12), `mic-recorder` (15), `ios-audio-wiring` (12) = **51 passed**;
+  `node --test server/amoji-proxy/stt.test.mjs` = **8 passed**; full `npm test -- --run` = **505
+  files passed / 4072 passed, 8 skipped** after the two contract updates listed in the change
+  log; `node scripts/check-repo-hygiene.mjs` = ok. Revision **`r2026-12-07.380`** in
+  `lib/revision.ts` + `public/revision.txt` + `public/sw.js` CACHE (`origin/main` was `.379`).
+- **Remains:** owner phone check — on iPhone Safari, tap the mic, speak, and the words must appear
+  in chat; then her reply must be **audible**. `/stt` only answers words after the worker is
+  redeployed with `[ai]`; until then the room says the transcription service did not answer
+  instead of pretending. **Merged is not done** until a `ROW: J-052 … DEVICE: iPhone Safari` line
+  exists in `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -2041,3 +2088,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
 | 2026-12-07 | Appended the six-row owner batch `J-045`–`J-050` after main's `J-044` (one integration branch, one revision `.379`): `J-045` numbered 18-entry music rail; `J-046` poke rail 2–12 with chip 13 deleted and body poke always chip 2; `J-047` weather names the resolved place first (main's PR #723 news kept; branch 3's extra today-only widening dropped); `J-048` Cantonese female voices proven distinct and HiuGaai neural-first, no voice deleted; `J-049` chest bounce bigger, symmetric clamp and rest-return; `J-050` PC wheel scroll on the phrase rail. The six unmerged branch rows were renumbered into this contiguous run; no pre-existing row was edited. |
 | 2026-12-07 | Appended `J-051` (spoken poke response once per five pokes; the run resets 20 000 ms after the LAST poke). Merged `origin/cursor/poke-cadence-0340-0eac` into the batch; the pure cadence module gates only `allowSpeech`, so rail SFX, body recoil and motion stay on every poke. Kept the batch's single `r2026-12-07.379`; no pre-existing row was edited. |
+| 2026-12-07 | Appended `J-052` (iPhone Safari: voice silent + mic deaf while PC Chrome is fine). The mic path was Web Speech, which Safari cannot run as a continuous session — iOS now records with MediaRecorder (mp4) and posts to the worker `/stt` (Workers AI Whisper, `501` when undeployed); TTS lines now reuse one gesture-primed `playsinline` element instead of a cold `new Audio` created after a fetch, with a visible one-tap notice when a line is refused. New capability/unlock/recorder/STT modules keep PC Chrome's `new Audio` + SpeechRecognition path unchanged. Revision `r2026-12-07.380`. |

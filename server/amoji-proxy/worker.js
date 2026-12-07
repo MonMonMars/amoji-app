@@ -1,4 +1,4 @@
-// Amoji proxy — ONE free Cloudflare Worker for both voice bridges.
+// Amoji proxy — ONE free Cloudflare Worker for every voice bridge.
 //
 // Route A — neural voice (edge-tts):  POST <any path> with an SSML body
 //   → relays it through the Microsoft readaloud endpoint → audio/mpeg.
@@ -17,6 +17,17 @@
 //   OWN key at THEIR OWN cost. Only /v1/audio/speech is relayed, so the
 //   worker cannot be repurposed as a general OpenAI relay.
 //
+// Route C — speech to text:          POST /stt   (raw audio body)
+//   → the reason the iPhone can talk at all (2026-12-07 owner report:
+//   "both voice and mic not working in my iphone safari, but both working in
+//   my PC chrome"). Safari has no working Web Speech recogniser, so the app
+//   records with MediaRecorder and posts the file here. With the `[ai]`
+//   binding in wrangler.toml this is Workers AI Whisper — free tier, no key,
+//   and the SAME worker URL the voice tier already uses. Without the binding
+//   it relays to OpenAI /v1/audio/transcriptions using the caller's own
+//   Authorization header (Route B's privacy model). Answers `{ "text": "…" }`
+//   and 501 when neither is configured, which the app shows honestly.
+//
 // DEPLOY (free tier, no card, ~5 minutes — this is the ONLY worker you need):
 //   1. Create a free Cloudflare account at https://dash.cloudflare.com
 //   2. npm i -g wrangler && wrangler login
@@ -24,6 +35,7 @@
 //   4. Copy the printed URL, then in the app:
 //      - Settings → Voice → "Neural voice proxy": paste the URL as-is
 //        (e.g. https://amoji.<you>.workers.dev/), Save, ▶ Test.
+//        The SAME URL is used for /stt, so the phone mic needs no extra setup.
 //      - Settings → Voice → "ChatGPT voice (OpenAI)" → proxy field: paste
 //        https://amoji.<you>.workers.dev/v1/audio/speech, add your sk- key,
 //        Save, ▶ Test.
@@ -43,13 +55,19 @@ import { describeUpstreamFailure, repairVolume, sanitizeSsml, stripLeadingJunk }
 
 const OPENAI_SPEECH = '/v1/audio/speech';
 const OPENAI_UPSTREAM = 'https://api.openai.com';
+const STT_PATH = '/stt';
+const OPENAI_TRANSCRIPTIONS = `${OPENAI_UPSTREAM}/v1/audio/transcriptions`;
+/** Whisper models on Workers AI, best first. Both accept mp4/webm/wav bytes. */
+const STT_MODELS = ['@cf/openai/whisper-large-v3-turbo', '@cf/openai/whisper'];
+/** Matches STT_MAX_BYTES in apps/web/lib/speech-to-text.ts. */
+const STT_MAX_BYTES = 4 * 1024 * 1024;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   // Lets the app (and curl) see whether the relay had to repair the body.
-  'Access-Control-Expose-Headers': 'X-Amoji-Ssml-Repaired, X-Amoji-Attempts',
+  'Access-Control-Expose-Headers': 'X-Amoji-Ssml-Repaired, X-Amoji-Attempts, X-Amoji-Stt-Model',
 };
 
 export default {
@@ -61,12 +79,13 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (request.method !== 'POST') {
       return new Response(
-        'Amoji proxy — POST an SSML document for neural TTS, or POST /v1/audio/speech with your own Authorization header for the ChatGPT voice.',
+        'Amoji proxy — POST an SSML document for neural TTS, POST /v1/audio/speech with your own Authorization header for the ChatGPT voice, or POST recorded audio to /stt for a transcript.',
         { status: 405, headers: CORS },
       );
     }
     const url = new URL(request.url);
     if (url.pathname === OPENAI_SPEECH) return relayOpenAiSpeech(request);
+    if (url.pathname === STT_PATH || url.pathname === `${STT_PATH}/`) return transcribe(request, env);
     const debug = env?.DEBUG === '1' || url.searchParams.get('debug') === '1';
     return relayNeuralTts(request, env, debug);
   },
@@ -96,6 +115,119 @@ async function relayOpenAiSpeech(request) {
     status: upstream.status,
     headers: { ...CORS, 'Content-Type': contentType },
   });
+}
+
+// ---- Route C: recorded audio → text ---------------------------------------
+/**
+ * The phone's microphone path. The app posts the MediaRecorder file body
+ * verbatim (`audio/mp4` from Safari, `audio/webm;codecs=opus` from Chrome)
+ * with `?lang=en|yue|zh|ja|auto`.
+ *
+ * Keyless when the Worker has the `[ai]` binding (Workers AI Whisper) — the
+ * deployment the owner gets for free. Without the binding the caller's own
+ * OpenAI key is relayed instead, so an existing Route B setup keeps working.
+ */
+async function transcribe(request, env) {
+  const rawLang = (new URL(request.url).searchParams.get('lang') ?? 'auto').toLowerCase();
+  const lang = ['en', 'yue', 'zh', 'ja'].includes(rawLang) ? rawLang : null;
+  const type = (request.headers.get('Content-Type') ?? '').split(';')[0].trim() || 'audio/mp4';
+
+  let bytes;
+  try {
+    bytes = new Uint8Array(await request.arrayBuffer());
+  } catch (err) {
+    return json({ error: 'unreadable-body', detail: String(err?.message ?? err) }, 400);
+  }
+  if (!bytes.byteLength) return json({ error: 'empty-audio' }, 400);
+  if (bytes.byteLength > STT_MAX_BYTES) return json({ error: 'audio-too-large' }, 413);
+
+  // 1) Workers AI Whisper — keyless, free tier, the path the owner gets.
+  if (env?.AI && typeof env.AI.run === 'function') {
+    // Whisper ships no Cantonese model; yue speech transcribes as Chinese.
+    const aiLang = lang === 'yue' ? 'zh' : lang;
+    const audio = toBase64(bytes);
+    for (const model of STT_MODELS) {
+      try {
+        const input = aiLang ? { audio, language: aiLang } : { audio };
+        const out = await env.AI.run(model, input);
+        const text = cleanTranscript(out);
+        if (text) return json({ text, model }, 200, { 'X-Amoji-Stt-Model': model });
+        // Heard nothing; do not ask a weaker model the same question.
+        return json({ error: 'no-speech', text: '' }, 200, { 'X-Amoji-Stt-Model': model });
+      } catch (err) {
+        console.error('stt model failed', model, String(err?.message ?? err));
+        if (model === STT_MODELS[STT_MODELS.length - 1]) {
+          return json({ error: 'stt-failed', detail: String(err?.message ?? err) }, 502);
+        }
+      }
+    }
+  }
+
+  // 2) Relay to OpenAI with the caller's own key (never stored here).
+  const auth = request.headers.get('Authorization') ?? '';
+  if (auth.startsWith('Bearer ')) {
+    const ext = type.includes('webm') ? 'webm' : type.includes('wav') ? 'wav' : 'mp4';
+    const form = new FormData();
+    form.append('file', new File([bytes], `speech.${ext}`, { type }));
+    form.append('model', 'whisper-1');
+    if (lang && lang !== 'yue') form.append('language', lang);
+    form.append('response_format', 'json');
+    try {
+      const upstream = await fetch(OPENAI_TRANSCRIPTIONS, {
+        method: 'POST',
+        headers: { Authorization: auth },
+        body: form,
+      });
+      const body = await upstream.text();
+      if (!upstream.ok) {
+        return json({ error: 'stt-upstream', status: upstream.status, detail: body.slice(0, 400) }, 502);
+      }
+      let text = '';
+      try {
+        text = String(JSON.parse(body)?.text ?? '').trim();
+      } catch {
+        text = body.trim();
+      }
+      if (!text) return json({ error: 'no-speech', text: '' }, 200);
+      return json({ text, model: 'whisper-1' }, 200, { 'X-Amoji-Stt-Model': 'whisper-1' });
+    } catch (err) {
+      return json({ error: 'stt-upstream', detail: String(err?.message ?? err) }, 502);
+    }
+  }
+
+  // 3) Nothing configured. 501 is what the app reads as "no service", so the
+  //    room shows a truthful reason instead of a mic that pretends to listen.
+  return json(
+    {
+      error: 'stt-unconfigured',
+      hint: 'Redeploy this Worker with the [ai] binding (wrangler.toml), or send your own OpenAI key as Authorization: Bearer <key>.',
+    },
+    501,
+  );
+}
+
+function json(body, status, extra = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS, 'Content-Type': 'application/json; charset=UTF-8', ...extra },
+  });
+}
+
+/** `{text}` in every shape Workers AI has answered with. */
+function cleanTranscript(out) {
+  if (!out) return '';
+  if (typeof out === 'string') return out.trim();
+  const text = out.text ?? out.transcription ?? out.result?.text ?? '';
+  return String(text ?? '').trim();
+}
+
+function toBase64(bytes) {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
 }
 
 // ---- Route A: Microsoft readaloud SSML → mp3 -------------------------------

@@ -39,6 +39,7 @@ import {
   startHtmlAudioOnDefaultSpeakers,
 } from './audio-output';
 import { applyPlaybackVolume } from './playback-volume';
+import { acquireTtsAudioElement, notePlayRejected } from './audio-unlock';
 import { characterVoiceGender } from './voice-gender';
 import { edgeVoiceId, isFemaleNeuralVoice, isMaleNeuralVoice, isShippingEdgeVoice, ssmlLangForEdgeId } from './voice-catalog';
 import { edgeCastVoice } from './edge-cast';
@@ -879,7 +880,9 @@ function playMp3Blob(blob: Blob, opts: EdgeVoiceOpts, resolve: () => void, rejec
   const url = URL.createObjectURL(blob);
   let audio: HTMLAudioElement;
   try {
-    audio = new Audio(url);
+    // iOS reuses the gesture-authorised element; other platforms get a fresh
+    // `new Audio(url)` exactly as before (see lib/audio-unlock.ts).
+    audio = acquireTtsAudioElement(url);
     audio.dataset.amojiAudio = '1';
   } catch (err) {
     URL.revokeObjectURL(url);
@@ -912,6 +915,9 @@ function playMp3Blob(blob: Blob, opts: EdgeVoiceOpts, resolve: () => void, rejec
     audio,
     htmlAudioStartMode(opts.pinSinkBeforePlay, opts.gestureTap),
   ).catch((err: unknown) => {
+    // NotAllowedError here means the speaker needs a gesture (iOS): record it
+    // so the chat room can offer that one tap instead of staying silent.
+    notePlayRejected(err);
     if (currentAudio === audio) currentAudio = null;
     URL.revokeObjectURL(url);
     reject(err instanceof Error ? err : new Error(String(err)));

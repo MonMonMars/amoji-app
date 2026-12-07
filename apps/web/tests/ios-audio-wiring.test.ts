@@ -1,0 +1,99 @@
+// The 2026-12-07 iPhone Safari wiring — pinned as source contracts.
+//
+// Owner: "both voice and mic not working in my iphone safari, but both working
+// in my PC chrome". Every assertion here is a load-bearing line of that fix:
+// if a refactor drops one, the phone goes silent again and no runtime test
+// would notice (there is no iPhone in CI). The behaviour itself is unit-tested
+// in audio-capability / audio-unlock / mic-recorder; this file guards the
+// WIRING between them and the chat room.
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const web = join(__dirname, '..');
+const read = (p: string) => readFileSync(join(web, p), 'utf8');
+
+const chat = read('components/ChatPanel.tsx');
+const voice = read('lib/voice.ts');
+const gtts = read('lib/gtts.ts');
+const edge = read('lib/edge-tts.ts');
+const openai = read('lib/openai-tts.ts');
+const stt = read('lib/speech-to-text.ts');
+
+describe('the chat microphone on iPhone Safari records and uploads', () => {
+  it('reads the real capability once instead of trusting one constructor', () => {
+    expect(chat).toContain("import { detectAudioCapability");
+    expect(chat).toContain('detectAudioCapability()');
+    expect(chat).toContain("const micPath = audioCap.capture");
+  });
+
+  it('routes the recorder path through startRecording in the tap itself', () => {
+    expect(chat).toContain('if (micPath === \'recorder\')');
+    expect(chat).toContain('beginRecorderTurn()');
+    expect(chat).toMatch(/const beginRecorderTurn = \(\) => \{[\s\S]*?startRecording\(\{/);
+    // The mime comes from the probe (mp4 on Safari), never a literal.
+    expect(chat).toContain('mime: audioCap.recorderMime');
+  });
+
+  it('a second tap stops the recording; the orb only glows while it records', () => {
+    expect(chat).toContain('isRecorderPhaseLive(recorderPhaseRef.current)');
+    expect(chat).toMatch(/state\.phase === 'recording'[\s\S]*?dispatchMic\(\{ type: 'opened' \}\)/);
+    expect(chat).toMatch(/state\.phase === 'uploading'[\s\S]*?dispatchMic\(\{ type: 'turn-off' \}\)/);
+  });
+
+  it('delivers the transcript as a real user turn, and a failure as a notice', () => {
+    expect(chat).toContain('enqueueVoiceTurn(result.text)');
+    expect(chat).toContain('micIssueFromRecorderReason(result.error');
+  });
+
+  it('never auto-opens the phone microphone without a tap', () => {
+    expect(chat).toContain("if (micPath !== 'speech-recognition') return;");
+  });
+
+  it('stops the microphone when voice mode is turned off', () => {
+    expect(chat).toMatch(/recorderRef\.current\?\.cancel\(\)/);
+  });
+
+  it('renders an honest notice only when there is genuinely no capture path', () => {
+    expect(chat).toMatch(/if \(micPath !== 'none'\) return;/);
+  });
+});
+
+describe('speech is played from a gesture-unlocked element', () => {
+  it('primeAudioForChatEnter primes the warm element FIRST, synchronously', () => {
+    const body = voice.slice(voice.indexOf('export function primeAudioForChatEnter'));
+    const prime = body.indexOf('primeAudioUnlockInGesture()');
+    const legacy = body.indexOf('unlockAudio(true)');
+    expect(prime).toBeGreaterThan(-1);
+    expect(prime).toBeLessThan(legacy);
+  });
+
+  it('every TTS tier takes its element from the pool (Chrome still gets new Audio)', () => {
+    for (const [name, src] of [['gtts', gtts], ['edge', edge], ['openai', openai]] as const) {
+      expect(src, name).toContain('acquireTtsAudioElement(');
+      expect(src, name).not.toMatch(/const audio = new Audio\(/);
+    }
+  });
+
+  it('a refused line is recorded as a state, not swallowed', () => {
+    expect(gtts).toContain('notePlayRejected(err)');
+    expect(edge).toContain('notePlayRejected(err)');
+    expect(openai).toContain('notePlayRejected(err)');
+    expect(chat).toContain('data-testid="speaker-gated"');
+  });
+});
+
+describe('the transcription hop', () => {
+  it('posts the recorded mime to the worker /stt route', () => {
+    expect(stt).toContain("export const STT_PATH = '/stt'");
+    expect(stt).toContain("'Content-Type': blob.type");
+    expect(stt).toContain('STT_MAX_BYTES');
+  });
+
+  it('names every failure instead of inventing words', () => {
+    for (const err of ["'no-service'", "'network'", "'empty'", "'too-long'", "'rejected'"]) {
+      expect(stt).toContain(err);
+    }
+  });
+});

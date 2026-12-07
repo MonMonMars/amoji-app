@@ -100,9 +100,17 @@ export function micFailureReason(issue: MicIssue): MicFailureReason {
       return 'constraint';
     case 'service-unreachable':
       return 'network';
+    case 'transcribe-unavailable':
+      // The phone mic path needs our transcription endpoint; it did not answer.
+      // It is a transport fault like the recognizer's, not a broken device.
+      return 'network';
+    case 'heard-nothing':
+      // The device, permission and service all worked; the recording was silent.
+      return 'error';
     case 'insecure':
     case 'no-media-devices':
     case 'no-speech-api':
+    case 'no-recorder':
       return 'unsupported';
     default:
       return 'error';

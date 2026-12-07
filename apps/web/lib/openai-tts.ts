@@ -5,6 +5,7 @@ import {
   startHtmlAudioOnDefaultSpeakers,
 } from './audio-output';
 import { applyPlaybackVolume } from './playback-volume';
+import { acquireTtsAudioElement, notePlayRejected } from './audio-unlock';
 import { stripVoicedSymbols } from './speak-text';
 import { followAudioElement } from './speech';
 // ChatGPT-grade emotional TTS — OpenAI gpt-4o-mini-tts (tier 0, r2026-10-05.112).
@@ -259,7 +260,9 @@ export function speakOpenAi(text: string, opts: OpenAiVoiceOpts): Promise<void> 
       cleanup();
       pendingReject = null;
       const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
+      // iOS: the gesture-authorised element (lib/audio-unlock). Everywhere
+      // else this is exactly `new Audio(url)`.
+      const audio = acquireTtsAudioElement(url);
       ensureCompanionPlaybackRoute();
       // Never setSinkId in onplay (#424). Chat may pin-before-play.
       applyPlaybackVolume(audio);
@@ -283,6 +286,7 @@ export function speakOpenAi(text: string, opts: OpenAiVoiceOpts): Promise<void> 
         audio,
         htmlAudioStartMode(opts.pinSinkBeforePlay),
       ).catch((err: unknown) => {
+        notePlayRejected(err);
         if (currentAudio === audio) { currentAudio = null; currentUrl = null; }
         URL.revokeObjectURL(url);
         reject(err instanceof Error ? err : new Error(String(err)));

@@ -151,7 +151,13 @@ describe('card greet — no audible insurance (permanent)', () => {
 
   it('gtts does not pinDefaultOutput inside onplay', () => {
     const playNext = gtts.slice(gtts.indexOf('const playNext = () => {'), gtts.indexOf('playNext();\n  });'));
-    const create = playNext.indexOf('const audio = new Audio');
+    // r2026-12-07.380: iOS takes its element from the gesture-unlocked pool
+    // (acquireTtsAudioElement) instead of a cold `new Audio`; Chrome still gets
+    // `new Audio`. Either way the pin rule below is what this test guards.
+    const create = Math.max(
+      playNext.indexOf('const audio = new Audio'),
+      playNext.indexOf('const audio = acquireTtsAudioElement'),
+    );
     const onplay = playNext.indexOf('audio.onplay = () => {', create);
     expect(create).toBeGreaterThan(-1);
     expect(onplay).toBeGreaterThan(create);
