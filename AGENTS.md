@@ -14,6 +14,9 @@
 1. Confirm live revision (`verify:live`) and ask if they see amber **Refresh** (stale bundle).
 2. **Freeze** broad product changes until they report `ROW: … DEVICE: …` from `PHONE_SMOKE.md`.
 3. One surgical fix per reported row — see `docs/PHASE_B_MAP.md`.
+4. If that row has already returned “still not working” **twice** after fixes, stop patching: rewrite
+   the seam that owns the truth as one explicit model (Bible rule 16, the mic / `lib/mic-machine.ts`
+   precedent). Own branch, own PR, own ledger row — never folded into a fix.
 
 ## Tests
 

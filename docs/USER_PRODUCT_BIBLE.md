@@ -245,6 +245,32 @@ something is late, broken, or changed.
 - This governs **agent replies only**, never in-app copy: the UI is already localised
   (`en` / `yue` / `zh` / `ja`). Do not change any UI string because of this rule.
 
+### 16. Rewrite a repeatedly failing subsystem — do not patch it for weeks (2026-12-07)
+
+> "the mic working fine now, so that next time we better rewrite the program rather than fix the old
+> program for weeks. rewrite only takes few hours. fixing takes few weeks. keep this in record"
+
+**Rule:** When the same feature has already taken repeated fix rounds, stop patching. Rewrite the
+failing seam as one explicit model. A rewrite measured in hours beats a fix cycle measured in weeks.
+
+**Comply:**
+- The trigger is owner-visible failure, not agent discomfort: the row has returned
+  "still not working" **after** a fix that claimed to address it. Two such returns is enough.
+- Rewrite the **seam that owns the truth** (a state machine, one source of truth), not the whole
+  app. Keep the outer call signature so untouched callers stay untouched.
+- Prove the rewrite with direct tests of the rules the old code could not express, plus a guard that
+  the old contradictory states are now unrepresentable — not just that the happy path passes.
+- Do not mix a rewrite into a fix row, and do not start one while the owner is mid-smoke-test on
+  something else. It is its own branch, its own PR, its own ledger row.
+- Name in the ledger which old code was replaced and why patching was abandoned.
+- This does **not** repeal rule 1: rewrite the failing seam, never "improve" anything not reported.
+
+**Worked example:** the chat mic. Four independent booleans (`listening`, `micDismissed`,
+`micIssue`, `micModeRef`) produced weeks of "the mic button and mic still does not work" because
+nothing kept them consistent. `apps/web/lib/mic-machine.ts` replaced them with one tagged union
+(`off | requesting | armed | listening | failed`), and the contradictory states became
+unrepresentable rather than merely unobserved.
+
 ---
 
 ## Done (on `main` — verify on Pages)
