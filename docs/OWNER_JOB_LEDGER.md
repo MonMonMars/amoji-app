@@ -1984,6 +1984,46 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-051 — One spoken poke response per five pokes, run resets after 20 s
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "no need to have the poke response phase every time the user poke, may be around 5
+  pokes result one poke response phase. never one poke one response. around 5 continue poke result
+  in one response phase. and it count again after 20 seconds." (quoted verbatim).
+- **What was wrong:** every body poke played its automatic spoken poke line, so five pokes produced
+  five spoken reactions — the owner asked for one spoken "poke response phase" per run of five.
+- **Changed:** new pure, injectable-clock module `apps/web/lib/poke-response-cadence.ts`
+  (`POKE_RESPONSE_EVERY = 5`, `POKE_RESPONSE_RESET_MS = 20_000`, `advancePokeResponseCadence`,
+  `shouldSpeakPokeResponse`, `resetPokeResponseCadence`, `readPokeResponseCadence`); a 9-line guard
+  in `apps/web/components/ChatPanel.tsx` passes `allowSpeech: speaks` to `playPokeBurst` and clears
+  the run when the chat room closes. New `apps/web/tests/poke-response-cadence.test.ts`;
+  `apps/web/tests/poke-sfx-no-tts.test.ts` now pins the cadence guard and the permanently
+  SFX-only hand grab.
+- **Exact cadence:** pokes **1–4** in a run are silent and only the recoil/SFX fire; poke **5**
+  produces exactly **one** spoken response and the counter resets (so 6–9 are silent and 10 speaks
+  again); there is no path where two consecutive pokes both speak. The run expires after
+  **20_000 ms** with no poke, measured from the **last poke event**, so a silent poke refreshes the
+  window. A hand grab never joins the run. The right-rail poke SFX chips still play on every tap,
+  unthrottled, and poke motion still fires on every poke — only the spoken line is gated.
+- **Tests:** `tests/poke-response-cadence.test.ts` (12, injected clock, boundary at exactly 20_000
+  ms, backwards clock, reset, no consecutive spoken pokes); `tests/poke-sfx-no-tts.test.ts` (6);
+  the nine-suite contract run below.
+- **Evidence:** `npx tsc --noEmit` = exit 0; the nine contract suites = **9 files passed, 122
+  passed, 1 skipped** (cadence 12, poke-sfx 6, music-rail-catalog 8, music-intent-rail 33,
+  chat-music-rail 9, poke-rail-chip2 15, weather-location-first 7, chest-bounce 20 + 1 skipped,
+  demo-phase-rail-wheel 13); full `npm test -- --run` on the batch branch = **501 files passed,
+  3990 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok. Batch revision
+  **`r2026-12-07.379`** in all three stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` unauthenticated, so no
+  PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner phone check — poke the body five times in a row: pokes 1–4 must stay silent
+  while the body still reacts and the rail still sounds, poke 5 must speak once, and after 20 s of
+  no pokes the count must restart. **Merged is not done** until a `ROW: J-051 … DEVICE: …` line
+  exists in `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -2000,3 +2040,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-07 | Appended `J-044` (news today-only in Asia/Hong_Kong; one clean no-news line, no weekday fallback; renumbered from `J-043` after the poke row took that id on `origin/main`). Diagnosed the wrong date honestly: the clock was already HK-zoned at request time and does not reproduce at 01:22 HKT, so it was not a hardcoded/UTC/cache date; the actionable defect was the 3-day fallback and the gap intro. |
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
 | 2026-12-07 | Appended the six-row owner batch `J-045`–`J-050` after main's `J-044` (one integration branch, one revision `.379`): `J-045` numbered 18-entry music rail; `J-046` poke rail 2–12 with chip 13 deleted and body poke always chip 2; `J-047` weather names the resolved place first (main's PR #723 news kept; branch 3's extra today-only widening dropped); `J-048` Cantonese female voices proven distinct and HiuGaai neural-first, no voice deleted; `J-049` chest bounce bigger, symmetric clamp and rest-return; `J-050` PC wheel scroll on the phrase rail. The six unmerged branch rows were renumbered into this contiguous run; no pre-existing row was edited. |
+| 2026-12-07 | Appended `J-051` (spoken poke response once per five pokes; the run resets 20 000 ms after the LAST poke). Merged `origin/cursor/poke-cadence-0340-0eac` into the batch; the pure cadence module gates only `allowSpeech`, so rail SFX, body recoil and motion stay on every poke. Kept the batch's single `r2026-12-07.379`; no pre-existing row was edited. |

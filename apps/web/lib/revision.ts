@@ -1393,6 +1393,11 @@
 //   context, and a clip that never reports its end cannot wedge the queue
 //   (ledger J-043). No service-worker logic change; CACHE moves so returning
 //   clients re-fetch.
+// · A spoken poke response is throttled (owner 2026-12-06: "around 5 pokes
+//   result one poke response phase … count again after 20 seconds"). Pokes 1–4
+//   of a run stay silent, poke 5 speaks once, and the run restarts after 20 s
+//   without a poke. The right-rail SFX and the body recoil stay unthrottled
+//   (ledger J-045).
 // · Start-up gate (owner 2026-12-07: both "I can hear" buttons grey and dead;
 //   "the top of the page got trimmed"; "the bottom button, Enter the room to
 //   chat, sound like very dirty talk ... simply use ENTER or NEXT or OK").
@@ -1417,6 +1422,11 @@
 //   2; weather names the resolved place first; Cantonese second female voice
 //   routed to her own neural speaker (no voices deleted); chest bounce larger,
 //   symmetric clamp, returns to rest; phrase rail scrolls with the PC wheel.
+// · A spoken poke response is throttled (owner 2026-12-06: "around 5 pokes
+//   result one poke response phase … count again after 20 seconds"). Pokes 1–4
+//   of a run stay silent, poke 5 speaks once, and the run restarts after 20 s
+//   without a poke. The right-rail SFX and the body recoil stay unthrottled
+//   (ledger J-051).
 export const APP_REVISION = 'r2026-12-07.379';
 
 /** app identity, rendered on the splash screen and status plate */
