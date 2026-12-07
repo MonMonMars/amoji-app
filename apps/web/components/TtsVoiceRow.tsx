@@ -18,6 +18,7 @@
 import { useState } from 'react';
 import {
   distinctHostedButtons,
+  selectRelayFemaleButtons,
   selectRelayVoiceButtons,
   ttsButtonKey,
   ttsButtonSpeaker,
@@ -70,6 +71,8 @@ export default function TtsVoiceRow({
     : distinctHostedButtons(lang, relayUp);
   const buttons: Array<TtsButtonVoice | RelayVoiceButton> = [
     ...hosted,
+    // Relay female (Xiaoyi) sits with the female voices; relay males after it.
+    ...(showAll ? selectRelayFemaleButtons() : selectRelayFemaleButtons(lang)),
     ...(showAll ? selectRelayVoiceButtons() : selectRelayVoiceButtons(lang)),
   ];
   // A pin can name a relay male voice that is not rendered right now (relay
@@ -177,7 +180,7 @@ export default function TtsVoiceRow({
             );
           })}
         </div>
-        {buttons.some((b) => b.engine === 'edge' && b.unavailableReason) && (
+        {buttons.some((b) => b.engine === 'edge' && b.deliveryGender === 'male' && b.unavailableReason) && (
           <p role="status" className="mt-1 px-1 text-center text-[10px] leading-relaxed text-white/45" data-testid="tts-voice-male-unavailable">
             {t(lang, 'voiceMaleUnavailable')}
           </p>

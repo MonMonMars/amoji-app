@@ -411,6 +411,100 @@ const DEFAULT_TL: Record<VoiceLocale, string> = {
   en: 'en-US',
 };
 
+// ---------------------------------------------------------------------------
+// Edge neural FEMALE voices, carried by the TTS relay (2026-12-07).
+// ---------------------------------------------------------------------------
+// Why only one, and why here rather than in VOICE_SEEDS below:
+//
+// Mandarin already has TWO Google `tl` speakers — zh-CN and zh-TW — and those
+// are the only two the MP3 endpoint really serves (zh-HK is the zh-CN MP3).
+// Xiaoyi therefore cannot be a gTTS seed: `voiceChoiceId(tl, …)` would collide
+// with Xiaoxiao's id, and a second label over `tl=zh-CN` is exactly the
+// duplicate the owner heard three times (Bible rule 3).
+//
+// She IS a distinct EDGE speaker, verified through the relay on 2026-12-07:
+// 21888 bytes / 3.648 s, 0.670 audibly apart from the zh-CN MP3 render in the
+// committed fingerprint fixture. So she is modelled the same way the male relay
+// voices already are: an `edge:` choice with her own id, not a Google row. The
+// picker ceiling (3 per gender) has exactly one slot left in Mandarin because
+// the gTTS grid stops at two.
+
+export interface RelayFemaleSeed {
+  locale: VoiceLocale;
+  /** Real Edge neural short name, verified through the relay. */
+  edgeVoiceId: string;
+  labelKey: StrKey;
+}
+
+/**
+ * Every FEMALE Edge voice the picker adds on the relay, per locale.
+ *
+ * Deliberately ONE. The 2026-12-07 audit found 41 relay-reachable ids with no
+ * button; only Xiaoyi fills a gap the owner can hear (Mandarin 2F → 3F). The
+ * other Mandarin female candidates were declined on purpose:
+ *   - `zh-TW-HsiaoYuNeural` — a second Taiwan female; zh-TW is already the
+ *     HsiaoChen button, so this would be two women from one region and the
+ *     ceiling is full.
+ *   - `zh-CN-liaoning-XiaobeiNeural` / `zh-CN-shaanxi-XiaoniNeural` — provincial
+ *     Mandarin accents; adding either alongside Xiaoyi would make FOUR Mandarin
+ *     females and repeat the "many buttons, one sound" complaint.
+ * English is already at 3F/3M, so none of its 36 reachable extras is a button.
+ */
+export const RELAY_FEMALE_SEEDS: readonly RelayFemaleSeed[] = [
+  { locale: 'zh', edgeVoiceId: 'zh-CN-XiaoyiNeural', labelKey: 'voiceNeuralXiaoyi' },
+];
+
+/** Highest `#n` the shipping gTTS grid uses per language (numbering base). */
+function shippingNumberMax(): Partial<Record<VoiceLocale, number>> {
+  const counts: Partial<Record<VoiceLocale, number>> = {};
+  for (const c of VOICE_CHOICES) {
+    if (c.n > (counts[c.locale] ?? 0)) counts[c.locale] = c.n;
+  }
+  return counts;
+}
+
+/**
+ * Relay female buttons, shaped like the male ones: numbered after that
+ * language's gTTS females so `#3` in Mandarin is Xiaoyi, not a second copy of
+ * `#1`. Gated on the CONFIGURED relay (not the breaker) for the same reason as
+ * the males: a pin must keep its identity through a cooldown, and the chain
+ * decides whether the speaker can be heard right now (Edge only — never gTTS).
+ */
+export function allRelayFemaleChoices(): readonly VoiceChoice[] {
+  if (!edgeRelayConfigured()) return [];
+  const counts = shippingNumberMax();
+  return RELAY_FEMALE_SEEDS.map((seed) => {
+    const n = (counts[seed.locale] ?? 0) + 1;
+    counts[seed.locale] = n;
+    return {
+      id: edgeChoiceId(seed.edgeVoiceId),
+      locale: seed.locale,
+      engine: 'edge' as const,
+      // Handle only; an edge choice is never spoken by the Google speaker.
+      tl: DEFAULT_TL[seed.locale],
+      edgeVoiceId: seed.edgeVoiceId,
+      deliveryGender: 'female' as const,
+      pitchTier: 'mid' as const,
+      labelKey: seed.labelKey,
+      n,
+    };
+  });
+}
+
+export function relayFemaleChoicesFor(locale: VoiceLocale): readonly VoiceChoice[] {
+  return allRelayFemaleChoices().filter((c) => c.locale === locale);
+}
+
+export function relayFemaleChoiceById(id: string | null | undefined): VoiceChoice | undefined {
+  if (!id) return undefined;
+  return allRelayFemaleChoices().find((c) => c.id === id);
+}
+
+/** How many relay female buttons this language currently offers (0 when gated). */
+export function relayFemaleCount(locale: VoiceLocale): number {
+  return relayFemaleChoicesFor(locale).length;
+}
+
 /**
  * Every MALE Edge voice the free read-aloud pool serves, per locale — TRIMMED
  * to the three-per-gender picker rule (owner 2026-12-01).
@@ -503,9 +597,12 @@ export function edgeRelayConfigured(): boolean {
  */
 export function allRelayMaleChoices(): readonly VoiceChoice[] {
   if (!edgeRelayConfigured()) return [];
-  const counts: Partial<Record<VoiceLocale, number>> = {};
-  for (const c of VOICE_CHOICES) {
-    if (c.n > (counts[c.locale] ?? 0)) counts[c.locale] = c.n;
+  // Numbering continues after the gTTS grid AND the relay female button, so
+  // `#n` stays unique inside a language (Mandarin: #1 #2 female, #3 Xiaoyi,
+  // #4–#6 male).
+  const counts = shippingNumberMax();
+  for (const c of allRelayFemaleChoices()) {
+    counts[c.locale] = Math.max(counts[c.locale] ?? 0, c.n);
   }
   return RELAY_MALE_SEEDS.map((seed) => {
     const n = (counts[seed.locale] ?? 0) + 1;
@@ -567,7 +664,7 @@ export function freeTierCeiling(locale: VoiceLocale): FreeTierCeiling {
   return {
     female: VOICE_CHOICES.filter(
       (c) => c.locale === locale && c.deliveryGender === 'female',
-    ).length,
+    ).length + RELAY_FEMALE_SEEDS.filter((s) => s.locale === locale).length,
     // Static identity, so the note is the same whether or not this device has
     // a relay right now: it describes the tier, not the current session.
     male: RELAY_MALE_SEEDS.filter((s) => s.locale === locale).length,
@@ -578,11 +675,10 @@ export function freeTierCeiling(locale: VoiceLocale): FreeTierCeiling {
 /**
  * True when the free tier cannot fill the three-per-gender picker for this
  * language, so the picker must say why the row is short instead of looking
- * broken. Currently yue (2F/1M), zh (2F/3M) and ja (1F/1M); false only for
- * en, which reaches 3+3. Mandarin is short on purpose: gTTS has exactly two
- * distinct female speakers there (zh-CN, zh-TW), and padding a third would
- * repeat one of them — the bug this note explains. Japanese is short because
- * the pool refuses Aoi/Mayu (502 "Unsupported voice").
+ * broken. Currently yue (2F/1M) and ja (1F/1M); false for zh and en, which
+ * reach 3+3. Mandarin reaches three females through TWO Google speakers plus
+ * Xiaoyi on the relay (2026-12-07) — not by padding a duplicate — and Japanese
+ * stays short because the pool refuses Aoi/Mayu (502 "Unsupported voice").
  */
 export function showsFreeTierLimitNote(locale: VoiceLocale): boolean {
   const ceiling = freeTierCeiling(locale);
@@ -638,7 +734,7 @@ function extraRoom(): ExtraRoom {
   for (const locale of ALL_LOCALES) {
     const female = VOICE_CHOICES.filter(
       (c) => c.locale === locale && c.deliveryGender === 'female',
-    ).length;
+    ).length + RELAY_FEMALE_SEEDS.filter((s) => s.locale === locale).length;
     room[locale] = Math.max(0, VOICE_PICKER_PER_GENDER - female);
   }
   return room;
@@ -662,6 +758,7 @@ export function voiceChoiceById(id: string | null | undefined): VoiceChoice | un
   if (!resolved) return undefined;
   return VOICE_CHOICES.find((c) => c.id === resolved)
     ?? extraVoiceById(resolved, SHIPPING_VOICE_IDS, extraRoom())
+    ?? relayFemaleChoiceById(resolved)
     ?? relayMaleChoiceById(resolved);
 }
 
@@ -699,12 +796,12 @@ export function voiceAddRemaining(locale: VoiceLocale): number {
 
 /** Append the next test voice from the Add pool. Null when exhausted. */
 export function addVoiceOption(locale: VoiceLocale): VoiceChoice | null {
-  // Relay male buttons occupy #n slots too, so the extra must continue after
-  // them instead of duplicating a number the picker already shows.
+  // Relay female + male buttons occupy #n slots too, so the extra must continue
+  // after them instead of duplicating a number the picker already shows.
   return addNextVoiceExtra(
     locale,
     SHIPPING_VOICE_IDS,
-    shippingVoiceChoicesFor(locale).length + relayMaleCount(locale),
+    shippingVoiceChoicesFor(locale).length + relayFemaleCount(locale) + relayMaleCount(locale),
     extraRoom(),
   );
 }

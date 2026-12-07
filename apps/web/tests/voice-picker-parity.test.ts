@@ -83,11 +83,12 @@ describe('Settings VoicePicker parity with select TtsVoiceRow', () => {
     expect(picker).toContain('activeVoiceChoice(locale, companionGender)');
     expect(row).toContain('activeVoiceChoice(locale, companionGender)');
     expect(row).toContain('activeIdFor(button.locale)');
-    // The note explains a tier shortfall: yue is 1F/1M, ja 1F/1M, while zh and
-    // en reach the full 3+3 the owner asked for.
+    // The note explains a tier shortfall: yue is 2F/1M, ja 1F/1M. zh reaches a
+    // full 3+3 from 2026-12-07 (two Google women + Xiaoyi on the relay), and
+    // en has always been 3+3, so neither shows the note.
     expect(showsFreeTierLimitNote('yue')).toBe(true);
     expect(showsFreeTierLimitNote('ja')).toBe(true);
-    expect(showsFreeTierLimitNote('zh')).toBe(true);
+    expect(showsFreeTierLimitNote('zh')).toBe(false);
     expect(showsFreeTierLimitNote('en')).toBe(false);
   });
 

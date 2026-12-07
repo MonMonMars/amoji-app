@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   distinctHostedButtons,
+  selectRelayFemaleButtons,
   selectRelayVoiceButtons,
   selectTtsButtons,
   ttsButtonSpeaker,
@@ -132,8 +133,12 @@ export default function VoicePicker({
         // are one woman behind two labels. Keep the first; the withheld count
         // is explained below. With the relay every button has its own neural id.
         const allHosted = selectTtsButtons(locale);
-        const rows = distinctHostedButtons(locale, relayUp);
-        const hiddenDuplicates = allHosted.length - rows.length;
+        const hostedRows = distinctHostedButtons(locale, relayUp);
+        const hiddenDuplicates = allHosted.length - hostedRows.length;
+        // Relay FEMALE rows (Xiaoyi) belong in the female grid, not a gender
+        // section: she is another woman in this language, on her own neural id.
+        // Empty when no relay is configured, so no dead button is rendered.
+        const rows = [...hostedRows, ...selectRelayFemaleButtons(locale)];
         // Edge neural male buttons. Empty — not disabled, not silent — when the
         // relay is unavailable, so no male button can exist without audio.
         const maleRows = selectRelayVoiceButtons(locale);
