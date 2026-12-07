@@ -8,6 +8,7 @@ import JsonLd from "../components/JsonLd";
 import LegalGate from "../components/LegalGate";
 import PaymentReturnHandler from "../components/PaymentReturnHandler";
 import ServiceWorkerRegistrar from "../components/ServiceWorkerRegistrar";
+import StoredAudioRepair from "../components/StoredAudioRepair";
 import UiClickSound from "../components/UiClickSound";
 import {
   SITE_DESCRIPTION,
@@ -123,6 +124,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <JsonLd />
         <AppleMeta />
         <ServiceWorkerRegistrar />
+        <StoredAudioRepair />
         <UiClickSound />
         <DevModeGate />
         <LegalGate />
