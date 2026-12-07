@@ -1735,6 +1735,53 @@ This table is a regenerated index, not the record. The numbered rows below are p
   twice. **Merged is not done** until that `ROW: J-043 … DEVICE: …` line exists in
   `docs/PHONE_SMOKE.md`.
 
+### J-045 — Cantonese female voices: proven different, second one routed to its real neural speaker
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "two female cantonese voice still sound the same, delete one of them if they are the
+  same. keep both if they are different"
+- **Verdict: the two buttons are DIFFERENT speakers; one shared fallback made them sound the same.**
+  Nothing was deleted (Rule 13). Measured on 2026-12-07:
+  - Neural tier, live relay `https://amoji-voice.monmonmars.workers.dev`: `zh-HK-HiuMaanNeural`
+    = 14 112 B, 2.352 s, md5 `A1CC5ADFA1C91D86B43389651E6D0C76`; `zh-HK-HiuGaaiNeural`
+    = 15 408 B, 2.568 s, md5 `1921DEA5D7E69C66275B053D3E1C695C`. Different bytes and different
+    durations, so the neural voices are genuinely two women.
+  - Google tier: `tl=yue` and `tl=yue-HK` return one byte-identical MP3, 37 056 B, md5
+    `C2E4522BB0B8E96C0E5D4F492174383B`. The female free chain and the picker audition started
+    gTTS first, so the shared Google woman won and both buttons played her — the duplicate.
+- **Changed:** no voice deleted and no character re-pointed.
+  - `lib/tts-button-registry.ts`: added `gttsSpeakerIsShared(locale, tl)` (same Google speaker
+    named by more than one button in a language) and `buttonNeedsNeuralFirst(locale, choiceId)`
+    (that button is not the language's default neural id). Only `gtts:yue-HK:f:mid` (HiuGaai)
+    is neural-first; `gtts:yue:f:mid` (HiuMaan, the tier default) is unchanged.
+  - `lib/tts-chain.ts`: `freeVoiceHops` accepts `preferEdge` and orders `edge → gtts → synth`
+    (plus `canto-nano` after synth for `yue`) instead of starting on gTTS.
+  - `lib/voice.ts`: passes `preferEdge` in both `performSpeak` chain builds and in
+    `previewVoiceChoice`; the audition does not start the speculative gTTS for the neural-first
+    button, so it cannot race the shared MP3 over HiuGaai.
+- **New guard:** `tests/voice-cantonese-female-distinct.test.ts` — pins the two neural ids, pins
+  the shared Google MP3 identity, pins whose button is neural-first, and asserts pairwise-distinct
+  audible identity (engine + lang/voice + rate + pitch) for every language with more than one
+  female button (`yue`, `zh`, `ja`, `en`).
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); targeted
+  `npx vitest run tests/voice-cantonese-female-distinct.test.ts tests/owner-job-ledger.test.ts`
+  = 19 passed; full `npx vitest run` = **494 files, 3871 passed, 8 skipped**; one earlier full run
+  hit the known `ambient-no-hum` parallel-load flake (`live.every(m => m.started)`), which passes
+  3/3 in isolation and is untouched by this diff; `node scripts/check-repo-hygiene.mjs` = ok.
+  Revision **`r2026-12-07.382`** in `lib/revision.ts`, `public/revision.txt`, `public/sw.js`
+  (`var CACHE = 'amoji-r2026-12-07.382'`); `origin/main` was `r2026-12-07.378`, and `.379`–`.381`
+  were claimed by branches in flight.
+- **Numbering:** appended as **`J-045`**, the next free id on `origin/main` (max was `J-044`).
+  The live-info, music-rail and poke-rail branches also carry an unmerged `J-045`; all are blocked
+  on the same `gh` auth failure and none is on `main`. Taking `J-046` here would leave a `J-045`
+  gap that `tests/owner-job-ledger.test.ts` rejects (no-gap guard), so this row takes `J-045`;
+  the other unmerged branches must renumber when they land (unmerged rows are renumbered
+  routinely — see `J-035`/`J-044`).
+- **Remains:** owner phone check — open Settings, tap each Cantonese female voice: they must sound
+  like two different women. **Merged is not done** until that `ROW: J-045 … DEVICE: …` line
+  exists in `docs/PHONE_SMOKE.md`.
+
 ---
 
 | Date (HKT) | Change |
@@ -1752,3 +1799,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |
 | 2026-12-07 | Appended `J-044` (news today-only in Asia/Hong_Kong; one clean no-news line, no weekday fallback; renumbered from `J-043` after the poke row took that id on `origin/main`). Diagnosed the wrong date honestly: the clock was already HK-zoned at request time and does not reproduce at 01:22 HKT, so it was not a hardcoded/UTC/cache date; the actionable defect was the 3-day fallback and the gap intro. |
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
+| 2026-12-07 | Appended `J-045` ("two female cantonese voice still sound the same"): proved the pair is two different neural speakers (HiuMaan vs HiuGaai, different bytes/durations on the relay) but Google's `yue`/`yue-HK` is one byte-identical MP3 that the female chain tried first. Deleted nothing; routed only HiuGaai to Edge first in the audition and the chat chain, and added a pairwise-distinctness guard for every language with more than one female button. Kept `J-045` because `J-046` would leave a no-gap failure; the other unmerged `J-045` branches renumber when they land. |
