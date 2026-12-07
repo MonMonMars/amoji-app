@@ -1737,6 +1737,76 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-046 — Breast bounce: more motion, and never park backward
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "please work on the breast bouncing, make it bouncing more and secondly, sometimes the
+  breast skeleton bounce to backward and stop at the back ward, which is super weird." (quoted
+  verbatim).
+- **Two systems drive the bust, and the bug was in the second.** (1) The model's authored VRM
+  `springBone` chain (`J_Sec_L/R_Bust1`, `…Bust2`; `stiffness 0.75`, `dragForce 0.05`,
+  `gravityPower 0`, `hitRadius 0.02`) gives the passive idle/clip sway. (2) `ChestBounce`
+  (`apps/web/lib/vrm/chest-bounce.ts`) adds the poke bounce on top, after `vrm.update(dt)`.
+- **Root cause of the backward-park, plainly:** the poke wrote `rest × delta` with **no bound on
+  `delta`** against a rest snapshot taken **once, from the live pose** — so if the first poked frame
+  happened to land while the model's own spring was displaced (a fast clip, a dance beat, a
+  collider), the *displaced* pose was stored as "rest" and every later frame was written relative to
+  it. The snapshot was also never re-taken on a clip or character change, the tip bone (`…Bust2`,
+  scale 0.55) composed a second rotation on top of the parent's, and nothing clamped an overshoot or
+  re-seeded the spring tail (`joint.reset()`), so an extreme had no path back. That is why it
+  **stopped** backward instead of bouncing out of it.
+- **Changed:** all numbers in `CHEST_SPRING`, one edit per future "more"/"less":
+  | constant | before | after |
+  |---|--:|--:|
+  | `PEAK_RAD` (chest/torso tap) | `0.38` rad (~22°) | `0.5` rad (~29°) |
+  | `SOFT_PEAK_RAD` (breast tap) | `0.58` rad (~33°) | `0.72` rad (~41°) |
+  | `DAMPING` | `3.6` | `2.9` |
+  | `SOFT_DAMPING` | `1.85` | `1.45` |
+  | `OMEGA` / `SOFT_OMEGA` | `11` / `10.2` | `11` / `10.2` (unchanged) |
+  | `TIP_SCALE` (tip child) | `0.55` | `0.4` (parent rotation is not composed twice) |
+  | `YAW_SHARE` (side shake) | `0.35` | `0.3` |
+  | `TORSO_SCALE` | `0.72` | `0.72` (unchanged) |
+  | `MAX_SWING_RAD` | — none — | **`0.9` rad (~52°) hard, symmetric** |
+  | `MAX_HOLD_FRAMES` | — none — | **`240` (~4 s @ 60 fps)** |
+  | `NATIVE_STIFFNESS_SCALE` / `NATIVE_DRAG_SCALE` | — none — | `0.75` / `0.7` on the **bust chain only** |
+- **Never park backward, enforced three ways:** (a) every poke write is `clampAroundRest(rest, q,
+  0.9)` — an absolute write from the authored rest, quantised on the real quaternion, so pitch+yaw
+  cannot add up past the window in either direction; (b) the idle path still runs
+  `enforceWindow()` on the model's own spring every frame, so a clip impulse that pushes a bust bone
+  past `0.9` is clamped and its hold frame counted; (c) a bone held at/outside the window for 240
+  frames is snapped to the authored rest with `joint.reset()`, re-seeding the spring tail. A caller
+  that keeps a non-zero pitch for 240 frames is restored to rest and blocked until it passes `0`.
+- **Rest is captured correctly and re-captured:** `collectBust()` now calls `joint.reset()` before
+  cloning the quaternion, so it reads the **authored** rest, not a displaced pose; `ChestBounce.reset()`
+  drops the cache, and `CompanionCanvas` calls the new `avatar.resetChestBounce()` when
+  `idleClipId|perfClipId` changes, so a new clip/character cannot inherit the previous offset.
+  `bustBounceScale`/`isBustBoneName` also skip `*_end` leaf markers.
+- **Scope:** bust chains only. Hair, skirt, tail, coat and ribbon names are excluded from
+  collection and from the native stiffness/drag shaping; the humanoid chest fallback (rigs with no
+  bust chain) is not clamped because a clip legitimately rotates the ribcage.
+- **Tests:** `apps/web/tests/chest-bounce.test.ts` — **20 passed**. Zero-input rest and 600-frame
+  no-drift; impulse returns to rest inside the window and is exactly 0 after it; ≥3 zero crossings
+  (measurable "more" vs the old damping); `clampSwing`/`clampAroundRest` pure-math (both signs,
+  preserved sign, zero window); writer never exceeds `MAX_SWING_RAD` under a 9.5 impulse; a caller
+  stuck above zero is restored; hostile native spring is clamped; `reset()` re-captures rest on a
+  clip change; and a real VRM fixture (`a02-shibu.vrm`) asserts the new signal moves the tip
+  >1.15× the old one and that bust stiffness/drag are shaped (`0.75→0.5625`, `0.05→0.035`).
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); `npx vitest run tests/chest-bounce.test.ts` =
+  20/20; full `npx vitest run` = **493 files, 3879 passed, 7 skipped, 2 failed** — both failures are
+  `want-roster*` and only assert that gitignored local VRM binaries (`a03-fumiriya.vrm`, …) exist on
+  disk; this checkout does not carry them and the tests do not touch this change.
+  `node scripts/check-repo-hygiene.mjs` = ok. Revision **`r2026-12-07.383`** in `lib/revision.ts`,
+  `public/revision.txt`, `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.383'`); `origin/main` was
+  `.378`. Id **J-046**: max on `origin/main` was `J-044`, and `J-045` is claimed by an in-flight
+  branch.
+- **Remains:** owner phone check — id **J-046**: poke the chest/breast repeatedly and dance; the
+  bounce must read bigger **and** always settle back upright, never stay rotated backward. Also
+  confirm hair/skirt/tail still swing normally. **Merged is not done** until a
+  `ROW: J-046 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
