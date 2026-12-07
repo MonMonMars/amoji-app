@@ -67,7 +67,9 @@ describe('card tap starts the greet inside the gesture', () => {
   it('voice card onTap speaks the tapped card locale and voice id', () => {
     const row = read('../components/TtsVoiceRow.tsx');
     const handler = callBlock(row, 'const onTap = (button: TtsButtonVoice | RelayVoiceButton) =>');
-    expect(handler).toContain('playVoiceGreeting(characterId, button.locale, button.id)');
+    // Pin + audition travel together through the one shared helper, so the
+    // Mandarin branch cannot select without speaking (lib/voice-rail.ts).
+    expect(handler).toContain('selectAndAuditionVoice(characterId, button.locale, button.id)');
     expect(handler).not.toMatch(/\bawait\b/);
     expect(handler).not.toMatch(/\bsetTimeout\b/);
   });
@@ -77,7 +79,7 @@ describe('card tap starts the greet inside the gesture', () => {
     const row = read('../components/TtsVoiceRow.tsx');
     // No 4th `line` argument on either card path.
     expect(board).toMatch(/playVoiceGreeting\(\s*chosen\.id,\s*lang,\s*activeVoiceChoice\(lang,\s*chosen\.gender\)\.id,?\s*\)/);
-    expect(row).toMatch(/playVoiceGreeting\(characterId, button\.locale, button\.id\)/);
-    expect(row).toMatch(/playVoiceGreeting\(characterId, lang, added\.id\)/);
+    expect(row).toMatch(/selectAndAuditionVoice\(characterId, button\.locale, button\.id\)/);
+    expect(row).toMatch(/selectAndAuditionVoice\(characterId, lang, added\.id\)/);
   });
 });

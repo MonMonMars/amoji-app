@@ -64,8 +64,12 @@ describe('card press greet rotation', () => {
   it('character and voice cards call playVoiceGreeting without a fixed line', () => {
     const board = readFileSync(join(__dirname, '../components/SelectionBoard.tsx'), 'utf8');
     const row = readFileSync(join(__dirname, '../components/TtsVoiceRow.tsx'), 'utf8');
+    const rail = readFileSync(join(__dirname, '../lib/voice-rail.ts'), 'utf8');
     expect(board).toContain('activeVoiceChoice(lang, chosen.gender)');
     expect(board).not.toContain('introText(');
-    expect(row).toContain('playVoiceGreeting(characterId, button.locale, button.id)');
+    // The rail's tap goes through the shared helper, which is the one place
+    // that pins + greets (extra args are never a fixed phrase).
+    expect(row).toContain('selectAndAuditionVoice(characterId, button.locale, button.id)');
+    expect(rail).toContain('playVoiceGreeting(characterId, locale, choiceId)');
   });
 });

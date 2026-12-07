@@ -2082,6 +2082,61 @@ This table is a regenerated index, not the record. The numbered rows below are p
   1-in-5 cadence.
 - **Ship state:** `cursor/voice-dedupe-0340-0eac` off `origin/cursor/owner-batch-0340-0eac`
   (`87b07d50`); `gh` unauthenticated, so no PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **2026-12-08 addendum — the voice buttons are UNBOXED (owner decision on the same job).** Owner,
+  verbatim: "For those idle button inside the BUTTON at the left, please release them out and just
+  simply show them all at the left and I scroll up down to select, no need hide inside the button,
+  same to the voice in the right side, releaset them out and easier for me to select." Asked
+  directly whether that includes the TTS voice buttons, he chose yes.
+- **Changed (layout only — no speaker added or deleted):** `components/TtsVoiceRow.tsx` is now a
+  permanent, vertically scrolling rail pinned to the right gutter of the select/change board: 44 px
+  wide at ≥375 px (`clamp(40px, 11.74vw, 44px)` — the SAME tap-column metrics as the chat idle rail
+  in `lib/chat-rails-geometry.ts`), translucent (`bg-black/45` + backdrop blur), top at
+  safe-area-top + 5.5 rem (below back / mute / board-mode), bottom 5.5 rem above the START bar,
+  with `overflow-y-auto` + `overscroll-contain` + `.chat-rail-scroll` so a touch swipe and a PC
+  mouse wheel both scroll it with the chat rails' feel. Vertical scrolling is native, so
+  `lib/wheel-nav.ts` stays the single wheel POLICY and no second implementation was written (its
+  `handleRowWheel` is horizontal-only by design). `SelectionBoard` reserves `VOICE_RAIL_GUTTER`
+  (52 px) on the scroller, so the character card, scene strip and reaction strip are never under
+  the rail. Measured in the dev build: 390×844 → rail x 346–390 vs card stage ending at 338;
+  320×568 → rail x 280–320 vs card 268, CTA 512–560 vs rail bottom 480.
+- **Numbering + tap:** `lib/voice-rail.ts` owns the rail. `voiceRailEntries()` numbers the rendered
+  buttons 1..N with NO gaps (`index`, badge `#N`) while `data-voice-n` keeps the registry number;
+  when the Rule-3 gate withholds the second Cantonese woman (no relay) the survivors renumber
+  #1/#2 instead of leaving a hole. The mark is resolved for the CHIP's own gender, so tapping the
+  male chip leaves it lit (the old `activeIdFor(locale)` could never light it). Tap = select and
+  audition in one synchronous call, `selectAndAuditionVoice(characterId, locale, choiceId)` —
+  exported from `lib/voice-rail.ts`, this is the helper the Mandarin branch
+  (`cursor/zh-voice-xiaoyi-0340-0eac`) consumes; `playVoiceGreeting` is single-flight, so a second
+  tap interrupts the first line. Verified by tapping #2 in the dev build: `amoji.voiceChoices.v2`
+  became `{"yue":{"female":"gtts:yue-HK:f:mid"}}` and #2 flipped pressed while #1 cleared.
+- **Not changed:** no button, speaker, pin or character default was added or removed (the Xiaoyi
+  button stays that branch's job); the Settings `VoicePicker` and the ⚙️ sheet keep their own list.
+  The chat room's right margin is ALREADY the poke-voice rail (`docs/PHONE_SMOKE.md`: "right = poke
+  voice lines"), and a second column there would either cover her on a phone or force the poke rail
+  to move — both outside this job — so the unboxed TTS rail lives on the select/change board, the
+  screen whose job is choosing a voice. The "show all" toggle is gone: the language fan is the
+  language picker, and a cross-language list repeated `#1..#3` four times, which would make
+  "delete 3" ambiguous.
+- **Mandarin-female report (a decision for the owner, nothing deleted):** the two ENABLED Mandarin
+  female buttons are NOT the same speaker — `gtts:zh-CN` 25 152 B / 3.144 s / F0 280.7 Hz / md5
+  `4F17ED614A8928DB325A746CBCD4B80A` vs `gtts:zh-TW` 26 112 B / 3.264 s / F0 246.2 Hz / md5
+  `71A49C819213AE5EA6D37FEB1F656154`, perceptual distance **0.7421** (6× the 0.12 cluster
+  threshold). The zh female pair that DID collapse onto one speaker (`zh-HK` → `zh-CN`) was removed
+  before this job (J-048), so pruning to two is a taste decision, not a dedupe fix. For the Xiaoyi
+  branch: `zh-CN-XiaoyiNeural` measures 1.1225 from Xiaoxiao — also distinct.
+- **Tests:** new `tests/tts-voice-rail.test.tsx` (12) proves the rail is `fixed`, right-gutter,
+  safe-area bounded, vertically scrollable (`overflow-y-auto` + `overscroll-contain`), takes its
+  width from the chat rail metrics, reserves its gutter, numbers 1..N contiguously (including after
+  the Rule-3 trim), carries one id per button, compacts long labels, and marks the pin. New
+  `tests/voice-rail-audition.test.ts` (2) proves `selectAndAuditionVoice` pins BEFORE it speaks and
+  is synchronous. Eight suites that pinned the OLD layout were updated rather than deleted
+  (`select-single-scroll` now allows exactly one inner scroller and only because it is `fixed` out
+  of the page flow; `voice-early-male-row`; `tts-voice-row-group`; `voice-picker-parity`;
+  `voice-pitch-buttons`; `voice-relay-male-seeds`; `tts-voice-more-engines-a11y`; `voice-buttons`;
+  `card-greet-referrer` / `card-greet-rotation`).
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npx vitest run` = **505 files, 4 021 passed,
+  8 skipped** (J-052 baseline 503 / 4 007); `node scripts/check-repo-hygiene.mjs` = ok; dev build
+  inspected at 390×844 and 320×568. Revision stamps untouched (`.379`); live remains `.378`.
 - **Remains:** owner check on a real phone — in Settings → Voice tap every enabled button in each
   language: each must be a different person, the two Cantonese women must still BOTH be present and
   sound different, and with the relay off the second Cantonese woman must disappear rather than
@@ -2108,3 +2163,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-07 | Appended the six-row owner batch `J-045`–`J-050` after main's `J-044` (one integration branch, one revision `.379`): `J-045` numbered 18-entry music rail; `J-046` poke rail 2–12 with chip 13 deleted and body poke always chip 2; `J-047` weather names the resolved place first (main's PR #723 news kept; branch 3's extra today-only widening dropped); `J-048` Cantonese female voices proven distinct and HiuGaai neural-first, no voice deleted; `J-049` chest bounce bigger, symmetric clamp and rest-return; `J-050` PC wheel scroll on the phrase rail. The six unmerged branch rows were renumbered into this contiguous run; no pre-existing row was edited. |
 | 2026-12-07 | Appended `J-051` (spoken poke response once per five pokes; the run resets 20 000 ms after the LAST poke). Merged `origin/cursor/poke-cadence-0340-0eac` into the batch; the pure cadence module gates only `allowSpeech`, so rail SFX, body recoil and motion stay on every poke. Kept the batch's single `r2026-12-07.379`; no pre-existing row was edited. |
 | 2026-12-07 | Appended `J-052`: the third "same voice" report audited at AUDIO level (65 renders through the real relay + Google MP3 tier, fingerprinted, clustered). One duplicate cluster only: `tl=yue` and `tl=yue-HK` are byte-identical; the Cantonese women are genuinely different neural speakers (0.389 apart), so **0 buttons were deleted** and no character was re-pointed. Root cause fixed in the chain: `buttonCannotUseGtts` / `gttsSpeakerOwnerId` make the first button that names a Google speaker its owner, `freeVoiceHops({neuralOnly})` returns Edge only and fails closed, and the select-board greeting (which never consulted J-048's rule and kept racing gTTS) is closed with the other two sites. Committed fingerprint fixture + 12-test pairwise-distinct guard; J-048's `preferEdge` fallback is left in place but no caller uses it. Ledger id `J-052`; other agents were claiming it concurrently, and it was free in this worktree (last row `J-051`). No pre-existing row was edited. |
+| 2026-12-08 | Appended the `J-052` unbox addendum (same job, owner decision): the TTS voice buttons are now a permanent, vertically scrolling rail in the select/change board's right gutter — 40–44 px wide (the chat rail metrics), translucent, safe-area bounded, native wheel + touch scroll, contiguous `#1..#N` numbering (renumbered after the Rule-3 trim), per-gender active mark, tap = select + audition through the shared `selectAndAuditionVoice()` helper the Xiaoyi branch consumes. Mandarin-female evidence reported (zh-CN vs zh-TW distance 0.7421 — distinct; nothing deleted). No speaker added or removed; eight suites updated from the old grid layout to the rail contract. |

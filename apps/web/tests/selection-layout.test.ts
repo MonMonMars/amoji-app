@@ -302,18 +302,19 @@ describe('selection layout', () => {
     expect(selectors).toContain('aspect-[6/8.4]');
     expect(selectors).not.toContain('rounded-full px-4');
     const row = read('../components/TtsVoiceRow.tsx');
-    // TtsVoiceRow now renders the engine-audited distinct buttons; the raw
-    // registry list is still the source, but no longer called from the row.
+    // TtsVoiceRow is the unboxed right-side voice rail (owner 2026-12-08). It
+    // still renders the engine-audited distinct buttons from the raw registry.
     expect(row).toContain('distinctHostedButtons');
     expect(row).toContain('companionGender');
     expect(row).toContain('button.n');
     expect(row).toContain('distinctHostedButtons(lang, relayUp)');
-    expect(row).toContain('saveVoicePick');
-    expect(row).toContain('playVoiceGreeting');
-    expect(row).toContain('text-[10px]');
-    expect(row).toContain('rounded-full');
-    expect(row).toContain('voiceShowAll');
+    expect(row).toContain('selectAndAuditionVoice');
+    expect(row).toContain('text-[11px]');
+    expect(row).toContain('rounded-lg');
+    expect(row).toContain('VOICE_RAIL_WIDTH');
     expect(row).not.toContain('ArcFan');
+    // The rail sits in a reserved gutter instead of shrinking the cards away.
+    expect(board).toContain('VOICE_RAIL_GUTTER');
     expect(board).toContain('playVoiceGreeting');
     expect(board).not.toContain('stopSpeaking');
     expect(board).not.toContain('CompanionCanvas');

@@ -228,7 +228,9 @@ describe('the picker renders the male group only when it has rows', () => {
   });
 
   it('select-board row appends the same gates male buttons', () => {
+    const rail = fs.readFileSync(path.resolve(here, '../lib/voice-rail.ts'), 'utf8');
     expect(row).toContain('selectRelayVoiceButtons(lang)');
-    expect(row).toContain('ttsButtonSpeaker(button)');
+    // The speaker id in the tooltip comes from the shared builder.
+    expect(rail).toContain('ttsButtonSpeaker(button)');
   });
 });

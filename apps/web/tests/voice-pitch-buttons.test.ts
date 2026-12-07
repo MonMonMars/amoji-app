@@ -63,9 +63,12 @@ describe('one natural button per speaker; legacy pitch ids resolve to it', () =>
   it('select board and settings still render the tier label helper', () => {
     const row = fs.readFileSync(path.resolve(here, '../components/TtsVoiceRow.tsx'), 'utf8');
     const picker = fs.readFileSync(path.resolve(here, '../components/VoicePicker.tsx'), 'utf8');
-    expect(row).toContain('pitchTierLabelKey(button.pitchTier)');
+    const rail = fs.readFileSync(path.resolve(here, '../lib/voice-rail.ts'), 'utf8');
+    // The rail paints the tier through the shared builder (`entry.full`).
+    expect(rail).toContain('pitchTierLabelKey(button.pitchTier)');
+    expect(row).toContain('entry.full');
     expect(picker).toContain('pitchTierLabelKey(button.pitchTier)');
-    expect(row).toContain('${genderLabel} · ${pitchLabel}');
+    expect(rail).toContain('${genderLabel} · ${pitchLabel}');
     expect(selectTtsButtons('yue').filter((b) => b.tl === 'yue' && b.deliveryGender === 'female')).toHaveLength(1);
   });
 

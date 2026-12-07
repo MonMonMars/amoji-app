@@ -35,7 +35,17 @@ describe('select board uses exactly one vertical scroll container', () => {
 
   it('does not nest a second scroller in any row of the select tree', () => {
     for (const file of SELECT_TREE.slice(1)) {
-      expect({ file, scrollers: verticalScrollers(read(file)) }).toEqual({ file, scrollers: [] });
+      const scrollers = verticalScrollers(read(file));
+      if (file === 'components/TtsVoiceRow.tsx') {
+        // Owner 2026-12-08: the voice buttons are an unboxed, always-visible
+        // side rail, so it owns exactly one scroller — and it is `fixed`, i.e.
+        // OUT of the page flow, which is what keeps the board's single PAGE
+        // scroller intact. Every other row is still scroller-free.
+        expect(scrollers.length, file).toBe(1);
+        expect(read(file), file).toContain('fixed');
+        continue;
+      }
+      expect({ file, scrollers }).toEqual({ file, scrollers: [] });
     }
   });
 

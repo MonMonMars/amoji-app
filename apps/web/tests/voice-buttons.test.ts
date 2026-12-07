@@ -217,7 +217,9 @@ describe('voice row and picker are capability-gated', () => {
   });
 
   it('a button previews the exact speaker it stands for', () => {
-    expect(row).toContain('playVoiceGreeting(characterId, button.locale, button.id)');
+    // The rail delegates the pin+audition pair to the one shared helper, which
+    // the Mandarin branch also imports (lib/voice-rail.ts).
+    expect(row).toContain('selectAndAuditionVoice(characterId, button.locale, button.id)');
     expect(picker).toContain('previewVoiceChoice(button.locale, button.id)');
   });
 
