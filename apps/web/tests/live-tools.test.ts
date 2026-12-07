@@ -67,6 +67,22 @@ const HK: Place = {
   latitude: 22.32, longitude: 114.17, city: 'Hong Kong', region: '', country: 'Hong Kong', source: 'browser',
 };
 
+/**
+ * Noon of TODAY in Hong Kong. News is today-only (owner 2026-12-07: "I prefer
+ * today news only. no old news"), so a fixture that should be spoken must be
+ * dated inside the current HK day regardless of what time the suite runs.
+ */
+const HK_TODAY_NOON = (() => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const get = (type: string) => parts.find((p) => p.type === type)!.value;
+  return Date.parse(`${get('year')}-${get('month')}-${get('day')}T12:00:00+08:00`);
+})();
+const TODAY_PUB = new Date(HK_TODAY_NOON).toUTCString();
+/** Stamp every <item> in a fixture feed as today in Hong Kong. */
+const todayRss = (xml: string) => xml.replace(/<item>/g, `<item><pubDate>${TODAY_PUB}</pubDate>`);
+
 const weatherBody = {
   current: {
     temperature_2m: 28.7,
@@ -191,7 +207,7 @@ describe('planTools', () => {
         if (url.includes('rss2json.com')) return new Response('<html>blocked', { status: 403 });
         if (url.includes('news.yahoo.com') || url.includes('rss.msn.com')) {
           return new Response(
-            '<rss><channel><item><title>Scientists find a quirky deep-sea fish near the reef</title></item></channel></rss>',
+            todayRss('<rss><channel><item><title>Scientists find a quirky deep-sea fish near the reef</title></item></channel></rss>'),
             { status: 200, headers: { 'Content-Type': 'application/rss+xml' } },
           );
         }
@@ -219,7 +235,7 @@ describe('planTools', () => {
         if (url.includes('rss2json.com')) return new Response('<html>blocked', { status: 403 });
         if (url.includes('news.yahoo.com') || url.includes('rss.msn.com')) {
           return new Response(
-            '<rss><channel><item><title>Museum cat parade draws a cheerful crowd downtown</title></item></channel></rss>',
+            todayRss('<rss><channel><item><title>Museum cat parade draws a cheerful crowd downtown</title></item></channel></rss>'),
             { status: 200, headers: { 'Content-Type': 'application/rss+xml' } },
           );
         }
@@ -497,7 +513,8 @@ describe('gatherLiveContext', () => {
     expect(live.prompt).toMatch(/Place:\s*Hong Kong/);
     expect(live.prompt.toLowerCase()).not.toContain('browser location');
     expect(live.spoken).toContain('29度');
-    expect(live.spoken).not.toContain('香港'); // no city name in spoken weather
+    // Owner 2026-12-07: the resolved place is named FIRST, then the numbers.
+    expect(live.spoken).toMatch(/^Hong Kong，而家/);
     expect(live.spoken).toContain('落毛毛雨');
     expect(urls.some((u) => u.includes('geojs'))).toBe(false);
     expect(urls.some((u) => u.includes('forecast_days=4'))).toBe(true);
@@ -555,7 +572,10 @@ describe('gatherLiveContext', () => {
     expect(live.prompt).toMatch(/Place:\s*Ashburn/);
     expect(live.prompt.toLowerCase()).not.toMatch(/gps|coarse network|precise fix|may be wrong|accuracy/);
     expect(live.spoken).toContain('29°');
-    expect(live.spoken.toLowerCase()).not.toMatch(/gps|precise|network guess|may be wrong|accuracy|ashburn/);
+    // Owner 2026-12-07: the resolved place leads the reply; only GPS/accuracy
+    // wording stays out.
+    expect(live.spoken).toMatch(/^Ashburn/);
+    expect(live.spoken.toLowerCase()).not.toMatch(/gps|precise|network guess|may be wrong|accuracy/);
     expect(live.spoken.toLowerCase()).toMatch(/take care/);
     expect(live.spoken).toMatch(/umbrella|jacket|coat|layer|water|boots/i);
   });
@@ -578,13 +598,13 @@ describe('gatherLiveContext', () => {
     });
     expect(located).toBe(false);
     expect(live.prompt).toContain('Osaka');
-    // Spoken weather is degrees + condition + prep — city stays in the prompt only.
+    // Owner 2026-12-07: the resolved place leads the reply.
+    expect(live.spoken).toMatch(/^Osaka/);
     expect(live.spoken).toMatch(/29°/);
-    expect(live.spoken).not.toContain('Osaka');
   });
 
   it('reads local headlines from RSS', async () => {
-    const rss = '<rss><channel><item><title>Weird lights over Hong Kong harbour - Daily</title></item><item><title>Accused robber hits Hong Kong bank - Wire</title></item></channel></rss>';
+    const rss = todayRss('<rss><channel><item><title>Weird lights over Hong Kong harbour - Daily</title></item><item><title>Accused robber hits Hong Kong bank - Wire</title></item></channel></rss>');
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) return new Response(rss, { status: 200 });
@@ -604,13 +624,13 @@ describe('gatherLiveContext', () => {
 
   it('prefers the fullest same-story body, not whichever snippet arrives first', async () => {
     // Owner 2026-11-26 (third report): "the news still too short".
-    const googleRss = '<rss><channel><item><title>SpaceX wins approval for orbital data centre - Wire</title></item></channel></rss>';
-    const bingRss = `<rss><channel>
+    const googleRss = todayRss('<rss><channel><item><title>SpaceX wins approval for orbital data centre - Wire</title></item></channel></rss>');
+    const bingRss = todayRss(`<rss><channel>
       <item><title>SpaceX wins approval for orbital data centre - Daily A</title>
         <description>SpaceX wins approval for a small orbital data centre trial.</description></item>
       <item><title>SpaceX wins approval for orbital data centre plan - Daily B</title>
         <description>Regulators approved SpaceX plans for up to a million computing satellites. The first satellite must launch before 2033. The full network is due by 2040.</description></item>
-    </channel></rss>`;
+    </channel></rss>`);
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('bing.com/news/search')) return new Response(bingRss, { status: 200 });
@@ -629,13 +649,13 @@ describe('gatherLiveContext', () => {
   });
 
   it('reads two outlets when no single snippet carries a full body', async () => {
-    const googleRss = '<rss><channel><item><title>SpaceX wins approval for orbital data centre - Wire</title></item></channel></rss>';
-    const bingRss = `<rss><channel>
+    const googleRss = todayRss('<rss><channel><item><title>SpaceX wins approval for orbital data centre - Wire</title></item></channel></rss>');
+    const bingRss = todayRss(`<rss><channel>
       <item><title>SpaceX wins approval for orbital data centre - Daily A</title>
         <description>US regulators approved SpaceX orbital data centre plans on Tuesday.</description></item>
       <item><title>SpaceX wins approval for orbital data centre - Daily B</title>
         <description>The network would place a million satellites in low orbit by 2040.</description></item>
-    </channel></rss>`;
+    </channel></rss>`);
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('bing.com/news/search')) return new Response(bingRss, { status: 200 });
@@ -657,7 +677,7 @@ describe('gatherLiveContext', () => {
 
   it('reads Yahoo portal RSS when Google and rss2json are blocked', async () => {
     let located = false;
-    const yahooRss = '<rss><channel><item><title>A cat wins a funny contest in town - Yahoo</title></item><item><title>A shooting kills several people downtown</title></item></channel></rss>';
+    const yahooRss = todayRss('<rss><channel><item><title>A cat wins a funny contest in town - Yahoo</title></item><item><title>A shooting kills several people downtown</title></item></channel></rss>');
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) throw new Error('cors');
@@ -683,11 +703,11 @@ describe('gatherLiveContext', () => {
   });
 
   it('hands the model only one headline even when several soft stories exist', async () => {
-    const yahooRss = `<rss><channel>
+    const yahooRss = todayRss(`<rss><channel>
       <item><title>A bakery opens a cheerful night market stall</title></item>
       <item><title>Scientists share a quirky AI drawing tip</title></item>
       <item><title>A puppy parade fills the park with smiles</title></item>
-    </channel></rss>`;
+    </channel></rss>`);
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) throw new Error('cors');
@@ -711,10 +731,10 @@ describe('gatherLiveContext', () => {
   });
 
   it('tells topical AI news via portal RSS when Google is blocked in the browser', async () => {
-    const yahooRss = `<rss><channel>
+    const yahooRss = todayRss(`<rss><channel>
       <item><title>New artificial intelligence tools help artists paint faster</title></item>
       <item><title>A cat wins a funny contest in town</title></item>
-    </channel></rss>`;
+    </channel></rss>`);
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) throw new Error('cors');
@@ -742,7 +762,7 @@ describe('gatherLiveContext', () => {
       if (url.includes('rss2json.com')) return new Response('nope', { status: 403 });
       if (url.includes('news.yahoo.com') || url.includes('rss.msn.com')) {
         return new Response(
-          '<rss><channel><item><title>A bakery opens a cheerful night market stall</title></item></channel></rss>',
+          todayRss('<rss><channel><item><title>A bakery opens a cheerful night market stall</title></item></channel></rss>'),
           { status: 200, headers: { 'Content-Type': 'application/rss+xml' } },
         );
       }
@@ -763,7 +783,7 @@ describe('gatherLiveContext', () => {
       const host = new URL(String(input)).hostname;
       if (host.includes('news.google.com')) throw new Error('cors');
       if (host.includes('rss2json.com')) {
-        return jsonRes({ status: 'ok', items: [{ title: 'Funny night market opens in Hong Kong - Local', author: 'Local' }] });
+        return jsonRes({ status: 'ok', items: [{ title: 'Funny night market opens in Hong Kong - Local', author: 'Local', pubDate: TODAY_PUB }] });
       }
       return jsonRes({}, 404);
     };
@@ -1259,13 +1279,13 @@ describe('local light news and reply guard', () => {
   });
 
   it('topical AI news with junk-only feeds says miss instead of unrelated recent', async () => {
-    const junkRss = `<rss><channel>
+    const junkRss = todayRss(`<rss><channel>
       <item><title>Echiquier Artificial Intelligence B EUR 0P0001DYQM</title></item>
       <item><title>F 股價</title></item>
-    </channel></rss>`;
-    const lightRss = `<rss><channel>
+    </channel></rss>`);
+    const lightRss = todayRss(`<rss><channel>
       <item><title>A puppy parade fills the park with smiles</title></item>
-    </channel></rss>`;
+    </channel></rss>`);
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) throw new Error('cors');
@@ -1290,11 +1310,11 @@ describe('local light news and reply guard', () => {
   });
 
   it('yue topical AI news skips fund lines and keeps 關於AI framing', async () => {
-    const yahooRss = `<rss><channel>
+    const yahooRss = todayRss(`<rss><channel>
       <item><title>Echiquier Artificial Intelligence B EUR 0P0001DYQM - Funds</title></item>
       <item><title>F 股價</title></item>
       <item><title>人工智能模型幫醫生更快整理病歷 - 科技</title></item>
-    </channel></rss>`;
+    </channel></rss>`);
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) throw new Error('cors');
@@ -1319,7 +1339,7 @@ describe('local light news and reply guard', () => {
   });
 
   it('speaks yue local RSS without an English here prefix when place label is coarse', async () => {
-    const rss = '<rss><channel><item><title>Weird lights over Hong Kong harbour - Daily</title></item></channel></rss>';
+    const rss = todayRss('<rss><channel><item><title>Weird lights over Hong Kong harbour - Daily</title></item></channel></rss>');
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) return new Response(rss, { status: 200 });
@@ -1332,7 +1352,7 @@ describe('local light news and reply guard', () => {
       cache: new Map(),
       locate: async () => coarsePlace,
     });
-    expect(live.spoken).toMatch(/附近有條輕鬆本地新聞/);
+    expect(live.spoken).toMatch(/附近.*有條新聞/);
     expect(live.spoken).not.toMatch(/\bhere\b/i);
     expect(live.spoken).toContain('Weird lights');
   });
@@ -1673,7 +1693,7 @@ describe('news cache bust + headline rotation', () => {
   it('does not re-tell the same single portal headline on repeat taps', async () => {
     const kv = memKv();
     const portalRss =
-      '<rss><channel><item><title>A bakery opens a cheerful night market stall</title></item></channel></rss>';
+      todayRss('<rss><channel><item><title>A bakery opens a cheerful night market stall</title></item></channel></rss>');
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) throw new Error('cors');
@@ -1704,11 +1724,11 @@ describe('news cache bust + headline rotation', () => {
 
   it('rotates across distinct headlines before missing', async () => {
     const kv = memKv();
-    const portalRss = `<rss><channel>
+    const portalRss = todayRss(`<rss><channel>
       <item><title>A bakery opens a cheerful night market stall</title></item>
       <item><title>Scientists share a quirky AI drawing tip</title></item>
       <item><title>A puppy parade fills the park with smiles</title></item>
-    </channel></rss>`;
+    </channel></rss>`);
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) throw new Error('cors');
@@ -1750,12 +1770,12 @@ describe('news cache bust + headline rotation', () => {
         feedFetches += 1;
         if (url.includes('rss.msn.com')) {
           return new Response(
-            `<rss><channel><item><title>Orbit gardeners grow glowing tomatoes on a night ship</title><description>Crews say the fruit tastes like summer and lights the galley.</description></item></channel></rss>`,
+            todayRss(`<rss><channel><item><title>Orbit gardeners grow glowing tomatoes on a night ship</title><description>Crews say the fruit tastes like summer and lights the galley.</description></item></channel></rss>`),
             { status: 200, headers: { 'Content-Type': 'application/rss+xml' } },
           );
         }
         return new Response(
-          `<rss><channel><item><title>A bakery opens a cheerful night market stall</title><description>Locals line up for warm cinnamon buns and soft jazz.</description></item></channel></rss>`,
+          todayRss(`<rss><channel><item><title>A bakery opens a cheerful night market stall</title><description>Locals line up for warm cinnamon buns and soft jazz.</description></item></channel></rss>`),
           { status: 200, headers: { 'Content-Type': 'application/rss+xml' } },
         );
       }
@@ -1767,7 +1787,7 @@ describe('news cache bust + headline rotation', () => {
       cache: new Map<string, { at: number; body: string }>(),
       storage: kv,
       locate: async () => null,
-      now: Date.UTC(2026, 10, 15, 12, 0, 0),
+      now: HK_TODAY_NOON,
     };
     const first = await gatherLiveContext('what is the latest news?', opts);
     expect(first.spoken.toLowerCase()).toMatch(/bakery|cinnamon/);
@@ -1780,12 +1800,12 @@ describe('news cache bust + headline rotation', () => {
   });
 
   it('packs summary and key details so news tells are longer than a title', async () => {
-    const rss = `<rss><channel>
+    const rss = todayRss(`<rss><channel>
       <item>
         <title>Orbit gnome wins science fair - SciDaily</title>
         <description>Judges praised a tiny greenhouse that grows salad greens in zero-g. The team will share open plans next month. Schools can build a classroom kit with recycled parts.</description>
       </item>
-    </channel></rss>`;
+    </channel></rss>`);
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) return new Response(rss, { status: 200 });
@@ -1810,9 +1830,9 @@ describe('news cache bust + headline rotation', () => {
   });
 
   it('wiki-enriches title-only light news so plain any-news asks stay long', async () => {
-    const rss = `<rss><channel>
+    const rss = todayRss(`<rss><channel>
       <item><title>Orbit gnome wins science fair - SciDaily</title></item>
-    </channel></rss>`;
+    </channel></rss>`);
     let wikiApiHits = 0;
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
@@ -1871,7 +1891,7 @@ describe('news cache bust + headline rotation', () => {
 
   it('refetches Google News on each user news tap instead of reusing cache', async () => {
     let rssHits = 0;
-    const rss = '<rss><channel><item><title>Orbit gnome wins science fair - Sci</title></item><item><title>Moon bakery opens at night - Local</title></item></channel></rss>';
+    const rss = todayRss('<rss><channel><item><title>Orbit gnome wins science fair - Sci</title></item><item><title>Moon bakery opens at night - Local</title></item></channel></rss>');
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes('news.google.com')) {
@@ -1902,7 +1922,7 @@ describe('news cache bust + headline rotation', () => {
           ? 'Museum cat parade draws smiles'
           : 'Quirky robot wins a science fair';
         return new Response(
-          `<rss><channel><item><title>${title}</title></item></channel></rss>`,
+          todayRss(`<rss><channel><item><title>${title}</title></item></channel></rss>`),
           { status: 200, headers: { 'Content-Type': 'application/rss+xml' } },
         );
       }
@@ -1914,8 +1934,8 @@ describe('news cache bust + headline rotation', () => {
       cache: new Map(),
       storage: memKv(),
       locate: async () => null,
-      // Fixed clock so utcStamp offsets are deterministic relative to "now".
-      now: Date.UTC(2026, 10, 15, 12, 0, 0),
+      // Today in Hong Kong, so the fixture is "today's news".
+      now: HK_TODAY_NOON,
     });
     expect(portalHits.some((u) => u.includes('yahoo'))).toBe(true);
     expect(live.spoken).toMatch(/robot|museum|cat|parade|science/i);

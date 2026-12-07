@@ -1737,6 +1737,78 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-045 — Weather names the place first; every news ask is today-only in Hong Kong
+
+- **Opened:** 2026-12-07
+- **Status:** shipped, awaiting phone
+- **Owner:** two asks, verbatim:
+  1. "If you report the weather based on the user location, please say, the location first at the
+     beginning of response:" — with the exchange `而家幾多度？` → `而家大約24度` / `體感大約28度` /
+     `陰天` / `薄外套就夠喇` / `保重呀！`. Nothing named the city, so he could not tell whether the
+     number was local or invented.
+  2. "The news button response very weird, I prefer today news only.  no old news." — with
+     `今日有咩新聞？` → `今日暫時未有新嘅新聞` / `今日12月6號` / `最新一單係禮拜四嘅`.
+- **What was wrong (confirmed in code, not guessed):**
+  1. **Weather had no place at all.** `sayWeather()` took the resolved label as `_label` and never
+     read it; every branch opened with `而家大約…度`. The place lived only in the model prompt, so a
+     terse fact line was inherently city-less.
+  2. **News still had a 14-day door for non-`今日` asks.** `J-044` made an explicit 今日 ask
+     today-only, but `planUtterance` only set `todayNews` when `TODAY_NEWS_RE` matched. Plain
+     `有咩新聞？`, the English chip `what's the latest news?` and the Japanese chip
+     `最新ニュースは？` still took `recent` and could speak a story labelled `禮拜四`. That is the
+     "weekday fallback" the owner rejected.
+  3. **The date itself was already correct.** `J-044`'s `lib/news-freshness.ts` derives the spoken
+     date from `Intl.DateTimeFormat(…, { timeZone: 'Asia/Hong_Kong' })` at request time. There is no
+     hardcoded literal, no build-time constant, no UTC-derived date and no cached feed date; the
+     feed is a live Google News / regional RSS fetch, not a committed snapshot. Re-checked on
+     2026-12-07: the helper returns `12月7號`. The observed `12月6號` predates that fix (or came from
+     the device clock before HKT midnight) — **it is not reproducible as a timezone bug**, and this
+     row does not pretend otherwise.
+- **What "today" now means:** one module, `apps/web/lib/news-freshness.ts`, is the only clock, and
+  the `Asia/Hong_Kong` calendar day is the ONLY admission window for every news ask — not just a
+  `今日` ask. `planUtterance` now sets `todayNews` for every news utterance, `fetchAreaNews` always
+  fetches with `todayOnly`, `poolFor` always filters with `isNewsPublishedToday`, and
+  `isNewsStale(..., { todayAsked: true })` drops undated rows before speech. No "recent", no
+  "last N", no weekday label can reach the mouth. (The 14-day constant stays exported for direct
+  callers/tests but the app never calls it without `todayAsked`.)
+- **What she says when today is empty:** exactly one sentence — `今日暫時未有新聞。` (en `There is
+  no news from today yet.`) — then stops. No date-only fragment, no "newest is…", no old story.
+  A pool whose today rows were already told is still an honest miss (`搵唔到新聞`), never a false
+  "no news today" claim.
+- **Weather, new first clause:** the resolved place leads the reply, numbers unchanged. Real
+  example from `gatherLiveContext('而家幾多度？', … Hong Kong)`:
+  `Hong Kong，而家大約29度。體感大約31度。落毛毛雨。記得帶遮或者薄雨褸，保重呀！`
+  (For a Cantonese/Chinese pinned city the label is already `香港`; GPS/IP labels come from
+  BigDataCloud as English, e.g. `Hong Kong`.) An unknown place says
+  `我仲未知你喺邊個城市，…` / "I don't know your city — …" and never invents one. The deterministic
+  line now always wins over a model reply (`preferLiveReply`), so a model cannot drop the city.
+- **Changed:** `apps/web/lib/live-tools.ts` (`weatherPlaceName`, `weatherPlaceLead`,
+  `withWeatherPlace`, every `sayWeather` branch, exported `sayWeather`, weather branch of
+  `preferLiveReply`, `Place` prompt line, `planUtterance` today-only, `poolFor` no fallback,
+  empty-day branch order, no-news copy); `apps/web/lib/revision.ts`,
+  `apps/web/public/revision.txt`, `apps/web/public/sw.js`; `apps/web/tests/live-tools.test.ts`
+  (undated fixtures stamped as today, weather assertions now require the city first),
+  `apps/web/tests/live-location-worldwide.test.ts` (same), `apps/web/tests/news-today-only.test.ts`
+  (+2: plain `有咩新聞？` is today-only; a today story still speaks), new
+  `apps/web/tests/weather-location-first.test.ts` (7).
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npm test -- --run` = **494 files passed,
+  3873 passed, 8 skipped**; `npx vitest run tests/owner-job-ledger.test.ts` = 12 passed;
+  `node scripts/check-repo-hygiene.mjs` = ok. Revision **`r2026-12-07.381`** in all three stamps;
+  `origin/main` was `r2026-12-07.378` and branches already claimed `.379`/`.380`. Live proof is
+  added below only after the Pages run is green.
+- **Numbering:** appended as **`J-045`**, the next free id on `origin/main` (max was `J-044`). The
+  poke-rail and music-rail branches are also carrying an unmerged `J-045`; both are blocked on the
+  same `gh` auth failure and neither is on `main`. Taking `J-046` here would leave a permanent
+  `J-045` gap that `tests/owner-job-ledger.test.ts` rejects (no-gap guard), so this row takes
+  `J-045`; the two unmerged branches must renumber when they land (unmerged rows are renumbered
+  routinely — see `J-035`/`J-044`).
+- **Remains:** owner phone check — ask the weather and confirm the reply starts with his city (or
+  says the city is unknown); tap News on a day with no same-day story and confirm she says one clean
+  `今日暫時未有新聞。` and stops, with no `禮拜X` item after it. **Merged is not done** until that
+  `ROW: J-045 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -1752,3 +1824,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |
 | 2026-12-07 | Appended `J-044` (news today-only in Asia/Hong_Kong; one clean no-news line, no weekday fallback; renumbered from `J-043` after the poke row took that id on `origin/main`). Diagnosed the wrong date honestly: the clock was already HK-zoned at request time and does not reproduce at 01:22 HKT, so it was not a hardcoded/UTC/cache date; the actionable defect was the 3-day fallback and the gap intro. |
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
+| 2026-12-07 | Appended `J-045` (weather names the resolved place as the first clause; every news ask, not only a `今日` one, is today-only in Asia/Hong_Kong). Widened `J-044`'s window: the 14-day door for plain/latest news asks is closed, and the "no news today" line is reserved for a day with zero today-dated rows (an already-told pool stays an honest miss). Numbering note: `J-045` is free on `main`; two unmerged branches also carry it and must renumber, because `J-046` here would fail the no-gap ledger guard. |

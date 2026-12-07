@@ -167,6 +167,30 @@ describe('today-only: an item from today is kept even when its UTC date is yeste
   });
 });
 
+describe('today-only: a plain news ask (the News button shape) is today-only too', () => {
+  const oldTitle = '禮拜四嘅舊聞：海濱長廊延伸段開放';
+  const oldBody = '康文署表示，新路段上星期四正式開放，全長兩公里，沿途設有座椅及飲水機。';
+
+  it('answers 有咩新聞？ with one clean no-news line, never a weekday story', async () => {
+    const live = await gather('有咩新聞？', feeds(rss(oldTitle, oldBody, THURSDAY_NOON_HKT)));
+    expect(live.spoken).toBe('今日暫時未有新聞。');
+    expect(live.spoken).not.toContain(oldTitle);
+    expect(live.spoken).not.toContain('禮拜');
+    expect(live.spoken).not.toContain('最新一單');
+    expect(live.spoken).not.toContain('12月');
+    expect(live.newsKey).toBeUndefined();
+  });
+
+  it('still tells a story dated today in Hong Kong when the plain ask has one', async () => {
+    const title = '今日凌晨起海濱夜市加開至凌晨一時';
+    const body = '主辦單位表示，今晚起海濱夜市會加開至凌晨一時，場內有本地樂隊演出及小食攤位。';
+    const live = await gather('有咩新聞？', feeds(rss(title, body, MONDAY_0030_HKT)));
+    expect(live.spoken).toContain(title);
+    expect(live.spoken).not.toContain('今日暫時未有');
+    expect(live.newsKey).toBeTruthy();
+  });
+});
+
 describe('today-only: Rule 2 — the spoken text is a summary, not the feed body', () => {
   it('drops HTML, the URL, and the marketing tail', async () => {
     const title = '今日起維港渡輪增設夜航';

@@ -1409,10 +1409,20 @@
 // · News today-only (owner 2026-12-07: "The news button response very weird, I
 //   prefer today news only.  no old news."). One HK clock
 //   (`lib/news-freshness.ts`) now feeds both the spoken date and the window;
-//   a 今日 ask keeps only rows dated today in Asia/Hong_Kong, drops undated
-//   rows, and answers with one clean "今日暫時未有新聞。" instead of the old
-//   "no news today / today is 12月6號 / newest is 禮拜四" contradiction (J-044).
-export const APP_REVISION = 'r2026-12-07.378';
+//   today in Asia/Hong_Kong is the ONLY admission window for every news ask —
+//   not just a 今日 ask — so an undated row or a previous day's story is never
+//   spoken, and an empty day answers with one clean "今日暫時未有新聞。" instead
+//   of the old "no news today / today is 12月6號 / newest is 禮拜四"
+//   contradiction (J-044, widened here).
+// · Weather names the place first (owner 2026-12-07: "If you report the weather
+//   based on the user location, please say, the location first at the beginning
+//   of response"). The resolved city (geolocation / pinned / detect) now opens
+//   the spoken reply — `香港，而家大約24度。體感大約28度。陰天。…` — and the
+//   numbers, condition and advice are unchanged. An unknown place says the city
+//   is unknown; it never invents one. The deterministic line always wins over a
+//   model reply so the city cannot be dropped. Ledger J-045. No service-worker
+//   logic change; CACHE moves so returning clients re-fetch.
+export const APP_REVISION = 'r2026-12-07.381';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
