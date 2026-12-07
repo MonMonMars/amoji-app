@@ -250,8 +250,13 @@ a:focus-visible,
 
 /* Chat trigger rails (owner 2026-11-30) — a ~44px column whose visible chip is
  * 22px. A scrollbar would eat the chip, so it is hidden; the rail still
- * scrolls by touch/wheel inside the column. */
+ * scrolls by touch/wheel inside the column.
+ * 2026-12-07 (owner: "show them all … I scroll up down to select"): the columns
+ * are always visible and `touch-action: pan-y` makes a vertical swipe a column
+ * scroll instead of a page pan. The wheel path is lib/wheel-nav.ts
+ * `handleColumnWheel`; at either end the notch is handed back to the page. */
 .chat-rail-scroll {
+  touch-action: pan-y;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
