@@ -74,7 +74,12 @@
 //    second message inside 30s still reaches OVH through a DIFFERENT model.
 import { analyzeText } from '@amoji/emotion-core';
 import { danceReplyLine } from './dance-reply';
-import { detectMove } from './moves';
+import { expectsConcreteAnswer } from './fallback-intent';
+import { concreteWaitLine } from './fallback-lines';
+import { pickLocalJoke } from './joke-bank';
+import { pickSong } from './songs';
+import { formatTaleForSpeech, talesForLength } from './classic-fairy-tales';
+import { spokenWorldClock } from './world-clock';
 import { BASE_SYSTEM, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
 import { brainBodyExtras, markBrainDead, pickBrain, type BrainSpec } from './brain';
 import { cleanForDisplay, scrubLiveFactsSpoken, stripLaughTokens } from './speak-text';
@@ -708,8 +713,17 @@ function noteSlowLane(lang?: string): void {
   }
 }
 
-/** The instant local lane: warm, her own language — statement presence, not an interview. */
-const FALLBACK_BANKS: Record<string, string[]> = {
+/**
+ * The instant local lane's PRESENCE bank — warm, her own language,
+ * statement-only, never an interview.
+ *
+ * Owner 2026-12-07: this bank used to answer every failed turn, including
+ * 講個笑話 / 跳隻舞, because the picker hashed the LENGTH of the message and
+ * never read the ask. Presence is now gated by `expectsConcreteAnswer()`:
+ * these lines may only answer `kind: 'none'` (a feeling, a greeting, quiet
+ * company). Exported so the guard test can pin every line.
+ */
+export const FALLBACK_BANKS: Record<string, string[]> = {
   yue: [
     '我喺度㗎，慢慢嚟——唔使急。',
     '聽到喇，我陪住你。',
@@ -732,15 +746,80 @@ const FALLBACK_BANKS: Record<string, string[]> = {
   ],
 };
 
-/** Last-resort reply that keeps the conversation alive at zero latency. */
+type FallbackLang = 'yue' | 'zh' | 'ja' | 'en';
+
+function asFallbackLang(lang?: string): FallbackLang {
+  if (lang === 'zh' || lang === 'ja' || lang === 'en') return lang;
+  return 'yue';
+}
+
+/** Stable seed so the same ask picks the same local joke / story / ditty. */
+function fallbackSeed(text: string): number {
+  let h = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    h = (Math.imul(h, 31) + text.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h);
+}
+
+/** A real short tale from the bundled public-domain bank (no parallel copy). */
+function localStory(lastUser: string, lang: FallbackLang): string {
+  const pool = talesForLength('short');
+  const tale = pool[fallbackSeed(lastUser) % pool.length] ?? pool[0]!;
+  return formatTaleForSpeech(tale, lang);
+}
+
+/**
+ * Last-resort reply that keeps the conversation alive at zero latency.
+ *
+ * Owner 2026-12-07 (third report of this shape): a content ask must never be
+ * answered with presence. Order:
+ *   1. performance → real local content (joke / dance / ditty / short tale)
+ *   2. information → real local time, or an honest line when live data is out
+ *   3. question    → honest "let me think" line, never "I'm here"
+ *   4. none        → the warm presence bank above
+ */
 export function localFallbackReply(lastUser: string, lang?: string): ClientChatResult {
   const hints = analyzeText(lastUser) as Record<string, number>;
-  // Owner 2026-12-07: 跳隻舞 must never answer 我喺度㗎 / 慢慢嚟. If the dance
-  // intent reaches this zero-latency lane, answer as a dance, not as silence.
-  if (detectMove(lastUser) === 'dance') {
-    return { reply: danceReplyLine(lang ?? 'yue'), emotionHints: hints };
+  const L = asFallbackLang(lang);
+  const intent = expectsConcreteAnswer(lastUser);
+  const seed = fallbackSeed(lastUser);
+
+  if (intent.kind === 'performance' && intent.performance) {
+    switch (intent.performance) {
+      case 'joke':
+        return {
+          reply: pickLocalJoke(L, seed),
+          emotionHints: { ...hints, joy: Math.max(hints.joy ?? 0, 0.72) },
+        };
+      // Owner 2026-12-07: 跳隻舞 must never answer 我喺度㗎 / 慢慢嚟.
+      case 'dance':
+        return { reply: danceReplyLine(L), emotionHints: hints };
+      case 'sing':
+        return {
+          reply: pickSong(L, seed).join(' '),
+          emotionHints: { ...hints, joy: Math.max(hints.joy ?? 0, 0.8) },
+        };
+      case 'story':
+        return {
+          reply: localStory(lastUser, L),
+          emotionHints: { ...hints, love: Math.max(hints.love ?? 0, 0.65) },
+        };
+    }
   }
-  const bank = FALLBACK_BANKS[lang ?? 'yue'] ?? FALLBACK_BANKS.yue!;
+
+  if (intent.kind === 'information') {
+    if (intent.information === 'time') {
+      return { reply: spokenWorldClock(L), emotionHints: hints };
+    }
+    return { reply: concreteWaitLine(intent.information === 'news' ? 'news' : 'weather', L), emotionHints: hints };
+  }
+
+  if (intent.kind === 'question') {
+    return { reply: concreteWaitLine('question', L), emotionHints: hints };
+  }
+
+  const bank = FALLBACK_BANKS[L] ?? FALLBACK_BANKS.yue!;
   const line = bank[(lastUser.length + bank.length) % bank.length]!;
   return { reply: line, emotionHints: hints };
 }
