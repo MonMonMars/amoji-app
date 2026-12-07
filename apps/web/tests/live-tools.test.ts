@@ -497,7 +497,8 @@ describe('gatherLiveContext', () => {
     expect(live.prompt).toMatch(/Place:\s*Hong Kong/);
     expect(live.prompt.toLowerCase()).not.toContain('browser location');
     expect(live.spoken).toContain('29度');
-    expect(live.spoken).not.toContain('香港'); // no city name in spoken weather
+    // Owner 2026-12-07: the resolved place is named FIRST, then the numbers.
+    expect(live.spoken).toMatch(/^Hong Kong，而家/);
     expect(live.spoken).toContain('落毛毛雨');
     expect(urls.some((u) => u.includes('geojs'))).toBe(false);
     expect(urls.some((u) => u.includes('forecast_days=4'))).toBe(true);
@@ -555,7 +556,10 @@ describe('gatherLiveContext', () => {
     expect(live.prompt).toMatch(/Place:\s*Ashburn/);
     expect(live.prompt.toLowerCase()).not.toMatch(/gps|coarse network|precise fix|may be wrong|accuracy/);
     expect(live.spoken).toContain('29°');
-    expect(live.spoken.toLowerCase()).not.toMatch(/gps|precise|network guess|may be wrong|accuracy|ashburn/);
+    // Owner 2026-12-07: the resolved place leads the reply; only GPS/accuracy
+    // wording stays out.
+    expect(live.spoken).toMatch(/^Ashburn/);
+    expect(live.spoken.toLowerCase()).not.toMatch(/gps|precise|network guess|may be wrong|accuracy/);
     expect(live.spoken.toLowerCase()).toMatch(/take care/);
     expect(live.spoken).toMatch(/umbrella|jacket|coat|layer|water|boots/i);
   });
@@ -578,9 +582,9 @@ describe('gatherLiveContext', () => {
     });
     expect(located).toBe(false);
     expect(live.prompt).toContain('Osaka');
-    // Spoken weather is degrees + condition + prep — city stays in the prompt only.
+    // Owner 2026-12-07: the resolved place leads the reply.
+    expect(live.spoken).toMatch(/^Osaka/);
     expect(live.spoken).toMatch(/29°/);
-    expect(live.spoken).not.toContain('Osaka');
   });
 
   it('reads local headlines from RSS', async () => {

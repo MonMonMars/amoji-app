@@ -126,9 +126,9 @@ describe('resolved location reaches both queries', () => {
     expect(weatherUrl).toContain('longitude=13.405');
     expect(live.prompt).toContain('Berlin');
     expect(live.prompt).not.toContain('Hong Kong');
-    // Spoken weather: degrees + condition + prep — city stays in the prompt only.
+    // Spoken weather: owner 2026-12-07 wants the resolved place named FIRST.
+    expect(live.spoken).toMatch(/^Berlin/);
     expect(live.spoken).toMatch(/12°/);
-    expect(live.spoken).not.toContain('Berlin');
     expect(live.spoken.toLowerCase()).toMatch(/take care/);
 
     clearLiveCache();
