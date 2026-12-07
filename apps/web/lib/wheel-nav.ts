@@ -204,15 +204,45 @@ export function rowWheelResult(box: RowBox, delta: number): { left: number; cons
   return { left, consumed: Math.abs(left - box.scrollLeft) >= 0.5 };
 }
 
+/** The scroll box a row wheel handler needs, plus the smooth-scroll style it toggles. */
+export type RowWheelTarget = RowBox & {
+  style: { scrollBehavior: string };
+};
+
 /**
  * Move a horizontal row instantly. The row uses CSS `scroll-behavior: smooth`
  * for its chevrons, but a wheel notch must land where the fingers expect it —
  * reading `scrollLeft` mid-animation would also make consecutive notches
  * under-advance.
  */
-export function setScrollLeftInstant(el: HTMLElement, left: number) {
+export function setScrollLeftInstant(el: RowWheelTarget, left: number) {
   const previous = el.style.scrollBehavior;
   el.style.scrollBehavior = 'auto';
   el.scrollLeft = left;
   el.style.scrollBehavior = previous;
+}
+
+/**
+ * Apply the row wheel policy to one event: a plain vertical notch moves the
+ * row sideways and is consumed; a sideways trackpad swipe, pinch zoom, or a
+ * notch the row cannot use is left to the browser.
+ *
+ * Returns true only when the event was consumed (and `preventDefault` called),
+ * so the page scrolls again the moment the row reaches either end.
+ *
+ * This is the same policy `HScrollRow` wires inline for the card strips; the
+ * demo phrase rail above the chat composer uses it through this helper so a
+ * PC mouse can reach the later chips too (owner 2026-12-07).
+ */
+export function handleRowWheel(
+  el: RowWheelTarget,
+  event: WheelLike & { preventDefault(): void },
+): boolean {
+  if (event.ctrlKey) return false; // pinch zoom is not a scroll
+  if (wheelAxis(event) !== 'vertical') return false; // native trackpad momentum stays
+  const result = rowWheelResult(el, wheelDelta(event));
+  if (!result.consumed) return false; // at an end: the page keeps scrolling
+  event.preventDefault();
+  setScrollLeftInstant(el, result.left);
+  return true;
 }

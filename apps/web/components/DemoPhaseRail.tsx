@@ -18,6 +18,7 @@ import {
   type DemoPhaseId,
 } from '../lib/demo-phase';
 import { loadPrefs, t } from '../lib/prefs';
+import { handleRowWheel } from '../lib/wheel-nav';
 
 const RAIL_ARIA: Record<string, string> = {
   en: 'Try what she can do',
@@ -113,6 +114,22 @@ export default function DemoPhaseRail({
       mo.disconnect();
     };
   }, [buttons]);
+
+  useEffect(() => {
+    // Owner 2026-12-07: on a PC the mouse wheel over this rail did nothing (or
+    // scrolled the page), so the later chips were unreachable. Treat a vertical
+    // notch like the card strips do: move the rail sideways while it can still
+    // move, then hand the notch back to the page at either end.
+    // `passive: false` is required for preventDefault. A sideways trackpad
+    // gesture is left native (same momentum as before), and touch is untouched.
+    const el = railRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      handleRowWheel(el, event);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   const arrow = (enabled: boolean) =>
     'fx-press-lite absolute top-[calc(50%-0.5rem)] z-30 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full ' +

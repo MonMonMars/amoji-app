@@ -1737,6 +1737,51 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-045 — The phrase rail above the chat text box must scroll with the PC mouse wheel
+
+- **Opened:** 2026-12-07
+- **Status:** shipped, awaiting phone
+- **Owner:** "the phase buttons at the chat room over the text box, please allow PC mouse scroll
+  to scroll them, Like the characters cards" (quoted verbatim).
+- **What was wrong.** The demo phrase rail (`components/DemoPhaseRail.tsx`) is the horizontal row of
+  chip buttons directly above the chat composer (`<DemoPhaseRail>` in `ChatPanel.tsx`, inside the
+  column that precedes the input). It scrolled by touch/pen drag and by the edge chevrons, but it had
+  no `wheel` listener, so on a desktop a vertical mouse notch fell through to the page: the page
+  moved and the later chips stayed out of reach. The character/background/voice card strips already
+  translate a vertical notch into horizontal movement (`lib/wheel-nav.ts` + `HScrollRow`/`ArcFan`).
+- **Changed:** `apps/web/lib/wheel-nav.ts` — new `handleRowWheel(el, event)` helper applying the
+  existing row policy (`wheelAxis` → `rowWheelResult` → `preventDefault` → `setScrollLeftInstant`),
+  plus a structural `RowWheelTarget` type used by `setScrollLeftInstant` so the helper is testable
+  without a DOM. `apps/web/components/DemoPhaseRail.tsx` — one `useEffect` adds the wheel listener
+  with `{ passive: false }` and removes it on unmount; no markup, role, label, focus or keyboard
+  change, and the existing pointer-drag/touch path is untouched. `HScrollRow`/`ArcFan` were **not**
+  modified (the helper is additive); no song/music, poke-rail, mic, voice-catalog or physics file was
+  touched.
+- **Behaviour:** a vertical notch moves the rail by the normalised wheel delta (line/page modes are
+  converted) and `preventDefault()` is called **only** when the rail can still move that way; at
+  either end the notch is handed back to the page, so the page keeps scrolling and the rail never
+  traps it. `deltaX` trackpad gestures, shift+wheel and pinch (`ctrl+wheel`) are left native, and
+  touch swipe is byte-for-byte the same code path.
+- **Tests:** new `apps/web/tests/demo-phase-rail-wheel.test.ts` = **13 passed** — deltaY > 0 / < 0
+  move `scrollLeft` and consume; line-mode normalisation; clamping at both ends; at the right end a
+  further deltaY > 0 does **not** call `preventDefault`; at the left end deltaY < 0 does not; the
+  reverse notch at an end is still consumed; no overflow is not consumed; deltaX and ctrl+wheel are
+  untouched; source wiring pins `passive: false`, listener removal, the touch/pointer path, and the
+  unchanged `role="group"`/`role="list"`/`aria-label`/`data-testid`.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npm test -- --run` = **494 files passed,
+  3877 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok (checked below). Revision
+  **`r2026-12-07.384`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`
+  (`var CACHE = 'amoji-r2026-12-07.384'`); `origin/main` was `.378` and `.379`–`.383` were already
+  claimed by in-flight branches. One full run hit a timing flake in `tests/ambient-no-hum.test.ts`
+  (an audio-scheduling assertion, untouched by this row); it passed alone and the next full run was
+  green. Live proof is added below after the Pages run (never claimed before it is green).
+- **Remains:** owner PC check — hover the mouse over the chip rail above the text box and turn the
+  wheel down: the later chips must come into view without the page jumping; at the right end the
+  page must start scrolling again. **Merged is not done** until that `ROW: J-045 … DEVICE: …` line
+  exists in `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -1752,3 +1797,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |
 | 2026-12-07 | Appended `J-044` (news today-only in Asia/Hong_Kong; one clean no-news line, no weekday fallback; renumbered from `J-043` after the poke row took that id on `origin/main`). Diagnosed the wrong date honestly: the clock was already HK-zoned at request time and does not reproduce at 01:22 HKT, so it was not a hardcoded/UTC/cache date; the actionable defect was the 3-day fallback and the gap intro. |
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
+| 2026-12-07 | Appended `J-045` (PC mouse wheel scrolls the phrase/demo rail above the chat text box; reuses the existing row wheel policy through a new shared `handleRowWheel` helper instead of a second implementation). The highest id on `origin/main` was `J-044`, so the next free number was `J-045`; in-flight branches had also drafted `J-045`/`J-046`, so this row is renumbered on merge if one of those lands first (same practice as `J-038`/`J-044`). |
