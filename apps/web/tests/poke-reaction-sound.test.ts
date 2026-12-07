@@ -308,9 +308,11 @@ describe('poke SFX is wired through one call site with the hit zone', () => {
     expect(page).toContain('setPokeZone(zone)');
   });
 
-  it('falls back to the owner zone table only when the default take is skipped', () => {
-    // J-036: the zone table still exists as the documented fallback, so a Skipped
-    // default take must hand the call back to it rather than to silence.
+  it('a skipped default take no longer falls back to the owner zone table', () => {
+    // Owner 2026-12-07: "all poke voice use number 2 for now". The old
+    // Skip→zone-table fallback is what pushed new characters onto deleted chip
+    // 13 (CMA00354), so chip 2 now answers a Skip too. The table stays only as
+    // the last-resort fallback for a gender with no chip-2 take.
     const store = new Map<string, string>();
     (globalThis as { localStorage?: Storage }).localStorage = {
       getItem: (k: string) => store.get(k) ?? null,
@@ -324,8 +326,10 @@ describe('poke SFX is wired through one call site with the hit zone', () => {
     const maleOh = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'male')!;
     store.set(CMA_REACTION_GALLERY_KEY, JSON.stringify({ [femaleOh.code]: 'skip', [maleOh.code]: 'skip' }));
     forgetCmaReactionPickCache();
-    expect(recordedPokeClip('female', 'chest')).toBe(RECORDED_POKE_ZONE.female.chest);
-    expect(recordedPokeClip('male', 'belly')).toBe(RECORDED_POKE_ZONE.male.chest);
+    expect(recordedPokeClip('female', 'chest')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'chest')).not.toContain('CMA00354');
+    expect(recordedPokeClip('male', 'belly')).toContain(maleOh.file);
+    expect(recordedPokeClip('male', 'belly')).not.toContain('CMA00318');
     resetCmaReactionPicks();
     forgetCmaReactionPickCache();
     delete (globalThis as { localStorage?: Storage }).localStorage;

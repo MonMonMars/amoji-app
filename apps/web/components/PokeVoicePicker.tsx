@@ -80,7 +80,7 @@ export default function PokeVoicePicker({
   const options = pokeVoiceOptionsFor(gender);
   const current = options.find((o) => o.code === selected) ?? null;
   const triggerLabel = current
-    ? `${t(lang, 'pokeVoiceTitle')} — ${optionLabel(lang, current)}`
+    ? `${t(lang, 'pokeVoiceTitle')} — ${current.n != null ? `#${current.n} ` : ''}${optionLabel(lang, current)}`
     : t(lang, 'pokeVoiceOpen');
 
   const choose = (code: string | null) => {
@@ -125,20 +125,36 @@ export default function PokeVoicePicker({
             {options.map((option) => {
               const label = optionLabel(lang, option);
               const isSelected = selected === option.code;
+              // Owner 2026-12-07: "add number to the voices … so I can tell you
+              // which one to keep". The rail number is repeated here, inside
+              // the same accessible name, so a number he reads on the rail is
+              // the number he reads in this list.
+              const numbered = option.n != null ? `#${option.n} ` : '';
               return (
                 <button
                   key={option.code}
                   type="button"
                   data-testid={`poke-voice-option-${option.code}`}
                   data-poke-voice-code={option.code}
+                  data-poke-voice-number={option.n ?? undefined}
                   aria-pressed={isSelected}
-                  aria-label={t(lang, 'pokeVoiceAria', { name: label })}
+                  aria-label={`${numbered}${t(lang, 'pokeVoiceAria', { name: label })}`}
                   onClick={() => choose(option.code)}
                   className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-[11px] leading-tight focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white ${
                     isSelected ? 'bg-sky-300/25 text-white' : 'text-white/75 hover:bg-white/10'
                   }`}
                 >
-                  <span>{label}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    {option.n != null && (
+                      <span
+                        data-poke-voice-number-badge={option.n}
+                        className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-sky-300/20 text-[9px] font-bold leading-none text-sky-100"
+                      >
+                        {option.n}
+                      </span>
+                    )}
+                    <span className="truncate">{label}</span>
+                  </span>
                   {option.added && <span className="text-[9px] text-amber-200/80">{t(lang, 'idlePickerNew')}</span>}
                 </button>
               );

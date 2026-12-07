@@ -190,10 +190,18 @@ export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): str
  * (`gasp`), drops 1/3/4/5, and carries four new voices (8–11) from the
  * 2026-12-02 pm batch.
  *
- * Owner 2026-12-06 round 2: 2/6/7/8 are kept byte-for-byte, 9 (`grunt`) is
- * deleted, 10/11 gain genuine female takes, and 12–15 are a new round. The rail
- * renders only the chips that have a take for the character's gender (see
- * `pokeVoiceChipsFor`), so a silent chip can no longer appear at all.
+ * Owner 2026-12-06 round 2: 9 (`grunt`) is deleted, 10/11 gain genuine female
+ * takes, and a new round follows. The rail renders only the chips that have a
+ * take for the character's gender (see `pokeVoiceChipsFor`), so a silent chip
+ * can no longer appear at all.
+ *
+ * Owner 2026-12-07: "for the poke voice on the right, delete 13, keep all
+ * others. please add number to the voices in side the Poke voice button on the
+ * right, so I can tell you which one to keep". Chip 13 (`smile`) is gone; the
+ * remaining chips keep their visual order and are numbered with no gaps (2…12).
+ * Starting at 1 would silently move the owner's "number 2" (the body-poke
+ * default) to number 1, so slot 1 stays retired with the chip he deleted on
+ * 2026-12-05.
  *
  * They are one-shot SFX, not sentences: the rail plays the clip directly and
  * never routes it through `speak()`. `n` is the owner-facing number and
@@ -204,7 +212,7 @@ export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): str
  * `POKE_LINES` still answers a body-hit poke; it is deliberately not deleted.
  */
 export interface PokeVoiceChip {
-  /** Owner-facing rail number (2, 6, 7, 8, 10, 11, 12–15 — not the list index). */
+  /** Owner-facing rail number (2…12 — not the list index). */
   n: number;
   /** Index into the rail's SFX list — the existing `pokeN`-style argument. */
   variant: number;
@@ -237,13 +245,21 @@ export function pokeVoiceChipsFor(gender: PokeReactionGender): readonly PokeVoic
  * The single "poke voice" — the reaction family a poke uses when no chip has
  * been picked.
  *
- * Owner 2026-12-05: "use either 2 or 7 for the poke voice." Chip 2 is `oh`,
- * chip 7 is `gasp`. `oh` was chosen because it is the most neutral reaction
- * and the least jarring when a poke fires repeatedly. The owner can switch to
- * gasp by changing this ONE string to `'gasp'`.
+ * Owner 2026-12-05: "use either 2 or 7 for the poke voice." Chip 2 is `oh`.
+ * `oh` was chosen because it is the most neutral reaction and the least jarring
+ * when a poke fires repeatedly. Owner 2026-12-07: "all poke voice use number 2
+ * for now" — this is the one family every character inherits, including cast
+ * added later; no per-character mapping exists or should be added.
  */
 export const POKE_VOICE_DEFAULT_FAMILY: PokeReactionFamily = 'oh';
 
 /** The default family's rail chip (variant index into `POKE_VOICE_CHIPS`). */
 export const POKE_VOICE_DEFAULT_VARIANT: number =
   POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY)?.variant ?? 0;
+
+/** The chip object the owner means by "number 2" — the body-poke answer. */
+export const POKE_VOICE_DEFAULT_CHIP: PokeVoiceChip | undefined =
+  POKE_VOICE_CHIPS[POKE_VOICE_DEFAULT_VARIANT];
+
+/** Owner-facing number of the body-poke default (2). */
+export const POKE_VOICE_DEFAULT_NUMBER: number = POKE_VOICE_DEFAULT_CHIP?.n ?? 0;

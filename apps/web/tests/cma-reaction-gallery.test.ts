@@ -298,7 +298,7 @@ describe('poke SFX inventory + selection → playback pool', () => {
     expect(path).toMatch(/CMA003\d+/);
   });
 
-  it('body poke stays on chip 2; Want does not rotate; Skip falls back', () => {
+  it('body poke stays on chip 2; Want does not rotate; Skip no longer downgrades', () => {
     const store = mockStorage();
     store.set(CMA_REACTION_GALLERY_KEY, '{}');
     forgetCmaReactionPickCache();
@@ -320,8 +320,10 @@ describe('poke SFX inventory + selection → playback pool', () => {
     expect(recordedPokeClip('female', 'head')).toContain(femaleOh.file);
     expect(recordedPokeClip('female', 'head')).toBe(recordedPokeClip('female', 'head'));
 
-    // Skip the body take itself → the gender's zone table, not a rotating Want.
+    // Owner 2026-12-07: a Skip must NOT downgrade the body answer — that
+    // fallback is how new characters kept landing on the deleted chip 13.
     setCmaReactionVerdict(femaleOh.code, 'skip');
-    expect(recordedPokeClip('female', 'head')).toContain('CMA00354');
+    expect(recordedPokeClip('female', 'head')).toContain(femaleOh.file);
+    expect(recordedPokeClip('female', 'head')).not.toContain('CMA00354');
   });
 });

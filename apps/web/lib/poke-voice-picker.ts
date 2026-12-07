@@ -2,14 +2,18 @@
 //
 // Owner 2026-12-05: "add the poke voice button to the chat room."
 //
-// The right-hand rail already PREVIEWS ten distinct reaction families for a
+// The right-hand rail already PREVIEWS eleven distinct reaction families for a
 // female character (POKE_REACTION_SFX: oh / huh / gasp / ah / argh / ow / ouch
-// / smile / giggle / ha), but a tap was fire-and-forget: nothing was remembered,
-// so a body poke still answered with the zone table in lib/voice-clips.ts. This
-// module is the missing half — a short, curated list the owner can pin, plus the
-// persisted choice. The in-room surface on this branch is the numbered rail
-// (`pokeVoiceChipsFor`); the optional overlay is not mounted while the rail owns
-// the corner.
+// / giggle / ha / um / wow), but a tap was fire-and-forget: nothing was
+// remembered, so a body poke still answered with the zone table in
+// lib/voice-clips.ts. This module is the missing half — a short, curated list
+// the owner can pin, plus the persisted choice. The in-room surface on this
+// branch is the numbered rail (`pokeVoiceChipsFor`); the optional overlay is
+// not mounted while the rail owns the corner.
+//
+// 2026-12-07: chip 13 (`smile`, CMA00354) was deleted by the owner. It is no
+// longer a picker option, so a stale `amoji.pokeVoice.v1` pin that says CMA00354
+// fails closed and the body falls back to rail chip 2 (`oh`).
 //
 // Rules (the same ones the poke SFX already lives by):
 //  - language-neutral only: every clip is `universal/{gender}` under
@@ -75,6 +79,12 @@ export interface PokeVoiceOption {
   file: string;
   gender: PokeVoiceGender;
   family: PokeVoiceFamily;
+  /**
+   * The owner-facing rail number this option sits on (2…12). Absent for an
+   * extra batch take that is not a rail chip, so the panel never invents a
+   * number the owner cannot see on the rail.
+   */
+  n?: number;
   /** Localized family label (prefs.ts STRINGS), when one exists. */
   labelKey?: StrKey;
   /**
@@ -108,7 +118,7 @@ const FAMILY_LABEL_KEY: Partial<Record<PokeVoiceFamily, StrKey>> = {
 
 /** New families whose labels did not exist in the prefs bank yet. */
 const FAMILY_LABEL_TEXT: Partial<Record<PokeVoiceFamily, Record<Lang, string>>> = {
-  smile: { en: 'Smile', yue: '笑住', zh: '笑一下', ja: 'にっこり' },
+  // `smile` was removed here with rail chip 13 on 2026-12-07.
   giggle: { en: 'Giggle', yue: '偷笑', zh: '偷笑', ja: 'くすっ' },
   ha: { en: 'Ha', yue: '哈哈', zh: '哈哈', ja: 'はっ' },
   um: { en: 'Um', yue: '嗯…', zh: '嗯…', ja: 'うーん' },
@@ -169,6 +179,9 @@ function railVoiceOption(
     file: take.file,
     gender,
     family: sfx.family,
+    // The number the owner sees inside the rail chip. The panel repeats it so
+    // "keep 7, delete 12" is unambiguous in both surfaces.
+    n: sfx.n,
     ...familyLabels(sfx.family),
     ...(NEW_BATCH_CODES.has(take.code) ? { added: '2026-12-02' as const } : {}),
   };
@@ -213,6 +226,15 @@ export function pokeVoiceOptionsFor(gender: PokeVoiceGender): readonly PokeVoice
 export function pokeVoiceOptionByCode(code: string | null | undefined): PokeVoiceOption | null {
   if (!code) return null;
   return OPTION_BY_CODE.get(code.trim()) ?? null;
+}
+
+/**
+ * The owner-facing rail number for a code, or null for an extra batch take that
+ * has no rail slot. `null` is honest: the panel does not invent a number the
+ * rail does not show.
+ */
+export function pokeVoiceNumberFor(code: string | null | undefined): number | null {
+  return pokeVoiceOptionByCode(code)?.n ?? null;
 }
 
 /** Playable path for a code, or null when it is not a shipped option. */

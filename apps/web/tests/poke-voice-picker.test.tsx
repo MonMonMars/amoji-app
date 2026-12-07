@@ -138,15 +138,46 @@ describe('poke voice list is real, distinct and short', () => {
       expect(n).toBeLessThanOrEqual(652);
     }
     // The 88 clips that were not copied must not be advertised.
-    expect(POKE_VOICE_OPTIONS.length).toBe(20);
-    // The rail now carries 12 female / 5 male takes; the picker adds the one
+    // 2026-12-07: chip 13 (`smile`) was deleted, so one rail take is gone too.
+    expect(POKE_VOICE_OPTIONS.length).toBe(19);
+    // The rail now carries 11 female / 5 male takes; the picker adds the one
     // uncatalogued female `ah` (CMA00621) and the two male extras whose
     // families are not rail chips (`yelp` CMA00565, `arrr` CMA00642).
-    expect(pokeVoiceOptionsFor('female').length).toBe(13);
+    expect(pokeVoiceOptionsFor('female').length).toBe(12);
     expect(pokeVoiceOptionsFor('male').length).toBe(7);
     // A male list never advertises a female recording.
     for (const o of pokeVoiceOptionsFor('male')) expect(o.file).toContain('_male_');
     for (const o of pokeVoiceOptionsFor('female')) expect(o.file).toContain('_female_');
+  });
+});
+
+describe('chip 13 is deleted and every row carries its rail number', () => {
+  it('never offers the deleted smile / CMA00354 option', () => {
+    expect(POKE_VOICE_OPTIONS.some((o) => o.code === 'CMA00354')).toBe(false);
+    expect(POKE_VOICE_OPTIONS.some((o) => o.file === 'CMA00354_universal_female_ouch_smile.mp3')).toBe(false);
+    expect(POKE_VOICE_OPTIONS.some((o) => o.family === ('smile' as never))).toBe(false);
+  });
+
+  it('stamps rail numbers 2…12 on the panel rows and their accessible names', () => {
+    const html = markup('en', 'female', true);
+    for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      expect(html, `panel number ${n}`).toContain(`data-poke-voice-number="${n}"`);
+      expect(html, `panel badge ${n}`).toContain(`data-poke-voice-number-badge="${n}"`);
+      expect(html, `panel aria ${n}`).toMatch(new RegExp(`aria-label="#${n} `));
+    }
+    // An extra batch take has no rail slot, so it must not invent a number.
+    const extra = pokeVoiceOptionsFor('female').find((o) => o.n == null)!;
+    expect(extra, 'there is an unnumbered extra take').toBeTruthy();
+    expect(html).toContain(`data-poke-voice-code="${extra.code}"`);
+  });
+
+  it('a stale pin to the deleted chip fails closed onto chip 2 (`oh`)', () => {
+    storage.setItem(POKE_VOICE_KEY, '"CMA00354"');
+    expect(loadPokeVoiceCode('female')).toBeNull();
+    expect(ownerPokeVoicePath('female')).toBeNull();
+    for (const zone of ['head', 'chest', 'arm', 'torso', 'default']) {
+      expect(recordedPokeClip('female', zone), zone).toContain('CMA00480_universal_female_oh.mp3');
+    }
   });
 });
 
@@ -259,6 +290,6 @@ describe('J-029 quarantine superseded — the rail is the in-room surface', () =
     expect(open).toContain('data-testid="poke-voice-trigger"');
     expect(open).toContain('data-testid="poke-voice-panel"');
     // Every option still resolves to a shipped clip.
-    expect(POKE_VOICE_OPTIONS.length).toBe(20);
+    expect(POKE_VOICE_OPTIONS.length).toBe(19);
   });
 });
