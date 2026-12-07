@@ -1778,9 +1778,17 @@ This table is a regenerated index, not the record. The numbered rows below are p
   gap that `tests/owner-job-ledger.test.ts` rejects (no-gap guard), so this row takes `J-045`;
   the other unmerged branches must renumber when they land (unmerged rows are renumbered
   routinely — see `J-035`/`J-044`).
-- **Remains:** owner phone check — open Settings, tap each Cantonese female voice: they must sound
-  like two different women. **Merged is not done** until that `ROW: J-045 … DEVICE: …` line
-  exists in `docs/PHONE_SMOKE.md`.
+- **Where it stands (not live):** commit `262fbbcb` on `cursor/yue-voices-dedupe-0340-0eac`,
+  pushed; the `ci.yml` run started for it was
+  [`47749107146`](https://github.com/MonMonMars/amoji-app/actions/runs/47749107146). `gh pr create
+  --fill` failed: `gh: To use GitHub CLI in automation, set the GH_TOKEN environment variable.`
+  (exit 4 — the machine is unauthenticated), so there is no PR, no merge and no Pages run. Live
+  `revision.txt` is still **`r2026-12-07.378`** and live `sw.js` still
+  `amoji-r2026-12-07.378`; this row must not be read as shipped until a PR exists and Pages is green.
+- **Remains:** open the PR (needs `gh auth login`), merge on green, confirm Pages, then the owner
+  phone check — open Settings, tap each Cantonese female voice: they must sound like two different
+  women. **Merged is not done** until that `ROW: J-045 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
 
 ---
 
