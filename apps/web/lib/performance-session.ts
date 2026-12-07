@@ -9,6 +9,7 @@ import {
   refreshPendingPerfDance,
   shouldStartDanceOnAudioPlaying,
   type PendingPerfDance,
+  type PerfBodyMotion,
 } from './dance-audio-gate';
 
 export type PerformancePhase = 'idle' | 'intro' | 'listen' | 'sing' | 'dance' | 'ending';
@@ -57,13 +58,28 @@ export function beginPerformanceSession(
   resolvedClip: PerformanceClip,
   holdMs: number,
   listenOnlyBed = false,
+  motion: PerfBodyMotion = kind === 'song' ? 'sing' : 'dance',
 ): void {
-  phase = listenOnlyBed ? 'listen' : kind === 'song' ? 'sing' : 'dance';
+  const bodyMotion: PerfBodyMotion = listenOnlyBed ? 'listen' : motion;
+  phase = listenOnlyBed
+    ? 'listen'
+    : bodyMotion === 'sing'
+      ? 'sing'
+      : bodyMotion === 'listen'
+        ? 'listen'
+        : 'dance';
   listenOnly = listenOnlyBed;
   clip = resolvedClip;
   pendingBody = listenOnlyBed
     ? null
-  : armPerfDance(kind === 'song' ? 'sing' : 'dance', holdMs, resolvedClip.id);
+    // `listen` travels through the dance gate (the bed is a dance-kind clip)
+    // but carries its own motion so ChatPanel can pick lib_C41.
+    : armPerfDance(
+        bodyMotion === 'sing' ? 'sing' : 'dance',
+        holdMs,
+        resolvedClip.id,
+        bodyMotion,
+      );
 }
 
 /** After `startLibraryPerformance` resolves the audible bed. */
@@ -83,7 +99,7 @@ export function takePendingBodyForPlaying(playingId: string): PendingPerfDance |
   if (!shouldStartDanceOnAudioPlaying(pendingBody, playingId)) return null;
   const arm = pendingBody;
   pendingBody = null;
-  phase = arm.bodyMove === 'sing' ? 'sing' : 'dance';
+  phase = arm.motion === 'sing' ? 'sing' : arm.motion === 'listen' ? 'listen' : 'dance';
   return arm;
 }
 

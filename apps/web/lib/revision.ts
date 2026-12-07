@@ -1412,7 +1412,19 @@
 //   a 今日 ask keeps only rows dated today in Asia/Hong_Kong, drops undated
 //   rows, and answers with one clean "今日暫時未有新聞。" instead of the old
 //   "no news today / today is 12月6號 / newest is 禮拜四" contradiction (J-044).
-export const APP_REVISION = 'r2026-12-07.378';
+// · Music / song / dance rail (owner 2026-12-07: "呢首叫 Soave long" was spoken
+//   aloud; 跳隻舞嚟睇下 answered 我喺度㗎 / 慢慢嚟 and never danced; songs and
+//   music came from nowhere he picked; "show a list of song buttons, music
+//   button at the chat room like poke voice, give each of them a number").
+//   One catalogue (`lib/music-rail-catalog.ts`) now carries the owner's own
+//   picks in his order — 3 sung songs, 4 listen tracks, 11 dance moves, 18
+//   numbered chips — with the sung-song title cleaned for speech (Soave, not
+//   "Soave long") and never invented. Motion is explicit: sing → the singing
+//   clip, listen → lib_C41 (his listening-to-music clip), dance → his dance
+//   pick (default C113). The chat rail + ≡ picker panel list every entry with
+//   its number and nothing is pre-deleted. 隻/只 classifiers now match, and a
+//   dance turn can never answer with the idle wait shape (J-037).
+export const APP_REVISION = 'r2026-12-07.379';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

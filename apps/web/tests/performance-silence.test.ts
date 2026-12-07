@@ -81,10 +81,13 @@ describe('a show announces itself before its bed starts', () => {
 
   it('the dance reply is spoken before the bed, not over it', () => {
     const dance = PANEL.slice(PANEL.indexOf("if (mv === 'dance' && !isListenOnlyPerformance())"));
-    const head = dance.slice(0, 500);
+    const head = dance.slice(0, 700);
     // The beginShow call must be complete (no trailing callback that speaks
-    // after the bed is already playing).
-    expect(head).toContain("detectMusicStyle(userText));");
+    // after the bed is already playing). 2026-12-07 adds the explicit dance
+    // motion argument; the call still closes with `);` before the reply.
+    expect(head).toContain("beginShow('dance'");
+    expect(head).toContain('detectMusicStyle(userText)');
+    expect(head).toContain("'dance');");
     expect(head).not.toMatch(/detectMusicStyle\(userText\),\s*\(\)\s*=>/);
   });
 });

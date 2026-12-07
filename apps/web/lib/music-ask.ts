@@ -53,14 +53,18 @@ const SELECT_RE =
   /\b(?:let\s+me\s+(?:choose|pick|select)|(?:i\s+)?want\s+to\s+(?:choose|pick|select)|(?:you\s+)?(?:choose|pick|select)\s+(?:a\s+)?(?:song|track|tune|genre)|what\s+(?:\w+\s+){0,3}(?:songs?|tracks?|tunes?|music|genres?)\s+(?:do\s+you\s+have|have\s+you|can\s+you)|(?:list|show(?:\s+me)?)\s+(?:the\s+)?(?:songs?|tracks?|tunes?|playlist|genres?|music)|pick\s+(?:one|a\s+song|a\s+track)|which\s+(?:song|track|tune))\b|選歌|选歌|揀歌|拣歌|選曲|选曲|選一首|选一首|讓我選|让我选|俾我揀|给我选|有咩歌|有什么歌|有哪些歌|列(?:一列|出)?(?:歌|曲)|曲を選|曲をえら|どれにする|なにがある|何がある|ジャンルを選|プレイリスト/i;
 
 const SING_RE =
-  /(唱歌|唱首歌|唱一首|唱k|一齊唱|一齐唱|唱吓|唱啊|唱啦|唱個|唱个|\bsing(?:ing)?\b|\bkaraoke\b|カラオケ|歌を歌|うたって)/i;
+  /(唱歌|唱首歌|唱首歌仔|唱隻歌|唱只歌|唱支歌|唱一首|唱番首|唱番隻|唱k|一齊唱|一齐唱|唱吓|唱吓歌|唱啊|唱啦|唱個|唱个|\bsing(?:ing)?\b|\bkaraoke\b|カラオケ|歌を歌|うたって)/i;
 
-/** Song bed, calm listen — not a sing performance (checked before SING_RE). */
+/**
+ * Owner 2026-12-07: 聽歌 / 播歌 is LISTENING, not singing. It used to fall
+ * through to `kind: 'song'` (lip-sync to the vocal bed). The listen-music
+ * motion (lib_C41) and a real catalogue track are the new contract.
+ */
 const LISTEN_SONG_RE =
-  /\b(?:listen\s+to\s+(?:a\s+)?song|hear\s+(?:a\s+)?song)\b|聽歌|听歌|聽首歌|听首歌|聽首曲|听首曲|播首歌俾我聽|放首歌俾我聽|歌を聴|曲を聴/i;
+  /\b(?:listen\s+to\s+(?:a\s+)?song|hear\s+(?:a\s+)?song)\b|聽歌|听歌|聽首歌|听首歌|聽首曲|听首曲|播歌|播隻歌|播只歌|播首歌俾我聽|放首歌俾我聽|歌を聴|曲を聴/i;
 
 const DANCE_RE =
-  /(跳舞|舞蹈|跳個舞|跳支舞|舞一段|\bdanc(?:e|ing)\b|ダンス|踊って|踊ろう)/i;
+  /(跳舞|舞蹈|跳隻舞|跳只舞|跳個舞|跳个舞|跳支舞|跳番隻舞|跳返隻舞|跳番支舞|跳下舞|跳吓舞|跳陣舞|跳阵舞|舞一段|\bdanc(?:e|ing)\b|ダンス|踊って|踊ろう)/i;
 
 /**
  * Explicit "I only want the audio" request. This is the ONE remaining way to
@@ -71,7 +75,7 @@ const LISTEN_ONLY_RE =
   /(?:\b(?:just|only)\s+listen\b|\blisten\s+only\b|\bno\s+dancing\b|\bdo\s*n[o']?t\s+dance\b|\bdon'?t\s+move\b|\bno\s+moves?\b|唔好跳|唔使跳|唔好郁|唔好动|淨係聽|净係听|只想聽|只想听|不要跳|不用跳|不用动|踊らないで|動かないで)/i;
 
 const MUSIC_RE =
-  /\b(?:play\s+(?:(?:some|a)\s+)?(?:music|song|track|tune)|put\s+on\s+(?:(?:some|a)\s+)?(?:music|song|track|tune)|play\s+(?:something|a\s+(?:song|track|tune))|listen\s+to\s+(?:(?:some|a)\s+)?(?:music|song)|(?:some\s+)?music\s+please)\b|播音樂|播音乐|放音樂|放音乐|播首歌|放首歌|播首|放首|來首|来首|播点|放点|音楽をかけ|音楽かけて|曲をかけ|聴かせて/i;
+  /\b(?:play\s+(?:(?:some|a)\s+)?(?:music|song|track|tune)|put\s+on\s+(?:(?:some|a)\s+)?(?:music|song|track|tune)|play\s+(?:something|a\s+(?:song|track|tune))|listen\s+to\s+(?:(?:some|a)\s+)?(?:music|song)|(?:some\s+)?music\s+please)\b|播歌|播隻歌|播只歌|播首歌|播啲音樂|播啲歌|播點音樂|播点音乐|播音樂|播音乐|放音樂|放音乐|放首歌|播首|放首|來首|来首|播点|放点|音楽をかけ|音楽かけて|曲をかけ|聴かせて/i;
 
 const YUE_GENRE_MUSIC_ASK_RE =
   /(?:有冇|有无|有咩|喂|餵)(?:.{0,16})?(?:音樂|音乐|歌|曲)|(?:有冇|有无).{0,12}(?:hip\s*[- ]?hop|hiphop|嘻哈|黑泡)/i;
@@ -133,9 +137,10 @@ export function resolveMusicAsk(text: string): MusicAskIntent {
   }
 
   if (wantsListenSong) {
-    // Owner 2026-11-23: listening to a song still performs it - lips move with
-    // the vocal bed and the body joins the beat. No calm listen-only idle.
-    return { mode: 'random', kind: 'song', style, matched: true };
+    // Owner 2026-12-07: 聽歌 / 播歌 is listening, NOT singing. Play a real
+    // catalogue track with the listen-music motion (lib_C41); never request
+    // the Sing clip. This supersedes the 2026-11-23 lip-sync default.
+    return { mode: 'random', kind: 'music', style, matched: true };
   }
 
   if (wantsSing || wantsDance || wantsMusic || genrePlay || yueGenreMusic) {

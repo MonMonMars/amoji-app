@@ -195,8 +195,10 @@ describe('demo-phase buttons', () => {
 
       const ls = resolveMusicAsk(demoPhasePrompt('listenSong', lang));
       expect(ls.matched).toBe(true);
-      expect(ls.kind).toBe('song');
+      // Owner 2026-12-07: 聽歌 is listening (lib_C41), not singing.
+      expect(ls.kind).toBe('music');
       expect(musicAskListenOnly(ls.kind, ls)).toBe(false);
+      expect(detectMove(demoPhasePrompt('listenSong', lang))).not.toBe('sing');
 
       const ss = resolveMusicAsk(demoPhasePrompt('singSong', lang));
       expect(ss.matched).toBe(true);

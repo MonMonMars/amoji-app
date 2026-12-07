@@ -47,7 +47,24 @@ describe('performance-session', () => {
     expect(shouldDeferClearOnBedStop()).toBe(true);
     const body = takePendingBodyForPlaying('so-001');
     expect(body?.bodyMove).toBe('sing');
+    expect(body?.motion).toBe('sing');
     expect(shouldDeferClearOnBedStop()).toBe(false);
+  });
+
+  it('listening music arms the listen motion, never the sing motion', () => {
+    // 播歌 / 聽歌: a dance-kind stream bed carries the listen body motion.
+    beginPerformanceSession('dance', stubClip('mv-069'), 97_000, false, 'listen');
+    const body = takePendingBodyForPlaying('mv-069');
+    expect(body?.bodyMove).toBe('dance');
+    expect(body?.motion).toBe('listen');
+    expect(getPerformanceSession().phase).toBe('listen');
+  });
+
+  it('dancing arms the dance motion', () => {
+    beginPerformanceSession('dance', stubClip('mv-079'), 91_000, false, 'dance');
+    const body = takePendingBodyForPlaying('mv-079');
+    expect(body?.motion).toBe('dance');
+    expect(getPerformanceSession().phase).toBe('dance');
   });
 
   it('syncPerformanceBed refreshes hold for async decode', () => {

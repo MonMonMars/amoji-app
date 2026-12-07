@@ -190,17 +190,20 @@ describe('listMusicPickOptions + offer line', () => {
     expect(resolveMusicAsk('play some music').listenOnly).toBeFalsy();
   });
 
-  it('listen-song asks resolve to a performed vocal bed (not calm idle)', () => {
+  it('listen-song asks resolve to a catalogue track with the listen motion', () => {
+    // Owner 2026-12-07: listening is not singing. 聽歌 / listen-to-a-song now
+    // resolves to a music (listen) ask, never to the singing path.
     expect(resolveMusicAsk('listen to a song')).toMatchObject({
       mode: 'random',
-      kind: 'song',
+      kind: 'music',
       matched: true,
     });
     expect(resolveMusicAsk('聽首歌')).toMatchObject({
-      kind: 'song',
+      kind: 'music',
       matched: true,
     });
     expect(resolveMusicAsk('聽首歌').listenOnly).toBeFalsy();
+    // 唱首歌 is still a SONG (sing) ask.
     expect(resolveMusicAsk('唱首歌俾我聽')).toMatchObject({
       kind: 'song',
       matched: true,
