@@ -1740,7 +1740,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-045 — Weather names the place first; every news ask is today-only in Hong Kong
 
 - **Opened:** 2026-12-07
-- **Status:** shipped, awaiting phone
+- **Status:** in progress
 - **Owner:** two asks, verbatim:
   1. "If you report the weather based on the user location, please say, the location first at the
      beginning of response:" — with the exchange `而家幾多度？` → `而家大約24度` / `體感大約28度` /
@@ -1802,7 +1802,14 @@ This table is a regenerated index, not the record. The numbered rows below are p
   `J-045` gap that `tests/owner-job-ledger.test.ts` rejects (no-gap guard), so this row takes
   `J-045`; the two unmerged branches must renumber when they land (unmerged rows are renumbered
   routinely — see `J-035`/`J-044`).
-- **Remains:** owner phone check — ask the weather and confirm the reply starts with his city (or
+- **Where it stands (not live):** commit `6ac7ed1a` on `cursor/live-info-0340-0eac`, pushed;
+  `ci.yml` run [`47720811070`](https://github.com/MonMonMars/amoji-app/actions/runs/47720811070) =
+  **success** (2m56s). `gh pr create --fill` failed: `To get started with GitHub CLI, please run:
+  gh auth login` (exit 4) — the machine is unauthenticated, so no PR, no merge, no Pages run. Live
+  `revision.txt` is still **`r2026-12-07.378`** and live `sw.js` still `amoji-r2026-12-07.378`;
+  this row must not be read as shipped until a PR exists and Pages is green.
+- **Remains:** open the PR (needs `gh auth login`), merge on green, confirm Pages, then the owner
+  phone check — ask the weather and confirm the reply starts with his city (or
   says the city is unknown); tap News on a day with no same-day story and confirm she says one clean
   `今日暫時未有新聞。` and stops, with no `禮拜X` item after it. **Merged is not done** until that
   `ROW: J-045 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
