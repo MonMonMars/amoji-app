@@ -1737,6 +1737,66 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-052 — Pre-chat gate: hear answers pressable, page top not clipped, final button says OK
+
+- **Opened:** 2026-12-07 (owner report 01:00 HKT; this row added the same day after verifying the
+  fix that shipped at 02:16 HKT).
+- **Status:** shipped, awaiting phone
+- **Owner:** "in the start up page, I can hear the sound, and want to press the "I can hear " button,
+  but both hear buttons not working, just grey and not allow to press. Secondly, the top of the page
+  got trimmed and only see the half of the language buttons and cannot see the top title, and third,
+  the bottom button, Enter the room to chat, sound like very dirty talk, please simply use ENTER or
+  NEXT or OK, button." (verbatim, 2026-12-07 01:00).
+- **What was wrong (three independent defects, all confirmed in the pre-fix tree):**
+  1. **Dead hear buttons.** `components/PreChatAudioGate.tsx` gated BOTH answers on
+     `const hearReady = soundTested && !playing` (`disabled={!hearReady}`). `soundTested` only
+     flipped after the entire `testVoiceChain()` fallback chain returned — one tier at a time,
+     each with a 28–32 s timeout. A tier could be audibly playing while that flag was still false,
+     so he could hear the sample and still see both buttons grey and inert. The flag, not the
+     microphone, was the mistake.
+  2. **Clipped top.** The page was `className="fx-page flex min-h-dvh items-center justify-center …
+     px-5 py-8"`. A flex row that centres a card taller than a short viewport overflows ABOVE the
+     scroll origin; the title and the top half of the language row sat at negative y and could not
+     be scrolled to.
+  3. **Lewd-sounding final button.** `lib/prefs.ts` `preChatEnterChat` was `Enter chat room` /
+     `入傾偈房` / `进入聊天室` / `チャットに入る`.
+- **Changed:** shipped in `25589d81`, merged by PR #725 as `56b6855e`; this row records it because
+  that commit carried no ledger row.
+  - `hearAnswersEnabled({ started, playing, soundTested, mic })` returns `started`; `hearArmed` is
+    set synchronously in `playSample()` before the first `await`, and both answer buttons read
+    `disabled={!hearReady}`. The mic/probe verdict cannot disable them, and a confirmed
+    `heard === 'yes'` also counts for `speakerOk`.
+  - The page uses Tailwind `items-center-safe` (`align-items: safe center`, so an overflowing card
+    falls back to flex-start) plus safe-area top padding and a notch-aware back button; `min-h-dvh`
+    is kept.
+  - `preChatEnterChat` is `OK` in all four locales (en / yue / zh / ja) and is whitelisted in the
+    string-table hygiene test. No other gate string changed.
+- **Tests:** `tests/pre-chat-gate-fixes.test.tsx` (8) pins the helper (armed by the tap, not the
+  probe; mic states cannot disable; pre-tap still off), the arm-before-await ordering, the
+  no-`items-center` source shape, safe-area padding, and `OK` in every locale;
+  `tests/string-table-hygiene.test.ts` and `tests/pre-chat-audio-gate-stop.test.tsx` stay green.
+- **Evidence:** live `r2026-12-07.378` (`npm run verify:live` = OK); the deployed `/chat` chunk
+  `6165-189e2e82db7164f3.js` contains `pre-chat-hear-yes`, `items-center-safe` and the gate.
+  Rendered DOM at 390×680: title top 53 px, language row top 251 px; at 640×360: title top 53 px,
+  language row top 231 px, `scrollWidth` 630 ≤ 640, and the OK button is fully in view after
+  scrolling (top 291 / bottom 339). With the sound test in flight (`data-playing="1"`), both hear
+  buttons report `disabled=false` and opacity 1. On `e9f40e1d`: `npx tsc --noEmit` = exit 0; full
+  `npm test -- --run` = **493 files passed, 3864 passed, 8 skipped**;
+  `node scripts/check-repo-hygiene.mjs` = ok (45 tracked package paths, no risky junctions).
+- **Revision:** no new stamp. The fix shipped inside `r2026-12-05.377`; `origin/main` is now
+  `r2026-12-07.378`; this row is documentation only. `r2026-12-07.379` is claimed by the in-flight
+  `cursor/owner-batch-0340-0eac` batch, so it was not touched.
+- **Remains:** owner phone check — on the start-up gate, tap the sound test and press "yes" while
+  it is still speaking; confirm the title and every language chip are visible on a short screen and
+  the final button reads `OK`. **Merged is not done** until that phone row exists.
+  **Numbering risk:** `origin/main` ends at `J-044`, while the unpushed
+  `cursor/owner-batch-0340-0eac` worktree holds `J-045`–`J-051` and revision `.379`; `J-052` is the
+  first id above that batch. Until the batch lands this file has a gap and
+  `tests/owner-job-ledger.test.ts` reports it — merge this row only after (or renumber with) that
+  batch.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -1752,3 +1812,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |
 | 2026-12-07 | Appended `J-044` (news today-only in Asia/Hong_Kong; one clean no-news line, no weekday fallback; renumbered from `J-043` after the poke row took that id on `origin/main`). Diagnosed the wrong date honestly: the clock was already HK-zoned at request time and does not reproduce at 01:22 HKT, so it was not a hardcoded/UTC/cache date; the actionable defect was the 3-day fallback and the gap intro. |
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
+| 2026-12-07 | Appended `J-052` to record the three gate defects the owner reported at 01:00 — the hear answers were gated on `soundTested`, the flex-centred page clipped its own top, and the final button said "Enter chat room" — after verifying the fix already shipped in `25589d81` / PR #725 (`r2026-12-05.377`) and is live in `.378`. No product code was re-shipped; `.379` is held by the owner-batch. The row sits at `J-052`, above that batch's `J-045`–`J-051`; the transient ledger gap is stated in its Remains. |
