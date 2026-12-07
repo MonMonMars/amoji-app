@@ -1778,9 +1778,11 @@ This table is a regenerated index, not the record. The numbered rows below are p
   gap that `tests/owner-job-ledger.test.ts` rejects (no-gap guard), so this row takes `J-045`;
   the other unmerged branches must renumber when they land (unmerged rows are renumbered
   routinely — see `J-035`/`J-044`).
-- **Where it stands (not live):** commit `262fbbcb` on `cursor/yue-voices-dedupe-0340-0eac`,
-  pushed; the `ci.yml` run started for it was
-  [`47749107146`](https://github.com/MonMonMars/amoji-app/actions/runs/47749107146). `gh pr create
+- **Where it stands (not live):** commits `262fbbcb` and the ledger-only `a113a943` on
+  `cursor/yue-voices-dedupe-0340-0eac`, pushed; their `ci.yml` runs
+  [`47749107146`](https://github.com/MonMonMars/amoji-app/actions/runs/47749107146) and
+  [`47750327805`](https://github.com/MonMonMars/amoji-app/actions/runs/47750327805) both completed
+  **success**. `gh pr create
   --fill` failed: `gh: To use GitHub CLI in automation, set the GH_TOKEN environment variable.`
   (exit 4 — the machine is unauthenticated), so there is no PR, no merge and no Pages run. Live
   `revision.txt` is still **`r2026-12-07.378`** and live `sw.js` still
