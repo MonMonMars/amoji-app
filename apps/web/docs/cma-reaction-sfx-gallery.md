@@ -40,19 +40,27 @@
   |---|--------|-------------|-----------|
   | 2 | oh | `CMA00480` `CMA00480_universal_female_oh.mp3` | `CMA00560` `CMA00560_universal_male_oh.mp3` |
   | 6 | huh | `CMA00496` `CMA00496_universal_female_huh.mp3` | `CMA00498` `CMA00498_universal_male_huh.mp3` |
-  | 7 | gasp | `CMA00483` `CMA00483_universal_female_gasp.mp3` | — (silent) |
-  | 8 | ah | `CMA00557` `CMA00557_universal_female_ah.mp3` | — (silent) |
-  | 9 | grunt | `CMA00624` `CMA00624_universal_female_grunt.mp3` | — (silent) |
-  | 10 | argh | — (silent) | `CMA00645` `CMA00645_universal_male_argh.mp3` |
-  | 11 | ow | — (silent) | `CMA00561` `CMA00561_universal_male_ow.mp3` |
+  | 7 | gasp | `CMA00483` `CMA00483_universal_female_gasp.mp3` | — |
+  | 8 | ah | `CMA00557` `CMA00557_universal_female_ah.mp3` | — |
+  | 10 | argh | `CMA00469` `CMA00469_universal_female_arrr.mp3` | `CMA00645` `CMA00645_universal_male_argh.mp3` |
+  | 11 | ow | `CMA00500` `CMA00500_universal_female_ouch.mp3` | `CMA00561` `CMA00561_universal_male_ow.mp3` |
+  | 12 | ouch | `CMA00623` `CMA00623_universal_female_ouch.mp3` | `CMA00566` `CMA00566_universal_male_ouch.mp3` |
+  | 13 | smile | `CMA00354` `CMA00354_universal_female_ouch_smile.mp3` | — |
+  | 14 | giggle | `CMA00364` `CMA00364_universal_female_ouch_giggle_full.mp3` | — |
+  | 15 | ha | `CMA00350` `CMA00350_universal_female_ouch_ha.mp3` | — |
 
-  Deleted from the rail: chips 1 `ouch`, 3 `what`, 4 `yelp`, 5 `arrr` (their old files stay
-  in the catalog for body-zone playback). `CMA00565` (male yelp), `CMA00566` (male ouch),
-  `CMA00642` (male arrr) and `CMA00623` (female ouch) are catalogued but deliberately not
-  chips, because their families are the deleted ones. `CMA00621` is a second female `ah`
-  take — same family as chip 8, so it is gallery-only rather than a duplicate button.
-  A gender with no take is **silent**, never the other gender's recording (owner
-  2026-12-05: "Skip that sound for male characters entirely").
+  Owner 2026-12-06 round 2: "2, 6,7,8 sound good. Keep them. 9 sound bad. Delete 9.
+  10,11 have no sound. Please add another round". Chip 9 (`grunt` `CMA00624`) is deleted
+  from the rail and from the catalog; the MP3 stays on disk. 10/11 were male-only and
+  therefore silent on the female character the owner tests: they now have genuine female
+  takes (`CMA00469` is the "Arggh! take3 argh" recording catalogued as `arrr`; `CMA00500`
+  is the "ow voice 1" recording catalogued as `ouch`). New chips 12–15 are distinct
+  families; 13–15 are female-only because the gallery has no male smile/giggle/ha.
+
+  A chip with no take for the character's gender is **not rendered** (`pokeVoiceChipsFor`),
+  never a silent button and never the other gender's recording (owner 2026-12-05:
+  "Skip that sound for male characters entirely"). The right rail scrolls now: ten
+  female chips no longer fit the 360 px band on a 320×568 phone.
 
   These are SOUNDS, not sentences: never route them through `speak()`. Body-hit pokes keep
   the spoken `POKE_LINES` bank (7 zone-agnostic lines) in `lib/poke-speech.ts`.

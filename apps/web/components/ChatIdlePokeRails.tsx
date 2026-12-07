@@ -18,7 +18,9 @@
 //
 // Owner 2026-12-05 (J-031): the left rail is 25 chips — 1–7 new poses, 8/9 the
 // two he kept (`lib_C158` Street / `lib_C159` ShowOff), 10–25 sixteen more.
-// 25 × 44 px does not fit a phone band, so the column scrolls vertically
+// Owner 2026-12-06 (J-039): his old rail 9 and 10 return at 10/11 (Relaxed
+// standing / Settled) and the rest shift up two, so the column carries 27
+// chips. 27 × 44 px does not fit a phone band, so the column scrolls vertically
 // (`overflow-y-auto`, 44 px tap targets unchanged). A 10 px bottom fade is the
 // only "there is more below" cue; without it the invisible scrollbar made the
 // first screen look like the whole list.
@@ -34,8 +36,9 @@
 // nothing to disable.
 
 import { CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
+import type { PokeReactionGender } from '../lib/cma-reaction-gallery';
 import { listIdlePickerRows } from '../lib/idle-chat-picker';
-import { POKE_VOICE_CHIPS, POKE_VOICE_DEFAULT_FAMILY } from '../lib/poke-speech';
+import { pokeVoiceChipsFor, POKE_VOICE_DEFAULT_FAMILY } from '../lib/poke-speech';
 import { t, type Lang } from '../lib/prefs';
 
 /** Mirrors `railHitPx` / `railChipPx` in chat-rails-geometry.ts. */
@@ -57,28 +60,48 @@ const columnStyle = {
 const idleColumnStyle = {
   ...columnStyle,
   bottom: `calc(${CHAT_RAIL_METRICS.bottomClearPx}px + ${HIT_SIZE} + 8px + env(safe-area-inset-bottom, 0px))`,
-  // J-031: 25 chips overflow the band on every phone, and the scrollbar is
+  // J-039: 27 chips overflow the band on every phone, and the scrollbar is
   // hidden. Fade the last 10 px so the owner can tell there is more below.
   // Kept above the visible chip's bottom edge so a chip at rest never dims.
   maskImage: 'linear-gradient(to bottom, #000 0, #000 calc(100% - 10px), transparent 100%)',
   WebkitMaskImage: 'linear-gradient(to bottom, #000 0, #000 calc(100% - 10px), transparent 100%)',
 } as const;
 
+/**
+ * Right (poke) column. It stayed non-scrolling while it carried seven chips;
+ * the owner's 2026-12-06 "another round" makes it ten for a female character,
+ * and 10 × 40 px no longer fits the 360 px band on a 320×568 phone. It now
+ * scrolls with the same 44 px tap targets and the same 10 px bottom fade as the
+ * left rail. No chip is dropped or shrunk to make it fit.
+ */
+const pokeColumnStyle = {
+  ...columnStyle,
+  maskImage: 'linear-gradient(to bottom, #000 0, #000 calc(100% - 10px), transparent 100%)',
+  WebkitMaskImage: 'linear-gradient(to bottom, #000 0, #000 calc(100% - 10px), transparent 100%)',
+} as const;
+
 export default function ChatIdlePokeRails({
   lang,
+  gender,
   pinnedClipId,
   onPick,
   onAuto,
   onPokeVoice,
 }: {
   lang: Lang;
+  /** The character on stage — selects which recorded takes are visible. */
+  gender: PokeReactionGender;
   pinnedClipId: string | null;
   onPick: (clipId: string) => void;
   onAuto: () => void;
-  /** `variant` is the index into the 7 reaction-SFX families on the rail. */
+  /** `variant` is the index into the full reaction-SFX list (not the filtered one). */
   onPokeVoice: (variant: number) => void;
 }) {
   const rows = listIdlePickerRows();
+  // A chip with no take for this gender is NOT rendered (owner 2026-12-06:
+  // "10,11 have no sound. Please …"). Availability is the fix; the clip is
+  // still never borrowed from the other gender.
+  const pokeChips = pokeVoiceChipsFor(gender);
 
   return (
     <div data-testid="chat-rails" className="pointer-events-none absolute inset-0 z-20">
@@ -158,25 +181,31 @@ export default function ChatIdlePokeRails({
         })}
       </div>
 
-      {/* RIGHT — poke voice. Seven chips, one distinct recorded reaction
-          family each (oh / huh / gasp / ah / grunt / argh / ow), so no two
-          buttons can sound the same. Owner 2026-12-05: "keep 2 , 6, 7 … and
-          delete others, and move in new poke voice for me to select" — the
-          numbers are 2/6/7 plus the four new 8–11, and the deleted 1/3/4/5 are
-          gone. A chip with no recording for the current character's gender is
-          silent by decision (`takes` in POKE_REACTION_SFX); it is not a bug.
-          NON-SCROLLING: seven chips still fit the rail band even on a 320×568
-          phone (7 × 40 px = 280 px inside a 360 px band), so this group stays
-          deliberately NOT a scroll container. Only the left rail may scroll
-          (J-031: it carries 25 chips). */}
+      {/* RIGHT — poke voice. One distinct recorded reaction family per chip,
+          so no two buttons can sound the same. Owner 2026-12-05: "keep 2 , 6, 7
+          … and delete others, and move in new poke voice for me to select."
+          Owner 2026-12-06 round 2: keep 2/6/7/8, delete 9, make 10/11 sound on
+          a female character, and add 12–15.
+          Owner 2026-12-07: "delete 13, keep all others. please add number to
+          the voices inside the Poke voice button … so I can tell you which one
+          to keep." Chip 13 (`smile`) is gone; the rest keep their visual order
+          and are numbered with no gaps (2…12 — chip 2 stays the body-poke
+          anchor; see POKE_REACTION_SFX). The number IS the chip face and is
+          also in the aria-label, so the owner can say "keep 7, delete 12".
+          `pokeVoiceChipsFor(gender)` means a chip with no recording for the
+          character's gender is never rendered — the old "silent chip" bug is
+          structurally impossible. It SCROLLS now: eleven female chips no longer
+          fit the 360 px band on a 320×568 phone, and no chip may be dropped or
+          shrunk. */}
       <div
         data-testid="chat-rails-poke"
+        data-poke-rail-gender={gender}
         role="group"
         aria-label={t(lang, 'chatRailsGroupPoke')}
-        className="pointer-events-auto absolute flex flex-col items-center overflow-visible"
-        style={{ ...columnStyle, right: 'env(safe-area-inset-right, 0px)' }}
+        className="chat-rail-scroll pointer-events-auto absolute flex flex-col items-center overflow-y-auto overscroll-contain"
+        style={{ ...pokeColumnStyle, right: 'env(safe-area-inset-right, 0px)' }}
       >
-        {POKE_VOICE_CHIPS.map((chip) => {
+        {pokeChips.map((chip) => {
           const label = t(lang, 'chatRailsPokeAria', { n: String(chip.n) });
           return (
             <button
@@ -184,6 +213,7 @@ export default function ChatIdlePokeRails({
               type="button"
               data-testid={`chat-rail-poke-${chip.n}`}
               data-poke-rail-chip={chip.n}
+              data-poke-number={chip.n}
               data-poke-variant={chip.variant}
               data-poke-family={chip.family}
               data-poke-voice-default={chip.family === POKE_VOICE_DEFAULT_FAMILY ? '1' : undefined}
@@ -195,6 +225,7 @@ export default function ChatIdlePokeRails({
             >
               <span
                 aria-hidden
+                data-poke-number-badge={chip.n}
                 style={{ width: CHIP_SIZE, height: CHIP_SIZE }}
                 className="flex items-center justify-center rounded-md border border-sky-200/25 bg-black/35 text-[10px] font-bold leading-none text-sky-100/85"
               >

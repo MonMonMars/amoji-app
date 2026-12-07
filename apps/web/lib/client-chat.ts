@@ -73,6 +73,8 @@
 //    a small verified-working model set with a per-(host, model) cooldown — a
 //    second message inside 30s still reaches OVH through a DIFFERENT model.
 import { analyzeText } from '@amoji/emotion-core';
+import { danceReplyLine } from './dance-reply';
+import { detectMove } from './moves';
 import { BASE_SYSTEM, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
 import { brainBodyExtras, markBrainDead, pickBrain, type BrainSpec } from './brain';
 import { cleanForDisplay, scrubLiveFactsSpoken, stripLaughTokens } from './speak-text';
@@ -732,9 +734,14 @@ const FALLBACK_BANKS: Record<string, string[]> = {
 
 /** Last-resort reply that keeps the conversation alive at zero latency. */
 export function localFallbackReply(lastUser: string, lang?: string): ClientChatResult {
+  const hints = analyzeText(lastUser) as Record<string, number>;
+  // Owner 2026-12-07: 跳隻舞 must never answer 我喺度㗎 / 慢慢嚟. If the dance
+  // intent reaches this zero-latency lane, answer as a dance, not as silence.
+  if (detectMove(lastUser) === 'dance') {
+    return { reply: danceReplyLine(lang ?? 'yue'), emotionHints: hints };
+  }
   const bank = FALLBACK_BANKS[lang ?? 'yue'] ?? FALLBACK_BANKS.yue!;
   const line = bank[(lastUser.length + bank.length) % bank.length]!;
-  const hints = analyzeText(lastUser) as Record<string, number>;
   return { reply: line, emotionHints: hints };
 }
 

@@ -34,7 +34,7 @@ describe('speak() is silent while a performance bed is audible', () => {
     // The gate must return before the line is queued.
     const gate = body.indexOf('isLibraryClipAudible()');
     expect(gate).toBeGreaterThan(-1);
-    expect(body.indexOf('lineQueue.enqueue')).toBeGreaterThan(gate);
+    expect(body.indexOf('enqueueSpeechJob')).toBeGreaterThan(gate);
   });
 
   it('a line that must be heard makes room instead of being dropped', () => {
@@ -52,7 +52,7 @@ describe('speak() is silent while a performance bed is audible', () => {
     // whenever this gate kept the old `!opts?.resumable`-only test.
     expect(branch).toMatch(/if \(!opts\?\.resumable && !opts\?\.mustBeHeard\) \{[\s\S]{0,240}return;/);
     expect(branch).toContain('endPerformanceMusic()');
-    expect(body.indexOf('endPerformanceMusic()')).toBeLessThan(body.indexOf('lineQueue.enqueue'));
+    expect(body.indexOf('endPerformanceMusic()')).toBeLessThan(body.indexOf('enqueueSpeechJob'));
   });
 
   it('stops typing over the show for a real user turn', () => {
@@ -81,10 +81,13 @@ describe('a show announces itself before its bed starts', () => {
 
   it('the dance reply is spoken before the bed, not over it', () => {
     const dance = PANEL.slice(PANEL.indexOf("if (mv === 'dance' && !isListenOnlyPerformance())"));
-    const head = dance.slice(0, 500);
+    const head = dance.slice(0, 700);
     // The beginShow call must be complete (no trailing callback that speaks
-    // after the bed is already playing).
-    expect(head).toContain("detectMusicStyle(userText));");
+    // after the bed is already playing). 2026-12-07 adds the explicit dance
+    // motion argument; the call still closes with `);` before the reply.
+    expect(head).toContain("beginShow('dance'");
+    expect(head).toContain('detectMusicStyle(userText)');
+    expect(head).toContain("'dance');");
     expect(head).not.toMatch(/detectMusicStyle\(userText\),\s*\(\)\s*=>/);
   });
 });
@@ -95,11 +98,12 @@ describe('a poke during a show keeps the show and only adds the impact', () => {
     const burstEnd = VOICE.indexOf('export function playLaughBurst');
     expect(burstStart).toBeGreaterThan(-1);
     const burst = VOICE.slice(burstStart, burstEnd);
-    // Owner 2026-11-29: a poke must not derail what she is doing. The bed is
-    // part of "she is busy", so the impact takes the overlay channel instead.
+    // Owner 2026-11-29: a poke must not derail what she is doing. A bed is
+    // music, not her talking, so the impact goes out over it; since
+    // 2026-12-07 it takes priority over SPOKEN lines and resumes the reply.
     expect(burst).not.toContain('endPerformanceMusic');
     expect(burst).toContain('isLibraryClipAudible');
-    expect(burst).toContain('playVoiceClipOverlay');
+    expect(burst).toContain('playPokeSfxPriority');
   });
 
   it('only the idle path speaks, and it is a must-heard line', () => {

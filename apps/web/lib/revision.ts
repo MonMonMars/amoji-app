@@ -1356,8 +1356,78 @@
 // · News: the spoken tell is now an extractive summary with a character budget,
 //   not the feed body read aloud (owner 2026-12-05).
 // · Owner job ledger + operating rules recorded in docs, with a parity test.
+// · Poke right rail round 2 (owner 2026-12-06): chip 9 deleted; 10 `argh` and
+//   11 `ow` got genuine female takes so they stop being silent on a female
+//   character; new chips 12 `ouch`, 13 `smile`, 14 `giggle`, 15 `ha`. A chip
+//   with no take for the character's gender is no longer rendered, so a silent
+//   chip is structurally impossible; the rail scrolls the ten female chips.
 //   No service-worker logic change; CACHE moves so returning clients re-fetch.
-export const APP_REVISION = 'r2026-12-05.369';
+// · Poke voice felt late (owner 2026-12-06: "a bit delayed according to the poke
+//   move"). The recordings were not the cause — chip 2 female answers 10 ms
+//   after its first byte — so the rail now silently preloads the on-stage
+//   gender's takes on chat mount / character change, and a tap reuses that
+//   element instead of fetching and decoding at tap time. Nine takes that did
+//   have >30 ms of inaudible lead-in were trimmed (see ledger J-039).
+// · Left idle rail (owner 2026-12-06: "Please give me back the previous 9 and
+//   10"). His old Relaxed standing / Settled return at 10/11; Street stays 8 and
+//   ShowOff stays 9, and the J-031 chips 10-25 shift to 12-27 with none dropped.
+//   No service-worker logic change; CACHE moves so returning clients re-fetch.
+// · Mic rewrite (owner 2026-12-06: "The mic still not working." / "It works
+//   before but not working now. It must be your programming problem"). One
+//   state machine (`lib/mic-machine.ts`) replaces the competing `listening`,
+//   `micDismissed`, `micIssue` and `micModeRef` booleans, so the orb can never
+//   glow while inert and a failure can never latch the button off.
+//   `getUserMedia` runs synchronously inside the tap, after
+//   `releaseMicCaptureNow()` so a lingering Silero stream cannot cause
+//   DeviceInUse. A hard desktop-Chrome block now names
+//   chrome://settings/content/microphone and the Windows privacy toggle, and
+//   the door renders in place instead of marking audio ready with no gesture.
+// · A poke no longer overlaps the talking (owner 2026-12-07: "the poke voice now
+//   overlap with the talking, please show the poke first and continue the
+//   talking after the poke voice. never over lap"). A poke (rail chip or body
+//   touch) now CUTS the line she is on first, plays the impact alone, and then
+//   continues the same reply in order — the interrupted sentence restarts from
+//   its own start, queued sentences follow, nothing is duplicated or dropped,
+//   and a second tap still resumes exactly once after the last clip. Mute or
+//   leaving the room drops the resume instead of talking into the wrong
+//   context, and a clip that never reports its end cannot wedge the queue
+//   (ledger J-043). No service-worker logic change; CACHE moves so returning
+//   clients re-fetch.
+// · A spoken poke response is throttled (owner 2026-12-06: "around 5 pokes
+//   result one poke response phase … count again after 20 seconds"). Pokes 1–4
+//   of a run stay silent, poke 5 speaks once, and the run restarts after 20 s
+//   without a poke. The right-rail SFX and the body recoil stay unthrottled
+//   (ledger J-045).
+// · Start-up gate (owner 2026-12-07: both "I can hear" buttons grey and dead;
+//   "the top of the page got trimmed"; "the bottom button, Enter the room to
+//   chat, sound like very dirty talk ... simply use ENTER or NEXT or OK").
+//   The two hear answers were gated on the WHOLE TTS fallback chain settling,
+//   so a tier that played audibly but never fired `ended` after Chrome switched
+//   the output for the mic left both disabled for a minute or more (a blocked
+//   mic never gated them, but it made the page look broken). They now arm in
+//   the sample tap, and a confirmed "I can hear it" also clears the false
+//   sound-failed hint. The page safe-centers a tall child instead of clipping
+//   the title and half the language row above the scroll origin, with
+//   safe-area padding for the notch. The final button is `OK` in en / yue / zh
+//   / ja (ledger J-044). No service-worker logic change; CACHE moves so
+//   returning clients re-fetch.
+// · News today-only (owner 2026-12-07: "The news button response very weird, I
+//   prefer today news only.  no old news."). One HK clock
+//   (`lib/news-freshness.ts`) now feeds both the spoken date and the window;
+//   a 今日 ask keeps only rows dated today in Asia/Hong_Kong, drops undated
+//   rows, and answers with one clean "今日暫時未有新聞。" instead of the old
+//   "no news today / today is 12月6號 / newest is 禮拜四" contradiction (J-044).
+// · Owner batch 2026-12-07 (one merge, `.379`): numbered music/song/dance rail
+//   (18 entries); poke rail 2…12 with chip 13 deleted and body poke always chip
+//   2; weather names the resolved place first; Cantonese second female voice
+//   routed to her own neural speaker (no voices deleted); chest bounce larger,
+//   symmetric clamp, returns to rest; phrase rail scrolls with the PC wheel.
+// · A spoken poke response is throttled (owner 2026-12-06: "around 5 pokes
+//   result one poke response phase … count again after 20 seconds"). Pokes 1–4
+//   of a run stay silent, poke 5 speaks once, and the run restarts after 20 s
+//   without a poke. The right-rail SFX and the body recoil stay unthrottled
+//   (ledger J-051).
+export const APP_REVISION = 'r2026-12-07.379';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

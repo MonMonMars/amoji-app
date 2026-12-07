@@ -7,8 +7,22 @@
 
 export type PerfBodyMove = 'sing' | 'dance';
 
+/**
+ * What the BODY should do once the bed is audible. Owner 2026-12-07:
+ * "use the dance move and listen song move that I have selected before, when
+ * listen music. and use the singing move when singing."
+ *
+ * `listen` plays the listening-to-music clip under the audio, never the sing
+ * motion. It still travels through `PerfBodyMove = 'dance'` because the
+ * library bed is a dance-kind stream; the body clip itself is overridden by
+ * the motion profile in ChatPanel.
+ */
+export type PerfBodyMotion = 'sing' | 'listen' | 'dance';
+
 export interface PendingPerfDance {
   bodyMove: PerfBodyMove;
+  /** Body clip family to play; `listen` maps to lib_C41. */
+  motion: PerfBodyMotion;
   holdMs: number;
   /** Clip id expected when `amoji:library-clip` fires playing. */
   clipId: string;
@@ -19,8 +33,9 @@ export function armPerfDance(
   bodyMove: PerfBodyMove,
   holdMs: number,
   clipId: string,
+  motion: PerfBodyMotion = bodyMove,
 ): PendingPerfDance {
-  return { bodyMove, holdMs: Math.max(0, holdMs), clipId };
+  return { bodyMove, motion, holdMs: Math.max(0, holdMs), clipId };
 }
 
 /**

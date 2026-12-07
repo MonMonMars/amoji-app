@@ -12,7 +12,7 @@
 // keeps a dead engine from reappearing here.
 
 import type { GttsPitchTier } from './gtts-timbre';
-import type { VoiceLocale } from './voice-catalog';
+import { edgeVoiceIdForTier, type VoiceLocale } from './voice-catalog';
 import { maleChoiceUnavailableReason } from './male-voice-route';
 import {
   VOICE_CHOICES,
@@ -20,6 +20,7 @@ import {
   distinctSpeakerCount,
   distinctVoiceCount,
   engineIsOffered,
+  voiceChoiceById,
   voiceChoicesFor,
   type VoiceChoice,
 } from './voice-capability';
@@ -112,6 +113,46 @@ export function ttsButtonById(id: string): TtsButtonVoice | undefined {
  */
 export function gttsSpeakerKey(tl: string): string {
   return tl === 'yue-HK' ? 'yue' : tl;
+}
+
+/**
+ * True when another button in the same language names the same Google `tl`
+ * speaker, so the MP3 tier cannot tell this button apart from it.
+ *
+ * Cantonese is the only language where this happens: `tl=yue` and `tl=yue-HK`
+ * return one byte-identical MP3 (measured 2026-12-07, md5
+ * C2E4522BB0B8E96C0E5D4F492174383B for both). The female free chain starts on
+ * gTTS, so without this check the two Cantonese female buttons both play that
+ * one Google woman — the owner's 2026-12-07 "two female cantonese voice still
+ * sound the same" report.
+ */
+export function gttsSpeakerIsShared(locale: VoiceLocale, tl: string): boolean {
+  const key = gttsSpeakerKey(tl);
+  return selectTtsButtons(locale).filter((button) => gttsSpeakerKey(button.tl) === key).length > 1;
+}
+
+/**
+ * True when this button's named speaker is only reachable on the neural tier:
+ * its Google `tl` is shared with another button AND it is not the language's
+ * default neural id.
+ *
+ * The Cantonese pair is HiuMaan (the tier default, so its gTTS-first line is
+ * honest) and HiuGaai (the second woman, which only Edge can produce). HiuGaai
+ * must be tried on Edge before gTTS, or the shared Google speaker wins the race
+ * and both buttons sound identical — even though the relay returns different
+ * audio for the two neural ids (14 112 vs 15 408 bytes, 2.352 s vs 2.568 s on
+ * 2026-12-07).
+ */
+export function buttonNeedsNeuralFirst(
+  locale: VoiceLocale,
+  choiceId: string | null | undefined,
+): boolean {
+  const choice = voiceChoiceById(choiceId);
+  if (!choice || choice.locale !== locale) return false;
+  const edgeId = choice.edgeVoiceId;
+  if (!edgeId) return false;
+  if (!gttsSpeakerIsShared(locale, choice.tl)) return false;
+  return edgeId !== edgeVoiceIdForTier(locale, choice.deliveryGender, choice.pitchTier);
 }
 
 /**

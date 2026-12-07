@@ -19,6 +19,7 @@ import {
 } from './cma-reaction-gallery';
 import { POKE_VOICE_DEFAULT_FAMILY } from './poke-speech';
 import { isOwnerPickerDeleted } from './owner-picker-decisions';
+import { ownerPokeVoicePath } from './poke-voice-picker';
 
 export const VOICE_CLIP_LANGS = ['yue', 'zh', 'ja', 'en'] as const;
 export type VoiceClipLang = (typeof VOICE_CLIP_LANGS)[number];
@@ -373,16 +374,19 @@ export const RECORDED_POKE_ZONE: Record<VoiceClipGender, Record<string, string>>
   // Owner #1–23 review: only active ship clips. Archive (#1/#2/#6) stay in gallery
   // for future Want but are not zone defaults. Deleted #5/#8/#16–23 are gone.
   female: {
-    head: '/voice-clips/cma-reaction/CMA00354_universal_female_ouch_smile.mp3', // #7 smile USE
+    // 2026-12-07: head/arms used to point at CMA00354, which was rail chip 13
+    // (owner: "delete 13"). They now use rail chip 2 (`oh`) so the documented
+    // fallback can never resurrect the deleted chip's clip.
+    head: '/voice-clips/cma-reaction/CMA00480_universal_female_oh.mp3', // chip 2 oh
     chest: '/voice-clips/cma-reaction/CMA00351_universal_female_ouch_oh.mp3', // #4 slow soft
     breast: '/voice-clips/cma-reaction/CMA00351_universal_female_ouch_oh.mp3',
     belly: '/voice-clips/cma-reaction/CMA00363_universal_female_ouch_um.mp3', // #11 fast soft
     butt: '/voice-clips/cma-reaction/CMA00366_universal_female_ouch_wow.mp3', // #14 sensitive
     hand: '/voice-clips/cma-reaction/CMA00364_universal_female_ouch_giggle_full.mp3', // #12 slow soft
     hands: '/voice-clips/cma-reaction/CMA00364_universal_female_ouch_giggle_full.mp3',
-    arm: '/voice-clips/cma-reaction/CMA00354_universal_female_ouch_smile.mp3',
-    armL: '/voice-clips/cma-reaction/CMA00354_universal_female_ouch_smile.mp3',
-    armR: '/voice-clips/cma-reaction/CMA00354_universal_female_ouch_smile.mp3',
+    arm: '/voice-clips/cma-reaction/CMA00480_universal_female_oh.mp3', // chip 2 oh
+    armL: '/voice-clips/cma-reaction/CMA00480_universal_female_oh.mp3', // chip 2 oh
+    armR: '/voice-clips/cma-reaction/CMA00480_universal_female_oh.mp3', // chip 2 oh
     legs: '/voice-clips/cma-reaction/CMA00366_universal_female_ouch_wow.mp3',
     legL: '/voice-clips/cma-reaction/CMA00366_universal_female_ouch_wow.mp3',
     legR: '/voice-clips/cma-reaction/CMA00366_universal_female_ouch_wow.mp3',
@@ -449,17 +453,27 @@ function pokePathAllowed(path: string): boolean {
 }
 
 export function recordedPokeClip(gender: VoiceClipGender, zone?: string): string {
-  // Owner 2026-12-05: "use either 2 or 7 for the poke voice." A poke on the BODY
-  // answers the rail's default family — chip 2 (`oh`), `POKE_VOICE_DEFAULT_FAMILY`
-  // in poke-speech.ts — for every location, and it never borrows the other
-  // gender's take. The per-zone table below is only the fallback for the one
-  // case this cannot answer: that family's take was deleted/Skipped in the
-  // gallery for this gender.
+  // Owner 2026-12-05: the in-room poke-voice button pins one recorded reaction
+  // as THE answer to every poke. An explicit pick wins over the body-poke
+  // default — but only while it is still a shipped clip (a Skip in
+  // /sfx-gallery or an owner delete falls straight through below).
+  const chosen = ownerPokeVoicePath(gender);
+  if (chosen && pokePathAllowed(chosen)) return chosen;
+
+  // Owner 2026-12-07: "all poke voice use number 2 for now". A poke on the BODY
+  // answers rail chip 2 (`oh`, `POKE_VOICE_DEFAULT_FAMILY` in poke-speech.ts)
+  // for EVERY location and EVERY character — including cast added after this
+  // code. It is deliberately unconditional: a gallery Skip (or a stale pick)
+  // must not push a new character onto an old take. The only earlier override
+  // is the owner's explicit pin above, so a pick he made still wins.
+  //
+  // This used to check `pokePathAllowed(defaultPath)` and fall through to the
+  // per-zone table, whose female `head`/`arm` rows pointed at CMA00354 (deleted
+  // chip 13). That is exactly how "many new added character still using 13"
+  // happened; the fallback is now only for a gender with no chip-2 recording
+  // (none today, but the guard keeps the function total).
   const defaultTake = pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, gender);
-  if (defaultTake) {
-    const defaultPath = cmaReactionPath(defaultTake.file);
-    if (pokePathAllowed(defaultPath)) return defaultPath;
-  }
+  if (defaultTake) return cmaReactionPath(defaultTake.file);
 
   // Same body location → same clip every tap. Different locations use the
   // owner #1–23 zone map in RECORDED_POKE_ZONE. Want/Skip gallery picks must

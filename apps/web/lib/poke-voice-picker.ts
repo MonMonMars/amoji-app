@@ -2,11 +2,18 @@
 //
 // Owner 2026-12-05: "add the poke voice button to the chat room."
 //
-// The right-hand rail already PREVIEWS seven distinct reaction families
-// (POKE_REACTION_SFX: ouch / oh / what / yelp / arrr / huh / gasp), but a tap
-// was fire-and-forget: nothing was remembered, so a body poke still answered
-// with the zone table in lib/voice-clips.ts. This module is the missing half —
-// a short, curated list the owner can pin, plus the persisted choice.
+// The right-hand rail already PREVIEWS eleven distinct reaction families for a
+// female character (POKE_REACTION_SFX: oh / huh / gasp / ah / argh / ow / ouch
+// / giggle / ha / um / wow), but a tap was fire-and-forget: nothing was
+// remembered, so a body poke still answered with the zone table in
+// lib/voice-clips.ts. This module is the missing half — a short, curated list
+// the owner can pin, plus the persisted choice. The in-room surface on this
+// branch is the numbered rail (`pokeVoiceChipsFor`); the optional overlay is
+// not mounted while the rail owns the corner.
+//
+// 2026-12-07: chip 13 (`smile`, CMA00354) was deleted by the owner. It is no
+// longer a picker option, so a stale `amoji.pokeVoice.v1` pin that says CMA00354
+// fails closed and the body falls back to rail chip 2 (`oh`).
 //
 // Rules (the same ones the poke SFX already lives by):
 //  - language-neutral only: every clip is `universal/{gender}` under
@@ -24,12 +31,12 @@
 // Want pass, so the Pages size budget does not grow for near-duplicate takes.
 
 import {
-  POKE_REACTION_MALE_SFX,
   POKE_REACTION_SFX,
+  type PokeReactionFamily,
   type PokeReactionSfx,
 } from './cma-reaction-gallery';
 import { cmaReactionPath } from './cma-reaction-gallery';
-import type { StrKey } from './prefs';
+import type { Lang, StrKey } from './prefs';
 
 /**
  * J-029 — quarantine, not rejection.
@@ -42,8 +49,8 @@ import type { StrKey } from './prefs';
  * `public/voice-clips/cma-reaction/` and their tests all stay on disk.
  *
  * Re-enable: change `false` to `true`. Nothing else. This flag gates ONLY the
- * new picker — the seven poke reaction rail chips and the body-poke reaction
- * sound are the older shipped feature (J-014) and remain visible.
+ * overlay picker — the numbered poke reaction rail chips and the body-poke
+ * reaction sound are the older shipped feature (J-014) and remain visible.
  *
  * 2026-12-05 (J-035) — SUPERSEDED, flag flipped to `true`. The owner explicitly
  * asked to *select* a new poke voice in the chat room: "delete others, and move
@@ -57,10 +64,12 @@ export const POKE_VOICE_IN_CHAT_ENABLED = true;
 
 export type PokeVoiceGender = 'female' | 'male';
 
-/** The reaction families on the rail, plus the 2026-12-02 batch's extra ones. */
-export type PokeVoiceFamily =
-  | 'ouch' | 'oh' | 'what' | 'yelp' | 'arrr' | 'huh' | 'gasp'
-  | 'ah' | 'grunt' | 'ow' | 'argh';
+/**
+ * The reaction families the picker can offer. It aliases the gallery union so
+ * the rail and the picker cannot drift apart; the 2026-12-02 extras (`yelp`,
+ * `arrr`) and the retired `grunt` are covered by the same type.
+ */
+export type PokeVoiceFamily = PokeReactionFamily;
 
 export interface PokeVoiceOption {
   /** Stable code + selection key: the CMA id (CMA00350, CMA00621, …). */
@@ -70,8 +79,20 @@ export interface PokeVoiceOption {
   file: string;
   gender: PokeVoiceGender;
   family: PokeVoiceFamily;
-  /** Localized family label (prefs.ts STRINGS). */
-  labelKey: StrKey;
+  /**
+   * The owner-facing rail number this option sits on (2…12). Absent for an
+   * extra batch take that is not a rail chip, so the panel never invents a
+   * number the owner cannot see on the rail.
+   */
+  n?: number;
+  /** Localized family label (prefs.ts STRINGS), when one exists. */
+  labelKey?: StrKey;
+  /**
+   * Localized family label for families added after the prefs bank was frozen
+   * (2026-12-06 round 2: smile / giggle / ha). Keeping the copy here means this
+   * change does not have to touch the shared, dirty `prefs.ts`.
+   */
+  labelText?: Record<Lang, string>;
   /**
    * Second take of the same family — the source take name, kept distinct the
    * same way `clipButtonLabel()` keeps CLIP_LIBRARY takes distinct
@@ -82,7 +103,7 @@ export interface PokeVoiceOption {
   added?: '2026-12-02';
 }
 
-const FAMILY_LABEL_KEY: Record<PokeVoiceFamily, StrKey> = {
+const FAMILY_LABEL_KEY: Partial<Record<PokeVoiceFamily, StrKey>> = {
   ouch: 'pokeVoiceOuch',
   oh: 'pokeVoiceOh',
   what: 'pokeVoiceWhat',
@@ -91,16 +112,24 @@ const FAMILY_LABEL_KEY: Record<PokeVoiceFamily, StrKey> = {
   huh: 'pokeVoiceHuh',
   gasp: 'pokeVoiceGasp',
   ah: 'pokeVoiceAh',
-  grunt: 'pokeVoiceGrunt',
   ow: 'pokeVoiceOw',
   argh: 'pokeVoiceArgh',
 };
 
+/** New families whose labels did not exist in the prefs bank yet. */
+const FAMILY_LABEL_TEXT: Partial<Record<PokeVoiceFamily, Record<Lang, string>>> = {
+  // `smile` was removed here with rail chip 13 on 2026-12-07.
+  giggle: { en: 'Giggle', yue: '偷笑', zh: '偷笑', ja: 'くすっ' },
+  ha: { en: 'Ha', yue: '哈哈', zh: '哈哈', ja: 'はっ' },
+  um: { en: 'Um', yue: '嗯…', zh: '嗯…', ja: 'うーん' },
+  wow: { en: 'Wow', yue: '哇', zh: '哇', ja: 'わっ' },
+};
+
 /**
- * 2026-12-02 poke batch — the ten clips worth wiring.
+ * 2026-12-02 poke batch — the nine clips worth wiring.
  *
  * Every one is CC0, universal (language-neutral), 0.44–1.07 s, and a DIFFERENT
- * source recording from the seven rail chips. Deliberately excluded:
+ * source recording from the rail's older families. Deliberately excluded:
  *  · CMA00556 (1.38 s "Huh?" — outlives the 1.2 s reaction window),
  *  · CMA00559 (1.99 s groan — same),
  *  · CMA00622 / CMA00625 (1.202 s — just over budget),
@@ -110,7 +139,6 @@ const FAMILY_LABEL_KEY: Record<PokeVoiceFamily, StrKey> = {
 const NEW_POKE_VOICE_CLIPS: readonly PokeVoiceOption[] = [
   { id: 'CMA00621', code: 'CMA00621', file: 'CMA00621_universal_female_ah.mp3', gender: 'female', family: 'ah', labelKey: FAMILY_LABEL_KEY.ah, take: 'Ah-HA', added: '2026-12-02' },
   { id: 'CMA00557', code: 'CMA00557', file: 'CMA00557_universal_female_ah.mp3', gender: 'female', family: 'ah', labelKey: FAMILY_LABEL_KEY.ah, take: 'Reitanna', added: '2026-12-02' },
-  { id: 'CMA00624', code: 'CMA00624', file: 'CMA00624_universal_female_grunt.mp3', gender: 'female', family: 'grunt', labelKey: FAMILY_LABEL_KEY.grunt, take: 'Expiration hit', added: '2026-12-02' },
   { id: 'CMA00623', code: 'CMA00623', file: 'CMA00623_universal_female_ouch.mp3', gender: 'female', family: 'ouch', labelKey: FAMILY_LABEL_KEY.ouch, take: 'Aie', added: '2026-12-02' },
   { id: 'CMA00561', code: 'CMA00561', file: 'CMA00561_universal_male_ow.mp3', gender: 'male', family: 'ow', labelKey: FAMILY_LABEL_KEY.ow, take: 'Ow', added: '2026-12-02' },
   { id: 'CMA00565', code: 'CMA00565', file: 'CMA00565_universal_male_yelp.mp3', gender: 'male', family: 'yelp', labelKey: FAMILY_LABEL_KEY.yelp, take: 'The Yelp', added: '2026-12-02' },
@@ -123,28 +151,56 @@ const NEW_POKE_VOICE_CLIPS: readonly PokeVoiceOption[] = [
 /** Codes the 2026-12-02 batch contributed, whether they own a rail slot or not. */
 const NEW_BATCH_CODES = new Set(NEW_POKE_VOICE_CLIPS.map((o) => o.code));
 
-/** One picker row for a rail take. Batch takes are marked NEW, wherever they sit. */
-function railVoiceOption(sfx: PokeReactionSfx, gender: PokeVoiceGender): PokeVoiceOption {
+/** Localized label for a family, from the prefs bank or the round-2 bank here. */
+function familyLabels(family: PokeVoiceFamily): Pick<PokeVoiceOption, 'labelKey' | 'labelText'> {
+  const labelKey = FAMILY_LABEL_KEY[family];
+  const labelText = FAMILY_LABEL_TEXT[family];
   return {
-    id: sfx.code,
-    code: sfx.code,
-    file: sfx.file,
-    gender,
-    family: sfx.family as PokeVoiceFamily,
-    labelKey: FAMILY_LABEL_KEY[sfx.family],
-    ...(NEW_BATCH_CODES.has(sfx.code) ? { added: '2026-12-02' as const } : {}),
+    ...(labelKey ? { labelKey } : {}),
+    ...(labelText ? { labelText } : {}),
   };
 }
 
 /**
- * Both genders' rail takes first (J-035 swapped four of the seven families), so
- * the picker is always a superset of the rail — never a parallel system — and a
- * male character sees only male recordings.
+ * One picker row for a rail take, or `null` when that chip has no recording for
+ * this gender. The chip stores both takes under `takes`, so the picker lists
+ * exactly the clips the rail can actually play — never a parallel copy. Batch
+ * takes are marked NEW, wherever they sit.
  */
-const RAIL_VOICE_OPTIONS: readonly PokeVoiceOption[] = [
-  ...POKE_REACTION_SFX.map((sfx) => railVoiceOption(sfx, 'female')),
-  ...POKE_REACTION_MALE_SFX.map((sfx) => railVoiceOption(sfx, 'male')),
-];
+function railVoiceOption(
+  sfx: PokeReactionSfx,
+  gender: PokeVoiceGender,
+): PokeVoiceOption | null {
+  const take = sfx.takes[gender];
+  if (!take) return null;
+  return {
+    id: take.code,
+    code: take.code,
+    file: take.file,
+    gender,
+    family: sfx.family,
+    // The number the owner sees inside the rail chip. The panel repeats it so
+    // "keep 7, delete 12" is unambiguous in both surfaces.
+    n: sfx.n,
+    ...familyLabels(sfx.family),
+    ...(NEW_BATCH_CODES.has(take.code) ? { added: '2026-12-02' as const } : {}),
+  };
+}
+
+/**
+ * Every recorded rail take first (J-035 kept 2 / 6 / 7 and added four new
+ * families), so the picker is always a superset of the rail — never a parallel
+ * system — and a male character sees only male recordings. A chip whose gender
+ * has no take contributes nothing here, exactly as it plays nothing on the rail.
+ */
+const RAIL_VOICE_OPTIONS: readonly PokeVoiceOption[] = POKE_REACTION_SFX.flatMap((sfx) => {
+  const options: PokeVoiceOption[] = [];
+  for (const gender of ['female', 'male'] as const) {
+    const option = railVoiceOption(sfx, gender);
+    if (option) options.push(option);
+  }
+  return options;
+});
 
 /**
  * Batch clips that do NOT already own a rail slot for their gender: a second
@@ -170,6 +226,15 @@ export function pokeVoiceOptionsFor(gender: PokeVoiceGender): readonly PokeVoice
 export function pokeVoiceOptionByCode(code: string | null | undefined): PokeVoiceOption | null {
   if (!code) return null;
   return OPTION_BY_CODE.get(code.trim()) ?? null;
+}
+
+/**
+ * The owner-facing rail number for a code, or null for an extra batch take that
+ * has no rail slot. `null` is honest: the panel does not invent a number the
+ * rail does not show.
+ */
+export function pokeVoiceNumberFor(code: string | null | undefined): number | null {
+  return pokeVoiceOptionByCode(code)?.n ?? null;
 }
 
 /** Playable path for a code, or null when it is not a shipped option. */

@@ -1,4 +1,4 @@
-﻿/* Amoji offline shell ??r2026-11-03.1
+/* Amoji offline shell ??r2026-11-03.1
  * Hand-rolled service worker (zero dependencies, works with Next.js static
  * export where build-time PWA plugins struggle).
  *
@@ -18,7 +18,9 @@
  */
 'use strict';
 
-var CACHE = 'amoji-r2026-12-05.369';
+// Owner batch 2026-12-07 (music rail, poke rail 2…12, weather place first,
+// Cantonese voice split, chest spring, phrase-rail wheel, poke cadence).
+var CACHE = 'amoji-r2026-12-07.379';
 var SHELL = [
   './',
   './chat',

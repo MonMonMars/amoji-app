@@ -4,10 +4,9 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-05 (Asia/Hong_Kong)  
-**Live at last check:** `r2026-12-05.365` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-05.  
-**Repo state at last check:** `main` tip `515da6e3`; the working tree also carries uncommitted work by
-parallel agents. Those edits are recorded below as `in progress`, **not** as shipped.
+**Last entry:** 2026-12-07 (Asia/Hong_Kong)  
+**Live at last check:** `r2026-12-07.378` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-07 (the batch is not deployed yet).  
+**Repo state at last check:** `main` tip `e9f40e1d`; the batch work lives on `cursor/owner-batch-0340-0eac`. Those edits are recorded below as `in progress`, **not** as shipped.
 
 ---
 
@@ -71,8 +70,8 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-022` | Stream music instead of pre-downloading | blocked |
 | `J-023` | Chat history words stick to background | shipped, awaiting phone |
 | `J-024` | Poke voice button + TTS audit — **no 2nd JA female voice exists** | in progress, hidden |
-| `J-025` | Pose button in the chat room for previewing | open |
-| `J-026` | BGM much quieter | open |
+| `J-025` | Pose button in the chat room for previewing | shipped, awaiting phone |
+| `J-026` | BGM much quieter | shipped, awaiting phone |
 | `J-027` | Protect `main` from direct pushes | done |
 | `J-028` | Pre-chat pop-up turning on voice + mic | in progress |
 | `J-029` | Hide poke voice until the mic is confirmed | open |
@@ -80,6 +79,9 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | shipped, awaiting phone |
 | `J-032` | Frozen revision marker — stale service-worker bundles | done |
 | `J-035` | Right poke rail: keep 2/6/7, delete 1/3/4/5, add new voices | shipped, awaiting phone |
+| `J-037` | Pages red — reconcile #712/#713 so the site deploys again | done |
+| `J-038` | Right poke rail round 2: delete 9, fix silent 10/11, add 12–15 | shipped, awaiting phone |
+| `J-039` | Poke voice 2 late against the poke move — preload, not a long recording | shipped, awaiting phone |
 
 ---
 
@@ -810,35 +812,47 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-025 — Pose button in the chat room, so the owner can preview a pose on their model
 
 - **Opened:** 2026-12-05
-- **Status:** open
+- **Status:** shipped, awaiting phone
 - **Owner:** "Put pose button at the chat room and let me see how the work in my model first"
 - **Why:** the nine poses from `J-004` are wired into the idle/dance library, but the owner cannot
   judge them on their own character before they are committed to a curated rail. This row is the
   preview surface: a button in the chat room that applies a chosen pose to the character on stage so
   he can look at it on the model he actually uses.
-- **Changed:** nothing yet.
-- **Evidence:** the pose clips exist and are playable (`idle-library.ts`, `lib_C197`/`lib_C198`,
-  `dance-clip-sources.ts`); the app already applies poses to the live VRM through
-  `apps/web/lib/vrm/plant-feet.ts` and the idle picker. Reuse that path rather than a second one.
-- **Remains:** add the chat-room control, wire it to the existing pose application path, and let the
-  owner preview. Whether any pose graduates to a curated rail is the owner's call **after**
-  previewing. **Not done.**
+- **Changed:** 2026-12-06 — a small `姿` chip at the bottom of the LEFT rail band opens an upward
+  popup of every playable clip — the owner's nine first (each tagged by real type), then Dances /
+  Martial forms / Other. A pick applies through the existing `idleClip` path (`CompanionCanvas` →
+  `playNamedIdle` → `playClipAsIdle`), so `plant-feet.ts` keeps the freed/planted decision; the
+  preview is a separate pin (`amoji.posePreview.v1`) and never touches `amoji.idlePick.v6` or the
+  25-chip rail. Files: `lib/pose-picker.ts` (new), `components/PosePicker.tsx` (new),
+  `app/chat/page.tsx`, `lib/prefs.ts` (13 strings × 4 languages), `lib/vrm/plant-feet.ts`
+  (`isMartialFlowClip`); `ChatIdlePokeRails.tsx` already reserved the slot on `main`. Release
+  `r2026-12-05.370`.
+- **Evidence:** 2026-12-06 — `tests/pose-picker.test.tsx` 18/18, `chat-rails.test.tsx` 38/38,
+  `idle-picker-c-numbers.test.ts` 21/21; full suite 480 files / 3739 passed / 8 skipped;
+  `npx tsc --noEmit` clean; `node scripts/check-repo-hygiene.mjs` ok. Live proof appended after the
+  Pages deploy.
+- **Remains:** owner phone preview — does the chip open, and can he see each pose on his own model?
+  Whether any pose graduates to a curated rail stays his call **after** previewing. **Not done.**
 
 ### J-026 — BGM is too loud; make it much quieter
 
 - **Opened:** 2026-12-05
-- **Status:** open
+- **Status:** shipped, awaiting phone
 - **Owner:** "BGM too loud" (see `J-016`), clarified 2026-12-05 as **"much quieter — barely audible
   under her voice"**.
 - **Why it could not close before:** "too loud" had no target, so any change would have been a guess.
   The target is now explicit: the music bed must sit well below her speaking voice.
 - **Comply:** lower the chat music bed substantially rather than by a token amount, and keep it
   resolvable — the owner wants to hear her, not silence the music entirely.
-- **Changed:** nothing yet.
-- **Evidence:** no phone row; `J-016` records the original report and remains open alongside this
-  row. The music bed lives in the chat audio path, not in `public/`.
-- **Remains:** measure the current level against her TTS output, lower the bed, and verify on a phone
-  that speech is clearly dominant. **Not done.**
+- **Changed:** 2026-12-06 — `BGM_IDLE_TRIM` 0.55 → 0.20 (≈ −14 dB, ~8.8 dB quieter than the `.364`
+  ship) and `BGM_DUCK_DB` −12 → −15 dB in `lib/bgm-mix.ts`; target constants updated to −24 dB idle
+  / −39 dB speaking. Comment corrections in `lib/music.ts`; `bgm-duck-balance.test.ts` updated and
+  `bgm-quiet-bed.test.ts` added. Release `r2026-12-05.370`.
+- **Evidence:** 2026-12-06 — `bgm-quiet-bed.test.ts` 6/6, `bgm-duck-balance.test.ts` 12/12; full
+  suite 480 files / 3739 passed / 8 skipped; `npx tsc --noEmit` clean. Live proof appended after the
+  Pages deploy.
+- **Remains:** measure on the owner's phone that her voice is clearly dominant and the bed is still
+  resolvable when she is silent. `J-016`'s flat/robotic female-voice half stays open. **Not done.**
 
 ### J-027 — Protect `main` from direct pushes
 
@@ -1255,9 +1269,760 @@ This table is a regenerated index, not the record. The numbered rows below are p
   still not on `main` (the `J-029` files remain uncommitted and quarantined); this row only makes the
   default honest, it does not re-enable that panel.
 
+### J-037 — Pages is red: reconcile the #712 / #713 merge so the site can deploy
+
+- **Opened:** 2026-12-06
+- **Status:** done
+- **Why `done` and not `shipped, awaiting phone`:** this is a delivery/build row, not a product row.
+  Its evidence is the live fetch recorded below (the Pages run for the merge commit and the served
+  `revision.txt` / `sw.js`), which is the strongest proof available without a device. Every product
+  row it unblocked keeps its own `shipped, awaiting phone` status.
+- **Owner:** no new owner message opened this row. It is the deploy-blocking consequence of the
+  standing "nothing fixed" / "getting worst" complaint (quoted in the bible). The request that
+  opened it is the 2026-12-06 emergency brief: "`main` IS BROKEN — the site cannot deploy."
+- **Source:** emergency task brief (2026-12-06), not a captured owner chat message. The owner-visible
+  symptom is the standing "nothing fixed" complaint: the last two Pages deploys both failed at the
+  static-export type check, so nothing has reached the owner since `r2026-12-05.369` while
+  `origin/main` already carries `.370`. Code is on the branch at the time of this entry; live proof
+  is appended after merge.
+- **What broke:** PR #712 (mic capture race + selectable poke voice) and PR #713 (pose picker +
+  quieter BGM) were merged without reconciling their shared files. `cma-reaction-gallery.ts` on
+  `main` defines `POKE_REACTION_SFX` in the NEW `takes: { female, male }` shape, but
+  `poke-voice-picker.ts` and two tests still consumed the OLD flat `.code` / `.file` shape and the
+  removed `POKE_REACTION_MALE_SFX` / `POKE_RAIL_FAMILIES` / `POKE_BODY_POKE_VOICE_FAMILY` /
+  `pokeReactionSfx` exports. `prefs.ts` defined the whole `posePicker*` block twice (J-025 landed on
+  both branches). `PreChatAudioGate` passed `audioHeard` to `markChatAudioReady()`, which takes no
+  argument.
+- **Kept, not reverted:** the new `takes` shape in `cma-reaction-gallery.ts` — it is what shipped to
+  the owner and what the owner is giving feedback on. No rail clip, family, ordering or picker-flag
+  value was changed. `POKE_VOICE_IN_CHAT_ENABLED` is `true` on `main` by J-035 (the J-029 quarantine
+  was deliberately superseded); it was left `true`, and the picker mount that #713 dropped from
+  `app/chat/page.tsx` was restored to match it.
+- **Changed:**
+  `lib/poke-voice-picker.ts` — rail options derive each gender's take from `sfx.takes[gender]` (no
+  parallel male export); `railVoiceOption` is typed `PokeReactionSfx`.
+  `lib/prefs.ts` — one `posePicker*` definition (both copies were byte-identical) and the four
+  `chatSoundOff*` keys removed: they were added to `main` by #712 but no merged UI renders them, so
+  the string-table guard correctly reported them as prose orphans. They return with the in-room
+  sound-off notice on `cursor/mic-ship`.
+  `components/PreChatAudioGate.tsx` — `markChatAudioReady()` with no argument; the honest
+  `audioHeard` answer already travels via `passEntryGate`. No `await` was added before
+  `requestMic()`; the tap still calls `getUserMedia` synchronously.
+  `lib/voice-clips.ts` — restored the pinned-poke-voice branch (`ownerPokeVoicePath`) that #713
+  dropped, so the owner's selected voice actually answers a body poke.
+  `app/chat/page.tsx` — restored the J-035 `PokeVoicePicker` mount (one chip, no sheet) that #713
+  dropped.
+  Tests `poke-rail-j035.test.ts` / `poke-voice-picker.test.tsx` translated to `takes`, owner numbers
+  2/6/7/8–11, and 7 female / 7 male options (14 total); no assertion was deleted.
+- **Evidence:** `npx tsc --noEmit` clean; `npm test -- --run` = **484 test files passed, 3779 passed,
+  8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok, 45 tracked package paths present, no
+  junctions. Revision left at **`r2026-12-05.370`** (all three literals already agree; a build repair
+  is not a product change).
+- **Live proof (Rule 12, 2026-12-06 00:26 UTC):** shipped in PR **#714**, merge commit
+  **`17d9057b`**. The `pages` workflow for that exact SHA (`47587509067`) concluded **success** —
+  `build` 1m46s (including `static export build`) and `deploy` 32s. `revision.txt` served
+  **`r2026-12-05.370`** and `sw.js` served **`var CACHE = 'amoji-r2026-12-05.370'`**. The site is
+  deployable again and `.370` — carrying #712 and #713 — has reached the owner for the first time.
+- **Remains:** nothing for the build. The product rows behind `.370` (`J-035` rail, `J-036` body
+  poke, `J-025` pose preview, `J-026` BGM, `J-028`/`J-030` mic door) are still `shipped, awaiting
+  phone`; this row only repairs delivery.
+
+### J-038 — Right poke rail round 2: delete chip 9, fix silent 10/11, add 12–15
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "Poke voice button on the right. 2, 6,7,8 sound good. Keep them. 9 sound bad. Delete 9. 10,11 have no sound. Please add another round" (quoted verbatim).
+- **Numbering note (2026-12-06 merge):** this row was written as `J-037` on
+  `cursor/poke-round2-0340-0eac`, but the build repair (`J-037`, #714) landed on `main` first and took
+  that id. It is renumbered **`J-038`** here so the append-only record keeps two distinct rows; no
+  other row was edited.
+- **What was wrong:** chips 10 (`argh`, `CMA00645`) and 11 (`ow`, `CMA00561`) shipped with a **male
+  take only**. The owner tests on a female character, and the `J-024` / `J-029` gender rule says a
+  family with no take for the character's gender plays **nothing** rather than borrowing the other
+  gender's recording. So 10/11 were behaving as designed — and looked broken. Chip 9 (`grunt`) was a
+  female `CMA00624` take the owner rejected by ear.
+- **Approach for 10/11 (chosen):** genuine female takes already in `CMA_REACTION_GALLERY`, not
+  substitution. `argh` female is **`CMA00469`** (`CMA00469_universal_female_arrr.mp3`, the CC0
+  "Ouch! Ow! Arggh! take3 argh" recording already catalogued as `arrr`); `ow` female is **`CMA00500`**
+  (`CMA00500_universal_female_ouch.mp3`, the CC0 "ow voice 1" recording already catalogued as
+  `ouch`). Neither clip is used by another chip, so Rule 3's distinct-speaker rule is kept. A family
+  with both genders can no longer go silent for either.
+- **Before → after (owner numbers kept, nothing renumbered):**
+
+  | n | family | female take | male take | state |
+  |---|---|---|---|---|
+  | 2 | `oh` | `CMA00480` | `CMA00560` | kept exactly |
+  | 6 | `huh` | `CMA00496` | `CMA00498` | kept exactly |
+  | 7 | `gasp` | `CMA00483` | — | kept exactly |
+  | 8 | `ah` | `CMA00557` | — | kept exactly |
+  | 9 | `grunt` | `CMA00624` | — | **deleted** |
+  | 10 | `argh` | **`CMA00469`** (was none) | `CMA00645` | **fixed** |
+  | 11 | `ow` | **`CMA00500`** (was none) | `CMA00561` | **fixed** |
+  | 12 | `ouch` | `CMA00623` | `CMA00566` | **new** |
+  | 13 | `smile` | `CMA00354` | — | **new** |
+  | 14 | `giggle` | `CMA00364` | — | **new** |
+  | 15 | `ha` | `CMA00350` | — | **new** |
+
+  7, 8 and 13–15 are female-only because the gallery has no male gasp/ah/smile/giggle/ha recording;
+  the owner tests on a female character, and the guard below means a male character never sees a
+  silent version of them. Every female chip therefore has a female take.
+- **Silent chips are now structurally impossible:** `pokeVoiceChipsFor(gender)` filters
+  `POKE_VOICE_CHIPS` to chips that have a take for the character on stage, and `ChatIdlePokeRails`
+  maps **that** list (`const pokeChips = pokeVoiceChipsFor(gender)`), not the full chip list. A chip
+  without a recording is never mounted, so it cannot be tapped and cannot be silent. `pokeRailSfxPath`
+  still returns `null` for a stale caller asking for a missing take, preserving the `abort_family`
+  rule — the other gender's clip is never substituted. The right rail also scrolls now: ten female
+  chips (10 × 40 px = 400 px) do not fit the 360 px band on a 320×568 phone, and no target was shrunk
+  or dropped.
+- **Changed:** `apps/web/lib/cma-reaction-gallery.ts` (chip table, `smile`/`giggle`/`ha` families,
+  `CMA00624` dropped from `CMA_REACTION_NEW_POKE_CLIPS`, new `pokeReactionSfxForGender`),
+  `apps/web/lib/poke-speech.ts` (`pokeVoiceChipsFor`, ten-chip `POKE_VOICE_CHIPS`),
+  `apps/web/components/ChatIdlePokeRails.tsx` (gender prop, filtered chips, scrolling right rail),
+  `apps/web/app/chat/page.tsx` (pass `rosterGender`), `apps/web/lib/poke-rail-sfx.ts` (stale-caller
+  null, comments), `apps/web/lib/poke-voice-picker.ts` + `components/PokeVoicePicker.tsx`
+  (takes-based options, `labelText` for new families), `apps/web/docs/cma-reaction-sfx-gallery.md`.
+  Binaries: **none added** — every referenced MP3 was already tracked on `origin/main`, verified with
+  `git ls-tree`; `CMA00624_universal_female_grunt.mp3` is deliberately left on disk, unreferenced.
+- **Merge with the build repair (2026-12-06):** the branch's merge-base was `75a2d3cd`, before #714
+  repaired `main`. Conflicts were resolved in favour of the repaired `main`: `poke-voice-picker.ts`
+  keeps `railVoiceOption` typed `PokeReactionSfx` and returning `null` for a missing take (this row
+  only adds `familyLabels`/`labelText`), and `apps/web/lib/voice-clips.ts` keeps the restored
+  `ownerPokeVoicePath` branch, so a pinned voice answers a body poke. Two round-2 test assertions
+  that contradicted the repair were updated to the repaired contract: the chat page carries **both**
+  the numbered rail and the J-035 `PokeVoicePicker` chip, and a pinned take answers a body poke
+  (Auto returns to chip 2 `oh`). `prefs.ts` was not touched by this row.
+- **Tests:** rewrote `tests/poke-rail-select.test.ts` to pin chip 9 gone, 2/6/7/8 exact, 10/11 female
+  takes, 12–15, no duplicate family/code/file per gender, every take a real MP3 within
+  `POKE_REACTION_MS`, and the filtered list contains no silent chip; updated `tests/chat-rails.test.tsx`
+  (female 10 chips / male 5, scroll), `tests/poke-rail-j035.test.ts` (legacy deletion guard),
+  `tests/cma-reaction-gallery.test.ts` and `tests/voice-reaction-cma-numbered.test.ts` (130 gallery),
+  `tests/poke-body-default.test.ts`, `tests/poke-speech-idle-gate.test.ts`,
+  `tests/poke-voice-picker.test.tsx`.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0) on the merged tree; `npm test -- --run` =
+  **484 test files passed, 3776 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision bumped to
+  **`r2026-12-05.371`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`
+  (`var CACHE = 'amoji-r2026-12-05.371'`); `origin/main` was at `.370`.
+- **Live proof (Rule 12):** filled in after deploy in the change log below; the MP3 HEAD checks are
+  recorded there too.
+- **Remains:** owner phone check on a **female** character — tap 2, 6, 7, 8, 10, 11, 12, 13, 14, 15
+  and confirm every one sounds, that 9 is gone, and that 10/11 are no longer silent. Then check a
+  male cast character sees only 2, 6, 10, 11, 12 (no silent buttons). **Merged is not done** until
+  that phone row exists.
+
+### J-039 — Poke voice 2 sounds late against the poke move (preload, not a long recording)
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "The poke voice 2. Now is a bit delayed according to the poke move. I believe is the mp4 is too long at the beginning. Please try and trim a little bit at the beginning of poke voice 2 during the poke move." (quoted verbatim)
+- **Measured before anything was cut (Rule 13 — the recording is not the cause):** chip 2's female
+  take `CMA00480_universal_female_oh.mp3` is **0.236 s / 5,058 bytes**. Its per-10 ms RMS is already
+  **-38.6 dB in the first window** and crosses **-35 dB at 10 ms**; `silencedetect` at -25/-30/-35/
+  -40 dB (`d=0.02`) finds **no leading silence**. There is no beginning to trim — cutting 20 ms would
+  be inaudible and risk the vowel. **No trim was applied to this file**, and saying so is the honest
+  answer to "the mp4 is too long at the beginning".
+- **Every rail take measured** (same method, time from first byte to the first 10 ms window above
+  -35 dBFS). Nine takes did have more than 30 ms of inaudible lead-in and were trimmed to leave one
+  10 ms pre-attack window (only audio quieter than -40 dB was removed, never the first consonant):
+
+  | n | gender | file | onset before | onset after | bytes before → after |
+  |---|---|---|---|---|---|
+  | 2 | female | `CMA00480` | 10 ms | **untouched** | 5,058 |
+  | 2 | male | `CMA00560` | 110 ms | 20 ms | 15,507 → 14,254 |
+  | 6 | female | `CMA00496` | 40 ms | 20 ms | 6,312 → 6,313 |
+  | 6 | male | `CMA00498` | 90 ms | 20 ms | 7,148 → 5,895 |
+  | 7 | female | `CMA00483` | 0 ms | untouched | 4,640 |
+  | 8 | female | `CMA00557` | 100 ms | 10 ms | 7,984 → 6,731 |
+  | 10 | female | `CMA00469` | 10 ms | untouched | — |
+  | 10 | male | `CMA00645` | 120 ms | 40 ms | 11,327 → 10,075 |
+  | 11 | female | `CMA00500` | 10 ms | untouched | — |
+  | 11 | male | `CMA00561` | 100 ms | 10 ms | 8,402 → 6,731 |
+  | 12 | female | `CMA00623` | 0 ms | untouched | — |
+  | 12 | male | `CMA00566` | 120 ms | 20 ms | 11,327 → 9,657 |
+  | 13 | female | `CMA00354` | 70 ms | 20 ms | 12,229 → 11,394 |
+  | 14 | female | `CMA00364` | 40 ms | 20 ms | 14,704 → 14,287 |
+  | 15 | female | `CMA00350` | 20 ms | untouched | — |
+
+  Chip 10 male still measures 40 ms: that take is a slow-blooming "aarrrgh" whose breath is audible
+  before -35 dB, so cutting further would take real performance, not silence. All trims are valid
+  128 kbps / 44.1 kHz mono MP3s (LAME re-encode, ID3v2 header + frame sync verified, zero decode
+  errors); the originals remain in git history.
+- **What was actually late:** `playVoiceClipOverlay` built a **brand-new `Audio` and assigned its
+  `src` at tap time**, with nothing preloaded. On a phone that is a network fetch (the clips are not
+  in the service-worker pre-cache) plus decode before the first sample — the 100–400 ms heard as
+  "late against the move". The early warm only fetched chip 2 into the HTTP cache for the body poke;
+  the rail's other chips and a decoded element were never prepared.
+- **Changed:** `apps/web/lib/play-voice-clip.ts` — module-level warm pool keyed by resolved url;
+  `warmVoiceClipOverlay` / `warmVoiceClipOverlays` build the element with `preload = 'auto'` and
+  `load()`, **never `play()`** (so warming needs no gesture and cannot breach autoplay).
+  `playVoiceClipOverlay` takes the warmed element (`currentTime = 0`, volume re-applied) and only
+  falls back to `new Audio` when the path was never warmed. The single overlay slot is unchanged, so
+  a rapid tap still stops/clears the previous clip. `stopVoiceClipOverlay` keeps its exact contract
+  (pause, null handlers, clear `src`); because clearing `src` discards the decoded buffer it rebuilds
+  a warm spare one task later (deferred so the tap that just replaced the clip is not handed a
+  microsecond-old element), while a clip that ends naturally is recycled into the pool.
+  `apps/web/lib/poke-rail-sfx.ts` — `pokeRailSfxPaths(gender)` lists exactly the takes the on-stage
+  gender can play (via `pokeReactionSfxForGender`, no other gender's file) and `warmPokeRailSfx`.
+  `apps/web/app/chat/page.tsx` — silent warm on `[bootReady, character.id]`.
+- **Not touched:** `POKE_VOICE_IN_CHAT_ENABLED`; no animation lead to fix
+  (`apps/web/lib/poke-voice-motion-sync.ts` does not exist in this repo, so the audio has no
+  configured motion offset to align to).
+- **Evidence:** `npx tsc --noEmit` clean; `npm test -- --run` = **485 test files passed, 3,788 passed,
+  8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok. New `apps/web/tests/poke-rail-preload.test.ts`
+  (12 tests: warm builds one silent element per on-stage take, idempotent, tap reuses it at
+  `currentTime` 0, cold tap still plays, rapid taps replace with one sounding, natural end recycles,
+  stop clears but leaves a spare, chip 2 female byte-identical, the nine trims and their before/after
+  onsets, MP3 still valid, chat mount warm effect). Revision **`r2026-12-05.372`**.
+- **Live proof (Rule 12):** filled in after deploy.
+- **Remains:** owner phone check — tap 2 and the other chips on the **move**; the sound should now
+  coincide with the poke rather than trail it. If it is still late, the remaining cost is browser
+  media start-up on that device, not the file (the recording answers in 10 ms).
+
 ---
 
-## Change log (this file)
+### J-040 — Left idle rail: give back the previous 9 and 10 (Relaxed standing / Settled)
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "As I said before. I keep idle model button 9 and 10 on the left previously. But you have
+  deleted and replaced by new button now. Please give me back the previous 9 and 10" (quoted verbatim).
+- **Disambiguation (what "the previous 9 and 10" means).** Two readings were offered and the owner
+  chose the second:
+  1. move the `J-031` keepers (Street / ShowOff) from 8/9 to 9/10 — **not chosen**;
+  2. **restore the OLD rail's 9 and 10** — chosen, quoted: *"Relaxed standing + Settled — the old
+     rail's 9 and 10, add them back into the rail"*.
+
+  The old table (in `lib/idle-rail-poses.ts` at `8b276bbf~1`, i.e. the rail before the `J-031`
+  25-chip expansion) numbered `9 IdleRpmFStanding001` (`idlePoseRelaxed`) and
+  `10 IdleInnersceneSam` (`idlePoseSettled`). Those are the two clips restored here.
+- **Why they land at 10 and 11, not 9 and 10.** `J-031` shipped with the owner's other instruction,
+  *"Keep the existing 8 and 9 as it is"* — chip 8 `lib_C158` Street, chip 9 `lib_C159` ShowOff. Chip 9
+  is therefore already owned by ShowOff, and moving it would silently undo an approval he gave
+  separately. Placing the restored pair at 10/11 satisfies both approvals without deleting,
+  renumbering or replacing anything he approved. Stated plainly here rather than pretending they
+  landed at 9/10; the order can be swapped in one commit if he prefers them at exactly 9/10 and
+  accepts ShowOff moving.
+- **Changed:** `OWNER_IDLE_RAIL_CLIP_IDS` grows 25 → 27. `1`–`7` the `J-031` new poses, `8` Street and
+  `9` ShowOff **unchanged**, `10 IdleRpmFStanding001` (Relaxed standing) and `11 IdleInnersceneSam`
+  (Settled) **restored**, and the previous `J-031` chips `10`–`25` shift to `12`–`27` with **none
+  dropped**. `IDLE_RAIL_MIN` / `IDLE_RAIL_MAX` are `27`, and `IDLE_RAIL_SHIP_VERSION` is
+  `idle-rail-ship-v2`. Both restored rows reuse their **existing** `nameKey` / `purposeKey`
+  (`idlePoseRelaxed` / `idlePurposeRelaxed`, `idlePoseSettled` / `idlePurposeSettled`) and their
+  existing en/yue/zh/ja copy in `prefs.ts` — no new strings were invented and no old label was
+  deleted.
+- **Layout:** `ChatIdlePokeRails.tsx` already scrolled the column (`overflow-y-auto`, 44 px tap
+  targets, 10 px bottom fade); only the comments changed to describe 27 chips. Nothing shrank, no
+  hit target moved, and the right poke rail is untouched.
+- **Tests:** added `tests/idle-rail-27.test.ts` (renamed from `idle-rail-25.test.ts`) asserting the 27
+  chips, Street pinned at 8, ShowOff pinned at 9, Relaxed standing at 10, Settled at 11, the shifted
+  `12`–`27` tail with no drop, no duplicate clip, and one unique name/purpose per chip; extended
+  `tests/chat-rails.test.tsx` for the rebuilt rail and adjusted
+  `tests/idle-picker-c-numbers.test.ts` to the new numbers.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); `npx vitest run tests/idle-rail-27.test.ts
+  tests/chat-rails.test.tsx tests/idle-picker-c-numbers.test.ts` = **3 files, 71 tests passed**.
+  Revision `r2026-12-05.373` in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`
+  (`var CACHE = 'amoji-r2026-12-05.373'`).
+- **Remains:** owner phone check — open the chat room, scroll the left rail to the bottom, and confirm
+  that **10 Relaxed standing** and **11 Settled** are the two poses he kept before, that **8** and **9**
+  are still Street and ShowOff, and that nothing from `12`–`27` disappeared. **Merged is not done**
+  until that phone row exists.
+
+---
+
+### J-041 — Mic input: one state machine, gesture-bound probe, actionable Chrome block
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "The mic still not working." / "I suggest to rewrite the mic on off section program if
+  necessary" / "It works before but not working now. It must be your programming problem" /
+  "mic still not working, but the talking voice is working, just user cannot speak, the character
+  can speak." (all quoted verbatim). Browser given when asked: **PC Chrome**; permission state:
+  **blocked** (`prompt_blocked`).
+- **Reported symptom, restated exactly:** audio OUTPUT works (the character speaks), audio INPUT is
+  dead. So the failure is capture, not the audio route or the speech queue.
+- **Established cause:** microphone lifecycle was spread across independent React booleans in
+  `ChatPanel.tsx` (`listening`, `micDismissed`, `micIssue`, plus a `micModeRef`), so a one-way latch
+  could leave the button looking live while capture was never armed, and there was no single
+  authority to move out of that state. On Chrome the prompt was also being requested after
+  asynchronous work had already left the user-gesture task, which makes the browser answer
+  `NotAllowedError` immediately — indistinguishable, from the owner's side, from a denied permission.
+- **Changed:** new `apps/web/lib/mic-machine.ts` — `MicPhase` `off | requesting | armed | listening |
+  failed`, with `MicFailureReason` covering `denied`, `busy`, `no-device`, `constraint`, `network`,
+  `unsupported`, plus `transitionMic`, `isMicLive`, `isMicFailed`, `micFailedIssue` and
+  `micNeedsAttention`. `ChatPanel.tsx` now derives the button from that machine instead of the
+  competing booleans, so it can no longer glow while inert or latch off. The probe calls
+  `releaseMicCaptureNow()` (`lib/vad.ts`) **synchronously** inside the gesture task and then calls
+  `navigator.mediaDevices.getUserMedia` in the same task with no preceding `await`, `setTimeout` or
+  state round-trip; that also stops a lingering Silero stream from producing `NotReadableError` /
+  `DeviceInUse`. `mic-recovery.ts`, `mic-preflight.ts`, `listen.ts` and `pre-chat-audio.ts` were
+  aligned to the machine.
+- **What the owner now sees when Chrome blocks him** (localized en/yue/zh/ja, never a silent
+  failure): step 1 — press the microphone/key icon in the address bar, set Microphone to Allow, then
+  reload the page; step 2 — if there is no Allow option at all, open
+  `chrome://settings/content/microphone`, turn on "Sites can ask to use your microphone", and remove
+  this site from "Not allowed". The copy therefore tells him the app is not the blocker and names the
+  exact setting.
+- **Tests:** new `mic-machine.test.ts` (states/transitions, cannot be both `armed` and `failed`),
+  `mic-gesture-order.test.ts` (getUserMedia synchronously in the task, asserted by ordering),
+  `mic-blocked-copy.test.ts` (each failure reason yields distinct actionable text), `mic-busy-retry.test.ts`
+  (`DeviceInUse` recovers after `releaseMicCaptureNow`); `pre-chat-audio-gate.test.ts` extended;
+  `mic-auto-on-enter`, `mic-recovery`, `mic-truth`, `mic-unsupported-i18n`, `chat-hero-mic-state` and
+  `pre-chat-mic-gate` re-aligned.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); targeted run of the six mic/ledger suites =
+  **6 files, 63 tests passed**. Revision **`r2026-12-05.374`** in `lib/revision.ts`,
+  `public/revision.txt` and `public/sw.js` (`var CACHE = 'amoji-r2026-12-05.374'`); `origin/main` was
+  `.373`.
+- **Remains:** honest status (Rule 13) — the code no longer asks for the mic outside the gesture and now says
+  what to fix, but **this row is not proof that capture works on the owner's machine** — his Chrome
+  site permission for this origin is currently blocked, and no code change can grant that. He must
+  allow the microphone at `chrome://settings/content/microphone` **and** in Windows Settings → Privacy
+  → Microphone, then reload. **Merged is not done** until he reports a `ROW: J-041 … DEVICE: …` line
+  from `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-042 — Right poke rail round 3: add the two remaining distinct reaction voices
+
+- **Opened:** 2026-12-06
+- **Status:** shipped, awaiting phone
+- **Owner:** "Poke voice button on the right. 2, 6,7,8 sound good. Keep them. 9 sound bad. Delete 9.
+  10,11 have no sound. Please add another round" and, when asked what to add, he chose
+  **"Add every usable reaction clip you can find, even if that is many buttons"** (both quoted
+  verbatim).
+- **What was actually left.** All 131 MP3s in `public/voice-clips/cma-reaction/` were measured —
+  duration via `ffprobe`, one entry per file. The rail already used 15 of them. Of the remainder,
+  the overwhelming majority are **further takes of a family already on the rail** (`oh` ×10,
+  `ouch` ×30, `arrr` ×6, `yelp` ×7, `what` ×5). Adding those would knowingly recreate the exact
+  complaint he raised twice: *"you have few female voice buttons, but many voice are the same. Please
+  don't use the Same voice in different voice buttons."* So "every usable clip" was read as every
+  usable **distinct performance**, not every file on disk.
+- **Deliberately NOT re-added, and why.** `CMA00489` (female `what`, old chip 3) and `CMA00541`
+  (female `yelp`, old chip 4) are the exact performances he deleted on 2026-12-05
+  (*"delete others"*). `tests/poke-rail-select.test.ts` already guards that these exact files never
+  return. Round 3 briefly wired them and the guard caught it — the guard was right, so they were
+  removed rather than the test being weakened.
+- **Changed:** two genuinely new families, both catalogued `use: 'poke'`, never on the rail, never
+  deleted, and distinct from every existing chip:
+  - **16 `um`** — female **`CMA00363`** (`CMA00363_universal_female_ouch_um.mp3`, 0.76 s)
+  - **17 `wow`** — female **`CMA00366`** (`CMA00366_universal_female_ouch_wow.mp3`, 0.86 s)
+
+  `PokeReactionFamily` gained `um` | `wow`; labels for en/yue/zh/ja were added to the round-2 label
+  bank in `lib/poke-voice-picker.ts` (Um / 嗯… / 嗯… / うーん, Wow / 哇 / 哇 / わっ). No prefs string
+  was deleted or invented elsewhere. Both are female-only because the gallery holds no male `um`
+  or `wow`; the existing gender filter means a male character simply never sees 16/17 instead of
+  seeing a silent button.
+- **Rail shape:** chips `2, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17` — the owner's numbers are kept,
+  nothing is renumbered, 9 stays deleted, and the rail scrolls as it already did.
+- **Tests:** `poke-rail-select` (exact chip list 2/6/7/8/10–17, families list, deleted-performance
+  guard, no duplicate family/code/file per gender), `chat-rails` (12 female chips, male still
+  renders only 2/6/10/11/12, 7/8/13–17 absent for male), `poke-voice-picker` (options 20, female 13),
+  `poke-rail-preload` (warms exactly 12 female takes), `poke-speech-idle-gate` (12 chips).
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npx vitest run` = **489 files passed,
+  3836 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok. Revision
+  **`r2026-12-05.375`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`
+  (`var CACHE = 'amoji-r2026-12-05.375'`); `origin/main` was `.374`.
+- **Remains:** owner phone check on a **female** character — confirm chips **16** and **17** appear at
+  the bottom of the right rail and each makes a different sound from 2/6/7/8/10–15. **Merged is not
+  done** until that phone row exists.
+
+### J-044 — News: today only in Hong Kong, one clean line when today is empty
+
+- **Opened:** 2026-12-07
+- **Status:** shipped, awaiting phone
+- **Owner:** "The news button response very weird, I prefer today news only.  no old news." — with the
+  exchange he saw, verbatim:
+  `今日有咩新聞？` → `今日暫時未有新嘅新聞` / `今日12月6號` / `最新一單係禮拜四嘅`.
+- **What was wrong (four defects confirmed in code):**
+  1. **Contradiction.** `gatherLiveContext`'s `poolFor` fell back to `pack.headlines` whenever no row
+     was dated today (`lib/live-tools.ts`), and `sayRecent` / `sayNews` / `sayTopicalNews` called
+     `newsTodayGapIntro`, which literally said "no news today … the newest is <weekday>". The owner
+     heard a denial followed by the old story. `NEWS_TODAY_MAX_AGE_DAYS` was **3**, so a Thursday
+     item passed on a Sunday/Monday ask.
+  2. **Stale window.** The `今日` ask admitted up to three calendar days of fallback; it was not
+     strictly today.
+  3. **Speech fragments.** The gap intro was a comma chain (`今日暫時未有新嘅新聞，今日12月6號，
+     最新一單係禮拜四嘅：`) so the speech queue split it into three disconnected captions, one of
+     which was only a date.
+  4. **Wrong date.** The shipping helper already used `Intl.DateTimeFormat` with
+     `Asia/Hong_Kong` at request time — there was no hardcoded literal, no build-time constant and no
+     cached feed date. Re-checked on 2026-12-07 01:22 HKT: the same helper returns `12月7號`; it is
+     not reproducible as a UTC bug. The `12月6號` line can only have been generated before midnight
+     HKT (the report arrived just after) or from a device clock behind; it was **not** a timezone,
+     hardcoded-date or stale-cache defect in the code. The real actionable defect was the 3-day
+     fallback above. The source is a live Google News/RSS fetch, not a committed snapshot.
+- **What "today" now means:** one module, `apps/web/lib/news-freshness.ts`, is the only clock. Both
+  the spoken date (`hkNewsDateLabel`) and the window (`isHkNewsToday` / `hkTodayNews` /
+  `hkCalendarDayOffset`) derive the same `Asia/Hong_Kong` calendar day from the request instant.
+  Undated rows are dropped too: unknown is not today.
+- **What she says when today is empty:** exactly `今日暫時未有新聞。` (en `There is no news from
+  today yet.`), one sentence, no date-only fragment, no weekday, no "newest is". `sayRecent`,
+  `sayNews` and `sayTopicalNews` return that line for any non-today row even if a caller passes one,
+  so the observed contradiction is structurally impossible.
+- **Changed:** new `apps/web/lib/news-freshness.ts`; `apps/web/lib/live-tools.ts` (re-export the one
+  timezone, today-only `newsStaleReason`, no `poolFor` fallback, `todayOnly` feed filter,
+  `sayNoTodayNews` one-liner, `newsTodayGapIntro` delegates to it, `requestNow` for the HK day
+  instead of the rotation-skewed clock). Tests updated, not deleted, where they had pinned the old
+  fallback: `tests/news-freshness-topic.test.ts`, `tests/news-chrome-series.test.ts`,
+  `tests/news-summary.test.ts`, `tests/live-tools.test.ts`. New `tests/news-today-only.test.ts`
+  pins: a previous-day feed gives exactly one no-news line; the spoken date equals the HKT date at
+  00:30 and 22:30 HKT and for a UTC-yesterday instant; no-news + an old story is impossible in all
+  four languages; a 01:00 HKT item is included at 08:30 HKT even though its UTC date is yesterday;
+  Rule 2 drops HTML/URL/marketing tail and stays shorter than the raw body.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npm test -- --run` = **493 files passed,
+  3864 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths
+  present, no risky node_modules junctions`. Revision **`r2026-12-07.378`** in `lib/revision.ts`,
+  `public/revision.txt` and `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.378'`); `origin/main`
+  was `.377`. Live proof is added below after the Pages run (never claimed before it is green).
+- **Remains:** owner phone check — tap the news chip on a day with no same-day story and confirm she
+  says only `今日暫時未有新聞。` and stops; on a day with a today story confirm the date is today's
+  HKT date. **Merged is not done** until that phone row exists.
+
+---
+
+### J-043 — A poke cuts her line, then the reply continues (never overlap)
+
+- **Opened:** 2026-12-07
+- **Status:** shipped, awaiting phone
+- **Owner:** "the poke voice now overlap with the talking , please show the poke first and continue the
+  talking after the poke voice. never over lap" (quoted verbatim).
+- **What was actually wrong.** A poke SFX was played on a one-shot overlay channel that deliberately
+  touched neither the speech queue nor lip sync, so a rail chip or a body poke could sound **on top
+  of** an utterance. That overlay was introduced for the 2026-11-29 decision ("no need response if
+  the character is talking a topic, just let her keep continue talking"), which is now explicitly
+  superseded: the owner wants the poke **first**, alone, and the talk **after**.
+- **Changed:** one shared contract in `apps/web/lib/voice.ts` —
+  - `pauseSpeechForOverlay()` snapshots the line that is playing (first) plus everything still queued
+    behind it, in play order, cuts the serial queue **synchronously before the clip starts**, and
+    parks the snapshot in a `heldSpeech` state. A second tap returns the SAME token, so two rapid
+    pokes still resume exactly once, after the last clip.
+  - `drainSpeech()` refuses to start anything while held and `enqueueSpeechJob()` diverts lines that
+    arrive mid-poke into `deferred`, so a sentence that lands a beat after the tap cannot talk over
+    the impact either.
+  - `resumeSpeechAfterOverlay(token)` puts the interrupted line back at the FRONT of the queue (same
+    `SpeechJob` object, so it keeps the voice pin it started with), then the queued sentences in
+    their original order, then the deferred ones. Not restarted from the top of the reply, nothing
+    dropped, no sentence duplicated, and no extra "poke line" is ever added.
+  - `playPokeSfxPriority(file)` is the single entry point used by the right-rail chips
+    (`lib/poke-rail-sfx.ts`) and by body pokes (`playPokeBurst`). It no longer cuts when the impact
+    would be inaudible (SFX off) — cutting her to play nothing is a worse bug than the overlap.
+- **No deadlock.** `playVoiceClipOverlay()` (`lib/play-voice-clip.ts`) now accepts `onEnded` and a
+  fallback. It reports done on `ended`, on `error`, and after `OVERLAY_CLIP_FALLBACK_MS` (8 s) if
+  neither ever fires, cutting the element first so a dead clip cannot keep sounding under resumed
+  speech; `voice.ts` adds a second belt-and-braces `SPEECH_HOLD_MAX_MS` (10 s) hold release.
+  Replaced clips never report done, which is what makes "double tap → one resume" true.
+- **Context loss is a drop, not a wrong-context resume.** Leaving the room closes the speech gate and
+  muting/unloading calls `stopSpeaking()`; both retire the hold, so the reply is dropped rather than
+  spoken into a room the owner has left. A new user turn (queue epoch moves) also drops it.
+- **Tests (the six asked for):** `tests/poke-talk-priority.test.ts` — (1) ordering, the engine is
+  stopped *before* the poke element starts; (2) resume order, interrupted line said once from its
+  start then queued lines in order, nothing appended; (3) two rapid pokes resume exactly once after
+  the last clip; (5) mute and (5b) leaving the room drop the resume; (6) a plain reply still plays
+  start to finish. `tests/poke-overlay-fallback.test.ts` — (4) a clip that never fires `ended` still
+  resumes the queue, plus the replaced-clip rule. Aligned the older suites to the new contract:
+  `poke-speech-idle-gate`, `poke-reaction-sound`, `voice-sequence-sink` (incl. a new "SFX off ⇒ no
+  cut" guard), `voice-one-utterance-one-voice`, `performance-silence`, `chat-rails`.
+- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npx vitest run` = **491 files passed,
+  3848 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok; `tests/owner-job-ledger.test.ts`
+  = 12 passed. Revision **`r2026-12-05.376`** in `lib/revision.ts`, `public/revision.txt` and
+  `public/sw.js` (`var CACHE = 'amoji-r2026-12-05.376'`); `origin/main` was `.375`.
+- **Shipped:** PR **#724** → merge `e90ef971`; PR check `build` passed (2m29s); Pages run
+  [`47683579807`](https://github.com/MonMonMars/amoji-app/actions/runs/47683579807) = success. Live
+  proof after deploy: `revision.txt` = `r2026-12-05.376`, `sw.js` = `var CACHE = 'amoji-r2026-12-05.376'`,
+  and `npm run verify:live` = `OK r2026-12-05.376 @ https://monmonmars.github.io/amoji-app`.
+- **Remains:** owner phone check — poke a chip (and her body) **while she is mid-reply**: the poke must
+  be heard alone, then the same reply must continue in order with no overlap and no sentence said
+  twice. **Merged is not done** until that `ROW: J-043 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-045 — One numbered music rail: his songs, his music, his dances, his motions
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "The song button response is strange, and the songs are bad, actually I have select songs
+  for you already … 唱首歌嚟聽下 → 好嘢 / 好 / 呢首叫 Soave long / 我而家唱俾你聽"; "use the dance move
+  and listen song move that I have selected before, when listen music. and use the singing move when
+  singing. and please use the song and music I selected"; "please show a list of song buttons, music
+  button at the chat room like poke voice, give each of the song or music a number, we decide which
+  one to use or delete"; "Strange dance reply" — 跳隻舞嚟睇下 → 我喺度㗎 / 慢慢嚟 (quoted verbatim).
+- **What was wrong:** the spoken title came from the raw clip label (`Soave (long)` → "Soave long");
+  隻/只 was missing from the dance/sing intent regexes, so `跳隻舞嚟睇下` fell through to ordinary chat
+  and the idle bank answered `我喺度㗎，慢慢嚟——唔使急。`; listening was wired as a dance bed; and
+  there was no owner-facing list of his own picks.
+- **Changed:** new `apps/web/lib/music-rail-catalog.ts` (the single catalogue over
+  `data/owner-perf-selection.json` and the J-004/J-031 dance picks), `apps/web/lib/dance-reply.ts`,
+  `apps/web/components/ChatMusicRail.tsx`; `lib/moves.ts`, `lib/music-ask.ts`,
+  `lib/chat-auto-idle.ts`, `lib/client-chat.ts`, `lib/dance-audio-gate.ts`,
+  `lib/performance-session.ts`, `lib/prefs.ts`, and `components/ChatPanel.tsx` (sing/listen/dance
+  branches, rail mount, activity-driven motion profile). `beginPerformanceSession(...)` now carries
+  the activity: sing → `Sing`, listen → `lib_C41`, dance → `lib_C113` with the owner dance ids as the
+  ordered fallback. A dance row can never answer with the idle/wait shape.
+- **Exact numbers:** **18 numbered entries (1–18)** in the owner's own order — 3 sung songs
+  (Happy Birthday, Shenandoah, Soave), 4 listen tracks (MV069, MV079, MV084, MV096) and 11 dance
+  moves (lib_C112, C113, C114, C118, C119, C121, C197, C198, C111, C158, C159). Titles are cleaned
+  for speech (Soave, never "Soave long"); nothing is pre-deleted; the rail is side-scrollable and
+  the `≡` panel lists each row once, grouped 她唱 / 聽嘅音樂 / 跳舞.
+- **Tests:** new `tests/music-rail-catalog.test.ts` (8), `tests/music-intent-rail.test.ts`,
+  `tests/chat-music-rail.test.tsx` (9); aligned `dance-audio-gate`, `performance-session`,
+  `performance-silence`, `dance-pose-picks`, `demo-phase`, `music-ask`. The rail guard pins 18
+  entries, contiguous 1–18, the cleaned title, the motion mapping and the wheel scroll.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on the batch branch = **500
+  files passed, 3978 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok; music contract
+  test = 8/8 and a runtime check printed `entries 18 · nums 1…18`. Batch revision
+  **`r2026-12-07.379`** (one bump for all six fixes) in `lib/revision.ts`, `public/revision.txt` and
+  `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.379'`); `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only. No PR, no merge and no Pages
+  run (`gh` unauthenticated on this machine), so live remains `r2026-12-07.378`. Nothing is claimed
+  live.
+- **Remains:** owner phone check — 跳隻舞嚟睇下 must dance with a dance line; 唱首歌 must name one of
+  his three songs (never "Soave long"); 播歌 must play one of his four tracks with the
+  listening-to-music body; the numbered 1–18 rail and the `≡` panel must be reachable in the chat
+  room. **Merged is not done** until a `ROW: J-045 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-046 — Right poke rail round 4: delete chip 13, number chips 2–12, body poke is always chip 2
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "for the poke voice on the right, delete 13, keep all others. please add number to the
+  voices in side the Poke voice button on the right, so I can tell you which one to keep" and "as I
+  said, all poke voice use number 2 for now, but many new added character still using 13, which
+  sound bad." (quoted verbatim).
+- **What was wrong:** there is no per-character poke table. When chip 2's take was not allowed (a
+  gallery Skip, or the cached gallery verdict), `recordedPokeClip()` fell through to
+  `RECORDED_POKE_ZONE[gender]`, whose female `head`/`arm` rows pointed at
+  `CMA00354_universal_female_ouch_smile.mp3` — the deleted chip 13. Any new character inheriting the
+  female default could land on 13.
+- **Changed:** `apps/web/lib/cma-reaction-gallery.ts` removes chip 13 (`smile`, `CMA00354`) from
+  `PokeReactionFamily` / `POKE_REACTION_SFX` without re-filling slot 13, renumbers the remaining 11
+  chips contiguously **2–12** and exports `POKE_REACTION_DEFAULT_CHIP`,
+  `POKE_CHIP_13_DELETED_CODE` / `_FILE`; `apps/web/lib/voice-clips.ts` points the female
+  head/arm/armL/armR zone rows at chip 2 and `recordedPokeClip()` returns the chip-2 take
+  unconditionally (only an explicit owner pin still wins; a stale `CMA00354` pin fails closed onto
+  chip 2); `components/ChatIdlePokeRails.tsx` renders `data-poke-number` + the number badge in the
+  aria-label; `components/PokeVoicePicker.tsx` / `lib/poke-voice-picker.ts` show `#N` on every row.
+- **Exact numbers:** chips **2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12** (11 chips; no 13, no
+  `CMA00354` anywhere in the rail); default chip **2 = `oh`** (female `CMA00480`, male `CMA00560`),
+  byte-for-byte unchanged. Verified at runtime: `numbers 2,3,4,5,6,7,8,9,10,11,12 · default 2 oh ·
+  badCount 0`.
+- **Tests:** new `tests/poke-rail-chip2-guard.test.tsx` (15) — chip count 11, no `n: 13` / `smile` /
+  `CMA00354`, contiguous 2–12, chip 2 clip unchanged, **every `ALL_CHARACTERS` entry × 19 body zones
+  resolves to chip 2 for that gender**, a synthetic future cast inherits it, both genders use their
+  own take, a stale pin fails closed, Rule 3 uniqueness, and every rendered chip shows its number.
+  Aligned `poke-rail-select`, `poke-rail-j035`, `poke-rail-preload`, `poke-speech-idle-gate`,
+  `poke-voice-picker`, `chat-rails`, `poke-body-default`, `voice-clips`, `cma-reaction-gallery`,
+  `poke-voice-motion-sync`, `poke-reaction-sound`.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on the batch branch = **500
+  files passed, 3978 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok; the chip guard
+  = 15/15. Batch revision **`r2026-12-07.379`** in all three stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` is unauthenticated, so no
+  PR/merge/Pages run and live is still `r2026-12-07.378`.
+- **Remains:** owner phone check — open the right rail as a female **and** a male character: chips
+  must read 2–12 with no 13, every chip must show its number, and poking the body anywhere must
+  answer chip 2 (`oh`). **Merged is not done** until a `ROW: J-046 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-047 — Weather names the resolved place first (main's news implementation kept)
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "If you report the weather based on the user location, please say, the location first at
+  the beginning of response:" — with the exchange `而家幾多度？` → `而家大約24度` / `體感大約28度` /
+  `陰天` / `薄外套就夠喇` / `保重呀！`. Nothing named the city, so he could not tell whether the number
+  was local or invented. (quoted verbatim).
+- **What was wrong:** `sayWeather()` received the resolved label as `_label` and never read it, so
+  every branch opened with `而家大約…度`. The place lived only in the model prompt; a terse fact
+  line was inherently city-less, and `preferLiveReply` only replaced a reply that leaked GPS /
+  accuracy wording.
+- **Changed:** `apps/web/lib/live-tools.ts` — new `weatherPlaceName`, `weatherPlaceLead` and
+  `withWeatherPlace`; every `sayWeather` branch (wind, humidity, rain, forecast, temp, default) is
+  prefixed with the resolved place in en / zh / ja / yue; `sayWeather` is now exported and reads
+  `label`; `preferLiveReply` always speaks the deterministic line on a weather fact turn; the
+  weather sentence in `worldBlock` now tells the model to open with the listed Place name. Tests:
+  new `tests/weather-location-first.test.ts` (7), and the weather assertions in
+  `tests/live-tools.test.ts` / `tests/live-location-worldwide.test.ts` now require the city first.
+- **News: what was deliberately NOT taken (and why):** `origin/main` already ships the HK-today news
+  implementation (`apps/web/lib/news-freshness.ts`, `tests/news-today-only.test.ts`, PR #723). Branch
+  3 additionally made *every* news ask today-only (`planUtterance` sets `todayNews` for all news,
+  `poolFor` loses its non-today path, the empty-day branch order changes) plus four test edits that
+  depended on that widening. That is a separate product decision, not this weather row, so it was
+  dropped; main's news code and `tests/news-today-only.test.ts` are unchanged and pass (9/9).
+- **Exact behaviour:** `gatherLiveContext('而家幾多度？', … Hong Kong)` now opens
+  `Hong Kong，而家大約29度。…`; Berlin opens `Berlin — it's about …`; an unknown place says
+  `我仲未知你喺邊個城市，…` / "I don't know your city — …" and never invents a city.
+- **Evidence:** `npx tsc --noEmit` = exit 0; targeted live-info set = **4 files, 143 passed**
+  (weather-location-first 7, news-today-only 9, live-location-worldwide 16, live-tools 111); full
+  batch `npm test -- --run` = **500 files passed, 3978 passed, 8 skipped**;
+  `node scripts/check-repo-hygiene.mjs` = ok. Batch revision **`r2026-12-07.379`** in all three
+  stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` unauthenticated, so no
+  PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner phone check — ask the weather and confirm the reply begins with his city (or
+  says the city is unknown), with the numbers unchanged. News needs no re-test beyond the separate
+  `J-044` reminder, because this batch did not change it. **Merged is not done** until a
+  `ROW: J-047 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-048 — Cantonese female voices: proven different, the second routed to her real neural speaker
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "two female cantonese voice still sound the same, delete one of them if they are the
+  same. keep both if they are different" (quoted verbatim).
+- **Verdict:** the two buttons are different speakers; one shared fallback made them sound the same.
+  Nothing was deleted (Rule 13) and no character was re-pointed. Measured 2026-12-07 on the live
+  relay: `zh-HK-HiuMaanNeural` = 14 112 B, 2.352 s, md5 `A1CC5ADFA1C91D86B43389651E6D0C76`;
+  `zh-HK-HiuGaaiNeural` = 15 408 B, 2.568 s, md5 `1921DEA5D7E69C66275B053D3E1C695C` (different
+  bytes, different durations). Google `tl=yue` and `tl=yue-HK` return one byte-identical MP3,
+  37 056 B, md5 `C2E4522BB0B8E96C0E5D4F492174383B`; the free chain auditioned gTTS first, so the
+  shared Google woman won and both buttons played her.
+- **Changed:** `apps/web/lib/tts-button-registry.ts` adds `gttsSpeakerIsShared(locale, tl)` and
+  `buttonNeedsNeuralFirst(locale, choiceId)`; only `gtts:yue-HK:f:mid` (HiuGaai) is neural-first,
+  while `gtts:yue:f:mid` (HiuMaan, the tier default) is unchanged. `apps/web/lib/tts-chain.ts`
+  `freeVoiceHops` accepts `preferEdge` and orders `edge → gtts → synth` (plus `canto-nano` after
+  synth for `yue`); `apps/web/lib/voice.ts` passes `preferEdge` in both `performSpeak` chain builds
+  and in `previewVoiceChoice`, so the audition cannot race the shared MP3 over HiuGaai.
+- **Exact outcome:** both female Cantonese buttons remain; HiuGaai now resolves to her own neural
+  speaker; HiuMaan keeps the tier default. No voice and no character was removed.
+- **Tests:** new `tests/voice-cantonese-female-distinct.test.ts` pins both neural ids, the shared
+  Google MP3 identity, which button is neural-first, and pairwise-distinct audible identity
+  (engine + lang/voice + rate + pitch) for every language with more than one female button (`yue`,
+  `zh`, `ja`, `en`); `tests/voice-relay-male-seeds.test.ts` aligned.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on the batch branch = **500
+  files passed, 3978 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok. Batch revision
+  **`r2026-12-07.379`** in all three stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` unauthenticated, so no
+  PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner phone check — open Settings and tap each Cantonese female voice; they must
+  sound like two different women, and both buttons must still exist. **Merged is not done** until a
+  `ROW: J-048 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-049 — Breast bounce: more motion, symmetric clamp, always returns to rest
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "please work on the breast bouncing, make it bouncing more and secondly, sometimes the
+  breast skeleton bounce to backward and stop at the back ward, which is super weird." (quoted
+  verbatim).
+- **Root cause of the backward park:** the poke wrote `rest ± delta` with **no bound on `delta`**
+  against a rest snapshot taken once from the live pose. If the first poked frame landed while the
+  model's own spring was displaced, that displaced pose was stored as "rest" and every later frame
+  was written relative to it; the snapshot was never re-taken on a clip/character change, the tip
+  bone composed a second rotation, and nothing clamped an overshoot or re-seeded the spring tail —
+  so an extreme had no path back and could stop backward.
+- **Changed:** `apps/web/lib/vrm/chest-bounce.ts` — `PEAK_RAD` 0.38 → **0.5 rad**, `SOFT_PEAK_RAD`
+  0.58 → **0.72 rad**, `DAMPING` 3.6 → **2.9**, `SOFT_DAMPING` 1.85 → **1.45**, `TIP_SCALE` 0.55 →
+  **0.4** (parent rotation is not composed twice), `YAW_SHARE` 0.35 → **0.3**, `TORSO_SCALE` stays
+  0.72, `OMEGA`/`SOFT_OMEGA` stay 11/10.2; new **`MAX_SWING_RAD = 0.9 rad` hard and symmetric**,
+  **`MAX_HOLD_FRAMES = 240`**, and `NATIVE_STIFFNESS_SCALE` 0.75 / `NATIVE_DRAG_SCALE` 0.7 on the bust
+  chain only. Every poke write is `clampAroundRest(rest, q, 0.9)`; the idle path runs
+  `enforceWindow()` every frame; a bone held at/outside the window for 240 frames is snapped to the
+  authored rest with `joint.reset()`. `collectBust()` calls `joint.reset()` before cloning, so rest
+  is the authored pose, and `CompanionCanvas` calls `avatar.resetChestBounce()` on a clip change.
+  Hair, skirt, tail, coat and ribbon chains are excluded.
+- **Tests:** `apps/web/tests/chest-bounce.test.ts` — **20 passed (1 skipped when the local VRM
+  fixture is absent)**: zero-input rest and 600-frame no-drift, impulse returns to rest, ≥3 zero
+  crossings, both signs of `clampSwing`/`clampAroundRest`, the writer never exceeds 0.9 under a 9.5
+  impulse, a caller stuck above zero is restored, hostile native spring is clamped, and `reset()`
+  re-captures rest on a clip change.
+- **Evidence:** `npx tsc --noEmit` = exit 0; chest test = **20 tests (1 skipped)**; full
+  `npm test -- --run` on the batch branch = **500 files passed, 3978 passed, 8 skipped**;
+  `node scripts/check-repo-hygiene.mjs` = ok. Batch revision **`r2026-12-07.379`** in all three
+  stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` unauthenticated, so no
+  PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner phone check — poke the chest/breast repeatedly and dance; the bounce must read
+  bigger **and** always settle back upright, never stay rotated backward; hair/skirt/tail must
+  still swing normally. **Merged is not done** until a `ROW: J-049 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-050 — The phrase rail above the chat text box scrolls with the PC mouse wheel
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "the phase buttons at the chat room over the text box, please allow PC mouse scroll
+  to scroll them, Like the characters cards" (quoted verbatim).
+- **What was wrong:** the demo phrase rail above the composer scrolled by touch/pen drag and by its
+  edge chevrons, but it had no `wheel` listener, so on a desktop a vertical mouse notch fell through
+  to the page and the later chips stayed out of reach.
+- **Changed:** `apps/web/lib/wheel-nav.ts` adds a shared `handleRowWheel(el, event)` that applies the
+  existing row policy (`wheelAxis` → `rowWheelResult` → `preventDefault` → `setScrollLeftInstant`)
+  plus a structural `RowWheelTarget` type; `apps/web/components/DemoPhaseRail.tsx` adds one
+  `useEffect` wheel listener with `{ passive: false }` and removes it on unmount. No markup, role,
+  label, focus or keyboard change, and the pointer-drag/touch path is untouched.
+  `HScrollRow`/`ArcFan` were not modified.
+- **Exact behaviour:** a vertical notch moves the rail by the normalised wheel delta (line/page modes
+  converted) and `preventDefault()` is called **only** when the rail can still move that way. At
+  either end the notch is handed back to the page, so the page keeps scrolling and the rail never
+  traps it. `deltaX` trackpad gestures, shift+wheel and pinch (`ctrl+wheel`) stay native.
+- **Tests:** new `apps/web/tests/demo-phase-rail-wheel.test.ts` — **13 passed**: deltaY > 0 / < 0
+  move `scrollLeft` and consume; line-mode normalisation; clamping at both ends; at the right end a
+  further deltaY > 0 does **not** call `preventDefault`; at the left end deltaY < 0 does not; the
+  reverse notch at an end is still consumed; no overflow is not consumed; deltaX and ctrl+wheel are
+  untouched; and source wiring pins `passive: false`, listener removal and the unchanged
+  touch/pointer path.
+- **Evidence:** `npx tsc --noEmit` = exit 0; wheel test = **13/13**; full `npm test -- --run` on the
+  batch branch = **500 files passed, 3978 passed, 8 skipped**;
+  `node scripts/check-repo-hygiene.mjs` = ok. Batch revision **`r2026-12-07.379`** in all three
+  stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` unauthenticated, so no
+  PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner PC check — hover the mouse over the chip rail above the text box and turn the
+  wheel down: the later chips must come into view without the page jumping; at the right end the
+  page must start scrolling again. **Merged is not done** until a `ROW: J-050 … DEVICE: …` line
+  exists in `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-051 — One spoken poke response per five pokes, run resets after 20 s
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "no need to have the poke response phase every time the user poke, may be around 5
+  pokes result one poke response phase. never one poke one response. around 5 continue poke result
+  in one response phase. and it count again after 20 seconds." (quoted verbatim).
+- **What was wrong:** every body poke played its automatic spoken poke line, so five pokes produced
+  five spoken reactions — the owner asked for one spoken "poke response phase" per run of five.
+- **Changed:** new pure, injectable-clock module `apps/web/lib/poke-response-cadence.ts`
+  (`POKE_RESPONSE_EVERY = 5`, `POKE_RESPONSE_RESET_MS = 20_000`, `advancePokeResponseCadence`,
+  `shouldSpeakPokeResponse`, `resetPokeResponseCadence`, `readPokeResponseCadence`); a 9-line guard
+  in `apps/web/components/ChatPanel.tsx` passes `allowSpeech: speaks` to `playPokeBurst` and clears
+  the run when the chat room closes. New `apps/web/tests/poke-response-cadence.test.ts`;
+  `apps/web/tests/poke-sfx-no-tts.test.ts` now pins the cadence guard and the permanently
+  SFX-only hand grab.
+- **Exact cadence:** pokes **1–4** in a run are silent and only the recoil/SFX fire; poke **5**
+  produces exactly **one** spoken response and the counter resets (so 6–9 are silent and 10 speaks
+  again); there is no path where two consecutive pokes both speak. The run expires after
+  **20_000 ms** with no poke, measured from the **last poke event**, so a silent poke refreshes the
+  window. A hand grab never joins the run. The right-rail poke SFX chips still play on every tap,
+  unthrottled, and poke motion still fires on every poke — only the spoken line is gated.
+- **Tests:** `tests/poke-response-cadence.test.ts` (12, injected clock, boundary at exactly 20_000
+  ms, backwards clock, reset, no consecutive spoken pokes); `tests/poke-sfx-no-tts.test.ts` (6);
+  the nine-suite contract run below.
+- **Evidence:** `npx tsc --noEmit` = exit 0; the nine contract suites = **9 files passed, 122
+  passed, 1 skipped** (cadence 12, poke-sfx 6, music-rail-catalog 8, music-intent-rail 33,
+  chat-music-rail 9, poke-rail-chip2 15, weather-location-first 7, chest-bounce 20 + 1 skipped,
+  demo-phase-rail-wheel 13); full `npm test -- --run` on the batch branch = **501 files passed,
+  3990 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok. Batch revision
+  **`r2026-12-07.379`** in all three stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` unauthenticated, so no
+  PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner phone check — poke the body five times in a row: pokes 1–4 must stay silent
+  while the body still reacts and the rail still sounds, poke 5 must speak once, and after 20 s of
+  no pokes the count must restart. **Merged is not done** until a `ROW: J-051 … DEVICE: …` line
+  exists in `docs/PHONE_SMOKE.md`.
+
+---
 
 | Date (HKT) | Change |
 |------------|--------|
@@ -1269,3 +2034,10 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-05 | Appended `J-034` (news summary budget 4–5 sentences + Rule 14) after J-033 closed the raw-snippet leak; no existing row was edited or renumbered. |
 | 2026-12-05 | Appended `J-035` (right poke rail: keep 2/6/7, delete 1/3/4/5, add seven-chip rail with new voices, default `oh`). **Corrected its revision bullet after deploy:** PR #708 was closed as a duplicate and did not ship; the parallel PR #705 shipped `r2026-12-05.368` and already contained #706. Added the live-proof bullet (`revision.txt`, `sw.js` `CACHE`, chunk strings) so the row states what actually shipped. |
 | 2026-12-05 | Appended `J-036` (body poke answers chip 2 `oh`; the `J-035` default was declared but never read by `recordedPokeClip`). `J-035` is left exactly as its author wrote it. |
+| 2026-12-06 | Appended `J-037` (Pages red after #712/#713: migrate the stale flat-`PokeReactionSfx` consumers to the new `takes` shape, de-duplicate `posePicker*`, fix the `markChatAudioReady` call, restore the dropped pin lookup and picker mount). Set to `done` after the live fetch: PR #714 / `17d9057b`, Pages run `47587509067` success, live `r2026-12-05.370` + `var CACHE = 'amoji-r2026-12-05.370'`. |
+| 2026-12-06 | Appended `J-038` (right poke rail round 2: delete chip 9, give 10/11 genuine female takes, add 12–15, render only chips a gender can play). The stranded commit wrote it as `J-037`; renumbered here because the build repair took that id. Merged after #714 onto the repaired `main`: `poke-voice-picker.ts` and `voice-clips.ts` keep the repair's structure, and two round-2 test assertions were aligned to it. |
+| 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |
+| 2026-12-07 | Appended `J-044` (news today-only in Asia/Hong_Kong; one clean no-news line, no weekday fallback; renumbered from `J-043` after the poke row took that id on `origin/main`). Diagnosed the wrong date honestly: the clock was already HK-zoned at request time and does not reproduce at 01:22 HKT, so it was not a hardcoded/UTC/cache date; the actionable defect was the 3-day fallback and the gap intro. |
+| 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
+| 2026-12-07 | Appended the six-row owner batch `J-045`–`J-050` after main's `J-044` (one integration branch, one revision `.379`): `J-045` numbered 18-entry music rail; `J-046` poke rail 2–12 with chip 13 deleted and body poke always chip 2; `J-047` weather names the resolved place first (main's PR #723 news kept; branch 3's extra today-only widening dropped); `J-048` Cantonese female voices proven distinct and HiuGaai neural-first, no voice deleted; `J-049` chest bounce bigger, symmetric clamp and rest-return; `J-050` PC wheel scroll on the phrase rail. The six unmerged branch rows were renumbered into this contiguous run; no pre-existing row was edited. |
+| 2026-12-07 | Appended `J-051` (spoken poke response once per five pokes; the run resets 20 000 ms after the LAST poke). Merged `origin/cursor/poke-cadence-0340-0eac` into the batch; the pure cadence module gates only `allowSpeech`, so rail SFX, body recoil and motion stay on every poke. Kept the batch's single `r2026-12-07.379`; no pre-existing row was edited. |

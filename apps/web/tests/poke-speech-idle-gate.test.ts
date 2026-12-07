@@ -10,9 +10,9 @@
  *
  * The contract pinned here:
  *   (a) the zone SFX fires in EVERY state — idle, mid-utterance, music bed;
- *   (b) a poke during an active utterance adds NO speech and does not cancel
- *       the line she is on (the old code called stopSpeaking() and re-spoke the
- *       reply afterwards, which is exactly what the owner asked to stop);
+ *   (b) a poke during an active utterance adds NO poke line, CUTS the line she
+ *       is on, plays the impact alone, then continues that same line (owner
+ *       2026-12-07 supersedes the 2026-11-29 "never cut her" decision);
  *   (c) a poke while idle speaks a line from the hand-written bank;
  *   (d) every shipped line is real text in all four languages — no placeholder,
  *       no meta commentary, no "where was I", no clipboard-length sentence;
@@ -79,7 +79,12 @@ vi.mock('../lib/master-mute', () => ({
 }));
 
 /** SFX channel recorders. */
-const clips = vi.hoisted(() => ({ queued: [] as string[], overlaid: [] as string[] }));
+const clips = vi.hoisted(() => ({
+  queued: [] as string[],
+  overlaid: [] as string[],
+  /** The overlay's `onEnded` callbacks, in start order (poke priority+resume). */
+  ends: [] as Array<() => void>,
+}));
 
 vi.mock('../lib/play-voice-clip', () => ({
   isVoiceClipPlaying: () => false,
@@ -88,7 +93,10 @@ vi.mock('../lib/play-voice-clip', () => ({
     clips.queued.push(file);
     return Promise.resolve();
   },
-  playVoiceClipOverlay: (file: string) => { clips.overlaid.push(file); },
+  playVoiceClipOverlay: (file: string, opts?: { onEnded?: () => void }) => {
+    clips.overlaid.push(file);
+    if (opts?.onEnded) clips.ends.push(opts.onEnded);
+  },
   stopVoiceClip: () => {},
   stopVoiceClipOverlay: () => {},
 }));
@@ -143,6 +151,7 @@ describe('poke gate: SFX always, speech only when idle', () => {
     });
     clips.queued.length = 0;
     clips.overlaid.length = 0;
+    clips.ends.length = 0;
     gttsCalls.length = 0;
     voice.setVoiceEnabled(true);
   });
@@ -154,6 +163,7 @@ describe('poke gate: SFX always, speech only when idle', () => {
     vi.unstubAllGlobals();
     clips.queued.length = 0;
     clips.overlaid.length = 0;
+    clips.ends.length = 0;
     gttsCalls.length = 0;
     state.sfx = true;
     state.muted = false;
@@ -174,7 +184,7 @@ describe('poke gate: SFX always, speech only when idle', () => {
     expect(loadingFillerKind(gttsCalls[0]!.text)).toBeNull();
   }, 30_000);
 
-  it('mid-utterance: impact on the overlay channel, no speech, no cut', async () => {
+  it('mid-utterance: cuts her line, plays the poke alone, then continues it', async () => {
     voice.speak('A reply she is still giving on a topic.', 'a01-shino', 'en');
     await flush();
     expect(gttsCalls).toHaveLength(1);
@@ -186,14 +196,20 @@ describe('poke gate: SFX always, speech only when idle', () => {
     const expectedFile = recordedPokeClip('female', 'torso');
     // The sound is heard immediately, outside the serial speech queue.
     expect(clips.overlaid).toContain(expectedFile);
-    // Nothing new was said, and the queue still holds her sentence.
+    // Her line was CUT: nothing new is spoken while the impact sounds.
     expect(gttsCalls).toHaveLength(callsBefore);
+    // Held, not dropped — the reply will continue.
     expect(voice.speechPending()).toBe(true);
 
-    // Her line was not cancelled: the SAME job settles it and nothing follows.
-    gttsCalls[0]!.resolve();
+    // The clip ends: the SAME line resumes (never a poke sentence), then
+    // settles the queue. Owner 2026-12-07: "continue the talking after".
+    clips.ends.at(-1)!();
     await flush();
-    expect(gttsCalls).toHaveLength(callsBefore);
+    expect(gttsCalls).toHaveLength(callsBefore + 1);
+    expect(gttsCalls.at(-1)!.text).toBe(gttsCalls[0]!.text);
+
+    gttsCalls.at(-1)!.resolve();
+    await flush();
     expect(voice.speechPending()).toBe(false);
   }, 30_000);
 
@@ -253,10 +269,11 @@ describe('poke gate: SFX always, speech only when idle', () => {
 });
 
 describe('poke line bank', () => {
-  it('has seven distinct, short, real lines per language', () => {
+  it('has twelve rail chips and seven distinct, short, real lines per language', () => {
     // Owner 2026-12-01: "only the 7 poke voice can use ... use 7 for all body
-    // locations". The bank is zone-agnostic now, so it is checked per language.
-    expect(POKE_VOICE_CHIPS).toHaveLength(7);
+    // locations". The spoken bank is still seven zone-agnostic lines; the
+    // recorded rail grew to twelve chips on 2026-12-06 round 3.
+    expect(POKE_VOICE_CHIPS).toHaveLength(11);
     for (const lang of LANGS) {
       const bank = POKE_LINES[lang];
       expect(bank.length, `${lang} len`).toBe(7);

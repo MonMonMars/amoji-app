@@ -110,7 +110,7 @@ import { loadingFillerKind, recordedLaughClip, recordedPokeClip } from './voice-
 import { LineQueue, speechLeadDiverged, speechRemainder, speechTailAfterLead } from './speech-queue';
 import { emotionClipPath } from './emotion-clip-picks';
 import { burstSkipsTts, clipFile, clipLibraryFile, emotionClipKind, greetingText, nextCardGreetPhrase, nextGreetingKind, type BurstClipKind, type ClipFolder, type VoiceClipGender } from './voice-clips';
-import { playVoiceClip, playVoiceClipOverlay, stopVoiceClip } from './play-voice-clip';
+import { playVoiceClip, playVoiceClipOverlay, stopVoiceClip, stopVoiceClipOverlay } from './play-voice-clip';
 export { speechLeadDiverged, speechRemainder, speechTailAfterLead };
 import { edgeCastVoice } from './edge-cast';
 import { pauseEdgeForTabHide, resumeEdgeForTabShow, speakEdge, stopEdge, getTtsProxy, resolveEdgeVoice, edgeEndpointsDead, resetEdgeHealth } from './edge-tts';
@@ -133,6 +133,7 @@ import { createAuditionClaim } from './audition-claim';
 import { cantoNanoAvailable, speakCantoNano } from './canto-nano';
 import { auditionRoute } from './voice-audition';
 import { formatVoiceChain, freeVoiceHops } from './tts-chain';
+import { buttonNeedsNeuralFirst } from './tts-button-registry';
 import { chatMaleEdgeVoiceId, currentDeviceVoices, maleVoiceRoute } from './male-voice-route';
 import { currentPlatform, planSynthFallbackForChoice } from './voice-synth-plan';
 import { stopThinkingSound } from './thinking-sound';
@@ -1367,6 +1368,69 @@ interface SpeechJob {
 const lineQueue = new LineQueue<SpeechJob>();
 const idleWaiters: Array<() => void> = [];
 
+/**
+ * Speech held while a one-shot overlay owns the speaker.
+ *
+ * Owner report 2026-12-07: "the poke voice now overlap with the talking, please
+ * show the poke first and continue the talking after the poke voice. never over
+ * lap". A poke is a PRIORITY + RESUME event, not a second channel:
+ *   · `pauseSpeechForOverlay()` snapshots the line that is playing (first) and
+ *     every line still waiting behind it (in order), then cuts the serial queue
+ *     so nothing is left sounding;
+ *   · the overlay clip plays alone;
+ *   · `resumeSpeechAfterOverlay()` puts the snapshot back at the FRONT of the
+ *     queue: the interrupted line is said again from its start and the rest
+ *     follow in the original order — the reply is neither dropped nor replayed
+ *     from the top.
+ *
+ * While held, `enqueueSpeechJob()` parks new lines in `deferred` (they are newer
+ * than the reply being continued) and `drainSpeech()` refuses to start anything,
+ * so a line arriving mid-poke cannot talk over the impact.
+ *
+ * The hold is dropped, never resumed, when the room changes underneath it:
+ * leaving chat closes the speech gate, mute/unload call `stopSpeaking()`, and a
+ * new user turn retires the snapshot. All three clear this state.
+ */
+interface HeldSpeech {
+  /** Identifies this hold; a stale overlay callback must not resume a newer one. */
+  token: number;
+  /** The interrupted line first, then what was queued behind it, in play order. */
+  jobs: SpeechJob[];
+  /** Lines that arrived while the poke was sounding — spoken after the hold. */
+  deferred: SpeechJob[];
+  /** `whenSpeechIdle` callbacks waiting before the cut (a show bed, etc.). */
+  waiters: Array<() => void>;
+  /** Queue epoch right after the cut; a later stop/mute moves it. */
+  epoch: number;
+}
+
+let heldSpeech: HeldSpeech | null = null;
+let heldSpeechSeq = 0;
+let heldSpeechTimer: ReturnType<typeof setTimeout> | null = null;
+/** Hard cap: an overlay that vanishes without `onEnded` must not wedge speech. */
+const SPEECH_HOLD_MAX_MS = 10_000;
+/** Per-clip token: a replaced poke's late `ended` must not resume early. */
+let overlayClipSeq = 0;
+let activeOverlayClip = 0;
+
+function clearHeldSpeechTimer(): void {
+  if (heldSpeechTimer) { clearTimeout(heldSpeechTimer); heldSpeechTimer = null; }
+}
+
+/** Only spoken lines continue after a poke; one-shot clips are not replayed. */
+function resumableAfterOverlay(job: SpeechJob): boolean {
+  return job.kind === 'speak' || job.kind === 'sing';
+}
+
+/** Enqueue, or park behind the poke hold so it cannot start mid-overlay. */
+function enqueueSpeechJob(job: SpeechJob): void {
+  if (heldSpeech) {
+    heldSpeech.deferred.push(job);
+    return;
+  }
+  lineQueue.enqueue(job);
+}
+
 function flushIdleWaiters(): void {
   if (lineQueue.pending()) return;
   const waiters = idleWaiters.splice(0, idleWaiters.length);
@@ -1384,7 +1448,7 @@ function cancelIdleWaiters(): void {
  * A user interrupt drops the waiter so a song bed cannot start after they talk.
  */
 export function whenSpeechIdle(cb: () => void): void {
-  if (!lineQueue.pending()) {
+  if (!lineQueue.pending() && !heldSpeech) {
     cb();
     return;
   }
@@ -1398,14 +1462,18 @@ export function whenSpeechIdle(cb: () => void): void {
  * already started) so a poke can tell "she is on a topic" from "she is idle".
  */
 export function speechPending(): boolean {
-  return lineQueue.pending();
+  return lineQueue.pending() || heldSpeech !== null;
 }
 
 /** True when this exact sentence is the active line or still queued. */
 export function speechStillQueued(text: string): boolean {
   const t = text.trim();
   if (!t) return false;
-  return lineQueue.includes((job) => job.text.trim() === t);
+  if (lineQueue.includes((job) => job.text.trim() === t)) return true;
+  // A poke hold still owns the line even though it has left the serial queue.
+  const held = heldSpeech;
+  if (!held) return false;
+  return [...held.jobs, ...held.deferred].some((job) => job.text.trim() === t);
 }
 
 /**
@@ -1423,6 +1491,8 @@ export const SILENT_LINE_RELEASE_MS = 12_000;
 let lineToken = 0;
 
 function drainSpeech(): void {
+  // The poke overlay owns the speaker until its clip ends; queued lines wait.
+  if (heldSpeech) return;
   const next = lineQueue.begin();
   if (!next) {
     flushIdleWaiters();
@@ -1518,7 +1588,75 @@ if (typeof window !== 'undefined') {
   });
 }
 
+/**
+ * Cut the line she is on and hold the rest of the queue for a one-shot overlay
+ * (the poke SFX). Returns a token for `resumeSpeechAfterOverlay()`.
+ *
+ * The cut happens HERE, synchronously, before the caller starts the clip: the
+ * poke can never be layered on top of a still-playing utterance. Nothing is
+ * dropped — the active line and everything queued behind it are snapshotted in
+ * play order.
+ *
+ * A second poke while the first is sounding keeps the SAME snapshot (calling
+ * this again returns the same token), so the reply resumes exactly once, after
+ * the last clip.
+ *
+ * The hold is created even when nothing is playing yet: a line that arrives a
+ * beat after the tap would otherwise start over the impact, which is the same
+ * overlap from the other direction. It is parked and spoken after the clip.
+ */
+export function pauseSpeechForOverlay(): number {
+  if (heldSpeech) return heldSpeech.token;
+  const token = ++heldSpeechSeq;
+  const active = lineQueue.activeItem();
+  const queued = lineQueue.queuedItems();
+  const jobs = [
+    ...(active ? [active] : []),
+    ...queued,
+  ].filter(resumableAfterOverlay);
+  // stopSpeaking() would drop these; the show bed waiting on this reply still
+  // belongs to it, so carry the waiters across the poke.
+  const waiters = idleWaiters.splice(0, idleWaiters.length);
+  if (active || queued.length > 0) stopSpeaking();
+  heldSpeech = {
+    token,
+    jobs,
+    deferred: [],
+    waiters,
+    epoch: lineQueue.epochNow(),
+  };
+  return token;
+}
+
+/**
+ * Continue the talk after the poke clip ends.
+ *
+ * Resumes only when the room is still the one that was cut: leaving chat closes
+ * the speech gate, a mute/leave/unload clears the hold in `stopSpeaking()`, and
+ * a new user turn moves the queue epoch. In any of those cases the reply is
+ * dropped on purpose — better silent than spoken into the wrong context.
+ *
+ * Re-enqueued lines go to the FRONT, in their original order, with the
+ * interrupted line first (it restarts from its own start; the audio position
+ * inside a sentence is not claimed). Lines that arrived during the poke follow.
+ */
+export function resumeSpeechAfterOverlay(token: number): void {
+  const held = heldSpeech;
+  if (!held || held.token !== token) return;
+  heldSpeech = null;
+  clearHeldSpeechTimer();
+  if (!chatSpeechGateOpen() || !voiceOutputAllowed()) return;
+  if (lineQueue.epochNow() !== held.epoch) return;
+  for (const job of held.jobs) lineQueue.enqueue(job);
+  for (const job of held.deferred) lineQueue.enqueue(job);
+  idleWaiters.push(...held.waiters);
+  drainSpeech();
+}
+
 export function stopSpeaking(): void {
+  // A mute/unload/new turn retires any pending poke resume.
+  heldSpeech = null;
+  clearHeldSpeechTimer();
   lineQueue.interrupt();
   cancelIdleWaiters();
   stopThinkingSound();
@@ -1548,6 +1686,8 @@ export function stopSpeakingForInterrupt(): void {
  * `speakGtts` left every card tap silent after EarlyAudioUnlock or a prior preview.
  */
 export function stopSpeakingForCardAudition(): void {
+  heldSpeech = null;
+  clearHeldSpeechTimer();
   lineQueue.interrupt();
   cancelIdleWaiters();
   stopThinkingSound();
@@ -1783,7 +1923,7 @@ export function speak(
   // A real line outranks the wait cue: drop a pending or speaking filler so
   // the reply is never talked over, and never interrupted by one.
   yieldFillerToReply();
-  lineQueue.enqueue({
+  enqueueSpeechJob({
     kind: 'speak',
     text: cleaned,
     characterId,
@@ -1900,11 +2040,18 @@ function performSpeak(
     if (!isVoiceLocale(lang)) return companionGender;
     return deliveryGenderForChoice(lang, voicePin, companionGender);
   })();
+  // A pinned Cantonese female whose Google `tl` is shared with the other
+  // Cantonese female button (yue == yue-HK) must be tried on the neural tier
+  // first, or the shared Google speaker wins and two buttons sound identical.
+  const preferNeuralFirst = chainGenderPeek !== 'male'
+    && isVoiceLocale(lang)
+    && buttonNeedsNeuralFirst(lang, voicePin);
   const chain = formatVoiceChain(
     freeVoiceHops(lang, {
       cantoNano: cantoNanoAvailable(),
       edge: edgeOn,
       preferMale: chainGenderPeek === 'male',
+      preferEdge: preferNeuralFirst,
     }),
     useOpenAi ? 'openai' : null,
   );
@@ -2013,11 +2160,18 @@ function performSpeak(
     }
   };
   const runFreeChain = (): void => {
+    // The second Cantonese female button (HiuGaai) names a real neural speaker
+    // that the gTTS tier cannot produce: `yue` and `yue-HK` are one MP3. Edge
+    // first makes the pinned button audible as itself; gTTS stays the fallback.
+    const preferNeuralFirst = spokenGender !== 'male'
+      && isVoiceLocale(lang)
+      && buttonNeedsNeuralFirst(lang, voicePin);
     const hops = freeVoiceHops(lang, {
       cantoNano: cantoNanoAvailable(),
       edge: edgeOn,
       // Male: Edge neural / OS synth first — gTTS one-speaker pitch still sounds female.
       preferMale: spokenGender === 'male',
+      preferEdge: preferNeuralFirst,
     });
     // A male line must have a real male speaker. `maleVoiceRoute` reuses the
     // same notions of availability as the picker (relay live? device male voice
@@ -2660,7 +2814,7 @@ export function previewLibraryClip(folder: ClipFolder, gender: VoiceClipGender, 
   if (!path) return;
   stopSpeaking();
   unlockAudio();
-  lineQueue.enqueue({
+  enqueueSpeechJob({
     kind: 'clip',
     text: file.replace(/\.mp3$/, ''),
     characterId: 'preview',
@@ -2684,7 +2838,7 @@ export function playSelectGreeting(characterId: string, lang: Lang, gender: 'fem
   if (!voiceOutputAllowed()) return;
   const kind = nextGreetingKind();
   unlockAudio();
-  lineQueue.enqueue({
+  enqueueSpeechJob({
     kind: 'clip',
     text: greetingText(lang, kind),
     characterId,
@@ -2708,7 +2862,7 @@ export function sing(text: string, characterId: string, lang: Lang): void {
   if (!chatSpeechGateOpen()) return;
   const cleaned = cleanForSpeech(text);
   if (!cleaned || !voiceOutputAllowed()) return;
-  lineQueue.enqueue({ kind: 'sing', text: cleaned, characterId, lang, intensity: 1 });
+  enqueueSpeechJob({ kind: 'sing', text: cleaned, characterId, lang, intensity: 1 });
   drainSpeech();
 }
 
@@ -2783,27 +2937,57 @@ function performSing(text: string, characterId: string, lang: Lang): Promise<voi
 }
 
 /**
+ * A poke SFX outranks speech: cut the line, play the clip alone, then continue
+ * the reply where it was cut. Shared by the rail chips and body pokes so both
+ * paths obey the same priority + resume contract.
+ */
+export function playPokeSfxPriority(file: string): void {
+  const hold = pauseSpeechForOverlay();
+  const clip = ++overlayClipSeq;
+  activeOverlayClip = clip;
+  clearHeldSpeechTimer();
+  playVoiceClipOverlay(file, {
+    onEnded: () => {
+      // A REPLACED clip's late `ended` must not jump the queue early: two rapid
+      // pokes still resume exactly once, after whatever clip is last.
+      if (clip !== activeOverlayClip) return;
+      activeOverlayClip = 0;
+      clearHeldSpeechTimer();
+      resumeSpeechAfterOverlay(hold);
+    },
+  });
+  // Belt and braces: if the element is stopped by something else (a gesture
+  // clip takes the overlay slot, a dead element never reports), free the reply
+  // instead of leaving her silent for the rest of the session.
+  heldSpeechTimer = setTimeout(() => {
+    heldSpeechTimer = null;
+    if (clip !== activeOverlayClip) return;
+    activeOverlayClip = 0;
+    try { stopVoiceClipOverlay(); } catch { /* ignore */ }
+    resumeSpeechAfterOverlay(hold);
+  }, SPEECH_HOLD_MAX_MS);
+}
+
+/**
  * Poke impact + (only when she is idle) one short spoken reaction.
  *
- * OWNER 2026-11-29, superseding the 2026-11-23 cut-and-resume decision:
- *   "a poke reaction sound is good enough, no need response if the character
- *    is talking a topic, just let her keep continue talking, but if the
- *    character is in idle pose, the poke could trigger the poke talk."
+ * OWNER 2026-12-07, superseding the 2026-11-29 "never cut her" decision:
+ *   "the poke voice now overlap with the talking, please show the poke first
+ *    and continue the talking after the poke voice. never over lap"
  *
  * Behaviour:
- *   · THE SFX ALWAYS PLAYS. It is the primary feedback (idle, speaking,
- *     thinking, music).
- *   · A LINE IN PROGRESS IS NEVER CUT, DELAYED OR REORDERED. When she is
- *     talking, the queue would serialise the impact behind her sentence
- *     (`LineQueue` is strictly serial) and the old code cut her to get the
- *     sound out. Instead the clip is played on a parallel one-shot channel
- *     (`playVoiceClipOverlay`) that touches neither the speech queue nor lip
- *     sync — her sentence finishes exactly as it was going.
+ *   · THE SFX ALWAYS PLAYS, ALONE. When a spoken line is active it is CUT
+ *     first (`playPokeSfxPriority` → `pauseSpeechForOverlay`), the impact plays
+ *     on the single overlay channel, and the rest of the reply resumes in order
+ *     when the clip ends (`resumeSpeechAfterOverlay`). The two are never
+ *     audible at the same time — not even for a frame.
  *   · SPEECH ONLY WHEN GENUINELY IDLE. `allowSpeech` is the chat panel's read
  *     of "no turn in flight"; the queue check here is the guard that always
  *     applies, so even a caller that forgets the flag cannot talk over her.
- *   · A PERFORMANCE BED (dance / sing) is not idle either: impact only, the
- *     bed keeps playing (owner: don't derail what she is doing).
+ *   · A PERFORMANCE BED (dance / sing) is not spoken speech: the impact still
+ *     goes over it and the bed keeps playing (owner: don't derail what she is
+ *     doing).
+ *   · A HAND GRAB (`allowSpeech: false`) is SFX only, under the same rule.
  *
  * The idle impact still goes through the queue so it starts the reaction
  * before the words (impact at t=0, words after) and stays inside
@@ -2828,17 +3012,17 @@ export function playPokeBurst(
     void playVoiceClip(file, 'oh', () => markVoiceStarted()).catch(() => { /* a missing file stays quiet */ });
     return;
   }
-  // POKE NEVER CUTS A LINE. `isSpeaking()` covers audio that already started
-  // (the mouth clock), `lineQueue.pending()` covers a line still queueing.
-  const lineActive = lineQueue.pending() || isSpeaking();
+  // `speechPending()` covers a line still queueing AND the hold created by a
+  // previous poke (so a second tap replaces the clip instead of queueing a
+  // spoken reaction); `isSpeaking()` covers audio that already started.
+  const lineActive = speechPending() || isSpeaking();
   if (lineActive || isLibraryClipAudible() || opts?.allowSpeech === false) {
-    // SFX ONLY — parallel channel. No enqueue, no interrupt: nothing she is
-    // saying or singing is cut, delayed or restarted.
-    if (audibleSfx) playVoiceClipOverlay(file);
+    // SFX ONLY, WITH PRIORITY — cut first, resume after (never overlap).
+    if (audibleSfx) playPokeSfxPriority(file);
     return;
   }
   if (audibleSfx) {
-    lineQueue.enqueue({
+    enqueueSpeechJob({
       kind: 'clip',
       text: 'poke-sfx',
       characterId,
@@ -2862,7 +3046,7 @@ export function playLaughBurst(characterId: string, lang: Lang): void {
   if (isMasterMuted() || !sfxEnabled()) return;
   unlockAudio();
   const file = recordedLaughClip(characterVoiceGender(characterId), lang);
-  lineQueue.enqueue({
+  enqueueSpeechJob({
     kind: 'clip',
     text: 'laugh',
     characterId,
@@ -2907,10 +3091,16 @@ export function previewVoiceChoice(locale: Lang, choiceId: string): Promise<void
   const choice = voiceChoiceById(choiceId);
   const relayMale = choice?.engine === 'edge' || choiceId.startsWith('edge:');
   const relayEdgeVoice = choice?.edgeVoiceId;
+  // Cantonese `yue` and `yue-HK` are one Google MP3, so the second female
+  // button (HiuGaai) must be auditioned on Edge first. Starting gTTS for it
+  // would play the shared Google woman and make the two buttons sound equal.
+  const neuralFirst = !relayMale
+    && isVoiceLocale(locale)
+    && buttonNeedsNeuralFirst(locale, choiceId);
   // Same rotating short greet as select-board voice cards.
   const text = nextCardGreetPhrase(locale);
   let spokenBy: 'edge' | 'gtts' | 'synth' | null = null;
-  let gttsPending = !relayMale;
+  let gttsPending = !relayMale && !neuralFirst;
   let neuralRetryUsed = false;
   const markGttsDone = () => { gttsPending = false; };
   /**
@@ -3049,8 +3239,10 @@ export function previewVoiceChoice(locale: Lang, choiceId: string): Promise<void
   // Exactly one tier speaks: whoever starts first claims the speaker and the
   // loser's element is stopped (lib/audition-claim.ts).
   // Pitch comes from the tapped button (deep/mid/bright), not a character hash.
-  // A relay male button never starts this tier at all.
-  const gtts: Promise<void> = relayMale ? Promise.resolve() : speakGtts(text, previewGttsOpts()).then(() => {
+  // A relay male button never starts this tier at all, and neither does a
+  // Cantonese female button whose gTTS `tl` is shared with the other one — that
+  // button's identity exists only on the neural tier (HiuGaai vs HiuMaan).
+  const gtts: Promise<void> = relayMale || neuralFirst ? Promise.resolve() : speakGtts(text, previewGttsOpts()).then(() => {
     markGttsDone();
   }).catch((e: unknown) => {
     markGttsDone();

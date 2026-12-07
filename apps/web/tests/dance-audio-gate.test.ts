@@ -22,7 +22,7 @@ describe('dance-audio-gate', () => {
   it('refreshPendingPerfDance updates hold and clip while armed', () => {
     const pending = armPerfDance('sing', 9_000, 'old-id');
     const next = refreshPendingPerfDance(pending, 'new-id', 40_000);
-    expect(next).toEqual({ bodyMove: 'sing', holdMs: 40_000, clipId: 'new-id' });
+    expect(next).toEqual({ bodyMove: 'sing', motion: 'sing', holdMs: 40_000, clipId: 'new-id' });
     expect(refreshPendingPerfDance(null, 'x', 1)).toBeNull();
   });
 
@@ -33,7 +33,7 @@ describe('dance-audio-gate', () => {
     expect(panel).toContain('beginPerformanceSession');
     // beginShow must not triggerMove before whenSpeechIdle / playing.
     const begin = panel.slice(panel.indexOf('const beginShow ='), panel.indexOf('const speakReply'));
-    expect(begin).toContain('beginPerformanceSession(kind, clip, hold, listenOnly)');
+    expect(begin).toContain('beginPerformanceSession(kind, clip, hold, listenOnly, effectiveMotion)');
     expect(begin).not.toMatch(/triggerMove\(bodyMove\)/);
     expect(begin).toContain('startLibraryPerformance(query)');
     // Body starts from library-clip playing handler.
@@ -62,7 +62,8 @@ describe('dance-audio-gate', () => {
       panel.indexOf("if (kind === 'music')"),
       panel.indexOf('pendingOfferRef.current = null; // any other answer'),
     );
-    expect(showcase).toContain('beginShow(kind === \'song\' ? \'song\' : \'dance\'');
+    expect(showcase).toContain("beginShow(");
+    expect(showcase).toContain("kind === 'song' ? 'song' : 'dance'");
     expect(showcase).not.toMatch(/triggerMove\(kind === 'song'/);
     // Random sing/dance short-circuit beginShow (no LLM / no early triggerMove).
     expect(panel).toMatch(/ask\.kind === 'music' \|\| ask\.kind === 'song' \|\| ask\.kind === 'dance'/);

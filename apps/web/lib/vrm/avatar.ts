@@ -257,6 +257,12 @@ export interface Avatar {
   /** Soft secondary spring on bust bones. 0 restores them. Does not move the hips or feet. */
   applyChestBounce(pitch: number): void;
   /**
+   * J-046: drop the chest spring's cached rest so the next frame re-captures
+   * the authored rest (and re-seeds the VRM spring tails). Call on a
+   * character or clip change; a stale rest is how a poke used to park.
+   */
+  resetChestBounce(): void;
+  /**
    * r124: re-measure the shoulder line and yaw away any residual error. The
    * constructor calibrates facing from the RAW rest pose, whose shoulder
    * line can be systematically off (~10° on several rigs) — once the idle
@@ -1126,6 +1132,10 @@ class V1Avatar implements Avatar {
     this.chestBounce.apply(this.vrm.scene, pitch, joints);
   }
 
+  resetChestBounce(): void {
+    this.chestBounce.reset();
+  }
+
   /** r115: the humanoid bone behind a semantic name (normalized node for VRM 1.0) */
   getBoneNode(name: string): THREE.Object3D | null {
     try {
@@ -1561,6 +1571,10 @@ class GenericAvatar implements Avatar {
 
   applyChestBounce(pitch: number): void {
     this.chestBounce.apply(this.inner, pitch);
+  }
+
+  resetChestBounce(): void {
+    this.chestBounce.reset();
   }
 
   /** r115: resolved bone by semantic name — body map first, then fingers */

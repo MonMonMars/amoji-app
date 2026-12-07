@@ -245,9 +245,21 @@ export type StrKey =
   | 'idlePickerOpen' | 'idlePickerTitle' | 'idlePickerAuto' | 'idlePickerAutoDesc'
   | 'idlePickerSelected' | 'idlePickerPlanted' | 'idlePickerOwner' | 'idlePickerNew'
   | 'idlePickerFloating'
+  // pose preview (owner 2026-12-05, J-025): apply any playable pose to the
+  // character on stage so the owner can judge it before any rail decision.
+  // Group headings are honest — C121 is a martial form, never a dance.
+  | 'posePickerTitle' | 'posePickerOpen' | 'posePickerAria' | 'posePickerAuto'
+  | 'posePickerAutoDesc' | 'posePickerGroupOwner' | 'posePickerGroupDances'
+  | 'posePickerGroupMartial' | 'posePickerGroupOther'
+  | 'posePickerTagDance' | 'posePickerTagMartial' | 'posePickerTagPose'
+  | 'posePickerFeetFree'
   // in-room trigger rails (owner 2026-11-30): numbered idle chips on the left,
   // numbered poke-voice chips on the right, nothing covering the character.
   | 'chatRailsGroupIdle' | 'chatRailsGroupPoke' | 'chatRailsIdleAria' | 'chatRailsPokeAria'
+  // numbered music rail (owner 2026-12-07): every owner song / listen track /
+  // dance move gets one visible number, and the picker lists all of them.
+  | 'musicRailGroup' | 'musicRailAria' | 'musicRailOpen' | 'musicRailClose'
+  | 'musicRailPickerTitle' | 'musicRailGroupSing' | 'musicRailGroupListen' | 'musicRailGroupDance'
   // poke-voice picker (owner 2026-12-05): pin which recorded reaction answers
   // a poke on the body, with a one-shot preview per chip.
   | 'pokeVoiceTitle' | 'pokeVoiceOpen' | 'pokeVoiceAria' | 'pokeVoiceAuto' | 'pokeVoiceAutoDesc'
@@ -893,6 +905,27 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   idlePickerFloating: { en: 'floating feet', yue: '浮腳', zh: '浮脚', ja: '足が浮く' },
   idlePickerOwner: { en: 'Picked by you', yue: '你揀嘅', zh: '你选的', ja: 'オーナー採用' },
   idlePickerNew: { en: 'New', yue: '新', zh: '新', ja: '新着' },
+  // Pose preview (owner 2026-12-05, J-025). The panel groups the owner's nine
+  // first, then real dances, then martial forms (C120/C121 — never a dance),
+  // then everything else. `${name}` is the C-code plus the clip name.
+  posePickerTitle: { en: 'Pose preview', yue: '姿勢預覽', zh: '姿势预览', ja: 'ポーズを見る' },
+  posePickerOpen: { en: 'Choose pose', yue: '揀姿勢', zh: '选择姿势', ja: 'ポーズを選ぶ' },
+  posePickerAria: {
+    en: 'Preview {name} on her',
+    yue: '喺佢身上試 {name}',
+    zh: '在她身上预览 {name}',
+    ja: '{name} を彼女で試す',
+  },
+  posePickerAuto: { en: 'Auto', yue: '自動', zh: '自动', ja: '自動' },
+  posePickerAutoDesc: { en: 'Back to idle', yue: '返去待機', zh: '回到待机', ja: '待機に戻る' },
+  posePickerGroupOwner: { en: 'Your picks', yue: '你揀嘅', zh: '你选的', ja: 'オーナー採用' },
+  posePickerGroupDances: { en: 'Dances', yue: '舞蹈', zh: '舞蹈', ja: 'ダンス' },
+  posePickerGroupMartial: { en: 'Martial forms', yue: '武術套路', zh: '武术套路', ja: '武術の型' },
+  posePickerGroupOther: { en: 'Other poses & moves', yue: '其他姿勢同動作', zh: '其他姿势和动作', ja: 'その他のポーズ' },
+  posePickerTagDance: { en: 'Dance', yue: '舞', zh: '舞', ja: 'ダンス' },
+  posePickerTagMartial: { en: 'Martial form', yue: '武術', zh: '武术', ja: '武術' },
+  posePickerTagPose: { en: 'Pose', yue: '姿勢', zh: '姿势', ja: 'ポーズ' },
+  posePickerFeetFree: { en: 'feet free', yue: '腳部自由', zh: '脚部自由', ja: '足が動く' },
   // In-room trigger rails (owner 2026-11-30). `${n}` is the visible chip
   // number; `${name}`/`${purpose}` say which pose and when it is for.
   chatRailsGroupIdle: { en: 'Idle poses', yue: '閒置姿勢', zh: '闲置姿势', ja: 'ポーズ' },
@@ -911,6 +944,21 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     zh: '戳声 {n}',
     ja: 'つつき声 {n}',
   },
+  // Numbered music rail (owner 2026-12-07). `${n}` is the visible chip number;
+  // `${title}` is the catalogue row's real title — never a raw filename.
+  musicRailGroup: { en: 'Songs and music', yue: '歌同音樂', zh: '歌曲和音乐', ja: '曲と音楽' },
+  musicRailAria: {
+    en: 'Music {n}: {title}',
+    yue: '歌曲 {n}：{title}',
+    zh: '歌曲 {n}：{title}',
+    ja: '曲 {n}：{title}',
+  },
+  musicRailOpen: { en: 'Show all songs and music', yue: '睇晒所有歌同音樂', zh: '查看全部歌曲和音乐', ja: '曲を全部見る' },
+  musicRailClose: { en: 'Hide the song list', yue: '收埋個歌單', zh: '收起歌曲列表', ja: '曲リストを閉じる' },
+  musicRailPickerTitle: { en: 'All songs, music and dances', yue: '全部歌、音樂同舞步', zh: '全部歌曲、音乐和舞步', ja: '曲・音楽・ダンス' },
+  musicRailGroupSing: { en: 'She sings', yue: '佢唱', zh: '她唱', ja: '歌う' },
+  musicRailGroupListen: { en: 'Music to listen', yue: '聽嘅音樂', zh: '听的音乐', ja: '聴く曲' },
+  musicRailGroupDance: { en: 'Dance moves', yue: '舞步', zh: '舞步', ja: 'ダンス' },
   // Poke-voice picker (owner 2026-12-05). A tap pins a recorded one-shot as the
   // answer to every body poke; Auto returns to the shipped per-zone table.
   pokeVoiceTitle: { en: 'Poke voice', yue: '拮佢把聲', zh: '戳她声音', ja: 'つつき声' },
@@ -934,27 +982,6 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   pokeVoiceGrunt: { en: 'Grunt', yue: '哼', zh: '哼', ja: 'ぐっ' },
   pokeVoiceOw: { en: 'Ow', yue: '痛', zh: '痛', ja: 'いた' },
   pokeVoiceArgh: { en: 'Argh', yue: '唉呀', zh: '哎呀', ja: 'うー' },
-  // Pose preview (owner 2026-12-05, J-025). The panel groups the owner's nine
-  // first, then real dances, then martial forms (C120/C121 — never a dance),
-  // then everything else. `${name}` is the C-code plus the clip name.
-  posePickerTitle: { en: 'Pose preview', yue: '姿勢預覽', zh: '姿势预览', ja: 'ポーズを見る' },
-  posePickerOpen: { en: 'Choose pose', yue: '揀姿勢', zh: '选择姿势', ja: 'ポーズを選ぶ' },
-  posePickerAria: {
-    en: 'Preview {name} on her',
-    yue: '喺佢身上試 {name}',
-    zh: '在她身上预览 {name}',
-    ja: '{name} を彼女で試す',
-  },
-  posePickerAuto: { en: 'Auto', yue: '自動', zh: '自动', ja: '自動' },
-  posePickerAutoDesc: { en: 'Back to idle', yue: '返去待機', zh: '回到待机', ja: '待機に戻る' },
-  posePickerGroupOwner: { en: 'Your picks', yue: '你揀嘅', zh: '你选的', ja: 'オーナー採用' },
-  posePickerGroupDances: { en: 'Dances', yue: '舞蹈', zh: '舞蹈', ja: 'ダンス' },
-  posePickerGroupMartial: { en: 'Martial forms', yue: '武術套路', zh: '武术套路', ja: '武術の型' },
-  posePickerGroupOther: { en: 'Other poses & moves', yue: '其他姿勢同動作', zh: '其他姿势和动作', ja: 'その他のポーズ' },
-  posePickerTagDance: { en: 'Dance', yue: '舞', zh: '舞', ja: 'ダンス' },
-  posePickerTagMartial: { en: 'Martial form', yue: '武術', zh: '武术', ja: '武術' },
-  posePickerTagPose: { en: 'Pose', yue: '姿勢', zh: '姿势', ja: 'ポーズ' },
-  posePickerFeetFree: { en: 'feet free', yue: '腳部自由', zh: '脚部自由', ja: '足が動く' },
   // Pose names — one per IDLE_RAIL_POSES row.
   idlePoseAttentive: { en: 'Attentive', yue: '留心聽', zh: '留心听', ja: '聞き上手' },
   idlePoseBreathe: { en: 'Calm breath', yue: '慢慢呼吸', zh: '慢慢呼吸', ja: '静かな呼吸' },
@@ -2060,7 +2087,7 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     zh: '有声音和麦克风，她才像真的。麦克风是可选的，你一样可以打字。',
     ja: '声とマイクがあると、彼女が生きているように感じます。マイクは任意で、入力だけでも大丈夫です。',
   },
-  preChatEnterChat: { en: 'Enter chat room', yue: '入傾偈房', zh: '进入聊天室', ja: 'チャットに入る' },
+  preChatEnterChat: { en: 'OK', yue: 'OK', zh: 'OK', ja: 'OK' },
   preChatUnmuteHint: {
     en: 'Master mute is still on — use “Unmute all” or play the test again.',
     yue: '全部靜音仲開住——撳「取消全部靜音」或者再試播聲。',

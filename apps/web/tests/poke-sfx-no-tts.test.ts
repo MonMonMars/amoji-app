@@ -52,7 +52,10 @@ describe('poke pinned voice — no history double', () => {
       panel.indexOf('const lastPokeRef = useRef(pokeCount)'),
       panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
     );
-    expect(pokeBlock).toContain("allowSpeech: pokeZone !== 'hand'");
+    // Owner 2026-12-06: a body poke is now cadence-gated for SPEECH only, but
+    // the hand grab stays permanently SFX-only — it must never join the run.
+    expect(pokeBlock).toContain("pokeZone !== 'hand' && shouldSpeakPokeResponse(Date.now())");
+    expect(pokeBlock).toMatch(/allowSpeech:\s*speaks/);
   });
 
   it('the removed shy-hand-hold exports cannot be revived', () => {

@@ -11,7 +11,11 @@ import { clearIdlePick, idlePickFor, saveIdlePick } from '../../lib/idle-pick';
 import { idlePickerRowFor } from '../../lib/idle-chat-picker';
 import { idleRailPoseFor } from '../../lib/idle-rail-poses';
 import ChatIdlePokeRails from '../../components/ChatIdlePokeRails';
-import { playPokeRailSfx } from '../../lib/poke-rail-sfx';
+import PokeVoicePicker from '../../components/PokeVoicePicker';
+import { POKE_VOICE_IN_CHAT_ENABLED } from '../../lib/poke-voice-picker';
+import PosePicker from '../../components/PosePicker';
+import { playPokeRailSfx, warmPokeRailSfx } from '../../lib/poke-rail-sfx';
+import { clearPosePreview, posePreviewFor, savePosePreview } from '../../lib/pose-picker';
 import { rosterGender } from '../../lib/cast-adjust';
 import MiniGamePicker, { MiniGameMenuButton } from '../../components/MiniGamePicker';
 import DevPanel from '../../components/DevPanel';
@@ -77,6 +81,11 @@ function ChatRoom() {
   // content-driven rotation until she taps "Auto rotation".
   const [pinnedIdle, setPinnedIdle] = useState<string | null>(null);
   const pinnedIdleRef = useRef<string | null>(null);
+  // J-025 — pose preview: apply any playable clip to the character on stage
+  // WITHOUT deciding a rail. Separate persisted pin (`amoji.posePreview.v1`);
+  // it wins over the rail pin until the owner picks an idle chip or Auto.
+  const [previewPose, setPreviewPose] = useState<string | null>(null);
+  const previewPoseRef = useRef<string | null>(null);
   const [watchingStars, setWatchingStars] = useState(false);
 
   // ---- star-watching screen mode ------------------------------------------
@@ -142,6 +151,15 @@ function ChatRoom() {
   }, []);
 
   const character = characterById(prefs.character);
+  // Owner 2026-12-06: "The poke voice 2. Now is a bit delayed according to the
+  // poke move." The recording is not late (chip 2 female answers 10 ms after
+  // its first byte); the tap-time fetch of an unloaded MP3 was. Silent preload
+  // of the on-stage gender's rail takes on mount and on every character change,
+  // so the first tap plays from memory. Warming never calls `play()`.
+  useEffect(() => {
+    if (!bootReady) return;
+    warmPokeRailSfx(rosterGender(character.id));
+  }, [bootReady, character.id]);
   useEffect(() => {
     // A saved pin (idle picker) survives reload and wins over the greet pick;
     // otherwise fall back to the normal content-driven opening idle.
@@ -153,9 +171,15 @@ function ChatRoom() {
     const saved = idlePickFor(character.id);
     const pin = saved && idlePickerRowFor(saved) ? saved : null;
     if (saved && !pin) clearIdlePick(character.id);
+    // J-025 — a stored pose preview is the owner's last look at a clip and
+    // outranks the rail pin on reload. It is NOT a rail decision: picking an
+    // idle chip or Auto clears it (pickIdle / resumeAutoIdle / resumePose).
+    const preview = posePreviewFor(character.id);
+    previewPoseRef.current = preview;
+    setPreviewPose(preview);
     pinnedIdleRef.current = pin;
     setPinnedIdle(pin);
-    setIdleClip(pin ?? resolveChatAutoIdle({
+    setIdleClip(preview ?? pin ?? resolveChatAutoIdle({
       assistantText: '',
       openGreet: true,
       characterId: character.id,
@@ -166,6 +190,10 @@ function ChatRoom() {
   const pickIdle = (clipId: string) => {
     const saved = saveIdlePick(character.id, clipId);
     if (!saved) return;
+    // An idle choice ends the pose preview: the rail owns the body again.
+    clearPosePreview(character.id);
+    previewPoseRef.current = null;
+    setPreviewPose(null);
     pinnedIdleRef.current = saved;
     setPinnedIdle(saved);
     setIdleClip(saved);
@@ -174,9 +202,35 @@ function ChatRoom() {
   /** Clear the pin and hand the body back to normal rotation/chat motion. */
   const resumeAutoIdle = () => {
     clearIdlePick(character.id);
+    clearPosePreview(character.id);
+    previewPoseRef.current = null;
+    setPreviewPose(null);
     pinnedIdleRef.current = null;
     setPinnedIdle(null);
     setIdleClip(null);
+  };
+
+  /**
+   * J-025 — preview one pose on the character already on stage. This is the
+   * SAME `idleClip` path the idle rail uses (CompanionCanvas → playNamedIdle →
+   * playClipAsIdle), so plant-feet's freed/planted decision is unchanged. The
+   * preview pin is separate from `amoji.idlePick.v6`; no rail membership,
+   * order or curation changes here.
+   */
+  const pickPose = (clipId: string) => {
+    const saved = savePosePreview(character.id, clipId);
+    if (!saved) return;
+    previewPoseRef.current = saved;
+    setPreviewPose(saved);
+    setIdleClip(saved);
+  };
+
+  /** Leave preview: restore the rail pin if one exists, else auto rotation. */
+  const resumePose = () => {
+    clearPosePreview(character.id);
+    previewPoseRef.current = null;
+    setPreviewPose(null);
+    setIdleClip(pinnedIdleRef.current ?? null);
   };
 
   useEffect(() => {
@@ -374,6 +428,8 @@ function ChatRoom() {
             // A pinned picker idle is authoritative; chat motion only drives
             // the body while no pin is set.
             if (pinnedIdleRef.current) return;
+            // A pose preview also owns the body (J-025) until Auto is tapped.
+            if (previewPoseRef.current) return;
             setIdleClip(clip);
           }}
           onWatchingStarsActive={onWatchingStarsActive}
@@ -392,6 +448,7 @@ function ChatRoom() {
       {bootReady && !chromeHidden && !inStory && !leaving && (
         <ChatIdlePokeRails
           lang={prefs.lang}
+          gender={rosterGender(character.id)}
           pinnedClipId={pinnedIdle}
           onPick={pickIdle}
           onAuto={resumeAutoIdle}
@@ -401,6 +458,34 @@ function ChatRoom() {
           // Body-hit pokes still go through playPokeBurst (spoken line + zone
           // SFX) in ChatPanel.
           onPokeVoice={(variant) => playPokeRailSfx(variant, rosterGender(character.id))}
+        />
+      )}
+      {/* Owner 2026-12-05 (J-035): "move in new poke voice for me to select."
+          One more small chip in the right margin (below the seven preview chips,
+          above the composer clear zone) opens the pin list. The pick persists in
+          `amoji.pokeVoice.v1` and recordedPokeClip reads it on the next body tap;
+          Auto hands the call back to rail chip 2 (`oh`). Nothing here is a sheet:
+          no scrim, no full-screen panel, and the character stays visible.
+          J-029's quarantine is superseded in J-035 — the owner asked to select. */}
+      {bootReady && !chromeHidden && !inStory && !leaving && POKE_VOICE_IN_CHAT_ENABLED && (
+        <PokeVoicePicker
+          lang={prefs.lang}
+          gender={character.gender === 'male' ? 'male' : 'female'}
+        />
+      )}
+      {/* Owner 2026-12-05 (J-025): "Put pose button at the chat room and let
+          me see how the work in my model first." One small chip at the bottom
+          of the LEFT pose column (left = poses, right = voice) opens the pose
+          preview list. A pick is applied through the existing `idleClip` path
+          and persisted in `amoji.posePreview.v1`; it never touches the curated
+          rail, so no pose is promoted by previewing it. Hidden on a 2D face
+          companion, which has no body to pose. */}
+      {bootReady && !chromeHidden && !inStory && !leaving && !faceOnly && (
+        <PosePicker
+          lang={prefs.lang}
+          selected={previewPose}
+          onPick={pickPose}
+          onAuto={resumePose}
         />
       )}
       {pickerOpen && (

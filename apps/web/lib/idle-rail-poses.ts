@@ -1,4 +1,4 @@
-// THE idle-pose rail table — catalogue of situations + the shipped 25-chip order.
+// THE idle-pose rail table — catalogue of situations + the shipped 27-chip order.
 //
 // History:
 // • 2026-12-01 the rail was rebuilt as an owner-driven 9–12 chip resolution
@@ -10,18 +10,27 @@
 //      9. Please add another 15 new number and new poses. Which is from 10 to 25.
 //      At the chat room left."
 //   So chips 8/9 are pinned to `lib_C158` (Street) / `lib_C159` (ShowOff), 1–7
-//   are seven new poses, and 10–25 are sixteen more. The order is committed in
-//   `lib/idle-rail-ship-set.ts` and emitted verbatim — a table edit can no
-//   longer re-order or re-top-up the rail behind the owner's back.
+//   are seven new poses, and 10–25 were sixteen more.
+// • 2026-12-06 (J-039) the owner asked for his OLD rail's 9 and 10 back:
+//     "As I said before. I keep idle model button 9 and 10 on the left
+//      previously. … Please give me back the previous 9 and 10"
+//   Offered two readings, he chose "Relaxed standing + Settled — the old rail's
+//   9 and 10". Because 9 is ShowOff, which he told us to keep, the two come
+//   back at 10 `IdleRpmFStanding001` and 11 `IdleInnersceneSam`, and the J-031
+//   chips that were 10–25 shift to 12–27. Nothing approved is removed, and
+//   nothing he approved is renumbered away.
+//   The order is committed in `lib/idle-rail-ship-set.ts` and emitted verbatim
+//   — a table edit can no longer re-order or re-top-up the rail behind the
+//   owner's back.
 //
 // Two layers live here on purpose:
-//   • the first 25 rows are the shipped rail, in rail order;
+//   • the first 27 rows are the shipped rail, in rail order;
 //   • the rows after them are OFF-RAIL catalogue rows, kept only so a saved pin
 //     or an owner 採用 of an old situation still resolves to a real pose
 //     (`NEAREST_SITUATION`) and so the chip's localized copy is not orphaned.
 //
-// Every one of the 25 needs its own `purposeKey`. The rail's unicity guard is
-// still the `purposeKey` set (Option 1 of the J-031 brief): 25 chips cannot
+// Every one of the 27 needs its own `purposeKey`. The rail's unicity guard is
+// still the `purposeKey` set (Option 1 of the J-031 brief): 27 chips cannot
 // share ten situations, so each chip earns its own. Do NOT give two rail rows
 // the same `purposeKey` — the resolver would silently collapse them.
 //
@@ -53,11 +62,15 @@ export interface IdleRailPose {
 }
 
 /**
- * Rail order 1–25 (exactly `OWNER_IDLE_RAIL_CLIP_IDS`), then off-rail rows.
+ * Rail order 1–27 (exactly `OWNER_IDLE_RAIL_CLIP_IDS`), then off-rail rows.
  *
- * 2026-12-05: 1–7 replace the old calm/neutral poses (Settled, Relaxed,
- * Attentive, Breathe, Cheerful, Celebrate, Wave). The two the owner kept are
- * 8 `lib_C158` Street and 9 `lib_C159` ShowOff — do not move them.
+ * 2026-12-05 (J-031): 1–7 replace the old calm/neutral poses (Attentive,
+ * Breathe, Cheerful, Celebrate, Wave). The two the owner kept are 8 `lib_C158`
+ * Street and 9 `lib_C159` ShowOff — do not move them.
+ *
+ * 2026-12-06 (J-039): 10 `IdleRpmFStanding001` (Relaxed standing) and
+ * 11 `IdleInnersceneSam` (Settled) are restored from the old rail. They sit at
+ * 10/11, not 9/10, only because 9 is ShowOff which he said to keep.
  */
 export const IDLE_RAIL_POSES: readonly IdleRailPose[] = [
   // ── 1–7: replacements (all visibly expressive, none is a calm stand) ──────
@@ -116,7 +129,22 @@ export const IDLE_RAIL_POSES: readonly IdleRailPose[] = [
     purposeKey: 'idlePurposeShowOff',
     face: 'surprise',
   },
-  // ── 10–25: sixteen further distinct poses ─────────────────────────────────
+  // ── 10–11: the owner's OLD rail 9 and 10, restored 2026-12-06 (J-039) ─────
+  // Existing `nameKey`/`purposeKey` and their existing en/yue/zh/ja copy are
+  // reused — no new strings. They sit at 10/11 because 9 is ShowOff, kept.
+  {
+    clipId: 'IdleRpmFStanding001',
+    nameKey: 'idlePoseRelaxed',
+    purposeKey: 'idlePurposeRelaxed',
+    face: 'relief',
+  },
+  {
+    clipId: 'IdleInnersceneSam',
+    nameKey: 'idlePoseSettled',
+    purposeKey: 'idlePurposeSettled',
+    face: 'contentment',
+  },
+  // ── 12–27: the J-031 chips that were 10–25, shifted up by two, none lost ──
   {
     clipId: 'lib_C120',
     nameKey: 'idlePoseKata',
@@ -215,10 +243,12 @@ export const IDLE_RAIL_POSES: readonly IdleRailPose[] = [
   },
 
   // ── OFF-RAIL catalogue only ───────────────────────────────────────────────
-  // The seven poses the owner told us to delete from the rail. They stay in the
+  // The five poses the owner told us to delete from the rail. They stay in the
   // catalogue so a saved pin / 採用 still resolves to a real situation through
   // NEAREST_SITUATION, and so their localized copy is not orphaned. They are
   // NOT in `OWNER_IDLE_RAIL_CLIP_IDS`, so they never render as a chip.
+  // (Relaxed standing and Settled left this block on 2026-12-06 — he asked for
+  // them back; they are rail chips 10/11 above.)
   {
     clipId: 'IdleMixamoIdle',
     nameKey: 'idlePoseAttentive',
@@ -255,18 +285,6 @@ export const IDLE_RAIL_POSES: readonly IdleRailPose[] = [
     purposeKey: 'idlePurposeBashful',
     face: 'embarrassment',
   },
-  {
-    clipId: 'IdleRpmFStanding001',
-    nameKey: 'idlePoseRelaxed',
-    purposeKey: 'idlePurposeRelaxed',
-    face: 'relief',
-  },
-  {
-    clipId: 'IdleInnersceneSam',
-    nameKey: 'idlePoseSettled',
-    purposeKey: 'idlePurposeSettled',
-    face: 'contentment',
-  },
 ] as const;
 
 const BY_CLIP = new Map(IDLE_RAIL_POSES.map((p) => [p.clipId, p]));
@@ -277,14 +295,18 @@ export function idleRailPoseFor(clipId: string | null | undefined): IdleRailPose
 }
 
 /**
- * Owner rule (2026-12-05, J-031): the chat rail is exactly 25 chips.
+ * Owner rule: the chat rail is exactly 27 chips.
  *
- * MIN is 25, not 9: dropping a chip is the same failure as the old top-up bug,
- * so the resolver must never emit a shorter rail. MAX stays 25 because the
- * owner named "10 to 25" — the 26th number does not exist.
+ * J-031 (2026-12-05) made it 25. J-039 (2026-12-06) restored the owner's old
+ * rail 9 and 10 at 10 and 11 and shifted the rest up two, so MIN and MAX are
+ * both 27.
+ *
+ * MIN is exact, not a floor: dropping a chip is the same failure as the old
+ * top-up bug, so the resolver must never emit a shorter rail. MAX stays 27
+ * because 27 is the committed list; the 28th number does not exist.
  */
-export const IDLE_RAIL_MIN = 25;
-export const IDLE_RAIL_MAX = 25;
+export const IDLE_RAIL_MIN = 27;
+export const IDLE_RAIL_MAX = 27;
 
 export type IdleRailSource = 'owner' | 'top-up' | 'substitute';
 
@@ -305,12 +327,12 @@ export interface IdleRailSubstitution {
 export interface IdleRailResolution {
   entries: IdleRailEntry[];
   poses: IdleRailPose[];
-  /** Owner-selected clip ids in committed order. Production = the shipped 25. */
+  /** Owner-selected clip ids in committed order. Production = the shipped 27. */
   ownerClipIds: string[];
   substituted: IdleRailSubstitution[];
-  /** Clip ids added from the table only to reach the 25-chip minimum. */
+  /** Clip ids added from the table only to reach the 27-chip minimum. */
   toppedUp: string[];
-  /** Clip ids dropped because the owner pick exceeded the 25-chip cap. */
+  /** Clip ids dropped because the owner pick exceeded the 27-chip cap. */
   dropped: string[];
   /** Owner clip ids that no longer exist in the repo. */
   missingClipIds: string[];
@@ -328,7 +350,7 @@ export interface IdleRailSelectionInput {
 }
 
 /**
- * Nearest situation for an owner clip this table no longer carries. The seven
+ * Nearest situation for an owner clip this table no longer carries. The
  * off-rail rows are kept for exactly this: an owner pick of `IdleMixamoStanding`
  * or `IdleNeutral` keeps the situation he asked for instead of turning into a
  * dead chip when an injected resolution runs.
@@ -364,16 +386,17 @@ function nearestPoseFor(clipId: string): IdleRailPose | undefined {
 }
 
 /**
- * Owner selection → ordered rail rows (exactly 25, one per distinct
+ * Owner selection → ordered rail rows (exactly 27, one per distinct
  * `purposeKey`).
  *
- * Production (no argument): the rail is the committed 25-chip owner order in
+ * Production (no argument): the rail is the committed 27-chip owner order in
  * `lib/idle-rail-ship-set.ts`, emitted verbatim. 8 and 9 are `lib_C158` and
- * `lib_C159`. Top-up cannot run because the list already fills the cap.
+ * `lib_C159`; 10 and 11 are the restored `IdleRpmFStanding001` /
+ * `IdleInnersceneSam`. Top-up cannot run because the list already fills the cap.
  *
  * Injected (tests): the previous resolution is preserved — owner 採用 clips
  * first, then a nearest situation for a clip this table no longer carries, then
- * table rows in order until the 25-chip minimum (capped at 25).
+ * table rows in order until the 27-chip minimum (capped at 27).
  */
 export function resolveIdleRail(input?: IdleRailSelectionInput): IdleRailResolution {
   const injected = input !== undefined;

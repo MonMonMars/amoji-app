@@ -1742,6 +1742,8 @@ export default function CompanionCanvas({
     const raycaster = new THREE.Raycaster();
     let pokeAt = -Infinity;
     let lastEmptyTap = -Infinity;
+    // J-046: chest spring rest is re-captured when the driving clip changes.
+    let chestClipKey = '';
     // r115: which body zone the current poke reaction belongs to
     let pokeZone: TalkZone = 'torso';
     let pokeDirection: PokeDirection = 'front';
@@ -2748,6 +2750,14 @@ export default function CompanionCanvas({
         const bounceLimit = bounceSoft ? SOFT_CHEST_BOUNCE_SEC : CHEST_BOUNCE_SEC;
         const bounceAge = (now - pokeAt) / 1000;
         const bounceT = pokeAt > 0 && bounceAge >= 0 && bounceAge < bounceLimit ? bounceAge : -1;
+        // J-046: a clip change can carry a different bust rest. Drop the
+        // cached rest BEFORE the write so the frame that swaps poses already
+        // uses the authored rest instead of inheriting the previous offset.
+        const chestClipNow = `${idleClipId}|${perfClipId ?? ''}`;
+        if (chestClipNow !== chestClipKey) {
+          chestClipKey = chestClipNow;
+          avatar.resetChestBounce();
+        }
         avatar.applyChestBounce(chestPokeBounce(pokeZone, bounceT, bounceSoft));
 
         // r109 NaN sweep: a corrupt clip key or a bad spring-bone write can
