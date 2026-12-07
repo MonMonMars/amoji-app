@@ -218,8 +218,10 @@ describe('overlay clip completion is guaranteed', () => {
     expect(last).toHaveBeenCalledTimes(1);
   });
 
-  it('4. the held reply resumes when the poke clip dies without `ended`', async () => {
-    voice.speak('One.', 'a01-shino', 'en');
+  it('4. the held reply resumes at the next sentence when the poke clip dies without `ended`', async () => {
+    // Two sentences: the audible first one is dropped, the second must still
+    // arrive through the fallback (owner 2026-12-07: never replay sentence 1).
+    voice.speak('One. Two.', 'a01-shino', 'en');
     await flush();
     expect(gttsCalls.map((call) => call.text)).toEqual(['One.']);
 
@@ -230,8 +232,14 @@ describe('overlay clip completion is guaranteed', () => {
     await vi.advanceTimersByTimeAsync(OVERLAY_CLIP_FALLBACK_MS);
     await flush();
 
-    // The fallback released the hold: the interrupted line continues, once.
-    expect(gttsCalls.map((call) => call.text)).toEqual(['One.', 'One.']);
+    // The fallback released the hold: the unspoken sentence continues, once.
+    expect(gttsCalls.map((call) => call.text)).toEqual(['One.', 'Two.']);
+    expect(voice.lastSpeechResumeTrace()).toEqual({
+      interrupted: 1,
+      resumed: 2,
+      sentences: 2,
+      status: 'resumed',
+    });
     expect(voice.speechPending()).toBe(true);
 
     gttsCalls[1]!.resolve();

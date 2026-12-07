@@ -108,6 +108,7 @@ import {
 } from './voice-catalog';
 import { loadingFillerKind, recordedLaughClip, recordedPokeClip } from './voice-clips';
 import { LineQueue, speechLeadDiverged, speechRemainder, speechTailAfterLead } from './speech-queue';
+import { splitSpeechSentences } from './speech-sentences';
 import { emotionClipPath } from './emotion-clip-picks';
 import { burstSkipsTts, clipFile, clipLibraryFile, emotionClipKind, greetingText, nextCardGreetPhrase, nextGreetingKind, type BurstClipKind, type ClipFolder, type VoiceClipGender } from './voice-clips';
 import { playVoiceClip, playVoiceClipOverlay, stopVoiceClip, stopVoiceClipOverlay } from './play-voice-clip';
@@ -1339,6 +1340,16 @@ function haltSynthQueue(): void {
 interface SpeechJob {
   kind: 'speak' | 'sing' | 'clip';
   text: string;
+  /**
+   * Full line this job came from, when `speak()` split it into sentences.
+   * Used only for the "already queued" guard, so a replay tap of the whole
+   * reply is still recognised after the split.
+   */
+  replyText?: string;
+  /** 0-based sentence position inside `replyText` (speak jobs only). */
+  sentenceIndex?: number;
+  /** Number of sentences in `replyText` (speak jobs only). */
+  sentenceCount?: number;
   characterId: string;
   lang: Lang;
   emotionHints?: Record<string, number>;
@@ -1374,14 +1385,20 @@ const idleWaiters: Array<() => void> = [];
  * Owner report 2026-12-07: "the poke voice now overlap with the talking, please
  * show the poke first and continue the talking after the poke voice. never over
  * lap". A poke is a PRIORITY + RESUME event, not a second channel:
- *   · `pauseSpeechForOverlay()` snapshots the line that is playing (first) and
- *     every line still waiting behind it (in order), then cuts the serial queue
- *     so nothing is left sounding;
+ *   · `pauseSpeechForOverlay()` snapshots the sentences still waiting, then
+ *     cuts the serial queue so nothing is left sounding;
  *   · the overlay clip plays alone;
  *   · `resumeSpeechAfterOverlay()` puts the snapshot back at the FRONT of the
- *     queue: the interrupted line is said again from its start and the rest
- *     follow in the original order — the reply is neither dropped nor replayed
- *     from the top.
+ *     queue: the next UNSPOKEN sentence is spoken, in order — the reply is
+ *     never replayed from sentence 1.
+ *
+ * Owner report 2026-12-07 (second half): "when the poke voice ended, the phase
+ * restart from beginning, please either start from the point the phase got
+ * stopped, or end the old phase and idle again." The queue now holds ONE JOB
+ * PER SENTENCE (`splitSpeechSentences` in `speak()`), so the sentence that was
+ * already audible is DROPPED rather than replayed (no half-repeat), and if no
+ * sentence is left the hold resumes to silence (idle). `lastSpeechResumeTrace()`
+ * exposes the exact indices for a test and the console logs them.
  *
  * While held, `enqueueSpeechJob()` parks new lines in `deferred` (they are newer
  * than the reply being continued) and `drainSpeech()` refuses to start anything,
@@ -1394,7 +1411,7 @@ const idleWaiters: Array<() => void> = [];
 interface HeldSpeech {
   /** Identifies this hold; a stale overlay callback must not resume a newer one. */
   token: number;
-  /** The interrupted line first, then what was queued behind it, in play order. */
+  /** The next unspoken sentence first, then what was queued behind it. */
   jobs: SpeechJob[];
   /** Lines that arrived while the poke was sounding — spoken after the hold. */
   deferred: SpeechJob[];
@@ -1402,16 +1419,60 @@ interface HeldSpeech {
   waiters: Array<() => void>;
   /** Queue epoch right after the cut; a later stop/mute moves it. */
   epoch: number;
+  /** WHAT resumed, recorded when the snippet is requeued (test-readable). */
+  trace: SpeechResumeTrace;
+}
+
+/** Machine-readable record of one poke cut/resume, 1-based sentence numbers. */
+export interface SpeechResumeTrace {
+  /** Sentence that was playing when the cut landed; null when nothing spoke. */
+  interrupted: number | null;
+  /** Sentence that resumes after the clip; null = nothing left, stays idle. */
+  resumed: number | null;
+  /** Sentence count of the reply that was cut (0 when it was not a reply). */
+  sentences: number;
+  status: 'resumed' | 'idle' | 'dropped';
 }
 
 let heldSpeech: HeldSpeech | null = null;
 let heldSpeechSeq = 0;
 let heldSpeechTimer: ReturnType<typeof setTimeout> | null = null;
-/** Hard cap: an overlay that vanishes without `onEnded` must not wedge speech. */
-const SPEECH_HOLD_MAX_MS = 10_000;
+/** Last cut/resume decision, for the console log and for tests. */
+let lastSpeechResume: SpeechResumeTrace | null = null;
+
+/**
+ * The sentence index that resumed after the last poke clip (1-based).
+ * `{ interrupted: 2, resumed: 3 }` is the owner's requested behaviour: sentence
+ * 2 was cut and is not repeated, sentence 3 is the first thing spoken again.
+ * `resumed: null` means nothing was left and the room stayed silent (idle).
+ */
+export function lastSpeechResumeTrace(): SpeechResumeTrace | null {
+  return lastSpeechResume ? { ...lastSpeechResume } : null;
+}
+
+function recordSpeechResume(trace: SpeechResumeTrace): void {
+  lastSpeechResume = { ...trace };
+  const from = trace.interrupted ?? '—';
+  const to = trace.resumed ?? 'idle';
+  const line = `[amoji speech] poke resume · sentence ${from} → ${to} · ${trace.status} · ${trace.sentences} sentences`;
+  try { console.info(line); } catch { /* ignore */ }
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent('amoji:speech-resume', { detail: { ...trace } }));
+    } catch { /* SSR / stub window */ }
+  }
+}
 /** Per-clip token: a replaced poke's late `ended` must not resume early. */
 let overlayClipSeq = 0;
 let activeOverlayClip = 0;
+/**
+ * Start counter captured when the active line began. `voiceStartSeq` moving
+ * past it proves that sentence was audible, so a cut drops it instead of
+ * replaying what the owner already heard.
+ */
+let activeLineStartSeq = -1;
+/** Hard cap: an overlay that vanishes without `onEnded` must not wedge speech. */
+const SPEECH_HOLD_MAX_MS = 10_000;
 
 function clearHeldSpeechTimer(): void {
   if (heldSpeechTimer) { clearTimeout(heldSpeechTimer); heldSpeechTimer = null; }
@@ -1465,15 +1526,16 @@ export function speechPending(): boolean {
   return lineQueue.pending() || heldSpeech !== null;
 }
 
-/** True when this exact sentence is the active line or still queued. */
+/** True when this exact sentence (or its whole reply) is active or queued. */
 export function speechStillQueued(text: string): boolean {
   const t = text.trim();
   if (!t) return false;
-  if (lineQueue.includes((job) => job.text.trim() === t)) return true;
+  const same = (job: SpeechJob) => job.text.trim() === t || job.replyText?.trim() === t;
+  if (lineQueue.includes(same)) return true;
   // A poke hold still owns the line even though it has left the serial queue.
   const held = heldSpeech;
   if (!held) return false;
-  return [...held.jobs, ...held.deferred].some((job) => job.text.trim() === t);
+  return [...held.jobs, ...held.deferred].some(same);
 }
 
 /**
@@ -1501,6 +1563,7 @@ function drainSpeech(): void {
   const job = next.item;
   const token = ++lineToken;
   const startSeqAtBegin = voiceStartSeq;
+  activeLineStartSeq = startSeqAtBegin;
   let released = false;
   let silentTimer: ReturnType<typeof setTimeout> | null = null;
   /**
@@ -1550,6 +1613,12 @@ function drainSpeech(): void {
         job.filler,
         job.rateBias ?? 0,
         job.voicePin,
+        // Only the first sentence of a reply may pick an interjection/clip
+        // lead — per-sentence jobs must not giggle before every full stop.
+        (job.sentenceIndex ?? 0) === 0,
+        // The caption is cleared when the LAST sentence of a reply ends, not
+        // between its sentences (that was one flicker per full stop).
+        (job.sentenceCount ?? 1) <= 1 || (job.sentenceIndex ?? 0) === (job.sentenceCount ?? 1) - 1,
       );
   void run.finally(release);
 }
@@ -1593,9 +1662,15 @@ if (typeof window !== 'undefined') {
  * (the poke SFX). Returns a token for `resumeSpeechAfterOverlay()`.
  *
  * The cut happens HERE, synchronously, before the caller starts the clip: the
- * poke can never be layered on top of a still-playing utterance. Nothing is
- * dropped — the active line and everything queued behind it are snapshotted in
- * play order.
+ * poke can never be layered on top of a still-playing utterance.
+ *
+ * RESUME UNIT = SENTENCE (owner 2026-12-07, "the phase restart from beginning"):
+ *  - the active sentence is kept only when its audio has NOT started; it then
+ *    resumes as itself (`interrupted === resumed`);
+ *  - an active sentence that was already audible is DROPPED, so the owner never
+ *    hears the sentence he just heard again and never a half clause;
+ *  - every sentence still queued behind it is kept, in order;
+ *  - if nothing is kept, the hold resumes to silence (idle) — never sentence 1.
  *
  * A second poke while the first is sounding keeps the SAME snapshot (calling
  * this again returns the same token), so the reply resumes exactly once, after
@@ -1610,10 +1685,20 @@ export function pauseSpeechForOverlay(): number {
   const token = ++heldSpeechSeq;
   const active = lineQueue.activeItem();
   const queued = lineQueue.queuedItems();
+  // Did the active sentence become audible? `voiceStartSeq` is the proof used
+  // by the silent-line watchdog too; a still-silent sentence is safe to replay.
+  const activeStarted = !!active && activeLineStartSeq >= 0 && voiceStartSeq !== activeLineStartSeq;
+  const keptActive = active && resumableAfterOverlay(active) && !activeStarted ? [active] : [];
   const jobs = [
-    ...(active ? [active] : []),
+    ...keptActive,
     ...queued,
   ].filter(resumableAfterOverlay);
+  const interrupted = active && active.kind === 'speak'
+    ? (active.sentenceIndex ?? 0) + 1
+    : null;
+  const firstKept = jobs.find((job) => job.kind === 'speak');
+  const resumed = firstKept ? (firstKept.sentenceIndex ?? 0) + 1 : null;
+  const sentences = active?.sentenceCount ?? firstKept?.sentenceCount ?? 0;
   // stopSpeaking() would drop these; the show bed waiting on this reply still
   // belongs to it, so carry the waiters across the poke.
   const waiters = idleWaiters.splice(0, idleWaiters.length);
@@ -1624,6 +1709,12 @@ export function pauseSpeechForOverlay(): number {
     deferred: [],
     waiters,
     epoch: lineQueue.epochNow(),
+    trace: {
+      interrupted,
+      resumed,
+      sentences,
+      status: resumed === null ? 'idle' : 'resumed',
+    },
   };
   return token;
 }
@@ -1636,17 +1727,26 @@ export function pauseSpeechForOverlay(): number {
  * a new user turn moves the queue epoch. In any of those cases the reply is
  * dropped on purpose — better silent than spoken into the wrong context.
  *
- * Re-enqueued lines go to the FRONT, in their original order, with the
- * interrupted line first (it restarts from its own start; the audio position
- * inside a sentence is not claimed). Lines that arrived during the poke follow.
+ * Re-enqueued sentences go to the FRONT, in their original order, starting at
+ * the FIRST UNSPOKEN one. The sentence that was audible during the cut is not
+ * in the snapshot at all (see `pauseSpeechForOverlay`), so the reply cannot
+ * restart from its beginning. The exact indices are logged and exposed through
+ * `lastSpeechResumeTrace()`.
  */
 export function resumeSpeechAfterOverlay(token: number): void {
   const held = heldSpeech;
   if (!held || held.token !== token) return;
   heldSpeech = null;
   clearHeldSpeechTimer();
-  if (!chatSpeechGateOpen() || !voiceOutputAllowed()) return;
-  if (lineQueue.epochNow() !== held.epoch) return;
+  if (!chatSpeechGateOpen() || !voiceOutputAllowed()) {
+    recordSpeechResume({ ...held.trace, status: 'dropped' });
+    return;
+  }
+  if (lineQueue.epochNow() !== held.epoch) {
+    recordSpeechResume({ ...held.trace, status: 'dropped' });
+    return;
+  }
+  recordSpeechResume(held.trace);
   for (const job of held.jobs) lineQueue.enqueue(job);
   for (const job of held.deferred) lineQueue.enqueue(job);
   idleWaiters.push(...held.waiters);
@@ -1923,20 +2023,39 @@ export function speak(
   // A real line outranks the wait cue: drop a pending or speaking filler so
   // the reply is never talked over, and never interrupted by one.
   yieldFillerToReply();
-  enqueueSpeechJob({
-    kind: 'speak',
-    text: cleaned,
+  // ONE JOB PER SENTENCE (owner 2026-12-07: "when the poke voice ended, the
+  // phase restart from beginning … start from the point the phase got
+  // stopped"). A poke cuts the sentence she is on; queued sentences stay, so
+  // the resume starts at the next unspoken sentence instead of replaying this
+  // reply from sentence 1. Sentence-level (not clause-level): a comma is not a
+  // place the owner wants to restart at.
+  // A bare filler / vocalisation (`um……`, `嗯……等我諗下。`, `ha……`) is ONE unit.
+  // Splitting it on its own ellipsis would strand the `…` fragment as a TTS
+  // sentence and turn "let me think" into speech — the loading filler must
+  // stay a single clip-only job, exactly as before the sentence split.
+  const fillerLine = loadingFillerKind(cleaned) !== null;
+  const sentences = fillerLine ? [cleaned] : splitSpeechSentences(cleaned);
+  const parts = sentences.length ? sentences : [cleaned];
+  const sentenceCount = parts.length;
+  const base = {
+    kind: 'speak' as const,
     characterId,
     lang,
     emotionHints,
     leadOverride,
     intensity,
     rateBias,
-    // Capture the reply's voice ONCE, here. Every chunk of the utterance
-    // queues with the id the first chunk captured (standalone lines resolve
-    // the live pin once, at this moment, and keep it while they wait).
+    replyText: cleaned,
+    sentenceCount,
+    // Capture the reply's voice ONCE, here. Every sentence of the utterance
+    // queues with the id the first one captured (standalone lines resolve the
+    // live pin once, at this moment, and keep it while they wait). `speechPinFor`
+    // memoises onto the utterance, so all sentences share one speaker.
     voicePin: speechPinFor(characterId, lang, opts?.utterance),
-  });
+  };
+  for (let i = 0; i < parts.length; i += 1) {
+    enqueueSpeechJob({ ...base, text: parts[i]!, sentenceIndex: i });
+  }
   drainSpeech();
 }
 
@@ -1958,13 +2077,21 @@ function performSpeak(
    * null = the utterance had no pin and must stay on the language default.
    */
   pinnedChoice?: string | null,
+  /**
+   * True for the first sentence of a reply: only it may prepend an interjection
+   * or play an emotion burst. Without this, splitting a reply into sentence
+   * jobs would giggle before every full stop.
+   */
+  sentenceLead = true,
+  /** False for a non-final sentence so the caption does not flicker per line. */
+  clearCaptionOnSettle = true,
 ): Promise<void> {
   return new Promise((resolve) => {
   let settled = false;
   const settle = () => {
     if (settled) return;
     settled = true;
-    if (!filler) clearSpeechCaption();
+    if (!filler && clearCaptionOnSettle) clearSpeechCaption();
     sfxVoiceRelease(); // t786: failed/silent speak must not hold poke/laugh 12s
     resolve();
   };
@@ -2081,9 +2208,13 @@ function performSpeak(
   // Lexicon on the line itself (e.g. open persona “開心”) must not fire a mood
   // tic — only explicit emotionHints from the caller / LLM tag (owner #no-ya).
   const { emotion: ticEmotion, value: ticValue } = dominant(emotionHints);
-  let tic = leadOverride
-    ? prepareSpokenLead(leadOverride)
-    : prepareSpokenLead(pickInterjection(ticEmotion, ticValue, lang));
+  // Only the first sentence of a reply carries the lead interjection/burst; a
+  // per-sentence job must not giggle before every full stop.
+  let tic = sentenceLead
+    ? (leadOverride
+      ? prepareSpokenLead(leadOverride)
+      : prepareSpokenLead(pickInterjection(ticEmotion, ticValue, lang)))
+    : undefined;
   if (tic) {
     const peek = emotionClipKind(tic.text, 'lead');
     if (
@@ -2426,7 +2557,9 @@ function performSpeak(
     settle();
     return;
   }
-  const clipKind = leadKind ?? lineKind;
+  // A non-first sentence is plain speech: it may not be replaced by an emotion
+  // burst (the reply already led with one) and must never settle as a clip.
+  const clipKind = sentenceLead ? (leadKind ?? lineKind) : null;
   if (clipKind) {
     const gender = characterVoiceGender(characterId);
     const caption = leadKind && tic ? tic.text : text;

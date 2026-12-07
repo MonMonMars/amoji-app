@@ -125,12 +125,15 @@ describe('poke voice list is real, distinct and short', () => {
     }
   });
 
-  it('wires exactly the nine copied 2026-12-02 clips and defers the rest', () => {
+  it('wires the rail takes from the 2026-12-02 batch and defers the rest', () => {
     // CMA00624 (`grunt`) was removed with rail chip 9 on 2026-12-06; the MP3
     // stays on disk but is no longer advertised anywhere.
+    // 2026-12-07 (J-052): catalog-only extras (CMA00621 / CMA00565 / CMA00642)
+    // are no longer pickable body voices — a body voice is a NUMBERED rail
+    // take, so `recordedPokeClip` can never resolve outside POKE_REACTION_SFX.
     expect(NEW_BATCH.map((o) => o.code).sort()).toEqual(
-      ['CMA00557', 'CMA00560', 'CMA00561', 'CMA00565', 'CMA00566',
-        'CMA00621', 'CMA00623', 'CMA00642', 'CMA00645'].sort(),
+      ['CMA00557', 'CMA00560', 'CMA00561', 'CMA00566',
+        'CMA00623', 'CMA00645'].sort(),
     );
     for (const o of NEW_BATCH) {
       const n = Number(o.code.replace('CMA', ''));
@@ -139,12 +142,11 @@ describe('poke voice list is real, distinct and short', () => {
     }
     // The 88 clips that were not copied must not be advertised.
     // 2026-12-07: chip 13 (`smile`) was deleted, so one rail take is gone too.
-    expect(POKE_VOICE_OPTIONS.length).toBe(19);
-    // The rail now carries 11 female / 5 male takes; the picker adds the one
-    // uncatalogued female `ah` (CMA00621) and the two male extras whose
-    // families are not rail chips (`yelp` CMA00565, `arrr` CMA00642).
-    expect(pokeVoiceOptionsFor('female').length).toBe(12);
-    expect(pokeVoiceOptionsFor('male').length).toBe(7);
+    expect(POKE_VOICE_OPTIONS.length).toBe(16);
+    // The rail now carries 11 female / 5 male takes; the picker adds nothing
+    // outside the numbered rail (J-052).
+    expect(pokeVoiceOptionsFor('female').length).toBe(11);
+    expect(pokeVoiceOptionsFor('male').length).toBe(5);
     // A male list never advertises a female recording.
     for (const o of pokeVoiceOptionsFor('male')) expect(o.file).toContain('_male_');
     for (const o of pokeVoiceOptionsFor('female')) expect(o.file).toContain('_female_');
@@ -165,10 +167,12 @@ describe('chip 13 is deleted and every row carries its rail number', () => {
       expect(html, `panel badge ${n}`).toContain(`data-poke-voice-number-badge="${n}"`);
       expect(html, `panel aria ${n}`).toMatch(new RegExp(`aria-label="#${n} `));
     }
-    // An extra batch take has no rail slot, so it must not invent a number.
-    const extra = pokeVoiceOptionsFor('female').find((o) => o.n == null)!;
-    expect(extra, 'there is an unnumbered extra take').toBeTruthy();
-    expect(html).toContain(`data-poke-voice-code="${extra.code}"`);
+    // Every option is a numbered rail chip; there is no unnumbered take the
+    // panel could show without a number the owner can name (J-052).
+    expect(pokeVoiceOptionsFor('female').every((o) => typeof o.n === 'number')).toBe(true);
+    for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      expect(html).toContain(`data-poke-voice-number="${n}"`);
+    }
   });
 
   it('a stale pin to the deleted chip fails closed onto chip 2 (`oh`)', () => {
@@ -183,10 +187,10 @@ describe('chip 13 is deleted and every row carries its rail number', () => {
 
 describe('the pick persists and really answers pokes', () => {
   it('round-trips through localStorage and is gender-scoped', () => {
-    expect(savePokeVoiceCode('CMA00642')).toBe('CMA00642');
-    expect(loadPokeVoiceCode('male')).toBe('CMA00642');
+    expect(savePokeVoiceCode('CMA00645')).toBe('CMA00645');
+    expect(loadPokeVoiceCode('male')).toBe('CMA00645');
     expect(hasOwnerPokeVoice('male')).toBe(true);
-    expect(ownerPokeVoicePath('male')).toBe(pokeVoicePath('CMA00642'));
+    expect(ownerPokeVoicePath('male')).toBe(pokeVoicePath('CMA00645'));
     // A female character must not inherit a male pick.
     expect(loadPokeVoiceCode('female')).toBeNull();
   });
@@ -217,11 +221,11 @@ describe('the pick persists and really answers pokes', () => {
     // so a pinned take answers a body poke for its own gender. That repair is
     // authoritative; round 2 only changes which chips exist and which takes
     // they carry, never whether a pin is honoured.
-    savePokeVoiceCode('CMA00621');
-    expect(loadPokeVoiceCode('female')).toBe('CMA00621');
-    expect(ownerPokeVoicePath('female')).toBe(pokeVoicePath('CMA00621'));
+    savePokeVoiceCode('CMA00496');
+    expect(loadPokeVoiceCode('female')).toBe('CMA00496');
+    expect(ownerPokeVoicePath('female')).toBe(pokeVoicePath('CMA00496'));
     for (const zone of ['head', 'torso', 'chest', 'belly', 'side', 'back', 'arm', 'leg', 'default', 'nonsense']) {
-      expect(recordedPokeClip('female', zone), zone).toContain('CMA00621_universal_female_ah.mp3');
+      expect(recordedPokeClip('female', zone), zone).toContain('CMA00496_universal_female_huh.mp3');
     }
     // Auto clears the pin; the body falls back to chip 2 (`oh`).
     savePokeVoiceCode(null);
@@ -290,6 +294,6 @@ describe('J-029 quarantine superseded — the rail is the in-room surface', () =
     expect(open).toContain('data-testid="poke-voice-trigger"');
     expect(open).toContain('data-testid="poke-voice-panel"');
     // Every option still resolves to a shipped clip.
-    expect(POKE_VOICE_OPTIONS.length).toBe(19);
+    expect(POKE_VOICE_OPTIONS.length).toBe(16);
   });
 });

@@ -6,9 +6,13 @@
  * channel. This file pins the contract:
  *   1. the utterance is STOPPED before the poke element is started (ordering,
  *      not merely "both happened");
- *   2. the remaining sentences resume in order — the interrupted line is said
- *      once from its start, nothing queued is skipped, the reply is not replayed
- *      from the top, and no poke *line* is added;
+ *   2. the remaining sentences resume in order — the sentence that was already
+ *      audible is dropped (never repeated, never half-repeated), nothing queued
+ *      is skipped, the reply is not replayed from the top, and no poke *line*
+ *      is added (owner 2026-12-07: "when the poke voice ended, the phase
+ *      restart from beginning … start from the point the phase got stopped");
+ *      if the cut landed on the LAST sentence, nothing is spoken again and the
+ *      room goes idle;
  *   3. two rapid pokes still resume exactly once, after the last clip;
  *   5. mute / leaving the room drops the resume instead of speaking into the
  *      wrong context;
@@ -169,7 +173,7 @@ describe('poke SFX outranks talking (priority + resume)', () => {
     expect(said()).toHaveLength(1);
   }, 30_000);
 
-  it('2. resumes the remaining sentences in order — interrupted line once, none skipped', async () => {
+  it('2. resumes at the next unspoken sentence — the interrupted one is not repeated', async () => {
     startReply(['One.', 'Two.', 'Three.']);
     await flush();
     expect(said()).toEqual(['One.']);
@@ -178,23 +182,18 @@ describe('poke SFX outranks talking (priority + resume)', () => {
     overlays[0]!.onEnded!();
     await flush();
 
-    // The interrupted sentence restarts from its own start (never twice in the
-    // queue), and the rest wait their turn in the original order.
-    expect(said()).toEqual(['One.', 'One.']);
+    // Owner 2026-12-07: sentence 1 was already audible, so it is DROPPED — not
+    // replayed. The next unspoken sentence starts the resume.
+    expect(said()).toEqual(['One.', 'Two.']);
+    expect(voice.lastSpeechResumeTrace()).toMatchObject({ status: 'resumed' });
 
     gttsCalls[1]!.resolve();
     await flush();
-    expect(said()).toEqual(['One.', 'One.', 'Two.']);
+    expect(said()).toEqual(['One.', 'Two.', 'Three.']);
 
     gttsCalls[2]!.resolve();
     await flush();
-    expect(said()).toEqual(['One.', 'One.', 'Two.', 'Three.']);
-
-    gttsCalls[3]!.resolve();
-    await flush();
     expect(voice.speechPending()).toBe(false);
-    // Exactly the same sentences; no poke line was appended.
-    expect(said().slice(1)).toEqual(['One.', 'Two.', 'Three.']);
   }, 30_000);
 
   it('2b. a body poke takes the same cut + resume path, with no spoken poke line', async () => {
@@ -211,10 +210,11 @@ describe('poke SFX outranks talking (priority + resume)', () => {
 
     overlays.at(-1)!.onEnded!();
     await flush();
-    expect(said()).toEqual([
-      'She is in the middle of a thought.',
-      'She is in the middle of a thought.',
-    ]);
+    // This was the LAST sentence: nothing is left, so she stays silent (the
+    // owner's second acceptable behaviour) instead of repeating it.
+    expect(said()).toEqual(['She is in the middle of a thought.']);
+    expect(voice.speechPending()).toBe(false);
+    expect(voice.lastSpeechResumeTrace()).toMatchObject({ status: 'idle', resumed: null });
   }, 30_000);
 
   it('3. two rapid pokes resume exactly once, after the last clip', async () => {
@@ -231,14 +231,10 @@ describe('poke SFX outranks talking (priority + resume)', () => {
     await flush();
     expect(said()).toEqual(['One.']);
 
-    // The last clip ends: one resume, once.
+    // The last clip ends: one resume, once, at the next unspoken sentence.
     overlays[1]!.onEnded!();
     await flush();
-    expect(said()).toEqual(['One.', 'One.']);
-
-    gttsCalls[1]!.resolve();
-    await flush();
-    expect(said()).toEqual(['One.', 'One.', 'Two.']);
+    expect(said()).toEqual(['One.', 'Two.']);
   }, 30_000);
 
   it('5. mute during the poke drops the resume instead of speaking into it', async () => {

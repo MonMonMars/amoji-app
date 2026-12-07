@@ -2024,6 +2024,70 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-052 — The old poke voice is purged; a poke resumes at the next unspoken sentence
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "the poke voice still using the old poke voice, and when the poke voice ended , the
+  phase restart from beginning, please either start from the point the phase got stopped, or end
+  the old phase and idle again" (quoted verbatim, 21:16 HKT).
+- **What was wrong (defect 1):** `recordedPokeClip()` correctly asks the owner's pin first
+  (`apps/web/lib/voice-clips.ts:460`), but `loadPokeVoiceCode()` in
+  `apps/web/lib/poke-voice-picker.ts` returned whatever string sat under
+  `amoji.pokeVoice.v1` without checking it was still a live rail take. The pre-renumber pin
+  therefore kept winning over chip 2 after chip 13 was deleted — the stale localStorage pin, not
+  the fallback and not the service-worker precache, is what the owner was still hearing.
+- **What was wrong (defect 2):** `speak()` queued the whole reply as ONE `SpeechJob`, so the
+  priority+resume path could only re-enqueue that whole job — the reply restarted from sentence 1
+  (or from whatever `firstSentence()` had kept). A partially heard clause could also be re-spoken
+  from its start.
+- **Changed:** `apps/web/lib/poke-voice-picker.ts` adds
+  `POKE_VOICE_CATALOGUE_VERSION = 2`, so the pin key is now `amoji.pokeVoice.v2`; the v1 key is
+  deleted on every read/write and never parsed. A v2 value that is not a current NUMBERED rail
+  take is removed from `localStorage` and resolves to `null` (`isRailPokeVoiceCode` +
+  `pokeVoiceOptionByCode`), never silently kept. `POKE_VOICE_OPTIONS` is now rail takes only.
+  New `apps/web/lib/speech-sentences.ts` splits a reply on sentence boundaries; `speak()` in
+  `apps/web/lib/voice.ts` enqueues one job per sentence. On a poke,
+  `pauseSpeechForOverlay()` drops the sentence that was already audible and keeps the unspoken
+  queue; `resumeSpeechAfterOverlay()` starts at the next sentence. A single-sentence reply, or a
+  cut on the last sentence, resumes with nothing and goes idle. `lastSpeechResumeTrace()` exposes
+  `{ interrupted, resumed, sentences, status }` and the log prints
+  `[amoji speech] poke resume · sentence 2 → 3 · resumed · 4 sentences`; the same detail is
+  dispatched as `amoji:speech-resume`. Filler lines (`um……`, `嗯……等我諗下。`) are deliberately NOT
+  split, so the loading filler never becomes TTS.
+- **Exact behaviour:** body poke resolves rail chip 2 for every location and every character —
+  female `CMA00480`, male `CMA00560` (`pokeReactionTake('oh', gender)`,
+  `apps/web/lib/voice-clips.ts:475`) — unless the owner holds a *valid current* pin, which still
+  wins. A poisoned `amoji.pokeVoice.v1`/`v2` value (`CMA00354`, a catalog-only extra, garbage) is
+  deleted. A 4-sentence reply cut during sentence 2 re-speaks **3 then 4 only**; cut during
+  sentence 4 speaks nothing and idles. Rail chips still play on every tap, poke motion still fires
+  on every poke, and the 1-in-5 cadence with the 20 s reset is untouched.
+- **Tests:** new `apps/web/tests/speech-sentences.test.ts` (6), `apps/web/tests/poke-speech-resume.test.ts`
+  (3: 4-sentence 2→3 with exact trace, last-sentence idle, one-job-per-sentence),
+  `apps/web/tests/poke-voice-stale-pin.test.ts` (6: poisoned v1/v2 storage, female/male fail-closed
+  to chip 2, storage purged, every resolvable code inside `POKE_REACTION_SFX`, no `CMA00354`).
+  Updated to the new contract: `poke-voice-picker.test.tsx` (14), `poke-talk-priority.test.ts` (7),
+  `poke-overlay-fallback.test.ts` (4), `poke-speech-idle-gate.test.ts` (10),
+  `voice-sequence-sink.test.ts` (8), `voice-one-utterance-one-voice.test.ts` (7).
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on this branch = **504 files,
+  4004 passed, 8 skipped** with only `tests/ambient-no-hum.test.ts` failing under parallel load
+  (the known flake — it passes **10/10** when run alone); `node scripts/check-repo-hygiene.mjs` =
+  ok. Revision kept at the batch's **`r2026-12-07.379`** in all three stamps; `main` is still
+  `.378`.
+- **Ship state:** on `cursor/poke-voice-resume-0340-0eac`, branched from
+  `origin/cursor/owner-batch-0340-0eac` (`87b07d50`); `gh` unauthenticated, so no PR/merge/Pages
+  run. The owner's own browser may still hold the v1 key until this build runs once — the first
+  poke after loading `.380`+ deletes it. If he still hears the old take, a one-time
+  `localStorage.removeItem('amoji.pokeVoice.v1')` + `localStorage.removeItem('amoji.pokeVoice.v2')`
+  (or clearing site data) removes it immediately.
+- **Remains:** owner phone check — body-poke a female and a male character and confirm the chip 2
+  `oh` take; let a multi-sentence reply play, poke during sentence 2, and confirm it continues at
+  sentence 3 (sentence 1 and 2 not repeated); poke during the last sentence and confirm silence
+  afterwards. **Merged is not done** until a `ROW: J-052 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -2041,3 +2105,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
 | 2026-12-07 | Appended the six-row owner batch `J-045`–`J-050` after main's `J-044` (one integration branch, one revision `.379`): `J-045` numbered 18-entry music rail; `J-046` poke rail 2–12 with chip 13 deleted and body poke always chip 2; `J-047` weather names the resolved place first (main's PR #723 news kept; branch 3's extra today-only widening dropped); `J-048` Cantonese female voices proven distinct and HiuGaai neural-first, no voice deleted; `J-049` chest bounce bigger, symmetric clamp and rest-return; `J-050` PC wheel scroll on the phrase rail. The six unmerged branch rows were renumbered into this contiguous run; no pre-existing row was edited. |
 | 2026-12-07 | Appended `J-051` (spoken poke response once per five pokes; the run resets 20 000 ms after the LAST poke). Merged `origin/cursor/poke-cadence-0340-0eac` into the batch; the pure cadence module gates only `allowSpeech`, so rail SFX, body recoil and motion stay on every poke. Kept the batch's single `r2026-12-07.379`; no pre-existing row was edited. |
+| 2026-12-07 | Appended `J-052` (old poke voice still heard; spoken phase restarts). Versioned the pin to `amoji.pokeVoice.v2` and delete v1 on sight; a non-rail/stale v2 value is removed from storage and fails closed to chip 2 (`CMA00480`/`CMA00560`). `speak()` now queues one job per sentence, so a poke drops the audible sentence and resumes at the next unspoken one; a cut on the last sentence idles silently. `lastSpeechResumeTrace()` pins the indices. No pre-existing row was edited. |

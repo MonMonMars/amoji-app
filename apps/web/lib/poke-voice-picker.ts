@@ -12,8 +12,17 @@
 // not mounted while the rail owns the corner.
 //
 // 2026-12-07: chip 13 (`smile`, CMA00354) was deleted by the owner. It is no
-// longer a picker option, so a stale `amoji.pokeVoice.v1` pin that says CMA00354
-// fails closed and the body falls back to rail chip 2 (`oh`).
+// longer a picker option, so a stale pin that says CMA00354 fails closed and
+// the body falls back to rail chip 2 (`oh`).
+//
+// 2026-12-07 (owner report "the poke voice still using the old poke voice"):
+// the pin key is versioned per catalogue (`POKE_VOICE_CATALOGUE_VERSION`), so
+// a pin written against an older rail cannot survive a renumber. The v1 key is
+// deleted on sight and never read. A v2 pin must still resolve to a NUMBERED
+// RAIL TAKE in `POKE_REACTION_SFX` for the character's gender; anything else —
+// deleted clip, unknown code, catalog-only extra, wrong gender — is removed
+// from storage and the body answers chip 2. That is the difference between
+// "ignores a bad value in memory" and "cannot keep serving a stale value".
 //
 // Rules (the same ones the poke SFX already lives by):
 //  - language-neutral only: every clip is `universal/{gender}` under
@@ -203,19 +212,34 @@ const RAIL_VOICE_OPTIONS: readonly PokeVoiceOption[] = POKE_REACTION_SFX.flatMap
 });
 
 /**
- * Batch clips that do NOT already own a rail slot for their gender: a second
- * female `ah` take, plus male `ow` / `yelp` / `arrr`. The other six batch codes
- * now sit on the rail itself, so listing them twice would duplicate the picker.
+ * The non-rail extras in `NEW_POKE_VOICE_CLIPS` are CATALOG-ONLY, exactly as
+ * J-035 described them: a second female `ah` take plus male `yelp` / `arrr`
+ * whose families are not chips. They are not pickable body voices because a
+ * body voice must be a NUMBERED rail take ("add number to the voices in side
+ * the Poke voice button on the right, so I can tell you which one to keep",
+ * J-038). Keeping them out of `POKE_VOICE_OPTIONS` is also what makes the
+ * 2026-12-07 guarantee checkable: every resolvable body-voice code is in
+ * `POKE_REACTION_SFX`.
  */
-const EXTRA_NEW_CLIPS: readonly PokeVoiceOption[] = NEW_POKE_VOICE_CLIPS.filter(
-  (o) => !RAIL_VOICE_OPTIONS.some((rail) => rail.gender === o.gender && rail.code === o.code),
-);
 
-/** Rail takes, then the batch extras. Order is the picker order, per gender. */
-export const POKE_VOICE_OPTIONS: readonly PokeVoiceOption[] = [
-  ...RAIL_VOICE_OPTIONS,
-  ...EXTRA_NEW_CLIPS,
-];
+/**
+ * Rail takes only. Every option is a numbered chip in `POKE_REACTION_SFX`, so
+ * `recordedPokeClip` can never resolve a clip outside the current rail (the
+ * 2026-12-07 report: an old take was still answering the body).
+ */
+export const POKE_VOICE_OPTIONS: readonly PokeVoiceOption[] = RAIL_VOICE_OPTIONS;
+
+/** True when a code is a live rail take (the only kind of body-voice pin). */
+export function isRailPokeVoiceCode(code: string | null | undefined): boolean {
+  if (!code) return false;
+  const c = code.trim();
+  for (const sfx of POKE_REACTION_SFX) {
+    for (const gender of ['female', 'male'] as const) {
+      if (sfx.takes[gender]?.code === c) return true;
+    }
+  }
+  return false;
+}
 
 const OPTION_BY_CODE = new Map(POKE_VOICE_OPTIONS.map((o) => [o.code, o]));
 
@@ -243,8 +267,29 @@ export function pokeVoicePath(code: string | null | undefined): string | null {
   return option ? cmaReactionPath(option.file) : null;
 }
 
-/** localStorage key. One value: the chosen CMA code, absent = zone table. */
-export const POKE_VOICE_KEY = 'amoji.pokeVoice.v1';
+/**
+ * Catalogue version for the persisted pin. BUMP THIS whenever the numbered
+ * rail changes meaning (a chip added, removed, renumbered or given a new
+ * recording). The key is derived from it, so old pins are simply not found —
+ * they can never resurrect a deleted clip (`CMA00354`) or serve last week's
+ * take while the rail shows a different one.
+ *
+ * v1 → v2 (2026-12-07): chip 13 deleted, every chip renumbered 2…12, and the
+ * owner reported the old voice still answering the body.
+ */
+export const POKE_VOICE_CATALOGUE_VERSION = 2;
+
+const POKE_VOICE_KEY_PREFIX = 'amoji.pokeVoice.v';
+
+/** localStorage key. One value: the chosen CMA code, absent = chip 2 default. */
+export const POKE_VOICE_KEY = `${POKE_VOICE_KEY_PREFIX}${POKE_VOICE_CATALOGUE_VERSION}`;
+
+/**
+ * Older catalogue keys. They are deleted when the pin is read; never parsed,
+ * never migrated. A pin written for a rail that no longer exists is exactly
+ * the "old poke voice" the owner is still hearing.
+ */
+export const POKE_VOICE_LEGACY_KEYS: readonly string[] = ['amoji.pokeVoice.v1'];
 
 function storage(): Storage | null {
   try {
@@ -254,23 +299,60 @@ function storage(): Storage | null {
   }
 }
 
+/** Remove every pin from an older catalogue generation. */
+function dropLegacyPokeVoiceKeys(ls: Storage | null): void {
+  if (!ls) return;
+  for (const key of POKE_VOICE_LEGACY_KEYS) {
+    try {
+      if (ls.getItem(key) != null) ls.removeItem(key);
+    } catch {
+      /* private mode — nothing to do */
+    }
+  }
+}
+
+/** Stored values from older builds may be JSON strings (`"CMA00480"`). */
+function normalizeStoredCode(raw: string): string {
+  let v = raw.trim();
+  if (v.startsWith('"') && v.endsWith('"') && v.length >= 2) {
+    try {
+      const parsed = JSON.parse(v) as unknown;
+      if (typeof parsed === 'string') v = parsed.trim();
+    } catch {
+      /* leave the raw value; it will fail lookup below */
+    }
+  }
+  return v;
+}
+
 /**
  * The stored choice, or null.
  *
- * Fail-closed: an unknown code, a corrupt value or a code that belongs to the
- * other gender all read as "no choice", so the shipped zone table answers.
+ * Fail-closed is not enough on its own: the v2 value must resolve to a
+ * NUMBERED RAIL TAKE for the current catalogue. A value that does not is
+ * removed from storage (not silently kept for the next read) and the body
+ * returns null — which `recordedPokeClip` maps to rail chip 2.
+ *
+ * A pin for the OTHER gender is kept: the picker is per gender and switching
+ * the on-stage character must not delete the opposite gender's choice.
  */
 export function loadPokeVoiceCode(gender?: PokeVoiceGender): string | null {
   const ls = storage();
   if (!ls) return null;
+  dropLegacyPokeVoiceKeys(ls);
   let raw: string | null = null;
   try {
     raw = ls.getItem(POKE_VOICE_KEY);
   } catch {
     return null;
   }
-  const option = pokeVoiceOptionByCode(raw);
-  if (!option) return null;
+  if (raw == null) return null;
+  const code = normalizeStoredCode(raw);
+  const option = pokeVoiceOptionByCode(code);
+  if (!option || !isRailPokeVoiceCode(option.code)) {
+    try { ls.removeItem(POKE_VOICE_KEY); } catch { /* private mode */ }
+    return null;
+  }
   if (gender && option.gender !== gender) return null;
   return option.code;
 }
@@ -278,6 +360,7 @@ export function loadPokeVoiceCode(gender?: PokeVoiceGender): string | null {
 /** Persist a choice. `null` clears it (Auto). Returns the stored code, or null. */
 export function savePokeVoiceCode(code: string | null): string | null {
   const ls = storage();
+  dropLegacyPokeVoiceKeys(ls);
   if (code === null) {
     try {
       ls?.removeItem(POKE_VOICE_KEY);
@@ -287,7 +370,7 @@ export function savePokeVoiceCode(code: string | null): string | null {
     return null;
   }
   const option = pokeVoiceOptionByCode(code);
-  if (!option) return null;
+  if (!option || !isRailPokeVoiceCode(option.code)) return null;
   try {
     ls?.setItem(POKE_VOICE_KEY, option.code);
   } catch {

@@ -201,11 +201,11 @@ describe('a poke never re-speaks the reply in another voice', () => {
 
   afterEach(teardown);
 
-  it('resumes the interrupted line in the voice it started with, not the new pick', async () => {
+  it('resumes the next sentence in the voice the reply started with, not the new pick', async () => {
     const voice = await import('../lib/voice');
     saveVoicePick('en', VOICE_A);
 
-    voice.speak('The answer she is still giving.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
+    voice.speak('The answer she is still giving. This tail is still unspoken.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
     await flush();
     expect(gttsCalls).toHaveLength(1);
     expect(gttsCalls[0]!.opts.tl).toBe(TL_A);
@@ -217,12 +217,12 @@ describe('a poke never re-speaks the reply in another voice', () => {
     // Cut first: nothing spoken over the impact.
     expect(gttsCalls).toHaveLength(1);
 
-    // The clip ends and the SAME job continues — in the voice the reply
-    // started with, never re-picked mid-utterance.
+    // The clip ends and the SAME queued job for the next sentence continues —
+    // in the voice the reply started with, never re-picked mid-utterance.
     pokeEnds.at(-1)!();
     await flush();
     expect(gttsCalls).toHaveLength(2);
-    expect(gttsCalls[1]!.text).toBe('The answer she is still giving.');
+    expect(gttsCalls[1]!.text).toBe('This tail is still unspoken.');
     expect(gttsCalls[1]!.opts.tl).toBe(TL_A);
 
     gttsCalls[1]!.resolve();
