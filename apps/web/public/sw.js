@@ -18,6 +18,8 @@
  */
 'use strict';
 
+// Owner batch 2026-12-07 (music rail, poke rail 2…12, weather place first,
+// Cantonese voice split, chest spring, phrase-rail wheel).
 var CACHE = 'amoji-r2026-12-07.379';
 var SHELL = [
   './',

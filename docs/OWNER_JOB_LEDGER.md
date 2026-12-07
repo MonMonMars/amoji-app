@@ -4,10 +4,9 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-05 (Asia/Hong_Kong)  
-**Live at last check:** `r2026-12-05.365` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-05.  
-**Repo state at last check:** `main` tip `515da6e3`; the working tree also carries uncommitted work by
-parallel agents. Those edits are recorded below as `in progress`, **not** as shipped.
+**Last entry:** 2026-12-07 (Asia/Hong_Kong)  
+**Live at last check:** `r2026-12-07.378` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-07 (the batch is not deployed yet).  
+**Repo state at last check:** `main` tip `e9f40e1d`; the batch work lives on `cursor/owner-batch-0340-0eac`. Those edits are recorded below as `in progress`, **not** as shipped.
 
 ---
 
@@ -1740,81 +1739,248 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-045 — One numbered music rail: his songs, his music, his dances, his motions
 
 - **Opened:** 2026-12-07
-- **Status:** shipped, awaiting phone
+- **Status:** in progress
 - **Owner:** "The song button response is strange, and the songs are bad, actually I have select songs
   for you already … 唱首歌嚟聽下 → 好嘢 / 好 / 呢首叫 Soave long / 我而家唱俾你聽"; "use the dance move
   and listen song move that I have selected before, when listen music. and use the singing move when
   singing. and please use the song and music I selected"; "please show a list of song buttons, music
   button at the chat room like poke voice, give each of the song or music a number, we decide which
   one to use or delete"; "Strange dance reply" — 跳隻舞嚟睇下 → 我喺度㗎 / 慢慢嚟 (quoted verbatim).
-- **What was actually wrong (verified in code, not assumed):**
-  1. **The spoken title came from the raw clip label.** `beginShow` spoke `clipTitle(clip)` — the
-     catalogue label is `Soave (long)`, so TTS said "Soave long" as if it were the name. No title
-     check existed against a catalogue.
-  2. **隻 / 只 was missing from every intent regex.** `MOVE_TRIGGERS.dance` / `sing`,
-     `SING_RE` / `DANCE_RE` / `MUSIC_RE` in `music-ask.ts`, and the idle-cadence regexes in
-     `chat-auto-idle.ts` only knew 個 / 支 / 首, so `跳隻舞嚟睇下` matched nothing, fell through to
-     ordinary chat, and the zero-latency bank answered as if the owner had gone quiet
-     (`我喺度㗎，慢慢嚟——唔使急。`) with no clip and no motion.
-  3. **Listening was wired as a dance bed.** `CATEGORY_CLIP.music` and every `mv === 'music'` path
-     used a dance/idle clip; `聽歌` resolved to `kind: 'song'` (a sung performance) instead of a
-     listen track.
-  4. **There was no owner-facing list.** The curated picks existed only inside rotation helpers; the
-     owner could not see or choose a row from the chat room.
-- **One catalogue, his order:** new `apps/web/lib/music-rail-catalog.ts` reads
-  `apps/web/data/owner-perf-selection.json` (the 2026-11-18 owner export, `songClipIds` +
-  `listenMvCodes`) and the J-004 / J-031 dance picks. Nothing invented, no popularity rotation.
-  **18 rows**, numbered 1–18:
-  1 Happy Birthday (`sing-m-happy-birthday`, sings) · 2 Shenandoah (`sing-m-shenandoah`) · 3 Soave
-  (`sing-f-soave-long`; the "(long)" version tag is stripped for speech) · 4 Pop Track 01 (MV069,
-  listen) · 5 Synth Pop (MV079) · 6 Happy Home (MV084) · 7 I Can Hear Your Heartbeat (MV096) ·
-  8 Gentle sway (lib_C112) · 9 Hip-hop (lib_C113) · 10 Dance party (lib_C114) · 11 Club dancer 01
-  (lib_C118) · 12 Club dancer 02 (lib_C119) · 13 Tai chi (lib_C121) · 14 Club dancer 04 back
-  (lib_C197) · 15 Dance loop (lib_C198) · 16 Robot dance (lib_C111) · 17 Street (lib_C158) ·
-  18 Show off (lib_C159).
-- **Motion, explicit in one table:** `sing → 'Sing'` (the dedicated singing motion),
-  `listen → 'lib_C41'` (his Rokoko `Idle_ListeningtoMusic_MIXAMO_WHS` clip),
-  `dance → 'lib_C113'` (his rail chip #1) with the other owner dance ids as the ordered fallback.
-  `beginPerformanceSession(..., motion)` now carries the activity, `commitPendingPerfDance` applies
-  `musicMotionClipIds(motion, characterId)`, and a dance row passes its own clip as the override.
-  Missing clip → the documented fallback chain (never Sing for listening); no wrong clip is played
-  silently.
-- **Intent matching:** 跳隻舞 / 跳只舞 / 跳舞 / 跳個舞 / 跳支舞 / 跳番隻舞 / dance → dance; 唱首歌 /
-  唱隻歌 / 唱支歌 / 唱歌 / sing → song; 播歌 / 播隻歌 / 播啲音樂 / 聽歌 / play music → listen track.
-  The zero-latency lane (`localFallbackReply`) now returns `danceReplyLine` for any dance turn, and
-  `speakReply` replaces an idle/wait shape with a dance line, so the owner's exact
-  `我喺度㗎 + 慢慢嚟` answer is structurally impossible on a dance turn. New lines: 跳隻舞 →
-  `好，我而家跳隻舞俾你睇！` / `好，睇住——我跳俾你睇！`; 唱首歌 → `好，呢首叫「Soave」——我而家唱俾你聽。`;
-  播歌 → `好，呢段音樂叫「Pop Track 01」——我哋開始！`.
-- **Rail + picker:** new `apps/web/components/ChatMusicRail.tsx`, mounted unconditionally above the
-  chat composer: **18 numbered chips** (side-scrollable, vertical wheel converted to horizontal,
-  a11y label `歌曲 N：<title>`), plus a `≡` trigger that opens `#music-rail-panel` listing all 18
-  rows once each, grouped 她唱 / 聽嘅音樂 / 跳舞. Nothing is pre-deleted. Four-language strings in
-  `lib/prefs.ts`.
-- **Changed:** new `lib/music-rail-catalog.ts`, `lib/dance-reply.ts`, `components/ChatMusicRail.tsx`;
-  `lib/moves.ts`, `lib/music-ask.ts`, `lib/chat-auto-idle.ts`, `lib/client-chat.ts`,
-  `lib/dance-audio-gate.ts`, `lib/performance-session.ts`, `lib/prefs.ts`, `components/ChatPanel.tsx`
-  (sing / listen / dance branches, rail mount, motion profile).
-- **Tests (new + aligned):** new `tests/music-rail-catalog.test.ts` (catalogue size/order, contiguous
-  numbers, Soave not "Soave long", motion mapping), `tests/music-intent-rail.test.ts` (10 dance, 9
-  sing, 9 listen phrasings; forbidden idle reply rejected; fallback sanitised),
-  `tests/chat-music-rail.test.tsx` (18 chips, contiguous numbers, a11y number+title, wheel scroll,
-  picker lists each row once, rail mounted unconditionally, dance row does not restart the bed).
-  Aligned `dance-audio-gate`, `performance-session`, `performance-silence`, `dance-pose-picks`,
-  `demo-phase`, `music-ask` to the owner's 2026-12-07 contract.
-- **Evidence:** `npx tsc --noEmit` = clean (exit 0); full `npm test -- --run` = **496 files passed,
-  3916 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths
-  present, no risky node_modules junctions`. Revision **`r2026-12-07.379`** in `lib/revision.ts`,
-  `public/revision.txt` and `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.379'`); `origin/main`
-  was `.378`.
-- **Deploy state (honest):** branch `cursor/music-rail-0340-0eac` pushed at `67f47c4e`; `gh pr create --fill`
-  could not run because `gh` is unauthenticated on this machine (`To get started with GitHub CLI, please
-  run: gh auth login`, exit 4). No PR number, no merge, no Pages run, so the live site is still
-  `r2026-12-07.378`. Nothing is claimed live.
+- **What was wrong:** the spoken title came from the raw clip label (`Soave (long)` → "Soave long");
+  隻/只 was missing from the dance/sing intent regexes, so `跳隻舞嚟睇下` fell through to ordinary chat
+  and the idle bank answered `我喺度㗎，慢慢嚟——唔使急。`; listening was wired as a dance bed; and
+  there was no owner-facing list of his own picks.
+- **Changed:** new `apps/web/lib/music-rail-catalog.ts` (the single catalogue over
+  `data/owner-perf-selection.json` and the J-004/J-031 dance picks), `apps/web/lib/dance-reply.ts`,
+  `apps/web/components/ChatMusicRail.tsx`; `lib/moves.ts`, `lib/music-ask.ts`,
+  `lib/chat-auto-idle.ts`, `lib/client-chat.ts`, `lib/dance-audio-gate.ts`,
+  `lib/performance-session.ts`, `lib/prefs.ts`, and `components/ChatPanel.tsx` (sing/listen/dance
+  branches, rail mount, activity-driven motion profile). `beginPerformanceSession(...)` now carries
+  the activity: sing → `Sing`, listen → `lib_C41`, dance → `lib_C113` with the owner dance ids as the
+  ordered fallback. A dance row can never answer with the idle/wait shape.
+- **Exact numbers:** **18 numbered entries (1–18)** in the owner's own order — 3 sung songs
+  (Happy Birthday, Shenandoah, Soave), 4 listen tracks (MV069, MV079, MV084, MV096) and 11 dance
+  moves (lib_C112, C113, C114, C118, C119, C121, C197, C198, C111, C158, C159). Titles are cleaned
+  for speech (Soave, never "Soave long"); nothing is pre-deleted; the rail is side-scrollable and
+  the `≡` panel lists each row once, grouped 她唱 / 聽嘅音樂 / 跳舞.
+- **Tests:** new `tests/music-rail-catalog.test.ts` (8), `tests/music-intent-rail.test.ts`,
+  `tests/chat-music-rail.test.tsx` (9); aligned `dance-audio-gate`, `performance-session`,
+  `performance-silence`, `dance-pose-picks`, `demo-phase`, `music-ask`. The rail guard pins 18
+  entries, contiguous 1–18, the cleaned title, the motion mapping and the wheel scroll.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on the batch branch = **500
+  files passed, 3978 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok; music contract
+  test = 8/8 and a runtime check printed `entries 18 · nums 1…18`. Batch revision
+  **`r2026-12-07.379`** (one bump for all six fixes) in `lib/revision.ts`, `public/revision.txt` and
+  `public/sw.js` (`var CACHE = 'amoji-r2026-12-07.379'`); `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only. No PR, no merge and no Pages
+  run (`gh` unauthenticated on this machine), so live remains `r2026-12-07.378`. Nothing is claimed
+  live.
 - **Remains:** owner phone check — 跳隻舞嚟睇下 must dance with a dance line; 唱首歌 must name one of
   his three songs (never "Soave long"); 播歌 must play one of his four tracks with the
-  listening-to-music body; the numbered rail and the ≡ panel must be reachable in the chat room.
-  **Merged is not done** until that `ROW: J-045 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+  listening-to-music body; the numbered 1–18 rail and the `≡` panel must be reachable in the chat
+  room. **Merged is not done** until a `ROW: J-045 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-046 — Right poke rail round 4: delete chip 13, number chips 2–12, body poke is always chip 2
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "for the poke voice on the right, delete 13, keep all others. please add number to the
+  voices in side the Poke voice button on the right, so I can tell you which one to keep" and "as I
+  said, all poke voice use number 2 for now, but many new added character still using 13, which
+  sound bad." (quoted verbatim).
+- **What was wrong:** there is no per-character poke table. When chip 2's take was not allowed (a
+  gallery Skip, or the cached gallery verdict), `recordedPokeClip()` fell through to
+  `RECORDED_POKE_ZONE[gender]`, whose female `head`/`arm` rows pointed at
+  `CMA00354_universal_female_ouch_smile.mp3` — the deleted chip 13. Any new character inheriting the
+  female default could land on 13.
+- **Changed:** `apps/web/lib/cma-reaction-gallery.ts` removes chip 13 (`smile`, `CMA00354`) from
+  `PokeReactionFamily` / `POKE_REACTION_SFX` without re-filling slot 13, renumbers the remaining 11
+  chips contiguously **2–12** and exports `POKE_REACTION_DEFAULT_CHIP`,
+  `POKE_CHIP_13_DELETED_CODE` / `_FILE`; `apps/web/lib/voice-clips.ts` points the female
+  head/arm/armL/armR zone rows at chip 2 and `recordedPokeClip()` returns the chip-2 take
+  unconditionally (only an explicit owner pin still wins; a stale `CMA00354` pin fails closed onto
+  chip 2); `components/ChatIdlePokeRails.tsx` renders `data-poke-number` + the number badge in the
+  aria-label; `components/PokeVoicePicker.tsx` / `lib/poke-voice-picker.ts` show `#N` on every row.
+- **Exact numbers:** chips **2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12** (11 chips; no 13, no
+  `CMA00354` anywhere in the rail); default chip **2 = `oh`** (female `CMA00480`, male `CMA00560`),
+  byte-for-byte unchanged. Verified at runtime: `numbers 2,3,4,5,6,7,8,9,10,11,12 · default 2 oh ·
+  badCount 0`.
+- **Tests:** new `tests/poke-rail-chip2-guard.test.tsx` (15) — chip count 11, no `n: 13` / `smile` /
+  `CMA00354`, contiguous 2–12, chip 2 clip unchanged, **every `ALL_CHARACTERS` entry × 19 body zones
+  resolves to chip 2 for that gender**, a synthetic future cast inherits it, both genders use their
+  own take, a stale pin fails closed, Rule 3 uniqueness, and every rendered chip shows its number.
+  Aligned `poke-rail-select`, `poke-rail-j035`, `poke-rail-preload`, `poke-speech-idle-gate`,
+  `poke-voice-picker`, `chat-rails`, `poke-body-default`, `voice-clips`, `cma-reaction-gallery`,
+  `poke-voice-motion-sync`, `poke-reaction-sound`.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on the batch branch = **500
+  files passed, 3978 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok; the chip guard
+  = 15/15. Batch revision **`r2026-12-07.379`** in all three stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` is unauthenticated, so no
+  PR/merge/Pages run and live is still `r2026-12-07.378`.
+- **Remains:** owner phone check — open the right rail as a female **and** a male character: chips
+  must read 2–12 with no 13, every chip must show its number, and poking the body anywhere must
+  answer chip 2 (`oh`). **Merged is not done** until a `ROW: J-046 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-047 — Weather names the resolved place first (main's news implementation kept)
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "If you report the weather based on the user location, please say, the location first at
+  the beginning of response:" — with the exchange `而家幾多度？` → `而家大約24度` / `體感大約28度` /
+  `陰天` / `薄外套就夠喇` / `保重呀！`. Nothing named the city, so he could not tell whether the number
+  was local or invented. (quoted verbatim).
+- **What was wrong:** `sayWeather()` received the resolved label as `_label` and never read it, so
+  every branch opened with `而家大約…度`. The place lived only in the model prompt; a terse fact
+  line was inherently city-less, and `preferLiveReply` only replaced a reply that leaked GPS /
+  accuracy wording.
+- **Changed:** `apps/web/lib/live-tools.ts` — new `weatherPlaceName`, `weatherPlaceLead` and
+  `withWeatherPlace`; every `sayWeather` branch (wind, humidity, rain, forecast, temp, default) is
+  prefixed with the resolved place in en / zh / ja / yue; `sayWeather` is now exported and reads
+  `label`; `preferLiveReply` always speaks the deterministic line on a weather fact turn; the
+  weather sentence in `worldBlock` now tells the model to open with the listed Place name. Tests:
+  new `tests/weather-location-first.test.ts` (7), and the weather assertions in
+  `tests/live-tools.test.ts` / `tests/live-location-worldwide.test.ts` now require the city first.
+- **News: what was deliberately NOT taken (and why):** `origin/main` already ships the HK-today news
+  implementation (`apps/web/lib/news-freshness.ts`, `tests/news-today-only.test.ts`, PR #723). Branch
+  3 additionally made *every* news ask today-only (`planUtterance` sets `todayNews` for all news,
+  `poolFor` loses its non-today path, the empty-day branch order changes) plus four test edits that
+  depended on that widening. That is a separate product decision, not this weather row, so it was
+  dropped; main's news code and `tests/news-today-only.test.ts` are unchanged and pass (9/9).
+- **Exact behaviour:** `gatherLiveContext('而家幾多度？', … Hong Kong)` now opens
+  `Hong Kong，而家大約29度。…`; Berlin opens `Berlin — it's about …`; an unknown place says
+  `我仲未知你喺邊個城市，…` / "I don't know your city — …" and never invents a city.
+- **Evidence:** `npx tsc --noEmit` = exit 0; targeted live-info set = **4 files, 143 passed**
+  (weather-location-first 7, news-today-only 9, live-location-worldwide 16, live-tools 111); full
+  batch `npm test -- --run` = **500 files passed, 3978 passed, 8 skipped**;
+  `node scripts/check-repo-hygiene.mjs` = ok. Batch revision **`r2026-12-07.379`** in all three
+  stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` unauthenticated, so no
+  PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner phone check — ask the weather and confirm the reply begins with his city (or
+  says the city is unknown), with the numbers unchanged. News needs no re-test beyond the separate
+  `J-044` reminder, because this batch did not change it. **Merged is not done** until a
+  `ROW: J-047 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-048 — Cantonese female voices: proven different, the second routed to her real neural speaker
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "two female cantonese voice still sound the same, delete one of them if they are the
+  same. keep both if they are different" (quoted verbatim).
+- **Verdict:** the two buttons are different speakers; one shared fallback made them sound the same.
+  Nothing was deleted (Rule 13) and no character was re-pointed. Measured 2026-12-07 on the live
+  relay: `zh-HK-HiuMaanNeural` = 14 112 B, 2.352 s, md5 `A1CC5ADFA1C91D86B43389651E6D0C76`;
+  `zh-HK-HiuGaaiNeural` = 15 408 B, 2.568 s, md5 `1921DEA5D7E69C66275B053D3E1C695C` (different
+  bytes, different durations). Google `tl=yue` and `tl=yue-HK` return one byte-identical MP3,
+  37 056 B, md5 `C2E4522BB0B8E96C0E5D4F492174383B`; the free chain auditioned gTTS first, so the
+  shared Google woman won and both buttons played her.
+- **Changed:** `apps/web/lib/tts-button-registry.ts` adds `gttsSpeakerIsShared(locale, tl)` and
+  `buttonNeedsNeuralFirst(locale, choiceId)`; only `gtts:yue-HK:f:mid` (HiuGaai) is neural-first,
+  while `gtts:yue:f:mid` (HiuMaan, the tier default) is unchanged. `apps/web/lib/tts-chain.ts`
+  `freeVoiceHops` accepts `preferEdge` and orders `edge → gtts → synth` (plus `canto-nano` after
+  synth for `yue`); `apps/web/lib/voice.ts` passes `preferEdge` in both `performSpeak` chain builds
+  and in `previewVoiceChoice`, so the audition cannot race the shared MP3 over HiuGaai.
+- **Exact outcome:** both female Cantonese buttons remain; HiuGaai now resolves to her own neural
+  speaker; HiuMaan keeps the tier default. No voice and no character was removed.
+- **Tests:** new `tests/voice-cantonese-female-distinct.test.ts` pins both neural ids, the shared
+  Google MP3 identity, which button is neural-first, and pairwise-distinct audible identity
+  (engine + lang/voice + rate + pitch) for every language with more than one female button (`yue`,
+  `zh`, `ja`, `en`); `tests/voice-relay-male-seeds.test.ts` aligned.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on the batch branch = **500
+  files passed, 3978 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok. Batch revision
+  **`r2026-12-07.379`** in all three stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` unauthenticated, so no
+  PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner phone check — open Settings and tap each Cantonese female voice; they must
+  sound like two different women, and both buttons must still exist. **Merged is not done** until a
+  `ROW: J-048 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-049 — Breast bounce: more motion, symmetric clamp, always returns to rest
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "please work on the breast bouncing, make it bouncing more and secondly, sometimes the
+  breast skeleton bounce to backward and stop at the back ward, which is super weird." (quoted
+  verbatim).
+- **Root cause of the backward park:** the poke wrote `rest ± delta` with **no bound on `delta`**
+  against a rest snapshot taken once from the live pose. If the first poked frame landed while the
+  model's own spring was displaced, that displaced pose was stored as "rest" and every later frame
+  was written relative to it; the snapshot was never re-taken on a clip/character change, the tip
+  bone composed a second rotation, and nothing clamped an overshoot or re-seeded the spring tail —
+  so an extreme had no path back and could stop backward.
+- **Changed:** `apps/web/lib/vrm/chest-bounce.ts` — `PEAK_RAD` 0.38 → **0.5 rad**, `SOFT_PEAK_RAD`
+  0.58 → **0.72 rad**, `DAMPING` 3.6 → **2.9**, `SOFT_DAMPING` 1.85 → **1.45**, `TIP_SCALE` 0.55 →
+  **0.4** (parent rotation is not composed twice), `YAW_SHARE` 0.35 → **0.3**, `TORSO_SCALE` stays
+  0.72, `OMEGA`/`SOFT_OMEGA` stay 11/10.2; new **`MAX_SWING_RAD = 0.9 rad` hard and symmetric**,
+  **`MAX_HOLD_FRAMES = 240`**, and `NATIVE_STIFFNESS_SCALE` 0.75 / `NATIVE_DRAG_SCALE` 0.7 on the bust
+  chain only. Every poke write is `clampAroundRest(rest, q, 0.9)`; the idle path runs
+  `enforceWindow()` every frame; a bone held at/outside the window for 240 frames is snapped to the
+  authored rest with `joint.reset()`. `collectBust()` calls `joint.reset()` before cloning, so rest
+  is the authored pose, and `CompanionCanvas` calls `avatar.resetChestBounce()` on a clip change.
+  Hair, skirt, tail, coat and ribbon chains are excluded.
+- **Tests:** `apps/web/tests/chest-bounce.test.ts` — **20 passed (1 skipped when the local VRM
+  fixture is absent)**: zero-input rest and 600-frame no-drift, impulse returns to rest, ≥3 zero
+  crossings, both signs of `clampSwing`/`clampAroundRest`, the writer never exceeds 0.9 under a 9.5
+  impulse, a caller stuck above zero is restored, hostile native spring is clamped, and `reset()`
+  re-captures rest on a clip change.
+- **Evidence:** `npx tsc --noEmit` = exit 0; chest test = **20 tests (1 skipped)**; full
+  `npm test -- --run` on the batch branch = **500 files passed, 3978 passed, 8 skipped**;
+  `node scripts/check-repo-hygiene.mjs` = ok. Batch revision **`r2026-12-07.379`** in all three
+  stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` unauthenticated, so no
+  PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner phone check — poke the chest/breast repeatedly and dance; the bounce must read
+  bigger **and** always settle back upright, never stay rotated backward; hair/skirt/tail must
+  still swing normally. **Merged is not done** until a `ROW: J-049 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-050 — The phrase rail above the chat text box scrolls with the PC mouse wheel
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "the phase buttons at the chat room over the text box, please allow PC mouse scroll
+  to scroll them, Like the characters cards" (quoted verbatim).
+- **What was wrong:** the demo phrase rail above the composer scrolled by touch/pen drag and by its
+  edge chevrons, but it had no `wheel` listener, so on a desktop a vertical mouse notch fell through
+  to the page and the later chips stayed out of reach.
+- **Changed:** `apps/web/lib/wheel-nav.ts` adds a shared `handleRowWheel(el, event)` that applies the
+  existing row policy (`wheelAxis` → `rowWheelResult` → `preventDefault` → `setScrollLeftInstant`)
+  plus a structural `RowWheelTarget` type; `apps/web/components/DemoPhaseRail.tsx` adds one
+  `useEffect` wheel listener with `{ passive: false }` and removes it on unmount. No markup, role,
+  label, focus or keyboard change, and the pointer-drag/touch path is untouched.
+  `HScrollRow`/`ArcFan` were not modified.
+- **Exact behaviour:** a vertical notch moves the rail by the normalised wheel delta (line/page modes
+  converted) and `preventDefault()` is called **only** when the rail can still move that way. At
+  either end the notch is handed back to the page, so the page keeps scrolling and the rail never
+  traps it. `deltaX` trackpad gestures, shift+wheel and pinch (`ctrl+wheel`) stay native.
+- **Tests:** new `apps/web/tests/demo-phase-rail-wheel.test.ts` — **13 passed**: deltaY > 0 / < 0
+  move `scrollLeft` and consume; line-mode normalisation; clamping at both ends; at the right end a
+  further deltaY > 0 does **not** call `preventDefault`; at the left end deltaY < 0 does not; the
+  reverse notch at an end is still consumed; no overflow is not consumed; deltaX and ctrl+wheel are
+  untouched; and source wiring pins `passive: false`, listener removal and the unchanged
+  touch/pointer path.
+- **Evidence:** `npx tsc --noEmit` = exit 0; wheel test = **13/13**; full `npm test -- --run` on the
+  batch branch = **500 files passed, 3978 passed, 8 skipped**;
+  `node scripts/check-repo-hygiene.mjs` = ok. Batch revision **`r2026-12-07.379`** in all three
+  stamps; `origin/main` was `.378`.
+- **Ship state:** integrated on `cursor/owner-batch-0340-0eac` only; `gh` unauthenticated, so no
+  PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner PC check — hover the mouse over the chip rail above the text box and turn the
+  wheel down: the later chips must come into view without the page jumping; at the right end the
+  page must start scrolling again. **Merged is not done** until a `ROW: J-050 … DEVICE: …` line
+  exists in `docs/PHONE_SMOKE.md`.
 
 ---
 
@@ -1833,4 +1999,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |
 | 2026-12-07 | Appended `J-044` (news today-only in Asia/Hong_Kong; one clean no-news line, no weekday fallback; renumbered from `J-043` after the poke row took that id on `origin/main`). Diagnosed the wrong date honestly: the clock was already HK-zoned at request time and does not reproduce at 01:22 HKT, so it was not a hardcoded/UTC/cache date; the actionable defect was the 3-day fallback and the gap intro. |
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
-| 2026-12-07 | Appended `J-045` (one numbered music rail: his 3 sung songs, 4 listen tracks and 11 dance moves in his order; sing → Sing, listen → lib_C41, dance → lib_C113; 隻/只 classifiers fixed; the idle/wait dance answer made impossible). `J-037` already existed for the Pages build repair, so this row took the next free id. |
+| 2026-12-07 | Appended the six-row owner batch `J-045`–`J-050` after main's `J-044` (one integration branch, one revision `.379`): `J-045` numbered 18-entry music rail; `J-046` poke rail 2–12 with chip 13 deleted and body poke always chip 2; `J-047` weather names the resolved place first (main's PR #723 news kept; branch 3's extra today-only widening dropped); `J-048` Cantonese female voices proven distinct and HiuGaai neural-first, no voice deleted; `J-049` chest bounce bigger, symmetric clamp and rest-return; `J-050` PC wheel scroll on the phrase rail. The six unmerged branch rows were renumbered into this contiguous run; no pre-existing row was edited. |
