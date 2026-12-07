@@ -1427,7 +1427,16 @@
 //   of a run stay silent, poke 5 speaks once, and the run restarts after 20 s
 //   without a poke. The right-rail SFX and the body recoil stay unthrottled
 //   (ledger J-051).
-export const APP_REVISION = 'r2026-12-07.379';
+// · No-stale-cache structural pass (owner 2026-12-08: "I suggest you write the
+//   program again or use new website to clear the cache problem"): the
+//   offline-first service worker is removed. `public/sw.js` is now a
+//   self-destructing worker that wipes every cache and unregisters itself;
+//   `ServiceWorkerRegistrar` unregisters any surviving worker on load and
+//   registers nothing; the root layout asks the browser not to reuse a stored
+//   document; a tappable revision chip copies the build string; and a
+//   chunk-load failure shows one visible reload banner. Offline mode is
+//   deliberately deferred (ledger J-052).
+export const APP_REVISION = 'r2026-12-07.380';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

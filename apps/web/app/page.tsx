@@ -144,6 +144,7 @@ export default function Splash() {
         className="absolute bottom-10 z-10 text-xs text-white/35"
         suffix=" · web demo"
         refreshTestId="splash-revision-refresh"
+        lang={lang}
       />
     </main>
   );

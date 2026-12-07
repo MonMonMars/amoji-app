@@ -156,7 +156,7 @@ export default function QuickSetup({
         )}
       </div>
 
-      <LiveRevisionBadge className="pb-6 text-center text-xs text-white/25" />
+      <LiveRevisionBadge className="pb-6 text-center text-xs text-white/25" lang={lang} />
     </main>
   );
 }

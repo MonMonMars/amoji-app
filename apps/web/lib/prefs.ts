@@ -481,7 +481,12 @@ export type StrKey =
   | 'castLibraryLicense' | 'castLibraryClose'
   // Attribution for the four cards whose own licence file requires a credit.
   // Appended after the block above so the earlier keys keep their positions.
-  | 'castLibraryCredit' | 'castLibraryCreditLabel';
+  | 'castLibraryCredit' | 'castLibraryCreditLabel'
+  // No-stale-cache pass (2026-12-08): the revision chip is tappable so the
+  // owner can paste his build, and the chunk-failure banner is the visible
+  // recovery when a cached document outlives its hashed chunks.
+  | 'revisionCopyAria' | 'revisionCopied'
+  | 'reloadOutOfDate' | 'reloadOutOfDateAction';
 
 export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   chooseCharacter: { en: 'Choose your companion', yue: '揀你嘅小伙伴', zh: '选择你的伙伴', ja: '相棒を選ぶ' },
@@ -2678,6 +2683,21 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     ja: 'クレジット: {name}',
   },
   castLibraryCreditLabel: { en: 'Credit', yue: '鳴謝', zh: '鸣谢', ja: 'クレジット' },
+  // No-stale-cache pass (2026-12-08).
+  revisionCopyAria: {
+    en: 'Copy build {rev}',
+    yue: '複製版本 {rev}',
+    zh: '复制版本 {rev}',
+    ja: 'ビルド {rev} をコピー',
+  },
+  revisionCopied: { en: 'Copied', yue: '已複製', zh: '已复制', ja: 'コピーしました' },
+  reloadOutOfDate: {
+    en: 'This page is out of date. Reload to get the current version.',
+    yue: '呢一頁已經過時。重新載入以取得最新版本。',
+    zh: '此页面已过时。请重新加载以获取最新版本。',
+    ja: 'このページは古くなっています。再読み込みして最新版を取得してください。',
+  },
+  reloadOutOfDateAction: { en: 'Reload', yue: '重新載入', zh: '重新加载', ja: '再読み込み' },
 };
 
 export function t(lang: Lang, key: StrKey, vars?: Record<string, string>): string {

@@ -1409,6 +1409,7 @@ export default function SettingsSheet({
             className="pt-2 text-center text-[11px] text-white/25"
             prefix="Amoji · "
             refreshTestId="settings-revision-refresh"
+            lang={lang}
           />
         </div>
       </div>
