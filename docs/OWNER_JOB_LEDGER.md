@@ -1740,7 +1740,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-045 — The phrase rail above the chat text box must scroll with the PC mouse wheel
 
 - **Opened:** 2026-12-07
-- **Status:** shipped, awaiting phone
+- **Status:** in progress
 - **Owner:** "the phase buttons at the chat room over the text box, please allow PC mouse scroll
   to scroll them, Like the characters cards" (quoted verbatim).
 - **What was wrong.** The demo phrase rail (`components/DemoPhaseRail.tsx`) is the horizontal row of
@@ -1774,11 +1774,16 @@ This table is a regenerated index, not the record. The numbered rows below are p
   (`var CACHE = 'amoji-r2026-12-07.384'`); `origin/main` was `.378` and `.379`–`.383` were already
   claimed by in-flight branches. One full run hit a timing flake in `tests/ambient-no-hum.test.ts`
   (an audio-scheduling assertion, untouched by this row); it passed alone and the next full run was
-  green. Live proof is added below after the Pages run (never claimed before it is green).
-- **Remains:** owner PC check — hover the mouse over the chip rail above the text box and turn the
-  wheel down: the later chips must come into view without the page jumping; at the right end the
-  page must start scrolling again. **Merged is not done** until that `ROW: J-045 … DEVICE: …` line
-  exists in `docs/PHONE_SMOKE.md`.
+  green.
+- **Not merged, not live.** The branch `cursor/phrase-rail-scroll-0340-0eac` is pushed at
+  `b1028908`, but `gh pr create --fill` exits **4** with *"To get started with GitHub CLI, please
+  run: gh auth login"* on this machine. No PR exists, so nothing shipped and `revision.txt` on the
+  live site is still the pre-branch value. This row is `in progress`, not `shipped`.
+- **Remains:** open and merge the PR once `gh` is authenticated (or the maintainer opens it from
+  the pushed branch), confirm Pages green, then the owner PC check — hover the mouse over the chip
+  rail above the text box and turn the wheel down: the later chips must come into view without the
+  page jumping; at the right end the page must start scrolling again. **Merged is not done** until
+  that `ROW: J-045 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
 
 ---
 
