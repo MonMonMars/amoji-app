@@ -37,6 +37,7 @@
 import { useState } from 'react';
 import {
   distinctHostedButtons,
+  selectRelayFemaleButtons,
   selectRelayVoiceButtons,
   type RelayVoiceButton,
   type TtsButtonVoice,
@@ -86,6 +87,8 @@ export default function TtsVoiceRow({
   const relayUp = edgeRelayAvailable();
   const buttons: Array<TtsButtonVoice | RelayVoiceButton> = [
     ...distinctHostedButtons(lang, relayUp),
+    // Relay female (Xiaoyi) sits with the female voices; relay males after her.
+    ...selectRelayFemaleButtons(lang),
     ...selectRelayVoiceButtons(lang),
   ];
   // Contiguous 1..N numbers over exactly the buttons above (`lib/voice-rail`).
@@ -112,7 +115,13 @@ export default function TtsVoiceRow({
   const ceiling = freeTierCeiling(lang);
   const limitNote = showsFreeTierLimitNote(lang);
   const canAdd = voiceAddRemaining(lang) > 0;
-  const unplayable = buttons.some((b) => b.engine === 'edge' && b.unavailableReason);
+  // The badge's copy is about the MALE route (Edge -> installed male device
+  // voice), so it must not be raised by the female relay button: Xiaoyi is
+  // withheld by the registry when the relay is down (rule 3), and a male-only
+  // note under her chip would describe a fallback she does not have.
+  const unplayable = buttons.some(
+    (b) => b.engine === 'edge' && b.deliveryGender === 'male' && b.unavailableReason,
+  );
 
   const onTap = (button: TtsButtonVoice | RelayVoiceButton) => {
     setRev((n) => n + 1);

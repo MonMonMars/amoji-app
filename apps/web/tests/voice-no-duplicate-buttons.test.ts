@@ -36,6 +36,7 @@ import {
 } from '../lib/voice-capability';
 import {
   pickerEdgeVoiceIds,
+  selectRelayFemaleButtons,
   selectRelayVoiceButtons,
   selectTtsButtons,
 } from '../lib/tts-button-registry';
@@ -81,6 +82,7 @@ interface EnabledButton {
 function enabledButtons(locale: VoiceLocale): EnabledButton[] {
   const picker = selectTtsButtons(locale);
   const relay = selectRelayVoiceButtons(locale);
+  const relayFemale = selectRelayFemaleButtons(locale);
   const offered = pickerEdgeVoiceIds(locale);
   const catalogueButtons = ttsAppPicksForLocale(locale)
     .filter((row) => ttsAppPickHasAudition(row, offered))
@@ -99,6 +101,12 @@ function enabledButtons(locale: VoiceLocale): EnabledButton[] {
     })),
     ...relay.map((b) => ({
       id: `relay:${b.id}`,
+      gender: b.deliveryGender,
+      edgeVoiceId: b.edgeVoiceId,
+      surface: 'relay' as const,
+    })),
+    ...relayFemale.map((b) => ({
+      id: `relay-f:${b.id}`,
       gender: b.deliveryGender,
       edgeVoiceId: b.edgeVoiceId,
       surface: 'relay' as const,
@@ -161,6 +169,9 @@ describe('one resolved voice = one enabled button, per language', () => {
     const pairs: Array<[VoiceLocale, string, string]> = [
       ['yue', 'TTS-002', 'zh-HK-HiuMaanNeural'],
       ['zh', 'TTS-028', 'zh-CN-XiaoxiaoNeural'],
+      // 2026-12-07: Xiaoyi is now the picker's third Mandarin female, so her
+      // catalogue row must not offer a second button for the same speaker.
+      ['zh', 'TTS-035', 'zh-CN-XiaoyiNeural'],
       ['ja', 'TTS-059', 'ja-JP-NanamiNeural'],
       ['en', 'TTS-117', 'en-US-JennyNeural'],
     ];

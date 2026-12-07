@@ -33,6 +33,7 @@ import {
   distinctHostedButtons,
   gttsSpeakerKey,
   gttsSpeakerOwnerId,
+  selectRelayFemaleButtons,
   selectRelayVoiceButtons,
   selectTtsButtons,
   type RelayVoiceButton,
@@ -80,7 +81,11 @@ function distance(a: Render, b: Render): number {
 type Button = TtsButtonVoice | RelayVoiceButton;
 
 function buttonsFor(locale: VoiceLocale): Button[] {
-  return [...selectTtsButtons(locale), ...selectRelayVoiceButtons(locale)];
+  return [
+    ...selectTtsButtons(locale),
+    ...selectRelayFemaleButtons(locale),
+    ...selectRelayVoiceButtons(locale),
+  ];
 }
 
 /** Fixture key for the speaker that actually delivers this button. */
@@ -234,20 +239,27 @@ describe('button counts, frozen (before -> after: unchanged, nothing deleted)', 
   it('matches the audited per-language/gender inventory', () => {
     const counts: Record<VoiceLocale, { female: number; male: number }> = {
       yue: { female: 2, male: 1 },
-      zh: { female: 2, male: 3 },
+      // 3F from 2026-12-07: two Google women + Xiaoyi on her own relay id.
+      zh: { female: 3, male: 3 },
       ja: { female: 1, male: 1 },
       en: { female: 3, male: 3 },
     };
     for (const locale of LOCALES) {
-      const female = TTS_BUTTON_REGISTRY.filter((b) => b.locale === locale && b.deliveryGender === 'female');
+      const female = [
+        ...TTS_BUTTON_REGISTRY.filter((b) => b.locale === locale && b.deliveryGender === 'female'),
+        ...selectRelayFemaleButtons(locale),
+      ];
       const male = selectRelayVoiceButtons(locale);
       expect(female).toHaveLength(counts[locale].female);
       expect(male).toHaveLength(counts[locale].male);
       // Every surviving id is still here — the duplicate SOUND was removed, not
       // a real speaker. `gtts:yue-HK:f:mid` is HiuGaai, a different neural woman.
     }
+    // The gTTS grid itself is unchanged at eight Google speakers; the relay
+    // vocabulary is eight men + the ONE female seed (Xiaoyi).
     expect(TTS_BUTTON_REGISTRY).toHaveLength(8);
     expect(LOCALES.reduce((n, l) => n + selectRelayVoiceButtons(l).length, 0)).toBe(8);
+    expect(LOCALES.reduce((n, l) => n + selectRelayFemaleButtons(l).length, 0)).toBe(1);
   });
 
   it('does not let a future agent re-add a duplicate by widening the catalogue', () => {

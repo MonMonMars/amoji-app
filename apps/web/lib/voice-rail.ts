@@ -41,6 +41,7 @@ import type { VoiceLocale } from './voice-catalog';
 import { CHAT_RAIL_METRICS } from './chat-rails-geometry';
 import {
   distinctHostedButtons,
+  selectRelayFemaleButtons,
   selectRelayVoiceButtons,
   ttsButtonKey,
   ttsButtonSpeaker,
@@ -81,12 +82,16 @@ export interface VoiceRailEntry {
 
 /**
  * Every button the rail may show for one language, in reading order:
- * hosted Google buttons first, then the relay male voices. Identical to the
- * set the old grid rendered — this module changes the container, never the
- * speaker set.
+ * hosted Google buttons first, then the relay female seed (Xiaoyi) if the
+ * language has one, then the relay male voices. Identical to the set the old
+ * grid rendered — this module changes the container, never the speaker set.
  */
 export function voiceRailButtons(locale: VoiceLocale, relayUp: boolean): VoiceRailButton[] {
-  return [...distinctHostedButtons(locale, relayUp), ...selectRelayVoiceButtons(locale)];
+  return [
+    ...distinctHostedButtons(locale, relayUp),
+    ...selectRelayFemaleButtons(locale),
+    ...selectRelayVoiceButtons(locale),
+  ];
 }
 
 /**
