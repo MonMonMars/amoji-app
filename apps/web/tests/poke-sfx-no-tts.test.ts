@@ -28,11 +28,11 @@ describe('poke pinned voice — no history double', () => {
     expect(pokeBlock).not.toContain('setHistory');
   });
 
-  it('hand-hold is poke SFX only — no speech path remains', () => {
+  it('hand-hold is poke SFX only — no speech path in the grab itself', () => {
     const panel = read('../components/ChatPanel.tsx');
     const handBlock = panel.slice(
       panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
-      panel.indexOf('// Quiet-period BODY motion'),
+      panel.indexOf('const lastHandDragRef = useRef(handDragCount)'),
     );
     expect(handBlock).toContain("playPokeBurst(characterId, lang, 'hand'");
     expect(handBlock).toContain('allowSpeech: false');
@@ -44,6 +44,25 @@ describe('poke pinned voice — no history double', () => {
     expect(handBlock).not.toContain('handHoldShySpokeRef');
     expect(handBlock).not.toContain('pickCharacterInteraction');
     expect(handBlock).not.toMatch(/localStorage|sessionStorage/);
+  });
+
+  it('a hand DRAG speaks the shy line — owner 2026-12-07 reversal', () => {
+    const panel = read('../components/ChatPanel.tsx');
+    const dragBlock = panel.slice(
+      panel.indexOf('const lastHandDragRef = useRef(handDragCount)'),
+      panel.indexOf('// Quiet-period BODY motion'),
+    );
+    // Owner: "if drag the hand, say something showing the character is shy,
+    // very shy". The 2026-12-06 SFX-only decision covered the grab/poke; a
+    // deliberate drag now has its own escalating spoken reaction.
+    expect(dragBlock).toContain('advanceShyHandDrag');
+    expect(dragBlock).toContain('shyHandDragLine');
+    expect(dragBlock).toContain('applyContentMood');
+    expect(dragBlock).toMatch(/\bspeak\s*\(/);
+    expect(dragBlock).toContain('mustBeHeard: true');
+    // A deliberate gesture is NOT a poke: it must never join the 1-in-5 run.
+    expect(dragBlock).not.toContain('shouldSpeakPokeResponse');
+    expect(dragBlock).not.toContain('playPokeBurst');
   });
 
   it('a quick tap that lands on the hand stays SFX-only too', () => {

@@ -190,6 +190,7 @@ import {
 } from '../lib/topic-suggestions';
 import { speak, stopSpeaking, stopSpeakingForInterrupt, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, type SpeechUtterance } from '../lib/voice';
 import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
+import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
@@ -385,6 +386,8 @@ export interface ChatPanelProps {
   pokeSectionId?: string;
   /** increments when the user holds a hand */
   handHoldCount?: number;
+  /** increments when a hand hold becomes a deliberate drag (shy reaction) */
+  handDragCount?: number;
   onStatus?: (s: ChatStatus) => void;
   onMemCount?: (n: number) => number | void;
   /** Content-driven idle clip for CompanionCanvas (replaces manual rail pins). */
@@ -424,6 +427,7 @@ export default function ChatPanel({
   pokeDirection: _pokeDirection = 'front',
   pokeSectionId: _pokeSectionId = '',
   handHoldCount = 0,
+  handDragCount = 0,
   onStatus,
   onMemCount,
   onAutoIdle,
@@ -1388,12 +1392,38 @@ export default function ChatPanel({
     lastActivityRef.current = Date.now();
     touchIdle();
     reengageStageRef.current = 0;
-    // Hand grab: SFX only, every time. The owner chose "只出聲效，完全唔講話"
-    // (SFX only, no speech at all) — never a line, no grab counter, no
-    // "shy after N drags" threshold that a later edit could revive.
+    // Hand GRAB (pointer down on a hand): impact SFX only, every time. The
+    // 2026-12-06 "SFX only, no speech" decision still holds for the touch
+    // itself. Owner 2026-12-07 added a separate shy beat for a DRAG, which has
+    // its own one-shot effect below and never advances the poke cadence.
     playPokeBurst(characterId, lang, 'hand', 0, { allowSpeech: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handHoldCount]);
+
+  // Hand DRAG shy reaction — owner 2026-12-07 (verbatim): "if drag the hand,
+  // say something showing the character is shy, very shy". This is a deliberate
+  // gesture, not a poke: it speaks on EVERY drag (the 1-in-5 poke cadence must
+  // not gate it) and escalates across a run of drags. The visual reuses the
+  // existing embarrassment expression (blush + look-away) — no new mood id and
+  // no new animation pipeline. The line is a touch reaction, so it does not
+  // enter chat history or the poke voice queue's cadence.
+  const lastHandDragRef = useRef(handDragCount);
+  const shyHandDragRef = useRef<ShyHandDragState>({ count: 0, lastDragAt: null });
+  useEffect(() => {
+    if (handDragCount === lastHandDragRef.current) return;
+    lastHandDragRef.current = handDragCount;
+    lastActivityRef.current = Date.now();
+    touchIdle();
+    reengageStageRef.current = 0;
+    const step = advanceShyHandDrag(shyHandDragRef.current, Date.now());
+    shyHandDragRef.current = step.state;
+    const line = shyHandDragLine(lang, step.count);
+    applyContentMood({ ...SHY_HAND_MOOD });
+    // mustBeHeard: a direct gesture outranks a music bed and is still cut +
+    // resumed by a poke through the existing voice path (lib/voice.ts).
+    speak(line, characterId, lang, { ...SHY_HAND_MOOD }, undefined, 1, 0, { mustBeHeard: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handDragCount]);
 
   // Quiet-period BODY motion — its OWN cadence, deliberately independent of
   // the 3–5 minute speech clock (lib/idle-motion-cadence.ts). Owner
