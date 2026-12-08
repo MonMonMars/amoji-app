@@ -8,6 +8,7 @@
 // are a pairing concern, not a scale. This file has no fit factor.
 
 import * as THREE from 'three';
+import { collectMaterialTextures } from '../vrm/dispose-tree';
 
 /** Exported head scale. Identity. Do not change this to "fit" a body. */
 export const HEAD_SCALE = 1;
@@ -142,7 +143,16 @@ export function assembleModular(body: GltfLike, head: GltfLike): ModularAssembly
 function disposeMeshResources(mesh: THREE.Mesh): void {
   mesh.geometry?.dispose();
   const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-  for (const m of mats) m?.dispose();
+  // A body GLB carries its own atlases. Disposing only the material left every
+  // outfit texture resident, so each clothes change added a full set of maps to
+  // the tab (same leak class as the character switch — 2026-12-08).
+  const textures = new Set<THREE.Texture>();
+  for (const m of mats) {
+    if (!m) continue;
+    collectMaterialTextures(m, textures);
+    m.dispose();
+  }
+  for (const texture of textures) texture.dispose();
 }
 
 /**
