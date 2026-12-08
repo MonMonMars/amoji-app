@@ -1,11 +1,42 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-07.379` (verified 2026-12-08 01:37 HKT; the old `.352` banner was stale) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271–r352 train, latest #649–#661 at `r2026-12-01.352`. Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-08.390` (verified 2026-12-08 HKT by `verify:live`; this line said `.379` and, before that, `.352` — both are historical) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **#736–#741 at `r2026-12-08.390`** (rows **R16–R19** below). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
+
+## Priority now — the r2026-12-08.390 round: the mic, the recorder, the stage, the answer
+
+Landed 2026-12-08. `main` and live are both **`r2026-12-08.390`** (fetched with `verify:live`, not
+inferred). The train that carried it: #736 (iOS audio session handed to capture, `.385`), #731
+(50 jokes per language, a shuffled deck, `.386`), #737 (phone stage budget + VRM disposal + context
+recovery, `.387`), #738 (the dead chat-room mic tap, one decision table, `.388`), #739 (the recorder
+must prove it is recording, `recorder-plain` first, `.386`), #740 (answer the question or say the
+model failed; news is summarised, `.390`) and #741 (Bible rules 17–26, docs only).
+
+**All four rows are `shipped, awaiting phone` — none is fixed.** Each row below names the mechanism
+its PR repaired and the one observation only a phone can produce; the authoritative description and
+its "what is NOT verified" list are `docs/OWNER_JOB_LEDGER.md` **J-070–J-073**. Do not tick a row
+from CI green, a desktop check or an agent's report — there is no iPhone here. Bible rules **12, 13,
+19 and 26**: the live revision must be observed to change *and* the failing behaviour re-tested, and
+whatever could not be verified must be said plainly.
+
+**Refresh first:** splash footer must read **`r2026-12-08.390`**. If it reads anything older, tap
+the amber **Refresh** chip (or remove + re-add the home-screen icon) before testing — an old shell
+would make every row below a false failure.
+
+### R16–R19 the `.390` round (r2026-12-08.390)
+
+| Row | What to do on the phone | PASS — and only the owner can say it |
+| --- | --- | --- |
+| **R16** — the chat-room mic button is alive (J-071, #738) | Tap the orb **once**. Then tap a **second time while it is opening**. | Something visible happens **within one frame** (the opening ring / spinner / `aria-busy`) — never a dead button. The second tap must **re-start the turn**, not do nothing. FAIL = anything that looks unresponsive. This is the owner's `「按鈕完全是死」` row. |
+| **R17** — a capture that never starts now says so (J-072, #739) | Tap the orb, then wait **without speaking**. | Within ~12 s: **either** a transcript appears, **or** a named failure appears containing `recorder` and a reason — e.g. `recorder · open-timeout`, `recorder-plain · inactive-no-data`, `recorder-plain · track-ended`, `recorder-plain · never-recording:inactive`, `recorder-plain · watchdog:<state>`. FAIL = silent waiting past ~15 s (the old build could sit mute to ~22 s and then say only `watchdog`). This is the owner's `recorder-plain · watchdog` row. |
+| **R18** — the 3D character does not vanish (J-070, #737) | Switch between **2–3 characters** (and change an outfit once or twice), then leave the chat room open a few minutes. | She is **still drawn and still animatable** — idle motion, a poke, a turn. FAIL = blank stage / she disappears. If it does go blank, note whether the black tap-to-restore card appeared (`立體畫面停咗` / `撳一下還原`): that card is the recovery path, so its presence is **diagnostic, not a failure** — say which of the two you saw. This is the owner's `「連人物也會突然間消失」` row. |
+| **R19** — a failed model says so, and news is summarised (J-073, #740) | Ask 「講你叫咩名呀」 (a real question). Then ask 「今日有咩新聞？」 | **Question:** an answer to *that* question, **or** an explicit line saying the model could not be reached (`「唔好意思，我而家連唔到語言模型，答你唔到。」`) — never a bare comfort line like 「我喺度㗎 慢慢嚟 唔使快」. **News:** a summarised spoken answer in her voice with no page furniture (no 附優惠詳情 / 執笠 / 搬遷清貨 style raw scrape). FAIL = a comfort line instead of an answer, or raw scraped text read aloud. Also note the wall clock: a failed turn should end in ≤ ~20 s, not the old ~48 s. |
+
+- [ ] Report each one as `ROW: R16-mic-alive DEVICE: <model>` · `ROW: R17-mic-fail-named DEVICE: <model>` · `ROW: R18-stage-kept DEVICE: <model>` · `ROW: R19-answer-or-fail DEVICE: <model>` — with the symptom you actually saw. **Never `fixed`** until the owner writes the pass.
 
 ## Priority now — one Cantonese female, one Cantonese male (r2026-11-30.330)
 
@@ -721,13 +752,16 @@ still **streamed**, which is exactly where mobile autoplay policy differs from d
 
 ---
 
-## Agent pre-checks (2026-11-22 HKT)
+## Agent pre-checks (2026-11-22 HKT — corrected 2026-12-08 HKT)
 
 | Check | Result |
 | --- | --- |
-| `main` tip | **r2026-11-24.297** (`verify:live` must match) |
+| `main` tip | **r2026-12-08.390** (`verify:live` must match). This row said **r2026-11-24.297** until 2026-12-08; that value is historical, not a check — it was stale by more than two weeks. |
+| Live revision | **r2026-12-08.390** — `revision.txt` fetched 2026-12-08; must match the splash footer and the chat-room stamp |
+| Verified by | **The owner's phone, and nothing else.** No agent on this machine has an iPhone or Safari; CI green and `verify:live` prove only that the build is live, never that a row passes. |
+| Newest round | r2026-12-08.390: #736 #731 #737 #738 #739 #740 #741 — rows **R16–R19** above |
 | Landed train | r281 #557 · r282 #560 · r283 #558 · r284 #561 · r285 #564 #563 #565 · r286 #562 · r287 #568 #569 #570 #566 #567 · r288 #571 · r291 #582 · r294 #579 #581 #580 |
 | Closed in r285–r288 | all-language voice buttons · card greet on tap · poke lean/sound/interrupt · singing mouth + dancing beat · dance bounce sign |
-| Outstanding (owner) | the five new rows above · r280 idle planted-vs-float · news · **R10–R13 not Done** |
+| Outstanding (owner) | **R16–R19 (r2026-12-08.390)** · the five rows dated 2026-11-30 · r280 idle planted-vs-float · news · **R10–R13 not Done** |
 | Open PRs | **#571 merged** · **#20 CosyVoice on Hold** (do not merge) |
 | Superseded PRs | **#536 #537 #533** → #541 · **#524** → #543 · **#531** → #568 · **#539** → #569 · **#527** → #566 · **#526** → #567 |
