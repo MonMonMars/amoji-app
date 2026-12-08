@@ -79,7 +79,12 @@ describe('non-yue speak path + sink routing', () => {
     expect(voice).toMatch(/previewVoiceChoice\([\s\S]*?duckExternalAudioForCompanion\(\)/);
     expect(gtts).toContain('ensureCompanionPlaybackRoute()');
     expect(audio).toContain('export function ensureCompanionPlaybackRoute');
-    expect(audio).toContain("nav.audioSession.type = 'playback'");
+    // `.385`: the audio session has ONE owner (`lib/audio-session.ts`) because a
+    // page that declares `playback` makes WebKit refuse getUserMedia with
+    // `InvalidStateError` (w3c/audio-session#46). The playback request still
+    // happens here, through that owner.
+    expect(audio).toContain('requestPlaybackAudioSession()');
+    expect(audio).not.toContain('audioSession.type =');
     expect(edge).toContain('ensureCompanionPlaybackRoute()');
     // onplay must NOT pin — setSinkId mid-stream muted non-Yue / male TTS.
     const onplay = gtts.indexOf('audio.onplay = () => {');

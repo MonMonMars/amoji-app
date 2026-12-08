@@ -173,7 +173,9 @@ describe('the plain request is the first thing the phone is asked for', () => {
     expect(outcome.ok).toBe(false);
     expect(outcome.error).toBe('denied');
     expect(micUiFromOutcome(outcome)).toBe('blocked');
-    // The raw name is in the detail, so the next report names the layer.
+    // The raw name is in the detail, so the next report names the layer — plus
+    // the audio-session type the rung ran under (this stub has no
+    // `navigator.audioSession`, i.e. PC Chrome) and no track to report.
     expect(outcome.detail).toBe('recorder-basic-mime · NotAllowedError');
   });
 

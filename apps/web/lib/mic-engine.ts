@@ -26,6 +26,23 @@
  * which layer failed. Two defects, one shape: the input path had no model of
  * *what it asked for*, and no vocabulary for *what came back*.
  *
+ * `.383` SHIPPED THAT MODEL — AND THE PHONE STILL FAILED, SAYING
+ *
+ *     recorder-basic-mime · InvalidStateError
+ *
+ * Three rungs, one identical failure, and the gate rendering the catch-all
+ * `error` (not `unsupported`, which is what a `MediaRecorder` refusal maps to).
+ * That combination can only mean `getUserMedia` itself rejected: the ladder
+ * had descended past every recorder shape because no rung ever captured, and
+ * `InvalidStateError` is the name `classifyMicError` does not know. The cause
+ * is the page's own **audio session**: declaring `navigator.audioSession.type
+ * = 'playback'` makes WebKit refuse capture with exactly that
+ * `InvalidStateError` (w3c/audio-session#46). `lib/audio-session.ts` now owns
+ * that type and hands the session to `play-and-record` for every capture, so
+ * the ladder is tested against a device that is allowed to open at all. The
+ * third rung also stopped passing `{}` — an options object with no mimeType was
+ * never load-bearing.
+ *
  * THE MODEL
  * ---------
  * A capture is one **strategy**, tried as an ordered ladder. Each rung is
@@ -38,10 +55,15 @@
  *                                  prime suspect and the browser default is the
  *                                  only request it cannot over-constrain.
  *   2. `recorder-tuned`            the tuned toggles + the platform mime.
- *   3. `recorder-basic-mime`       `{ audio: true }` + an EMPTY options object,
- *                                  for Safari builds that need an options
- *                                  argument but reject every mime
- *                                  `isTypeSupported` accepted.
+ *   3. `recorder-basic-mime`       `{ audio: true }` and NO options object — a
+ *                                  third honest attempt in a fresh task, after
+ *                                  the audio-session handover and the
+ *                                  stream-liveness gate have both run.
+ *                                  (`.383` shipped `{}` here. It was never the
+ *                                  fix: the phone failed inside
+ *                                  `getUserMedia`, before any recorder existed,
+ *                                  because the page had declared a `playback`
+ *                                  audio session. See `lib/audio-session.ts`.)
  *   4. `recognizer-direct`         the browser recognizer with no preceding
  *                                  `getUserMedia` at all.
  *   5. `recognizer-direct-unsupported-guard`
@@ -132,10 +154,10 @@ export interface MicStrategy {
   constraints?: MediaStreamConstraints;
   /**
    * recorder: which mime the `MediaRecorder` is constructed with.
-   * `'none'` omits the options argument, `'empty-options'` passes `{}`,
-   * `'preferred'` passes the platform mime from `capabilityFromEnv`.
+   * `'none'` omits the options argument entirely, `'preferred'` passes the
+   * platform mime from `capabilityFromEnv`.
    */
-  mime?: 'none' | 'empty-options' | 'preferred';
+  mime?: 'none' | 'preferred';
   /** recognizer: the attach-probe budget (rung 5 is the fast watchdog). */
   watchdog?: { settleMs?: number; timeoutMs?: number };
 }
@@ -156,7 +178,13 @@ export const MIC_STRATEGIES: readonly MicStrategy[] = [
     id: 'recorder-basic-mime',
     family: 'recorder',
     constraints: { audio: true },
-    mime: 'empty-options',
+    // NO options object. `{}` was never the fix: `.383`'s phone failed inside
+    // `getUserMedia`, before a `MediaRecorder` existed, because the page had
+    // declared a `playback` audio session (see `lib/audio-session.ts`). The id
+    // is kept for continuity of `amoji.micStrategy.v1` and old reports; the
+    // rung is now honestly "ask for the plainest possible capture again, in a
+    // fresh task, after the session handover and the liveness gate".
+    mime: 'none',
   },
   { id: 'recognizer-direct', family: 'recognizer' },
   {
@@ -368,10 +396,6 @@ function mimeFor(strategy: MicStrategy, cap: AudioCapability): string {
   return '';
 }
 
-function mimeModeFor(strategy: MicStrategy): 'default' | 'empty' {
-  return strategy.mime === 'empty-options' ? 'empty' : 'default';
-}
-
 /** A fresh task: the previous client has released and the browser has settled. */
 function nextTask(): Promise<void> {
   return new Promise<void>((resolve) => { setTimeout(resolve, 0); });
@@ -393,7 +417,7 @@ export interface MicProbeOptions {
 /**
  * Run one recorder rung: open, record a short clip, transcribe, release.
  *
- * `{ audio: true }` and the empty-options rung cannot over-constrain, so an
+ * `{ audio: true }` with no options cannot over-constrain, so an
  * `OverconstrainedError` here is the honoured exception, not the rule.
  */
 function runRecorderProbe(
@@ -450,7 +474,6 @@ function runRecorderProbe(
       handle = startRecording({
         lang: opts.lang,
         mime: mimeFor(strategy, cap),
-        mimeMode: mimeModeFor(strategy),
         constraints: strategy.constraints,
         maxMs,
         transcribe: opts.transcribe,
@@ -785,7 +808,6 @@ export function startRecorderTurn(opts: MicTurnOptions): MicTurnHandle {
       handle = startRecording({
         lang: opts.lang,
         mime: mimeFor(strategy, cap),
-        mimeMode: mimeModeFor(strategy),
         constraints: strategy.constraints,
         maxMs: opts.maxMs,
         silenceMs: opts.silenceMs,

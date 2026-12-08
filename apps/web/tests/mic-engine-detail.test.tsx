@@ -121,7 +121,12 @@ describe('the engine carries the raw name on failure and nothing on success', ()
       transcribe: async () => ({ ok: true, text: 'never' }),
     });
     expect(outcome.ok).toBe(false);
-    expect(outcome.detail).toMatch(/^recorder-[\w-]+ · NotReadableError$/);
+    // `<rung> · <raw DOMException.name> · session:<audioSession.type>`. The
+    // suffix is the `.385` addition: without it a phone report cannot tell
+    // "the session was playback, so getUserMedia refused" from "we handed the
+    // session over and it still refused". This stub has no `navigator.
+    // audioSession`, i.e. the PC Chrome shape.
+    expect(outcome.detail).toBe('recorder-basic-mime · NotReadableError');
   });
 
   it('a working capture reports an empty detail — nothing to render', async () => {

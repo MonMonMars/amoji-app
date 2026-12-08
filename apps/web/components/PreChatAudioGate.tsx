@@ -380,6 +380,23 @@ export default function PreChatAudioGate({
    * operation in the same gesture — exactly what iOS cannot do — so it is
    * skipped there.
    */
+  /**
+   * The owner tapped the mic while her sound-check line was still playing.
+   * Cut it here, in that tap's own task: the phone is about to open the
+   * microphone, and a speaker that is still sounding ends up inside his own
+   * utterance. This is the "stop the sample" half of the audio-session
+   * handover — the session type itself is handed over by `lib/audio-session.ts`
+   * inside `requestCaptureStream` (synchronously, before `getUserMedia`).
+   */
+  const stopGateSampleForMic = useCallback(() => {
+    if (!playingRef.current) return;
+    attemptSeq.current += 1;
+    retiredAttempts.current += 1;
+    markPlaying(false);
+    try { stopSpeaking(); } catch { /* ignore */ }
+    armStopMop();
+  }, [armStopMop, markPlaying]);
+
   const allowMic = useCallback(async (opts?: { testSpeech?: boolean }): Promise<MicOutcome> => {
     setMic('asking');
     setMicIssue(null);
@@ -392,6 +409,9 @@ export default function PreChatAudioGate({
       speechProbeAbort.current?.abort();
       const controller = new AbortController();
       speechProbeAbort.current = controller;
+      // Her sample must not be playing while the microphone opens (it would be
+      // recorded as his own speech). Synchronous, before the capture request.
+      stopGateSampleForMic();
       // Called with NO await in front of it: the ladder's first rung opens
       // getUserMedia in this tap's task, which is what WebKit requires.
       const outcome = await probeMicInput({
@@ -462,7 +482,7 @@ export default function PreChatAudioGate({
       setMicPreflightSession(false);
       return 'denied';
     }
-  }, [lang]);
+  }, [lang, stopGateSampleForMic]);
 
   /** Item 1 — enable her voice and clear a stored master mute, in the tap. */
   const turnOnVoice = useCallback(() => {
@@ -552,15 +572,13 @@ export default function PreChatAudioGate({
    * edge, openai, browser synth, clips, thinking bed), then keeps the cut alive
    * until testVoiceChain stops falling through to the next tier. The attempt is
    * retired first, so its finally cannot claim the speaker was heard.
+   *
+   * The same cut runs when the mic button is tapped (see
+   * `stopGateSampleForMic`), so only one implementation exists.
    */
   const stopSample = useCallback(() => {
-    if (!playingRef.current) return;
-    attemptSeq.current += 1;
-    retiredAttempts.current += 1;
-    markPlaying(false);
-    try { stopSpeaking(); } catch { /* ignore */ }
-    armStopMop();
-  }, [armStopMop, markPlaying]);
+    stopGateSampleForMic();
+  }, [stopGateSampleForMic]);
 
   // A confirmed "I can hear it" is proof enough. The probe chain can still be
   // unwinding (or stalled) after the line was audible, so `soundTested` alone

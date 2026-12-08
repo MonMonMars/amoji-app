@@ -28,6 +28,7 @@
  */
 
 import { createDefaultAudioContext } from './audio-output';
+import { readAudioSessionType } from './audio-session';
 import { classifyMicError, type MicIssue } from './mic-recovery';
 import { transcribeAudio, type SttError, type SttResult } from './speech-to-text';
 import {
@@ -241,13 +242,6 @@ export interface StartRecordingOptions {
   /** a mime `MediaRecorder.isTypeSupported` accepted (lib/audio-capability) */
   mime: string;
   /**
-   * How the recorder is constructed. `'default'` omits the options argument
-   * unless a mime was named; `'empty'` always passes an options object even
-   * with no mime — for Safari builds that need one but reject every mime
-   * `isTypeSupported` accepted (the "isTypeSupported lies" case).
-   */
-  mimeMode?: 'default' | 'empty';
-  /**
    * Exactly what `getUserMedia` is asked for. Defaults to the PLAIN request
    * (`{ audio: true }`): the tuned echo-cancellation toggles throw
    * `OverconstrainedError` on some iOS configurations, and a rejected
@@ -261,6 +255,83 @@ export interface StartRecordingOptions {
   transcribe?: (blob: Blob, lang: string) => Promise<SttResult>;
   maxMs?: number;
   silenceMs?: number;
+}
+
+/* ------------------------------------------------------------------ *
+ * The stream liveness gate
+ * ------------------------------------------------------------------ */
+
+/**
+ * How long iOS needs after a released track before the next stream is real.
+ * Right after a previous capture closes, WebKit can resolve `getUserMedia`
+ * with a track that is already `ended` — a "ghost" stream that no
+ * `MediaRecorder` can attach to. A fresh request after this beat is live.
+ */
+export const STREAM_DEAD_RETRY_MS = 200;
+
+export interface StreamAudioState {
+  /** False only when the audio track is provably dead (or missing). */
+  live: boolean;
+  /** `live,muted=false` — the `track:` segment of a failure line. */
+  label: string;
+}
+
+/**
+ * Is this stream able to carry a recording right now?
+ *
+ * Only an explicit `readyState === 'ended'` (or a stream with no audio track)
+ * counts as dead. A missing `readyState` (a test stub, or a browser that does
+ * not expose it) is treated as live: guessing "dead" there would cost the
+ * owner a needless second capture.
+ *
+ * `muted` is NOT a failure — iOS reports `muted: true` for a moment while the
+ * session activates — but it is reported, because it is the difference between
+ * "the phone gave us nothing" and "we attached a recorder to a muted track".
+ */
+export function streamAudioState(stream: MediaStream | null | undefined): StreamAudioState {
+  if (!stream) return { live: false, label: 'none' };
+  let tracks: MediaStreamTrack[] = [];
+  try {
+    tracks = typeof stream.getAudioTracks === 'function'
+      ? stream.getAudioTracks()
+      : stream.getTracks();
+  } catch {
+    tracks = [];
+  }
+  const track = tracks[0];
+  if (!track) return { live: false, label: 'no-audio-track' };
+  const ready = (track as { readyState?: string }).readyState;
+  const muted = Boolean((track as { muted?: boolean }).muted);
+  return { live: ready !== 'ended', label: `${ready ?? 'live'},muted=${muted}` };
+}
+
+/** Stop every track on a stream (a refused / dead stream must not linger). */
+function stopStreamTracks(stream: MediaStream | null | undefined): void {
+  try {
+    stream?.getTracks().forEach((track) => {
+      try { track.stop(); } catch { /* ignore */ }
+    });
+  } catch { /* ignore */ }
+}
+
+/**
+ * The capture-layer failure line: `<raw> · track:<readyState>,muted=<bool> ·
+ * session:<audioSession.type>`.
+ *
+ * Composed BEFORE `cleanup()` releases the lease, because releasing restores
+ * the audio session — reading the type afterwards would always say `playback`
+ * and tell the next report nothing.
+ *
+ * `session:` is omitted on a platform with no Audio Session API (desktop
+ * Chrome): `session:unsupported` is not a fact about the failure, it is a fact
+ * about the browser, and it made every existing detail line longer for nothing.
+ */
+function captureDetail(raw: string, trackLabel?: string): string {
+  const parts = [(raw || '').trim() || 'unknown'];
+  if (trackLabel) parts.push(`track:${trackLabel}`);
+  const session = readAudioSessionType();
+  if (session !== 'unsupported') parts.push(`session:${session}`);
+  return parts.join(' · ');
 }
 
 /**
@@ -321,11 +392,7 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
     try { source?.disconnect(); } catch { /* already gone */ }
     source = null;
     analyser = null;
-    try {
-      stream?.getTracks().forEach((track) => {
-        try { track.stop(); } catch { /* ignore */ }
-      });
-    } catch { /* ignore */ }
+    stopStreamTracks(stream);
     stream = null;
     recorder = null;
     // Give the device back last: every exited path runs through cleanup().
@@ -345,36 +412,70 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
     if (pollTimer) { clearInterval(pollTimer); pollTimer = undefined; }
     if (maxTimer) { clearTimeout(maxTimer); maxTimer = undefined; }
     dispatch({ type: 'stop' });
-    try { recorder.stop(); } catch {
-      finish({ error: 'error' });
+    try { recorder.stop(); } catch (thrown) {
+      finish({ error: 'error', detail: captureDetail(errorName(thrown) || 'MediaRecorder.stop') });
     }
   };
 
   // ---- the gesture task: ask for the microphone NOW -------------------------
   dispatch({ type: 'request' });
-  // `requestCaptureStream` calls getUserMedia in THIS task (no await in
-  // front of it), which is the WebKit gesture requirement. The PLAIN request
-  // is the default: one rejected constraint (OverconstrainedError) must never
-  // be the first thing the phone is asked for.
-  const request = requestCaptureStream(
-    lease,
-    opts.constraints ?? MIC_PLAIN_CONSTRAINTS,
-  ) as Promise<MediaStream>;
 
-  request.then(
+  /**
+   * Open a stream that can actually carry a recording.
+   *
+   * `requestCaptureStream` calls getUserMedia in THIS task (no await in front
+   * of it), which is the WebKit gesture requirement. The PLAIN request is the
+   * default: one rejected constraint (OverconstrainedError) must never be the
+   * first thing the phone is asked for.
+   *
+   * THE LIVENESS GATE: iOS can resolve `getUserMedia` with a track that is
+   * already `ended` for a beat after the previous capture released the device.
+   * Attaching a `MediaRecorder` to that ghost stream is a dead end, and
+   * descending to another rung would only repeat it. So a dead stream is
+   * stopped, the device is given `STREAM_DEAD_RETRY_MS` to settle, and the
+   * request is made ONCE more — inside this rung, before any descent.
+   */
+  const acquireStream = async (): Promise<MediaStream> => {
+    let dead: StreamAudioState | null = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      // Checked BEFORE each request too, not only after: a cancel that lands
+      // during the dead-stream beat must not reopen the microphone just to
+      // throw the stream away.
+      if (cancelled) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+      const granted = await requestCaptureStream(lease, opts.constraints ?? MIC_PLAIN_CONSTRAINTS);
+      if (cancelled) {
+        stopStreamTracks(granted);
+        throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+      }
+      const state = streamAudioState(granted);
+      if (state.live) return granted;
+      stopStreamTracks(granted);
+      dead = state;
+      if (attempt === 0) await new Promise<void>((r) => { setTimeout(r, STREAM_DEAD_RETRY_MS); });
+    }
+    throw Object.assign(new Error('dead stream'), {
+      name: 'DeadStream',
+      streamState: dead?.label ?? 'none',
+    });
+  };
+
+  void acquireStream().then(
     (granted) => {
       if (cancelled) {
-        granted.getTracks().forEach((t) => { try { t.stop(); } catch { /* ignore */ } });
+        stopStreamTracks(granted);
         dispatch({ type: 'reset' });
         return;
       }
       stream = granted;
-      // `mimeMode: 'empty'` passes an options object with no mimeType even
-      // when the browser did not offer one we recognise.
-      const recorderOptions: MediaRecorderOptions | undefined =
-        mime ? { mimeType: mime } : opts.mimeMode === 'empty' ? {} : undefined;
+      // An options object is passed ONLY when there is a real mimeType for it:
+      // `new MediaRecorder(stream, {})` buys nothing, and the Safari shape that
+      // needed it never actually existed (the `.383` failure was `getUserMedia`
+      // refusing the session, before any recorder was constructed).
+      const recorderOptions: MediaRecorderOptions | undefined = mime ? { mimeType: mime } : undefined;
       try {
-        recorder = new RecorderCtor(granted, recorderOptions);
+        recorder = recorderOptions
+          ? new RecorderCtor(granted, recorderOptions)
+          : new RecorderCtor(granted);
       } catch (thrown) {
         // The chosen mime was refused even though isTypeSupported said yes.
         // Retry once with the browser default rather than failing the turn.
@@ -383,7 +484,10 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
           recorder = new RecorderCtor(granted);
           mime = recorder.mimeType || mime;
         } catch {
-          finish({ error: 'no-recorder', detail: refusal });
+          finish({
+            error: 'no-recorder',
+            detail: captureDetail(refusal, streamAudioState(granted).label),
+          });
           return;
         }
       }
@@ -394,7 +498,7 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
       recorder.onerror = (event: Event) => {
         const raw = errorName((event as { error?: unknown }).error) || 'MediaRecorderError';
         dispatch({ type: 'fail', reason: 'error' });
-        finish({ error: 'error', detail: raw });
+        finish({ error: 'error', detail: captureDetail(raw, streamAudioState(granted).label) });
       };
       recorder.onstop = () => {
         if (cancelled) { cleanup(); return; }
@@ -426,7 +530,13 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
       try {
         recorder.start();
       } catch (thrown) {
-        finish({ error: 'no-recorder', detail: errorName(thrown) || 'MediaRecorder.start' });
+        finish({
+          error: 'no-recorder',
+          detail: captureDetail(
+            errorName(thrown) || 'MediaRecorder.start',
+            streamAudioState(granted).label,
+          ),
+        });
         return;
       }
       dispatch({ type: 'live' });
@@ -473,9 +583,25 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
       }
     },
     (err: unknown) => {
+      if (cancelled) {
+        // The owner put the microphone away while the request (or the
+        // dead-stream retry) was in flight: that is a cancel, not a failure.
+        cleanup();
+        dispatch({ type: 'reset' });
+        return;
+      }
       const reason = recorderReasonFromMicIssue(classifyMicError(err));
+      const dead = (err as { streamState?: string }).streamState;
       dispatch({ type: 'fail', reason });
-      finish({ error: reason, detail: errorName(err) || 'getUserMedia' });
+      // A dead-stream rung reports the track it was handed — that is the whole
+      // difference between "iOS refused the request" and "iOS handed us a
+      // corpse". `session:` says which audio-session type was declared.
+      finish({
+        error: reason,
+        detail: dead
+          ? captureDetail('DeadStream', dead)
+          : captureDetail(errorName(err) || 'getUserMedia'),
+      });
     },
   );
 

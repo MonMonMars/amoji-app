@@ -72,9 +72,12 @@ describe('gate sound-check Stop control', () => {
 
   it('Stop calls stopSpeaking() and cannot mark the speaker as heard', () => {
     const src = gate();
+    // The cut lives in ONE callback, used by both the Stop control and the
+    // mic tap (a sample still sounding would be recorded as the owner's own
+    // voice). Pin the contract on the implementation itself.
     const stop = src.slice(
-      src.indexOf('const stopSample = useCallback'),
-      src.indexOf('const speakerOk'),
+      src.indexOf('const stopGateSampleForMic = useCallback'),
+      src.indexOf('const allowMic = useCallback'),
     );
     // Real teardown of the audio engine, not just React state.
     expect(stop).toContain('stopSpeaking()');
@@ -83,6 +86,23 @@ describe('gate sound-check Stop control', () => {
     expect(stop.indexOf('attemptSeq.current += 1')).toBeLessThan(stop.indexOf('stopSpeaking()'));
     expect(stop).toContain('retiredAttempts.current += 1');
     expect(stop).not.toContain('setSoundTested(true)');
+
+    // The Stop control and the mic tap both run that one cut.
+    const stopSample = src.slice(
+      src.indexOf('const stopSample = useCallback'),
+      src.indexOf('const speakerOk'),
+    );
+    expect(stopSample).toContain('stopGateSampleForMic()');
+    const micGate = src.slice(
+      src.indexOf('const allowMic = useCallback'),
+      src.indexOf('const turnOnVoice'),
+    );
+    expect(micGate).toContain('stopGateSampleForMic();');
+    // ...synchronously, before the capture request (the phone must not open
+    // the microphone in the same task as a speaker that is still sounding).
+    expect(micGate.indexOf('stopGateSampleForMic();')).toBeLessThan(
+      micGate.indexOf('probeMicInput('),
+    );
 
     // The only setSoundTested(true) sits AFTER the stop guard in playSample.
     const play = src.slice(

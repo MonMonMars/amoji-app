@@ -11,32 +11,26 @@ import {
   markMicCommsRoutingLatch,
   primeDefaultSpeakerBeforeSynth,
 } from './audio-output';
+import {
+  requestPlayAndRecordAudioSession,
+  requestPlaybackAudioSession,
+} from './audio-session';
 import { isAppleTouchDevice } from './apple-touch';
 
 const PAUSED_MARK = 'data-amoji-paused-foreign';
-
-type AudioSessionNav = Navigator & {
-  audioSession?: { type: string };
-};
 
 export function enterVoiceChatAudioSession(): void {
   if (isAppleTouchDevice()) {
     // play-and-record + the comms latch route iPhone TTS to the earpiece
     // (sounds like "no voice") and force pin-before-play on later lines.
     markMicCommsRoutingLatch(false);
-    if (typeof navigator === 'undefined') return;
-    try {
-      const nav = navigator as AudioSessionNav;
-      if (nav.audioSession) nav.audioSession.type = 'playback';
-    } catch { /* ignore */ }
+    // Routed through `lib/audio-session.ts`: while a capture holds the session
+    // this is recorded and applied when the capture ends, never mid-recording.
+    requestPlaybackAudioSession();
     return;
   }
   markMicCommsRoutingLatch(true);
-  if (typeof navigator === 'undefined') return;
-  try {
-    const nav = navigator as AudioSessionNav;
-    if (nav.audioSession) nav.audioSession.type = 'play-and-record';
-  } catch { /* ignore */ }
+  requestPlayAndRecordAudioSession();
 }
 
 export function leaveVoiceChatAudioSession(): void {

@@ -14,9 +14,9 @@
 // non-Yue / male pins do not stay on the mic communications sink after gate.
 
 import { isAppleTouchDevice } from './apple-touch';
+import { requestPlaybackAudioSession } from './audio-session';
 
 type SinkTarget = { setSinkId?: (sinkId: string) => Promise<void>; sinkId?: string };
-type AudioSessionNav = Navigator & { audioSession?: { type: string } };
 
 /** Hard cap so resume/unlock never stacks above a comfortable level. */
 export const MASTER_OUTPUT_CAP = 0.85;
@@ -78,13 +78,14 @@ export function getDefaultSinkId(): string {
  * Chat mic opens `play-and-record`, which on Windows routes unmarked media
  * (and synth) to the communications device — the "voice on other speakers"
  * report for non-Yue / male buttons after a Yue-female gate sample worked.
+ *
+ * The type write goes through `lib/audio-session.ts`, the ONE owner: a playback
+ * request that arrives while the owner is recording must not move the session
+ * out of `play-and-record` (that is how the iPhone mic broke — see that file).
  */
 export function ensureCompanionPlaybackRoute(): void {
   if (typeof navigator === 'undefined') return;
-  try {
-    const nav = navigator as AudioSessionNav;
-    if (nav.audioSession) nav.audioSession.type = 'playback';
-  } catch { /* ignore */ }
+  requestPlaybackAudioSession();
   // A tab hide (or an Android audio-focus loss) suspends the shared context and
   // nothing used to take it out again before the next TTS line. Resuming here
   // is cheap, idempotent and runs on every companion playback start.
