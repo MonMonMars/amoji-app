@@ -118,17 +118,17 @@ describe('the Apple speech self-test uses the recorder, never the recognizer', (
   it('wires the recorder probe on the Apple route, inside the mic tap', () => {
     const src = gate();
     expect(src).toContain('speechProbeRoute()');
-    // An Apple tap does ONE capture operation: the recorder probe stands in
-    // for the get-and-release preflight probe, and returns before it.
+    // An Apple tap does ONE capture operation: the engine's recorder ladder
+    // stands in for the get-and-release preflight probe, and returns before it.
     const recorderBranch = src.indexOf("if (opts?.testSpeech && route === 'recorder')");
-    const recorderProbe = src.indexOf('probeSpeechWithRecorder(lang');
+    const recorderProbe = src.indexOf('probeMicInput({');
     const preflight = src.indexOf('reacquireMicForVoiceMode();');
     const recognitionBranch = src.indexOf("if (route === 'recognition')");
     const recognizerProbe = src.indexOf('probeSpeechInputDetail(lang)');
     expect(recorderBranch).toBeGreaterThan(-1);
     expect(recorderProbe).toBeGreaterThan(recorderBranch);
     // …and the Apple branch leaves before the preflight probe is requested.
-    const appleReturn = src.indexOf("return 'granted';", recorderProbe);
+    const appleReturn = src.indexOf("return outcome.captured ? 'granted' : 'denied';", recorderProbe);
     expect(appleReturn).toBeGreaterThan(recorderProbe);
     expect(preflight).toBeGreaterThan(appleReturn);
     // The recognizer probe is reachable ONLY behind the recognition route.

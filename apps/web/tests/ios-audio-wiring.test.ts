@@ -28,23 +28,30 @@ describe('the chat microphone on iPhone Safari records and uploads', () => {
     expect(chat).toContain("const micPath = audioCap.capture");
   });
 
-  it('routes the recorder path through startRecording in the tap itself', () => {
+  it('routes the recorder path through the engine in the tap itself', () => {
     expect(chat).toContain('if (micPath === \'recorder\')');
     expect(chat).toContain('beginRecorderTurn()');
-    expect(chat).toMatch(/const beginRecorderTurn = \(\) => \{[\s\S]*?startRecording\(\{/);
-    // The mime comes from the probe (mp4 on Safari), never a literal.
-    expect(chat).toContain('mime: audioCap.recorderMime');
+    // The turn comes from the ENGINE (`startRecorderTurn`), whose first rung
+    // calls `startRecording` — and therefore `getUserMedia` — synchronously.
+    expect(chat).toMatch(/const beginRecorderTurn = \(\) => \{[\s\S]*?startRecorderTurn\(\{/);
+    // The mime is the engine's decision per rung (mp4 via `recorderMime` on
+    // Safari), never a literal in the component.
+    expect(chat).not.toContain('mime: audioCap.recorderMime');
   });
 
   it('a second tap stops the recording; the orb only glows while it records', () => {
     expect(chat).toContain('isRecorderPhaseLive(recorderPhaseRef.current)');
-    expect(chat).toMatch(/state\.phase === 'recording'[\s\S]*?dispatchMic\(\{ type: 'opened' \}\)/);
-    expect(chat).toMatch(/state\.phase === 'uploading'[\s\S]*?dispatchMic\(\{ type: 'turn-off' \}\)/);
+    expect(chat).toMatch(/phase === 'recording'[\s\S]*?dispatchMic\(\{ type: 'opened' \}\)/);
+    expect(chat).toMatch(/phase === 'uploading'[\s\S]*?dispatchMic\(\{ type: 'turn-off' \}\)/);
   });
 
   it('delivers the transcript as a real user turn, and a failure as a notice', () => {
     expect(chat).toContain('enqueueVoiceTurn(result.text)');
-    expect(chat).toContain('micIssueFromRecorderReason(result.error');
+    // The engine already classified the reason; the room dispatches it and
+    // keeps the raw detail for `data-mic-detail`.
+    expect(chat).toContain('const issue = result.error ?? \'error\'');
+    expect(chat).toContain('setMicDetail(result.detail');
+    expect(chat).toContain("dispatchMic({ type: 'fail', issue })");
   });
 
   it('never auto-opens the phone microphone without a tap', () => {

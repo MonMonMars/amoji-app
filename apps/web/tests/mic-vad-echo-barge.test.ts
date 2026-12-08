@@ -34,7 +34,9 @@ describe('the chat room has exactly one capture client', () => {
   });
 
   it('opens recognition through the session lease, never a raw recognizer', () => {
-    expect(panel).toContain('listenContinuous');
+    // The engine's named session (`startMicSession`) wraps `listenContinuous`
+    // byte for byte; the capture lease is still the only way in.
+    expect(panel).toContain('startMicSession(lang,');
     expect(panel).not.toMatch(/new webkitSpeechRecognition/);
     // The session is the only place a recognizer is constructed.
     expect(session).toContain('export function constructRecognizer');
@@ -42,7 +44,7 @@ describe('the chat room has exactly one capture client', () => {
   });
 
   it('keeps speaker-echo barge-in guarded on the recognizer path', () => {
-    const listenStart = panel.indexOf('listenContinuous(lang,');
+    const listenStart = panel.indexOf('startMicSession(lang,');
     expect(listenStart).toBeGreaterThan(0);
     const listenBlock = panel.slice(listenStart, panel.indexOf('micStopRef.current = micHandle', listenStart));
     // While she talks, onSpeechStart waits for interim text (echo often has

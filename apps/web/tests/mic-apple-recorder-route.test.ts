@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { capabilityFromEnv } from '../lib/audio-capability';
 import { micIssueCopy, micIssueFromRecognitionError } from '../lib/mic-recovery';
-import { probeSpeechWithRecorder, SPEECH_PROBE_MS } from '../lib/mic-recorder';
+import { probeMicInput } from '../lib/mic-engine';
+import { SPEECH_PROBE_MS } from '../lib/mic-recorder';
 import type { SttResult } from '../lib/speech-to-text';
 import { speechProbeRoute, __resetVoiceSessionForTests } from '../lib/voice-session';
+import { micUiFromOutcome, speechUiFromOutcome } from '../components/PreChatAudioGate';
 
 /**
- * "380 still mic not working" — the Apple path, pinned.
+ * "380 still mic not working" — the Apple path, pinned, now through the ENGINE.
  *
  * Two claims:
  *   1. Apple devices transcribe by RECORDING (MediaRecorder → `/stt`), not by
@@ -17,8 +19,11 @@ import { speechProbeRoute, __resetVoiceSessionForTests } from '../lib/voice-sess
  *      holds the microphone"), not `no-device` ("no microphone found"). The old
  *      classification sent the owner to hardware settings for a working mic.
  *
- * A relay that is not deployed must degrade to `unreachable`, which the gate
- * renders as "the transcription service did not answer" — never a silent mic.
+ * REWRITTEN 2026-12-08 with the engine: the old `probeSpeechWithRecorder`
+ * helper is gone (one capture owner, Bible rule 16), so these same behaviours
+ * are now asserted on `probeMicInput`'s ladder outcome. The semantics are
+ * unchanged — including the first rung being the PLAIN `{ audio: true }`
+ * request, constructed with no `MediaRecorderOptions` at all.
  */
 
 class FakeMediaRecorder {
@@ -29,7 +34,7 @@ class FakeMediaRecorder {
   ondataavailable: ((e: { data: Blob }) => void) | null = null;
   onstop: (() => void) | null = null;
   onerror: (() => void) | null = null;
-  constructor(public stream: unknown, opts?: { mimeType?: string }) {
+  constructor(public stream: unknown, public opts?: { mimeType?: string }) {
     this.mimeType = opts?.mimeType ?? 'audio/webm';
     FakeMediaRecorder.instances.push(this);
   }
@@ -66,7 +71,19 @@ function stubCapture(over: {
   return { getUserMedia, tracks };
 }
 
-const settle = () => new Promise<void>((r) => setTimeout(r, 40));
+const settle = () => new Promise<void>((r) => setTimeout(r, 60));
+
+/** The device the owner reported on: iPhone Safari with a recorder. */
+const APPLE_CAP = capabilityFromEnv({
+  userAgent:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+  maxTouchPoints: 5,
+  hasSpeechRecognition: true,
+  hasMediaRecorder: true,
+  hasGetUserMedia: true,
+  hasAudioElement: true,
+  isTypeSupported: () => true,
+});
 
 beforeEach(() => {
   FakeMediaRecorder.instances.length = 0;
@@ -78,10 +95,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const run = (transcribe: () => Promise<Stt>, mime = 'audio/mp4') =>
-  probeSpeechWithRecorder('en', {
-    mime,
+const run = (transcribe: () => Promise<Stt>) =>
+  probeMicInput({
+    lang: 'en',
+    family: 'recorder',
+    capability: APPLE_CAP,
     maxMs: 1,
+    storage: null,
     transcribe: () => transcribe(),
   });
 
@@ -91,12 +111,18 @@ describe('the recorder speech probe proves the phone path end-to-end', () => {
     expect(SPEECH_PROBE_MS).toBeLessThanOrEqual(3_000);
   });
 
-  it('a transcript means the path works', async () => {
+  it('a transcript means the path works, and rung one won', async () => {
     stubCapture();
     const result = run(async () => ({ ok: true, text: 'hello' }));
     await settle();
-    expect(await result).toBe('ok');
-    expect(FakeMediaRecorder.instances[0]?.mimeType).toBe('audio/mp4');
+    const outcome = await result;
+    expect(outcome.ok).toBe(true);
+    expect(outcome.strategy).toBe('recorder-plain');
+    expect(outcome.detail).toBe('');
+    // Exactly ONE recorder was constructed: no overlapping capture clients.
+    expect(FakeMediaRecorder.instances).toHaveLength(1);
+    // …and rung one passed NO options: the browser's own default mime.
+    expect(FakeMediaRecorder.instances[0]?.opts).toBeUndefined();
   });
 
   it('a silent clip that the service transcribed as empty is still OK', async () => {
@@ -104,49 +130,53 @@ describe('the recorder speech probe proves the phone path end-to-end', () => {
     stubCapture();
     const result = run(async () => ({ ok: false, error: 'empty' }));
     await settle();
-    expect(await result).toBe('ok');
+    const outcome = await result;
+    expect(outcome.ok).toBe(true);
+    expect(outcome.captured).toBe(true);
   });
 
   it('a missing /stt route degrades honestly to unreachable', async () => {
     stubCapture();
     const result = run(async () => ({ ok: false, error: 'no-service' }));
     await settle();
-    expect(await result).toBe('unreachable');
+    const outcome = await result;
+    expect(outcome.error).toBe('transcribe-unavailable');
+    expect(speechUiFromOutcome(outcome)).toBe('unreachable');
   });
 
   it('an unreachable relay is unreachable, not "mic broken"', async () => {
     stubCapture();
     const result = run(async () => ({ ok: false, error: 'network' }));
     await settle();
-    expect(await result).toBe('unreachable');
+    const outcome = await result;
+    expect(speechUiFromOutcome(outcome)).toBe('unreachable');
   });
 
-  it('a held device is busy', async () => {
+  it('a held device is busy — and the engine stops, it does not re-record', async () => {
     stubCapture({ permission: 'deny' });
     const result = run(async () => ({ ok: true, text: 'never' }));
     await settle();
-    expect(await result).toBe('busy');
+    const outcome = await result;
+    expect(outcome.error).toBe('busy');
+    expect(outcome.captured).toBe(false);
+    expect(micUiFromOutcome(outcome)).toBe('busy');
+    // Every rung failed BEFORE audio existed, so nothing was uploaded.
+    expect(outcome.detail).toMatch(/^(recorder-plain|recorder-tuned|recorder-basic-mime) · NotReadableError$/);
   });
 
   it('a browser with no MediaRecorder says unsupported', async () => {
     stubCapture({ hasRecorder: false });
     const result = run(async () => ({ ok: true, text: 'never' }));
     await settle();
-    expect(await result).toBe('unsupported');
+    const outcome = await result;
+    expect(outcome.error).toBe('no-recorder');
+    expect(micUiFromOutcome(outcome)).toBe('unsupported');
   });
 });
 
 describe('capture-path policy and honest classification', () => {
   it('Apple records; PC Chrome recognises', () => {
-    const apple = capabilityFromEnv({
-      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
-      maxTouchPoints: 5,
-      hasSpeechRecognition: true,
-      hasMediaRecorder: true,
-      hasGetUserMedia: true,
-      hasAudioElement: true,
-      isTypeSupported: () => true,
-    });
+    const apple = APPLE_CAP;
     const chrome = capabilityFromEnv({
       userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36',
       maxTouchPoints: 0,

@@ -1477,7 +1477,28 @@
 //   concurrent VAD and its 2 MB CDN preload are gone; barge-in/endpointing use
 //   the recognizer's own signals); and the recognizer's `audio-capture` now
 //   reads as BUSY ("something else holds the mic"), not "no microphone found".
-export const APP_REVISION = 'r2026-12-08.382';
+// · Owner 2026-12-08, "I suggest to write the mic program again if you cannot
+//   fix it within 24 hour" (mic ENGINE, Bible rule 16): the whole input path is
+//   one ordered CAPTURE-STRATEGY LADDER in `lib/mic-engine.ts` instead of
+//   another branch inside the old probe. Rung one asks `getUserMedia` for
+//   `{ audio: true }` ONLY — the tuned `echoCancellation` / `noiseSuppression`
+//   / `autoGainControl` toggles are the prime `OverconstrainedError` suspect on
+//   iOS (`playAndRecord`, Bluetooth), and `.382` asked for all three first,
+//   then reported the rejection as the gate's catch-all 「今次係一時失誤」.
+//   Then `recorder-tuned` (tuned + the platform mime), `recorder-basic-mime`
+//   (`{ audio: true }` + an empty options object, for "isTypeSupported lied"),
+//   and on the recognizer family `recognizer-direct` →
+//   `recognizer-direct-unsupported-guard` (1.5 s attach watchdog). The family
+//   never changes mid-run (constructing a recognizer right after a released
+//   track is the iOS interleaving that wedged the session). The winner is
+//   remembered under `amoji.micStrategy.v1` (older keys purged), tried first
+//   next time, and a failure always re-descends. One capture client still
+//   owns the phone: each rung releases its lease before the next one starts in
+//   a fresh task. And nothing is thrown away any more — both the gate and the
+//   chat notice render the RAW detail (`recorder-plain · NotReadableError`,
+//   `data-mic-detail` + 10 px dim text) whenever the engine fails, absent on
+//   success, so the next report names the layer instead of guessing.
+export const APP_REVISION = 'r2026-12-08.383';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

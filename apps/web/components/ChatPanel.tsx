@@ -310,7 +310,7 @@ import {
   greetingHints, memorySummaryCount, moodToHints, recordVisit, rememberExchange,
   rememberTurn,
 } from '../lib/memory';
-import { listenContinuous, listenSupported } from '../lib/listen';
+import { listenSupported } from '../lib/listen';
 import { detectAudioCapability, type AudioCapability } from '../lib/audio-capability';
 import {
   audioUnlockState,
@@ -320,11 +320,14 @@ import {
 } from '../lib/audio-unlock';
 import {
   isRecorderPhaseLive,
-  micIssueFromRecorderReason,
-  startRecording,
   type RecorderPhase,
   type RecordingHandle,
 } from '../lib/mic-recorder';
+import {
+  formatMicDetail,
+  startMicSession,
+  startRecorderTurn,
+} from '../lib/mic-engine';
 import { getEntryGateRecord, micPreflightGrantedThisSession } from '../lib/entry-gate';
 import { reacquireMicForVoiceMode } from '../lib/mic-preflight';
 import { micIssueCopy, micEnvIssue, micIssueFromRecognitionError, type MicIssue } from '../lib/mic-recovery';
@@ -482,6 +485,13 @@ export default function ChatPanel({
   const listening = isMicLive(micState);
   /** Why the last attempt failed, or null. Drives the visible recovery notice. */
   const micIssue = micFailedIssue(micState);
+  /**
+   * The engine's RAW failure detail — `recorder-plain · OverconstrainedError`.
+   * PERMANENT instrumentation, not a debug flag: it names the layer that
+   * failed so the owner's next report is evidence. Rendered in tiny dim text
+   * inside the failure notice, and absent whenever the mic works.
+   */
+  const [micDetail, setMicDetail] = useState<string | null>(null);
   /**
    * What THIS browser can really do (lib/audio-capability.ts), read once per
    * mount from live feature detection. `capture` decides which microphone path
@@ -2486,12 +2496,17 @@ export default function ChatPanel({
     enterVoiceChatAudioSession();
     duckExternalAudioForCompanion();
     micOpenedThisMountRef.current = true;
+    // A session that really opened clears the previous failure instrumentation.
+    setMicDetail(null);
     // `requesting → armed` is the ONLY path to a lit orb.
     dispatchMic({ type: 'opened' });
     // Auto-open on chat enter must not cancel the first reply still loading on gTTS.
     if (opts?.cutCompanion !== false) stopSpeakingForInterrupt();
     let bargeInArmed = true; // first real speech of a burst cuts her off
-    const micHandle = listenContinuous(lang, {
+    const micHandle = startMicSession(lang, {
+      // The engine's named recognizer session — behaviour is `listenContinuous`
+      // byte for byte; `onDetail` adds the raw end reason for the failure line.
+      onDetail: (detail) => setMicDetail(detail),
       // r87 removed the second capture client (a Silero VAD beside the
       // recognizer). With no VAD flushing, the recognizer's own ~1.1 s
       // endpoint must own the end of the utterance again — that is the r86
@@ -2584,7 +2599,7 @@ export default function ChatPanel({
    */
   const beginRecorderTurn = () => {
     if (recorderRef.current) return;
-    if (micPath !== 'recorder' || !audioCap.recorderMime) {
+    if (micPath !== 'recorder') {
       dispatchMic({
         type: 'fail',
         issue: audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-recorder',
@@ -2595,18 +2610,23 @@ export default function ChatPanel({
     // She must not talk over the user's turn.
     if (isSpeaking() || speechPending()) stopSpeakingForInterrupt();
     setLiveText('');
-    const handle = startRecording({
+    // THE ENGINE owns the turn, including the capture-strategy ladder
+    // (`{ audio: true }` first — the tuned toggles are the OverconstrainedError
+    // suspect). Rung one runs synchronously here, so getUserMedia belongs to
+    // this tap's task; a rung that failed before audio exists descends in a
+    // fresh task, never a second capture running beside the first.
+    const handle = startRecorderTurn({
       lang,
-      mime: audioCap.recorderMime,
-      onState: (state) => {
-        recorderPhaseRef.current = state.phase;
-        if (state.phase === 'recording') {
+      capability: audioCap,
+      onState: (phase) => {
+        recorderPhaseRef.current = phase;
+        if (phase === 'recording') {
           // Only proof of a live recorder may light the orb.
           dispatchMic({ type: 'opened' });
           lastActivityRef.current = Date.now();
           touchIdle();
           reengageStageRef.current = 0;
-        } else if (state.phase === 'uploading') {
+        } else if (phase === 'uploading') {
           // Capture is over; the orb must stop claiming to listen.
           dispatchMic({ type: 'turn-off' });
         }
@@ -2615,6 +2635,7 @@ export default function ChatPanel({
         recorderRef.current = null;
         recorderPhaseRef.current = 'idle';
         if (result.text) {
+          setMicDetail(null);
           dispatchMic({ type: 'turn-off' });
           setLiveText('');
           lastActivityRef.current = Date.now();
@@ -2622,18 +2643,20 @@ export default function ChatPanel({
           enqueueVoiceTurn(result.text);
           return;
         }
-        // Nothing was heard, or the service did not answer — say which.
-        dispatchMic({ type: 'fail', issue: micIssueFromRecorderReason(result.error ?? 'error') });
+        // Nothing was heard, or the service did not answer — say which, and
+        // name the exact rung + raw error so the next report is a fact.
+        const issue = result.error ?? 'error';
+        setMicDetail(result.detail ?? formatMicDetail(result.strategy ?? null, issue));
+        dispatchMic({ type: 'fail', issue });
       },
     });
-    if (!handle) {
-      dispatchMic({ type: 'fail', issue: 'no-recorder' });
-      return;
-    }
     recorderRef.current = handle;
   };
 
   const mic = () => {
+    // Every tap is a fresh attempt: the previous raw detail must not linger
+    // over an attempt that has not run yet.
+    setMicDetail(null);
     // ---- iPhone Safari: record → /stt → transcript -------------------------
     if (micPath === 'recorder') {
       const handle = recorderRef.current;
@@ -2651,10 +2674,10 @@ export default function ChatPanel({
     }
     if (micPath === 'none') {
       // No recogniser AND no recorder: never light a dead button.
-      dispatchMic({
-        type: 'fail',
-        issue: audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-speech-api',
-      });
+      const issue: MicIssue =
+        audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-speech-api';
+      setMicDetail(formatMicDetail('capability', issue));
+      dispatchMic({ type: 'fail', issue });
       return;
     }
     if (isMicLive(micStateRef.current)) {
@@ -2677,22 +2700,29 @@ export default function ChatPanel({
         probe = await reacquireMicForVoiceMode();
       } catch {
         // The probe itself failed — stay tappable and say so.
+        setMicDetail(formatMicDetail('permission-probe', 'threw'));
         dispatchMic({ type: 'fail', issue: 'error' });
         return;
       }
       if (probe.outcome === 'unsupported') {
-        dispatchMic({ type: 'fail', issue: probe.issue ?? 'no-speech-api' });
+        const issue = probe.issue ?? 'no-speech-api';
+        setMicDetail(probe.detail ?? formatMicDetail('permission-probe', probe.errorName || issue));
+        dispatchMic({ type: 'fail', issue });
         return;
       }
       if (probe.outcome === 'denied') {
+        const issue = probe.issue ?? 'denied';
+        dispatchMic({ type: 'fail', issue });
         // Actionable notice + retry; desktop Chrome gets the real
-        // chrome://settings path, iPhone gets the Safari path.
-        dispatchMic({ type: 'fail', issue: probe.issue ?? 'denied' });
+        // chrome://settings path, iPhone gets the Safari path. The raw detail
+        // is recorded beside it so the notice can name the failing layer.
+        setMicDetail(probe.detail ?? formatMicDetail('permission-probe', probe.errorName || issue));
         return;
       }
       try {
         if (!isMicLive(micStateRef.current)) await beginVoiceMode();
       } catch {
+        setMicDetail(formatMicDetail('recognizer-direct', 'threw'));
         dispatchMic({ type: 'fail', issue: 'error' });
       }
     })();
@@ -3310,6 +3340,15 @@ export default function ChatPanel({
               ))}
             </ol>
           )}
+          {micDetail ? (
+            <p
+              data-testid="mic-detail"
+              data-mic-detail={micDetail}
+              className="mt-1 break-words text-[10px] leading-tight text-amber-50/45"
+            >
+              {micDetail}
+            </p>
+          ) : null}
           <div className="mt-2 flex flex-wrap gap-2">
             {micCopy.retry && (
               <button

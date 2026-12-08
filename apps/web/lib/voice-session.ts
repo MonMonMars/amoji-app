@@ -175,7 +175,26 @@ export function tryBeginCapture(kind: CaptureKind, owner: string): CaptureLease 
   return lease;
 }
 
-/** The audio options every path asks for, in one place. */
+/**
+ * The plainest possible audio request: the device default, nothing tuned.
+ *
+ * WHY THIS IS THE DEFAULT (owner 2026-12-08, `.382` shipped and the phone still
+ * said "that was a temporary failure, not a block"):
+ *
+ * `echoCancellation` / `noiseSuppression` / `autoGainControl` are exactly the
+ * three toggles that throw `OverconstrainedError` on some iOS configurations —
+ * especially when the page's `AVAudioSession` is already in `playAndRecord`, or
+ * on a Bluetooth route. The old default asked for all three on every capture,
+ * so a rejected *constraint* was reported as the gate's catch-all `error` and
+ * the raw `DOMException.name` was thrown away. Asking for nothing is the only
+ * request a browser cannot over-constrain.
+ */
+export const MIC_PLAIN_CONSTRAINTS: MediaStreamConstraints = { audio: true };
+
+/**
+ * The tuned options. NEVER the first thing asked for: only the engine's
+ * `recorder-tuned` rung uses them, after a plain attempt has failed.
+ */
 export const MIC_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
   echoCancellation: true,
   noiseSuppression: true,
@@ -189,10 +208,14 @@ export const MIC_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
  * task, never after an `await`, because WebKit ties the permission prompt and
  * the session activation to the user gesture. Callers must not `await`
  * anything before calling this.
+ *
+ * The default is the PLAIN request (`{ audio: true }`). A caller that wants
+ * the tuned toggles must name them and must be prepared for
+ * `OverconstrainedError` — see `MIC_PLAIN_CONSTRAINTS`.
  */
 export function requestCaptureStream(
   lease: CaptureLease,
-  constraints?: MediaStreamConstraints,
+  constraints: MediaStreamConstraints = MIC_PLAIN_CONSTRAINTS,
 ): Promise<MediaStream> {
   assertLiveLease(lease, lease.kind);
   const md = (typeof navigator !== 'undefined' ? navigator : null) as
@@ -205,7 +228,7 @@ export function requestCaptureStream(
     err.name = 'NotSupportedError';
     return Promise.reject(err);
   }
-  return gum.call(devices, constraints ?? { audio: MIC_AUDIO_CONSTRAINTS });
+  return gum.call(devices, constraints);
 }
 
 /* ------------------------------------------------------------------ *
