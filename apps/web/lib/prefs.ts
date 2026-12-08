@@ -369,6 +369,9 @@ export type StrKey =
   // r2026-11-29.314 — the rest of the male Edge pool (more voices per language).
   | 'voiceNeuralYunxi' | 'voiceNeuralYunyang' | 'voiceNeuralYunxia'
   | 'voiceNeuralChristopher' | 'voiceNeuralEric' | 'voiceNeuralRyan' | 'voiceNeuralSam'
+  // 2026-12-07 — the one relay FEMALE button (Mandarin, Xiaoyi). Named after
+  // the speaker like the male rows, so the owner can tell who is talking.
+  | 'voiceNeuralXiaoyi'
   | 'voiceRelayMales' | 'voiceRelayOff'
   // Honest device limit: the OS has fewer voices than the row has buttons.
   | 'voiceDeviceShared' | 'voiceDeviceSharedNote'
@@ -576,6 +579,7 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   voiceNeuralEric: { en: 'Eric', yue: '艾力', zh: '埃里克', ja: 'エリック' },
   voiceNeuralRyan: { en: 'Ryan', yue: '萊恩', zh: '瑞安', ja: 'ライアン' },
   voiceNeuralSam: { en: 'Sam', yue: '森', zh: '山姆', ja: 'サム' },
+  voiceNeuralXiaoyi: { en: 'Xiaoyi', yue: '曉伊', zh: '晓伊', ja: 'シャオイー' },
   voiceRelayMales: {
     en: 'Male neural voices · relay',
     yue: '男聲 · 神經語音（中繼）',

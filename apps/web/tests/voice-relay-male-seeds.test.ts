@@ -110,12 +110,10 @@ describe('male seeds name real Edge male voices', () => {
 describe('the relay gate decides whether a male button exists at all', () => {
   it('offers the male buttons while the relay is configured', () => {
     expect(edgeRelayAvailable()).toBe(true);
-    // Numbering continues after that language's Google speakers. 2026-12-02
-    // added a reachable second Cantonese female (HiuGaai, verified to
-    // synthesise different audio through the voice proxy), so the yue male
-    // starts at #3. Japanese has no second female in the free pool (Aoi/Mayu
-    // 502 "Unsupported voice"), so ja stays at #2.
-    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 3, zh: 3, ja: 2, en: 4 };
+    // Numbering continues after that language's Google speakers, and (2026-12-07)
+    // after the one relay FEMALE seed too: Mandarin is #1 #2 female, #3 Xiaoyi,
+    // so its three men are #4–#6.
+    const nextN: Record<(typeof LOCALES)[number], number> = { yue: 3, zh: 4, ja: 2, en: 4 };
     const counts: Record<(typeof LOCALES)[number], number> = { yue: 1, zh: 3, ja: 1, en: 3 };
     for (const locale of LOCALES) {
       const buttons = selectRelayVoiceButtons(locale);

@@ -205,6 +205,7 @@ Many remote branches (`origin/cursor/card-voice-*`, `voice-*`, `gtts-*`) are **h
 | GitHub | #528 #529 #547 #555 landed; #531 #533 #521 still open (docs/hold) |
 | Manifest | `node` count 522 entries |
 | 2026-11-22 (r284) | Cantonese limited to WanLung/HiuMaan/HiuGaai; OS fallback Sin-ji/Sin-ju + generic Female/Male kept; 218-row catalogue annotations updated; new `yue-three-voice.test.ts`; `APP_REVISION` **r2026-11-19.284** — merged to `main` at `9cda0774` (#561) |
+| 2026-12-07 | **Edge catalogue audit + one Mandarin female button.** Every Edge id in the owner's 606-row TTS catalogue (`D:\GrokBot_Files\libraries\tts-voices\tts-voices-catalog.html`) was POSTed to the live relay; full report is kept outside the repo at `C:\Users\User\tts-audit-2026-12-07.md`. Only one reachable id closed a gap the owner can hear: `zh-CN-XiaoyiNeural` (HTTP 200 `audio/mpeg`, 21888 B / 3.648 s) — now a picker/select-board button with her own `edge:` id, so Mandarin has three distinct females (Xiaoxiao, HsiaoChen, Xiaoyi). `zh-TW-HsiaoYu`, `zh-CN-liaoning-Xiaobei`, `zh-CN-shaanxi-Xiaoni` and the 36 reachable English extras were deliberately **not** added (ceiling is 3 per gender; more would repeat the "many buttons, one sound" complaint). `en-IN-PrabhatNeural` flipped to `shipping: false` — the relay rejects it (502 / `upstream closed 1006`, 4 attempts), so it can never become a silent button. |
 | — historical 2026-11-18 — | `origin/main` was r237; audio PRs #528/#529 then open |
 
 *Maintainers: bump **Generated** date when re-auditing after the next revision train.*

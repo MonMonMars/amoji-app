@@ -2211,12 +2211,11 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Remains:** owner phone check — tap **1, 2, 3** (the sung take must start within a second or
   two, no intro wait), **4, 5, 6, 7** (music must be clearly audible; the row says Mixkit is
   blocked and names the bundled stand-in), and **8–18** (her body dances, the chip says dance only,
-  no music — that is by design, not a failure). **Merged is not done** until a `ROW: J-053 …
-  DEVICE: …` line exists in `docs/PHONE_SMOKE.md`. **Numbering note:** `J-052` is claimed by ten
-  unmerged branches (`shy-hand-drag`, `gate-fix2`, `idle-roles-rails`, `ios-audio`,
-  `joke-fallback`, `no-stale-cache`, `poke-voice-resume`, `stale-prefs`, `voice-dedupe`,
-  `zh-voice-xiaoyi`); this row therefore uses **J-053** and the ledger contiguity guard reports
-  the J-052 gap until one of them lands. No existing row was edited, deleted or renumbered.
+  no music — that is by design, not a failure). **Merged is not done** until a `ROW: J-055 …
+  DEVICE: …` line exists in `docs/PHONE_SMOKE.md`. **Numbering note:** ten unmerged branches had
+  each claimed `J-052`; the ship round landed them together and renumbered its rows contiguously
+  from `J-052` (this row is **J-055**), so no gap remains. No existing row was edited, deleted or
+  renumbered.
 
 ---
 
@@ -2355,6 +2354,74 @@ This table is a regenerated index, not the record. The numbered rows below are p
   sound different, and with the relay off the second Cantonese woman must disappear rather than
   repeat the first. **Merged is not done** until a `ROW: J-052 … DEVICE: …` line exists in
   `docs/PHONE_SMOKE.md`.
+
+### J-058 — One more Mandarin female (Xiaoyi), and Prabhat stops claiming to ship
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** “you have few female voice buttons, but many voice are the same. Please don't use the
+  Same voice in different voice buttons.” + “Can give me more voice if available” —
+  `docs/USER_PRODUCT_BIBLE.md`, rule 3. This row is exactly that pair of asks: one genuinely new
+  female, and no button that is another button's voice.
+- **What was wrong:** the owner's 606-row TTS catalogue lists 63 Edge ids; 58 were marked
+  `shipping: true`, yet only 16 ever became a picker button. The gap was never a missing engine —
+  it was an unread catalogue. Two of the 58 cannot speak at all (`zh-TW-YunJheNeural`,
+  `en-IN-PrabhatNeural` both 502 / `upstream closed 1006` on 4 attempts each), and
+  `en-IN-PrabhatNeural` was still flagged `shipping: true`.
+- **Chosen:** ONE new button, `zh-CN-XiaoyiNeural` (Mandarin female, 21 888 B / 3.648 s, HTTP 200
+  `audio/mpeg` on the live relay). She is the only reachable id that fills a gap the owner can
+  hear: Mandarin goes 2F → 3F (Xiaoxiao `zh-CN` gTTS, HsiaoChen `zh-TW` gTTS, Xiaoyi neural), which
+  is the 3-per-gender ceiling. Deliberately **declined**: `zh-TW-HsiaoYuNeural`,
+  `zh-CN-liaoning-XiaobeiNeural`, `zh-CN-shaanxi-XiaoniNeural` (would be a 4th Mandarin woman, past
+  the ceiling, and the provincial ids are accent variants of the same short read) and all 36
+  reachable English extras (English already 3F/3M; the `*MultilingualNeural` ones are the same
+  people). More buttons on ~the same sound is the complaint the owner has made three times.
+- **Changed:** `apps/web/lib/voice-catalog.ts` (Xiaoyi note now states it is the picker's third
+  Mandarin female button and records the probe; `en-IN-PrabhatNeural` → `shipping: false` with the
+  502 reason). `apps/web/lib/voice-capability.ts` (`RELAY_FEMALE_SEEDS` +
+  `allRelayFemaleChoices` / `relayFemaleChoicesFor` / `relayFemaleChoiceById` / `relayFemaleCount`;
+  `zh` ceiling 3F + 3M; male relay numbering now offsets after the female relay slot, so Yunjian /
+  Yunxi / Yunyang stay `#4`–`#6` and do not collide with Xiaoyi's `#3`).
+  `apps/web/lib/tts-button-registry.ts` (`buttonCannotUseGtts` is true for a female Edge choice;
+  `deliveredButtonTier` withholds a female Edge button without a healthy relay; new
+  `selectRelayFemaleButtons` / `relayFemaleUnavailableReason`; `pickerEdgeVoiceIds` includes her).
+  `apps/web/lib/voice-picks.ts` (`pinTarget` keeps her pin `gender: 'female'` across a breaker
+  cooldown instead of degrading to the male default). `apps/web/components/VoicePicker.tsx` and
+  `apps/web/components/TtsVoiceRow.tsx` (she renders in the female grid and the select-board female
+  row; the male-unavailable note no longer speaks for her). `apps/web/lib/prefs.ts` adds only the
+  `voiceNeuralXiaoyi` string key and its four labels (`Xiaoyi` / 曉伊 / 晓伊 / シャオイー).
+  `docs/VOICE_SOUND_INVENTORY.md` audit-log row. Ledger row `J-058`.
+- **Her own speaker, not a shared tier (rule 3):** `edgeChoiceId('zh-CN-XiaoyiNeural')` =
+  `edge:zh-CN-XiaoyiNeural` is her only id, and `buttonCannotUseGtts` returns true for it, so
+  `freeVoiceHops` returns Edge alone — the chain cannot fall through to `tl=zh-CN`, which is
+  Xiaoxiao's Google speaker, nor to a device voice shared with the two gTTS women. With the relay
+  unusable the picker/select row withholds her (`deliveredButtonTier = 'withheld'`) and the chat
+  path reports `voiceUnavailable`, so she disappears instead of borrowing another woman's voice.
+  Frozen render `b89e4d0e…` sits 0.670 fingerprint distance from both `gtts:zh-CN` and
+  `gtts:zh-TW` (the distinctness floor is 0.12).
+- **Evidence:** audit is outside the repo at `C:\Users\User\tts-audit-2026-12-07.md` (byte counts,
+  durations, md5s for all 63 ids; catalogue `D:\GrokBot_Files\libraries\tts-voices\tts-voices-catalog.html`).
+  `npx tsc --noEmit` = exit 0. Full `npm test -- --run` in the worktree = **503 passed + 1 failed of
+  504 files, 4016 passed, 8 skipped** — the single failure is the known parallel-load flake
+  `tests/ambient-no-hum.test.ts` (teardown), green 10/10 when re-run alone. The whole `tests/voice*`
+  set = **40 files / 359 tests green**. `node scripts/check-repo-hygiene.mjs` = ok (45 tracked
+  package paths, no junctions); `npx vitest run tests/owner-job-ledger.test.ts` = green. New
+  `tests/voice-zh-xiaoyi-picker.test.ts` (10) pins: exactly one relay female seed, exactly one more
+  distinct Mandarin female button, reachable by her own id and surviving as the pin, neural-only (no
+  gTTS hop), ≥0.12 from both gTTS women, the declined ids absent from the picker, `TTS-124` /
+  `en-IN-PrabhatNeural` not auditionable, and the Settings grid + select row both rendering her.
+  No regression in the batch contracts (18-entry music rail, poke chips 2–12 with no 13 and no
+  `CMA00354`, body poke chip 2, weather location first, chest spring clamp, phrase wheel, 1-in-5
+  cadence) — all re-verified by the full run.
+- **Ship state:** `cursor/zh-voice-xiaoyi-0340-0eac` off `origin/cursor/voice-dedupe-0340-0eac`
+  (`7b5d23a5`) — branched from the dedupe branch, not main, because both touch the same chain and
+  registry. `gh` is unauthenticated (exit 4), so no PR. Batch revision `r2026-12-07.379` untouched in
+  all three stamps; the cache agent owns this round's single bump.
+- **Remains:** owner check on a real phone — Settings → Voice → 中文 (yue UI), tap **曉伊**, then
+  **國語** and **台灣國語**: three different women must speak, and 曉伊 must not be 國語 with a
+  different label. Also confirm 曉伊 still appears after a reload (the relay must be reachable; with
+  it down she is hidden on purpose rather than replaced by a duplicate). **Merged is not done** until
+  a `ROW: J-058 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
 
 ---
 

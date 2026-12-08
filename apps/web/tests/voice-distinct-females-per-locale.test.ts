@@ -49,6 +49,7 @@ import {
 } from '../lib/voice-capability';
 import {
   pickerEdgeVoiceIds,
+  selectRelayFemaleButtons,
   selectRelayVoiceButtons,
   selectTtsButtons,
 } from '../lib/tts-button-registry';
@@ -65,14 +66,15 @@ import { resetVoicePicks, saveVoicePick, voicePickFor } from '../lib/voice-picks
 const LOCALES: readonly VoiceLocale[] = ['yue', 'zh', 'ja', 'en'];
 
 /**
- * Distinct female voices the free pool really serves, as a MINIMUM: catalogue
+ * Distinct female voices the picker really serves, as a MINIMUM: catalogue
  * rows that are not picker buttons can add more (Mandarin's Xiaobei/Xiaoni/
- * Xiaoyi/HsiaoYu auditions, English's regional extras). Japanese is 1 on
- * purpose: Aoi/Mayu answer 502 "Unsupported voice" (probed 2026-12-02), and a
- * refused id would just replay Nanami. Raised only with a probe that proves
- * the second speaker returns audio.
+ * HsiaoYu auditions, English's regional extras). Mandarin is 3 from
+ * 2026-12-07: zh-CN (Xiaoxiao), zh-TW (HsiaoChen) and Xiaoyi on her own relay
+ * id. Japanese is 1 on purpose: Aoi/Mayu answer 502 "Unsupported voice"
+ * (probed 2026-12-02), and a refused id would just replay Nanami. Raised only
+ * with a probe that proves the extra speaker returns audio.
  */
-const REACHABLE_FEMALES: Record<VoiceLocale, number> = { yue: 2, zh: 2, ja: 1, en: 3 };
+const REACHABLE_FEMALES: Record<VoiceLocale, number> = { yue: 2, zh: 3, ja: 1, en: 3 };
 
 interface TapButton {
   id: string;
@@ -103,6 +105,14 @@ function tapButtons(locale: VoiceLocale): TapButton[] {
     edgeVoiceId: b.edgeVoiceId,
     surface: 'relay' as const,
   }));
+  // The ONE relay female seed (Xiaoyi) is a picker button too, and must be in
+  // the duplicate check or it could silently become Xiaoxiao's second label.
+  const relayFemale = selectRelayFemaleButtons(locale).map((b) => ({
+    id: `relay-f:${b.id}`,
+    gender: b.deliveryGender,
+    edgeVoiceId: b.edgeVoiceId,
+    surface: 'relay' as const,
+  }));
   const offered = pickerEdgeVoiceIds(locale);
   const catalogue = ttsAppPicksForLocale(locale)
     .filter((row) => ttsAppPickHasAudition(row, offered))
@@ -112,7 +122,7 @@ function tapButtons(locale: VoiceLocale): TapButton[] {
       edgeVoiceId: row.edgeVoiceId!,
       surface: 'catalogue' as const,
     }));
-  return [...picker, ...relay, ...catalogue];
+  return [...picker, ...relay, ...relayFemale, ...catalogue];
 }
 
 function resolved(locale: VoiceLocale, button: TapButton): string {

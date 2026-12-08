@@ -41,6 +41,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   distinctHostedButtons,
+  selectRelayFemaleButtons,
   selectRelayVoiceButtons,
   type RelayVoiceButton,
   type TtsButtonVoice,
@@ -117,6 +118,8 @@ export default function TtsVoiceRow({
   }).omitted);
   const buttons: Array<TtsButtonVoice | RelayVoiceButton> = [
     ...distinctHostedButtons(lang, relayUp),
+    // Relay female (Xiaoyi) sits with the female voices; relay males after it.
+    ...selectRelayFemaleButtons(lang),
     ...selectRelayVoiceButtons(lang),
   ].filter((button) => !omitted.has(button.id));
   // Contiguous 1..N numbers over exactly the buttons above (`lib/voice-rail`).
@@ -143,7 +146,9 @@ export default function TtsVoiceRow({
   const ceiling = freeTierCeiling(lang);
   const limitNote = showsFreeTierLimitNote(lang);
   const canAdd = voiceAddRemaining(lang) > 0;
-  const unplayable = buttons.some((b) => b.engine === 'edge' && b.unavailableReason);
+  const unplayable = buttons.some(
+    (b) => b.engine === 'edge' && b.deliveryGender === 'male' && b.unavailableReason,
+  );
 
   const onTap = (button: TtsButtonVoice | RelayVoiceButton) => {
     setRev((n) => n + 1);

@@ -30,6 +30,7 @@
 // a male device voice can carry the line. See effectiveVoiceChoice().
 
 import {
+  RELAY_FEMALE_SEEDS,
   RELAY_MALE_SEEDS,
   edgeChoiceId,
   isVoiceLocale,
@@ -89,6 +90,14 @@ function pinTarget(id: string | null | undefined): PinTarget | undefined {
   for (const seed of RELAY_MALE_SEEDS) {
     if (edgeChoiceId(seed.edgeVoiceId) === resolved) {
       return { id: resolved, locale: seed.locale, gender: 'male' };
+    }
+  }
+  // Same identity rule for the relay FEMALE seed (Xiaoyi): `voiceChoiceById`
+  // only answers while a relay is configured, but a stored pin must survive a
+  // cooldown — otherwise the picker would silently reassign her to Xiaoxiao.
+  for (const seed of RELAY_FEMALE_SEEDS) {
+    if (edgeChoiceId(seed.edgeVoiceId) === resolved) {
+      return { id: resolved, locale: seed.locale, gender: 'female' };
     }
   }
   return undefined;

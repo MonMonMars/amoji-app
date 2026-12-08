@@ -52,7 +52,7 @@ export const VOICE_CATALOG: readonly VoiceOption[] = [
   { locale: 'yue', engine: 'canto-nano', gender: 'male', id: 'canto-tts-nano', shipping: false, license: 'not bundled', latency: 'mid', notes: 'Not in repo. Same skip as the female row.' },
 
   { locale: 'zh', engine: 'edge', gender: 'female', id: 'zh-CN-XiaoxiaoNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Default Mandarin female.' },
-  { locale: 'zh', engine: 'edge', gender: 'female', id: 'zh-CN-XiaoyiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Second Mandarin female.' },
+  { locale: 'zh', engine: 'edge', gender: 'female', id: 'zh-CN-XiaoyiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Second Mandarin female — now the picker\'s third Mandarin female button, on her own relay speaker (21888 B / 3.648 s, 2026-12-07 probe).' },
   { locale: 'zh', engine: 'edge', gender: 'male', id: 'zh-CN-YunjianNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Default Mandarin male.' },
   { locale: 'zh', engine: 'edge', gender: 'male', id: 'zh-CN-YunxiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Mandarin male peer.' },
   { locale: 'zh', engine: 'edge', gender: 'male', id: 'zh-CN-YunyangNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Mandarin male, clearer enunciation.' },
@@ -116,7 +116,11 @@ export const VOICE_CATALOG: readonly VoiceOption[] = [
   { locale: 'en', engine: 'edge', gender: 'male', id: 'en-AU-WilliamMultilingualNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Australian male. Only William; not a twin of a US voice.' },
   { locale: 'en', engine: 'edge', gender: 'male', id: 'en-GB-ThomasNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'British male peer.' },
   { locale: 'en', engine: 'edge', gender: 'male', id: 'en-IE-ConnorNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Irish male.' },
-  { locale: 'en', engine: 'edge', gender: 'male', id: 'en-IN-PrabhatNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Indian English male.' },
+  // 2026-12-07 audit: the relay rejects this id — 502, `upstream closed 1006`,
+  // on 4 attempts. A `shipping: true` row here would let a button name a voice
+  // the endpoint refuses (and fall back to the locale default). No button names
+  // it; the flag is now honest so one never can.
+  { locale: 'en', engine: 'edge', gender: 'male', id: 'en-IN-PrabhatNeural', shipping: false, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Indian English male. Not served by the free read-aloud pool (502 / upstream closed 1006, 4 attempts, 2026-12-07) — not a button.' },
   { locale: 'en', engine: 'edge', gender: 'male', id: 'en-CA-LiamNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Canadian male.' },
   { locale: 'en', engine: 'edge', gender: 'male', id: 'en-NZ-MitchellNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'New Zealand male.' },
   { locale: 'en', engine: 'edge', gender: 'male', id: 'en-SG-WayneNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Singapore male.' },

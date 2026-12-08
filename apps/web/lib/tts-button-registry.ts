@@ -16,10 +16,13 @@ import { type VoiceLocale } from './voice-catalog';
 import { maleChoiceUnavailableReason } from './male-voice-route';
 import {
   VOICE_CHOICES,
+  allRelayFemaleChoices,
   allRelayMaleChoices,
   distinctSpeakerCount,
   distinctVoiceCount,
+  edgeRelayAvailable,
   engineIsOffered,
+  relayFemaleChoicesFor,
   voiceChoiceById,
   voiceChoicesFor,
   type VoiceChoice,
@@ -165,8 +168,13 @@ export function buttonCannotUseGtts(
 ): boolean {
   const choice = voiceChoiceById(choiceId);
   if (!choice || choice.locale !== locale) return false;
-  // An Edge/male choice is never spoken by the MP3 tier at all.
-  if (choice.engine === 'edge') return false;
+  // A MALE Edge choice is never spoken by the MP3 tier either, but it has its
+  // own route (Edge → installed male device voice) and that is decided in
+  // male-voice-route. A FEMALE Edge choice (Xiaoyi) has NO honest fallback:
+  // every gTTS `tl` this app ships is already owned by a female grid button in
+  // the same language (zh-CN by Xiaoxiao), so the MP3 tier would be that other
+  // woman under this label. Edge is her only tier — rule 3, fail closed.
+  if (choice.engine === 'edge') return choice.deliveryGender === 'female';
   if (!choice.edgeVoiceId) return false;
   if (!gttsSpeakerIsShared(locale, choice.tl)) return false;
   return gttsSpeakerOwnerId(locale, choice.tl) !== choice.id;
@@ -197,7 +205,16 @@ export function deliveredButtonTier(
 ): ButtonDeliveryTier {
   const choice = voiceChoiceById(choiceId);
   if (!choice) return 'withheld';
-  if (choice.engine === 'edge' || (choice.id ?? '').startsWith('edge:')) return 'edge';
+  if (choice.engine === 'edge' || (choice.id ?? '').startsWith('edge:')) {
+    // A male Edge button falls back to an installed male device voice (see
+    // male-voice-route). A FEMALE Edge button has no honest fallback: the
+    // device voice is shared with the buttons it would duplicate, so without a
+    // relay she is withheld rather than borrowed from another woman's row.
+    if (choice.engine === 'edge' && choice.deliveryGender === 'female') {
+      return relayHealthy ? 'edge' : 'withheld';
+    }
+    return 'edge';
+  }
   if (!buttonCannotUseGtts(locale, choice.id)) return 'gtts';
   return relayHealthy ? 'edge' : 'withheld';
 }
@@ -242,28 +259,29 @@ export function distinctHostedButtons(
  */
 export function pickerEdgeVoiceIds(locale: VoiceLocale): ReadonlySet<string> {
   return new Set(
-    [...selectTtsButtons(locale), ...selectRelayVoiceButtons(locale)].map((button) => button.edgeVoiceId),
+    [
+      ...selectTtsButtons(locale),
+      ...selectRelayFemaleButtons(locale),
+      ...selectRelayVoiceButtons(locale),
+    ].map((button) => button.edgeVoiceId),
   );
 }
 
 /**
- * Relay male buttons (Edge neural, gated on the TTS relay).
- *
- * Kept OUT of {@link selectTtsButtons} on purpose. That list is the honest
- * gTTS catalogue — every row is a Google `tl` speaker — and the audit tests
- * pin it to exactly those speakers. A male Edge voice is a different engine
- * with its own gate, so it gets its own selector instead of quietly widening
- * the gTTS contract. Empty whenever the relay is not CONFIGURED, which is what
- * keeps a static export with no relay from showing a silent male button. Each
- * button carries `unavailableReason` when neither the relay nor an installed
- * male device voice can speak it right now (breaker open on a PC with no
- * male OS voice) — the row disables it instead of offering a dead option.
+ * Edge neural buttons carried by the TTS relay: the male rows plus the one
+ * female seed (Xiaoyi). Kept OUT of {@link selectTtsButtons} on purpose — that
+ * list is the honest gTTS catalogue, every row a Google `tl` speaker. An Edge
+ * speaker is a different engine with its own gate, so it gets its own selector
+ * instead of quietly widening the gTTS contract. Empty whenever the relay is not
+ * CONFIGURED, which is what keeps a static export with no relay from showing a
+ * silent button. Each button carries `unavailableReason` when neither the relay
+ * nor an installed device voice can speak it right now.
  */
 export interface RelayVoiceButton extends Omit<TtsButtonVoice, 'engine' | 'tl' | 'edgeVoiceId'> {
   engine: 'edge';
   /** Edge neural short name; the actual speaker selector on the relay. */
   edgeVoiceId: string;
-  /** Non-null when this button cannot produce a MALE sound right now. */
+  /** Non-null when this button cannot produce its own speaker's sound right now. */
   unavailableReason?: string | null;
 }
 
@@ -280,6 +298,37 @@ export function selectRelayVoiceButtons(locale?: VoiceLocale): readonly RelayVoi
     n: choice.n,
     shipping: true as const,
     unavailableReason: maleChoiceUnavailableReason(choice.locale),
+  }));
+}
+
+/**
+ * Relay FEMALE buttons (Edge neural, gated on the TTS relay) — currently the one
+ * Mandarin seed, Xiaoyi.
+ *
+ * She must reach her own relay speaker and nothing else: her gTTS handle is
+ * `zh-CN`, which Xiaoxiao's button already owns, so `buttonCannotUseGtts` marks
+ * her neural-only and the chain fails closed instead of playing Xiaoxiao.
+ * `unavailableReason` is set when the relay is configured but not usable right
+ * now (breaker open), because unlike a male button she has no device-voice
+ * fallback that would not duplicate another button.
+ */
+export function relayFemaleUnavailableReason(): string | null {
+  return edgeRelayAvailable() ? null : 'needs the neural relay';
+}
+
+export function selectRelayFemaleButtons(locale?: VoiceLocale): readonly RelayVoiceButton[] {
+  const choices = locale ? relayFemaleChoicesFor(locale) : allRelayFemaleChoices();
+  return choices.map((choice) => ({
+    id: choice.id,
+    engine: 'edge' as const,
+    locale: choice.locale,
+    edgeVoiceId: choice.edgeVoiceId!,
+    deliveryGender: choice.deliveryGender,
+    pitchTier: choice.pitchTier,
+    labelKey: choice.labelKey,
+    n: choice.n,
+    shipping: true as const,
+    unavailableReason: relayFemaleUnavailableReason(),
   }));
 }
 
