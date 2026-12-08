@@ -12,14 +12,20 @@ describe("TtsVoiceRow group parity with VoicePicker", () => {
     expect(row).toContain("t(lang, 'chooseVoice')");
   });
 
-  it("labels the show-all toggle beside aria-pressed", () => {
-    expect(row).toContain("aria-pressed={showAll}");
-    expect(row).toContain("aria-label={showAll ? t(lang, 'voiceThisLanguage') : t(lang, 'voiceShowAll')}");
+  it("marks the active pin per locale+gender without a show-all toggle", () => {
+    // Owner 2026-12-08: the rail shows the chosen language only (the language
+    // fan is the language picker), so there is no show-all toggle — and no
+    // `aria-pressed={showAll}` left behind. The pin is per (locale, gender)
+    // since v2, so the mark resolves for the chip's own slot.
+    expect(row).not.toContain('showAll');
+    expect(row).toContain('activeIdFor');
+    expect(row).toContain('activeIdFor(button.locale, button.deliveryGender)');
+    expect(row).toContain('aria-pressed={selected}');
   });
 
   it("highlights the active pin per locale in show-all (not only the current lang)", () => {
     expect(row).toContain("activeIdFor");
-    expect(row).toContain("activeIdFor(button.locale)");
+    expect(row).toContain("activeIdFor(button.locale, button.deliveryGender)");
     expect(row).not.toMatch(/button\.locale === lang && button\.id === activeId/);
   });
 });

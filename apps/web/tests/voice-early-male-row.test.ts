@@ -11,17 +11,20 @@ describe('early splash audio unlock + honest voice row (Mon voice queue)', () =>
     expect(splash).toContain('<EarlyAudioUnlock />');
   });
 
-  it('keeps the select TTS row in one shared grid with no inner scroller', () => {
+  it('keeps the select TTS rail in one numbered grid that scrolls as its own column', () => {
+    // Owner 2026-12-08: the buttons must be unboxed into a scrollable side
+    // rail. The board still owns the only PAGE scroller; the rail owns its own
+    // 40–44 px column (the same metrics as the chat rails), so this is a real
+    // scroller now — but still not a cramped `max-h-[12rem]` inner box.
     expect(row).toContain('data-testid="tts-voice-grid"');
-    // Mon: no inner scrollbar — the select board owns the only vertical scroller.
+    expect(row).toContain('overflow-y-auto');
     expect(row).not.toContain('max-h-[12rem]');
-    expect(row).not.toContain('overflow-y-auto');
     // Every real voice the language has is shown, with no gender sub-headings:
     // the live voices are not gendered, so a male/female split would label a
     // difference the audio does not have.
-    // Still every real voice in the row, but the row is now TRIMMED to one
-    // button per speaker: a duplicate Google `tl` speaker, or a speaker the
-    // device can only produce once, is ABSENT rather than annotated.
+    // Still every real voice in the rail, but the row is TRIMMED to one button
+    // per speaker: a duplicate Google `tl` speaker, or a speaker the device can
+    // only produce once, is ABSENT rather than annotated.
     expect(row).toContain('distinctHostedButtons(lang, relayUp)');
     expect(row).toContain('planRenderedRow');
     expect(row).toContain('deviceVoices');

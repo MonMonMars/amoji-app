@@ -19,7 +19,9 @@ describe('TtsVoiceRow a11y + honesty', () => {
   });
 
   it('keeps voice option chips labeled + pressed', () => {
-    expect(row).toContain('aria-label={numLabel}');
+    // The label now comes from the shared rail builder (`entry.full`): number,
+    // region, source gender and tier — the same facts `numLabel` carried.
+    expect(row).toContain('aria-label={showDev ? `${mark} ${entry.full}` : entry.full}');
     expect(row).toContain('aria-pressed={selected}');
   });
 

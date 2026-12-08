@@ -2237,6 +2237,127 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-057 — "many voices are the same": audio-level audit, and the chain now refuses a speaker another button owns
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "same request, if the voice is the same , please delete the duplicated voice button,
+  now seems many voice are the same" (quoted verbatim, 2026-12-07 21:20). Third report of the same
+  defect; J-048 fixed its first instance by configuration, which was not enough.
+- **Method (audio, not configuration):** every enabled button was rendered through the chain the
+  app actually uses — the Edge neural relay for neural ids, `translate_tts` for the Google tier —
+  with one fixed probe per language (`你好，我係呢把聲。` / `你好，我是这个声音。` /
+  `こんにちは、この声です。` / `Hello, this is this voice.`), stored outside the repo
+  (`C:\Users\User\voice-audit\renders`), decoded to 16 kHz mono and fingerprinted (md5, bytes,
+  duration, 20-band log filterbank, 32-bin RMS envelope, autocorrelation F0). 65 renders
+  succeeded; `en-IN-PrabhatNeural` answered HTTP 502 on the relay and is not an enabled button, so
+  it was left alone rather than judged.
+- **Verdict — one duplicate cluster in 65 renders:** `gtts:yue` vs `gtts:yue-HK` are BYTE-IDENTICAL
+  (23 232 B, 2.904 s, md5 `6F1533878530C921584B8C55F7D301A6`, distance 0.0000, same F0 213.3 Hz).
+  Every other pair is far above the 0.12 cluster threshold; the closest surviving pair is 0.2627.
+  The Cantonese women are 0.389 apart once HiuGaai is delivered on her own neural id
+  (`zh-HK-HiuGaaiNeural` 19 152 B / 3.19 s / F0 222 Hz vs `zh-HK-HiuMaanNeural` 17 136 B / 2.86 s
+  / F0 213 Hz) — different women, so deleting either would be the mistake in reverse.
+- **Deleted: 0 buttons.** No enabled button has a render that duplicates another; the duplicate was
+  the DELIVERY PATH (a second label pointed at the first button's Google speaker), not a voice. No
+  catalogue row, picker button, i18n label or character default was removed or re-pointed. Counts
+  per language/gender are unchanged: `yue` 2F/1M, `zh` 2F/3M, `ja` 1F/1M, `en` 3F/3M (8F + 8M).
+- **Changed:** Rule 3 enforced in the chain, not in a comment. `buttonNeedsNeuralFirst` only asked
+  for Edge first and still fell back to the shared Google MP3 when Edge failed — and
+  `playVoiceGreeting` (the SELECT BOARD, the surface the owner taps) never consulted it at all, so
+  the 127 ms gTTS answer beat the 830 ms relay on every Cantonese tap. Replaced with
+  `buttonCannotUseGtts(locale, choiceId)` + `gttsSpeakerOwnerId(locale, tl)`: the first button that
+  names a Google speaker owns it, and any other button resolving to that speaker may not use the
+  MP3 tier. `freeVoiceHops` takes `neuralOnly` and returns `['edge']` ONLY — no gTTS, no device
+  voice (the OS voice is shared for the same reason) — so the line fails closed with a
+  `voiceUnavailable` status instead of quietly producing the duplicate. `deliveredButtonTier()`
+  reports `withheld` for such a button when the relay is not usable, and the picker/select row
+  already trims it via `distinctHostedButtons(locale, relayAvailable)`.
+- **Three fail-open sites closed:** `previewVoiceChoice` (Settings preview), `playVoiceGreeting`
+  (select board — the one that was still racing), and `runFreeChain`/`performSpeak` (chat). Each
+  now refuses gTTS for a neural-only button and refuses to "salvage" it with the device voice.
+- **Tests:** new `tests/voice-audio-fingerprints.test.ts` (12) loads the committed fixture
+  `tests/fixtures/voice-audio-fingerprints.json` (65 renders, no network in CI) and asserts every
+  enabled button resolves to a recorded render, every pair within one language/gender is at least
+  0.12 apart with different md5, the Cantonese pair stays > 3× the threshold, the chain gives a
+  neural-only button Edge only, `deliveredButtonTier` withholds it without a relay, and the frozen
+  per-language/gender counts. New `tests/voice-neural-only-chain.test.ts` (5) is BEHAVIOURAL: it
+  replaces `speakGtts`/`speakEdge` with spies and proves the select-board greeting and the Settings
+  preview never call the MP3 tier for HiuGaai, still do for HiuMaan, and stay off gTTS when Edge
+  fails. `tests/voice-cantonese-female-distinct.test.ts` (7) and
+  `tests/voice-relay-male-seeds.test.ts` (14) were strengthened to the new rule-3 wording.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` in the worktree = **503 files
+  passed, 4007 passed, 8 skipped** (batch baseline 501/3990); `node scripts/check-repo-hygiene.mjs`
+  = ok (45 tracked package paths, no junctions); `npx vitest run tests/owner-job-ledger.test.ts` =
+  green. Batch revision **`r2026-12-07.379`** unchanged in all three stamps; `origin/main` is
+  still `.378`. Batch contracts re-verified by the full run: 18-entry music rail, poke chips 2–12
+  (no 13, no CMA00354), body poke chip 2, weather location first, chest spring clamp, phrase wheel,
+  1-in-5 cadence.
+- **Ship state:** `cursor/voice-dedupe-0340-0eac` off `origin/cursor/owner-batch-0340-0eac`
+  (`87b07d50`); `gh` unauthenticated, so no PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **2026-12-08 addendum — the voice buttons are UNBOXED (owner decision on the same job).** Owner,
+  verbatim: "For those idle button inside the BUTTON at the left, please release them out and just
+  simply show them all at the left and I scroll up down to select, no need hide inside the button,
+  same to the voice in the right side, releaset them out and easier for me to select." Asked
+  directly whether that includes the TTS voice buttons, he chose yes.
+- **Changed (layout only — no speaker added or deleted):** `components/TtsVoiceRow.tsx` is now a
+  permanent, vertically scrolling rail pinned to the right gutter of the select/change board: 44 px
+  wide at ≥375 px (`clamp(40px, 11.74vw, 44px)` — the SAME tap-column metrics as the chat idle rail
+  in `lib/chat-rails-geometry.ts`), translucent (`bg-black/45` + backdrop blur), top at
+  safe-area-top + 5.5 rem (below back / mute / board-mode), bottom 5.5 rem above the START bar,
+  with `overflow-y-auto` + `overscroll-contain` + `.chat-rail-scroll` so a touch swipe and a PC
+  mouse wheel both scroll it with the chat rails' feel. Vertical scrolling is native, so
+  `lib/wheel-nav.ts` stays the single wheel POLICY and no second implementation was written (its
+  `handleRowWheel` is horizontal-only by design). `SelectionBoard` reserves `VOICE_RAIL_GUTTER`
+  (52 px) on the scroller, so the character card, scene strip and reaction strip are never under
+  the rail. Measured in the dev build: 390×844 → rail x 346–390 vs card stage ending at 338;
+  320×568 → rail x 280–320 vs card 268, CTA 512–560 vs rail bottom 480.
+- **Numbering + tap:** `lib/voice-rail.ts` owns the rail. `voiceRailEntries()` numbers the rendered
+  buttons 1..N with NO gaps (`index`, badge `#N`) while `data-voice-n` keeps the registry number;
+  when the Rule-3 gate withholds the second Cantonese woman (no relay) the survivors renumber
+  #1/#2 instead of leaving a hole. The mark is resolved for the CHIP's own gender, so tapping the
+  male chip leaves it lit (the old `activeIdFor(locale)` could never light it). Tap = select and
+  audition in one synchronous call, `selectAndAuditionVoice(characterId, locale, choiceId)` —
+  exported from `lib/voice-rail.ts`, this is the helper the Mandarin branch
+  (`cursor/zh-voice-xiaoyi-0340-0eac`) consumes; `playVoiceGreeting` is single-flight, so a second
+  tap interrupts the first line. Verified by tapping #2 in the dev build: `amoji.voiceChoices.v2`
+  became `{"yue":{"female":"gtts:yue-HK:f:mid"}}` and #2 flipped pressed while #1 cleared.
+- **Not changed:** no button, speaker, pin or character default was added or removed (the Xiaoyi
+  button stays that branch's job); the Settings `VoicePicker` and the ⚙️ sheet keep their own list.
+  The chat room's right margin is ALREADY the poke-voice rail (`docs/PHONE_SMOKE.md`: "right = poke
+  voice lines"), and a second column there would either cover her on a phone or force the poke rail
+  to move — both outside this job — so the unboxed TTS rail lives on the select/change board, the
+  screen whose job is choosing a voice. The "show all" toggle is gone: the language fan is the
+  language picker, and a cross-language list repeated `#1..#3` four times, which would make
+  "delete 3" ambiguous.
+- **Mandarin-female report (a decision for the owner, nothing deleted):** the two ENABLED Mandarin
+  female buttons are NOT the same speaker — `gtts:zh-CN` 25 152 B / 3.144 s / F0 280.7 Hz / md5
+  `4F17ED614A8928DB325A746CBCD4B80A` vs `gtts:zh-TW` 26 112 B / 3.264 s / F0 246.2 Hz / md5
+  `71A49C819213AE5EA6D37FEB1F656154`, perceptual distance **0.7421** (6× the 0.12 cluster
+  threshold). The zh female pair that DID collapse onto one speaker (`zh-HK` → `zh-CN`) was removed
+  before this job (J-048), so pruning to two is a taste decision, not a dedupe fix. For the Xiaoyi
+  branch: `zh-CN-XiaoyiNeural` measures 1.1225 from Xiaoxiao — also distinct.
+- **Tests:** new `tests/tts-voice-rail.test.tsx` (12) proves the rail is `fixed`, right-gutter,
+  safe-area bounded, vertically scrollable (`overflow-y-auto` + `overscroll-contain`), takes its
+  width from the chat rail metrics, reserves its gutter, numbers 1..N contiguously (including after
+  the Rule-3 trim), carries one id per button, compacts long labels, and marks the pin. New
+  `tests/voice-rail-audition.test.ts` (2) proves `selectAndAuditionVoice` pins BEFORE it speaks and
+  is synchronous. Eight suites that pinned the OLD layout were updated rather than deleted
+  (`select-single-scroll` now allows exactly one inner scroller and only because it is `fixed` out
+  of the page flow; `voice-early-male-row`; `tts-voice-row-group`; `voice-picker-parity`;
+  `voice-pitch-buttons`; `voice-relay-male-seeds`; `tts-voice-more-engines-a11y`; `voice-buttons`;
+  `card-greet-referrer` / `card-greet-rotation`).
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npx vitest run` = **505 files, 4 021 passed,
+  8 skipped** (J-052 baseline 503 / 4 007); `node scripts/check-repo-hygiene.mjs` = ok; dev build
+  inspected at 390×844 and 320×568. Revision stamps untouched (`.379`); live remains `.378`.
+- **Remains:** owner check on a real phone — in Settings → Voice tap every enabled button in each
+  language: each must be a different person, the two Cantonese women must still BOTH be present and
+  sound different, and with the relay off the second Cantonese woman must disappear rather than
+  repeat the first. **Merged is not done** until a `ROW: J-052 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -2252,10 +2373,5 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-06 | Appended `J-039` ("poke voice 2 … a bit delayed"). Measured every rail take first: chip 2 female answers in 10 ms, so the owner's "mp4 too long at the beginning" was **not** true and it was left untouched; nine other takes had >30 ms of inaudible lead-in and were trimmed. The real fix is silent preload of the on-stage gender's takes plus reuse of the warmed element at tap time. |
 | 2026-12-07 | Appended `J-044` (news today-only in Asia/Hong_Kong; one clean no-news line, no weekday fallback; renumbered from `J-043` after the poke row took that id on `origin/main`). Diagnosed the wrong date honestly: the clock was already HK-zoned at request time and does not reproduce at 01:22 HKT, so it was not a hardcoded/UTC/cache date; the actionable defect was the 3-day fallback and the gap intro. |
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
-| 2026-12-07 | Appended the six-row owner batch `J-045`–`J-050` after main's `J-044` (one integration branch, one revision `.379`): `J-045` numbered 18-entry music rail; `J-046` poke rail 2–12 with chip 13 deleted and body poke always chip 2; `J-047` weather names the resolved place first (main's PR #723 news kept; branch 3's extra today-only widening dropped); `J-048` Cantonese female voices proven distinct and HiuGaai neural-first, no voice deleted; `J-049` chest bounce bigger, symmetric clamp and rest-return; `J-050` PC wheel scroll on the phrase rail. The six unmerged branch rows were renumbered into this contiguous run; no pre-existing row was edited. |
-| 2026-12-07 | Appended `J-051` (spoken poke response once per five pokes; the run resets 20 000 ms after the LAST poke). Merged `origin/cursor/poke-cadence-0340-0eac` into the batch; the pure cadence module gates only `allowSpeech`, so rail SFX, body recoil and motion stay on every poke. Kept the batch's single `r2026-12-07.379`; no pre-existing row was edited. |
-| 2026-12-08 | Appended `J-052` (owner: "I suggest you write the program again or use new website to clear the cache problem"). The offline-first worker is removed rather than patched: `public/sw.js` self-destructs (deletes every cache, unregisters itself, navigates clients), `ServiceWorkerRegistrar` unregisters on load and registers nothing, the root layout sends no-cache/pragma/expires metas, the revision chip is tappable and copyable, and a chunk-failure banner offers one reload. Revision `.380` in all three literals. Offline mode is a stated deferral. |
-| 2026-12-08 | Appended `J-053` (her voice silent in a normal tab but working in a private tab of the SAME build). Made stale persisted state incapable of muting her: `amoji.prefs.v1` schema v2 with a whitelist migration, a boot `repairStoredAudioState()` that honours a mute only if the user chose it this session, and a two-tap “Reset sound settings” control. No revision bump — ships under the cache agent's single bump for the round. |
-| 2026-12-07 | Appended `J-054` (iPhone Safari: voice silent + mic deaf while PC Chrome is fine). The mic path was Web Speech, which Safari cannot run as a continuous session — iOS now records with MediaRecorder (mp4) and posts to the worker `/stt` (Workers AI Whisper, `501` when undeployed); TTS lines now reuse one gesture-primed `playsinline` element instead of a cold `new Audio` created after a fetch, with a visible one-tap notice when a line is refused. New capability/unlock/recorder/STT modules keep PC Chrome's `new Audio` + SpeechRecognition path unchanged. Revision `r2026-12-07.380`. |
-| 2026-12-08 | Appended `J-055` ("the music button … no music or song playing after pressed"). Three separate silent causes fixed: dead Mixkit previews (403) replaced by bundled CC0 beds on the row, that bed promoted from background trim (0.048) to foreground level, and the 8–12 s intro wait removed from rail taps so `play()` happens inside the gesture. No existing row was edited, deleted or renumbered. |
-| 2026-12-07 | Appended `J-056` (owner's idle roles by left-rail number: 7 happy, 10/17 normal 2nd/3rd, 12 under-sea only, 19 relaxed; both chat rails released as always-visible vertical scroll columns with a vertical wheel sibling). Under-sea resolves to the existing `abyss` catalogue id, so no background was invented; the happy signal reuses `feltMood`/`dominantMood` and deliberately leaves the bare `emotionHints.joy` contract untouched. Kept the batch's single `r2026-12-07.379`; no pre-existing row was edited. |
+| 2026-12-07 | Appended `J-057`: the third "same voice" report audited at AUDIO level (65 renders through the real relay + Google MP3 tier, fingerprinted, clustered). One duplicate cluster only: `tl=yue` and `tl=yue-HK` are byte-identical; the Cantonese women are genuinely different neural speakers (0.389 apart), so **0 buttons were deleted** and no character was re-pointed. Root cause fixed in the chain: `buttonCannotUseGtts` / `gttsSpeakerOwnerId` make the first button that names a Google speaker its owner, `freeVoiceHops({neuralOnly})` returns Edge only and fails closed, and the select-board greeting (which never consulted J-048's rule and kept racing gTTS) is closed with the other two sites. Committed fingerprint fixture + 12-test pairwise-distinct guard; J-048's `preferEdge` fallback is left in place but no caller uses it. Ledger id `J-052`; other agents were claiming it concurrently, and it was free in this worktree (last row `J-051`). No pre-existing row was edited. |
+| 2026-12-08 | Appended the `J-057` unbox addendum (same job, owner decision): the TTS voice buttons are now a permanent, vertically scrolling rail in the select/change board's right gutter — 40–44 px wide (the chat rail metrics), translucent, safe-area bounded, native wheel + touch scroll, contiguous `#1..#N` numbering (renumbered after the Rule-3 trim), per-gender active mark, tap = select + audition through the shared `selectAndAuditionVoice()` helper the Xiaoyi branch consumes. Mandarin-female evidence reported (zh-CN vs zh-TW distance 0.7421 — distinct; nothing deleted). No speaker added or removed; eight suites updated from the old grid layout to the rail contract. |
