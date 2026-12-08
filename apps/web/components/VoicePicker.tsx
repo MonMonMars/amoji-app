@@ -141,7 +141,6 @@ export default function VoicePicker({
         // Relay FEMALE rows (Xiaoyi) belong in the female grid, not a gender
         // section: she is another woman in this language, on her own neural id.
         // Empty when no relay is configured, so no dead button is rendered.
-        const rows = [...hostedRows, ...selectRelayFemaleButtons(locale)];
         // Edge neural male buttons. Empty — not disabled, not silent — when the
         // relay is unavailable, so no male button can exist without audio.
         const allMaleRows = selectRelayVoiceButtons(locale);
@@ -161,7 +160,8 @@ export default function VoicePicker({
         });
         builtForRef.current.set(locale, rowPlan.builtFor);
         const omittedIds = new Set(rowPlan.omitted);
-        const rows = hostedRows.filter((button) => !omittedIds.has(button.id));
+        const rows = [...hostedRows, ...selectRelayFemaleButtons(locale)]
+          .filter((button) => !omittedIds.has(button.id));
         const maleRows = allMaleRows.filter((button) => !omittedIds.has(button.id));
         // A pin can point at a relay male voice that this render no longer
         // offers (relay cleared in Settings, or the Edge breaker tripped). Fall
