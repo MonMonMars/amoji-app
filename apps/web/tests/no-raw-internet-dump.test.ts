@@ -2,13 +2,18 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   gatherLiveContext,
+  hasNewsPromoBadge,
+  isLiveFactsOnlyTurn,
+  planTools,
   preferLiveReply,
   sayRecent,
+  scrubNewsTitleForSpeech,
   type Headline,
 } from '../lib/live-tools';
 import {
   guardSpokenSummary,
   newsSourceFromWorld,
+  newsSummaryFailedLine,
   recapFailedLine,
   searchSourceFromWorld,
 } from '../lib/web-summary';
@@ -123,17 +128,28 @@ describe('Rule 2 — news read-aloud consumes the summary', () => {
     expect(fn).not.toContain('lead.summary');
   });
 
-  it('prefers the deterministic summary over a model reply that copies the article', () => {
+  it('never substitutes the feed line for her answer, and rejects a copied feed', () => {
     const world = `Live facts fetched just now.\nLight news (HK): “${lead.title}” — Summary: ${lead.summary}.`;
+    const source = newsSourceFromWorld(world);
+    const summary = sayRecent('yue', lead, NOW);
     const rawModelReply =
       'Stray Kids 12月5日啟德演唱會懶人包｜VIP入場時間、安檢、交通攻略。'
       + '韓國人氣男團Stray Kids世界巡迴演唱會 RUN IT HONG KONG 將於2026年12月5日下午5時正'
       + '在啟德主場館 Kai Tak Stadium 開唱！出發前記得先細閱！';
-    const summary = sayRecent('yue', lead, NOW);
-    const spoken = preferLiveReply(rawModelReply, world, summary, 'yue');
-    expect(spoken).toBe(summary);
-    expect(spoken).toContain('12月5日');
-    expect(spoken).not.toContain('出發前記得先細閱');
+    // Stage 1: the model's own words are preferred over the feed line.
+    const own = 'Stray Kids 12月5日會喺啟德主場館開演唱會，入場安檢同交通都要提早安排。';
+    expect(preferLiveReply(own, world, summary, 'yue')).toBe(own);
+    // A reply that names the story is not silently replaced by the feed line.
+    expect(preferLiveReply(rawModelReply, world, summary, 'yue')).toBe(rawModelReply);
+    // Stage 2: the recitation guard turns a copied feed into the honest line.
+    const guarded = guardSpokenSummary(rawModelReply, source, 'yue', newsSummaryFailedLine('yue'));
+    expect(guarded.rejected).toBe(true);
+    expect(guarded.reply).toBe(newsSummaryFailedLine('yue'));
+    expect(guarded.reply).not.toContain('出發前記得先細閱');
+    // A model answer that ignores the fetched story is an honest miss — never
+    // the deterministic feed line (old behaviour spoke it verbatim).
+    expect(preferLiveReply('我唔清楚呀。', world, summary, 'yue')).toBe(newsSummaryFailedLine('yue'));
+    expect(preferLiveReply('', world, summary, 'yue')).toBe(newsSummaryFailedLine('yue'));
   });
 });
 
@@ -169,14 +185,50 @@ describe('Rule 2 — summariser failure produces a notice, not source text', () 
     expect(guarded.reply).toBe(recapFailedLine('yue'));
   });
 
-  it('both reply boundaries wire the news source when worldSpoken is empty', () => {
+  it('both reply boundaries wire the news source on every news turn', () => {
     const client = read('../lib/client-chat.ts');
-    expect(client).toContain('newsSourceFromWorld');
-    expect(client).toContain('!webSource && !ctx.worldSpoken?.trim()');
+    expect(client).toContain('newsSourceFromWorld(ctx.world)');
+    // The new contract: the guard runs even when a deterministic line exists,
+    // because that line is feed text, not her summary.
+    expect(client).not.toContain('!webSource && !ctx.worldSpoken?.trim()');
+    expect(client).toContain('newsSummaryFailedLine');
 
     const route = read('../app/api/chat/route.ts');
-    expect(route).toContain('newsSourceFromWorld(worldPrompt)');
-    expect(route).toContain('!spoken');
+    // Server lane: same guard, always (no longer gated on a missing `spoken`).
+    expect(route).toContain('const newsSource = newsSourceFromWorld(worldPrompt)');
+    expect(route).not.toContain('!spoken ? newsSourceFromWorld(worldPrompt)');
+    expect(route).toContain('newsSummaryFailedLine(opts.language)');
+  });
+
+  it('a news turn can no longer bypass the model', () => {
+    const plan = planTools('有咩新聞', undefined);
+    expect(plan.news).toBe(true);
+    // Old behaviour: `isLiveFactsOnlyTurn` returned true for news, so the
+    // fetched feed line was spoken and the model was never asked.
+    expect(isLiveFactsOnlyTurn(plan, '奇趣天地分店結業。')).toBe(false);
+  });
+
+  it('strips promo badges and blurb furniture before a news line is built', () => {
+    const story: Headline = {
+      title: '【附優惠詳情】奇趣天地分店 執笠 結業 搬遷清貨 再有熟悉店舖準備告別',
+      source: '香港01',
+      summary: [
+        '開業8年的連鎖玩具文具店奇趣天地 Wonderland Superstore 分店於9月13日宣布即將結業。',
+        '附優惠詳情，一應俱全，出發前記得先細閱！',
+      ].join('\n'),
+      publishedAt: NOW - 2 * 60 * 60 * 1000,
+    };
+    const cleaned = scrubNewsTitleForSpeech(story.title, story.source);
+    expect(hasNewsPromoBadge(cleaned)).toBe(false);
+    expect(cleaned).not.toContain('附優惠詳情');
+    expect(cleaned).toContain('奇趣天地');
+    const line = sayRecent('yue', story, NOW);
+    for (const furniture of ['附優惠詳情', '優惠詳情', '一應俱全', '記得先細閱']) {
+      expect(line).not.toContain(furniture);
+    }
+    expect(line).toContain('奇趣天地');
+    // A summary speaks the story, not the raw headline string.
+    expect(line).not.toBe(story.title);
   });
 });
 

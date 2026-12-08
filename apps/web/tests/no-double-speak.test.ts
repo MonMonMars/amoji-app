@@ -30,9 +30,11 @@ describe('no double speak on one turn', () => {
     expect(speakReply).not.toMatch(/firstLive && alreadySpoken && speechLeadDiverged/);
   });
 
-  it('news headlines speak once as live facts (no second LLM pass)', () => {
+  it('news is summarised by the model, never spoken as fetched feed facts', () => {
     const news = planTools('what is the latest news?');
-    expect(isLiveFactsOnlyTurn(news, 'From the news: Cat parade brightens the city.')).toBe(true);
+    // Old behaviour spoke 「From the news: …」 straight from the feed; owner
+    // 2026-12-08 heard page furniture because the model never touched it.
+    expect(isLiveFactsOnlyTurn(news, 'From the news: Cat parade brightens the city.')).toBe(false);
     // Prompt builder must not join multiple headlines with "; ".
     expect(liveTools).toMatch(/One headline per tap/);
     expect(liveTools).not.toMatch(/ordered\.map.*join\('; '\)/);

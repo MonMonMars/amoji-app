@@ -83,6 +83,12 @@ import { spokenWorldClock } from './world-clock';
 import { BASE_SYSTEM, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
 import { brainBodyExtras, markBrainDead, pickBrain, type BrainSpec } from './brain';
 import { cleanForDisplay, scrubLiveFactsSpoken, stripLaughTokens } from './speak-text';
+import {
+  brainFailureLine,
+  brainFailureNote,
+  classifyBrainFailure,
+  type ReplyFailureReason,
+} from './reply-failure';
 import { withQuestion } from './follow-up';
 import {
   capCompanionReplyQuestions,
@@ -99,7 +105,7 @@ import {
   wantsContentContinuationTurn,
 } from './content-continuation';
 import { preferLiveReply, worldBlock } from './live-tools';
-import { guardSpokenSummary, newsSourceFromWorld, searchSourceFromWorld } from './web-summary';
+import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchSourceFromWorld } from './web-summary';
 import { userAsksForRecipe } from './recipe-reply';
 import { replyLooksNonsense, STRICT_REPLY_APPENDIX } from './reply-sanity';
 import { shapeCompanionReply } from './reply-shape';
@@ -123,7 +129,12 @@ import {
 } from './reply-mode';
 import { mustStayOneTopic, stripOffTopicAbilityTacks } from './topic-mixture';
 
-export interface ClientChatResult { reply: string; emotionHints: Record<string, number> }
+export interface ClientChatResult {
+  reply: string;
+  emotionHints: Record<string, number>;
+  /** Set when there was no model answer — the reply is an honest apology. */
+  failed?: ReplyFailureReason;
+}
 
 export interface ClientChatOptions {
   language?: string;
@@ -362,7 +373,22 @@ export const RACER_MAX_SENDS = {
 } as const;
 
 export const RACER_BUDGET_MS = 14_000;
-const KEYED_BUDGET_MS = 20_000;
+const KEYED_BUDGET_MS = 16_000;
+
+/** Hard ceiling for one chat turn (owner 2026-12-08: "super slow").
+ *  The old chain could spend 20s on a keyed brain + 14s on the free race + a
+ *  second 14s "spare" attempt before the canned line (≈48s). One turn now
+ *  gives every attempt only what is left of this budget, then says the
+ *  failure honestly instead of making the owner wait through another lane.
+ *  A slow-but-working model still streams: this bounds the TURN, not the
+ *  length of a reply that has already started. */
+export const TURN_BUDGET_MS = 20_000;
+
+/** Attempt budget left in the turn, capped by the per-attempt ceiling. */
+function attemptBudgetMs(deadline?: number, cap = RACER_BUDGET_MS): number {
+  if (!deadline) return cap;
+  return Math.max(0, Math.min(cap, deadline - Date.now()));
+}
 
 /** What every racer is asked to generate. */
 export interface RacerRequestContext {
@@ -777,9 +803,20 @@ function localStory(lastUser: string, lang: FallbackLang): string {
  *   1. performance → real local content (joke / dance / ditty / short tale)
  *   2. information → real local time, or an honest line when live data is out
  *   3. question    → honest "let me think" line, never "I'm here"
- *   4. none        → the warm presence bank above
+ *   3. question    → an honest failure line, because nothing is thinking
+ *   4. none        → an honest failure line, never the presence bank
+ *
+ *  Owner 2026-12-08: "Seems the LLM super dumb and super slow too" — enough
+ *  back-to-back turns came back as 「我喺度㗎 / 慢慢嚟 / 唔使急」 that it read
+ *  as her opinion. A canned comfort bank is never an answer to a question,
+ *  so the failure is now said plainly (brief apology) and attributed in the
+ *  chat via `amoji:brain-degraded`. Dance is still answered as a dance.
  */
-export function localFallbackReply(lastUser: string, lang?: string): ClientChatResult {
+export function localFallbackReply(
+  lastUser: string,
+  lang?: string,
+  failure: ReplyFailureReason = 'unreachable',
+): ClientChatResult {
   const hints = analyzeText(lastUser) as Record<string, number>;
   const L = asFallbackLang(lang);
   const intent = expectsConcreteAnswer(lastUser);
@@ -817,13 +854,43 @@ export function localFallbackReply(lastUser: string, lang?: string): ClientChatR
     return { reply: concreteWaitLine(intent.information === 'news' ? 'news' : 'weather', L), emotionHints: hints };
   }
 
+  // J-069 (2026-12-07) still owns a greeting or a feeling: warmth is the right
+  // answer there. J-073 (2026-12-08) owns everything else — a question with no
+  // model answer says the model failed instead of borrowing that warmth, which
+  // is what made the same three lines read as her opinion.
   if (intent.kind === 'question') {
-    return { reply: concreteWaitLine('question', L), emotionHints: hints };
+    return { reply: brainFailureLine(lang), emotionHints: hints, failed: failure };
   }
 
   const bank = FALLBACK_BANKS[L] ?? FALLBACK_BANKS.yue!;
   const line = bank[(lastUser.length + bank.length) % bank.length]!;
-  return { reply: line, emotionHints: hints };
+  return { reply: line, emotionHints: hints, failed: failure };
+}
+
+/** Per-turn failure note cadence — one visible note per reason per window. */
+const FAILURE_NOTE_WINDOW_MS = 45_000;
+let lastFailureNoteAt = 0;
+let lastFailureNoteReason: ReplyFailureReason | null = null;
+/** Test hook: forget the note cadence between cases. */
+export function resetBrainFailureNotes(): void {
+  lastFailureNoteAt = 0;
+  lastFailureNoteReason = null;
+}
+
+/** Attribute a failed turn: one visible note (same language) + a console log.
+ *  The note is de-duplicated per reason inside a short window so five failed
+ *  turns don't stack five identical notes, but a failure is never silent. */
+function noteBrainFailure(reason: ReplyFailureReason, lang?: string): void {
+  if (typeof console !== 'undefined') {
+    console.warn(`[amoji] brain failure: ${reason}`);
+  }
+  const now = Date.now();
+  if (lastFailureNoteReason === reason && now - lastFailureNoteAt < FAILURE_NOTE_WINDOW_MS) return;
+  lastFailureNoteAt = now;
+  lastFailureNoteReason = reason;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('amoji:brain-degraded', { detail: brainFailureNote(lang) }));
+  }
 }
 
 interface Racer {
@@ -1104,8 +1171,11 @@ async function streamCompletion(
   messages: ChatMessage[],
   onPartial?: (text: string) => void,
   maxTokens = 280,
+  deadline?: number,
 ): Promise<string> {
-  const racer = launchRacer(spec, spec.model, key, system, messages, (emit) => emit(), KEYED_BUDGET_MS, onPartial, maxTokens);
+  const budget = attemptBudgetMs(deadline, KEYED_BUDGET_MS);
+  if (budget <= 0) throw new Error(`${spec.model} too slow`);
+  const racer = launchRacer(spec, spec.model, key, system, messages, (emit) => emit(), budget, onPartial, maxTokens);
   await racer.first;
   return racer.finish();
 }
@@ -1118,6 +1188,8 @@ async function streamCompletion(
 export type RaceFreeLanesOpts = {
   characterId?: string;
   conversationKey?: string;
+  /** Epoch ms after which this turn must stop trying lanes. */
+  deadline?: number;
 };
 
 export async function raceFreeLanes(
@@ -1135,17 +1207,19 @@ export async function raceFreeLanes(
   // as independent quotas beside that sticky OVH slot.
   const lanes = selectRacers({ preferOvh });
   if (!lanes.length) throw new Error('no free lane available');
+  const budget = attemptBudgetMs(raceOpts?.deadline);
+  if (budget <= 0) throw new Error('every free lane too slow');
   try {
-    return await launchRace(lanes, ctx, onPartial, conversationKey);
+    return await launchRace(lanes, ctx, onPartial, conversationKey, budget);
   } catch (err) {
-    // Every FRESH lane failed. Rather than dropping straight to the canned
-    // line, borrow the (host, model) that has been cooling longest — one
-    // extra request beats silence. Only if that also fails does the caller's
-    // unchanged fallback (live facts, then the local lane) take over.
+    // Every FRESH lane failed. Borrow the (host, model) that has been cooling
+    // longest only when the turn still has time left — a second full timeout
+    // is what made a failed reply feel "super slow" (owner 2026-12-08).
+    const spareBudget = attemptBudgetMs(raceOpts?.deadline);
     const tried = new Set(lanes.map((r) => r.id));
     const spare = longestIdleRacer();
-    if (!spare || tried.has(spare.id) || !(err instanceof Error)) throw err;
-    return launchRace([spare], ctx, onPartial, conversationKey);
+    if (!spare || tried.has(spare.id) || !(err instanceof Error) || spareBudget < 4_000) throw err;
+    return launchRace([spare], ctx, onPartial, conversationKey, spareBudget);
   }
 }
 
@@ -1155,6 +1229,7 @@ async function launchRace(
   ctx: RacerRequestContext,
   onPartial?: (text: string) => void,
   conversationKey?: string,
+  budgetMs = RACER_BUDGET_MS,
 ): Promise<string> {
   // gate: before the decision everyone may paint (a loser delta gets
   // overwritten by the winner's own accumulation on the next token);
@@ -1163,7 +1238,7 @@ async function launchRace(
   const racers = lanes.map((lane, i) =>
     launchSpecRacer(lane, ctx, (emit) => {
       if (leader === -1 || leader === i) emit();
-    }, RACER_BUDGET_MS, onPartial),
+    }, budgetMs, onPartial),
   );
   let winIdx: number;
   try {
@@ -1232,7 +1307,7 @@ async function streamModelReply(
 ): Promise<string> {
   return spec.id === 'pollinations'
     ? raceFreeLanes(system, messages, onPartial, maxTokens, raceOpts)
-    : streamCompletion(spec, key, system, messages, onPartial, maxTokens);
+    : streamCompletion(spec, key, system, messages, onPartial, maxTokens, raceOpts?.deadline);
 }
 
 function packageReply(
@@ -1260,18 +1335,21 @@ function packageReply(
   // Never reintroduce topic-menu / history-resume / filler-nonsense asks.
   const scrubbed = scrubCompanionSpoken(direct);
   const factsTurn = Boolean(ctx.worldSpoken?.trim()) || /\b(?:Weather|Light news|Recent news)\s*:/i.test(ctx.world ?? '');
+  const newsTurn = /\b(?:Light|Recent) news\b[^:\n]*:/i.test(ctx.world ?? '');
   const spoken = ctx.story || ctx.contentContinuing || factsTurn
     ? scrubbed
     : withQuestion(scrubbed, ctx.language);
   let reply = preferLiveReply(spoken, ctx.world, ctx.worldSpoken, ctx.language);
   if (factsTurn && ctx.worldSpoken?.trim()) {
-    reply = scrubLiveFactsSpoken(reply || ctx.worldSpoken);
-    if (!reply.trim()) reply = scrubLiveFactsSpoken(ctx.worldSpoken);
+    // Owner 2026-12-08 / Rule 2: the deterministic news line is feed text,
+    // not her summary. Never speak it as the answer to a news turn.
+    reply = newsTurn ? scrubLiveFactsSpoken(reply || '') : scrubLiveFactsSpoken(reply || ctx.worldSpoken);
+    if (!reply.trim()) reply = newsTurn ? newsSummaryFailedLine(ctx.language) : scrubLiveFactsSpoken(ctx.worldSpoken);
   } else {
     reply = scrubCompanionSpoken(reply);
   }
   if (contentReplyIsTeaser(reply, ctx.lastUser, ctx.world) && ctx.worldSpoken?.trim()) {
-    reply = scrubLiveFactsSpoken(ctx.worldSpoken);
+    reply = newsTurn ? newsSummaryFailedLine(ctx.language) : scrubLiveFactsSpoken(ctx.worldSpoken);
   }
   if (ctx.martialKind) {
     reply = scrubUnsyncedMartialProse(
@@ -1286,14 +1364,19 @@ function packageReply(
   // a domain), replace it with an honest "I couldn't summarise that" line —
   // never read the raw page aloud and never claim she cannot search.
   const webSource = searchSourceFromWorld(ctx.world);
-  // Widened Rule 2 (owner 2026-12-05): a news fact line is fetched story text
-  // too. Normal news turns have a deterministic `worldSpoken` summary, so this
-  // only runs for a caller that sent `world` without one; it then stops a model
-  // reply that recites the headline/summary instead of letting it through raw.
-  const newsSource = !webSource && !ctx.worldSpoken?.trim() ? newsSourceFromWorld(ctx.world) : '';
+  // Widened Rule 2 (owner 2026-12-05) + owner 2026-12-08 ("LLM super dumb"):
+  // a news fact line is fetched story text too. The guard now runs on EVERY
+  // news turn (not only when `worldSpoken` is missing), because a model reply
+  // that copies the feed must never be spoken as her summary either.
+  const newsSource = newsSourceFromWorld(ctx.world);
   const guardSource = webSource || newsSource;
   if (guardSource) {
-    const guarded = guardSpokenSummary(reply, guardSource, ctx.language);
+    const guarded = guardSpokenSummary(
+      reply,
+      guardSource,
+      ctx.language,
+      newsSource ? newsSummaryFailedLine(ctx.language) : undefined,
+    );
     if (guarded.rejected) reply = guarded.reply;
   }
   return { ...done, reply };
@@ -1356,6 +1439,8 @@ export async function clientChat(
   const raceOpts: RaceFreeLanesOpts = {
     characterId: opts?.characterId,
     conversationKey: conversationBrainKey(opts?.characterId),
+    // One chat turn must not stack three full timeouts (owner 2026-12-08).
+    deadline: Date.now() + TURN_BUDGET_MS,
   };
   const shapeLong = detailed;
   const keyedBrain = isKeyedBrain(pickBrain());
@@ -1386,10 +1471,20 @@ export async function clientChat(
         }));
       }
     : undefined;
+  const newsTurn = /\b(?:Light|Recent) news\b[^:\n]*:/i.test(opts?.world ?? '');
   const factsReply = (): ClientChatResult | null => {
+    // Rule 2 / owner 2026-12-08: the deterministic news line is feed text.
+    // When the model could not summarise the story, admit that — never read
+    // the feed aloud as her answer.
+    if (newsTurn) {
+      return {
+        reply: newsSummaryFailedLine(opts?.language),
+        emotionHints: analyzeText(opts?.worldSpoken ?? '') as Record<string, number>,
+      };
+    }
     const spoken = opts?.worldSpoken?.trim();
     if (!spoken) return null;
-    // Live weather/news already spoken — never append a follow-up question.
+    // Live weather facts are deterministic and safe to speak as-is.
     return { reply: spoken, emotionHints: analyzeText(spoken) as Record<string, number> };
   };
   const first = pickBrain();
@@ -1415,6 +1510,12 @@ export async function clientChat(
       throw new Error(`${specId} out of credit`);
     }
   };
+  const failReply = (reason: ReplyFailureReason): ClientChatResult => {
+    noteBrainFailure(reason, opts?.language);
+    // A live weather line (or the honest "couldn't summarise the news" line)
+    // is still worth saying; otherwise say the model failure plainly.
+    return factsReply() ?? localFallbackReply(lastUser, opts?.language, reason);
+  };
   try {
     const content = await streamModelReply(first.spec, first.key, system, recent, onPartial, maxTokens, raceOpts);
     rejectCreditBody(first.spec.id, content);
@@ -1426,19 +1527,16 @@ export async function clientChat(
         rejectCreditBody(first.spec.id, retry);
         const retryOut = finalize(retry);
         if (!replyLooksNonsense(retryOut.reply, sanityOpts(sanityCtx))) return retryOut;
-      } catch { /* local fallback */ }
-      return localFallbackReply(lastUser, opts?.language);
+      } catch { /* the failure is reported below */ }
+      return failReply('nonsense');
     }
     return out;
   } catch (err) {
+    const reason = classifyBrainFailure(err);
     if (first.spec.id === 'pollinations') {
-      // r.46 — the free lane itself is too slow/down: she answers instantly
-      // from her local heart instead of dead-ending the chat with an error.
-      // Live facts (weather, news, a lookup) still get spoken if we have them.
-      const facts = factsReply();
-      if (facts) return facts;
-      noteSlowLane(opts?.language);
-      return localFallbackReply(lastUser, opts?.language);
+      // The free lane itself is too slow/down. Say that honestly instead of
+      // imitating a warm answer (owner 2026-12-08: "super dumb").
+      return failReply(reason);
     }
     // Free fallback: retry once on the keyless lane so a bad/expired key
     // degrades gracefully instead of dead-ending the chat.
@@ -1459,16 +1557,14 @@ export async function clientChat(
           const retry = await raceFreeLanes(strict, recent, undefined, maxTokens, raceOpts);
           const retryOut = finalize(retry);
           if (!replyLooksNonsense(retryOut.reply, sanityOpts(sanityCtx))) return retryOut;
-        } catch { /* local fallback */ }
-        return localFallbackReply(lastUser, opts?.language);
+        } catch { /* the failure is reported below */ }
+        return failReply('nonsense');
       }
       return out;
-    } catch {
-      // r.46 — even the free race lost: keep the conversation alive NOW
-      const facts = factsReply();
-      if (facts) return facts;
-      noteSlowLane(opts?.language);
-      return localFallbackReply(lastUser, opts?.language);
+    } catch (freeErr) {
+      // Even the free race lost: report the connection failure, never a
+      // canned comfort line dressed as her opinion.
+      return failReply(classifyBrainFailure(freeErr));
     }
   }
 }

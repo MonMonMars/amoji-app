@@ -230,6 +230,26 @@ export function webSearchMissLine(lang?: string): string {
   return '我搵過喇，但係而家搵唔到啲確定嘅資料。';
 }
 
+/** Honest "I found today's news but cannot summarise it" line, all four voices.
+ *
+ *  Owner 2026-12-05 (Rule 2) + 2026-12-08: a news item is only ever spoken as
+ *  her own short summary. When the model cannot produce one, she says that
+ *  briefly instead of reciting the feed. Never an error, never a question.
+ */
+export function newsSummaryFailedLine(lang?: string): string {
+  const l = asLang(lang);
+  if (l === 'en') {
+    return "I found today's news, but I couldn't turn it into a summary just now, so I won't read it out.";
+  }
+  if (l === 'zh') {
+    return '我找到今天的新闻，但现在整理不出摘要，我就不照读了。';
+  }
+  if (l === 'ja') {
+    return '今日のニュースは見つけたけど、いま要約にまとめられなかったから、そのまま読み上げるのはやめておくね。';
+  }
+  return '我搵到今日嘅新聞，但係而家整理唔到摘要，我唔照讀喇。';
+}
+
 export interface GuardedReply {
   reply: string;
   rejected: boolean;
@@ -239,11 +259,12 @@ export interface GuardedReply {
 /**
  * Final gate before speak: reject raw page text and fall back to an honest
  * line. Never returns empty, and never claims she cannot search when a source
- * was found — the fallback only admits the summary failed.
+ * was found — the fallback only admits the summary failed. `fallback` lets a
+ * news turn say "I couldn't summarise the news" instead of the search line.
  */
-export function guardSpokenSummary(reply: string, source: string, lang?: string): GuardedReply {
+export function guardSpokenSummary(reply: string, source: string, lang?: string, fallback?: string): GuardedReply {
   if (!reply?.trim() || !source?.trim()) return { reply, rejected: false };
   const verdict = explainPageRecitation(reply, source);
   if (!verdict.reciting) return { reply, rejected: false };
-  return { reply: recapFailedLine(lang), rejected: true, ...(verdict.reason ? { reason: verdict.reason } : {}) };
+  return { reply: fallback ?? recapFailedLine(lang), rejected: true, ...(verdict.reason ? { reason: verdict.reason } : {}) };
 }

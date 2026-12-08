@@ -46,6 +46,10 @@ const QUESTION_MARK_RE = /[?？]\s*$/;
 const QUESTION_OPENER_RE =
   /^(?:點解|点解|為什麼|为什么|點樣|点样|幾時|几时|邊度|边度|邊個|边个|係咪|系咪|有冇|有没有|可唔可以|可不可以|點算|点算|乜嘢|咩嘢|什麼|什么|why|how|what|when|where|who|whose|which|can you|could you|would you|do you|does |did |is it|are you|will you|tell me|explain|teach me|話我知|话我知|講我知|讲我知|告訴我|告诉我|教我)/i;
 
+/** Points at a feeling or a greeting — the only lines presence may answer. */
+const PRESENCE_ONLY_RE =
+  /(?:開心|开心|唔開心|唔开心|不開心|不开心|好傷心|伤心|難過|难过|想喊|喊咗|嬲|生氣|生气|攰|累|辛苦|痛|寂寞|孤單|孤單|驚|惊|sad|happy|unhappy|tired|exhausted|angry|lonely|scared|upset|hello|hi\b|hey\b|你好|妳好|哈囉|哈啰|早晨|早晨呀|午安|晚安|早唞|bye|goodbye|再見|再见|多謝|多谢|thank|thanks|love you|愛你|爱你|愛してる|おはよう|こんにちは|こんばんは|おやすみ)/i;
+
 /**
  * Classify a user line for the fallback lane.
  *
@@ -84,5 +88,12 @@ export function expectsConcreteAnswer(lastUser: string): ConcreteAnswerIntent {
     return { kind: 'question', information: 'question' };
   }
 
-  return { kind: 'none' };
+  // A bare feeling or greeting is the one case warmth may answer (J-069).
+  if (PRESENCE_ONLY_RE.test(text)) return { kind: 'none' };
+
+  // Everything else wants a reply, not comfort. This is where the 2026-12-08
+  // defect lived: 「講你叫咩名呀」, 「你把聲又好似轉咗喎」 and
+  // 「你識得做啲咩嘢呀」 all fell through to `none` and were answered with
+  // 「我喺度㗎 慢慢嚟 唔使急」. Presence now answers only the line above.
+  return { kind: 'question', information: 'question' };
 }

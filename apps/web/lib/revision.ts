@@ -1,60 +1,60 @@
-// Amoji revision stamp ? bump on every shipped change so the splash,
+// Amoji revision stamp — bump on every shipped change so the splash,
 // status plate and selftest all agree on what's live.
-// r2026-10-05.101: upright+ready gate on model load ? rotated-root (Z-up)
+// r2026-10-05.101: upright+ready gate on model load — rotated-root (Z-up)
 // VRM exports are un-tilted at calibration time (no more lying-flat
 // startups, generic VRM 0.x rigs included), and the avatar stays hidden
 // until textures decode + the first pose/clip frame is applied + two lit
 // frames present (no more black first frames on iPhone Safari).
 // r2026-10-05.102: honest loading UI (byte progress, then an indeterminate
-// "preparing?" while the reveal gate waits ? no more frozen 99%), compact
+// "preparing…" while the reveal gate waits — no more frozen 99%), compact
 // opaque status pill that stays clear of her face, avatar on-screen clamp
 // (hips X/Z clip clamp + per-frame root clamp), and voice/SFX disentangle
 // (movement foley + ambient ticks hold during speak attempts; the
 // "bell/typing" sounds were taichi chimes / twinkle pings / cricket ticks
 // firing from lib/sfx.ts while every TTS tier stayed silent).
-// r2026-10-05.103: relaxed hands + shoulder ROM clamp ? the library idles
+// r2026-10-05.103: relaxed hands + shoulder ROM clamp — the library idles
 // animate body bones only (standard_idle.vrma maps zero finger bones;
 // weightShift.vrma only thumb/index chains), so a gently curled finger
 // baseline is calibrated once and re-applied every frame (fingers a clip
 // actually animates stay the mixer's), and the upper arm's outward swing
-// is floored at ~8.6? past plumb, gated at/below horizontal so dance
+// is floored at ~8.6° past plumb, gated at/below horizontal so dance
 // crosses and overhead waves stay free.
 // r2026-10-05.104: selection-card busts are now runtime-rendered one-frame
 // thumbnails (each model loads once, renders ONE frame offscreen, caches
 // the dataURL in memory + sessionStorage, lazy via IntersectionObserver, serial
-// queue, full GL disposal ? no more 29 live WebGL streams); ModelPreview keeps
+// queue, full GL disposal — no more 29 live WebGL streams); ModelPreview keeps
 // only the big preview chip with the base-path URL bug fixed (modelUrl in
 // asset.ts). Cast grows to 33 with four genuinely free direct-URL VRMs from
 // test157t/VRM-Assets-Pack-For-Silly-Tavern (Aera #30, Dhahlia #31, Onyx #32,
 // Velara #33), each with poses, poke style, look, voice matrix, laugh/ouch
 // archetype and full idle/poke banks.
 // r2026-10-05.105: selection rows remember their scroll offset in
-// sessionStorage (select ? change reopens exactly where you left off) and
+// sessionStorage (select ⇄ change reopens exactly where you left off) and
 // open centered on the currently selected tile on a fresh entry; a new pick
 // re-centers smoothly and becomes the next entry's anchor. Tile buttons now
 // carry data-row-item ids so HScrollRow can find the selected one.
-// r2026-10-05.106: the eat / dine move kinds get REAL one-shot clips ? the
+// r2026-10-05.106: the eat / dine move kinds get REAL one-shot clips — the
 // closest hand-to-mouth performances in the verified-live 3dchat library
-// (eat ? smoking.vrma, repetitive pinched-finger hand-to-mouth ? steady
-// bites; dine ? blowAKiss.vrma, one graceful hand raise to lips ? a toast /
-// sip ? no literal eating clip exists in any reachable free VRMA source), and
+// (eat → smoking.vrma, repetitive pinched-finger hand-to-mouth ≈ steady
+// bites; dine → blowAKiss.vrma, one graceful hand raise to lips ≈ a toast /
+// sip — no literal eating clip exists in any reachable free VRMA source), and
 // the idle pool grows three finger-rich 3dchat idles (plotting /
-// searchingPockets / happyIdle ? verified live to key every finger chain),
+// searchingPockets / happyIdle — verified live to key every finger chain),
 // placed early in the rotation. CompanionCanvas IDLE_SOURCES / PERF_SOURCES /
 // MOVE_CLIP + scripts/fetch-anims.mjs mirror list.
-// r2026-10-05.107: no 360? head spins ? the clip-mode additive head life
+// r2026-10-05.107: no 360° head spins — the clip-mode additive head life
 // (r97) was a raw euler += that accumulated into full turns whenever the
 // playing clip(s) carried no head track; it now rebuilds from an explicit
 // base each frame (refreshed only when the mixer rewrote the bone) and the
-// added offset is ROM-clamped to a human neck (?45? pitch / ?80? yaw /
-// ?25? roll). Library clips keep full head freedom.
-// r2026-10-05.108: neutral daylight lighting ? the indoor rig's warm cream
+// added offset is ROM-clamped to a human neck (±45° pitch / ±80° yaw /
+// ±25° roll). Library clips keep full head freedom.
+// r2026-10-05.108: neutral daylight lighting — the indoor rig's warm cream
 // key ('#fff6ec') read as an orange cast against the warm ember/neon
 // backdrops; ONE neutral rig (cool-sky hemisphere + white sun key + cool
 // fill) now lights every backdrop regardless of setting, and ACES filmic
 // tone mapping at exposure 1.0 pins the color pipeline. Lights are built
-// once in the single canvas effect ? no rig is ever stacked or duplicated.
-// r2026-10-05.109: intermittent "character renders all black" hardening ?
+// once in the single canvas effect — no rig is ever stacked or duplicated.
+// r2026-10-05.109: intermittent "character renders all black" hardening —
 // the texture gate now sweeps every texture-typed property (MToon
 // shade/rim/matcap included), a texture that errored (iPhone network
 // hiccup) is neutralized after 4s (null map + lifted base color + floored
@@ -63,54 +63,54 @@
 // of flat ambient guarantees no material state can render pure black; a
 // 60-frame NaN sweep resets any corrupt quaternion/scale; and the reveal
 // gate re-compiles shaders on its first passing frame.
-// r2026-10-05.110: agent-zip recovery ? the four other agents' handoff zips
+// r2026-10-05.110: agent-zip recovery — the four other agents' handoff zips
 // were extracted and inventoried (kimi/workbuddy share one project; cursor
 // is code-only; spark is a 2D dating app with no 3D assets). Recovered and
 // shipped: (1) the Marin Kitagawa VRM as new character "Marin K." #34
-// (cast/kitagawa.vrm ? stored under the kitagawa name per the marin
+// (cast/kitagawa.vrm — stored under the kitagawa name per the marin
 // copyright ban; learning-only per Master Simon, swapped before release),
 // (2) 31 VRMA clips incl. five finger-rich idles (IdleNeutral / IdleChinHand
-// / IdleHug / IdleSassy / Impatient ? 300?800KB, every finger chain
+// / IdleHug / IdleSassy / Impatient — 300–800KB, every finger chain
 // keyframed) now early in the idle rotation, (3) five EMOTION PERFORMANCE
-// moves ? cheer / clap / idea / goodbye / blush fire real keyframed clips
+// moves — cheer / clap / idea / goodbye / blush fire real keyframed clips
 // (Cheer / Clapping / Idea / Goodbye / Blush) on encouraging words, praise,
 // farewells and bright ideas, so her cheer-ups are body language, not just
-// smile blendshapes. Cast 33 ? 34.
+// smile blendshapes. Cast 33 → 34.
 // r2026-10-05.111: voice gesture-gate auto-replay. Live PC diagnosis (the
 // voice-debug page + the amoji:voice-status bus on the real app) proved the
-// chain itself is healthy ? the edge socket is simply dead on this network
+// chain itself is healthy — the edge socket is simply dead on this network
 // (instant WS ERROR, fast-fails to tier 2) and both audible tiers speak
 // through browser autoplay gates: desktop Chrome (130+) gates
 // speechSynthesis and media playback on user activation, and the transient
-// half expires ~5s after a click ? exactly when a slow LLM reply lands, so
+// half expires ~5s after a click — exactly when a slow LLM reply lands, so
 // every tier returns 'not-allowed' and the line is lost unheard. Now any
 // gesture-gate failure (gtts NotAllowedError, synth 'not-allowed') stashes
 // the line and re-speaks it on the NEXT real pointerdown (45s freshness,
 // one replay, newer lines win by natural overwrite).
 // r2026-10-05.113: "she still falls to a very low position when the first
-// talk starts" ? ROOT CAUSE FOUND in the library source: three-vrm-animation
+// talk starts" — ROOT CAUSE FOUND in the library source: three-vrm-animation
 // 3.5.5 names its humanoid tracks `J_Bip_C_Hips.position` (bare node name,
 // NO leading dot), but rebaseClipHips (r79/r94/r98) looked for a dot-wrapped
-// `.J_Bip_C_Hips.` tag ? which matched NOTHING, so every hips rebase since
+// `.J_Bip_C_Hips.` tag — which matched NOTHING, so every hips rebase since
 // r79 was a silent no-op and foreign-rig performance clips kept their raw
 // baked hips-Y: she sank the moment a MOVE_CLIP performance (hello/sing/
 // dance/cheer) fired at the first reply, then popped back when the idle
 // returned. The matcher now reduces every binding path (bare / dot /
-// .bones[Name] forms) to its bare node name before comparing ? the r103
-// bone-scan logic ? so all three forms match and future clip sources are
+// .bones[Name] forms) to its bare node name before comparing — the r103
+// bone-scan logic — so all three forms match and future clip sources are
 // covered too. Hips quaternion rebasing (facing fix) now actually applies
 // as well.
 // r2026-10-05.115: SKELETON POKE POINTS + HAND DRAG (Master Simon). A poke
 // no longer lands as one generic flinch: the raycast hit point is compared
 // against the humanoid probe bones (head/neck, chest/spine, shoulders+arm
-// chains, hips+upper legs) and the NEAREST one decides the zone ? head pokes
+// chains, hips+upper legs) and the NEAREST one decides the zone — head pokes
 // snap the head back with a barely-moving torso, arm pokes flinch only that
 // arm with a lean-away twist, belly pokes double her forward with folded
 // elbows, body pokes keep the classic r83 full flinch. All zones still route
 // through the human joint limits. The zone also drives the voice: five new
-// ouch banks (head/body/armL/armR/belly ? yue/zh/ja/en, 5 lines each,
+// ouch banks (head/body/armL/armR/belly × yue/zh/ja/en, 5 lines each,
 // playful and positive) are spoken as the lead cry, falling back to the
-// personality cry for chibi/deform pokes. AND: either hand is grabbable ?
+// personality cry for chibi/deform pokes. AND: either hand is grabbable —
 // land a pointer within 64px of a projected hand bone and you hold that
 // hand; it follows your finger on a camera-facing plane (camera rotation is
 // suppressed while holding) through a two-bone reach (upper arm then
@@ -121,11 +121,11 @@
 // of the character using the screenshot of the 3D models"). The selection
 // tiles no longer show raw-load-pose one-frame renders (T-pose, blank face):
 // a dev-only thumb-bake studio (app/thumb-bake, localhost-only) renders every
-// cast member through the real avatar pipeline ? IdleNeutral mid-frame from
+// cast member through the real avatar pipeline — IdleNeutral mid-frame from
 // the motion library, relaxed calibrated fingers, a gentle smile, neutral
-// daylight ? and a local save server writes 512px JPEGs to
+// daylight — and a local save server writes 512px JPEGs to
 // public/cast-thumbs/<id>.jpg (34/34 baked, zero failures). ModelThumb
-// prefers the baked JPG and falls back to the runtime render ? painted art ?
+// prefers the baked JPG and falls back to the runtime render → painted art →
 // monogram chain on 404, so tiles now show her ACTUAL posed smiling face.
 // The studio also self-heals two rig classes: T-pose detection (upper-arm
 // world direction) falls back to the calibrated procedural arms-down pose
@@ -133,47 +133,47 @@
 // with hat/hair margin replaced the whole-body Box3 guess that cropped
 // robbie's head and zoomed through mochi's chibi face.
 // r2026-10-05.117: SETTINGS SHEET IDENTITY + THEMING (r112). The gear sheet
-// now opens with a companion identity card ? her baked r116 portrait, name,
+// now opens with a companion identity card — her baked r116 portrait, name,
 // gender, tagline and current scene, one tap straight to the selection board
-// (closes the sheet, routes to /change) ? so the page answers "who am I
+// (closes the sheet, routes to /change) — so the page answers "who am I
 // talking to" before any toggle. The whole sheet is themed by the ACTIVE
 // companion's accent (toggles, active brain chip, active gender chip, test-
 // voice button, card ring + glow) instead of the old hardcoded pink, and
 // every section header carries an icon (mode/language/voice/brain/data/help).
-// r2026-10-05.118 (Master Simon, 22:35) ? roster trim to 10. Deleted old
-// #5?18 (mei?cloud), #21?29 (ayane?alan) and #33 (velara); kitagawa (old
+// r2026-10-05.118 (Master Simon, 22:35) — roster trim to 10. Deleted old
+// #5–18 (mei…cloud), #21–29 (ayane…alan) and #33 (velara); kitagawa (old
 // #34) promoted to #1 and the default character. Survivors renumbered
-// 1?10: kitagawa, nova, kizuna, alicia, ember, kasumi, marin, aera,
-// dhahlia, onyx ? all kid-safe now (Kid Mode fallback mochi ? dhahlia).
+// 1–10: kitagawa, nova, kizuna, alicia, ember, kasumi, marin, aera,
+// dhahlia, onyx — all kid-safe now (Kid Mode fallback mochi → dhahlia).
 // Persona/voice/laugh banks keep the deleted ids for the face-lab page;
 // orphaned saved picks fall back to the roster default.
-// r2026-10-05.120 (Master Simon) ? two chat-room physics changes:
-// ? touch zoning: the chat history is display-only (pointer-events-none);
+// r2026-10-05.120 (Master Simon) — two chat-room physics changes:
+// · touch zoning: the chat history is display-only (pointer-events-none);
 //   an invisible scroll pad over the LOWER THIRD of the screen is the only
 //   place that scrolls it (touch drag + momentum + wheel). The top 2/3 of
-//   the screen now belongs entirely to the character ? rotate, poke and
+//   the screen now belongs entirely to the character — rotate, poke and
 //   hand-drag work over her whole body.
-// ? directional poke: at pointer-up the hit is compared against the hips
+// · directional poke: at pointer-up the hit is compared against the hips
 //   along the camera's right axis, so poking her screen-left side shoves
 //   and tips her toward screen-left (mirror on the right) at any camera
-//   angle ? root slide + quaternion tip-over, human models only.
-// r2026-10-05.122 (Master Simon: "AI girlfriend data-base filing standard ?
-// save the chat history and settings to a file? plug and go to another app or
-// robot or avatar") ? the COMPANION CARD (.aigf): settings ? Memory & data
+//   angle — root slide + quaternion tip-over, human models only.
+// r2026-10-05.122 (Master Simon: "AI girlfriend data-base filing standard —
+// save the chat history and settings to a file… plug and go to another app or
+// robot or avatar") — the COMPANION CARD (.aigf): settings → Memory & data
 // gains an Export/Import pair. Export builds one JSON card (format
 // "amoji-companion", version 1) carrying her identity (id/name/gender/persona),
 // appearance (accent, background), voice engine config + language, your
-// profile, the full chat history, the memory-v2 store and kid-mode ? and
+// profile, the full chat history, the memory-v2 store and kid-mode — and
 // downloads it as <characterId>.aigf.json. Import validates strictly (not
 // JSON / wrong format / unsupported version / missing history), restores every
 // store, falls back to the current character if the importing app doesn't
 // have her body (the soul survives the body swap), then reloads so all pages
 // re-hydrate. Malformed files alert with a readable reason in all 4 langs.
-// r2026-10-05.123 (Master Simon: "no need to show the real 3D model ? an
-// image is good enough; put it on the background selected") ? the selection
+// r2026-10-05.123 (Master Simon: "no need to show the real 3D model — an
+// image is good enough; put it on the background selected") — the selection
 // board's row-0 preview now composites a baked ALPHA-PNG CUTOUT of her posed
 // full body over the picked scene (she stands IN the scene, accent-tinted
-// shadow), replacing the live ModelPreview stream ? zero WebGL on this page.
+// shadow), replacing the live ModelPreview stream — zero WebGL on this page.
 // The thumb-bake studio gained a cutout pass: same posed frame re-rendered
 // with a transparent background, full-body framing, auto-cropped to the
 // character, saved to public/cast-cutout/<id>.png (10/10 baked, 0 fail). The
@@ -183,125 +183,125 @@
 // in this shell ("program not found"). Falls back to the painted portrait
 // chip when a cutout is missing.
 // r2026-10-05.124 (Master Simon: "the character has been rotated to the
-// right by around 10 degrees? all characters not standing straight") ?
+// right by around 10 degrees… all characters not standing straight") —
 // RESIDUAL FACING FIX. Root cause: calibrateFacing ran ONCE at avatar
 // construction against the RAW rest pose (bind/T-pose), and several rigs
-// carry a shoulder line that is systematically ~10? off true forward in
+// carry a shoulder line that is systematically ~10° off true forward in
 // that pose. New Avatar.recalibrateFacing() re-measures the shoulder line
 // and yaws the residual away; CompanionCanvas calls it once ~0.9s after the
 // entry crossfade (the idle stance has settled, the correction is small and
 // invisible mid-motion), and the thumb-bake studio calls it after applying
 // the idle mid-frame, then re-bakes every thumb + cutout (10/10, 0 fail).
-// r2026-10-05.119 (Master Simon: "no voice again" ? final systematic
-// fallback for every silent-TTS browser) ? UNIVERSAL NO-AUDIO WATCHDOG +
+// r2026-10-05.119 (Master Simon: "no voice again" — final systematic
+// fallback for every silent-TTS browser) — UNIVERSAL NO-AUDIO WATCHDOG +
 // TAP-TO-REPLAY HINT. speak() now arms an 8-second watchdog after every
 // speech attempt; if no audio actually started by then (browser denied the
 // SpeechSynthesis engine, a slow TTS fetch stalls, a remote voice 403s),
 // the watchdog re-arms the gesture-replay path AND raises a floating chip
-// above the mic: "Her line went silent ? tap anywhere to replay" (4 langs).
+// above the mic: "Her line went silent — tap anywhere to replay" (4 langs).
 // The chip is pointer-events-none so the tap falls through to the window
 // pointerdown that performs the replay; any new speak line, a voice that
 // eventually starts, or a replay tap dismisses the chip. Slow fetches are
-// protected by the voiceStartedSince guard ? the tap can never duplicate a
+// protected by the voiceStartedSince guard — the tap can never duplicate a
 // line that is merely late.
-// r2026-10-06.125 (Master Simon: "long-term memory" ? his chosen next feature
-// from the 2/10 decisions) ? RELATIONSHIP TIMELINE + TOPIC-RELEVANT RECALL.
+// r2026-10-06.125 (Master Simon: "long-term memory" — his chosen next feature
+// from the 2/10 decisions) — RELATIONSHIP TIMELINE + TOPIC-RELEVANT RECALL.
 // She now knows how long you two have been together: firstMet is stamped on
 // the first visit, and the daily check-in celebrates each relationship
-// milestone exactly once (day 1/3/7/14/30/60/100/200/365/500/730/1000/?,
+// milestone exactly once (day 1/3/7/14/30/60/100/200/365/500/730/1000/…,
 // consumed via lastMilestone, milestone line outranks the plain visit streak).
-// And the memory block no longer shows only the newest facts ? ChatPanel
+// And the memory block no longer shows only the newest facts — ChatPanel
 // passes the user's current message into buildMemoryBlock, and
 // recallRelevant() token-overlap-scores every old fact/entry/diary line
-// (CJK particles + latin stopwords stripped; ?2 distinct hits = a real
-// connection, one shared character is coincidence), surfacing the best ?2
-// older memories about what the user JUST said ? she connects today's words
+// (CJK particles + latin stopwords stripped; ≥2 distinct hits = a real
+// connection, one shared character is coincidence), surfacing the best ≤2
+// older memories about what the user JUST said — she connects today's words
 // to things told to her weeks ago. Deduped against the standard bits and
 // capped short so the free-lane prompt stays lean (r97 discipline).
-// r2026-10-06.126 (Master Simon: "the LLM seems loading very slow? make
-// conversations reply much faster" ? the LLM speed tier, last of his 2/10
-// backlog decisions) ? three first-token latency wins on top of the r46/r97
+// r2026-10-06.126 (Master Simon: "the LLM seems loading very slow… make
+// conversations reply much faster" — the LLM speed tier, last of his 2/10
+// backlog decisions) — three first-token latency wins on top of the r46/r97
 // race architecture: (1) the layout PRECONNECTS text.pollinations.ai and
 // warmLane() pings its /models list once at chat-room mount, so DNS+TLS and
-// a live connection are hot BEFORE the first message ? the first turn no
+// a live connection are hot BEFORE the first message — the first turn no
 // longer eats the ~1s handshake stall; (2) the static-host /api/chat probe
 // is remembered in sessionStorage (in-memory fallback) after its first 404,
 // so every later message goes straight to the browser lane instead of
-// wasting a dead round-trip ? the browser lane itself was hoisted into one
+// wasting a dead round-trip — the browser lane itself was hoisted into one
 // shared browserLane() closure both paths call; (3) max_tokens 240 on every
 // request caps the generation tail (her replies are 1-3 cozy sentences by
 // design) without ever biting real text.
-// r2026-10-06.128: single source of truth for the robot face ? the v2 face
+// r2026-10-06.128: single source of truth for the robot face — the v2 face
 // engine (gaze, lipsync, hint blending, blinks, Http/Unitree drivers) moved
 // out of the app and into @amoji/robot-face (packages/robot-face v0.2.0);
 // apps/web/lib/robot-face.ts is now a re-export shim, so the B2C app and the
-// B2B SDK literally cannot drift. No user-facing behavior change ? same face,
+// B2B SDK literally cannot drift. No user-facing behavior change — same face,
 // same demos (/face, /robot-demo), same exports, now with one owner.
-// r2026-10-06.130: long-term memory v6 ? IMPORTANT ANNUAL DATES + HER PROMISES.
-// Birthday-type dates (en month names, ??/?/?, ???) extract into a
+// r2026-10-06.130: long-term memory v6 — IMPORTANT ANNUAL DATES + HER PROMISES.
+// Birthday-type dates (en month names, 生日/月/日, 誕生日) extract into a
 // recurring annual memory: she celebrates in the daily check-in exactly once
 // per year (outranks the streak line), instead of scrolling out of the capped
-// entry list. Commitments SHE makes ("I'll remind you" / ????? /
-// ?????????) are remembered from her own replies and ride into her
+// entry list. Commitments SHE makes ("I'll remind you" / 我會提醒我 /
+// 明日ね、覚えておく) are remembered from her own replies and ride into her
 // prompt as "promises you made" so she keeps her word. Settings shows both,
 // delete-only; the .aigf card already round-trips them (full Memory object).
-// r2026-10-06.131: EMOTIONAL VOICE ? the free edge-tts socket accepts
+// r2026-10-06.131: EMOTIONAL VOICE — the free edge-tts socket accepts
 // mstts:express-as styles (we only ever sent prosody). Every style-capable
 // cast voice now gets a curated style whitelist; the dominant emotion picks
 // the best supported style (cheerful/excited/sad/angry/tender/terrified/
 // worried/shy/calm/confused/hopeful/sorry) with styledegree riding
 // expressiveness (zh voices). Ja voices stay prosody-only (they ship no
-// styles). Also: optional HTTP TTS proxy (setTtsProxy) ? a ready-to-deploy
-// free Cloudflare Worker in server/edge-proxy/ ? for wss-blocked networks.
-// r2026-10-06.132: the TTS proxy is now user-settable in Settings ? Voice ?
+// styles). Also: optional HTTP TTS proxy (setTtsProxy) — a ready-to-deploy
+// free Cloudflare Worker in server/edge-proxy/ — for wss-blocked networks.
+// r2026-10-06.132: the TTS proxy is now user-settable in Settings → Voice —
 // a URL field with Save / Clear (4 languages). Blank = direct socket;
 // filled = every neural-voice request routes through the worker in
 // server/edge-proxy/README.md. Nothing else changes.
-// r2026-10-06.133: the proxy block grows a ? Test button ? it saves the
+// r2026-10-06.133: the proxy block grows a ▶ Test button — it saves the
 // draft, then speaks one short line through the edge tier exactly as a live
 // reply would (new voice.ts testProxyVoice: bypasses the OpenAI tier, the
 // neural-enabled gate and the lower fallbacks, so the verdict isolates the
-// proxy/URL instead of stopping at the first tier that speaks). ?/? shows
+// proxy/URL instead of stopping at the first tier that speaks). ✓/✗ shows
 // inline under the field and on the voice-status bus.
 // r2026-10-06.134: the ChatGPT-voice (OpenAI tier 0) finally gets its
-// Settings UI ? the r112 strings were never consumed until now. Settings ?
+// Settings UI — the r112 strings were never consumed until now. Settings →
 // Voice gains: on/off toggle, API-key field, optional endpoint-proxy URL
 // (blank = api.openai.com, which browsers CORS-block), cost hint, and a
-// ? Test button (voice.ts testOpenAiVoice) that saves the drafts and speaks
-// one line through gpt-4o-mini-tts ? a bad key / blocked endpoint now names
+// ▶ Test button (voice.ts testOpenAiVoice) that saves the drafts and speaks
+// one line through gpt-4o-mini-tts — a bad key / blocked endpoint now names
 // itself in one tap instead of silently falling through to the free voices.
-// r2026-10-06.135: ONE WORKER FOR BOTH BRIDGES ? server/amoji-proxy/ replaces
+// r2026-10-06.135: ONE WORKER FOR BOTH BRIDGES — server/amoji-proxy/ replaces
 // server/edge-proxy/ and server/openai-proxy/ (deleted): a single free
 // Cloudflare worker serves the neural-voice SSML route AND the OpenAI
 // /v1/audio/speech relay, so one `wrangler deploy` covers both voices and
 // the Settings hints point at one place.
 // r2026-10-06.136 (Master Simon: "still can't click the text box and the mic
-// button? still no voice at all") ? FOUR fixes: (1) ROOT CAUSE of the dead
+// button… still no voice at all") — FOUR fixes: (1) ROOT CAUSE of the dead
 // mic/textbox: the r120 lower-third scroll pad is `absolute inset-x-0
-// bottom-0 z-0` INSIDE the chat panel and renders AFTER the input row ? at
+// bottom-0 z-0` INSIDE the chat panel and renders AFTER the input row — at
 // the same stacking level, later DOM wins, so the pad was painting over and
 // hit-testing AHEAD of the hero mic and the text field: the input row now
 // carries z-10. (2) the model spinner moved OUT of the top-left status pill
-// into its own chip below it (a long "preparing?" used to widen/deform the
+// into its own chip below it (a long "preparing…" used to widen/deform the
 // pill and cover the character thumbnail). (3) the selection board's row-0
 // preview is taller and crops her cutout to the WHOLE body, and the
-// character tiles zoom their baked portraits to the face. (4) the ?? Brain
-// section leaves Settings ? Amoji picks the brain for the user (free keyless
+// character tiles zoom their baked portraits to the face. (4) the 🧠 Brain
+// section leaves Settings — Amoji picks the brain for the user (free keyless
 // lane, now racing a keyless Puter runner too); no keys, no provider chips.
-// Plus the service-worker cache stamp jumps r117 ? r136 so stale shells that
+// Plus the service-worker cache stamp jumps r117 → r136 so stale shells that
 // referenced dead JS chunks are force-replaced (the "page renders but
 // nothing responds" shape).
-// r2026-10-17.137: the selection stage is the chat room ? same SceneBackdrop
+// r2026-10-17.137: the selection stage is the chat room — same SceneBackdrop
 // and the same live CompanionCanvas. A face-thumb tap swaps that VRM at
 // once (no flat portrait or cutout). Thumbs use the free-library release
-// face PNGs. Scene thumbs are lettered A? in daytime ? nighttime order.
+// face PNGs. Scene thumbs are lettered A… in daytime → nighttime order.
 // r2026-10-17.139: premade sing + dance library from the Free Music Maker
 // short pack (CC0 only). Asking her to sing plays sing-female or sing-male
 // for her gender and her mouth follows it; asking her to dance plays a
 // dance/ or song-bed/ preset, names it above the text box, and runs the
 // dance clip or a small sway. Dialogue and BGM steps still scale the gain.
 // The thinking hum stays off while that clip is the wait audio. Poke and
-// chat stay live ? a new message or a mic barge-in ends the show, and a
+// chat stay live — a new message or a mic barge-in ends the show, and a
 // spoken line ducks the bed.
 // r2026-10-17.140: poke laughs and the line after them stay a normal voice.
 // The cheer is no longer a high-pitched "Haha!" (excited style + bang + a
@@ -313,7 +313,7 @@
 // white, eyelid morphs stop short of a full seal).
 // r2026-11-11.144: VRM look-at disabled and lookLeft/Right morphs pinned so
 // pupils stay centered; eye meshes no longer frustum-cull or lose to ribbons.
-// r2026-11-15.145: eye size stable ? one dominant face preset for eye-atlas
+// r2026-11-15.145: eye size stable — one dominant face preset for eye-atlas
 // UV / widen morphs (shared cast caps), blink lids without resizing eye
 // meshes, surprise no longer rides jawDrop.
 // Idle hang opens a
@@ -333,142 +333,142 @@
 // story about where it comes from got honest. OVHcloud meters its anonymous
 // quota per IP PER MODEL (measured: 2 calls to one model then HTTP 429, while
 // the same calls to a sibling model succeed immediately, and the window is
-// ~25s not 60s), so OVH is no longer one model on a 30s host gate ? it
+// ~25s not 60s), so OVH is no longer one model on a 30s host gate — it
 // rotates Meta-Llama-3.3-70B-Instruct (best Cantonese, asked first),
 // Qwen2.5-VL-72B-Instruct and gpt-oss-120b, each on its own 25s window. A
 // second message inside 30s now reaches OVH on a different model instead of
 // waiting. The framing is also corrected: Pollinations' only anonymous model
 // is "GPT-OSS 20B Reasoning LLM (OVH)", so it is a second QUOTA on OVH's
-// upstream, not a second company ? Puter is the only independent third.
+// upstream, not a second company — Puter is the only independent third.
 // Reasoning-only OVH models that emit no delta.content are never asked, and
 // OVH still gets no Authorization header (a placeholder 403s) and no
 // reasoning_effort (400). The last-resort local lane is unchanged.
-// r2026-11-09.144: VRoid ref #1?3 lighting ? matcapFactor is a Color (PR #299 treated it as a float = no-op); shade floors use shadeColorFactor;
+// r2026-11-09.144: VRoid ref #1–3 lighting — matcapFactor is a Color (PR #299 treated it as a float = no-op); shade floors use shadeColorFactor;
 // frontal face fill for Sendagaya/#13; thumb cache bust.
 // r2026-11-10.145: systems pack (settings/payment/email/security/legal) + Settings a11y leftovers.
 // r2026-11-10.146: payment + charging rules (data-driven), checkout client_reference_id, demo mode, return handler.
 // r2026-11-10.147: support contact UI + anonymous /api/support, report contact email, wipe product data.
-// r2026-11-10.148: finish security/legal/storage rules ? export/wipe, LEGAL_ACCEPT v4, rate-limit contracts.
-// r2026-11-15.149: poke move refresh ? owner same-side lean (finger vs hips;
+// r2026-11-10.148: finish security/legal/storage rules — export/wipe, LEGAL_ACCEPT v4, rate-limit contracts.
+// r2026-11-15.149: poke move refresh — owner same-side lean (finger vs hips;
 // off-center chest/head blend +leanSide; stronger tip/arm flinch). Keep CMA
 // Want/Skip picks v1 (do not wipe owner SFX). Feet stay voice-only.
-// r2026-11-15.150: owner picks win ? Quaternius default must not remap/override
+// r2026-11-15.150: owner picks win — Quaternius default must not remap/override
 // migrated idle pins/enables; freeze idle prefs at v6 (no wipe scrub); calm
 // chat/content idle honors pin + non-default enables; poke Want seed stays.
-// r2026-11-15.151: poke opposite-of-push recoil (push left ? tip right) + layout-
+// r2026-11-15.151: poke opposite-of-push recoil (push left → tip right) + layout-
 // local pointer/hips after orientation; supersedes same-side tip. Feet voice-
 // only; arm flinch character-side; reset fall after poke window; CMA picks intact.
-// r2026-11-15.153: news told ring ? localStorage (survive tab close) + always
+// r2026-11-15.153: news told ring → localStorage (survive tab close) + always
 // wiki-enrich thin title-only headlines so every ask gets a longer fresh tell.
-// r2026-11-15.154: eye size ? fold surprise?surprised in dominate; mood orb
+// r2026-11-15.154: eye size — fold surprise→surprised in dominate; mood orb
 // no longer hitch-widens "surprised" from jawDrop while talking.
-// r2026-11-15.155: R10 ? keep gTTS male band < 1.0 and female band > 1.0 so
+// r2026-11-15.155: R10 — keep gTTS male band < 1.0 and female band > 1.0 so
 // bright male is never pitched into female territory (#437 overlap fix).
-// r2026-11-15.156: hard-delete shy personality Um/???/???? wraps that
+// r2026-11-15.156: hard-delete shy personality Um/嗯……/あの…… wraps that
 // prepended spoken loading filler onto poke / renderPool lines.
-// r2026-11-15.157: R10 within-gender ? stop Edge pitchDelta ?0.30 crush of
-// deep (?0.36); widen gTTS deep?mid?bright inside male<1<female bands; raise
+// r2026-11-15.157: R10 within-gender — stop Edge pitchDelta ±0.30 crush of
+// deep (−0.36); widen gTTS deep≪mid≪bright inside male<1<female bands; raise
 // ja male base so deep does not floor into mid.
-// r2026-11-15.158: R12 ? unifyCastMToon + matcap dampen on preview/thumbs/bake
+// r2026-11-15.158: R12 — unifyCastMToon + matcap dampen on preview/thumbs/bake
 // (was chat-only); never gate shared shader path on characterId/seedKey.
-// r2026-11-15.159: stop ja soft mood tics (?? / ?? / ?? / ??) mis-firing
-// ha/smile burst clips ? lead classifiers were /^?/ and /^?/ catch-alls.
-// r2026-11-16.160: new-chat open cheer ? lexicon ?? on persona intro must not
-// push joy interjection (??) ahead of the welcome line; tics follow hints only.
-// r2026-11-16.161: R12 follow-up ? applyCastShaderLook on all surfaces incl.
+// r2026-11-15.159: stop ja soft mood tics (はい / ふぅ / ふう / ふん) mis-firing
+// ha/smile burst clips — lead classifiers were /^は/ and /^ふ/ catch-alls.
+// r2026-11-16.160: new-chat open cheer — lexicon 開心 on persona intro must not
+// push joy interjection (呀！) ahead of the welcome line; tics follow hints only.
+// r2026-11-16.161: R12 follow-up — applyCastShaderLook on all surfaces incl.
 // texture fallback; snap all MToon gradients to ref; CAST_UNITY_TINT (no per-id
 // palette multiply); preview/thumbs/bake get wardrobe patchCastTextures too.
 // r2026-11-16.162: poke near-arm flinch from finger push (leanSide), not mesh-hit
-// cls.sideSign ? pairs with #443 opposite-of-push fall.
+// cls.sideSign — pairs with #443 opposite-of-push fall.
 // r2026-11-16.163: offline CACHE = APP_REVISION (stale SW hid all recent fixes);
 // card/preview gTTS+Edge pin default sink before play (not only chat/mic latch).
-// r2026-11-16.164: SW update banner ? Refresh when new cache ships (no silent stale shell).
+// r2026-11-16.164: SW update banner — Refresh when new cache ships (no silent stale shell).
 // r2026-11-16.165: public/revision.txt network-only canary vs baked APP_REVISION.
 // r2026-11-16.166: splash shows live vs baked revision + shared fetchLiveRevision().
 // r2026-11-16.167: LiveRevisionBadge on splash/settings/setup + verify-pages-live.mjs.
 // r2026-11-16.168: card greet + voice preview prime default speaker before gTTS/Edge.
 // r2026-11-16.169: chat + gate probe prime default speaker in duckExternalAudioForCompanion.
 // r2026-11-16.170: companionPlaybackSession + mic-off leave prime default speakers.
-// r2026-11-16.171: showcase news yes ? clientLiveContext + sayLocal (no LLM double-speak).
+// r2026-11-16.171: showcase news yes → clientLiveContext + sayLocal (no LLM double-speak).
 // r2026-11-16.172: news TTS drops RSS dates/sections; live tells no longer scrubbed silent; chat follow-live scroll.
-// r2026-11-16.173: remove Cantate Domino; fix idle ???????; raise mood-tic gate (less ?/? spam).
-// r2026-11-16.174: idle = one upright stand (orderPassiveIdleClips); no A?B rotate; default rail #10 Sam.
-// r2026-11-16.175: drop dreamy ???????? idle sludge; gate leftover metaphor lines.
-// r2026-11-16.176: news TTS strips ???/???; dreamy idle drops ???????? sludge.
+// r2026-11-16.173: remove Cantate Domino; fix idle “完美謎題日”; raise mood-tic gate (less 呀/好 spam).
+// r2026-11-16.174: idle = one upright stand (orderPassiveIdleClips); no A→B rotate; default rail #10 Sam.
+// r2026-11-16.175: drop dreamy “信能量嘅星…” idle sludge; gate leftover metaphor lines.
+// r2026-11-16.176: news TTS strips 有片丨/橙新聞; dreamy idle drops “袖珍地圖飄過” sludge.
 // r2026-11-16.177: light news drops SARS/outbreak wiki on-this-day; no duplicate historical blurbs.
 // r2026-11-16.178: light news from Yahoo/MSN + HK01 (Google site); wiki lookup-only for tells.
 // r2026-11-16.179: card greet gesture-safe gTTS; hand-hold SFX+shy; female=shy; Sam stand on open.
 // r2026-11-16.180: mic voice queue; dance short-circuit; story frame; search-weather route.
 // r2026-11-16.181: poke pinned TTS voice; dance body survives bed swap; weather place ask copy.
-// r2026-11-17.182: topical news (AI etc.) ? honest miss when feeds are junk-only; no recent/wiki substitute.
+// r2026-11-17.182: topical news (AI etc.) — honest miss when feeds are junk-only; no recent/wiki substitute.
 // r2026-11-17.183: mic queue flush uses busyRef; dance body catch-up when bed audible event missed.
 // r2026-11-17.184: IP location prime after GPS deny; settings denied hint; news told TTL 24h + wider widen.
-// r2026-11-17.185: caption history dedupe ? punct-only lead re-dispatch (???) not duplicated in sealed lines.
-// r2026-11-17.186: calm idle torso pitch clamp after poke/chat ? upright without arm-soften smear.
-// r2026-11-17.187: select voice row ?All? view ? each locale highlights its own pin (en/zh/ja male, not only Yue).
-// r2026-11-17.188: React Compiler eslint slice ? mute/legal/soft-land useSyncExternalStore; scroll-unlock + portrait still reset without setState-in-effect.
+// r2026-11-17.185: caption history dedupe — punct-only lead re-dispatch (。！？) not duplicated in sealed lines.
+// r2026-11-17.186: calm idle torso pitch clamp after poke/chat — upright without arm-soften smear.
+// r2026-11-17.187: select voice row “All” view — each locale highlights its own pin (en/zh/ja male, not only Yue).
+// r2026-11-17.188: React Compiler eslint slice — mute/legal/soft-land useSyncExternalStore; scroll-unlock + portrait still reset without setState-in-effect.
 // r2026-11-17.189: RequireEntryGate uses subscribeEntryGate + useSyncExternalStore (no setStatus in effect); docs tip post-#482.
 // r2026-11-17.190: PreChatAudioGate lang/mic from useState initializers; stash mute in effect only; status docs #483 on tip.
 // r2026-11-17.191: SettingsSheet master mute useSyncExternalStore + openSnap refresh (React Compiler eslint).
 // r2026-11-17.192: gate/settings sound test = full GATE_TEST_LINES TTS (gestureTap); no early gTTS onPlaying break.
-// r2026-11-17.195: clean-joke asks ? no double ack echoing ??/??????? before punchline.
-// r2026-11-17.196: joke chip/prompts + reply-mode ? say???/joke?only (SFW stays default; no spoken????).
-// r2026-11-17.197: demo-phase chip row ? visible scrollbar + edge chevrons; reshuffle order each chat entry.
-// r2026-11-17.199: news/story long read ? RSS+wiki body beats on tool-only tells; yue ??????; worldSpoken cap 1200.
-// r2026-11-17.200: card greet audible ? EarlyAudioUnlock on click; stopSpeakingForCardAudition; no synth prime on card.
-// r2026-11-17.201: poke/chat skip yue ???? motif TTS loop (speech-queue + pokeLineForSpeech).
+// r2026-11-17.195: clean-joke asks — no double ack echoing 乾淨/「你想聽笑話」 before punchline.
+// r2026-11-17.196: joke chip/prompts + reply-mode — say「笑話/joke」only (SFW stays default; no spoken「乾淨」).
+// r2026-11-17.197: demo-phase chip row — visible scrollbar + edge chevrons; reshuffle order each chat entry.
+// r2026-11-17.199: news/story long read — RSS+wiki body beats on tool-only tells; yue 今日有咩新聞; worldSpoken cap 1200.
+// r2026-11-17.200: card greet audible — EarlyAudioUnlock on click; stopSpeakingForCardAudition; no synth prime on card.
+// r2026-11-17.201: poke/chat skip yue 我鍾意信 motif TTS loop (speech-queue + pokeLineForSpeech).
 // r2026-11-17.202: dance loop VRMA (LoopRepeat); owner dance rail picks lead perf motion.
 // r2026-11-17.203: docs/owner-resources.html unified owner picker (music + poke + idle tabs).
 // r2026-11-17.204: Pages postbuild copies docs/*.html to out/docs/ (owner-resources + legacy redirects).
-// r2026-11-17.205: Pages docs copy rewrites amoji-public-serve/ ? ../ (no artifact symlink bloat).
+// r2026-11-17.205: Pages docs copy rewrites amoji-public-serve/ → ../ (no artifact symlink bloat).
 // r2026-11-17.206: owner-resources Pages asset verify + play URL resolver (../audio + voice-clips from out/).
-// r2026-11-17.207: MV039?MV068 J-pop Mixkit vault beds (owner-resources Music tab).
-// r2026-11-18.208: ST001?ST038 PD fairy-tale vault + owner-resources Stories tab.
-// r2026-11-18.209: news long body + boilerplate scrub; wiki relevance; min body target for ??????.
-// r2026-11-18.210: MV069?MV098 JP + US pop Mixkit vault expansion (owner-resources Music tab).
+// r2026-11-17.207: MV039–MV068 J-pop Mixkit vault beds (owner-resources Music tab).
+// r2026-11-18.208: ST001–ST038 PD fairy-tale vault + owner-resources Stories tab.
+// r2026-11-18.209: news long body + boilerplate scrub; wiki relevance; min body target for 今日有咩新聞.
+// r2026-11-18.210: MV069–MV098 JP + US pop Mixkit vault expansion (owner-resources Music tab).
 // r2026-11-18.211: honor owner dance/listen MV + sing body/audio picks (idle rails + ownerPerfPicks).
-// r2026-11-18.212: listen-only BGM phase ? generic music asks keep calm idle (no dance VRMA).
+// r2026-11-18.212: listen-only BGM phase — generic music asks keep calm idle (no dance VRMA).
 // r2026-11-18.213: beat-aligned VRMA start from library bed playback clock (library-clip playing).
 // r2026-11-18.214: unified PerformanceSession gate (listen/sing/dance/end) + coordinated BGM fade-out.
-// r2026-11-18.215: owner-catalog CD### + MV099?118 world vault; owner-resources demo/news tabs.
+// r2026-11-18.215: owner-catalog CD### + MV099–118 world vault; owner-resources demo/news tabs.
 // r2026-11-18.217: visible calm VRMA idle motion (v6 amp + IDLE_CALM_TORSO_PITCH_MAX).
 // r2026-11-18.218: yue news RSS channel scrub + headline dedupe; stream lead remainder TTS.
-// r2026-11-18.218: yue hip-hop music ask (??/?) + listen BGM style; no wrong pop MV fallback.
-// r2026-11-18.220: song/dance/music beds ? instant start/stop (no master/clip fade in or out).
+// r2026-11-18.218: yue hip-hop music ask (有冇/餵) + listen BGM style; no wrong pop MV fallback.
+// r2026-11-18.220: song/dance/music beds — instant start/stop (no master/clip fade in or out).
 // r2026-11-18.222: VRM pupil z-order each frame; idle-only lean blend glide (no poke snap).
 // r2026-11-18.223: unfreeze tai chi lib_C121 martial flow (plant-feet + CompanionCanvas).
-// r2026-11-18.224: chat history ? remove per-bubble ? report chip (ReportDialog/lib stay).
+// r2026-11-18.224: chat history — remove per-bubble ⚑ report chip (ReportDialog/lib stay).
 // r2026-11-18.226: yue hip-hop music ask short-circuit + hiphop stream bed (#514).
-// r2026-11-18.227: Idle v2 visible default ? curated-rail rotation, IDLE_VISIBLE_MIN_PLAYBACK.
-// r2026-11-18.228: card audition haltBrowserSynth only ? no same-gesture stopGtts (all lang/gender).
-// r2026-11-18.230: demo-phase weather+news pinned left; chip taps ? live facts + sayLocal.
+// r2026-11-18.227: Idle v2 visible default — curated-rail rotation, IDLE_VISIBLE_MIN_PLAYBACK.
+// r2026-11-18.228: card audition haltBrowserSynth only — no same-gesture stopGtts (all lang/gender).
+// r2026-11-18.230: demo-phase weather+news pinned left; chip taps → live facts + sayLocal.
 // r2026-11-18.231: owner-resources row audio scrub + Mixkit CDN preview playback (#517).
-// r2026-11-18.232: owner-resources motion column ? sidecar GIF previews + poke section (#517).
-// r2026-11-18.233: owner-resources tri-state ??/??/?? + owner-picker-notes-v2 export (#517).
-// r2026-11-18.237: revision renumber ? serial r237 after #522 r236 (was r235 clash) (#517).
-// r2026-11-18.238: all-lang TTS on main loudspeaker under mic latch ? gesture pin + male?gTTS skip (#528).
+// r2026-11-18.232: owner-resources motion column — sidecar GIF previews + poke section (#517).
+// r2026-11-18.233: owner-resources tri-state 採用/保留/刪除 + owner-picker-notes-v2 export (#517).
+// r2026-11-18.237: revision renumber — serial r237 after #522 r236 (was r235 clash) (#517).
+// r2026-11-18.238: all-lang TTS on main loudspeaker under mic latch — gesture pin + male→gTTS skip (#528).
 // r2026-11-19.264: card greet phrase bank + speaker prime on stacked #528 (#547).
-// r2026-11-19.262: voice catalog parity ? every locale exposes female+male for picker + card gTTS.
+// r2026-11-19.262: voice catalog parity — every locale exposes female+male for picker + card gTTS.
 // r2026-11-19.263: all-lang main speaker + male gTTS pin (#528).
-// r2026-11-19.264: card voice hotfix ? gesture gTTS defer teardown; audition audible (#529).
+// r2026-11-19.264: card voice hotfix — gesture gTTS defer teardown; audition audible (#529).
 // r2026-11-19.265: card greet phrase bank + speaker prime on stacked #528 (#547).
-// r2026-11-19.266: voice catalog parity ? every locale exposes female+male for picker + card gTTS (#546; routing stays #528).
+// r2026-11-19.266: voice catalog parity — every locale exposes female+male for picker + card gTTS (#546; routing stays #528).
 // r2026-11-19.267: chat interrupt cuts TTS+motion; new-topic clears stale thread (#523).
-// r2026-11-19.268: music playback ? keep performance-session through bed swap + BGM unlock after intro (#522).
+// r2026-11-19.268: music playback — keep performance-session through bed swap + BGM unlock after intro (#522).
 // r2026-11-19.269: performance-library music allowlist + CC0 pop/J-pop beds (#540).
-// r2026-11-19.270: owner-resources full catalog ? voice tab, hash nav, manifest v3 (#541).
-// r2026-11-19.271: iPhone chat voice + mic ? no play-and-record/pin-before-play
+// r2026-11-19.270: owner-resources full catalog — voice tab, hash nav, manifest v3 (#541).
+// r2026-11-19.271: iPhone chat voice + mic — no play-and-record/pin-before-play
 // on Apple touch; mic button primes audio and getUserMedia in the same tap;
 // don't auto-open after a refresh with no this-session gesture.
 // r2026-11-19.272: full-body 8-way poke recoil (away from finger) + gendered poke voice.
-// r2026-11-19.273: honor owner ??/?? at runtime ? idle v2, poke CMA, perf pools (#543).
-// r2026-11-19.274: idle v2 ? no calm-stand A?B rotation; skip bone blend on same-clip refresh (#545).
+// r2026-11-19.273: honor owner 採用/刪除 at runtime — idle v2, poke CMA, perf pools (#543).
+// r2026-11-19.274: idle v2 — no calm-stand A→B rotation; skip bone blend on same-clip refresh (#545).
 // r2026-11-19.275: verify human ROM clamps wired on idle/poke blend path (#548 / #351).
-// r2026-11-19.276: demo ??? / ?? / ?? phase chips with fast beginShow paths (#534).
-// r2026-11-19.277: demo ??? stargaze chip with Observing the Star BGM (#535).
+// r2026-11-19.276: demo 聽音樂 / 聽歌 / 唱歌 phase chips with fast beginShow paths (#534).
+// r2026-11-19.277: demo 睇星星 stargaze chip with Observing the Star BGM (#535).
 // r2026-11-19.278: Settings TTS-001-218 keep/delete catalog.
-// r2026-11-19.279: demo ?? chip ? local + world cities via Intl, sayLocal only (#530).
-// r2026-11-19.280: plant Mixamo C14/C15/C16/C18 idle VRMAs (toe-ground, owner ??).
+// r2026-11-19.279: demo 時間 chip — local + world cities via Intl, sayLocal only (#530).
+// r2026-11-19.280: plant Mixamo C14/C15/C16/C18 idle VRMAs (toe-ground, owner 採用).
 // r2026-11-19.285: voice, beat-sync and asset cleanup train. The audition
 // chain now ends in the device voice for every locale - gTTS, then Edge,
 // then speechSynthesis is the terminal order - so a locale pack that fails
@@ -485,13 +485,13 @@
 // male Cantonese voice. Windows Danny/Tracy added to the OS gender table.
 // r2026-11-19.283: TTS-013 GLM-TTS yue tag removed (no Cantonese) + yue allowlist guard.
 // r2026-11-19.282: in-chat idle picker (C-coded rows, tap = pin, auto rotation to
-// unpin) + 7 Shapeweld VRMAs (C156?C160/C164/C165, picker-only, NOT on curated
+// unpin) + 7 Shapeweld VRMAs (C156–C160/C164/C165, picker-only, NOT on curated
 // rails) + 11 universal CMA reaction SFX (haha/hmm aliases).
-// r2026-11-19.281: idle rail honesty ? curated rail OFF is authoritative (C16/C18
-// are no longer re-added by the owner ?? list), C14/C15 get switchable off-rail
+// r2026-11-19.281: idle rail honesty — curated rail OFF is authoritative (C16/C18
+// are no longer re-added by the owner 採用 list), C14/C15 get switchable off-rail
 // toggle rows, manifest dedupes IdleMixamoHappy + emits off-rail clips with owner
-// inUse, and ID### ? C## ? clipId bridges owner-picker notes.
-// r2026-11-19.286: poke stops being late ? the zone impact clip and the
+// inUse, and ID### ↔ C## ↔ clipId bridges owner-picker notes.
+// r2026-11-19.286: poke stops being late — the zone impact clip and the
 // reaction line now land inside POKE_REACTION_MS instead of queueing behind a
 // spoken sentence, and a poke cuts speech in progress (owner decision): the
 // existing stopSpeaking() path drops the active and queued lines, so recoil
@@ -507,7 +507,7 @@
 // motion instead of talking over it; and scripts/check-repo-hygiene.mjs fails
 // loudly on a junctioned node_modules or a missing tracked package file, which
 // is how one pnpm install emptied the primary checkout earlier today.
-// r2026-11-19.288: dance bounce ? seven of the fifteen VRMA clips that trip the
+// r2026-11-19.288: dance bounce — seven of the fifteen VRMA clips that trip the
 // loader's rest-hips warning free the feet, so a negative restHipsPosition.y
 // gave the clip factory a negative scale: hips X/Z mirrored and hips Y
 // inverted, hips rising as the knees bent, both soles off the floor. Dance
@@ -515,7 +515,7 @@
 // Those clips now load at scale 1; an A/B over all 153 clips leaves the other
 // 146 byte-identical. The eight pinned idles look the same either way, which
 // is why this does not touch the R11 floating-feet question.
-// r2026-11-19.289: poke resume ? the cut itself is unchanged (owner decision,
+// r2026-11-19.289: poke resume — the cut itself is unchanged (owner decision,
 // r286), but a cut conversation reply is no longer lost. Before the poke
 // interrupt, playPokeBurst snapshots the active resumable line via a narrow
 // LineQueue accessor; after POKE_REACTION_MS and the reaction line it re-speaks
@@ -534,17 +534,17 @@
 // by an audio-START counter, not a timestamp). Backgrounded <audio> also
 // resumes on tab show instead of staying paused, and the shared AudioContext is
 // resumed before companion playback.
-// r2026-11-19.291: the lateral half of r290. The side zone was too small ? a
+// r2026-11-19.291: the lateral half of r290. The side zone was too small — a
 // camera-facing contact is depth-dominated, so `|s| > 0.9|f|` only counted the
 // outer 43% of her half-width as side and flank taps resolved as front/back.
-// The ratio now comes from the shipped torso (a?0.17, b?0.13): 0.55?b/a puts
-// the side boundary at ~23? / 0.40a, and a side-zone hit promotes a
+// The ratio now comes from the shipped torso (a≈0.17, b≈0.13): 0.55·b/a puts
+// the side boundary at ~23° / 0.40a, and a side-zone hit promotes a
 // depth-dominated ray to the matching diagonal. The lateral lean is anchored
 // to the finger's screen side by reflecting ONLY the camera-right component
 // (flipPokeFallToFingerSide), so front/back keeps the exact r290 numbers.
 // r2026-11-19.292: three owner regressions on .290. (1) A repeated answer: the
 // 12s silent-line release armed a tap-to-replay, and a tap while the original
-// line was still queued/playing enqueued the SAME text again ? speak() now
+// line was still queued/playing enqueued the SAME text again — speak() now
 // refuses a line that is still queued; the diverged-lead branch in ChatPanel no
 // longer re-speaks a reshaped reply (it was unreachable and fell through to a
 // second full answer) and speaks only the unheard tail (speechTailAfterLead).
@@ -559,81 +559,81 @@
 // stamp for three separately-claimed branches (.292 voice, .293 background
 // sound, plus the .291 poke work already on main); .291/.292/.293 each belong
 // to a single PR and would collide if reused. Behaviour added on top of .292:
-// (a) Settings ? Background sound ? one persisted switch (`amoji.bgm-mute.v1`)
+// (a) Settings → Background sound — one persisted switch (`amoji.bgm-mute.v1`)
 // that hard-mutes the procedural band + piano, the song-bed/stream loops and
 // the ambient scene beds, while her spoken voice (a different audio system, in
 // lib/voice.ts) keeps playing; (b) a translucent bottom-strong scrim behind
 // the chat history so the words stay legible over the animated backdrop.
-// r2026-11-24.295: voice ? the Edge TTS relay now defaults to the live
+// r2026-11-24.295: voice — the Edge TTS relay now defaults to the live
 // amoji-voice Cloudflare Worker, so the verified male/female neural voices
-// (zh-HK-WanLung, zh-CN-Yunjian, ja-JP-Keita, en-US-Guy, ?) work with no
+// (zh-HK-WanLung, zh-CN-Yunjian, ja-JP-Keita, en-US-Guy, …) work with no
 // Settings setup. A saved or session-level empty value still forces the
 // direct socket, and env/saved URLs still outrank the default.
-// r2026-11-24.296: voice ? prosody volume is emitted as a percentage instead
-// of decibels. The readaloud endpoint refuses `volume='?dB'` with
+// r2026-11-24.296: voice — prosody volume is emitted as a percentage instead
+// of decibels. The readaloud endpoint refuses `volume='…dB'` with
 // `1007 SSML parsing error: 0x80045003` and drops the whole utterance, and
 // every spoken clause carried that unit, so every line was silent.
-// r2026-11-24.297: optional API-search lane (one breaker end to end) ? the
+// r2026-11-24.297: optional API-search lane (one breaker end to end) — the
 // runnable Node backend in server/backend/ adds the admin breaker, quota and
 // warning endpoints, and apps/web/lib/search-gate.ts is the client gate that
 // ChatPanel calls only inside `if (searchGateConfigured())`. The published
 // GitHub Pages build has no NEXT_PUBLIC_AMOJI_API, so the gate is false there
 // and no /api/ request, budget write, timer or delay is made.
-// r2026-11-24.298: keyless music is live ? the curated Jamendo catalog (PR #574)
+// r2026-11-24.298: keyless music is live — the curated Jamendo catalog (PR #574)
 // is wired into the existing dance/music bed player. Genre asks the owner-pinned
-// Mixkit pool cannot answer (jazz, lofi, hiphop, electronic, chill?) now stream
+// Mixkit pool cannot answer (jazz, lofi, hiphop, electronic, chill…) now stream
 // an analysable CC track instead of dropping to a local clip; the owner's own
 // pins still win, attribution is shown/spoken, and the Background-sound mute
 // switch silences streams exactly like local beds. No env, no key, no fetch.
 // r2026-11-24.300: four independently-developed owner fixes land together.
 // .299 is claimed by the TTS clause-limit branch, so this integration takes .300
 // to keep the numbers from colliding.
-// (a) chat history scrim ? no backdrop blur, one clear-grey plate fading 0.50?0;
-// (b) chat user bubble ? one bubble per turn (`chat-turn-log.ts` dedupe against
+// (a) chat history scrim — no backdrop blur, one clear-grey plate fading 0.50→0;
+// (b) chat user bubble — one bubble per turn (`chat-turn-log.ts` dedupe against
 // the Web Speech re-delivered final, `lib/speech-finals.ts`);
-// (c) character-card greet ? tap-only (`onConfirm`), single-flight gate, so
+// (c) character-card greet — tap-only (`onConfirm`), single-flight gate, so
 // scroll/drag/wheel/focus can never fire or overlap a greeting;
-// (d) side poke ? reclassified as butt/arm so the lateral lean never appears.
+// (d) side poke — reclassified as butt/arm so the lateral lean never appears.
 // r2026-11-24.301: facial expressiveness lands on top of .300. The roster eye
 // profile lifts the squint cap to 1.0 (wide 0.9, blink 0.9) so she can actually
 // squeeze her eyes and open them; a BlinkClock (`lib/vrm/blink.ts`) owns the
 // lids instead of the per-frame face writer zeroing them; VRM 0.x expression
 // names resolve case-insensitively (`lib/vrm/expression-names.ts`, e.g.
 // `blink_l` / `Blink_L` / `blinkLeft`); idle expression halving is gone from
-// `packages/emotion-core`; speech ducking drops 0.4 ? 0.1 so she keeps 90% of
+// `packages/emotion-core`; speech ducking drops 0.4 → 0.1 so she keeps 90% of
 // the expression while talking; a secondary emotion blends in `lib/vrm/eyes.ts`
 // on the roster profile; and character `a94-rita` retires from the live roster
-// (44 ? 43) with a prefs migration to `a93-edokko`.
-// r2026-11-24.302 (this branch ships at .302 ? .299/.300/.301 were taken while
+// (44 → 43) with a prefs migration to `a93-edokko`.
+// r2026-11-24.302 (this branch ships at .302 — .299/.300/.301 were taken while
 // it was being verified): Edge SSML is capped at TWO element children inside
 // <voice>. The readaloud endpoint closes the socket with `1007: SSML is
 // invalid` on three or more, and `buildEdgeSsml` emitted one <prosody> per
-// clause plus a <break> between them ? so every reply with three clauses was
+// clause plus a <break> between them — so every reply with three clauses was
 // silent, two failures tripped EDGE_FAILURE_LIMIT=2 and parked the Edge tier
 // for 5 minutes. This is the owner's long-running "mostly no voice" report:
 // the mouth keeps animating off the text clock while the audio 502s.
-// Clauses are now merged into at most two contiguous prosody spans (1 ? 1,
-// 2 ? 2, 3+ ? first half / second half, first clause's contour opening and the
+// Clauses are now merged into at most two contiguous prosody spans (1 → 1,
+// 2 → 2, 3+ → first half / second half, first clause's contour opening and the
 // final clause's closing), <break> is gone in favour of punctuation pauses,
 // and a lead tic is folded into the first span. `mstts:express-as` is gated
 // OFF (EDGE_EXPRESS_AS_ENABLED = false): any styled body makes upstream end
 // the turn with zero audio frames, so the relay repaired it on every styled
 // line (Attempts: 2) and the repaired mp3 was byte-identical in length to the
-// plain body ? the style never reached the audio. Live: 1?6 clause lines in
+// plain body — the style never reached the audio. Live: 1–6 clause lines in
 // yue/zh/ja/en all answer 200 with X-Amoji-Attempts: 1.
 // r2026-11-24.303: the male voices come back. Commit 5989fce0 deleted every
 // relay male seed from `lib/voice-capability.ts` and nothing restored them when
 // the Cloudflare relay itself landed, so the picker had no male rows at all and
 // every remaining row fell through to the same female default (`WanLung` was
-// the owner's priority: `WanLung ? / HiuMaan ? / HiuGaai ?`). The seeds are
-// back ? yue `zh-HK-WanLungNeural`, zh `zh-CN-YunjianNeural`, ja
-// `ja-JP-KeitaNeural`, en `en-US-GuyNeural` ? each with real per-locale labels
+// the owner's priority: `WanLung 男 / HiuMaan 女 / HiuGaai 女`). The seeds are
+// back — yue `zh-HK-WanLungNeural`, zh `zh-CN-YunjianNeural`, ja
+// `ja-JP-KeitaNeural`, en `en-US-GuyNeural` — each with real per-locale labels
 // in `prefs.ts` so the hygiene test cannot pass on copied English. They are
 // gated on relay reachability, so a static export with no relay renders no
 // silent male button. Voice auditions are single-flight (`lib/audition-claim.ts`)
 // and the previous <audio> element is torn down before a new one starts, so a
 // preview plus a card greeting can no longer overlap as two voices at once.
-// r2026-11-24.304: poke FRONT/BACK lean reversed ? and now written down.
+// r2026-11-24.304: poke FRONT/BACK lean reversed — and now written down.
 // Owner: "the side poke move is now in the correct blend direction, but at the
 // same time you have flipped the front and back poke move direction, please
 // reverse only the front and back direction." The axial lean was leaning her
@@ -642,36 +642,36 @@
 // lateral blend is untouched and zone `side` keeps its r291 recipe verbatim.
 //
 // THE CONVENTION (also the header of `lib/poke-hit.ts`; do not re-derive it):
-//   ? home camera is on +Z looking ?Z (`applyCamera`, theta 0);
-//   ? `calibrateFacing` in `lib/vrm/avatar.ts` forces the model forward to +Z,
+//   · home camera is on +Z looking −Z (`applyCamera`, theta 0);
+//   · `calibrateFacing` in `lib/vrm/avatar.ts` forces the model forward to +Z,
 //     so character-forward points TOWARD the camera (she faces us), and
-//     character-right is ?X;
-//   ? `classifyPoke().impulse` is the PUNCH TRAVEL vector (front hit travels
-//     ?Z, back hit +Z) and it owns the front/back label + voice slot;
-//   ? positive spinePitch moves the chest +Z (toward camera), negative moves it
-//     ?Z (away) ? measured on seed-san, not assumed;
-//   ? `axialRecoilFall()` in `lib/poke-hit.ts` is the single sign decision
+//     character-right is −X;
+//   · `classifyPoke().impulse` is the PUNCH TRAVEL vector (front hit travels
+//     −Z, back hit +Z) and it owns the front/back label + voice slot;
+//   · positive spinePitch moves the chest +Z (toward camera), negative moves it
+//     −Z (away) — measured on seed-san, not assumed;
+//   · `axialRecoilFall()` in `lib/poke-hit.ts` is the single sign decision
 //     (mirror Z only) and `CompanionCanvas` is its only call site.
-// r2026-11-24.305: a reply must not open on a lone ?.
-// Owner, after asking to hear a song: "? / ?? / ??? Soave long / ???????"
-// and then "please don't say ?, very strange to start with a single word like
-// this". The opener was not the model ? `fillers.ts` joy tic was literally
-// `??` for yue/zh, prepended by `speak()` above `INTERJECTION_AT`. ? is a
-// sentence-final particle (??), so spoken alone it is a stray syllable; the
-// joy tic is now ???/???? and the love sigh is ????. `interjectionSpeakable()`
+// r2026-11-24.305: a reply must not open on a lone 呀.
+// Owner, after asking to hear a song: "呀 / 好！ / 呢首叫 Soave long / 我而家唱俾你聽"
+// and then "please don't say 呀, very strange to start with a single word like
+// this". The opener was not the model — `fillers.ts` joy tic was literally
+// `呀！` for yue/zh, prepended by `speak()` above `INTERJECTION_AT`. 呀 is a
+// sentence-final particle (係呀), so spoken alone it is a stray syllable; the
+// joy tic is now 好嘢！/太好了！ and the love sigh is 哎呀……. `interjectionSpeakable()`
 // rejects any tic that is one bare particle, so the same complaint cannot
 // return with a different particle.
 // r2026-11-24.306: the song performance no longer restarts mid-song.
 // Owner: "same to the song, the song move is like stop motion, not smooth".
 // The sing body already ran on the same continuous rAF clock as dance, and
-// `Sing.vrma` is 24 fps LINEAR ? so the stepping was a RESTART, not a clock.
+// `Sing.vrma` is 24 fps LINEAR — so the stepping was a RESTART, not a clock.
 // `playPerf()` reset() the action on every re-entry (armed retry, a second
 // `library-clip` playing event, a re-triggered move), snapping the 14 s loop
 // back to frame 0 mid-song. A loop already on stage now keeps its clock, and
 // the sing/dance retry resumes in place instead of re-entering playPerf.
 // r2026-11-24.307: no talking while the music is playing.
 // Owner: "please don't talk while singing or music time." There was no speech
-// gate during a performance ? a poke reaction, a poke resume, idle chatter or a
+// gate during a performance — a poke reaction, a poke resume, idle chatter or a
 // replay tap could all be spoken over her own song. speak() (the single choke
 // point for every audible line) is now silent while `isLibraryClipAudible()`,
 // which is true only once a bed is actually sounding. The show's announcement
@@ -687,24 +687,24 @@
 // line reaching speak() while a bed is audible does the same. Non-essential
 // lines (fillers, idle chatter, replay taps) are still dropped rather than
 // interrupting the music.
-// r2026-11-24.309: no reply opens on a lone particle ? text level, not just tics.
-// Owner re-reported the same ? opener after .305 (the tic fix was correct but
-// not the source): the reply TEXT itself began with a bare ?, which the
+// r2026-11-24.309: no reply opens on a lone particle — text level, not just tics.
+// Owner re-reported the same 呀 opener after .305 (the tic fix was correct but
+// not the source): the reply TEXT itself began with a bare 呀, which the
 // clause splitter spoke and displayed as its own bubble. `stripLoneLeadParticle()`
 // now runs in cleanForDisplay (bubbles) and cleanForSpeech (every spoken path),
 // and prepareSpokenLead refuses a one-particle lead. `performanceIntroLine` no
-// longer starts "??" either ? it splits into its own bubble ? so it opens
-// "??????" as one clause.
+// longer starts "好！" either — it splits into its own bubble — so it opens
+// "好，呢首叫…" as one clause.
 // r2026-11-24.310: left arm stops folding into the torso. `clampUpperArmAdduction`
-// floored BOTH upper arms against the right?left shoulder line, which is outward
+// floored BOTH upper arms against the right−left shoulder line, which is outward
 // only for the RIGHT arm; the left arm's outward is the mirrored vector, so its
-// outward component read negative and it was never opened ? the left hand stayed
+// outward component read negative and it was never opened — the left hand stayed
 // buried while the right hung at idle. The clamp is now side-aware, and the
-// calibrated natural hang abducts each arm toward its own side (+X left, ?X right
+// calibrated natural hang abducts each arm toward its own side (+X left, −X right
 // per the poke-hit.ts frame). Regression: tests/arm-outward-symmetry.test.ts.
 // r2026-11-24.311: front and back pokes mirror, and a poke is always audible.
 // (1) `gainsFor()` carried separate `fromBack` rows (chest 0.34 vs 0.68, arm
-// 0.34 vs 0.42 ?) plus its own `case 'back'` spring, so a back poke was a
+// 0.34 vs 0.42 …) plus its own `case 'back'` spring, so a back poke was a
 // quieter, differently-shaped movement, not the front one reflected through her
 // XY plane. Direction now only picks the LATERAL recipe; front/back share one
 // recipe and differ only in the sign decided once in axialRecoilFall().
@@ -714,20 +714,20 @@
 // impact plays on the overlay channel and no line is queued while she is busy.
 // The idle path still carries `mustBeHeard` (a stale bed flag may not swallow a
 // direct user action), and the spoken line comes from the hand-written bank in
-// lib/poke-speech.ts ? the old `pokeBurstSpokenLine()` template cut read as a
+// lib/poke-speech.ts — the old `pokeBurstSpokenLine()` template cut read as a
 // bare body-part noun. Regression: tests/poke-speech-idle-gate.test.ts.
 // r2026-11-24.312: the face is driven by the real voice, and a strong emotion
-// lands with weight. (1) TTS mouth ? an AnalyserNode on the audio element that
-// is actually playing now feeds `feedSpeechLevel` (amplitude ? jaw, spectrum ?
+// lands with weight. (1) TTS mouth — an AnalyserNode on the audio element that
+// is actually playing now feeds `feedSpeechLevel` (amplitude → jaw, spectrum →
 // vowel) through the existing `vocal-envelope` helpers, with attack/release
 // smoothing so the jaw does not jitter. Only same-origin/blob sources are
 // tapped (a MediaElementSource on cross-origin audio outputs silence); gTTS's
 // translate.google.com URL, speechSynthesis (OS voice) and any suspended or
 // dead tap keep the old syllable clock. (2) The frame-mapper can emit ARKit
 // brow/lip/cheek params as their OWN expression targets and removes that
-// weight from the sorrow/angry fold ? dormant on every shipped VRoid rig (six
+// weight from the sorrow/angry fold — dormant on every shipped VRoid rig (six
 // presets only), ready for a rig that ships the morphs. (3) Presentation, not
-// data: a strong emotion punches to ~1.22? for ~120 ms then settles and holds
+// data: a strong emotion punches to ~1.22× for ~120 ms then settles and holds
 // (`lib/emotion-presentation.ts`), and surprise holds the lids open so the
 // wide-eye read is not cut by an idle blink.
 // r2026-11-29.313: Pixel, the 2D robot face, joins the cast as one pickable
@@ -739,17 +739,17 @@
 // as the VRM (lib/face-emotion.ts maps the engine's face channels to the SDK's
 // expression states). Body-only chrome is hidden for it; dance/sing/move become
 // a face expression + drawn bob, and poke becomes a blink/bounce reaction.
-// Card art is local public/portraits/pixel-face.svg ? no hotlink, no thumb bake.
+// Card art is local public/portraits/pixel-face.svg — no hotlink, no thumb bake.
 // r2026-11-29.317: poke motion rebuilt as an explicit model. NEW lib/poke-motion.ts
 // owns POKE_MOTION_SPEC (all 8 directions, stated in the viewer's frame) and is
 // the only place a poke direction becomes motion; lib/vrm/frame-axes.ts measures
 // her right/up/forward from the skeleton and conjugates the additive rotation
 // into the bone's parent frame, so the same number leans the same way on
-// seed-san and on the 180?-yawed default cast. A pure side poke drives ONLY the
+// seed-san and on the 180°-yawed default cast. A pure side poke drives ONLY the
 // lateral channel (numerically zero pitch), front/back drive only pitch, and
-// the 45? blend the owner called good is frozen as a golden test.
+// the 45° blend the owner called good is frozen as a golden test.
 // Verification: tests/poke-motion-screen-space.test.ts projects the torso
-// displacement into the viewer's frame across 8 directions ? 5 camera yaws ?
+// displacement into the viewer's frame across 8 directions × 5 camera yaws ×
 // 4 rigs, instead of pinning internal signs.
 //
 // r2026-11-29.316: dragging a hand is SFX only, in every language. The old
@@ -761,7 +761,7 @@
 // r2026-11-29.315: ONE BUTTON, ONE VOICE. Owner: "there are many voice button
 // in each language, but they all sound like the same voice." Every hosted
 // button resolved its neural speaker with edgeVoiceIdForTier(locale, gender,
-// tier), and only the mid tier ships ? so all five English female buttons were
+// tier), and only the mid tier ships — so all five English female buttons were
 // en-US-JennyNeural and both Mandarin female buttons were zh-CN-XiaoxiaoNeural.
 // The pick was stored correctly and then discarded at the neural-id step. Each
 // shipping gTTS button now carries its own edgeVoiceId (voice-capability.ts),
@@ -772,46 +772,46 @@
 // actually exists (ja has none). (.314 was taken by #626 while this branch was
 // in review, so the serial renumbers.)
 // r2026-11-29.319: one news tell is one fresh, summarised story.
-// ? Page chrome never spoken: a publisher's series standfirst (HK01's Bing
-//   description for `AI???1??`) is rejected whole, so the owner no longer
-//   hears ???01 AI??? ?? / ??1 / ??IT?????. Site-feed homepage
+// · Page chrome never spoken: a publisher's series standfirst (HK01's Bing
+//   description for `AI搶飯碗1｜…`) is rejected whole, so the owner no longer
+//   hears 「香港01 AI搶飯碗 系列 / 系列1 / 先由IT行業說起」. Site-feed homepage
 //   rows, outlet-as-content headlines, kickers, and nav labels are junk.
-// ? Freshness is enforced, not assumed: a story older than 14 days is never a
-//   candidate, and a `??` ask only accepts the last 3 days *after* saying that
+// · Freshness is enforced, not assumed: a story older than 14 days is never a
+//   candidate, and a `今日` ask only accepts the last 3 days *after* saying that
 //   nothing is dated today. A 247-day-old IR wire can no longer be called
 //   "today's news", and an undated row with an old explicit body date is out.
-// ? One story once: near-duplicate wire copies are merged, and the told ring is
+// · One story once: near-duplicate wire copies are merged, and the told ring is
 //   written on the choose path, so five taps give five stories then an honest
 //   exhaustion line.
-// ? Clauses follow sentences, not feed line breaks: `? ??`, `08400.HK` and
+// · Clauses follow sentences, not feed line breaks: `在 澳門`, `08400.HK` and
 //   `MIECF` are never split into their own pause, and `08400.HK` is one token
 //   for the splitter too.
-// ? Summarise, never recite: a structural guard rejects newline fragments,
+// · Summarise, never recite: a structural guard rejects newline fragments,
 //   entity lists, and article-length copies in favour of a re-tell or an
 //   honest no-story line. Corporate announcements / IR / listing wires are not
 //   news at source-URL or content level.
-// ? Light news is per-intent (funny / science / AI / entertainment / health):
+// · Light news is per-intent (funny / science / AI / entertainment / health):
 //   a funny ask never gets straight news, and says so when nothing is funny.
 // (.317 went to #629 the poke rebuild and .318 to #631 the volume sliders while
 // this branch was in review, so the serial renumbers again.)
 //
 // r2026-11-29.318: Settings volume STEPS became SLIDERS. Owner: "add background
-// sound volumn and character voice volumn scrolling bar at the setting page" ?
+// sound volumn and character voice volumn scrolling bar at the setting page" —
 // the three level rows (voice / background sound / effects) already existed as
 // five 20/40/60/80/100 buttons, so this is a UI conversion of one control
 // family, not a new volume system. lib/audio-levels.ts now accepts any integer
-// 20?100, keeps DEFAULT_VOLUME (80) for anything corrupt (never 0 ? a bad
+// 20…100, keeps DEFAULT_VOLUME (80) for anything corrupt (never 0 — a bad
 // parse must not mute her), and a legacy stored 20/40/60/80/100 reads back
 // unchanged. Same prefs keys (bgmVol / voiceVol / sfxVol), same single
 // application points (applyBgmLevel / applyDialogueLevel / applySfxLevel), and
-// the ?12 dB speech duck from #624 still composes on top of the user's gain.
+// the −12 dB speech duck from #624 still composes on top of the user's gain.
 // Regression: tests/audio-levels.test.ts, tests/settings-volume-slider-a11y.test.ts,
-// tests/bgm-duck-balance.test.ts ("the continuous Settings slider?").
+// tests/bgm-duck-balance.test.ts ("the continuous Settings slider…").
 // (.317 was taken by #629, the poke motion rebuild, while this branch was in
 // review, so the serial renumbers again.)
 // r2026-11-29.321: the spoken search fallback never recites the page. When the
 // model returns nothing on a `Web:`/`Learn:` turn, lib/live-tools.ts used to
-// speak `???? ?` plus the first 160 chars of the fetched snippet, so page
+// speak `我查過喇 —` plus the first 160 chars of the fetched snippet, so page
 // chrome, a series tagline, bullet runs or a half-finished clause were read
 // aloud (owner, three times: "the news should be a summary, no directlly
 // read"). saySearch now accepts only ONE finished prose sentence (real
@@ -825,66 +825,66 @@
 // quiet is still marked on every search turn. Regression:
 // tests/live-tools.test.ts.
 // r2026-11-29.322: the spoken search fallback is tuned to the owner's three
-// answers. (1) SEARCH_TELL_MAX_CHARS 72 ? 120 ? 72 refused many ordinary
-// sentences (a typical English news sentence is 100?150 chars) so the honest
-// line fired almost every time; 120 is ~20?22 s of Cantonese (two breaths) /
-// ~7?9 s of English, and over-long text is still refused, never clipped.
+// answers. (1) SEARCH_TELL_MAX_CHARS 72 → 120 — 72 refused many ordinary
+// sentences (a typical English news sentence is 100–150 chars) so the honest
+// line fired almost every time; 120 is ~20–22 s of Cantonese (two breaths) /
+// ~7–9 s of English, and over-long text is still refused, never clipped.
 // (2) sentence selection happens FIRST: the first finished sentence that
 // passes every guard is spoken, and a trailing truncated fragment is never
-// considered ? `clean prose???1 ??IT????` now speaks the clean sentence,
+// considered — `clean prose。系列1 先由IT行業說起` now speaks the clean sentence,
 // while chrome-only text, an outlet/series label glued to a sentence, an entity
 // run, a ticker or a domain is still refused (new hasChromeSegment check
 // catches feed labels joined without punctuation). (3) the honest line
 // (web-summary.ts recapFailedLine, shared with the LLM recitation guard because
-// it is the same failure mode) is a short statement now ? no question mark, no
+// it is the same failure mode) is a short statement now — no question mark, no
 // "ask me again". Fact-turn quiet is still marked on every search turn.
 // Regression: tests/live-tools.test.ts, tests/web-summary.test.ts.
 //
 // r2026-11-30.326: idle mode talks far less and moves on its own clock. Owner:
-// "the character talk too frequent during idle mode? can use more idle move,
+// "the character talk too frequent during idle mode… can use more idle move,
 // but less idle talk" and then "no need count down."
-// ? ONE unprompted-speech scheduler (`lib/idle-cadence.ts`): every idle line is
-//   a full-jitter draw inside 180?300 s (uniform, not a fixed 4:00), backoff
+// · ONE unprompted-speech scheduler (`lib/idle-cadence.ts`): every idle line is
+//   a full-jitter draw inside 180–300 s (uniform, not a fixed 4:00), backoff
 //   +90 s for each ignored line, hard cap 540 s; any poke / hand drag / chat
 //   turn / mic speech restarts the clock and clears backoff (45 s grace, well
 //   under the floor). Her own line restarts it too, so lines never stack.
-// ? No earlier path survives: the 12 s open-phase ability brief and the 40 s
-//   chatter throttle are gone. The first quiet moment (?180 s) now carries the
+// · No earlier path survives: the 12 s open-phase ability brief and the 40 s
+//   chatter throttle are gone. The first quiet moment (≥180 s) now carries the
 //   once-per-character ability reminder; "still there" moved to 6 min and the
 //   soft closer to 12 min, so nothing unprompted can beat the floor.
-// ? Suppression: a due moment is deferred (fresh interval) while a music/song
+// · Suppression: a due moment is deferred (fresh interval) while a music/song
 //   bed is audible, a `role="dialog" aria-modal` sheet is open, the tab is
 //   hidden, a mini-game/performance owns the body, or a fact read is fresh.
-// ? Body motion has its own cadence (`lib/idle-motion-cadence.ts`): a
-//   jittered 18?34 s dwell that rotates to a different calm stand from the
+// · Body motion has its own cadence (`lib/idle-motion-cadence.ts`): a
+//   jittered 18–34 s dwell that rotates to a different calm stand from the
 //   same author family (never dance/banned/retired, never cross-family), plus
 //   the existing 28 s joint re-blend. Quiet stretches therefore move MORE
 //   while speaking less.
-// ? No countdown UI exists anywhere (owner cancelled it): only the pure
+// · No countdown UI exists anywhere (owner cancelled it): only the pure
 //   cadence/gates and their fake-timer tests ship.
 //
-// r2026-11-29.323: a second face ? Mira. Owner: "keep existing robot face, make
+// r2026-11-29.323: a second face — Mira. Owner: "keep existing robot face, make
 // another new one look totally like Tenmin". Tenmin (iOS language app) was
 // praised for talk tone, emotional voice and facial expression; this ships a
 // warm 2D human face in that CLASS of design, drawn entirely from Canvas 2D
 // geometry (no image assets, no web fonts, no new dependency, nothing taken
 // from the Tenmin app). It is its own cast entry (`mira-face`, badge 48) and
-// NOT the default ? the robot face stays selectable, byte-identical, and the
+// NOT the default — the robot face stays selectable, byte-identical, and the
 // stored pick survives reload through the same `character` pref (`a01-shino`
 // remains the fresh-install default).
-// ? One input contract: `faceHintsFromEmotion` + `sampleSpeech()` +
+// · One input contract: `faceHintsFromEmotion` + `sampleSpeech()` +
 //   `lastLaughAt()` + snapshot status, the same values FaceCompanion already
 //   feeds the LED face; only one rAF loop per face, cancelled on unmount.
-// ? Performing eyes: sclera, circular iris + pupil glints, upper/lower lids,
+// · Performing eyes: sclera, circular iris + pupil glints, upper/lower lids,
 //   blink (fast close, hold, slower open, 240 ms refractory), idle saccades at
-//   0.5?1.9 s, and brows that carry emotion.
-// ? Lipsync with viseme shaping: corner lift/pull/tighten, round "oh" for
+//   0.5–1.9 s, and brows that carry emotion.
+// · Lipsync with viseme shaping: corner lift/pull/tighten, round "oh" for
 //   surprise, teeth/tongue only when the mouth is actually open; silence closes
 //   on the first quiet frame.
-// ? Aspect-ratio rule baked in: every radius comes from min(w, h) and the
+// · Aspect-ratio rule baked in: every radius comes from min(w, h) and the
 //   backing store matches the canvas CSS box (DPR capped at 3), so circles stay
-//   circular at 1:1, 3:4, 4:3 and 9:16 ? measured in tests, not eyeballed.
-// ? `prefers-reduced-motion`: no saccades or idle bob, blink is an instant lid
+//   circular at 1:1, 3:4, 4:3 and 9:16 — measured in tests, not eyeballed.
+// · `prefers-reduced-motion`: no saccades or idle bob, blink is an instant lid
 //   change. Picker thumbnail is the renderer itself (one calm frame), so the
 //   card art is local by construction.
 // (.320 went to #633 web search, .321 to #635 the spoken-search fallback and
@@ -894,44 +894,44 @@
 // (a full-width bottom sheet behind a dimmed scrim, up to 78dvh tall, plus the
 // round trigger button it opened from) is gone; in its place
 // `components/ChatIdlePokeRails.tsx` renders two narrow columns in the chat
-// room's own side margin ? left = the same idle rows as `1 2 3 ?` chips, one per
-// row, `?` on top to clear the pin and resume Auto rotation; right = every
-// shipped poke line as `1?9` (head 1?3, side 4?6, front 7?9) through the existing
+// room's own side margin — left = the same idle rows as `1 2 3 …` chips, one per
+// row, `↺` on top to clear the pin and resume Auto rotation; right = every
+// shipped poke line as `1…9` (head 1–3, side 4–6, front 7–9) through the existing
 // `playPokeBurst()` voice path (no motion, no speech-pipeline change). Chips are
 // a 22 px dial inside a 44 px tap box, so the interactive target is still honest
 // while the chrome stays tiny. No scrim, no entrance animation, and the rails
 // never take pointer events outside their own buttons, so pokes / drags / camera
 // on the stage are untouched.
-// ? The clearance is measured, not eyeballed: `lib/chat-rails-geometry.ts`
-//   projects her standing width from the camera (35? FOV, 2.15 m home distance,
-//   0.48 m arm span) and `tests/chat-rails.test.tsx` asserts at 375?667, 390?844
-//   and 430?932 that the chip rects, the tap rects and the character column are
+// · The clearance is measured, not eyeballed: `lib/chat-rails-geometry.ts`
+//   projects her standing width from the camera (35° FOV, 2.15 m home distance,
+//   0.48 m arm span) and `tests/chat-rails.test.tsx` asserts at 375×667, 390×844
+//   and 430×932 that the chip rects, the tap rects and the character column are
 //   pairwise disjoint; at 375 px the taps are 40 px wide and still clear her by
-//   25 px, at 390 px by 1.6 px ? so 375 is the binding width, not the largest
+//   25 px, at 390 px by 1.6 px — so 375 is the binding width, not the largest
 //   phone.
-// ? A11y / i18n: each chip carries `aria-label` + `title` from `STRINGS`
+// · A11y / i18n: each chip carries `aria-label` + `title` from `STRINGS`
 //   (`chatRailsIdleAria`, `chatRailsPokeAria`, zone nouns) in en / yue / zh / ja,
-//   the two columns are labelled groups, focus order is idle ? poke, and focus
+//   the two columns are labelled groups, focus order is idle → poke, and focus
 //   rings use a negative offset so overflow never clips them.
-// ? Safe areas: rails are inset by `env(safe-area-inset-*)` with a 72/136 px
+// · Safe areas: rails are inset by `env(safe-area-inset-*)` with a 72/136 px
 //   top/bottom clearance band. `prefers-reduced-motion` removes hover scale.
 //
 // r2026-11-30.327: voice dedupe. Owner: "many different voice buttons, but they
-// are the same voice ? delete the duplicated voices." #627 made every PICKER
+// are the same voice … delete the duplicated voices." #627 made every PICKER
 // button carry its own Edge id; it did not look at the Settings keep/delete
 // catalogue rendered directly below, whose 20 Edge rows auditioned a voice the
 // picker already offers (grid `gtts:en-US:f:mid` and TTS-117 both resolve to
 // en-US-JennyNeural). Those rows keep Keep/Delete but lose the duplicate
-// audition button and say "already offered above ? same voice". New invariant:
+// audition button and say "already offered above — same voice". New invariant:
 // tests/voice-no-duplicate-buttons.test.ts resolves EVERY enabled button per
 // language and fails with the colliding ids. Removed-pin fallback (stored id no
 // longer exists -> language default, never silence) is pinned there too.
 // r2026-11-30.328: voice trim, 3 + 3. Owner: "still have so many useless or
-// repeated voice button" ? "trim: A, but no repeat the same voice please."
+// repeated voice button" → "trim: A, but no repeat the same voice please."
 // English drops to US/UK/AU on both genders (Jenny/Sonia/Natasha,
 // Guy/Ryan/William) and Mandarin to three by dropping Yunxia, the closest twin
-// of Yunxi. Cantonese and Japanese cannot reach three ? the free read-aloud
-// pool holds 2F + 1M and 1F + 1M (probed 2026-12-01) ? so those pickers state
+// of Yunxi. Cantonese and Japanese cannot reach three — the free read-aloud
+// pool holds 2F + 1M and 1F + 1M (probed 2026-12-01) — so those pickers state
 // the real counts (`voiceFreeTierLimit`, all four UI languages) instead of
 // padding the row with a duplicate. The Add control is gone: every language is
 // at its ceiling, so it could only re-add near-duplicates. A saved pin naming
@@ -954,16 +954,16 @@
 // suite. Owner-visible defect it fixes: a merged, fully-green `pages` run at
 // fa1865b4 failed on /selftest because the suite had grown to 441 files /
 // ~3191 tests / ~170 s and Next.js kills a static page at 60 s per attempt,
-// three attempts, then fails the build ? the site stayed on the previous
+// three attempts, then fails the build — the site stayed on the previous
 // revision until a manual rerun. The page now bakes a curated 24-file subset
 // (lib/selftest-subset.ts: poke motion, voice wiring, reply hygiene, news,
 // volume, revision stamp, i18n string hygiene) under a 25 s hard budget, and
 // says ON the page that it is a subset, with what that proves and a link to
-// the CI workflow that runs the full suite. Every failure mode ? red tests,
-// timeout, vitest missing, crash ? renders text; none can fail the export.
+// the CI workflow that runs the full suite. Every failure mode — red tests,
+// timeout, vitest missing, crash — renders text; none can fail the export.
 // The full suite still runs in ci.yml (`pnpm -r test`), unchanged.
 // A second owner-visible defect is fixed on the same page: failure text used to
-// bake the export machine's checkout path (`file:///D:/?`, `D:\?\node_modules`),
+// bake the export machine's checkout path (`file:///D:/…`, `D:\…\node_modules`),
 // so the published page differed per machine and leaked the local path. Every
 // free-text channel now passes through lib/selftest-scrub.ts before it is sliced.
 // (.325/.326/.327 went to the voice-dedupe, idle-cadence and BGM branches,
@@ -975,16 +975,16 @@
 // annoying" and "I don't know why there are always some ding ding sound at the
 // app. please stop those all ding ding sound". Both were the ambient scene bed
 // in `lib/sfx.ts`, and both were synthesised from pitched oscillators:
-// ? HUMMM ? the `drone` element (default scene `void`, plus aurora / ember /
+// · HUMMM — the `drone` element (default scene `void`, plus aurora / ember /
 //   abyss / sunset / cloudsea / galaxy, and `AMBIENT_DEFAULT`) was two sine
 //   OscillatorNodes at 110 Hz and 164.81 Hz, started and never stopped for as
 //   long as the scene lived. It reads as mains hum, not as air.
-// ? The `hum` element (`neon`) was worse: 60 Hz + 120 Hz sines, i.e. literal
+// · The `hum` element (`neon`) was worse: 60 Hz + 120 Hz sines, i.e. literal
 //   mains hum.
-// ? `thunder` added a 46 Hz sine under the noise roll ? same band, same tell.
-// ? DING DING ? `crickets` fired three 4300 Hz sine ticks every ~0.9 s, and
-//   `twinkle` rang 1250?2150 Hz sine pings every 2.5?7.5 s. On the default
-//   `void` scene both played at once, on a timer, with no user action ? the
+// · `thunder` added a 46 Hz sine under the noise roll — same band, same tell.
+// · DING DING — `crickets` fired three 4300 Hz sine ticks every ~0.9 s, and
+//   `twinkle` rang 1250–2150 Hz sine pings every 2.5–7.5 s. On the default
+//   `void` scene both played at once, on a timer, with no user action — the
 //   "always some ding ding" the owner could not attribute to anything.
 // Fix: the low layers are now BROADBAND FILTERED NOISE with a slow gain gust
 // and no pitch (`air` = open-air room tone, `street` = distant traffic), and
@@ -992,234 +992,234 @@
 // be heard as a tone. `twinkle` is removed; `crickets` chirp as band-passed
 // noise at a real cricket cadence; `thunder` is low-passed noise with a slow
 // swell. Owner's explicit steer: "some outdoor wind sound or outdoor street
-// background sound is fine" ? wind / rain / fire / birds / street all stay on
+// background sound is fine" — wind / rain / fire / birds / street all stay on
 // by default, so the product does not become silent.
-// ? The per-press UI tick (`playUiClick`, wired to every button by
+// · The per-press UI tick (`playUiClick`, wired to every button by
 //   `components/UiClickSound.tsx`) is now OPT-IN under `amoji.ui-sounds.v1`
-//   (default off) with one switch in Settings ? Voice, because it was the
+//   (default off) with one switch in Settings → Voice, because it was the
 //   second half of "stop those all ding ding sound".
-// ? Mute All and Background-sound-off now stop an ambient bed on the same tick
+// · Mute All and Background-sound-off now stop an ambient bed on the same tick
 //   instead of fading it over 1 s, so a mute never leaves a second of hum.
-// ? `tests/ambient-no-hum.test.ts` drives the real graph and fails if ANY scene
-//   creates an oscillator at ? 20 Hz; `tests/ui-sound-optin.test.ts` pins the
+// · `tests/ambient-no-hum.test.ts` drives the real graph and fails if ANY scene
+//   creates an oscillator at ≥ 20 Hz; `tests/ui-sound-optin.test.ts` pins the
 //   tick's default-off + persistence + Mute All behaviour.
 // r2026-11-30.333: the chat rails are the owner's list, exactly as asked.
-// ? LEFT rail: 10 idle poses (9?12 allowed), each with a distinct SITUATION ?
+// · LEFT rail: 10 idle poses (9–12 allowed), each with a distinct SITUATION —
 //   `lib/idle-rail-poses.ts` is now the single table the rail reads. C15, C164
 //   and C165 were deleted because they duplicated another row's situation
 //   (neutral stand / calm idle / happy idle), not because they looked wrong.
-// ? RIGHT rail: exactly 7 poke voices, zone-agnostic. Every body-location label
-//   ("??", "??", "??") is gone; the extra authored lines are parked in the
+// · RIGHT rail: exactly 7 poke voices, zone-agnostic. Every body-location label
+//   ("個頭", "側邊", "前面") is gone; the extra authored lines are parked in the
 //   unconsumed `POKE_VOICE_POOL` instead of being deleted.
-// ? Both rails now render on the 2D companions (Pixel, Mira) too ? the old
+// · Both rails now render on the 2D companions (Pixel, Mira) too — the old
 //   `!faceOnly` gate is removed. The face box leaves a 48 px gutter on each side
 //   (`faceColumnRect`) so the chips cannot cover her, and a pinned pose drives
 //   the 2D face expression so a chip is never dead there.
-// ? `tests/chat-rails.test.tsx` asserts both rails are disjoint from the tall
+// · `tests/chat-rails.test.tsx` asserts both rails are disjoint from the tall
 //   3D character column AND from the wide 2D face box at 375/390/430 px.
 // r2026-12-01.339: the music / song body stops ghost-spinning and shaking.
-// ? WRIST CRAWL. `applyIdleClipSoftening` adds a local euler nudge on top of
+// · WRIST CRAWL. `applyIdleClipSoftening` adds a local euler nudge on top of
 //   the mixer every frame; HypeMan / DJ / DJ02 (`lib_C116/C117/C128`) key no
 //   hand and no forearm track, so nothing reset the wrist and the nudge stacked
 //   into a slow full turn. The nudge now only applies to a bone the mixer
-//   rewrote this frame, and `clampHandNoSpinBones` caps any wrist at ~149?.
-// ? LEG / BODY SHAKE. Those three bodies were missing from DANCE_LEG_CLIP_IDS,
+//   rewrote this frame, and `clampHandNoSpinBones` caps any wrist at ~149°.
+// · LEG / BODY SHAKE. Those three bodies were missing from DANCE_LEG_CLIP_IDS,
 //   so their hip/leg tracks were pinned at load while plantFeet() copied the
 //   rest hips back every frame. They now own hips + legs, and the canvas frees
 //   the feet for the IDLE clip too (a dance body played as the idle has no
 //   perfAction), and skips the standing-idle arm rewrites on it.
-// ? ONE WRITER. The quiet-body cadence defers while a music bed / performance
+// · ONE WRITER. The quiet-body cadence defers while a music bed / performance
 //   body is live (`bodyMotionSuppressed`) instead of swapping the body mid-song.
-// ? OWNER PICKS. His clip-level ?? (IdleMixamoHappy, curated `sing` row) now
+// · OWNER PICKS. His clip-level 採用 (IdleMixamoHappy, curated `sing` row) now
 //   composes into the sing body list, so his chosen sing motion plays instead
 //   of the hardcoded Rokoko shortlist.
-// ? `tests/music-motion-ghost.test.ts` fails a 360? crawl over 10 s of frames
+// · `tests/music-motion-ghost.test.ts` fails a 360° crawl over 10 s of frames
 //   and pins the guard, the ownership and the owner-pick precedence.
 // r2026-12-01.341: the owner's committed song / listen selection is authoritative.
-// ? `data/owner-perf-selection.json` is now stamped (`stamp: 2026-11-18.1`);
+// · `data/owner-perf-selection.json` is now stamped (`stamp: 2026-11-18.1`);
 //   `hydrate()` trusts a runtime blob only when its stamp matches, and the old
 //   `amoji.ownerPerfPicks.v1` key is deleted on sight. Before this, a stale
 //   blob won over the committed set and `mergeOwnerSongClipIds` UNIONED it back
-//   in, so the four songs the owner ?? (twinkle / silent-night / joy /
-//   lullaby) kept replaying ? and stale listen MVs widened the pool.
-// ? Song picks now REPLACE (never union); a committed-DC guard drops ?? ids
-//   even if a stale picker-notes blob claims ??, and the ship-set fallback is
-//   the owner's three ?? picks instead of the deleted demo rotation.
-// ? `tests/owner-perf-picks.test.ts` / `tests/owner-song-picks.test.ts` pin the
+//   in, so the four songs the owner 刪除 (twinkle / silent-night / joy /
+//   lullaby) kept replaying — and stale listen MVs widened the pool.
+// · Song picks now REPLACE (never union); a committed-DC guard drops 刪除 ids
+//   even if a stale picker-notes blob claims 採用, and the ship-set fallback is
+//   the owner's three 採用 picks instead of the deleted demo rotation.
+// · `tests/owner-perf-picks.test.ts` / `tests/owner-song-picks.test.ts` pin the
 //   stale-blob, real-music-button-query and listen-MV cases.
 // r2026-12-01.343: a PC mouse wheel now moves the cards (owner: "allow PC
 //   scrolling on mouse to scroll the cards in character selection and
 //   background and voice. the middle scrolling on mouse to scroll the cards").
-// ? `lib/wheel-nav.ts` is the one policy for both card surfaces: a plain
+// · `lib/wheel-nav.ts` is the one policy for both card surfaces: a plain
 //   vertical notch = one card, 260 ms apart (a spun wheel cannot skip the
 //   cast), line/page deltaModes normalised, ctrl+wheel (pinch zoom) untouched,
 //   and the old sideways trackpad / shift+wheel path keeps its exact direction.
-// ? ArcFan ? character, background and language fans ? no longer hands EVERY
+// · ArcFan — character, background and language fans — no longer hands EVERY
 //   vertical notch to the page (that is why a mouse could never move a card).
 //   It steps the ring and hands the notch back at the first/last card, so the
 //   board's single scroller still works and nothing is scroll-trapped.
-// ? HScrollRow ? the wardrobe strips ? had no wheel listener at all; a vertical
+// · HScrollRow — the wardrobe strips — had no wheel listener at all; a vertical
 //   notch now moves `scrollLeft`, and is released at either end. A sideways
 //   trackpad swipe stays native, so its momentum feels exactly as before.
-// ? The voice row is a wrapping grid with no horizontal overflow, so its cards
+// · The voice row is a wrapping grid with no horizontal overflow, so its cards
 //   are reached by the page wheel, which is left alone.
 // r2026-12-01.345: closer startup framing + the watch-the-stars close-up.
-// ? STARTUP TOO FAR (owner: "please make the start up chat room character
+// · STARTUP TOO FAR (owner: "please make the start up chat room character
 //   closer. now too far"). `lib/camera-frame.ts` `chatHome` / the exported
 //   `defaultChatFraming` replace `upperBodyHome` as the SHIPPED resting shot:
-//   the vendored default cast (seed-san, measured in bind pose) goes 2.15 m ?
-//   1.518 m at the same 35? lens and the same upper-chest aim (1.208 m, still
-//   under the pan clamp), i.e. 1.42? bigger linearly, 2.01? the screen area,
-//   head 17.0 % ? 24.0 % of the frame height with 0.10 m of air above the hair.
-//   Distance stays cast-relative (span ? 2.83, clamped 1.40?2.15) and a crop
-//   guard ? pinned to the MEASURED crown (0.23 m above the head bone, not the
-//   earlier 0.155 guess) ? pushes the lens back out for a rig that would crop.
+//   the vendored default cast (seed-san, measured in bind pose) goes 2.15 m →
+//   1.518 m at the same 35° lens and the same upper-chest aim (1.208 m, still
+//   under the pan clamp), i.e. 1.42× bigger linearly, 2.01× the screen area,
+//   head 17.0 % → 24.0 % of the frame height with 0.10 m of air above the hair.
+//   Distance stays cast-relative (span × 2.83, clamped 1.40–2.15) and a crop
+//   guard — pinned to the MEASURED crown (0.23 m above the head bone, not the
+//   earlier 0.155 guess) — pushes the lens back out for a rig that would crop.
 //   That guard can never make a shot FURTHER than yesterday's. Double-tap
 //   reset, leave and the star QUIT path all read the same `homeDist`.
-// ? STAR CLOSE-UP (owner: "big head side view watching upward, right next to
+// · STAR CLOSE-UP (owner: "big head side view watching upward, right next to
 //   you, on your side"). `stargazing` is a SEPARATE absolute framing (lens on
 //   her +X side, 1.2 m, aim 7 cm above the head bone), eased in/out over 1.7 s
 //   and only while the watch-the-stars moment is live; at blend 0 the canvas
 //   is byte-identical to the old orbit path. Her head centre is pinned into
-//   the side third ? 58 % of the frame width on a phone (edge-limited: the
-//   skull is already ~75 % of the width) up to 81 % on a desktop window ? with
+//   the side third — 58 % of the frame width on a phone (edge-limited: the
+//   skull is already ~75 % of the width) up to 81 % on a desktop window — with
 //   the trailing edge held at 90 % of the half-width at every aspect.
-// ? HEAD FOLLOWS THE SKY. The neck pitch is a pure function of the published
-//   view altitude (fallback 40? above the horizon while no sky module exists),
-//   clamped to 0.55 rad, and the yaw follow wraps degrees and clamps to ?0.5
+// · HEAD FOLLOWS THE SKY. The neck pitch is a pure function of the published
+//   view altitude (fallback 40° above the horizon while no sky module exists),
+//   clamped to 0.55 rad, and the yaw follow wraps degrees and clamps to ±0.5
 //   rad. It is ONE additive channel rebuilt from its own base every frame, so
 //   the #649 ghost-spin class cannot return; `tests/starview-framing.test.ts`
 //   replays 10,000 frames and fails any accumulation.
-// ? The watch-the-stars bed ending now ends the moment (ChatPanel), so the
+// · The watch-the-stars bed ending now ends the moment (ChatPanel), so the
 //   close-up camera cannot outlive the 90 s timer. Poke hit zones needed no
 //   change: `classifyPoke` works in world space off her bones and the mesh
 //   raycast, so a closer lens moves the zones WITH her.
 // r2026-12-01.346: the character stops talking when you leave the chat room.
-// ? Owner report: "the character keep talking when I enter the character
+// · Owner report: "the character keep talking when I enter the character
 //   selection page, please make all sound and voice stop at character select
 //   page and setting page." Nothing silenced speech on the way out: the panel's
 //   unmount cleanup stopped only the mic + VAD, so the active TTS line (a
 //   module-scoped <audio> in `lib/gtts.ts`), every queued line behind it, the
 //   performance bed and reaction clips all outlived the route change.
-// ? `lib/audio-silence.ts` is the ONE "silence everything" routine
+// · `lib/audio-silence.ts` is the ONE "silence everything" routine
 //   (`silenceAllAudio(reason)`): speech queue + every TTS tier + captions + lip
 //   sync, reaction/gesture clips, band/piano/song beds, the ambient scene bed,
 //   stray <audio>/<video> (paused AND rewound), and the browser speechSynthesis
 //   queue with two later cancels so a queued utterance cannot re-fire.
-// ? Surfaces: `ChatPanel` unmount, `SelectionBoard` mount (`/select` AND
-//   `/change` ? covers deep links, history back and bfcache), and
+// · Surfaces: `ChatPanel` unmount, `SelectionBoard` mount (`/select` AND
+//   `/change` — covers deep links, history back and bfcache), and
 //   `SettingsSheet` open (an overlay, not a route).
-// ? `lib/chat-speech-gate.ts` is the second half: `speak()`/`sing()` drop a
+// · `lib/chat-speech-gate.ts` is the second half: `speak()`/`sing()` drop a
 //   line while the gate is closed, so a reply fetch or idle timeout that
 //   resolves AFTER the route changed cannot start talking on the select board.
 //   Nothing auto-resumes a cut line; the chat room mount and a deliberate
 //   Settings audition re-open it. The board's unmount re-opens it for the rest
 //   of the app. Closing Settings re-arms ONLY the continuous ambient bed.
-// ? Tests: `audio-silence.test.ts`, `audio-silence-wiring.test.ts`,
+// · Tests: `audio-silence.test.ts`, `audio-silence-wiring.test.ts`,
 //   `chat-speech-gate.test.ts`.
 // r2026-12-01.347: stargazing is a game SCREEN, and its quit really quits.
-// ? The star moment was a passive backdrop (`WatchingStarsBackdrop`, 19 lines,
+// · The star moment was a passive backdrop (`WatchingStarsBackdrop`, 19 lines,
 //   `pointer-events-none fixed inset-0 z-[4]`): nothing owned it, so nothing
-//   closed it and the chat chrome drew over the sky ? the owner's "mixed" look
+//   closed it and the chat chrome drew over the sky — the owner's "mixed" look
 //   and "it will not jump back to normal chat room".
-// ? It is now `components/StarStage.tsx`: a fullscreen z-50 stage in the
+// · It is now `components/StarStage.tsx`: a fullscreen z-50 stage in the
 //   MiniGameOverlay family (same layer, same `aria-label={uiCopy(lang).back}`
 //   back control) with its own viewfinder frame, vignette, HUD type and footer
 //   line. The night sky stays a CHILD (`WatchingStarsBackdrop active`), so the
 //   sky agent's star map keeps its props contract.
-// ? `lib/star-scene.ts` owns one flag and one exit handshake. `quitStarScene()`
+// · `lib/star-scene.ts` owns one flag and one exit handshake. `quitStarScene()`
 //   clears the flag, drops the shared `MiniGameView` camera override and fires
 //   `amoji:star-scene-exit`. ChatPanel answers by stopping the
 //   `bed-observing-star` bed (`endPerformanceMusic`), cutting her intro line,
 //   dropping the now-playing chip and handing the body back to normal idle.
 //   Escape (capture phase) is the same call site.
-// ? Chat chrome is suppressed through ONE flag: the page's existing
+// · Chat chrome is suppressed through ONE flag: the page's existing
 //   `gameChromeHidden` switch becomes `chromeHidden = gameChromeHidden || starScene`,
 //   and ChatPanel renders no history / mic orb / composer while the stage owns
 //   the room (it stays mounted so the quit teardown still runs).
-// ? Star framing is NOT written here ? another agent owns `lib/camera-frame.ts`
+// · Star framing is NOT written here — another agent owns `lib/camera-frame.ts`
 //   + `CompanionCanvas`. The r345 stargazing close-up is prop-driven
 //   (`stargazing={watchingStars}`), so the same state this quit clears eases her
 //   back to `chatHome`; `STAR_CAMERA_HANDOFF` in `lib/star-scene.ts` stays the
 //   one marked call site for any future imperative framing mode.
-// ? `tests/starwatch-stage.test.tsx` proves the quit control runs the exit path,
+// · `tests/starwatch-stage.test.tsx` proves the quit control runs the exit path,
 //   the camera hand-back, the chrome flags and repeat enter/quit; the existing
 //   `tests/watching-stars.test.ts` keeps its demo-bank assertions and pins the
 //   stage mount.
 // r2026-12-01.349: Mandarin's female voices are genuinely different now.
-// ? Picker: removed the third Mandarin female (`tl=zh-HK`), which was the SAME
-//   MP3 as `tl=zh-CN` (19008 B, md5 5E7BAF4BA011?) and is a Cantonese tag.
+// · Picker: removed the third Mandarin female (`tl=zh-HK`), which was the SAME
+//   MP3 as `tl=zh-CN` (19008 B, md5 5E7BAF4BA011…) and is a Cantonese tag.
 //   Mandarin honestly ships TWO distinct females: zh-CN and zh-TW.
-// ? Characters: an unpinned Mandarin female line now uses her cast region
-//   (`effectiveVoiceChoiceId` ? the character's `zh-TW` bucket), so two female
+// · Characters: an unpinned Mandarin female line now uses her cast region
+//   (`effectiveVoiceChoiceId` → the character's `zh-TW` bucket), so two female
 //   characters are not one woman on either the Google MP3 tier or the Edge
 //   relay. A saved voice pin still wins.
-// ? `lib/edge-tts.ts` CAST no longer collapses its female zh column onto the
+// · `lib/edge-tts.ts` CAST no longer collapses its female zh column onto the
 //   two Mainland ids. No non-zh column changed.
-// ? `tests/voice-zh-female-distinct.test.ts` pins the md5 finding, the two
+// · `tests/voice-zh-female-distinct.test.ts` pins the md5 finding, the two
 //   distinct buttons, the cast spread and the removed-pin fallback.
 // r2026-12-01.350: the stargazing scene is the REAL sky, and you can drag it.
-// ? `lib/sky/stars.json` is a pruned Hipparcos subset (1 627 stars, mag ? 5,
-//   45 799 bytes) that replaces the old random `SceneFX fx="stars"` dots ?
+// · `lib/sky/stars.json` is a pruned Hipparcos subset (1 627 stars, mag ≤ 5,
+//   45 799 bytes) that replaces the old random `SceneFX fx="stars"` dots —
 //   invented sparkle is gone. Provenance + licence: docs/SKY_CATALOGUE.md.
-// ? `lib/sky-projection.ts` does JD ? GMST ? LST ? first-order precession ?
-//   alt/az ? stereographic screen in-house (no dependency): adding
+// · `lib/sky-projection.ts` does JD → GMST → LST → first-order precession →
+//   alt/az → stereographic screen in-house (no dependency): adding
 //   `astronomy-engine` would have churned pnpm-lock.yaml and broken the
 //   `--frozen-lockfile` CI gate. Stars below the horizon are never drawn.
-// ? Observer comes from the place already cached for weather (no new network
+// · Observer comes from the place already cached for weather (no new network
 //   call, no new permission prompt); with no cached place it is Hong Kong and
 //   the scene says so in a faint corner note.
-// ? Drag pans, wheel/pinch zooms (fov 25..120, alt 0..90 clamped). The wheel
+// · Drag pans, wheel/pinch zooms (fov 25..120, alt 0..90 clamped). The wheel
 //   only preventDefaults when the zoom actually moved, so it never scroll-traps
 //   at a limit; the overlay mounts only while the scene is active and only the
 //   primary button pans, so the camera gestures are untouched.
-// ? `lib/sky-orientation.ts` is the shared contract the 3D owner reads to aim
+// · `lib/sky-orientation.ts` is the shared contract the 3D owner reads to aim
 //   the character at the same sky: get/set/subscribe over {az, alt, fov},
-//   default looking up 40? south. (Serial .350 ? .342 and .344?.349 are held
+//   default looking up 40° south. (Serial .350 — .342 and .344–.349 are held
 //   by sibling branches / already on main.)
 // r2026-12-01.351: the two rails honour the owner's own selection again.
-// ? LEFT rail: `resolveIdleRail()` rebuilds the chips from `ownerIdleClipIds()`
+// · LEFT rail: `resolveIdleRail()` rebuilds the chips from `ownerIdleClipIds()`
 //   plus the enabled `ownerIdleRailNums()` (both via
 //   `committedOwnerPickerSelection()`), so the fixed 10-pose table shipped in
 //   .333 can no longer bypass his pick. It renders 9 chips: five of his owner
 //   ids directly (IdleInnersceneSam, IdleRpmFStanding001, IdleMixamoIdle,
 //   IdleMixamoBreathing, IdleMixamoHappy), his two extra neutral stands
 //   (IdleMixamoStanding, IdleNeutral) resolve into the IdleMixamoIdle situation
-//   instead of becoming a duplicate chip, and C156?C159 top the rail up to the
+//   instead of becoming a duplicate chip, and C156–C159 top the rail up to the
 //   owner's 9-chip minimum. One chip per SITUATION, never two of the same pose.
-// ? RIGHT rail: the 7 poke chips are 7 DIFFERENT recorded reaction families ?
-//   ouch / oh / what / yelp / arrr / huh / gasp ? played as one-shot SFX via
+// · RIGHT rail: the 7 poke chips are 7 DIFFERENT recorded reaction families —
+//   ouch / oh / what / yelp / arrr / huh / gasp — played as one-shot SFX via
 //   `lib/poke-rail-sfx.ts`. They used to be 7 sentences read by the one active
 //   TTS voice, which is why every button sounded the same. Body-hit pokes keep
 //   the spoken `POKE_LINES` bank and the Want/zone clip table untouched.
-// ? The owner's 108 "New poke" clips (CMA00448?CMA00555) join the CMA catalog;
+// · The owner's 108 "New poke" clips (CMA00448–CMA00555) join the CMA catalog;
 //   the rail uses seven of them and none of them enter body-poke rotation until
 //   the owner taps Want.
-// ? `tests/chat-rails.test.tsx` now asserts the recorded layer differs per chip
+// · `tests/chat-rails.test.tsx` now asserts the recorded layer differs per chip
 //   (family + code + file), that each file exists on disk, and that the right
 //   rail is a non-scrolling 7-chip grid; `tests/idle-picker-c-numbers.test.ts`
 //   asserts the rail comes from the owner pick, not from a static table.
 // r2026-12-01.352: the star screen stops burying her close-up.
-// ? r347 wrapped the whole stage in ONE `z-50` layer while r345's stargazing
-//   close-up relies on `CompanionCanvas` raising itself to `z-[5]` ? above the
+// · r347 wrapped the whole stage in ONE `z-50` layer while r345's stargazing
+//   close-up relies on `CompanionCanvas` raising itself to `z-[5]` — above the
 //   night wash (`z-[4]`), below the HUD. So the opaque star wash inside that
 //   z-50 wrapper painted OVER her: the owner's "big head side view watching
 //   upward, right next to you" became a star gradient with a HUD on it.
-// ? `components/StarStage.tsx` is now two layers: sky wash + vignette + scrims
+// · `components/StarStage.tsx` is now two layers: sky wash + vignette + scrims
 //   at `z-[4]` (UNDER her), HUD + quit + title + footer at `z-50` (OVER her).
 //   The frame moved down with the sky so it can never darken her either. The
 //   sky root itself carries no z-index (r350), so the wash can never lift above
 //   the HUD and bury the quit control.
-// ? Nothing else changes ? same quit control, same one chrome flag, same
+// · Nothing else changes — same quit control, same one chrome flag, same
 //   strings. `tests/starwatch-stage.test.tsx` pins the two-layer contract and
 //   `tests/watching-stars.test.ts` pins the camera hand-back to the same
 //   `stargazing` prop the quit clears.
 // r2026-12-01.353: the second Cantonese female is REACHABLE again.
-// ? Audit found Cantonese at 1 reachable female (HiuMaan) even though
+// · Audit found Cantonese at 1 reachable female (HiuMaan) even though
 //   `zh-HK-HiuGaaiNeural` was already in the catalogue. It was not a
 //   `shipping` Edge id, so `resolveEdgeVoice` ignored it and every yue female
-//   tap fell back to HiuMaan ? the owner's "all female voices sound the same".
-// ? Cantonese ships HiuMaan + HiuGaai (2F/1M), and the proxy probe shows two
+//   tap fell back to HiuMaan — the owner's "all female voices sound the same".
+// · Cantonese ships HiuMaan + HiuGaai (2F/1M), and the proxy probe shows two
 //   genuinely different MP3s (28 944 vs 34 272 bytes, different hashes).
 //   Japanese stays at one female (Nanami): `ja-JP-AoiNeural` / `ja-JP-MayuNeural`
 //   answer `upstream closed 1007: Unsupported voice` (502) while Nanami and
@@ -1228,18 +1228,18 @@
 //   to the NEXT reply through the existing utterance pin. The gTTS fallback
 //   caveat is unchanged: `yue`/`yue-HK` are one Google MP3, so the distinct
 //   Cantonese voices are heard on the Edge/relay tier.
-// ? `tts-app-picks` duplicates stay de-duplicated at the button surface:
+// · `tts-app-picks` duplicates stay de-duplicated at the button surface:
 //   TTS-002/003, 027/028/030/031/036, 058/059 and 115/117/118/120/140/144 have
 //   no audition control because the picker already offers that speaker.
-// ? `tests/voice-distinct-females-per-locale.test.ts` is permanent: >= 2
+// · `tests/voice-distinct-females-per-locale.test.ts` is permanent: >= 2
 //   resolved female voices where the pool serves two, no duplicate resolved
 //   voice among tap-able buttons, and the refused Japanese ids stay out of the
 //   picker so the short row can never become two labels on one sound.
 // r2026-12-01.354: Shapeweld Catwalk_Idle imported as #134 / C196
-//   (`lib_C196.vrma`) ? the official in-place catwalk clip from the same folder
+//   (`lib_C196.vrma`) — the official in-place catwalk clip from the same folder
 //   as C160/C164/C165. It does NOT reuse the C161 in its own source filename:
 //   the free-library gallery and this repo already assign C161 (repo: retired
-//   IdleUAL2Phone), and C166?C169 / C194 / C195 are other gallery cards, so it
+//   IdleUAL2Phone), and C166–C169 / C194 / C195 are other gallery cards, so it
 //   takes the next free code from notes/ANIMATION-IDS.json (`next: 196`).
 //   Planted feet are WRONG for this one: it is an in-place catwalk *walk* loop
 //   (10.0 s, full thigh/shin/foot/toe keys), so it is the first idle-library
@@ -1255,33 +1255,33 @@
 //   breakdance ~132), chat-auto-idle asks for those styles explicitly (its
 //   generic 'cheerful pop' hint used to answer lib_C61 and make every genre
 //   branch dead code), and the shy/embarrassed mood resolves the bashful C160
-//   stand instead of dancing. The older first choices (soft ballad ? C112,
-//   disco ? C116, generic dance ? C61) are untouched; the four dance bodies
+//   stand instead of dancing. The older first choices (soft ballad → C112,
+//   disco → C116, generic dance → C61) are untouched; the four dance bodies
 //   free the hips/legs in plant-feet (uprock/breakdance leave the ground),
-//   while C160 stays planted. Curated rail untouched ? it is owner-pick driven.
+//   while C160 stays planted. Curated rail untouched — it is owner-pick driven.
 // r2026-12-02.356: 16 free-library motion clips converted to VRMA and wired
-//   into the idle library (#135?150): KayKit kungfu / pose / locomotion / jump
+//   into the idle library (#135–150): KayKit kungfu / pose / locomotion / jump
 //   retargeted onto the Mixamo humanoid (no legs in the source puppet) and two
 //   Quaternius UAL1 poke reactions exported direct. Jump/hop/run/walk/dash are
 //   freed from plant-feet so the take-off arc survives; kungfu/pose stay
 //   planted. Library-only rows, no curated-rail promotion.
-// r2026-12-02.357: the 81 owner-selected anime cards get an honest home.// ? `/cast` is a NON-PLAYABLE cast library gallery: 81 cards from the free
+// r2026-12-02.357: the 81 owner-selected anime cards get an honest home.// · `/cast` is a NON-PLAYABLE cast library gallery: 81 cards from the free
 //   VRoid Hub character library, 384x512 each (9,759,570 bytes total),
 //   lazy-loaded, with per-card creator, source URL and the per-model VRoid Hub
 //   grant. No `.vrm` was imported (81 models ~1.27 GB, `public/models/*.vrm`
 //   is gitignored), so no tile is selectable, no tile greets, and no tile
-//   routes to /chat ? the "81 characters that render nothing" bug is
+//   routes to /chat — the "81 characters that render nothing" bug is
 //   impossible by construction (`tests/cast-library.test.ts`).
-// ? All 17 swimwear/bikini entries are kept, per the owner. The gallery shows
+// · All 17 swimwear/bikini entries are kept, per the owner. The gallery shows
 //   the card art exactly as supplied; no new surface is more revealing.
-// ? `/credits` links to the gallery and `sitemap.xml` lists `/cast`.
-// r2026-12-02.358: 24 Microsoft Rocketbox standing idles (MIT ? 2020 Microsoft,
-//   NOT CC0 ? sidecar licence beside the clips) converted from the 3ds Max Biped
-//   rigs and wired at #151?174. The six breathe clips opt out of the idle
-//   amplitude dampener (their authored motion is 0.2?1.0?, so the 0.38 body
+// · `/credits` links to the gallery and `sitemap.xml` lists `/cast`.
+// r2026-12-02.358: 24 Microsoft Rocketbox standing idles (MIT © 2020 Microsoft,
+//   NOT CC0 — sidecar licence beside the clips) converted from the 3ds Max Biped
+//   rigs and wired at #151–174. The six breathe clips opt out of the idle
+//   amplitude dampener (their authored motion is 0.2–1.0°, so the 0.38 body
 //   scale flattened them into statues). Foot planting was decided by measuring
 //   the SHIPPED VRMA through the production hips rebase + clip factory against
-//   seed-san: 22 clips keep the ankle within 0.0?7.3 cm (a weight shift that one
+//   seed-san: 22 clips keep the ankle within 0.0–7.3 cm (a weight shift that one
 //   shared ground contact should pin instead of letting it slide), while only
 //   C188 (25.4 cm) and C191 (15.3 cm) really step and are allowlisted in
 //   clipFreesFeet. Library-only rows, no curated-rail promotion.
@@ -1289,45 +1289,45 @@
 //   Uprock / C159 Breakdance is honoured for DANCE too, not only while she is
 //   standing. `ownerDanceClipPrefs` accepted a pin only when its curated rail
 //   row had `category: 'dance'`, and those four Shapeweld dances are
-//   deliberately NOT on CHAT_IDLE_CURATED (anti-promotion rule) ? so the
+//   deliberately NOT on CHAT_IDLE_CURATED (anti-promotion rule) — so the
 //   moment music played the pin vanished and the hip-hop default took over:
 //   she stood as Samba, then danced hip-hop. A pin whose library source lives
 //   under `animations/dance/` is now a dance body. `lib_C160` Bashful ships
 //   under `animations/idle/`, so the planted STAND can never be selected as a
 //   dance. Regression: `tests/pinned-dance-body.test.ts`.
 // r2026-12-02.360: 7 more cards join `/cast`, plus per-card creator credit.
-// ? 88 cards now (was 81). The 7 new ones are owner-picked at 384x512,
+// · 88 cards now (was 81). The 7 new ones are owner-picked at 384x512,
 //   ~0.84 MB total (10,637,821 bytes overall). Still NO `.vrm`: the gallery is
 //   artwork only and nothing on it is selectable.
-// ? Four cards do not carry the blanket "Attribution NOT required" grant.
+// · Four cards do not carry the blanket "Attribution NOT required" grant.
 //   Their own licence file requires a visible credit, so `/cast` prints
 //   "Credit: <creator>" as real translated text on the tile and in the detail
 //   sheet: A156 Hatsumi, A154 SlyBlue, A152 Mug, A64 Animeit/Neural4D. The
 //   other 84 cards show no credit line at all.
-// ? `creditRequired`/`creditName` are per-card fields in
+// · `creditRequired`/`creditName` are per-card fields in
 //   `data/cast-library.json`; `tests/cast-credit-render.test.tsx` proves the
 //   four credits render and the others do not.
 // r2026-12-02.361: the last four Rokoko club dances ship as local VRMA.
-// ? C115 DancingWithDrink, C129 Bouncer02, C144 ClubDancer03Sitting and
+// · C115 DancingWithDrink, C129 Bouncer02, C144 ClubDancer03Sitting and
 //   C145 DrinkLeftHand convert with the #51 pipeline (Blender 5.2 + VRM Addon
 //   `bl_ext.user_default.vrm`), via `fbx_to_vrma_dance_r360.py`, which loads
 //   `fbx_to_vrma.py` and overrides only the clip table.
-// ? C115 is the 52-bone `mixamorig:Reference` rig; the addon's auto-assign is
+// · C115 is the 52-bone `mixamorig:Reference` rig; the addon's auto-assign is
 //   correct there. C129/C144/C145 are the 62-bone `Sam` rig, where auto-assign
 //   is off by ONE level (head<-Neck, upperArm<-Shoulder, lowerArm<-Arm,
 //   hand<-ForeArm, spine<-Spine4) and leaves neck/chest/upperChest/shoulders/
-//   toes empty ? the map the already-shipped C118/C119/C124 files carry. The
+//   toes empty — the map the already-shipped C118/C119/C124 files carry. The
 //   wrapper applies the measured chain instead (Hips -> Spine1..Spine3 ->
 //   Neck -> Head, Shoulder -> Arm -> ForeArm -> Hand, Thigh -> Shin -> Foot ->
 //   Toe). Spine4 is 0.00 deg on all three Sam clips, so it is dropped lossless.
-// ? Catalogue rows #175?#178 (`IDLE_LIBRARY`), `DANCE_CLIP_SOURCES` status
+// · Catalogue rows #175–#178 (`IDLE_LIBRARY`), `DANCE_CLIP_SOURCES` status
 //   `local`, and the numbered maps. They are NOT mapped in
 //   `performance-motion.ts` and take no curated rail row: a drink-in-hand or
 //   sitting pose is look-specific, so it must not hijack soft-ballad/party.
-// ? All four join `DANCE_LEG_CLIP_IDS`. C144 matters most: it is a SITTING
+// · All four join `DANCE_LEG_CLIP_IDS`. C144 matters most: it is a SITTING
 //   dance, so `pinPlantedClipTracks` would otherwise snap her hips/legs back
 //   onto the standing rest pose and destroy the pose.
-// ? rest hips Y is 0.9399694 for every file (scale 0.8464, positive), so
+// · rest hips Y is 0.9399694 for every file (scale 0.8464, positive), so
 //   `sanitizeClipHipsScale` is a no-op and `rebaseClipHips` keeps authored
 //   hip travel. `tests/vrma-rest-hips-scale.test.ts` now covers all four.
 // r2026-12-02.362: 12 bighead stills re-packed 58% smaller (2.36 MB saved, same
@@ -1338,41 +1338,41 @@
 //   The .362 "re-pack" commit wrongly replaced them with the older 3D captures;
 //   bytes here now match bigheads_illustrated/png_382x512 exactly.
 // r2026-12-02.364: the verified 2026-12-05 tree ships together.
-// ? Voice capacity: HiuGaai restored beside HiuMaan (100 Cantonese female slots
+// · Voice capacity: HiuGaai restored beside HiuMaan (100 Cantonese female slots
 //   for 77 characters); a short pool now degrades with one warning instead of
 //   throwing at module load and making the app unbootable. Japanese still has
 //   one female neural and repeats slots (owner accepted).
-// ? Camera gestures: one pointer orbits, two pan/pinch, mutually exclusive; the
+// · Camera gestures: one pointer orbits, two pan/pinch, mutually exclusive; the
 //   PC hold-to-pan only arms for a mouse.
-// ? Mic recovery: the failure reason is state, cleared on every tap, so a denial
+// · Mic recovery: the failure reason is state, cleared on every tap, so a denial
 //   cannot latch the mic off. The recognizer also ends an unrecoverable attach
 //   after four failed starts instead of spinning under a "listening" button.
-// ? Distinct voice buttons: button identity reaches the device voice; collisions
-//   are labelled "? same system voice" instead of pretending to be speakers.
-// ? Nine owner poses/dances wired (lib_C118/C119/C197/C198 plus catalogue rows).
-// ? Playable cast: 41 roster models stream from amoji-cast-cdn (CORS, real
+// · Distinct voice buttons: button identity reaches the device voice; collisions
+//   are labelled "≈ same system voice" instead of pretending to be speakers.
+// · Nine owner poses/dances wired (lib_C118/C119/C197/C198 plus catalogue rows).
+// · Playable cast: 41 roster models stream from amoji-cast-cdn (CORS, real
 //   glTF); the 77 female + 7 male want characters are reachable on `/select`.
-// ? `89 cast cards on `/cast` (adds A148 iinchou-jk) and `/credits` art.
-// ? News: the spoken tell is now an extractive summary with a character budget,
+// · `89 cast cards on `/cast` (adds A148 iinchou-jk) and `/credits` art.
+// · News: the spoken tell is now an extractive summary with a character budget,
 //   not the feed body read aloud (owner 2026-12-05).
-// ? Owner job ledger + operating rules recorded in docs, with a parity test.
-// ? Poke right rail round 2 (owner 2026-12-06): chip 9 deleted; 10 `argh` and
+// · Owner job ledger + operating rules recorded in docs, with a parity test.
+// · Poke right rail round 2 (owner 2026-12-06): chip 9 deleted; 10 `argh` and
 //   11 `ow` got genuine female takes so they stop being silent on a female
 //   character; new chips 12 `ouch`, 13 `smile`, 14 `giggle`, 15 `ha`. A chip
 //   with no take for the character's gender is no longer rendered, so a silent
 //   chip is structurally impossible; the rail scrolls the ten female chips.
 //   No service-worker logic change; CACHE moves so returning clients re-fetch.
-// ? Poke voice felt late (owner 2026-12-06: "a bit delayed according to the poke
-//   move"). The recordings were not the cause ? chip 2 female answers 10 ms
-//   after its first byte ? so the rail now silently preloads the on-stage
+// · Poke voice felt late (owner 2026-12-06: "a bit delayed according to the poke
+//   move"). The recordings were not the cause — chip 2 female answers 10 ms
+//   after its first byte — so the rail now silently preloads the on-stage
 //   gender's takes on chat mount / character change, and a tap reuses that
 //   element instead of fetching and decoding at tap time. Nine takes that did
 //   have >30 ms of inaudible lead-in were trimmed (see ledger J-039).
-// ? Left idle rail (owner 2026-12-06: "Please give me back the previous 9 and
+// · Left idle rail (owner 2026-12-06: "Please give me back the previous 9 and
 //   10"). His old Relaxed standing / Settled return at 10/11; Street stays 8 and
 //   ShowOff stays 9, and the J-031 chips 10-25 shift to 12-27 with none dropped.
 //   No service-worker logic change; CACHE moves so returning clients re-fetch.
-// ? Mic rewrite (owner 2026-12-06: "The mic still not working." / "It works
+// · Mic rewrite (owner 2026-12-06: "The mic still not working." / "It works
 //   before but not working now. It must be your programming problem"). One
 //   state machine (`lib/mic-machine.ts`) replaces the competing `listening`,
 //   `micDismissed`, `micIssue` and `micModeRef` booleans, so the orb can never
@@ -1382,23 +1382,23 @@
 //   DeviceInUse. A hard desktop-Chrome block now names
 //   chrome://settings/content/microphone and the Windows privacy toggle, and
 //   the door renders in place instead of marking audio ready with no gesture.
-// ? A poke no longer overlaps the talking (owner 2026-12-07: "the poke voice now
+// · A poke no longer overlaps the talking (owner 2026-12-07: "the poke voice now
 //   overlap with the talking, please show the poke first and continue the
 //   talking after the poke voice. never over lap"). A poke (rail chip or body
 //   touch) now CUTS the line she is on first, plays the impact alone, and then
-//   continues the same reply in order ? the interrupted sentence restarts from
+//   continues the same reply in order — the interrupted sentence restarts from
 //   its own start, queued sentences follow, nothing is duplicated or dropped,
 //   and a second tap still resumes exactly once after the last clip. Mute or
 //   leaving the room drops the resume instead of talking into the wrong
 //   context, and a clip that never reports its end cannot wedge the queue
 //   (ledger J-043). No service-worker logic change; CACHE moves so returning
 //   clients re-fetch.
-// ? A spoken poke response is throttled (owner 2026-12-06: "around 5 pokes
-//   result one poke response phase ? count again after 20 seconds"). Pokes 1?4
+// · A spoken poke response is throttled (owner 2026-12-06: "around 5 pokes
+//   result one poke response phase … count again after 20 seconds"). Pokes 1–4
 //   of a run stay silent, poke 5 speaks once, and the run restarts after 20 s
 //   without a poke. The right-rail SFX and the body recoil stay unthrottled
 //   (ledger J-045).
-// ? Start-up gate (owner 2026-12-07: both "I can hear" buttons grey and dead;
+// · Start-up gate (owner 2026-12-07: both "I can hear" buttons grey and dead;
 //   "the top of the page got trimmed"; "the bottom button, Enter the room to
 //   chat, sound like very dirty talk ... simply use ENTER or NEXT or OK").
 //   The two hear answers were gated on the WHOLE TTS fallback chain settling,
@@ -1411,23 +1411,23 @@
 //   safe-area padding for the notch. The final button is `OK` in en / yue / zh
 //   / ja (ledger J-044). No service-worker logic change; CACHE moves so
 //   returning clients re-fetch.
-// ? News today-only (owner 2026-12-07: "The news button response very weird, I
+// · News today-only (owner 2026-12-07: "The news button response very weird, I
 //   prefer today news only.  no old news."). One HK clock
 //   (`lib/news-freshness.ts`) now feeds both the spoken date and the window;
-//   a ?? ask keeps only rows dated today in Asia/Hong_Kong, drops undated
-//   rows, and answers with one clean "?????????" instead of the old
-//   "no news today / today is 12?6? / newest is ???" contradiction (J-044).
-// ? Owner batch 2026-12-07 (one merge, `.379`): numbered music/song/dance rail
-//   (18 entries); poke rail 2?12 with chip 13 deleted and body poke always chip
+//   a 今日 ask keeps only rows dated today in Asia/Hong_Kong, drops undated
+//   rows, and answers with one clean "今日暫時未有新聞。" instead of the old
+//   "no news today / today is 12月6號 / newest is 禮拜四" contradiction (J-044).
+// · Owner batch 2026-12-07 (one merge, `.379`): numbered music/song/dance rail
+//   (18 entries); poke rail 2…12 with chip 13 deleted and body poke always chip
 //   2; weather names the resolved place first; Cantonese second female voice
 //   routed to her own neural speaker (no voices deleted); chest bounce larger,
 //   symmetric clamp, returns to rest; phrase rail scrolls with the PC wheel.
-// ? A spoken poke response is throttled (owner 2026-12-06: "around 5 pokes
-//   result one poke response phase ? count again after 20 seconds"). Pokes 1?4
+// · A spoken poke response is throttled (owner 2026-12-06: "around 5 pokes
+//   result one poke response phase … count again after 20 seconds"). Pokes 1–4
 //   of a run stay silent, poke 5 speaks once, and the run restarts after 20 s
 //   without a poke. The right-rail SFX and the body recoil stay unthrottled
 //   (ledger J-051).
-// ? No-stale-cache structural pass (owner 2026-12-08: "I suggest you write the
+// · No-stale-cache structural pass (owner 2026-12-08: "I suggest you write the
 //   program again or use new website to clear the cache problem"): the
 //   offline-first service worker is removed. `public/sw.js` is now a
 //   self-destructing worker that wipes every cache and unregisters itself;
@@ -1436,8 +1436,8 @@
 //   document; a tappable revision chip copies the build string; and a
 //   chunk-load failure shows one visible reload banner. Offline mode is
 //   deliberately deferred (ledger J-052).
-// ? iPhone Safari audio (owner 2026-12-07: "both voice and mic not working in
-//   my iphone safari, but both working in my PC chrome" ? PC Chrome confirmed
+// · iPhone Safari audio (owner 2026-12-07: "both voice and mic not working in
+//   my iphone safari, but both working in my PC chrome" — PC Chrome confirmed
 //   fine two minutes earlier). Two separate platform rules, one fix each:
 //   the mic path was Web Speech, which Safari cannot run as a continuous chat
 //   session, so the phone now records with MediaRecorder (mp4) and posts it to
@@ -1448,11 +1448,11 @@
 //   `lib/audio-capability.ts` answers can-speak/can-hear from real feature
 //   detection so a button is never rendered alive when its path is absent.
 //   PC Chrome keeps `new Audio()` + SpeechRecognition byte-for-byte.
-// ? Owner ship round 2026-12-08 (ONE merge of the eight unmerged branches,
+// · Owner ship round 2026-12-08 (ONE merge of the eight unmerged branches,
 //   one stamp `.380`): stored prefs can no longer latch silence (schema v2
 //   whitelist migration + boot repair + "Reset sound settings"); a numbered
 //   music-rail tap starts its own audio inside the gesture instead of a dead
-//   Mixkit preview or an 8?12 s intro wait; idle roles follow the owner's
+//   Mixkit preview or an 8–12 s intro wait; idle roles follow the owner's
 //   left-rail numbers (7 happy, 10/17 normal 2nd/3rd, 12 under-sea, 19
 //   relaxed) and both chat rails are always-visible scroll columns; the TTS
 //   voice buttons became a permanent numbered right rail whose chain refuses
@@ -1461,54 +1461,54 @@
 //   instead of nothing; and `/doctor/` is a static self-diagnosis page for
 //   iPhone audio + mic. The voice worker was redeployed so `POST /stt`
 //   (Workers AI Whisper) is live next to the existing TTS route.
-// ? Owner 2026-12-08, "380 still mic not working" (voice-session rewrite,
+// · Owner 2026-12-08, "380 still mic not working" (voice-session rewrite,
 //   Bible rule 16): EVERY microphone capture in the app now goes through one
-//   owner, `lib/voice-session.ts` ? one lease, one `getUserMedia` call site,
+//   owner, `lib/voice-session.ts` — one lease, one `getUserMedia` call site,
 //   one `SpeechRecognition` constructor, and a guard that refuses (throws in
 //   dev/test, logs + degrades to "busy" in production) a second capture while
 //   one is live. Why a rewrite: the gate's mic button released a probe track
 //   and started the recognizer in the same tap; the chat room ran the
 //   recognizer AND a Silero VAD as two capture clients. iOS Safari shares one
-//   audio session, so that interleaving left it in `playAndRecord` ? mic dead
-//   AND `<audio>` muted ? while PC Chrome multiplexes and never reproduced.
+//   audio session, so that interleaving left it in `playAndRecord` — mic dead
+//   AND `<audio>` muted — while PC Chrome multiplexes and never reproduced.
 //   The "Test my sound" tap no longer touches the microphone at all; Apple
 //   speech self-tests record 1.5 s and post to `/stt` instead of using the
 //   recognizer; the chat room's recognizer is the single capture client (the
 //   concurrent VAD and its 2 MB CDN preload are gone; barge-in/endpointing use
 //   the recognizer's own signals); and the recognizer's `audio-capture` now
 //   reads as BUSY ("something else holds the mic"), not "no microphone found".
-// ? Owner 2026-12-08, "I suggest to write the mic program again if you cannot
+// · Owner 2026-12-08, "I suggest to write the mic program again if you cannot
 //   fix it within 24 hour" (mic ENGINE, Bible rule 16): the whole input path is
 //   one ordered CAPTURE-STRATEGY LADDER in `lib/mic-engine.ts` instead of
 //   another branch inside the old probe. Rung one asks `getUserMedia` for
-//   `{ audio: true }` ONLY ? the tuned `echoCancellation` / `noiseSuppression`
+//   `{ audio: true }` ONLY — the tuned `echoCancellation` / `noiseSuppression`
 //   / `autoGainControl` toggles are the prime `OverconstrainedError` suspect on
 //   iOS (`playAndRecord`, Bluetooth), and `.382` asked for all three first,
-//   then reported the rejection as the gate's catch-all ?????????.
+//   then reported the rejection as the gate's catch-all 「今次係一時失誤」.
 //   Then `recorder-tuned` (tuned + the platform mime), `recorder-basic-mime`
 //   (`{ audio: true }` + an empty options object, for "isTypeSupported lied"),
-//   and on the recognizer family `recognizer-direct` ?
+//   and on the recognizer family `recognizer-direct` →
 //   `recognizer-direct-unsupported-guard` (1.5 s attach watchdog). The family
 //   never changes mid-run (constructing a recognizer right after a released
 //   track is the iOS interleaving that wedged the session). The winner is
 //   remembered under `amoji.micStrategy.v1` (older keys purged), tried first
 //   next time, and a failure always re-descends. One capture client still
 //   owns the phone: each rung releases its lease before the next one starts in
-//   a fresh task. And nothing is thrown away any more ? both the gate and the
-//   chat notice render the RAW detail (`recorder-plain ? NotReadableError`,
+//   a fresh task. And nothing is thrown away any more — both the gate and the
+//   chat notice render the RAW detail (`recorder-plain · NotReadableError`,
 //   `data-mic-detail` + 10 px dim text) whenever the engine fails, absent on
 //   success, so the next report names the layer instead of guessing.
-// ? Owner 2026-12-08, "Mute All gives the scene back silent / Background music
+// · Owner 2026-12-08, "Mute All gives the scene back silent / Background music
 //   never moved it" (J-067, background-sound restore): unmute now rebuilds the
 //   ambient bed mute tore down, with the CURRENT backdrop id, and resumes only
 //   the media elements that were actually playing when mute hit. The bed reads
 //   `bgmVol` (it read `sfxVol`), so "Background music & scene sound" moves the
-//   scene and "Sound effects (taps & actions)" only owns the dings ? defaults
+//   scene and "Sound effects (taps & actions)" only owns the dings — defaults
 //   unchanged at 0.8 linear. The 2.5 s fade can no longer survive a duck, and
 //   the Settings sheet holds the bed so a backdrop tapped inside it stays
 //   silent until the sheet closes.
-// ? Owner 2026-12-08, "?????" on iPhone Safari, gate printed
-//   `recorder-basic-mime ? InvalidStateError` (J-068): the ladder was honest ?
+// · Owner 2026-12-08, "個咪開唔到" on iPhone Safari, gate printed
+//   `recorder-basic-mime · InvalidStateError` (J-068): the ladder was honest —
 //   `getUserMedia` itself was refused, three times, before any recorder
 //   existed. The page had declared `navigator.audioSession.type = 'playback'`
 //   (to stop TTS routing to the earpiece), and WebKit answers capture in that
@@ -1521,10 +1521,10 @@
 //   hands back a ghost `ended` track right after a release; it is stopped,
 //   given 200 ms, and re-requested ONCE), the gate cuts its own sound-test
 //   sample synchronously before the microphone opens, and rung 3 stopped
-//   passing `{}` ? an options object with no mimeType was never load-bearing.
+//   passing `{}` — an options object with no mimeType was never load-bearing.
 //   Failure lines now carry the track state and session type
-//   (`DeadStream ? track:ended,muted=true ? session:play-and-record`).
-// ? Owner 2026-12-08, "Add to 50 and never repeat" (J-069, jokes): the local
+//   (`DeadStream · track:ended,muted=true · session:play-and-record`).
+// · Owner 2026-12-08, "Add to 50 and never repeat" (J-069, jokes): the local
 //   fallback joke bank is now 50 kid-safe jokes in each of yue / zh / ja / en
 //   (zero duplicate strings inside a language) and they are served from a
 //   persistent shuffled deck instead of a length hash. One pass is a
@@ -1533,16 +1533,16 @@
 //   a pass boundary never repeats. The deck lives in
 //   `amoji.jokeDeck.v1.<lang>` with its PRNG state, and a missing, old-version,
 //   wrong-size, duplicate-index or non-JSON value is discarded and rebuilt,
-//   never thrown. The Japanese homophone riddles (?? = ?????) stay in
+//   never thrown. The Japanese homophone riddles (はし = 橋／箸／端) stay in
 //   beside the setup-to-punchline ones by the owner's explicit decision, so
 //   nothing in the bank was rewritten.
-// ? Owner 2026-12-08, ?????mic ????????microphone?????????
-//   ?????????????????microphone????? ? the chat room's mic
+// · Owner 2026-12-08, 「連按那個mic 的按鈕也按不到，microphone的按鈕完全是死的，
+//   完全沒有反應，按鈕完全是死，那不是microphone的問題吧」 — the chat room's mic
 //   button had NO response at all on iPhone Safari while the pre-chat gate's mic
 //   worked on the same phone. He was right that it was not the microphone: the
 //   button was wedged by its own bookkeeping. On the recorder path `mic()` held
 //   a handle and, for any phase that was not `recording`, called
-//   `handle.cancel()` and returned ? while the ONLY code that cleared that ref
+//   `handle.cancel()` and returned — while the ONLY code that cleared that ref
 //   was the turn's `onResult`, which a cancelled turn never fires. So one tap
 //   that arrived while the capture was still opening (a repeated press, which
 //   is exactly what a silent first tap invites) left a dead handle in the ref,
@@ -1557,22 +1557,40 @@
 //   orb silently "asking" for ever. Measured before changing anything, on the
 //   live build at 402/390/375/320 px: `document.elementFromPoint` over the whole
 //   orb returns the orb itself, so no rail, strip or dialog sits on top of it.
-// ? Owner 2026-12-08, iPhone Safari gate: permission GRANTED, rung 1 used, and
-//   `recorder-plain ? watchdog` after ~22 s (J-069). The session handover had
+// · Owner 2026-12-08, iPhone Safari gate: permission GRANTED, rung 1 used, and
+//   `recorder-plain · watchdog` after ~22 s (J-069). The session handover had
 //   worked; the RECORDER was the lie. WebKit accepted the stream, passed the
-//   liveness gate and accepted `start()` ? then settled at `state: inactive`
+//   liveness gate and accepted `start()` — then settled at `state: inactive`
 //   without ever entering `recording`. `stopAndTranscribe` saw an inactive
 //   recorder, returned WITHOUT settling, and only the engine watchdog could
 //   end the turn (`captured` had already been set from the phase string, so
 //   the ladder never descended). Now: `stop()` always settles
 //   (`inactive-no-data`, never a silent hang); a settle window (~400 ms)
 //   requires the recorder to be OBSERVED in `recording` with a live, unmuted
-//   track, and `onCaptured` ? not the phase ? is what "we have audio" means;
+//   track, and `onCaptured` — not the phase — is what "we have audio" means;
 //   a track that ends (or stays muted past 600 ms) settles at once
 //   (`track-ended` / `track-muted`); `start(1000)` flushes data every second;
 //   and the watchdog detail carries the observed state
-//   (`recorder-plain ? watchdog:inactive`) instead of a bare `watchdog`.
-export const APP_REVISION = 'r2026-12-08.389';
+//   (`recorder-plain · watchdog:inactive`) instead of a bare `watchdog`.
+// · Owner 2026-12-08, "Seems the LLM super dumb and super slow too" (J-073):
+//   three different failed turns came back as the SAME three words —
+//   「我喺度㗎 / 慢慢嚟 / 唔使急」 — because every model timeout was caught and
+//   rewritten into a comfort line, so he heard the fallback as her opinion.
+//   `lib/reply-failure.ts` names WHAT failed (`timeout` / `unreachable` /
+//   `empty`), `localFallbackReply` returns that reason as `failed` instead of
+//   borrowing warmth, and `noteBrainFailure` dispatches one de-duplicated
+//   `amoji:brain-degraded` note per reason per 45 s so a failure is never
+//   silent. `expectsConcreteAnswer` was the other half: it returned `none` for
+//   an imperative ask (「講你叫咩名呀」, 「你識得做啲咩嘢呀」), and `none` was
+//   the ONLY kind warmth may answer — so a direct question was structurally
+//   routed to a comfort line. `none` now means a bare feeling or greeting and
+//   nothing else; every other line is `question`. `web-summary.ts` additionally
+//   strips page furniture (promo blocks, store-closure boilerplate) before a
+//   scraped page can reach speech, per the 2026-12-05 "summarize, never read"
+//   rule. `J-069` (2026-12-07) is untouched: warmth still answers 「我好唔開心」
+//   and 「hello」, and `fallback-intent.test.ts` still pins that.
+
+export const APP_REVISION = 'r2026-12-08.390';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

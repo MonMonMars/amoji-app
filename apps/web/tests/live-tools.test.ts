@@ -61,7 +61,7 @@ import {
 import { OpenAiLlm } from '../lib/llm';
 import { clientChat } from '../lib/client-chat';
 import { resetBrainDead } from '../lib/brain';
-import { recapFailedLine } from '../lib/web-summary';
+import { newsSummaryFailedLine, recapFailedLine } from '../lib/web-summary';
 
 const HK: Place = {
   latitude: 22.32, longitude: 114.17, city: 'Hong Kong', region: '', country: 'Hong Kong', source: 'browser',
@@ -110,15 +110,16 @@ describe('planTools', () => {
     }
   });
 
-  it('isLiveFactsOnlyTurn speaks weather and news headlines without a second LLM pass', () => {
+  it('isLiveFactsOnlyTurn speaks weather facts directly but never a news feed line', () => {
     const weather = planTools("what's the weather here?");
     expect(isLiveFactsOnlyTurn(weather, 'It is 22° in Berlin.')).toBe(true);
     expect(isLiveFactsOnlyTurn(weather, '')).toBe(false);
+    // Owner 2026-12-08 (Rule 2): a news item must be summarised by the model,
+    // so a news turn is never spoken straight from the fetched feed line —
+    // that was the 「附優惠詳情…」 regression.
     const news = planTools('what is the latest news?');
-    expect(isLiveFactsOnlyTurn(news, 'From the news: Light headline from Wikipedia.')).toBe(true);
-    // Exhausted / empty miss must speak as-is — LLM must not invent a headline.
-    expect(isLiveFactsOnlyTurn(news, "I couldn't find a headline just now.")).toBe(true);
-    expect(isLiveFactsOnlyTurn(news, 'Which city or country should I pull the news for?')).toBe(false);
+    expect(isLiveFactsOnlyTurn(news, 'From the news: Light headline from Wikipedia.')).toBe(false);
+    expect(isLiveFactsOnlyTurn(news, "I couldn't find a headline just now.")).toBe(false);
     const cafe = planTools('cafes near me');
     expect(isLiveFactsOnlyTurn(cafe, 'Two spots nearby.')).toBe(false);
     const learn = planTools('search how photosynthesis works');
@@ -205,8 +206,12 @@ describe('planTools', () => {
     expect(live.spoken).not.toMatch(/[?？]/);
     expect(live.spoken.toLowerCase()).not.toContain('which city');
     expect(live.spoken.toLowerCase()).not.toContain('which topic');
-    expect(preferLiveReply("I don't have live news. Which city?", live.prompt, live.spoken, 'en')).toBe(live.spoken);
-    expect(preferLiveReply("I don't have live news. Which city?", live.prompt, live.spoken, 'en')).not.toMatch(/[?？]/);
+    // The model reply is what gets spoken; a model that did not name the story
+    // gets the honest "couldn't summarise" line — never the fetched feed.
+    expect(preferLiveReply("I don't have live news. Which city?", live.prompt, live.spoken, 'en'))
+      .toBe(newsSummaryFailedLine('en'));
+    expect(preferLiveReply('I could not find any news just now.', live.prompt, live.spoken, 'en'))
+      .toBe(newsSummaryFailedLine('en'));
   });
 
   it('falls back to recent news for plain tell-me-news without asking city', async () => {
@@ -736,7 +741,9 @@ describe('gatherLiveContext', () => {
     expect(live.spoken.toLowerCase()).not.toContain("couldn't find");
     expect(live.spoken).toMatch(/artificial intelligence|artists paint|From the news/i);
     expect(live.spoken).not.toContain('<');
-    expect(isLiveFactsOnlyTurn(planTools("what's the latest AI news?"), live.spoken)).toBe(true);
+    // Rule 2 (owner 2026-12-08): the feed line is not spoken directly; the
+    // model summarises it, so this plan must NOT take the facts-only lane.
+    expect(isLiveFactsOnlyTurn(planTools("what's the latest AI news?"), live.spoken)).toBe(false);
   });
 
   it('speaks light fun news without asking for a city', async () => {
@@ -1865,11 +1872,14 @@ describe('news cache bust + headline rotation', () => {
     );
   });
 
-  it('preferLiveReply always speaks the live news line, never a history re-tell', () => {
+  it('keeps the model summary and never substitutes the feed line', () => {
     const world = 'Light news (US): “Puppy parade fills the park” (Wire). Summary: Crowds cheered as rescue dogs strutted in hats.';
     const spoken = 'From the news: Puppy parade fills the park. Crowds cheered as rescue dogs strutted in hats.';
+    const own = 'Puppy parade fills the park, with rescue dogs in little hats and a big crowd cheering.';
+    expect(preferLiveReply(own, world, spoken, 'en')).toBe(own);
+    // A history re-tell of a DIFFERENT story does not name this one: honest miss.
     const historyRetell = 'From the news: A bakery opens a cheerful night market stall.';
-    expect(preferLiveReply(historyRetell, world, spoken, 'en')).toBe(spoken);
+    expect(preferLiveReply(historyRetell, world, spoken, 'en')).toBe(newsSummaryFailedLine('en'));
     expect(worldBlock(world)).toMatch(/READ that ONE story fully|Key details|Summary/i);
   });
 
