@@ -1427,7 +1427,41 @@
 //   of a run stay silent, poke 5 speaks once, and the run restarts after 20 s
 //   without a poke. The right-rail SFX and the body recoil stay unthrottled
 //   (ledger J-051).
-export const APP_REVISION = 'r2026-12-07.379';
+// · No-stale-cache structural pass (owner 2026-12-08: "I suggest you write the
+//   program again or use new website to clear the cache problem"): the
+//   offline-first service worker is removed. `public/sw.js` is now a
+//   self-destructing worker that wipes every cache and unregisters itself;
+//   `ServiceWorkerRegistrar` unregisters any surviving worker on load and
+//   registers nothing; the root layout asks the browser not to reuse a stored
+//   document; a tappable revision chip copies the build string; and a
+//   chunk-load failure shows one visible reload banner. Offline mode is
+//   deliberately deferred (ledger J-052).
+// · iPhone Safari audio (owner 2026-12-07: "both voice and mic not working in
+//   my iphone safari, but both working in my PC chrome" — PC Chrome confirmed
+//   fine two minutes earlier). Two separate platform rules, one fix each:
+//   the mic path was Web Speech, which Safari cannot run as a continuous chat
+//   session, so the phone now records with MediaRecorder (mp4) and posts it to
+//   the same free worker on /stt (Workers AI Whisper); and a TTS line started
+//   after a fetch is refused by WebKit, so one warm `playsinline` element is
+//   primed inside the gate/Start/mic gesture and every later line reuses it,
+//   with a visible "sound needs one tap" notice when a line is really refused.
+//   `lib/audio-capability.ts` answers can-speak/can-hear from real feature
+//   detection so a button is never rendered alive when its path is absent.
+//   PC Chrome keeps `new Audio()` + SpeechRecognition byte-for-byte.
+// · Owner ship round 2026-12-08 (ONE merge of the eight unmerged branches,
+//   one stamp `.380`): stored prefs can no longer latch silence (schema v2
+//   whitelist migration + boot repair + "Reset sound settings"); a numbered
+//   music-rail tap starts its own audio inside the gesture instead of a dead
+//   Mixkit preview or an 8–12 s intro wait; idle roles follow the owner's
+//   left-rail numbers (7 happy, 10/17 normal 2nd/3rd, 12 under-sea, 19
+//   relaxed) and both chat rails are always-visible scroll columns; the TTS
+//   voice buttons became a permanent numbered right rail whose chain refuses
+//   to give two buttons one speaker, with one Mandarin female (Xiaoyi) on her
+//   own relay speaker; dragging her hand now earns an escalating shy line
+//   instead of nothing; and `/doctor/` is a static self-diagnosis page for
+//   iPhone audio + mic. The voice worker was redeployed so `POST /stt`
+//   (Workers AI Whisper) is live next to the existing TTS route.
+export const APP_REVISION = 'r2026-12-07.380';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

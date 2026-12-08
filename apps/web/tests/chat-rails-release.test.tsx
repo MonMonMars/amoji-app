@@ -1,0 +1,125 @@
+/**
+ * Owner 2026-12-07 (Part B):
+ *
+ *   "For those idle button inside the BUTTON at the left, please release them
+ *    out and just simply show them all at the left and I scroll up down to
+ *    select, no need hide inside the button, same to the voice in the right
+ *    side, releaset them out and easier for me to select."
+ *
+ * These tests pin the release: both numbered columns are rendered ALWAYS, with
+ * no expand/collapse control, every chip keeps its number + accessible name,
+ * and a PC wheel notch moves the column through the shared `handleColumnWheel`
+ * policy.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import ChatIdlePokeRails from '../components/ChatIdlePokeRails';
+import { chatRailLayout, rectsIntersect } from '../lib/chat-rails-geometry';
+import { listIdlePickerRows } from '../lib/idle-chat-picker';
+import { pokeVoiceChipsFor } from '../lib/poke-speech';
+import { t, type Lang } from '../lib/prefs';
+
+const web = join(__dirname, '..');
+const read = (rel: string) => readFileSync(join(web, rel), 'utf8');
+const noop = () => undefined;
+
+function markup(lang: Lang = 'en', gender: 'female' | 'male' = 'female') {
+  return renderToStaticMarkup(
+    <ChatIdlePokeRails
+      lang={lang}
+      gender={gender}
+      pinnedClipId={null}
+      onPick={noop}
+      onAuto={noop}
+      onPokeVoice={noop}
+    />,
+  );
+}
+
+describe('both rails are released — never behind a button', () => {
+  it('renders two always-visible columns with no expand/collapse control', () => {
+    const html = markup();
+    expect(html).toContain('data-testid="chat-rails-idle"');
+    expect(html).toContain('data-testid="chat-rails-poke"');
+    // Explicit marker: there is no gate to open.
+    expect((html.match(/data-rail-gate="none"/g) ?? [])).toHaveLength(2);
+
+    const src = read('components/ChatIdlePokeRails.tsx');
+    // No disclosure wiring anywhere in the rail.
+    expect(src).not.toContain('aria-expanded');
+    expect(src).not.toContain('aria-controls');
+    expect(src).not.toContain('setOpen');
+    expect(src).not.toContain('chat-rail-toggle');
+    expect(src).not.toMatch(/Expand|Collapse/);
+  });
+
+  it('keeps every one of the 27 idle chips, numbered and labelled', () => {
+    const rows = listIdlePickerRows();
+    expect(rows).toHaveLength(27);
+    const html = markup('en');
+    for (let n = 1; n <= 27; n++) {
+      expect(html, `chip ${n}`).toContain(`data-testid="chat-rail-idle-${n}"`);
+      expect(html, `chip ${n} badge`).toContain(`data-idle-rail-chip="${n}"`);
+      const label = t('en', 'chatRailsIdleAria', {
+        n: String(n),
+        name: t('en', rows[n - 1]!.nameKey),
+        purpose: t('en', rows[n - 1]!.purposeKey),
+      });
+      expect(html, `chip ${n} aria`).toContain(label);
+    }
+  });
+
+  it('keeps the poke rail at numbers 2…12 with no 13 and no gap', () => {
+    const chips = pokeVoiceChipsFor('female');
+    expect(chips.map((c) => c.n)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    const html = markup();
+    for (const chip of chips) {
+      expect(html).toContain(`data-testid="chat-rail-poke-${chip.n}"`);
+      expect(html).toContain(`data-poke-number="${chip.n}"`);
+      expect(html).toContain(`data-poke-number-badge="${chip.n}"`);
+      expect(html).toContain(t('en', 'chatRailsPokeAria', { n: String(chip.n) }));
+    }
+    expect(html).not.toContain('data-testid="chat-rail-poke-13"');
+    expect(html).not.toContain('data-poke-number="13"');
+  });
+
+  it('scrolls each column with the shared vertical wheel policy', () => {
+    const src = read('components/ChatIdlePokeRails.tsx');
+    expect(src).toContain("from '../lib/wheel-nav'");
+    expect(src).toContain('handleColumnWheel');
+    // The listener must be non-passive (so preventDefault can work) and removed
+    // on unmount — no leaked wheel handlers.
+    expect(src).toContain('{ passive: false }');
+    expect(src).toContain("removeEventListener('wheel'");
+    // Touch scrolling is declared, not left to the browser default.
+    expect(read('app/globals.css')).toMatch(/\.chat-rail-scroll\s*{[\s\S]*touch-action:\s*pan-y;/);
+  });
+});
+
+describe('released rails still never cover her or the composer', () => {
+  for (const [width, height] of [
+    [320, 568],
+    [375, 667],
+    [390, 844],
+    [430, 932],
+    [1440, 900],
+  ] as const) {
+    it(`keeps both columns out of the character and the composer at ${width}×${height}`, () => {
+      const layout = chatRailLayout({ width, height });
+      expect(rectsIntersect(layout.leftHit, layout.characterColumn), 'left rail covers her').toBe(false);
+      expect(rectsIntersect(layout.rightHit, layout.characterColumn), 'right rail covers her').toBe(false);
+      // The column band ends at least the composer clear-zone above the bottom.
+      const railBottom = layout.columnTop + layout.columnHeight;
+      expect(height - railBottom).toBeGreaterThanOrEqual(72);
+      // A narrow column, never the whole viewport.
+      expect(layout.leftHit.width).toBeLessThanOrEqual(44);
+      expect(layout.rightHit.width).toBeLessThanOrEqual(44);
+      // It scrolls its own content instead of growing into the avatar.
+      expect(layout.columnHeight).toBeLessThan(height);
+    });
+  }
+});

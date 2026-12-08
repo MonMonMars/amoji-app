@@ -9,7 +9,16 @@ import { listEnabledIdleClipIds } from './idle-enabled';
 import { FAREWELL_WAVE_CLIP_ID, isFarewellText } from './idle-farewell';
 import { isHonorableIdleClip } from './idle-owner-migrate';
 import { idlePickFor } from './idle-pick';
+import {
+  isUnderseaBackground,
+  pickHappyIdle,
+  pickRankedNormalIdle,
+  pickRelaxedIdle,
+  pickUnderseaIdle,
+} from './idle-rail-poses';
 import { DEFAULT_IDLE_CLIP_ID } from './idle-retired';
+import type { MoodId } from './companion';
+import { loadPrefs } from './prefs';
 import { detectMusicStyle, STYLE_CLIP_HINTS } from './music-catalog';
 import { resolvePerfMotion } from './performance-motion';
 import { ownerIdleClipDeleted } from './owner-picker-decisions';
@@ -177,6 +186,88 @@ function pickFromPool(seed: string, pool: readonly string[]): string {
   return playable[idx]!;
 }
 
+// ─── Owner role idle by rail number (2026-12-07) ────────────────────────────
+//
+// Owner, verbatim: "Keep idle pose 7, use it when she is happy. … Keep idle 12,
+// use this when flowing under the sea. Use this only at the under sea
+// background. … Keep 19, super relax idle pose, shoulder down."
+//
+// Reuses the EXISTING mood signal — `feltMood()`'s text tag (`happy`) is what
+// `content-motion` passes as `mood`, and `dominantMood()`'s MoodId (`joy`) is
+// accepted too. A bare `emotionHints.joy` score deliberately does NOT trigger
+// the happy idle: `tests/chat-auto-idle.test.ts` pins that a generic joy hint
+// must not hijack idle selection. No second mood system is introduced, and this
+// runs only on the calm paths, after explicit
+// dance/sing/music/martial/greet/think buckets, so it cannot fight an existing
+// performance or the poke/laugh overrides.
+export const HAPPY_MOOD_ID: MoodId = 'joy';
+/** Felt-mood (text) tag that means the same thing. */
+export const HAPPY_FELT_MOOD = 'happy';
+
+export function isHappyMood(mood?: string | null): boolean {
+  return mood === HAPPY_MOOD_ID || mood === HAPPY_FELT_MOOD;
+}
+
+/** Injected background wins; otherwise the live pref. Never invents a scene. */
+function activeBackgroundId(input: { backgroundId?: string | null }): string | null {
+  if (input.backgroundId !== undefined) return input.backgroundId;
+  try {
+    return loadPrefs().background;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calm idle with the owner's roles applied.
+ *   happy mood  → rail 7
+ *   under sea   → rail 12 (only when the background is the under-sea id)
+ *   otherwise   → an EXPLICIT per-character owner pick, then the ranked normal
+ *                 idle (first = today's default, then rail 10, then rail 17),
+ *                 then the legacy "first enabled clip" calm pin
+ */
+export function pickOwnerRoleIdle(
+  input: {
+    /** `dominantMood()` MoodId or `feltMood()`'s text tag. */
+    mood?: string | null;
+    emotionHints?: Record<string, number>;
+    backgroundId?: string | null;
+    characterId?: string | null;
+  },
+  seed = 'idle',
+): string {
+  if (isHappyMood(input.mood)) {
+    const happy = pickHappyIdle();
+    if (happy) return happy;
+  }
+  if (isUnderseaBackground(activeBackgroundId(input))) {
+    const sea = pickUnderseaIdle();
+    if (sea) return sea;
+  }
+  // An explicit per-character pick is more specific than the shared ranking.
+  const explicit = explicitCalmIdlePin(input.characterId);
+  if (explicit) return explicit;
+  // The owner's ranked normal idle. This is what makes his order authoritative
+  // for calm neutral idle; `ownerCalmIdleClip` below is only a legacy fallback
+  // (it returns "first enabled rail clip", which is no longer the ranking).
+  const ranked = pickRankedNormalIdle();
+  if (ranked) return ranked;
+  const pinned = ownerCalmIdleClip(input.characterId);
+  if (pinned) return pinned;
+  return pickNeutralChatIdle(seed, input.characterId);
+}
+
+/**
+ * Explicit per-character owner pick only — NOT the legacy "first enabled rail
+ * clip" fallback that `ownerCalmIdleClip` also applies.
+ */
+export function explicitCalmIdlePin(characterId?: string | null): string | null {
+  if (!characterId) return null;
+  const pin = idlePickFor(characterId);
+  if (pin && idleClipById(pin) && isHonorableIdleClip(pin) && !ownerIdleClipDeleted(pin)) return pin;
+  return null;
+}
+
 /**
  * Owner pin → first non-default enabled rail clip → null.
  * Fresh Quaternius-only enable list returns null so chat-auto pools can still
@@ -184,10 +275,8 @@ function pickFromPool(seed: string, pool: readonly string[]): string {
  * win over #430 Quaternius default.
  */
 export function ownerCalmIdleClip(characterId?: string | null): string | null {
-  if (characterId) {
-    const pin = idlePickFor(characterId);
-    if (pin && idleClipById(pin) && isHonorableIdleClip(pin) && !ownerIdleClipDeleted(pin)) return pin;
-  }
+  const pin = explicitCalmIdlePin(characterId);
+  if (pin) return pin;
   const enabled = listEnabledIdleClipIds().filter(
     (id) => idleClipById(id) && isHonorableIdleClip(id) && !ownerIdleClipDeleted(id),
   );
@@ -418,6 +507,14 @@ export interface ChatAutoIdleInput {
   sessionFarewell?: boolean;
   /** When set, calm paths honor idlePickFor + enabled rails over Quaternius. */
   characterId?: string | null;
+  /**
+   * Felt mood — `dominantMood()`'s MoodId or `feltMood()`'s text tag. `joy` /
+   * `happy` select the owner's happy idle (rail 7); every other mood leaves the
+   * ranked normal idle.
+   */
+  mood?: string | null;
+  /** Active background id (`prefs.background`) — gates rail 12 (under-sea only). */
+  backgroundId?: string | null;
 }
 
 /** Resolve a playable idle clip id, or null when nothing fits. */
@@ -445,11 +542,27 @@ export function resolveChatAutoIdle(input: ChatAutoIdleInput): string | null {
   }
 
   const bucket = resolveBucket(userText, assistantText);
-  if (bucket) return clipForCategory(bucket, seed, corpus, characterId);
+  if (bucket) {
+    // Calm buckets inherit the owner's roles (happy / under-sea / ranked
+    // normal). Explicit performance buckets keep their own clip and are never
+    // replaced by a mood — that is the "do not fight dance" contract.
+    if (bucket === 'talk' || bucket === 'look' || bucket === 'breathe') {
+      return pickOwnerRoleIdle(input, seed);
+    }
+    return clipForCategory(bucket, seed, corpus, characterId);
+  }
   const emo = topEmotionCategory(input.emotionHints, corpus);
-  if (emo) return clipForCategory(emo, seed, corpus, characterId);
-  const clip = pickNeutralChatIdle(seed, characterId);
-  return idleClipById(clip) ? clip : DEFAULT_IDLE_CLIP_ID;
+  if (emo) {
+    if (emo === 'look' || emo === 'breathe') return pickOwnerRoleIdle(input, seed);
+    return clipForCategory(emo, seed, corpus, characterId);
+  }
+  // Ambient tail: the room has settled and nobody is talking — the owner's
+  // rail 19 ("super relax idle pose, shoulder down") if it can play, else the
+  // calm role idle.
+  if (!assistantText && !userText) {
+    return pickRelaxedIdle() ?? pickOwnerRoleIdle(input, seed);
+  }
+  return pickOwnerRoleIdle(input, seed);
 }
 
 /** Test / director helper: true when text is weather/news/story talk. */

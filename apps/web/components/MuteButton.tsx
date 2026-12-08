@@ -2,6 +2,7 @@
 // Master mute control -- silences all speaker output. Mic stays independent.
 import { useSyncExternalStore } from 'react';
 import { isMasterMuted, setMasterMuted, subscribeMasterMute } from '../lib/master-mute';
+import { markMasterMuteChoiceThisSession } from '../lib/audio-state-repair';
 import { t, type Lang } from '../lib/prefs';
 
 export default function MuteButton({
@@ -37,7 +38,13 @@ export default function MuteButton({
       aria-label={ready ? label : t(lang, 'muteAll')}
       title={ready ? label : t(lang, 'muteAll')}
       disabled={!ready}
-      onClick={() => setMasterMuted(!mutedOn)}
+      onClick={() => {
+        const next = !mutedOn;
+        // Silence is affirmative: remember THIS session's choice so the boot
+        // repair keeps it, while a stale flag from an old build is dropped.
+        markMasterMuteChoiceThisSession(next);
+        setMasterMuted(next);
+      }}
       className={`ui-btn pointer-events-auto relative flex ${size} items-center justify-center rounded-full border border-white/10 bg-black/30 text-white/90 shadow-sm backdrop-blur-md hover:bg-black/50 ${
         mutedOn ? 'ring-1 ring-amber-300/70' : ''
       } ${className}`}

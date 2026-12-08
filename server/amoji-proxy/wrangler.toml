@@ -16,3 +16,9 @@ workers_dev = true
 
 # Outbound WebSocket to speech.platform.bing.com is plain Workers runtime, no
 # binding required. Do not add nodejs_compat: worker.js uses no Node builtins.
+
+# Route C (/stt) — phone microphone → transcript. Workers AI Whisper on the free
+# neuron allowance; no key, no card. Remove this block and /stt answers 501
+# ("stt-unconfigured") unless the caller sends their own OpenAI key.
+[ai]
+binding = "AI"

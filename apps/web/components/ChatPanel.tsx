@@ -190,13 +190,14 @@ import {
 } from '../lib/topic-suggestions';
 import { speak, stopSpeaking, stopSpeakingForInterrupt, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, type SpeechUtterance } from '../lib/voice';
 import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
+import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
 import { productionChat } from '../lib/backend-client';
 import { stopThinkingSound } from '../lib/thinking-sound';
 import { pickDuet } from '../lib/songs';
-import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible, musicPlaying } from '../lib/music';
+import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible, musicPlaying, MUSIC_BED_UNAVAILABLE_EVENT, type MusicBedUnavailableDetail } from '../lib/music';
 import { clipTitle, performanceIntroLine } from '../lib/performance-intro';
 import {
   activePerformanceClip,
@@ -255,10 +256,12 @@ import {
   musicMotionClipIds,
   musicRailEntries,
   musicRailEntryForId,
+  musicRailPlaybackFor,
   musicRailTitleForId,
   type MusicMotion,
   type MusicRailEntry,
 } from '../lib/music-rail-catalog';
+import { railDanceNote, railFailedNote, railFallbackNote } from '../lib/music-rail-text';
 import { setKnownTempo } from '../lib/live-beat';
 import {
   SHOWCASE_START,
@@ -308,6 +311,20 @@ import {
   rememberTurn,
 } from '../lib/memory';
 import { listenContinuous, listenSupported } from '../lib/listen';
+import { detectAudioCapability, type AudioCapability } from '../lib/audio-capability';
+import {
+  audioUnlockState,
+  primeAudioUnlockInGesture,
+  subscribeAudioUnlock,
+  type UnlockState,
+} from '../lib/audio-unlock';
+import {
+  isRecorderPhaseLive,
+  micIssueFromRecorderReason,
+  startRecording,
+  type RecorderPhase,
+  type RecordingHandle,
+} from '../lib/mic-recorder';
 import { getEntryGateRecord, micPreflightGrantedThisSession } from '../lib/entry-gate';
 import { reacquireMicForVoiceMode } from '../lib/mic-preflight';
 import { micIssueCopy, micEnvIssue, micIssueFromRecognitionError, type MicIssue } from '../lib/mic-recovery';
@@ -348,6 +365,7 @@ import type { ChatStatus } from '../lib/status';
 import EmotionOrb from './EmotionOrb';
 import DemoPhaseRail from './DemoPhaseRail';
 import ChatMusicRail from './ChatMusicRail';
+import LiveRevisionBadge from './LiveRevisionBadge';
 import { demoPhaseFacetIndex, newDemoPhaseOrderSeed } from '../lib/demo-phase';
 import {
   WATCHING_STARS_BED_CLIP_ID,
@@ -385,6 +403,8 @@ export interface ChatPanelProps {
   pokeSectionId?: string;
   /** increments when the user holds a hand */
   handHoldCount?: number;
+  /** increments when a hand hold becomes a deliberate drag (shy reaction) */
+  handDragCount?: number;
   onStatus?: (s: ChatStatus) => void;
   onMemCount?: (n: number) => number | void;
   /** Content-driven idle clip for CompanionCanvas (replaces manual rail pins). */
@@ -424,6 +444,7 @@ export default function ChatPanel({
   pokeDirection: _pokeDirection = 'front',
   pokeSectionId: _pokeSectionId = '',
   handHoldCount = 0,
+  handDragCount = 0,
   onStatus,
   onMemCount,
   onAutoIdle,
@@ -461,6 +482,19 @@ export default function ChatPanel({
   const listening = isMicLive(micState);
   /** Why the last attempt failed, or null. Drives the visible recovery notice. */
   const micIssue = micFailedIssue(micState);
+  /**
+   * What THIS browser can really do (lib/audio-capability.ts), read once per
+   * mount from live feature detection. `capture` decides which microphone path
+   * the hero button is allowed to run: the recogniser on PC Chrome (unchanged),
+   * the MediaRecorder → /stt path on iPhone Safari, or none (button says so).
+   */
+  const [audioCap] = useState<AudioCapability>(() => detectAudioCapability());
+  /** Apple only: a real line was refused, so ONE gesture is needed to re-arm. */
+  const [speakerGated, setSpeakerGated] = useState(false);
+  const micPath = audioCap.capture;
+  /** The live recording, if any — one at a time. */
+  const recorderRef = useRef<RecordingHandle | null>(null);
+  const recorderPhaseRef = useRef<RecorderPhase>('idle');
   /** Voice mode is off (either never opened this mount or turned off). */
   const micDismissed = micState.phase === 'off';
   const [speakingNow, setSpeakingNow] = useState(false);
@@ -491,6 +525,27 @@ export default function ChatPanel({
   const [nowPlaying, setNowPlaying] = useState<string | null>(null);
   /** Numbered music-rail row currently chosen (owner 2026-12-07). */
   const [activeMusicRailId, setActiveMusicRailId] = useState<string | null>(null);
+  /**
+   * Why the last rail tap made no sound / played a stand-in. Owner
+   * 2026-12-08: a music button that makes no sound and no explanation is the
+   * defect — so every silent or substituted tap writes a visible note here.
+   */
+  const [musicRailNotice, setMusicRailNotice] = useState<string | null>(null);
+  /** Wall-clock of the last rail tap — a bed failure only concerns him if he
+   *  just asked for that music, not while an unrelated ambient bed retries. */
+  const musicRailTapAtRef = useRef(0);
+  useEffect(() => {
+    const onBedUnavailable = (event: Event) => {
+      const detail = (event as CustomEvent<MusicBedUnavailableDetail>).detail;
+      // A dead provider and a fully exhausted ladder both mean "your tap made
+      // no sound"; the rail says so rather than leaving a silent button.
+      if (!detail) return;
+      if (Date.now() - musicRailTapAtRef.current > 20_000) return;
+      setMusicRailNotice(railFailedNote(lang));
+    };
+    window.addEventListener(MUSIC_BED_UNAVAILABLE_EVENT, onBedUnavailable);
+    return () => window.removeEventListener(MUSIC_BED_UNAVAILABLE_EVENT, onBedUnavailable);
+  }, [lang]);
   /** Song/genre chips — only when user explicitly asks to choose. */
   const [musicPicks, setMusicPicks] = useState<MusicPickOption[] | null>(null);
   /** Pending Time ask waiting for the in-app location consent card. */
@@ -993,7 +1048,16 @@ export default function ChatPanel({
     bed = false,
     styleHint?: string,
     afterStart?: () => void,
-    pick?: { clipId?: string; streamId?: string; genre?: string; title?: string },
+    pick?: {
+      clipId?: string;
+      streamId?: string;
+      genre?: string;
+      title?: string;
+      /** Play the bed now, inside the tap, instead of after intro TTS. */
+      immediate?: boolean;
+      /** Foreground music (owner tapped it) — no bed trim. */
+      listenFocus?: boolean;
+    },
     listenOnly = false,
     introOverride?: string,
     motion: MusicMotion = kind === 'song' ? 'sing' : 'dance',
@@ -1015,6 +1079,7 @@ export default function ChatPanel({
       style: styleHint,
       clipId: pick?.clipId,
       streamId: pick?.streamId,
+      listenFocus: pick?.listenFocus,
     };
     // Same pick for announce + play so the spoken title matches the bed.
     const clip = resolveLibraryPerformance(query);
@@ -1040,8 +1105,7 @@ export default function ChatPanel({
     beginPerformanceSession(kind, clip, hold, listenOnly, effectiveMotion);
     // Name on the now-playing chip immediately; audio waits for the intro.
     showTrack(clip, hold);
-    sayLocal(intro, { joy: kind === 'song' ? 0.82 : 0.7 });
-    whenSpeechIdle(() => {
+    const startBed = () => {
       // t718: music.ts arms to max(ms, clip.durationMs+600).
       // Style (jazz/pop/lofi…) prefers Mixkit royalty-free streams for dance beds.
       // Intro TTS primed WebAudio — reinforce unlock before beds (post-intro is not a gesture).
@@ -1067,7 +1131,20 @@ export default function ChatPanel({
         const active = activeLibraryClipId();
         if (active) commitPendingPerfDance(active);
       });
-    });
+    };
+    if (pick?.immediate) {
+      // Owner 2026-12-08 ("no music or song playing after pressed"): a tap on a
+      // numbered row must make sound inside the tap. The old order spoke the
+      // song's name first and only started the bed in `whenSpeechIdle`, i.e.
+      // 8–12 s later — and a late `play()` is also no longer a user gesture on
+      // iOS, so Safari could reject it outright. The track title is already
+      // visible on the now-playing chip and the pressed row, so we name it in
+      // writing and play immediately instead of announcing it into silence.
+      startBed();
+      return clip;
+    }
+    sayLocal(intro, { joy: kind === 'song' ? 0.82 : 0.7 });
+    whenSpeechIdle(startBed);
     return clip;
   };
 
@@ -1117,43 +1194,57 @@ export default function ChatPanel({
     sayLocal(danceIntroLine(lang), { joy: 0.7 });
   };
 
-  /** One tap on a numbered music-rail chip. */
+  /**
+   * One tap on a numbered music-rail chip.
+   *
+   * Owner 2026-12-08: "the music button, I saw them, but no music or song
+   * playing after pressed on these button". Three different failures were
+   * hiding behind one silent tap, so each row now states what it does:
+   *   • sing   → that sung clip, started inside the tap (`immediate`);
+   *   • listen → a bundled CC0 bed (Mixkit answers 403 to every owner pick),
+   *              started inside the tap at performance level (`listenFocus`);
+   *   • dance  → body only, and the rail writes "dance only, no music".
+   */
   const playMusicRailEntry = (entry: MusicRailEntry) => {
+    musicRailTapAtRef.current = Date.now();
     if (entry.kind === 'dance') {
+      // A dance move is motion, never a song: say so instead of looking broken.
+      setMusicRailNotice(railDanceNote(lang));
       performDanceMove(entry);
+      return;
+    }
+    const playback = musicRailPlaybackFor(entry);
+    if (playback.mode !== 'clip') {
+      // Defensive: only sing/listen rows reach here, and both resolve to a clip.
+      setMusicRailNotice(railFailedNote(lang));
       return;
     }
     setActiveMusicRailId(entry.id);
     perfCountRef.current += 1;
     const seed = randomMusicSeed();
-    if (entry.kind === 'sing') {
-      beginShow(
-        'song',
-        18_000,
-        undefined,
-        seed,
-        false,
-        undefined,
-        undefined,
-        { clipId: entry.clipId ?? entry.id, title: entry.title, genre: 'song' },
-        false,
-        undefined,
-        'sing',
-      );
-      return;
-    }
+    setMusicRailNotice(
+      playback.providerBlocked ? railFallbackNote(lang, playback.title) : null,
+    );
     beginShow(
-      'dance',
+      // A listen row is calm background listening, a sing row sings along.
+      entry.kind === 'sing' ? 'song' : 'dance',
       18_000,
       undefined,
       seed,
-      true,
+      // `bed` only matters for the procedural path; these are real clips.
+      entry.kind === 'listen',
       undefined,
       undefined,
-      { streamId: entry.streamId, title: entry.title, genre: 'music' },
-      false,
+      {
+        clipId: playback.clipId,
+        title: playback.title,
+        genre: entry.kind === 'sing' ? 'song' : 'music',
+        immediate: true,
+        listenFocus: entry.kind === 'listen',
+      },
+      entry.kind === 'listen',
       undefined,
-      'listen',
+      entry.kind === 'sing' ? 'sing' : 'listen',
     );
   };
 
@@ -1388,12 +1479,38 @@ export default function ChatPanel({
     lastActivityRef.current = Date.now();
     touchIdle();
     reengageStageRef.current = 0;
-    // Hand grab: SFX only, every time. The owner chose "只出聲效，完全唔講話"
-    // (SFX only, no speech at all) — never a line, no grab counter, no
-    // "shy after N drags" threshold that a later edit could revive.
+    // Hand GRAB (pointer down on a hand): impact SFX only, every time. The
+    // 2026-12-06 "SFX only, no speech" decision still holds for the touch
+    // itself. Owner 2026-12-07 added a separate shy beat for a DRAG, which has
+    // its own one-shot effect below and never advances the poke cadence.
     playPokeBurst(characterId, lang, 'hand', 0, { allowSpeech: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handHoldCount]);
+
+  // Hand DRAG shy reaction — owner 2026-12-07 (verbatim): "if drag the hand,
+  // say something showing the character is shy, very shy". This is a deliberate
+  // gesture, not a poke: it speaks on EVERY drag (the 1-in-5 poke cadence must
+  // not gate it) and escalates across a run of drags. The visual reuses the
+  // existing embarrassment expression (blush + look-away) — no new mood id and
+  // no new animation pipeline. The line is a touch reaction, so it does not
+  // enter chat history or the poke voice queue's cadence.
+  const lastHandDragRef = useRef(handDragCount);
+  const shyHandDragRef = useRef<ShyHandDragState>({ count: 0, lastDragAt: null });
+  useEffect(() => {
+    if (handDragCount === lastHandDragRef.current) return;
+    lastHandDragRef.current = handDragCount;
+    lastActivityRef.current = Date.now();
+    touchIdle();
+    reengageStageRef.current = 0;
+    const step = advanceShyHandDrag(shyHandDragRef.current, Date.now());
+    shyHandDragRef.current = step.state;
+    const line = shyHandDragLine(lang, step.count);
+    applyContentMood({ ...SHY_HAND_MOOD });
+    // mustBeHeard: a direct gesture outranks a music bed and is still cut +
+    // resumed by a poke through the existing voice path (lib/voice.ts).
+    speak(line, characterId, lang, { ...SHY_HAND_MOOD }, undefined, 1, 0, { mustBeHeard: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handDragCount]);
 
   // Quiet-period BODY motion — its OWN cadence, deliberately independent of
   // the 3–5 minute speech clock (lib/idle-motion-cadence.ts). Owner
@@ -2335,8 +2452,13 @@ export default function ChatPanel({
   // noise can never fake it) and knows the true moment you stop talking. If
   // the VAD can't load, everything falls back to the r86 behaviour exactly.
   const endVoiceMode = () => {
-    if (!isMicLive(micStateRef.current) && micStateRef.current.phase !== 'requesting') return;
+    if (!isMicLive(micStateRef.current) && micStateRef.current.phase !== 'requesting' && !recorderRef.current) return;
     micSessionGenRef.current += 1;
+    // A recorder turn is closed here too: turning voice mode off must stop the
+    // microphone, not leave it capturing while the orb says off.
+    recorderRef.current?.cancel();
+    recorderRef.current = null;
+    recorderPhaseRef.current = 'idle';
     dispatchMic({ type: 'turn-off' });
     micStopRef.current?.stop();
     micStopRef.current = null;
@@ -2354,10 +2476,12 @@ export default function ChatPanel({
 
   const beginVoiceMode = async (opts?: { cutCompanion?: boolean }) => {
     if (isMicLive(micStateRef.current)) return;
-    if (!listenSupported()) {
+    // The recorder path never runs a recogniser session; mic() drives it
+    // tap-per-turn (beginRecorderTurn).
+    if (!listenSupported() || micPath !== 'speech-recognition') {
       // iPhone Chrome is WKWebView and has no SpeechRecognition. Do not alert
       // (a modal is unusable advice on iOS) and do not light the orb: the
-      // persistent notice names Safari and typing stays available.
+      // persistent notice is the honest UI and typing stays available.
       dispatchMic({ type: 'fail', issue: 'no-speech-api' });
       return;
     }
@@ -2493,7 +2617,91 @@ export default function ChatPanel({
     });
   };
 
+  /**
+   * The iPhone microphone turn: record → upload → transcript.
+   *
+   * Safari has no working continuous recogniser, so this path opens a REAL
+   * microphone instead. It must be entered from the tap's own task (no
+   * `await` before `startRecording`, which calls `getUserMedia` in this turn)
+   * and it is strictly one turn per tap: a recording that grew into a loop
+   * would capture her own reply through the phone speaker and send it back as
+   * the user's words — a fabricated chat line is worse than a missing one.
+   */
+  const beginRecorderTurn = () => {
+    if (recorderRef.current) return;
+    if (micPath !== 'recorder' || !audioCap.recorderMime) {
+      dispatchMic({
+        type: 'fail',
+        issue: audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-recorder',
+      });
+      return;
+    }
+    dispatchMic({ type: 'request' });
+    // She must not talk over the user's turn.
+    if (isSpeaking() || speechPending()) stopSpeakingForInterrupt();
+    setLiveText('');
+    const handle = startRecording({
+      lang,
+      mime: audioCap.recorderMime,
+      onState: (state) => {
+        recorderPhaseRef.current = state.phase;
+        if (state.phase === 'recording') {
+          // Only proof of a live recorder may light the orb.
+          dispatchMic({ type: 'opened' });
+          lastActivityRef.current = Date.now();
+          touchIdle();
+          reengageStageRef.current = 0;
+        } else if (state.phase === 'uploading') {
+          // Capture is over; the orb must stop claiming to listen.
+          dispatchMic({ type: 'turn-off' });
+        }
+      },
+      onResult: (result) => {
+        recorderRef.current = null;
+        recorderPhaseRef.current = 'idle';
+        if (result.text) {
+          dispatchMic({ type: 'turn-off' });
+          setLiveText('');
+          lastActivityRef.current = Date.now();
+          touchIdle();
+          enqueueVoiceTurn(result.text);
+          return;
+        }
+        // Nothing was heard, or the service did not answer — say which.
+        dispatchMic({ type: 'fail', issue: micIssueFromRecorderReason(result.error ?? 'error') });
+      },
+    });
+    if (!handle) {
+      dispatchMic({ type: 'fail', issue: 'no-recorder' });
+      return;
+    }
+    recorderRef.current = handle;
+  };
+
   const mic = () => {
+    // ---- iPhone Safari: record → /stt → transcript -------------------------
+    if (micPath === 'recorder') {
+      const handle = recorderRef.current;
+      if (handle) {
+        if (isRecorderPhaseLive(recorderPhaseRef.current)) handle.stop();
+        else handle.cancel();
+        return;
+      }
+      dispatchMic({ type: 'reset' });
+      // This tap is also the speaker's gesture on a phone that came back from
+      // the background: prime the pooled element before we start recording.
+      try { primeAudioForChatEnter(); } catch { /* ignore */ }
+      beginRecorderTurn();
+      return;
+    }
+    if (micPath === 'none') {
+      // No recogniser AND no recorder: never light a dead button.
+      dispatchMic({
+        type: 'fail',
+        issue: audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-speech-api',
+      });
+      return;
+    }
     if (isMicLive(micStateRef.current)) {
       endVoiceMode();
       return;
@@ -2505,9 +2713,9 @@ export default function ChatPanel({
     try { primeAudioForChatEnter(); } catch { /* ignore */ }
     // Manual on must re-probe getUserMedia in THIS click — the gate gesture is
     // gone, and off left stopped tracks / play-and-record that block a bare
-    // start. The reacquire helper stops the previous Silero capture and calls
-    // getUserMedia synchronously, before its first await, so the call still
-    // belongs to the tap (Chrome/WebKit deny a post-await call).
+    // start. `reacquireMicForVoiceMode()` stops the previous Silero capture and
+    // calls getUserMedia synchronously, before its first await, so the call
+    // still belongs to the tap (Chrome/WebKit deny a post-await call).
     void (async () => {
       let probe: Awaited<ReturnType<typeof reacquireMicForVoiceMode>>;
       try {
@@ -2538,13 +2746,27 @@ export default function ChatPanel({
   // Copy for the failure notice is derived here so the render stays tiny.
   const micCopy = micIssue ? micIssueCopy(micIssue, lang) : null;
 
-  // A browser with no SpeechRecognition at all (iPhone Chrome/WKWebView) must
-  // say so on arrival. Without this, auto-open returned early and the hero mic
-  // still rendered as an inviting, glowing orb over a recognizer that does not
-  // exist — the owner's "mic still not working" with nothing on screen.
+  // A browser with NO way to hear at all must say so on arrival — never render
+  // an inviting orb over a path that does not exist. iPhone Safari is NOT that
+  // browser any more: its `recorder` path is real, so the notice stays away
+  // until a recording actually fails (2026-12-07 owner report).
   useEffect(() => {
-    if (!listenSupported()) dispatchMic({ type: 'fail', issue: 'no-speech-api' });
-  }, [dispatchMic]);
+    if (micPath !== 'none') return;
+    dispatchMic({
+      type: 'fail',
+      issue: audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-speech-api',
+    });
+  }, [dispatchMic, micPath, audioCap.captureBlocked]);
+
+  // Speaker gate (Apple only): a refused line is visible, not silent. The
+  // banner appears ONLY after a real `play()` was refused or the context came
+  // back suspended — a cold page never shows it.
+  useEffect(() => {
+    if (!isAppleTouchDevice()) return;
+    const sync = (state: UnlockState) => setSpeakerGated(state.phase === 'blocked');
+    sync(audioUnlockState());
+    return subscribeAudioUnlock(sync);
+  }, []);
 
   // Grok-style: mic opens as soon as you enter chat (default ON). Do not wait
   // for the open cheer — cutCompanion:false keeps her greeting while listening.
@@ -2558,6 +2780,10 @@ export default function ChatPanel({
       }
     }
     if (micAutoArmedRef.current) return;
+    // PC Chrome keeps the auto-open recogniser session exactly as shipped. The
+    // recorder path NEVER auto-opens: a phone microphone must not start without
+    // a tap, and a gesture-less getUserMedia can be refused silently by WebKit.
+    if (micPath !== 'speech-recognition') return;
     if (!listenSupported()) return;
     const preflight = micPreflightGrantedThisSession();
     if (!preflight) {
@@ -2809,6 +3035,7 @@ export default function ChatPanel({
         lang={lang}
         activeId={activeMusicRailId}
         disabled={busy}
+        notice={musicRailNotice}
         onPick={playMusicRailEntry}
       />
       {musicPicks && musicPicks.length > 0 && (
@@ -3062,6 +3289,31 @@ export default function ChatPanel({
             }}
           />
         )}
+      {/* Speaker gate — iPhone Safari refused a line that did not start in a
+          tap. One real gesture re-arms the warm element; the notice stays up
+          until it does, so a silent reply is never mistaken for a mute app. */}
+      {speakerGated && isAppleTouchDevice() && (
+        <div
+          data-testid="speaker-gated"
+          role="status"
+          aria-live="polite"
+          className="relative z-20 w-full rounded-2xl border border-sky-300/35 bg-sky-300/10 px-3 py-2 text-left text-xs leading-relaxed text-sky-50"
+        >
+          <p className="font-semibold">🔈 {t(lang, 'speakerGatedTitle')}</p>
+          <p className="mt-0.5 text-sky-50/85">{t(lang, 'speakerGatedBody')}</p>
+          <button
+            type="button"
+            data-testid="speaker-gated-tap"
+            onClick={() => {
+              try { primeAudioUnlockInGesture(); } catch { /* ignore */ }
+              try { resumeVoiceEngines(); } catch { /* ignore */ }
+            }}
+            className="ui-btn mt-2 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-black"
+          >
+            {t(lang, 'speakerGatedTap')}
+          </button>
+        </div>
+      )}
       {/* Mic failure notice — the hero mic ALWAYS stays tappable. This says
           why it did not open and offers Retry / Reload (an iPhone denial also
           names the real Settings path). Never rendered from a latch: mic()
@@ -3251,6 +3503,26 @@ export default function ChatPanel({
         >
           ➤
         </button>
+        {/* Owner 2026-12-08 09:47: "Please show the app version at chat room as
+            well". The build stamp lives in the composer band, pinned to its
+            bottom-right corner — just under the send button, in the 18 px strip
+            the 44 px input/send leave free inside this 80 px row. It is
+            `absolute`, so it takes no height from the band (the band must stay
+            inside `CHAT_RAIL_METRICS.bottomClearPx`, and the rails keep their
+            own scroll columns). Not inside the history scrim, not inside either
+            rail column: it cannot be scrolled away with the log or the chips.
+            Quieter than the gate chip (`text-[11px] text-white/35`): 10 px,
+            white/30. Tap = copy the build string (LiveRevisionBadge owns that). */}
+        <div
+          data-testid="chat-room-revision"
+          className="pointer-events-none absolute bottom-0 right-0 flex justify-end"
+        >
+          <LiveRevisionBadge
+            id="amoji-chat-revision"
+            className="pointer-events-auto rounded-full bg-black/30 px-0.5 text-[10px] leading-none text-white/35"
+            lang={lang}
+          />
+        </div>
       </div>
       </div>
       {crisisPopup && (

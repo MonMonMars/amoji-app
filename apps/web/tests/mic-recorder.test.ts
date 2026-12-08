@@ -1,0 +1,222 @@
+// The iPhone microphone turn (lib/mic-recorder.ts).
+//
+// Safari's SpeechRecognition cannot carry a chat session, so the chat mic there
+// records with MediaRecorder and posts the file to the worker's /stt route.
+// These tests pin the lifecycle (one explicit machine, per Bible rule 16), the
+// silent-recording endpointer, and the honest mapping of every failure onto the
+// room's microphone vocabulary. They run against stubs: there is no phone in CI.
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  isRecorderBusy,
+  isRecorderPhaseLive,
+  micIssueFromRecorderReason,
+  RECORDER_IDLE,
+  RECORDER_MAX_MS,
+  rmsLevel,
+  startRecording,
+  transitionRecorder,
+  type RecorderState,
+} from '../lib/mic-recorder';
+
+class FakeMediaRecorder {
+  static isTypeSupported = (_mime: string) => true;
+  static instances: FakeMediaRecorder[] = [];
+  mimeType: string;
+  state: 'inactive' | 'recording' = 'inactive';
+  ondataavailable: ((e: { data: Blob }) => void) | null = null;
+  onstop: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor(public stream: unknown, opts?: { mimeType?: string }) {
+    // Safari refuses a mime it does not encode; mirror that with a throw.
+    if (opts?.mimeType && !FakeMediaRecorder.isTypeSupported(opts.mimeType)) {
+      throw new Error('NotSupportedError');
+    }
+    this.mimeType = opts?.mimeType ?? 'audio/webm';
+    FakeMediaRecorder.instances.push(this);
+  }
+  start() { this.state = 'recording'; }
+  stop() {
+    this.state = 'inactive';
+    this.ondataavailable?.({ data: new Blob([new Uint8Array([1, 2, 3])], { type: this.mimeType }) });
+    this.onstop?.();
+  }
+}
+
+const flush = () => new Promise<void>((r) => setTimeout(r, 0));
+
+function stubCapture(over: { permission?: 'grant' | 'deny' } = {}) {
+  const tracks = [{ stop: vi.fn() }];
+  const getUserMedia = vi.fn(async () => {
+    if (over.permission === 'deny') {
+      const err = new Error('denied');
+      err.name = 'NotAllowedError';
+      throw err;
+    }
+    return { getTracks: () => tracks };
+  });
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+  vi.stubGlobal('window', { MediaRecorder: FakeMediaRecorder });
+  // The endpointer reads the shared default context; without it the recorder
+  // still works and ends on the max timer / second tap (covered below).
+  vi.stubGlobal('AudioContext', undefined);
+  return { getUserMedia, tracks };
+}
+
+beforeEach(() => {
+  FakeMediaRecorder.instances.length = 0;
+  vi.unstubAllGlobals();
+});
+
+describe('transitionRecorder', () => {
+  it('idle → requesting → recording → uploading → idle', () => {
+    let s: RecorderState = RECORDER_IDLE;
+    s = transitionRecorder(s, { type: 'request' });
+    expect(s.phase).toBe('requesting');
+    s = transitionRecorder(s, { type: 'live' });
+    expect(s.phase).toBe('recording');
+    s = transitionRecorder(s, { type: 'stop' });
+    expect(s.phase).toBe('uploading');
+    s = transitionRecorder(s, { type: 'transcribed' });
+    expect(s.phase).toBe('idle');
+    expect(s.reason).toBeNull();
+  });
+
+  it('cannot start recording from a tap that was never requested', () => {
+    const s = transitionRecorder(RECORDER_IDLE, { type: 'live' });
+    expect(s.phase).toBe('idle');
+  });
+
+  it('a late stream after the user cancelled does not open the mic', () => {
+    let s = transitionRecorder(RECORDER_IDLE, { type: 'request' });
+    s = transitionRecorder(s, { type: 'reset' });
+    expect(transitionRecorder(s, { type: 'live' }).phase).toBe('idle');
+  });
+
+  it('keeps a failure visible until something clears it', () => {
+    const failed = transitionRecorder(transitionRecorder(RECORDER_IDLE, { type: 'request' }), {
+      type: 'fail',
+      reason: 'service',
+    });
+    expect(failed).toEqual({ phase: 'failed', reason: 'service' });
+    expect(transitionRecorder(failed, { type: 'transcribed' })).toBe(failed);
+    expect(transitionRecorder(failed, { type: 'reset' }).phase).toBe('idle');
+  });
+
+  it('reports busy and live phases truthfully', () => {
+    expect(isRecorderBusy({ phase: 'requesting', reason: null })).toBe(true);
+    expect(isRecorderBusy({ phase: 'uploading', reason: null })).toBe(true);
+    expect(isRecorderBusy(RECORDER_IDLE)).toBe(false);
+    expect(isRecorderPhaseLive('recording')).toBe(true);
+    expect(isRecorderPhaseLive('uploading')).toBe(false);
+  });
+});
+
+describe('rmsLevel (the silence endpointer)', () => {
+  it('measures a silent frame as 0 and a full-scale frame as 1', () => {
+    expect(rmsLevel(new Float32Array(64))).toBe(0);
+    expect(rmsLevel(new Float32Array(64).fill(1))).toBeCloseTo(1, 6);
+  });
+  it('treats a quiet room as silence, not as speech', () => {
+    expect(rmsLevel(new Float32Array(64).fill(0.004))).toBeLessThan(0.012);
+  });
+  it('never divides by zero on an empty buffer', () => {
+    expect(rmsLevel(new Float32Array(0))).toBe(0);
+  });
+  it('caps a recording well below the upload ceiling', () => {
+    expect(RECORDER_MAX_MS).toBeLessThanOrEqual(20_000);
+  });
+});
+
+describe('micIssueFromRecorderReason — every failure is sayable', () => {
+  it('maps each recorder reason onto the room vocabulary', () => {
+    expect(micIssueFromRecorderReason('denied')).toBe('denied');
+    expect(micIssueFromRecorderReason('busy')).toBe('busy');
+    expect(micIssueFromRecorderReason('no-device')).toBe('no-device');
+    expect(micIssueFromRecorderReason('constraint')).toBe('constraint');
+    expect(micIssueFromRecorderReason('no-recorder')).toBe('no-recorder');
+    expect(micIssueFromRecorderReason('service')).toBe('transcribe-unavailable');
+    expect(micIssueFromRecorderReason('network')).toBe('service-unreachable');
+    expect(micIssueFromRecorderReason('empty')).toBe('heard-nothing');
+    expect(micIssueFromRecorderReason('too-long')).toBe('error');
+    expect(micIssueFromRecorderReason('error')).toBe('error');
+  });
+});
+
+describe('startRecording — the real capture path', () => {
+  it('returns null (no dead record button) when the browser cannot record', () => {
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } });
+    vi.stubGlobal('window', {});
+    expect(startRecording({ lang: 'en', mime: 'audio/mp4', onResult: () => {} })).toBeNull();
+  });
+
+  it('records mp4 on Safari, uploads it, and hands back the transcript', async () => {
+    stubCapture();
+    const states: string[] = [];
+    const results: Array<{ text?: string; error?: string }> = [];
+    const transcribe = vi.fn(async () => ({ ok: true as const, text: 'hello there' }));
+
+    const handle = startRecording({
+      lang: 'en',
+      mime: 'audio/mp4',
+      transcribe,
+      onState: (s) => states.push(s.phase),
+      onResult: (r) => results.push(r as never),
+    });
+    expect(handle).not.toBeNull();
+    await flush();
+    expect(FakeMediaRecorder.instances.length).toBe(1);
+    expect(FakeMediaRecorder.instances[0].mimeType).toBe('audio/mp4');
+    expect(FakeMediaRecorder.instances[0].state).toBe('recording');
+    expect(states).toContain('recording');
+
+    handle!.stop();
+    await flush();
+    expect(transcribe).toHaveBeenCalledTimes(1);
+    const [blob, lang] = transcribe.mock.calls[0] as unknown as [Blob, string];
+    expect(blob.type).toBe('audio/mp4');
+    expect(lang).toBe('en');
+    expect(results[0]).toEqual({ text: 'hello there' });
+    expect(states).toContain('uploading');
+  });
+
+  it('surfaces a refused permission as the actionable reason', async () => {
+    stubCapture({ permission: 'deny' });
+    const results: Array<{ text?: string; error?: string }> = [];
+    startRecording({ lang: 'en', mime: 'audio/mp4', onResult: (r) => results.push(r as never) });
+    await flush();
+    expect(results[0]).toEqual({ error: 'denied' });
+  });
+
+  it('says the service is missing instead of losing the recording', async () => {
+    stubCapture();
+    const results: Array<{ text?: string; error?: string }> = [];
+    const handle = startRecording({
+      lang: 'en',
+      mime: 'audio/mp4',
+      transcribe: async () => ({ ok: false as const, error: 'no-service' }),
+      onResult: (r) => results.push(r as never),
+    });
+    await flush();
+    handle!.stop();
+    await flush();
+    expect(results[0]).toEqual({ error: 'service' });
+  });
+
+  it('cancel() stops the microphone and delivers nothing', async () => {
+    const { tracks } = stubCapture();
+    const results: unknown[] = [];
+    const handle = startRecording({
+      lang: 'en',
+      mime: 'audio/mp4',
+      transcribe: async () => ({ ok: true as const, text: 'should not arrive' }),
+      onResult: (r) => results.push(r),
+    });
+    await flush();
+    handle!.cancel();
+    await flush();
+    expect(results).toEqual([]);
+    expect(tracks[0].stop).toHaveBeenCalled();
+  });
+});

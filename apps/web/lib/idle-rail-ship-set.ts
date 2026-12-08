@@ -72,3 +72,58 @@ export const OWNER_IDLE_RAIL_CLIP_IDS: readonly string[] = [
   'IdleQuaterniusHuman', // 26 Quaternius idle
   'lib_C04', // 27 KayKitIdle
 ] as const;
+
+// ─── Owner roles by rail NUMBER (2026-12-07) ────────────────────────────────
+//
+// Owner, verbatim:
+//   "Keep idle pose 7, use it when she is happy.
+//    Keep idle pose 10, normal idle pose. but this is the second choice since
+//    the head move weird like a bird.
+//    Keep idle 12, use this when flowing under the sea. Use this only at the
+//    under sea background.
+//    Keep 17, third choice of idle pose, same head like bird
+//    Keep 19, super relax idle pose, shoulder down."
+//
+// He is naming numbers printed on the LEFT rail, so every constant below is a
+// 1-based position in `OWNER_IDLE_RAIL_CLIP_IDS` — not a library number and not
+// a C-code. Resolve through `idleRailClipIdAt()` so a future re-order moves the
+// role with the number the owner actually reads, or is caught by the tests.
+export const OWNER_HAPPY_IDLE_RAIL_NUMBER = 7;
+export const OWNER_NORMAL_IDLE_SECOND_RAIL_NUMBER = 10;
+export const OWNER_UNDERSEA_IDLE_RAIL_NUMBER = 12;
+export const OWNER_NORMAL_IDLE_THIRD_RAIL_NUMBER = 17;
+export const OWNER_RELAXED_IDLE_RAIL_NUMBER = 19;
+
+/**
+ * Ranked NORMAL idle — first match that can play wins.
+ *
+ * First choice is TODAY'S DEFAULT (`IdleQuaterniusHuman`, rail **26**), kept so
+ * the ordinary room looks the same as before. Second is his rail 10 and third
+ * his rail 17, because those two are what he called the normal idle after the
+ * default. There is deliberately no fourth: he named three.
+ *
+ * This is the ONE list to edit to change the normal idle order; the selection
+ * helper takes the list as an argument, so moving a number here (or passing a
+ * different list in a test) changes the result without touching anything else.
+ */
+export const NORMAL_IDLE_RANKED_RAIL_NUMBERS: readonly number[] = [
+  26, // first  — IdleQuaterniusHuman, the live default
+  10, // second — owner rail 10, IdleRpmFStanding001
+  17, // third  — owner rail 17, StompAngry
+];
+
+/**
+ * Rail number → committed clip id. 1-based, in `OWNER_IDLE_RAIL_CLIP_IDS`
+ * order. Returns null outside 1..27 so a caller cannot read a phantom chip.
+ */
+export function idleRailClipIdAt(num: number): string | null {
+  if (!Number.isInteger(num) || num < 1 || num > OWNER_IDLE_RAIL_CLIP_IDS.length) return null;
+  return OWNER_IDLE_RAIL_CLIP_IDS[num - 1] ?? null;
+}
+
+/** Clip id → the number the owner reads on the rail, or null when off-rail. */
+export function idleRailNumberFor(clipId: string | null | undefined): number | null {
+  if (!clipId) return null;
+  const i = OWNER_IDLE_RAIL_CLIP_IDS.indexOf(clipId);
+  return i < 0 ? null : i + 1;
+}

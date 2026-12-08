@@ -19,7 +19,7 @@ describe('music playback regression (r214 performance-session)', () => {
     expect(music).toMatch(/export function endPerformanceMusic[\s\S]*endPerformanceSession/);
   });
 
-  it('BGM unlock + speaker route before post-intro beds', () => {
+  it('BGM unlock + speaker route before beds — and a tap starts inside the gesture', () => {
     const music = fs.readFileSync(path.join(ROOT, 'lib/music.ts'), 'utf8');
     const prime = music.slice(
       music.indexOf('function primeLibraryBedPlayback'),
@@ -32,7 +32,13 @@ describe('music playback regression (r214 performance-session)', () => {
     expect(playEl).toContain('htmlAudioStartMode');
     const panel = fs.readFileSync(path.join(ROOT, 'components/ChatPanel.tsx'), 'utf8');
     const begin = panel.slice(panel.indexOf('const beginShow ='), panel.indexOf('const playMusicPick'));
+    // Ordering changed 2026-12-08 (owner: "no music or song playing after
+    // pressed"): the unlock + bed start moved INSIDE `startBed`, which a
+    // rail tap runs synchronously in the click (`pick.immediate`) instead of
+    // after the intro line drained. The announced path still waits for TTS.
     expect(begin).toContain('resumeVoiceEngines');
-    expect(begin).toMatch(/whenSpeechIdle[\s\S]*resumeVoiceEngines[\s\S]*startLibraryPerformance/);
+    expect(begin).toMatch(/startBed = \(\)[\s\S]*resumeVoiceEngines[\s\S]*startLibraryPerformance\(query\)/);
+    expect(begin).toMatch(/if \(pick\?\.immediate\)[\s\S]*?startBed\(\);[\s\S]*?return clip;/);
+    expect(begin).toContain('whenSpeechIdle(startBed)');
   });
 });

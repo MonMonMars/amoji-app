@@ -32,6 +32,9 @@ export type MicIssue =
   | 'busy' // NotReadableError / AbortError — another app or a stale track holds the mic
   | 'no-device' // NotFoundError — this device has no capture hardware
   | 'constraint' // OverconstrainedError — the browser rejected OUR audio options
+  | 'no-recorder' // MediaRecorder missing, or it refused every audio mime
+  | 'transcribe-unavailable' // recorded, but the transcription service is not reachable/deployed
+  | 'heard-nothing' // the service transcribed an empty recording
   | 'error'; // anything else — a transient failure, always retryable
 
 /**
@@ -95,7 +98,7 @@ export function micIssueFromRecognitionError(reason?: string): MicIssue | null {
 
 /** True when tapping again inside this page can plausibly work. */
 export function micIssueRetryable(issue: MicIssue): boolean {
-  return issue !== 'no-speech-api' && issue !== 'insecure' && issue !== 'no-media-devices';
+  return issue !== 'no-speech-api' && issue !== 'insecure' && issue !== 'no-media-devices' && issue !== 'no-recorder';
 }
 
 /**
@@ -223,7 +226,7 @@ const DENIED_CHROME: Record<Lang, { title: string; body: string }> = {
   },
 };
 
-type CopyKey = 'no-speech-api' | 'unavailable' | 'denied' | 'service-blocked' | 'service-unreachable' | 'busy' | 'no-device' | 'constraint' | 'error';
+type CopyKey = 'no-speech-api' | 'no-recorder' | 'transcribe-unavailable' | 'heard-nothing' | 'unavailable' | 'denied' | 'service-blocked' | 'service-unreachable' | 'busy' | 'no-device' | 'constraint' | 'error';
 
 const KEY: Record<MicIssue, CopyKey> = {
   'no-speech-api': 'no-speech-api',
@@ -235,6 +238,9 @@ const KEY: Record<MicIssue, CopyKey> = {
   busy: 'busy',
   'no-device': 'no-device',
   constraint: 'constraint',
+  'no-recorder': 'no-recorder',
+  'transcribe-unavailable': 'transcribe-unavailable',
+  'heard-nothing': 'heard-nothing',
   error: 'error',
 };
 
@@ -243,19 +249,73 @@ const COPY: Record<CopyKey, Record<Lang, { title: string; body: string }>> = {
   'no-speech-api': {
     en: {
       title: 'Voice input is not available in this browser',
-      body: 'This browser has no speech recognition, so the mic cannot listen here. On iPhone, open this page in Safari — it can. Typing works exactly the same.',
+      body: 'This browser has no working speech recognition and no recorder, so the mic cannot listen here. Typing works exactly the same.',
     },
     yue: {
       title: '呢個瀏覽器冇語音輸入',
-      body: '呢個瀏覽器冇語音識別，所以個咪聽唔到嘢。iPhone 就用 Safari 開呢一頁——Safari 得。打字一樣得。',
+      body: '呢個瀏覽器冇可用嘅語音識別，亦都錄唔到音，所以個咪聽唔到嘢。打字一樣得。',
     },
     zh: {
       title: '此浏览器不支持语音输入',
-      body: '这个浏览器没有语音识别，麦克风无法在这里收音。在 iPhone 上请用 Safari 打开此页——它可以。打字完全一样可以。',
+      body: '这个浏览器既没有可用的语音识别，也无法录音，麦克风无法在这里收音。打字完全一样可以。',
     },
     ja: {
       title: 'このブラウザは音声入力に対応していません',
-      body: '音声認識がないため、このブラウザではマイクが使えません。iPhone は Safari でこのページを開いてください——Safari なら使えます。入力は同じように使えます。',
+      body: 'このブラウザには使える音声認識も録音機能もないため、マイクは使えません。入力は同じように使えます。',
+    },
+  },
+  'no-recorder': {
+    en: {
+      title: 'This browser cannot record audio',
+      body: 'The mic opened, but this browser has no audio recorder, so nothing could be sent to be transcribed. Typing works exactly the same.',
+    },
+    yue: {
+      title: '呢個瀏覽器錄唔到音',
+      body: '個咪開到，但係呢個瀏覽器冇錄音功能，所以錄到嘅嘢送唔去轉文字。打字一樣得。',
+    },
+    zh: {
+      title: '此浏览器无法录音',
+      body: '麦克风打开了，但这个浏览器没有录音功能，录到的内容无法送去转文字。打字完全一样可以。',
+    },
+    ja: {
+      title: 'このブラウザは録音できません',
+      body: 'マイクは開きましたが、録音機能がないため文字起こしに送れません。入力は同じように使えます。',
+    },
+  },
+  'transcribe-unavailable': {
+    en: {
+      title: 'The transcription service did not answer',
+      body: 'Your recording was captured, but the phone mic needs our transcription service and it is not reachable. Typing works exactly the same — and PC Chrome does not need this service at all.',
+    },
+    yue: {
+      title: '轉文字服務冇回應',
+      body: '段錄音已經收到，但 iPhone 個咪要靠轉文字服務，而家連唔到。打字一樣得——電腦 Chrome 完全唔需要呢個服務。',
+    },
+    zh: {
+      title: '转文字服务没有响应',
+      body: '录音已经收到，但 iPhone 的麦克风依赖转文字服务，目前无法连接。打字完全一样可以——电脑 Chrome 根本不需要这个服务。',
+    },
+    ja: {
+      title: '文字起こしサービスが応答しません',
+      body: '録音は取得できましたが、iPhone のマイクは文字起こしサービスが必要で、現在接続できません。入力は同じように使えます——PC の Chrome はこのサービス自体不要です。',
+    },
+  },
+  'heard-nothing': {
+    en: {
+      title: 'We did not hear any words',
+      body: 'The recording arrived silent. Hold the phone closer, speak after the orb starts glowing, then tap again. Typing works too.',
+    },
+    yue: {
+      title: '聽唔到有字',
+      body: '段錄音係靜音嘅。部電話攞近啲，等個光球亮起先講，再撳一次。打字一樣得。',
+    },
+    zh: {
+      title: '没有听到说话',
+      body: '这段录音是静音的。把手机拿近一点，等光球亮起再说话，然后重按一次。打字也一样。',
+    },
+    ja: {
+      title: 'ことばが聞こえませんでした',
+      body: '録音が無音でした。スマホを近づけ、オーブが光ってから話して、もう一度押してください。入力も使えます。',
     },
   },
   unavailable: {

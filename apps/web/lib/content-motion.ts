@@ -17,6 +17,7 @@ import { resolveChatAutoIdle } from './chat-auto-idle';
 import { detectMove, type MoveKind } from './moves';
 import { isPassiveIdleClip } from './idle-passive-loop';
 import { feltMood, moodToHints } from './memory';
+import { loadPrefs } from './prefs';
 import { idleClipById } from './idle-clips';
 import { detectMusicStyle, STYLE_CLIP_HINTS } from './music-catalog';
 import { musicAskListenOnly, resolveMusicAsk } from './music-ask';
@@ -33,6 +34,11 @@ export interface ContentMotionInput {
   sessionFarewell?: boolean;
   /** Honor idlePickFor + enabled rails for calm paths. */
   characterId?: string | null;
+  /**
+   * Active background id. Omit to read the live pref; the under-sea idle
+   * (owner rail 12) is gated on this and nothing else.
+   */
+  backgroundId?: string | null;
 }
 
 export interface ContentMotionPlan {
@@ -147,6 +153,16 @@ export function resolveContentMotion(input: ContentMotionInput): ContentMotionPl
   const moodHints = mergeHints(feltHints, moodHintsFromText(moodCorpus));
 
   const characterId = input.characterId;
+  // The under-sea role is gated on the ACTIVE background; read the live pref
+  // once per turn when the caller did not inject one.
+  let backgroundId = input.backgroundId;
+  if (backgroundId === undefined) {
+    try {
+      backgroundId = loadPrefs().background;
+    } catch {
+      backgroundId = null;
+    }
+  }
 
   if (input.sessionFarewell) {
     const idleClip = resolveChatAutoIdle({
@@ -182,6 +198,8 @@ export function resolveContentMotion(input: ContentMotionInput): ContentMotionPl
     userText: user,
     emotionHints: moodHints,
     characterId,
+    mood: felt?.mood,
+    backgroundId,
   });
 
   if (!listenOnlyMusic && move === 'dance') {

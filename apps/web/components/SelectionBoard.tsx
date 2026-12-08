@@ -25,6 +25,7 @@ import { openChatAudio, silenceAllAudio } from '../lib/audio-silence';
 import { beginMicPreflightFromGesture, primeChatStartGesture } from '../lib/chat-start-gesture';
 import { primeLocationForChatEnter } from '../lib/live-tools';
 import { activeVoiceChoice } from '../lib/voice-picks';
+import { VOICE_RAIL_GUTTER } from '../lib/voice-rail';
 import {
   ALL_CHARACTERS, BACKGROUNDS, LANGS,
   backgroundById, backgroundLetter, characterById, loadPrefs, savePrefs, t, usePrefs,
@@ -228,6 +229,12 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
            this one vertical scrollbar. No row owns its own. */
         <div
           data-testid="select-scroll"
+          // Right gutter = the unboxed voice rail (`components/TtsVoiceRow.tsx`,
+          // owner 2026-12-08). It is a fixed 44–52 px column so it is always
+          // reachable while the board scrolls; reserving its width here is what
+          // keeps it off the character card (and off the right end of the
+          // reaction strip) instead of covering her.
+          style={{ paddingRight: VOICE_RAIL_GUTTER }}
           className={`flex min-h-0 w-full flex-1 flex-col items-center overflow-x-hidden overflow-y-auto overscroll-contain bg-gradient-to-t from-black/60 via-black/25 to-transparent px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 ${
             prefsReady ? '' : 'pointer-events-none opacity-0'
           }`}

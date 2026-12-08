@@ -233,8 +233,8 @@ describe('ChatPanel keeps the hero mic recoverable', () => {
 
   it('clears the last error on every tap and re-probes in that tap', () => {
     const micFn = chat.slice(chat.indexOf('const mic = () => {'), chat.indexOf('const micCopy ='));
-    // `request` leaves any `failed`/`off` branch for `requesting`, so a stale
-    // notice can never latch this control off with no action.
+    // Every tap re-enters the machine at `requesting`, which cannot carry a
+    // stale `failed` reason, so the control can never latch off.
     expect(micFn).toContain("dispatchMic({ type: 'request' })");
     expect(micFn).toContain('reacquireMicForVoiceMode()');
     // Retry button calls the same mic() path, not a dead setState-only branch.
@@ -242,19 +242,20 @@ describe('ChatPanel keeps the hero mic recoverable', () => {
   });
 
   it('explains a denial from the probe and from the recognizer onerror', () => {
-    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]*?dispatchMic\(\{ type: 'fail', issue: probe\.issue \?\? 'denied' \}\)/);
+    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]{0,240}?dispatchMic\(\{ type: 'fail', issue: probe\.issue \?\? 'denied' \}\)/);
     expect(chat).toContain('onEnd: (reason)');
     expect(chat).toMatch(/onEnd: \(reason\)[\s\S]*?micIssueFromRecognitionError\(reason\)/);
-    // A failed probe becomes the machine's `failed` branch, which is
-    // structurally exclusive with `armed`/`listening` — the orb cannot stay on.
-    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]*?dispatchMic\(\{ type: 'fail'/);
+    // A failed probe must not leave listening stuck on: a `failed` state is not
+    // `isMicLive`, so the orb goes dark by construction, not by a second flag.
+    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]{0,240}?dispatchMic\(\{ type: 'fail'/);
   });
 
   it('clears the notice on a successful open', () => {
     const begin = chat.slice(chat.indexOf('const beginVoiceMode'), chat.indexOf('const mic = () => {'));
+    // `requesting → armed` is the only path to a lit orb, and neither branch of
+    // the union can hold a failure reason.
+    expect(begin).toContain("dispatchMic({ type: 'request' })");
     expect(begin).toContain("dispatchMic({ type: 'opened' })");
-    // `requesting → armed` clears `failed`; no independent booleans to reset.
-    expect(begin).not.toContain('setMicIssue');
   });
 
   it('does not let a stored "unsupported" gate record latch auto-open off', () => {

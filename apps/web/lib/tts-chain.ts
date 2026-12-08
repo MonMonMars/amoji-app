@@ -21,13 +21,29 @@ export function freeVoiceHops(
     /**
      * The pinned button's Google `tl` is shared with another button in this
      * language (Cantonese `yue` == `yue-HK`), so the MP3 tier cannot tell them
-     * apart. Try the button's own neural id first; gTTS stays as the fallback.
-     * See `buttonNeedsNeuralFirst` in lib/tts-button-registry.ts.
+     * apart. Try the button's own neural id first.
+     * @deprecated Use `neuralOnly`, which also refuses the duplicate instead of
+     * falling back to the shared speaker (owner's third "same voice" report).
      */
     preferEdge?: boolean;
+    /**
+     * RULE 3: this button may not be spoken by the Google MP3 tier at all —
+     * its `tl` resolves to a speaker another enabled button already owns, and
+     * the device voice is shared for the same reason. Edge is the ONLY hop.
+     * If Edge cannot speak it, the chain fails closed (`voiceUnavailable`)
+     * instead of quietly playing the other button's woman.
+     * See `buttonCannotUseGtts` in lib/tts-button-registry.ts.
+     */
+    neuralOnly?: boolean;
   },
 ): FreeVoiceHop[] {
   const hops: FreeVoiceHop[] = [];
+  // Fail closed: no gTTS, no synth — both tiers would deliver a speaker that
+  // belongs to another button in this language.
+  if (opts?.neuralOnly) {
+    if (opts?.edge !== false) hops.push('edge');
+    return hops;
+  }
   if (opts?.preferMale) {
     // Real male neural / OS voice first; gTTS pitch-fallback last.
     if (opts?.edge !== false) hops.push('edge');
@@ -37,8 +53,9 @@ export function freeVoiceHops(
     return hops;
   }
   // A button whose gTTS `tl` is shared with another button (Cantonese only)
-  // must hear its own neural speaker, not the shared Google woman. Edge first;
-  // the normal gTTS/synth order stays as the fallback if the relay is down.
+  // must hear its own neural speaker, not the shared Google woman. Legacy
+  // order only: `neuralOnly` above is the rule-3 path that refuses the
+  // duplicate. Remove preferEdge once no caller passes it.
   if (opts?.preferEdge) {
     if (opts?.edge !== false) hops.push('edge');
     if (opts?.gtts !== false) hops.push('gtts');

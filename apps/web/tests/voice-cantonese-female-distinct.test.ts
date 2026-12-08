@@ -13,10 +13,11 @@
  *     so the shared Google speaker always won — the duplicate he hears.
  *
  * So the honest fix is NOT to delete a real neural voice (Rule 13). It is to
- * make the second button genuinely distinguishable: `buttonNeedsNeuralFirst`
- * sends HiuGaai to the neural tier before gTTS, in the picker preview and in
- * the chat chain. This file pins that decision and the pairwise-distinctness
- * guard for every language with more than one female button.
+ * make the second button genuinely distinguishable: `buttonCannotUseGtts`
+ * refuses the shared MP3 speaker for HiuGaai (Edge only, fail closed), in the
+ * picker preview, the select-board greeting and the chat chain. This file pins
+ * that decision and the pairwise-distinctness guard for every language with
+ * more than one female button.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,7 +30,7 @@ import {
   type VoiceLocale,
 } from '../lib/voice-catalog';
 import {
-  buttonNeedsNeuralFirst,
+  buttonCannotUseGtts,
   gttsSpeakerIsShared,
   gttsSpeakerKey,
   selectTtsButtons,
@@ -60,7 +61,7 @@ interface AudibleIdentity {
 function audibleIdentity(locale: VoiceLocale, id: string): AudibleIdentity {
   const button = selectTtsButtons(locale).find((b) => b.id === id);
   if (!button) throw new Error(`unknown button ${locale} ${id}`);
-  if (buttonNeedsNeuralFirst(locale, id)) {
+  if (buttonCannotUseGtts(locale, id)) {
     const prosody = edgeProsodyForTier(button.pitchTier);
     return {
       engine: 'edge',
@@ -111,30 +112,31 @@ describe('the two Cantonese female buttons', () => {
   });
 
   it('sends only the non-default Cantonese woman to the neural tier first', () => {
-    // HiuMaan is the tier default; its gTTS line is honest.
-    expect(buttonNeedsNeuralFirst('yue', 'gtts:yue:f:mid')).toBe(false);
-    // HiuGaai exists only on Edge, so it must not be pre-empted by gTTS.
-    expect(buttonNeedsNeuralFirst('yue', 'gtts:yue-HK:f:mid')).toBe(true);
-    // Nothing else is neural-first.
+    // HiuMaan OWNS the Google `yue` speaker; her gTTS line is honest.
+    expect(buttonCannotUseGtts('yue', 'gtts:yue:f:mid')).toBe(false);
+    // HiuGaai exists only on Edge, so the shared MP3 is forbidden for her.
+    expect(buttonCannotUseGtts('yue', 'gtts:yue-HK:f:mid')).toBe(true);
+    // Nothing else is neural-only.
     for (const locale of ['zh', 'ja', 'en'] as const) {
       for (const button of selectTtsButtons(locale)) {
-        expect(buttonNeedsNeuralFirst(locale, button.id), `${locale} ${button.id}`).toBe(false);
+        expect(buttonCannotUseGtts(locale, button.id), `${locale} ${button.id}`).toBe(false);
       }
     }
   });
 
-  it('puts Edge first for HiuGaai and gTTS first for HiuMaan', () => {
-    expect(freeVoiceHops('yue', { preferEdge: true })[0]).toBe('edge');
+  it('puts Edge alone for HiuGaai and gTTS first for HiuMaan', () => {
+    // Fail closed: no gTTS and no shared device voice behind HiuGaai.
+    expect(freeVoiceHops('yue', { neuralOnly: true })).toEqual(['edge']);
     expect(freeVoiceHops('yue', {})[0]).toBe('gtts');
   });
 
-  it('does not start the gTTS preview for the neural-first button', () => {
+  it('does not start the gTTS preview for the neural-only button', () => {
     // Source guard: the picker preview must not race the shared Google MP3
     // against the neural voice for HiuGaai.
     const voice = fs.readFileSync(path.join(here, '../lib/voice.ts'), 'utf8');
-    expect(voice).toContain('buttonNeedsNeuralFirst');
-    expect(voice).toContain('relayMale || neuralFirst ? Promise.resolve()');
-    expect(voice).toContain('preferEdge: preferNeuralFirst');
+    expect(voice).toContain('buttonCannotUseGtts');
+    expect(voice).toContain('relayMale || neuralOnly ? Promise.resolve()');
+    expect(voice).toContain('neuralOnly: neuralOnlyChoice');
   });
 });
 

@@ -84,6 +84,111 @@ export function characterColumnWidthPx(height: number): number {
   return (IDLE_ARM_SPAN_M / VISIBLE_HEIGHT_M) * height;
 }
 
+// ── Dense library columns (owner 2026-12-08) ────────────────────────────────
+//
+// Owner: "Keep them but show all the buttons outside on the chat room. And show
+// them with number." The pose library is 146 rows, so it cannot be a second
+// 44 px rail column — there is no second margin. These two strips sit INBOARD of
+// the shipped rails, in the air between the arm span and her torso, and they are
+// capped so they can never reach her body: the width is derived from the torso
+// half-width, the rail width and the gap, not chosen by eye.
+//
+// Sideways the silhouette is not the arm span (dances open the arms through that
+// air) but the TORSO, so that is the rect this module guards against.
+
+/** Shoulder width, metres — the part of her a strip must never cross. */
+export const TORSO_WIDTH_M = 0.34;
+/** Gap between a rail column and its dense strip. */
+export const DENSE_RAIL_GAP_PX = 4;
+/** Widest a dense strip is allowed to get, even on a desktop. */
+export const DENSE_RAIL_MAX_PX = 40;
+/** `48px` = widest rail (44) + gap (4). Conservative on narrow phones. */
+export const DENSE_RAIL_LEFT_PX = CHAT_RAIL_METRICS.hitMax + DENSE_RAIL_GAP_PX;
+/**
+ * Half the torso, as a fraction of viewport height: `0.34 / 1.356 / 2`.
+ * Used both here and in the component's CSS, so they cannot drift apart.
+ */
+export const TORSO_HALF_VH = (TORSO_WIDTH_M / VISIBLE_HEIGHT_M / 2) * 100;
+
+/** Projected torso width in CSS px for a viewport height. */
+export function torsoColumnWidthPx(height: number): number {
+  return (TORSO_WIDTH_M / VISIBLE_HEIGHT_M) * height;
+}
+
+/** The rect her body occupies — the area a dense strip must never enter. */
+export function torsoColumnRect(width: number, height: number): Rect {
+  const w = Math.min(width, torsoColumnWidthPx(height));
+  return { left: (width - w) / 2, top: 0, width: w, height };
+}
+
+/**
+ * Available width for one dense strip: from just inboard of the rail up to the
+ * torso edge, capped at `DENSE_RAIL_MAX_PX`. Zero when the phone leaves no
+ * honest room (the component hides the strip below `DENSE_RAIL_MIN_PX`).
+ */
+export function denseRailWidthPx(width: number, height: number): number {
+  const room = (width - torsoColumnWidthPx(height)) / 2 - DENSE_RAIL_LEFT_PX;
+  return Math.max(0, Math.min(DENSE_RAIL_MAX_PX, room));
+}
+
+/** The CSS the component applies, built from the constants above. */
+export const DENSE_RAIL_WIDTH_CSS =
+  `min(${DENSE_RAIL_MAX_PX}px, max(0px, calc(50vw - ${TORSO_HALF_VH.toFixed(4)}vh - ${DENSE_RAIL_LEFT_PX}px)))`;
+
+export interface ChatDenseRailLayout {
+  /** Available strip width (may be 0 — then no strip is rendered). */
+  widthPx: number;
+  columnTop: number;
+  columnHeight: number;
+  leftDense: Rect;
+  rightDense: Rect;
+  /** Her body — the strips are placed to stay outside this. */
+  torsoColumn: Rect;
+  /** The 2D face card — strips are hidden entirely on a face-only companion. */
+  faceColumn: Rect;
+}
+
+/**
+ * Dense-strip placement for one viewport. The component applies the same
+ * numbers (CSS `min/max/calc` from the constants), so a test here is a test of
+ * the real placement.
+ */
+export function chatDenseRailLayout({
+  width,
+  height,
+  safeTop = 0,
+  safeBottom = 0,
+  safeLeft = 0,
+  safeRight = 0,
+}: ChatRailLayoutInput): ChatDenseRailLayout {
+  const columnTop = Math.min(height, safeTop + CHAT_RAIL_METRICS.topClearPx);
+  const columnBottom = Math.max(columnTop, height - safeBottom - CHAT_RAIL_METRICS.bottomClearPx);
+  const columnHeight = columnBottom - columnTop;
+  const torsoColumn = torsoColumnRect(width, height);
+  // The width that fits between the rail and her torso on THIS viewport.
+  const room = torsoColumn.left - (safeLeft + DENSE_RAIL_LEFT_PX);
+  const widthPx = Math.max(0, Math.min(DENSE_RAIL_MAX_PX, room));
+  const leftDense: Rect = { left: safeLeft + DENSE_RAIL_LEFT_PX, top: columnTop, width: widthPx, height: columnHeight };
+  const rightDense: Rect = {
+    left: width - safeRight - DENSE_RAIL_LEFT_PX - widthPx,
+    top: columnTop,
+    width: widthPx,
+    height: columnHeight,
+  };
+  return {
+    widthPx,
+    columnTop,
+    columnHeight,
+    leftDense,
+    rightDense,
+    torsoColumn,
+    faceColumn: faceColumnRect(width, height),
+  };
+}
+
+/** Narrower than this the numbers stop being readable: hide, keep the trigger. */
+export const DENSE_RAIL_MIN_PX = 26;
+
 export interface ChatRailLayoutInput {
   width: number;
   height: number;

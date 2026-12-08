@@ -8,6 +8,8 @@ import JsonLd from "../components/JsonLd";
 import LegalGate from "../components/LegalGate";
 import PaymentReturnHandler from "../components/PaymentReturnHandler";
 import ServiceWorkerRegistrar from "../components/ServiceWorkerRegistrar";
+import StaleChunkBanner from "../components/StaleChunkBanner";
+import StoredAudioRepair from "../components/StoredAudioRepair";
 import UiClickSound from "../components/UiClickSound";
 import {
   SITE_DESCRIPTION,
@@ -98,6 +100,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      {/*
+        r2026-12-08 — GitHub Pages cannot send `Cache-Control`, so ask the
+        browser not to reuse a stored document. With the service worker gone
+        (public/sw.js now self-destructs), these metas are what stop an old
+        HTML shell from referencing hashed chunks that no longer exist.
+        React 19 hoists these <meta> elements into <head>.
+      */}
+      <meta httpEquiv="cache-control" content="no-cache, no-store, must-revalidate" />
+      <meta httpEquiv="pragma" content="no-cache" />
+      <meta httpEquiv="expires" content="0" />
       <body className="min-h-full flex flex-col">
         {/*
           r126 — speed tier: the browser warms DNS+TLS to the free LLM lane
@@ -123,6 +135,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <JsonLd />
         <AppleMeta />
         <ServiceWorkerRegistrar />
+        <StaleChunkBanner />
+        <StoredAudioRepair />
         <UiClickSound />
         <DevModeGate />
         <LegalGate />

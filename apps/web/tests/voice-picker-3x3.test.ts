@@ -21,8 +21,9 @@
  * voice"). The short rows therefore stop short and say so.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { selectRelayVoiceButtons, selectTtsButtons } from '../lib/tts-button-registry';
+import { selectRelayFemaleButtons, selectRelayVoiceButtons, selectTtsButtons } from '../lib/tts-button-registry';
 import {
+  RELAY_FEMALE_SEEDS,
   RELAY_MALE_SEEDS,
   VOICE_PICKER_PER_GENDER,
   freeTierCeiling,
@@ -42,9 +43,11 @@ const LOCALES: readonly VoiceLocale[] = ['yue', 'zh', 'ja', 'en'];
  *  the free pool's real ceiling (see the header comment). */
 const EXPECTED: Record<VoiceLocale, { female: number; male: number }> = {
   yue: { female: 2, male: 1 },
-  // Two, not three: gTTS has exactly two distinct Mandarin females (zh-CN,
-  // zh-TW). The old third button was tl=zh-HK, the same MP3 as zh-CN.
-  zh: { female: 2, male: 3 },
+  // THREE, not two: the gTTS grid has zh-CN and zh-TW, and 2026-12-07 added
+  // Xiaoyi as a third Mandarin female on her OWN relay id (21888 B / 3.648 s,
+  // 0.670 from the zh-CN Google render). The old rejected third button was
+  // tl=zh-HK, the same MP3 as zh-CN — that is not what this is.
+  zh: { female: 3, male: 3 },
   ja: { female: 1, male: 1 },
   en: { female: 3, male: 3 },
 };
@@ -64,14 +67,20 @@ afterEach(() => {
 function resolvedIds(locale: VoiceLocale): string[] {
   return [
     ...selectTtsButtons(locale).map((b) => b.edgeVoiceId),
+    ...selectRelayFemaleButtons(locale).map((b) => b.edgeVoiceId),
     ...selectRelayVoiceButtons(locale).map((b) => b.edgeVoiceId),
   ];
+}
+
+/** The female buttons the picker shows: the gTTS grid + the relay female row. */
+function femaleButtons(locale: VoiceLocale) {
+  return [...selectTtsButtons(locale), ...selectRelayFemaleButtons(locale)];
 }
 
 describe('three female + three male per language, or the catalogue ceiling', () => {
   it('shows exactly the expected number per gender', () => {
     for (const locale of LOCALES) {
-      const female = selectTtsButtons(locale);
+      const female = femaleButtons(locale);
       const male = selectRelayVoiceButtons(locale);
       expect(female, `${locale} female`).toHaveLength(EXPECTED[locale].female);
       expect(male, `${locale} male`).toHaveLength(EXPECTED[locale].male);
@@ -93,7 +102,8 @@ describe('three female + three male per language, or the catalogue ceiling', () 
           // that gender really has nothing else in the free pool.
           const catalogue = gender === 'male'
             ? RELAY_MALE_SEEDS.filter((s) => s.locale === locale).length
-            : voiceChoicesFor(locale).filter((c) => c.deliveryGender === 'female').length;
+            : voiceChoicesFor(locale).filter((c) => c.deliveryGender === 'female').length
+              + RELAY_FEMALE_SEEDS.filter((s) => s.locale === locale).length;
           expect(catalogue, `${locale} ${gender} catalogue ceiling`).toBe(row[gender]);
         } else {
           expect(row[gender], `${locale} ${gender}`).toBe(VOICE_PICKER_PER_GENDER);
@@ -108,7 +118,7 @@ describe('three female + three male per language, or the catalogue ceiling', () 
       expect(ids.length, locale).toBe(EXPECTED[locale].female + EXPECTED[locale].male);
       expect(new Set(ids).size, `${locale}: ${ids.join(', ')}`).toBe(ids.length);
       // Gender truth travels with the id, not the label.
-      for (const id of selectTtsButtons(locale).map((b) => b.edgeVoiceId)) {
+      for (const id of femaleButtons(locale).map((b) => b.edgeVoiceId)) {
         expect(isFemaleNeuralVoice(id), id).toBe(true);
         expect(isMaleNeuralVoice(id), id).toBe(false);
       }
@@ -133,7 +143,7 @@ describe('the free-tier note explains a short row instead of looking broken', ()
   it('counts the very speakers the row renders', () => {
     for (const locale of LOCALES) {
       const ceiling = freeTierCeiling(locale);
-      expect(ceiling.female, `${locale} female`).toBe(selectTtsButtons(locale).length);
+      expect(ceiling.female, `${locale} female`).toBe(femaleButtons(locale).length);
       expect(ceiling.male, `${locale} male`).toBe(
         RELAY_MALE_SEEDS.filter((s) => s.locale === locale).length,
       );
@@ -143,8 +153,9 @@ describe('the free-tier note explains a short row instead of looking broken', ()
   it('shows only where the tier is short of three per gender', () => {
     expect(showsFreeTierLimitNote('yue')).toBe(true);
     expect(showsFreeTierLimitNote('ja')).toBe(true);
-    // zh is now short too: two real Mandarin females instead of one duplicated.
-    expect(showsFreeTierLimitNote('zh')).toBe(true);
+    // zh is FULL from 2026-12-07: two Google Mandarin women + Xiaoyi on the
+    // relay = 3F, and three men. It no longer needs the shortfall note.
+    expect(showsFreeTierLimitNote('zh')).toBe(false);
     expect(showsFreeTierLimitNote('en')).toBe(false);
   });
 

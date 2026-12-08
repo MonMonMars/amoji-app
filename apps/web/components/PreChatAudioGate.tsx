@@ -25,6 +25,7 @@ import { primeChatStartGesture } from '../lib/chat-start-gesture';
 import { companionPlaybackSession } from '../lib/voice-chat-focus';
 import { primeLocationForChatEnter } from '../lib/live-tools';
 import EarlyAudioUnlock from './EarlyAudioUnlock';
+import LiveRevisionBadge from './LiveRevisionBadge';
 import { LangChips } from './selectors';
 
 export type LocationGateUi = 'idle' | 'asked' | 'ready' | 'denied' | 'unsupported';
@@ -879,6 +880,12 @@ export default function PreChatAudioGate({
         <p className="mt-4 min-h-4 text-xs text-white/45">
           {!speakerOk ? t(lang, 'setupSoundFailLead') : '\u00a0'}
         </p>
+
+        {/* Build stamp, tappable to copy. The owner cannot read revision.txt,
+            so this is how he tells us which bundle his phone is running. */}
+        <div data-testid="pre-chat-revision" className="mt-2 flex justify-center">
+          <LiveRevisionBadge className="text-[11px] text-white/35" lang={lang} />
+        </div>
 
         {/* Next always stays enabled — soft gate never traps the user. */}
         <button

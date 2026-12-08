@@ -246,3 +246,71 @@ export function handleRowWheel(
   setScrollLeftInstant(el, result.left);
   return true;
 }
+
+// ─── Vertical siblings (chat rails, owner 2026-12-07) ────────────────────────
+//
+// Owner: "just simply show them all at the left and I scroll up down to select
+// … same to the voice in the right side". The left idle rail and the right poke
+// rail are tall columns with a hidden scrollbar; on a desktop a wheel notch went
+// to the page instead of the column. This is the SAME policy as the rows, only
+// on the vertical axis — one shared implementation, not a second opinion.
+
+export type ColumnBox = {
+  scrollTop: number;
+  scrollHeight: number;
+  clientHeight: number;
+};
+
+/**
+ * Where a wheel notch should move a vertical column, and whether the column can
+ * still take it. `consumed: false` at either end means this handler does not
+ * `preventDefault`, so the browser's own chaining rules decide what happens next
+ * — the column is never trapped by our code.
+ */
+export function columnWheelResult(
+  box: ColumnBox,
+  delta: number,
+): { top: number; consumed: boolean } {
+  const max = Math.max(0, box.scrollHeight - box.clientHeight);
+  if (max <= 0 || !Number.isFinite(delta) || delta === 0) {
+    return { top: box.scrollTop, consumed: false };
+  }
+  const top = Math.min(max, Math.max(0, box.scrollTop + delta));
+  // A sub-half-pixel move means the column is already at that end.
+  return { top, consumed: Math.abs(top - box.scrollTop) >= 0.5 };
+}
+
+/** The scroll box a column wheel handler needs, plus the style it toggles. */
+export type ColumnWheelTarget = ColumnBox & {
+  style: { scrollBehavior: string };
+};
+
+/** Move a vertical column instantly — a notch must land where the finger expects. */
+export function setScrollTopInstant(el: ColumnWheelTarget, top: number) {
+  const previous = el.style.scrollBehavior;
+  el.style.scrollBehavior = 'auto';
+  el.scrollTop = top;
+  el.style.scrollBehavior = previous;
+}
+
+/**
+ * Apply the column wheel policy to one event. A plain vertical notch scrolls
+ * the column and is consumed; at either end it is left to the browser (the
+ * columns keep the shipped `overscroll-contain`, so chaining stays native and
+ * the page never rubber-bands from a rail). A sideways trackpad swipe and pinch
+ * zoom are always native.
+ *
+ * Returns true only when the event was consumed (and `preventDefault` called).
+ */
+export function handleColumnWheel(
+  el: ColumnWheelTarget,
+  event: WheelLike & { preventDefault(): void },
+): boolean {
+  if (event.ctrlKey) return false; // pinch zoom is not a scroll
+  if (wheelAxis(event) !== 'vertical') return false; // sideways stays native
+  const result = columnWheelResult(el, wheelDelta(event));
+  if (!result.consumed) return false; // at an end: the page keeps scrolling
+  event.preventDefault();
+  setScrollTopInstant(el, result.top);
+  return true;
+}

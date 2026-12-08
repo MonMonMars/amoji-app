@@ -42,6 +42,13 @@ import { patchEntryGateMic, type MicOutcome } from '../lib/entry-gate';
 import {
   isMasterMuted, setMasterMuted, subscribeMasterMute,
 } from '../lib/master-mute';
+import {
+  markMasterMuteChoiceThisSession,
+  markVoiceChoiceThisSession,
+  resetSoundSettings,
+} from '../lib/audio-state-repair';
+import { primeChatStartGesture } from '../lib/chat-start-gesture';
+import { markChatAudioReady } from '../lib/pre-chat-audio';
 import { openChatAudio, resumeAmbientAfterSettings, silenceAllAudio } from '../lib/audio-silence';
 import {
   isBackgroundSoundMuted, setBackgroundSoundMuted, subscribeBackgroundSound,
@@ -49,7 +56,7 @@ import {
 import {
   isUiSoundsEnabled, setUiSoundsEnabled, subscribeUiSounds,
 } from '../lib/ui-sound';
-import { VOLUME_MAX, VOLUME_MIN, clampVolume, isVolumeStep, type VolumeStep } from '../lib/audio-levels';
+import { VOLUME_MAX, VOLUME_MIN, DEFAULT_VOLUME, clampVolume, isVolumeStep, type VolumeStep } from '../lib/audio-levels';
 import { applyBgmLevel, applyDialogueLevel } from '../lib/music';
 import { applySfxLevel } from '../lib/sfx';
 // r2026-10-06.131: the Voice section's optional HTTP TTS proxy field
@@ -234,6 +241,8 @@ export default function SettingsSheet({
   const [supportMessage, setSupportMessage] = useState('');
   const [supportBusy, setSupportBusy] = useState(false);
   const [supportNote, setSupportNote] = useState<string | null>(null);
+  // One-tap "Reset sound settings" confirmation (2026-12-08).
+  const [soundResetNote, setSoundResetNote] = useState<string | null>(null);
   const settingsCloseRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   // aria-modal="true": Tab must stay inside the sheet while it is open.
@@ -340,6 +349,24 @@ export default function SettingsSheet({
     if (!window.confirm(t(lang, 'clearHistoryConfirm'))) return;
     saveHistory([]);
     window.dispatchEvent(new Event('amoji:clear-history'));
+  };
+
+  /**
+   * One-tap escape hatch for a stuck persisted mute (owner report 2026-12-08:
+   * silent in normal Safari, works in a private tab). Every audio key is
+   * cleared and the speaker is re-unlocked inside THIS tap, which is the real
+   * gesture iOS requires. It cannot loop: the control only ever turns sound on.
+   */
+  const resetSound = () => {
+    resetSoundSettings({ unlock: primeChatStartGesture });
+    setVoiceOnState(true);
+    setNeuralOnState(true);
+    onChange({ voiceVol: DEFAULT_VOLUME });
+    try { applyDialogueLevel(DEFAULT_VOLUME); } catch { /* ignore */ }
+    // If the audio door was skipped, this tap is the same "turn sound on"
+    // gesture the in-room notice uses — mark the room ready, don't re-gate.
+    try { markChatAudioReady('yes'); } catch { /* ignore */ }
+    setSoundResetNote(t(lang, 'resetSoundDone'));
   };
 
   const wipeProduct = () => {
@@ -676,7 +703,11 @@ export default function SettingsSheet({
                 on={masterMuted === true}
                 disabled={masterMuted === null}
                 accent={accent}
-                onClick={() => setMasterMuted(masterMuted !== true)}
+                onClick={() => {
+                  const next = masterMuted !== true;
+                  markMasterMuteChoiceThisSession(next);
+                  setMasterMuted(next);
+                }}
               />
             </div>
             {/* Owner ask (2026-11-24): one switch that kills the background
@@ -716,7 +747,7 @@ export default function SettingsSheet({
                 label={t(lang, 'voiceReplies')}
                 on={voiceOn}
                 accent={accent}
-                onClick={() => { const next = !voiceOn; setVoiceOnState(next); setVoiceEnabled(next); }}
+                onClick={() => { const next = !voiceOn; setVoiceOnState(next); markVoiceChoiceThisSession(next); setVoiceEnabled(next); }}
               />
             </div>
             <div className={row}>
@@ -1403,12 +1434,35 @@ export default function SettingsSheet({
                 github.com/MonMonMars/amoji-app/issues
               </a>
             </div>
+            {/* 2026-12-08 — owner reported her voice SILENT in a normal Safari
+                tab but working in a private tab (same build). Persisted local
+                state was holding the mute; clearing the HTTP cache does not
+                clear localStorage. This is the one-tap way back, next to the
+                version chip: one tap opens Settings, one tap resets. */}
+            <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3">
+              <p className="text-xs font-medium text-white/80">{t(lang, 'resetSoundSettings')}</p>
+              <p className="text-[11px] leading-relaxed text-white/45">{t(lang, 'resetSoundHint')}</p>
+              <button
+                type="button"
+                data-testid="reset-sound-settings"
+                aria-label={t(lang, 'resetSoundSettings')}
+                onClick={resetSound}
+                className="ui-btn inline-flex rounded-full px-3.5 py-1.5 text-xs font-medium text-neutral-950"
+                style={{ backgroundColor: accent }}
+              >
+                {t(lang, 'resetSoundSettings')}
+              </button>
+              {soundResetNote && (
+                <p className="text-[11px] text-white/55" role="status">{soundResetNote}</p>
+              )}
+            </div>
           </Section>
 
           <LiveRevisionBadge
             className="pt-2 text-center text-[11px] text-white/25"
             prefix="Amoji · "
             refreshTestId="settings-revision-refresh"
+            lang={lang}
           />
         </div>
       </div>

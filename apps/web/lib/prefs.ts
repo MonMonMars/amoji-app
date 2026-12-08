@@ -297,6 +297,8 @@ export type StrKey =
   | 'idlePurposeArmStretch' | 'idlePurposeEasyStand' | 'idlePurposeSimpleStand'
   // consolidated settings menu (r2026-10-02.7)
   | 'settingsCompanion' | 'settingsScene' | 'settingsVoice' | 'settingsData' | 'settingsHelp'
+  // one-tap escape hatch for a stuck persisted mute (2026-12-08)
+  | 'resetSoundSettings' | 'resetSoundHint' | 'resetSoundDone'
   | 'yourName' | 'yourNamePlaceholder' | 'yourGender' | 'genderMale' | 'genderFemale' | 'genderSecret'
   | 'clearHistory' | 'clearHistoryConfirm' | 'forgetConfirm'
   // memory v2 browser (r2026-10-02.11)
@@ -339,6 +341,8 @@ export type StrKey =
   | 'fallbackWebgl' | 'fallbackAsset'
   // chat hero mic when this browser has no speech input at all (iPhone Chrome)
   | 'micVoiceUnavailable'
+  // iPhone Safari speaker gate: a line was refused, one tap re-arms audio
+  | 'speakerGatedTitle' | 'speakerGatedBody' | 'speakerGatedTap'
   // worldwide weather/news location (Settings → Your city)
   | 'settingsLocation' | 'locationHint' | 'locationDeniedHint' | 'locationCityPlaceholder' | 'locationSave'
   | 'locationClear' | 'locationSaved' | 'locationNotFound' | 'locationDetected'
@@ -365,6 +369,9 @@ export type StrKey =
   // r2026-11-29.314 — the rest of the male Edge pool (more voices per language).
   | 'voiceNeuralYunxi' | 'voiceNeuralYunyang' | 'voiceNeuralYunxia'
   | 'voiceNeuralChristopher' | 'voiceNeuralEric' | 'voiceNeuralRyan' | 'voiceNeuralSam'
+  // 2026-12-07 — the one relay FEMALE button (Mandarin, Xiaoyi). Named after
+  // the speaker like the male rows, so the owner can tell who is talking.
+  | 'voiceNeuralXiaoyi'
   | 'voiceRelayMales' | 'voiceRelayOff'
   // Honest device limit: the OS has fewer voices than the row has buttons.
   | 'voiceDeviceShared' | 'voiceDeviceSharedNote'
@@ -481,7 +488,12 @@ export type StrKey =
   | 'castLibraryLicense' | 'castLibraryClose'
   // Attribution for the four cards whose own licence file requires a credit.
   // Appended after the block above so the earlier keys keep their positions.
-  | 'castLibraryCredit' | 'castLibraryCreditLabel';
+  | 'castLibraryCredit' | 'castLibraryCreditLabel'
+  // No-stale-cache pass (2026-12-08): the revision chip is tappable so the
+  // owner can paste his build, and the chunk-failure banner is the visible
+  // recovery when a cached document outlives its hashed chunks.
+  | 'revisionCopyAria' | 'revisionCopied'
+  | 'reloadOutOfDate' | 'reloadOutOfDateAction';
 
 export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   chooseCharacter: { en: 'Choose your companion', yue: '揀你嘅小伙伴', zh: '选择你的伙伴', ja: '相棒を選ぶ' },
@@ -567,6 +579,7 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   voiceNeuralEric: { en: 'Eric', yue: '艾力', zh: '埃里克', ja: 'エリック' },
   voiceNeuralRyan: { en: 'Ryan', yue: '萊恩', zh: '瑞安', ja: 'ライアン' },
   voiceNeuralSam: { en: 'Sam', yue: '森', zh: '山姆', ja: 'サム' },
+  voiceNeuralXiaoyi: { en: 'Xiaoyi', yue: '曉伊', zh: '晓伊', ja: 'シャオイー' },
   voiceRelayMales: {
     en: 'Male neural voices · relay',
     yue: '男聲 · 神經語音（中繼）',
@@ -1223,6 +1236,26 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   settingsVoice: { en: 'Voice', yue: '聲音', zh: '声音', ja: '音声' },
   settingsData: { en: 'Memory & data', yue: '記憶同資料', zh: '记忆与数据', ja: '記憶とデータ' },
   settingsHelp: { en: 'Help', yue: '幫助', zh: '帮助', ja: 'ヘルプ' },
+  // 2026-12-08 — the owner's silent-after-reload defect: one tap restores every
+  // audio default and re-unlocks sound inside the tap (a real gesture).
+  resetSoundSettings: {
+    en: 'Reset sound settings',
+    yue: '重設聲音設定',
+    zh: '重置声音设置',
+    ja: 'サウンド設定をリセット',
+  },
+  resetSoundHint: {
+    en: 'Clears a stuck mute and turns her voice back on.',
+    yue: '清除卡住咗嘅靜音，開返佢把聲。',
+    zh: '清除卡住的静音，重新打开她的声音。',
+    ja: '固まったミュートを解除して、彼女の声を戻します。',
+  },
+  resetSoundDone: {
+    en: 'Sound settings reset — her voice is on.',
+    yue: '聲音設定已重設，佢把聲開返喇。',
+    zh: '声音设置已重置，她的声音已打开。',
+    ja: 'サウンド設定をリセットしました。彼女の声はオンです。',
+  },
   yourName: { en: 'Your name', yue: '你嘅名字', zh: '你的名字', ja: 'あなたの名前' },
   yourNamePlaceholder: { en: 'Simon', yue: '嘉欣', zh: '小明', ja: '太郎' },
   yourGender: { en: 'You are', yue: '你係', zh: '你是', ja: 'あなたは' },
@@ -1407,10 +1440,30 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   // iPhone Chrome is WKWebView: no SpeechRecognition, so the mic button must
   // not look like a working control. Safari on the same phone can do voice.
   micVoiceUnavailable: {
-    en: 'Voice input is not available in this browser — use Safari, or type below.',
-    yue: '呢個瀏覽器冇語音輸入——用 Safari，或者喺下面打字。',
-    zh: '此浏览器不支持语音输入——请用 Safari，或在下方打字。',
-    ja: 'このブラウザは音声入力に対応していません——Safari を使うか、下で入力してください。',
+    en: 'Voice input is not available in this browser — typing below works the same.',
+    yue: '呢個瀏覽器用唔到語音輸入——喺下面打字一樣得。',
+    zh: '此浏览器无法使用语音输入——在下方打字一样可以。',
+    ja: 'このブラウザは音声入力に対応していません——下の入力は同じように使えます。',
+  },
+  // iPhone Safari can refuse a line that starts outside a gesture (after the
+  // tab was backgrounded, a call, or a media-session reset). One tap re-arms.
+  speakerGatedTitle: {
+    en: 'Sound needs one tap',
+    yue: '要撳一下先有聲',
+    zh: '需要点一下才有声音',
+    ja: 'ワンタップで音が出ます',
+  },
+  speakerGatedBody: {
+    en: 'iPhone Safari refused the last line because it did not start inside a tap. Tap below once — every later line plays from that same unlocked element.',
+    yue: 'iPhone Safari 拒咗上一句，因為佢唔係喺你撳嗰下開始播。撳下面一下——之後每一句都會用同一個解鎖咗嘅播放元件。',
+    zh: 'iPhone Safari 拒绝了上一句，因为它不是在点击动作里开始的。点下面一下——之后每一句都会用同一个已解锁的播放元件。',
+    ja: 'iPhone の Safari は、タップの中で始まっていない前回のセリフを拒否しました。下を一度タップすると、以降は同じ解錠済みの要素から再生されます。',
+  },
+  speakerGatedTap: {
+    en: 'Turn sound back on',
+    yue: '開返聲',
+    zh: '重新开启声音',
+    ja: '音を出せるようにする',
   },
   // Worldwide location: weather and light news follow the city she should use.
   settingsLocation: {
@@ -2678,6 +2731,21 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     ja: 'クレジット: {name}',
   },
   castLibraryCreditLabel: { en: 'Credit', yue: '鳴謝', zh: '鸣谢', ja: 'クレジット' },
+  // No-stale-cache pass (2026-12-08).
+  revisionCopyAria: {
+    en: 'Copy build {rev}',
+    yue: '複製版本 {rev}',
+    zh: '复制版本 {rev}',
+    ja: 'ビルド {rev} をコピー',
+  },
+  revisionCopied: { en: 'Copied', yue: '已複製', zh: '已复制', ja: 'コピーしました' },
+  reloadOutOfDate: {
+    en: 'This page is out of date. Reload to get the current version.',
+    yue: '呢一頁已經過時。重新載入以取得最新版本。',
+    zh: '此页面已过时。请重新加载以获取最新版本。',
+    ja: 'このページは古くなっています。再読み込みして最新版を取得してください。',
+  },
+  reloadOutOfDateAction: { en: 'Reload', yue: '重新載入', zh: '重新加载', ja: '再読み込み' },
 };
 
 export function t(lang: Lang, key: StrKey, vars?: Record<string, string>): string {
@@ -2686,7 +2754,22 @@ export function t(lang: Lang, key: StrKey, vars?: Record<string, string>): strin
   return s;
 }
 
+/**
+ * Stored-payload schema version (2026-12-08).
+ *
+ * `1`/missing is the legacy payload every earlier build wrote. It had no
+ * version field, so a flag from an unknown build could only be treated as
+ * "current" — and a stale mute/ready/voice flag could latch silence forever.
+ *
+ * From `2` on, `loadPrefs()` maps ONLY the fields named in `Prefs` and drops
+ * everything else. An unknown `muted` / `audioReady` / `voice` field in an old
+ * record is therefore dropped, never carried forward.
+ */
+export const PREFS_SCHEMA_VERSION = 2;
+
 export interface Prefs {
+  /** Absent on legacy (≤1) payloads; see PREFS_SCHEMA_VERSION. */
+  schemaVersion?: number;
   character: string;
   background: string;
   lang: Lang;
@@ -2714,6 +2797,7 @@ export interface Prefs {
 
 const KEY = 'amoji.prefs.v1';
 export const DEFAULT_PREFS: Prefs = {
+  schemaVersion: PREFS_SCHEMA_VERSION,
   character: 'a01-shino', background: 'void', lang: 'yue', kidMode: false,
   sfxVol: DEFAULT_VOLUME, bgmVol: DEFAULT_VOLUME, voiceVol: DEFAULT_VOLUME,
 };
@@ -2785,6 +2869,7 @@ export function loadPrefs(): Prefs {
       //    an adult keeps whichever companion they actually picked, and sees
       //    the full cast and all scenes instead of a filtered subset.
       const kidMode = false;
+      const storedVersion = typeof p.schemaVersion === 'number' ? p.schemaVersion : 0;
       const storedCharacter = typeof p.character === 'string' ? p.character : DEFAULT_PREFS.character;
       let character = ALL_CHARACTERS.some((c) => c.id === storedCharacter) ? storedCharacter : DEFAULT_PREFS.character;
       if (isHiddenCast(character)) character = DEFAULT_PREFS.character;
@@ -2809,6 +2894,9 @@ export function loadPrefs(): Prefs {
         ? p.downloadRegion.trim()
         : undefined;
       const next: Prefs = {
+        // The explicit whitelist below IS the migration: a field not named
+        // here (an old mute/ready/voice flag, an experimental key) is dropped.
+        schemaVersion: PREFS_SCHEMA_VERSION,
         character,
         background,
         kidMode,
@@ -2820,10 +2908,11 @@ export function loadPrefs(): Prefs {
         ...(registerRegion ? { registerRegion } : {}),
         ...(downloadRegion ? { downloadRegion } : {}),
       };
-      // Persist migration when an old roster id (juno, kitagawa, …) no longer
-      // ships, or when a stored kidMode:true was just coerced off.
+      // Persist migration when the record predates the schema version (that is
+      // the run which drops unknown fields), or when a known value changed.
       if (
-        storedCharacter !== character
+        storedVersion !== PREFS_SCHEMA_VERSION
+        || storedCharacter !== character
         || p.background !== next.background
         || p.lang !== next.lang
         || !!p.kidMode !== kidMode
@@ -2843,8 +2932,9 @@ export function savePrefs(p: Prefs): void {
   if (picked?.gender === 'female') lastFemale = femaleLibraryId(picked.id) ?? lastFemale;
   if (!lastFemale) lastFemale = femaleLibraryId(DEFAULT_PREFS.character);
   // Adult-only product: never persist a kid-mode pick, even if a caller (an
-  // imported .aigf card, a stale draft) hands one in.
-  const base: Prefs = { ...p, kidMode: false };
+  // imported .aigf card, a stale draft) hands one in. The schema version is
+  // always stamped: a caller cannot write an unversioned record.
+  const base: Prefs = { ...p, kidMode: false, schemaVersion: PREFS_SCHEMA_VERSION };
   const next: Prefs = lastFemale ? { ...base, lastFemale } : base;
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* ignore */ }
   scheduleStatePush();

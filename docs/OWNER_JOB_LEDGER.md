@@ -2022,6 +2022,491 @@ This table is a regenerated index, not the record. The numbered rows below are p
   no pokes the count must restart. **Merged is not done** until a `ROW: J-051 … DEVICE: …` line
   exists in `docs/PHONE_SMOKE.md`.
 
+### J-052 — No stale cache: the service worker self-destructs and the build is visible in the UI
+
+- **Opened:** 2026-12-08
+- **Status:** in progress
+- **Owner:** "I suggest you write the program again or use new website to clear the cache problem"
+  (quoted verbatim, 2026-12-08 00:14).
+- **Why the `AGENTS.md` gate is satisfied:** that rule forbids re-shipping SW/voice churn "without
+  owner failure rows". The rows now exist: (1) he reported the music/song buttons missing although
+  they were live in `.379` — his Safari was pinned to the old shell; (2) he reported iPhone Safari
+  voice **and** mic dead while PC Chrome was fine, then a Safari **private tab** (which bypasses the
+  installed service worker) made the **voice work** while the mic did not — so the voice half of
+  that report was our stale cache, not a Safari limitation and not a code regression; (3) he cannot
+  read `revision.txt`, so he has no way to tell which build he is on. The mic remains a separate
+  live investigation owned by another agent; nothing mic-related was touched here.
+- **Honest framing:** the app logic did **not** need rewriting; the stale cache layer did. A rewrite
+  would not have fixed a stale service worker — the new code would simply have been cached and
+  served just as stale. He was right about the cause.
+- **Changed:**
+  `apps/web/public/sw.js` is now a self-destructing worker: install calls `skipWaiting()`; activate
+  deletes **every** cache this origin owns (`caches.keys()` → `caches.delete` each), then calls
+  `self.registration.unregister()`, then `self.clients.claim()`, then navigates every open client.
+  It precaches nothing, has no fetch handler and writes no cache. The build stamp `var CACHE =
+  'amoji-r2026-12-07.380'` remains so the three revision literals still agree.
+  `apps/web/components/ServiceWorkerRegistrar.tsx` now unregisters every existing registration on
+  load, deletes every cache, and registers **nothing**; the amber stale-bundle banner is kept but
+  driven by `revision.txt` instead of a worker update.
+  `apps/web/app/layout.tsx` adds `cache-control: no-cache, no-store, must-revalidate` plus `pragma`
+  and `expires` metas (GitHub Pages cannot send `Cache-Control`) and mounts `StaleChunkBanner`.
+  `components/StaleChunkBanner.tsx` shows one visible "out of date — reload" banner on a chunk-load
+  error or unhandled rejection, so a cached document that outlives its hashed chunks is recoverable
+  instead of a blank/no-voice screen. `components/LiveRevisionBadge.tsx` is now a small tappable
+  monospace chip that copies the full build string and shows a momentary "copied" confirmation; it
+  renders in the chat Settings sheet and on the pre-chat gate. New i18n keys
+  `revisionCopyAria` / `revisionCopied` / `reloadOutOfDate` / `reloadOutOfDateAction` in en / yue /
+  zh / ja.
+- **How an already-infected phone heals itself, with no owner action:** the old worker fetches the
+  new `sw.js` on the next navigation, installs and activates it, every stale cache is deleted, and
+  the registration removes itself. This is the only mechanism that can reach a device we cannot.
+- **Offline mode is removed deliberately:** the app needs the network for the LLM and TTS anyway;
+  offline was never a valuable feature here and it has cost the owner several days. If offline is
+  ever wanted again it must come back as a build-stamped, network-first shell — a deliberate
+  deferral, not an oversight.
+- **Tests rewritten, not deleted:** `tests/sw.test.ts` (old precache / network-first / cache-name
+  contract → self-destruct contract); `tests/sw-eviction.test.ts` (old offline eviction behavioural
+  test → deletes every cache, unregister order, claim + navigate, no fetch handler);
+  `tests/service-worker-registrar.test.ts` (asserted `register('./sw.js')` → asserts
+  `getRegistrations()` + `unregister()` + cache deletion and that nothing registers). New
+  `tests/no-stale-cache.test.tsx` pins: the chip renders the exact `APP_REVISION`, the copy
+  affordance, the gate/settings mounts, the three layout metas, the chunk-failure banner, and that
+  no `app/` / `components/` / `lib/` source calls `serviceWorker.register()`.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` = **502 test files passed,
+  3998 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok (45 tracked package paths,
+  no risky junctions); `npx vitest run tests/owner-job-ledger.test.ts` = **12 passed**. The shipped
+  batch contracts were re-run explicitly and passed: **10 files, 104 passed, 1 skipped** — 18-item
+  music rail, poke rail 2…12 (no 13, no `CMA00354`), chip-2 body-poke default, weather location
+  first, chest spring clamp, phrase-rail wheel and the 1-in-5 poke cadence. Revision bumped
+  `r2026-12-07.379` → **`r2026-12-07.380`** in `lib/revision.ts`, `public/revision.txt` and
+  `public/sw.js` (all three literals agree).
+- **Remains:** owner phone check — **three taps**: (1) open the chat gear ⚙️, scroll to the bottom,
+  tap the small monospace chip (e.g. `Amoji · r2026-12-07.380`), confirm "Copied", and paste it
+  back to us; (2) close and reopen the app — the same chip must still read `.380`, with no amber
+  Refresh; (3) if the previous build is still showing, one normal reload should clear it and the
+  chip must change. The self-heal path is verified by unit test only — this agent has no iPhone.
+  **Merged is not done** until a `ROW: J-059 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+- **Verification limit:** the self-destructing worker's install/activate behaviour is proven in a
+  sandbox (`tests/sw-eviction.test.ts`), not on a real iOS device. If a phone still shows the old
+  shell after one reload, the escape hatch (`public/sw.js`) is the fallback; report the chip value
+  so we can tell whether the document or the worker is stale.
+
+---
+
+### J-053 — Her voice is silent only in a tab with old stored state; make stale state incapable of muting her
+
+- **Opened:** 2026-12-08
+- **Status:** in progress
+- **Owner:** iPhone Safari, 2026-12-08 ~00:19 — “Normal Safari: OLD service worker + OLD localStorage → her voice SILENT, mic dead. Safari PRIVATE tab: no SW, EMPTY localStorage → her voice WORKS, mic dead. Normal Safari AFTER clearing website data/cache → STILL SILENT.”
+- **Source:** quoted from the task brief's transcription of the owner's 2026-12-08 ~00:19 phone report, not from the captured chat log.
+- **What was wrong:** private and normal ran the SAME deployed build (`r2026-12-07.379`); the only remaining difference was persisted client state, so a stored preference was holding silence and clearing the HTTP cache could not clear it (it lives in `localStorage`). The keys that can hold total silence were `amoji.voice.v1` (`apps/web/lib/voice.ts:1266`; `voiceEnabled()` is `!== 'off'`) and `amoji.mute.v1` (`apps/web/lib/master-mute.ts:16`; `isMasterMuted()` is `=== 'on'`). `amoji.chatAudio.priorMasterMute.v1` (sessionStorage, `apps/web/lib/pre-chat-audio.ts:14`) could re-apply Mute-all after a chat session. `amoji.prefs.v1` had no schema version (`apps/web/lib/prefs.ts` `loadPrefs`), so an old record's unknown `muted` / `audioReady` / `voice` field had no way to be told apart from a current one.
+- **Changed:** THE SILENCE RULE — a stored mute is honoured only when the user chose mute in THIS session (`storedMuteIsHonoured`, `apps/web/lib/audio-state-repair.ts`). `amoji.prefs.v1` now carries `schemaVersion` (`PREFS_SCHEMA_VERSION = 2`, `apps/web/lib/prefs.ts`); `loadPrefs()` maps only the fields named in `Prefs` and rewrites the version, so unknown mute/ready/voice fields are dropped, not carried forward. New `repairStoredAudioState()` runs once per document at app start (`apps/web/components/StoredAudioRepair.tsx`, mounted in `apps/web/app/layout.tsx`): drops a voice/master mute not chosen this session, drops the session prior-mute and ready notes, repairs/removes OS-voice pins with invalid names, and versions prefs — idempotent, no network, no user-visible output. Both mute controls now record the explicit this-session choice (`MuteButton.tsx`, `SettingsSheet.tsx`), so a genuine mute still works. New “Reset sound settings” / 重設聲音設定 / 重置声音设置 / サウンド設定をリセット control in Settings → Help, directly above the version chip: two taps from the chat room (gear → reset), clears the audio keys, restores `voiceVol`, and re-unlocks audio inside the tap via `primeChatStartGesture` + `markChatAudioReady('yes')`. `public/sw.js`, `ServiceWorkerRegistrar.tsx`, the revision chip and the mic/TTS/poke/rail files were not touched; no revision stamp was bumped (this ships under the cache agent's single bump for the round).
+- **Evidence:** new `apps/web/tests/audio-state-repair.test.ts` (14 tests) proves: a legacy `amoji.voice.v1='off'` / `amoji.mute.v1='on'` with no this-session choice does NOT silence her; an explicit this-session mute DOES persist and DOES silence; a legacy payload with unknown mute/ready/voice flags is dropped and versioned; an invalid voice pin is repaired away (default voice); a fresh current-version payload is byte-identical after boot; the reset clears every audio key, restores `voiceVol` and calls the unlock inside the tap; and the control/wiring exists in Settings Help. `npx tsc --noEmit` = exit 0. Full `npm test -- --run` in the worktree = **502 files passed, 4004 passed, 8 skipped** (the known `tests/ambient-no-hum.test.ts` parallel flake did not occur). `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules junctions`. `npx vitest run tests/owner-job-ledger.test.ts` = 12 passed. No existing test asserted “stored muted stays muted”, so none needed rewriting; `tests/prefs-migration.test.ts` and `tests/voice-mute-defaults.test.ts` still pass unchanged.
+- **Remains:** owner phone check (no iPhone here). On the same normal iPhone Safari tab, in this order: **1)** open the app, tap ⚙️ (top right), **2)** tap “Reset sound settings”, **3)** send one chat message and confirm her voice speaks; then reload the page and send one more message to confirm silence did not come back. Also test a real mute: tap 🔇 Mute all, send a message (must stay silent), tap 🔊 to unmute, send again (must speak). **Merged is not done** until a `ROW: J-059 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-054 — iPhone Safari: voice does not sound and the mic hears nothing (PC Chrome fine)
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "both voice and mic not working in my iphone safari, but both working in my PC
+  chrome" (quoted verbatim, 2026-12-07 ~21:35 HKT). Two minutes earlier he confirmed the same two
+  features were fine — that confirmation was on **PC Chrome**, which is why that path is treated as
+  good and must not change.
+- **What was wrong (verified in code, not assumed):**
+  1. **Mic** — the chat mic was Web Speech (`lib/listen.ts` builds
+     `SpeechRecognition || webkitSpeechRecognition`). Safari's implementation is prefix-only, needs
+     the system Dictation service, and ends a `continuous` session after one utterance without
+     firing an error, so the orb could glow over a recogniser that never delivered a word.
+     `micEnvIssue()` never caught it because the constructor exists.
+  2. **Voice** — every TTS tier created `new Audio(url)` **after** a fetch settled. WebKit refuses
+     `play()` on an element that was not started inside a real gesture, and the old
+     `playSilentUnblock()` threw its element away, so the next line had no authorisation. Nothing
+     rendered a state: the line simply never sounded. `playsinline` was never set on TTS elements.
+- **Changed:** new `apps/web/lib/audio-capability.ts` (real feature detection: `capture` =
+  `speech-recognition | recorder | none`, mp4-vs-webm via `MediaRecorder.isTypeSupported`), new
+  `apps/web/lib/audio-unlock.ts` (`idle → priming → unlocked | blocked` + reason, one reusable
+  `playsinline` element, re-armed on `visibilitychange`/`pageshow`), new
+  `apps/web/lib/mic-recorder.ts` (`idle → requesting → recording → uploading → failed`, mp4 on
+  Safari / webm on Chrome, silence endpointer with a 20 s cap), new
+  `apps/web/lib/speech-to-text.ts` (posts the recording to the worker `/stt` route), and a new
+  `POST /stt` route in `server/amoji-proxy/worker.js` (Workers AI Whisper with the `[ai]` binding,
+  OpenAI transcription relay when the caller brings their own key, `501 stt-unconfigured`
+  otherwise) plus `[ai]` in `wrangler.toml`. Wiring: `ChatPanel.tsx` takes the recorder path on
+  iOS (tap-to-talk, never auto-opened), `primeAudioForChatEnter()` primes the warm element first,
+  `gtts.ts` / `edge-tts.ts` / `openai-tts.ts` take their element from `acquireTtsAudioElement`
+  (a plain `new Audio(src)` on non-Apple), and a refused line raises a visible "sound needs one
+  tap" notice. New `mic-recovery` issues `no-recorder`, `transcribe-unavailable`, `heard-nothing`;
+  the old `no-speech-api` copy no longer promises Safari (that advice was false).
+- **Evidence:** `npx tsc --noEmit` = exit 0; new suites `audio-capability` (12), `audio-unlock`
+  (12), `mic-recorder` (15), `ios-audio-wiring` (12) = **51 passed**;
+  `node --test server/amoji-proxy/stt.test.mjs` = **8 passed**; full `npm test -- --run` = **505
+  files passed / 4072 passed, 8 skipped** after the two contract updates listed in the change
+  log; `node scripts/check-repo-hygiene.mjs` = ok. Revision **`r2026-12-07.380`** in
+  `lib/revision.ts` + `public/revision.txt` + `public/sw.js` CACHE (`origin/main` was `.379`).
+- **Remains:** owner phone check — on iPhone Safari, tap the mic, speak, and the words must appear
+  in chat; then her reply must be **audible**. `/stt` only answers words after the worker is
+  redeployed with `[ai]`; until then the room says the transcription service did not answer
+  instead of pretending. **Merged is not done** until a `ROW: J-052 … DEVICE: iPhone Safari` line
+  exists in `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-055 — Numbered music rail: a tap must make the sound it promises
+
+- **Opened:** 2026-12-08
+- **Status:** in progress
+- **Owner:** "the music button, I saw them , but no music or song playing after pressed on these
+  button" (quoted verbatim, 2026-12-08 02:57). He did **not** say nothing happens — the chips
+  render and react, the sound is what is missing.
+- **What was wrong:** three separate silent failures behind one tap.
+  1. **Rows 4–7 (listen) played a dead provider.** `playMusicRailEntry` passed `streamId: 'MV069'`
+     … `'MV096'` and `music.ts` handed those to an `<audio>` element. All four owner Mixkit preview
+     URLs answer **HTTP 403** (`MEDIA_ERR_SRC_NOT_SUPPORTED`, code 4) — verified live this session
+     with `curl -I` and in the browser. The element threw, the retry failed, and
+     `startRealBedFallback` silently swapped in a *different* track.
+  2. **The replacement was inaudible.** That fallback bed went through the background-music
+     contract at `CLIP_BASE_GAIN.dance 0.3 × step 0.8 × BGM_IDLE_TRIM 0.20 = 0.048`
+     (≈ −26.4 dBFS), the level the owner had asked for as "much quieter" *background* music. A
+     tapped song is foreground content, so this was the wrong role, not a volume setting.
+  3. **Rows 1–3 (sing) started late.** `beginShow` spoke the song's name first and only started the
+     bed inside `whenSpeechIdle` — 8–12 s of intro before any vocal, and on iOS/Safari a `play()`
+     that late is no longer inside a user gesture, so the same code could be rejected outright.
+  Rows 8–18 (dance) are motion-only by design, but nothing on screen said so, so they read as
+  broken songs too.
+- **Changed:**
+  - `apps/web/lib/music-rail-catalog.ts` — `MUSIC_RAIL_LISTEN_LOCAL_BEDS` maps each owner MV code
+    to a bundled CC0 bed already on his own allowlist (`MV069→bed-jay-pop`,
+    `MV079→bed-synthwave-city`, `MV084→bed-forest-pop`, `MV096→bed-adventure-time`); the rows now
+    carry `playbackClipId` / `localTitle` / `providerBlocked`, `source` is `'clip'`, and
+    `musicRailPlaybackFor()` / `musicRailEntryIsSilent()` state what one tap must do.
+  - `apps/web/lib/music-rail-text.ts` (new) — the four honest sentences (dance-only, substituted
+    bed, failed bed, plus their a11y suffixes) kept out of `lib/prefs.ts`, which another agent owns
+    this round.
+  - `apps/web/components/ChatPanel.tsx` — `playMusicRailEntry` resolves
+    `musicRailPlaybackFor(entry)` and passes the real `clipId` (never `entry.streamId`), with
+    `immediate: true` and `listenFocus: true` for listen rows; `beginShow` gained those two flags,
+    extracted its bed start into `startBed()`, and runs it **synchronously inside the click** for
+    rail taps (the title is already on the now-playing chip, so nothing is lost by not narrating
+    it). Dance taps and failed beds write `musicRailNotice`, and a new
+    `amoji:music-bed-unavailable` listener turns a failed bed into visible text within 20 s of the
+    tap.
+  - `apps/web/lib/music.ts` — `listenFocus` plays a tapped track as foreground content
+    (`voiceVol` role + `CLIP_BASE_GAIN.song`), still ducking under her spoken lines; single-voice
+    failure reporting via `MUSIC_BED_UNAVAILABLE_EVENT` from `startRealBedFallback` (url + reason +
+    MediaError code).
+  - `apps/web/components/ChatMusicRail.tsx` — dance chips carry 🕺 and the dance note in the
+    picker, substituted listen chips carry ⚑ and the Mixkit note, and a `notice` prop renders the
+    last silent/substituted reason as `role="status"` text.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` = **503 files passed /
+  4002 passed / 8 skipped**, with `tests/ambient-no-hum.test.ts` (the known parallel-load flake)
+  failing once and passing when re-run isolated (**10 passed**); new
+  `apps/web/tests/music-rail-audio.test.tsx` = 10 passed, driving the real `music.ts` against a
+  fake WebAudio/`<audio>` layer: every sing row reaches its own `.mp3` with `paused=false`, every
+  listen row reaches its bundled bed with `bedVolume > 0.6` (≥ 12× the old 0.048) and never a
+  `mixkit` URL, a permanently failing bed emits `amoji:music-bed-unavailable` with the attempted
+  URL, and each row's asset is confirmed present on disk by exact filename;
+  `node scripts/check-repo-hygiene.mjs` = ok.
+- **Remains:** owner phone check — tap **1, 2, 3** (the sung take must start within a second or
+  two, no intro wait), **4, 5, 6, 7** (music must be clearly audible; the row says Mixkit is
+  blocked and names the bundled stand-in), and **8–18** (her body dances, the chip says dance only,
+  no music — that is by design, not a failure). **Merged is not done** until a `ROW: J-055 …
+  DEVICE: …` line exists in `docs/PHONE_SMOKE.md`. **Numbering note:** ten unmerged branches had
+  each claimed `J-052`; the ship round landed them together and renumbered its rows contiguously
+  from `J-052` (this row is **J-055**), so no gap remains. No existing row was edited, deleted or
+  renumbered.
+
+---
+
+### J-056 — Idle roles by rail number (7 happy, 10/17 normal 2nd/3rd, 12 under-sea only, 19 relaxed) and both chat rails released as always-visible scroll columns
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "Keep idle pose 7, use it when she is happy. Keep idle pose 10, normal idle pose. but this is the second choice since the head move weird like a bird. Keep idle 12, use this when flowing under the sea. Use this only at the under sea background. Keep 17, third choice of idle pose, same head like bird. Keep 19, super relax idle pose, shoulder down." and "For those idle button inside the BUTTON at the left, please release them out and just simply show them all at the left and I scroll up down to select, no need hide inside the button, same to the voice in the right side, releaset them out and easier for me to select." (both quoted verbatim, 2026-12-07 21:16).
+- **What was wrong:** the five numbers he named are positions on the committed 27-chip left rail, but nothing in the idle resolver knew what each number *meant*, so happy / under-sea / relaxed had no role and the normal idle had no preference order; and both rails were reached through a trigger button + panel instead of being visible columns.
+- **Number → clip (CURRENT, before this change):** 7 `TaDa` (excitement, "tada" arms-up); 10 `IdleRpmFStanding001` (relaxed RPM standing, the clip `ownerCalmIdleClip` resolves first today); 12 `lib_C120` (flowing kata-like motion); 17 `StompAngry` (angry stomp); 19 `Bow` (bow, shoulders down — his "super relax"). No chip was added, removed or re-ordered: the rail is still 27.
+- **Changed:** named constants only — `OWNER_HAPPY_IDLE_RAIL_NUMBER = 7`, `OWNER_NORMAL_IDLE_SECOND_RAIL_NUMBER = 10`, `OWNER_UNDERSEA_IDLE_RAIL_NUMBER = 12`, `OWNER_NORMAL_IDLE_THIRD_RAIL_NUMBER = 17`, `OWNER_RELAXED_IDLE_RAIL_NUMBER = 19`, and `NORMAL_IDLE_RANKED_RAIL_NUMBERS = [26, 10, 17]` (first = today's stock default `IdleQuaterniusHuman` on rail 26). `OWNER_IDLE_ROLE_TABLE` records number → role → clip; `HAPPY_IDLE_CLIP_ID` / `UNDERSEA_IDLE_CLIP_ID` / `RELAXED_IDLE_CLIP_ID` resolve through the ship set, so a rail re-order fails the guard instead of silently re-pointing a role. `pickOwnerRoleIdle` order: explicit per-character pick → happy → under-sea → ranked normal (26 → 10 → 17, first playable) → legacy first-enabled calm pin. Happy is `feltMood()`'s `happy` tag / `dominantMood()`'s `joy` only (a bare `emotionHints.joy` still must NOT hijack idle — the shipped `tests/chat-auto-idle.test.ts` contract was preserved, not edited). Performance buckets (dance/sing/music/martial/greet/think) and poke/laugh overrides run before this, so nothing fights them. Under-sea gate is `UNDERSEA_BACKGROUND_IDS = ['abyss']` — the catalogue **does** have one deep-sea scene (`bgAbyss` = 深海 / "Abyss", bubbles), and surface water (`pool`, `infinity`, `lagoon`, `beach`) is deliberately excluded; rail 12 is unreachable in every other background including none. Rail 19 joins `PASSIVE_RELAX_CLIPS` as the settled ambient tail and is the no-text idle tick, never overriding the per-character pin or the near-still stand. Both rails: no trigger button, no panel state, always-visible vertical columns (`touch-action: pan-y`) bound to a new vertical sibling in `wheel-nav.ts` (`columnWheelResult` / `handleColumnWheel`) that reuses `wheelAxis` / `wheelDelta`, consumes the notch only while the column can move and, at either end, leaves it to the browser (no `preventDefault`; the shipped `overscroll-contain` keeps chaining native).
+- **Tests:** `tests/idle-owner-roles.test.ts` (15: number → role table, 27 chips unchanged, ranked order + one-edit proof, happy/not-happy, under-sea gate over ALL `BACKGROUNDS`, relaxed tail); `tests/chat-rails-release.test.tsx` (9: no disclosure control, all 27 idle + chips 2–12, numbers + aria labels, wheel wiring, layout non-overlap); `tests/chat-rail-column-wheel.test.ts` (8: vertical policy, ends hand back, line-mode, sideways/pinch untouched, both columns bound non-passively).
+- **Changed (continuation, 2026-12-08 03:10 — the `姿` / `声` question):** the owner was asked whether those two triggers should be deleted and answered **"Keep them but show all the buttons outside on the chat room. And show them with number. So I can select which one to stay"** (verbatim). Both triggers stay, and their whole contents are now ALSO two dense numbered strips on the stage (`components/ChatRailDenseColumns.tsx`, inboard of the two rails): the pose library is **146 rows** → `P1…P146`, the poke-voice library is **19 candidates** (12 female / 7 male) → `V1…V19`. Prefixes are deliberate: a bare number already means the idle rail (1…27) or the poke rail (2…12), so a library row is always spoken `P14` / `V3`; the voice rows also record the `rail #` they already own, so the two surfaces cross-reference. Numbers live in `lib/rail-numbering.ts`, positional over the pickers' own order (owner's nine first, then dance/martial/pose), never over play state or storage, so a tap and a reload cannot renumber; the removal rule is **gaps, never renumber** (`POSE_LIBRARY_RETIRED_NUMBERS` / `VOICE_LIBRARY_RETIRED_NUMBERS`, empty today) because renumbering would silently move every later clip under his next "keep 40". Density instead of cards: 2 chips per row in a strip whose width is derived from `chatDenseRailLayout()` (rail + gap up to her **torso** half-width, capped 40 px) — **≈62 chips visible at 390×844**, ~3 screens for the whole pose library — number-only faces (`P146` at 7 px) with a hairline between groups, border tint by real type, and the panels keep the full names. Taps reuse the shipped paths (`onPickPose` = the page's `pickPose` → `savePosePreview` → `idleClip`; voices = `savePokeVoiceCode` + the single overlay preview); scrolling reuses `handleColumnWheel` and `chat-rail-scroll`. A 2D face card leaves only a 48 px gutter, so the strips are not mounted there (`!faceOnly`, exactly like `PosePicker`) and below a 0.44 width/height ratio the strip hides — in both cases the kept trigger keeps every row one tap away (this supersedes the "if he wants those triggers gone" caveat below). The printable inventory is `docs/RAIL_NUMBERS.md`, **generated** from the code and regenerate-and-compare guarded (`node scripts/gen-rail-numbers.mjs`), so it cannot drift. The 27-chip idle rail and the 2…12 poke rail are untouched — the strips are additional.
+- **Evidence (continuation, 2026-12-08):** `npx tsc --noEmit` = exit 0; new suites `tests/rail-numbers.test.ts` (13), `tests/rail-numbers-doc.test.ts` (4), `tests/chat-rail-dense-columns.test.tsx` (21) = **38 passed**; targeted set (`idle-owner-roles`, `chat-rails-release`, `chat-rail-column-wheel`, `poke-rail-chip2-guard`, `owner-picks-win`, `camera-gesture`, `chat-rails`, `pose-picker`, `poke-voice-picker`, `selection-layout`, `poke-rail-select`) = **11 files, 166 passed**; full `npm test -- --run` = **508 files, 4061 passed, 8 skipped** (no timeout this run; the two known parallel-load flakes `ambient-no-hum` / `idle-talk` did not trip); `node scripts/check-repo-hygiene.mjs` = ok; `tests/owner-job-ledger.test.ts` = 12 passed. Revision still `r2026-12-07.379`. Phone check still owed: the strips' 7 px numbers and their wheel feel at 2× zoom, and whether ≈62 chips per screen is enough density on his actual phone. **Merged is not done** until a `ROW: J-059 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+- **Evidence:** `npx tsc --noEmit` = exit 0; new suites = **3 files, 32 passed**; regression set (`tests/idle-*`, `chat-rails`, `poke-rail-chip2-guard`, `demo-phase-rail-wheel`, `owner-picks-win`, `ambient-no-hum`) = **25 files, 254 passed**; full `npm test -- --run` = **504 files, 4020 passed, 8 skipped**, with 2 known parallel-load timeouts (`ambient-no-hum` 5 s limit, `idle-talk` 20 s limit) that both pass alone = **18/18**; `node scripts/check-repo-hygiene.mjs` = ok. Revision left at **`r2026-12-07.379`** in all three stamps (batch still unshipped; main `.378`).
+- **Ship state:** integrated into `cursor/ship-round-0340-0eac` (`ec3d138e`, CI success) at revision `r2026-12-07.380`; `main` is protected (PR required) so it is **not live yet** — see the round entry at the end of this table. Phone check still required.
+- **Remains:** owner phone check — (1) be happy in chat and confirm she uses rail 7, (2) on a non-abyss background confirm rail 12 never appears and on the 深海/Abyss background confirm it does, (3) scroll both columns with the mouse wheel and by touch and confirm the page still scrolls at the ends, (4) confirm the columns cover neither the avatar nor the text box. One honest caveat: the small `姿` / `声` preview chips at the bottom of each column (J-025 / J-035, his own earlier asks) still open the FULL preview / pin libraries — they are not the rail chips — so if he wants those triggers gone as well, he must say so; removing them drops those two pickers. **Merged is not done** until a `ROW: J-059 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-057 — "many voices are the same": audio-level audit, and the chain now refuses a speaker another button owns
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "same request, if the voice is the same , please delete the duplicated voice button,
+  now seems many voice are the same" (quoted verbatim, 2026-12-07 21:20). Third report of the same
+  defect; J-048 fixed its first instance by configuration, which was not enough.
+- **Method (audio, not configuration):** every enabled button was rendered through the chain the
+  app actually uses — the Edge neural relay for neural ids, `translate_tts` for the Google tier —
+  with one fixed probe per language (`你好，我係呢把聲。` / `你好，我是这个声音。` /
+  `こんにちは、この声です。` / `Hello, this is this voice.`), stored outside the repo
+  (`C:\Users\User\voice-audit\renders`), decoded to 16 kHz mono and fingerprinted (md5, bytes,
+  duration, 20-band log filterbank, 32-bin RMS envelope, autocorrelation F0). 65 renders
+  succeeded; `en-IN-PrabhatNeural` answered HTTP 502 on the relay and is not an enabled button, so
+  it was left alone rather than judged.
+- **Verdict — one duplicate cluster in 65 renders:** `gtts:yue` vs `gtts:yue-HK` are BYTE-IDENTICAL
+  (23 232 B, 2.904 s, md5 `6F1533878530C921584B8C55F7D301A6`, distance 0.0000, same F0 213.3 Hz).
+  Every other pair is far above the 0.12 cluster threshold; the closest surviving pair is 0.2627.
+  The Cantonese women are 0.389 apart once HiuGaai is delivered on her own neural id
+  (`zh-HK-HiuGaaiNeural` 19 152 B / 3.19 s / F0 222 Hz vs `zh-HK-HiuMaanNeural` 17 136 B / 2.86 s
+  / F0 213 Hz) — different women, so deleting either would be the mistake in reverse.
+- **Deleted: 0 buttons.** No enabled button has a render that duplicates another; the duplicate was
+  the DELIVERY PATH (a second label pointed at the first button's Google speaker), not a voice. No
+  catalogue row, picker button, i18n label or character default was removed or re-pointed. Counts
+  per language/gender are unchanged: `yue` 2F/1M, `zh` 2F/3M, `ja` 1F/1M, `en` 3F/3M (8F + 8M).
+- **Changed:** Rule 3 enforced in the chain, not in a comment. `buttonNeedsNeuralFirst` only asked
+  for Edge first and still fell back to the shared Google MP3 when Edge failed — and
+  `playVoiceGreeting` (the SELECT BOARD, the surface the owner taps) never consulted it at all, so
+  the 127 ms gTTS answer beat the 830 ms relay on every Cantonese tap. Replaced with
+  `buttonCannotUseGtts(locale, choiceId)` + `gttsSpeakerOwnerId(locale, tl)`: the first button that
+  names a Google speaker owns it, and any other button resolving to that speaker may not use the
+  MP3 tier. `freeVoiceHops` takes `neuralOnly` and returns `['edge']` ONLY — no gTTS, no device
+  voice (the OS voice is shared for the same reason) — so the line fails closed with a
+  `voiceUnavailable` status instead of quietly producing the duplicate. `deliveredButtonTier()`
+  reports `withheld` for such a button when the relay is not usable, and the picker/select row
+  already trims it via `distinctHostedButtons(locale, relayAvailable)`.
+- **Three fail-open sites closed:** `previewVoiceChoice` (Settings preview), `playVoiceGreeting`
+  (select board — the one that was still racing), and `runFreeChain`/`performSpeak` (chat). Each
+  now refuses gTTS for a neural-only button and refuses to "salvage" it with the device voice.
+- **Tests:** new `tests/voice-audio-fingerprints.test.ts` (12) loads the committed fixture
+  `tests/fixtures/voice-audio-fingerprints.json` (65 renders, no network in CI) and asserts every
+  enabled button resolves to a recorded render, every pair within one language/gender is at least
+  0.12 apart with different md5, the Cantonese pair stays > 3× the threshold, the chain gives a
+  neural-only button Edge only, `deliveredButtonTier` withholds it without a relay, and the frozen
+  per-language/gender counts. New `tests/voice-neural-only-chain.test.ts` (5) is BEHAVIOURAL: it
+  replaces `speakGtts`/`speakEdge` with spies and proves the select-board greeting and the Settings
+  preview never call the MP3 tier for HiuGaai, still do for HiuMaan, and stay off gTTS when Edge
+  fails. `tests/voice-cantonese-female-distinct.test.ts` (7) and
+  `tests/voice-relay-male-seeds.test.ts` (14) were strengthened to the new rule-3 wording.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` in the worktree = **503 files
+  passed, 4007 passed, 8 skipped** (batch baseline 501/3990); `node scripts/check-repo-hygiene.mjs`
+  = ok (45 tracked package paths, no junctions); `npx vitest run tests/owner-job-ledger.test.ts` =
+  green. Batch revision **`r2026-12-07.379`** unchanged in all three stamps; `origin/main` is
+  still `.378`. Batch contracts re-verified by the full run: 18-entry music rail, poke chips 2–12
+  (no 13, no CMA00354), body poke chip 2, weather location first, chest spring clamp, phrase wheel,
+  1-in-5 cadence.
+- **Ship state:** integrated into `cursor/ship-round-0340-0eac` (`ec3d138e`, CI success) at revision `r2026-12-07.380`; `main` is protected (PR required) so it is **not live yet** — see the round entry at the end of this table. Phone check still required.
+- **2026-12-08 addendum — the voice buttons are UNBOXED (owner decision on the same job).** Owner,
+  verbatim: "For those idle button inside the BUTTON at the left, please release them out and just
+  simply show them all at the left and I scroll up down to select, no need hide inside the button,
+  same to the voice in the right side, releaset them out and easier for me to select." Asked
+  directly whether that includes the TTS voice buttons, he chose yes.
+- **Changed (layout only — no speaker added or deleted):** `components/TtsVoiceRow.tsx` is now a
+  permanent, vertically scrolling rail pinned to the right gutter of the select/change board: 44 px
+  wide at ≥375 px (`clamp(40px, 11.74vw, 44px)` — the SAME tap-column metrics as the chat idle rail
+  in `lib/chat-rails-geometry.ts`), translucent (`bg-black/45` + backdrop blur), top at
+  safe-area-top + 5.5 rem (below back / mute / board-mode), bottom 5.5 rem above the START bar,
+  with `overflow-y-auto` + `overscroll-contain` + `.chat-rail-scroll` so a touch swipe and a PC
+  mouse wheel both scroll it with the chat rails' feel. Vertical scrolling is native, so
+  `lib/wheel-nav.ts` stays the single wheel POLICY and no second implementation was written (its
+  `handleRowWheel` is horizontal-only by design). `SelectionBoard` reserves `VOICE_RAIL_GUTTER`
+  (52 px) on the scroller, so the character card, scene strip and reaction strip are never under
+  the rail. Measured in the dev build: 390×844 → rail x 346–390 vs card stage ending at 338;
+  320×568 → rail x 280–320 vs card 268, CTA 512–560 vs rail bottom 480.
+- **Numbering + tap:** `lib/voice-rail.ts` owns the rail. `voiceRailEntries()` numbers the rendered
+  buttons 1..N with NO gaps (`index`, badge `#N`) while `data-voice-n` keeps the registry number;
+  when the Rule-3 gate withholds the second Cantonese woman (no relay) the survivors renumber
+  #1/#2 instead of leaving a hole. The mark is resolved for the CHIP's own gender, so tapping the
+  male chip leaves it lit (the old `activeIdFor(locale)` could never light it). Tap = select and
+  audition in one synchronous call, `selectAndAuditionVoice(characterId, locale, choiceId)` —
+  exported from `lib/voice-rail.ts`, this is the helper the Mandarin branch
+  (`cursor/zh-voice-xiaoyi-0340-0eac`) consumes; `playVoiceGreeting` is single-flight, so a second
+  tap interrupts the first line. Verified by tapping #2 in the dev build: `amoji.voiceChoices.v2`
+  became `{"yue":{"female":"gtts:yue-HK:f:mid"}}` and #2 flipped pressed while #1 cleared.
+- **Not changed:** no button, speaker, pin or character default was added or removed (the Xiaoyi
+  button stays that branch's job); the Settings `VoicePicker` and the ⚙️ sheet keep their own list.
+  The chat room's right margin is ALREADY the poke-voice rail (`docs/PHONE_SMOKE.md`: "right = poke
+  voice lines"), and a second column there would either cover her on a phone or force the poke rail
+  to move — both outside this job — so the unboxed TTS rail lives on the select/change board, the
+  screen whose job is choosing a voice. The "show all" toggle is gone: the language fan is the
+  language picker, and a cross-language list repeated `#1..#3` four times, which would make
+  "delete 3" ambiguous.
+- **Mandarin-female report (a decision for the owner, nothing deleted):** the two ENABLED Mandarin
+  female buttons are NOT the same speaker — `gtts:zh-CN` 25 152 B / 3.144 s / F0 280.7 Hz / md5
+  `4F17ED614A8928DB325A746CBCD4B80A` vs `gtts:zh-TW` 26 112 B / 3.264 s / F0 246.2 Hz / md5
+  `71A49C819213AE5EA6D37FEB1F656154`, perceptual distance **0.7421** (6× the 0.12 cluster
+  threshold). The zh female pair that DID collapse onto one speaker (`zh-HK` → `zh-CN`) was removed
+  before this job (J-048), so pruning to two is a taste decision, not a dedupe fix. For the Xiaoyi
+  branch: `zh-CN-XiaoyiNeural` measures 1.1225 from Xiaoxiao — also distinct.
+- **Tests:** new `tests/tts-voice-rail.test.tsx` (12) proves the rail is `fixed`, right-gutter,
+  safe-area bounded, vertically scrollable (`overflow-y-auto` + `overscroll-contain`), takes its
+  width from the chat rail metrics, reserves its gutter, numbers 1..N contiguously (including after
+  the Rule-3 trim), carries one id per button, compacts long labels, and marks the pin. New
+  `tests/voice-rail-audition.test.ts` (2) proves `selectAndAuditionVoice` pins BEFORE it speaks and
+  is synchronous. Eight suites that pinned the OLD layout were updated rather than deleted
+  (`select-single-scroll` now allows exactly one inner scroller and only because it is `fixed` out
+  of the page flow; `voice-early-male-row`; `tts-voice-row-group`; `voice-picker-parity`;
+  `voice-pitch-buttons`; `voice-relay-male-seeds`; `tts-voice-more-engines-a11y`; `voice-buttons`;
+  `card-greet-referrer` / `card-greet-rotation`).
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npx vitest run` = **505 files, 4 021 passed,
+  8 skipped** (J-052 baseline 503 / 4 007); `node scripts/check-repo-hygiene.mjs` = ok; dev build
+  inspected at 390×844 and 320×568. Revision stamps untouched (`.379`); live remains `.378`.
+- **Remains:** owner check on a real phone — in Settings → Voice tap every enabled button in each
+  language: each must be a different person, the two Cantonese women must still BOTH be present and
+  sound different, and with the relay off the second Cantonese woman must disappear rather than
+  repeat the first. **Merged is not done** until a `ROW: J-059 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+### J-058 — One more Mandarin female (Xiaoyi), and Prabhat stops claiming to ship
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** “you have few female voice buttons, but many voice are the same. Please don't use the
+  Same voice in different voice buttons.” + “Can give me more voice if available” —
+  `docs/USER_PRODUCT_BIBLE.md`, rule 3. This row is exactly that pair of asks: one genuinely new
+  female, and no button that is another button's voice.
+- **What was wrong:** the owner's 606-row TTS catalogue lists 63 Edge ids; 58 were marked
+  `shipping: true`, yet only 16 ever became a picker button. The gap was never a missing engine —
+  it was an unread catalogue. Two of the 58 cannot speak at all (`zh-TW-YunJheNeural`,
+  `en-IN-PrabhatNeural` both 502 / `upstream closed 1006` on 4 attempts each), and
+  `en-IN-PrabhatNeural` was still flagged `shipping: true`.
+- **Chosen:** ONE new button, `zh-CN-XiaoyiNeural` (Mandarin female, 21 888 B / 3.648 s, HTTP 200
+  `audio/mpeg` on the live relay). She is the only reachable id that fills a gap the owner can
+  hear: Mandarin goes 2F → 3F (Xiaoxiao `zh-CN` gTTS, HsiaoChen `zh-TW` gTTS, Xiaoyi neural), which
+  is the 3-per-gender ceiling. Deliberately **declined**: `zh-TW-HsiaoYuNeural`,
+  `zh-CN-liaoning-XiaobeiNeural`, `zh-CN-shaanxi-XiaoniNeural` (would be a 4th Mandarin woman, past
+  the ceiling, and the provincial ids are accent variants of the same short read) and all 36
+  reachable English extras (English already 3F/3M; the `*MultilingualNeural` ones are the same
+  people). More buttons on ~the same sound is the complaint the owner has made three times.
+- **Changed:** `apps/web/lib/voice-catalog.ts` (Xiaoyi note now states it is the picker's third
+  Mandarin female button and records the probe; `en-IN-PrabhatNeural` → `shipping: false` with the
+  502 reason). `apps/web/lib/voice-capability.ts` (`RELAY_FEMALE_SEEDS` +
+  `allRelayFemaleChoices` / `relayFemaleChoicesFor` / `relayFemaleChoiceById` / `relayFemaleCount`;
+  `zh` ceiling 3F + 3M; male relay numbering now offsets after the female relay slot, so Yunjian /
+  Yunxi / Yunyang stay `#4`–`#6` and do not collide with Xiaoyi's `#3`).
+  `apps/web/lib/tts-button-registry.ts` (`buttonCannotUseGtts` is true for a female Edge choice;
+  `deliveredButtonTier` withholds a female Edge button without a healthy relay; new
+  `selectRelayFemaleButtons` / `relayFemaleUnavailableReason`; `pickerEdgeVoiceIds` includes her).
+  `apps/web/lib/voice-picks.ts` (`pinTarget` keeps her pin `gender: 'female'` across a breaker
+  cooldown instead of degrading to the male default). `apps/web/components/VoicePicker.tsx` and
+  `apps/web/components/TtsVoiceRow.tsx` (she renders in the female grid and the select-board female
+  row; the male-unavailable note no longer speaks for her). `apps/web/lib/prefs.ts` adds only the
+  `voiceNeuralXiaoyi` string key and its four labels (`Xiaoyi` / 曉伊 / 晓伊 / シャオイー).
+  `docs/VOICE_SOUND_INVENTORY.md` audit-log row. Ledger row `J-058`.
+- **Her own speaker, not a shared tier (rule 3):** `edgeChoiceId('zh-CN-XiaoyiNeural')` =
+  `edge:zh-CN-XiaoyiNeural` is her only id, and `buttonCannotUseGtts` returns true for it, so
+  `freeVoiceHops` returns Edge alone — the chain cannot fall through to `tl=zh-CN`, which is
+  Xiaoxiao's Google speaker, nor to a device voice shared with the two gTTS women. With the relay
+  unusable the picker/select row withholds her (`deliveredButtonTier = 'withheld'`) and the chat
+  path reports `voiceUnavailable`, so she disappears instead of borrowing another woman's voice.
+  Frozen render `b89e4d0e…` sits 0.670 fingerprint distance from both `gtts:zh-CN` and
+  `gtts:zh-TW` (the distinctness floor is 0.12).
+- **Evidence:** audit is outside the repo at `C:\Users\User\tts-audit-2026-12-07.md` (byte counts,
+  durations, md5s for all 63 ids; catalogue `D:\GrokBot_Files\libraries\tts-voices\tts-voices-catalog.html`).
+  `npx tsc --noEmit` = exit 0. Full `npm test -- --run` in the worktree = **503 passed + 1 failed of
+  504 files, 4016 passed, 8 skipped** — the single failure is the known parallel-load flake
+  `tests/ambient-no-hum.test.ts` (teardown), green 10/10 when re-run alone. The whole `tests/voice*`
+  set = **40 files / 359 tests green**. `node scripts/check-repo-hygiene.mjs` = ok (45 tracked
+  package paths, no junctions); `npx vitest run tests/owner-job-ledger.test.ts` = green. New
+  `tests/voice-zh-xiaoyi-picker.test.ts` (10) pins: exactly one relay female seed, exactly one more
+  distinct Mandarin female button, reachable by her own id and surviving as the pin, neural-only (no
+  gTTS hop), ≥0.12 from both gTTS women, the declined ids absent from the picker, `TTS-124` /
+  `en-IN-PrabhatNeural` not auditionable, and the Settings grid + select row both rendering her.
+  No regression in the batch contracts (18-entry music rail, poke chips 2–12 with no 13 and no
+  `CMA00354`, body poke chip 2, weather location first, chest spring clamp, phrase wheel, 1-in-5
+  cadence) — all re-verified by the full run.
+- **Ship state:** integrated into `cursor/ship-round-0340-0eac` (`ec3d138e`, CI success) at revision `r2026-12-07.380`; `main` is protected (PR required) so it is **not live yet** — see the round entry at the end of this table. Phone check still required.
+- **Remains:** owner check on a real phone — Settings → Voice → 中文 (yue UI), tap **曉伊**, then
+  **國語** and **台灣國語**: three different women must speak, and 曉伊 must not be 國語 with a
+  different label. Also confirm 曉伊 still appears after a reload (the relay must be reachable; with
+  it down she is hidden on purpose rather than replaced by a duplicate). **Merged is not done** until
+  a `ROW: J-058 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-059 — Dragging her hand earns a shy line (very shy), not a poke
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "if drag the hand, say something showing the character is shy, very shy" (quoted
+  verbatim)
+- **What was wrong:** `CompanionCanvas` already grabbed a hand (pointer down within
+  `GRAB_PX = 64` CSS px of a projected hand bone) and pulled the arm, but `ChatPanel`'s hand-hold
+  effect was deliberately SFX-only (`allowSpeech: false`, owner decision 2026-12-06). A drag
+  therefore produced no spoken reaction at all, while the owner now asks for a shy one.
+- **Drag vs orbit (Bible rule 4 untouched):** the grab starts only on a pointer that lands on a
+  hand bone; the hand branch in `onPointerMove` returns before
+  `resolveCameraGesture(pointers.size)`, exactly as before. The new classifier is passed
+  `onHand: true` only inside that branch, so a one-finger drag anywhere else still orbits and can
+  never emit the shy event. **No camera binding changed.**
+- **Drag vs poke:** new `apps/web/lib/shy-hand-drag.ts` classifies the touch: a grab that travels
+  ≥ **18 CSS px** (or is held ≥ **600 ms** without moving — the accessible path) is a shy drag; a
+  quick still tap stays the existing poke path (`< 350 ms`, ≤ 8 px). One shot per grab
+  (`shyFired`), so the hold timer and the move threshold cannot both fire.
+- **Shy bank:** four languages × three escalation tiers × three variants. Drag 1 is flustered,
+  drag 2 more bashful, drag 3+ very shy (tier 3 cycles its three lines, so consecutive drags never
+  repeat). A run resets **20 000 ms** after the last drag. Full lines live in `SHY_HAND_LINES`;
+  the pick is deterministic (`shyHandDragLine(lang, count)`), with no `Math.random`.
+- **Visual:** reuses the existing expression — `applyContentMood({ embarrassment: 0.95 })`
+  (soft-face blush, brow tilt, downward look-away). No new mood id, no new clip or animation
+  pipeline; the hand itself is still pulled by the existing bone blend.
+- **Cadence coexistence:** the shy line is spoken through the normal pinned `speak()` path and
+  never calls `shouldSpeakPokeResponse`, so the 1-in-5 poke cadence cannot gate it and the drag
+  cannot advance or reset the poke run. Pokes 1–4 stay silent, poke 5 still speaks once, and the
+  run still resets 20 s after the last poke. Poke SFX priority/interrupt-resume
+  (`playPokeSfxPriority` → `pauseSpeechForOverlay` → `resumeSpeechAfterOverlay`) is untouched; if a
+  poke arrives during a shy line it cuts and resumes it through that existing path.
+- **Changed:** new `apps/web/lib/shy-hand-drag.ts`; `apps/web/components/CompanionCanvas.tsx`
+  (`onHandDrag` prop + the one-shot drag/hold event); `apps/web/components/ChatPanel.tsx`
+  (`handDragCount` prop + the one shy effect; the hand-grab effect stays SFX-only);
+  `apps/web/app/chat/page.tsx` (drag counter); `apps/web/tests/poke-sfx-no-tts.test.ts` (grab
+  slice narrowed to the grab, new drag test); new `apps/web/tests/shy-hand-drag.test.ts`.
+- **Tests:** new `tests/shy-hand-drag.test.ts` = **17 passed** (classifier, tap-vs-drag, hold path,
+  off-hand orbit, escalation, language quality, cadence independence, wiring);
+  `tests/poke-sfx-no-tts.test.ts` = **7 passed**; `tests/poke-response-cadence.test.ts` =
+  **12 passed**; `tests/camera-gesture.test.ts` = **10 passed**; batch contract run (music rail,
+  music intent, chat music, poke chip 2, weather location, chest bounce, phrase-rail wheel, poke
+  talk priority, poke voice/motion, poke speech gate, ledger) = **151 passed, 1 skipped**.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on the worktree = **502
+  files passed, 4008 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok (45 tracked
+  package paths, no risky junctions); `npx vitest run tests/owner-job-ledger.test.ts` = **12
+  passed**. Revision stayed **`r2026-12-07.379`** in `lib/revision.ts`, `public/revision.txt` and
+  `public/sw.js` (three literals identical; batch unshipped, `origin/main` still `.378`).
+- **Ship state:** integrated into `cursor/ship-round-0340-0eac` (`ec3d138e`, CI success) at revision `r2026-12-07.380`; `main` is protected (PR required) so it is **not live yet** — see the round entry at the end of this table. Phone check still required.
+- **Remains:** owner phone check — drag a hand (or hold it 0.6 s) and confirm she says a shy line;
+  drag again and confirm it escalates, then drag elsewhere and confirm the camera still orbits with
+  no line. **Merged is not done** until a `ROW: J-059 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-060 — A static `/doctor/` page that tells the owner *why* iPhone audio fails
+
+- **Opened:** 2026-12-08
+- **Status:** in progress
+- **Owner:** "Mic still not working on iPhone , only work on PC." (quoted verbatim, 2026-12-08
+  08:03)
+- **What was wrong:** every iPhone audio report so far arrived as one sentence with no device
+  facts, so each round guessed which of four layers had failed (gesture permission, MediaRecorder
+  support, playback element, worker transcript). Nothing on the phone could say which one.
+- **Changed:** new single static file `apps/web/public/doctor/index.html` (960 lines, no framework,
+  no build step, served from the Pages base path). It prints, in Cantonese UI (`yue`), the
+  environment (iOS version, `MediaRecorder` + supported mime types, `playsinline`/`audio`
+  capability, secure-context, localStorage proxy value) and a live `revision.txt` read seeded with
+  `?rev=` so a stale Safari document is visible as a mismatch.
+- **Buttons, all user-gestured:** a 1-second oscillator tone; an MP3 created **inside** the tap
+  (`new Audio()` after a fetch is the exact WebKit refusal this round fixes); a 3-second
+  `MediaRecorder` recording that is played back immediately; and a `getUserMedia` level meter with
+  a permission-state read. A "copy all results" button produces one pasteable block.
+- **Why this is not a fix by itself:** it changes no product path. It exists so the next report
+  says which layer failed instead of "still not working". It is a separate page, so an app error
+  cannot take it down.
+- **Tests:** no unit suite — it is one static HTML file with no import that a test could couple
+  to; it is exercised by opening it (owner step below). `npx tsc --noEmit` and the full suite
+  unaffected.
+- **Evidence:** file present in `public/doctor/`, published with the same Pages deploy as this
+  round at `https://monmonmars.github.io/amoji-app/doctor/`.
+- **Remains:** owner phone check — open `/doctor/`, press each button in order, then copy the
+  results back. **Merged is not done** until a `ROW: J-060 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
 ---
 
 | Date (HKT) | Change |
@@ -2041,3 +2526,10 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
 | 2026-12-07 | Appended the six-row owner batch `J-045`–`J-050` after main's `J-044` (one integration branch, one revision `.379`): `J-045` numbered 18-entry music rail; `J-046` poke rail 2–12 with chip 13 deleted and body poke always chip 2; `J-047` weather names the resolved place first (main's PR #723 news kept; branch 3's extra today-only widening dropped); `J-048` Cantonese female voices proven distinct and HiuGaai neural-first, no voice deleted; `J-049` chest bounce bigger, symmetric clamp and rest-return; `J-050` PC wheel scroll on the phrase rail. The six unmerged branch rows were renumbered into this contiguous run; no pre-existing row was edited. |
 | 2026-12-07 | Appended `J-051` (spoken poke response once per five pokes; the run resets 20 000 ms after the LAST poke). Merged `origin/cursor/poke-cadence-0340-0eac` into the batch; the pure cadence module gates only `allowSpeech`, so rail SFX, body recoil and motion stay on every poke. Kept the batch's single `r2026-12-07.379`; no pre-existing row was edited. |
+| 2026-12-07 | Appended `J-057`: the third "same voice" report audited at AUDIO level (65 renders through the real relay + Google MP3 tier, fingerprinted, clustered). One duplicate cluster only: `tl=yue` and `tl=yue-HK` are byte-identical; the Cantonese women are genuinely different neural speakers (0.389 apart), so **0 buttons were deleted** and no character was re-pointed. Root cause fixed in the chain: `buttonCannotUseGtts` / `gttsSpeakerOwnerId` make the first button that names a Google speaker its owner, `freeVoiceHops({neuralOnly})` returns Edge only and fails closed, and the select-board greeting (which never consulted J-048's rule and kept racing gTTS) is closed with the other two sites. Committed fingerprint fixture + 12-test pairwise-distinct guard; J-048's `preferEdge` fallback is left in place but no caller uses it. Ledger id `J-052`; other agents were claiming it concurrently, and it was free in this worktree (last row `J-051`). No pre-existing row was edited. |
+| 2026-12-08 | Appended the `J-057` unbox addendum (same job, owner decision): the TTS voice buttons are now a permanent, vertically scrolling rail in the select/change board's right gutter — 40–44 px wide (the chat rail metrics), translucent, safe-area bounded, native wheel + touch scroll, contiguous `#1..#N` numbering (renumbered after the Rule-3 trim), per-gender active mark, tap = select + audition through the shared `selectAndAuditionVoice()` helper the Xiaoyi branch consumes. Mandarin-female evidence reported (zh-CN vs zh-TW distance 0.7421 — distinct; nothing deleted). No speaker added or removed; eight suites updated from the old grid layout to the rail contract. |
+| 2026-12-08 | Appended `J-058` (Mandarin has one female voice per speaker: Xiaoyi on her own relay speaker; Prabhat's id no longer claims to ship). Registered the relay-female seed so the chain, registry and picker all resolve the same woman; no existing voice deleted. |
+| 2026-12-08 | Appended `J-059` ("if drag the hand, say something showing the character is shy, very shy"). The hand-grab effect stays SFX-only; a new `lib/shy-hand-drag.ts` classifies a real drag (≥ 18 px or ≥ 600 ms hold) and speaks one escalating shy line per grab, three tiers × three variants × four languages, reset after 20 s. Camera rule 4 untouched (the classifier is reached only inside the hand branch). |
+| 2026-12-08 | Appended `J-060` (static `/doctor/` self-diagnosis page). One 960-line HTML file, no build step: environment dump, live `revision.txt` vs `?rev=` mismatch check, gesture-created MP3, MediaRecorder record-and-playback, getUserMedia level meter, copy-all. It changes no product path; it exists so the next iPhone report names the failing layer. |
+| 2026-12-08 | **Ship round: the eight unmerged branches integrated in ONE merge at `r2026-12-07.380`, but `main` is protected so this round is NOT live yet.** Root cause of "nothing changed": live is `r2026-12-07.379` and contained none of the iOS work, so every phone retest was the old build. Integrated `no-stale-cache` (`J-052`), `stale-prefs` (`J-053`), `ios-audio` (`J-054`), `music-rail-audio` (`J-055`, local-only branch, never pushed), `idle-roles-rails` (`J-056`), `voice-dedupe` (`J-057`), `zh-voice-xiaoyi` (`J-058`), `shy-hand-drag` (`J-059`) and `ios-doctor` (`J-060`); the three-way `J-052` collision was resolved into this contiguous run with no gap and no duplicate, and every pre-existing row was left byte-for-byte. Branch `cursor/ship-round-0340-0eac` is pushed (`ec3d138e`) and its `ci` run concluded **success**; `git push origin HEAD:refs/heads/main` is rejected with **GH006 "Changes must be made through a pull request"** and `gh` is unauthenticated, so a pull request is the only route and live stays `.379` until it is merged. The voice worker WAS redeployed as a strict superset (every existing TTS route kept) so `POST /stt` answers with Workers AI Whisper — verified from this machine: TTS 200 `audio/mpeg`, and `/stt` on a spoken mp3 returned the exact transcript. **Merged is not done:** no iPhone here, so the mic path and the TTS element are still owner-phone rows. |
+| 2026-12-08 | **Same round, owner addition 09:47: "Please show the app version at chat room as well."** `LiveRevisionBadge` now also mounts inside `components/ChatPanel.tsx`, `absolute bottom-0 right-0` in the composer band (under the send button, in the 18 px strip the 44 px input/send leave free), so the chip takes **no** layout height and sits outside both rail scroll columns — scrolling the idle/poke chips cannot carry it away. It is not gated on `busy`/`speakingNow`/`listening`, so it reads at any moment in the room; the mini-game and star-scene takeovers still replace the whole room, so it is absent there. Quiet: 10 px `white/35` chip on the composer's own `black/30` plate (the gate chip is 11 px), tap still copies the build string. No new `J-` row and no extra revision bump — it ships under this round's single `.380`. `tests/live-revision-badge.test.ts` now renders the chip and asserts the exact `APP_REVISION`, the mount, the unconditional placement, and that the composer band clears both rail columns at five phone sizes. |

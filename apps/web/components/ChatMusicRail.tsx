@@ -16,7 +16,12 @@
 
 import { useEffect, useState } from 'react';
 
-import { musicRailEntries, type MusicRailEntry } from '../lib/music-rail-catalog';
+import {
+  musicRailEntries,
+  musicRailEntryIsSilent,
+  type MusicRailEntry,
+} from '../lib/music-rail-catalog';
+import { railDanceAria, railDanceNote, railFallbackAria, railFallbackNote } from '../lib/music-rail-text';
 import { t, type Lang } from '../lib/prefs';
 
 const KIND_STYLE: Record<MusicRailEntry['kind'], string> = {
@@ -45,6 +50,7 @@ export default function ChatMusicRail({
   lang,
   activeId = null,
   disabled = false,
+  notice = null,
   onPick,
   defaultOpen = false,
 }: {
@@ -52,12 +58,25 @@ export default function ChatMusicRail({
   /** Id of the row currently playing / last chosen. */
   activeId?: string | null;
   disabled?: boolean;
+  /**
+   * Why the last tap made no sound (or played a stand-in). Owner 2026-12-08:
+   * a silent button must say so — never fail silently.
+   */
+  notice?: string | null;
   onPick: (entry: MusicRailEntry) => void;
   /** Test / storyboard affordance: render the list already open. */
   defaultOpen?: boolean;
 }) {
   const entries = musicRailEntries();
   const [open, setOpen] = useState(defaultOpen);
+
+  /** Label + a11y suffix that tell him what a tap will actually do. */
+  const rowA11y = (entry: MusicRailEntry): string => {
+    const base = t(lang, 'musicRailAria', { n: String(entry.n), title: entry.title });
+    if (musicRailEntryIsSilent(entry)) return `${base} · ${railDanceAria(lang)}`;
+    if (entry.providerBlocked) return `${base} · ${railFallbackAria(lang, entry.localTitle ?? '')}`;
+    return base;
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -102,10 +121,9 @@ export default function ChatMusicRail({
                   {t(lang, KIND_GROUP_KEY[kind])}
                 </p>
                 {rows.map((entry) => {
-                  const label = t(lang, 'musicRailAria', {
-                    n: String(entry.n),
-                    title: entry.title,
-                  });
+                  const label = rowA11y(entry);
+                  const silent = musicRailEntryIsSilent(entry);
+                  const substituted = !silent && entry.providerBlocked;
                   return (
                     <button
                       key={`panel:${entry.id}`}
@@ -113,6 +131,8 @@ export default function ChatMusicRail({
                       data-testid={`music-rail-option-${entry.n}`}
                       data-music-rail-option={entry.n}
                       data-music-rail-option-kind={entry.kind}
+                      data-music-rail-option-silent={silent ? 'dance' : undefined}
+                      data-music-rail-option-substituted={substituted ? '1' : undefined}
                       aria-pressed={activeId === entry.id}
                       aria-label={label}
                       title={label}
@@ -133,6 +153,16 @@ export default function ChatMusicRail({
                         {entry.subtitle && (
                           <span className="block truncate text-[10px] font-normal text-white/45">
                             {entry.subtitle}
+                          </span>
+                        )}
+                        {silent && (
+                          <span className="block truncate text-[10px] font-normal text-emerald-200/70">
+                            {railDanceNote(lang)}
+                          </span>
+                        )}
+                        {substituted && (
+                          <span className="block truncate text-[10px] font-normal text-amber-200/80">
+                            {railFallbackNote(lang, entry.localTitle ?? '')}
                           </span>
                         )}
                       </span>
@@ -170,10 +200,8 @@ export default function ChatMusicRail({
         }}
       >
         {entries.map((entry) => {
-          const label = t(lang, 'musicRailAria', {
-            n: String(entry.n),
-            title: entry.title,
-          });
+          const label = rowA11y(entry);
+          const silent = musicRailEntryIsSilent(entry);
           return (
             <button
               key={`chip:${entry.id}`}
@@ -182,6 +210,10 @@ export default function ChatMusicRail({
               data-music-rail-chip={entry.n}
               data-music-rail-chip-id={entry.id}
               data-music-rail-chip-kind={entry.kind}
+              data-music-rail-chip-silent={silent ? 'dance' : undefined}
+              data-music-rail-chip-substituted={
+                !silent && entry.providerBlocked ? '1' : undefined
+              }
               aria-pressed={activeId === entry.id}
               aria-label={label}
               title={label}
@@ -199,10 +231,26 @@ export default function ChatMusicRail({
                 {entry.n}
               </span>
               <span className="max-w-[8.5rem] truncate">{entry.title}</span>
+              {/* A dance chip is a body move, not a song: say so on the chip. */}
+              {silent && <span aria-hidden className="text-[10px] leading-none">🕺</span>}
+              {/* A substituted listen chip plays a bundled bed, not his Mixkit file. */}
+              {!silent && entry.providerBlocked && (
+                <span aria-hidden className="text-[10px] leading-none text-amber-200/90">⚑</span>
+              )}
             </button>
           );
         })}
       </div>
+      {notice && (
+        <p
+          data-testid="music-rail-notice"
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none absolute bottom-[calc(100%+4px)] right-0 z-30 max-w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-amber-200/30 bg-black/85 px-2 py-1 text-[10px] leading-tight text-amber-100/90 shadow-lg backdrop-blur-sm"
+        >
+          {notice}
+        </p>
+      )}
     </div>
   );
 }

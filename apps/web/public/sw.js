@@ -1,73 +1,38 @@
-/* Amoji offline shell ??r2026-11-03.1
- * Hand-rolled service worker (zero dependencies, works with Next.js static
- * export where build-time PWA plugins struggle).
+/* Amoji service worker — SELF-DESTRUCT (r2026-12-07.380)
  *
- * Strategy:
- *   install   ??precache the app shell so a revisit works fully offline
- *   navigate  ??network-first, cached page as fallback, else splash shell
- *   assets    ??cache-first (VRM models, portraits, js/css), filled on demand
+ * Owner decision, 2026-12-08: the old offline-first worker is gone for good.
+ * It repeatedly pinned phones to a stale shell, so every fix that shipped was
+ * invisible on the owner's device until he cleared site data by hand.
  *
- * Cross-origin calls (Pollinations LLM / TTS) are left to the network:
- * the companion simply tells you she needs a connection when she's offline.
+ * This file is the escape hatch, not an offline shell:
  *
- * r136: CACHE bumped (r117 ??r136) ??every client now drops the stale shell
- * and re-fetches; a stale cached shell was referencing dead JS chunks, which
- * is the classic "page renders but nothing is clickable / no voice" shape.
- * r163: CACHE must track APP_REVISION ??stale r150 shell left phones on Oct
- * merges (no card voice, old poke/idle) despite green CI on main.
+ *   install   — skipWaiting(), so this worker takes over at once.
+ *   activate  — delete EVERY cache this origin owns, unregister this
+ *               registration, claim/navigate the open clients so each tab
+ *               reloads from the network with no worker in the way.
+ *
+ * A phone that still has the OLD worker installed will fetch this file on its
+ * next navigation, install it, activate it, lose every stale cache, and end up
+ * with no service worker registered at all. That is the only mechanism that
+ * can heal a device we cannot reach, because the old worker is what was
+ * breaking it.
+ *
+ * Offline mode is deliberately removed. The app needs the network for the LLM
+ * and TTS anyway; offline was never a valuable feature here and it cost the
+ * owner several days. If offline is ever wanted again it must come back as a
+ * build-stamped, network-first shell — see docs/OWNER_JOB_LEDGER.md J-052.
+ *
+ * The build stamp stays here so the three revision literals
+ * (lib/revision.ts, public/revision.txt, public/sw.js) can still be checked
+ * for agreement.
  */
 'use strict';
 
-// Owner batch 2026-12-07 (music rail, poke rail 2…12, weather place first,
-// Cantonese voice split, chest spring, phrase-rail wheel, poke cadence).
-var CACHE = 'amoji-r2026-12-07.379';
-var SHELL = [
-  './',
-  './chat',
-  './play',
-  './select',
-  './change',
-  './login',
-  './mode',
-  './setup',
-  './rules',
-  './story',
-  './privacy',
-  './terms',
-  './cookies',
-  './systems',
-  './safety',
-  './manifest.webmanifest',
-  './icon.svg',
-  './favicon.ico',
-];
-var MAX_ENTRIES = 300;
-/**
- * Scope-relative shell URLs, precomputed so trim() can recognise them without
- * rebuilding a URL for every key on every trim pass.
- */
-function shellUrls() {
-  return SHELL.map(function (p) {
-    return new URL(p, self.registration.scope).href;
-  });
-}
+var CACHE = 'amoji-r2026-12-07.380';
 
 self.addEventListener('install', function (event) {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then(function (cache) {
-        // Individual adds: one missing page must not abort the precache.
-        return Promise.all(
-          SHELL.map(function (p) {
-            return cache.add(new URL(p, self.registration.scope)).catch(function () {});
-          })
-        );
-      })
-      .then(function () {
-        return self.skipWaiting();
-      })
-  );
+  // No precache. Take over immediately so activate() can clean up.
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', function (event) {
@@ -75,92 +40,42 @@ self.addEventListener('activate', function (event) {
     caches
       .keys()
       .then(function (keys) {
+        // EVERY cache this origin owns, not just `amoji-*`. One bad delete
+        // must not stop the rest of the clean-up.
         return Promise.all(
-          keys.map(function (k) {
-            if (k.indexOf('amoji-') === 0 && k !== CACHE) return caches.delete(k);
+          keys.map(function (key) {
+            return caches.delete(key).catch(function () {
+              return false;
+            });
           })
         );
       })
       .then(function () {
+        // Remove the registration itself: after this the origin has no worker.
+        return self.registration.unregister();
+      })
+      .then(function () {
         return self.clients.claim();
       })
-  );
-});
-
-function trim(cache) {
-  return cache.keys().then(function (keys) {
-    // The shell is precached at install, which makes it the OLDEST entries ??
-    // so a plain oldest-first trim deleted the offline pages first and left
-    // 300 thumbnails. Installed app then opened to a blank frame with no
-    // cached page to fall back to. The shell is the whole point of the cache:
-    // never evict it, and cap only the opportunistic asset entries on top.
-    var shell = shellUrls();
-    var evictable = keys.filter(function (req) {
-      return shell.indexOf(req.url) === -1;
-    });
-    if (evictable.length <= MAX_ENTRIES) return null;
-    var oldest = evictable.slice(0, evictable.length - MAX_ENTRIES);
-    return Promise.all(
-      oldest.map(function (req) {
-        return cache.delete(req);
+      .then(function () {
+        return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       })
-    );
-  });
-}
-
-self.addEventListener('fetch', function (event) {
-  var request = event.request;
-  if (request.method !== 'GET') return;
-  var url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // LLM / TTS / CDN calls
-  if (url.pathname.indexOf('/api/') !== -1) return; // live data stays live
-
-  // Network-only: lets stale tabs compare live stamp vs baked bundle (r165).
-  if (url.pathname.indexOf('revision.txt') !== -1) {
-    event.respondWith(
-      fetch(new Request(request.url, { cache: 'no-store' }))
-    );
-    return;
-  }
-
-  if (request.mode === 'navigate') {
-    // Pages: try the network, fall back to cache, then to the splash shell.
-    event.respondWith(
-      fetch(request)
-        .then(function (response) {
-          var copy = response.clone();
-          caches.open(CACHE).then(function (cache) {
-            cache.put(request, copy);
-          });
-          return response;
-        })
-        .catch(function () {
-          return caches.match(request).then(function (cached) {
-            if (cached) return cached;
-            return caches.match(new URL('./', self.registration.scope));
-          });
-        })
-    );
-    return;
-  }
-
-  // Assets: cache-first; fill from the network on first hit, then cap size.
-  event.respondWith(
-    caches.match(request).then(function (cached) {
-      if (cached) return cached;
-      return fetch(request).then(function (response) {
-        if (response && (response.ok || response.type === 'opaque')) {
-          var copy = response.clone();
-          caches.open(CACHE).then(function (cache) {
-            cache.put(request, copy).then(function () {
-              trim(cache);
+      .then(function (clients) {
+        // Force each open tab back through the network, with no worker left to
+        // rewrite the request. Failure is harmless: the next navigation is
+        // already worker-free.
+        return Promise.all(
+          clients.map(function (client) {
+            if (!client || typeof client.navigate !== 'function') return null;
+            return client.navigate(client.url).catch(function () {
+              return null;
             });
-          });
-        }
-        return response;
-      });
-    })
+          })
+        );
+      })
   );
 });
 
-
+// Deliberately NO fetch handler. Once this worker is gone, every request is a
+// plain network request; while it is still activating, no fetch listener means
+// the browser's default network path is used, never a cached shell.

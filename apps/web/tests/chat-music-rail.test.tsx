@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ChatMusicRail, { railScrollLeft } from '../components/ChatMusicRail';
 import { musicRailEntries } from '../lib/music-rail-catalog';
+import { railDanceAria } from '../lib/music-rail-text';
 import { t } from '../lib/prefs';
 
 const web = join(__dirname, '..');
@@ -42,10 +43,30 @@ describe('ChatMusicRail — numbered chips', () => {
     expect(nums).toEqual(entries.map((e) => e.n));
   });
 
-  it('every chip accessible name includes its number and real title', () => {
+  it('every chip accessible name includes its number, real title, and why it is silent', () => {
+    // Owner 2026-12-08: a tap that makes no sound must SAY why. A dance chip
+    // therefore appends "dance only, no music"; a listen chip appends the
+    // dead-provider substitution. The number + title prefix is unchanged.
+    const labelOf = (n: number): string => {
+      const at = html.indexOf(`data-testid="music-rail-chip-${n}"`);
+      const tag = html.slice(html.lastIndexOf('<button', at), html.indexOf('>', at));
+      const m = /aria-label="([^"]*)"/.exec(tag);
+      return m?.[1] ?? '';
+    };
+    const unescape = (s: string) => s
+      .replace(/&amp;/g, '&')
+      .replace(/&#x27;/g, "'")
+      .replace(/&quot;/g, '"');
     for (const entry of entries) {
-      const label = t('yue', 'musicRailAria', { n: String(entry.n), title: entry.title });
-      expect(html).toContain(`aria-label="${label.replace(/&/g, '&amp;')}"`);
+      const base = t('yue', 'musicRailAria', { n: String(entry.n), title: entry.title });
+      const label = unescape(labelOf(entry.n));
+      expect(label, `chip ${entry.n}`).toContain(base);
+      if (entry.kind === 'dance') {
+        expect(label, `chip ${entry.n} hides that a dance has no music`).toContain(railDanceAria('yue'));
+      }
+      if (entry.kind === 'listen') {
+        expect(label, `chip ${entry.n} hides the substituted bed`).toContain('Mixkit');
+      }
     }
     expect(html).toContain('歌曲 1：');
     expect(html).toContain('歌曲 18：');

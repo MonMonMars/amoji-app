@@ -5,6 +5,7 @@ import {
   startHtmlAudioOnDefaultSpeakers,
 } from './audio-output';
 import { applyPlaybackVolume } from './playback-volume';
+import { acquireTtsAudioElement, notePlayRejected } from './audio-unlock';
 // First hop on the free wire-now chain (gtts → synth → edge; tts-chain.ts).
 // Unofficial Google Translate MP3 client over plain HTTPS. Edge read-aloud is
 // dead-by-default in voice-capability, so this tier runs before synth. Paid Google
@@ -367,7 +368,10 @@ export function speakGtts(text: string, opts: GttsOpts): Promise<void> {
       const piece = pieces[i]!;
       const q = encodeURIComponent(piece.text);
       i++;
-      const audio = new Audio(
+      // iOS: reuse the gesture-authorised element (lib/audio-unlock). Chrome
+      // keeps `new Audio(url)` byte-for-byte — acquireTtsAudioElement only
+      // pools on Apple touch devices.
+      const audio = acquireTtsAudioElement(
         `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${lang}&q=${q}`,
       );
       try { audio.dataset.amojiAudio = '1'; } catch { /* non-DOM Audio stubs */ }
@@ -449,6 +453,9 @@ export function speakGtts(text: string, opts: GttsOpts): Promise<void> {
         htmlAudioStartMode(opts.pinSinkBeforePlay, opts.gestureTap),
         () => gen === generation,
       ).catch((err: unknown) => {
+        // A refusal that is not a stale line means the speaker is gated: record
+        // it so the room can offer one gesture instead of a silent reply.
+        if (gen === generation) notePlayRejected(err);
         settle(() => {
           if (currentAudio === audio) currentAudio = null;
           failLine(err instanceof Error ? err : new Error(String(err)));

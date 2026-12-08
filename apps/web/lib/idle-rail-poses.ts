@@ -49,6 +49,16 @@ import { idleByClipId } from './idle-library';
 import { curatedRailByNum } from './idle-curated-rail';
 import { ownerIdleClipIds, ownerIdleRailNums } from './idle-owner-pick';
 import { OWNER_IDLE_RAIL_CLIP_IDS } from './idle-rail-ship-set';
+import {
+  NORMAL_IDLE_RANKED_RAIL_NUMBERS,
+  OWNER_HAPPY_IDLE_RAIL_NUMBER,
+  OWNER_NORMAL_IDLE_SECOND_RAIL_NUMBER,
+  OWNER_NORMAL_IDLE_THIRD_RAIL_NUMBER,
+  OWNER_RELAXED_IDLE_RAIL_NUMBER,
+  OWNER_UNDERSEA_IDLE_RAIL_NUMBER,
+  idleRailClipIdAt,
+  idleRailNumberFor,
+} from './idle-rail-ship-set';
 
 export interface IdleRailPose {
   /** Stable clip id — the pin, the VRMA and the library row all use this. */
@@ -489,3 +499,131 @@ export const ARMS_INTO_TORSO_CLIP_IDS: readonly string[] = [
   'IdleChinHand',
   'IdleHug',
 ] as const;
+
+// ─── Owner role assignment by rail number (2026-12-07) ──────────────────────
+//
+// Owner, verbatim:
+//   "Keep idle pose 7, use it when she is happy.
+//    Keep idle pose 10, normal idle pose. but this is the second choice since
+//    the head move weird like a bird.
+//    Keep idle 12, use this when flowing under the sea. Use this only at the
+//    under sea background.
+//    Keep 17, third choice of idle pose, same head like bird
+//    Keep 19, super relax idle pose, shoulder down."
+//
+// The numbers are positions on THIS rail, so the roles resolve through the
+// committed ship set rather than being copied as clip ids. If the ship set is
+// re-ordered without updating the numbers the tests fail — silence is worse.
+// No chip was added or removed to make room for a role: he said "keep".
+
+function committedRailClip(num: number, role: string): string {
+  const clipId = idleRailClipIdAt(num);
+  if (!clipId) {
+    throw new Error(`idle rail ${num} (${role}) is not a position on the committed 27-chip rail`);
+  }
+  return clipId;
+}
+
+export const HAPPY_IDLE_CLIP_ID = committedRailClip(OWNER_HAPPY_IDLE_RAIL_NUMBER, 'happy');
+export const UNDERSEA_IDLE_CLIP_ID = committedRailClip(OWNER_UNDERSEA_IDLE_RAIL_NUMBER, 'under-sea only');
+export const RELAXED_IDLE_CLIP_ID = committedRailClip(OWNER_RELAXED_IDLE_RAIL_NUMBER, 'relaxed');
+
+/**
+ * Ranked NORMAL idle, resolved from `NORMAL_IDLE_RANKED_RAIL_NUMBERS`.
+ * First = today's default (`IdleQuaterniusHuman`, rail 26), then his rail 10,
+ * then his rail 17. Exactly three; no invented fourth.
+ */
+export const NORMAL_IDLE_RANKED_CLIP_IDS: readonly string[] =
+  NORMAL_IDLE_RANKED_RAIL_NUMBERS
+    .map((n) => idleRailClipIdAt(n))
+    .filter((id): id is string => Boolean(id));
+
+export type OwnerIdleRole =
+  | 'happy'
+  | 'normal-second'
+  | 'under-sea-only'
+  | 'normal-third'
+  | 'relaxed';
+
+export interface OwnerIdleRoleRow {
+  /** The number printed on the left rail. */
+  number: number;
+  role: OwnerIdleRole;
+  clipId: string;
+}
+
+/**
+ * The owner's number → role table, asserted by
+ * `tests/idle-owner-roles.test.ts`. Numbers are rail positions; changing the
+ * rail order must update this table (and the constants above) or the guard
+ * fails.
+ */
+export const OWNER_IDLE_ROLE_TABLE: readonly OwnerIdleRoleRow[] = [
+  { number: OWNER_HAPPY_IDLE_RAIL_NUMBER, role: 'happy', clipId: HAPPY_IDLE_CLIP_ID },
+  {
+    number: OWNER_NORMAL_IDLE_SECOND_RAIL_NUMBER,
+    role: 'normal-second',
+    clipId: committedRailClip(OWNER_NORMAL_IDLE_SECOND_RAIL_NUMBER, 'normal second'),
+  },
+  { number: OWNER_UNDERSEA_IDLE_RAIL_NUMBER, role: 'under-sea-only', clipId: UNDERSEA_IDLE_CLIP_ID },
+  {
+    number: OWNER_NORMAL_IDLE_THIRD_RAIL_NUMBER,
+    role: 'normal-third',
+    clipId: committedRailClip(OWNER_NORMAL_IDLE_THIRD_RAIL_NUMBER, 'normal third'),
+  },
+  { number: OWNER_RELAXED_IDLE_RAIL_NUMBER, role: 'relaxed', clipId: RELAXED_IDLE_CLIP_ID },
+] as const;
+
+/**
+ * Backgrounds that count as "under the sea" for rail 12.
+ *
+ * The catalogue has exactly one deep-sea scene: `abyss` (`bgAbyss` = 深海 /
+ * "Abyss", bubble particles). `pool` / `infinity` / `lagoon` / `beach` are
+ * surface water, so they do NOT qualify — the owner said "only at the under sea
+ * background". If he means a different scene, change THIS list, nothing else.
+ */
+export const UNDERSEA_BACKGROUND_IDS: readonly string[] = ['abyss'] as const;
+
+export function isUnderseaBackground(backgroundId: string | null | undefined): boolean {
+  if (!backgroundId) return false;
+  return UNDERSEA_BACKGROUND_IDS.includes(backgroundId);
+}
+
+/** A role clip is only selectable when it is a real, playable VRMA row. */
+function playableRoleClip(clipId: string | null | undefined): string | null {
+  if (!clipId) return null;
+  const lib = idleByClipId(clipId);
+  if (!lib || lib.retired || !lib.playable || !lib.vrmaUrl) return null;
+  return clipId;
+}
+
+/**
+ * First playable warm-up, in the owner's ranked order. `ranked` is injectable
+ * so one edited entry (or one test list) is provably enough to change the pick.
+ */
+export function pickRankedNormalIdle(
+  ranked: readonly string[] = NORMAL_IDLE_RANKED_CLIP_IDS,
+): string | null {
+  for (const clipId of ranked) {
+    const ok = playableRoleClip(clipId);
+    if (ok) return ok;
+  }
+  return null;
+}
+
+/** Rail 7 — her happy idle. */
+export function pickHappyIdle(): string | null {
+  return playableRoleClip(HAPPY_IDLE_CLIP_ID);
+}
+
+/** Rail 12 — only ever returned behind the under-sea background gate. */
+export function pickUnderseaIdle(): string | null {
+  return playableRoleClip(UNDERSEA_IDLE_CLIP_ID);
+}
+
+/** Rail 19 — the settled / relaxed ambient tail. */
+export function pickRelaxedIdle(): string | null {
+  return playableRoleClip(RELAXED_IDLE_CLIP_ID);
+}
+
+export { idleRailNumberFor };
