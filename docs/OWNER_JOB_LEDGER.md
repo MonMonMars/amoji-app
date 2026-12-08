@@ -2972,6 +2972,108 @@ This table is a regenerated index, not the record. The numbered rows below are p
   play the new scene. **Merged is not done** until a `ROW: J-067 … DEVICE: …` line exists in
   `docs/PHONE_SMOKE.md`.
 
+### J-068 — iPhone mic: the capture ladder was fighting the page's own audio session (`InvalidStateError`)
+
+- **Opened:** 2026-12-08
+- **Status:** shipped, awaiting phone
+- **Owner:** the pre-chat gate on iPhone Safari at `r2026-12-08.383`, rendered
+  **verbatim**, including its diagnostic line (quoted exactly as received):
+
+  ```
+  2 咪高峰（可選） 等你
+  撳「開咪高峰」——瀏覽器會問你一次。唔開都得，打字一樣得。
+  個咪開唔到。再撳一次就得——可以再試。
+  語音輸入開唔到——今次係一時失誤。撳「開咪高峰」再試，或者打字。
+  recorder-basic-mime · InvalidStateError
+  開咪高峰  今次係一時失誤，唔係封鎖。再撳一次。
+  ```
+
+- **What was wrong:** `recorder-basic-mime` is the LAST recorder rung and it asks for the most
+  permissive thing there is (`{ audio: true }`, no mime), so the ladder only printed it after
+  `recorder-plain` and `recorder-tuned` had failed too — i.e. **all three failed at the same
+  point, before any `MediaRecorder` existed**. `RecordingResult.captured` cannot become true
+  until `recorder.start()` returns, so `InvalidStateError` could only come from
+  `getUserMedia` itself, and it is the one name `classifyMicError` does not know (the gate fell
+  through to its catch-all `error` branch, 「今次係一時失誤」, which is why it read as a generic
+  failure). The cause was the page's **own audio session**: `lib/audio-output.ts`
+  (`ensureCompanionPlaybackRoute`) and `lib/voice-chat-focus.ts`
+  (`enterVoiceChatAudioSession`) wrote `navigator.audioSession.type = 'playback'` — added
+  deliberately so TTS would stop routing to the earpiece — and nothing put it back. WebKit
+  answers `getUserMedia` with exactly `InvalidStateError` in that category (w3c/audio-session#46:
+  *"descript sets its AudioSession type to `playback`, and as a result WebKit throws an
+  `InvalidStateError` exception … when descript calls `getUserMedia`"*). The gate's own sound
+  test ran first and left the sample sounding in that session, so every mic tap inherited it.
+  Two lesser defects hid in the same seam: iOS can resolve `getUserMedia` with a *ghost* stream
+  whose track is already `ended` for a beat after the previous capture released the device, and
+  rung 3 passed `new MediaRecorder(stream, {})` — an options object with no `mimeType`, which
+  bought nothing and made the rung look like a Safari workaround it never was.
+- **Changed:** new `apps/web/lib/audio-session.ts` is the ONE owner of
+  `navigator.audioSession.type`. `holdCaptureAudioSession(owner)` declares `play-and-record`
+  (id-keyed, ref-counted) and remembers the exact string it replaced;
+  `releaseCaptureAudioSession(hold)` puts that string back on every exit path;
+  `requestPlaybackAudioSession()` / `requestPlayAndRecordAudioSession()` are the only other
+  writers, and a playback request that arrives during a capture is **deferred** to the release
+  instead of moving the session out from under the recorder. `lib/voice-session.ts` takes the
+  hold inside `requestCaptureStream` — in the gesture task, **synchronously before**
+  `getUserMedia` — and releases it as the last step of `lease.release()`, so a refused request,
+  a cancel, a dead stream and a normal stop all restore it. `audio-output.ts` and
+  `voice-chat-focus.ts` now call the requests instead of assigning the type themselves.
+  `lib/mic-recorder.ts` gained `streamAudioState()` (a track is dead only when
+  `readyState === 'ended'` or missing entirely — `muted: true` is reported, not treated as
+  failure) and a liveness gate inside each rung: a dead stream is stopped, the device gets
+  `STREAM_DEAD_RETRY_MS` (200 ms) to settle, and the capture is re-requested **ONCE** before the
+  rung fails, so the ladder can no longer descend on a corpse. A cancel during that beat does
+  not reopen the microphone. The recorder is constructed with an options object **only** when
+  there is a real `mimeType`; `mime: 'empty-options'` / `mimeMode` were removed from
+  `lib/mic-engine.ts` (rung ids and order unchanged — `recorder-plain` with `{ audio: true }`
+  is still rung 1). `components/PreChatAudioGate.tsx` cuts its own sound-check sample
+  (`stopGateSampleForMic`, which retires the attempt, calls `stopSpeaking()` and arms the stop
+  mop) synchronously in the mic tap before `probeMicInput`, so the speaker is not sounding into
+  the microphone it is about to open; the Stop control and the mic tap now share that one cut.
+  `micLadderFor` is unchanged and was re-read to confirm a remembered winner only **reorders**
+  (`[winner, ...rest]`) and a failure always re-descends.
+- **Diagnostic kept and made actionable:** `data-mic-detail` still renders
+  `strategy-id · RawErrorName`; a capture-layer failure now appends the track state and, on a
+  platform with an Audio Session API, the session type — `DeadStream · track:ended,muted=true ·
+  session:play-and-record`, `InvalidStateError · session:playback`. The detail is composed
+  **before** `cleanup()` releases the lease (releasing restores the session, so a late read
+  would always say `playback`). `session:` is omitted on desktop Chrome, where the reading is
+  `unsupported` — that is a fact about the browser, not about the failure.
+- **Tests:** new `tests/mic-ios-audio-session.test.ts` (15) — the session handover sets
+  `play-and-record` in the same task as the request and restores `playback` / `auto` on release;
+  ref-counted overlapping holders; a mid-capture playback request is deferred and honoured on
+  release; a refused request still restores; a no-API platform is a quiet no-op; `streamAudioState`
+  (ended = dead, `muted` ≠ dead, missing `readyState` = live); the dead-stream retry stops the
+  corpse, waits, re-requests once, attaches exactly one recorder with **no** options object, and
+  leaves no second capture behind; the give-up path reports `DeadStream · track:… ·
+  session:play-and-record`; `cancel()` mid-recording stops the track and restores the session
+  with no result delivered; rung 3's shape. Rewritten expectations (none deleted):
+  `tests/mic-engine-ladder.test.ts` (rung 3 = one constructor arg), `tests/mic-recorder.test.ts`,
+  `tests/mic-engine-detail.test.tsx`, `tests/mic-engine-constraints.test.ts` (detail shape),
+  `tests/mic-auto-on-enter.test.ts` and `tests/voice-male-pitch-sink.test.ts` (they asserted the
+  raw `audioSession.type = 'playback'` assignment that is now a deferred request), and
+  `tests/pre-chat-audio-gate-stop.test.tsx` (the Stop contract is asserted on the one shared cut,
+  plus the new ordering: the cut runs before `probeMicInput`).
+- **Evidence:** `npx tsc --noEmit` = **exit 0**. Full `npm test -- --run` in the worktree =
+  **531 files, 4321 passed, 8 skipped, 0 failed**. `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision bumped to
+  **`r2026-12-08.385`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js` (three
+  literals identical).
+- **Ship state:** branch `cursor/mic-ios-audio-0340-0eac` in its own worktree
+  `D:/amoji-wt-iosaudio` (own install, no junctioned `node_modules`), rebased onto `origin/main`
+  @ `b69d4573` (`r2026-12-08.384`), shipping as **`.385`** by pull request (`main` is protected).
+- **Remains:** owner phone check (real iPhone, Safari): (1) open the gate and tap **開咪高峰**
+  once — the iOS sheet must appear once and the card must say the mic is on; if it still fails,
+  the dim line under it is now `RawError · track:… · session:…` and that text is the next
+  diagnosis (a `session:playback` there would mean a writer still bypasses
+  `lib/audio-session.ts`); (2) tap **Test my sound**, let it play, and tap **開咪高峰 while it
+  is still playing** — the sample must cut and the mic must open; (3) enter chat, tap the hero
+  mic and talk — her voice and the mic must both work; (4) turn the mic off mid-recording, then
+  on again — it must recover. **Merged is not done** until a `ROW: J-068 … DEVICE: …` line
+  exists in `docs/PHONE_SMOKE.md`. Cannot be verified from this machine: there is no iOS device
+  or Safari here, so no claim is made that the phone works — only that the mechanism WebKit
+  documents as the cause is now handled and that the next failure names its layer.
+
 ---
 
 | Date (HKT) | Change |
@@ -3005,3 +3107,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | Appended `J-065` — the owner's own instruction ("rewrite the program rather than fix the old program for weeks … keep this in record") applied to the voice session. New `lib/voice-session.ts` is the single capture owner (one lease, one `getUserMedia`, one `SpeechRecognition` constructor, a guard that throws in dev/test and degrades to "busy" in production); `mic-preflight`, `listen`, `mic-recorder` and `vad` all route through it; the gate no longer grabs the mic on the sample tap; Apple self-tests record → `/stt`; the chat room's recognizer is the one capture client (concurrent VAD and its 2 MB preload removed); `audio-capture` now reads BUSY, not "no device". Rebased onto `origin/main` 10f179b1 and shipped as `r2026-12-08.382` (main's `.381` Cantonese/poke round kept intact); the row was authored as `J-061` and renumbered to `J-065` after main claimed `J-061`–`J-064`. New tests `mic-exclusive-capture` (8), `mic-gate-apple-no-sample-tap` (5), `mic-apple-recorder-route` (9); five older mic tests' expectations rewritten where they encoded the old double capture (documented in the row, none deleted). |
 | 2026-12-08 | Appended `J-066` — the 24-hour rewrite applied to the microphone INPUT PATH (Bible rule 16, second rewrite of this seam). New `lib/mic-engine.ts` is one capture-strategy ladder: `recorder-plain` (`{ audio: true }`, no mime) FIRST because the tuned `echoCancellation`/`noiseSuppression`/`autoGainControl` toggles are the `OverconstrainedError` suspect on iOS (`playAndRecord`, Bluetooth) and `.382` asked for all three first, then `recorder-tuned`, `recorder-basic-mime` (`{}`), and on the recognizer family `recognizer-direct` → `recognizer-direct-unsupported-guard` (1.5 s attach watchdog); families never cross mid-run. Winner remembered under `amoji.micStrategy.v1` (older keys purged), tried first, and a failure always re-descends. `voice-session.ts` REUSED (one lease per rung, released before the next rung starts in a fresh task); `probeSpeechWithRecorder` DELETED, not left as a second lifecycle. Both entry points now render the raw detail (`recorder-plain · NotReadableError`, `data-mic-detail` + 10 px dim text) on failure only, absent on success. New tests `mic-engine-ladder` (9), `mic-engine-constraints` (6), `mic-engine-detail` (8); nine older suites re-pointed at the engine call sites and `mic-apple-recorder-route` rewritten off the deleted helper — no test deleted. Ships as `r2026-12-08.383`. |
 | 2026-12-08 | Appended `J-067` (background-sound restore round, audit finds D1/D3 + the cheap D2/D4). **D1:** `lib/sfx.ts` remembers the requested backdrop (`wantedScene`) on every `ambientStart`, the mute listener now tears the bed down without forgetting it, and unmute rebuilds it with that id (`restoreAmbientAfterMute`); `lib/master-mute.ts` records the media that was actually PLAYING before `pause()` and resumes exactly those inside the unmute gesture. **D3:** the ambient bed now reads `bgmVol` (it read `sfxVol`), `applySfxLevel` is gone in favour of `applyAmbientBgmLevel`, the SFX slider only persists, and the two slider labels were renamed in en/yue/zh/ja. **Defaults unchanged: 0.8 linear, the `J-026` bed level.** **D2:** `applyAmbientMute` cancels scheduled values, so a duck during the 2.5 s fade-in sticks. **D4:** opening Settings holds the bed (`holdAmbientForSettings`), so a backdrop tapped in the sheet cannot start sound underneath it; closing releases the hold before any guard and starts the newest id. `J-026` got a dated correction note **only** (the row already recorded 0.2 / −15 dB; the audit premise was stale) and was not rewritten. New tests `bgm-restore-after-unmute` (3), `bgm-slider-controls-ambient` (5), `bgm-mute-media-resume` (3), `bgm-settings-open-silent` (3); three older expectations rewritten where they encoded the cross-wiring (`bgm-duck-balance` applySfxLevel case, `settings-volume-slider-a11y` import/route assertions) plus widened `audio-silence` mocks. Revision `r2026-12-08.384` in all three stamps. Rebasing onto `0f3526fa` (mic capture ladder) kept that row intact; this one was authored as `J-066`/`.383` and renumbered because main claimed both. |
+| 2026-12-08 | Appended `J-068` — the iPhone mic failure read `recorder-basic-mime · InvalidStateError` on the real phone, which is the LAST recorder rung with the most permissive request there is: all three rungs had failed before a `MediaRecorder` existed, so `getUserMedia` itself was refused. The page had declared `navigator.audioSession.type = 'playback'` (to keep TTS off the earpiece) and never put it back; WebKit answers capture in that category with exactly `InvalidStateError` (w3c/audio-session#46). New `lib/audio-session.ts` owns that type: `requestCaptureStream` holds `play-and-record` before `getUserMedia` and releases it as the last step of `lease.release()`, mid-capture playback requests are deferred, and the original value is restored on every exit path. `mic-recorder.ts` rejects a ghost `ended` track, waits 200 ms and re-requests once; rung 3 no longer passes `{}`; the gate cuts its own sample synchronously before opening the mic; failure lines now carry `track:` and `session:`. `micLadderFor` re-read: a remembered winner only reorders. New `mic-ios-audio-session` (15); six older suites' expectations updated where they pinned the old raw assignment or the `{}` rung, none deleted. `tsc` exit 0, full suite **531 files / 4321 passed / 8 skipped / 0 failed**, hygiene ok. Ships as `r2026-12-08.385`; the phone is still unverified from here. |

@@ -60,6 +60,11 @@ import {
   readAudioEnv,
   type AudioCapability,
 } from './audio-capability';
+import {
+  holdCaptureAudioSession,
+  releaseCaptureAudioSession,
+  type AudioSessionHold,
+} from './audio-session';
 
 export type CaptureKind =
   /** a short permission / device probe: open, look, stop */
@@ -93,6 +98,25 @@ export const CAPTURE_CONFLICT = 'voice-session: capture already live';
 
 let activeCapture: { id: number; kind: CaptureKind; owner: string } | null = null;
 let captureSeq = 0;
+
+/**
+ * The audio session hold taken for each capture lease (iOS only; a null entry
+ * on a platform without the Audio Session API). Keyed by lease id so a stale
+ * lease can never release a newer capture's hold.
+ */
+const sessionHolds = new Map<number, AudioSessionHold | null>();
+
+function holdSessionForLease(lease: CaptureLease): void {
+  if (sessionHolds.has(lease.id)) return;
+  sessionHolds.set(lease.id, holdCaptureAudioSession(`voice-session:${lease.kind}`));
+}
+
+function releaseSessionForLease(id: number): void {
+  if (!sessionHolds.has(id)) return;
+  const hold = sessionHolds.get(id) ?? null;
+  sessionHolds.delete(id);
+  releaseCaptureAudioSession(hold);
+}
 
 /**
  * Dev / test: a second capture must fail the build or the test, not be
@@ -142,6 +166,10 @@ export function beginCapture(kind: CaptureKind, owner: string): CaptureLease | n
       if (lease.released) return;
       lease.released = true;
       if (activeCapture?.id === id) activeCapture = null;
+      // Give the AUDIO SESSION back last, exactly like the device itself: the
+      // callers stop their tracks before releasing, so the type can only be
+      // restored once nothing is capturing any more.
+      releaseSessionForLease(id);
     },
   };
   return lease;
@@ -218,6 +246,11 @@ export function requestCaptureStream(
   constraints: MediaStreamConstraints = MIC_PLAIN_CONSTRAINTS,
 ): Promise<MediaStream> {
   assertLiveLease(lease, lease.kind);
+  // THE iOS audio-session handover, in the gesture task, before `getUserMedia`:
+  // a page that has declared `playback` gets `InvalidStateError` from
+  // `getUserMedia` itself (w3c/audio-session#46), and no recorder shape can
+  // recover from that. See `lib/audio-session.ts`.
+  holdSessionForLease(lease);
   const md = (typeof navigator !== 'undefined' ? navigator : null) as
     | { mediaDevices?: { getUserMedia?: (c?: MediaStreamConstraints) => Promise<MediaStream> } }
     | null;

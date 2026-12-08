@@ -61,9 +61,11 @@ function memoryStore(): MicStorage & { raw(): Map<string, string> } {
  */
 function makeEnv(
   refuse: (opts?: MediaRecorderOptions) => boolean = () => false,
-  opts: { refuseTuned?: boolean } = {},
+  opts: { refuseTuned?: boolean; refuseRequest?: (n: number) => Error | null } = {},
 ) {
   const constructions: (MediaRecorderOptions | undefined)[] = [];
+  /** How many arguments each `new MediaRecorder(...)` was given. */
+  const constructionArgs: number[] = [];
   const requests: MediaStreamConstraints[] = [];
   const streams: { stop: ReturnType<typeof vi.fn> }[] = [];
   /** How many previously granted streams were still open when a request began. */
@@ -79,9 +81,10 @@ function makeEnv(
     ondataavailable: ((e: { data: Blob }) => void) | null = null;
     onstop: (() => void) | null = null;
     onerror: (() => void) | null = null;
-    constructor(_stream: unknown, recorderOpts?: MediaRecorderOptions) {
-      constructions.push(recorderOpts);
-      if (refuse(recorderOpts) || (opts.refuseTuned && tunedOnWire)) {
+    constructor(_stream: unknown, ...rest: (MediaRecorderOptions | undefined)[]) {
+      constructions.push(rest[0]);
+      constructionArgs.push(rest.length + 1);
+      if (refuse(rest[0]) || (opts.refuseTuned && tunedOnWire)) {
         const err = new Error('refused');
         err.name = 'NotSupportedError';
         throw err;
@@ -97,6 +100,8 @@ function makeEnv(
 
   const getUserMedia = vi.fn(async (constraints: MediaStreamConstraints) => {
     requests.push(constraints);
+    const refusal = opts.refuseRequest?.(requests.length);
+    if (refusal) throw refusal;
     openAtRequest.push(openCount());
     const audio = constraints.audio;
     tunedOnWire = Boolean(audio && typeof audio === 'object' && audio.echoCancellation);
@@ -109,7 +114,7 @@ function makeEnv(
   vi.stubGlobal('window', { MediaRecorder: FakeRecorder });
   // No endpointer: the max timer ends each rung, which is all this test needs.
   vi.stubGlobal('AudioContext', undefined);
-  return { constructions, requests, openAtRequest, getUserMedia, streams };
+  return { constructions, constructionArgs, requests, openAtRequest, getUserMedia, streams };
 }
 
 const run = (storage: MicStorage | null, onAttempt?: (id: MicStrategyId) => void) =>
@@ -166,10 +171,19 @@ describe('the ladder is a contract', () => {
 });
 
 describe('the ladder descends in order and stops at the first winner', () => {
-  it('plain → tuned → basic-mime, asking for exactly what each rung says', async () => {
-    // Refuse the no-options shape (rung 1) and the explicit mime (rung 2),
-    // accept an EMPTY options object (rung 3): the "isTypeSupported lies" case.
-    const env = makeEnv((opts) => opts === undefined || Boolean(opts.mimeType));
+  it('plain → tuned → bare, asking for exactly what each rung says', async () => {
+    // The first two REQUESTS fail before any recorder exists (a transient
+    // device refusal); the third opens. Rung 3 is the bare retry: no options
+    // object at all — `{}` was never the fix (`.383` failed inside
+    // getUserMedia, before a MediaRecorder existed).
+    const env = makeEnv(() => false, {
+      refuseRequest: (n) => {
+        if (n > 2) return null;
+        const err = new Error('refused');
+        err.name = 'NotSupportedError';
+        return err;
+      },
+    });
     const store = memoryStore();
     const outcome = await run(store);
 
@@ -188,15 +202,10 @@ describe('the ladder descends in order and stops at the first winner', () => {
       { audio: MIC_AUDIO_CONSTRAINTS },
       { audio: true },
     ]);
-    // Constructor shapes: rung 1 no options (twice — one retry with the browser
-    // default), rung 2 the platform mime then a bare retry, rung 3 `{}`.
-    expect(env.constructions).toEqual([
-      undefined,
-      undefined,
-      { mimeType: APPLE_CAP.recorderMime },
-      undefined,
-      {},
-    ]);
+    // Constructor shape: only the winning rung built one, and it was given
+    // ONE argument — no `{}`, no `undefined` options object.
+    expect(env.constructions).toEqual([undefined]);
+    expect(env.constructionArgs).toEqual([1]);
 
     // The winner is remembered for the next session.
     expect(store.getItem(MIC_STRATEGY_KEY)).toBe('recorder-basic-mime');
@@ -220,7 +229,9 @@ describe('the ladder descends in order and stops at the first winner', () => {
 
     expect(outcome.strategy).toBe('recorder-basic-mime');
     expect(seen).toEqual(['recorder-basic-mime']);
-    expect(env.constructions).toEqual([{}]);
+    // One argument: a remembered bare rung must not invent an options object.
+    expect(env.constructions).toEqual([undefined]);
+    expect(env.constructionArgs).toEqual([1]);
   });
 
   it('a remembered winner that fails RE-DESCENDS and rewrites the winner', async () => {
@@ -289,7 +300,9 @@ describe('one capture client at a time', () => {
     expect(outcome.captured).toBe(false);
     expect(outcome.error).toBe('busy');
     // Every rung failed BEFORE audio existed, so a retry was legal — but the
-    // run ends with the reason, not with a fabricated "listening".
+    // run ends with the reason, not with a fabricated "listening". The suffix
+    // is the new evidence: which audio session the rung was run under (this
+    // stub has no `navigator.audioSession`, i.e. PC Chrome).
     expect(outcome.detail).toBe('recorder-basic-mime · NotReadableError');
   });
 });

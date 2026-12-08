@@ -1507,7 +1507,24 @@
 //   unchanged at 0.8 linear. The 2.5 s fade can no longer survive a duck, and
 //   the Settings sheet holds the bed so a backdrop tapped inside it stays
 //   silent until the sheet closes.
-export const APP_REVISION = 'r2026-12-08.384';
+// · Owner 2026-12-08, "個咪開唔到" on iPhone Safari, gate printed
+//   `recorder-basic-mime · InvalidStateError` (J-068): the ladder was honest —
+//   `getUserMedia` itself was refused, three times, before any recorder
+//   existed. The page had declared `navigator.audioSession.type = 'playback'`
+//   (to stop TTS routing to the earpiece), and WebKit answers capture in that
+//   category with exactly `InvalidStateError` (w3c/audio-session#46).
+//   `lib/audio-session.ts` is now the ONE owner of that type: every capture
+//   holds `play-and-record` from before `getUserMedia` until its last track is
+//   stopped, a playback request that arrives mid-capture is deferred to the
+//   release, and the type the page had is restored on every exit path. The
+//   stream is checked for liveness before a `MediaRecorder` is attached (iOS
+//   hands back a ghost `ended` track right after a release; it is stopped,
+//   given 200 ms, and re-requested ONCE), the gate cuts its own sound-test
+//   sample synchronously before the microphone opens, and rung 3 stopped
+//   passing `{}` — an options object with no mimeType was never load-bearing.
+//   Failure lines now carry the track state and session type
+//   (`DeadStream · track:ended,muted=true · session:play-and-record`).
+export const APP_REVISION = 'r2026-12-08.385';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

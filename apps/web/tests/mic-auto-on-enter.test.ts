@@ -73,12 +73,19 @@ describe('chat mic auto-on + external audio duck', () => {
   it('routes companion TTS through playback while mic keeps play-and-record', () => {
     const focus = read('lib/voice-chat-focus.ts');
     expect(focus).toContain('markMicCommsRoutingLatch');
-    expect(focus).toContain("play-and-record");
     expect(focus).toContain('isAppleTouchDevice');
-    expect(focus).toContain("audioSession.type = 'playback'");
     expect(focus).toContain('companionPlaybackSession');
     expect(focus).toContain('pauseForeignPageMedia');
     expect(focus).toContain('bindVoiceChatFocusLifecycle');
+    // The session type is written through ONE owner since `.385`: an iPhone
+    // whose page declared `playback` gets `InvalidStateError` from
+    // getUserMedia (w3c/audio-session#46), so no module may set the type
+    // directly any more. Playback is still requested here; the guard defers it
+    // while a capture is live.
+    expect(focus).toContain('requestPlaybackAudioSession()');
+    expect(focus).toContain('requestPlayAndRecordAudioSession()');
+    expect(focus).not.toContain('audioSession.type =');
+    expect(read('lib/audio-session.ts')).toContain("writeAudioSessionType('play-and-record')");
     expect(read('lib/voice.ts')).toContain('duckExternalAudioForCompanion');
     expect(read('lib/voice.ts')).toContain('primeDefaultSpeakerBeforeSynth');
   });
