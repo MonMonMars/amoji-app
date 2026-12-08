@@ -25,6 +25,19 @@
  * NOTHING here decodes, guesses or invents speech. A recording that produces
  * no words is reported as `empty`, and a service that does not answer as
  * `service` — the room says which.
+ *
+ * `.386` — THE RECORDER MUST PROVE IT IS RECORDING.
+ * --------------------------------------------------
+ * The owner's `.385` phone printed `recorder-plain · watchdog` after 22 s.
+ * `getUserMedia` had resolved, the liveness gate had passed, `start()` had not
+ * thrown — and the recorder still settled at `inactive` without ever entering
+ * `recording` (iOS hands back a "ghost" stream that is live for one instant).
+ * Two lies followed: `stopAndTranscribe` returned without settling when it saw
+ * an inactive recorder, and the engine had already set `captured = true` from
+ * the phase string alone. Now the recorder is OBSERVED in `recording` with a
+ * live, unmuted track inside a settle window, `onCaptured` is the only thing
+ * that may mean "we have audio", the track is watched for `ended`/`mute`, and
+ * `stop()` always settles.
  */
 
 import { createDefaultAudioContext } from './audio-output';
@@ -205,6 +218,39 @@ export const RECORDER_MAX_MS = 20_000;
 /** Below this RMS the microphone is hearing room tone, not a voice. */
 export const RECORDER_SILENCE_RMS = 0.012;
 
+/**
+ * THE SETTLE WINDOW (`.386`).
+ *
+ * `recorder.start()` returning is NOT proof that a recording exists. On iOS a
+ * "ghost" stream can pass the liveness gate (the track still says
+ * `readyState === 'live'` at that instant), accept a `MediaRecorder`, accept
+ * `start()` — and then settle at `state === 'inactive'` without ever entering
+ * `'recording'`. `.385`'s phone reported `recorder-plain · watchdog` after 22 s
+ * for exactly that: the max timer fired, saw an inactive recorder, and
+ * returned without settling (the turn was then unwakeable, and `captured` had
+ * already lied).
+ *
+ * So within this window the recorder must be OBSERVED in `recording` with a
+ * live, unmuted track. Anything else abandons the rung immediately instead of
+ * waiting out the turn.
+ */
+export const RECORDER_SETTLE_MS = 400;
+
+/**
+ * The timeslice given to `recorder.start()`. A bare `start()` lets WebKit
+ * buffer the whole turn, so a track that dies mid-turn loses the audio; a
+ * one-second timeslice flushes `dataavailable` regularly and keeps `onstop`
+ * carrying data. The chunks are still concatenated in one `Blob`.
+ */
+export const RECORDER_TIMESLICE_MS = 1_000;
+
+/**
+ * How long a `muted` track must stay muted before it counts as dead. WebKit
+ * mutes for a beat while the audio session activates, so a bare `mute` event
+ * is not a failure — a mute that outlives this window is.
+ */
+export const RECORDER_MUTE_GRACE_MS = 600;
+
 /** Root-mean-square of a normalised sample buffer (pure; used by the loop). */
 export function rmsLevel(samples: Float32Array | ArrayLike<number>): number {
   const n = samples.length;
@@ -235,6 +281,13 @@ export interface RecordingHandle {
   stop(): void;
   /** drop the session without transcribing (tap-off / unmount) */
   cancel(): void;
+  /**
+   * Diagnostics ONLY: the `MediaRecorder` state observed right now
+   * (`recording`, `paused`, `inactive`, or `no-recorder`). The engine's
+   * watchdog suffixes it (`watchdog:inactive`) so a future phone report names
+   * what the recorder was doing when the turn gave up.
+   */
+  diagnostic?(): string;
 }
 
 export interface StartRecordingOptions {
@@ -251,6 +304,14 @@ export interface StartRecordingOptions {
   onResult: (result: RecordingResult) => void;
   /** every lifecycle transition, so the orb can stay truthful */
   onState?: (state: RecorderState) => void;
+  /**
+   * Fired ONCE, and only after the recorder has been OBSERVED in `recording`
+   * while its track was still live and unmuted (the settle window). This —
+   * never a phase string — is what "we truly have audio" means upstream: a
+   * rung that never reached `recording` must be allowed to descend, and a
+   * phase that merely says `recording` is not evidence.
+   */
+  onCaptured?: () => void;
   /** injectable for tests */
   transcribe?: (blob: Blob, lang: string) => Promise<SttResult>;
   maxMs?: number;
@@ -276,6 +337,21 @@ export interface StreamAudioState {
   label: string;
 }
 
+/** The audio track behind a stream, or null when it carries none. */
+export function audioTrackOf(
+  stream: MediaStream | null | undefined,
+): MediaStreamTrack | null {
+  if (!stream) return null;
+  try {
+    const tracks = typeof stream.getAudioTracks === 'function'
+      ? stream.getAudioTracks()
+      : stream.getTracks();
+    return tracks[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Is this stream able to carry a recording right now?
  *
@@ -290,15 +366,7 @@ export interface StreamAudioState {
  */
 export function streamAudioState(stream: MediaStream | null | undefined): StreamAudioState {
   if (!stream) return { live: false, label: 'none' };
-  let tracks: MediaStreamTrack[] = [];
-  try {
-    tracks = typeof stream.getAudioTracks === 'function'
-      ? stream.getAudioTracks()
-      : stream.getTracks();
-  } catch {
-    tracks = [];
-  }
-  const track = tracks[0];
+  const track = audioTrackOf(stream);
   if (!track) return { live: false, label: 'no-audio-track' };
   const ready = (track as { readyState?: string }).readyState;
   const muted = Boolean((track as { muted?: boolean }).muted);
@@ -374,6 +442,17 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
   let cancelled = false;
   let finished = false;
   let mime = opts.mime;
+  /** The settle window: the recorder must PROVE it is recording inside it. */
+  let verifyTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The beat the device gets after its stream was stopped, before we settle. */
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
+  /** A `mute` event that outlives the grace window is a dead track. */
+  let muteGraceTimer: ReturnType<typeof setTimeout> | undefined;
+  let watchedTrack: MediaStreamTrack | null = null;
+  /** `stop()` was issued; `onstop` now owns the outcome. */
+  let stopRequested = false;
+  /** `onCaptured` has fired — the recorder was seen recording for real. */
+  let capturedConfirmed = false;
 
   const setState = (next: RecorderState) => {
     state = next;
@@ -385,13 +464,34 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
     return next;
   };
 
-  const cleanup = () => {
+  const clearTurnTimers = () => {
     if (pollTimer) { clearInterval(pollTimer); pollTimer = undefined; }
     if (maxTimer) { clearTimeout(maxTimer); maxTimer = undefined; }
+    if (verifyTimer) { clearTimeout(verifyTimer); verifyTimer = undefined; }
+    if (settleTimer) { clearTimeout(settleTimer); settleTimer = undefined; }
+  };
+
+  /**
+   * Detach BEFORE any teardown: our own `track.stop()` must never look like
+   * the platform ending the turn.
+   */
+  const detachTrackWatch = () => {
+    if (muteGraceTimer) { clearTimeout(muteGraceTimer); muteGraceTimer = undefined; }
+    const track = watchedTrack;
+    watchedTrack = null;
+    if (!track || typeof track.removeEventListener !== 'function') return;
+    try { track.removeEventListener('ended', onTrackEnded); } catch { /* ignore */ }
+    try { track.removeEventListener('mute', onTrackMuted); } catch { /* ignore */ }
+    try { track.removeEventListener('unmute', onTrackUnmuted); } catch { /* ignore */ }
+  };
+
+  const cleanup = () => {
+    clearTurnTimers();
     if (levels) levels = null;
     try { source?.disconnect(); } catch { /* already gone */ }
     source = null;
     analyser = null;
+    detachTrackWatch();
     stopStreamTracks(stream);
     stream = null;
     recorder = null;
@@ -406,13 +506,131 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
     try { opts.onResult(result); } catch { /* caller's problem, not ours */ }
   };
 
+  /**
+   * Abandon this rung WITHOUT producing a recording.
+   *
+   * Order matters. The track watch goes first, then the recorder's own
+   * callbacks are silenced: stopping a track can make WebKit fire `onstop`
+   * with an empty blob, and that would be reported as `empty` — read upstream
+   * as "the room was quiet" and, for a probe, as a PASS. Then the stream is
+   * stopped, the device gets `STREAM_DEAD_RETRY_MS` to come back (the same
+   * beat the dead-stream retry uses), and only then does the rung settle so
+   * the ladder can descend.
+   */
+  const abandon = (detail: string) => {
+    if (finished || cancelled) return;
+    detachTrackWatch();
+    clearTurnTimers();
+    const rec = recorder;
+    if (rec) {
+      try {
+        rec.onstop = null;
+        rec.ondataavailable = null;
+        rec.onerror = null;
+      } catch { /* a recorder we cannot silence is still abandoned */ }
+    }
+    stopStreamTracks(stream);
+    settleTimer = setTimeout(() => {
+      settleTimer = undefined;
+      finish({ error: 'error', detail });
+    }, STREAM_DEAD_RETRY_MS);
+  };
+
+  /**
+   * The track IS the device. A recorder can look healthy while the track
+   * behind it is gone, so the track is watched directly. `ended` settles at
+   * once; a `mute` settles only after `RECORDER_MUTE_GRACE_MS`, because WebKit
+   * mutes for a beat while the audio session activates.
+   */
+  const settleTrackDeath = (detail: string) => {
+    if (finished || cancelled) return;
+    detachTrackWatch();
+    clearTurnTimers();
+    const rec = recorder;
+    if (rec) {
+      try { rec.onstop = null; rec.ondataavailable = null; } catch { /* ignore */ }
+    }
+    try { if (rec && rec.state !== 'inactive') rec.stop(); } catch { /* ignore */ }
+    finish({ error: 'error', detail });
+  };
+
+  const onTrackEnded = () => settleTrackDeath('track-ended');
+  const onTrackMuted = () => {
+    if (muteGraceTimer || finished || cancelled) return;
+    muteGraceTimer = setTimeout(() => {
+      muteGraceTimer = undefined;
+      settleTrackDeath('track-muted');
+    }, RECORDER_MUTE_GRACE_MS);
+  };
+  const onTrackUnmuted = () => {
+    if (muteGraceTimer) { clearTimeout(muteGraceTimer); muteGraceTimer = undefined; }
+  };
+
+  const watchTrack = (granted: MediaStream) => {
+    const track = audioTrackOf(granted);
+    if (!track || typeof track.addEventListener !== 'function') return;
+    watchedTrack = track;
+    try { track.addEventListener('ended', onTrackEnded); } catch { /* ignore */ }
+    try { track.addEventListener('mute', onTrackMuted); } catch { /* ignore */ }
+    try { track.addEventListener('unmute', onTrackUnmuted); } catch { /* ignore */ }
+  };
+
+  /**
+   * The settle window closes: did a recording actually open?
+   *
+   * This is the check that turns `.385`'s 22-second `watchdog` into a named
+   * rung failure at ~0.4 s. `recorder.start()` returning, and the phase
+   * machine saying `recording`, are both requests — neither is evidence.
+   * Only `recorder.state === 'recording'` with a live, unmuted track is.
+   */
+  const verifyRecording = () => {
+    verifyTimer = undefined;
+    if (finished || cancelled || stopRequested) return;
+    const recState = recorder?.state ?? 'inactive';
+    const trackMuted = Boolean((watchedTrack as { muted?: boolean } | null)?.muted);
+    const trackState = streamAudioState(stream);
+    if (recState === 'recording' && trackState.live && !trackMuted) {
+      if (capturedConfirmed) return;
+      capturedConfirmed = true;
+      try { opts.onCaptured?.(); } catch { /* diagnostics must not break capture */ }
+      return;
+    }
+    // Not recording. Do not wait for the turn: name it, give the device back,
+    // and let the ladder try the next rung.
+    abandon(captureDetail(`never-recording:${recState}`, trackState.label));
+  };
+
+  /**
+   * Stop and transcribe — and ALWAYS SETTLE.
+   *
+   * `.385`'s phone printed `recorder-plain · watchdog` after 22 s because this
+   * function returned without ever calling `finish()` whenever the recorder
+   * was already `inactive` (the iOS ghost stream, or a recorder that never
+   * opened). No `onstop` was coming, so the turn was unwakeable and only the
+   * engine's watchdog could end it — with a detail that named nothing.
+   */
   const stopAndTranscribe = () => {
     if (finished || cancelled) { cleanup(); return; }
-    if (!recorder || recorder.state === 'inactive') { cleanup(); return; }
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = undefined; }
-    if (maxTimer) { clearTimeout(maxTimer); maxTimer = undefined; }
+    if (stopRequested) return; // `onstop` owns the outcome from here
+    clearTurnTimers();
+    const rec = recorder;
+    if (!rec) {
+      finish({ error: 'no-recorder', detail: 'stop-without-recorder' });
+      return;
+    }
+    if (rec.state === 'inactive') {
+      // No `onstop` will ever fire for an inactive recorder. Say exactly that.
+      finish({ error: 'error', detail: 'inactive-no-data' });
+      return;
+    }
+    stopRequested = true;
+    // The phase machine only knows `recording → uploading`. A stop that lands
+    // before the settle window closed is still a live recorder, so name that
+    // truthfully first (the engine's `captured` no longer reads the phase).
+    if (state.phase !== 'recording') dispatch({ type: 'live' });
     dispatch({ type: 'stop' });
-    try { recorder.stop(); } catch (thrown) {
+    try { rec.stop(); } catch (thrown) {
+      stopRequested = false;
       finish({ error: 'error', detail: captureDetail(errorName(thrown) || 'MediaRecorder.stop') });
     }
   };
@@ -467,6 +685,9 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
         return;
       }
       stream = granted;
+      // Watch the track from the moment it exists: a track that dies during
+      // construction or the settle window is a capture failure, not a turn.
+      watchTrack(granted);
       // An options object is passed ONLY when there is a real mimeType for it:
       // `new MediaRecorder(stream, {})` buys nothing, and the Safari shape that
       // needed it never actually existed (the `.383` failure was `getUserMedia`
@@ -501,6 +722,13 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
         finish({ error: 'error', detail: captureDetail(raw, streamAudioState(granted).label) });
       };
       recorder.onstop = () => {
+        // From here the outcome belongs to `onstop`; the settle window must
+        // never fire an `abandon` over a transcription that is in flight.
+        stopRequested = true;
+        clearTurnTimers();
+        // A recorder that stopped on its own (the timeslice made this more
+        // likely) is still an upload, so the orb is not left saying recording.
+        if (state.phase === 'recording') dispatch({ type: 'stop' });
         if (cancelled) { cleanup(); return; }
         const type = mime || chunks[0]?.type || 'audio/mp4';
         const blob = new Blob(chunks, { type });
@@ -528,16 +756,26 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
       };
 
       try {
-        recorder.start();
-      } catch (thrown) {
-        finish({
-          error: 'no-recorder',
-          detail: captureDetail(
-            errorName(thrown) || 'MediaRecorder.start',
-            streamAudioState(granted).label,
-          ),
-        });
-        return;
+        // A TIMESLICE, not a bare start: WebKit otherwise buffers the whole
+        // turn and a track that dies mid-recording takes every byte with it.
+        // A one-second slice flushes `dataavailable` as it goes, so `onstop`
+        // still carries the audio that was captured.
+        recorder.start(RECORDER_TIMESLICE_MS);
+      } catch {
+        // An old WebKit that refuses the timeslice still records bare; only a
+        // second failure is a recorder we cannot use.
+        try {
+          recorder.start();
+        } catch (thrown) {
+          finish({
+            error: 'no-recorder',
+            detail: captureDetail(
+              errorName(thrown) || 'MediaRecorder.start',
+              streamAudioState(granted).label,
+            ),
+          });
+          return;
+        }
       }
       dispatch({ type: 'live' });
 
@@ -545,6 +783,9 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
       const maxMs = opts.maxMs ?? RECORDER_MAX_MS;
       const silenceMs = opts.silenceMs ?? RECORDER_SILENCE_MS;
       maxTimer = setTimeout(stopAndTranscribe, maxMs);
+      // The settle window: the phase above is what we ASKED for; this is the
+      // proof. It runs no later than the turn's own ceiling.
+      verifyTimer = setTimeout(verifyRecording, Math.min(RECORDER_SETTLE_MS, maxMs));
       try {
         // The SHARED context, not a fresh one: a new AudioContext created in a
         // promise continuation is `suspended` (not a gesture task), and a
@@ -607,6 +848,8 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
 
   return {
     stop: stopAndTranscribe,
+    /** Diagnostics only — read by the engine's watchdog before it gives up. */
+    diagnostic: () => recorder?.state ?? 'no-recorder',
     cancel: () => {
       cancelled = true;
       if (recorder && recorder.state !== 'inactive') {

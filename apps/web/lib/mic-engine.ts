@@ -292,10 +292,13 @@ export function forgetStrategy(storage: MicStorage | null = micStorage()): void 
 export interface MicAttempt {
   strategy: MicStrategyId;
   /**
-   * True once the microphone really opened (the recorder reached `recording`,
-   * or the recognizer attached). A failure with `captured: false` is a capture
-   * failure and may descend; a failure with `captured: true` happened AFTER
-   * audio existed, and re-recording would be a different request, not a retry.
+   * True once the microphone really opened: the recorder was OBSERVED in
+   * `recording` with a live, unmuted track (`onCaptured`), or the recognizer
+   * attached. Never derived from a phase string — `.385`'s phone said
+   * `captured: true` while nothing had ever been recorded, so the ladder never
+   * descended. A failure with `captured: false` is a capture failure and may
+   * descend; a failure with `captured: true` happened AFTER audio existed, and
+   * re-recording would be a different request, not a retry.
    */
   captured: boolean;
   ok: boolean;
@@ -477,9 +480,9 @@ function runRecorderProbe(
         constraints: strategy.constraints,
         maxMs,
         transcribe: opts.transcribe,
-        onState: (state) => {
-          if (state.phase === 'recording') captured = true;
-        },
+        // `captured` means "audio truly exists", so it is set by the recorder
+        // once it has PROVEN it is recording — never by the phase string.
+        onCaptured: () => { captured = true; },
         onResult,
       });
     } catch (thrown) {
@@ -511,6 +514,9 @@ function runRecorderProbe(
     // must still settle and free the device for the next one.
     watchdog = setTimeout(() => {
       if (settled) return;
+      // Snapshot BEFORE stopping: `stop()` now settles an abandoned turn
+      // synchronously with a better detail, and that result must win.
+      const observed = handle?.diagnostic?.() ?? 'unknown';
       try { handle?.stop(); } catch { /* ignore */ }
       done({
         strategy: strategy.id,
@@ -518,7 +524,10 @@ function runRecorderProbe(
         ok: false,
         text: '',
         error: 'error',
-        detail: 'watchdog',
+        // `.385` reported a bare `watchdog`, which named nothing. The observed
+        // recorder state (`watchdog:inactive` / `watchdog:recording`) is the
+        // evidence that makes the next phone report actionable.
+        detail: `watchdog:${observed}`,
       });
     }, maxMs + 2_000);
   });
@@ -812,10 +821,10 @@ export function startRecorderTurn(opts: MicTurnOptions): MicTurnHandle {
         maxMs: opts.maxMs,
         silenceMs: opts.silenceMs,
         transcribe: opts.transcribe,
-        onState: (state) => {
-          if (state.phase === 'recording') captured = true;
-          opts.onState?.(state.phase);
-        },
+        // A rung that never PROVED it is recording has not captured anything,
+        // so it may descend instead of ending the turn as `captured`.
+        onCaptured: () => { captured = true; },
+        onState: (state) => { opts.onState?.(state.phase); },
         onResult,
       });
     } catch (thrown) {
