@@ -167,9 +167,9 @@ describe('chat voice: a poke cuts the line, then the reply continues', () => {
     sfxOn = false;
   });
 
-  it('resumes the interrupted line once and never speaks over the clip', async () => {
+  it('drops the audible sentence, resumes the next one, never speaks over the clip', async () => {
     const voice = await import('../lib/voice');
-    voice.speak('A reply she is still giving.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
+    voice.speak('A reply she is still giving. The tail was not spoken yet.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
     await flush();
     expect(sink).toHaveLength(1);
 
@@ -179,11 +179,18 @@ describe('chat voice: a poke cuts the line, then the reply continues', () => {
     expect(sink).toHaveLength(1);            // nothing sounded over the clip
     expect(voice.speechPending()).toBe(true); // the reply is held, not dropped
 
-    // Clip ends → the SAME line continues from its start, exactly once.
+    // Clip ends → the NEXT unspoken sentence continues, exactly once. The
+    // sentence the owner already heard is not replayed.
     pokeEnds.at(-1)!();
     await flush();
     expect(sink).toHaveLength(2);
-    expect(sink[1]!.text).toBe('A reply she is still giving.');
+    expect(sink[1]!.text).toBe('The tail was not spoken yet.');
+    expect(voice.lastSpeechResumeTrace()).toEqual({
+      interrupted: 1,
+      resumed: 2,
+      sentences: 2,
+      status: 'resumed',
+    });
 
     sink[1]!.settle();
     await flush();
@@ -204,14 +211,14 @@ describe('chat voice: a poke cuts the line, then the reply continues', () => {
 
     pokeEnds.at(-1)!();
     await flush();
-    // The poke neither inserted a line nor dropped the tail of the reply.
+    // The poke neither inserted a line nor dropped the queued remainder. The
+    // audible lead is dropped instead of being replayed (owner 2026-12-07).
     expect(sink).toHaveLength(2);
-    expect(sink[1]!.text).toBe('Lead sentence.');
+    expect(sink[1]!.text).toBe('Remainder sentence.');
 
     sink[1]!.settle();
     await flush();
-    expect(sink).toHaveLength(3);
-    expect(sink[2]!.text).toBe('Remainder sentence.');
+    expect(sink).toHaveLength(2);
   }, 30_000);
 
   it('with SFX off the line is never cut for a silent impact', async () => {

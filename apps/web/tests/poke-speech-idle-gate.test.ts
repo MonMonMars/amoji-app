@@ -184,8 +184,10 @@ describe('poke gate: SFX always, speech only when idle', () => {
     expect(loadingFillerKind(gttsCalls[0]!.text)).toBeNull();
   }, 30_000);
 
-  it('mid-utterance: cuts her line, plays the poke alone, then continues it', async () => {
-    voice.speak('A reply she is still giving on a topic.', 'a01-shino', 'en');
+  it('mid-utterance: cuts her line, plays the poke alone, then continues at the next sentence', async () => {
+    // Two sentences: the audible one is dropped, the unspoken one continues
+    // (owner 2026-12-07: "start from the point the phase got stopped").
+    voice.speak('A reply she is still giving. The second sentence is not said yet.', 'a01-shino', 'en');
     await flush();
     expect(gttsCalls).toHaveLength(1);
     const callsBefore = gttsCalls.length;
@@ -201,12 +203,18 @@ describe('poke gate: SFX always, speech only when idle', () => {
     // Held, not dropped — the reply will continue.
     expect(voice.speechPending()).toBe(true);
 
-    // The clip ends: the SAME line resumes (never a poke sentence), then
-    // settles the queue. Owner 2026-12-07: "continue the talking after".
+    // The clip ends: the NEXT unspoken sentence resumes (never a poke sentence,
+    // never sentence 1 again). Owner 2026-12-07: "continue the talking after".
     clips.ends.at(-1)!();
     await flush();
     expect(gttsCalls).toHaveLength(callsBefore + 1);
-    expect(gttsCalls.at(-1)!.text).toBe(gttsCalls[0]!.text);
+    expect(gttsCalls.at(-1)!.text).toBe('The second sentence is not said yet.');
+    expect(voice.lastSpeechResumeTrace()).toEqual({
+      interrupted: 1,
+      resumed: 2,
+      sentences: 2,
+      status: 'resumed',
+    });
 
     gttsCalls.at(-1)!.resolve();
     await flush();
