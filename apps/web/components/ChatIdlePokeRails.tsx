@@ -35,11 +35,14 @@
 // There is deliberately no entrance animation, so `prefers-reduced-motion` has
 // nothing to disable.
 
+import { useEffect, useRef } from 'react';
+
 import { CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
 import type { PokeReactionGender } from '../lib/cma-reaction-gallery';
 import { listIdlePickerRows } from '../lib/idle-chat-picker';
 import { pokeVoiceChipsFor, POKE_VOICE_DEFAULT_FAMILY } from '../lib/poke-speech';
 import { t, type Lang } from '../lib/prefs';
+import { handleColumnWheel } from '../lib/wheel-nav';
 
 /** Mirrors `railHitPx` / `railChipPx` in chat-rails-geometry.ts. */
 const HIT_SIZE = `clamp(${CHAT_RAIL_METRICS.hitMin}px, ${CHAT_RAIL_METRICS.hitVw}vw, ${CHAT_RAIL_METRICS.hitMax}px)`;
@@ -103,12 +106,33 @@ export default function ChatIdlePokeRails({
   // still never borrowed from the other gender.
   const pokeChips = pokeVoiceChipsFor(gender);
 
+  // Owner 2026-12-07: "show them all … I scroll up down to select". Both
+  // columns are ALWAYS visible (no gate, no trigger); a PC mouse wheel must
+  // move them just like a finger. One effect, the shared column policy; at an
+  // end the notch is left to the browser, so the column never traps the wheel.
+  const idleColRef = useRef<HTMLDivElement | null>(null);
+  const pokeColRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const columns = [idleColRef.current, pokeColRef.current]
+      .filter((el): el is HTMLDivElement => Boolean(el));
+    const bound = columns.map((el) => {
+      const onWheel = (event: WheelEvent) => { handleColumnWheel(el, event); };
+      el.addEventListener('wheel', onWheel, { passive: false });
+      return { el, onWheel };
+    });
+    return () => {
+      for (const { el, onWheel } of bound) el.removeEventListener('wheel', onWheel);
+    };
+  }, []);
+
   return (
     <div data-testid="chat-rails" className="pointer-events-none absolute inset-0 z-20">
       {/* LEFT — idle. DOM order puts this group before the poke group, so the
           keyboard focus order is left rail then right rail. */}
       <div
+        ref={idleColRef}
         data-testid="chat-rails-idle"
+        data-rail-gate="none"
         role="group"
         aria-label={t(lang, 'chatRailsGroupIdle')}
         className="chat-rail-scroll pointer-events-auto absolute flex flex-col items-center overflow-y-auto overscroll-contain"
@@ -198,7 +222,9 @@ export default function ChatIdlePokeRails({
           fit the 360 px band on a 320×568 phone, and no chip may be dropped or
           shrunk. */}
       <div
+        ref={pokeColRef}
         data-testid="chat-rails-poke"
+        data-rail-gate="none"
         data-poke-rail-gender={gender}
         role="group"
         aria-label={t(lang, 'chatRailsGroupPoke')}

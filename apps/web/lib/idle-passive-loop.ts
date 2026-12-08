@@ -5,6 +5,7 @@
 import { ownerCalmIdleClip } from './chat-auto-idle';
 import { DEFAULT_IDLE_CLIP_ID } from './idle-retired';
 import { idleClipById } from './idle-clips';
+import { RELAXED_IDLE_CLIP_ID } from './idle-rail-poses';
 
 /** Upright chat stand priority — first match wins (no multi-idle rotation). */
 export const PASSIVE_RELAX_CLIPS = [
@@ -13,6 +14,10 @@ export const PASSIVE_RELAX_CLIPS = [
   'IdleRpmMStanding001',
   'IdleRpmFStanding001',
   'IdleMixamoBreathing',
+  // Owner 2026-12-07: rail 19 is his "super relax idle pose, shoulder down".
+  // It joins the quiet rotation as the settled ambient tail; the near-still
+  // stands above still win the first frame, so nothing changes at rest.
+  RELAXED_IDLE_CLIP_ID,
 ] as const;
 /** Stretch stays out of the default passive loop. */
 export const PASSIVE_STRETCH_CLIPS = [] as const;

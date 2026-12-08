@@ -11,6 +11,7 @@ import { clearIdlePick, idlePickFor, saveIdlePick } from '../../lib/idle-pick';
 import { idlePickerRowFor } from '../../lib/idle-chat-picker';
 import { idleRailPoseFor } from '../../lib/idle-rail-poses';
 import ChatIdlePokeRails from '../../components/ChatIdlePokeRails';
+import ChatRailDenseColumns from '../../components/ChatRailDenseColumns';
 import PokeVoicePicker from '../../components/PokeVoicePicker';
 import { POKE_VOICE_IN_CHAT_ENABLED } from '../../lib/poke-voice-picker';
 import PosePicker from '../../components/PosePicker';
@@ -471,6 +472,24 @@ function ChatRoom() {
         <PokeVoicePicker
           lang={prefs.lang}
           gender={character.gender === 'male' ? 'male' : 'female'}
+        />
+      )}
+      {/* Owner 2026-12-08 03:10: "Keep them but show all the buttons outside on
+          the chat room. And show them with number. So I can select which one to
+          stay." The `姿` / `声` triggers above stay; their whole contents are now
+          ALSO laid out as two dense numbered strips (`P1…` pose library,
+          `V1…` voice library) inboard of the two rails, so no clip is reachable
+          only through a popup. A strip needs air between the rail and her body,
+          and a 2D face card leaves only a 48 px gutter — so they are not mounted
+          on a face-only companion, exactly like `PosePicker` (no body to pose).
+          Numbers and the removal rule: lib/rail-numbering.ts +
+          docs/RAIL_NUMBERS.md. */}
+      {bootReady && !chromeHidden && !inStory && !leaving && !faceOnly && (
+        <ChatRailDenseColumns
+          lang={prefs.lang}
+          gender={character.gender === 'male' ? 'male' : 'female'}
+          selectedPose={previewPose}
+          onPickPose={pickPose}
         />
       )}
       {/* Owner 2026-12-05 (J-025): "Put pose button at the chat room and let
