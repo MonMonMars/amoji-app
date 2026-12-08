@@ -1609,6 +1609,21 @@
 //   (`inactive-no-data`, `track-ended`, `track-muted`, `open-timeout`, …), so
 //   `recorder-plain · <reason>` keeps meaning something. Gate and chat drive
 //   the SAME machine. Not verified on a phone.
+// · Follow-up (2026-12-09, same rewrite, after the owner's iPhone-Chrome chat-room
+//   report 「I have a very short period of time to speak on mic」): PROBE and TURN
+//   are now two named budgets that cannot be confused. The gate keeps
+//   `MIC_PROBE_MS` 1.5 s, deliberately unchanged. A chat utterance is
+//   `MIC_TURN_MS` 25 s, and `micCeilingFor(intent, requested)` is the only
+//   resolver: a turn below 3.4 s is clamped up, and `maxMs` is a required
+//   argument on the turn entry points, so a forgotten argument is a compile
+//   error instead of a truncated sentence. Silence now ends a turn as a NAMED
+//   event (`cause:silence`, 2.4 s after speech, armed only by ~240 ms of real
+//   speech) and never while the track is muted or the analyser graph is
+//   suspended — a muted iOS track is `track-muted`, not "he finished talking".
+//   `scripts/verify-recorder-real.mjs` runs the real sequence in Chrome with a
+//   fake microphone and prints the `MediaRecorder.state` timeline; on this
+//   machine it reached `recording` in 103 ms and produced a non-empty blob.
+//   Still NOT verified on a phone.
 
 export const APP_REVISION = 'r2026-12-08.391';
 

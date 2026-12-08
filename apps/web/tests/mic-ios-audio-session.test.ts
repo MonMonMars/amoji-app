@@ -40,7 +40,7 @@ import {
   requestCaptureStream,
 } from '../lib/voice-session';
 import { MIC_PLAIN_CONSTRAINTS } from '../lib/voice-session';
-import { STREAM_DEAD_RETRY_MS, startRecording, streamAudioState } from '../lib/mic-recorder';
+import { RECORDER_TURN_MS, STREAM_DEAD_RETRY_MS, startRecording, streamAudioState } from '../lib/mic-recorder';
 
 interface FakeSession { type: string }
 
@@ -260,6 +260,7 @@ describe('startRecording refuses to attach a recorder to a ghost stream', () => 
     const handle = startRecording({
       lang: 'en',
       mime: '',
+      maxMs: RECORDER_TURN_MS,
       transcribe: async () => ({ ok: true as const, text: 'hello' }),
       onResult: (r) => results.push(r as Recording),
     });
@@ -292,6 +293,7 @@ describe('startRecording refuses to attach a recorder to a ghost stream', () => 
     startRecording({
       lang: 'en',
       mime: '',
+      maxMs: RECORDER_TURN_MS,
       transcribe: async () => ({ ok: true as const, text: 'never' }),
       onResult: (r) => results.push(r as Recording),
     });
@@ -312,6 +314,7 @@ describe('startRecording refuses to attach a recorder to a ghost stream', () => 
     const handle = startRecording({
       lang: 'en',
       mime: 'audio/mp4',
+      maxMs: RECORDER_TURN_MS,
       transcribe: async () => ({ ok: true as const, text: 'hi' }),
       onResult: () => {},
     });
@@ -330,6 +333,7 @@ describe('every exit path gives the device and the session back', () => {
     const handle = startRecording({
       lang: 'en',
       mime: '',
+      maxMs: RECORDER_TURN_MS,
       transcribe: async () => ({ ok: true as const, text: 'never' }),
       onResult: (r) => results.push(r as Recording),
     });
@@ -352,6 +356,7 @@ describe('every exit path gives the device and the session back', () => {
     const handle = startRecording({
       lang: 'en',
       mime: '',
+      maxMs: RECORDER_TURN_MS,
       transcribe: async () => ({ ok: true as const, text: 'never' }),
       onResult: () => {},
     });

@@ -17,7 +17,8 @@
     "pretest": "node ../../scripts/check-repo-hygiene.mjs",
     "test": "vitest run",
     "verify:live": "node scripts/verify-pages-live.mjs",
-    "verify:agent-smoke": "node scripts/agent-live-smoke.mjs"
+    "verify:agent-smoke": "node scripts/agent-live-smoke.mjs",
+    "verify:recorder": "node scripts/verify-recorder-real.mjs"
   },
   "dependencies": {
     "@amoji/emotion-core": "workspace:*",
