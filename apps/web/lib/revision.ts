@@ -1524,7 +1524,7 @@
 //   passing `{}` — an options object with no mimeType was never load-bearing.
 //   Failure lines now carry the track state and session type
 //   (`DeadStream · track:ended,muted=true · session:play-and-record`).
-// · Owner 2026-12-08, "Add to 50 and never repeat" (J-068, jokes): the local
+// · Owner 2026-12-08, "Add to 50 and never repeat" (J-069, jokes): the local
 //   fallback joke bank is now 50 kid-safe jokes in each of yue / zh / ja / en
 //   (zero duplicate strings inside a language) and they are served from a
 //   persistent shuffled deck instead of a length hash. One pass is a
@@ -1536,7 +1536,7 @@
 //   never thrown. The Japanese homophone riddles (はし = 橋／箸／端) stay in
 //   beside the setup-to-punchline ones by the owner's explicit decision, so
 //   nothing in the bank was rewritten.
-export const APP_REVISION = 'r2026-12-08.385';
+export const APP_REVISION = 'r2026-12-08.386';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
