@@ -365,6 +365,7 @@ import type { ChatStatus } from '../lib/status';
 import EmotionOrb from './EmotionOrb';
 import DemoPhaseRail from './DemoPhaseRail';
 import ChatMusicRail from './ChatMusicRail';
+import LiveRevisionBadge from './LiveRevisionBadge';
 import { demoPhaseFacetIndex, newDemoPhaseOrderSeed } from '../lib/demo-phase';
 import {
   WATCHING_STARS_BED_CLIP_ID,
@@ -3502,6 +3503,26 @@ export default function ChatPanel({
         >
           ➤
         </button>
+        {/* Owner 2026-12-08 09:47: "Please show the app version at chat room as
+            well". The build stamp lives in the composer band, pinned to its
+            bottom-right corner — just under the send button, in the 18 px strip
+            the 44 px input/send leave free inside this 80 px row. It is
+            `absolute`, so it takes no height from the band (the band must stay
+            inside `CHAT_RAIL_METRICS.bottomClearPx`, and the rails keep their
+            own scroll columns). Not inside the history scrim, not inside either
+            rail column: it cannot be scrolled away with the log or the chips.
+            Quieter than the gate chip (`text-[11px] text-white/35`): 10 px,
+            white/30. Tap = copy the build string (LiveRevisionBadge owns that). */}
+        <div
+          data-testid="chat-room-revision"
+          className="pointer-events-none absolute bottom-0 right-0 flex justify-end"
+        >
+          <LiveRevisionBadge
+            id="amoji-chat-revision"
+            className="pointer-events-auto rounded-full bg-black/30 px-0.5 text-[10px] leading-none text-white/35"
+            lang={lang}
+          />
+        </div>
       </div>
       </div>
       {crisisPopup && (
