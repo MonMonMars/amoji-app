@@ -1,32 +1,34 @@
-﻿# OWNER_STATUS — 現時真實狀態（2026-12-08 17:20 HKT）
+﻿# OWNER_STATUS — 現時真實狀態（2026-12-08 17:45 HKT）
 
-**一句話：** `origin/main` 係 **`0f3526fa`**（`apps/web/public/revision.txt` = **`r2026-12-08.383`**），但**手機確認仍然係 0 筆**；`cursor/*` 分支 **72 條，40 條唔係 `main` 嘅 ancestor**（其中幾條嘅內容其實已經 squash 上咗 `main`，見 §3 註）。合併路線：直推 `main` 仍然被 **GH006** 封（§6），而 `gh` 已經登入（`MonMonMars`／`repo` scope），**開 PR 再 merge 係唯一路線**。
+**一句話：** `origin/main` 係 **`4846f837`**（`apps/web/public/revision.txt` = **`r2026-12-08.384`**），但**手機確認仍然係 0 筆**；`cursor/*` 分支 **72 條，40 條唔係 `main` 嘅 ancestor**（其中幾條嘅內容其實已經 squash 上咗 `main`，見 §3 註）。合併路線：直推 `main` 仍然被 **GH006** 封（§6），而 `gh` 已經登入（`MonMonMars`／`repo` scope），**開 PR 再 merge 係唯一路線**。
+
+> 呢個 page 一日之內要追 5 個 revision（`.380` → `.383` → `.384`）。所有數字都帶核實時間；**`git rev-parse origin/main` 同 ledger 行數永遠係即時真相**，呢份文件只係一個帶時間戳嘅快照。
 
 **Mic 狀態，唔可以講錯：** owner 喺 `.382` 仍然報 iPhone Safari 收唔到音。`.382` 嘅「一個 capture client 揸住部電話」重寫、同 `.383` 嘅 capture-strategy ladder，兩者都係**結構性改動，真機效果 UNVERIFIED**；ledger 亦仍然寫 `J-008 = open`。呢份文件**唔會、亦唔應該**講「mic 已經修好」。
 
-## 核實數字（2026-12-08 17:20 HKT 由 repo 重新計，唔係抄上一版）
+## 核實數字（2026-12-08 17:45 HKT 由 repo 重新計，唔係抄上一版）
 
 | 項目 | 數值 |
 |---|---|
-| `origin/main` | **`0f3526fa`** · `apps/web/public/revision.txt` = **`r2026-12-08.383`** |
-| live `revision.txt` | **`r2026-12-08.383`**（同 `main` 一致）。注意：同一次核實入面，開頭讀到 `.382`，`.383` 嘅 Pages 部署跑完之後才變 `.383`——所以 **live 會慢過 `origin/main` 幾分鐘**，以你部電話個 chip 為準 |
+| `origin/main` | **`4846f837`** · `apps/web/public/revision.txt` = **`r2026-12-08.384`** |
+| live `revision.txt` | 核實時 **`r2026-12-08.383`**。`origin/main` 落 `.384` 之後 Pages 要幾分鐘先追到；**以你部電話個 chip 為準**，live 只會等於或落後 `main` |
 | `cursor/*` 分支 | 共 **72**：`main` ancestor **32** · 非 ancestor **40** |
-| Ledger 行 | **66 行**：`J-001`…`J-066`，**無重複、無斷號** |
-| — `shipped, awaiting phone` | **32** |
+| Ledger 行 | **67 行**：`J-001`…`J-067`，**無重複、無斷號** |
+| — `shipped, awaiting phone` | **33** |
 | — `in progress` | **21** |
 | — `done` | **7** |
 | — `open` | **4** |
 | — `blocked` | **1** |
 | — `superseded by J-013` | **1** |
 | 已填真實 `ROW: … DEVICE: …` | **0 筆**（`PHONE_SMOKE.md` 47 個 `ROW:` 全部係 `<model>` 模板） |
-| 程式已 live 但未經手機確認 | **48 項** = 32 個 `shipped` 行 **+** 16 個 `in progress` 但程式已在 `main` 嘅行（`J-045`…`J-060`，見 §2B） |
+| 程式已 live 但未經手機確認 | **49 項** = 33 個 `shipped` 行 **+** 16 個 `in progress` 但程式已在 `main` 嘅行（`J-045`…`J-060`，見 §2B） |
 
 ### 得出上面數字嘅 command（可以照跑）
 
 ```powershell
 git fetch origin
-git rev-parse origin/main                                   # 0f3526fa...
-git show origin/main:apps/web/public/revision.txt           # r2026-12-08.383
+git rev-parse origin/main                                   # 4846f837...
+git show origin/main:apps/web/public/revision.txt           # r2026-12-08.384
 (Invoke-WebRequest -UseBasicParsing 'https://monmonmars.github.io/amoji-app/revision.txt').Content
 
 # 分支：ancestor of main = 已含喺 main 歷史；其餘 = 非 ancestor
@@ -37,9 +39,9 @@ $merged = git branch -r --merged origin/main --format='%(refname:short)' | Where
 # ledger：以每行 `- **Status:**` 為準
 $c    = (git show origin/main:docs/OWNER_JOB_LEDGER.md) -join "`n"
 $rows = [regex]::Matches($c, '(?ms)^### (J-\d{3})\b.*?(?=^### J-|\z)')
-$rows.Count                                                                                 # 66
+$rows.Count                                                                                 # 67
 $rows | ForEach-Object { [regex]::Match($_.Value, '(?m)^- \*\*Status:\*\*\s*(.+)$').Groups[1].Value.Trim() } |
-  Group-Object | Sort-Object Count -Descending                                              # 32 / 21 / 7 / 4 / 1 / 1
+  Group-Object | Sort-Object Count -Descending                                              # 33 / 21 / 7 / 4 / 1 / 1
 
 # 真機行：DEVICE: 後面仍然係 <model> 就唔算
 git show origin/main:docs/PHONE_SMOKE.md | Select-String 'DEVICE:' | Where-Object { $_.Line -notmatch '<model>' }   # 0 行
@@ -59,15 +61,15 @@ git show origin/main:docs/PHONE_SMOKE.md | Select-String 'DEVICE:' | Where-Objec
 | J-017 | Handoff pack 打包 | 已包含 |
 | J-027 | 保護 `main`，禁止直接推送 | branch protection 已開（見 §6；`enforce_admins = true`） |
 | J-032 | frozen revision marker 令舊 client 卡喺 stale service-worker bundle | #697 · `515da6e3` |
-| J-037 | Pages 紅後嘅建置修復 + 契約遷移 | #714 · live 已核實 |
+| J-037 | Pages 紅：收好 #712／#713 嘅 merge，令網站可以 deploy | #714 |
 
 **一張產品卡都唔係 done。** 產品 done 嘅定義係 `docs/PHONE_SMOKE.md` 有一行真機 `ROW: … DEVICE: …`；現時 **0 筆**。merge 幾多次、deploy 幾多次都唔會改變呢點（`AGENTS.md` owner rule）。
 
 ---
 
-## 2. SHIPPED, AWAITING PHONE（32 行；全部 0 筆手機確認）
+## 2. SHIPPED, AWAITING PHONE（33 行；全部 0 筆手機確認）
 
-### 2A. 32 個 `shipped, awaiting phone` 行
+### 2A. 33 個 `shipped, awaiting phone` 行
 
 | Ledger | 項目 | 上線版本 |
 |---|---|---|
@@ -103,6 +105,7 @@ git show origin/main:docs/PHONE_SMOKE.md | Select-String 'DEVICE:' | Where-Objec
 | J-064 | 兩把廣東話女聲唔可以再渲染成同一把（任何裝置） | `r2026-12-08.381` |
 | J-065 | Voice session 只有一個 capture owner（結構性重寫，Bible rule 16） | `r2026-12-08.382` |
 | J-066 | Mic 輸入路徑變成一條 capture-strategy ladder（第二次重寫） | `r2026-12-08.383` |
+| J-067 | Mute all 之後場景床返嚟要係靜音；`Background music` 唔會再郁佢 | `r2026-12-08.384` |
 
 ### 2B. 16 個程式已上 `main`、但 ledger 仍然寫 `in progress` 嘅行
 
@@ -127,19 +130,19 @@ git show origin/main:docs/PHONE_SMOKE.md | Select-String 'DEVICE:' | Where-Objec
 | J-059 | 拖佢手會出害羞對白（三級遞進），唔當 poke | `.380` |
 | J-060 | 靜態 `/doctor/` 自我診斷頁 | `.380` |
 
-**合計要你部電話確認：48 項（32 + 16）。** 現時 0 筆。
+**合計要你部電話確認：49 項（33 + 16）。** 現時 0 筆。
 
 ---
 
 ## 3. 邊啲分支未合併（40 條）
 
-> **重要：** 「唔係 `main` 嘅 ancestor」**唔等於**「內容未上線」。`#728`／`#729`／`#730`／`#732` 都係 **squash merge**，所以 `cursor/mic-engine`、`cursor/mic-session`、`cursor/zh-voice-xiaoyi`、`cursor/poke-voice-resume` 呢幾條分支嘅程式**已經喺 `main`**，但個 branch ref 永遠唔會變成 ancestor。要判斷一條分支係咪真係未落地，睇**內容**，唔好只睇 ancestor。
+> **重要：** 「唔係 `main` 嘅 ancestor」**唔等於**「內容未上線」。`#728`／`#729`／`#730`／`#732`／`#733` 都係 **squash merge**，所以 `cursor/mic-engine`、`cursor/mic-session`、`cursor/zh-voice-xiaoyi`、`cursor/poke-voice-resume`、`cursor/bgm-restore` 呢幾條分支嘅程式**已經喺 `main`**，但個 branch ref 永遠唔會變成 ancestor。要判斷一條分支係咪真係未落地，睇**內容**，唔好只睇 ancestor。
 
 ### 3A. 2026-12-07／08 現行（9 條）
 
 | 分支 | tip | 日期 | 狀態／內容 |
 |---|---|---|---|
-| `cursor/bgm-restore-0340-0eac` | `224144cc` | 12-08 | PR **#733** 開住；unmute 後還原場景床，`Background music` 自己揸。**注意：佢同 `main` 都自稱 `.383`，revision 號撞咗，合併前要 renumber** |
+| `cursor/bgm-restore-0340-0eac` | `224144cc` | 12-08 | **已合併（squash）成 `4846f837` / `.384` / `J-067`**：unmute 後還原場景床，`Background music` 自己揸。合併時 renumber 咗（原本自稱 `.383` / `J-066`），所以 `.383` 撞號已經解決 |
 | `cursor/joke-fallback-0340-0eac` | `68682c6c` | 12-08 | PR **#731** 開住；每語言 50 個唔重複笑話。仍帶 `J-052` 行（見 §4） |
 | `cursor/gate-fix2-0340-0eac` | `87031ca7` | 12-07 | 純文件（為 #725 補 row）。仍帶 `J-052` 行 |
 | `cursor/mic-engine-0340-0eac` | `dad80473` | 12-08 | **內容已 squash 上 `main`（#732 / `.383` / J-066）**，分支可刪 |
@@ -193,7 +196,7 @@ cursor/zh-female-distinct-0340-0eac         37f02e32  12-02  ship the Mandarin v
 
 **歷史：** 一個 ship round 期間，**七條分支各自獨立開咗一個 `J-052`**（`ios-audio`、`voice-dedupe`、`poke-voice-resume`、`idle-roles-rails`、`shy-hand-drag`、`joke-fallback`，加上 `gate-fix2` 嘅純文件版）。
 
-**`main` 上面已經解決：** 合併時全部 renumber 成連續嘅 `J-052`…`J-066`。現時 `docs/OWNER_JOB_LEDGER.md` 有 **66 行、`J-001`…`J-066`、無重複、無斷號**，而 `apps/web/tests/owner-job-ledger.test.ts` 硬性守住 `no duplicate ids` 同 `no gaps`，所以呢個問題**唔會再喺 `main` 出現**。
+**`main` 上面已經解決：** 合併時全部 renumber 成連續嘅 `J-052`…`J-067`。現時 `docs/OWNER_JOB_LEDGER.md` 有 **67 行、`J-001`…`J-067`、無重複、無斷號**，而 `apps/web/tests/owner-job-ledger.test.ts` 硬性守住 `no duplicate ids` 同 `no gaps`，所以呢個問題**唔會再喺 `main` 出現**。
 
 **但仲未完：** 七條之中 **4 條已合併**（`ios-audio`、`voice-dedupe`、`idle-roles-rails`、`shy-hand-drag`），**3 條仍未合併**，而且每一條相對佢自己嘅 base 都**仍然加一個 `### J-052`**：
 
@@ -203,7 +206,7 @@ cursor/zh-female-distinct-0340-0eac         37f02e32  12-02  ship the Mandarin v
 | `cursor/joke-fallback-0340-0eac`（PR #731） | `87b07d50` | `J-052` |
 | `cursor/gate-fix2-0340-0eac` | `e9f40e1d` | `J-052` |
 
-呢三條**合併前必須先 renumber**（照現時編號就係 `J-067` 起），否則一 merge 就會撞號、`owner-job-ledger.test.ts` 會紅。本文件唔會代佢哋改（rule 10：唔喺度預先改人哋嘅行）。
+呢三條**合併前必須先 renumber**（照現時編號就係 `J-068` 起），否則一 merge 就會撞號、`owner-job-ledger.test.ts` 會紅。本文件唔會代佢哋改（rule 10：唔喺度預先改人哋嘅行）。
 
 ---
 
@@ -211,7 +214,7 @@ cursor/zh-female-distinct-0340-0eac         37f02e32  12-02  ship the Mandarin v
 
 | 項目 | 狀態 | 需要誰 | 下一步 |
 |---|---|---|---|
-| 跑一輪手機 smoke | **最大阻塞（產品）** | 你 | 開 `docs/PHONE_SMOKE.md`，逐段報 `ROW: … DEVICE: …`；**48 項**等緊，現時 **0 筆** |
+| 跑一輪手機 smoke | **最大阻塞（產品）** | 你 | 開 `docs/PHONE_SMOKE.md`，逐段報 `ROW: … DEVICE: …`；**49 項**等緊，現時 **0 筆** |
 | J-008（mic 完全開唔到） | `open` | 你＋Agent | `.382`／`.383` 兩次結構性重寫都未經真機證實。如果仍然唔得，開 `/doctor/` 撳齊所有按鈕，copy 成段貼返嚟——嗰段會講明係邊一層（`recorder-plain · …`）死 |
 | J-022 串流音樂（YouTube／Spotify） | `blocked` | 你 | 揀：接受「歌播但角色唔跳／唔對嘴」，定留 CORS 檔案？未答唔實作 |
 | J-005 廣東話／重複聲線 | `in progress` | 你 | 你要一把定兩把？（`.381` 嘅 prosody floor 已經令兩把唔會變同一把，但「刪唔刪」係你嘅決定） |
@@ -220,7 +223,7 @@ cursor/zh-female-distinct-0340-0eac         37f02e32  12-02  ship the Mandarin v
 | J-009 新聞摘要 | `in progress` | 你 | 程式（J-033／J-034／J-044）已上 live；只欠手機確認 |
 | J-024／J-029 Poke 聲暫時收起 | `in progress`／`open` | 你 | 要唔要等 mic 確認先放返出嚟？ |
 | J-028／J-030 語音契約 | `in progress` | Agent | 未對 `.381` 之後嘅「poke 續講」契約 |
-| J-052 撞號（剩 3 條分支） | 見 §4 | Agent | 合併前 renumber 做 `J-067` 起 |
+| J-052 撞號（剩 3 條分支） | 見 §4 | Agent | 合併前 renumber 做 `J-068` 起 |
 
 ---
 
@@ -267,23 +270,23 @@ gh pr merge <number> --squash
 
 ---
 
-## 7. 本次更正（2026-12-08 17:20 HKT）
+## 7. 本次更正（2026-12-08 17:45 HKT）
 
-**上一版（`b739d6e4`）已經全部過時：** 佢寫 `origin/main = 87b07d50`、live `.379`、分支 63 條（22/41）、ledger 51 行。呢啲數字喺 `.380`–`.383` 四輪之後全部唔啱。
+**上一版（`b739d6e4`）已經全部過時：** 佢寫 `origin/main = 87b07d50`、live `.379`、分支 63 條（22/41）、ledger 51 行。呢啲數字喺 `.380`–`.384` 五輪之後全部唔啱。
 
 **本次改動：**
 
-- `origin/main` 由 `87b07d50` → **`0f3526fa`**；revision `r2026-12-08.379` → **`.383`**（`lib/revision.ts` + `public/revision.txt` + `public/sw.js` 三個字面值一致）。
-- **`.380`–`.383` 四輪嘅內容加入 §2**：`.380`（iOS audio / self-destruct SW / stale prefs / `/doctor/` / voice dedupe / Xiaoyi / idle roles + 無框 rails / shy hand drag / music rail）、`.381`（廣東話女聲 distinctness / poke pin v2 / chat build stamp）、`.382`（voice-session 單一 capture owner）、`.383`（mic capture-strategy ladder）。
+- `origin/main` 由 `87b07d50` → **`4846f837`**；revision `r2026-12-08.379` → **`.384`**（`lib/revision.ts` + `public/revision.txt` + `public/sw.js` 三個字面值一致）。
+- **`.380`–`.384` 五輪嘅內容加入 §2**：`.380`（iOS audio / self-destruct SW / stale prefs / `/doctor/` / voice dedupe / Xiaoyi / idle roles + 無框 rails / shy hand drag / music rail）、`.381`（廣東話女聲 distinctness / poke pin v2 / chat build stamp）、`.382`（voice-session 單一 capture owner）、`.383`（mic capture-strategy ladder）、`.384`（mute 後場景床還原 / `Background music` 唔再郁佢）。
 - **冇任何一項由 `shipped, awaiting phone` 升做 `done`**：`PHONE_SMOKE.md` 仍然 0 筆真機行。
 - **Mic 段落照實寫**：`.382` 同 `.383` 都係結構性改動，真機效果 **UNVERIFIED**；ledger `J-008` 仍然 `open`。本文明確寫「唔會、亦唔應該講 mic 已經修好」。
 - **§6 全面改寫**：`gh` 已經登入（`MonMonMars`／`repo`），所以 `gh pr create`／`gh pr merge` 可行；直推仍然 GH006（附 API 保護設定證據）；保留「`--dry-run` 測唔到保護」嘅警告。
-- **數字全部重跑**，並附 command（見上面）：分支 72（ancestor 32／非 ancestor 40）；ledger 66 行（32 shipped、21 in progress、7 done、4 open、1 blocked、1 superseded）；真機 0 筆。
-- **`J-052` 段落改成分兩半講**：`main` 上面已完全解決（66 行連續、測試守住）；但七條分支之中仍有 3 條未合併、仍各自帶 `J-052`，合併前要 renumber。
+- **數字全部重跑**，並附 command（見上面）：分支 72（ancestor 32／非 ancestor 40）；ledger 67 行（33 shipped、21 in progress、7 done、4 open、1 blocked、1 superseded）；真機 0 筆。
+- **`J-052` 段落改成分兩半講**：`main` 上面已完全解決（67 行連續、測試守住）；但七條分支之中仍有 3 條未合併、仍各自帶 `J-052`，合併前要 renumber。
 - 本次**只改呢一個文件**：冇 bump revision、冇改 `apps/web/public/`、冇改任何產品程式碼、**冇加或改任何 ledger 行**（避免同兩條 in-flight 代碼分支爭 ledger id）。
 
 **核實限制（照實講）：**
 
-- **Live 會追唔切：** 同一次核實入面，開頭 live `revision.txt` 讀到 `.382`（#732 嘅 `pages` run 仍然 `in_progress`），幾分鐘後部署完成就讀到 `.383`。本文件嘅數字一律以 `origin/main` 為準；live 只會等於或落後 `main`，唔會超前。
-- **`.383` 已經被兩個地方用咗：** `main` 用咗 `.383`（#732），而 **PR #733（`cursor/bgm-restore`）都自稱 `.383`**。呢個係 revision 號撞咗，屬程式／`public/` 範圍，本文件冇權改，合併 #733 前要由嗰條分支 renumber。
+- **Live 會追唔切：** 核實時 live `revision.txt` 讀到 `.383`，而 `origin/main` 已經 `.384`（#733 啱啱上）。本文件嘅數字一律以 `origin/main` 為準；live 只會等於或落後 `main`，唔會超前。
+- **`.383` 撞號已解決：** #732 用咗 `.383`／`J-066`；#733 喺 rebase 之後 renumber 做 **`.384`／`J-067`** 才合併。現時 `main` 冇重複 revision 號。
 - **任何真機確認**：0 筆。本文件冇能力核實 mic 喺真 iPhone 上嘅行為。
