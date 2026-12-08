@@ -1,4 +1,5 @@
 'use client';
+import { beginCapture, requestCaptureStream, type CaptureLease } from './voice-session';
 // r2026-10-04.87 — Silero VAD alongside the Web Speech mic.
 //
 // Research summary (why this design): the SOTA browser voice-activity
@@ -47,6 +48,8 @@ let loadPromise: Promise<boolean> | null = null;
 /** Serialize destroy → getUserMedia so off→on does not hit DeviceInUse. */
 let vadLifecycle: Promise<void> = Promise.resolve();
 let activeMicVad: { destroy(): void } | null = null;
+/** The capture lease the live VAD holds, so releasing the device is one call. */
+let activeVadLease: CaptureLease | null = null;
 /** Bumped by every release; an in-flight MicVAD load from an older epoch is discarded. */
 let vadEpoch = 0;
 
@@ -103,6 +106,8 @@ export function releaseMicCaptureNow(): Promise<void> {
   vadEpoch += 1;
   const prev = activeMicVad;
   activeMicVad = null;
+  activeVadLease?.release();
+  activeVadLease = null;
   if (prev) {
     try { prev.destroy(); } catch { /* already gone */ }
   }
@@ -118,6 +123,8 @@ function destroyActiveVad(): Promise<void> {
   vadLifecycle = vadLifecycle.then(async () => {
     const prev = activeMicVad;
     activeMicVad = null;
+    activeVadLease?.release();
+    activeVadLease = null;
     if (!prev) return;
     try { prev.destroy(); } catch { /* already gone */ }
     // Let the browser release the MediaStream track before the next getUserMedia.
@@ -143,12 +150,20 @@ export async function startVad(hooks: VadHooks): Promise<VadHandle | null> {
   };
   const micVadStatic = w.vad?.MicVAD;
   if (!micVadStatic) return null;
+  // A VAD has its own getUserMedia stream. It may only exist while the app
+  // holds the one capture lease — never beside the recognizer or a recorder
+  // (the chat room now runs the recognizer alone; see ChatPanel).
+  const lease = beginCapture('vad', 'vad:silero');
+  if (!lease) return null;
   try {
     await vadLifecycle;
     const epoch = vadEpoch;
     const micVad = (await micVadStatic['new']({
       baseAssetPath: ASSET_BASE,
       onnxWASMBasePath: WASM_BASE,
+      // The stream comes from the session too, so this module cannot open a
+      // capture the guard does not know about.
+      getStream: () => requestCaptureStream(lease),
       // per the integration guides: 0.5/0.35 balances sensitivity against
       // false triggers; minSpeechMs≈250 ignores quarter-second blips;
       // redemptionMs≈300 (~3 frames) keeps a breath mid-sentence from
@@ -166,15 +181,20 @@ export async function startVad(hooks: VadHooks): Promise<VadHandle | null> {
       // stream is stale — destroy it so it cannot compete with the capture the
       // tap just opened (the extra client is what made the recognizer fail).
       try { micVad.destroy(); } catch { /* already gone */ }
+      lease.release();
       return null;
     }
     activeMicVad = micVad;
+    activeVadLease = lease;
     return {
       stop: () => {
+        lease.release();
+        if (activeVadLease === lease) activeVadLease = null;
         void destroyActiveVad();
       },
     };
   } catch {
+    lease.release();
     return null;
   }
 }

@@ -3,6 +3,7 @@ import { listenSupported } from './listen';
 import type { MicOutcome } from './entry-gate';
 import { releaseMicCaptureNow, waitForVadRelease } from './vad';
 import { classifyMicError, micEnvIssue, type MicIssue } from './mic-recovery';
+import { beginCapture, requestCaptureStream } from './voice-session';
 
 /** A probe result that keeps the failure reason instead of throwing it away. */
 export interface MicProbe {
@@ -42,15 +43,13 @@ async function runProbe(): Promise<MicProbe> {
   const env = micEnvIssue();
   if (env) return { outcome: 'unsupported', issue: env, errorName: '' };
   if (!listenSupported()) return { outcome: 'unsupported', issue: 'no-speech-api', errorName: '' };
-  const md = navigator.mediaDevices;
+  // The ONE capture slot (lib/voice-session.ts). A recognizer session, a
+  // recorder turn or a VAD already holding the device means this probe must
+  // not open a second stream — report `busy` and stay tappable.
+  const lease = beginCapture('probe', 'mic-preflight');
+  if (!lease) return { outcome: 'denied', issue: 'busy', errorName: 'CaptureConflict' };
   try {
-    const stream = await md.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      },
-    });
+    const stream = await requestCaptureStream(lease);
     stream.getTracks().forEach((track) => {
       try { track.stop(); } catch { /* ignore */ }
     });
@@ -61,6 +60,11 @@ async function runProbe(): Promise<MicProbe> {
       issue: classifyMicError(err),
       errorName: (err as { name?: string } | null)?.name ?? '',
     };
+  } finally {
+    // Release before the caller starts anything else (the speech self-test,
+    // the chat recognizer, the recorder). A lease held across that hand-off is
+    // what made the second capture fail on the phone.
+    lease.release();
   }
 }
 

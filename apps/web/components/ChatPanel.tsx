@@ -106,15 +106,15 @@
 // piano trigger starts the Karplus-Strong piano arrangement — the theme's
 // melody in her right hand over rolling broken chords in her left — while
 // her body plays the seated keys choreography and the piano prop stands in.
-// r2026-10-04.87: a real Silero VAD now rides the mic (lib/vad.ts) — it hears
-// raw audio frames, so it knows REAL speech from background noise the instant
-// your voice starts (faster barge-in than waiting for the first recognized
-// word), and the moment you actually stop talking flushes the pending words
-// into the chat after a ~0.7s grace — no more blind silence guessing. The
-// orb swells white-hot while YOU hold the floor. CDN-loaded with a full
-// fallback: if the VAD can't load, voice mode behaves exactly like r86.
-// r2026-10-04.87b: vadStopRef holds the VadHandle ({stop()}), not a bare
-// function — TS2322/TS2349 broke the CI+Pages build.
+// r2026-10-04.87: a real Silero VAD rode the mic (lib/vad.ts) — raw audio
+// frames, so it knew REAL speech from background noise the instant your voice
+// started, and flushed pending words ~0.7s after you stopped. It opened a
+// SECOND capture stream beside the recognizer, which is exactly what dies on a
+// phone's single audio session, so r2026-12-08 removed it from voice mode: the
+// recognizer is now the one capture client (lib/voice-session.ts) and its own
+// onSpeechStart / ~1.1s endpoint do barge-in and end-of-utterance.
+// r2026-10-04.87b: (historical) the VAD handle was stored as {stop()}, not a
+// bare function — TS2322/TS2349 broke the CI+Pages build.
 // r2026-10-05.97: streamed replies speak the FIRST complete sentence live —
 // she starts talking the moment a sentence closes in the stream instead of
 // waiting for the whole reply (voice starts seconds earlier on long replies);
@@ -342,7 +342,7 @@ import {
   enterVoiceChatAudioSession,
   leaveVoiceChatAudioSession,
 } from '../lib/voice-chat-focus';
-import { startVad, waitForVadRelease } from '../lib/vad';
+import { waitForVadRelease } from '../lib/vad';
 import { ambientStart, ambientStop } from '../lib/sfx';
 import { openChatAudio, silenceAllAudio } from '../lib/audio-silence';
 import { t, backgroundById, type Lang, type StrKey } from '../lib/prefs';
@@ -726,17 +726,10 @@ export default function ChatPanel({
   const lastTopicalContentAtRef = useRef(0);
   // The mic's on/off state lives ONLY in `micState`/`micStateRef` above; read it
   // through `isMicLive(...)` so no second boolean can drift out of sync.
-  /** Bumps on each begin/end so stale VAD/onEnd cannot dismiss a newer session. */
+  /** Bumps on each begin/end so a stale recognizer callback cannot dismiss a newer session. */
   const micSessionGenRef = useRef(0);
   const sendGenRef = useRef(0);
   const micStopRef = useRef<{ stop(): void; flush(): void } | null>(null);
-  // r87 — Silero VAD alongside the mic: its own stop handle, the grace timer
-  // between "speech ended" and "flush the words", wired per mic session.
-  // r87b: the ref holds the VadHandle ({stop()}), NOT a bare () => void —
-  // assigning the handle to a function-typed ref was TS2322 and calling it
-  // was TS2349.
-  const vadStopRef = useRef<{ stop(): void } | null>(null);
-  const vadGraceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const micAutoArmedRef = useRef(false);
   /** Lang/character key for the last auto-arm — re-open mic when either changes while off. */
   const micAutoScopeRef = useRef('');
@@ -847,7 +840,6 @@ export default function ChatPanel({
     openChatAudio();
     return () => {
       micStopRef.current?.stop();
-      vadStopRef.current?.stop();
       micStateRef.current = MIC_OFF;
       leaveVoiceChatAudioSession();
       // Leaving the room is COMPLETE SILENCE (owner 2026-12-01: "the character
@@ -1027,9 +1019,6 @@ export default function ChatPanel({
     dispatchMic({ type: 'turn-off' });
     micStopRef.current?.stop();
     micStopRef.current = null;
-    if (vadGraceRef.current) { clearTimeout(vadGraceRef.current); vadGraceRef.current = null; }
-    vadStopRef.current?.stop();
-    vadStopRef.current = null;
     setUserSpeaking(false);
     setLiveText('');
     setActionGame(kind);
@@ -2462,9 +2451,6 @@ export default function ChatPanel({
     dispatchMic({ type: 'turn-off' });
     micStopRef.current?.stop();
     micStopRef.current = null;
-    if (vadGraceRef.current) { clearTimeout(vadGraceRef.current); vadGraceRef.current = null; }
-    vadStopRef.current?.stop();
-    vadStopRef.current = null;
     setUserSpeaking(false);
     setLiveText('');
     // Leave play-and-record so the next on can re-open a clean session.
@@ -2506,8 +2492,10 @@ export default function ChatPanel({
     if (opts?.cutCompanion !== false) stopSpeakingForInterrupt();
     let bargeInArmed = true; // first real speech of a burst cuts her off
     const micHandle = listenContinuous(lang, {
-      // r87 — the VAD owns endpointing now; its onPartial flushes via handle
-      externalEndpoint: true,
+      // r87 removed the second capture client (a Silero VAD beside the
+      // recognizer). With no VAD flushing, the recognizer's own ~1.1 s
+      // endpoint must own the end of the utterance again — that is the r86
+      // behaviour PC Chrome shipped and liked, and it needs no second stream.
       onSpeechStart: () => {
         if (sessionGen !== micSessionGenRef.current) return;
         if (!bargeInArmed) return;
@@ -2526,6 +2514,10 @@ export default function ChatPanel({
         if (sessionGen !== micSessionGenRef.current) return;
         if (isCompanionEcho(partial, companionLinesForEcho())) return;
         setLiveText(partial);
+        // The orb's "you are talking" swell used to come from the VAD. The
+        // recognizer's own interim words are the same signal — and cost no
+        // second capture client.
+        setUserSpeaking(Boolean(partial.trim()));
         if (partial) {
           lastActivityRef.current = Date.now();
           touchIdle();
@@ -2541,6 +2533,7 @@ export default function ChatPanel({
       onFinal: (said) => {
         if (sessionGen !== micSessionGenRef.current) return;
         bargeInArmed = true;
+        setUserSpeaking(false);
         if (isCompanionEcho(said, companionLinesForEcho())) {
           setLiveText('');
           return;
@@ -2561,9 +2554,6 @@ export default function ChatPanel({
         const issue: MicIssue | null =
           reason === 'unsupported' ? 'no-speech-api' : micIssueFromRecognitionError(reason);
         micStopRef.current = null;
-        if (vadGraceRef.current) { clearTimeout(vadGraceRef.current); vadGraceRef.current = null; }
-        vadStopRef.current?.stop();
-        vadStopRef.current = null;
         setUserSpeaking(false);
         setLiveText('');
         // A classified reason becomes the visible `failed` branch; a clean end
@@ -2573,48 +2563,13 @@ export default function ChatPanel({
       },
     });
     micStopRef.current = micHandle;
-    // r87 — Silero VAD rides alongside the recognizer: it sees raw audio, so
-    // it knows real speech the instant it starts (noise never crosses the
-    // threshold) and knows the true moment you stop talking. Either signal
-    // simply never arriving leaves voice mode exactly as it was in r86.
-    void startVad({
-      onSpeechStart: () => {
-        if (sessionGen !== micSessionGenRef.current) return;
-        dispatchMic({ type: 'speech-start' });
-        setUserSpeaking(true);
-        if (vadGraceRef.current) { clearTimeout(vadGraceRef.current); vadGraceRef.current = null; }
-        // Silero hears raw mic frames — her own TTS from the speakers trips
-        // "speech" and used to call stopSpeaking() on every reply after mic
-        // open. Leave barge-in to Web Speech onSpeechStart (recognized words
-        // only). VAD still owns UI + endpointing.
-        if (bargeInArmed && !isSpeaking() && !speechPending()) {
-          bargeInArmed = false;
-          stopSpeakingForInterrupt();
-        }
-        lastActivityRef.current = Date.now();
-        touchIdle();
-        reengageStageRef.current = 0;
-      },
-      onSpeechEnd: () => {
-        if (sessionGen !== micSessionGenRef.current) return;
-        dispatchMic({ type: 'speech-end' });
-        setUserSpeaking(false);
-        // ~0.7s grace: a genuinely finished sentence flushes its pending
-        // words into the chat; a mid-thought pause just keeps listening
-        if (vadGraceRef.current) clearTimeout(vadGraceRef.current);
-        vadGraceRef.current = setTimeout(() => {
-          if (sessionGen === micSessionGenRef.current) micHandle.flush();
-        }, 700);
-      },
-    }).then((vadHandle) => {
-      // r87b: .then() receives the VadHandle ({stop()}) or null — store it
-      // as-is and call .stop() everywhere; a bare function call was TS2349.
-      if (sessionGen === micSessionGenRef.current && isMicLive(micStateRef.current)) {
-        vadStopRef.current = vadHandle;
-      } else {
-        vadHandle?.stop();
-      }
-    });
+    // NO SECOND CAPTURE CLIENT. This used to start a Silero VAD here, which
+    // opened its own `getUserMedia` beside the recognizer. On a phone the two
+    // contend for the page's one audio session, and the second one is what
+    // made the mic "turn off and never come back" (`audio-capture`). The
+    // recognizer is the session's capture now (lib/voice-session.ts refuses a
+    // second lease); barge-in and end-of-utterance use the recognizer's own
+    // onSpeechStart / ~1.1s endpoint, which is the documented r86 behaviour.
   };
 
   /**

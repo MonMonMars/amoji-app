@@ -1461,7 +1461,23 @@
 //   instead of nothing; and `/doctor/` is a static self-diagnosis page for
 //   iPhone audio + mic. The voice worker was redeployed so `POST /stt`
 //   (Workers AI Whisper) is live next to the existing TTS route.
-export const APP_REVISION = 'r2026-12-08.381';
+// · Owner 2026-12-08, "380 still mic not working" (voice-session rewrite,
+//   Bible rule 16): EVERY microphone capture in the app now goes through one
+//   owner, `lib/voice-session.ts` — one lease, one `getUserMedia` call site,
+//   one `SpeechRecognition` constructor, and a guard that refuses (throws in
+//   dev/test, logs + degrades to "busy" in production) a second capture while
+//   one is live. Why a rewrite: the gate's mic button released a probe track
+//   and started the recognizer in the same tap; the chat room ran the
+//   recognizer AND a Silero VAD as two capture clients. iOS Safari shares one
+//   audio session, so that interleaving left it in `playAndRecord` — mic dead
+//   AND `<audio>` muted — while PC Chrome multiplexes and never reproduced.
+//   The "Test my sound" tap no longer touches the microphone at all; Apple
+//   speech self-tests record 1.5 s and post to `/stt` instead of using the
+//   recognizer; the chat room's recognizer is the single capture client (the
+//   concurrent VAD and its 2 MB CDN preload are gone; barge-in/endpointing use
+//   the recognizer's own signals); and the recognizer's `audio-capture` now
+//   reads as BUSY ("something else holds the mic"), not "no microphone found".
+export const APP_REVISION = 'r2026-12-08.382';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

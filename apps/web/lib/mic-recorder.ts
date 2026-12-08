@@ -30,6 +30,7 @@
 import { createDefaultAudioContext } from './audio-output';
 import { classifyMicError, type MicIssue } from './mic-recovery';
 import { transcribeAudio, type SttError, type SttResult } from './speech-to-text';
+import { beginCapture, requestCaptureStream, type CaptureLease } from './voice-session';
 
 export type RecorderPhase = 'idle' | 'requesting' | 'recording' | 'uploading' | 'failed';
 
@@ -246,6 +247,17 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
     return null;
   }
 
+  // THE capture slot. If another client (a recognizer session, a probe, a
+  // leftover VAD) holds the device, do not open a second stream: report
+  // `busy` asynchronously so the caller can say something true.
+  const lease: CaptureLease | null = beginCapture('recorder', 'mic-recorder');
+  if (!lease) {
+    queueMicrotask(() => {
+      try { opts.onResult({ error: 'busy' }); } catch { /* UI must not break */ }
+    });
+    return { stop: () => {}, cancel: () => {} };
+  }
+
   let state = RECORDER_IDLE;
   let stream: MediaStream | null = null;
   let recorder: MediaRecorder | null = null;
@@ -284,6 +296,8 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
     } catch { /* ignore */ }
     stream = null;
     recorder = null;
+    // Give the device back last: every exited path runs through cleanup().
+    lease.release();
   };
 
   const finish = (result: RecordingResult) => {
@@ -306,9 +320,9 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
 
   // ---- the gesture task: ask for the microphone NOW -------------------------
   dispatch({ type: 'request' });
-  const request = md.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-  }) as Promise<MediaStream>;
+  // `requestCaptureStream` calls getUserMedia in THIS task (no await in
+  // front of it), which is the WebKit gesture requirement.
+  const request = requestCaptureStream(lease) as Promise<MediaStream>;
 
   request.then(
     (granted) => {
@@ -433,4 +447,104 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
       dispatch({ type: 'reset' });
     },
   };
+}
+
+/* ------------------------------------------------------------------ *
+ * The Apple speech self-test: record → /stt, never the recognizer
+ * ------------------------------------------------------------------ */
+
+export type RecorderSpeechProbe =
+  | 'ok'
+  | 'blocked'
+  | 'busy'
+  | 'no-device'
+  | 'unsupported'
+  | 'unreachable'
+  | 'cancelled'
+  | 'error';
+
+/** Long enough to produce a real mp4 blob, short enough to feel like a check. */
+export const SPEECH_PROBE_MS = 1_500;
+
+/**
+ * Prove the phone's speech path end-to-end WITHOUT `webkitSpeechRecognition`:
+ * record a short clip on the one capture lease and post it to `/stt`.
+ *
+ * The gate used to run the recognizer here, right after releasing a probe
+ * track — the exact interleaving that leaves iOS in `playAndRecord` and kills
+ * both the mic and `<audio>`. A silent recording that the service transcribes
+ * as empty is still a PASS: the device, the permission and the relay all
+ * worked; there were simply no words in the room.
+ */
+export function probeSpeechWithRecorder(
+  lang: string,
+  opts: {
+    mime?: string | null;
+    maxMs?: number;
+    transcribe?: (blob: Blob, lang: string) => Promise<SttResult>;
+    /** Abort when the gate unmounts or the owner leaves — frees the lease. */
+    signal?: AbortSignal;
+  } = {},
+): Promise<RecorderSpeechProbe> {
+  return new Promise<RecorderSpeechProbe>((resolve) => {
+    if (opts.signal?.aborted) { resolve('cancelled'); return; }
+    const maxMs = opts.maxMs ?? SPEECH_PROBE_MS;
+    let settled = false;
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+    const onAbort = () => {
+      try { handle?.cancel(); } catch { /* ignore */ }
+      done('cancelled');
+    };
+    const done = (value: RecorderSpeechProbe) => {
+      if (settled) return;
+      settled = true;
+      if (watchdog) clearTimeout(watchdog);
+      try { opts.signal?.removeEventListener('abort', onAbort); } catch { /* ignore */ }
+      resolve(value);
+    };
+    let handle: RecordingHandle | null = null;
+    handle = startRecording({
+      lang,
+      mime: opts.mime ?? '',
+      maxMs,
+      transcribe: opts.transcribe,
+      onResult: (result) => {
+        if (result.text) { done('ok'); return; }
+        switch (result.error) {
+          case 'empty':
+            // The relay answered and heard silence — the path works.
+            done('ok');
+            return;
+          case 'denied':
+            done('blocked');
+            return;
+          case 'busy':
+            done('busy');
+            return;
+          case 'no-device':
+            done('no-device');
+            return;
+          case 'no-recorder':
+            done('unsupported');
+            return;
+          case 'service':
+          case 'network':
+            done('unreachable');
+            return;
+          default:
+            done('error');
+            return;
+        }
+      },
+    });
+    if (!handle) { done('unsupported'); return; }
+    try { opts.signal?.addEventListener('abort', onAbort); } catch { /* ignore */ }
+    // Belt-and-braces: if the recorder's own max timer never fires (a browser
+    // that drops the timer), the check must still settle and free the lease.
+    watchdog = setTimeout(() => {
+      if (settled) return;
+      try { handle?.stop(); } catch { /* ignore */ }
+      done('error');
+    }, maxMs + 2_000);
+  });
 }
