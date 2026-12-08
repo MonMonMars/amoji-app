@@ -45,6 +45,6 @@ describe('EarlyAudioUnlock (iPhone pre-chat gesture)', () => {
     expect(gesture).toContain('primeAudioForChatEnter');
     expect(gesture).toContain('setVoiceEnabled');
     expect(gesture).toContain('companionPlaybackSession');
-    expect(read('lib/mic-preflight.ts')).toContain('getUserMedia');
+    expect(read('lib/voice-session.ts')).toContain('getUserMedia');
   });
 });

@@ -18,6 +18,13 @@
 // finished utterances yourself through the returned handle's flush().
 
 import { collectSpeechUpdate } from './speech-finals';
+import {
+  beginCapture,
+  constructRecognizer,
+  speechRecognitionAvailable,
+  tryBeginCapture,
+  type RecognitionLike,
+} from './voice-session';
 
 const LANG_MAP: Record<string, string> = {
   yue: 'zh-HK',
@@ -29,33 +36,13 @@ const LANG_MAP: Record<string, string> = {
 /** silence this long with uncommitted words → commit them (ChatGPT-style) */
 const ENDPOINT_MS = 1100;
 
-interface SpeechAlternative { transcript: string }
-interface SpeechResult extends ArrayLike<SpeechAlternative> { isFinal?: boolean }
-
-interface RecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  continuous: boolean;
-  onresult: ((e: { results: ArrayLike<SpeechResult>; resultIndex?: number }) => void) | null;
-  onerror: ((e: { error?: string }) => void) | null;
-  onend: (() => void) | null;
-  onstart?: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-}
-
-type RecognitionCtor = new () => RecognitionLike;
-
-function ctor(): RecognitionCtor | undefined {
-  if (typeof window === 'undefined') return undefined;
-  const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition;
-}
-
+/**
+ * Every recognizer in this app is constructed by `lib/voice-session.ts` under
+ * a capture lease. This module keeps only the *behaviour* of the recognizer
+ * (results, restart, endpointing) — never a second capture client.
+ */
 export function listenSupported(): boolean {
-  return ctor() !== undefined;
+  return speechRecognitionAvailable();
 }
 
 /**
@@ -104,12 +91,19 @@ export function probeSpeechInputDetail(
   lang: string,
   opts?: { settleMs?: number; timeoutMs?: number },
 ): Promise<SpeechInputProbeDetail> {
-  const C = ctor();
-  if (!C) return Promise.resolve({ state: 'unsupported' });
+  // One short recognition lease. If a capture is already live the honest
+  // answer is "busy" — never "no device", which sent the owner to hardware
+  // settings for a microphone another client was holding.
+  const lease = beginCapture('recognition', 'listen:probe-speech');
+  if (!lease) return Promise.resolve({ state: 'busy', code: 'audio-capture' });
+  const rec = constructRecognizer(lease);
+  if (!rec) {
+    lease.release();
+    return Promise.resolve({ state: 'unsupported' });
+  }
   const settleMs = opts?.settleMs ?? 1_200;
   const timeoutMs = opts?.timeoutMs ?? 4_000;
   return new Promise<SpeechInputProbeDetail>((resolve) => {
-    const rec = new C();
     rec.lang = LANG_MAP[lang] ?? 'en-US';
     rec.interimResults = false;
     rec.maxAlternatives = 1;
@@ -124,6 +118,9 @@ export function probeSpeechInputDetail(
       if (settleTimer) clearTimeout(settleTimer);
       if (hardTimer) clearTimeout(hardTimer);
       try { rec.abort(); } catch { /* already ended */ }
+      // The device must be free before the next capture (the next probe, a
+      // chat session, or the recorder test) can open.
+      lease.release();
       resolve(code ? { state, code } : { state });
     };
     rec.onstart = () => {
@@ -167,15 +164,18 @@ export interface ListenOptions {
 /** Listen for one utterance; resolves with the transcript, rejects on error/no-speech. */
 export function listenOnce(lang: string, opts?: ListenOptions): Promise<string> {
   return new Promise<string>((resolve, reject) => {
-    const C = ctor();
-    if (!C) { reject(new Error('unsupported')); return; }
-    const rec = new C();
+    const lease = beginCapture('recognition', 'listen:once');
+    if (!lease) { reject(new Error('audio-capture')); return; }
+    const rec = constructRecognizer(lease);
+    if (!rec) { lease.release(); reject(new Error('unsupported')); return; }
     rec.lang = LANG_MAP[lang] ?? 'en-US';
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.continuous = false;
     let settled = false;
-    const finish = (fn: () => void) => { if (!settled) { settled = true; fn(); } };
+    const finish = (fn: () => void) => {
+      if (!settled) { settled = true; lease.release(); fn(); }
+    };
     rec.onresult = (e) => {
       const transcript = e.results?.[0]?.[0]?.transcript;
       finish(() => (transcript ? resolve(transcript) : reject(new Error('empty'))));
@@ -212,6 +212,11 @@ export interface ContinuousListenOptions {
    * r87 — a real VAD (lib/vad.ts) owns endpointing: the internal ~1.1s
    * silence timer stands down, and the caller flushes finished utterances
    * explicitly through the returned handle's flush().
+   *
+   * NOT USED by the chat room any more (r2026-12-07.381): the VAD was a second
+   * `getUserMedia` beside the recognizer, which an iPhone cannot run. The
+   * chat room now leaves this unset so the recognizer's own endpoint sends.
+   * Kept for any future in-session endpointer that does not capture audio.
    */
   externalEndpoint?: boolean;
 }
@@ -273,8 +278,16 @@ function recognitionReasonFromThrown(thrown: unknown): string {
 }
 
 export function listenContinuous(lang: string, opts: ContinuousListenOptions): ContinuousListenHandle {
-  const C = ctor();
-  if (!C) { opts.onEnd?.('unsupported'); return { stop: () => {}, flush: () => {} }; }
+  // THE chat-room capture client. One lease for the whole session; every
+  // restart re-uses it, and no probe / VAD / recorder may open a second
+  // stream while it is live (lib/voice-session.ts enforces that).
+  const lease = tryBeginCapture('recognition', 'listen:continuous');
+  if (!lease) {
+    // Something else holds the microphone. Say "busy" — do not light an orb
+    // over a session that never started.
+    opts.onEnd?.('audio-capture');
+    return { stop: () => {}, flush: () => {} };
+  }
   let active = true;
   let rec: RecognitionLike | null = null;
   let bargeInFired = false;
@@ -287,12 +300,15 @@ export function listenContinuous(lang: string, opts: ContinuousListenOptions): C
   const giveUp = (reason: string) => {
     active = false;
     if (restartTimer) clearTimeout(restartTimer);
+    lease.release();
     opts.onEnd?.(reason);
   };
 
   const start = () => {
     if (!active) return;
-    rec = new C();
+    const next = constructRecognizer(lease);
+    if (!next) { giveUp('unsupported'); return; }
+    rec = next;
     rec.lang = LANG_MAP[lang] ?? 'en-US';
     rec.interimResults = true;
     rec.maxAlternatives = 1;
@@ -385,6 +401,9 @@ export function listenContinuous(lang: string, opts: ContinuousListenOptions): C
         try { rec?.stop(); } catch { /* already stopped */ }
       }
       rec = null;
+      // The device is free again only once this lease is released; the next
+      // tap (or the recorder path) can then take it.
+      lease.release();
     },
     // r87 — force the browser to deliver whatever words are pending as a
     // FINAL result immediately; onend restarts the session fresh after it

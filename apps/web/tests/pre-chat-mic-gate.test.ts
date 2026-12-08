@@ -36,18 +36,30 @@ describe('pre-chat gate: voice + microphone at the door', () => {
     expect(t('en', 'gateMicAllow').toLowerCase()).toContain('turn on');
   });
 
-  it('starts getUserMedia inside the tap, before any await', () => {
+  it('starts capture inside the tap, before any await', () => {
     const src = gate();
     const allow = src.slice(
       src.indexOf('const allowMic = useCallback'),
       src.indexOf('const turnOnVoice = useCallback'),
     );
+    // PC / Android / desktop: the get-and-release probe. By construction it
+    // runs inside reacquireMicForVoiceMode(), which has no await before its
+    // getUserMedia, and the caller awaits its promise.
     const start = allow.indexOf('const probeTask = reacquireMicForVoiceMode();');
     const firstAwait = allow.indexOf('await probeTask');
     expect(start).toBeGreaterThan(-1);
     expect(firstAwait).toBeGreaterThan(start);
-    // No await may sit between the handler entry and the capture call.
-    expect(allow.slice(0, start)).not.toMatch(/\bawait\b/);
+    // Apple: the recorder self-test IS the probe. `await probeSpeechWithRecorder`
+    // must be the FIRST await in the handler — startRecording() opens the
+    // microphone in the tap's own task, which WebKit requires.
+    const appleCapture = allow.indexOf('await probeSpeechWithRecorder(lang');
+    expect(appleCapture).toBeGreaterThan(-1);
+    // Assert on code, not comments: the comment above the call explains the rule.
+    const code = allow.slice(0, appleCapture)
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/[^\n]*/g, '');
+    expect(code).not.toMatch(/\bawait\b/);
+    expect(appleCapture).toBeLessThan(start);
   });
 
   it('shows blocked guidance for Chrome and iPhone only in the blocked state', () => {

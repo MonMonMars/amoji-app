@@ -70,7 +70,7 @@ describe('chat mic keeps getUserMedia inside the tap task', () => {
     expect(probe).toBeLessThan(firstAwait);
   });
 
-  it('probeMic() calls getUserMedia with no await in front of it', () => {
+  it('issues getUserMedia with no await in front of it (one owner)', () => {
     const pre = read('lib/mic-preflight.ts');
     const start = pre.indexOf('export function probeMic');
     expect(start).toBeGreaterThan(-1);
@@ -79,12 +79,23 @@ describe('chat mic keeps getUserMedia inside the tap task', () => {
     expect(wrapper).not.toContain('await');
     expect(wrapper).toContain('runProbe()');
     const run = pre.slice(pre.indexOf('async function runProbe'), pre.indexOf('/** Back-compat'));
-    const gum = run.indexOf('getUserMedia');
+    const capture = run.indexOf('requestCaptureStream(lease)');
+    expect(capture).toBeGreaterThan(-1);
+    // The capture is the operand of the probe's single await, so the call
+    // still happens inside the tap task.
+    expect(run.slice(0, capture)).toMatch(/await\s*$/);
+
+    // getUserMedia itself lives in ONE place now: lib/voice-session.ts. The
+    // call must not follow an await inside that function.
+    const session = read('lib/voice-session.ts');
+    const fnStart = session.indexOf('export function requestCaptureStream');
+    expect(fnStart).toBeGreaterThan(-1);
+    const fn = session.slice(fnStart, session.indexOf('/* ---', fnStart));
+    const gum = fn.indexOf('.getUserMedia');
     expect(gum).toBeGreaterThan(-1);
-    // Exactly one await before getUserMedia — the one on its own expression.
-    const before = run.slice(0, gum);
-    expect((before.match(/\bawait\b/g) ?? []).length).toBe(1);
-    expect(before.trimEnd().endsWith('await md.')).toBe(true);
+    expect((fn.slice(0, gum).match(/\bawait\b/g) ?? []).length).toBe(0);
+    // It is called, not merely described.
+    expect(fn).toMatch(/gum\.call\(devices/);
   });
 
   it('tears a late-arriving VAD stream down instead of leaking it', () => {

@@ -13,6 +13,7 @@ import {
 } from '../lib/mic-recovery';
 import type { Lang } from '../lib/prefs';
 import { listenContinuous } from '../lib/listen';
+import { __resetVoiceSessionForTests } from '../lib/voice-session';
 
 /**
  * The recovery contract for the chat mic (input side).
@@ -138,7 +139,11 @@ describe('mic failure is classified, never a bare "denied"', () => {
     // 'network' is the online speech service being unreachable while the mic
     // itself is fine — the desktop-Chrome failure with no transcript.
     expect(micIssueFromRecognitionError('network')).toBe('service-unreachable');
-    expect(micIssueFromRecognitionError('audio-capture')).toBe('no-device');
+    // 'audio-capture' means the recognizer could not get the capture device —
+    // almost always another capture client still holding the page's ONE audio
+    // session. It is BUSY; "no microphone found" sent the owner to hardware
+    // settings for a working mic.
+    expect(micIssueFromRecognitionError('audio-capture')).toBe('busy');
     expect(micIssueFromRecognitionError('no-speech')).toBeNull();
     expect(micIssueFromRecognitionError('aborted')).toBeNull();
     expect(micIssueFromRecognitionError(undefined)).toBeNull();
@@ -329,6 +334,9 @@ describe('listenContinuous escalates a dead attach instead of spinning', () => {
     vi.useRealTimers();
     FakeRecognition.instances = [];
     FakeRecognition.throwOnStart = null;
+    // Every rule in lib/voice-session.ts is a module singleton; a test that
+    // deliberately leaves a session live must not poison the next one.
+    __resetVoiceSessionForTests();
   });
 
   it('ends with the real reason after repeated audio-capture', () => {
@@ -342,8 +350,8 @@ describe('listenContinuous escalates a dead attach instead of spinning', () => {
     vi.advanceTimersByTime(5_000);
     expect(FakeRecognition.instances.length).toBe(count);
     expect(reasons).toHaveLength(1);
-    // The caller maps it to an actionable "no microphone" notice.
-    expect(micIssueFromRecognitionError(reasons[0])).toBe('no-device');
+    // The caller maps it to an actionable "microphone is busy" notice.
+    expect(micIssueFromRecognitionError(reasons[0])).toBe('busy');
   });
 
   it('ends with "network" when the speech service never answers', () => {
@@ -379,22 +387,26 @@ describe('listenContinuous escalates a dead attach instead of spinning', () => {
   it('keeps restarting through silence (no-speech / bare onend) forever', () => {
     install();
     const reasons: (string | undefined)[] = [];
-    listenContinuous('en', { onFinal: () => {}, onEnd: (r) => reasons.push(r) });
+    const handle = listenContinuous('en', { onFinal: () => {}, onEnd: (r) => reasons.push(r) });
     for (let i = 0; i < 12; i += 1) failAttach(i % 2 === 0 ? 'no-speech' : undefined);
     expect(reasons).toEqual([]);
     expect(FakeRecognition.instances.length).toBe(13);
+    // A session that never errors stays live; only one may exist at a time
+    // (lib/voice-session.ts), so a test must hang up like the room does.
+    handle.stop();
   });
 
   it('resets the failure streak as soon as a word is recognized', () => {
     install();
     const reasons: (string | undefined)[] = [];
     let finals = 0;
-    listenContinuous('en', { onFinal: () => { finals += 1; }, onEnd: (r) => reasons.push(r) });
+    const handle = listenContinuous('en', { onFinal: () => { finals += 1; }, onEnd: (r) => reasons.push(r) });
     for (let i = 0; i < 3; i += 1) failAttach('audio-capture');
     latest().onresult?.({ results: [{ isFinal: true, 0: { transcript: 'hello' }, length: 1 }], resultIndex: 0 });
     expect(finals).toBe(1);
     for (let i = 0; i < 3; i += 1) failAttach('audio-capture');
     expect(reasons).toEqual([]);
+    handle.stop();
   });
 
   it('escalates a throwing start() to the reason the notice understands', () => {

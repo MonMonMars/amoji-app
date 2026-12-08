@@ -1,14 +1,13 @@
 'use client';
 // Silent early warm of the chat audio stack from /select before /chat.
-// Prefetches critical CLIP laugh / poke bytes + Silero VAD CDN scripts,
-// creates a (possibly suspended) AudioContext, and DNS-preconnects Edge TTS.
+// Prefetches critical CLIP laugh / poke bytes, creates a (possibly suspended)
+// AudioContext, and DNS-preconnects Edge TTS.
 // Does NOT play enter/cheer SFX — OPEN_CHEER_MS / THINKING_SOUND_DELAY_MS stay
 // authoritative on chat mount (#90). Never prompts for mic permission.
 
 import { assetUrl } from './asset';
 import { createDefaultAudioContext, pinDefaultOutput } from './audio-output';
 import { resumeSfxContext } from './sfx';
-import { preloadVadRuntime } from './vad';
 import { pokeZoneClipPaths, POKE_PREFETCH_ZONES, type VoiceClipGender } from './voice-clips';
 import { cmaReactionPath, pokeReactionTake } from './cma-reaction-gallery';
 import { POKE_VOICE_DEFAULT_FAMILY } from './poke-speech';
@@ -141,7 +140,9 @@ export function runEarlyAudioPreload(opts?: {
   donePromise = (async () => {
     ensureEdgePreconnect();
     warmQuietAudioContext();
-    void preloadVadRuntime().catch(() => false);
+    // No VAD preload: the chat room's recognizer is the only capture client
+    // (lib/voice-session.ts). Downloading the ~2MB ONNX runtime for a VAD that
+    // is never started wasted the phone's data and time for nothing.
     const paths = criticalChatAudioPaths(lang, gender);
     await Promise.all(paths.map((p) => prefetchAudioPath(p)));
   })().catch(() => undefined);

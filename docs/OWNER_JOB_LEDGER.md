@@ -2694,6 +2694,87 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-065 — The voice session is ONE capture owner (rewrite of the mic / speech layer, Bible rule 16)
+
+- **Opened:** 2026-12-08
+- **Status:** shipped, awaiting phone
+- **Owner:** “380 still mic not working” (2026-12-08, quoted verbatim). The same report had already
+  returned after fixes: “I just checked. Mic still not working on iPhone , only work on PC.” and
+  “actually iphone safari works normally before, I don’t know why now cannot.” The owner chose the
+  method: “the mic working fine now, so that next time we better rewrite the program rather than
+  fix the old program for weeks. rewrite only takes few hours. fixing takes few weeks. keep this
+  in record”.
+- **What was wrong (structural, not one bug):** capture had several owners. (1)
+  `components/PreChatAudioGate.tsx`’s “turn on microphone” button opened `getUserMedia` and stopped
+  the track, then constructed `webkitSpeechRecognition` and called `start()` in the SAME tap. (2)
+  The chat room started the recognizer (`listenContinuous`) and then a Silero VAD, which opened a
+  SECOND `getUserMedia`. (3) The “play sample” tap called `preOpenExtras()` → `allowMic()`, so
+  merely listening to the sample grabbed the mic. iOS Safari shares one `AVAudioSession` per page:
+  releasing a track and starting the recognizer in the same tick yields `not-allowed` /
+  `audio-capture` and leaves the session in `playAndRecord` — which also mutes `<audio>` and puts
+  TTS on the earpiece. That is the owner’s “voice AND mic both dead on iPhone, both fine on PC
+  Chrome”. Chrome multiplexes capture, so it never reproduced there. `lib/mic-machine.ts` already
+  owned the mic STATE, but the component that acquired the hardware bypassed it.
+- **Changed:** one owner for the hardware. New `apps/web/lib/voice-session.ts` holds the single
+  capture lease. It is the ONLY place `mediaDevices.getUserMedia` is called
+  (`requestCaptureStream`), the ONLY place a `SpeechRecognition` is constructed
+  (`constructRecognizer`, which refuses unless the live lease is a `recognition` lease), and the
+  only way VAD capture may open. `beginCapture(kind, owner)` throws in dev/test on a second capture
+  and, in production, logs loudly and returns null so callers degrade to an honest “busy”.
+  Re-routed through it: `lib/mic-preflight.ts` (`probeMic`, `reacquireMicForVoiceMode`),
+  `lib/listen.ts` (`probeSpeechInputDetail`, `listenOnce`, `listenContinuous`),
+  `lib/mic-recorder.ts` (`startRecording`, plus the new Apple self-test
+  `probeSpeechWithRecorder`), `lib/vad.ts` (`startVad` now takes a lease and gets its stream from
+  the session). `components/PreChatAudioGate.tsx` drives the session and **no longer touches the
+  microphone in the sample tap**. `components/ChatPanel.tsx` runs the recognizer as the ONE capture
+  client: the concurrent Silero VAD block is removed (barge-in/endpointing use the recognizer’s own
+  `onSpeechStart` / ~1.1 s endpoint, the documented r86 behaviour) and the ~2 MB ONNX preload is
+  gone from `lib/early-audio-preload.ts`. Apple speech self-tests now record 1.5 s and POST to
+  `/stt` (`speechProbeRoute() === 'recorder'`) instead of starting the recognizer; PC Chrome keeps
+  the recognizer path. `lib/mic-recovery.ts` maps the recognizer’s `audio-capture` to **busy**, not
+  `no-device`, and the busy copy says another app/tab/unclosed session holds it.
+- **The invariant:** at any instant the app holds AT MOST ONE capture lease — no recognizer may be
+  constructed while a probe or recorder stream is live, and a probe/recorder may not open while a
+  session is live. Enforced by `beginCapture` in `apps/web/lib/voice-session.ts` (throw/log) and by
+  the kind check inside `constructRecognizer`.
+- **Tests:** new `tests/mic-exclusive-capture.test.ts` (8) — one lease at a time, stale lease
+  cannot release a newer capture, recognizer construction refused beside a recorder stream, the
+  chat room constructs NO recognizer while a stream is live, a live session makes `probeMic`
+  throw, and a source scan proves `getUserMedia` / `SpeechRecognition` construction exist in
+  `lib/voice-session.ts` only. New `tests/mic-gate-apple-no-sample-tap.test.ts` (5) — the sample
+  tap body contains no mic acquisition, the mic button is the one capture site, Apple selects
+  recorder → `/stt` and PC Chrome recognition, and the recognizer probe is reachable only behind
+  the recognition route. New `tests/mic-apple-recorder-route.test.ts` (9) — the recorder probe
+  reports ok / unreachable / busy / unsupported honestly (an empty transcript after a real upload
+  is `ok`), and `audio-capture` is classified `busy` with retryable, non-hardware copy. Rewritten
+  old expectations: `tests/mic-vad-echo-barge.test.ts` asserted the concurrent VAD existed and
+  guarded its echo — it now asserts the one-capture room and that the recognizer’s echo guards
+  survive; `tests/mic-recovery.test.ts` changed `audio-capture → no-device` to `busy` (the
+  classification this row fixes) and now hangs up sessions that intentionally stayed live;
+  `tests/mic-gesture-order.test.ts`, `tests/entry-gate.test.ts` and
+  `tests/early-audio-unlock.test.ts` now point the `getUserMedia` assertions at
+  `lib/voice-session.ts`, where the call moved. No test was deleted.
+- **Evidence:** `npx tsc --noEmit` = exit 0. Full `npm test -- --run` in the worktree =
+  **527 files, 4283 passed, 8 skipped, 1 failed** — the only failure is the documented
+  `tests/ambient-no-hum.test.ts` parallel-load flake (**10/10** when run alone).
+  `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky
+  node_modules junctions`. Revision bumped to **`r2026-12-08.382`** in `lib/revision.ts`,
+  `public/revision.txt` and `public/sw.js` (three literals identical).
+- **Ship state:** branch `cursor/mic-session-0340-0eac`, rebased onto `origin/main` @ `10f179b1`
+  (`r2026-12-08.381`) and shipping as **`.382`** — main's `.381` is the Cantonese female
+  distinctness + poke-pin round, kept intact by the rebase. `main` is protected, so this ships by
+  pull request; live lags Pages. Authored as `J-061`; renumbered to `J-065` because main claimed
+  `J-061`–`J-064` while this branch was open.
+- **Remains:** owner phone check (real iPhone, Safari): (1) open the gate, tap **Test my sound** —
+  the sample must play and the mic must NOT be requested; (2) tap **Turn on microphone** — the
+  iOS permission sheet appears once, and the speech line must say whether the recording path
+  answered; (3) enter chat and talk — her voice and the mic must both work, and turning the mic
+  off and on must recover. If it fails, open `/doctor/`, press each button and send the copied
+  block. **Merged is not done** until a `ROW: J-065 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -2722,3 +2803,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | Appended `J-062` (owner picked **`Middle top`** / **`tiny`** for the chat-room build stamp): moved the single `LiveRevisionBadge` mount from the composer's bottom-right corner to `absolute top-2 left-1/2 -translate-x-1/2 z-20` on the panel root, with `env(safe-area-inset-top)` padding and an 11 px mono white/35 chip. Also landed the missed poke-voice v2 branch (`bc791b2b`) in the same round; its duplicate `J-052` row became `J-061`. Revision `.380` → `.381` in all three stamps. No pre-existing row was edited. |
 | 2026-12-08 | Appended `J-063` (proof that the poke-voice v2 pin landed: `amoji.pokeVoice.v2` is written in full, `amoji.pokeVoice.v1` is deleted on sight, only numbered-rail take codes are accepted, an invalid pin fails closed to chip 2 `CMA00480`/`CMA00560`, and a reply is one job per sentence so a poke resumes at the next one). Content row is `J-061`, left untouched. `J-062` was already taken by the chat-stamp row, so this round continues at `J-063`. |
 | 2026-12-08 | Appended `J-064` (the two Cantonese female buttons sound the same on real Safari/Chrome). The relay was never the fault — the collapse was `pickVoice()`'s single `yue` matrix row handing both buttons the same voice/pitch/rate, plus the greeting starting the one shared `tl=yue` MP3 first. The relay now leads for that pair and the shared clip is only HiuMaan's fallback; a new device-voice **prosody floor** (`0.98/0.94` vs `1.18/1.10`, inside the clamp window) guarantees two different renderings on a one-Cantonese-voice device, and the `neuralOnly` fail-closed paths speak with that floor instead of going silent. Neither button was deleted. Renumbered from the planned `J-062`/`J-063` after the chat-stamp row claimed `J-062` concurrently. |
+| 2026-12-08 | Appended `J-065` — the owner's own instruction ("rewrite the program rather than fix the old program for weeks … keep this in record") applied to the voice session. New `lib/voice-session.ts` is the single capture owner (one lease, one `getUserMedia`, one `SpeechRecognition` constructor, a guard that throws in dev/test and degrades to "busy" in production); `mic-preflight`, `listen`, `mic-recorder` and `vad` all route through it; the gate no longer grabs the mic on the sample tap; Apple self-tests record → `/stt`; the chat room's recognizer is the one capture client (concurrent VAD and its 2 MB preload removed); `audio-capture` now reads BUSY, not "no device". Rebased onto `origin/main` 10f179b1 and shipped as `r2026-12-08.382` (main's `.381` Cantonese/poke round kept intact); the row was authored as `J-061` and renumbered to `J-065` after main claimed `J-061`–`J-064`. New tests `mic-exclusive-capture` (8), `mic-gate-apple-no-sample-tap` (5), `mic-apple-recorder-route` (9); five older mic tests' expectations rewritten where they encoded the old double capture (documented in the row, none deleted). |

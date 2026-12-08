@@ -19,6 +19,9 @@ import {
   reacquireMicForVoiceMode,
   type MicProbe,
 } from '../lib/mic-preflight';
+import { probeSpeechWithRecorder } from '../lib/mic-recorder';
+import { detectAudioCapability } from '../lib/audio-capability';
+import { speechProbeRoute } from '../lib/voice-session';
 import { passEntryGate, setMicPreflightSession, type MicOutcome } from '../lib/entry-gate';
 import { markChatAudioReady, stashPriorMasterMuteForChat } from '../lib/pre-chat-audio';
 import { primeChatStartGesture } from '../lib/chat-start-gesture';
@@ -255,6 +258,8 @@ export default function PreChatAudioGate({
   const playingRef = useRef(false);
   /** Monotonic attempt id — a stop retires the running attempt. */
   const attemptSeq = useRef(0);
+  /** The Apple speech self-test's recorder probe, so unmount/Enter can free it. */
+  const speechProbeAbort = useRef<AbortController | null>(null);
   /** Stopped attempts whose testVoiceChain is still unwinding. */
   const retiredAttempts = useRef(0);
   const stopMopTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -291,6 +296,10 @@ export default function PreChatAudioGate({
 
   useEffect(() => () => stopMop(), [stopMop]);
 
+  // Leaving the page (or navigating to chat) must free the self-test's capture
+  // lease, or the chat's own mic open would be refused as "busy".
+  useEffect(() => () => speechProbeAbort.current?.abort(), []);
+
   useEffect(() => {
     stashPriorMasterMuteForChat();
   }, []);
@@ -310,8 +319,58 @@ export default function PreChatAudioGate({
     setMic('asking');
     setMicIssue(null);
     setSpeechReason(null);
-    // SpeechRecognition is still started below, from this same user tap.
     if (opts?.testSpeech) setSpeechTest('checking');
+
+    // WHICH path proves the microphone here? Apple records one short clip and
+    // posts it to /stt (WebKit's recognizer needs Dictation, is
+    // single-utterance, and starting it right after a released probe track is
+    // the interleaving that killed the phone). PC Chrome keeps the recognizer.
+    //
+    // On the recorder route the SELF-TEST IS THE PROBE: recording proves the
+    // permission AND the speech path in one capture. Running
+    // reacquireMicForVoiceMode() first would be a second capture operation in
+    // the same gesture — exactly what iOS cannot do — so it is skipped there.
+    const route = speechProbeRoute();
+    if (opts?.testSpeech && route === 'recorder') {
+      const cap = detectAudioCapability();
+      speechProbeAbort.current?.abort();
+      const controller = new AbortController();
+      speechProbeAbort.current = controller;
+      // Called with NO await in front of it: startRecording() opens
+      // getUserMedia in this tap's task.
+      const state = await probeSpeechWithRecorder(lang, {
+        mime: cap.recorderMime,
+        signal: controller.signal,
+      });
+      if (state === 'cancelled') return 'denied';
+      // One verdict per state, and the mic verdict is part of it.
+      if (state === 'ok') {
+        setMic('granted');
+        setSpeechTest('ok');
+        setMicPreflightSession(true);
+        return 'granted';
+      }
+      if (state === 'unreachable') {
+        // Device + permission work; the transcription relay did not answer.
+        // Say that instead of blaming the microphone.
+        setMic('granted');
+        setSpeechTest('unreachable');
+        setMicPreflightSession(true);
+        return 'granted';
+      }
+      const issue: MicIssue =
+        state === 'blocked' ? 'denied'
+          : state === 'busy' ? 'busy'
+            : state === 'no-device' ? 'no-device'
+              : 'error';
+      const outcome: MicOutcome = state === 'unsupported' ? 'unsupported' : 'denied';
+      setMicIssue(issue);
+      setMic(micUiFromProbe({ outcome, issue }));
+      setSpeechTest(state === 'unsupported' ? 'unsupported' : state === 'no-device' ? 'no-device' : state);
+      setMicPreflightSession(false);
+      return outcome;
+    }
+
     const probeTask = reacquireMicForVoiceMode();
     try {
       const probe = await probeTask;
@@ -320,21 +379,26 @@ export default function PreChatAudioGate({
       setMicPreflightSession(probe.outcome === 'granted');
       if (probe.outcome === 'granted') {
         // A granted permission is not proof that speech works. Only an
-        // EXPLICIT mic-button tap runs the recognizer check — preOpenExtras
-        // (sound test) must not start a recognizer over her own voice.
+        // EXPLICIT mic-button tap runs the self-test — preOpenExtras (sound
+        // test) must not start any capture over her own voice.
         if (opts?.testSpeech) {
-          try {
-            const detail = await probeSpeechInputDetail(lang);
-            setSpeechReason(detail.code ?? null);
-            // service-not-allowed is the recognizer's own service/dictation,
-            // NOT the site permission — keep it separate so the copy is true.
-            setSpeechTest(
-              detail.state === 'blocked' && detail.code === 'service-not-allowed'
-                ? 'service-off'
-                : detail.state,
-            );
-          } catch {
-            setSpeechTest('error');
+          if (route === 'recognition') {
+            try {
+              const detail = await probeSpeechInputDetail(lang);
+              setSpeechReason(detail.code ?? null);
+              // service-not-allowed is the recognizer's own service/dictation,
+              // NOT the site permission — keep it separate so the copy is true.
+              setSpeechTest(
+                detail.state === 'blocked' && detail.code === 'service-not-allowed'
+                  ? 'service-off'
+                  : detail.state,
+              );
+            } catch {
+              setSpeechTest('error');
+            }
+          } else {
+            // No capture path at all — say so instead of a spinner.
+            setSpeechTest('unsupported');
           }
         }
       } else {
@@ -379,9 +443,15 @@ export default function PreChatAudioGate({
   }, []);
 
   /**
-   * Sync unlock + kick mic/location from the same tap as the sample.
+   * Sync unlock + location from the same tap as the sample.
    * Do not await getUserMedia before TTS — the permission sheet would drop
    * the user-gesture audio unlock and the sample stays silent.
+   *
+   * THE MICROPHONE IS DELIBERATELY NOT PRIMED HERE. This used to call
+   * allowMic() so the mic was "pre-warmed" for the next screen; on iOS Safari
+   * that opened a capture in the same gesture as the TTS start, and the sample
+   * tap is not the owner asking to be listened to. The mic has its own named
+   * button (item 2) which is the only place a capture starts on this page.
    */
   const preOpenExtras = useCallback(() => {
     try { primeChatStartGesture(); } catch { /* ignore */ }
@@ -392,14 +462,9 @@ export default function PreChatAudioGate({
     try { setVoiceOn(true); } catch { /* ignore */ }
     if (!primedExtras.current) {
       primedExtras.current = true;
-      if (listenSupported()) {
-        // Called synchronously: allowMic() starts getUserMedia in this task,
-        // before the sample below begins. TTS cannot invalidate it.
-        void allowMic().catch(() => { /* Allow button remains */ });
-      }
       try { allowLocation(); } catch { /* Allow button remains */ }
     }
-  }, [allowLocation, allowMic]);
+  }, [allowLocation]);
 
   const playSample = useCallback(async () => {
     // Keep button / section labels fixed while playing — no layout flip.
@@ -458,6 +523,10 @@ export default function PreChatAudioGate({
   const enter = useCallback(() => {
     // Enter is a real user gesture — re-probe mic + prime location so Start
     // does not surprise-ask geo later (standing rule: all-in-one gate page).
+    // First free OUR OWN self-test capture: the owner may tap Enter while the
+    // 1.5s Apple recorder check is still running, and a lease held across the
+    // hand-off would make the re-probe report "busy".
+    speechProbeAbort.current?.abort();
     void (async () => {
       primeChatStartGesture();
       try { primeAudioForChatEnter(); } catch { /* ignore */ }

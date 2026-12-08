@@ -87,7 +87,13 @@ export function micIssueFromRecognitionError(reason?: string): MicIssue | null {
   // that is already on.
   if (reason === 'service-not-allowed') return 'service-blocked';
   if (reason === 'network') return 'service-unreachable';
-  if (reason === 'audio-capture') return 'no-device';
+  // 'audio-capture' is the recognizer saying "I could not get the capture
+  // device" — on a phone that is almost always ANOTHER capture client (a
+  // released-but-latched track, our own VAD, a recorder turn) still holding
+  // the one audio session. It used to classify as 'no-device', telling the
+  // owner "no microphone found" and sending him to hardware settings for a
+  // microphone that was working. It is BUSY, and the copy says who holds it.
+  if (reason === 'audio-capture') return 'busy';
   // A quiet stretch ending ('no-speech') or our own stop() ('aborted') is not
   // a failure.
   if (reason === 'no-speech' || reason === 'aborted') return null;
@@ -393,19 +399,19 @@ const COPY: Record<CopyKey, Record<Lang, { title: string; body: string }>> = {
   busy: {
     en: {
       title: 'The microphone is busy',
-      body: 'Another app or tab is using it. Close that first, then tap Try again.',
+      body: 'Another app, another tab, or a voice session that did not close is still holding it. Close that first, then tap Try again.',
     },
     yue: {
       title: '咪高峰被其他程式佔用',
-      body: '有另一個程式或者分頁用緊。先關咗佢，再撳「再試一次」。',
+      body: '有另一個程式、另一個分頁，或者一個未收妥嘅語音 session 仲揸住個咪。先關咗佢，再撳「再試一次」。',
     },
     zh: {
       title: '麦克风正被占用',
-      body: '另一个应用或标签页正在使用它。请先关闭，再点「重试」。',
+      body: '另一个应用、标签页，或一个没有关闭的语音会话仍占用着它。请先关闭，再点「重试」。',
     },
     ja: {
       title: 'マイクが使用中です',
-      body: '別のアプリやタブが使っています。それを閉じてから「再試行」を押してください。',
+      body: '別のアプリ、別のタブ、または閉じきっていない音声セッションがまだ使用しています。それを閉じてから「再試行」を押してください。',
     },
   },
   'no-device': {
