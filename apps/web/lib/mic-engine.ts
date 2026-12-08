@@ -437,11 +437,9 @@ function runRecorderProbe(
     let settled = false;
     let handle: RecordingHandle | null = null;
     let captured = false;
-    let watchdog: ReturnType<typeof setTimeout> | undefined;
     const done = (attempt: MicAttempt) => {
       if (settled) return;
       settled = true;
-      if (watchdog) clearTimeout(watchdog);
       try { opts.signal?.removeEventListener('abort', onAbort); } catch { /* ignore */ }
       resolve(attempt);
     };
@@ -510,26 +508,11 @@ function runRecorderProbe(
       return;
     }
     try { opts.signal?.addEventListener('abort', onAbort); } catch { /* ignore */ }
-    // Belt-and-braces: if the recorder's own max timer never fires, the rung
-    // must still settle and free the device for the next one.
-    watchdog = setTimeout(() => {
-      if (settled) return;
-      // Snapshot BEFORE stopping: `stop()` now settles an abandoned turn
-      // synchronously with a better detail, and that result must win.
-      const observed = handle?.diagnostic?.() ?? 'unknown';
-      try { handle?.stop(); } catch { /* ignore */ }
-      done({
-        strategy: strategy.id,
-        captured,
-        ok: false,
-        text: '',
-        error: 'error',
-        // `.385` reported a bare `watchdog`, which named nothing. The observed
-        // recorder state (`watchdog:inactive` / `watchdog:recording`) is the
-        // evidence that makes the next phone report actionable.
-        detail: `watchdog:${observed}`,
-      });
-    }, maxMs + 2_000);
+    // NO WATCHDOG HERE ANY MORE (`.391` rewrite). The recorder runtime owns
+    // every deadline, so it always settles and always names the reason. The old
+    // belt-and-braces timer called `done(...)` immediately after `stop()`,
+    // which made the anonymous `watchdog:<state>` beat the recorder's own,
+    // better settle — the exact defect the owner kept reading.
   });
 }
 
