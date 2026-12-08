@@ -2022,6 +2022,75 @@ This table is a regenerated index, not the record. The numbered rows below are p
   no pokes the count must restart. **Merged is not done** until a `ROW: J-051 … DEVICE: …` line
   exists in `docs/PHONE_SMOKE.md`.
 
+### J-052 — No stale cache: the service worker self-destructs and the build is visible in the UI
+
+- **Opened:** 2026-12-08
+- **Status:** in progress
+- **Owner:** "I suggest you write the program again or use new website to clear the cache problem"
+  (quoted verbatim, 2026-12-08 00:14).
+- **Why the `AGENTS.md` gate is satisfied:** that rule forbids re-shipping SW/voice churn "without
+  owner failure rows". The rows now exist: (1) he reported the music/song buttons missing although
+  they were live in `.379` — his Safari was pinned to the old shell; (2) he reported iPhone Safari
+  voice **and** mic dead while PC Chrome was fine, then a Safari **private tab** (which bypasses the
+  installed service worker) made the **voice work** while the mic did not — so the voice half of
+  that report was our stale cache, not a Safari limitation and not a code regression; (3) he cannot
+  read `revision.txt`, so he has no way to tell which build he is on. The mic remains a separate
+  live investigation owned by another agent; nothing mic-related was touched here.
+- **Honest framing:** the app logic did **not** need rewriting; the stale cache layer did. A rewrite
+  would not have fixed a stale service worker — the new code would simply have been cached and
+  served just as stale. He was right about the cause.
+- **Changed:**
+  `apps/web/public/sw.js` is now a self-destructing worker: install calls `skipWaiting()`; activate
+  deletes **every** cache this origin owns (`caches.keys()` → `caches.delete` each), then calls
+  `self.registration.unregister()`, then `self.clients.claim()`, then navigates every open client.
+  It precaches nothing, has no fetch handler and writes no cache. The build stamp `var CACHE =
+  'amoji-r2026-12-07.380'` remains so the three revision literals still agree.
+  `apps/web/components/ServiceWorkerRegistrar.tsx` now unregisters every existing registration on
+  load, deletes every cache, and registers **nothing**; the amber stale-bundle banner is kept but
+  driven by `revision.txt` instead of a worker update.
+  `apps/web/app/layout.tsx` adds `cache-control: no-cache, no-store, must-revalidate` plus `pragma`
+  and `expires` metas (GitHub Pages cannot send `Cache-Control`) and mounts `StaleChunkBanner`.
+  `components/StaleChunkBanner.tsx` shows one visible "out of date — reload" banner on a chunk-load
+  error or unhandled rejection, so a cached document that outlives its hashed chunks is recoverable
+  instead of a blank/no-voice screen. `components/LiveRevisionBadge.tsx` is now a small tappable
+  monospace chip that copies the full build string and shows a momentary "copied" confirmation; it
+  renders in the chat Settings sheet and on the pre-chat gate. New i18n keys
+  `revisionCopyAria` / `revisionCopied` / `reloadOutOfDate` / `reloadOutOfDateAction` in en / yue /
+  zh / ja.
+- **How an already-infected phone heals itself, with no owner action:** the old worker fetches the
+  new `sw.js` on the next navigation, installs and activates it, every stale cache is deleted, and
+  the registration removes itself. This is the only mechanism that can reach a device we cannot.
+- **Offline mode is removed deliberately:** the app needs the network for the LLM and TTS anyway;
+  offline was never a valuable feature here and it has cost the owner several days. If offline is
+  ever wanted again it must come back as a build-stamped, network-first shell — a deliberate
+  deferral, not an oversight.
+- **Tests rewritten, not deleted:** `tests/sw.test.ts` (old precache / network-first / cache-name
+  contract → self-destruct contract); `tests/sw-eviction.test.ts` (old offline eviction behavioural
+  test → deletes every cache, unregister order, claim + navigate, no fetch handler);
+  `tests/service-worker-registrar.test.ts` (asserted `register('./sw.js')` → asserts
+  `getRegistrations()` + `unregister()` + cache deletion and that nothing registers). New
+  `tests/no-stale-cache.test.tsx` pins: the chip renders the exact `APP_REVISION`, the copy
+  affordance, the gate/settings mounts, the three layout metas, the chunk-failure banner, and that
+  no `app/` / `components/` / `lib/` source calls `serviceWorker.register()`.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` = **502 test files passed,
+  3998 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok (45 tracked package paths,
+  no risky junctions); `npx vitest run tests/owner-job-ledger.test.ts` = **12 passed**. The shipped
+  batch contracts were re-run explicitly and passed: **10 files, 104 passed, 1 skipped** — 18-item
+  music rail, poke rail 2…12 (no 13, no `CMA00354`), chip-2 body-poke default, weather location
+  first, chest spring clamp, phrase-rail wheel and the 1-in-5 poke cadence. Revision bumped
+  `r2026-12-07.379` → **`r2026-12-07.380`** in `lib/revision.ts`, `public/revision.txt` and
+  `public/sw.js` (all three literals agree).
+- **Remains:** owner phone check — **three taps**: (1) open the chat gear ⚙️, scroll to the bottom,
+  tap the small monospace chip (e.g. `Amoji · r2026-12-07.380`), confirm "Copied", and paste it
+  back to us; (2) close and reopen the app — the same chip must still read `.380`, with no amber
+  Refresh; (3) if the previous build is still showing, one normal reload should clear it and the
+  chip must change. The self-heal path is verified by unit test only — this agent has no iPhone.
+  **Merged is not done** until a `ROW: J-052 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+- **Verification limit:** the self-destructing worker's install/activate behaviour is proven in a
+  sandbox (`tests/sw-eviction.test.ts`), not on a real iOS device. If a phone still shows the old
+  shell after one reload, the escape hatch (`public/sw.js`) is the fallback; report the chip value
+  so we can tell whether the document or the worker is stale.
+
 ---
 
 | Date (HKT) | Change |
@@ -2041,3 +2110,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-07 | Appended `J-043` ("the poke voice now overlap with the talking … never over lap"). Supersedes the 2026-11-29 "never cut her" decision with a priority + resume contract: the poke cuts the line first, sounds alone, then the same reply continues in order (interrupted line once from its start, nothing dropped or duplicated, one resume after the last clip). Includes the no-deadlock fallbacks and the mute/leave drop. |
 | 2026-12-07 | Appended the six-row owner batch `J-045`–`J-050` after main's `J-044` (one integration branch, one revision `.379`): `J-045` numbered 18-entry music rail; `J-046` poke rail 2–12 with chip 13 deleted and body poke always chip 2; `J-047` weather names the resolved place first (main's PR #723 news kept; branch 3's extra today-only widening dropped); `J-048` Cantonese female voices proven distinct and HiuGaai neural-first, no voice deleted; `J-049` chest bounce bigger, symmetric clamp and rest-return; `J-050` PC wheel scroll on the phrase rail. The six unmerged branch rows were renumbered into this contiguous run; no pre-existing row was edited. |
 | 2026-12-07 | Appended `J-051` (spoken poke response once per five pokes; the run resets 20 000 ms after the LAST poke). Merged `origin/cursor/poke-cadence-0340-0eac` into the batch; the pure cadence module gates only `allowSpeech`, so rail SFX, body recoil and motion stay on every poke. Kept the batch's single `r2026-12-07.379`; no pre-existing row was edited. |
+| 2026-12-08 | Appended `J-052` (owner: "I suggest you write the program again or use new website to clear the cache problem"). The offline-first worker is removed rather than patched: `public/sw.js` self-destructs (deletes every cache, unregisters itself, navigates clients), `ServiceWorkerRegistrar` unregisters on load and registers nothing, the root layout sends no-cache/pragma/expires metas, the revision chip is tappable and copyable, and a chunk-failure banner offers one reload. Revision `.380` in all three literals. Offline mode is a stated deferral. |

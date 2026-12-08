@@ -1,31 +1,51 @@
 'use client';
-// r2026-10-04.73 — offline support: once Amoji is added to the home screen,
-// the service worker serves the app shell (and everything already visited)
-// from cache, so it opens without a connection. The LLM/TTS calls still need
-// internet — the companion just says so when she's offline.
+// r2026-12-08 — the service worker is GONE.
 //
-// Registered only in production builds; './sw.js' resolves against the page
-// URL so it is basePath-safe both on GitHub Pages (/amoji-app) and dev (/).
+// The old offline-first worker pinned phones to a stale app shell, so every
+// shipped fix stayed invisible on the owner's device until he cleared site
+// data by hand. He authorised a structural change ("write the program again
+// or use new website to clear the cache problem"), so this component now does
+// the opposite of registering a worker:
 //
-// r164: when a new sw.js CACHE lands, nudge refresh — stale shell hid fixes.
+//   1. unregister every existing service-worker registration, then
+//   2. delete every cache this origin owns, and
+//   3. never register anything again.
+//
+// The component itself stays mounted from the root layout so any cached
+// document that still boots the previous bundle reaches this clean-up on the
+// next load. `public/sw.js` is the matching self-destructing worker that
+// heals devices whose currently-installed worker is the one serving the stale
+// shell.
+//
+// The amber "update ready" banner is kept: it compares the baked
+// `APP_REVISION` with the network-only `revision.txt` and offers a reload
+// when the two disagree. It no longer depends on a worker update.
 import { useCallback, useEffect, useState } from 'react';
 import { fetchLiveRevision, revisionStale } from '../lib/live-revision';
 import { APP_REVISION } from '../lib/revision';
 
-function watchForSwUpdate(reg: ServiceWorkerRegistration, onReady: () => void): void {
-  const maybeReady = () => {
-    if (reg.waiting && navigator.serviceWorker.controller) onReady();
-  };
-  maybeReady();
-  reg.addEventListener('updatefound', () => {
-    const worker = reg.installing;
-    if (!worker) return;
-    worker.addEventListener('statechange', () => {
-      if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-        onReady();
-      }
-    });
-  });
+/** Unregister every worker and drop every Cache Storage entry on this origin. */
+async function removeWorkersAndCaches(): Promise<void> {
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(
+        registrations.map((registration) =>
+          registration.unregister().catch(() => false),
+        ),
+      );
+    } catch {
+      // Service workers may be unavailable (private mode, old browser) — fine.
+    }
+  }
+  if (typeof caches !== 'undefined') {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key).catch(() => false)));
+    } catch {
+      // Cache Storage may be unavailable — nothing left to delete.
+    }
+  }
 }
 
 export default function ServiceWorkerRegistrar() {
@@ -37,11 +57,11 @@ export default function ServiceWorkerRegistrar() {
   }, []);
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== 'production') return;
-    if (!('serviceWorker' in navigator)) return;
-
     let alive = true;
-    let removeVis: (() => void) | undefined;
+
+    // Always clean up, in every environment: a registration left by a dev
+    // build is just as capable of serving a stale shell as a production one.
+    void removeWorkersAndCaches();
 
     const probeLiveRevision = () => {
       void fetchLiveRevision().then((live) => {
@@ -51,31 +71,15 @@ export default function ServiceWorkerRegistrar() {
       });
     };
 
-    void navigator.serviceWorker
-      .register('./sw.js')
-      .then((reg) => {
-        if (!alive) return;
-        watchForSwUpdate(reg, () => {
-          if (alive) setUpdateReady(true);
-        });
-        void reg.update();
-        probeLiveRevision();
-        const onVis = () => {
-          if (document.visibilityState === 'visible') {
-            void reg.update();
-            probeLiveRevision();
-          }
-        };
-        document.addEventListener('visibilitychange', onVis);
-        removeVis = () => document.removeEventListener('visibilitychange', onVis);
-      })
-      .catch(() => {
-        // Offline support is a progressive enhancement — never block the app.
-      });
+    probeLiveRevision();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') probeLiveRevision();
+    };
+    document.addEventListener('visibilitychange', onVis);
 
     return () => {
       alive = false;
-      removeVis?.();
+      document.removeEventListener('visibilitychange', onVis);
     };
   }, []);
 
