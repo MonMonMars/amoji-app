@@ -308,6 +308,20 @@ import {
   rememberTurn,
 } from '../lib/memory';
 import { listenContinuous, listenSupported } from '../lib/listen';
+import { detectAudioCapability, type AudioCapability } from '../lib/audio-capability';
+import {
+  audioUnlockState,
+  primeAudioUnlockInGesture,
+  subscribeAudioUnlock,
+  type UnlockState,
+} from '../lib/audio-unlock';
+import {
+  isRecorderPhaseLive,
+  micIssueFromRecorderReason,
+  startRecording,
+  type RecorderPhase,
+  type RecordingHandle,
+} from '../lib/mic-recorder';
 import { getEntryGateRecord, micPreflightGrantedThisSession } from '../lib/entry-gate';
 import { reacquireMicForVoiceMode } from '../lib/mic-preflight';
 import { micIssueCopy, micEnvIssue, micIssueFromRecognitionError, type MicIssue } from '../lib/mic-recovery';
@@ -461,6 +475,19 @@ export default function ChatPanel({
   const listening = isMicLive(micState);
   /** Why the last attempt failed, or null. Drives the visible recovery notice. */
   const micIssue = micFailedIssue(micState);
+  /**
+   * What THIS browser can really do (lib/audio-capability.ts), read once per
+   * mount from live feature detection. `capture` decides which microphone path
+   * the hero button is allowed to run: the recogniser on PC Chrome (unchanged),
+   * the MediaRecorder → /stt path on iPhone Safari, or none (button says so).
+   */
+  const [audioCap] = useState<AudioCapability>(() => detectAudioCapability());
+  /** Apple only: a real line was refused, so ONE gesture is needed to re-arm. */
+  const [speakerGated, setSpeakerGated] = useState(false);
+  const micPath = audioCap.capture;
+  /** The live recording, if any — one at a time. */
+  const recorderRef = useRef<RecordingHandle | null>(null);
+  const recorderPhaseRef = useRef<RecorderPhase>('idle');
   /** Voice mode is off (either never opened this mount or turned off). */
   const micDismissed = micState.phase === 'off';
   const [speakingNow, setSpeakingNow] = useState(false);
@@ -2335,8 +2362,13 @@ export default function ChatPanel({
   // noise can never fake it) and knows the true moment you stop talking. If
   // the VAD can't load, everything falls back to the r86 behaviour exactly.
   const endVoiceMode = () => {
-    if (!isMicLive(micStateRef.current) && micStateRef.current.phase !== 'requesting') return;
+    if (!isMicLive(micStateRef.current) && micStateRef.current.phase !== 'requesting' && !recorderRef.current) return;
     micSessionGenRef.current += 1;
+    // A recorder turn is closed here too: turning voice mode off must stop the
+    // microphone, not leave it capturing while the orb says off.
+    recorderRef.current?.cancel();
+    recorderRef.current = null;
+    recorderPhaseRef.current = 'idle';
     dispatchMic({ type: 'turn-off' });
     micStopRef.current?.stop();
     micStopRef.current = null;
@@ -2354,10 +2386,12 @@ export default function ChatPanel({
 
   const beginVoiceMode = async (opts?: { cutCompanion?: boolean }) => {
     if (isMicLive(micStateRef.current)) return;
-    if (!listenSupported()) {
+    // The recorder path never runs a recogniser session; mic() drives it
+    // tap-per-turn (beginRecorderTurn).
+    if (!listenSupported() || micPath !== 'speech-recognition') {
       // iPhone Chrome is WKWebView and has no SpeechRecognition. Do not alert
       // (a modal is unusable advice on iOS) and do not light the orb: the
-      // persistent notice names Safari and typing stays available.
+      // persistent notice is the honest UI and typing stays available.
       dispatchMic({ type: 'fail', issue: 'no-speech-api' });
       return;
     }
@@ -2493,7 +2527,91 @@ export default function ChatPanel({
     });
   };
 
+  /**
+   * The iPhone microphone turn: record → upload → transcript.
+   *
+   * Safari has no working continuous recogniser, so this path opens a REAL
+   * microphone instead. It must be entered from the tap's own task (no
+   * `await` before `startRecording`, which calls `getUserMedia` in this turn)
+   * and it is strictly one turn per tap: a recording that grew into a loop
+   * would capture her own reply through the phone speaker and send it back as
+   * the user's words — a fabricated chat line is worse than a missing one.
+   */
+  const beginRecorderTurn = () => {
+    if (recorderRef.current) return;
+    if (micPath !== 'recorder' || !audioCap.recorderMime) {
+      dispatchMic({
+        type: 'fail',
+        issue: audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-recorder',
+      });
+      return;
+    }
+    dispatchMic({ type: 'request' });
+    // She must not talk over the user's turn.
+    if (isSpeaking() || speechPending()) stopSpeakingForInterrupt();
+    setLiveText('');
+    const handle = startRecording({
+      lang,
+      mime: audioCap.recorderMime,
+      onState: (state) => {
+        recorderPhaseRef.current = state.phase;
+        if (state.phase === 'recording') {
+          // Only proof of a live recorder may light the orb.
+          dispatchMic({ type: 'opened' });
+          lastActivityRef.current = Date.now();
+          touchIdle();
+          reengageStageRef.current = 0;
+        } else if (state.phase === 'uploading') {
+          // Capture is over; the orb must stop claiming to listen.
+          dispatchMic({ type: 'turn-off' });
+        }
+      },
+      onResult: (result) => {
+        recorderRef.current = null;
+        recorderPhaseRef.current = 'idle';
+        if (result.text) {
+          dispatchMic({ type: 'turn-off' });
+          setLiveText('');
+          lastActivityRef.current = Date.now();
+          touchIdle();
+          enqueueVoiceTurn(result.text);
+          return;
+        }
+        // Nothing was heard, or the service did not answer — say which.
+        dispatchMic({ type: 'fail', issue: micIssueFromRecorderReason(result.error ?? 'error') });
+      },
+    });
+    if (!handle) {
+      dispatchMic({ type: 'fail', issue: 'no-recorder' });
+      return;
+    }
+    recorderRef.current = handle;
+  };
+
   const mic = () => {
+    // ---- iPhone Safari: record → /stt → transcript -------------------------
+    if (micPath === 'recorder') {
+      const handle = recorderRef.current;
+      if (handle) {
+        if (isRecorderPhaseLive(recorderPhaseRef.current)) handle.stop();
+        else handle.cancel();
+        return;
+      }
+      dispatchMic({ type: 'reset' });
+      // This tap is also the speaker's gesture on a phone that came back from
+      // the background: prime the pooled element before we start recording.
+      try { primeAudioForChatEnter(); } catch { /* ignore */ }
+      beginRecorderTurn();
+      return;
+    }
+    if (micPath === 'none') {
+      // No recogniser AND no recorder: never light a dead button.
+      dispatchMic({
+        type: 'fail',
+        issue: audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-speech-api',
+      });
+      return;
+    }
     if (isMicLive(micStateRef.current)) {
       endVoiceMode();
       return;
@@ -2505,9 +2623,9 @@ export default function ChatPanel({
     try { primeAudioForChatEnter(); } catch { /* ignore */ }
     // Manual on must re-probe getUserMedia in THIS click — the gate gesture is
     // gone, and off left stopped tracks / play-and-record that block a bare
-    // start. The reacquire helper stops the previous Silero capture and calls
-    // getUserMedia synchronously, before its first await, so the call still
-    // belongs to the tap (Chrome/WebKit deny a post-await call).
+    // start. `reacquireMicForVoiceMode()` stops the previous Silero capture and
+    // calls getUserMedia synchronously, before its first await, so the call
+    // still belongs to the tap (Chrome/WebKit deny a post-await call).
     void (async () => {
       let probe: Awaited<ReturnType<typeof reacquireMicForVoiceMode>>;
       try {
@@ -2538,13 +2656,27 @@ export default function ChatPanel({
   // Copy for the failure notice is derived here so the render stays tiny.
   const micCopy = micIssue ? micIssueCopy(micIssue, lang) : null;
 
-  // A browser with no SpeechRecognition at all (iPhone Chrome/WKWebView) must
-  // say so on arrival. Without this, auto-open returned early and the hero mic
-  // still rendered as an inviting, glowing orb over a recognizer that does not
-  // exist — the owner's "mic still not working" with nothing on screen.
+  // A browser with NO way to hear at all must say so on arrival — never render
+  // an inviting orb over a path that does not exist. iPhone Safari is NOT that
+  // browser any more: its `recorder` path is real, so the notice stays away
+  // until a recording actually fails (2026-12-07 owner report).
   useEffect(() => {
-    if (!listenSupported()) dispatchMic({ type: 'fail', issue: 'no-speech-api' });
-  }, [dispatchMic]);
+    if (micPath !== 'none') return;
+    dispatchMic({
+      type: 'fail',
+      issue: audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-speech-api',
+    });
+  }, [dispatchMic, micPath, audioCap.captureBlocked]);
+
+  // Speaker gate (Apple only): a refused line is visible, not silent. The
+  // banner appears ONLY after a real `play()` was refused or the context came
+  // back suspended — a cold page never shows it.
+  useEffect(() => {
+    if (!isAppleTouchDevice()) return;
+    const sync = (state: UnlockState) => setSpeakerGated(state.phase === 'blocked');
+    sync(audioUnlockState());
+    return subscribeAudioUnlock(sync);
+  }, []);
 
   // Grok-style: mic opens as soon as you enter chat (default ON). Do not wait
   // for the open cheer — cutCompanion:false keeps her greeting while listening.
@@ -2558,6 +2690,10 @@ export default function ChatPanel({
       }
     }
     if (micAutoArmedRef.current) return;
+    // PC Chrome keeps the auto-open recogniser session exactly as shipped. The
+    // recorder path NEVER auto-opens: a phone microphone must not start without
+    // a tap, and a gesture-less getUserMedia can be refused silently by WebKit.
+    if (micPath !== 'speech-recognition') return;
     if (!listenSupported()) return;
     const preflight = micPreflightGrantedThisSession();
     if (!preflight) {
@@ -3062,6 +3198,31 @@ export default function ChatPanel({
             }}
           />
         )}
+      {/* Speaker gate — iPhone Safari refused a line that did not start in a
+          tap. One real gesture re-arms the warm element; the notice stays up
+          until it does, so a silent reply is never mistaken for a mute app. */}
+      {speakerGated && isAppleTouchDevice() && (
+        <div
+          data-testid="speaker-gated"
+          role="status"
+          aria-live="polite"
+          className="relative z-20 w-full rounded-2xl border border-sky-300/35 bg-sky-300/10 px-3 py-2 text-left text-xs leading-relaxed text-sky-50"
+        >
+          <p className="font-semibold">🔈 {t(lang, 'speakerGatedTitle')}</p>
+          <p className="mt-0.5 text-sky-50/85">{t(lang, 'speakerGatedBody')}</p>
+          <button
+            type="button"
+            data-testid="speaker-gated-tap"
+            onClick={() => {
+              try { primeAudioUnlockInGesture(); } catch { /* ignore */ }
+              try { resumeVoiceEngines(); } catch { /* ignore */ }
+            }}
+            className="ui-btn mt-2 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-black"
+          >
+            {t(lang, 'speakerGatedTap')}
+          </button>
+        </div>
+      )}
       {/* Mic failure notice — the hero mic ALWAYS stays tappable. This says
           why it did not open and offers Retry / Reload (an iPhone denial also
           names the real Settings path). Never rendered from a latch: mic()

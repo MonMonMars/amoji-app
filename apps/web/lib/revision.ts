@@ -1436,6 +1436,18 @@
 //   document; a tappable revision chip copies the build string; and a
 //   chunk-load failure shows one visible reload banner. Offline mode is
 //   deliberately deferred (ledger J-052).
+// · iPhone Safari audio (owner 2026-12-07: "both voice and mic not working in
+//   my iphone safari, but both working in my PC chrome" — PC Chrome confirmed
+//   fine two minutes earlier). Two separate platform rules, one fix each:
+//   the mic path was Web Speech, which Safari cannot run as a continuous chat
+//   session, so the phone now records with MediaRecorder (mp4) and posts it to
+//   the same free worker on /stt (Workers AI Whisper); and a TTS line started
+//   after a fetch is refused by WebKit, so one warm `playsinline` element is
+//   primed inside the gate/Start/mic gesture and every later line reuses it,
+//   with a visible "sound needs one tap" notice when a line is really refused.
+//   `lib/audio-capability.ts` answers can-speak/can-hear from real feature
+//   detection so a button is never rendered alive when its path is absent.
+//   PC Chrome keeps `new Audio()` + SpeechRecognition byte-for-byte.
 export const APP_REVISION = 'r2026-12-07.380';
 
 /** app identity, rendered on the splash screen and status plate */

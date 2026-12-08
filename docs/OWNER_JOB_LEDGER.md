@@ -2106,6 +2106,53 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-054 — iPhone Safari: voice does not sound and the mic hears nothing (PC Chrome fine)
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "both voice and mic not working in my iphone safari, but both working in my PC
+  chrome" (quoted verbatim, 2026-12-07 ~21:35 HKT). Two minutes earlier he confirmed the same two
+  features were fine — that confirmation was on **PC Chrome**, which is why that path is treated as
+  good and must not change.
+- **What was wrong (verified in code, not assumed):**
+  1. **Mic** — the chat mic was Web Speech (`lib/listen.ts` builds
+     `SpeechRecognition || webkitSpeechRecognition`). Safari's implementation is prefix-only, needs
+     the system Dictation service, and ends a `continuous` session after one utterance without
+     firing an error, so the orb could glow over a recogniser that never delivered a word.
+     `micEnvIssue()` never caught it because the constructor exists.
+  2. **Voice** — every TTS tier created `new Audio(url)` **after** a fetch settled. WebKit refuses
+     `play()` on an element that was not started inside a real gesture, and the old
+     `playSilentUnblock()` threw its element away, so the next line had no authorisation. Nothing
+     rendered a state: the line simply never sounded. `playsinline` was never set on TTS elements.
+- **Changed:** new `apps/web/lib/audio-capability.ts` (real feature detection: `capture` =
+  `speech-recognition | recorder | none`, mp4-vs-webm via `MediaRecorder.isTypeSupported`), new
+  `apps/web/lib/audio-unlock.ts` (`idle → priming → unlocked | blocked` + reason, one reusable
+  `playsinline` element, re-armed on `visibilitychange`/`pageshow`), new
+  `apps/web/lib/mic-recorder.ts` (`idle → requesting → recording → uploading → failed`, mp4 on
+  Safari / webm on Chrome, silence endpointer with a 20 s cap), new
+  `apps/web/lib/speech-to-text.ts` (posts the recording to the worker `/stt` route), and a new
+  `POST /stt` route in `server/amoji-proxy/worker.js` (Workers AI Whisper with the `[ai]` binding,
+  OpenAI transcription relay when the caller brings their own key, `501 stt-unconfigured`
+  otherwise) plus `[ai]` in `wrangler.toml`. Wiring: `ChatPanel.tsx` takes the recorder path on
+  iOS (tap-to-talk, never auto-opened), `primeAudioForChatEnter()` primes the warm element first,
+  `gtts.ts` / `edge-tts.ts` / `openai-tts.ts` take their element from `acquireTtsAudioElement`
+  (a plain `new Audio(src)` on non-Apple), and a refused line raises a visible "sound needs one
+  tap" notice. New `mic-recovery` issues `no-recorder`, `transcribe-unavailable`, `heard-nothing`;
+  the old `no-speech-api` copy no longer promises Safari (that advice was false).
+- **Evidence:** `npx tsc --noEmit` = exit 0; new suites `audio-capability` (12), `audio-unlock`
+  (12), `mic-recorder` (15), `ios-audio-wiring` (12) = **51 passed**;
+  `node --test server/amoji-proxy/stt.test.mjs` = **8 passed**; full `npm test -- --run` = **505
+  files passed / 4072 passed, 8 skipped** after the two contract updates listed in the change
+  log; `node scripts/check-repo-hygiene.mjs` = ok. Revision **`r2026-12-07.380`** in
+  `lib/revision.ts` + `public/revision.txt` + `public/sw.js` CACHE (`origin/main` was `.379`).
+- **Remains:** owner phone check — on iPhone Safari, tap the mic, speak, and the words must appear
+  in chat; then her reply must be **audible**. `/stt` only answers words after the worker is
+  redeployed with `[ai]`; until then the room says the transcription service did not answer
+  instead of pretending. **Merged is not done** until a `ROW: J-052 … DEVICE: iPhone Safari` line
+  exists in `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -2125,3 +2172,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-07 | Appended `J-051` (spoken poke response once per five pokes; the run resets 20 000 ms after the LAST poke). Merged `origin/cursor/poke-cadence-0340-0eac` into the batch; the pure cadence module gates only `allowSpeech`, so rail SFX, body recoil and motion stay on every poke. Kept the batch's single `r2026-12-07.379`; no pre-existing row was edited. |
 | 2026-12-08 | Appended `J-052` (owner: "I suggest you write the program again or use new website to clear the cache problem"). The offline-first worker is removed rather than patched: `public/sw.js` self-destructs (deletes every cache, unregisters itself, navigates clients), `ServiceWorkerRegistrar` unregisters on load and registers nothing, the root layout sends no-cache/pragma/expires metas, the revision chip is tappable and copyable, and a chunk-failure banner offers one reload. Revision `.380` in all three literals. Offline mode is a stated deferral. |
 | 2026-12-08 | Appended `J-053` (her voice silent in a normal tab but working in a private tab of the SAME build). Made stale persisted state incapable of muting her: `amoji.prefs.v1` schema v2 with a whitelist migration, a boot `repairStoredAudioState()` that honours a mute only if the user chose it this session, and a two-tap “Reset sound settings” control. No revision bump — ships under the cache agent's single bump for the round. |
+| 2026-12-07 | Appended `J-054` (iPhone Safari: voice silent + mic deaf while PC Chrome is fine). The mic path was Web Speech, which Safari cannot run as a continuous session — iOS now records with MediaRecorder (mp4) and posts to the worker `/stt` (Workers AI Whisper, `501` when undeployed); TTS lines now reuse one gesture-primed `playsinline` element instead of a cold `new Audio` created after a fetch, with a visible one-tap notice when a line is refused. New capability/unlock/recorder/STT modules keep PC Chrome's `new Audio` + SpeechRecognition path unchanged. Revision `r2026-12-07.380`. |

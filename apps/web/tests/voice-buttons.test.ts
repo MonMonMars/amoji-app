@@ -21,8 +21,16 @@ import {
 } from '../lib/voice-catalog';
 import { resetVoicePicks, saveVoicePick, voicePickFor, activeVoiceChoice, loadVoicePicks } from '../lib/voice-picks';
 import { resetVoiceExtras } from '../lib/voice-extras';
-import { buildEdgeSsml } from '../lib/edge-tts';
-import { selectTtsButtons, isSingleVoiceLocale, TIER_A_COUNTS } from '../lib/tts-button-registry';
+import { buildEdgeSsml, DEFAULT_TTS_PROXY, setTtsProxy } from '../lib/edge-tts';
+import {
+  distinctHostedButtons,
+  selectRelayVoiceButtons,
+  selectTtsButtons,
+  isSingleVoiceLocale,
+  TIER_A_COUNTS,
+} from '../lib/tts-button-registry';
+import { planRenderedRow } from '../lib/voice-synth-plan';
+import { WINDOWS_VOICES } from './fixtures/os-voice-fixtures';
 import {
   ENGINE_VERDICTS,
   VOICE_CHOICES,
@@ -45,6 +53,7 @@ const picker = fs.readFileSync(path.resolve(here, '../components/VoicePicker.tsx
 afterEach(() => {
   resetVoicePicks();
   resetVoiceExtras();
+  setTtsProxy(DEFAULT_TTS_PROXY);
   delete (globalThis as { localStorage?: Storage }).localStorage;
 });
 
@@ -185,6 +194,55 @@ describe('one button per genuinely different voice', () => {
       expect(addVoiceOption(locale), locale).toBeNull();
     }
     expect(selectTtsButtons('en')).toHaveLength(3);
+  });
+});
+
+describe('a duplicate button is deleted, never annotated', () => {
+  it('drops the repeated English female buttons on a one-voice device', () => {
+    // Windows 11 reports ONE English female system voice (Zira). The row used
+    // to keep US/UK/AU and mark two of them "≈ same system voice"; the owner
+    // chose deletion, so only #1 survives.
+    setTtsProxy(DEFAULT_TTS_PROXY);
+    const plan = planRenderedRow({
+      locale: 'en',
+      relayAvailable: false,
+      hosted: distinctHostedButtons('en', false),
+      male: selectRelayVoiceButtons('en'),
+      voices: WINDOWS_VOICES,
+      platform: 'windows',
+    });
+    const female = selectTtsButtons('en').map((b) => b.id);
+    expect(plan.kept.filter((id) => female.includes(id))).toEqual([female[0]]);
+    expect(plan.omitted).toEqual(expect.arrayContaining([female[1], female[2]]));
+    // Absent, not annotated.
+    expect(plan.labelled).toEqual([]);
+  });
+
+  it('keeps one female and one male button per language after the trim', () => {
+    setTtsProxy(DEFAULT_TTS_PROXY);
+    for (const locale of ['yue', 'zh', 'ja', 'en'] as const) {
+      const plan = planRenderedRow({
+        locale,
+        relayAvailable: false,
+        hosted: distinctHostedButtons(locale, false),
+        male: selectRelayVoiceButtons(locale),
+        voices: WINDOWS_VOICES,
+        platform: 'windows',
+      });
+      const kept = new Set(plan.kept);
+      const female = selectTtsButtons(locale).map((b) => b.id).filter((id) => kept.has(id));
+      const male = selectRelayVoiceButtons(locale).map((b) => b.id).filter((id) => kept.has(id));
+      expect(female.length, `${locale} female`).toBeGreaterThanOrEqual(1);
+      expect(male.length, `${locale} male`).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('the row trims through the omission planner and never labels', () => {
+    expect(row).toContain('planRenderedRow');
+    expect(row).toContain('deviceVoices');
+    expect(row).toContain('!omitted.has(button.id)');
+    // The ≈ note lives only in Settings, and only for a transient shrink.
+    expect(row).not.toContain('voiceDeviceShared');
   });
 });
 

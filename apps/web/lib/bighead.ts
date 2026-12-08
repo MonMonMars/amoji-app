@@ -2,6 +2,11 @@
 // CAST.md maps wantId → libraryId (A01…); the app character id is the wantId,
 // so the file stem matches `CharacterDef.id` directly.
 // Ids missing from public/thumbs/bighead fall back to the release still.
+//
+// Keyed by character id on purpose — the selection fan reorders itself
+// (cast-adjust PROMOTE_SELECT_ID moves a104 to slot 3), so a positional lookup
+// would put the wrong face under the wrong card. The owner's J-003 set is the
+// nine ids with badge 30–38: a97, a98, a99, a103, a104, a105, a106, a107, a109.
 
 const BIGHEAD_IDS: readonly string[] = [
   'a01-shino',

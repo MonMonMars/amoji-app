@@ -13,7 +13,7 @@
 // button pulls optional same-bucket regional codes from the test pool for
 // auditioning.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   distinctHostedButtons,
   selectRelayVoiceButtons,
@@ -37,8 +37,7 @@ import type { VoiceLocale } from '../lib/voice-catalog';
 import { loadVoices, onVoicesChanged, type RawVoice } from '../lib/browser-voices';
 import {
   currentPlatform,
-  synthFallbackMap,
-  type SynthFallbackAssignment,
+  planRenderedRow,
 } from '../lib/voice-synth-plan';
 import OsVoiceRow from './OsVoiceRow';
 import OsVoiceDiagnostics from './OsVoiceDiagnostics';
@@ -77,6 +76,10 @@ export default function VoicePicker({
   // speaker can say so instead of silently claiming to be a different person.
   const [deviceVoices, setDeviceVoices] = useState<readonly RawVoice[] | null>(null);
   const platform = useMemo(() => currentPlatform(), []);
+  // High-water mark, per language, of how many distinct device speakers this
+  // row has been built for. It is what makes a mid-session shrink a labelled
+  // transient instead of a row that loses buttons under the user's finger.
+  const builtForRef = useRef<Map<VoiceLocale, Partial<Record<'female' | 'male', number>>>>(new Map());
 
   useEffect(() => {
     let alive = true;
@@ -132,11 +135,29 @@ export default function VoicePicker({
         // are one woman behind two labels. Keep the first; the withheld count
         // is explained below. With the relay every button has its own neural id.
         const allHosted = selectTtsButtons(locale);
-        const rows = distinctHostedButtons(locale, relayUp);
-        const hiddenDuplicates = allHosted.length - rows.length;
+        const hostedRows = distinctHostedButtons(locale, relayUp);
+        const hiddenDuplicates = allHosted.length - hostedRows.length;
         // Edge neural male buttons. Empty — not disabled, not silent — when the
         // relay is unavailable, so no male button can exist without audio.
-        const maleRows = selectRelayVoiceButtons(locale);
+        const allMaleRows = selectRelayVoiceButtons(locale);
+        // One button per speaker THIS device can really produce. A duplicate
+        // is omitted from the row, not annotated (owner 2026-12-05: "Delete
+        // the duplicate buttons"). `builtFor` is the row's high-water mark, so
+        // a mid-session shrink keeps the built buttons and labels the sharing
+        // instead of yanking a control the user can already see.
+        const rowPlan = planRenderedRow({
+          locale,
+          relayAvailable: relayUp,
+          hosted: hostedRows,
+          male: allMaleRows,
+          voices: deviceVoices ?? [],
+          platform,
+          builtFor: builtForRef.current.get(locale),
+        });
+        builtForRef.current.set(locale, rowPlan.builtFor);
+        const omittedIds = new Set(rowPlan.omitted);
+        const rows = hostedRows.filter((button) => !omittedIds.has(button.id));
+        const maleRows = allMaleRows.filter((button) => !omittedIds.has(button.id));
         // A pin can point at a relay male voice that this render no longer
         // offers (relay cleared in Settings, or the Edge breaker tripped). Fall
         // back to the language default so SOME button stays selected instead of
@@ -151,27 +172,19 @@ export default function VoicePicker({
           ? pinned
           : activeVoiceChoice(locale, companionGender).id;
         // A pin can name a button this render withheld (the duplicate
-        // Cantonese female without the relay). Select the first VISIBLE button
-        // rather than leaving the row with no pressed control.
+        // Cantonese female without the relay, or a duplicate device speaker).
+        // Select the first VISIBLE button rather than leaving the row with no
+        // pressed control.
         const activeId = [...rows, ...maleRows].some((b) => b.id === preferredActive)
           ? preferredActive
           : (rows[0]?.id ?? maleRows[0]?.id ?? preferredActive);
-        // Which installed voice each button will fall back to. When the device
-        // has fewer voices than buttons, the overflow is marked "≈ same
-        // system voice" and the plan names the button it shares with. No
-        // device list yet (cold load / SSR) means no claim either way.
-        const fallbackOptions = { voices: deviceVoices ?? [], platform };
-        const femaleFallback = deviceVoices?.length
-          ? synthFallbackMap(locale, 'female', fallbackOptions)
-          : new Map<string, SynthFallbackAssignment>();
-        const maleFallback = deviceVoices?.length
-          ? synthFallbackMap(locale, 'male', fallbackOptions)
-          : new Map<string, SynthFallbackAssignment>();
-        const sharedFor = (id: string) => femaleFallback.get(id) ?? maleFallback.get(id);
-        const sharedRows = [...femaleFallback.values(), ...maleFallback.values()]
-          .filter((assignment) => !assignment.distinct);
+        // The only buttons that can still share a speaker are the TRANSIENT
+        // ones: kept because the device reported more voices when the row was
+        // built than it does now. Those carry the honest note; a first-build
+        // duplicate is simply absent.
+        const sharedRows = rowPlan.labelled;
         const deviceVoiceCount = new Set(
-          [...femaleFallback.values(), ...maleFallback.values()]
+          [...rowPlan.assignments.values()]
             .map((assignment) => assignment.voiceName)
             .filter((name): name is string => !!name),
         ).size;
@@ -189,8 +202,8 @@ export default function VoicePicker({
           const numLabel = `#${button.n} ${t(lang, button.labelKey)} · ${genderLabel} · ${pitchLabel}`;
           const selected = button.id === activeId;
           const live = playing === button.id;
-          const assignment = sharedFor(button.id);
-          const sharesDeviceVoice = !!assignment && !assignment.distinct && !!assignment.voiceName;
+          const assignment = rowPlan.assignments.get(button.id);
+          const sharesDeviceVoice = rowPlan.labelled.includes(button.id);
           const sharedNote = sharesDeviceVoice ? t(lang, 'voiceDeviceShared') : null;
           return (
             <button

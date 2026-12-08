@@ -35,6 +35,26 @@ describe('Settings VoicePicker parity with select TtsVoiceRow', () => {
     expect(row).not.toContain('EDGE_VOICE_BUTTONS');
   });
 
+  it('both trim the rendered row to one button per speaker — omit, not label', () => {
+    // Owner decision 2026-12-05: "Delete the duplicate buttons." A duplicate
+    // is absent from the grid on BOTH surfaces, so parity means the same
+    // trimming call, not the same annotation.
+    expect(picker).toContain('planRenderedRow');
+    expect(row).toContain('planRenderedRow');
+    expect(picker).toContain('rowPlan.omitted');
+    expect(row).toContain('.omitted');
+    expect(picker).toContain('!omittedIds.has(button.id)');
+    expect(row).toContain('!omitted.has(button.id)');
+  });
+
+  it('keeps the ≈ note only for the transient mid-session shrink', () => {
+    // The Settings picker is the only surface that can explain a temporary
+    // shared device voice; the select row removes the button instead.
+    expect(picker).toContain('rowPlan.labelled');
+    expect(picker).toContain('voiceDeviceShared');
+    expect(row).not.toContain('voiceDeviceShared');
+  });
+
   it('both label each button with its actual source gender and natural tier', () => {
     expect(picker).toContain('voiceFreeFemale');
     expect(picker).toContain('voiceFreeMale');

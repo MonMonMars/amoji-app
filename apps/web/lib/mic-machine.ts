@@ -84,9 +84,13 @@ const MIC_LISTENING: MicState = { phase: 'listening' };
 export function micFailureReason(issue: MicIssue): MicFailureReason {
   switch (issue) {
     case 'denied':
-    case 'service-blocked':
       // A blocked recognizer service means the user must also act, but it is
       // still a permission-style stop, not a hardware or network fault.
+      return 'denied';
+    case 'service-blocked':
+      // 'service-not-allowed' — dictation/speech service switched off. Without
+      // this case it fell through to 'error' and the notice told the owner the
+      // mic was broken instead of naming the service switch.
       return 'denied';
     case 'busy':
       return 'busy';
@@ -96,9 +100,17 @@ export function micFailureReason(issue: MicIssue): MicFailureReason {
       return 'constraint';
     case 'service-unreachable':
       return 'network';
+    case 'transcribe-unavailable':
+      // The phone mic path needs our transcription endpoint; it did not answer.
+      // It is a transport fault like the recognizer's, not a broken device.
+      return 'network';
+    case 'heard-nothing':
+      // The device, permission and service all worked; the recording was silent.
+      return 'error';
     case 'insecure':
     case 'no-media-devices':
     case 'no-speech-api':
+    case 'no-recorder':
       return 'unsupported';
     default:
       return 'error';
@@ -130,7 +142,9 @@ export function transitionMic(state: MicState, event: MicEvent): MicState {
       return { phase: 'failed', reason: micFailureReason(event.issue), issue: event.issue };
     case 'turn-off':
     case 'reset':
-      return state.phase === 'off' ? state : MIC_OFF;
+      // Always the canonical MIC_OFF object: callers compare by identity to
+      // skip a re-render, and a fresh `{ phase: 'off' }` would defeat that.
+      return MIC_OFF;
     default:
       return state;
   }

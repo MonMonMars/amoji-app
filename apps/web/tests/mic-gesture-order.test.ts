@@ -27,6 +27,13 @@ import type { Lang } from '../lib/prefs';
 
 const web = join(__dirname, '..');
 const read = (rel: string) => readFileSync(join(web, rel), 'utf8');
+/**
+ * Comments explain the rule; they must not be able to satisfy it. Both prose
+ * forms are stripped before any "is there an await here" assertion, because
+ * this file has already been fooled once by a comment that named the helper.
+ */
+const code = (src: string) =>
+  src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/[^\n]*/gm, '');
 
 describe('chat mic keeps getUserMedia inside the tap task', () => {
   it('does not await anything before the mic tap probes getUserMedia', () => {
@@ -34,16 +41,16 @@ describe('chat mic keeps getUserMedia inside the tap task', () => {
     const start = chat.indexOf('const mic = () => {');
     expect(start).toBeGreaterThan(-1);
     const slice = chat.slice(start, chat.indexOf('const micCopy ='));
-    const call = slice.indexOf('reacquireMicForVoiceMode()');
-    expect(call).toBeGreaterThan(-1);
-    // Strip whole-line comments: the prose explains the gesture rule and the
-    // word "await" there is documentation, not a statement.
-    const before = slice.slice(0, call).replace(/^\s*\/\/.*$/gm, '');
-    // Exactly one await in front of the call — the one that adopts the probe.
-    expect((before.match(/\bawait\b/g) ?? []).length).toBe(1);
-    expect(before.trimEnd().endsWith('await')).toBe(true);
     // The probe runs from a synchronously invoked async IIFE, not a timer.
-    expect(slice).toMatch(/void \(async \(\) => \{[\s\S]*?reacquireMicForVoiceMode\(\)/);
+    const iife = slice.indexOf('void (async () => {');
+    const adoption = slice.indexOf('await reacquireMicForVoiceMode()');
+    expect(iife).toBeGreaterThan(-1);
+    expect(adoption).toBeGreaterThan(iife);
+    // Nothing is awaited between the tap handler and the probe: the first await
+    // in the tap task IS the adoption of `reacquireMicForVoiceMode()`, so
+    // getUserMedia still runs inside the gesture.
+    expect(code(slice.slice(0, iife))).not.toMatch(/\bawait\b/);
+    expect(code(slice.slice(iife, adoption))).not.toMatch(/\bawait\b/);
   });
 
   it('releases the old capture before probing, in the same task', () => {

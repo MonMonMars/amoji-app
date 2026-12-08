@@ -124,9 +124,10 @@ describe('the chat room renders the classified reason instead of swallowing it',
     expect(chat).toMatch(/onEnd: \(reason\)[\s\S]*?micIssueFromRecognitionError\(reason\)/);
     expect(chat).toContain('{micIssue && micCopy && (');
     expect(chat).toContain('data-testid="mic-issue-retry"');
-    // A failed attach dispatches the machine's `failed` branch, which is
-    // exclusive with `armed`/`listening` — it cannot leave the orb latched on.
-    expect(chat).toMatch(/onEnd: \(reason\)[\s\S]*?dispatchMic\(issue \? \{ type: 'fail', issue \}/);
+    // A failed attach is a `failed` state (never live), and a clean end is
+    // `off`: the union makes "listening while failed" unrepresentable.
+    const onEnd = chat.slice(chat.indexOf('onEnd: (reason)'));
+    expect(onEnd).toContain("dispatchMic(issue ? { type: 'fail', issue } : { type: 'turn-off' })");
   });
 
   it('the retry is the same gesture-bound mic() path, not a dead branch', () => {

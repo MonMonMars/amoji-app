@@ -341,6 +341,8 @@ export type StrKey =
   | 'fallbackWebgl' | 'fallbackAsset'
   // chat hero mic when this browser has no speech input at all (iPhone Chrome)
   | 'micVoiceUnavailable'
+  // iPhone Safari speaker gate: a line was refused, one tap re-arms audio
+  | 'speakerGatedTitle' | 'speakerGatedBody' | 'speakerGatedTap'
   // worldwide weather/news location (Settings → Your city)
   | 'settingsLocation' | 'locationHint' | 'locationDeniedHint' | 'locationCityPlaceholder' | 'locationSave'
   | 'locationClear' | 'locationSaved' | 'locationNotFound' | 'locationDetected'
@@ -1434,10 +1436,30 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   // iPhone Chrome is WKWebView: no SpeechRecognition, so the mic button must
   // not look like a working control. Safari on the same phone can do voice.
   micVoiceUnavailable: {
-    en: 'Voice input is not available in this browser — use Safari, or type below.',
-    yue: '呢個瀏覽器冇語音輸入——用 Safari，或者喺下面打字。',
-    zh: '此浏览器不支持语音输入——请用 Safari，或在下方打字。',
-    ja: 'このブラウザは音声入力に対応していません——Safari を使うか、下で入力してください。',
+    en: 'Voice input is not available in this browser — typing below works the same.',
+    yue: '呢個瀏覽器用唔到語音輸入——喺下面打字一樣得。',
+    zh: '此浏览器无法使用语音输入——在下方打字一样可以。',
+    ja: 'このブラウザは音声入力に対応していません——下の入力は同じように使えます。',
+  },
+  // iPhone Safari can refuse a line that starts outside a gesture (after the
+  // tab was backgrounded, a call, or a media-session reset). One tap re-arms.
+  speakerGatedTitle: {
+    en: 'Sound needs one tap',
+    yue: '要撳一下先有聲',
+    zh: '需要点一下才有声音',
+    ja: 'ワンタップで音が出ます',
+  },
+  speakerGatedBody: {
+    en: 'iPhone Safari refused the last line because it did not start inside a tap. Tap below once — every later line plays from that same unlocked element.',
+    yue: 'iPhone Safari 拒咗上一句，因為佢唔係喺你撳嗰下開始播。撳下面一下——之後每一句都會用同一個解鎖咗嘅播放元件。',
+    zh: 'iPhone Safari 拒绝了上一句，因为它不是在点击动作里开始的。点下面一下——之后每一句都会用同一个已解锁的播放元件。',
+    ja: 'iPhone の Safari は、タップの中で始まっていない前回のセリフを拒否しました。下を一度タップすると、以降は同じ解錠済みの要素から再生されます。',
+  },
+  speakerGatedTap: {
+    en: 'Turn sound back on',
+    yue: '開返聲',
+    zh: '重新开启声音',
+    ja: '音を出せるようにする',
   },
   // Worldwide location: weather and light news follow the city she should use.
   settingsLocation: {
