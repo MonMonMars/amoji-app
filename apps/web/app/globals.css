@@ -265,6 +265,21 @@ a:focus-visible,
   height: 0;
 }
 
+/* Dense library strips (owner 2026-12-08: "show all the buttons outside on the
+ * chat room. And show them with number"). They sit inboard of the two rails, so
+ * their width comes from lib/chat-rails-geometry.ts (rail + gap up to her torso,
+ * capped at 40 px) — not from a hand-picked value. Below a 0.44 width/height
+ * ratio there is no honest room left beside her body: the strip hides and the
+ * `姿` / `声` triggers keep every row one tap away. */
+.chat-dense-rail {
+  display: none;
+}
+@media (min-aspect-ratio: 11/25) {
+  .chat-dense-rail {
+    display: flex;
+  }
+}
+
 /* ---- preview panel slow sheen sweep ---- */
 .fx-sheen { position: relative; }
 .fx-sheen::after {
