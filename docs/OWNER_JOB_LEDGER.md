@@ -3138,10 +3138,19 @@ This table is a regenerated index, not the record. The numbered rows below are p
   **exit 0**; full `npm test -- --run` = **536 files, 4409 passed, 8 skipped, 0 failed**;
   `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules
   junctions`. The earlier figures in this bullet are the pre-rebase worktree run and are kept as-is.
+  Rebased a second time onto `origin/main` `b69d4573` (`r2026-12-08.384`, the `.384` status-page fix;
+  no revision change on `main`): the rebase was conflict-free, `docs/OWNER_STATUS.md` is no longer
+  touched by this branch because `b69d4573` already carries that page, and the three stamps stay
+  **`r2026-12-08.385`**. Re-ran the gates at that base — `npx tsc --noEmit` = **exit 0** (2313 files);
+  full `npm test -- --run` = **536 files passed, 4409 passed, 8 skipped, 0 failed** (the documented
+  `ambient-no-hum` parallel-load flake did not appear);
+  `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules
+  junctions`.
 - **Ship state:** branch `cursor/joke-fallback-0340-0eac`, authored on
   `origin/cursor/owner-batch-0340-0eac` (`87b07d50`), rebased onto `origin/main` @ `4846f837`
-  (`r2026-12-08.384`) and shipping as **`.385`** / **`J-068`** (authored as `J-052`). `main` is
-  protected, so this ships by pull request; live lags Pages by minutes.
+  (`r2026-12-08.384`) and then again onto `b69d4573` (still `r2026-12-08.384`) and shipping as
+  **`.385`** / **`J-068`** (authored as `J-052`). `main` is protected, so this ships by pull request;
+  live lags Pages by minutes.
 - **Remains:** owner phone check — ask 講個笑話 and confirm a real joke (setup → punchline) is spoken
   instead of `聽到喇` / `我陪住你`; ask weather, news, the time and a direct question and confirm no
   presence line; `我好唔開心` / `hello` must still get the warm presence line. **Merged is not done**
