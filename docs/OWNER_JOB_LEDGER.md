@@ -1,4 +1,4 @@
-# Owner job ledger (append-only)
+﻿# Owner job ledger (append-only)
 
 **Purpose:** This is the task record kept for history check. The rules every agent must obey live in
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
@@ -3345,6 +3345,101 @@ This table is a regenerated index, not the record. The numbered rows below are p
   the phone works — the claim is that the tap's outcome is now a single tested rule, that a
   stale handle can no longer latch the button, and that the button now shows something within
   one frame of the tap.
+### J-072 — iPhone mic: the recorder never really started, and `stop()` had no way to settle (`recorder-plain · watchdog`)
+
+- **Opened:** 2026-12-08
+- **Status:** shipped, awaiting phone
+- **Owner:** the pre-chat gate on iPhone Safari at live `r2026-12-08.385`, rendered
+  **verbatim** (both lines exactly as received):
+
+  ```
+  咪高峰準備好。
+  語音輸入開唔到——今次係一時失誤。撳「開咪高峰」再試，或者打字。
+  recorder-plain · watchdog
+  ```
+
+- **What was wrong:** this is a DIFFERENT failure from `J-068`, and an informative one.
+  `咪高峰準備好。` means the permission was granted and the mic opened; `recorder-plain` is
+  rung 1 (`{ audio: true }`, no mime), so no rung descended and no `getUserMedia` was
+  refused — the `.385` audio-session handover did its job. The lie was one layer lower:
+  `getUserMedia` resolved with a track that still said `readyState === 'live'` (so the
+  liveness gate passed), `new MediaRecorder(stream)` succeeded, and `recorder.start()` did
+  not throw — but the recorder **never entered `'recording'`**. WebKit's ghost stream dies
+  moments later and the recorder settles at `state === 'inactive'`. At `maxMs` (20 s)
+  `stopAndTranscribe` saw that inactive state and
+  `{ cleanup(); return; }` — **it returned without calling `finish()`**. No `onstop` was
+  coming, so the turn was unwakeable; 2 s later the engine's belt-and-braces watchdog fired
+  and reported the bare detail `watchdog`. `captured` had already been set to `true` the
+  instant the phase string said `recording`
+  (`onState: (state) => { if (state.phase === 'recording') captured = true; }`), so
+  `mayDescend` was false and the ladder never tried rung 2/3. The owner waited ~22 s to be
+  told nothing at all.
+- **Changed:** `apps/web/lib/mic-recorder.ts` —
+  (1) **`stopAndTranscribe` always settles.** An inactive recorder has no `onstop` coming,
+  so it finishes `{ error: 'error', detail: 'inactive-no-data' }` instead of returning; a
+  missing recorder finishes `stop-without-recorder`; a real stop sets `stopRequested` so
+  `onstop` owns the outcome. (2) **The recorder must PROVE it is recording.** A
+  `RECORDER_SETTLE_MS` (400 ms) window requires `recorder.state === 'recording'` with a
+  track that is still live and not muted; anything else stops the stream, gives the device
+  `STREAM_DEAD_RETRY_MS` (200 ms) and settles `never-recording:<state> · track:… ·
+  session:…` so the ladder descends. The proof is published through a new
+  **`onCaptured`** callback, fired once, and it is now the ONLY thing that may mean "we
+  truly have audio". (3) **The track is watched** for `ended`/`mute`/`unmute`: `ended`
+  settles at once as `track-ended`; a `mute` settles as `track-muted` only after
+  `RECORDER_MUTE_GRACE_MS` (600 ms), because WebKit mutes for a beat while the session
+  activates and treating that as death would fail a working phone. (4)
+  **`recorder.start(RECORDER_TIMESLICE_MS)`** (1 000 ms) instead of a bare `start()`, so
+  WebKit flushes `dataavailable` as it goes and `onstop` carries the audio; the chunk
+  concatenation is unchanged and an empty blob is still `empty`/`empty-blob`; a recorder
+  that refuses the timeslice still falls back to a bare `start()` once. (5) A new
+  `diagnostic()` on `RecordingHandle` exposes the observed recorder state for the watchdog.
+  `apps/web/lib/mic-engine.ts` — `captured` is set by `onCaptured`, never by a phase string,
+  in BOTH the probe (`runRecorderProbe`) and the chat turn (`startRecorderTurn`), so a rung
+  that never entered `recording` has `captured: false` and descends; the watchdog detail is
+  now `watchdog:<observed>` (e.g. `watchdog:inactive`) instead of a bare `watchdog`. The
+  ladder, its order and `recorder-plain` as rung 1 are untouched; the PC-Chrome recognizer
+  family is untouched.
+- **Why `captured` no longer lies:** it used to be flipped by `onState`, i.e. by the
+  lifecycle union saying `recording` — which is what we ASKED the platform for, not what it
+  gave us. Now only `onCaptured` flips it, and `onCaptured` fires from the settle window
+  after `recorder.state === 'recording'` has been observed with a live, unmuted track. A
+  ghost recorder therefore reports `captured: false`, and `mayDescend` lets the ladder try
+  the next rung inside the same turn instead of ending the turn as if audio existed.
+- **Tests:** new `tests/mic-recorder-settle.test.ts` (9) — a recorder that goes inactive
+  without an `onstop` settles with `inactive-no-data` (the old code hung to the watchdog); a
+  ghost recorder settles `never-recording:inactive · …` and stops the stream; a track
+  `ended` mid-turn settles at once as `track-ended` with no upload; a transient `mute` does
+  NOT settle while a mute past the grace window settles as `track-muted`; `start()` is
+  called with `RECORDER_TIMESLICE_MS`; `onCaptured` stays silent on the phase and fires
+  only when the window closes; and at engine level a first rung that never enters
+  `recording` reports `captured: false` and descends to `recorder-tuned`, while a recorder
+  whose `onstop` never fires reports `recorder-plain · watchdog:inactive`. **Eight of the
+  nine fail against the `.385` code** (verified by stashing the two lib files: the ghost
+  cases hang, the timeslice assertion reads `[]`, the ladder stops at `recorder-plain`, and
+  the watchdog detail is the bare `watchdog`). No existing test was weakened or deleted.
+- **Evidence:** `npx tsc --noEmit` = **exit 0**. Full `npm test -- --run` in the worktree =
+  **536 files, 4345 passed, 8 skipped, 1 failed** — the single failure was
+  `tests/ambient-no-hum.test.ts`, the documented parallel-load flake, which passes alone
+  (**10/10**, rerun immediately after). `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision bumped
+  to **`r2026-12-08.386`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`
+  (three literals identical).
+- **Ship state:** branch `cursor/mic-recorder-state-0340-0eac` in its own worktree
+  `D:/amoji-wt-recstate` (own `pnpm install --offline --frozen-lockfile`, no junctioned
+  `node_modules`), rebased onto `origin/main` @ `23e7cd54` (`r2026-12-08.385`), shipping as
+  **`.386`** by pull request (`main` is protected).
+- **Remains:** owner phone check (real iPhone, Safari), and `Merged is not done` until a
+  `ROW: J-069 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`. If it still fails, the dim
+  line under the gate is now specific: `recorder-plain · never-recording:inactive · track:…
+  · session:…` means WebKit accepted the request and never opened a recording (the ladder
+  will already have tried `recorder-tuned` and `recorder-basic-mime`, so the last such line
+  names the rung that finally gave up); `recorder-plain · track-ended` / `track-muted` means
+  the device was taken away mid-turn; `recorder-plain · inactive-no-data` means the recorder
+  died before `stop()` could read anything; `recorder-plain · watchdog:<state>` means even
+  the settle window could not decide and names what the recorder was doing at 22 s. A
+  successful turn now shows the transcript and no dim line. Cannot be verified from this
+  machine: there is no iOS device or Safari here, and the `.385` ghost-stream shape cannot
+  be reproduced in CI — the stubs encode the mechanism WebKit documents, not the phone.
 
 ---
 
@@ -3383,3 +3478,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-07 | Appended `J-069` (a content ask must never answer with a presence line). Third repeat of the same shape (dance, then joke), so the fallback seam is classified once by `fallback-intent.ts` and serves real local content (joke / dance / ditty / short tale / local time) instead of a fourth per-verb patch. Authored as `J-052`; renumbered to `J-068` then to `J-069` because main claimed `J-052` and, later, `J-068` (the iOS audio-session round). No pre-existing row was edited. |
 | 2026-12-08 | Appended `J-070` — the character vanishing on iPhone Safari. Five hypotheses ranked by code evidence: the renderer was built `antialias: true` with an **uncapped** `setPixelRatio(devicePixelRatio)` (a 3× phone allocates ~12 MB colour + ~47 MB of 4× MSAA samples), `clearAvatar()` was only `removeFromParent()` so every character switch leaked a whole VRM (`fumiriya.vrm` decodes ~108 MB of atlases), a wardrobe swap disposed materials but not their textures, and there were **zero** `webglcontextlost` listeners, so a killed context left a permanently blank stage — the owner's "she suddenly disappeared". The cast board was ruled out (2D PNG thumbs, no WebGL). New `render-budget.ts` (DPR 1.5 + no MSAA + 3 clip slots on phone-class devices only), `vrm/dispose-tree.ts` (atlases from standard, MToon and uniform slots, plus geometries/materials/skeletons), `stage-health.ts` (`preventDefault` + restore epoch, and a 3-beat frozen-frame heartbeat that catches the silent kill), `load-pool.ts` (bounded clip fan-out, Infinity on desktop) and a four-language tap-to-restore card. Desktop differs only by `min(dpr, 2)`. `tsc` exit 0, full suite **541 files / 4463 passed / 8 skipped / 0 failed** after the rebase, hygiene ok. Ships as `r2026-12-08.387` (authored as `J-069`/`.386`; main claimed both concurrently). |
 | 2026-12-08 | Appended `J-071` — the owner's 「連按那個mic 的按鈕也按不到…按鈕完全是死」 was **not** a microphone fault and **not** an overlay. Measured first on the live `.385` at four iPhone viewports: `document.elementFromPoint` over the orb's whole box returns the orb itself, and a real click fired `pointerdown→pointerup→click` and produced the room's failure notice — the tap reaches `mic()` and nothing sits on top. The dead end was the button's own bookkeeping: on the recorder path `mic()` cancelled any non-`recording` handle and returned, while only the turn's `onResult` ever cleared that ref, and a cancelled turn fires none — so one repeated press while the capture was opening wedged the ref and every later tap cancelled an already-cancelled handle before any audio code ran (which is why `J-065`/`J-066`/`J-068` never changed the report). The tap is now ONE decision table (`lib/mic-tap.ts`): a stale handle is cancelled **and cleared** and the same tap starts the user's turn; `requesting` is visible (`data-mic-state`, `aria-busy`, spinner, cool ring, new `micOpening` copy in four languages); each turn is bounded (12 s open / 45 s whole) so a capture that never settles reports `recorder · open-timeout` and releases the handle instead of pretending to be dead. `mic-recorder.ts`/`mic-engine.ts` and the canvas gestures untouched. New guards `mic-tap-dead-button` (13) + `chat-mic-not-covered` (10, keeps the overlay answer numeric via `MIC_ROW_CLEAR_PX`); two `ios-audio-wiring` contracts re-pinned from the old wedge to the new rule. `tsc` exit 0, **537 files / 4360 passed / 8 skipped / 0 failed**, hygiene ok. Ships as `r2026-12-08.388` (authored as `J-069`/`.386`; main claimed both concurrently, and `J-068`/`.385` and `J-070`/`.387` landed first). |
+| 2026-12-08 | Appended `J-072` — the iPhone gate now reached `咪高峰準備好。` + `recorder-plain · watchdog`, i.e. permission and the audio-session handover were fine and rung 1 was the rung that ran, but `MediaRecorder.start()` never entered `recording` (iOS ghost stream) and `stopAndTranscribe` returned without settling, so only the 22 s watchdog could end the turn while `captured` had already been set from the phase string. `mic-recorder.ts` now always settles (`inactive-no-data`), proves the recorder is really `recording` inside a 400 ms window (new `onCaptured`), watches the track for `track-ended`/`track-muted`, and starts with a 1 000 ms timeslice; `mic-engine.ts` derives `captured` from `onCaptured` only and suffixes the watchdog detail with the observed state (`watchdog:inactive`). New `mic-recorder-settle` (9), 8 of which fail on the old code; `tsc` exit 0, full suite 536 files / 4345 passed / 8 skipped (one documented `ambient-no-hum` flake, green alone) / 0 real failures, hygiene ok. Ships as `r2026-12-08.386`; the phone is still unverified from here. |
