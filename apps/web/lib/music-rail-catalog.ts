@@ -45,6 +45,22 @@ export interface MusicRailEntry {
   clipId?: string;
   streamId?: string;
   ownerCode?: string;
+  /**
+   * For a listen row: the bundled CC0 bed that actually plays.
+   *
+   * Owner report 2026-12-08: "the music button, I saw them, but no music or
+   * song playing after pressed on these button". The four owner picks are
+   * Mixkit preview URLs and Mixkit answers **403** to every one of them
+   * (verified live 2026-12-08: `curl -I` 403, `<audio>` `NotSupportedError`,
+   * three failed `play()` attempts, then a different bed at −26 dBFS).
+   * A stream row must never resolve to a dead provider: it plays a real
+   * bundled CC0 track instead, and the row says so on screen.
+   */
+  playbackClipId?: string;
+  /** Catalogue label of {@link playbackClipId} — what she actually plays. */
+  localTitle?: string;
+  /** True when the row's own provider audio is known dead (Mixkit 403). */
+  providerBlocked?: boolean;
 }
 
 /**
@@ -117,6 +133,31 @@ export function cleanMusicTitle(raw: string): string {
     .trim();
 }
 
+/**
+ * Bundled CC0 beds that stand in for the four dead Mixkit previews.
+ *
+ * Every id is already on the owner's own `danceClipIds` allowlist
+ * (`data/owner-music-allowlist.json`) and every file exists under
+ * `public/audio/song-bed/`. Nothing new is licensed, nothing owner-selected is
+ * deleted: the row keeps his number and title, and the substitution is stated
+ * on screen and spoken.
+ *
+ * Style match: Pop Track 01 → cheerful pop (Jay); Synth Pop → city pop;
+ * Happy Home → cheerful pop (Forest); I Can Hear Your Heartbeat → kawaii pop.
+ */
+export const MUSIC_RAIL_LISTEN_LOCAL_BEDS: Readonly<Record<string, string>> = {
+  MV069: 'bed-jay-pop',
+  MV079: 'bed-synthwave-city',
+  MV084: 'bed-forest-pop',
+  MV096: 'bed-adventure-time',
+};
+
+/** Catalogue label for a bundled clip id ("Jay"), never a filename. */
+export function performanceClipTitle(id: string): string {
+  const clip = PERFORMANCE_CLIPS.find((c) => c.id === id);
+  return clip ? cleanMusicTitle(clip.labels.en) : cleanMusicTitle(id);
+}
+
 function singEntry(id: string): Omit<MusicRailEntry, 'n'> | null {
   const clip = PERFORMANCE_CLIPS.find((c) => c.id === id && c.kind === 'song');
   if (!clip) return null;
@@ -134,15 +175,21 @@ function singEntry(id: string): Omit<MusicRailEntry, 'n'> | null {
 function listenEntry(code: string): Omit<MusicRailEntry, 'n'> | null {
   const track = streamTrackByOwnerCode(code);
   if (!track) return null;
+  // A dead provider is not a play button. Bind the row to a bundled bed that
+  // really plays, and keep `streamId` for the record (never for playback).
+  const localClipId = MUSIC_RAIL_LISTEN_LOCAL_BEDS[track.ownerCode.trim().toUpperCase()];
   return {
     kind: 'listen',
     id: track.id,
     title: cleanMusicTitle(track.title),
     subtitle: track.style,
     motion: 'listen',
-    source: 'stream',
+    source: 'clip',
     streamId: track.id,
     ownerCode: track.ownerCode,
+    playbackClipId: localClipId,
+    localTitle: localClipId ? performanceClipTitle(localClipId) : undefined,
+    providerBlocked: !!localClipId,
   };
 }
 
@@ -176,6 +223,38 @@ export function musicRailEntries(): MusicRailEntry[] {
     if (row) rows.push(row);
   }
   return rows.map((row, i) => ({ ...row, n: i + 1 }));
+}
+
+/**
+ * What one tap on a rail row must make audible.
+ *
+ * `clip`  — play this bundled (same-origin) asset. A sing row plays the sung
+ *           take the owner picked; a listen row plays its bundled bed because
+ *           the Mixkit preview answers 403.
+ * `dance` — body motion only. There is no audio in a dance move, and the chip
+ *           says so (`silent: true`); it must never look like a dead song.
+ */
+export type MusicRailPlayback =
+  | { mode: 'clip'; clipId: string; title: string; providerBlocked: boolean }
+  | { mode: 'dance'; clipId: string; silent: true };
+
+/** Pure: one tap → the audio (or deliberately silent dance) it must start. */
+export function musicRailPlaybackFor(entry: MusicRailEntry): MusicRailPlayback {
+  if (entry.kind === 'dance') {
+    return { mode: 'dance', clipId: entry.clipId ?? entry.id, silent: true };
+  }
+  const clipId = entry.playbackClipId ?? entry.clipId ?? entry.id;
+  return {
+    mode: 'clip',
+    clipId,
+    title: entry.localTitle ?? entry.title,
+    providerBlocked: !!entry.providerBlocked,
+  };
+}
+
+/** True when a row is a dance move with no audio by design. */
+export function musicRailEntryIsSilent(entry: MusicRailEntry): boolean {
+  return entry.kind === 'dance';
 }
 
 export function musicRailEntryByNumber(n: number): MusicRailEntry | null {

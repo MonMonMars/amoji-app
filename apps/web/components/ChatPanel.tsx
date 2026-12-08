@@ -196,7 +196,7 @@ import { isCompanionEcho } from '../lib/companion-echo';
 import { productionChat } from '../lib/backend-client';
 import { stopThinkingSound } from '../lib/thinking-sound';
 import { pickDuet } from '../lib/songs';
-import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible, musicPlaying } from '../lib/music';
+import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible, musicPlaying, MUSIC_BED_UNAVAILABLE_EVENT, type MusicBedUnavailableDetail } from '../lib/music';
 import { clipTitle, performanceIntroLine } from '../lib/performance-intro';
 import {
   activePerformanceClip,
@@ -255,10 +255,12 @@ import {
   musicMotionClipIds,
   musicRailEntries,
   musicRailEntryForId,
+  musicRailPlaybackFor,
   musicRailTitleForId,
   type MusicMotion,
   type MusicRailEntry,
 } from '../lib/music-rail-catalog';
+import { railDanceNote, railFailedNote, railFallbackNote } from '../lib/music-rail-text';
 import { setKnownTempo } from '../lib/live-beat';
 import {
   SHOWCASE_START,
@@ -518,6 +520,27 @@ export default function ChatPanel({
   const [nowPlaying, setNowPlaying] = useState<string | null>(null);
   /** Numbered music-rail row currently chosen (owner 2026-12-07). */
   const [activeMusicRailId, setActiveMusicRailId] = useState<string | null>(null);
+  /**
+   * Why the last rail tap made no sound / played a stand-in. Owner
+   * 2026-12-08: a music button that makes no sound and no explanation is the
+   * defect — so every silent or substituted tap writes a visible note here.
+   */
+  const [musicRailNotice, setMusicRailNotice] = useState<string | null>(null);
+  /** Wall-clock of the last rail tap — a bed failure only concerns him if he
+   *  just asked for that music, not while an unrelated ambient bed retries. */
+  const musicRailTapAtRef = useRef(0);
+  useEffect(() => {
+    const onBedUnavailable = (event: Event) => {
+      const detail = (event as CustomEvent<MusicBedUnavailableDetail>).detail;
+      // A dead provider and a fully exhausted ladder both mean "your tap made
+      // no sound"; the rail says so rather than leaving a silent button.
+      if (!detail) return;
+      if (Date.now() - musicRailTapAtRef.current > 20_000) return;
+      setMusicRailNotice(railFailedNote(lang));
+    };
+    window.addEventListener(MUSIC_BED_UNAVAILABLE_EVENT, onBedUnavailable);
+    return () => window.removeEventListener(MUSIC_BED_UNAVAILABLE_EVENT, onBedUnavailable);
+  }, [lang]);
   /** Song/genre chips — only when user explicitly asks to choose. */
   const [musicPicks, setMusicPicks] = useState<MusicPickOption[] | null>(null);
   /** Pending Time ask waiting for the in-app location consent card. */
@@ -1020,7 +1043,16 @@ export default function ChatPanel({
     bed = false,
     styleHint?: string,
     afterStart?: () => void,
-    pick?: { clipId?: string; streamId?: string; genre?: string; title?: string },
+    pick?: {
+      clipId?: string;
+      streamId?: string;
+      genre?: string;
+      title?: string;
+      /** Play the bed now, inside the tap, instead of after intro TTS. */
+      immediate?: boolean;
+      /** Foreground music (owner tapped it) — no bed trim. */
+      listenFocus?: boolean;
+    },
     listenOnly = false,
     introOverride?: string,
     motion: MusicMotion = kind === 'song' ? 'sing' : 'dance',
@@ -1042,6 +1074,7 @@ export default function ChatPanel({
       style: styleHint,
       clipId: pick?.clipId,
       streamId: pick?.streamId,
+      listenFocus: pick?.listenFocus,
     };
     // Same pick for announce + play so the spoken title matches the bed.
     const clip = resolveLibraryPerformance(query);
@@ -1067,8 +1100,7 @@ export default function ChatPanel({
     beginPerformanceSession(kind, clip, hold, listenOnly, effectiveMotion);
     // Name on the now-playing chip immediately; audio waits for the intro.
     showTrack(clip, hold);
-    sayLocal(intro, { joy: kind === 'song' ? 0.82 : 0.7 });
-    whenSpeechIdle(() => {
+    const startBed = () => {
       // t718: music.ts arms to max(ms, clip.durationMs+600).
       // Style (jazz/pop/lofi…) prefers Mixkit royalty-free streams for dance beds.
       // Intro TTS primed WebAudio — reinforce unlock before beds (post-intro is not a gesture).
@@ -1094,7 +1126,20 @@ export default function ChatPanel({
         const active = activeLibraryClipId();
         if (active) commitPendingPerfDance(active);
       });
-    });
+    };
+    if (pick?.immediate) {
+      // Owner 2026-12-08 ("no music or song playing after pressed"): a tap on a
+      // numbered row must make sound inside the tap. The old order spoke the
+      // song's name first and only started the bed in `whenSpeechIdle`, i.e.
+      // 8–12 s later — and a late `play()` is also no longer a user gesture on
+      // iOS, so Safari could reject it outright. The track title is already
+      // visible on the now-playing chip and the pressed row, so we name it in
+      // writing and play immediately instead of announcing it into silence.
+      startBed();
+      return clip;
+    }
+    sayLocal(intro, { joy: kind === 'song' ? 0.82 : 0.7 });
+    whenSpeechIdle(startBed);
     return clip;
   };
 
@@ -1144,43 +1189,57 @@ export default function ChatPanel({
     sayLocal(danceIntroLine(lang), { joy: 0.7 });
   };
 
-  /** One tap on a numbered music-rail chip. */
+  /**
+   * One tap on a numbered music-rail chip.
+   *
+   * Owner 2026-12-08: "the music button, I saw them, but no music or song
+   * playing after pressed on these button". Three different failures were
+   * hiding behind one silent tap, so each row now states what it does:
+   *   • sing   → that sung clip, started inside the tap (`immediate`);
+   *   • listen → a bundled CC0 bed (Mixkit answers 403 to every owner pick),
+   *              started inside the tap at performance level (`listenFocus`);
+   *   • dance  → body only, and the rail writes "dance only, no music".
+   */
   const playMusicRailEntry = (entry: MusicRailEntry) => {
+    musicRailTapAtRef.current = Date.now();
     if (entry.kind === 'dance') {
+      // A dance move is motion, never a song: say so instead of looking broken.
+      setMusicRailNotice(railDanceNote(lang));
       performDanceMove(entry);
+      return;
+    }
+    const playback = musicRailPlaybackFor(entry);
+    if (playback.mode !== 'clip') {
+      // Defensive: only sing/listen rows reach here, and both resolve to a clip.
+      setMusicRailNotice(railFailedNote(lang));
       return;
     }
     setActiveMusicRailId(entry.id);
     perfCountRef.current += 1;
     const seed = randomMusicSeed();
-    if (entry.kind === 'sing') {
-      beginShow(
-        'song',
-        18_000,
-        undefined,
-        seed,
-        false,
-        undefined,
-        undefined,
-        { clipId: entry.clipId ?? entry.id, title: entry.title, genre: 'song' },
-        false,
-        undefined,
-        'sing',
-      );
-      return;
-    }
+    setMusicRailNotice(
+      playback.providerBlocked ? railFallbackNote(lang, playback.title) : null,
+    );
     beginShow(
-      'dance',
+      // A listen row is calm background listening, a sing row sings along.
+      entry.kind === 'sing' ? 'song' : 'dance',
       18_000,
       undefined,
       seed,
-      true,
+      // `bed` only matters for the procedural path; these are real clips.
+      entry.kind === 'listen',
       undefined,
       undefined,
-      { streamId: entry.streamId, title: entry.title, genre: 'music' },
-      false,
+      {
+        clipId: playback.clipId,
+        title: playback.title,
+        genre: entry.kind === 'sing' ? 'song' : 'music',
+        immediate: true,
+        listenFocus: entry.kind === 'listen',
+      },
+      entry.kind === 'listen',
       undefined,
-      'listen',
+      entry.kind === 'sing' ? 'sing' : 'listen',
     );
   };
 
@@ -2945,6 +3004,7 @@ export default function ChatPanel({
         lang={lang}
         activeId={activeMusicRailId}
         disabled={busy}
+        notice={musicRailNotice}
         onPick={playMusicRailEntry}
       />
       {musicPicks && musicPicks.length > 0 && (

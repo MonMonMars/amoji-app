@@ -2153,6 +2153,73 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-055 — Numbered music rail: a tap must make the sound it promises
+
+- **Opened:** 2026-12-08
+- **Status:** in progress
+- **Owner:** "the music button, I saw them , but no music or song playing after pressed on these
+  button" (quoted verbatim, 2026-12-08 02:57). He did **not** say nothing happens — the chips
+  render and react, the sound is what is missing.
+- **What was wrong:** three separate silent failures behind one tap.
+  1. **Rows 4–7 (listen) played a dead provider.** `playMusicRailEntry` passed `streamId: 'MV069'`
+     … `'MV096'` and `music.ts` handed those to an `<audio>` element. All four owner Mixkit preview
+     URLs answer **HTTP 403** (`MEDIA_ERR_SRC_NOT_SUPPORTED`, code 4) — verified live this session
+     with `curl -I` and in the browser. The element threw, the retry failed, and
+     `startRealBedFallback` silently swapped in a *different* track.
+  2. **The replacement was inaudible.** That fallback bed went through the background-music
+     contract at `CLIP_BASE_GAIN.dance 0.3 × step 0.8 × BGM_IDLE_TRIM 0.20 = 0.048`
+     (≈ −26.4 dBFS), the level the owner had asked for as "much quieter" *background* music. A
+     tapped song is foreground content, so this was the wrong role, not a volume setting.
+  3. **Rows 1–3 (sing) started late.** `beginShow` spoke the song's name first and only started the
+     bed inside `whenSpeechIdle` — 8–12 s of intro before any vocal, and on iOS/Safari a `play()`
+     that late is no longer inside a user gesture, so the same code could be rejected outright.
+  Rows 8–18 (dance) are motion-only by design, but nothing on screen said so, so they read as
+  broken songs too.
+- **Changed:**
+  - `apps/web/lib/music-rail-catalog.ts` — `MUSIC_RAIL_LISTEN_LOCAL_BEDS` maps each owner MV code
+    to a bundled CC0 bed already on his own allowlist (`MV069→bed-jay-pop`,
+    `MV079→bed-synthwave-city`, `MV084→bed-forest-pop`, `MV096→bed-adventure-time`); the rows now
+    carry `playbackClipId` / `localTitle` / `providerBlocked`, `source` is `'clip'`, and
+    `musicRailPlaybackFor()` / `musicRailEntryIsSilent()` state what one tap must do.
+  - `apps/web/lib/music-rail-text.ts` (new) — the four honest sentences (dance-only, substituted
+    bed, failed bed, plus their a11y suffixes) kept out of `lib/prefs.ts`, which another agent owns
+    this round.
+  - `apps/web/components/ChatPanel.tsx` — `playMusicRailEntry` resolves
+    `musicRailPlaybackFor(entry)` and passes the real `clipId` (never `entry.streamId`), with
+    `immediate: true` and `listenFocus: true` for listen rows; `beginShow` gained those two flags,
+    extracted its bed start into `startBed()`, and runs it **synchronously inside the click** for
+    rail taps (the title is already on the now-playing chip, so nothing is lost by not narrating
+    it). Dance taps and failed beds write `musicRailNotice`, and a new
+    `amoji:music-bed-unavailable` listener turns a failed bed into visible text within 20 s of the
+    tap.
+  - `apps/web/lib/music.ts` — `listenFocus` plays a tapped track as foreground content
+    (`voiceVol` role + `CLIP_BASE_GAIN.song`), still ducking under her spoken lines; single-voice
+    failure reporting via `MUSIC_BED_UNAVAILABLE_EVENT` from `startRealBedFallback` (url + reason +
+    MediaError code).
+  - `apps/web/components/ChatMusicRail.tsx` — dance chips carry 🕺 and the dance note in the
+    picker, substituted listen chips carry ⚑ and the Mixkit note, and a `notice` prop renders the
+    last silent/substituted reason as `role="status"` text.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` = **503 files passed /
+  4002 passed / 8 skipped**, with `tests/ambient-no-hum.test.ts` (the known parallel-load flake)
+  failing once and passing when re-run isolated (**10 passed**); new
+  `apps/web/tests/music-rail-audio.test.tsx` = 10 passed, driving the real `music.ts` against a
+  fake WebAudio/`<audio>` layer: every sing row reaches its own `.mp3` with `paused=false`, every
+  listen row reaches its bundled bed with `bedVolume > 0.6` (≥ 12× the old 0.048) and never a
+  `mixkit` URL, a permanently failing bed emits `amoji:music-bed-unavailable` with the attempted
+  URL, and each row's asset is confirmed present on disk by exact filename;
+  `node scripts/check-repo-hygiene.mjs` = ok.
+- **Remains:** owner phone check — tap **1, 2, 3** (the sung take must start within a second or
+  two, no intro wait), **4, 5, 6, 7** (music must be clearly audible; the row says Mixkit is
+  blocked and names the bundled stand-in), and **8–18** (her body dances, the chip says dance only,
+  no music — that is by design, not a failure). **Merged is not done** until a `ROW: J-053 …
+  DEVICE: …` line exists in `docs/PHONE_SMOKE.md`. **Numbering note:** `J-052` is claimed by ten
+  unmerged branches (`shy-hand-drag`, `gate-fix2`, `idle-roles-rails`, `ios-audio`,
+  `joke-fallback`, `no-stale-cache`, `poke-voice-resume`, `stale-prefs`, `voice-dedupe`,
+  `zh-voice-xiaoyi`); this row therefore uses **J-053** and the ledger contiguity guard reports
+  the J-052 gap until one of them lands. No existing row was edited, deleted or renumbered.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -2173,3 +2240,5 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | Appended `J-052` (owner: "I suggest you write the program again or use new website to clear the cache problem"). The offline-first worker is removed rather than patched: `public/sw.js` self-destructs (deletes every cache, unregisters itself, navigates clients), `ServiceWorkerRegistrar` unregisters on load and registers nothing, the root layout sends no-cache/pragma/expires metas, the revision chip is tappable and copyable, and a chunk-failure banner offers one reload. Revision `.380` in all three literals. Offline mode is a stated deferral. |
 | 2026-12-08 | Appended `J-053` (her voice silent in a normal tab but working in a private tab of the SAME build). Made stale persisted state incapable of muting her: `amoji.prefs.v1` schema v2 with a whitelist migration, a boot `repairStoredAudioState()` that honours a mute only if the user chose it this session, and a two-tap “Reset sound settings” control. No revision bump — ships under the cache agent's single bump for the round. |
 | 2026-12-07 | Appended `J-054` (iPhone Safari: voice silent + mic deaf while PC Chrome is fine). The mic path was Web Speech, which Safari cannot run as a continuous session — iOS now records with MediaRecorder (mp4) and posts to the worker `/stt` (Workers AI Whisper, `501` when undeployed); TTS lines now reuse one gesture-primed `playsinline` element instead of a cold `new Audio` created after a fetch, with a visible one-tap notice when a line is refused. New capability/unlock/recorder/STT modules keep PC Chrome's `new Audio` + SpeechRecognition path unchanged. Revision `r2026-12-07.380`. |
+| 2026-12-08 | Appended `J-055` ("the music button … no music or song playing after pressed"). Three separate silent causes fixed: dead Mixkit previews (403) replaced by bundled CC0 beds on the row, that bed promoted from background trim (0.048) to foreground level, and the 8–12 s intro wait removed from rail taps so `play()` happens inside the gesture. No existing row was edited, deleted or renumbered. |
+
