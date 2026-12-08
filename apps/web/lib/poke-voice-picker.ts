@@ -279,15 +279,19 @@ export function pokeVoicePath(code: string | null | undefined): string | null {
  */
 export const POKE_VOICE_CATALOGUE_VERSION = 2;
 
-const POKE_VOICE_KEY_PREFIX = 'amoji.pokeVoice.v';
+/**
+ * The live pin key, written out in full so a `grep -n "amoji.pokeVoice"` on
+ * this file shows the generation it writes and the one it deletes.
+ */
+export const POKE_VOICE_KEY_V2 = 'amoji.pokeVoice.v2';
 
 /** localStorage key. One value: the chosen CMA code, absent = chip 2 default. */
-export const POKE_VOICE_KEY = `${POKE_VOICE_KEY_PREFIX}${POKE_VOICE_CATALOGUE_VERSION}`;
+export const POKE_VOICE_KEY = POKE_VOICE_KEY_V2;
 
 /**
- * Older catalogue keys. They are deleted when the pin is read; never parsed,
- * never migrated. A pin written for a rail that no longer exists is exactly
- * the "old poke voice" the owner is still hearing.
+ * Older catalogue keys. They are DELETED on sight when the pin is read or
+ * written; never parsed, never migrated. A pin written for a rail that no
+ * longer exists is exactly the "old poke voice" the owner is still hearing.
  */
 export const POKE_VOICE_LEGACY_KEYS: readonly string[] = ['amoji.pokeVoice.v1'];
 
