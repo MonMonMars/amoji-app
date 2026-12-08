@@ -696,13 +696,21 @@ function emitLibraryClipPlaying(id: string | null = clipId): void {
  */
 let bedFallbackDepth = 0;
 
-function startRealBedFallback(characterId: string): void {
+function startRealBedFallback(
+  characterId: string,
+  failed?: { url?: string; code?: number },
+): void {
   if (typeof window === 'undefined') return;
   if (isMasterMuted() || bedFallbackDepth >= 2) {
-    // Nothing real left to play: drop the bed instead of beeping at her.
+    // Nothing real left to play: drop the bed instead of beeping at her —
+    // and say so, because a silent music tap must never look like playback.
     haltClip();
+    noteMusicBedUnavailable({ url: failed?.url, reason: 'exhausted', code: failed?.code });
     return;
   }
+  // The requested bed did not become audible. Report it once, here, so every
+  // failure path (element error, thrown play, dead host) has one honest voice.
+  noteMusicBedUnavailable({ url: failed?.url, reason: 'src-error', code: failed?.code });
   const kind: 'song' | 'dance' = clipKind === 'song' ? 'song' : 'dance';
   let real: PerformanceClip | null = null;
   if (bedFallbackDepth === 0 && kind === 'dance') {
@@ -721,6 +729,7 @@ function startRealBedFallback(characterId: string): void {
   }
   if (!real) {
     haltClip();
+    noteMusicBedUnavailable({ url: failed?.url, reason: 'exhausted', code: failed?.code });
     return;
   }
   bedFallbackDepth += 1;
@@ -944,7 +953,9 @@ function playClipElement(
       // 403 on an audio URL surfaces as "cannot play" (code 4): remember the
       // host so the next music press skips it instead of paying the silence.
       if (audio.error?.code === 4) noteDeadBed(url);
-      startRealBedFallback(characterId);
+      // `startRealBedFallback` reports the failure to the room (and only it —
+      // one honest voice per failed bed, whether it fell back or went silent).
+      startRealBedFallback(characterId, { url, code: audio.error?.code });
     });
     return true;
   } catch {
@@ -958,7 +969,7 @@ async function playClip(clip: PerformanceClip, token: number, characterId: strin
   const ac = createDefaultAudioContext();
   if (!ac) {
     if (token !== loadToken) return;
-    if (!playClipElement(url, token, characterId)) startRealBedFallback(characterId);
+    if (!playClipElement(url, token, characterId)) startRealBedFallback(characterId, { url });
     return;
   }
   try {
@@ -966,7 +977,7 @@ async function playClip(clip: PerformanceClip, token: number, characterId: strin
     // Suspended context → HTMLAudioElement (gesture-unlocked media path).
     if (ac.state !== 'running') {
       if (token !== loadToken) return;
-      if (!playClipElement(url, token, characterId)) startRealBedFallback(characterId);
+      if (!playClipElement(url, token, characterId)) startRealBedFallback(characterId, { url });
       return;
     }
     const res = await fetch(url);
@@ -1003,7 +1014,7 @@ async function playClip(clip: PerformanceClip, token: number, characterId: strin
   } catch {
     if (token !== loadToken) return;
     if (clipCtx === ac) clipCtx = null;
-    if (!playClipElement(url, token, characterId)) startRealBedFallback(characterId);
+    if (!playClipElement(url, token, characterId)) startRealBedFallback(characterId, { url });
   }
 }
 
@@ -1035,6 +1046,13 @@ type LibraryPerfQuery = ClipQuery & {
   style?: MusicStyleId | string;
   /** Exact Mixkit/PD track from a select offer. */
   streamId?: string;
+  /**
+   * Owner 2026-12-08: a numbered "listen" row asks for MUSIC, not ambience.
+   * A listen bed is foreground content like a sung performance, so it keeps
+   * the dialogue level instead of the −14 dB background trim. Without this the
+   * owner's music taps landed at 0.048 (−26 dBFS) — "no music playing".
+   */
+  listenFocus?: boolean;
 };
 
 /**
@@ -1065,6 +1083,35 @@ function bedHostDead(url: string): boolean {
 function noteDeadBed(url: string): void {
   const host = bedHostOf(url);
   if (host) deadBedHosts.add(host);
+}
+
+/**
+ * `amoji:music-bed-unavailable` — a music request that never became audible.
+ *
+ * Owner 2026-12-08: "the music button, I saw them, but no music or song
+ * playing". The old path swallowed a dead provider: the element failed, a
+ * different bed quietly replaced it, and the screen still claimed his track
+ * was playing. A failure he cannot hear must at least be a failure he can
+ * read, so the chat UI listens for this and says which track could not play.
+ */
+export const MUSIC_BED_UNAVAILABLE_EVENT = 'amoji:music-bed-unavailable';
+
+export interface MusicBedUnavailableDetail {
+  /** Asset the player tried, when known. */
+  url?: string;
+  /** `src-error` (provider/CORS/decode) or `exhausted` (no bed left). */
+  reason: 'src-error' | 'exhausted';
+  /** MediaError code, when the element reported one (4 = unsupported src). */
+  code?: number;
+}
+
+function noteMusicBedUnavailable(detail: MusicBedUnavailableDetail): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent(MUSIC_BED_UNAVAILABLE_EVENT, { detail }));
+  } catch {
+    /* non-DOM test stubs */
+  }
 }
 
 /**
@@ -1111,7 +1158,12 @@ export function resolveLibraryPerformance(q: LibraryPerfQuery): PerformanceClip 
  * never to the procedural band (see `startRealBedFallback`).
  */
 export function startLibraryPerformance(
-  q: ClipQuery & { ms: number; style?: MusicStyleId | string; streamId?: string },
+  q: ClipQuery & {
+    ms: number;
+    style?: MusicStyleId | string;
+    streamId?: string;
+    listenFocus?: boolean;
+  },
 ): PerformanceClip {
   const ownerSong = pickOwnerSongClipId(q);
   const query = ownerSong && !q.clipId ? { ...q, clipId: ownerSong } : q;
@@ -1135,15 +1187,15 @@ export function startLibraryPerformance(
     clipId = synthetic.id;
     clipKind = 'dance';
     clipStyle = synthetic.style;
-    clipVolumeKey = 'bgmVol';
-    clipBase = CLIP_BASE_GAIN.dance;
+    clipVolumeKey = query.listenFocus ? 'voiceVol' : 'bgmVol';
+    clipBase = query.listenFocus ? CLIP_BASE_GAIN.song : CLIP_BASE_GAIN.dance;
     clipCharacter = query.characterId ?? STYLE_THEME_ID[styleId ?? 'default'] ?? 'default';
     armPerformance(holdMs);
     const token = ++loadToken;
     // Curated Jamendo beds hand their CORS verdict to the element so a
     // readable stream can drive the beat analyser; Mixkit stays untapped.
     if (!playClipElement(synthetic.file, token, clipCharacter, playbackForClip(synthetic))) {
-      startRealBedFallback(clipCharacter);
+      startRealBedFallback(clipCharacter, { url: synthetic.file });
     }
     return synthetic;
   }
@@ -1163,8 +1215,13 @@ export function startLibraryPerformance(
   clipId = clip.id;
   clipKind = clip.kind === 'song' ? 'song' : 'dance';
   clipStyle = clip.style;
-  clipVolumeKey = clip.volume;
-  clipBase = CLIP_BASE_GAIN[clip.kind];
+  // Owner 2026-12-08: a numbered "listen" tap is a request to HEAR that track,
+  // so it is foreground content like a sung take (role `voiceVol`, no −14 dB
+  // bed trim). As a background bed it sat at 0.3 × 0.8 × 0.2 = 0.048
+  // (−26.4 dBFS) and the owner reported "no music playing". It still ducks
+  // under her spoken lines via `duck`.
+  clipVolumeKey = query.listenFocus ? 'voiceVol' : clip.volume;
+  clipBase = query.listenFocus ? CLIP_BASE_GAIN.song : CLIP_BASE_GAIN[clip.kind];
   clipCharacter = query.characterId ?? 'default';
   armPerformance(holdMs);
   const token = ++loadToken;
