@@ -60,6 +60,22 @@ export const CHAT_RAIL_METRICS = {
   bottomClearPx: 136,
 } as const;
 
+/**
+ * Height of the composer's hero-mic row above the safe bottom, in CSS px.
+ *
+ * Mirrored from `ChatPanel.tsx`, which is the only place it is rendered:
+ *   root `px-4 pb-4`      → 16 px of padding under the row
+ *   hero button `h-20 w-20` → the 80 px orb
+ * so the orb's top edge is 96 px above `env(safe-area-inset-bottom)`.
+ *
+ * WHY IT IS HERE: the owner's dead-mic report needed the question "is anything
+ * sitting on top of the button?" answered with numbers, not a hunch. The rails
+ * and the dense strips are positioned from `bottomClearPx`; this constant lets a
+ * test state — and keep — the fact that they stop 40 px ABOVE the orb instead of
+ * overlapping it (`tests/chat-mic-not-covered.test.ts`).
+ */
+export const MIC_ROW_CLEAR_PX = 96;
+
 /** Camera constants the projected column is derived from. */
 const FOV_DEG = 35;
 /** Lower clamp of `upperBodyHome()` distance — the closest the camera gets. */
