@@ -2775,6 +2775,95 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-066 — The microphone input path is ONE capture-strategy ladder (rewrite #2, Bible rule 16)
+
+- **Opened:** 2026-12-08
+- **Status:** shipped, awaiting phone
+- **Owner:** “I suggest to write the mic program again if you cannot fix it within 24 hour”
+  (2026-12-08, quoted verbatim). Context: on iPhone Safari at `.382` the pre-chat gate showed the
+  Cantonese `gateMicErrorHint` — 「今次係一時失誤，唔係封鎖。再撳一次。」 — which is the gate's
+  catch-all `'error'` branch, and the chat room's mic button did nothing plus a "mic not working"
+  popup. `.382`'s one-capture-client rewrite was structurally right and did not fix the symptom:
+  the capture it owned asked for the wrong thing.
+- **What was wrong (the model, not one line):** every capture path asked `getUserMedia` for
+  `{ echoCancellation: true, noiseSuppression: true, autoGainControl: true }`
+  (`MIC_AUDIO_CONSTRAINTS`). Those three toggles are exactly what throws
+  **`OverconstrainedError`** on some iOS configurations — especially when the page's
+  `AVAudioSession` is already in `playAndRecord`, or on a Bluetooth route. The gate mapped
+  anything that was not `blocked | busy | no-device` onto `MicIssue = 'error'`, i.e. the sentence
+  above, and `probeSpeechWithRecorder` discarded the `DOMException.name`. Two defects, one shape:
+  no model of *what was asked for*, no vocabulary for *what came back*.
+- **Changed:** new `apps/web/lib/mic-engine.ts` owns the whole input path as an ordered
+  **capture-strategy ladder**, each rung self-contained and individually testable:
+  (1) `recorder-plain` — `MediaRecorder` with `{ audio: true }` and NO mime, FIRST, because the
+  tuned toggles are the prime suspect and the browser default is the only request it cannot
+  over-constrain; (2) `recorder-tuned` — the tuned toggles + the platform mime (`audio/mp4` on
+  iOS); (3) `recorder-basic-mime` — `{ audio: true }` + an EMPTY options object, for Safari
+  builds where `isTypeSupported` lies; (4) `recognizer-direct` — `SpeechRecognition` with no
+  preceding `getUserMedia`; (5) `recognizer-direct-unsupported-guard` — the same with a 1.5 s
+  attach watchdog so "started but never attached" ends instead of hanging. Rungs are filtered by
+  the device's family (`micLadderFor`) and **never cross families mid-run**: constructing a
+  recognizer right after releasing a track is the exact iOS interleaving that wedged the
+  session in `.380`. The winning rung id is remembered under **`amoji.micStrategy.v1`** (older
+  keys `amoji.micStrategy`, `amoji.micStrategy.v0`, `amoji.micPath` deleted on sight), tried
+  first next session, and **a failure always re-descends** the whole family ladder and rewrites
+  the winner, so a stale pin can slow the first attempt but never lock the phone out.
+  `voice-session.ts` is **reused, not replaced**: every rung still gets its stream from
+  `beginCapture` / `requestCaptureStream` / `constructRecognizer`, and the engine opens the next
+  rung only in a fresh task after the previous capture's tracks are stopped and its lease
+  released. `requestCaptureStream` now defaults to `MIC_PLAIN_CONSTRAINTS` (`{ audio: true }`)
+  and the tuned toggles are opt-in. `lib/mic-preflight.ts` is now a thin adapter over the engine
+  (`probeMicPermission`) and keeps only single-flight + the release-then-probe order + one busy
+  retry; `probeSpeechWithRecorder` was DELETED from `lib/mic-recorder.ts` rather than left as a
+  second recorder lifecycle. `components/PreChatAudioGate.tsx` drives `probeMicInput` on the
+  Apple route and `components/ChatPanel.tsx` drives `startRecorderTurn` (recorder) and
+  `startMicSession` (Chrome's recognizer session, behaviour unchanged).
+- **Everything is visible:** both entry points render the RAW detail — `recorder-plain ·
+  NotReadableError`, `recognizer-direct · service-not-allowed` — in 10 px dim text plus a
+  `data-mic-detail` attribute (`pre-chat-mic-detail` in the gate, `mic-detail` inside the chat
+  `mic-issue` notice). Permanent instrumentation, not a debug flag; absent on success, so a
+  working phone's layout is byte-identical to before, and cleared on every new tap.
+- **Tests:** new `tests/mic-engine-ladder.test.ts` (9) — the ladder order/family filter,
+  descent-in-order with the exact `getUserMedia` request per rung and the exact
+  `MediaRecorderOptions` per rung, the remembered-winner fast path, remembered-winner-fails →
+  re-descend → rewrite, stale-key purge, and the single-lease refusal. New
+  `tests/mic-engine-constraints.test.ts` (6) — **the prime-suspect regression: `{ audio: true }`
+  succeeds and the tuned request is never even attempted when tuned throws
+  `OverconstrainedError`**; a refused plain request descends to the tuned rung with the platform
+  mime; `constraint` classification + copy in four languages; `NotAllowedError` → `blocked`
+  with the raw name in `detail`. New `tests/mic-engine-detail.test.tsx` (8) — `formatMicDetail`
+  shape, the engine's failure detail vs `''` on success, a chat turn's failure detail, a real
+  `react-dom/server` render of the gate proving no `data-mic-detail` exists before any attempt,
+  and the guarded conditional in both components. Rewritten expectations (none deleted):
+  `tests/mic-apple-recorder-route.test.ts` now asserts the same behaviours on `probeMicInput`
+  (rung one passes NO options; a held device is `busy`; no MediaRecorder is `unsupported`)
+  because its old `probeSpeechWithRecorder` helper no longer exists; `tests/mic-recorder.test.ts`
+  expectations gained the new `detail` field; `tests/pre-chat-mic-gate.test.ts`,
+  `tests/mic-gate-apple-no-sample-tap.test.ts`, `tests/mic-gesture-order.test.ts`,
+  `tests/entry-gate.test.ts`, `tests/mic-vad-echo-barge.test.ts`, `tests/mic-recovery.test.ts`,
+  `tests/mic-blocked-copy.test.ts` and `tests/ios-audio-wiring.test.ts` now point at the engine
+  call sites where those calls moved (`probeMicInput` / `probeMicPermission` /
+  `startRecorderTurn` / `startMicSession`), with the ordering and one-capture invariants kept.
+- **Evidence:** `npx tsc --noEmit` = exit 0. Full `npm test -- --run` in the worktree =
+  **530 files, 4305 passed, 8 skipped, 1 failed** — the only failure is the documented
+  `tests/ambient-no-hum.test.ts` parallel-load flake (**10/10** when run alone).
+  `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky
+  node_modules junctions`. Revision bumped to **`r2026-12-08.383`** in `lib/revision.ts`,
+  `public/revision.txt` and `public/sw.js` (three literals identical).
+- **Ship state:** branch `cursor/mic-engine-0340-0eac` off `origin/main` @ `f5f16972`
+  (`r2026-12-08.382`), shipping as **`.383`**. `main` is protected, so this ships by pull
+  request; live lags Pages by minutes.
+- **Remains:** owner phone check (real iPhone, Safari): (1) open the gate and tap **Turn on
+  microphone** once — the iOS sheet must appear once and the card must say the mic is on; if it
+  does not, read the tiny dim line under it and send that text (`recorder-plain · …` names the
+  failing layer); (2) tap **Test my sound** — the sample plays and the mic must NOT be requested;
+  (3) enter chat, tap the hero mic and talk — her voice and the mic must both work, and a
+  failed turn must show a dim detail line in the amber notice; (4) turn the mic off and on
+  again — it must recover. **Merged is not done** until a `ROW: J-066 … DEVICE: …` line exists
+  in `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -2804,3 +2893,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | Appended `J-063` (proof that the poke-voice v2 pin landed: `amoji.pokeVoice.v2` is written in full, `amoji.pokeVoice.v1` is deleted on sight, only numbered-rail take codes are accepted, an invalid pin fails closed to chip 2 `CMA00480`/`CMA00560`, and a reply is one job per sentence so a poke resumes at the next one). Content row is `J-061`, left untouched. `J-062` was already taken by the chat-stamp row, so this round continues at `J-063`. |
 | 2026-12-08 | Appended `J-064` (the two Cantonese female buttons sound the same on real Safari/Chrome). The relay was never the fault — the collapse was `pickVoice()`'s single `yue` matrix row handing both buttons the same voice/pitch/rate, plus the greeting starting the one shared `tl=yue` MP3 first. The relay now leads for that pair and the shared clip is only HiuMaan's fallback; a new device-voice **prosody floor** (`0.98/0.94` vs `1.18/1.10`, inside the clamp window) guarantees two different renderings on a one-Cantonese-voice device, and the `neuralOnly` fail-closed paths speak with that floor instead of going silent. Neither button was deleted. Renumbered from the planned `J-062`/`J-063` after the chat-stamp row claimed `J-062` concurrently. |
 | 2026-12-08 | Appended `J-065` — the owner's own instruction ("rewrite the program rather than fix the old program for weeks … keep this in record") applied to the voice session. New `lib/voice-session.ts` is the single capture owner (one lease, one `getUserMedia`, one `SpeechRecognition` constructor, a guard that throws in dev/test and degrades to "busy" in production); `mic-preflight`, `listen`, `mic-recorder` and `vad` all route through it; the gate no longer grabs the mic on the sample tap; Apple self-tests record → `/stt`; the chat room's recognizer is the one capture client (concurrent VAD and its 2 MB preload removed); `audio-capture` now reads BUSY, not "no device". Rebased onto `origin/main` 10f179b1 and shipped as `r2026-12-08.382` (main's `.381` Cantonese/poke round kept intact); the row was authored as `J-061` and renumbered to `J-065` after main claimed `J-061`–`J-064`. New tests `mic-exclusive-capture` (8), `mic-gate-apple-no-sample-tap` (5), `mic-apple-recorder-route` (9); five older mic tests' expectations rewritten where they encoded the old double capture (documented in the row, none deleted). |
+| 2026-12-08 | Appended `J-066` — the 24-hour rewrite applied to the microphone INPUT PATH (Bible rule 16, second rewrite of this seam). New `lib/mic-engine.ts` is one capture-strategy ladder: `recorder-plain` (`{ audio: true }`, no mime) FIRST because the tuned `echoCancellation`/`noiseSuppression`/`autoGainControl` toggles are the `OverconstrainedError` suspect on iOS (`playAndRecord`, Bluetooth) and `.382` asked for all three first, then `recorder-tuned`, `recorder-basic-mime` (`{}`), and on the recognizer family `recognizer-direct` → `recognizer-direct-unsupported-guard` (1.5 s attach watchdog); families never cross mid-run. Winner remembered under `amoji.micStrategy.v1` (older keys purged), tried first, and a failure always re-descends. `voice-session.ts` REUSED (one lease per rung, released before the next rung starts in a fresh task); `probeSpeechWithRecorder` DELETED, not left as a second lifecycle. Both entry points now render the raw detail (`recorder-plain · NotReadableError`, `data-mic-detail` + 10 px dim text) on failure only, absent on success. New tests `mic-engine-ladder` (9), `mic-engine-constraints` (6), `mic-engine-detail` (8); nine older suites re-pointed at the engine call sites and `mic-apple-recorder-route` rewritten off the deleted helper — no test deleted. Ships as `r2026-12-08.383`. |

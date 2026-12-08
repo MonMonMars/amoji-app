@@ -78,24 +78,31 @@ describe('chat mic keeps getUserMedia inside the tap task', () => {
     // The single-flight wrapper is synchronous: it hands back the probe promise.
     expect(wrapper).not.toContain('await');
     expect(wrapper).toContain('runProbe()');
-    const run = pre.slice(pre.indexOf('async function runProbe'), pre.indexOf('/** Back-compat'));
-    const capture = run.indexOf('requestCaptureStream(lease)');
+
+    // The probe itself now lives in the ENGINE (`probeMicPermission`), which
+    // takes the lease and requests the stream with nothing awaited in front.
+    const engine = read('lib/mic-engine.ts');
+    const fnStart = engine.indexOf('export function probeMicPermission');
+    expect(fnStart).toBeGreaterThan(-1);
+    const fn = engine.slice(fnStart, engine.indexOf('/* ---', fnStart));
+    const capture = fn.indexOf('requestCaptureStream(lease)');
     expect(capture).toBeGreaterThan(-1);
     // The capture is the operand of the probe's single await, so the call
     // still happens inside the tap task.
-    expect(run.slice(0, capture)).toMatch(/await\s*$/);
+    expect(fn.slice(0, capture)).toMatch(/await\s*$/);
+    expect(code(fn.slice(0, fn.indexOf('await requestCaptureStream')))).not.toMatch(/\bawait\b/);
 
     // getUserMedia itself lives in ONE place now: lib/voice-session.ts. The
     // call must not follow an await inside that function.
     const session = read('lib/voice-session.ts');
-    const fnStart = session.indexOf('export function requestCaptureStream');
-    expect(fnStart).toBeGreaterThan(-1);
-    const fn = session.slice(fnStart, session.indexOf('/* ---', fnStart));
-    const gum = fn.indexOf('.getUserMedia');
+    const fnStart2 = session.indexOf('export function requestCaptureStream');
+    expect(fnStart2).toBeGreaterThan(-1);
+    const fn2 = session.slice(fnStart2, session.indexOf('/* ---', fnStart2));
+    const gum = fn2.indexOf('.getUserMedia');
     expect(gum).toBeGreaterThan(-1);
-    expect((fn.slice(0, gum).match(/\bawait\b/g) ?? []).length).toBe(0);
+    expect((fn2.slice(0, gum).match(/\bawait\b/g) ?? []).length).toBe(0);
     // It is called, not merely described.
-    expect(fn).toMatch(/gum\.call\(devices/);
+    expect(fn2).toMatch(/gum\.call\(devices/);
   });
 
   it('tears a late-arriving VAD stream down instead of leaking it', () => {

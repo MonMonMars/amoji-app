@@ -30,7 +30,18 @@
 import { createDefaultAudioContext } from './audio-output';
 import { classifyMicError, type MicIssue } from './mic-recovery';
 import { transcribeAudio, type SttError, type SttResult } from './speech-to-text';
-import { beginCapture, requestCaptureStream, type CaptureLease } from './voice-session';
+import {
+  MIC_PLAIN_CONSTRAINTS,
+  beginCapture,
+  requestCaptureStream,
+  type CaptureLease,
+} from './voice-session';
+
+/** The `DOMException` / `MediaRecorder` / `Error` name, or '' when it has none. */
+export function errorName(err: unknown): string {
+  const name = (err as { name?: unknown } | null | undefined)?.name;
+  return typeof name === 'string' ? name : '';
+}
 
 export type RecorderPhase = 'idle' | 'requesting' | 'recording' | 'uploading' | 'failed';
 
@@ -209,6 +220,13 @@ export interface RecordingResult {
   /** the words the service returned, already trimmed */
   text?: string;
   error?: RecorderReason;
+  /**
+   * The RAW reason, never a guess: the `DOMException.name` from
+   * `getUserMedia`, the `MediaRecorder` error name, or `stt:<SttError>`.
+   * This is what `data-mic-detail` shows the owner, so a future report names
+   * the failing layer instead of "the mic does not work".
+   */
+  detail?: string;
 }
 
 export interface RecordingHandle {
@@ -222,6 +240,20 @@ export interface StartRecordingOptions {
   lang: string;
   /** a mime `MediaRecorder.isTypeSupported` accepted (lib/audio-capability) */
   mime: string;
+  /**
+   * How the recorder is constructed. `'default'` omits the options argument
+   * unless a mime was named; `'empty'` always passes an options object even
+   * with no mime — for Safari builds that need one but reject every mime
+   * `isTypeSupported` accepted (the "isTypeSupported lies" case).
+   */
+  mimeMode?: 'default' | 'empty';
+  /**
+   * Exactly what `getUserMedia` is asked for. Defaults to the PLAIN request
+   * (`{ audio: true }`): the tuned echo-cancellation toggles throw
+   * `OverconstrainedError` on some iOS configurations, and a rejected
+   * constraint must never be the first thing the owner's phone is asked for.
+   */
+  constraints?: MediaStreamConstraints;
   onResult: (result: RecordingResult) => void;
   /** every lifecycle transition, so the orb can stay truthful */
   onState?: (state: RecorderState) => void;
@@ -253,7 +285,7 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
   const lease: CaptureLease | null = beginCapture('recorder', 'mic-recorder');
   if (!lease) {
     queueMicrotask(() => {
-      try { opts.onResult({ error: 'busy' }); } catch { /* UI must not break */ }
+      try { opts.onResult({ error: 'busy', detail: 'CaptureConflict' }); } catch { /* UI must not break */ }
     });
     return { stop: () => {}, cancel: () => {} };
   }
@@ -321,8 +353,13 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
   // ---- the gesture task: ask for the microphone NOW -------------------------
   dispatch({ type: 'request' });
   // `requestCaptureStream` calls getUserMedia in THIS task (no await in
-  // front of it), which is the WebKit gesture requirement.
-  const request = requestCaptureStream(lease) as Promise<MediaStream>;
+  // front of it), which is the WebKit gesture requirement. The PLAIN request
+  // is the default: one rejected constraint (OverconstrainedError) must never
+  // be the first thing the phone is asked for.
+  const request = requestCaptureStream(
+    lease,
+    opts.constraints ?? MIC_PLAIN_CONSTRAINTS,
+  ) as Promise<MediaStream>;
 
   request.then(
     (granted) => {
@@ -332,16 +369,21 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
         return;
       }
       stream = granted;
+      // `mimeMode: 'empty'` passes an options object with no mimeType even
+      // when the browser did not offer one we recognise.
+      const recorderOptions: MediaRecorderOptions | undefined =
+        mime ? { mimeType: mime } : opts.mimeMode === 'empty' ? {} : undefined;
       try {
-        recorder = new RecorderCtor(granted, mime ? { mimeType: mime } : undefined);
-      } catch {
+        recorder = new RecorderCtor(granted, recorderOptions);
+      } catch (thrown) {
         // The chosen mime was refused even though isTypeSupported said yes.
         // Retry once with the browser default rather than failing the turn.
+        const refusal = errorName(thrown) || 'NotSupportedError';
         try {
           recorder = new RecorderCtor(granted);
           mime = recorder.mimeType || mime;
         } catch {
-          finish({ error: 'no-recorder' });
+          finish({ error: 'no-recorder', detail: refusal });
           return;
         }
       }
@@ -349,16 +391,17 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
       recorder.ondataavailable = (event: BlobEvent) => {
         if (event.data && event.data.size > 0) chunks.push(event.data);
       };
-      recorder.onerror = () => {
+      recorder.onerror = (event: Event) => {
+        const raw = errorName((event as { error?: unknown }).error) || 'MediaRecorderError';
         dispatch({ type: 'fail', reason: 'error' });
-        finish({ error: 'error' });
+        finish({ error: 'error', detail: raw });
       };
       recorder.onstop = () => {
         if (cancelled) { cleanup(); return; }
         const type = mime || chunks[0]?.type || 'audio/mp4';
         const blob = new Blob(chunks, { type });
         if (blob.size === 0) {
-          finish({ error: 'empty' });
+          finish({ error: 'empty', detail: 'empty-blob' });
           return;
         }
         const run = opts.transcribe ?? ((b: Blob, l: string) => transcribeAudio(b, { lang: l }));
@@ -371,19 +414,19 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
             } else {
               const reason = recorderReasonFromStt(result.error);
               dispatch({ type: 'fail', reason });
-              finish({ error: reason });
+              finish({ error: reason, detail: `stt:${result.error}` });
             }
           })
           .catch(() => {
             dispatch({ type: 'fail', reason: 'network' });
-            finish({ error: 'network' });
+            finish({ error: 'network', detail: 'stt:threw' });
           });
       };
 
       try {
         recorder.start();
-      } catch {
-        finish({ error: 'no-recorder' });
+      } catch (thrown) {
+        finish({ error: 'no-recorder', detail: errorName(thrown) || 'MediaRecorder.start' });
         return;
       }
       dispatch({ type: 'live' });
@@ -432,7 +475,7 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
     (err: unknown) => {
       const reason = recorderReasonFromMicIssue(classifyMicError(err));
       dispatch({ type: 'fail', reason });
-      finish({ error: reason });
+      finish({ error: reason, detail: errorName(err) || 'getUserMedia' });
     },
   );
 
@@ -450,101 +493,13 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
 }
 
 /* ------------------------------------------------------------------ *
- * The Apple speech self-test: record → /stt, never the recognizer
+ * The speech self-test budget
  * ------------------------------------------------------------------ */
 
-export type RecorderSpeechProbe =
-  | 'ok'
-  | 'blocked'
-  | 'busy'
-  | 'no-device'
-  | 'unsupported'
-  | 'unreachable'
-  | 'cancelled'
-  | 'error';
-
-/** Long enough to produce a real mp4 blob, short enough to feel like a check. */
-export const SPEECH_PROBE_MS = 1_500;
-
 /**
- * Prove the phone's speech path end-to-end WITHOUT `webkitSpeechRecognition`:
- * record a short clip on the one capture lease and post it to `/stt`.
- *
- * The gate used to run the recognizer here, right after releasing a probe
- * track — the exact interleaving that leaves iOS in `playAndRecord` and kills
- * both the mic and `<audio>`. A silent recording that the service transcribes
- * as empty is still a PASS: the device, the permission and the relay all
- * worked; there were simply no words in the room.
+ * Long enough to produce a real mp4 blob, short enough to feel like a check.
+ * The probe itself now lives in `lib/mic-engine.ts` (`probeMicInput`), where
+ * it is one rung of the capture-strategy ladder rather than a second, private
+ * recorder lifecycle.
  */
-export function probeSpeechWithRecorder(
-  lang: string,
-  opts: {
-    mime?: string | null;
-    maxMs?: number;
-    transcribe?: (blob: Blob, lang: string) => Promise<SttResult>;
-    /** Abort when the gate unmounts or the owner leaves — frees the lease. */
-    signal?: AbortSignal;
-  } = {},
-): Promise<RecorderSpeechProbe> {
-  return new Promise<RecorderSpeechProbe>((resolve) => {
-    if (opts.signal?.aborted) { resolve('cancelled'); return; }
-    const maxMs = opts.maxMs ?? SPEECH_PROBE_MS;
-    let settled = false;
-    let watchdog: ReturnType<typeof setTimeout> | undefined;
-    const onAbort = () => {
-      try { handle?.cancel(); } catch { /* ignore */ }
-      done('cancelled');
-    };
-    const done = (value: RecorderSpeechProbe) => {
-      if (settled) return;
-      settled = true;
-      if (watchdog) clearTimeout(watchdog);
-      try { opts.signal?.removeEventListener('abort', onAbort); } catch { /* ignore */ }
-      resolve(value);
-    };
-    let handle: RecordingHandle | null = null;
-    handle = startRecording({
-      lang,
-      mime: opts.mime ?? '',
-      maxMs,
-      transcribe: opts.transcribe,
-      onResult: (result) => {
-        if (result.text) { done('ok'); return; }
-        switch (result.error) {
-          case 'empty':
-            // The relay answered and heard silence — the path works.
-            done('ok');
-            return;
-          case 'denied':
-            done('blocked');
-            return;
-          case 'busy':
-            done('busy');
-            return;
-          case 'no-device':
-            done('no-device');
-            return;
-          case 'no-recorder':
-            done('unsupported');
-            return;
-          case 'service':
-          case 'network':
-            done('unreachable');
-            return;
-          default:
-            done('error');
-            return;
-        }
-      },
-    });
-    if (!handle) { done('unsupported'); return; }
-    try { opts.signal?.addEventListener('abort', onAbort); } catch { /* ignore */ }
-    // Belt-and-braces: if the recorder's own max timer never fires (a browser
-    // that drops the timer), the check must still settle and free the lease.
-    watchdog = setTimeout(() => {
-      if (settled) return;
-      try { handle?.stop(); } catch { /* ignore */ }
-      done('error');
-    }, maxMs + 2_000);
-  });
-}
+export const SPEECH_PROBE_MS = 1_500;

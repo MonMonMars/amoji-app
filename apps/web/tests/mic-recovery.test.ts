@@ -247,12 +247,18 @@ describe('ChatPanel keeps the hero mic recoverable', () => {
   });
 
   it('explains a denial from the probe and from the recognizer onerror', () => {
-    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]{0,240}?dispatchMic\(\{ type: 'fail', issue: probe\.issue \?\? 'denied' \}\)/);
+    // The refusal branch classifies the reason (`denied` when the probe did not
+    // classify it), dispatches the visible failure, then records the raw detail
+    // for `data-mic-detail`.
+    expect(chat).toMatch(
+      /probe\.outcome === 'denied'[\s\S]{0,160}?const issue = probe\.issue \?\? 'denied'/,
+    );
+    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]{0,320}?dispatchMic\(\{ type: 'fail', issue \}\)/);
     expect(chat).toContain('onEnd: (reason)');
     expect(chat).toMatch(/onEnd: \(reason\)[\s\S]*?micIssueFromRecognitionError\(reason\)/);
     // A failed probe must not leave listening stuck on: a `failed` state is not
     // `isMicLive`, so the orb goes dark by construction, not by a second flag.
-    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]{0,240}?dispatchMic\(\{ type: 'fail'/);
+    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]{0,320}?dispatchMic\(\{ type: 'fail'/);
   });
 
   it('clears the notice on a successful open', () => {

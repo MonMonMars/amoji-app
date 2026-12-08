@@ -49,10 +49,11 @@ describe('pre-chat gate: voice + microphone at the door', () => {
     const firstAwait = allow.indexOf('await probeTask');
     expect(start).toBeGreaterThan(-1);
     expect(firstAwait).toBeGreaterThan(start);
-    // Apple: the recorder self-test IS the probe. `await probeSpeechWithRecorder`
-    // must be the FIRST await in the handler — startRecording() opens the
-    // microphone in the tap's own task, which WebKit requires.
-    const appleCapture = allow.indexOf('await probeSpeechWithRecorder(lang');
+    // Apple: the recorder self-test IS the probe, and it now runs the engine's
+    // capture-strategy ladder (`{ audio: true }` first). `await probeMicInput({`
+    // must be the FIRST await in the handler — the ladder's first rung opens
+    // the microphone in the tap's own task, which WebKit requires.
+    const appleCapture = allow.indexOf('await probeMicInput({');
     expect(appleCapture).toBeGreaterThan(-1);
     // Assert on code, not comments: the comment above the call explains the rule.
     const code = allow.slice(0, appleCapture)

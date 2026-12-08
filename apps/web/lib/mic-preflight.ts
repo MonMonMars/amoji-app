@@ -1,9 +1,24 @@
 'use client';
+/**
+ * The in-gesture permission probe — a thin adapter over the mic engine.
+ *
+ * `.382` opened `getUserMedia` here with the TUNED constraints
+ * (`echoCancellation` / `noiseSuppression` / `autoGainControl`), which is
+ * exactly the request some iOS configurations reject with
+ * `OverconstrainedError`. The gate then rendered that rejection as its
+ * catch-all `error` — the owner's Cantonese "今次係一時失誤，唔係封鎖".
+ *
+ * The raw call now lives in `lib/mic-engine.ts` (`probeMicPermission`), which
+ * asks for `{ audio: true }` and hands back the real `DOMException.name`.
+ * This module keeps only what it is good at: single-flight, the
+ * release-then-probe order the tap depends on, and one retry after a busy
+ * device. It is NOT a second capture owner.
+ */
 import { listenSupported } from './listen';
 import type { MicOutcome } from './entry-gate';
 import { releaseMicCaptureNow, waitForVadRelease } from './vad';
-import { classifyMicError, micEnvIssue, type MicIssue } from './mic-recovery';
-import { beginCapture, requestCaptureStream } from './voice-session';
+import { micEnvIssue, type MicIssue } from './mic-recovery';
+import { formatMicDetail, probeMicPermission } from './mic-engine';
 
 /** A probe result that keeps the failure reason instead of throwing it away. */
 export interface MicProbe {
@@ -12,6 +27,8 @@ export interface MicProbe {
   issue: MicIssue | null;
   /** DOMException name from getUserMedia, for logs/tests */
   errorName: string;
+  /** `permission-probe · NotReadableError` — what `data-mic-detail` shows */
+  detail?: string;
 }
 
 /**
@@ -26,6 +43,10 @@ let inFlightProbe: Promise<MicProbe> | null = null;
  * Lightweight getUserMedia probe — stop tracks immediately. Call only from a
  * user gesture. Never throws and never caches: a failure is classified so the
  * UI can explain it and re-probe on the next tap.
+ *
+ * The ONE exception is the single-capture guard: it throws in dev/test when
+ * another client already holds the microphone, because a second capture client
+ * is a bug we want the suite to see (production refuses and reports busy).
  */
 export function probeMic(): Promise<MicProbe> {
   if (inFlightProbe) return inFlightProbe;
@@ -41,31 +62,32 @@ async function runProbe(): Promise<MicProbe> {
   // Re-checked on EVERY call (not once on mount): a page that started in a
   // non-secure context, or a permission changed in Settings, recovers here.
   const env = micEnvIssue();
-  if (env) return { outcome: 'unsupported', issue: env, errorName: '' };
-  if (!listenSupported()) return { outcome: 'unsupported', issue: 'no-speech-api', errorName: '' };
-  // The ONE capture slot (lib/voice-session.ts). A recognizer session, a
-  // recorder turn or a VAD already holding the device means this probe must
-  // not open a second stream — report `busy` and stay tappable.
-  const lease = beginCapture('probe', 'mic-preflight');
-  if (!lease) return { outcome: 'denied', issue: 'busy', errorName: 'CaptureConflict' };
-  try {
-    const stream = await requestCaptureStream(lease);
-    stream.getTracks().forEach((track) => {
-      try { track.stop(); } catch { /* ignore */ }
-    });
-    return { outcome: 'granted', issue: null, errorName: '' };
-  } catch (err) {
+  if (env) {
     return {
-      outcome: 'denied',
-      issue: classifyMicError(err),
-      errorName: (err as { name?: string } | null)?.name ?? '',
+      outcome: 'unsupported',
+      issue: env,
+      errorName: '',
+      detail: formatMicDetail('permission-probe', env),
     };
-  } finally {
-    // Release before the caller starts anything else (the speech self-test,
-    // the chat recognizer, the recorder). A lease held across that hand-off is
-    // what made the second capture fail on the phone.
-    lease.release();
   }
+  if (!listenSupported()) {
+    return {
+      outcome: 'unsupported',
+      issue: 'no-speech-api',
+      errorName: '',
+      detail: formatMicDetail('permission-probe', 'NoSpeechRecognition'),
+    };
+  }
+  // The engine asks for `{ audio: true }` and releases its own lease. A guard
+  // refusal here propagates on purpose (dev/test must fail loudly).
+  const probe = await probeMicPermission();
+  if (probe.captured) return { outcome: 'granted', issue: null, errorName: '' };
+  return {
+    outcome: 'denied',
+    issue: probe.issue,
+    errorName: probe.detail,
+    detail: formatMicDetail('permission-probe', probe.detail),
+  };
 }
 
 /** Back-compat: the gate / Settings only need the outcome. */

@@ -350,12 +350,17 @@ describe('entry gate — wiring', () => {
 
   it('soft audio gate asks for the mic with getUserMedia and stops the track', () => {
     expect(read('components/PreChatAudioGate.tsx')).toContain('requestMic');
-    // getUserMedia now has ONE owner (lib/voice-session.ts); the probe stops
-    // the track it was given and releases the capture lease.
+    // getUserMedia now has ONE owner (lib/voice-session.ts), and the probe that
+    // opens it lives in the ENGINE (lib/mic-engine.ts, `probeMicPermission`),
+    // not in the gate's adapter. The adapter delegates; the engine stops every
+    // track and releases the capture lease.
     const session = read('lib/voice-session.ts');
     expect(session).toContain('getUserMedia');
+    const engine = read('lib/mic-engine.ts');
+    expect(engine).toContain('track.stop()');
+    expect(engine).toContain('lease.release()');
     const mic = read('lib/mic-preflight.ts');
-    expect(mic).toContain('track.stop()');
+    expect(mic).toContain('probeMicPermission');
     expect(mic).toContain("'unsupported'");
   });
 

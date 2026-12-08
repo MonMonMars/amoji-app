@@ -126,9 +126,10 @@ describe('the gate reports which cause it actually found', () => {
     // The Retry remains the gesture-bound mic() path.
     expect(chat).toMatch(/data-testid="mic-issue-retry"[\s\S]*?onClick=\{\(\) => mic\(\)\}/);
     // And a failed probe still ends the live state: `listening` is derived from
-    // the mic machine, so the `fail` dispatch clears it by construction.
+    // the mic machine, so the `fail` dispatch clears it by construction. The
+    // window widened because the raw detail is recorded in the same branch.
     expect(chat).toContain('const listening = isMicLive(micState)');
-    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]{0,240}?dispatchMic\(\{ type: 'fail'/);
+    expect(chat).toMatch(/probe\.outcome === 'denied'[\s\S]{0,320}?dispatchMic\(\{ type: 'fail'/);
   });
 });
 

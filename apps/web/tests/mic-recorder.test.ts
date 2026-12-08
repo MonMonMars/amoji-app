@@ -183,15 +183,17 @@ describe('startRecording — the real capture path', () => {
 
   it('surfaces a refused permission as the actionable reason', async () => {
     stubCapture({ permission: 'deny' });
-    const results: Array<{ text?: string; error?: string }> = [];
+    const results: Array<{ text?: string; error?: string; detail?: string }> = [];
     startRecording({ lang: 'en', mime: 'audio/mp4', onResult: (r) => results.push(r as never) });
     await flush();
-    expect(results[0]).toEqual({ error: 'denied' });
+    // The reason AND the raw DOMException name: `detail` is what the room
+    // shows in `data-mic-detail`, so a future report names the failing layer.
+    expect(results[0]).toEqual({ error: 'denied', detail: 'NotAllowedError' });
   });
 
   it('says the service is missing instead of losing the recording', async () => {
     stubCapture();
-    const results: Array<{ text?: string; error?: string }> = [];
+    const results: Array<{ text?: string; error?: string; detail?: string }> = [];
     const handle = startRecording({
       lang: 'en',
       mime: 'audio/mp4',
@@ -201,7 +203,7 @@ describe('startRecording — the real capture path', () => {
     await flush();
     handle!.stop();
     await flush();
-    expect(results[0]).toEqual({ error: 'service' });
+    expect(results[0]).toEqual({ error: 'service', detail: 'stt:no-service' });
   });
 
   it('cancel() stops the microphone and delivers nothing', async () => {

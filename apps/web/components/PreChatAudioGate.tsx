@@ -12,15 +12,18 @@ import {
   stopSpeaking,
 } from '../lib/voice';
 import { isMasterMuted, setMasterMuted } from '../lib/master-mute';
-import { listenSupported, probeSpeechInputDetail, type SpeechInputProbe } from '../lib/listen';
+import { listenSupported, probeSpeechInputDetail } from '../lib/listen';
 import type { MicIssue } from '../lib/mic-recovery';
 import {
   requestMic,
   reacquireMicForVoiceMode,
   type MicProbe,
 } from '../lib/mic-preflight';
-import { probeSpeechWithRecorder } from '../lib/mic-recorder';
-import { detectAudioCapability } from '../lib/audio-capability';
+import {
+  formatMicDetail,
+  probeMicInput,
+  type MicOutcome as EngineMicOutcome,
+} from '../lib/mic-engine';
 import { speechProbeRoute } from '../lib/voice-session';
 import { passEntryGate, setMicPreflightSession, type MicOutcome } from '../lib/entry-gate';
 import { markChatAudioReady, stashPriorMasterMuteForChat } from '../lib/pre-chat-audio';
@@ -121,6 +124,49 @@ function micOutcomeFromUi(ui: MicUi): MicOutcome {
   if (ui === 'unsupported') return 'unsupported';
   if (ui === 'idle' || ui === 'asking') return 'skipped';
   return 'denied';
+}
+
+/**
+ * Issues that mean "this browser cannot capture at all" — rendered as
+ * `unsupported` (a permanent, honest sentence) rather than a retryable error.
+ */
+const NO_CAPTURE_ISSUES: ReadonlySet<MicIssue> = new Set<MicIssue>([
+  'insecure',
+  'no-media-devices',
+  'no-speech-api',
+  'no-recorder',
+]);
+
+/**
+ * The engine's outcome as the gate's visible microphone state.
+ *
+ * `captured` is the honest dividing line: if the microphone really opened, a
+ * later relay/word failure is NOT a microphone problem and must not be shown
+ * as one.
+ */
+export function micUiFromOutcome(outcome: EngineMicOutcome): MicUi {
+  if (outcome.captured) return 'granted';
+  if (!outcome.error) return 'error';
+  if (NO_CAPTURE_ISSUES.has(outcome.error)) return 'unsupported';
+  if (outcome.error === 'denied') return 'blocked';
+  if (outcome.error === 'busy') return 'busy';
+  if (outcome.error === 'no-device') return 'no-device';
+  return 'error';
+}
+
+/** The engine's outcome as the speech self-test verdict. */
+export function speechUiFromOutcome(outcome: EngineMicOutcome): SpeechSelfTestUi {
+  if (outcome.ok) return 'ok';
+  if (!outcome.error) return 'error';
+  if (outcome.error === 'transcribe-unavailable' || outcome.error === 'service-unreachable') {
+    return 'unreachable';
+  }
+  if (outcome.error === 'service-blocked') return 'service-off';
+  if (outcome.error === 'denied') return 'blocked';
+  if (outcome.error === 'busy') return 'busy';
+  if (outcome.error === 'no-device') return 'no-device';
+  if (NO_CAPTURE_ISSUES.has(outcome.error)) return 'unsupported';
+  return 'error';
 }
 
 /**
@@ -242,6 +288,13 @@ export default function PreChatAudioGate({
    * site permission, Chrome's global switch, Windows, or the recognizer.
    */
   const [micIssue, setMicIssue] = useState<MicIssue | null>(null);
+  /**
+   * The engine's RAW failure detail — `recorder-plain · OverconstrainedError`.
+   * Permanent instrumentation, not a debug flag: the owner can read which
+   * layer failed instead of guessing "the mic does not work". Absent on
+   * success, so it never shifts the card layout when the mic works.
+   */
+  const [micDetail, setMicDetail] = useState<string | null>(null);
   /** Recognizer code for a blocked self-test (not-allowed vs service-not-allowed). */
   const [speechReason, setSpeechReason] = useState<string | null>(null);
   const [voiceOn, setVoiceOn] = useState(() => {
@@ -314,67 +367,55 @@ export default function PreChatAudioGate({
    * releaseMicCaptureNow() + probeMic() synchronously before its first await,
    * so the permission prompt belongs to the tap; it also tears down a leaked /
    * busy stream and retries once. Re-click re-prompts in a fresh gesture.
+   *
+   * WHICH path proves the microphone here? Apple records one short clip and
+   * posts it to /stt (WebKit's recognizer needs Dictation, is single-utterance,
+   * and starting it right after a released probe track is the interleaving
+   * that killed the phone). PC Chrome keeps the recognizer.
+   *
+   * On the recorder route the SELF-TEST IS THE PROBE, and it runs the ENGINE'S
+   * STRATEGY LADDER: `{ audio: true }` first, the tuned toggles only after that
+   * failed. Recording proves the permission AND the speech path in one
+   * capture. Running reacquireMicForVoiceMode() first would be a second capture
+   * operation in the same gesture — exactly what iOS cannot do — so it is
+   * skipped there.
    */
   const allowMic = useCallback(async (opts?: { testSpeech?: boolean }): Promise<MicOutcome> => {
     setMic('asking');
     setMicIssue(null);
+    setMicDetail(null);
     setSpeechReason(null);
     if (opts?.testSpeech) setSpeechTest('checking');
 
-    // WHICH path proves the microphone here? Apple records one short clip and
-    // posts it to /stt (WebKit's recognizer needs Dictation, is
-    // single-utterance, and starting it right after a released probe track is
-    // the interleaving that killed the phone). PC Chrome keeps the recognizer.
-    //
-    // On the recorder route the SELF-TEST IS THE PROBE: recording proves the
-    // permission AND the speech path in one capture. Running
-    // reacquireMicForVoiceMode() first would be a second capture operation in
-    // the same gesture — exactly what iOS cannot do — so it is skipped there.
     const route = speechProbeRoute();
     if (opts?.testSpeech && route === 'recorder') {
-      const cap = detectAudioCapability();
       speechProbeAbort.current?.abort();
       const controller = new AbortController();
       speechProbeAbort.current = controller;
-      // Called with NO await in front of it: startRecording() opens
-      // getUserMedia in this tap's task.
-      const state = await probeSpeechWithRecorder(lang, {
-        mime: cap.recorderMime,
+      // Called with NO await in front of it: the ladder's first rung opens
+      // getUserMedia in this tap's task, which is what WebKit requires.
+      const outcome = await probeMicInput({
+        lang,
+        family: 'recorder',
         signal: controller.signal,
       });
-      if (state === 'cancelled') return 'denied';
-      // One verdict per state, and the mic verdict is part of it.
-      if (state === 'ok') {
-        setMic('granted');
-        setSpeechTest('ok');
-        setMicPreflightSession(true);
-        return 'granted';
-      }
-      if (state === 'unreachable') {
-        // Device + permission work; the transcription relay did not answer.
-        // Say that instead of blaming the microphone.
-        setMic('granted');
-        setSpeechTest('unreachable');
-        setMicPreflightSession(true);
-        return 'granted';
-      }
-      const issue: MicIssue =
-        state === 'blocked' ? 'denied'
-          : state === 'busy' ? 'busy'
-            : state === 'no-device' ? 'no-device'
-              : 'error';
-      const outcome: MicOutcome = state === 'unsupported' ? 'unsupported' : 'denied';
-      setMicIssue(issue);
-      setMic(micUiFromProbe({ outcome, issue }));
-      setSpeechTest(state === 'unsupported' ? 'unsupported' : state === 'no-device' ? 'no-device' : state);
-      setMicPreflightSession(false);
-      return outcome;
+      if (speechProbeAbort.current === controller) speechProbeAbort.current = null;
+      if (controller.signal.aborted) return 'denied';
+      // One verdict per outcome, and the mic verdict is part of it: a capture
+      // that opened but could not transcribe is NOT a microphone failure.
+      setMicDetail(outcome.ok ? null : outcome.detail || null);
+      setMicIssue(outcome.error);
+      setMic(micUiFromOutcome(outcome));
+      setSpeechTest(speechUiFromOutcome(outcome));
+      setMicPreflightSession(outcome.captured);
+      return outcome.captured ? 'granted' : 'denied';
     }
 
     const probeTask = reacquireMicForVoiceMode();
     try {
       const probe = await probeTask;
       setMicIssue(probe.issue);
+      setMicDetail(probe.outcome === 'granted' ? null : probe.detail ?? formatMicDetail('permission-probe', probe.errorName || 'probe'));
       setMic(micUiFromProbe(probe));
       setMicPreflightSession(probe.outcome === 'granted');
       if (probe.outcome === 'granted') {
@@ -386,6 +427,11 @@ export default function PreChatAudioGate({
             try {
               const detail = await probeSpeechInputDetail(lang);
               setSpeechReason(detail.code ?? null);
+              if (detail.state !== 'ok') {
+                setMicDetail(formatMicDetail('recognizer-direct', detail.code ?? detail.state));
+              } else {
+                setMicDetail(null);
+              }
               // service-not-allowed is the recognizer's own service/dictation,
               // NOT the site permission — keep it separate so the copy is true.
               setSpeechTest(
@@ -395,6 +441,7 @@ export default function PreChatAudioGate({
               );
             } catch {
               setSpeechTest('error');
+              setMicDetail(formatMicDetail('recognizer-direct', 'threw'));
             }
           } else {
             // No capture path at all — say so instead of a spinner.
@@ -410,6 +457,7 @@ export default function PreChatAudioGate({
       // Never latch a failure: the button stays tappable and re-prompts.
       setMic('error');
       setMicIssue('error');
+      setMicDetail(formatMicDetail('permission-probe', 'threw'));
       setSpeechTest('error');
       setMicPreflightSession(false);
       return 'denied';
@@ -764,6 +812,19 @@ export default function PreChatAudioGate({
           >
             {speechStatus}
           </p>
+
+          {/* PERMANENT INSTRUMENTATION. When the engine fails, name the exact
+              rung and the raw error so the next device report is a fact, not a
+              guess. Rendered only on failure: on success the card is unchanged. */}
+          {micDetail ? (
+            <p
+              data-testid="pre-chat-mic-detail"
+              data-mic-detail={micDetail}
+              className="break-words text-[10px] leading-tight text-white/35"
+            >
+              {micDetail}
+            </p>
+          ) : null}
 
           {/* Stays clickable so a re-click re-prompts in a fresh gesture. */}
           {listenSupported() && mic !== 'unsupported' && (
