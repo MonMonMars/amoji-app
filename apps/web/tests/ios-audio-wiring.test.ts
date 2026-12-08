@@ -29,7 +29,10 @@ describe('the chat microphone on iPhone Safari records and uploads', () => {
   });
 
   it('routes the recorder path through the engine in the tap itself', () => {
-    expect(chat).toContain('if (micPath === \'recorder\')');
+    // .386: the tap's decision table is `planMicTap` (lib/mic-tap.ts). The
+    // recorder path must still be RECOGNISED here and executed in this task.
+    expect(chat).toContain('planMicTap({');
+    expect(chat).toMatch(/path: micPath === 'none' \? 'none' : micPath === 'recorder' \? 'recorder'/);
     expect(chat).toContain('beginRecorderTurn()');
     // The turn comes from the ENGINE (`startRecorderTurn`), whose first rung
     // calls `startRecording` — and therefore `getUserMedia` — synchronously.
@@ -40,7 +43,12 @@ describe('the chat microphone on iPhone Safari records and uploads', () => {
   });
 
   it('a second tap stops the recording; the orb only glows while it records', () => {
-    expect(chat).toContain('isRecorderPhaseLive(recorderPhaseRef.current)');
+    // .386: "is this tap a stop?" is `plan.kind === 'stop'`, which the pure
+    // table answers only for a handle whose mirrored phase IS `recording`.
+    // The old direct `isRecorderPhaseLive(...)` call also had a silent
+    // cancel-and-return for every other phase — that is what wedged the ref.
+    expect(chat).toContain('if (plan.kind === \'stop\') {');
+    expect(chat).toContain('recorderRef.current?.stop();');
     expect(chat).toMatch(/phase === 'recording'[\s\S]*?dispatchMic\(\{ type: 'opened' \}\)/);
     expect(chat).toMatch(/phase === 'uploading'[\s\S]*?dispatchMic\(\{ type: 'turn-off' \}\)/);
   });

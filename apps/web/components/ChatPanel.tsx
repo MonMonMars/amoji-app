@@ -319,7 +319,6 @@ import {
   type UnlockState,
 } from '../lib/audio-unlock';
 import {
-  isRecorderPhaseLive,
   type RecorderPhase,
   type RecordingHandle,
 } from '../lib/mic-recorder';
@@ -334,11 +333,19 @@ import { micIssueCopy, micEnvIssue, micIssueFromRecognitionError, type MicIssue 
 import {
   MIC_OFF,
   isMicLive,
+  isMicRequesting,
   micFailedIssue,
   transitionMic,
   type MicEvent,
   type MicState,
 } from '../lib/mic-machine';
+import {
+  MIC_OPEN_TIMEOUT_MS,
+  MIC_TURN_TIMEOUT_MS,
+  micTurnOverrun,
+  planMicTap,
+  type MicTurnWatchdog,
+} from '../lib/mic-tap';
 import {
   bindVoiceChatFocusLifecycle,
   duckExternalAudioForCompanion,
@@ -483,6 +490,13 @@ export default function ChatPanel({
   }, []);
   /** A session is genuinely on — the only thing that may light the orb. */
   const listening = isMicLive(micState);
+  /**
+   * The tap has been accepted and the capture is opening. It must be VISIBLE
+   * (ring + spinner + `aria-busy`): a tap that shows nothing for a second is
+   * what the owner reported as 「按鈕完全是死」, and it made him press again —
+   * the very press that used to wedge the recorder handle for good.
+   */
+  const micOpening = isMicRequesting(micState);
   /** Why the last attempt failed, or null. Drives the visible recovery notice. */
   const micIssue = micFailedIssue(micState);
   /**
@@ -505,6 +519,14 @@ export default function ChatPanel({
   /** The live recording, if any — one at a time. */
   const recorderRef = useRef<RecordingHandle | null>(null);
   const recorderPhaseRef = useRef<RecorderPhase>('idle');
+  /**
+   * ONE timer bounding the current recorder turn (lib/mic-tap.ts owns the
+   * budgets). It exists because a turn that never reports back used to leave
+   * `micState` at `requesting` for ever — no glow, no notice, nothing to look
+   * at: the owner's 「按鈕完全是死」. Cleared by the turn's own terminal result.
+   */
+  const turnBoundsRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const turnStartedAtRef = useRef(0);
   /** Voice mode is off (either never opened this mount or turned off). */
   const micDismissed = micState.phase === 'off';
   const [speakingNow, setSpeakingNow] = useState(false);
@@ -2458,6 +2480,11 @@ export default function ChatPanel({
     recorderRef.current?.cancel();
     recorderRef.current = null;
     recorderPhaseRef.current = 'idle';
+    // No turn is running, so its bounds must not fire into the next one.
+    if (turnBoundsRef.current) {
+      clearTimeout(turnBoundsRef.current);
+      turnBoundsRef.current = null;
+    }
     dispatchMic({ type: 'turn-off' });
     micStopRef.current?.stop();
     micStopRef.current = null;
@@ -2634,6 +2661,7 @@ export default function ChatPanel({
       onResult: (result) => {
         recorderRef.current = null;
         recorderPhaseRef.current = 'idle';
+        clearTurnBounds();
         if (result.text) {
           setMicDetail(null);
           dispatchMic({ type: 'turn-off' });
@@ -2651,20 +2679,80 @@ export default function ChatPanel({
       },
     });
     recorderRef.current = handle;
+    armTurnBounds();
+  };
+
+  /**
+   * Bound the turn (lib/mic-tap.ts owns the numbers): a tap must always end in
+   * a state the owner can see and act on. Without this, a capture that never
+   * settles left the orb in `requesting` — no glow, no notice, no retry, i.e.
+   * exactly the "completely dead button" he reported while the microphone was
+   * fine. The timer cancels the wedged turn and says what happened; the next
+   * tap is then a normal fresh attempt.
+   */
+  const clearTurnBounds = () => {
+    if (turnBoundsRef.current) {
+      clearTimeout(turnBoundsRef.current);
+      turnBoundsRef.current = null;
+    }
+  };
+
+  const armTurnBounds = () => {
+    clearTurnBounds();
+    turnStartedAtRef.current = Date.now();
+    const tick = () => {
+      turnBoundsRef.current = null;
+      if (!recorderRef.current) return;
+      const over: MicTurnWatchdog | null = micTurnOverrun(
+        Date.now() - turnStartedAtRef.current,
+        recorderPhaseRef.current === 'recording',
+      );
+      if (!over) {
+        // Re-check on the shorter budget's granularity, not in a tight loop.
+        turnBoundsRef.current = setTimeout(tick, 500);
+        return;
+      }
+      // The turn is wedged: give the device back, drop the handle, and say so.
+      // `onResult` is never coming, so this is the only place the ref can be
+      // released — the bug this file shipped with.
+      try { recorderRef.current?.cancel(); } catch { /* already gone */ }
+      recorderRef.current = null;
+      recorderPhaseRef.current = 'idle';
+      setMicDetail(formatMicDetail('recorder', over === 'open' ? 'open-timeout' : 'turn-timeout'));
+      dispatchMic({ type: 'fail', issue: 'error' });
+    };
+    turnBoundsRef.current = setTimeout(tick, MIC_OPEN_TIMEOUT_MS);
   };
 
   const mic = () => {
     // Every tap is a fresh attempt: the previous raw detail must not linger
     // over an attempt that has not run yet.
     setMicDetail(null);
+    // ONE decision table for every path (lib/mic-tap.ts). The old code had a
+    // silent `return` here for a non-live recorder handle; that single branch
+    // is what turned a repeated press into a permanently dead button.
+    const plan = planMicTap({
+      path: micPath === 'none' ? 'none' : micPath === 'recorder' ? 'recorder' : 'speech-recognition',
+      captureBlocked: audioCap.captureBlocked,
+      hasHandle: Boolean(recorderRef.current),
+      recorderPhase: recorderPhaseRef.current,
+    });
     // ---- iPhone Safari: record → /stt → transcript -------------------------
-    if (micPath === 'recorder') {
-      const handle = recorderRef.current;
-      if (handle) {
-        if (isRecorderPhaseLive(recorderPhaseRef.current)) handle.stop();
-        else handle.cancel();
-        return;
+    if (plan.kind === 'stop') {
+      // A turn IS recording: this tap ends it. One turn per tap, always.
+      recorderRef.current?.stop();
+      return;
+    }
+    if (plan.kind === 'start') {
+      if (plan.discardHandle) {
+        // A stale / never-settled / cancelled turn. Release it AND clear the
+        // ref: a cancelled turn fires no `onResult`, so leaving the ref set is
+        // what made every later tap do nothing at all.
+        try { recorderRef.current?.cancel(); } catch { /* already gone */ }
       }
+      recorderRef.current = null;
+      recorderPhaseRef.current = 'idle';
+      clearTurnBounds();
       dispatchMic({ type: 'reset' });
       // This tap is also the speaker's gesture on a phone that came back from
       // the background: prime the pooled element before we start recording.
@@ -2672,12 +2760,10 @@ export default function ChatPanel({
       beginRecorderTurn();
       return;
     }
-    if (micPath === 'none') {
+    if (plan.kind === 'unavailable') {
       // No recogniser AND no recorder: never light a dead button.
-      const issue: MicIssue =
-        audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-speech-api';
-      setMicDetail(formatMicDetail('capability', issue));
-      dispatchMic({ type: 'fail', issue });
+      setMicDetail(formatMicDetail('capability', plan.issue));
+      dispatchMic({ type: 'fail', issue: plan.issue });
       return;
     }
     if (isMicLive(micStateRef.current)) {
@@ -3394,28 +3480,40 @@ export default function ChatPanel({
           type="button"
           onClick={() => mic()}
           data-mic-issue={micIssue ?? undefined}
+          data-mic-state={micState.phase}
+          aria-busy={micOpening || undefined}
           title={
             micIssue === 'no-speech-api'
               ? t(lang, 'micVoiceUnavailable')
-              : listening
-                ? t(lang, 'micTitle')
-                : micDismissed
-                  ? t(lang, 'micOff')
-                  : t(lang, 'micTitle')
+              : micOpening
+                ? t(lang, 'micOpening')
+                : listening
+                  ? t(lang, 'micTitle')
+                  : micDismissed
+                    ? t(lang, 'micOff')
+                    : t(lang, 'micTitle')
           }
           aria-label={
             micIssue === 'no-speech-api'
               ? t(lang, 'micVoiceUnavailable')
-              : listening
-                ? t(lang, 'micTitle')
-                : micDismissed
-                  ? t(lang, 'micOff')
-                  : t(lang, 'micTitle')
+              : micOpening
+                ? t(lang, 'micOpening')
+                : listening
+                  ? t(lang, 'micTitle')
+                  : micDismissed
+                    ? t(lang, 'micOff')
+                    : t(lang, 'micTitle')
           }
           aria-pressed={listening}
           className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-black/55 transition active:scale-95"
           style={
-            listening
+            micOpening
+              ? {
+                  // The tap landed and the capture is opening. A cool ring that
+                  // is clearly NOT the live blue glow — never claim "listening".
+                  boxShadow: 'inset 0 0 0 2px rgba(88,166,255,0.45), 0 0 18px -8px rgba(88,166,255,0.7)',
+                }
+              : listening
               ? {
                   // voice mode ON — ChatGPT-blue glow, no border line
                   boxShadow: '0 0 30px -2px rgba(88,166,255,0.85), 0 0 70px -14px rgba(88,166,255,0.5)',
@@ -3447,6 +3545,16 @@ export default function ChatPanel({
             <span
               className="pointer-events-none absolute inset-0 animate-[spin_3s_linear_infinite] rounded-full border-2 border-transparent"
               style={{ borderTopColor: `${accent}d0`, borderRightColor: `${accent}60` }}
+            />
+          )}
+          {micOpening && (
+            <span
+              data-testid="hero-mic-opening"
+              className="pointer-events-none absolute inset-0 animate-[spin_1s_linear_infinite] rounded-full border-2 border-transparent"
+              style={{
+                borderTopColor: 'rgba(88,166,255,0.95)',
+                borderRightColor: 'rgba(88,166,255,0.45)',
+              }}
             />
           )}
           {/* live = soft emotion orb; dismissed = crossed mic; else invite mic */}

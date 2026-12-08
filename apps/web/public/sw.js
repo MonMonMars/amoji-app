@@ -1,4 +1,4 @@
-/* Amoji service worker — SELF-DESTRUCT (r2026-12-07.380)
+/* Amoji service worker ? SELF-DESTRUCT (r2026-12-07.380)
  *
  * Owner decision, 2026-12-08: the old offline-first worker is gone for good.
  * It repeatedly pinned phones to a stale shell, so every fix that shipped was
@@ -6,8 +6,8 @@
  *
  * This file is the escape hatch, not an offline shell:
  *
- *   install   — skipWaiting(), so this worker takes over at once.
- *   activate  — delete EVERY cache this origin owns, unregister this
+ *   install   ? skipWaiting(), so this worker takes over at once.
+ *   activate  ? delete EVERY cache this origin owns, unregister this
  *               registration, claim/navigate the open clients so each tab
  *               reloads from the network with no worker in the way.
  *
@@ -20,7 +20,7 @@
  * Offline mode is deliberately removed. The app needs the network for the LLM
  * and TTS anyway; offline was never a valuable feature here and it cost the
  * owner several days. If offline is ever wanted again it must come back as a
- * build-stamped, network-first shell — see docs/OWNER_JOB_LEDGER.md J-052.
+ * build-stamped, network-first shell ? see docs/OWNER_JOB_LEDGER.md J-052.
  *
  * The build stamp stays here so the three revision literals
  * (lib/revision.ts, public/revision.txt, public/sw.js) can still be checked
@@ -28,7 +28,7 @@
  */
 'use strict';
 
-var CACHE = 'amoji-r2026-12-08.387';
+var CACHE = 'amoji-r2026-12-08.388';
 
 self.addEventListener('install', function (event) {
   // No precache. Take over immediately so activate() can clean up.

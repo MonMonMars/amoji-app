@@ -3260,6 +3260,94 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-071 — The chat room's mic button was dead because of its own bookkeeping, not the microphone
+
+- **Opened:** 2026-12-08
+- **Owner:** 「但是問題是在手機上的Safari連按那個mic 的按鈕也按不到， microphone的按鈕完全是死的，完全沒有反應，按鈕完全是死，那不是microphone的問題吧」 — "on the phone's Safari you cannot even press that mic button; the microphone button is completely dead, no response at all. It is completely dead — that is not a microphone problem, is it?"
+- **Source:** owner report handed over in the 2026-12-08 task brief (not this agent's captured chat log). The same report notes the **pre-chat gate's** mic button responds on the same phone (`recorder-plain · watchdog`), so touch delivery, permission and `getUserMedia` were all demonstrably reachable there — the fault had to be inside the chat room's own button.
+- **Status:** shipped, awaiting phone
+- **Diagnosis, in the order asked for, with what was actually found:**
+  1. **Disabled / `pointer-events: none` on the button?** No. The hero button never
+     carries `disabled`; `data-mic-issue` was attached on failure only. Nothing gates the
+     handler on `micIssue`, `listening` or a loading flag.
+  2. **What is on top?** Measured on the **live build** (`https://monmonmars.github.io/amoji-app/chat`,
+     `r2026-12-08.385`) with iPhone emulation (UA + touch + `deviceScaleFactor`) at
+     402×874 / 390×844 / 375×667 / 320×568. `document.elementFromPoint` over a 5×5 grid
+     across the orb's whole box returns the orb's own `<canvas>`/`<button>` at every point, and
+     `document.elementsFromPoint` at its centre lists the composer row, the composer column, the
+     `pointer-events-auto` panel root, then the 3D canvas and its full-bleed host. The idle/poke
+     rail chips and the dense pose strips **do** have bounding boxes in the same vertical range
+     (their scroll content is 1 500 px tall), but their containers are `overflow-y-auto` with a
+     band that ends 136 px above the safe bottom, so the overflowing chips are clipped and not
+     hit-testable. **Proof the tap lands:** a real click on the orb on the live build fired
+     `pointerdown → pointerup → click` on the `<button>` and the room rendered the failure notice
+     (`data-mic-issue="no-device"`, `data-mic-detail="recorder-basic-mime · NotFoundError"`).
+     So no layer swallows the tap, and a tap *does* run `mic()`. The brief's overlay hypothesis
+     is disproven by measurement — the dead end is below the handler.
+  3. **Global handlers intercepting?** No `preventDefault` on `pointerdown`/`touchstart`
+     anywhere in the room's gesture path; `lib/voice.ts` and `lib/sfx.ts` attach `passive`
+     listeners only. The replay chip (`replayHint`) is `pointer-events-none` by design.
+  4. **Tap treated as a drag?** No. `CompanionCanvas`'s drag/capture logic lives on the canvas
+     host (behind the composer), and `DemoPhaseRail`'s `skipClickRef` only suppresses the chip a
+     drag started on.
+  5. **The real cause — a self-inflicted, permanent latch.** On the recorder path (iPhone
+     Safari) `ChatPanel.mic()` read `recorderRef`, and for any phase that was not `recording` it
+     called `handle.cancel()` and `return`. The **only** code that cleared that ref was the
+     turn's own `onResult` — and a cancelled turn never fires one. So the first tap that arrived
+     while the capture was still opening cancelled the request and left a dead handle in the
+     ref; every later tap then cancelled an already-cancelled handle and returned **before any
+     audio code ran**: no state change, no glow, no notice, forever. That is exactly 「完全沒有
+     反應」, and it is why three rewrites of the audio internals (`J-065` lease, `J-066`
+     ladder, `J-068` audio session) could not change his report. A repeated press — which is
+     precisely what a silent first tap invites, and what 「連按」 describes — is enough to
+     wedge it. The button was also *invisible while asking*: `requesting` had no visual state,
+     so a slow `getUserMedia` looked identical to a dead button and invited that second press.
+- **Changed:** new `apps/web/lib/mic-tap.ts` is ONE decision table for a tap —
+  `planMicTap()` / `planRecorderTap()` return `stop` (only when the mirrored phase **is**
+  `recording`), `start` with `discardHandle` (any other held handle: cancelled **and cleared**,
+  then the same tap starts the turn the user asked for), `voice-mode` (PC recogniser,
+  unchanged) or `unavailable` (with the honest capability issue). `components/ChatPanel.tsx`
+  now executes that plan instead of ad-hoc flag reads; the wedge branch is gone, and the retry
+  path always clears `recorderRef`/`recorderPhaseRef`. `requesting` is now a visible state:
+  `data-mic-state`, `aria-busy`, a 1 s spinning arc and a cool ring that is deliberately not
+  the live blue glow, plus new copy `micOpening` (en/yue/zh/ja) on the label and `title`. Every
+  recorder turn is also **bounded** by the panel (`MIC_OPEN_TIMEOUT_MS` 12 s tap → recording,
+  `MIC_TURN_TIMEOUT_MS` 45 s tap → result, which must exceed the recorder's own 20 s ceiling):
+  a capture that never settles cancels itself, releases the handle, prints
+  `mic-engine…`-style detail `recorder · open-timeout` / `recorder · turn-timeout` and shows the
+  retry notice, so the orb can never sit silently "asking" again. Nothing in `mic-recorder.ts`
+  or `mic-engine.ts` was touched (that seam belongs to other agents); the canvas gestures
+  (1-finger orbit, 2-finger drag) are untouched.
+- **Evidence:** `npx tsc --noEmit` = **exit 0**. Full `npx vitest run` in the worktree =
+  **537 files, 4360 passed, 8 skipped, 0 failed**. `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. New
+  `tests/mic-tap-dead-button.test.ts` (13) pins the whole table — every handle phase is
+  actionable, a non-recording handle always asks for `discardHandle`, and the component still
+  clears the ref, arms/clears the bounds, and renders the opening state. New
+  `tests/chat-mic-not-covered.test.ts` (10) keeps the measured answer numeric: at eight real
+  viewport shapes the rail bands and dense strips end **above** the orb's 96 px row and never
+  intersect it (`MIC_ROW_CLEAR_PX` in `lib/chat-rails-geometry.ts`, mirrored from the composer's
+  `pb-4` + `h-20`). `tests/ios-audio-wiring.test.ts`'s two contracts that pinned the old shape
+  were updated to the new one (documented above; the wedge assertion is now forbidden instead of
+  required). Revision bumped to **`r2026-12-08.386`** in `lib/revision.ts`,
+  `public/revision.txt` and `public/sw.js` (three literals identical).
+- **Ship state:** branch `cursor/mic-button-dead-0340-0eac` in its own worktree
+  `D:/amoji-wt-deadmic` (own install, no junctioned `node_modules`), based on `origin/main`
+  @ `23e7cd54` (`r2026-12-08.385`), shipping as **`.386`** by pull request (`main` is
+  protected).
+- **Remains:** owner phone check (real iPhone, Safari): (1) tap the hero mic **once** — the orb
+  must immediately show the opening arc; (2) speak — the orb must go solid blue and her reply
+  must be a real transcript of those words; (3) tap again mid-turn — the turn must stop, and a
+  further tap must start a **new** turn (the old build went dead here, permanently); (4) leave
+  the recording open without speaking — after ~20 s it must end by itself and the notice must be
+  actionable. **Merged is not done** until a `ROW: J-069 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`. No iOS device or Safari exists on this machine, so no claim is made that
+  the phone works — the claim is that the tap's outcome is now a single tested rule, that a
+  stale handle can no longer latch the button, and that the button now shows something within
+  one frame of the tap.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -3294,3 +3382,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | Appended `J-068` — the iPhone mic failure read `recorder-basic-mime · InvalidStateError` on the real phone, which is the LAST recorder rung with the most permissive request there is: all three rungs had failed before a `MediaRecorder` existed, so `getUserMedia` itself was refused. The page had declared `navigator.audioSession.type = 'playback'` (to keep TTS off the earpiece) and never put it back; WebKit answers capture in that category with exactly `InvalidStateError` (w3c/audio-session#46). New `lib/audio-session.ts` owns that type: `requestCaptureStream` holds `play-and-record` before `getUserMedia` and releases it as the last step of `lease.release()`, mid-capture playback requests are deferred, and the original value is restored on every exit path. `mic-recorder.ts` rejects a ghost `ended` track, waits 200 ms and re-requests once; rung 3 no longer passes `{}`; the gate cuts its own sample synchronously before opening the mic; failure lines now carry `track:` and `session:`. `micLadderFor` re-read: a remembered winner only reorders. New `mic-ios-audio-session` (15); six older suites' expectations updated where they pinned the old raw assignment or the `{}` rung, none deleted. `tsc` exit 0, full suite **531 files / 4321 passed / 8 skipped / 0 failed**, hygiene ok. Ships as `r2026-12-08.385`; the phone is still unverified from here. |
 | 2026-12-07 | Appended `J-069` (a content ask must never answer with a presence line). Third repeat of the same shape (dance, then joke), so the fallback seam is classified once by `fallback-intent.ts` and serves real local content (joke / dance / ditty / short tale / local time) instead of a fourth per-verb patch. Authored as `J-052`; renumbered to `J-068` then to `J-069` because main claimed `J-052` and, later, `J-068` (the iOS audio-session round). No pre-existing row was edited. |
 | 2026-12-08 | Appended `J-070` — the character vanishing on iPhone Safari. Five hypotheses ranked by code evidence: the renderer was built `antialias: true` with an **uncapped** `setPixelRatio(devicePixelRatio)` (a 3× phone allocates ~12 MB colour + ~47 MB of 4× MSAA samples), `clearAvatar()` was only `removeFromParent()` so every character switch leaked a whole VRM (`fumiriya.vrm` decodes ~108 MB of atlases), a wardrobe swap disposed materials but not their textures, and there were **zero** `webglcontextlost` listeners, so a killed context left a permanently blank stage — the owner's "she suddenly disappeared". The cast board was ruled out (2D PNG thumbs, no WebGL). New `render-budget.ts` (DPR 1.5 + no MSAA + 3 clip slots on phone-class devices only), `vrm/dispose-tree.ts` (atlases from standard, MToon and uniform slots, plus geometries/materials/skeletons), `stage-health.ts` (`preventDefault` + restore epoch, and a 3-beat frozen-frame heartbeat that catches the silent kill), `load-pool.ts` (bounded clip fan-out, Infinity on desktop) and a four-language tap-to-restore card. Desktop differs only by `min(dpr, 2)`. `tsc` exit 0, full suite **541 files / 4463 passed / 8 skipped / 0 failed** after the rebase, hygiene ok. Ships as `r2026-12-08.387` (authored as `J-069`/`.386`; main claimed both concurrently). |
+| 2026-12-08 | Appended `J-071` — the owner's 「連按那個mic 的按鈕也按不到…按鈕完全是死」 was **not** a microphone fault and **not** an overlay. Measured first on the live `.385` at four iPhone viewports: `document.elementFromPoint` over the orb's whole box returns the orb itself, and a real click fired `pointerdown→pointerup→click` and produced the room's failure notice — the tap reaches `mic()` and nothing sits on top. The dead end was the button's own bookkeeping: on the recorder path `mic()` cancelled any non-`recording` handle and returned, while only the turn's `onResult` ever cleared that ref, and a cancelled turn fires none — so one repeated press while the capture was opening wedged the ref and every later tap cancelled an already-cancelled handle before any audio code ran (which is why `J-065`/`J-066`/`J-068` never changed the report). The tap is now ONE decision table (`lib/mic-tap.ts`): a stale handle is cancelled **and cleared** and the same tap starts the user's turn; `requesting` is visible (`data-mic-state`, `aria-busy`, spinner, cool ring, new `micOpening` copy in four languages); each turn is bounded (12 s open / 45 s whole) so a capture that never settles reports `recorder · open-timeout` and releases the handle instead of pretending to be dead. `mic-recorder.ts`/`mic-engine.ts` and the canvas gestures untouched. New guards `mic-tap-dead-button` (13) + `chat-mic-not-covered` (10, keeps the overlay answer numeric via `MIC_ROW_CLEAR_PX`); two `ios-audio-wiring` contracts re-pinned from the old wedge to the new rule. `tsc` exit 0, **537 files / 4360 passed / 8 skipped / 0 failed**, hygiene ok. Ships as `r2026-12-08.388` (authored as `J-069`/`.386`; main claimed both concurrently, and `J-068`/`.385` and `J-070`/`.387` landed first). |

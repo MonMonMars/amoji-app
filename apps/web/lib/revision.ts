@@ -1536,7 +1536,28 @@
 //   never thrown. The Japanese homophone riddles (はし = 橋／箸／端) stay in
 //   beside the setup-to-punchline ones by the owner's explicit decision, so
 //   nothing in the bank was rewritten.
-export const APP_REVISION = 'r2026-12-08.387';
+// · Owner 2026-12-08, 「連按那個mic 的按鈕也按不到，microphone的按鈕完全是死的，
+//   完全沒有反應，按鈕完全是死，那不是microphone的問題吧」 — the chat room's mic
+//   button had NO response at all on iPhone Safari while the pre-chat gate's mic
+//   worked on the same phone. He was right that it was not the microphone: the
+//   button was wedged by its own bookkeeping. On the recorder path `mic()` held
+//   a handle and, for any phase that was not `recording`, called
+//   `handle.cancel()` and returned — while the ONLY code that cleared that ref
+//   was the turn's `onResult`, which a cancelled turn never fires. So one tap
+//   that arrived while the capture was still opening (a repeated press, which
+//   is exactly what a silent first tap invites) left a dead handle in the ref,
+//   and every later tap cancelled an already-cancelled handle and returned
+//   before any audio code ran. That is why three audio-internals rewrites never
+//   changed the report. The tap is now ONE decision table (`lib/mic-tap.ts`):
+//   a stale handle is cancelled AND cleared, and the same tap starts the turn
+//   the user asked for; `requesting` is a visible state (ring + spinner +
+//   `aria-busy` + `data-mic-state`), so a tap can never look like nothing; and
+//   each turn is bounded (12 s open, 45 s whole) so a capture that never
+//   settles reports its timeout and releases the handle instead of leaving the
+//   orb silently "asking" for ever. Measured before changing anything, on the
+//   live build at 402/390/375/320 px: `document.elementFromPoint` over the whole
+//   orb returns the orb itself, so no rail, strip or dialog sits on top of it.
+export const APP_REVISION = 'r2026-12-08.388';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
