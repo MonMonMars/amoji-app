@@ -2555,7 +2555,10 @@ This table is a regenerated index, not the record. The numbered rows below are p
   `poke-overlay-fallback.test.ts` (4), `poke-speech-idle-gate.test.ts` (10),
   `voice-sequence-sink.test.ts` (8), `voice-one-utterance-one-voice.test.ts` (7).
 - **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on the landing branch =
-  **526 files, 4272 passed, 3 skipped**, exit 0; `node scripts/check-repo-hygiene.mjs` =
+  **526 files, 4271 passed, 3 skipped, 1 failed** — the only failure was the known
+  `tests/ambient-no-hum.test.ts` parallel-load flake, which passes **10/10** when run alone; an
+  earlier run of the same tree passed **526 files, 4272 passed, 3 skipped**, exit 0;
+  `node scripts/check-repo-hygiene.mjs` =
   `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision bumped to
   **`r2026-12-08.381`** in all three stamps.
 - **Ship state:** merged (`--no-ff`) into `cursor/round2-badge-poke-0340-0eac`, branched from
@@ -2585,8 +2588,10 @@ This table is a regenerated index, not the record. The numbered rows below are p
   **Task B** — merged `origin/cursor/poke-voice-resume-0340-0eac` (`bc791b2b`) with the v2 pin
   winning (see `J-061`), renumbered that branch's duplicate `J-052` row to `J-061`, and kept every
   row contiguous. Revision `.380` → **`r2026-12-08.381`** in all three stamps.
-- **Evidence:** `npx tsc --noEmit` = exit 0; `npm test -- --run` = **526 files, 4272 passed,
-  3 skipped**, exit 0; `node scripts/check-repo-hygiene.mjs` =
+- **Evidence:** `npx tsc --noEmit` = exit 0; `npm test -- --run` = **526 files, 4271 passed,
+  3 skipped, 1 failed** where the sole failure is the known `tests/ambient-no-hum.test.ts`
+  parallel-load flake (isolated re-run: **10/10 passed**, exit 0); an earlier run of the same tree
+  was **526 files, 4272 passed, 3 skipped**, exit 0; `node scripts/check-repo-hygiene.mjs` =
   `ok: 45 tracked package paths present, no risky node_modules junctions`.
   `tests/live-revision-badge.test.ts` asserts the top-centre wrapper, safe-area padding, the
   11 px/mono/white-35 treatment, exactly one mount, and the rail-column clearance;
