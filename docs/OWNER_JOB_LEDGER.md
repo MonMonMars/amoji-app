@@ -3076,6 +3076,103 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-069 — A content ask (joke / dance / song / story / fact / question) must never answer with a presence line
+
+- **Opened:** 2026-12-07
+- **Status:** shipped, awaiting phone
+- **Owner:** "講個笑話嚟聽下 / Fashion Swimsuit 2 / 聽到喇 / 我陪住你" (quoted verbatim). `Fashion Swimsuit 2`
+  is simply the cast character he was chatting with (from his own `lib/characters-want.ts` /
+  `want-roster.json`) — correct, and deliberately not touched by this row.
+- **What was wrong:** `localFallbackReply()` in `apps/web/lib/client-chat.ts` — the zero-latency lane
+  reached when the fast lane loses (call sites in `sendChat`, ~lines 1349 / 1360 / 1382 / 1390) —
+  held only `FALLBACK_BANKS` presence lines and picked one with
+  `(lastUser.length + bank.length) % bank.length`. That is a **length hash**: it never looked at what
+  was asked. Any request that expected content could therefore be answered `我喺度㗎` /
+  `聽到喇，我陪住你。`
+- **Third repeat — structural fix under Bible rule 16:** two earlier reports on 2026-12-07 had the same
+  shape: `跳隻舞嚟睇下` → `我喺度㗎` / `慢慢嚟` (no dance), then `講個笑話嚟聽下` → `聽到喇` /
+  `我陪住你` (no joke), with this row as the third. The earlier fix (`lib/dance-reply.ts`) patched one
+  intent. This row rewrites the seam as one explicit classifier instead of a fourth per-verb patch.
+- **Changed:** new `apps/web/lib/fallback-intent.ts` — `expectsConcreteAnswer()` returns
+  `performance` (`joke` / `dance` / `sing` / `story`), `information` (`weather` / `news` / `time`) or
+  `question`, and reuses `detectMove()` (`moves.ts`), `userWantsStory()` (`story-reply.ts`) and the
+  existing `JOKE_ASK_RE` / `WEATHER_ASK_RE` / `NEWS_ASK_RE` (now exported from `reply-mode.ts`).
+  New `apps/web/lib/joke-bank.ts` — the kid-safe joke bank in each of yue / zh / ja / en (three at
+  first; **50 per language** as of the 2026-12-08 follow-up below). New
+  `apps/web/lib/fallback-lines.ts` — honest localised "cannot reach the live data / let me think"
+  line for weather, news and a direct question. `apps/web/lib/client-chat.ts` —
+  `localFallbackReply()` now serves a real local joke, the existing dance line, a real ditty from
+  `songs.ts`, a real short public-domain tale, or the local spoken time; only `kind: 'none'` may use
+  `FALLBACK_BANKS` (still exported for the guard test). `apps/web/lib/story-reply.ts` adds the
+  Japanese story ask; `apps/web/lib/reply-mode.ts` exports the ask regexes and widens
+  `JOKE_ASK_RE` to bare `笑話` / `joke` asks. New `apps/web/tests/fallback-intent.test.ts` (62 tests).
+  Owner 2026-12-08 follow-up — **"Add to 50 and never repeat"**: the bank is now **50 per language**
+  (yue 50 / zh 50 / ja 50 / en 50; zero duplicate strings inside a language; no presence lines) and a
+  new `apps/web/lib/joke-deck.ts` serves them from a shuffled deck instead of a random pick. One pass
+  is a Fisher–Yates permutation of all 50 indices; when it empties it reshuffles, and if the new first
+  index equals the previous pass's last it is swapped, so the pass boundary never repeats. The deck
+  persists per language under `amoji.jokeDeck.v1.<lang>` with its PRNG state; a missing, old-version,
+  wrong-size, duplicate-index or non-JSON value is discarded and rebuilt, never thrown. `client-chat.ts`
+  draws through `nextLocalJoke()`; `FALLBACK_BANKS` stays gated to `kind: 'none'`. New
+  `apps/web/tests/joke-deck.test.ts` (25 tests) covers one-pass coverage, 20 simulated boundaries,
+  reload persistence, corrupt/stale recovery and bank shape; `fallback-intent.test.ts` now asserts the
+  50-per-language count and string uniqueness. The owner explicitly approved keeping the Japanese
+  homophone-style riddles (はし = 橋／箸／端) beside the narrative setup→punchline ones, so no joke in
+  the bank was rewritten. Ships in `r2026-12-08.386`.
+- **Actual jokes added (one per language, quoted):**
+  - yue: 「點解啲蛋唔敢講笑話？因為佢哋驚自己會爆笑。」
+  - zh: 「为什么鸡蛋不敢讲笑话？因为它们怕自己会笑破肚皮。」
+  - ja: 「なぜ卵はジョークを言わないの？笑いすぎて割れちゃうからだよ。」
+  - en: "Why don't eggs tell jokes? They're afraid they'll crack each other up."
+- **Evidence:** `npx tsc --noEmit` = exit 0; new `tests/fallback-intent.test.ts` = **62 passed**
+  (every content phrasing × every reply language never returns a presence line; joke asks return
+  bank content; `我好唔開心` / `hello` still use the presence bank); targeted `fast-brain` +
+  `music-intent-rail` + `reply-mode` + ledger = **131 passed**; the seven batch contracts =
+  **10 files, 128 passed, 1 skipped**; full `npm test -- --run` = **501 files passed, 1 failed
+  (`tests/ambient-no-hum.test.ts`, the known parallel-load flake), 4051 passed, 8 skipped** — the
+  flaky file alone with `--maxWorkers=1` = **10/10 passed**; `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision in all three
+  stamps (**`lib/revision.ts`** `APP_REVISION`, **`public/revision.txt`**, **`public/sw.js`** `CACHE`)
+  **`r2026-12-08.385`** — identical strings. Rebased onto `origin/main` `4846f837` (`r2026-12-08.384`,
+  which already carried the mic capture-ladder and the background-sound restore): `npx tsc --noEmit` =
+  **exit 0**; full `npm test -- --run` = **536 files, 4409 passed, 8 skipped, 0 failed**;
+  `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules
+  junctions`. The earlier figures in this bullet are the pre-rebase worktree run and are kept as-is.
+  Rebased a second time onto `origin/main` `b69d4573` (`r2026-12-08.384`, the `.384` status-page fix;
+  no revision change on `main`): the rebase was conflict-free, `docs/OWNER_STATUS.md` is no longer
+  touched by this branch because `b69d4573` already carries that page, and the three stamps stay
+  **`r2026-12-08.385`**. Re-ran the gates at that base — `npx tsc --noEmit` = **exit 0** (2313 files);
+  full `npm test -- --run` = **536 files passed, 4409 passed, 8 skipped, 0 failed** (the documented
+  `ambient-no-hum` parallel-load flake did not appear);
+  `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules
+  junctions`.
+  Rebased a third time onto `origin/main` `23e7cd54` (`r2026-12-08.385`, the iOS audio-session round,
+  which claimed `J-068` and `.385`): the only conflicts were `docs/OWNER_JOB_LEDGER.md` (both branches
+  appended a table entry — main's `J-068` row kept verbatim, this row moved below it) and the appended
+  comment block in `apps/web/lib/revision.ts` (both kept, main's mic note first); `client-chat.ts`
+  merged cleanly because main had not touched the reply path since `b69d4573`. This row is now
+  **`J-069`** and the stamps **`r2026-12-08.386`** (three literals identical) because main had taken
+  both the id and the number. Gates re-run at that base — `npx tsc --noEmit` = **exit 0**;
+  full `npm test -- --run` = **537 files passed, 4424 passed, 8 skipped, 0 failed**;
+  `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules
+  junctions`. Regression proof for the deck: replaying the shipped test's own seed (`987654321`,
+  size 50) with the boundary swap removed produces consecutive repeats at draws **900** and **950**,
+  so `tests/joke-deck.test.ts` fails if the deck is re-shuffled naively; with the guard the first pass
+  is a 50-of-50 permutation and no draw `i` equals draw `i-1` across 20 passes.
+- **Ship state:** branch `cursor/joke-fallback-0340-0eac`, authored on
+  `origin/cursor/owner-batch-0340-0eac` (`87b07d50`), rebased onto `origin/main` @ `4846f837`
+  (`r2026-12-08.384`), then onto `b69d4573` (still `r2026-12-08.384`), then onto `23e7cd54`
+  (`r2026-12-08.385`, the iOS audio-session round) and shipping as **`.386`** / **`J-069`**
+  (authored as `J-052`, then `J-068`, renumbered to `J-069` because the iOS mic round claimed
+  `J-068` on `main` first). `main` is protected, so this ships by pull request; live lags Pages by
+  minutes.
+- **Remains:** owner phone check — ask 講個笑話 and confirm a real joke (setup → punchline) is spoken
+  instead of `聽到喇` / `我陪住你`; ask weather, news, the time and a direct question and confirm no
+  presence line; `我好唔開心` / `hello` must still get the warm presence line. **Merged is not done**
+  until a `ROW: J-069 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -3108,3 +3205,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | Appended `J-066` — the 24-hour rewrite applied to the microphone INPUT PATH (Bible rule 16, second rewrite of this seam). New `lib/mic-engine.ts` is one capture-strategy ladder: `recorder-plain` (`{ audio: true }`, no mime) FIRST because the tuned `echoCancellation`/`noiseSuppression`/`autoGainControl` toggles are the `OverconstrainedError` suspect on iOS (`playAndRecord`, Bluetooth) and `.382` asked for all three first, then `recorder-tuned`, `recorder-basic-mime` (`{}`), and on the recognizer family `recognizer-direct` → `recognizer-direct-unsupported-guard` (1.5 s attach watchdog); families never cross mid-run. Winner remembered under `amoji.micStrategy.v1` (older keys purged), tried first, and a failure always re-descends. `voice-session.ts` REUSED (one lease per rung, released before the next rung starts in a fresh task); `probeSpeechWithRecorder` DELETED, not left as a second lifecycle. Both entry points now render the raw detail (`recorder-plain · NotReadableError`, `data-mic-detail` + 10 px dim text) on failure only, absent on success. New tests `mic-engine-ladder` (9), `mic-engine-constraints` (6), `mic-engine-detail` (8); nine older suites re-pointed at the engine call sites and `mic-apple-recorder-route` rewritten off the deleted helper — no test deleted. Ships as `r2026-12-08.383`. |
 | 2026-12-08 | Appended `J-067` (background-sound restore round, audit finds D1/D3 + the cheap D2/D4). **D1:** `lib/sfx.ts` remembers the requested backdrop (`wantedScene`) on every `ambientStart`, the mute listener now tears the bed down without forgetting it, and unmute rebuilds it with that id (`restoreAmbientAfterMute`); `lib/master-mute.ts` records the media that was actually PLAYING before `pause()` and resumes exactly those inside the unmute gesture. **D3:** the ambient bed now reads `bgmVol` (it read `sfxVol`), `applySfxLevel` is gone in favour of `applyAmbientBgmLevel`, the SFX slider only persists, and the two slider labels were renamed in en/yue/zh/ja. **Defaults unchanged: 0.8 linear, the `J-026` bed level.** **D2:** `applyAmbientMute` cancels scheduled values, so a duck during the 2.5 s fade-in sticks. **D4:** opening Settings holds the bed (`holdAmbientForSettings`), so a backdrop tapped in the sheet cannot start sound underneath it; closing releases the hold before any guard and starts the newest id. `J-026` got a dated correction note **only** (the row already recorded 0.2 / −15 dB; the audit premise was stale) and was not rewritten. New tests `bgm-restore-after-unmute` (3), `bgm-slider-controls-ambient` (5), `bgm-mute-media-resume` (3), `bgm-settings-open-silent` (3); three older expectations rewritten where they encoded the cross-wiring (`bgm-duck-balance` applySfxLevel case, `settings-volume-slider-a11y` import/route assertions) plus widened `audio-silence` mocks. Revision `r2026-12-08.384` in all three stamps. Rebasing onto `0f3526fa` (mic capture ladder) kept that row intact; this one was authored as `J-066`/`.383` and renumbered because main claimed both. |
 | 2026-12-08 | Appended `J-068` — the iPhone mic failure read `recorder-basic-mime · InvalidStateError` on the real phone, which is the LAST recorder rung with the most permissive request there is: all three rungs had failed before a `MediaRecorder` existed, so `getUserMedia` itself was refused. The page had declared `navigator.audioSession.type = 'playback'` (to keep TTS off the earpiece) and never put it back; WebKit answers capture in that category with exactly `InvalidStateError` (w3c/audio-session#46). New `lib/audio-session.ts` owns that type: `requestCaptureStream` holds `play-and-record` before `getUserMedia` and releases it as the last step of `lease.release()`, mid-capture playback requests are deferred, and the original value is restored on every exit path. `mic-recorder.ts` rejects a ghost `ended` track, waits 200 ms and re-requests once; rung 3 no longer passes `{}`; the gate cuts its own sample synchronously before opening the mic; failure lines now carry `track:` and `session:`. `micLadderFor` re-read: a remembered winner only reorders. New `mic-ios-audio-session` (15); six older suites' expectations updated where they pinned the old raw assignment or the `{}` rung, none deleted. `tsc` exit 0, full suite **531 files / 4321 passed / 8 skipped / 0 failed**, hygiene ok. Ships as `r2026-12-08.385`; the phone is still unverified from here. |
+| 2026-12-07 | Appended `J-069` (a content ask must never answer with a presence line). Third repeat of the same shape (dance, then joke), so the fallback seam is classified once by `fallback-intent.ts` and serves real local content (joke / dance / ditty / short tale / local time) instead of a fourth per-verb patch. Authored as `J-052`; renumbered to `J-068` then to `J-069` because main claimed `J-052` and, later, `J-068` (the iOS audio-session round). No pre-existing row was edited. |

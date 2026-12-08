@@ -184,14 +184,21 @@ export type ReplyModeHints = LongTalkHints & {
   musicMatched?: boolean;
 };
 
-const WEATHER_ASK_RE =
+export const WEATHER_ASK_RE =
   /\b(weather|forecast|temperature|degrees?|wind|humid(?:ity)?|raining|rain|snow|umbrella)\b|天氣|天气|落雨|下雨|幾多度|多少度|氣溫|気温|預報|预报|天気|気温|予報/i;
 
-const NEWS_ASK_RE =
+export const NEWS_ASK_RE =
   /\b(news|headlines|what's happening|what is happening|AI\s+news)\b|新聞|新闻|頭條|头条|ニュース|見出し|AI新聞|AI新闻|AIニュース/i;
 
-const JOKE_ASK_RE =
-  /\b(?:tell\s+(?:me\s+)?(?:a\s+)?(?:joke|funny)|clean\s+joke|make\s+me\s+laugh)\b|講个?笑話|讲个?笑话|講個?笑話|講笑话|讲笑话|講笑话俾我|講個笑话|乾淨笑話|干净笑话|ジョーク|冗談/i;
+/**
+ * Joke ask. Exported 2026-12-07 so the zero-latency fallback lane can tell a
+ * concrete request from a presence beat without copying the regex (see
+ * `fallback-intent.ts`). Widened in the same change to cover the bare asks the
+ * owner actually types — `笑話`, `joke`, "got any jokes" — because a bare ask
+ * used to fall through to the presence bank.
+ */
+export const JOKE_ASK_RE =
+  /\b(?:tell\s+(?:me\s+)?(?:a\s+)?(?:joke|funny)|(?:got|have)\s+(?:any\s+)?jokes?|clean\s+joke|make\s+me\s+laugh)\b|(?:^|[，,。.!?？\s])(?:joke|jokes)(?:[，,。.!?？\s]|$)|講个?笑話|讲个?笑话|講個?笑話|講笑话|讲笑话|講笑话俾我|講個笑话|有(?:冇|没有|沒有)(?:啲|的|些)?笑話|(?:^|[，,。.!?？\s])(?:笑話|笑话)(?:[，,。.!?？\s]|$)|乾淨笑話|干净笑话|ジョーク|冗談/i;
 
 const POEM_ASK_RE =
   /\b(?:(?:write|read|recite|tell)\s+(?:me\s+)?(?:a\s+)?(?:short\s+)?poem|haiku)\b|小詩|小诗|念诗|念詩|作詩|作诗|詩を|ポエム/i;

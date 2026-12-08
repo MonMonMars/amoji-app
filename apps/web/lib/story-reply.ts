@@ -38,6 +38,10 @@ const STORY_CONTINUE_RE =
 const STORY_CONTINUE_CJK =
   /(?:繼續講|继续讲|接著講|接着讲|然後呢|然后呢|跟住點|跟住点|下一章|再講多啲|再讲多点|繼續故事|继续故事)/;
 
+/** Japanese story asks — added 2026-12-07 so the fallback classifier covers ja. */
+const STORY_ASK_JA =
+  /(?:物語|お話|ストーリー|昔話|話を聞かせ)/;
+
 const ACTIVE_STORY_PERSONA = /(?:STORY\s*MODE|故事模式|ストーリーモード)/;
 
 /** User explicitly asked for narrative, not just scene chat. */
@@ -47,6 +51,7 @@ export function userWantsStory(message: string): boolean {
   return (
     STORY_ASK_RE.test(t)
     || STORY_ASK_CJK.test(t)
+    || STORY_ASK_JA.test(t)
     || STORY_CONTINUE_RE.test(t)
     || STORY_CONTINUE_CJK.test(t)
   );
