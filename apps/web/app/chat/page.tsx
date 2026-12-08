@@ -72,6 +72,7 @@ function ChatRoom() {
   const [pokeDirection, setPokeDirection] = useState('front');
   const [pokeSectionId, setPokeSectionId] = useState('');
   const [handHold, setHandHold] = useState(0);
+  const [handDrag, setHandDrag] = useState(0);
   const [status, setStatus] = useState<ChatStatus>('idle');
   const [memCount, setMemCount] = useState(0);
   const [leaving, setLeaving] = useState(false);
@@ -318,6 +319,7 @@ function ChatRoom() {
           stargazing={watchingStars}
           onPoke={handlePoke}
           onHandHold={() => setHandHold((c) => c + 1)}
+          onHandDrag={() => setHandDrag((c) => c + 1)}
         />
       ))}
       {/* top bar: status plate (left) + mini-games, wardrobe, settings (right).
@@ -423,6 +425,7 @@ function ChatRoom() {
           pokeDirection={pokeDirection}
           pokeSectionId={pokeSectionId}
           handHoldCount={handHold}
+          handDragCount={handDrag}
           onStatus={setStatus}
           onMemCount={setMemCount}
           onAutoIdle={(clip) => {

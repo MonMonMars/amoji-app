@@ -2425,7 +2425,65 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-052 — Dragging her hand earns a shy line (very shy), not a poke
+
+- **Opened:** 2026-12-07
+- **Status:** in progress
+- **Owner:** "if drag the hand, say something showing the character is shy, very shy" (quoted
+  verbatim)
+- **What was wrong:** `CompanionCanvas` already grabbed a hand (pointer down within
+  `GRAB_PX = 64` CSS px of a projected hand bone) and pulled the arm, but `ChatPanel`'s hand-hold
+  effect was deliberately SFX-only (`allowSpeech: false`, owner decision 2026-12-06). A drag
+  therefore produced no spoken reaction at all, while the owner now asks for a shy one.
+- **Drag vs orbit (Bible rule 4 untouched):** the grab starts only on a pointer that lands on a
+  hand bone; the hand branch in `onPointerMove` returns before
+  `resolveCameraGesture(pointers.size)`, exactly as before. The new classifier is passed
+  `onHand: true` only inside that branch, so a one-finger drag anywhere else still orbits and can
+  never emit the shy event. **No camera binding changed.**
+- **Drag vs poke:** new `apps/web/lib/shy-hand-drag.ts` classifies the touch: a grab that travels
+  ≥ **18 CSS px** (or is held ≥ **600 ms** without moving — the accessible path) is a shy drag; a
+  quick still tap stays the existing poke path (`< 350 ms`, ≤ 8 px). One shot per grab
+  (`shyFired`), so the hold timer and the move threshold cannot both fire.
+- **Shy bank:** four languages × three escalation tiers × three variants. Drag 1 is flustered,
+  drag 2 more bashful, drag 3+ very shy (tier 3 cycles its three lines, so consecutive drags never
+  repeat). A run resets **20 000 ms** after the last drag. Full lines live in `SHY_HAND_LINES`;
+  the pick is deterministic (`shyHandDragLine(lang, count)`), with no `Math.random`.
+- **Visual:** reuses the existing expression — `applyContentMood({ embarrassment: 0.95 })`
+  (soft-face blush, brow tilt, downward look-away). No new mood id, no new clip or animation
+  pipeline; the hand itself is still pulled by the existing bone blend.
+- **Cadence coexistence:** the shy line is spoken through the normal pinned `speak()` path and
+  never calls `shouldSpeakPokeResponse`, so the 1-in-5 poke cadence cannot gate it and the drag
+  cannot advance or reset the poke run. Pokes 1–4 stay silent, poke 5 still speaks once, and the
+  run still resets 20 s after the last poke. Poke SFX priority/interrupt-resume
+  (`playPokeSfxPriority` → `pauseSpeechForOverlay` → `resumeSpeechAfterOverlay`) is untouched; if a
+  poke arrives during a shy line it cuts and resumes it through that existing path.
+- **Changed:** new `apps/web/lib/shy-hand-drag.ts`; `apps/web/components/CompanionCanvas.tsx`
+  (`onHandDrag` prop + the one-shot drag/hold event); `apps/web/components/ChatPanel.tsx`
+  (`handDragCount` prop + the one shy effect; the hand-grab effect stays SFX-only);
+  `apps/web/app/chat/page.tsx` (drag counter); `apps/web/tests/poke-sfx-no-tts.test.ts` (grab
+  slice narrowed to the grab, new drag test); new `apps/web/tests/shy-hand-drag.test.ts`.
+- **Tests:** new `tests/shy-hand-drag.test.ts` = **17 passed** (classifier, tap-vs-drag, hold path,
+  off-hand orbit, escalation, language quality, cadence independence, wiring);
+  `tests/poke-sfx-no-tts.test.ts` = **7 passed**; `tests/poke-response-cadence.test.ts` =
+  **12 passed**; `tests/camera-gesture.test.ts` = **10 passed**; batch contract run (music rail,
+  music intent, chat music, poke chip 2, weather location, chest bounce, phrase-rail wheel, poke
+  talk priority, poke voice/motion, poke speech gate, ledger) = **151 passed, 1 skipped**.
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on the worktree = **502
+  files passed, 4008 passed, 8 skipped**; `node scripts/check-repo-hygiene.mjs` = ok (45 tracked
+  package paths, no risky junctions); `npx vitest run tests/owner-job-ledger.test.ts` = **12
+  passed**. Revision stayed **`r2026-12-07.379`** in `lib/revision.ts`, `public/revision.txt` and
+  `public/sw.js` (three literals identical; batch unshipped, `origin/main` still `.378`).
+- **Ship state:** branch `cursor/shy-hand-drag-0340-0eac` only; `gh` unauthenticated, so no
+  PR/merge/Pages run; live is still `r2026-12-07.378`.
+- **Remains:** owner phone check — drag a hand (or hold it 0.6 s) and confirm she says a shy line;
+  drag again and confirm it escalates, then drag elsewhere and confirm the camera still orbits with
+  no line. **Merged is not done** until a `ROW: J-052 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
+
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
 | 2026-12-05 | Appended `J-019` (R11 idle planted/floating) and `J-020` (R12 lighting) after sweeping `PROJECT_STATUS.md` § Outstanding for owner asks that were still “Not Done”. No existing row was edited or renumbered. |

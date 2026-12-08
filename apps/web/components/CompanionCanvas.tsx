@@ -126,6 +126,7 @@ import { loadModularGltf } from '../lib/modular/load';
 import { publishModularView } from '../lib/modular/storage';
 import { PHI_HOME, PHI_MAX, PHI_MIN } from '../lib/orbit-limits';
 import { pointerMayArmPcPan, resolveCameraGesture } from '../lib/camera-gesture';
+import { shouldShyHandDrag, SHY_HAND_DRAG_HOLD_MS } from '../lib/shy-hand-drag';
 import { CAM_LERP, getMiniGameView, miniGameModelCandidates, registerGroundPick, resolveGameClip, type GameAnim } from '../lib/minigames';
 import { disposeMiniGameStage, updateMiniGameStage } from './minigameStage';
 
@@ -209,8 +210,15 @@ export interface CompanionCanvasProps {
   onNotice?: (n: { reason: 'webgl' | 'asset' }) => void;
   /** Where the poke landed: head, torso, chest, side, or back. */
   onPoke?: (zone: string, direction?: string, sectionId?: PokeSectionId) => void;
-  /** Fired once when a hand grab starts, so chat can speak a hold line. */
+  /** Fired once when a hand grab starts (SFX only — never a spoken line). */
   onHandHold?: () => void;
+  /**
+   * Fired ONCE per hand grab when it becomes a deliberate drag (or a long
+   * hold on the hand). Never fires for a pointer that did not start on a hand,
+   * so a camera orbit can never emit it. Chat answers with the escalating shy
+   * line (lib/shy-hand-drag.ts).
+   */
+  onHandDrag?: () => void;
   accent?: string;
   /** character id ??gives her/him a deterministic, personal idle-motion sequence */
   seedKey?: string;
@@ -364,7 +372,7 @@ const TWIST_AMOUNT: Record<string, number> = {
 };
 
 export default function CompanionCanvas({
-  onNotice, onPoke, onHandHold, accent = '#f9a8d4', seedKey,
+  onNotice, onPoke, onHandHold, onHandDrag, accent = '#f9a8d4', seedKey,
   wardrobeHeadId: wardrobeHeadProp, wardrobeBodyId: wardrobeBodyProp,
   libraryOnly = false,
   idleClip = null,
@@ -382,6 +390,8 @@ export default function CompanionCanvas({
   onPokeRef.current = onPoke;
   const onHandHoldRef = useRef(onHandHold);
   onHandHoldRef.current = onHandHold;
+  const onHandDragRef = useRef(onHandDrag);
+  onHandDragRef.current = onHandDrag;
   // r334: read inside the render loop, never a dependency — putting this in
   // the WebGL effect's deps would tear the scene down and rebuild the model
   // just to move a camera.
@@ -1761,12 +1771,29 @@ export default function CompanionCanvas({
     const pointers = new Map<number, { x: number; y: number; sx: number; sy: number; t: number; moved: number }>();
     let pinchDist = 0;
     let lastMid: { x: number; y: number } | null = null;
-    // r115 hand-drag state ??released<0 means still held
+    // r115 hand-drag state ??released<0 means still held. `moved` accumulates
+    // CSS-px travel since pointerdown; `shyFired` makes the shy reaction one
+    // shot per grab (a drag and the hold timer can never double-speak).
     let handDrag: {
       side: 'left' | 'right'; pointerId: number;
       target: THREE.Vector3; depth: number; infl: number; released: number;
+      moved: number; shyFired: boolean;
     } | null = null;
     const GRAB_PX = 64;
+    let shyHoldTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearShyHoldTimer = () => {
+      if (shyHoldTimer !== null) {
+        clearTimeout(shyHoldTimer);
+        shyHoldTimer = null;
+      }
+    };
+    /** One-shot shy reaction for a drag/hold that began ON a hand. */
+    const fireShyHandDrag = () => {
+      if (!handDrag || handDrag.released >= 0 || handDrag.shyFired) return;
+      handDrag.shyFired = true;
+      clearShyHoldTimer();
+      onHandDragRef.current?.();
+    };
     // scratch (no per-frame allocation)
     const sHit = new THREE.Vector3();
     const sV1 = new THREE.Vector3(); const sV2 = new THREE.Vector3();
@@ -1855,9 +1882,17 @@ export default function CompanionCanvas({
               side, pointerId: e.pointerId,
               target: node.getWorldPosition(new THREE.Vector3()),
               depth: hs.depth, infl: 0, released: -1,
+              moved: 0, shyFired: false,
             };
             beginBoneBlend(0.7);
             onHandHoldRef.current?.();
+            // Accessible path: a still hold on the hand is a shy beat too, so
+            // the reaction is not drag-only. The move threshold below fires
+            // earlier for a real drag.
+            clearShyHoldTimer();
+            shyHoldTimer = setTimeout(() => {
+              if (handDrag && handDrag.pointerId === e.pointerId) fireShyHandDrag();
+            }, SHY_HAND_DRAG_HOLD_MS);
             break;
           }
         }
@@ -1882,6 +1917,20 @@ export default function CompanionCanvas({
       // r115: a held hand follows the pointer on the camera-facing plane at
       // the grab depth ??the camera does NOT rotate while a hand is held.
       if (handDrag && e.pointerId === handDrag.pointerId && handDrag.released < 0) {
+        // A grab that travels becomes a DRAG: the owner asked for a shy line
+        // here, distinct from a quick hand poke. Only a pointer that began on
+        // a hand can reach this branch, so an orbit never emits the event.
+        handDrag.moved += Math.hypot(dx, dy);
+        if (
+          !handDrag.shyFired
+          && shouldShyHandDrag({
+            onHand: true,
+            movedPx: handDrag.moved,
+            heldMs: performance.now() - p.t,
+          })
+        ) {
+          fireShyHandDrag();
+        }
         const rect = host.getBoundingClientRect();
         sV3.set(
           ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -1944,6 +1993,7 @@ export default function CompanionCanvas({
       }
       // r115: letting go of a held hand starts the spring-home glide
       if (handDrag && e.pointerId === handDrag.pointerId && handDrag.released < 0) {
+        clearShyHoldTimer();
         handDrag.released = performance.now();
         beginBoneBlend(0.7);
       }
@@ -2923,6 +2973,7 @@ export default function CompanionCanvas({
       showLibraryRef.current = () => {};
       publishModularView('idle');
       cancelAnimationFrame(raf);
+      clearShyHoldTimer();
       window.clearTimeout(orientResizeTimer);
       clearTimeout(loadWatchdog);
       // Match the r91 comment: retire the StatusPlate spinner on unmount so a
