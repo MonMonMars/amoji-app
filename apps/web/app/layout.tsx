@@ -9,6 +9,7 @@ import LegalGate from "../components/LegalGate";
 import PaymentReturnHandler from "../components/PaymentReturnHandler";
 import ServiceWorkerRegistrar from "../components/ServiceWorkerRegistrar";
 import StaleChunkBanner from "../components/StaleChunkBanner";
+import StoredAudioRepair from "../components/StoredAudioRepair";
 import UiClickSound from "../components/UiClickSound";
 import {
   SITE_DESCRIPTION,
@@ -135,6 +136,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <AppleMeta />
         <ServiceWorkerRegistrar />
         <StaleChunkBanner />
+        <StoredAudioRepair />
         <UiClickSound />
         <DevModeGate />
         <LegalGate />

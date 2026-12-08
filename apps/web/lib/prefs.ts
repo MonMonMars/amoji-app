@@ -297,6 +297,8 @@ export type StrKey =
   | 'idlePurposeArmStretch' | 'idlePurposeEasyStand' | 'idlePurposeSimpleStand'
   // consolidated settings menu (r2026-10-02.7)
   | 'settingsCompanion' | 'settingsScene' | 'settingsVoice' | 'settingsData' | 'settingsHelp'
+  // one-tap escape hatch for a stuck persisted mute (2026-12-08)
+  | 'resetSoundSettings' | 'resetSoundHint' | 'resetSoundDone'
   | 'yourName' | 'yourNamePlaceholder' | 'yourGender' | 'genderMale' | 'genderFemale' | 'genderSecret'
   | 'clearHistory' | 'clearHistoryConfirm' | 'forgetConfirm'
   // memory v2 browser (r2026-10-02.11)
@@ -1228,6 +1230,26 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   settingsVoice: { en: 'Voice', yue: '聲音', zh: '声音', ja: '音声' },
   settingsData: { en: 'Memory & data', yue: '記憶同資料', zh: '记忆与数据', ja: '記憶とデータ' },
   settingsHelp: { en: 'Help', yue: '幫助', zh: '帮助', ja: 'ヘルプ' },
+  // 2026-12-08 — the owner's silent-after-reload defect: one tap restores every
+  // audio default and re-unlocks sound inside the tap (a real gesture).
+  resetSoundSettings: {
+    en: 'Reset sound settings',
+    yue: '重設聲音設定',
+    zh: '重置声音设置',
+    ja: 'サウンド設定をリセット',
+  },
+  resetSoundHint: {
+    en: 'Clears a stuck mute and turns her voice back on.',
+    yue: '清除卡住咗嘅靜音，開返佢把聲。',
+    zh: '清除卡住的静音，重新打开她的声音。',
+    ja: '固まったミュートを解除して、彼女の声を戻します。',
+  },
+  resetSoundDone: {
+    en: 'Sound settings reset — her voice is on.',
+    yue: '聲音設定已重設，佢把聲開返喇。',
+    zh: '声音设置已重置，她的声音已打开。',
+    ja: 'サウンド設定をリセットしました。彼女の声はオンです。',
+  },
   yourName: { en: 'Your name', yue: '你嘅名字', zh: '你的名字', ja: 'あなたの名前' },
   yourNamePlaceholder: { en: 'Simon', yue: '嘉欣', zh: '小明', ja: '太郎' },
   yourGender: { en: 'You are', yue: '你係', zh: '你是', ja: 'あなたは' },
@@ -2706,7 +2728,22 @@ export function t(lang: Lang, key: StrKey, vars?: Record<string, string>): strin
   return s;
 }
 
+/**
+ * Stored-payload schema version (2026-12-08).
+ *
+ * `1`/missing is the legacy payload every earlier build wrote. It had no
+ * version field, so a flag from an unknown build could only be treated as
+ * "current" — and a stale mute/ready/voice flag could latch silence forever.
+ *
+ * From `2` on, `loadPrefs()` maps ONLY the fields named in `Prefs` and drops
+ * everything else. An unknown `muted` / `audioReady` / `voice` field in an old
+ * record is therefore dropped, never carried forward.
+ */
+export const PREFS_SCHEMA_VERSION = 2;
+
 export interface Prefs {
+  /** Absent on legacy (≤1) payloads; see PREFS_SCHEMA_VERSION. */
+  schemaVersion?: number;
   character: string;
   background: string;
   lang: Lang;
@@ -2734,6 +2771,7 @@ export interface Prefs {
 
 const KEY = 'amoji.prefs.v1';
 export const DEFAULT_PREFS: Prefs = {
+  schemaVersion: PREFS_SCHEMA_VERSION,
   character: 'a01-shino', background: 'void', lang: 'yue', kidMode: false,
   sfxVol: DEFAULT_VOLUME, bgmVol: DEFAULT_VOLUME, voiceVol: DEFAULT_VOLUME,
 };
@@ -2805,6 +2843,7 @@ export function loadPrefs(): Prefs {
       //    an adult keeps whichever companion they actually picked, and sees
       //    the full cast and all scenes instead of a filtered subset.
       const kidMode = false;
+      const storedVersion = typeof p.schemaVersion === 'number' ? p.schemaVersion : 0;
       const storedCharacter = typeof p.character === 'string' ? p.character : DEFAULT_PREFS.character;
       let character = ALL_CHARACTERS.some((c) => c.id === storedCharacter) ? storedCharacter : DEFAULT_PREFS.character;
       if (isHiddenCast(character)) character = DEFAULT_PREFS.character;
@@ -2829,6 +2868,9 @@ export function loadPrefs(): Prefs {
         ? p.downloadRegion.trim()
         : undefined;
       const next: Prefs = {
+        // The explicit whitelist below IS the migration: a field not named
+        // here (an old mute/ready/voice flag, an experimental key) is dropped.
+        schemaVersion: PREFS_SCHEMA_VERSION,
         character,
         background,
         kidMode,
@@ -2840,10 +2882,11 @@ export function loadPrefs(): Prefs {
         ...(registerRegion ? { registerRegion } : {}),
         ...(downloadRegion ? { downloadRegion } : {}),
       };
-      // Persist migration when an old roster id (juno, kitagawa, …) no longer
-      // ships, or when a stored kidMode:true was just coerced off.
+      // Persist migration when the record predates the schema version (that is
+      // the run which drops unknown fields), or when a known value changed.
       if (
-        storedCharacter !== character
+        storedVersion !== PREFS_SCHEMA_VERSION
+        || storedCharacter !== character
         || p.background !== next.background
         || p.lang !== next.lang
         || !!p.kidMode !== kidMode
@@ -2863,8 +2906,9 @@ export function savePrefs(p: Prefs): void {
   if (picked?.gender === 'female') lastFemale = femaleLibraryId(picked.id) ?? lastFemale;
   if (!lastFemale) lastFemale = femaleLibraryId(DEFAULT_PREFS.character);
   // Adult-only product: never persist a kid-mode pick, even if a caller (an
-  // imported .aigf card, a stale draft) hands one in.
-  const base: Prefs = { ...p, kidMode: false };
+  // imported .aigf card, a stale draft) hands one in. The schema version is
+  // always stamped: a caller cannot write an unversioned record.
+  const base: Prefs = { ...p, kidMode: false, schemaVersion: PREFS_SCHEMA_VERSION };
   const next: Prefs = lastFemale ? { ...base, lastFemale } : base;
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* ignore */ }
   scheduleStatePush();
