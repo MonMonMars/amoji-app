@@ -3480,6 +3480,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | Appended `J-071` — the owner's 「連按那個mic 的按鈕也按不到…按鈕完全是死」 was **not** a microphone fault and **not** an overlay. Measured first on the live `.385` at four iPhone viewports: `document.elementFromPoint` over the orb's whole box returns the orb itself, and a real click fired `pointerdown→pointerup→click` and produced the room's failure notice — the tap reaches `mic()` and nothing sits on top. The dead end was the button's own bookkeeping: on the recorder path `mic()` cancelled any non-`recording` handle and returned, while only the turn's `onResult` ever cleared that ref, and a cancelled turn fires none — so one repeated press while the capture was opening wedged the ref and every later tap cancelled an already-cancelled handle before any audio code ran (which is why `J-065`/`J-066`/`J-068` never changed the report). The tap is now ONE decision table (`lib/mic-tap.ts`): a stale handle is cancelled **and cleared** and the same tap starts the user's turn; `requesting` is visible (`data-mic-state`, `aria-busy`, spinner, cool ring, new `micOpening` copy in four languages); each turn is bounded (12 s open / 45 s whole) so a capture that never settles reports `recorder · open-timeout` and releases the handle instead of pretending to be dead. `mic-recorder.ts`/`mic-engine.ts` and the canvas gestures untouched. New guards `mic-tap-dead-button` (13) + `chat-mic-not-covered` (10, keeps the overlay answer numeric via `MIC_ROW_CLEAR_PX`); two `ios-audio-wiring` contracts re-pinned from the old wedge to the new rule. `tsc` exit 0, **537 files / 4360 passed / 8 skipped / 0 failed**, hygiene ok. Ships as `r2026-12-08.388` (authored as `J-069`/`.386`; main claimed both concurrently, and `J-068`/`.385` and `J-070`/`.387` landed first). |
 | 2026-12-08 | Appended `J-072` — the iPhone gate now reached `咪高峰準備好。` + `recorder-plain · watchdog`, i.e. permission and the audio-session handover were fine and rung 1 was the rung that ran, but `MediaRecorder.start()` never entered `recording` (iOS ghost stream) and `stopAndTranscribe` returned without settling, so only the 22 s watchdog could end the turn while `captured` had already been set from the phase string. `mic-recorder.ts` now always settles (`inactive-no-data`), proves the recorder is really `recording` inside a 400 ms window (new `onCaptured`), watches the track for `track-ended`/`track-muted`, and starts with a 1 000 ms timeslice; `mic-engine.ts` derives `captured` from `onCaptured` only and suffixes the watchdog detail with the observed state (`watchdog:inactive`). New `mic-recorder-settle` (9), 8 of which fail on the old code; `tsc` exit 0, full suite 536 files / 4345 passed / 8 skipped (one documented `ambient-no-hum` flake, green alone) / 0 real failures, hygiene ok. Ships as `r2026-12-08.386`; the phone is still unverified from here. |
 | 2026-12-08 | Appended `J-073` — owner 2026-12-08: **"Seems the LLM super dumb and super slow too"**, then seven turns of 「我喺度㗎 / 慢慢嚟 / 唔使急」 and a news read that spoke 「附優惠詳情」 and a raw headline. Bug 1: those three lines were `FALLBACK_BANKS.yue` in `lib/client-chat.ts`, picked by `localFallbackReply` and substituted silently whenever the model failed — the bubble and TTS got them as her opinion — after a sequential 20 s keyed + 14 s free + 14 s spare chain (≈48 s). The bank is deleted; new `lib/reply-failure.ts` owns `brainFailureLine` / `brainFailureNote` / `classifyBrainFailure`, every failure path returns the apology with `failed` set and fires the attributed note, and `TURN_BUDGET_MS = 20_000` caps one turn via `attemptBudgetMs` (the spare lane needs ≥ 4 s left). Bug 2: `isLiveFactsOnlyTurn` returned true for news, so `ChatPanel` spoke the deterministic feed line and the model was never asked; that line was extractive and had no promo-badge rules. News now always reaches the model (weather still speaks its facts), `preferLiveReply` keeps her summary and otherwise says `newsSummaryFailedLine`, `NEWS_BADGE_RE` scrubs 「【附優惠詳情】」 out of titles and `formatNewsFactLine` out of the prompt, `isNewsPromoLine` learned coupon badges, and the recitation guard runs on every news turn in both the browser and server lanes. New `reply-quality-2026-12-08` (10); five older suites' expectations rewritten where they encoded the bugs (documented in the row, none deleted). `tsc` exit 0, full suite **536 files / 4349 passed / 8 skipped / 0 failed**, hygiene ok. Ships as `r2026-12-08.386`; the phone is still unverified from here. |
+| 2026-12-08 | Appended `J-074` (docs only, no revision bump): the owner's standing instructions from the 2026-12-08 session are now Bible rules **17–26**, inserted after rule 16 in the file's own numbering — prove the owning layer before rewriting (rule 16 addition, with the four-rewrites-in-four-days record), a dead control is touch delivery not the feature, a phone nobody reconfigured is not the suspect, the raw-read failing case for rules 2/14, canned comfort lines, the third same-voice report (rule 3 addition), exposed + numbered + scrollable rails, media buttons that must sound, poke cadence and no overlap, and report-only-what-was-observed (rules 5/12/13 addition). Owner quotes kept verbatim; paraphrases labelled. The Bible diff is **237 insertions / 0 deletions** and this ledger's row is one contiguous append — no existing rule or row was edited, deleted, reordered or renumbered. |
 
 ### J-073 — replies collapsed into canned comfort lines, and news was read off the page
 
@@ -3608,4 +3609,46 @@ This table is a regenerated index, not the record. The numbered rows below are p
   1–2 spoken sentences in her voice with no 「附優惠詳情」, no raw headline, no page furniture;
   (4) note the wall-clock time of a failed turn (should be ≤ ~20 s). **Merged is not done**
   until a `ROW: J-073 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+
+### J-074 — The owner's standing rules 17–26 are on the record (docs only, no revision bump)
+
+- **Opened:** 2026-12-08
+- **Owner:** "keep this in record" (2026-12-07) and "please make a record of my request, and write
+  down which one is done and which one is outstanding, and keep updating the job list
+  continuously" (2026-12-05) — both quoted verbatim and already carried by rules 16 and 8. The
+  immediate reason for this row is the owner's repeated complaint that agents forget what he just
+  said: ten of his standing instructions from the 2026-12-08 session lived only in the ledger and in
+  chat, not in the Bible.
+- **Status:** done
+- **Changed:** docs only. `docs/USER_PRODUCT_BIBLE.md` gained ten rules in the existing "Owner
+  operating rules" section, after rule 16 and before the `---`, numbered 17–26 in the file's own
+  `### N. Title (date)` style; one row was added to the Change log table. The edit is one contiguous
+  insertion: **no existing rule was deleted, rewritten, reordered or "tidied"**. 17 — rule 16
+  addition: prove the owning layer before rewriting, with the honest record that the principle was
+  applied four times in four days (`.379` state machine, `.382` voice session, `.383` capture
+  ladder, `.385` audio session) and the iPhone symptom persisted, so a rewrite of the wrong layer is
+  the most expensive mistake available. 18 — a dead control (no state change, no permission prompt,
+  no diagnostic) is a touch-delivery defect, not the feature behind it. 19 — a phone whose settings
+  were never changed cannot be the suspect; PC-works / phone-fails is a regression in our code and
+  the commit window is the prime suspect. 20 — rules 2/14 addition recording the 2026-12-08 raw read
+  (`「附優惠詳情」` and a store-closure headline spoken verbatim). 21 — a canned comfort line is not an
+  answer (three different questions, the same three lines). 22 — rule 3 addition: the third "same
+  voice" report, audibly distinct or delete one, with the per-speaker prosody floor named. 23 —
+  rails exposed, numbered and scrollable on PC. 24 — a media button must make the sound it
+  promises. 25 — poke: one spoken response per run of ~five (20 s reset after the last poke) and
+  never over her voice. 26 — rules 5/12/13 addition: report only what was observed, and state what
+  was not verified. Owner words are quoted verbatim (Cantonese included) and marked "— owner, …
+  verbatim"; agent paraphrase is labelled as such. No source, test, `APP_REVISION`,
+  `public/revision.txt` or `public/sw.js` change.
+- **Evidence:** `npx vitest run tests/owner-job-ledger.test.ts` = **12/12 pass** (this row is
+  contiguous and unique); `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths
+  present, no risky node_modules junctions`; `git diff --numstat` = `237 0
+  docs/USER_PRODUCT_BIBLE.md` and a `0`-deletion count for `docs/OWNER_JOB_LEDGER.md` — **zero
+  deletions in both files**, which is the proof that only additions were made. Docs-only, so no
+  phone row applies (status key: docs-only rows need their files and guard tests); no revision bump
+  by design, so the live revision is untouched.
+- **Remains:** nothing for the record. Rule 17 deliberately leaves the iPhone mic row open: the four
+  rewrites did not end the symptom, and the next step there is proving the layer (rules 18/19), not
+  a fifth rewrite.
 

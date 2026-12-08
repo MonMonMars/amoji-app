@@ -271,6 +271,242 @@ nothing kept them consistent. `apps/web/lib/mic-machine.ts` replaced them with o
 (`off | requesting | armed | listening | failed`), and the contradictory states became
 unrepresentable rather than merely unobserved.
 
+### 17. Rule 16 addition — prove the owning layer before rewriting (2026-12-07, recorded 2026-12-08)
+
+Rule 16 already carries the owner's words for "rewrite instead of patch", so they are not repeated
+here. This addition records what happened when the principle was applied without first proving
+*where* the failure lived.
+
+**Rule:** A rewrite is cheaper than a fix only when it rewrites **the layer that owns the
+failure**. Before starting one, establish which layer fails, on the failing device, with evidence.
+A rewrite of the wrong layer is the most expensive mistake available: it spends the hours, replaces
+working code, and leaves the symptom exactly where it was.
+
+**Record — four rewrites in four days:** rule 16's principle was applied four times between
+2026-12-05 and 2026-12-08:
+
+- `.379` — the mic **state machine** (`lib/mic-machine.ts`).
+- `.382` — the **voice-session** layer (`lib/voice-session.ts`, one capture owner).
+- `.383` — the **capture-strategy ladder** (`0f3526fa`).
+- `.385` — the **audio-session category** (`23e7cd54`, the page's audio session handed to capture
+  before `getUserMedia`).
+
+The iPhone symptom the owner reported persisted across all four. Each rewrite was defensible on its
+own evidence, and at least one of them was not the layer that owned the failure. That cost is what
+this addition exists to prevent — and it is why rule 16's trigger (owner-visible failure after a
+fix that claimed to address it) is necessary but not sufficient.
+
+**Comply:**
+- Name the failing layer in the ledger row **before** the rewrite: which control, which state,
+  which platform error, observed on the device. A rewrite PR without that line is premature.
+- Prefer the cheapest evidence that discriminates layers — one `data-` diagnostic line, one
+  console line, one `/doctor/` reading — over another guess at the architecture.
+- If two candidate layers both remain possible, do not rewrite both at once. Rewrite the one the
+  evidence points at, and keep the result measurable.
+- This does not weaken rule 16. Once the layer is proven and the row has still failed twice,
+  rewrite it as one explicit model: hours, not weeks.
+
+### 18. A dead control is not the feature behind it (2026-12-08)
+
+> "但是問題是在手機上的Safari連按那個mic 的按鈕也按不到， microphone的按鈕完全是死的，完全沒有反應，按鈕完全是死，那不是microphone的問題吧"
+>
+> — owner, 2026-12-08, verbatim
+
+**Rule:** If a control produces **no visible state change, no permission prompt and no diagnostic
+line**, the defect is in touch delivery, not in the feature the control is named after. Diagnose
+the input plumbing before touching the audio, speech or render internals.
+
+**Comply:**
+- A tap that reaches the handler and is refused by the platform looks different from a tap that
+  never reaches the handler. Prove which one is happening before changing either.
+- Check, in this order: is the element hit-testable at the phone's size and safe-area inset; is
+  something transparent over it (overlay, scrim, canvas, a rail column); is the handler attached to
+  the element the finger actually hits; does the tap emit a diagnostic.
+- A permission prompt **is** a state change. "No prompt at all" is a plumbing finding, not a
+  permission finding — do not answer it with permission copy.
+- Do not report "the mic is fixed" on a build where the button cannot be pressed. Rule 12 applies:
+  the fix is not ready until the control has been observed to respond.
+- This rule is a diagnosis order, not a licence to redesign the control (rule 1).
+
+### 19. A phone nobody reconfigured cannot be the suspect (2026-12-08)
+
+> "最大的問題是之前一直在手機的Safari及供裏面用也沒有問題，只是最近這一兩個星期才出現在手機用不到的問題，所以手機的設定一定沒有問題的因為一直沒有修改過"
+>
+> — owner, 2026-12-08, verbatim
+
+**Rule:** PC works / phone fails, where the phone's settings were never changed, is a
+**regression in our code**. Do not blame the device, permissions, cache or memory until a timeline
+of our own commits has been checked. Find the commit window in which it still worked, and treat
+that window as the prime suspect.
+
+**Comply:**
+- Rule 12 already carries the owner's 2026-12-05 form of this — *"It works before but not working
+  now. It must be your programming problem."* That is the default hypothesis, not a last resort.
+- Build the window from our history: the last revision the owner reported working, then `git log`
+  over the owning path up to the revision that fails. The change that touched the path inside that
+  window is the first thing to read.
+- "Clear your cache", "iOS memory pressure", "Safari permissions" are not diagnoses on their own.
+  Each may be a *symptom* of our code, and each needs evidence before it is offered to the owner.
+- If the timeline is genuinely clean (no commit touched the path), say that plainly and name what
+  else changed. A clean timeline is not permission to blame the device.
+
+### 20. Rules 2 and 14 addition — the 2026-12-08 raw read that was spoken (2026-12-08)
+
+Rules 2 and 14 already forbid reading fetched internet text aloud. This addition is the **failing
+case** that gives them teeth, not a new rule.
+
+**Record:** in the 2026-12-08 session she spoke 「附優惠詳情」 and a raw store-closure headline
+verbatim — page text, not a summary. (Recorded by the agent from the session; the owner did not
+restate the rule that day.)
+
+**Rule:** Any surviving path that can speak fetched page text is a rule 2 / rule 14 bug even if it
+is rare. The 2026-12-08 occurrence proves such a path still existed *after* both rules were
+written.
+
+**Comply:**
+- When a raw read is reported, quote the offending spoken text verbatim in the ledger first
+  (rule 8), then fix the path that produced it.
+- The guard is a data-flow test, not a copy review: assert the spoken string is not a substring of
+  the fetched body, and contains none of the feed's own chrome or CTA.
+- A headline is internet text. "It was only the title" is not an exemption.
+
+### 21. A canned comfort line is not an answer (2026-12-08)
+
+> "Seems the LLM super dumb and super slow too"
+>
+> — owner, 2026-12-08, verbatim
+
+**Record (the evidence behind the complaint):** three different questions —
+「講你叫咩名呀」, 「你把聲又好似轉咗喎」, 「你識得做啲咩嘢呀」 — all drew the same three lines:
+「我喺度㗎」「慢慢嚟」「唔使急」. Three questions, one answer.
+
+**Rule:** When the model call fails, say so briefly and honestly. Never substitute a warm
+placeholder for a real answer, never let two different questions receive word-for-word identical
+replies, and always let the owner tell *"the model failed"* from *"this is her answer"*.
+
+**Comply:**
+- A failure line names the failure in the owner's language and reads differently from a normal
+  reply. It must not read like affection.
+- Two distinct prompts must not be able to return the same canned block; a guard test on the
+  fallback path pins this, the way the poke and voice guards pin theirs.
+- Keep the failure observable: when a fallback fires, the ledger gets the model error and the
+  questions that triggered it, so the next report can name the layer.
+- "Slow" is part of the complaint. Do not answer a latency report with a warmer placeholder.
+
+### 22. Rule 3 addition — the third "same voice" report: distinct, or delete one (2026-12-08)
+
+Rule 3 already forbids two buttons sharing a speaker. The owner has now raised it **three times**;
+this addition records the later two and the instruction that follows from them. The 2026-12-05 line
+below is already quoted in rule 3 and is repeated only to show the run of three.
+
+> "two cantonese female voice button , but they sound the same to me." (2026-12-08)
+>
+> "If they are the same, please delete the duplicated voice button, now seems many voice are the same" (2026-12-07)
+>
+> "Please don't use the Same voice in different voice buttons" (2026-12-05)
+>
+> — owner, verbatim
+
+**Rule:** Every voice/tone button must be **audibly distinct**. If two cannot be made distinct on a
+device, remove one — never ship two buttons that can render identically. The owner's 2026-12-07
+instruction, *"please delete the duplicated voice button"*, is a real option, not a last resort: a
+duplicate button is worse than a missing one.
+
+**Mechanism already used:** a deterministic **pitch/rate floor per speaker**
+(`apps/web/lib/voice-speaker-prosody.ts`, applied in `pickVoice()`), so even a device with a single
+installed OS voice renders two buttons at two different registers. On 2026-12-08 that floor is why
+both Cantonese female buttons were kept (ledger `J-064`) — proven distinct without a second voice
+installed. Rule 3's "delete one" stays binding if the phone still hears one woman: the owner's ear,
+not the test, is the authority (rules 5 and 13).
+
+### 23. Expose every rail, number every choice (2026-12-07)
+
+> "For those idle button inside the BUTTON at the left, please release them out and just simply show them all at the left and I scroll up down to select, no need hide inside the button, same to the voice in the right side, releaset them out and easier for me to select."
+>
+> "please add number to the voices in side the Poke voice button on the right, so I can tell you which one to keep"
+>
+> "please show a list of song buttons, music button at the chat room like poke voice, give each of the song or music a number"
+>
+> — owner, 2026-12-07, verbatim
+
+**Rule:** Anything the owner asked to be selectable is **visible, numbered and scrollable**:
+
+1. **Exposed, not nested.** Items live on the rail itself, not behind a button that opens them.
+2. **Numbered.** Every selectable item carries a stable number, because numbering is how the owner
+   names what to keep and what to delete — "which one" must never need a description.
+3. **Scrollable on PC too.** Mouse wheel and touch scroll both work on every rail, the way the
+   character cards do. A rail that only responds to dragging is not shipped.
+
+**Comply:**
+- One numbering authority per rail (`docs/RAIL_NUMBERS.md` / the rail's generated list) plus a test
+  that pins number → item, so a reorder cannot silently renumber what he named.
+- A tap on a numbered item selects it, and the active item is visibly marked, so "which one is
+  playing" is answerable from the screen.
+- The selection survives a restart (persisted pin), so "keep 3, delete the rest" is repeatable.
+- When a rail is trimmed under rule 3, re-derive the numbers contiguously and regenerate the docs;
+  a gap where a deleted chip used to be is not a numbering scheme.
+
+### 24. A media button must make the sound it promises (2026-12-08)
+
+> "the music button, I saw them , but no music or song playing after pressed on these button"
+>
+> — owner, 2026-12-08, verbatim
+
+**Rule:** A media button may never be silently substituted or muted. If the intended asset is
+unavailable, say so on the button. If a control does not play audio by design (a dance-only chip),
+label it as such — do not let the owner infer silence from a label that promises sound.
+
+**Comply:**
+- "It is wired" is not evidence. Measure tap → audible the way the poke takes are measured, and
+  record the measurement in the ledger.
+- Never swap in a different track to fill a silence, and never drop the bed to zero to "fix" a
+  clash. Either the promised asset plays, or the button says why not.
+- A silent tap has an owner: find out whether the asset, the route, the audio session or the control
+  owns it (rules 18 and 19), and name that in the row.
+
+### 25. Poke: one response per run, and never over her voice (2026-12-07)
+
+> "no need to have the poke response phase every time the user poke, may be around 5 pokes result one poke response phase. never one poke one response. around 5 continue poke result in one response phase. and it count again after 20 seconds."
+>
+> "the poke voice now overlap with the talking , please show the poke first and continue the talking after the poke voice. never over lap"
+>
+> — owner, 2026-12-07, verbatim
+
+**Rule:** Two separate contracts, both binding:
+
+1. **Cadence** — one spoken poke response per run of about five pokes, never 1:1. The counter
+   resets 20 seconds after the **last** poke, i.e. a new run begins after a 20-second gap, not a
+   rolling window of pokes.
+2. **Priority** — poke voice and spoken dialogue never overlap. The poke sounds first; her line
+   then continues, in order, from where it was interrupted.
+
+**Comply:**
+- The cadence gates **speech only**. Rail SFX, body recoil and the poke motion still answer every
+  poke; the owner asked for fewer spoken responses, not a dead rail.
+- Interruption means resume, not restart: nothing dropped, nothing duplicated, and no resume after
+  the last clip (ledger `J-043`, `J-051`, `J-061` / `J-063`).
+- A reset timer is tested across its boundary (four pokes, wait 21 s, the next poke is a new run's
+  first), not only inside a single run.
+
+### 26. Rules 5 / 12 / 13 addition — report only what was observed (2026-12-08)
+
+No new owner sentence created this addition. It consolidates the 2026-12-08 complaint that a fix was
+called "shipped" while the live site still served an older build. Rules 5, 12 and 13 remain the
+source; this addition fixes the order of the check and the honesty about its gaps.
+
+**Rule:** A fix is not reported to the owner until (a) the **live** revision has been observed to
+change, and (b) the specific failing behaviour has been **re-tested**. State plainly what could not
+be verified. Merged is not done; a real device row is.
+
+**Comply:**
+- Order: merge → deploy → fetch live `revision.txt` → re-test the behaviour → then speak. Never
+  compress that into "merged, should be live".
+- Use the three distinct sentences: *not live yet* / *live and it failed* / *live and the owner's
+  row is still open*. Rule 12's two-agent `.363` / `.364` contradiction is why this is written
+  down.
+- "Unverified" is a status, not a failure. Say which part you could not test and why (no iPhone on
+  this machine, relay blocked, CI-only change). Silence about the gap reads as a claim.
+
 ---
 
 ## Done (on `main` — verify on Pages)
@@ -404,6 +640,7 @@ unrepresentable rather than merely unobserved.
 
 | Date (HKT) | Change |
 |------------|--------|
+| 2026-12-08 | **Owner standing rules 17–26 recorded** (docs-only; no revision bump). Ten additions to the "Owner operating rules" section, inserted after rule 16 in the file's own numbering: rewrite only the proven layer (rule 16 addition); a dead control is input plumbing, not the feature; a phone nobody reconfigured is not the suspect; the 2026-12-08 raw-read failing case for rules 2/14; a canned comfort line is not an answer; the third same-voice report with distinct-or-delete-one (rule 3 addition); rails exposed, numbered and scrollable; a media button must make its sound; poke cadence and no overlap; report only what was observed (rules 5/12/13 addition). No existing rule was edited, deleted or reordered. |
 | 2026-11-22 r282 | Owner idle picker: small button beside the companion in `/chat` → C-coded list (owner 採用 C14/C15/C16/C18 + new Shapeweld C156–C160/C164/C165), tap = pin + live swap, Auto rotation unpins, pin persists (`amoji.idlePick.v6`). 7 Shapeweld VRMAs picker-only (curated rail stays 39); 11 universal CMA reaction SFX appended. **Merged:** r281 #557 → r282 #560 into `main` at `9cda0774`. Phone picker smoke Outstanding. |
 | 2026-11-22 | **Cantonese 3-voice decision** (owner): Edge `yue` = WanLung / HiuMaan / HiuGaai only; Apple Sin-ji / Sin-ju + Android `zh-HK` stay as the fallback tier; paid TTS APIs declined. Code + tests + catalogue annotations merged into `main` at `9cda0774` (**r284, #561**); voice Quality still phone Outstanding. |
 | 2026-11-22 | Docs sync to **r280** / `99896449`: header, Done r271–r280, R11 row now names planted Mixamo; folded 2026-11-21 handoff pack into `docs/HANDOFF_2026-11-21/` (docs-only, no revision bump). |
