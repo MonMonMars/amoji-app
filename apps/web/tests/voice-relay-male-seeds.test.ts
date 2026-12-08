@@ -190,7 +190,7 @@ describe('the preview/greeting path never speaks a male button with gTTS', () =>
     expect(greet).toContain("const relayMale = choice?.engine === 'edge'");
     // The MP3 tier starts only for a female button that OWNS its Google
     // speaker: a relay male or a neural-only button must never be spoken by it.
-    expect(greet).toContain('if (!relayMale && !neuralOnly) void speakGtts(');
+    expect(greet).toContain('if (!relayMale && !neuralOnly && !neuralFirst) void speakGtts(');
     // The Edge hop is pinned to the seeded id, not the locale default.
     expect(greet).toContain(
       'voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(lineChoice, delivery) ?? edgeVoiceIdForTier',
@@ -202,8 +202,10 @@ describe('the preview/greeting path never speaks a male button with gTTS', () =>
     const preview = fnBody('previewVoiceChoice', 'const TEST_LINES');
     expect(preview).toContain("const relayMale = choice?.engine === 'edge'");
     // Male AND the neural-only Cantonese female both skip the gTTS tier: the
-    // latter would play the shared yue/yue-HK Google woman over HiuGaai.
-    expect(preview).toContain('relayMale || neuralOnly ? Promise.resolve() : speakGtts(');
+    // latter would play the shared yue/yue-HK Google woman over HiuGaai. The
+    // shared-speaker pair (`neuralFirst`) skips it too, because Edge must get
+    // the first chance to answer (owner 2026-12-08).
+    expect(preview).toContain('relayMale || neuralOnly || neuralFirst ? Promise.resolve() : speakGtts(');
     expect(preview).toContain('buttonCannotUseGtts(locale, choiceId)');
     expect(preview).toContain(
       'voiceId: relayEdgeVoice ?? edgeVoiceIdForChoice(choiceId, previewGender) ?? edgeVoiceIdForTier',

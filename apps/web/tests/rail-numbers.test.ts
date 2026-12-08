@@ -148,8 +148,12 @@ describe('poke-voice library numbering (V1…VM)', () => {
       expect(row.railNumber).toBeGreaterThanOrEqual(2);
       expect(row.railNumber).toBeLessThanOrEqual(12);
     }
-    // Every extra batch take (no rail slot) is honest about having none.
-    expect(rows.some((r) => r.railNumber === null)).toBe(true);
+    // Every row is a NUMBERED rail chip. The 2026-12-02 catalog-only extras
+    // (second female `ah`, male `yelp` / `arrr`) are deliberately not pickable
+    // body voices (J-038), so the library can never resolve a take the owner
+    // cannot see on the right.
+    expect(rows.every((r) => r.railNumber != null)).toBe(true);
+    expect(voiceLibraryNumbering().length).toBe(16);
   });
 });
 

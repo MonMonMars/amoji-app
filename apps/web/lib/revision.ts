@@ -1461,7 +1461,7 @@
 //   instead of nothing; and `/doctor/` is a static self-diagnosis page for
 //   iPhone audio + mic. The voice worker was redeployed so `POST /stt`
 //   (Workers AI Whisper) is live next to the existing TTS route.
-export const APP_REVISION = 'r2026-12-07.380';
+export const APP_REVISION = 'r2026-12-08.381';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

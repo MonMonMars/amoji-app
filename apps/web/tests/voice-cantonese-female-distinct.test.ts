@@ -132,11 +132,13 @@ describe('the two Cantonese female buttons', () => {
 
   it('does not start the gTTS preview for the neural-only button', () => {
     // Source guard: the picker preview must not race the shared Google MP3
-    // against the neural voice for HiuGaai.
+    // against the neural voice for HiuGaai — and, since 2026-12-08, must not
+    // race it against HiuMaan's neural id either (`neuralFirst`).
     const voice = fs.readFileSync(path.join(here, '../lib/voice.ts'), 'utf8');
     expect(voice).toContain('buttonCannotUseGtts');
-    expect(voice).toContain('relayMale || neuralOnly ? Promise.resolve()');
+    expect(voice).toContain('relayMale || neuralOnly || neuralFirst ? Promise.resolve()');
     expect(voice).toContain('neuralOnly: neuralOnlyChoice');
+    expect(voice).toContain('preferEdge: neuralFirstChoice');
   });
 });
 

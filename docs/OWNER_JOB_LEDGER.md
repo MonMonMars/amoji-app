@@ -2509,6 +2509,191 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 ---
 
+### J-061 — The old poke voice is purged; a poke resumes at the next unspoken sentence
+
+- **Opened:** 2026-12-07
+- **Status:** shipped, awaiting phone
+- **Owner:** "the poke voice still using the old poke voice, and when the poke voice ended , the
+  phase restart from beginning, please either start from the point the phase got stopped, or end
+  the old phase and idle again" (quoted verbatim, 21:16 HKT).
+- **What was wrong (defect 1):** `recordedPokeClip()` correctly asks the owner's pin first
+  (`apps/web/lib/voice-clips.ts:460`), but `loadPokeVoiceCode()` in
+  `apps/web/lib/poke-voice-picker.ts` returned whatever string sat under
+  `amoji.pokeVoice.v1` without checking it was still a live rail take. The pre-renumber pin
+  therefore kept winning over chip 2 after chip 13 was deleted — the stale localStorage pin, not
+  the fallback and not the service-worker precache, is what the owner was still hearing.
+- **What was wrong (defect 2):** `speak()` queued the whole reply as ONE `SpeechJob`, so the
+  priority+resume path could only re-enqueue that whole job — the reply restarted from sentence 1
+  (or from whatever `firstSentence()` had kept). A partially heard clause could also be re-spoken
+  from its start.
+- **Changed:** `apps/web/lib/poke-voice-picker.ts` adds
+  `POKE_VOICE_CATALOGUE_VERSION = 2`, so the pin key is now `amoji.pokeVoice.v2`; the v1 key is
+  deleted on every read/write and never parsed. A v2 value that is not a current NUMBERED rail
+  take is removed from `localStorage` and resolves to `null` (`isRailPokeVoiceCode` +
+  `pokeVoiceOptionByCode`), never silently kept. `POKE_VOICE_OPTIONS` is now rail takes only.
+  New `apps/web/lib/speech-sentences.ts` splits a reply on sentence boundaries; `speak()` in
+  `apps/web/lib/voice.ts` enqueues one job per sentence. On a poke,
+  `pauseSpeechForOverlay()` drops the sentence that was already audible and keeps the unspoken
+  queue; `resumeSpeechAfterOverlay()` starts at the next sentence. A single-sentence reply, or a
+  cut on the last sentence, resumes with nothing and goes idle. `lastSpeechResumeTrace()` exposes
+  `{ interrupted, resumed, sentences, status }` and the log prints
+  `[amoji speech] poke resume · sentence 2 → 3 · resumed · 4 sentences`; the same detail is
+  dispatched as `amoji:speech-resume`. Filler lines (`um……`, `嗯……等我諗下。`) are deliberately NOT
+  split, so the loading filler never becomes TTS.
+- **Exact behaviour:** body poke resolves rail chip 2 for every location and every character —
+  female `CMA00480`, male `CMA00560` (`pokeReactionTake('oh', gender)`,
+  `apps/web/lib/voice-clips.ts:475`) — unless the owner holds a *valid current* pin, which still
+  wins. A poisoned `amoji.pokeVoice.v1`/`v2` value (`CMA00354`, a catalog-only extra, garbage) is
+  deleted. A 4-sentence reply cut during sentence 2 re-speaks **3 then 4 only**; cut during
+  sentence 4 speaks nothing and idles. Rail chips still play on every tap, poke motion still fires
+  on every poke, and the 1-in-5 cadence with the 20 s reset is untouched.
+- **Tests:** new `apps/web/tests/speech-sentences.test.ts` (6), `apps/web/tests/poke-speech-resume.test.ts`
+  (3: 4-sentence 2→3 with exact trace, last-sentence idle, one-job-per-sentence),
+  `apps/web/tests/poke-voice-stale-pin.test.ts` (6: poisoned v1/v2 storage, female/male fail-closed
+  to chip 2, storage purged, every resolvable code inside `POKE_REACTION_SFX`, no `CMA00354`).
+  Updated to the new contract: `poke-voice-picker.test.tsx` (14), `poke-talk-priority.test.ts` (7),
+  `poke-overlay-fallback.test.ts` (4), `poke-speech-idle-gate.test.ts` (10),
+  `voice-sequence-sink.test.ts` (8), `voice-one-utterance-one-voice.test.ts` (7).
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on the landing branch =
+  **526 files, 4271 passed, 3 skipped, 1 failed** — the only failure was the known
+  `tests/ambient-no-hum.test.ts` parallel-load flake, which passes **10/10** when run alone; an
+  earlier run of the same tree passed **526 files, 4272 passed, 3 skipped**, exit 0;
+  `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision bumped to
+  **`r2026-12-08.381`** in all three stamps.
+- **Ship state:** merged (`--no-ff`) into `cursor/round2-badge-poke-0340-0eac`, branched from
+  `origin/main` `e86296a5`; `gh` is unauthenticated, so no PR/merge/Pages run from this machine.
+  The owner's own browser may still hold the v1 key until this build runs once — the first
+  poke after loading `.380`+ deletes it. If he still hears the old take, a one-time
+  `localStorage.removeItem('amoji.pokeVoice.v1')` + `localStorage.removeItem('amoji.pokeVoice.v2')`
+  (or clearing site data) removes it immediately.
+- **Remains:** owner phone check — body-poke a female and a male character and confirm the chip 2
+  `oh` take; let a multi-sentence reply play, poke during sentence 2, and confirm it continues at
+  sentence 3 (sentence 1 and 2 not repeated); poke during the last sentence and confirm silence
+  afterwards. **Merged is not done** until a `ROW: J-061 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
+
+### J-062 — The build stamp sits at the middle top of the chat room
+
+- **Opened:** 2026-12-08
+- **Owner:** "Please show the app version at chat room as well" (quoted verbatim); placement
+  choice **`Middle top`**, size choice **`tiny`**.
+- **Status:** shipped, awaiting phone
+- **Changed:** **Task A** — `apps/web/components/ChatPanel.tsx` keeps exactly one
+  `LiveRevisionBadge` mount and moves it to the panel root as
+  `absolute top-2 left-1/2 -translate-x-1/2 z-20`, with
+  `paddingTop: env(safe-area-inset-top)` and `text-[11px] text-white/35 font-mono`. It is outside
+  the history scrim and BOTH rail scroll columns, and unconditional (not gated on
+  `busy`/`speakingNow`/`listening`), so it reads at any moment and cannot scroll away.
+  **Task B** — merged `origin/cursor/poke-voice-resume-0340-0eac` (`bc791b2b`) with the v2 pin
+  winning (see `J-061`), renumbered that branch's duplicate `J-052` row to `J-061`, and kept every
+  row contiguous. Revision `.380` → **`r2026-12-08.381`** in all three stamps.
+- **Evidence:** `npx tsc --noEmit` = exit 0; `npm test -- --run` = **526 files, 4271 passed,
+  3 skipped, 1 failed** where the sole failure is the known `tests/ambient-no-hum.test.ts`
+  parallel-load flake (isolated re-run: **10/10 passed**, exit 0); an earlier run of the same tree
+  was **526 files, 4272 passed, 3 skipped**, exit 0; `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`.
+  `tests/live-revision-badge.test.ts` asserts the top-centre wrapper, safe-area padding, the
+  11 px/mono/white-35 treatment, exactly one mount, and the rail-column clearance;
+  `tests/owner-job-ledger.test.ts` passes with no duplicate or gap.
+- **Remains:** owner phone check — open the chat room on iPhone Safari and confirm the build
+  string is readable at the **middle top** under the notch, does not cover a header control, and
+  stays put while scrolling the left/right rails. **Merged is not done** until a
+  `ROW: J-062 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-063 — The poke-voice pin is v2, stale keys die on sight, a poke resumes mid-reply
+
+- **Opened:** 2026-12-08
+- **Status:** shipped, awaiting phone
+- **Owner:** "the poke voice still using the old poke voice, and when the poke voice ended , the
+  phase restart from beginning, please either start from the point the phase got stopped, or end
+  the old phase and idle again" (quoted verbatim). This row is the **landing and proof** record for
+  the fix whose content row is `J-061`; `J-061` is left byte-for-byte as its author wrote it.
+- **What was wrong:** the pin was read from `amoji.pokeVoice.v1` and any code still present in the
+  options list was reused, so a pin written for the pre-renumber rail kept answering the body;
+  `speak()` also queued a whole reply as one job, so a resumed line restarted at sentence 1.
+- **Changed:** `apps/web/lib/poke-voice-picker.ts:286` spells the live key out as
+  `POKE_VOICE_KEY_V2 = 'amoji.pokeVoice.v2'` and `:290` makes `POKE_VOICE_KEY` that value; `:296`
+  lists `['amoji.pokeVoice.v1']` in `POKE_VOICE_LEGACY_KEYS`, which `:309–311` deletes on every
+  read and write. `:356–357` and `:377` reject anything that is not a current numbered-rail take
+  (`isRailPokeVoiceCode`) and drop it from storage. With no valid pin the body answers chip 2 —
+  female `CMA00480`, male `CMA00560`. `apps/web/lib/speech-sentences.ts` + `apps/web/lib/voice.ts`
+  (`splitSpeechSentences` at `:2064`) queue one job per sentence, so a poke resumes at the next
+  unspoken sentence and a cut on the last sentence idles silently.
+- **Tests:** `poke-voice-stale-pin.test.ts` (6), `poke-speech-resume.test.ts` (3),
+  `speech-sentences.test.ts` (6), `poke-voice-picker.test.tsx` (14), `poke-talk-priority.test.ts`
+  (7), `poke-overlay-fallback.test.ts` (4), `poke-speech-idle-gate.test.ts` (10),
+  `voice-sequence-sink.test.ts` (8), `voice-one-utterance-one-voice.test.ts` (7) — all green in the
+  full run below.
+- **Evidence:** `npx tsc --noEmit` = exit 0; `npm test -- --run` = **526 files, 4271 passed, 3
+  skipped**, the only failure being the documented `tests/ambient-no-hum.test.ts` parallel-load
+  flake (**10/10** alone); `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths
+  present, no risky node_modules junctions`. Ship revision **`r2026-12-08.381`**.
+- **Remains:** owner phone check — body-poke a female and a male character and confirm chip 2's
+  `oh` take; let a multi-sentence reply play, poke during sentence 2, and confirm it continues at
+  sentence 3. **Merged is not done** until `ROW: J-063 … DEVICE: …` exists in
+  `docs/PHONE_SMOKE.md`.
+
+---
+
+### J-064 — The two Cantonese female buttons cannot render as one voice any more
+
+- **Opened:** 2026-12-08
+- **Status:** shipped, awaiting phone
+- **Owner:** "two cantonese female voice button , but they sound the same to me.   but I heard that
+  two voice are very different while you are testing inside cursor broswer.  but two voice sound the
+  same in safari and chrome" (quoted verbatim). The earlier decision still stands — "Keep both if
+  they are different" — so **no button was deleted and no speaker was removed.**
+- **What was already true:** the relay was never the problem. Identical SSML POSTed to
+  `https://amoji-voice.monmonmars.workers.dev/` answers `zh-HK-HiuMaanNeural` 27 216 B and
+  `zh-HK-HiuGaaiNeural` 32 544 B with different sha256. The collapse was client-side.
+- **Where they converged (the exact seam):** `apps/web/lib/voice.ts` `pickVoice()` — the
+  `VOICE_MATRIX` tail returned `{ voice: matrixHit, pitch: c.basePitch, rate: c.baseRate }` (now
+  `voice.ts:1278–1284`). `VOICE_MATRIX` holds **one** `yue` female row per character, so both
+  buttons left `pickVoice()` with the identical voice *and* the identical pair; with no matching
+  installed voice the generic female base `1.16 / 1.02` (`voice.ts:1237`) produced the same pair.
+  On Safari/Chrome with one installed Cantonese voice (Sin-ji) both buttons therefore rendered the
+  same speaker at the same pitch and rate. Second half of the seam: `playVoiceGreeting()` started
+  the single shared `tl=yue` MP3 synchronously inside the tap (`voice.ts:2973`), so HiuMaan's
+  Google woman claimed the speaker before the neural id could answer, while HiuGaai's only tier was
+  the relay.
+- **Changed:** three edits, no speaker removed. **(1) The relay wins:** for the shared-speaker pair
+  (`gttsSpeakerIsShared` — `tl=yue` and `tl=yue-HK` are one MP3) the greeting and the Settings
+  preview no longer start the MP3 tier inside the gesture (`voice.ts:2774`, `voice.ts:3347`,
+  `voice.ts:2973`, `voice.ts:3504`): Edge is asked first and the shared clip is only HiuMaan's
+  fallback, started by `runSynthAudition` after Edge fails, so a relay-less browser still hears her
+  on her own speaker. The chat chain prefers Edge for the same pair (`voice.ts:2209–2222`,
+  `voice.ts:2342–2355`). **(2) The device-independent guarantee:** new
+  `apps/web/lib/voice-speaker-prosody.ts:42–46` gives the pair a **prosody floor**
+  (`zh-HK-HiuMaanNeural` `0.98 / 0.94`, `zh-HK-HiuGaaiNeural` `1.18 / 1.10`), applied in
+  `pickVoice()` (`voice.ts:1236–1240`, `voice.ts:1278–1284`) and outranking every character and
+  matrix base. Both pairs sit inside `clampBrowserProsody()`'s window (`0.9–1.18` pitch,
+  `0.92–1.12` rate), so the clamp cannot erase them: on a one-Cantonese-voice device the shared OS
+  voice is rendered **lower and calmer for HiuMaan, higher and brighter for HiuGaai**. **(3) Never
+  silent:** the `neuralOnly` fail-closed paths now speak with that floor instead of going quiet
+  (`voice.ts:2427`, `voice.ts:2883`, `voice.ts:2927`, `voice.ts:3461`); only the two floored
+  Cantonese women get this, every other shared-speaker choice still fails closed and says so.
+- **Tests:** new `apps/web/tests/yue-female-two-speakers-distinct.test.ts` (7) asserts the two
+  buttons resolve to different neural ids, different pitch/rate tuples inside the clamp window,
+  different renderings on a one-voice device, that neither can fall through to the other's default,
+  and that a dead relay leaves **both** audible and different. Updated to the relay-first contract:
+  `voice-neural-only-chain.test.ts` (6), `voice-relay-male-seeds.test.ts` (14),
+  `voice-cantonese-female-distinct.test.ts` (7), `voice-audio-fingerprints.test.ts` (12). Because
+  the poke-v2 merge made `POKE_VOICE_OPTIONS` rail takes only, `docs/RAIL_NUMBERS.md` was
+  regenerated (V17–V19 were catalog-only extras) and `rail-numbers.test.ts` now pins that contract.
+- **Evidence:** `npx tsc --noEmit` = exit 0; `npm test -- --run` = **526 files, 4271 passed, 3
+  skipped**, only the documented `ambient-no-hum` flake (**10/10** alone);
+  `node scripts/check-repo-hygiene.mjs` = ok. Revision **`r2026-12-08.381`** in `lib/revision.ts`,
+  `public/revision.txt` and `public/sw.js` `CACHE`.
+- **Remains:** owner phone check — open the voice board on iPhone Safari and on Android/desktop
+  Chrome, tap the two Cantonese female buttons back-to-back, and confirm two different women
+  (lower/calmer vs higher/brighter) even with the relay blocked. **Merged is not done** until
+  `ROW: J-064 … DEVICE: …` exists in `docs/PHONE_SMOKE.md`.
+
+---
+
 | Date (HKT) | Change |
 |------------|--------|
 | 2026-12-05 | Ledger created with 18 seed rows and the status key, from the owner transcript, `PROJECT_STATUS.md`, `PHONE_SMOKE.md`, `AGENTS.md`, and the working tree. |
@@ -2533,3 +2718,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | Appended `J-060` (static `/doctor/` self-diagnosis page). One 960-line HTML file, no build step: environment dump, live `revision.txt` vs `?rev=` mismatch check, gesture-created MP3, MediaRecorder record-and-playback, getUserMedia level meter, copy-all. It changes no product path; it exists so the next iPhone report names the failing layer. |
 | 2026-12-08 | **Ship round: the eight unmerged branches integrated in ONE merge at `r2026-12-07.380`, but `main` is protected so this round is NOT live yet.** Root cause of "nothing changed": live is `r2026-12-07.379` and contained none of the iOS work, so every phone retest was the old build. Integrated `no-stale-cache` (`J-052`), `stale-prefs` (`J-053`), `ios-audio` (`J-054`), `music-rail-audio` (`J-055`, local-only branch, never pushed), `idle-roles-rails` (`J-056`), `voice-dedupe` (`J-057`), `zh-voice-xiaoyi` (`J-058`), `shy-hand-drag` (`J-059`) and `ios-doctor` (`J-060`); the three-way `J-052` collision was resolved into this contiguous run with no gap and no duplicate, and every pre-existing row was left byte-for-byte. Branch `cursor/ship-round-0340-0eac` is pushed (`ec3d138e`) and its `ci` run concluded **success**; `git push origin HEAD:refs/heads/main` is rejected with **GH006 "Changes must be made through a pull request"** and `gh` is unauthenticated, so a pull request is the only route and live stays `.379` until it is merged. The voice worker WAS redeployed as a strict superset (every existing TTS route kept) so `POST /stt` answers with Workers AI Whisper — verified from this machine: TTS 200 `audio/mpeg`, and `/stt` on a spoken mp3 returned the exact transcript. **Merged is not done:** no iPhone here, so the mic path and the TTS element are still owner-phone rows. |
 | 2026-12-08 | **Same round, owner addition 09:47: "Please show the app version at chat room as well."** `LiveRevisionBadge` now also mounts inside `components/ChatPanel.tsx`, `absolute bottom-0 right-0` in the composer band (under the send button, in the 18 px strip the 44 px input/send leave free), so the chip takes **no** layout height and sits outside both rail scroll columns — scrolling the idle/poke chips cannot carry it away. It is not gated on `busy`/`speakingNow`/`listening`, so it reads at any moment in the room; the mini-game and star-scene takeovers still replace the whole room, so it is absent there. Quiet: 10 px `white/35` chip on the composer's own `black/30` plate (the gate chip is 11 px), tap still copies the build string. No new `J-` row and no extra revision bump — it ships under this round's single `.380`. `tests/live-revision-badge.test.ts` now renders the chip and asserts the exact `APP_REVISION`, the mount, the unconditional placement, and that the composer band clears both rail columns at five phone sizes. |
+| 2026-12-07 | Appended `J-061` (old poke voice still heard; spoken phase restarts; renumbered from the branch's `J-052` because main's ship round already claimed `J-052`). Versioned the pin to `amoji.pokeVoice.v2` and delete v1 on sight; a non-rail/stale v2 value is removed from storage and fails closed to chip 2 (`CMA00480`/`CMA00560`). `speak()` now queues one job per sentence, so a poke drops the audible sentence and resumes at the next unspoken one; a cut on the last sentence idles silently. `lastSpeechResumeTrace()` pins the indices. No pre-existing row was edited. |
+| 2026-12-08 | Appended `J-062` (owner picked **`Middle top`** / **`tiny`** for the chat-room build stamp): moved the single `LiveRevisionBadge` mount from the composer's bottom-right corner to `absolute top-2 left-1/2 -translate-x-1/2 z-20` on the panel root, with `env(safe-area-inset-top)` padding and an 11 px mono white/35 chip. Also landed the missed poke-voice v2 branch (`bc791b2b`) in the same round; its duplicate `J-052` row became `J-061`. Revision `.380` → `.381` in all three stamps. No pre-existing row was edited. |
+| 2026-12-08 | Appended `J-063` (proof that the poke-voice v2 pin landed: `amoji.pokeVoice.v2` is written in full, `amoji.pokeVoice.v1` is deleted on sight, only numbered-rail take codes are accepted, an invalid pin fails closed to chip 2 `CMA00480`/`CMA00560`, and a reply is one job per sentence so a poke resumes at the next one). Content row is `J-061`, left untouched. `J-062` was already taken by the chat-stamp row, so this round continues at `J-063`. |
+| 2026-12-08 | Appended `J-064` (the two Cantonese female buttons sound the same on real Safari/Chrome). The relay was never the fault — the collapse was `pickVoice()`'s single `yue` matrix row handing both buttons the same voice/pitch/rate, plus the greeting starting the one shared `tl=yue` MP3 first. The relay now leads for that pair and the shared clip is only HiuMaan's fallback; a new device-voice **prosody floor** (`0.98/0.94` vs `1.18/1.10`, inside the clamp window) guarantees two different renderings on a one-Cantonese-voice device, and the `neuralOnly` fail-closed paths speak with that floor instead of going silent. Neither button was deleted. Renumbered from the planned `J-062`/`J-063` after the chat-stamp row claimed `J-062` concurrently. |

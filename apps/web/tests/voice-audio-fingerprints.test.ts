@@ -225,13 +225,22 @@ describe('rule 3 in the chain: no second button may borrow a speaker', () => {
     const voice = fs.readFileSync(path.join(here, '../lib/voice.ts'), 'utf8');
     expect(voice).toContain('buttonCannotUseGtts');
     // The greeting (select board) and the preview both gate the MP3 start.
-    expect(voice.match(/if \(!relayMale && !neuralOnly\) void speakGtts/g)?.length).toBe(1);
-    expect(voice).toContain('relayMale || neuralOnly ? Promise.resolve()');
-    // And the chat chain asks for the neural-only order rather than preferEdge.
+    // `neuralFirst` (2026-12-08) also keeps the shared-speaker pair from
+    // racing the Google woman against their two real neural ids.
+    expect(voice.match(/if \(!relayMale && !neuralOnly && !neuralFirst\) void speakGtts/g)?.length).toBe(1);
+    expect(voice).toContain('relayMale || neuralOnly || neuralFirst ? Promise.resolve()');
+    // And the chat chain asks for the neural-first order for the shared pair
+    // (Edge leads) and for the neural-only order for HiuGaai.
     expect(voice.match(/neuralOnly: neuralOnlyChoice/g)?.length).toBe(2);
+    expect(voice.match(/preferEdge: neuralFirstChoice/g)?.length).toBe(2);
     expect(voice).not.toContain('preferEdge: preferNeuralFirst');
-    // No tier may "salvage" a neural-only button with gTTS or the device voice.
-    expect(voice.match(/if \(neuralOnly\) \{/g)?.length).toBe(3);
+    // No tier may "salvage" a neural-only button with gTTS. The greeting and
+    // preview device hops now allow the device voice ONLY through the
+    // Cantonese prosody floor (checked below); every other choice still fails
+    // closed, and no `if (neuralOnly) {` remains unconditional in them.
+    expect(voice.match(/if \(neuralOnly\) \{/g)?.length).toBe(2);
+    expect(voice).toContain('if (neuralOnly && !synthProsodyForChoice');
+    expect(voice).toContain('synthProsodyForChoice(locale, choiceId)');
   });
 });
 
