@@ -2891,6 +2891,23 @@ export default function ChatPanel({
 
   return (
     <div className="pointer-events-auto relative mx-auto flex w-full max-w-2xl flex-col items-center gap-1.5 px-4 pb-4">
+      {/* Owner 2026-12-08: "Please show the app version at chat room as well",
+          placement "Middle top", size "tiny". Pinned to the panel root (not the
+          history scrim, not either rail column), so scrolling the log or the
+          idle/poke chips can never carry it away. Safe-area top padding keeps
+          it clear of the iPhone notch / dynamic island. Tap copies the build
+          string (LiveRevisionBadge owns that). */}
+      <div
+        data-testid="chat-room-revision"
+        className="pointer-events-none absolute left-1/2 top-2 z-20 flex -translate-x-1/2 justify-center"
+        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+      >
+        <LiveRevisionBadge
+          id="amoji-chat-revision"
+          className="pointer-events-auto rounded-full bg-black/30 px-1 font-mono text-[11px] leading-none text-white/35 [&>button]:text-[11px]"
+          lang={lang}
+        />
+      </div>
       {/* boxless history — fully opaque messages; only the on-screen height
           fades (bottom line 100%, each line a step dimmer). Scrolling an
           old line DOWN into the bright zone makes it crisp and readable. */}
@@ -3503,26 +3520,6 @@ export default function ChatPanel({
         >
           ➤
         </button>
-        {/* Owner 2026-12-08 09:47: "Please show the app version at chat room as
-            well". The build stamp lives in the composer band, pinned to its
-            bottom-right corner — just under the send button, in the 18 px strip
-            the 44 px input/send leave free inside this 80 px row. It is
-            `absolute`, so it takes no height from the band (the band must stay
-            inside `CHAT_RAIL_METRICS.bottomClearPx`, and the rails keep their
-            own scroll columns). Not inside the history scrim, not inside either
-            rail column: it cannot be scrolled away with the log or the chips.
-            Quieter than the gate chip (`text-[11px] text-white/35`): 10 px,
-            white/30. Tap = copy the build string (LiveRevisionBadge owns that). */}
-        <div
-          data-testid="chat-room-revision"
-          className="pointer-events-none absolute bottom-0 right-0 flex justify-end"
-        >
-          <LiveRevisionBadge
-            id="amoji-chat-revision"
-            className="pointer-events-auto rounded-full bg-black/30 px-0.5 text-[10px] leading-none text-white/35"
-            lang={lang}
-          />
-        </div>
       </div>
       </div>
       {crisisPopup && (

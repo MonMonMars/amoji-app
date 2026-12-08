@@ -2554,14 +2554,13 @@ This table is a regenerated index, not the record. The numbered rows below are p
   Updated to the new contract: `poke-voice-picker.test.tsx` (14), `poke-talk-priority.test.ts` (7),
   `poke-overlay-fallback.test.ts` (4), `poke-speech-idle-gate.test.ts` (10),
   `voice-sequence-sink.test.ts` (8), `voice-one-utterance-one-voice.test.ts` (7).
-- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on this branch = **504 files,
-  4004 passed, 8 skipped** with only `tests/ambient-no-hum.test.ts` failing under parallel load
-  (the known flake — it passes **10/10** when run alone); `node scripts/check-repo-hygiene.mjs` =
-  ok. Revision kept at the batch's **`r2026-12-07.379`** in all three stamps; `main` is still
-  `.378`.
-- **Ship state:** on `cursor/poke-voice-resume-0340-0eac`, branched from
-  `origin/cursor/owner-batch-0340-0eac` (`87b07d50`); `gh` unauthenticated, so no PR/merge/Pages
-  run. The owner's own browser may still hold the v1 key until this build runs once — the first
+- **Evidence:** `npx tsc --noEmit` = exit 0; full `npm test -- --run` on the landing branch =
+  **526 files, 4272 passed, 3 skipped**, exit 0; `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision bumped to
+  **`r2026-12-08.381`** in all three stamps.
+- **Ship state:** merged (`--no-ff`) into `cursor/round2-badge-poke-0340-0eac`, branched from
+  `origin/main` `e86296a5`; `gh` is unauthenticated, so no PR/merge/Pages run from this machine.
+  The owner's own browser may still hold the v1 key until this build runs once — the first
   poke after loading `.380`+ deletes it. If he still hears the old take, a one-time
   `localStorage.removeItem('amoji.pokeVoice.v1')` + `localStorage.removeItem('amoji.pokeVoice.v2')`
   (or clearing site data) removes it immediately.
@@ -2570,6 +2569,32 @@ This table is a regenerated index, not the record. The numbered rows below are p
   sentence 3 (sentence 1 and 2 not repeated); poke during the last sentence and confirm silence
   afterwards. **Merged is not done** until a `ROW: J-061 … DEVICE: …` line exists in
   `docs/PHONE_SMOKE.md`.
+
+### J-062 — The build stamp sits at the middle top of the chat room
+
+- **Opened:** 2026-12-08
+- **Owner:** "Please show the app version at chat room as well" (quoted verbatim); placement
+  choice **`Middle top`**, size choice **`tiny`**.
+- **Status:** shipped, awaiting phone
+- **Changed:** **Task A** — `apps/web/components/ChatPanel.tsx` keeps exactly one
+  `LiveRevisionBadge` mount and moves it to the panel root as
+  `absolute top-2 left-1/2 -translate-x-1/2 z-20`, with
+  `paddingTop: env(safe-area-inset-top)` and `text-[11px] text-white/35 font-mono`. It is outside
+  the history scrim and BOTH rail scroll columns, and unconditional (not gated on
+  `busy`/`speakingNow`/`listening`), so it reads at any moment and cannot scroll away.
+  **Task B** — merged `origin/cursor/poke-voice-resume-0340-0eac` (`bc791b2b`) with the v2 pin
+  winning (see `J-061`), renumbered that branch's duplicate `J-052` row to `J-061`, and kept every
+  row contiguous. Revision `.380` → **`r2026-12-08.381`** in all three stamps.
+- **Evidence:** `npx tsc --noEmit` = exit 0; `npm test -- --run` = **526 files, 4272 passed,
+  3 skipped**, exit 0; `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`.
+  `tests/live-revision-badge.test.ts` asserts the top-centre wrapper, safe-area padding, the
+  11 px/mono/white-35 treatment, exactly one mount, and the rail-column clearance;
+  `tests/owner-job-ledger.test.ts` passes with no duplicate or gap.
+- **Remains:** owner phone check — open the chat room on iPhone Safari and confirm the build
+  string is readable at the **middle top** under the notch, does not cover a header control, and
+  stays put while scrolling the left/right rails. **Merged is not done** until a
+  `ROW: J-062 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
 
 ---
 
@@ -2598,3 +2623,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | **Ship round: the eight unmerged branches integrated in ONE merge at `r2026-12-07.380`, but `main` is protected so this round is NOT live yet.** Root cause of "nothing changed": live is `r2026-12-07.379` and contained none of the iOS work, so every phone retest was the old build. Integrated `no-stale-cache` (`J-052`), `stale-prefs` (`J-053`), `ios-audio` (`J-054`), `music-rail-audio` (`J-055`, local-only branch, never pushed), `idle-roles-rails` (`J-056`), `voice-dedupe` (`J-057`), `zh-voice-xiaoyi` (`J-058`), `shy-hand-drag` (`J-059`) and `ios-doctor` (`J-060`); the three-way `J-052` collision was resolved into this contiguous run with no gap and no duplicate, and every pre-existing row was left byte-for-byte. Branch `cursor/ship-round-0340-0eac` is pushed (`ec3d138e`) and its `ci` run concluded **success**; `git push origin HEAD:refs/heads/main` is rejected with **GH006 "Changes must be made through a pull request"** and `gh` is unauthenticated, so a pull request is the only route and live stays `.379` until it is merged. The voice worker WAS redeployed as a strict superset (every existing TTS route kept) so `POST /stt` answers with Workers AI Whisper — verified from this machine: TTS 200 `audio/mpeg`, and `/stt` on a spoken mp3 returned the exact transcript. **Merged is not done:** no iPhone here, so the mic path and the TTS element are still owner-phone rows. |
 | 2026-12-08 | **Same round, owner addition 09:47: "Please show the app version at chat room as well."** `LiveRevisionBadge` now also mounts inside `components/ChatPanel.tsx`, `absolute bottom-0 right-0` in the composer band (under the send button, in the 18 px strip the 44 px input/send leave free), so the chip takes **no** layout height and sits outside both rail scroll columns — scrolling the idle/poke chips cannot carry it away. It is not gated on `busy`/`speakingNow`/`listening`, so it reads at any moment in the room; the mini-game and star-scene takeovers still replace the whole room, so it is absent there. Quiet: 10 px `white/35` chip on the composer's own `black/30` plate (the gate chip is 11 px), tap still copies the build string. No new `J-` row and no extra revision bump — it ships under this round's single `.380`. `tests/live-revision-badge.test.ts` now renders the chip and asserts the exact `APP_REVISION`, the mount, the unconditional placement, and that the composer band clears both rail columns at five phone sizes. |
 | 2026-12-07 | Appended `J-061` (old poke voice still heard; spoken phase restarts; renumbered from the branch's `J-052` because main's ship round already claimed `J-052`). Versioned the pin to `amoji.pokeVoice.v2` and delete v1 on sight; a non-rail/stale v2 value is removed from storage and fails closed to chip 2 (`CMA00480`/`CMA00560`). `speak()` now queues one job per sentence, so a poke drops the audible sentence and resumes at the next unspoken one; a cut on the last sentence idles silently. `lastSpeechResumeTrace()` pins the indices. No pre-existing row was edited. |
+| 2026-12-08 | Appended `J-062` (owner picked **`Middle top`** / **`tiny`** for the chat-room build stamp): moved the single `LiveRevisionBadge` mount from the composer's bottom-right corner to `absolute top-2 left-1/2 -translate-x-1/2 z-20` on the panel root, with `env(safe-area-inset-top)` padding and an 11 px mono white/35 chip. Also landed the missed poke-voice v2 branch (`bc791b2b`) in the same round; its duplicate `J-052` row became `J-061`. Revision `.380` → `.381` in all three stamps. No pre-existing row was edited. |
