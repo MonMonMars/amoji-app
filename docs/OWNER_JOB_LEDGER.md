@@ -3079,7 +3079,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-068 — A content ask (joke / dance / song / story / fact / question) must never answer with a presence line
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "講個笑話嚟聽下 / Fashion Swimsuit 2 / 聽到喇 / 我陪住你" (quoted verbatim). `Fashion Swimsuit 2`
   is simply the cast character he was chatting with (from his own `lib/characters-want.ts` /
   `want-roster.json`) — correct, and deliberately not touched by this row.
@@ -3097,7 +3097,8 @@ This table is a regenerated index, not the record. The numbered rows below are p
   `performance` (`joke` / `dance` / `sing` / `story`), `information` (`weather` / `news` / `time`) or
   `question`, and reuses `detectMove()` (`moves.ts`), `userWantsStory()` (`story-reply.ts`) and the
   existing `JOKE_ASK_RE` / `WEATHER_ASK_RE` / `NEWS_ASK_RE` (now exported from `reply-mode.ts`).
-  New `apps/web/lib/joke-bank.ts` — three kid-safe jokes in each of yue / zh / ja / en. New
+  New `apps/web/lib/joke-bank.ts` — the kid-safe joke bank in each of yue / zh / ja / en (three at
+  first; **50 per language** as of the 2026-12-08 follow-up below). New
   `apps/web/lib/fallback-lines.ts` — honest localised "cannot reach the live data / let me think"
   line for weather, news and a direct question. `apps/web/lib/client-chat.ts` —
   `localFallbackReply()` now serves a real local joke, the existing dance line, a real ditty from
@@ -3105,6 +3106,19 @@ This table is a regenerated index, not the record. The numbered rows below are p
   `FALLBACK_BANKS` (still exported for the guard test). `apps/web/lib/story-reply.ts` adds the
   Japanese story ask; `apps/web/lib/reply-mode.ts` exports the ask regexes and widens
   `JOKE_ASK_RE` to bare `笑話` / `joke` asks. New `apps/web/tests/fallback-intent.test.ts` (62 tests).
+  Owner 2026-12-08 follow-up — **"Add to 50 and never repeat"**: the bank is now **50 per language**
+  (yue 50 / zh 50 / ja 50 / en 50; zero duplicate strings inside a language; no presence lines) and a
+  new `apps/web/lib/joke-deck.ts` serves them from a shuffled deck instead of a random pick. One pass
+  is a Fisher–Yates permutation of all 50 indices; when it empties it reshuffles, and if the new first
+  index equals the previous pass's last it is swapped, so the pass boundary never repeats. The deck
+  persists per language under `amoji.jokeDeck.v1.<lang>` with its PRNG state; a missing, old-version,
+  wrong-size, duplicate-index or non-JSON value is discarded and rebuilt, never thrown. `client-chat.ts`
+  draws through `nextLocalJoke()`; `FALLBACK_BANKS` stays gated to `kind: 'none'`. New
+  `apps/web/tests/joke-deck.test.ts` (25 tests) covers one-pass coverage, 20 simulated boundaries,
+  reload persistence, corrupt/stale recovery and bank shape; `fallback-intent.test.ts` now asserts the
+  50-per-language count and string uniqueness. The owner explicitly approved keeping the Japanese
+  homophone-style riddles (はし = 橋／箸／端) beside the narrative setup→punchline ones, so no joke in
+  the bank was rewritten. Ships in `r2026-12-08.385`.
 - **Actual jokes added (one per language, quoted):**
   - yue: 「點解啲蛋唔敢講笑話？因為佢哋驚自己會爆笑。」
   - zh: 「为什么鸡蛋不敢讲笑话？因为它们怕自己会笑破肚皮。」
@@ -3117,10 +3131,17 @@ This table is a regenerated index, not the record. The numbered rows below are p
   **10 files, 128 passed, 1 skipped**; full `npm test -- --run` = **501 files passed, 1 failed
   (`tests/ambient-no-hum.test.ts`, the known parallel-load flake), 4051 passed, 8 skipped** — the
   flaky file alone with `--maxWorkers=1` = **10/10 passed**; `node scripts/check-repo-hygiene.mjs` =
-  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision
-  **`r2026-12-07.379`** in all three stamps (batch not deployed; `origin/main` is `.378`).
-- **Ship state:** branch `cursor/joke-fallback-0340-0eac` from
-  `origin/cursor/owner-batch-0340-0eac` (`87b07d50`); not merged, `gh` unauthenticated.
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision in all three
+  stamps (**`lib/revision.ts`** `APP_REVISION`, **`public/revision.txt`**, **`public/sw.js`** `CACHE`)
+  **`r2026-12-08.385`** — identical strings. Rebased onto `origin/main` `4846f837` (`r2026-12-08.384`,
+  which already carried the mic capture-ladder and the background-sound restore): `npx tsc --noEmit` =
+  **exit 0**; full `npm test -- --run` = **536 files, 4409 passed, 8 skipped, 0 failed**;
+  `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules
+  junctions`. The earlier figures in this bullet are the pre-rebase worktree run and are kept as-is.
+- **Ship state:** branch `cursor/joke-fallback-0340-0eac`, authored on
+  `origin/cursor/owner-batch-0340-0eac` (`87b07d50`), rebased onto `origin/main` @ `4846f837`
+  (`r2026-12-08.384`) and shipping as **`.385`** / **`J-068`** (authored as `J-052`). `main` is
+  protected, so this ships by pull request; live lags Pages by minutes.
 - **Remains:** owner phone check — ask 講個笑話 and confirm a real joke (setup → punchline) is spoken
   instead of `聽到喇` / `我陪住你`; ask weather, news, the time and a direct question and confirm no
   presence line; `我好唔開心` / `hello` must still get the warm presence line. **Merged is not done**

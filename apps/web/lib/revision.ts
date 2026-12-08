@@ -1524,6 +1524,18 @@
 //   passing `{}` — an options object with no mimeType was never load-bearing.
 //   Failure lines now carry the track state and session type
 //   (`DeadStream · track:ended,muted=true · session:play-and-record`).
+// · Owner 2026-12-08, "Add to 50 and never repeat" (J-068, jokes): the local
+//   fallback joke bank is now 50 kid-safe jokes in each of yue / zh / ja / en
+//   (zero duplicate strings inside a language) and they are served from a
+//   persistent shuffled deck instead of a length hash. One pass is a
+//   Fisher-Yates permutation of all 50 indices; when it empties it reshuffles,
+//   and if the new first pick equals the previous pass's last it is swapped, so
+//   a pass boundary never repeats. The deck lives in
+//   `amoji.jokeDeck.v1.<lang>` with its PRNG state, and a missing, old-version,
+//   wrong-size, duplicate-index or non-JSON value is discarded and rebuilt,
+//   never thrown. The Japanese homophone riddles (はし = 橋／箸／端) stay in
+//   beside the setup-to-punchline ones by the owner's explicit decision, so
+//   nothing in the bank was rewritten.
 export const APP_REVISION = 'r2026-12-08.385';
 
 /** app identity, rendered on the splash screen and status plate */

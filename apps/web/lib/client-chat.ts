@@ -76,7 +76,7 @@ import { analyzeText } from '@amoji/emotion-core';
 import { danceReplyLine } from './dance-reply';
 import { expectsConcreteAnswer } from './fallback-intent';
 import { concreteWaitLine } from './fallback-lines';
-import { pickLocalJoke } from './joke-bank';
+import { nextLocalJoke } from './joke-deck';
 import { pickSong } from './songs';
 import { formatTaleForSpeech, talesForLength } from './classic-fairy-tales';
 import { spokenWorldClock } from './world-clock';
@@ -789,7 +789,9 @@ export function localFallbackReply(lastUser: string, lang?: string): ClientChatR
     switch (intent.performance) {
       case 'joke':
         return {
-          reply: pickLocalJoke(L, seed),
+          // Shuffled deck, not a random pick: the owner must never hear the
+          // same joke twice until the whole bank has been told (2026-12-08).
+          reply: nextLocalJoke(L),
           emotionHints: { ...hints, joy: Math.max(hints.joy ?? 0, 0.72) },
         };
       // Owner 2026-12-07: 跳隻舞 must never answer 我喺度㗎 / 慢慢嚟.

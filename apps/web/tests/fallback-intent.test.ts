@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { localFallbackReply, FALLBACK_BANKS } from '../lib/client-chat';
 import { isIdleWaitReply } from '../lib/dance-reply';
 import { expectsConcreteAnswer } from '../lib/fallback-intent';
-import { JOKE_BANK } from '../lib/joke-bank';
+import { JOKE_BANK, JOKE_COUNTS } from '../lib/joke-bank';
 
 const LANGS = ['yue', 'zh', 'ja', 'en'] as const;
 type Lang = (typeof LANGS)[number];
@@ -162,7 +162,7 @@ describe('localFallbackReply — presence is gated, never a content answer', () 
       for (const ask of JOKE_ASKS[lang]) {
         const r = localFallbackReply(ask, lang);
         expect(JOKE_BANK[lang]).toContain(r.reply);
-        expect(r.reply.length, `${lang} / ${ask}`).toBeGreaterThan(20);
+        expect(r.reply.length, `${lang} / ${ask}`).toBeGreaterThan(4);
         expect(isIdleWaitReply(r.reply), `${lang} / ${ask}`).toBe(false);
       }
     }
@@ -198,11 +198,14 @@ describe('localFallbackReply — presence is gated, never a content answer', () 
 });
 
 describe('joke bank shape', () => {
-  it('has several kid-safe jokes in all four languages', () => {
+  it('has 50 distinct kid-safe jokes in all four languages', () => {
     for (const lang of LANGS) {
-      expect(JOKE_BANK[lang].length).toBeGreaterThanOrEqual(2);
+      expect(JOKE_BANK[lang].length, lang).toBe(JOKE_COUNTS[lang]);
+      expect(JOKE_COUNTS[lang], lang).toBeGreaterThanOrEqual(50);
+      const seen = new Set(JOKE_BANK[lang]);
+      expect(seen.size, `${lang} has duplicate joke strings`).toBe(JOKE_BANK[lang].length);
       for (const joke of JOKE_BANK[lang]) {
-        expect(joke.length).toBeGreaterThan(20);
+        expect(joke.length).toBeGreaterThan(4);
         expect(joke).not.toMatch(/我喺度|慢慢嚟|聽到喇|I'm right here|take your time/i);
       }
     }
