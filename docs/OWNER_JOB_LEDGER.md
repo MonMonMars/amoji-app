@@ -3479,3 +3479,133 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | Appended `J-070` — the character vanishing on iPhone Safari. Five hypotheses ranked by code evidence: the renderer was built `antialias: true` with an **uncapped** `setPixelRatio(devicePixelRatio)` (a 3× phone allocates ~12 MB colour + ~47 MB of 4× MSAA samples), `clearAvatar()` was only `removeFromParent()` so every character switch leaked a whole VRM (`fumiriya.vrm` decodes ~108 MB of atlases), a wardrobe swap disposed materials but not their textures, and there were **zero** `webglcontextlost` listeners, so a killed context left a permanently blank stage — the owner's "she suddenly disappeared". The cast board was ruled out (2D PNG thumbs, no WebGL). New `render-budget.ts` (DPR 1.5 + no MSAA + 3 clip slots on phone-class devices only), `vrm/dispose-tree.ts` (atlases from standard, MToon and uniform slots, plus geometries/materials/skeletons), `stage-health.ts` (`preventDefault` + restore epoch, and a 3-beat frozen-frame heartbeat that catches the silent kill), `load-pool.ts` (bounded clip fan-out, Infinity on desktop) and a four-language tap-to-restore card. Desktop differs only by `min(dpr, 2)`. `tsc` exit 0, full suite **541 files / 4463 passed / 8 skipped / 0 failed** after the rebase, hygiene ok. Ships as `r2026-12-08.387` (authored as `J-069`/`.386`; main claimed both concurrently). |
 | 2026-12-08 | Appended `J-071` — the owner's 「連按那個mic 的按鈕也按不到…按鈕完全是死」 was **not** a microphone fault and **not** an overlay. Measured first on the live `.385` at four iPhone viewports: `document.elementFromPoint` over the orb's whole box returns the orb itself, and a real click fired `pointerdown→pointerup→click` and produced the room's failure notice — the tap reaches `mic()` and nothing sits on top. The dead end was the button's own bookkeeping: on the recorder path `mic()` cancelled any non-`recording` handle and returned, while only the turn's `onResult` ever cleared that ref, and a cancelled turn fires none — so one repeated press while the capture was opening wedged the ref and every later tap cancelled an already-cancelled handle before any audio code ran (which is why `J-065`/`J-066`/`J-068` never changed the report). The tap is now ONE decision table (`lib/mic-tap.ts`): a stale handle is cancelled **and cleared** and the same tap starts the user's turn; `requesting` is visible (`data-mic-state`, `aria-busy`, spinner, cool ring, new `micOpening` copy in four languages); each turn is bounded (12 s open / 45 s whole) so a capture that never settles reports `recorder · open-timeout` and releases the handle instead of pretending to be dead. `mic-recorder.ts`/`mic-engine.ts` and the canvas gestures untouched. New guards `mic-tap-dead-button` (13) + `chat-mic-not-covered` (10, keeps the overlay answer numeric via `MIC_ROW_CLEAR_PX`); two `ios-audio-wiring` contracts re-pinned from the old wedge to the new rule. `tsc` exit 0, **537 files / 4360 passed / 8 skipped / 0 failed**, hygiene ok. Ships as `r2026-12-08.388` (authored as `J-069`/`.386`; main claimed both concurrently, and `J-068`/`.385` and `J-070`/`.387` landed first). |
 | 2026-12-08 | Appended `J-072` — the iPhone gate now reached `咪高峰準備好。` + `recorder-plain · watchdog`, i.e. permission and the audio-session handover were fine and rung 1 was the rung that ran, but `MediaRecorder.start()` never entered `recording` (iOS ghost stream) and `stopAndTranscribe` returned without settling, so only the 22 s watchdog could end the turn while `captured` had already been set from the phase string. `mic-recorder.ts` now always settles (`inactive-no-data`), proves the recorder is really `recording` inside a 400 ms window (new `onCaptured`), watches the track for `track-ended`/`track-muted`, and starts with a 1 000 ms timeslice; `mic-engine.ts` derives `captured` from `onCaptured` only and suffixes the watchdog detail with the observed state (`watchdog:inactive`). New `mic-recorder-settle` (9), 8 of which fail on the old code; `tsc` exit 0, full suite 536 files / 4345 passed / 8 skipped (one documented `ambient-no-hum` flake, green alone) / 0 real failures, hygiene ok. Ships as `r2026-12-08.386`; the phone is still unverified from here. |
+| 2026-12-08 | Appended `J-073` — owner 2026-12-08: **"Seems the LLM super dumb and super slow too"**, then seven turns of 「我喺度㗎 / 慢慢嚟 / 唔使急」 and a news read that spoke 「附優惠詳情」 and a raw headline. Bug 1: those three lines were `FALLBACK_BANKS.yue` in `lib/client-chat.ts`, picked by `localFallbackReply` and substituted silently whenever the model failed — the bubble and TTS got them as her opinion — after a sequential 20 s keyed + 14 s free + 14 s spare chain (≈48 s). The bank is deleted; new `lib/reply-failure.ts` owns `brainFailureLine` / `brainFailureNote` / `classifyBrainFailure`, every failure path returns the apology with `failed` set and fires the attributed note, and `TURN_BUDGET_MS = 20_000` caps one turn via `attemptBudgetMs` (the spare lane needs ≥ 4 s left). Bug 2: `isLiveFactsOnlyTurn` returned true for news, so `ChatPanel` spoke the deterministic feed line and the model was never asked; that line was extractive and had no promo-badge rules. News now always reaches the model (weather still speaks its facts), `preferLiveReply` keeps her summary and otherwise says `newsSummaryFailedLine`, `NEWS_BADGE_RE` scrubs 「【附優惠詳情】」 out of titles and `formatNewsFactLine` out of the prompt, `isNewsPromoLine` learned coupon badges, and the recitation guard runs on every news turn in both the browser and server lanes. New `reply-quality-2026-12-08` (10); five older suites' expectations rewritten where they encoded the bugs (documented in the row, none deleted). `tsc` exit 0, full suite **536 files / 4349 passed / 8 skipped / 0 failed**, hygiene ok. Ships as `r2026-12-08.386`; the phone is still unverified from here. |
+
+### J-073 — replies collapsed into canned comfort lines, and news was read off the page
+
+- **Opened:** 2026-12-08
+- **Status:** shipped, awaiting phone
+- **Owner:** the whole exchange, **verbatim** (including the opening line):
+
+  > "Seems the LLM super dumb and super slow too"
+
+  ```
+  Q: 講你叫咩名呀
+  A: … 我喺度㗎 / 慢慢嚟 / 唔使急
+
+  Q: 聽唔聽到講嘢
+  A: 聽到呀 / 我叫Saori Kamiya Llunne / 聽得好清楚
+
+  Q: 你把聲又好似轉咗喎
+  A: 我喺度㗎 / 慢慢嚟 / 唔使急
+
+  Q: 你識得做啲咩嘢呀
+  A: 唔使急 / 我有的是時間陪你
+
+  Q: 你個頭飾頭髮係咩顏色呀
+  A: 我搵到啲資料 / 但係都係零碎嘅網頁文字 / 我唔照讀喇
+
+  Q: 咁你讀個新聞嚟聽下啦
+  A: Saori Kamiya Llunne / 附優惠詳情 / 奇趣天地分店 執笠 結業 搬遷清貨 …
+     開業8年的連鎖玩具文具店奇趣天地 Wonderland Superstore 分店於9月13日宣布即將結業
+  ```
+
+- **Two defects, one shape — text that was never an answer to the question.**
+  1. **Bug 1 — canned comfort bank as her opinion.** The three identical lines were a literal
+     array in `apps/web/lib/client-chat.ts` (`FALLBACK_BANKS.yue`:
+     `'我喺度㗎，慢慢嚟——唔使急。'`, `'聽到喇，我陪住你。'`,
+     `'唔使急，我有的是時間陪你。'`), selected by `localFallbackReply(lastUser, lang)` from
+     `lastUser.length`. Every failure path in `clientChat()` ended there: the `catch` around
+     `streamModelReply` (fetch abort on the 14 s/20 s budget, HTTP 429/402/5xx, empty
+     `choices`), the nonsense-retry branch, and the free-race `catch`. It was *silently
+     substituted* — the bubble and TTS received it as her dialogue; the only signal was a
+     one-off `amoji:brain-degraded` note for a parked keyed brain.
+  2. **Bug 1 — why it was slow.** The chain was sequential and additive: keyed attempt
+     `KEYED_BUDGET_MS` 20 s → `raceFreeLanes` `RACER_BUDGET_MS` 14 s → a second "spare"
+     `launchRace` 14 s → then the comfort line. Worst case ≈ 48 s, and the only thing the
+     owner got at the end was a line that ignored the question.
+  3. **Bug 2 — the news turn never asked the model.** `isLiveFactsOnlyTurn(plan, spoken)`
+     (`apps/web/lib/live-tools.ts`) returned `true` for any news plan with a non-empty line,
+     so `components/ChatPanel.tsx` spoke `worldSpoken` directly — the deterministic feed
+     string built by `buildNewsSpokenLine`. That string was *extractive*: `scrubNewsTitleForSpeech`
+     and `isNewsPromoLine` had no rules for promo badges, so 「【附優惠詳情】」 survived into the
+     title and the coupon blurb into the body. `preferLiveReply` had a hard "news ⇒ speak the
+     deterministic line" branch, so even a good model reply was thrown away.
+
+- **Changed:** two seams, both "never speak text that is not an answer to the question". The
+  canned comfort bank is deleted, every model failure is now an attributed apology inside a
+  20 s turn ceiling, and a news turn always goes through the model's summary with the feed
+  stripped of promo furniture.
+- **Changed (Bug 1 — honest failure):**
+  - New `apps/web/lib/reply-failure.ts` is the one owner of failure copy:
+    `brainFailureLine(lang)` ("唔好意思，我而家連唔到語言模型，答你唔到。"), `brainFailureNote(lang)`
+    ("（連唔到語言模型，呢句係連線問題嘅通知，唔係我嘅答案。可以再試一次。）") and
+    `classifyBrainFailure(err)` → `timeout | unreachable | empty | nonsense`.
+  - `FALLBACK_BANKS` is **deleted**. `localFallbackReply()` now returns the honest apology and
+    sets `failed` on `ClientChatResult`; the dance intent still answers as a dance.
+  - Every failure path in `clientChat()` goes through one `failReply(reason)` helper, which
+    emits `amoji:brain-degraded` with the note (de-duplicated per reason inside 45 s, always
+    console-logged) and returns the apology — never a comfort line.
+  - `TURN_BUDGET_MS = 20_000` caps one turn: `streamCompletion` / `raceFreeLanes` /
+    `launchRace` now take the remaining budget (`attemptBudgetMs`), the "spare" racer only runs
+    when ≥ 4 s remain, and a first-token timeout no longer cascades into two more full
+    timeouts. The per-attempt ceilings (14 s free / 16 s keyed) are otherwise unchanged.
+
+- **Changed (Bug 2):** the news turn now always reaches the model, and the feed is only ever
+  source material or a guard, never the answer.
+  - `isLiveFactsOnlyTurn()` returns `false` for any news plan (weather/where still speak their
+    deterministic facts); `ChatPanel` also re-checks `!livePlan.news` at the dispatch site.
+  - `preferLiveReply()` no longer substitutes the feed: it keeps her reply when it names the
+    story (subject token, with a 4-character CJK tolerance so 「奇趣天地」 covers
+    「奇趣天地分店」), and otherwise returns the new
+    `newsSummaryFailedLine(lang)` ("我搵到今日嘅新聞，但係而家整理唔到摘要，我唔照讀喇。" — the
+    exact string lives in `lib/web-summary.ts`). An honest "no fresh headline" miss still speaks as
+    itself, so a model cannot re-tell an old story.
+  - `scrubNewsTitleForSpeech()` strips promo badges (`NEWS_BADGE_RE`: `【附優惠詳情】`,
+    `附優惠詳情，`, `優惠詳情：`) and a leading promo kicker, but **not** a sentence that
+    merely opens with 優惠期/優惠價 (that is story substance — the first attempt at this
+    stripped 「優惠期由星期五開始」 and `news-tell` caught it).
+  - `NEWS_PROMO_LINE` / `isNewsPromoLine()` now also match coupon badges and offers
+    (「附優惠詳情」「優惠碼」「promo code」「shop now」…); `hasNewsPromoBadge()` rejects a
+    tell that still carries one.
+  - `formatNewsFactLine()` scrubs the badge, drops promo sentences from Summary/Key details
+    and cleans the leading `，` debris, so the free model is never shown the furniture it used
+    to echo; the summarise instruction no longer quotes the furniture either.
+  - `packageReply()` applies the recitation guard on **every** news turn (not only when
+    `worldSpoken` is missing) and falls back to `newsSummaryFailedLine`; `app/api/chat/route.ts`
+    does the same server-side and no longer returns the feed line when both brains fail.
+
+- **Tests:** new `tests/reply-quality-2026-12-08.test.ts` (10) — the owner's exact fixture
+  (badge headline + coupon blurb) end-to-end through `gatherLiveContext`: furniture absent from
+  both `spoken` and the model prompt, a copied feed rejected into the honest line, a genuine
+  summary spoken verbatim **and** surviving the guard, a miss admitted rather than replaced by
+  the feed, the timeout classifier, the apology text, and `clientChat` flagging `failed` with
+  no comfort words. Rewritten expectations (none deleted, all previously encoding the bug):
+  `tests/live-tools.test.ts` (`isLiveFactsOnlyTurn` news case, the news fact-line read,
+  `preferLiveReply` "always speaks the live news line", topical-AI-news dispatch),
+  `tests/host-race.test.ts` ("keeps its old last resort" → honest failure + `failed`),
+  `tests/fast-brain.test.ts` (the comfort-bank describe block), `tests/no-double-speak.test.ts`
+  (news "speak once as live facts") and `tests/no-raw-internet-dump.test.ts` (feed-line
+  preference → model summary + guard on every news turn).
+- **Evidence:** `npx tsc --noEmit` = **exit 0**. Full `npm test -- --run` in the worktree =
+  **536 files, 4349 passed, 8 skipped, 0 failed**. `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision bumped to
+  **`r2026-12-08.386`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js`.
+- **Ship state:** branch `cursor/reply-quality-0340-0eac` in its own worktree
+  `D:/amoji-wt-replyquality` (own install, no junctioned `node_modules`), rebased onto
+  `origin/main` @ `23e7cd54` (`r2026-12-08.385`), shipping as **`.386`** by pull request.
+  **At authoring time the push itself was not possible from this session:** every gated
+  command (`git push`, file delete) was refused by the agent host — *"The approval ended
+  without an answer: Agent host question has no active turn"* — so the work exists as the
+  single local commit `3004268c` on that branch. Nothing was reset, deleted or rewritten;
+  `git status` is clean. The next agent needs only `git push -u origin HEAD`,
+  `gh pr create --base main --fill`, `gh pr checks <n> --watch`,
+  `gh pr merge <n> --squash --delete-branch=false`.
+- **Remains:** owner phone check — (1) ask an ordinary question (「講你叫咩名呀」,
+  「你識得做啲咩嘢呀」) and confirm the reply is an answer to *that* question, not a comfort
+  line; (2) if the model is genuinely unreachable it must say 「唔好意思，我而家連唔到語言模型」
+  plus the dim note, and never 「我喺度㗎」; (3) ask 「讀個新聞嚟聽下」 and confirm the reply is
+  1–2 spoken sentences in her voice with no 「附優惠詳情」, no raw headline, no page furniture;
+  (4) note the wall-clock time of a failed turn (should be ≤ ~20 s). **Merged is not done**
+  until a `ROW: J-073 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+

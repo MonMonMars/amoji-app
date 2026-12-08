@@ -149,6 +149,7 @@ import { pickIdleCompanionLine } from '../lib/idle-talk';
 import { pickMoodIdleLine } from '../lib/mood-chatter';
 import { gateSpokenLine, safeIdleFallback, scrubCompanionSpoken, scrubHistoryResumeAsks, scrubTopicMenuAsks, restatesUserMessage } from '../lib/spoken-line-sanity';
 import { isSpeakableText, scrubLiveFactsSpoken } from '../lib/speak-text';
+import { newsSummaryFailedLine } from '../lib/web-summary';
 import { personalityProfile, personalityPrompt } from '../lib/personality';
 import { voiceOpening, type VoiceId } from '../lib/personality-voice';
 import { laughStyleFor, LAUGH_RE } from '../lib/laugh';
@@ -2238,7 +2239,10 @@ export default function ChatPanel({
         }
       }
       livePlan = planTools(text, priorUser);
-      if (isLiveFactsOnlyTurn(livePlan, worldSpoken)) {
+      // Owner 2026-12-08 (Rule 2): ONLY weather is safe to speak from the
+      // deterministic facts line. A news item is feed text and must go through
+      // the model's own summary, so news turns always reach `clientChat`.
+      if (isLiveFactsOnlyTurn(livePlan, worldSpoken) && !livePlan.news) {
         stopThinkingSound();
         // Weather/news fact reads stay finished statements — no withQuestion fishing.
         const line = scrubLiveFactsSpoken(stripOfftopicAbilityTack(worldSpoken, text));
@@ -2335,12 +2339,19 @@ export default function ChatPanel({
           },
         });
         // Motion + face from chat content only — ignore LLM emotionHints.
+        // Rule 2 (owner 2026-12-08): a news `worldSpoken` is feed text, never
+        // a substitute for her summary. Weather facts stay deterministic.
+        const newsFactTurn = Boolean(livePlan.news && worldSpoken.trim());
         const factsTurn = isLiveFactsOnlyTurn(livePlan, worldSpoken) || Boolean(worldSpoken.trim());
         const rawStreamed = stripOfftopicAbilityTack(r.reply, text);
-        let cleanedReply = factsTurn && worldSpoken.trim()
-          ? scrubLiveFactsSpoken(rawStreamed || worldSpoken)
-          : scrubCompanionSpoken(rawStreamed);
-        if (!cleanedReply.trim() && worldSpoken.trim()) cleanedReply = scrubLiveFactsSpoken(worldSpoken);
+        let cleanedReply = newsFactTurn
+          ? scrubCompanionSpoken(rawStreamed) || newsSummaryFailedLine(lang)
+          : factsTurn && worldSpoken.trim()
+            ? scrubLiveFactsSpoken(rawStreamed || worldSpoken)
+            : scrubCompanionSpoken(rawStreamed);
+        if (!cleanedReply.trim() && worldSpoken.trim() && !newsFactTurn) {
+          cleanedReply = scrubLiveFactsSpoken(worldSpoken);
+        }
         if (!cleanedReply.trim()) {
           setHistory((h) => {
             const tail = h[h.length - 1];
@@ -2386,12 +2397,15 @@ export default function ChatPanel({
     const commitServer = (data: { reply?: string; emotionHints?: Record<string, number> }) => {
       // Body/face from chat content — server emotionHints are not applied to motion.
       // Never speak a history-resume ask even if the production lane invents one.
+      const newsFactTurn = Boolean(livePlan.news && worldSpoken.trim());
       const factsTurn = isLiveFactsOnlyTurn(livePlan, worldSpoken) || Boolean(worldSpoken.trim());
       const rawReply = stripOfftopicAbilityTack(data.reply || '…', text);
-      let reply = factsTurn && worldSpoken.trim()
-        ? scrubLiveFactsSpoken(rawReply === '…' ? worldSpoken : (rawReply || worldSpoken))
-        : scrubCompanionSpoken(rawReply);
-      if (!reply.trim() && worldSpoken.trim()) reply = scrubLiveFactsSpoken(worldSpoken);
+      let reply = newsFactTurn
+        ? scrubCompanionSpoken(rawReply === '…' ? '' : rawReply) || newsSummaryFailedLine(lang)
+        : factsTurn && worldSpoken.trim()
+          ? scrubLiveFactsSpoken(rawReply === '…' ? worldSpoken : (rawReply || worldSpoken))
+          : scrubCompanionSpoken(rawReply);
+      if (!reply.trim() && worldSpoken.trim() && !newsFactTurn) reply = scrubLiveFactsSpoken(worldSpoken);
       if (!reply.trim()) {
         setHistory((h) => {
           const tail = h[h.length - 1];

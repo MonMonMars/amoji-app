@@ -14,6 +14,7 @@ import {
   RACER_COOLDOWN_MS, clientChat, eligibleRacers, markRacerSent, racerCoolingDown,
   racerKey, raceFreeLanes, resetRacerCooldowns, selectRacers,
 } from '../lib/client-chat';
+import { brainFailureLine } from '../lib/reply-failure';
 import type { ChatMessage } from '../lib/llm';
 
 const userMsg: ChatMessage[] = [{ role: 'user', content: '今日返工好攰呀' }];
@@ -406,15 +407,19 @@ describe('degrading cleanly across hosts', () => {
   });
 });
 
-describe('clientChat keeps its old last resort when every slot fails', () => {
+describe('clientChat reports model failure honestly (owner 2026-12-08)', () => {
   beforeEach(() => { resetRacerCooldowns(); });
   afterEach(() => { vi.unstubAllGlobals(); resetRacerCooldowns(); });
 
-  it('answers from the local lane, in her language, statement-first (no trailing ask)', async () => {
-    // exactly the pre-change behaviour: no key stored, every free lane dead
+  it('an offline free lane returns the failure apology, not a comfort line', async () => {
+    // no key stored, every free lane dead: the old code spoke 「我喺度㗎…」
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
-    const r = await clientChat([{ role: 'user', content: '今日好開心呀' }], { language: 'yue' });
-    expect(r.reply.length).toBeGreaterThan(4);
+    const r = await clientChat([{ role: 'user', content: '講你叫咩名呀' }], { language: 'yue' });
+    expect(r.failed).toBe('unreachable');
+    expect(r.reply).toBe(brainFailureLine('yue'));
+    for (const comfort of ['我喺度㗎', '慢慢嚟', '唔使急', '我陪住你']) {
+      expect(r.reply).not.toContain(comfort);
+    }
     expect(r.reply.trim().endsWith('？') || r.reply.trim().endsWith('?')).toBe(false);
     expect(r.emotionHints).toBeDefined();
   });

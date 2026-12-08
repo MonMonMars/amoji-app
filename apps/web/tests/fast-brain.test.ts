@@ -29,13 +29,26 @@ describe('trimHistoryForPrompt', () => {
   });
 });
 
-describe('localFallbackReply', () => {
-  it('answers in every language with statement-only presence (no interview)', () => {
+describe('localFallbackReply — an honest failure, not a comfort line', () => {
+  // Owner 2026-12-08: "Seems the LLM super dumb and super slow too". This lane
+  // used to pick from a comfort bank (「我喺度㗎」「慢慢嚟」「唔使急」) and the
+  // owner heard those as *her answers* to direct questions. The lane now says
+  // the model could not be reached, in her language, with the failure flagged.
+  //
+  // The input below is an ASK on purpose. A bare feeling or greeting is still
+  // answered warmly — `J-069` (2026-12-07) owns that case and
+  // `fallback-intent.test.ts` pins it. The two rows are not in conflict: warmth
+  // may answer 「我好唔開心」; it may never answer 「講你叫咩名呀」.
+  it('answers in every language by naming the connection failure', () => {
     for (const lang of ['yue', 'zh', 'ja', 'en']) {
-      const r = localFallbackReply('今日好開心呀', lang);
+      const r = localFallbackReply('講你叫咩名呀', lang);
       expect(r.reply.length, lang).toBeGreaterThan(4);
+      expect(r.failed, lang).toBe('unreachable');
       expect(r.reply, lang).not.toMatch(/[?？]\s*$/);
       expect(countSpokenQuestions(r.reply), lang).toBe(0);
+      for (const comfort of ['我喺度㗎', '慢慢嚟', '唔使急', '我陪住你']) {
+        expect(r.reply, lang).not.toContain(comfort);
+      }
     }
   });
 

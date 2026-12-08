@@ -36,7 +36,7 @@ import {
 } from './recipe-reply';
 import { sanitizeWebForSpeech, stripLaughTokens } from './speak-text';
 import { markFactTurnSpoken } from './fact-turn-quiet';
-import { isPageChromeText, recapFailedLine } from './web-summary';
+import { isPageChromeText, newsSummaryFailedLine, recapFailedLine } from './web-summary';
 import {
   NEWS_TIMEZONE,
   hkCalendarDay,
@@ -230,10 +230,27 @@ export function detectWeatherFocus(text: string): WeatherFocus {
 const REFUSAL_RE = /don'?t have|do not have|no access|can'?t check|cannot check|which city|查唔到|沒有實時|没有实时|沒有即時|リアルタイム|don't know the weather/i;
 
 function distinctiveToken(title: string): string {
-  const words = title.split(/[^A-Za-z0-9\u4e00-\u9fff]+/).filter((w) => w.length >= 4 && !/^(this|that|with|from|have|near|news|about|their|there|after|before|local|light)$/i.test(w));
-  words.sort((a, b) => b.length - a.length);
+  const words = title
+    .split(/[^A-Za-z0-9\u4e00-\u9fff]+/)
+    .filter((w) => w.length >= 4
+      && !/^(this|that|with|from|have|near|news|about|their|there|after|before|local|light)$/i.test(w)
+      && !isNewsPromoLine(w));
+  // Prefer a word without digits: the lead name (「Stray」「奇趣天地分店」) is
+  // the subject; a run beginning "12月5日…" is a date, not an identity.
+  const named = words.filter((w) => !/\d/.test(w));
+  if (named[0]) return named[0];
   if (words[0]) return words[0];
   return title.replace(/\s/g, '').slice(0, 4);
+}
+
+/** Does a model reply mention the fetched story at all? Accepts the lead
+ *  subject or its first four CJK characters (「奇趣天地」 for
+ *  「奇趣天地分店」) so a natural paraphrase is not called a miss. */
+function replyNamesHeadline(token: string, reply: string): boolean {
+  if (!token) return true;
+  if (reply.toLowerCase().includes(token.toLowerCase())) return true;
+  const cjk = token.match(/^[\u4e00-\u9fff]{4,}/u)?.[0];
+  return Boolean(cjk && reply.includes(cjk.slice(0, 4)));
 }
 
 /** Free models often shrug ("I don't have live weather") even when the facts
@@ -256,15 +273,21 @@ export function preferLiveReply(reply: string, world?: string, spoken?: string, 
   const venue = /(?:Places|Cafes|Parks|Outings)[^:\n]*:\s*[“"]([^”"]+)[”"]/.exec(facts);
   const dishTokens = worldHasRecipe(facts) ? recipeDishTokens(facts) : [];
   const tempOk = !temp || reply.includes(temp[1]!);
-  const newsOk = !token || reply.toLowerCase().includes(token.toLowerCase());
+  const newsOk = replyNamesHeadline(token, reply);
   const venueOk = !venue?.[1] || reply.toLowerCase().includes(venue[1].toLowerCase());
   const dishOk = !dishTokens.length || dishTokens.some((w) => reply.includes(w));
   const recipeOk = !worldHasRecipe(facts)
     || (recipeReplyLooksDelivered(reply) && !recipeReplyIsTeaser(reply, facts));
-  // Hard news path: always speak the live tell (or honest miss). Free models
-  // otherwise re-narrate an older headline from chat history when the pool is
-  // exhausted or when the new story's distinctive token is weak.
-  if (headline || newsMiss) return line;
+  // Hard news path: the model must produce her summary of the fetched story.
+  // Owner 2026-12-08: the deterministic feed line is NOT her answer — never
+  // substitute it. If the reply ignored the fetch, admit the summary failed.
+  // A genuine "no fresh headline" is our own honest statement (not scraped
+  // text), so it stays — it also stops a model re-telling an older story.
+  if (newsMiss) return line;
+  if (headline) {
+    if (reply.trim() && newsOk) return reply;
+    return newsSummaryFailedLine(lang);
+  }
   // Weather fact turns: always speak the deterministic line. It is the only
   // one that opens with the resolved place (owner 2026-12-07: "please say, the
   // location first at the beginning of response"); a model reply may drop the
@@ -543,12 +566,10 @@ function planHasWork(plan: ToolPlan): boolean {
  *  line; speaking the live facts once prevents double answers. */
 export function isLiveFactsOnlyTurn(plan: ToolPlan, spoken: string): boolean {
   if (!spoken.trim()) return false;
-  if (plan.news) {
-    // City ask still goes through the model path (may rephrase). Real headlines
-    // and honest empty/exhausted misses speak as-is — never invent a story.
-    if (/which city|哪个城市|邊個城市|どの都市/i.test(spoken)) return false;
-    return true;
-  }
+  // Owner 2026-12-08 (Rule 2): a news item is never spoken straight from the
+  // fetched line. It must be summarised by the model, so a news turn always
+  // takes the normal reply path; only weather/where facts may bypass the LLM.
+  if (plan.news) return false;
   return (plan.weather || plan.where)
     && !plan.places
     && !plan.searchQuery
@@ -1218,7 +1239,20 @@ export const NEWS_SUMMARY_SENTENCE_LATIN_CHARS = 280;
  * ordinary reporting that happens to say 記得帶傘 still survives.
  */
 const NEWS_PROMO_LINE =
-  /(?:一應俱全|應有盡有|不容錯過|萬勿錯過|切勿錯過|必睇|必看|即睇|即看|按此|詳情請|更多詳情|閱讀全文|繼續閱讀|全文如下|多圖|圖輯|(?:出發|入場|前往|去)?之前記得(?:先)?(?:細閱|閱讀|睇|看|收藏|bookmark)|記得(?:先)?(?:細閱|閱讀|睇|看)|\beverything you need to know\b|\bfull (?:guide|breakdown)\b|\bread (?:the )?full\b|\bclick here\b|\bsee below\b|\bbookmark\b)/iu;
+  /(?:一應俱全|應有盡有|不容錯過|萬勿錯過|切勿錯過|必睇|必看|即睇|即看|按此|詳情請|更多詳情|閱讀全文|繼續閱讀|全文如下|多圖|圖輯|(?:出發|入場|前往|去)?之前記得(?:先)?(?:細閱|閱讀|睇|看|收藏|bookmark)|記得(?:先)?(?:細閱|閱讀|睇|看)|(?:附|含|內含|內有)\s*(?:優惠|优惠|著數|着数|折扣|特價|特价)\s*(?:詳情|详情)|(?:優惠|优惠|著數|着数)\s*(?:詳情|详情)|(?:優惠|优惠)\s*(?:碼|码)|\b(?:promo(?:tion)?|discount|coupon|offer)\s+(?:code|details?)\b|\bshop now\b|\bbuy now\b|\beverything you need to know\b|\bfull (?:guide|breakdown)\b|\bread (?:the )?full\b|\bclick here\b|\bsee below\b|\bbookmark\b)/iu;
+
+/**
+ * Page badges glued onto a headline: 「【附優惠詳情】」「【詳情】」「【著數】」.
+ * Owner 2026-12-08 heard 「附優惠詳情」 spoken as the story — this is page
+ * chrome, not the news, and must be removed before a summary is built.
+ */
+const NEWS_BADGE_RE =
+  /[【\[（(]\s*(?:附|含|內含|內有)?\s*(?:優惠|优惠|著數|着数|折扣|特價|特价|詳情|详情|Promo|Offer|Deal)[^】\]）)]{0,12}[】\]）)]|(?:附|含|內含|內有)\s*(?:優惠|优惠|著數|着数|折扣|特價|特价)\s*(?:詳情|详情)|(?:優惠|优惠|著數|着数)\s*(?:詳情|详情)/iu;
+
+/** True when a raw feed title still carries a promo badge after scrubbing. */
+export function hasNewsPromoBadge(text: string): boolean {
+  return NEWS_BADGE_RE.test(String(text || ''));
+}
 
 /** True when a body sentence is closing marketing / CTA, never story substance. */
 export function isNewsPromoLine(text: string): boolean {
@@ -1352,6 +1386,9 @@ export function isJunkNewsHeadline(title: string, extra = ''): boolean {
 export function scrubNewsTitleForSpeech(title: string, source = ''): string {
   let s = String(title || '').trim();
   if (!s) return '';
+  // Owner 2026-12-08: 「【附優惠詳情】奇趣天地…」 — a promo badge is the
+  // page's furniture, never part of the headline. Strip it before anything.
+  s = s.split(NEWS_BADGE_RE).join(' ');
   s = s.replace(HK_NEWS_VIDEO_PREFIX, '');
   s = s.replace(/^(?:科學與中國|科学与中国|科學中國|科学中国|RTHK\s*科學)[丨｜|·\s]+/u, '');
   s = s.replace(/^(?:\d{4})\s*[:：]\s*/, '');
@@ -1375,7 +1412,18 @@ export function scrubNewsTitleForSpeech(title: string, source = ''): string {
   s = s.replace(HK_NEWS_TRAILING_SOURCE, '').trim();
   const dup = s.match(/^(.{10,80}?)\s+\1$/u);
   if (dup?.[1]) s = dup[1].trim();
-  return s;
+  // A leading promo kicker ("附優惠詳情 …") is never part of the story name.
+  // Do NOT cut promo words out of the middle here: this helper also scrubs
+  // body sentences, and a mid-sentence cut left debris like 「出發前！」.
+  // A leading promo badge ("【附優惠詳情】", "附優惠詳情，", "優惠詳情：") is
+  // page furniture, never the start of a sentence. Kept narrow on purpose: a
+  // real sentence may open with 優惠期/優惠價, which is story substance.
+  s = s.replace(
+    /^(?:(?:附|含|內含|內有)\s*(?:優惠|优惠|著數|着数|折扣|特價|特价)\s*(?:詳情|详情)|(?:優惠|优惠|著數|着数|折扣|特價|特价)\s*(?:詳情|详情)|詳情|详情)[\s，,。！？!?；;:：|｜丨\-–—]*/u,
+    '',
+  );
+  s = s.replace(/^[\s\-–—|｜丨:：,，、。；;]+|[\s\-–—|｜丨:：,，、]+$/gu, '');
+  return s.replace(/\s+/g, ' ').trim();
 }
 
 /** A bare publisher domain / brand left after RSS tags are stripped. */
@@ -2584,14 +2632,26 @@ function withNewsBody(
 }
 
 function formatNewsFactLine(lead: Headline): string {
-  const listed = lead.source ? `“${lead.title}” (${lead.source})` : `“${lead.title}”`;
+  // Owner 2026-12-08: the prompt must not carry page badges (「附優惠詳情」)
+  // or coupon blurbs either — a free model echoes whatever it is shown.
+  const cleanTitle = scrubNewsTitleForSpeech(lead.title, lead.source ?? '');
+  const listed = lead.source ? `“${cleanTitle}” (${lead.source})` : `“${cleanTitle}”`;
   const bits = [listed];
+  const speechable = (text: string) => newsBodySentences(text)
+    .filter((s) => !isNewsPromoLine(s))
+    .map((s) => scrubNewsTitleForSpeech(s, lead.source ?? ''))
+    .filter(Boolean)
+    .join('');
   const summary = lead.summary?.trim()
     ? stripLeadingNewsSource(stripLeadingNewsTitle(lead.summary, lead.title)).trim()
     : '';
-  if (summary) bits.push(`Summary: ${clip(spokenHeadline(summary), NEWS_BODY_CLIP)}`);
+  if (summary) {
+    const cleanSummary = speechable(summary);
+    if (cleanSummary) bits.push(`Summary: ${clip(spokenHeadline(cleanSummary), NEWS_BODY_CLIP)}`);
+  }
   const details = (lead.details?.length ? lead.details : newsDetailsFromText(lead.summary ?? '', lead.title))
     .map((d) => stripLeadingNewsSource(stripLeadingNewsTitle(d, lead.title)).trim())
+    .map((d) => speechable(d))
     .filter(Boolean)
     .slice(0, 6);
   if (details.length) {
@@ -3793,15 +3853,15 @@ function buildNewsSpokenLine(lang: Lang4, intro: string, lead: Headline): string
   // onto it afterwards (see fact-turn-quiet.ts).
   markFactTurnSpoken();
   const t = clip(tidyNewsSpacing(spokenHeadline(lead.title, lead.source ?? '', lang)), 180);
-  // A bare date / ticker / label is not a story. Say nothing rather than
-  // handing the splitter a fragment that will be spoken as its own clause.
-  if (!t || isNewsFragmentSentence(t)) return sayMiss(lang, 'news');
+  // A bare date / ticker / label is not a story, and a promo badge that
+  // survived scrubbing means this is page furniture, not a tell.
+  if (!t || hasNewsPromoBadge(t) || isNewsFragmentSentence(t)) return sayMiss(lang, 'news');
   const beats = newsSpokenBodyBeats(lead, lang);
   let body = joinSpeechBeats(lang, beats);
   // Belt-and-braces (owner 2026-11-29): a collection label or the outlet's own
   // brand is page chrome. If a feed slipped one into a beat, say the headline
   // and attribution instead — never read the promo aloud.
-  if (body && (isNewsSeriesChrome(body) || NEWS_OUTLET_IN_CONTENT.test(body))) body = '';
+  if (body && (isNewsSeriesChrome(body) || NEWS_OUTLET_IN_CONTENT.test(body) || hasNewsPromoBadge(body))) body = '';
   // Structural guard: never hand the synthesizer a recited block or a chain of
   // fragments. Drop the body (keep the real headline + attribution) or miss.
   if (body) {
@@ -4365,7 +4425,7 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
         // soften the answer with an older story or its own date guess.
         promptLines.push("The user asked for today's news and this story is from today.");
       }
-      promptLines.push('Summarise this one story in your own words. Never read the feed text aloud.');
+      promptLines.push('Summarise this one story in your own words, 1–2 short sentences. Never quote the feed text, never repeat page furniture or coupon/promo wording, and never re-read an older headline.');
       spoken.push(chosenLine);
       newsKey = normalizeNewsTitle(chosen.title) || chosen.title;
     } else if (!place && !plan.placeQuery && !plan.newsQuery && !plan.recent && plan.needsDevice) {

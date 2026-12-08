@@ -3,7 +3,7 @@ import { createLlm, OfflineLlm, PollinationsLlm, type ChatMessage } from '../../
 import { guardCompanionTurn } from '../../../lib/crisis';
 import { withQuestion } from '../../../lib/follow-up';
 import { preferLiveReply, serverLiveContext } from '../../../lib/live-tools';
-import { guardSpokenSummary, newsSourceFromWorld, searchSourceFromWorld } from '../../../lib/web-summary';
+import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchSourceFromWorld } from '../../../lib/web-summary';
 
 function requestIp(req: Request): string | undefined {
   const xf = req.headers.get('x-forwarded-for');
@@ -52,16 +52,18 @@ export async function POST(req: Request) {
   const chatOpts = { ...opts, world: worldPrompt || undefined };
   const messages: ChatMessage[] = [...safeHistory, { role: 'user', content: message }];
   // Live web facts must be summarised, never recited — same guard as the
-  // browser lane (lib/client-chat.ts). Widened Rule 2: when a direct caller
-  // sends a news `world` block without a deterministic `worldSpoken` summary,
-  // the news fact line is the source the reply is checked against.
+  // browser lane (lib/client-chat.ts). Widened Rule 2 (owner 2026-12-05,
+  // reaffirmed 2026-12-08): a news fact line is fetched story text, so the
+  // model's reply is checked against it on EVERY news turn — not only when a
+  // deterministic `worldSpoken` line happens to be missing.
+  const newsSource = newsSourceFromWorld(worldPrompt);
   const liveReply = (raw: string): string => {
     const webSource = searchSourceFromWorld(worldPrompt);
-    const source = webSource || (!spoken ? newsSourceFromWorld(worldPrompt) : '');
     return guardSpokenSummary(
       preferLiveReply(raw, worldPrompt, spoken, opts.language),
-      source,
+      webSource || newsSource,
       opts.language,
+      newsSource ? newsSummaryFailedLine(opts.language) : undefined,
     ).reply;
   };
   const llm = createLlm();
@@ -81,6 +83,11 @@ export async function POST(req: Request) {
         reply: liveReply(free.reply),
       });
     } catch {
+      // Rule 2: when a story WAS fetched, the honest "couldn't summarise" line
+      // replaces the feed text. Weather lines are deterministic facts and stay.
+      if (newsSource) {
+        return NextResponse.json({ reply: newsSummaryFailedLine(opts.language), emotionHints: {} });
+      }
       if (spoken) return NextResponse.json({ reply: withQuestion(spoken, opts.language), emotionHints: {} });
       const fallback = await new OfflineLlm().chat([{ role: 'user', content: message }]);
       return NextResponse.json(fallback);
