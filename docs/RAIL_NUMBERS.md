@@ -16,7 +16,7 @@ chat room. And show them with number. So I can select which one to stay."
 | bare `1…27` (left) | the idle rail | `ChatIdlePokeRails` (J-031/J-039) |
 | bare `2…12` (right) | the poke rail | `ChatIdlePokeRails` (J-046) |
 | `P1…P146` (inboard left) | the pose library (the `姿` panel) | `ChatRailDenseColumns` (J-052) |
-| `V1…V19` (inboard right) | the poke-voice library (the `声` panel) | `ChatRailDenseColumns` (J-052) |
+| `V1…V16` (inboard right) | the poke-voice library (the `声` panel) | `ChatRailDenseColumns` (J-052) |
 
 Say the prefix when pruning a library row ("delete P14", "keep V3"). A
 bare number always means the rail chip, never a library row.
@@ -172,7 +172,7 @@ bare number always means the rail chip, never a library row.
 | P145 | `Bow` | Bow | pose |
 | P146 | `StompAngry` | StompAngry | pose |
 
-## Poke-voice library — 19 rows
+## Poke-voice library — 16 rows
 
 | # | clip id | label | gender | rail # |
 |---|---|---|---|---|
@@ -192,9 +192,6 @@ bare number always means the rail chip, never a library row.
 | V14 | `CMA00350` | Ha | female | 10 |
 | V15 | `CMA00363` | Um | female | 11 |
 | V16 | `CMA00366` | Wow | female | 12 |
-| V17 | `CMA00621` | Ah · Ah-HA | female | — |
-| V18 | `CMA00565` | Yelp · The Yelp | male | — |
-| V19 | `CMA00642` | Arrr · Arrrch | male | — |
 
 ## How this file is regenerated
 
