@@ -130,7 +130,16 @@ export function ambientPlaying(): boolean {
 // ---- shared BGM speech duck (lib/bgm-duck.ts) -------------------------------
 // The ambient scene bed is a background path too: rain / fire / wind must get
 // out of the way of her voice exactly like the music beds do. Level is the
-// user's SFX step × the Background-sound mute switch × the shared duck factor.
+// Settings → Background music step × the Background-sound mute switch × the
+// shared duck factor.
+//
+// t-bgmrestore (owner report 2026-12-08): this bed used to read `sfxVol`, the
+// "Sound effects" step — the slider that also owns the UI ding sounds. So the
+// slider the owner naturally reached for (Background music) did nothing to the
+// scene, and turning the effects down to kill the dings silenced the scene too
+// (`sfxVol=20` → ≈ −40 dBFS air bed). It now follows `bgmVol` like every other
+// background sink. The DEFAULT is unchanged: `bgmVol` and `sfxVol` both default
+// to 80, so the approved "much quieter" bed still opens at exactly 0.8 linear.
 // The ambient elements are already far below speech (element gains 0.014–0.085),
 // so they take the duck but not the extra idle trim music beds get; the owner's
 // "BGM too loud" report is about music, and dimming rain/wind further would
@@ -142,7 +151,7 @@ let ambientDuckUnsub: (() => void) | null = null;
 function ambientLevel(step?: number): number {
   const stepLevel = typeof step === 'number'
     ? (isVolumeStep(step) ? step : DEFAULT_VOLUME) / 100
-    : volumeLinear('sfxVol');
+    : volumeLinear('bgmVol');
   return stepLevel * backgroundSoundOnFactor() * ambientDuck;
 }
 
@@ -162,10 +171,19 @@ function disarmAmbientDuck(): void {
   ambientDuckUnsub = null;
 }
 
-/** Re-apply the settings SFX step without restarting the bed. */
-export function applySfxLevel(step?: number): void {
+/**
+ * Re-apply the Settings → Background music step to the live ambient bed.
+ * Lives here (not in `music.ts`) because the bed is built here; the Settings
+ * sheet calls it beside `applyBgmLevel` for the one slider that now owns both
+ * background layers. Cancels a scheduled fade first (see applyAmbientMute).
+ */
+export function applyAmbientBgmLevel(step?: number): void {
   if (!current || !ac) return;
-  try { current.handle.master.gain.value = ambientLevel(step); } catch { /* closed */ }
+  try {
+    const gain = current.handle.master.gain;
+    gain.cancelScheduledValues(ac.currentTime);
+    gain.value = ambientLevel(step);
+  } catch { /* closed */ }
 }
 
 // ---- r102: voice-hold — foley never rings over a speak attempt -------------
@@ -348,13 +366,20 @@ export function resumeSfxContext(): void {
 // t-bgmfix: on MUTE, tear the ambient bed down on this same tick. master-mute's
 // silenceAllOutputs() would get there too, but only after dynamic imports; a
 // muted bed that keeps humming for a second is exactly what the owner reported.
+//
+// t-bgmrestore (owner report 2026-12-08): tearing the bed down on mute and only
+// resuming the AudioContext on unmute left the scene SILENT until the owner
+// changed backdrop or re-entered the room. Unmute now rebuilds the very bed
+// mute removed — with the CURRENT backdrop id, and only if one was running.
 if (typeof window !== 'undefined') {
   subscribeMasterMute((muted) => {
     if (!muted) {
       try { resumeSfxContext(); } catch { /* ignore */ }
+      try { restoreAmbientAfterMute(); } catch { /* ignore */ }
       return;
     }
-    try { ambientStop(); } catch { /* ignore */ }
+    // Keep `wantedScene`: this stop is temporary, unlike ambientStop().
+    try { teardownAmbientBed(); } catch { /* ignore */ }
   });
 }
 
@@ -427,16 +452,35 @@ interface AmbientHandle {
 
 let current: { scene: string; handle: AmbientHandle } | null = null;
 
+// t-bgmrestore: the bed is REMEMBERED even while it cannot sound.
+//   • Mute All tears the bed down (owner 2026-11-30 "all sound stops") but must
+//     give it back on unmute (owner 2026-12-08), so the stop keeps the id.
+//   • The Settings sheet silences the room, and a backdrop tapped INSIDE the
+//     sheet must not start a bed underneath it; the hold blocks starts until
+//     the sheet closes, then the newest id is what comes back.
+// `wantedScene` is therefore "the current backdrop id", independent of whether
+// a bed is currently audible.
+let wantedScene: string | null = null;
+/** Settings-sheet silence: block every ambient restart until the sheet closes. */
+let ambientHeldBySettings = false;
+
 /**
  * Start the ambient bed for a backdrop. Re-calling with the same id is a
  * no-op; a different id crossfades. Safe to call before any user gesture
  * (the context resumes itself on the first tap/keypress).
+ *
+ * While Mute All is on or the Settings sheet holds the room, the request is
+ * REMEMBERED instead of started — the bed the owner asked for is the bed that
+ * returns when the reason for silence goes away.
  */
 export function ambientStart(sceneId: string): void {
+  if (typeof window === 'undefined') return;
+  wantedScene = sceneId;
+  if (!sfxEnabled() || ambientHeldBySettings) return;
   const c = ctx();
-  if (!c || !sfxEnabled()) return;
+  if (!c) return;
   if (current && current.scene === sceneId) return;
-  ambientStop();
+  teardownAmbientBed();
   armAmbientDuck();
   const master = c.createGain();
   master.gain.setValueAtTime(0, c.currentTime);
@@ -494,8 +538,51 @@ export function ambientStart(sceneId: string): void {
   };
 }
 
-/** Fade the current bed out and release it (~1s). Instant when muted. */
+/**
+ * Fade the current bed out and release it (~1s). Instant when muted.
+ * This is the HARD stop: the remembered backdrop is forgotten, so nothing can
+ * resurrect the bed (leaving the room, turning SFX off). Mute All and the
+ * Settings hold use {@link teardownAmbientBed}/{@link holdAmbientForSettings},
+ * which keep the id so the scene can come back.
+ *
+ * It does NOT end a Settings hold: the chat panel's own `backgroundId` effect
+ * runs cleanup (`ambientStop`) then start on every backdrop change, and if that
+ * stop cleared the hold, a backdrop tapped inside the sheet would start sound
+ * underneath it. The hold belongs to the sheet's open/close lifecycle
+ * (`holdAmbientForSettings` / `releaseAmbientHold`).
+ */
 export function ambientStop(): void {
+  wantedScene = null;
+  teardownAmbientBed();
+}
+
+/**
+ * The Settings sheet is open: silence the bed and refuse restarts until it
+ * closes. Keeps `wantedScene` so a backdrop tapped inside the sheet is the one
+ * restored on close (it may differ from the bed that was playing on open).
+ */
+export function holdAmbientForSettings(): void {
+  ambientHeldBySettings = true;
+  teardownAmbientBed();
+}
+
+/** The Settings sheet closed: allow ambient restarts again. */
+export function releaseAmbientHold(): void {
+  ambientHeldBySettings = false;
+}
+
+/**
+ * Rebuild the bed Mute All removed, with the CURRENT backdrop id. Does nothing
+ * when no bed was running when mute was pressed (`wantedScene` null) — unmute
+ * must never start a scene the owner did not have.
+ */
+function restoreAmbientAfterMute(): void {
+  if (!wantedScene || ambientHeldBySettings) return;
+  ambientStart(wantedScene);
+}
+
+/** Fade the live bed out and release it, WITHOUT forgetting which scene it was. */
+function teardownAmbientBed(): void {
   if (!current) return;
   const { handle } = current;
   current = null;
@@ -524,16 +611,24 @@ export function ambientStop(): void {
 
 /**
  * Settings → Background sound and the speech duck: silence the live ambient
- * bed now, bring it back at the stored SFX step, or ride the shared duck
- * factor while she speaks. The bed keeps running (its scheduled ticks skip
- * while muted), so unmute is instant and the scene never re-crossfades.
+ * bed now, bring it back at the stored Background-music step, or ride the
+ * shared duck factor while she speaks. The bed keeps running (its scheduled
+ * ticks skip while muted), so unmute is instant and the scene never
+ * re-crossfades.
  */
 export function applyAmbientMute(): void {
   if (!current || !ac) return;
   try {
     // ambientLevel() folds in the mute switch (0) AND the shared speech duck,
     // so the same writer serves both the toggle and lib/bgm-duck.ts.
-    current.handle.master.gain.value = ambientLevel();
+    //
+    // t-bgmrestore (D2): a new bed fades in over 2.5 s. Writing `.value` alone
+    // left that ramp scheduled, so a duck (or the mute toggle) that landed
+    // mid-fade was yanked back up to the fade target a tick later. Cancel the
+    // scheduled automation before snapping to the new level.
+    const gain = current.handle.master.gain;
+    gain.cancelScheduledValues(ac.currentTime);
+    gain.value = ambientLevel();
   } catch { /* closed */ }
 }
 
@@ -541,6 +636,16 @@ export function applyAmbientMute(): void {
 export function ambientGainSnapshot(): number {
   if (!current) return 0;
   try { return current.handle.master.gain.value; } catch { return 0; }
+}
+
+/** Diagnostic: the backdrop the bed is playing (null when silent). */
+export function ambientSceneId(): string | null {
+  return current?.scene ?? null;
+}
+
+/** Diagnostic: the backdrop the app asked for, even while it cannot sound. */
+export function ambientWantedSceneId(): string | null {
+  return wantedScene;
 }
 
 // Settings → Background sound: already-playing ambience ducks on the event.

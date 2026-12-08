@@ -71,6 +71,46 @@ export function restoreMediaElementsAfterUnmute(): void {
 }
 
 /**
+ * The elements Mute All actually PAUSED, i.e. the ones that were playing at
+ * the instant the mute pass reached them.
+ *
+ * t-bgmrestore (owner report 2026-12-08): `silenceAllOutputs` pauses every
+ * `<audio>`/`<video>`, and unmute never started them again, so a rail / music
+ * bed that was playing stayed dead until the owner re-picked it. Recording
+ * what was playing is what separates "we paused this, give it back" from
+ * "the owner had already stopped this, leave it alone". Restoring blindly
+ * would blast a bed the owner had deliberately stopped.
+ */
+const mediaPausedByMute = new Set<HTMLMediaElement>();
+
+function noteMediaPausedByMute(media: HTMLMediaElement): void {
+  try {
+    if (!media.paused && !media.ended) mediaPausedByMute.add(media);
+  } catch { /* ignore */ }
+}
+
+/**
+ * Resume exactly the media Mute All paused. Runs inside the unmute gesture so
+ * mobile autoplay policy still counts it as user-initiated. A spoken clip is
+ * NOT resumed mid-sentence: those elements are detached from the document (the
+ * TTS stack owns them) and speech deliberately restarts at the next line.
+ */
+function resumeMediaPausedByMute(): void {
+  if (mediaPausedByMute.size === 0) return;
+  const pending = Array.from(mediaPausedByMute);
+  mediaPausedByMute.clear();
+  for (const media of pending) {
+    try {
+      if (media.ended) continue;
+      if (media.dataset.amojiBgm === '1' && isBackgroundSoundMuted()) continue;
+      applyPlaybackVolume(media);
+      const started = media.play();
+      if (started && typeof started.catch === 'function') started.catch(() => undefined);
+    } catch { /* element gone or not playable — never block the rest */ }
+  }
+}
+
+/**
  * Sync kick that must stay in the unmute gesture (no await).
  * voice/sfx listeners on the mute event do the heavy unlockAudio/resume.
  */
@@ -86,6 +126,8 @@ export function kickOutputsSyncAfterUnmute(): void {
   // unmute gesture so the next clip / SFX is not stuck silent until a reload.
   try { resumeSharedAudioOutput(); } catch { /* ignore */ }
   restoreMediaElementsAfterUnmute();
+  // t-bgmrestore: give back the beds the mute pass paused (and only those).
+  resumeMediaPausedByMute();
 }
 
 /** Stop anything currently audible. Safe to call from any module. */
@@ -118,6 +160,9 @@ export async function silenceAllOutputs(): Promise<void> {
     if (!alive()) return;
     document.querySelectorAll('audio, video').forEach((el) => {
       const media = el as HTMLMediaElement;
+      // Record BEFORE pausing: `paused` is what tells us whether this element
+      // was actually sounding, and that is the only remit to resume it later.
+      noteMediaPausedByMute(media);
       try { media.pause(); } catch { /* ignore */ }
     });
   } catch { /* ignore */ }

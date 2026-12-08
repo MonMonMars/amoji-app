@@ -58,7 +58,7 @@ import {
 } from '../lib/ui-sound';
 import { VOLUME_MAX, VOLUME_MIN, DEFAULT_VOLUME, clampVolume, isVolumeStep, type VolumeStep } from '../lib/audio-levels';
 import { applyBgmLevel, applyDialogueLevel } from '../lib/music';
-import { applySfxLevel } from '../lib/sfx';
+import { applyAmbientBgmLevel } from '../lib/sfx';
 // r2026-10-06.131: the Voice section's optional HTTP TTS proxy field
 import { getTtsProxy, setTtsProxy } from '../lib/edge-tts';
 // r2026-10-06.134: ChatGPT-voice (OpenAI tier 0) key + endpoint field
@@ -768,6 +768,12 @@ export default function SettingsSheet({
               markBase={10}
               onLevel={(level) => { onChange({ voiceVol: level }); applyDialogueLevel(level); }}
             />
+            {/* t-bgmrestore: ONE honest slider for every background layer.
+                "Background music" moves the music beds AND the ambient scene
+                bed (rain / fire / wind); "Sound effects" only owns the short
+                taps/actions. The two were crossed before: the scene read the
+                effects step, so the music slider did nothing and turning the
+                dings down silenced the scene. Labels say which is which. */}
             <VolumeSlider
               id="amoji-settings-bgm-volume"
               name="bgmVol"
@@ -775,7 +781,11 @@ export default function SettingsSheet({
               value={isVolumeStep(prefs.bgmVol) ? prefs.bgmVol : 80}
               accent={accent}
               markBase={20}
-              onLevel={(level) => { onChange({ bgmVol: level }); applyBgmLevel(level); }}
+              onLevel={(level) => {
+                onChange({ bgmVol: level });
+                applyBgmLevel(level);
+                applyAmbientBgmLevel(level);
+              }}
             />
             <VolumeSlider
               id="amoji-settings-sfx-volume"
@@ -784,7 +794,7 @@ export default function SettingsSheet({
               value={isVolumeStep(prefs.sfxVol) ? prefs.sfxVol : 80}
               accent={accent}
               markBase={30}
-              onLevel={(level) => { onChange({ sfxVol: level }); applySfxLevel(level); }}
+              onLevel={(level) => { onChange({ sfxVol: level }); }}
             />
             {/* r2026-10-06.134 — ChatGPT-voice tier (OpenAI): key + optional
                 endpoint proxy + one-tap probe. Strings predate the UI (r112);
@@ -1478,7 +1488,7 @@ export default function SettingsSheet({
  *  • `onLevel` → prefs (the same `bgmVol` / `voiceVol` / `sfxVol` keys as
  *    before, so lib/audio-tab-visibility.ts and every reader keep working);
  *  • `onLevel` also applies it → lib/music.ts `applyBgmLevel` /
- *    `applyDialogueLevel`, lib/sfx.ts `applySfxLevel`. Those helpers only
+ *    `applyDialogueLevel`, lib/sfx.ts `applyAmbientBgmLevel`. Those helpers only
  *    rewrite a gain that already exists, so dragging never speaks (no preview
  *    ever talks over the user), never restarts a track, and never bypasses the
  *    lib/bgm-mix.ts contract — the −12 dB speech duck keeps composing on top.

@@ -46,7 +46,9 @@
 import { chatSpeechGateOpen, closeChatSpeechGate, openChatSpeechGate } from './chat-speech-gate';
 import { endPerformanceMusic } from './music';
 import { stopVoiceClip } from './play-voice-clip';
-import { ambientStart, ambientStop } from './sfx';
+import {
+  ambientStart, ambientStop, holdAmbientForSettings, releaseAmbientHold,
+} from './sfx';
 import { stopSpeaking } from './voice';
 
 export type AudioSilenceReason = 'left-chat' | 'settings-open';
@@ -124,6 +126,17 @@ export function silenceAllAudio(reason: AudioSilenceReason = 'left-chat'): void 
   try { stopVoiceClip(); } catch { /* ignore */ }
   try { endPerformanceMusic(); } catch { /* ignore */ }
   try { ambientStop(); } catch { /* ignore */ }
+  // Opening Settings is not a teardown of the scene, it is a PAUSE of the room.
+  // Hold the bed so a backdrop tapped inside the sheet cannot start sound
+  // underneath it (owner: "make all sound and voice stop ... at setting page");
+  // resumeAmbientAfterSettings() releases the hold and restores the newest id.
+  // A real teardown (leaving the room) ends any hold instead — the sheet is
+  // gone with the room, and a stale hold would silence the next visit.
+  if (reason === 'settings-open') {
+    try { holdAmbientForSettings(); } catch { /* ignore */ }
+  } else {
+    try { releaseAmbientHold(); } catch { /* ignore */ }
+  }
   pauseStrayMediaElements();
   cancelBrowserSpeechQueueLate();
 }
@@ -162,6 +175,9 @@ export function isChatRoomPath(pathname: string | undefined | null): boolean {
  */
 export function resumeAmbientAfterSettings(backgroundId: string): void {
   if (typeof window === 'undefined') return;
+  // The sheet is closing: the hold ends here whatever the guards decide below.
+  // Leaving it set would silence the scene for the rest of the session.
+  try { releaseAmbientHold(); } catch { /* ignore */ }
   if (!chatSpeechGateOpen()) return;
   try {
     if (!isChatRoomPath(window.location?.pathname)) return;

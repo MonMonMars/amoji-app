@@ -1350,8 +1350,12 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   kidMode: { en: 'Kid mode', yue: '兒童模式', zh: '儿童模式', ja: 'キッズモード' },
   testVoice: { en: 'Test voice', yue: '試吓把聲', zh: '试试声音', ja: '声テスト' },
   voiceVolume: { en: 'Dialogue volume', yue: '對白音量', zh: '对白音量', ja: 'セリフ音量' },
-  sfxVolume: { en: 'Sound effects', yue: '音效', zh: '音效', ja: '効果音' },
-  bgmVolume: { en: 'Background music', yue: '背景音樂', zh: '背景音乐', ja: 'BGM' },
+  // t-bgmrestore: honest one-line names. "Background music" now moves the music
+  // beds AND the ambient scene bed, while "Sound effects" is only the short
+  // taps/actions — the old pair (both reading as generic "sound") was why the
+  // owner's slider felt dead. Default levels are untouched (both 80).
+  sfxVolume: { en: 'Sound effects (taps & actions)', yue: '音效（按鈕同動作）', zh: '音效（按钮和动作）', ja: '効果音（タップ・動作）' },
+  bgmVolume: { en: 'Background music & scene sound', yue: '背景音樂同場景聲', zh: '背景音乐和场景声音', ja: 'BGM と場面の環境音' },
   // Owner's own words: "allow user mute the background sound". This switch
   // kills music + ambience only; her spoken voice is untouched.
   backgroundSound: { en: 'Background sound', yue: '背景聲', zh: '背景音', ja: 'BGM・環境音' },
