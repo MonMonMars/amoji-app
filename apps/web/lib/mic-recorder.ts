@@ -18,7 +18,7 @@
  * the model — nothing in this file may invent or overwrite one.
  */
 
-import { type MicFailureCode, type MicSessionState } from './mic-state';
+import { type MicCaptureIntent, type MicFailureCode, type MicSessionState } from './mic-state';
 import { startMicCapture } from './mic-session';
 import type { MicIssue } from './mic-recovery';
 import type { SttError } from './speech-to-text';
@@ -28,16 +28,22 @@ import type { SttError } from './speech-to-text';
 export {
   MIC_CAPTURE_PROOF_MS as RECORDER_SETTLE_MS,
   MIC_MAX_TURN_MS as RECORDER_MAX_MS,
+  MIC_MIN_TURN_MS as RECORDER_MIN_MS,
   MIC_MUTE_GRACE_MS as RECORDER_MUTE_GRACE_MS,
+  MIC_PROBE_MS as RECORDER_PROBE_MS,
   MIC_SILENCE_MS as RECORDER_SILENCE_MS,
   MIC_SILENCE_RMS as RECORDER_SILENCE_RMS,
+  MIC_SPEECH_FRAMES as RECORDER_SPEECH_FRAMES,
   MIC_SPEECH_PROBE_MS as SPEECH_PROBE_MS,
   MIC_STREAM_DEAD_RETRY_MS as STREAM_DEAD_RETRY_MS,
   MIC_TIMESLICE_MS as RECORDER_TIMESLICE_MS,
+  MIC_TURN_MS as RECORDER_TURN_MS,
   audioTrackOf,
   errorName,
+  micCeilingFor,
   rmsLevel,
   streamAudioState,
+  type MicCaptureIntent,
   type StreamAudioState,
 } from './mic-state';
 
@@ -265,6 +271,18 @@ export interface StartRecordingOptions {
   /** a mime `MediaRecorder.isTypeSupported` accepted (lib/audio-capability) */
   mime: string;
   /**
+   * THE RECORDING'S CEILING, REQUIRED.
+   *
+   * There is deliberately no default here: a forgotten argument is a compile
+   * error, not a silently shortened recording. The gate passes its probe budget
+   * (`MIC_PROBE_MS`) with `intent: 'probe'`; the chat room passes the turn
+   * ceiling (`MIC_TURN_MS`) with `intent: 'turn'`. `micCeilingFor` clamps a
+   * turn up to `MIC_MIN_TURN_MS`, so the 1.5 s probe can never become a turn.
+   */
+  maxMs: number;
+  /** `turn` (default) or `probe`; decides how `maxMs` is sanity-checked. */
+  intent?: MicCaptureIntent;
+  /**
    * Exactly what `getUserMedia` is asked for. Defaults to the PLAIN request
    * (`{ audio: true }`): the tuned toggles throw `OverconstrainedError` on
    * some iOS configurations, and a rejected constraint must never be the first
@@ -282,7 +300,6 @@ export interface StartRecordingOptions {
   onCaptured?: () => void;
   /** injectable for tests */
   transcribe?: (blob: Blob, lang: string) => Promise<import('./speech-to-text').SttResult>;
-  maxMs?: number;
   silenceMs?: number;
 }
 
@@ -320,6 +337,7 @@ export function recorderStateOf(state: MicSessionState): RecorderState {
 export function startRecording(opts: StartRecordingOptions): RecordingHandle | null {
   let last = RECORDER_IDLE;
   const capture = startMicCapture({
+    intent: opts.intent ?? 'turn',
     lang: opts.lang,
     mime: opts.mime,
     constraints: opts.constraints,

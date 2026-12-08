@@ -10,6 +10,11 @@
  * Owner, 2026-12-08, after `.390` shipped: 「Mic Still not working」 /
  * 「I suggest rewrite the mic program」.
  *
+ * Owner, 2026-12-09, iPhone Chrome, CHAT ROOM (a second, distinct defect):
+ * 「If I keep pressing the mic button in the chat room. It will turn off
+ * immediately. But I have a very short period of time to speak on mic. And
+ * mic button and mic turned off again.」
+ *
  * That is at least five "still not working" returns after fixes. The old seam
  * was a set of cooperating callbacks, and every wait in it was delegated to a
  * callback the platform is not obliged to fire:
@@ -31,10 +36,23 @@
  * owns; every terminal state carries the REASON and the EVIDENCE that produced
  * it, and that pair is the single source of the user-visible detail string.
  *
- *   off ─request→ requesting ─stream→ opening ─start→ live
- *                    │                  │               ├─stop→ stopping ─blob→ transcribing ─→ off
- *                    └── fail ──────────┴───────────────┘        │              │
- *                                failed{code, detail, issue} ◀────┴──────────────┘
+ *   off ─request→ requesting ─stream-open→ opening ─recorder-start→ live
+ *                   │                       │                          │
+ *                   └────── fail ───────────┴─── stop/ceiling ─→ stopping ─blob→ transcribing ─transcribed→ off
+ *                                                                     │                  │
+ *                                         failed{code, detail, issue} ◀┴──────────────────┘
+ *
+ * DEADLINES (all owned by this machine, none by a callback):
+ *   requesting 12 s · opening 2.5 s · proof 0.4 s (re-armed every 0.2 s) ·
+ *   mute grace 0.6 s · stopping 2 s · transcribing 15 s ·
+ *   live = the TURN ceiling (25 s), or the PROBE ceiling (1.5 s) for the gate.
+ *
+ * PROBE vs TURN — the 2026-12-09 split.
+ * -------------------------------------
+ * A probe is the pre-chat gate's 1.5 s self-test. A turn is a human speaking.
+ * They were the same knob (`SPEECH_PROBE_MS` was one forgotten argument away
+ * from every turn), so the vocabulary now has two NAMED ceilings and one
+ * resolver (`micCeilingFor`) that can never hand a turn a probe's budget.
  *
  * Impossible states are unrepresentable, not merely unobserved:
  *   - `failure` only exists on the `failed` branch;
@@ -52,6 +70,42 @@ import type { MicIssue } from './mic-recovery';
  * Numbers the owner can see on screen
  * ------------------------------------------------------------------ */
 
+/**
+ * THE PRE-CHAT GATE'S SELF-TEST BUDGET. A probe, never a turn.
+ *
+ * The gate only has to prove the device produces audio, so 1.5 s is plenty and
+ * a slow answer is a failure worth naming. This number is exported ONLY through
+ * the probe entry points; `StartRecordingOptions` / `MicTurnOptions` cannot
+ * fall back to it (see `micCeilingFor`) — that fallback is what made "probe
+ * constant reused as the product's recording turn" possible in the first place.
+ */
+export const MIC_PROBE_MS = 1_500;
+
+/**
+ * A REAL UTTERANCE'S CEILING — the chat room's recorder turn.
+ *
+ * Why 25 s: a spoken chat line is a sentence or two; 25 s at Cantonese speech
+ * rate is ~100 characters, far beyond a message. It is also chosen from the
+ * panel's own bookkeeping: `MIC_TURN_TIMEOUT_MS` (45 s, `lib/mic-tap.ts`) bounds
+ * record + upload + transcribe, and 25 s of audio + the 15 s transcribe deadline
+ * = 40 s, so the machine always settles before the panel gives up on it. The
+ * old general-purpose constant was 20 s — already a ceiling, not a probe — but
+ * it was shared with `runRecorderProbe`'s default, which is what let the two
+ * meanings drift apart.
+ *
+ * The endpointer ends a turn much earlier in practice; this is the guarantee
+ * that a turn can never be cut off mid-sentence by a timer.
+ */
+export const MIC_TURN_MS = 25_000;
+
+/**
+ * No TURN may be shorter than this. A turn that cannot outlive its own silence
+ * window could never end by silence — it would always be cut off by the timer,
+ * which is precisely the owner's "very short period of time to speak". A caller
+ * that asks for less is clamped up to this (and the clamp is tested).
+ */
+export const MIC_MIN_TURN_MS = 3_400;
+
 /** How long a recorder gets to PROVE it is recording (a live, unmuted track). */
 export const MIC_CAPTURE_PROOF_MS = 400;
 /** How often the liveness heartbeat re-reads the track and the recorder. */
@@ -61,21 +115,48 @@ export const MIC_MUTE_GRACE_MS = 600;
 /** The timeslice given to `recorder.start()` so WebKit flushes chunks. */
 export const MIC_TIMESLICE_MS = 1_000;
 /** The recorder's own ceiling for one utterance. */
-export const MIC_MAX_TURN_MS = 20_000;
+export const MIC_MAX_TURN_MS = MIC_TURN_MS;
 /** Silence endpointer tuning — one breath must not end the turn. */
-export const MIC_SILENCE_MS = 1_600;
+export const MIC_SILENCE_MS = 2_400;
 export const MIC_SILENCE_RMS = 0.012;
+/**
+ * Frames of speech (~120 ms each) required before silence may end a turn. One
+ * click or the tail of an echo must not arm the endpointer; without this, the
+ * first stray sample plus `MIC_SILENCE_MS` closes the mic mid-sentence.
+ */
+export const MIC_SPEECH_FRAMES = 2;
 /** The beat iOS needs after a released track before the next stream is real. */
 export const MIC_STREAM_DEAD_RETRY_MS = 200;
-/** The gate's self-test budget: long enough to produce a real blob. */
-export const MIC_SPEECH_PROBE_MS = 1_500;
+/** The gate's self-test budget (compatibility alias of `MIC_PROBE_MS`). */
+export const MIC_SPEECH_PROBE_MS = MIC_PROBE_MS;
+
+/**
+ * Which question a capture answers: "does this device work at all?" (probe) or
+ * "what did the owner just say?" (turn). Required, so no caller can be silent
+ * about it.
+ */
+export type MicCaptureIntent = 'turn' | 'probe';
+
+/**
+ * THE ONLY place a capture's budget is decided. A turn never inherits a probe.
+ *
+ *  - `probe` → the requested budget, or `MIC_PROBE_MS` (1.5 s).
+ *  - `turn`  → the requested budget, or `MIC_TURN_MS` (25 s); anything below
+ *              `MIC_MIN_TURN_MS` is clamped up, because a turn shorter than its
+ *              silence window is a caller bug, not a product decision.
+ */
+export function micCeilingFor(intent: MicCaptureIntent, requested?: number): number {
+  if (intent === 'probe') return requested && requested > 0 ? requested : MIC_PROBE_MS;
+  const asked = requested && requested > 0 ? requested : MIC_TURN_MS;
+  return Math.max(asked, MIC_MIN_TURN_MS);
+}
 
 /**
  * Every phase that WAITS has a deadline. The machine schedules it on entry and
  * cancels it on exit — never a callback that may not fire.
  *
- * `live` is deliberately absent: its deadline is the turn's own `maxMs`
- * (default `MIC_MAX_TURN_MS`), which the caller may shorten for a probe.
+ * `live` is deliberately absent: its deadline is the capture's own ceiling
+ * (see `micCeilingFor`), which is a turn's 25 s or a probe's 1.5 s.
  */
 export const MIC_PHASE_DEADLINES = {
   /** tap → `getUserMedia` resolved (a permission prompt can hang). */
@@ -91,7 +172,7 @@ export const MIC_PHASE_DEADLINES = {
 export type MicDeadlineId = keyof typeof MIC_PHASE_DEADLINES | 'live' | 'proof';
 
 /** The deadline for a phase, or null when the phase does not wait. */
-export function micDeadlineFor(phase: MicSessionPhase, maxMs: number = MIC_MAX_TURN_MS): number | null {
+export function micDeadlineFor(phase: MicSessionPhase, maxMs: number = MIC_TURN_MS): number | null {
   if (phase === 'live') return maxMs;
   if (phase === 'requesting' || phase === 'opening' || phase === 'stopping' || phase === 'transcribing') {
     return MIC_PHASE_DEADLINES[phase];
@@ -232,6 +313,14 @@ export interface MicFailure {
   readonly issue: MicIssue;
 }
 
+/**
+ * WHY a turn stopped recording. It is a fact about the turn, not a failure, and
+ * it must survive into the detail when the recording turns out to hold no
+ * words: 「the mic closed because it heard silence」 and 「the mic closed because
+ * the track was muted」 are different sentences to the owner.
+ */
+export type MicStopCause = 'tap' | 'silence' | 'ceiling' | 'recorder-ended';
+
 interface MicBaseState {
   /** Monotonic id; a late event from an older turn can be recognised. */
   readonly turn: number;
@@ -239,6 +328,8 @@ interface MicBaseState {
   readonly strategy: string | null;
   /** True only after liveness was PROVEN (see `proven`). */
   readonly captured: boolean;
+  /** Why this turn left `live`; null while it has not (or after a reset). */
+  readonly stoppedBy: MicStopCause | null;
 }
 
 export type MicSessionState =
@@ -255,8 +346,13 @@ export type MicSessionEvent =
   | { type: 'recorder-start' }
   /** liveness proof: recorder `recording` + track live and unmuted */
   | { type: 'proven' }
-  /** the user tapped off, the endpointer fired, or the turn cap was reached */
-  | { type: 'stop' }
+  /**
+   * The turn's recording is over. `because` is the OBSERVED cause: the owner
+   * tapped (`tap`), the endpointer heard the end of the utterance (`silence`),
+   * the turn's ceiling was reached (`ceiling`), or the recorder stopped itself
+   * (`recorder-ended`).
+   */
+  | { type: 'stop'; because?: MicStopCause }
   /** `onstop` delivered a non-empty blob */
   | { type: 'blob' }
   /** the service returned a transcript */
@@ -276,6 +372,7 @@ export const MIC_SESSION_OFF: MicSessionState = {
   turn: 0,
   strategy: null,
   captured: false,
+  stoppedBy: null,
 };
 
 /** True when the machine can no longer change (nothing is waiting). */
@@ -292,6 +389,16 @@ export function micSessionFailure(state: MicSessionState): MicFailure | null {
   return state.phase === 'failed' ? state.failure : null;
 }
 
+/**
+ * `cause:silence` / `cause:ceiling` / `cause:tap` — the observed end of the
+ * recording, for a detail line. A turn that produced no words must say WHY it
+ * stopped: "the mic closed because it heard silence" and "the mic closed
+ * because the track was muted" are different sentences to the owner.
+ */
+export function micStopCause(state: MicSessionState): string {
+  return state.stoppedBy ? `cause:${state.stoppedBy}` : 'cause:none';
+}
+
 function failedFrom(
   state: MicBaseState,
   event: { code: MicFailureCode; evidence?: string; issue?: MicIssue },
@@ -301,6 +408,7 @@ function failedFrom(
     turn: state.turn,
     strategy: state.strategy,
     captured: state.captured,
+    stoppedBy: state.stoppedBy,
     failure: {
       code: event.code,
       detail: micFailureDetail(event.code, event.evidence),
@@ -310,7 +418,7 @@ function failedFrom(
 }
 
 function offAfter(state: MicBaseState): MicSessionState {
-  return { phase: 'off', turn: state.turn, strategy: null, captured: false };
+  return { phase: 'off', turn: state.turn, strategy: null, captured: false, stoppedBy: null };
 }
 
 /* ------------------------------------------------------------------ *
@@ -335,6 +443,7 @@ export function reduceMicSession(state: MicSessionState, event: MicSessionEvent)
         turn: state.turn + 1,
         strategy: event.strategy,
         captured: false,
+        stoppedBy: null,
       };
     }
     case 'stream-open':
@@ -345,7 +454,9 @@ export function reduceMicSession(state: MicSessionState, event: MicSessionEvent)
       // Proof is only meaningful while that recording is live.
       return state.phase === 'live' && !state.captured ? { ...state, captured: true } : state;
     case 'stop':
-      return state.phase === 'live' ? { ...state, phase: 'stopping' } : state;
+      return state.phase === 'live'
+        ? { ...state, phase: 'stopping', stoppedBy: event.because ?? 'tap' }
+        : state;
     case 'blob':
       return state.phase === 'stopping' ? { ...state, phase: 'transcribing' } : state;
     case 'transcribed':
@@ -394,7 +505,9 @@ function applyTimeout(state: MicSessionState, event: { deadline: MicDeadlineId; 
         : state;
     case 'live':
       // The turn's own ceiling: not a failure, the stop this design expects.
-      return state.phase === 'live' ? { ...state, phase: 'stopping' } : state;
+      return state.phase === 'live'
+        ? { ...state, phase: 'stopping', stoppedBy: 'ceiling' }
+        : state;
     case 'stopping':
       // `stop()` was issued and no blob/`onstop` ever arrived. This is the exact
       // WebKit shape that used to be unwakeable, and it keeps the name the

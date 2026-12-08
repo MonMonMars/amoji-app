@@ -1589,8 +1589,28 @@
 //   scraped page can reach speech, per the 2026-12-05 "summarize, never read"
 //   rule. `J-069` (2026-12-07) is untouched: warmth still answers 「我好唔開心」
 //   and 「hello」, and `fallback-intent.test.ts` still pins that.
+// r2026-12-08.391 (J-075): THE MICROPHONE IS ONE EXPLICIT MACHINE. The owner
+//   said it twice — 「Mic Still not working」 / 「I suggest rewrite the mic
+//   program」 — after his standing 2026-12-07 rule 「rewrite only takes few
+//   hours. fixing takes few weeks」. So the seam was REWRITTEN, not patched.
+//   `lib/mic-state.ts` is now the only truth: a pure reducer
+//   (state + event → state) with phases off → requesting → opening → live →
+//   stopping → transcribing → off and an explicit `failed{code, issue,
+//   detail}`. Every waiting phase owns its own deadline (requesting 12 s,
+//   opening 2.5 s, stopping 2 s, transcribing 15 s, live 25 s), scheduled on
+//   entry and cleared on exit — no callback may hold the turn hostage.
+//   `lib/mic-session.ts` is the one capture owner: one `getUserMedia`, one
+//   `MediaRecorder`, one release; a 200 ms heartbeat plus track `ended`/`mute`
+//   listeners replace the one-shot 400 ms sample that let a stream die at
+//   1.2 s unnoticed. `lib/mic-recorder.ts` is a thin adapter over it, and the
+//   engine's `watchdog:<state>` detail is GONE — the defect that made the
+//   worse reason win the race (it called `done()` immediately after
+//   `handle.stop()`). Every failure is still named in the owner's vocabulary
+//   (`inactive-no-data`, `track-ended`, `track-muted`, `open-timeout`, …), so
+//   `recorder-plain · <reason>` keeps meaning something. Gate and chat drive
+//   the SAME machine. Not verified on a phone.
 
-export const APP_REVISION = 'r2026-12-08.390';
+export const APP_REVISION = 'r2026-12-08.391';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -1,37 +1,33 @@
 /**
- * THE RECORDER MUST PROVE IT IS RECORDING (`.386`).
+ * THE RECORDER ADAPTER MUST ALWAYS SETTLE — and must never invent a reason.
  *
- * The owner's iPhone, live `r2026-12-08.385`, gate showing permission GRANTED:
+ * History: `.385`'s phone printed `recorder-plain · watchdog` after 22 s and
+ * `.386` tried to fix that with a one-shot 400 ms `verifyRecording` sample plus
+ * a `verifyTimer`/`maxTimer`/`settleTimer` trio. The owner's `.390` phone still
+ * failed (「Mic Still not working」), so `.391` rewrote the seam: the truth is
+ * now the pure reducer in `lib/mic-state.ts`, executed by `lib/mic-session.ts`.
+ * `lib/mic-recorder.ts` is a THIN adapter that translates the model's phases
+ * and named failures into the room's existing vocabulary.
  *
- *     recorder-plain · watchdog
+ * These tests pin the adapter contract only. The WebKit shapes themselves —
+ * track dying at 1.2 s, a recorder that never opens, a mute that persists, a
+ * `stop()` nobody acknowledges — are proven against the runtime in
+ * `tests/mic-settle-webkit.test.ts`, and the model's rules in
+ * `tests/mic-state-reducer.test.ts`.
  *
- * Two and a half minutes of "prepare" and 22 seconds of waiting, after which
- * the app admitted nothing at all. The mechanism, traced line by line:
- *
- *  1. `getUserMedia` resolved and the track still said `readyState: 'live'`,
- *     so the liveness gate passed;
- *  2. `new MediaRecorder(stream)` + `start()` did not throw — but the recorder
- *     NEVER entered `'recording'`; it settled at `'inactive'` (the iOS "ghost
- *     stream" shape the liveness gate cannot catch, because the track was live
- *     at the instant it was checked);
- *  3. at `maxMs` (20 s) `stopAndTranscribe` saw `recorder.state === 'inactive'`
- *     and RETURNED — it never called `finish()`, so the turn was unwakeable;
- *  4. at `maxMs + 2 s` the engine's watchdog fired and reported `watchdog`,
- *     while `captured` had already been set from the phase string, so the
- *     ladder never tried another rung.
- *
- * These tests pin the fixes. The first two FAIL against `.385`: it hangs until
- * the watchdog, and the only detail it can ever produce is `watchdog`.
+ * The owner's failure vocabulary is deliberately preserved:
+ *   `inactive-no-data` · `track-ended` · `track-muted` · `open-timeout`
+ * The anonymous `watchdog:<state>` is GONE — by design.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  RECORDER_MUTE_GRACE_MS,
-  RECORDER_SETTLE_MS,
-  RECORDER_TIMESLICE_MS,
-  STREAM_DEAD_RETRY_MS,
-  startRecording,
-} from '../lib/mic-recorder';
+  MIC_CAPTURE_PROOF_MS,
+  MIC_MUTE_GRACE_MS,
+  MIC_PHASE_DEADLINES,
+  MIC_TIMESLICE_MS,
+} from '../lib/mic-state';
+import { startRecording } from '../lib/mic-recorder';
 import { probeMicInput, type MicOutcome } from '../lib/mic-engine';
 import { capabilityFromEnv } from '../lib/audio-capability';
 import { __resetVoiceSessionForTests } from '../lib/voice-session';
@@ -82,16 +78,13 @@ function makeTrack(spec: { readyState?: string; muted?: boolean } = {}) {
 }
 
 /**
- * One phone-shaped device.
- *
- * `behaviour` decides what `start()` really does, which is the whole point:
- * a recorder that answers `state: 'recording'` and one that silently stays
- * `inactive` must not be treated the same.
+ * One phone-shaped device. `behaviour` decides what `start()` really does,
+ * which is the whole point: a recorder that answers `state: 'recording'` and
+ * one that silently stays `inactive` must not be treated the same.
  */
 function harness(behaviour: 'records' | 'ghost' | 'stops-never-reports') {
   const track = makeTrack();
   const starts: unknown[][] = [];
-  const constructions: number[] = [];
   const instances: Array<{ state: string }> = [];
   const getUserMedia = vi.fn(async () => ({
     getTracks: () => [track],
@@ -105,9 +98,8 @@ function harness(behaviour: 'records' | 'ghost' | 'stops-never-reports') {
     ondataavailable: ((e: { data: Blob }) => void) | null = null;
     onstop: (() => void) | null = null;
     onerror: (() => void) | null = null;
-    constructor(_stream: unknown, ...rest: (MediaRecorderOptions | undefined)[]) {
-      constructions.push(rest.length + 1);
-      instances.push(this as never);
+    constructor(_stream: unknown) {
+      instances.push(this as unknown as { state: string });
     }
     start(...args: unknown[]) {
       starts.push(args);
@@ -126,13 +118,13 @@ function harness(behaviour: 'records' | 'ghost' | 'stops-never-reports') {
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
   vi.stubGlobal('window', { MediaRecorder: FakeRecorder });
   vi.stubGlobal('AudioContext', undefined);
-  return { track, starts, constructions, instances, getUserMedia };
+  return { track, starts, instances, getUserMedia };
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
-  __resetVoiceSessionForTests();
   vi.unstubAllGlobals();
+  __resetVoiceSessionForTests();
 });
 
 afterEach(() => {
@@ -141,8 +133,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('stopAndTranscribe always settles', () => {
-  it('settles with `inactive-no-data` when the recorder went inactive without an `onstop`', async () => {
+describe('the adapter always settles, and names what happened', () => {
+  it('a recorder that goes inactive without an `onstop` settles `inactive-no-data`', async () => {
     const env = harness('records');
     const results: Recording[] = [];
     const transcribe = vi.fn(async () => ({ ok: true as const, text: 'never' }));
@@ -154,27 +146,24 @@ describe('stopAndTranscribe always settles', () => {
       onResult: (r) => results.push(r),
     });
 
-    // The stream + recorder exist and the settle window confirmed a REAL
-    // recording, so this is not the ghost-stream case.
-    await vi.advanceTimersByTimeAsync(RECORDER_SETTLE_MS + 50);
+    // The stream + recorder exist and the proof window confirmed a recording.
+    await vi.advanceTimersByTimeAsync(MIC_CAPTURE_PROOF_MS + 50);
     expect(results).toEqual([]);
 
-    // WebKit silently kills the recorder: state goes inactive, no event fires
-    // (no `onstop`, no `onerror`, no track `ended`).
-    const instance = env.instances[0];
-    expect(instance?.state).toBe('recording');
-    (instance as unknown as { state: string }).state = 'inactive';
+    // WebKit silently kills the recorder: state goes inactive, no event fires.
+    (env.instances[0] as { state: string }).state = 'inactive';
 
-    // Run out the turn's own ceiling. `.385` returned here and hung for 2 s
-    // more until the engine watchdog said `watchdog`.
-    await vi.advanceTimersByTimeAsync(5_000);
+    // The turn ceiling arrives; the stop is issued and nothing comes back, so
+    // the stopping deadline names it. `.385` returned here and hung.
+    await vi.advanceTimersByTimeAsync(5_000 + MIC_PHASE_DEADLINES.stopping + 100);
     expect(results).toHaveLength(1);
-    expect(results[0]).toEqual({ error: 'error', detail: 'inactive-no-data' });
+    expect(results[0]?.error).toBe('error');
+    expect(results[0]?.detail).toMatch(/^(inactive-no-data|inactive-no-data · no-onstop)/);
     expect(transcribe).not.toHaveBeenCalled();
     expect(env.track.stop).toHaveBeenCalled();
   });
 
-  it('abandons a recorder that never entered `recording`, naming it', async () => {
+  it('a recorder that never enters `recording` is abandoned inside the proof window', async () => {
     const env = harness('ghost');
     const results: Recording[] = [];
     startRecording({
@@ -185,19 +174,19 @@ describe('stopAndTranscribe always settles', () => {
       onResult: (r) => results.push(r),
     });
 
-    await vi.advanceTimersByTimeAsync(RECORDER_SETTLE_MS + STREAM_DEAD_RETRY_MS + 50);
+    await vi.advanceTimersByTimeAsync(MIC_CAPTURE_PROOF_MS + 100);
     expect(results).toHaveLength(1);
     expect(results[0]?.error).toBe('error');
-    // The observed recorder state is IN the detail: the next phone report can
-    // never be a bare `watchdog` again.
-    expect(results[0]?.detail?.startsWith('never-recording:inactive')).toBe(true);
+    // The observed recorder state is IN the detail: a phone report can never
+    // be a bare `watchdog` again.
+    expect(results[0]?.detail?.startsWith('inactive-no-data · recorder:inactive')).toBe(true);
     // The dead stream was stopped, not left open for the next rung to fight.
     expect(env.track.stop).toHaveBeenCalled();
   });
 });
 
 describe('the track is the device, so it is watched', () => {
-  it('settles immediately with `track-ended` when the track dies mid-turn', async () => {
+  it('settles at once with `track-ended` when the track dies mid-turn', async () => {
     const env = harness('records');
     const results: Recording[] = [];
     const transcribe = vi.fn(async () => ({ ok: true as const, text: 'never' }));
@@ -209,14 +198,15 @@ describe('the track is the device, so it is watched', () => {
       onResult: (r) => results.push(r),
     });
 
-    // Well past the settle window: a real recording is confirmed.
-    await vi.advanceTimersByTimeAsync(RECORDER_SETTLE_MS + 100);
+    // Well past the proof window: a real recording is confirmed.
+    await vi.advanceTimersByTimeAsync(MIC_CAPTURE_PROOF_MS + 100);
     expect(results).toEqual([]);
     expect(transcribe).not.toHaveBeenCalled();
 
     env.track.fire('ended');
     // Settled at once — no 20 s timer, no upload of a corpse.
-    expect(results).toEqual([{ error: 'error', detail: 'track-ended' }]);
+    expect(results).toHaveLength(1);
+    expect(results[0]?.detail?.startsWith('track-ended')).toBe(true);
     expect(transcribe).not.toHaveBeenCalled();
     // The listener is detached with the session; nothing is left armed.
     expect(env.track.listenerCount('ended')).toBe(0);
@@ -232,25 +222,26 @@ describe('the track is the device, so it is watched', () => {
       transcribe: async () => ({ ok: true as const, text: 'never' }),
       onResult: (r) => results.push(r),
     });
-    await vi.advanceTimersByTimeAsync(RECORDER_SETTLE_MS + 100);
+    await vi.advanceTimersByTimeAsync(MIC_CAPTURE_PROOF_MS + 100);
 
     // WebKit mutes the track for a beat while the session activates. That is
     // NOT death: an `unmute` before the grace window must leave it recording.
     env.track.fire('mute');
-    await vi.advanceTimersByTimeAsync(RECORDER_MUTE_GRACE_MS - 100);
+    await vi.advanceTimersByTimeAsync(MIC_MUTE_GRACE_MS - 100);
     env.track.fire('unmute');
-    await vi.advanceTimersByTimeAsync(RECORDER_MUTE_GRACE_MS + 100);
+    await vi.advanceTimersByTimeAsync(MIC_MUTE_GRACE_MS + 100);
     expect(results).toEqual([]);
 
     // A mute that persists is a dead track, and it is named as one.
     env.track.fire('mute');
-    await vi.advanceTimersByTimeAsync(RECORDER_MUTE_GRACE_MS + 50);
-    expect(results).toEqual([{ error: 'error', detail: 'track-muted' }]);
+    await vi.advanceTimersByTimeAsync(MIC_MUTE_GRACE_MS + 50);
+    expect(results).toHaveLength(1);
+    expect(results[0]?.detail?.startsWith('track-muted')).toBe(true);
   });
 });
 
 describe('the recorder is fed a timeslice and proves it opened', () => {
-  it('calls start() with RECORDER_TIMESLICE_MS, not a bare start()', async () => {
+  it('calls start() with the timeslice, not a bare start()', async () => {
     const env = harness('records');
     startRecording({
       lang: 'en',
@@ -259,42 +250,49 @@ describe('the recorder is fed a timeslice and proves it opened', () => {
       transcribe: async () => ({ ok: true as const, text: 'never' }),
       onResult: () => {},
     });
-    await vi.advanceTimersByTimeAsync(RECORDER_SETTLE_MS + 50);
-    expect(env.starts).toEqual([[RECORDER_TIMESLICE_MS]]);
+    await vi.advanceTimersByTimeAsync(MIC_CAPTURE_PROOF_MS + 50);
+    expect(env.starts).toEqual([[MIC_TIMESLICE_MS]]);
   });
 
-  it('fires onCaptured only after the settle window, never on the phase alone', async () => {
+  it('fires onCaptured only after the proof window, never on the phase alone', async () => {
     harness('records');
     const captured: number[] = [];
+    const states: string[] = [];
     startRecording({
       lang: 'en',
       mime: '',
       maxMs: 5_000,
       transcribe: async () => ({ ok: true as const, text: 'never' }),
       onCaptured: () => captured.push(1),
+      onState: (s) => states.push(s.phase),
       onResult: () => {},
     });
-    // `start()` returned and the phase already says `recording`…
+    // `start()` returned and the recorder says `recording`…
     await vi.advanceTimersByTimeAsync(0);
     expect(captured).toEqual([]);
     // …but the proof arrives only when the window closes.
-    await vi.advanceTimersByTimeAsync(RECORDER_SETTLE_MS + 50);
+    await vi.advanceTimersByTimeAsync(MIC_CAPTURE_PROOF_MS + 50);
     expect(captured).toEqual([1]);
+    expect(states).toContain('recording');
   });
 
-  it('a ghost recorder never fires onCaptured', async () => {
+  it('a ghost recorder never fires onCaptured and never reports `recording`', async () => {
     harness('ghost');
     const captured: number[] = [];
+    const states: string[] = [];
     startRecording({
       lang: 'en',
       mime: '',
       maxMs: 5_000,
       transcribe: async () => ({ ok: true as const, text: 'never' }),
       onCaptured: () => captured.push(1),
+      onState: (s) => states.push(s.phase),
       onResult: () => {},
     });
-    await vi.advanceTimersByTimeAsync(RECORDER_SETTLE_MS + STREAM_DEAD_RETRY_MS + 50);
+    await vi.advanceTimersByTimeAsync(MIC_CAPTURE_PROOF_MS + 100);
     expect(captured).toEqual([]);
+    // The orb may not glow over a capture that never existed.
+    expect(states).not.toContain('recording');
   });
 });
 
@@ -359,16 +357,16 @@ describe('a rung that never entered `recording` does not count as captured', () 
     expect(attempts.map((a) => a.strategy)).toEqual(['recorder-plain', 'recorder-tuned']);
     // THE BUG, ASSERTED: the first rung must NOT claim it captured audio.
     expect(attempts[0]?.captured).toBe(false);
-    expect(attempts[0]?.detail.startsWith('never-recording:inactive')).toBe(true);
+    expect(attempts[0]?.detail.startsWith('inactive-no-data')).toBe(true);
     expect(outcome.ok).toBe(true);
     expect(outcome.strategy).toBe('recorder-tuned');
   });
 });
 
-describe('the watchdog detail carries the observed state', () => {
-  it('reports `watchdog:<state>` instead of a bare `watchdog`', async () => {
-    // A recorder that opens and never answers `stop()`: only the watchdog can
-    // end the rung, and it must say what the recorder was doing.
+describe('a stop the platform never acknowledges is named, not masked', () => {
+  it('reports the missing `onstop`, and never `watchdog:*`', async () => {
+    // A recorder that opens and never answers `stop()`: only a deadline can
+    // end the rung, and it must say what actually happened.
     const track = makeTrack();
     const getUserMedia = vi.fn(async () => ({
       getTracks: () => [track],
@@ -399,10 +397,9 @@ describe('the watchdog detail carries the observed state', () => {
     await vi.advanceTimersByTimeAsync(20_000);
     const outcome = await promise;
 
-    // `.385` said exactly `recorder-... · watchdog`, which named nothing.
-    // Now the observed recorder state rides along — and it is the truth:
-    // our own `stop()` was issued at the max timer, the recorder settled at
-    // `inactive`, and its `onstop` never came.
-    expect(outcome.detail).toBe('recorder-plain · watchdog:inactive');
+    // `.385`/`.386` said `recorder-... · watchdog` (then `watchdog:inactive`),
+    // which named nothing actionable. Now the missing `onstop` is the reason.
+    expect(outcome.detail).toContain('no-onstop');
+    expect(outcome.detail).not.toContain('watchdog');
   });
 });

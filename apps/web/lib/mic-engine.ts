@@ -117,7 +117,6 @@ import {
   type ContinuousListenOptions,
 } from './listen';
 import {
-  SPEECH_PROBE_MS,
   errorName,
   micIssueFromRecorderReason,
   startRecording,
@@ -125,6 +124,7 @@ import {
   type RecordingHandle,
   type RecordingResult,
 } from './mic-recorder';
+import { MIC_PROBE_MS } from './mic-state';
 import { classifyMicError, type MicIssue } from './mic-recovery';
 import type { SttResult } from './speech-to-text';
 import {
@@ -428,7 +428,7 @@ function runRecorderProbe(
   cap: AudioCapability,
   opts: MicProbeOptions,
 ): Promise<MicAttempt> {
-  const maxMs = opts.maxMs ?? SPEECH_PROBE_MS;
+  const maxMs = opts.maxMs ?? MIC_PROBE_MS;
   return new Promise<MicAttempt>((resolve) => {
     if (opts.signal?.aborted) {
       resolve({ strategy: strategy.id, captured: false, ok: false, text: '', error: 'error', detail: 'aborted' });
@@ -476,7 +476,11 @@ function runRecorderProbe(
         lang: opts.lang,
         mime: mimeFor(strategy, cap),
         constraints: strategy.constraints,
+        // A rung here IS a probe: the gate is asking "can this device produce
+        // any audio at all?". 1.5 s is the whole point, so it is passed
+        // explicitly with `intent: 'probe'` — never inherited by a turn.
         maxMs,
+        intent: 'probe',
         transcribe: opts.transcribe,
         // `captured` means "audio truly exists", so it is set by the recorder
         // once it has PROVEN it is recording — never by the phase string.
@@ -708,7 +712,14 @@ export interface MicTurnResult {
 export interface MicTurnOptions {
   lang: string;
   capability?: AudioCapability;
-  maxMs?: number;
+  /**
+   * THE UTTERANCE'S CEILING, REQUIRED. A chat turn is a human speaking, not a
+   * 1.5 s device self-test: this must be `MIC_TURN_MS` (25 s). It is required
+   * so a caller that forgets it is a compile error, which is the exact bug the
+   * owner's 2026-12-09 report located (「I have a very short period of time to
+   * speak on mic」).
+   */
+  maxMs: number;
   silenceMs?: number;
   transcribe?: (blob: Blob, lang: string) => Promise<SttResult>;
   storage?: MicStorage | null;
@@ -801,7 +812,12 @@ export function startRecorderTurn(opts: MicTurnOptions): MicTurnHandle {
         lang: opts.lang,
         mime: mimeFor(strategy, cap),
         constraints: strategy.constraints,
+        // A TURN, not a probe: the ceiling is the caller's required `maxMs`
+        // (`MIC_TURN_MS`, 25 s), and `micCeilingFor('turn', …)` refuses anything
+        // short enough to cut a sentence off. The endpointer ends the turn in
+        // practice; this ceiling only guarantees it cannot run forever.
         maxMs: opts.maxMs,
+        intent: 'turn',
         silenceMs: opts.silenceMs,
         transcribe: opts.transcribe,
         // A rung that never PROVED it is recording has not captured anything,

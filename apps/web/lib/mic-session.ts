@@ -36,27 +36,31 @@ import { transcribeAudio, type SttError, type SttResult } from './speech-to-text
 import {
   MIC_CAPTURE_HEARTBEAT_MS,
   MIC_CAPTURE_PROOF_MS,
-  MIC_MAX_TURN_MS,
   MIC_MUTE_GRACE_MS,
   MIC_SILENCE_MS,
   MIC_SILENCE_RMS,
   MIC_SESSION_OFF,
+  MIC_SPEECH_FRAMES,
   MIC_STREAM_DEAD_RETRY_MS,
   MIC_TIMESLICE_MS,
   audioTrackOf,
   captureEvidence,
   errorName,
+  micCeilingFor,
   micDeadlineFor,
   micFailureDetail,
+  micStopCause,
   reduceMicSession,
   rmsLevel,
   stopStreamTracks,
   streamAudioState,
+  type MicCaptureIntent,
   type MicDeadlineId,
   type MicFailureCode,
   type MicSessionEvent,
   type MicSessionPhase,
   type MicSessionState,
+  type MicStopCause,
 } from './mic-state';
 import {
   MIC_PLAIN_CONSTRAINTS,
@@ -81,6 +85,12 @@ export interface MicCaptureResult {
 }
 
 export interface MicCaptureOptions {
+  /**
+   * REQUIRED: is this a probe (the gate's 1.5 s self-test) or a turn (a human
+   * speaking, up to 25 s)? A turn can never inherit the probe's budget; see
+   * `micCeilingFor`.
+   */
+  intent: MicCaptureIntent;
   lang: string;
   /** The ladder rung's id, so a detail can read `recorder-plain · …`. */
   strategy?: string;
@@ -88,7 +98,10 @@ export interface MicCaptureOptions {
   mime?: string;
   /** Exactly what `getUserMedia` is asked for. Default: `{ audio: true }`. */
   constraints?: MediaStreamConstraints;
-  /** The turn's ceiling. Defaults to `MIC_MAX_TURN_MS`. */
+  /**
+   * The recording's ceiling. Omitted → the intent's own ceiling (25 s turn /
+   * 1.5 s probe). A turn below `MIC_MIN_TURN_MS` is clamped up, never honoured.
+   */
   maxMs?: number;
   silenceMs?: number;
   /** Injectable for tests. Defaults to the worker's `/stt` route. */
@@ -135,7 +148,7 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
   if (!md || typeof md.getUserMedia !== 'function' || typeof RecorderCtor !== 'function') return null;
 
   const strategy = opts.strategy ?? 'recorder';
-  const maxMs = opts.maxMs ?? MIC_MAX_TURN_MS;
+  const maxMs = micCeilingFor(opts.intent, opts.maxMs);
   const silenceMs = opts.silenceMs ?? MIC_SILENCE_MS;
 
   // THE capture slot. A second client (a recognizer session, a probe, a VAD)
@@ -222,6 +235,11 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
       case 'stopping':
         stopHeartbeat();
         stopEndpointer();
+        // The platform is not obliged to answer `stop()`: WebKit accepts it,
+        // flips the recorder to `inactive`, and never fires `onstop`. This
+        // deadline — owned by the model, not by a callback — is what makes the
+        // turn end anyway, with a name.
+        armPhaseTimer('stopping');
         issueStop();
         return;
       case 'off':
@@ -236,7 +254,7 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
     }
   };
 
-  const armPhaseTimer = (phase: MicSessionPhase) => {
+  const armPhaseTimer = (phase: 'requesting' | 'opening' | 'transcribing' | 'stopping' | 'live') => {
     clearPhaseTimer();
     const ms = micDeadlineFor(phase, maxMs);
     if (ms === null) return;
@@ -343,10 +361,16 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
     }
   };
 
-  const requestStop = () => {
+  const requestStop = (because: MicStopCause = 'tap') => {
     if (finished || cancelled) return;
     if (state.phase !== 'live') return;
-    apply({ type: 'stop' });
+    // A MUTING TRACK IS NEVER "THE USER FINISHED TALKING". On iOS a muted
+    // track yields pure silence, and the old endpointer read exactly that as
+    // end-of-utterance, so the mic closed with no explanation at all. The mute
+    // grace path owns this turn and will name it (`track-muted`).
+    const track = audioTrackOf(stream);
+    if (track && Boolean((track as { muted?: boolean }).muted)) return;
+    apply({ type: 'stop', because });
   };
 
   const cancel = () => {
@@ -444,6 +468,8 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
 
   /* ---- the silence endpointer ----------------------------------- */
 
+  let speechFrames = 0;
+
   const startEndpointer = () => {
     stopEndpointer();
     try {
@@ -460,17 +486,40 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
       levels = new Float32Array(analyser.fftSize);
       pollTimer = setInterval(() => {
         if (!analyser || !levels) return;
+        const reading = streamAudioState(stream);
+        const track = audioTrackOf(stream);
+        // A dead track is the heartbeat's fact to name (`track-ended`); a
+        // muted one belongs to the grace window (`track-muted`). Neither may
+        // be re-read here as "the user stopped talking".
+        if (!reading.live) return;
+        if (track && Boolean((track as { muted?: boolean }).muted)) {
+          silenceSince = null;
+          speechFrames = 0;
+          return;
+        }
+        // A suspended graph returns zeros and would look like an endless
+        // silence. We cannot measure, so we do not decide.
+        if (ctx.state !== 'running') return;
         analyser.getFloatTimeDomainData(levels);
         const level = rmsLevel(levels);
         const now = Date.now();
         if (level >= MIC_SILENCE_RMS) {
-          sawSpeech = true;
+          speechFrames += 1;
+          // ONE click or the tail of her own voice is not speech. Only
+          // sustained audio arms the endpointer, so a stray sample cannot turn
+          // the next 2.4 s of quiet into "he finished his sentence".
+          if (speechFrames >= MIC_SPEECH_FRAMES) sawSpeech = true;
           silenceSince = null;
           return;
         }
+        speechFrames = 0;
         if (!sawSpeech) return;
         if (silenceSince === null) { silenceSince = now; return; }
-        if (now - silenceSince >= silenceMs) requestStop();
+        if (now - silenceSince >= silenceMs) {
+          // The utterance ended the way it should: by silence, NAMED as such,
+          // with the recording that exists uploaded. Never a silent close.
+          requestStop('silence');
+        }
       }, 120);
     } catch {
       // No endpointer (rare). The max deadline and the second tap still end it.
@@ -486,6 +535,7 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
     analyser = null;
     levels = null;
     sawSpeech = false;
+    speechFrames = 0;
     silenceSince = null;
   };
 
@@ -553,12 +603,15 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
       if (finished || cancelled) { cleanup(); return; }
       // A recorder that stopped on its own is still an upload; the orb must not
       // be left claiming to record.
-      if (state.phase === 'live') apply({ type: 'stop' });
+      if (state.phase === 'live') apply({ type: 'stop', because: 'recorder-ended' });
       if (state.phase !== 'stopping') return;
+      const cause = micStopCause(state);
       const type = mime || chunks[0]?.type || 'audio/mp4';
       const blob = new Blob(chunks, { type });
       if (blob.size === 0) {
-        fail('empty', 'empty-blob');
+        // NAMED: an empty recording after a silence-end is "he stopped
+        // talking", not "the microphone is broken".
+        fail('empty', `empty-blob · ${cause}`);
         return;
       }
       apply({ type: 'blob' });
@@ -594,7 +647,11 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
           finish({ text: result.text });
           return;
         }
-        fail(STT_CODE[result.error] ?? 'error', `stt:${result.error}`);
+        // The stop cause rides along: `empty · stt:empty · cause:silence`
+        // tells the owner the mic closed because he stopped talking, not that
+        // the device failed.
+        const cause = micStopCause(state);
+        fail(STT_CODE[result.error] ?? 'error', `stt:${result.error} · ${cause}`);
       })
       .catch(() => {
         fail('network', 'stt:threw');
@@ -623,7 +680,7 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
   void acquireStream().then(onStream, onStreamError);
 
   return {
-    stop: requestStop,
+    stop: () => requestStop('tap'),
     cancel,
     diagnostic: () => recorder?.state ?? 'no-recorder',
     state: () => state,

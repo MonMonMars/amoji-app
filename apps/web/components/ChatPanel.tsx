@@ -328,6 +328,7 @@ import {
   startMicSession,
   startRecorderTurn,
 } from '../lib/mic-engine';
+import { MIC_TURN_MS } from '../lib/mic-state';
 import { getEntryGateRecord, micPreflightGrantedThisSession } from '../lib/entry-gate';
 import { reacquireMicForVoiceMode } from '../lib/mic-preflight';
 import { micIssueCopy, micEnvIssue, micIssueFromRecognitionError, type MicIssue } from '../lib/mic-recovery';
@@ -2659,6 +2660,12 @@ export default function ChatPanel({
     const handle = startRecorderTurn({
       lang,
       capability: audioCap,
+      // A REAL TURN, NOT A PROBE. 25 s is the utterance ceiling; the silence
+      // endpointer normally ends the turn ~2.4 s after he stops talking. The
+      // previous 1.5 s "probe" budget must never reach this call — the owner's
+      // 2026-12-09 report (「I have a very short period of time to speak on
+      // mic」) is exactly what happens when it does.
+      maxMs: MIC_TURN_MS,
       onState: (phase) => {
         recorderPhaseRef.current = phase;
         if (phase === 'recording') {
