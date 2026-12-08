@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080a0e">
+<meta name="robots" content="noindex, nofollow">
+<title>AMOJI iPhone 診斷</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#080a0e; --panel:#0f1520; --line:#263243; --fg:#e9eef7; --dim:#8ea0b8;
+    --acc:#59c2ff; --ok:#5ee29b; --warn:#ffc94d; --bad:#ff7b7b;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; padding:0 12px 150px; background:var(--bg); color:var(--fg);
+    font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Hiragino Sans", sans-serif;
+  }
+  h1{ font-size:16px; margin:0; letter-spacing:.2px; }
+  .sub{ font-size:11.5px; color:var(--dim); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; margin-top:2px; word-break:break-all; }
+
+  /* sticky jump chips */
+  #jump{
+    position:sticky; top:0; z-index:9; display:flex; gap:8px; overflow-x:auto;
+    padding:8px 0; margin:0 -12px 4px; padding-left:12px; padding-right:12px;
+    background:var(--bg); border-bottom:1px solid var(--line);
+    -webkit-overflow-scrolling:touch; scrollbar-width:none;
+  }
+  #jump::-webkit-scrollbar{display:none;}
+  #jump a{
+    flex:0 0 auto; padding:10px 14px; border-radius:999px; background:#16202e;
+    border:1px solid #2b3a4f; color:#cfe3ff; font-size:13.5px; font-weight:600;
+    text-decoration:none; touch-action:manipulation; white-space:nowrap;
+  }
+  #jump a:active{ background:#24344a; }
+
+  section{ margin:14px 0 20px; scroll-margin-top:64px; }
+  h2{ font-size:14px; margin:0 0 8px; color:var(--acc); letter-spacing:.3px; }
+
+  button{
+    display:block; width:100%; min-height:66px; margin:0 0 10px; padding:14px 16px;
+    font:600 17px/1.25 -apple-system, BlinkMacSystemFont, "PingFang HK", sans-serif;
+    color:#04121d; background:var(--acc); border:0; border-radius:16px;
+    touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  }
+  button:active{ background:#8ad6ff; }
+  button.rec{ background:#5ee29b; color:#04180f; }
+  button.rec:active{ background:#8bf3bb; }
+  button:disabled{ opacity:.55; }
+
+  pre{
+    margin:0; padding:10px 11px; background:var(--panel); border:1px solid var(--line);
+    border-radius:12px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:12.5px; line-height:1.5; white-space:pre-wrap; word-break:break-word;
+    color:#dbe7f5;
+  }
+  pre:empty{ display:none; }
+  pre.big{ font-size:13px; }
+  #out-env{
+    max-height:42vh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    box-shadow:inset 0 -14px 14px -14px rgba(0,0,0,.75);
+  }
+
+  .note{
+    margin:12px 0; padding:12px 13px; border-radius:14px;
+    background:rgba(255,201,77,.10); border:1px solid rgba(255,201,77,.45);
+    color:#ffe3a3; font-size:13.5px; line-height:1.55;
+  }
+  .note b{ color:#fff3cf; }
+  .note ol{ margin:6px 0 0; padding-left:20px; }
+  .note li{ margin:3px 0; }
+
+  .hint{ font-size:12.5px; color:var(--dim); margin:0 0 8px; line-height:1.5; }
+
+  /* level meter */
+  .meterbox{ margin:0 0 8px; }
+  #meter{
+    height:34px; border-radius:10px; background:#0b1017; border:1px solid var(--line);
+    overflow:hidden; position:relative;
+  }
+  #meter-fill{
+    height:100%; width:0%;
+    background:linear-gradient(90deg,#3ddc84,#ffd166 72%,#ff6b6b);
+    transition:width .06s linear;
+  }
+  #meter-ticks{
+    position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(90deg,transparent 0 9%,rgba(255,255,255,.08) 9% 10%);
+  }
+  #meter-txt, #rec-clock{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.5px;
+    color:var(--dim); margin-top:5px; word-break:break-word;
+  }
+  #rec-clock{ color:var(--ok); font-weight:700; }
+
+  audio{ display:none; width:100%; margin-top:10px; border-radius:12px; }
+
+  textarea{
+    width:100%; height:150px; margin-top:8px; padding:10px; border-radius:12px;
+    background:#0b1017; color:#cfe3ff; border:1px solid var(--line);
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:16px; line-height:1.4;
+    resize:vertical; word-break:break-all; -webkit-user-select:text; user-select:text;
+  }
+
+  /* fixed bottom bar */
+  #bar{
+    position:fixed; left:0; right:0; bottom:0; z-index:10;
+    padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(8,10,14,.95); border-top:1px solid var(--line);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  }
+  #btn-copy{ margin:0; min-height:54px; font-size:16px; background:#ffc94d; color:#1a1300; }
+  #btn-copy:active{ background:#ffdd8a; }
+  #bar-st{
+    text-align:center; font-size:11px; color:var(--dim); margin-top:5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  .ok{ color:var(--ok); } .bad{ color:var(--bad); } .warn{ color:var(--warn); }
+</style>
+</head>
+<body>
+
+<header style="padding:10px 0 0">
+  <h1>AMOJI · iPhone 診斷</h1>
+  <div class="sub" id="hdr-sub">載入中 …</div>
+</header>
+
+<nav id="jump">
+  <a href="#s-env">① 環境</a>
+  <a href="#s-tone">② 測試音</a>
+  <a href="#s-mp3">③ MP3</a>
+  <a href="#s-rec">④ 麥克風</a>
+  <a href="#s-copy">⑤ 複製</a>
+</nav>
+
+<div class="note">
+  <b>先睇呢段（iPhone 靜音掣）</b><br>
+  iPhone 左邊嗰粒實體靜音掣（mute switch）一啪落去，網頁嘅 <code>&lt;audio&gt;</code>／<code>&lt;video&gt;</code> 媒體會<b>完全冇聲</b>，但個聲音其實「有播緊」——所以畫面睇落一切正常。WebAudio（測試音）同媒體元素（MP3）對靜音掣嘅反應<b>可以唔一樣</b>，所以下面兩個測試都要做。
+  <ol>
+    <li>先啪返靜音掣去「響」嗰邊，音量掣較到一半以上。</li>
+    <li>如果插住耳機／藍牙，聲音可能去咗第二個裝置——拔走再試。</li>
+    <li>冇聲但 state 顯示 <code>running</code>，多數就係靜音掣／音量／輸出裝置，唔係網頁壞。</li>
+  </ol>
+</div>
+
+<section id="s-env">
+  <h2>① 環境（唔使撳，自動填）</h2>
+  <pre id="out-env" class="big">量度中 …</pre>
+</section>
+
+<section id="s-tone">
+  <h2>② 測試音（WebAudio 440Hz）</h2>
+  <p class="hint">撳一下會播 1 秒「嘟」聲。有聲 = WebAudio 通路正常。</p>
+  <button id="btn-tone" type="button">▶︎ 播 1 秒測試音</button>
+  <pre id="out-tone"></pre>
+</section>
+
+<section id="s-mp3">
+  <h2>③ MP3（媒體元素）</h2>
+  <p class="hint">撳一下會用 <code>new Audio()</code> 播一段真嘅語音檔（同一個網站內）。呢個測試係測「媒體播放」，同上面嘅 WebAudio 係兩條唔同嘅路。</p>
+  <button id="btn-mp3" type="button">▶︎ 播 MP3（手勢內建立）</button>
+  <pre id="out-mp3"></pre>
+</section>
+
+<section id="s-rec">
+  <h2>④ 錄 3 秒（麥克風）</h2>
+  <p class="hint">撳一下 → iOS 會問權限（按「允許」）→ 對住部機正常講幾句 → 3 秒後自動停，跟住會播返你嘅錄音。<b>聽到自己把聲 = 麥克風真係通。</b></p>
+  <button id="btn-rec" class="rec" type="button">● 錄 3 秒並播返</button>
+  <div class="meterbox">
+    <div id="meter"><div id="meter-fill"></div><div id="meter-ticks"></div></div>
+    <div id="meter-txt">（未開始）</div>
+    <div id="rec-clock">0.0 / 3.0s</div>
+  </div>
+  <pre id="out-rec"></pre>
+  <audio id="rec-audio" controls playsinline webkit-playsinline></audio>
+</section>
+
+<section id="s-copy">
+  <h2>⑤ 複製（或者手動全選）</h2>
+  <p class="hint">撳下面個黃色掣。如果 iOS 唔畀自動複製，就長按最下面個文字框 → 全選 → 複製。</p>
+  <pre id="out-copy"></pre>
+  <textarea id="all-text" readonly spellcheck="false" placeholder="（撳「複製全部結果」之後，全部內容會出現喺呢度；用手指點一下會自動全選）"></textarea>
+</section>
+
+<div id="bar">
+  <button id="btn-copy" type="button">⧉ 複製全部結果</button>
+  <div id="bar-st">撳完 ①–④ 先複製；貼落 WhatsApp 俾我</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MP3_URL = '../voice-clips/en/male/hello.mp3';
+  var MIMES = ['audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/aac'];
+
+  var OUT = { env: [], tone: [], mp3: [], rec: [], copy: [] };
+  var TITLE = {
+    env: '環境',
+    tone: '測試 ② WebAudio 440Hz',
+    mp3: '測試 ③ MP3 (HTMLAudioElement)',
+    rec: '測試 ④ 麥克風 3 秒',
+    copy: '複製'
+  };
+
+  function pad(s) {
+    s = String(s);
+    while (s.length < 26) s += ' ';
+    return s;
+  }
+
+  function say(id, text) {
+    OUT[id].push(String(text));
+    var pre = document.getElementById('out-' + id);
+    if (pre) pre.textContent = OUT[id].join('\n');
+  }
+
+  function kv(id, key, value) {
+    var v;
+    if (value === undefined) v = 'undefined';
+    else if (value === null) v = 'null';
+    else v = String(value);
+    say(id, pad(key) + ' : ' + v);
+  }
+
+  function show(v) { return v === undefined ? 'undefined' : String(v); }
+  function nowMs() { return Math.round(performance.now()); }
+  function num(v, digits) { return (typeof v === 'number' && isFinite(v)) ? v.toFixed(digits) : String(v); }
+
+  function ctxCtor() {
+    return window.AudioContext || window.webkitAudioContext || null;
+  }
+
+  /* ───────────────────────── ① 環境 ───────────────────────── */
+
+  var baseCtx = null;
+  var baseCtxErr = null;
+  try {
+    var C0 = ctxCtor();
+    if (C0) baseCtx = new C0();
+  } catch (e) {
+    baseCtxErr = e;
+  }
+
+  (function buildEnv() {
+    var ua = navigator.userAgent || '';
+    var plat = navigator.platform || '';
+    var mtp = navigator.maxTouchPoints;
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (plat === 'MacIntel' && mtp > 1);
+    var isOtherIOSBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+    var isSafari = /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+
+    document.getElementById('hdr-sub').textContent = 'diagnostic · ' + (isIOS ? 'iOS' : 'non-iOS') + ' · ' + (isSafari ? 'Safari engine' : 'other') + ' · rev? ' + (new URLSearchParams(location.search).get('rev') || 'none');
+
+    kv('env', 'page URL', location.href);
+    kv('env', 'document.referrer', document.referrer || '(空)');
+    kv('env', '?rev= 參數', new URLSearchParams(location.search).get('rev') || '(冇)');
+    kv('env', 'revision.txt', '讀取中 …');
+
+    kv('env', 'window.isSecureContext', String(window.isSecureContext));
+    kv('env', 'location.protocol', location.protocol);
+
+    say('env', '');
+
+    /* --- audio --- */
+    kv('env', 'typeof AudioContext', typeof window.AudioContext);
+    kv('env', 'typeof webkitAudioContext', typeof window.webkitAudioContext);
+    if (!ctxCtor()) {
+      say('env', '→ 兩個 AudioContext 都冇：呢個 browser 冇 WebAudio。');
+    } else if (!baseCtx) {
+      kv('env', '頁面載入時 new AudioContext', '✗ ' + (baseCtxErr ? (baseCtxErr.name + ' / ' + baseCtxErr.message) : '失敗'));
+    } else {
+      kv('env', 'ctx.state (剛建立)', baseCtx.state);
+      kv('env', 'ctx.sampleRate', baseCtx.sampleRate);
+      kv('env', 'ctx.baseLatency', baseCtx.baseLatency === undefined ? 'undefined (舊 Safari 冇)' : baseCtx.baseLatency);
+      kv('env', 'ctx.outputLatency', baseCtx.outputLatency === undefined ? 'undefined' : baseCtx.outputLatency);
+      kv('env', 'ctx.currentTime', num(baseCtx.currentTime, 3));
+    }
+    try {
+      var sess = navigator.audioSession;
+      kv('env', 'navigator.audioSession', sess ? ('type=' + sess.type) : 'undefined (iOS 17.4 之前冇)');
+    } catch (e) { kv('env', 'navigator.audioSession', '✗ ' + e.name); }
+
+    say('env', '');
+
+    /* --- speech --- */
+    kv('env', 'typeof SpeechRecognition', typeof window.SpeechRecognition);
+    kv('env', 'typeof webkitSpeechRecognition', typeof window.webkitSpeechRecognition);
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      say('env', '→ iOS Safari 本身係冇 Web Speech 語音辨識 API 嘅，見到 undefined 係正常，唔等於壞。');
+    }
+    var ss = window.speechSynthesis;
+    kv('env', 'typeof speechSynthesis', typeof ss);
+    if (ss) {
+      kv('env', 'speechSynthesis.speaking', String(ss.speaking));
+      kv('env', 'speechSynthesis.pending', String(ss.pending));
+      try { kv('env', 'speechSynthesis.getVoices().length', ss.getVoices().length + ' (iOS 有時要等 voiceschanged 先有)'); } catch (e) { kv('env', 'getVoices()', '✗ ' + e.name); }
+    }
+
+    say('env', '');
+
+    /* --- recording --- */
+    var md = navigator.mediaDevices;
+    kv('env', 'typeof navigator.mediaDevices', md === undefined ? 'undefined' : typeof md);
+    kv('env', 'typeof mediaDevices.getUserMedia', (md && typeof md.getUserMedia));
+    kv('env', 'typeof MediaRecorder', typeof window.MediaRecorder);
+    if (typeof window.MediaRecorder === 'function' && window.MediaRecorder.isTypeSupported) {
+      for (var i = 0; i < MIMES.length; i++) {
+        var sup;
+        try { sup = window.MediaRecorder.isTypeSupported(MIMES[i]); } catch (e) { sup = '✗ ' + e.name; }
+        kv('env', 'isTypeSupported "' + MIMES[i] + '"', String(sup));
+      }
+    } else if (typeof window.MediaRecorder === 'function') {
+      say('env', '→ MediaRecorder 存在但冇 isTypeSupported，唔知支援邊種格式。');
+    } else {
+      say('env', '→ 冇 MediaRecorder：呢個 browser 錄唔到音（iOS 14.3 之前就係咁）。');
+    }
+
+    say('env', '');
+
+    /* --- device --- */
+    kv('env', 'navigator.userAgent', ua);
+    kv('env', 'navigator.platform', plat || '(空)');
+    kv('env', 'navigator.maxTouchPoints', show(mtp));
+    kv('env', 'navigator.standalone', show(navigator.standalone));
+    kv('env', 'screen', screen.width + 'x' + screen.height + ' @' + (window.devicePixelRatio || 1) + 'x');
+    kv('env', '似 iOS?', isIOS ? 'YES（engine 係 WebKit）' : 'NO');
+    kv('env', '似 iOS Safari?', (isIOS && isSafari && !isOtherIOSBrowser) ? 'YES' : (isIOS ? 'iOS 但唔係 Safari（' + (isOtherIOSBrowser ? 'iOS 上嘅第三方瀏覽器，同樣係 WebKit' : '?') + '）' : 'NO'));
+
+    say('env', '');
+    say('env', '量度時間 = ' + nowMs() + 'ms');
+
+    function rev(out) {
+      /* replace the "讀取中" line */
+      for (var n = 0; n < OUT.env.length; n++) {
+        if (OUT.env[n].indexOf('revision.txt') === 0) {
+          OUT.env[n] = pad('revision.txt') + ' : ' + out;
+          var pre = document.getElementById('out-env');
+          pre.textContent = OUT.env.join('\n');
+          return;
+        }
+      }
+    }
+
+    fetch('../revision.txt', { cache: 'no-store' })
+      .then(function (r) {
+        return r.text().then(function (t) { return { status: r.status, ok: r.ok, text: (t || '').trim() }; });
+      })
+      .then(function (x) {
+        var got = x.ok ? ('HTTP ' + x.status + ' → ' + x.text) : ('HTTP ' + x.status + ' → ' + x.text);
+        rev(got);
+        var qrev = new URLSearchParams(location.search).get('rev');
+        if (qrev && x.ok && qrev !== x.text) {
+          say('env', '⚠ 網址上嘅 ?rev=' + qrev + ' 同 revision.txt（' + x.text + '）唔一致：Safari 可能攞緊舊版／舊 cache。');
+        }
+      })
+      .catch(function (e) {
+        rev('✗ 讀取失敗: ' + e.name + ' / ' + e.message);
+      });
+  })();
+
+  /* ───────────────────────── ② 測試音 ───────────────────────── */
+
+  function toneOnce(ctx, seconds, hz) {
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(hz, ctx.currentTime);
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+    gain.gain.setValueAtTime(0.25, ctx.currentTime + seconds - 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + seconds);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + seconds + 0.05);
+    return new Promise(function (res) {
+      var done = false;
+      function fin() { if (done) return; done = true; res(); }
+      osc.onended = fin;
+      setTimeout(fin, (seconds + 1.2) * 1000);
+    });
+  }
+
+  async function onTone() {
+    var L = 'tone';
+    say(L, '════ ' + new Date().toLocaleTimeString() + ' 撳咗「測試音」════');
+    var AC = ctxCtor();
+    if (!AC) {
+      say(L, '✗ window.AudioContext 同 window.webkitAudioContext 都唔存在，冇得播。');
+      return;
+    }
+
+    var ctx = baseCtx;
+    if (!ctx) {
+      try {
+        ctx = new AC();
+        say(L, '頁面載入時冇 ctx，已經喺呢個 tap 內即刻新建一個。');
+      } catch (e) {
+        say(L, '✗ 喺 tap 內 new AudioContext 都失敗: ' + e.name + ' / ' + e.message);
+        return;
+      }
+    } else {
+      say(L, '沿用載入時建立嘅 ctx。');
+    }
+
+    var before = ctx.state;
+    try {
+      var r = ctx.resume();
+      if (r && typeof r.then === 'function') await r;
+      say(L, 'resume() 冇拋錯；state: ' + before + ' → ' + ctx.state);
+    } catch (e) {
+      say(L, '✗ resume() 拋錯: ' + e.name + ' / ' + e.message);
+    }
+
+    if (ctx.state !== 'running') {
+      say(L, '⚠ state 仍然係 "' + ctx.state + '"：WebAudio 個鐘冇行，所以一定唔會出聲。');
+      say(L, '→ 改用「喺 tap 入面即時新建」嘅 ctx 再試一次 …');
+      try {
+        var c2 = new AC();
+        var r2 = c2.resume();
+        if (r2 && typeof r2.then === 'function') await r2;
+        say(L, '  new ctx: state=' + c2.state + ' sampleRate=' + c2.sampleRate + ' baseLatency=' + show(c2.baseLatency));
+        if (c2.state === 'running') {
+          say(L, '  ✓ new ctx 起咗鐘，開始播 1 秒 440Hz …');
+          await toneOnce(c2, 1, 440);
+          say(L, '  ✓ 播完；state=' + c2.state);
+        } else {
+          say(L, '  ✗ new ctx 一樣起唔到鐘（state=' + c2.state + '）');
+        }
+        setTimeout(function () { try { c2.close(); } catch (e) {} }, 1500);
+      } catch (e2) {
+        say(L, '✗ new ctx 失敗: ' + e2.name + ' / ' + e2.message);
+      }
+      return;
+    }
+
+    say(L, '✓ state=running，播 1 秒 440Hz 正弦波 → 請聽（音量約 25%）');
+    await toneOnce(ctx, 1, 440);
+    say(L, '✓ 播完；state=' + ctx.state + '  currentTime=' + num(ctx.currentTime, 2));
+    say(L, '→ 有「嘟」聲 = WebAudio 通。冇聲但 state=running = 多數係靜音掣／音量／藍牙輸出，唔係網頁壞。');
+  }
+
+  /* ───────────────────────── ③ MP3 ───────────────────────── */
+
+  var outsideAudio = null;
+  try {
+    outsideAudio = document.createElement('audio');
+    outsideAudio.preload = 'auto';
+    outsideAudio.setAttribute('playsinline', '');
+    outsideAudio.setAttribute('webkit-playsinline', '');
+    outsideAudio.src = MP3_URL;
+  } catch (e) {
+    outsideAudio = null;
+  }
+
+  function onMp3() {
+    var L = 'mp3';
+    say(L, '════ ' + new Date().toLocaleTimeString() + ' 撳咗「MP3」════');
+    var abs;
+    try { abs = new URL(MP3_URL, location.href).href; } catch (e) { abs = MP3_URL; }
+    say(L, '檔 = ' + abs);
+
+    var a = new Audio();
+    a.preload = 'auto';
+    a.volume = 1;
+    a.setAttribute('playsinline', '');
+    a.setAttribute('webkit-playsinline', '');
+    a.setAttribute('x-webkit-airplay', 'allow');
+    a.src = MP3_URL;
+    window.__amojiDoctorAudio = a; /* keep a ref so Safari does not GC it */
+
+    var t = performance.now();
+    function dt() { return Math.round(performance.now() - t) + 'ms'; }
+
+    say(L, '--- 測試 A：喺 tap 入面 create + play() ---');
+    var p = null;
+    try {
+      p = a.play();
+    } catch (e) {
+      say(L, '✗ play() 同步拋錯: ' + e.name + ' / ' + e.message);
+    }
+
+    function reportA() {
+      setTimeout(function () {
+        say(L, '  700ms 後: paused=' + a.paused + ' currentTime=' + num(a.currentTime, 3) +
+          ' readyState=' + a.readyState +
+          ' duration=' + (isFinite(a.duration) ? num(a.duration, 2) : String(a.duration)) +
+          ' volume=' + a.volume +
+          ' error.code=' + (a.error ? a.error.code : 'null') +
+          (a.error ? (' error.message=' + a.error.message) : ''));
+      }, 700);
+    }
+
+    if (p && typeof p.then === 'function') {
+      say(L, '  play() 回傳 promise …');
+      p.then(function () {
+        say(L, '  ✓ promise resolved（' + dt() + '）');
+      }).catch(function (e) {
+        say(L, '  ✗ promise rejected（' + dt() + '）: ' + (e && e.name) + ' / ' + (e && e.message));
+      }).then(reportA);
+    } else {
+      say(L, '  play() 冇回傳 promise（好舊嘅 Safari）');
+      reportA();
+    }
+
+    /* 測試 B：同一個 URL，但 play() 唔喺手勢入面（setTimeout） */
+    setTimeout(function () {
+      say(L, '--- 測試 B：元素喺載入時就建立，2.5 秒後（非手勢）才 play() ---');
+      if (!outsideAudio) {
+        say(L, '✗ 載入時建立 audio 失敗');
+        return;
+      }
+      var q = null;
+      try {
+        q = outsideAudio.play();
+      } catch (e) {
+        say(L, '✗ play() 同步拋錯: ' + e.name + ' / ' + e.message);
+        return;
+      }
+      if (q && typeof q.then === 'function') {
+        q.then(function () {
+          say(L, '  ✓ resolved：冇被「手勢限制」封鎖');
+        }).catch(function (e) {
+          say(L, '  ✗ rejected: ' + (e && e.name) + ' / ' + (e && e.message) + '  ← 呢個就係 iOS 嘅手勢限制');
+        });
+      }
+      setTimeout(function () {
+        say(L, '  500ms 後: paused=' + outsideAudio.paused + ' currentTime=' + num(outsideAudio.currentTime, 3) +
+          ' readyState=' + outsideAudio.readyState +
+          ' error.code=' + (outsideAudio.error ? outsideAudio.error.code : 'null'));
+      }, 500);
+    }, 2500);
+  }
+
+  /* ───────────────────────── ④ 麥克風 ───────────────────────── */
+
+  var recActive = false;
+  var lastRecUrl = null;
+
+  function setMeterWidth(pct) {
+    var f = document.getElementById('meter-fill');
+    if (f) f.style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
+  }
+  function setMeterText(txt) {
+    var el = document.getElementById('meter-txt');
+    if (el) el.textContent = txt;
+  }
+  function setClock(txt) {
+    var el = document.getElementById('rec-clock');
+    if (el) el.textContent = txt;
+  }
+
+  function clearRecAudio() {
+    var el = document.getElementById('rec-audio');
+    if (lastRecUrl) {
+      try { URL.revokeObjectURL(lastRecUrl); } catch (e) {}
+      lastRecUrl = null;
+    }
+    try {
+      el.pause();
+      el.removeAttribute('src');
+      el.load();
+      el.style.display = 'none';
+    } catch (e) {}
+  }
+
+  function failHint(name) {
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+      return '用戶／系統拒絕咗咪權限。iOS：設定 → Safari → 麥克風 = 允許；或者撳網址左邊「ᴀA」→ 網站設定 → 麥克風 → 允許，然後重新載入呢頁。';
+    }
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return '搵唔到任何麥克風裝置。';
+    if (name === 'NotReadableError' || name === 'TrackStartError') return '麥克風被其他 app／另一個 tab 佔用咗（例如通話、錄音 app），或者硬件出錯。';
+    if (name === 'SecurityError') return '唔係安全來源（要 HTTPS），或者被政策封鎖。';
+    if (name === 'OverconstrainedError') return '我哋要求嘅音效 constraint 太嚴。';
+    if (name === 'AbortError') return '系統中止訪問麥克風。';
+    if (name === 'TypeError') return '設定唔啱（多數係 mediaDevices 唔存在而呼叫佢）。';
+    return '未見過嘅錯誤，照住上面 name / message 原文抄低就得。';
+  }
+
+  function startMeter(stream, L) {
+    var st = { peak: 0, lowPct: 0, stop: function () {} };
+    var AC = ctxCtor();
+    if (!AC) {
+      say(L, '電平表：冇 AudioContext，跳過。');
+      return st;
+    }
+    var c = null, src = null, an = null, zero = null, raf = 0, alive = true;
+    var frames = 0, low = 0, peak = 0, t0 = performance.now();
+    try {
+      c = new AC();
+      var initState = c.state;
+      if (c.state === 'suspended') {
+        try {
+          var r = c.resume();
+          if (r && typeof r.then === 'function') r.catch(function () {});
+        } catch (e) {}
+      }
+      say(L, '電平表 ctx: state ' + initState + ' → ' + c.state + ', sampleRate=' + c.sampleRate);
+      src = c.createMediaStreamSource(stream);
+      an = c.createAnalyser();
+      an.fftSize = 1024;
+      zero = c.createGain();
+      zero.gain.value = 0.0001;
+      src.connect(an);
+      an.connect(zero);
+      zero.connect(c.destination);
+    } catch (e) {
+      say(L, '電平表建立失敗: ' + e.name + ' / ' + e.message);
+      return st;
+    }
+
+    var floatBuf = (typeof an.getFloatTimeDomainData === 'function') ? new Float32Array(an.fftSize) : null;
+    var byteBuf = new Uint8Array(an.fftSize);
+
+    function tick() {
+      if (!alive) return;
+      var rms = 0;
+      try {
+        if (floatBuf) {
+          an.getFloatTimeDomainData(floatBuf);
+          var s = 0;
+          for (var i = 0; i < floatBuf.length; i++) { var v = floatBuf[i]; s += v * v; }
+          rms = Math.sqrt(s / floatBuf.length);
+        } else {
+          an.getByteTimeDomainData(byteBuf);
+          var s2 = 0;
+          for (var j = 0; j < byteBuf.length; j++) { var v2 = (byteBuf[j] - 128) / 128; s2 += v2 * v2; }
+          rms = Math.sqrt(s2 / byteBuf.length);
+        }
+      } catch (e) { rms = 0; }
+      frames++;
+      if (rms < 0.001) low++;
+      if (rms > peak) peak = rms;
+      st.peak = peak;
+      st.lowPct = frames ? (low / frames) * 100 : 0;
+
+      setMeterWidth(Math.sqrt(rms) * 200);
+      var db = rms > 0 ? (20 * Math.log(rms) / Math.LN10).toFixed(1) : '-inf';
+      var pdb = peak > 0 ? (20 * Math.log(peak) / Math.LN10).toFixed(1) : '-inf';
+      setMeterText('RMS ' + rms.toFixed(4) + ' (' + db + ' dBFS) · 峰值 ' + peak.toFixed(4) + ' (' + pdb + ' dBFS) · 近靜音 ' + st.lowPct.toFixed(0) + '%');
+      var el = (performance.now() - t0) / 1000;
+      setClock(el.toFixed(1) + ' / 3.0s');
+
+      raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+
+    st.stop = function () {
+      alive = false;
+      if (raf) cancelAnimationFrame(raf);
+      try { if (src) src.disconnect(); } catch (e) {}
+      try { if (an) an.disconnect(); } catch (e) {}
+      try { if (zero) zero.disconnect(); } catch (e) {}
+      setTimeout(function () { try { if (c) c.close(); } catch (e) {} }, 60);
+    };
+    return st;
+  }
+
+  async function onRecord() {
+    var L = 'rec';
+    if (recActive) {
+      say(L, '⚠ 仲錄緊，等佢完先。');
+      return;
+    }
+    clearRecAudio();
+    setMeterWidth(0);
+    setMeterText('（未開始）');
+    setClock('0.0 / 3.0s');
+    say(L, '════ ' + new Date().toLocaleTimeString() + ' 撳咗「錄音」════');
+
+    if (!navigator.mediaDevices) {
+      say(L, '✗ navigator.mediaDevices = undefined');
+      say(L, '  → 一定要 HTTPS（呢頁係 https 應該冇事）或者 http://localhost；機內 file:// 一定冇。');
+      return;
+    }
+    var gum = navigator.mediaDevices.getUserMedia;
+    kv(L, 'typeof mediaDevices.getUserMedia', typeof gum);
+    if (typeof gum !== 'function') {
+      say(L, '✗ getUserMedia 唔係 function，冇得錄。');
+      return;
+    }
+
+    say(L, '→ 請求麥克風權限（iOS 會彈窗，請按「允許」）…');
+    var stream = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      say(L, '✗ getUserMedia 失敗');
+      kv(L, '  name', e.name);
+      kv(L, '  message', e.message);
+      if (e.constraint) kv(L, '  constraint', e.constraint);
+      say(L, '  意思：' + failHint(e.name));
+      return;
+    }
+    say(L, '✓ getUserMedia 成功');
+
+    var tracks = [];
+    try { tracks = stream.getAudioTracks() || []; } catch (e) {}
+    kv(L, 'audioTracks 數量', tracks.length);
+    for (var i = 0; i < tracks.length; i++) {
+      var tr = tracks[i];
+      var s = {};
+      try { s = (tr.getSettings && tr.getSettings()) || {}; } catch (e) {}
+      kv(L, 'track[' + i + '].label', '"' + (tr.label || '') + '"');
+      kv(L, 'track[' + i + '].enabled', String(tr.enabled));
+      kv(L, 'track[' + i + '].muted', String(tr.muted));
+      kv(L, 'track[' + i + '].readyState', String(tr.readyState));
+      kv(L, 'track[' + i + '].sampleRate', show(s.sampleRate));
+      kv(L, 'track[' + i + '].channelCount', show(s.channelCount));
+      kv(L, 'track[' + i + '].echoCancellation', show(s.echoCancellation));
+      kv(L, 'track[' + i + '].noiseSuppression', show(s.noiseSuppression));
+      kv(L, 'track[' + i + '].autoGainControl', show(s.autoGainControl));
+      kv(L, 'track[' + i + '].deviceId', s.deviceId ? (String(s.deviceId).slice(0, 10) + '…') : 'undefined');
+    }
+    if (!tracks.length) {
+      say(L, '⚠ stream 開到但一條 audio track 都冇 → 難怪冇聲。');
+    }
+
+    var meter = startMeter(stream, L);
+
+    var stopped = false;
+    function stopAll(why) {
+      if (stopped) return;
+      stopped = true;
+      recActive = false;
+      if (meter) meter.stop();
+      try {
+        var all = stream.getTracks();
+        for (var k = 0; k < all.length; k++) all[k].stop();
+      } catch (e) {}
+      var st = document.getElementById('btn-rec');
+      if (st) st.disabled = false;
+      say(L, '→ 已關閉麥克風' + (why ? '（' + why + '）' : ''));
+    }
+
+    function verdict() {
+      say(L, '電平總結：峰值 RMS=' + meter.peak.toFixed(4) +
+        (meter.peak > 0 ? (' (' + (20 * Math.log(meter.peak) / Math.LN10).toFixed(1) + ' dBFS)') : '') +
+        ' · 近靜音幀數比例=' + meter.lowPct.toFixed(0) + '%');
+      if (meter.peak < 0.001) {
+        say(L, '⇒ 幾乎全靜音：可能係 1) 系統冇真正開咪（權限只係「允許咗」但冇 stream 數據）2) 被另一個 app／通話佔用 3) 你一直冇講嘢。');
+        say(L, '   iPhone 錄音時右上角會有橙色小點；冇橙點 = 系統根本冇開咪。');
+      } else {
+        say(L, '⇒ 有真實輸入電平，咪硬件係通嘅。如果播返嘅錄音仍然聽唔到，問題就喺「播放」而唔喺「收音」。');
+      }
+    }
+
+    /* ── MediaRecorder 路徑 ── */
+    var mime = '';
+    if (typeof window.MediaRecorder === 'function' && window.MediaRecorder.isTypeSupported) {
+      for (var m = 0; m < MIMES.length; m++) {
+        var ok = false;
+        try { ok = window.MediaRecorder.isTypeSupported(MIMES[m]); } catch (e) {}
+        if (ok) { mime = MIMES[m]; break; }
+      }
+    }
+    kv(L, '揀用 mimeType', mime || '(冇 → 交畀瀏覽器)');
+
+    var rec = null;
+    if (typeof window.MediaRecorder !== 'function') {
+      say(L, '✗ 冇 MediaRecorder → 只做 3 秒電平測試，錄唔到音。');
+    } else {
+      try {
+        rec = mime ? new window.MediaRecorder(stream, { mimeType: mime }) : new window.MediaRecorder(stream);
+        kv(L, 'recorder.mimeType', rec.mimeType || '(空)');
+        kv(L, 'recorder.state', rec.state);
+      } catch (e) {
+        say(L, '✗ new MediaRecorder 失敗: ' + e.name + ' / ' + e.message);
+        rec = null;
+      }
+    }
+
+    var t0 = performance.now();
+    var clock = setInterval(function () {
+      var el = Math.min(3, (performance.now() - t0) / 1000);
+      setClock(el.toFixed(1) + ' / 3.0s');
+    }, 100);
+
+    recActive = true;
+    var btn = document.getElementById('btn-rec');
+    if (btn) btn.disabled = true;
+
+    if (!rec) {
+      say(L, '→ 開始 3 秒電平測試，請對住部機講嘢 …');
+      setTimeout(function () {
+        clearInterval(clock);
+        setClock('3.0 / 3.0s');
+        verdict();
+        stopAll('冇 MediaRecorder');
+      }, 3050);
+      return;
+    }
+
+    var chunks = [];
+    rec.ondataavailable = function (e) {
+      if (e.data && e.data.size) {
+        chunks.push(e.data);
+        kv(L, 'chunk', e.data.size + ' bytes, type=' + (e.data.type || '(空)'));
+      }
+    };
+    rec.onerror = function (e) {
+      var err = e && e.error;
+      say(L, '✗ recorder.onerror: ' + (err ? (err.name + ' / ' + err.message) : String(e && e.type)));
+    };
+    rec.onstop = function () {
+      clearInterval(clock);
+      setClock('3.0 / 3.0s');
+      var blob = new Blob(chunks, { type: (chunks[0] && chunks[0].type) || mime || '' });
+      kv(L, 'blob.size', blob.size + ' bytes');
+      kv(L, 'blob.type', blob.type || '(空)');
+      if (!blob.size) {
+        say(L, '✗ blob 係 0 byte：MediaRecorder 開到但冇收到任何數據（iOS 上通常同靜音掣無關，係 stream 本身冇數據）。');
+      } else {
+        lastRecUrl = URL.createObjectURL(blob);
+        var el = document.getElementById('rec-audio');
+        el.src = lastRecUrl;
+        el.style.display = 'block';
+        say(L, '✓ 已放上播放器（下面個 audio）。');
+        try {
+          var pp = el.play();
+          if (pp && typeof pp.then === 'function') {
+            pp.then(function () { say(L, '  ✓ 播放器自動播到。'); })
+              .catch(function (e) { say(L, '  ⚠ 自動播放被拒: ' + (e && e.name) + ' / ' + (e && e.message) + ' → 撳下面個 ▶︎ 手動播。'); });
+          }
+        } catch (e) {
+          say(L, '  ⚠ 自動播放同步拋錯: ' + e.name + ' / ' + e.message);
+        }
+      }
+      verdict();
+      stopAll();
+    };
+
+    try {
+      rec.start();
+      say(L, '→ 開始錄 3 秒 … 請對住部機正常講幾句（唔好貼住個咪位，正常距離）。');
+    } catch (e) {
+      say(L, '✗ rec.start() 失敗: ' + e.name + ' / ' + e.message);
+      verdict();
+      stopAll('start 失敗');
+      return;
+    }
+
+    setTimeout(function () {
+      clearInterval(clock);
+      try {
+        if (rec.state !== 'inactive') rec.stop();
+      } catch (e) {
+        say(L, '✗ rec.stop() 失敗: ' + e.name + ' / ' + e.message);
+        stopAll();
+      }
+    }, 3000);
+
+    /* 安全網：8 秒都未完就當失敗，唔好鎖住個掣 */
+    setTimeout(function () {
+      if (recActive) {
+        say(L, '⚠ 8 秒都未收到 onstop，強制收工。');
+        try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {}
+        stopAll('超時');
+      }
+    }, 8000);
+  }
+
+  /* ───────────────────────── ⑤ 複製 ───────────────────────── */
+
+  function buildText() {
+    var out = [];
+    out.push('AMOJI iOS 診斷報告');
+    out.push('時間: ' + new Date().toString());
+    out.push('URL: ' + location.href);
+    out.push('');
+    var order = ['env', 'tone', 'mp3', 'rec'];
+    for (var i = 0; i < order.length; i++) {
+      var id = order[i];
+      out.push('========== ' + TITLE[id] + ' ==========');
+      out.push(OUT[id].length ? OUT[id].join('\n') : '(未做)');
+      out.push('');
+    }
+    return out.join('\n');
+  }
+
+  async function onCopy() {
+    var L = 'copy';
+    var txt = buildText();
+    var ta = document.getElementById('all-text');
+    ta.value = txt;
+
+    var msg;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(txt);
+        msg = '✓ 已複製到剪貼板（' + txt.length + ' 字元）';
+      } else {
+        throw new Error('navigator.clipboard 唔存在');
+      }
+    } catch (e) {
+      say(L, 'clipboard.writeText 失敗: ' + (e && e.name) + ' / ' + (e && e.message));
+      var ok = false;
+      try {
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, txt.length);
+        ok = document.execCommand('copy');
+      } catch (e2) {
+        say(L, 'execCommand 失敗: ' + (e2 && e2.name) + ' / ' + (e2 && e2.message));
+      }
+      msg = ok
+        ? '✓ 用 execCommand 複製成功（' + txt.length + ' 字元）'
+        : '✗ 複製唔到：請長按下面個文字框 → 全選 → 複製';
+    }
+
+    say(L, msg);
+    say(L, '文字長度 = ' + txt.length + ' 字元');
+    var st = document.getElementById('bar-st');
+    if (st) st.textContent = msg;
+    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate(20); } catch (e) {} }
+  }
+
+  /* ───────────────────────── 綁定 ───────────────────────── */
+
+  function bind(id, fn) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      try { fn(); } catch (e) {
+        var L = id === 'btn-tone' ? 'tone' : (id === 'btn-mp3' ? 'mp3' : (id === 'btn-rec' ? 'rec' : 'copy'));
+        say(L, '✗ ' + id + ' 處理器拋錯: ' + e.name + ' / ' + e.message);
+      }
+    });
+  }
+
+  bind('btn-tone', onTone);
+  bind('btn-mp3', onMp3);
+  bind('btn-rec', onRecord);
+  bind('btn-copy', onCopy);
+
+  var ta = document.getElementById('all-text');
+  ta.addEventListener('click', function () {
+    ta.focus();
+    try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+  });
+  ta.addEventListener('focus', function () {
+    try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+  });
+
+  var ss = window.speechSynthesis;
+  if (ss && typeof ss.addEventListener === 'function') {
+    ss.addEventListener('voiceschanged', function () {
+      try {
+        say('env', '（voiceschanged）speechSynthesis.getVoices().length = ' + ss.getVoices().length);
+      } catch (e) {}
+    });
+  }
+})();
+</script>
+</body>
+</html>
