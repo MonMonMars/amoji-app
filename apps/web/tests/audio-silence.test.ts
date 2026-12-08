@@ -25,6 +25,8 @@ const mocks = vi.hoisted(() => ({
   endPerformanceMusic: vi.fn(),
   ambientStop: vi.fn(),
   ambientStart: vi.fn(),
+  holdAmbientForSettings: vi.fn(),
+  releaseAmbientHold: vi.fn(),
   speechCancel: vi.fn(),
 }));
 
@@ -34,6 +36,8 @@ vi.mock('../lib/music', () => ({ endPerformanceMusic: mocks.endPerformanceMusic 
 vi.mock('../lib/sfx', () => ({
   ambientStop: mocks.ambientStop,
   ambientStart: mocks.ambientStart,
+  holdAmbientForSettings: mocks.holdAmbientForSettings,
+  releaseAmbientHold: mocks.releaseAmbientHold,
 }));
 
 type FakeWindow = { location: { pathname: string } };
@@ -128,6 +132,21 @@ describe('silenceAllAudio', () => {
     expect(audio.audioSilenceState().lastReason).toBe('settings-open');
     expect(mocks.ambientStop).toHaveBeenCalledTimes(2);
   });
+
+  // t-bgmrestore (D4): opening Settings stops the bed AND holds it, so a
+  // backdrop tapped inside the sheet cannot start sound underneath the sheet.
+  // Leaving the chat room is a different thing: it must not leave a hold behind.
+  it('opening Settings holds the bed; leaving chat releases any hold', () => {
+    audio.silenceAllAudio('settings-open');
+    expect(mocks.holdAmbientForSettings).toHaveBeenCalledTimes(1);
+    expect(mocks.releaseAmbientHold).not.toHaveBeenCalled();
+
+    for (const fn of Object.values(mocks)) fn.mockClear();
+    audio.silenceAllAudio('left-chat');
+    expect(mocks.ambientStop).toHaveBeenCalledTimes(1);
+    expect(mocks.holdAmbientForSettings).not.toHaveBeenCalled();
+    expect(mocks.releaseAmbientHold).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('resumeAmbientAfterSettings', () => {
@@ -160,6 +179,21 @@ describe('resumeAmbientAfterSettings', () => {
     audio.silenceAllAudio('left-chat');
     audio.resumeAmbientAfterSettings('indoor-rain');
     expect(mocks.ambientStart).not.toHaveBeenCalled();
+  });
+
+  // t-bgmrestore (D4): closing the sheet ends the hold even when the guards
+  // refuse the restart — a stale hold would silence the scene for the session.
+  it('releases the settings hold on close, before the route guard', () => {
+    installWindow('/select');
+    audio.resumeAmbientAfterSettings('indoor-rain');
+    expect(mocks.releaseAmbientHold).toHaveBeenCalledTimes(1);
+    expect(mocks.ambientStart).not.toHaveBeenCalled();
+
+    for (const fn of Object.values(mocks)) fn.mockClear();
+    installWindow('/chat');
+    audio.resumeAmbientAfterSettings('indoor-rain');
+    expect(mocks.releaseAmbientHold).toHaveBeenCalledTimes(1);
+    expect(mocks.ambientStart).toHaveBeenCalledWith('indoor-rain');
   });
 
   it('recognises the chat room behind a GitHub Pages base path', () => {

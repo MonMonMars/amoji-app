@@ -853,6 +853,14 @@ This table is a regenerated index, not the record. The numbered rows below are p
   Pages deploy.
 - **Remains:** measure on the owner's phone that her voice is clearly dominant and the bed is still
   resolvable when she is silent. `J-016`'s flat/robotic female-voice half stays open. **Not done.**
+- **2026-12-08 correction note (the row above stays exactly as written; this is an addition, never a
+  substitution):** the "Changed" bullet **already records the shipped values** — `BGM_IDLE_TRIM` =
+  **0.2** (≈ −14.0 dB) and `BGM_DUCK_DB` = **−15 dB** in `apps/web/lib/bgm-mix.ts`, with targets
+  −24 dB idle / −39 dB speaking. A 2026-12-08 read-only audit reported that this row still said
+  *"Changed: nothing yet"*; that is **not** true of `origin/main`, and no number here needs
+  correcting. Recorded so the next agent does not "fix" a row that is already right and does not
+  re-tune the bed. What was actually broken is the **slider mapping** — the ambient scene bed read
+  the SFX step instead of this BGM step — and that is `J-067`, not this row.
 
 ### J-027 — Protect `main` from direct pushes
 
@@ -2861,6 +2869,108 @@ This table is a regenerated index, not the record. The numbered rows below are p
   failed turn must show a dim detail line in the amber notice; (4) turn the mic off and on
   again — it must recover. **Merged is not done** until a `ROW: J-066 … DEVICE: …` line exists
   in `docs/PHONE_SMOKE.md`.
+### J-067 — Mute All gives the scene back silent, and "Background music" never moved it
+
+- **Opened:** 2026-12-08
+- **Status:** shipped, awaiting phone
+- **Ship state:** branch `cursor/bgm-restore-0340-0eac`, rebased onto `origin/main` @ `0f3526fa`
+  (`r2026-12-08.383` — the mic capture-ladder round landed first and took both `.383` and `J-066`),
+  shipping as **`.384`** / **`J-067`**. Authored as `J-066`/`.383`; renumbered after that rebase.
+  `main` is protected, so this ships by pull request; live lags Pages by minutes.
+- **Owner:** no new owner message — this row comes from a read-only audit of the background-sound
+  path requested on 2026-12-08. It repairs the standing owner asks it found broken: **"BGM too
+  loud"** and **"much quieter — barely audible under her voice"** (`J-016` / `J-026`, 2026-12-05),
+  and 2026-11-24 **"add a button at the setting page, allow user mute the background sound"**.
+  There is no verbatim complaint for the mute→unmute half yet, so none is invented.
+- **What was wrong (three separate seams, all verified against `origin/main` `f5f16972`):**
+  1. **Mute All silenced the scene for good.** `apps/web/lib/sfx.ts`'s master-mute listener tore the
+     ambient bed down with `ambientStop()` on mute and, on unmute, only called
+     `resumeSfxContext()` and returned. `ambientStart()` is reachable from the chat panel's
+     `backgroundId` effect (`components/ChatPanel.tsx`) and from the Settings close path
+     (`lib/audio-silence.ts`), never from the unmute gesture — so her voice came back and the rain /
+     fire / wind did not, until the owner changed backdrop or re-entered the room. The same class of
+     bug sat in `lib/master-mute.ts`: `silenceAllOutputs()` paused every `<audio>`/`<video>` and no
+     path ever called `play()` again.
+  2. **The "Background music" slider did not control the scene.** The ambient master level was
+     `volumeLinear('sfxVol')` — the "Sound effects" step that also owns the UI ding sounds — while
+     the sheet's BGM slider was wired to `bgmVol` (`applyBgmLevel`). Dragging "Background music" did
+     nothing to the scene, and turning the dings down to 20 silenced it too (`sfxVol=20` → the air
+     bed at ≈ −40 dBFS). Both sliders default to 80, which is why the defect was invisible in the
+     default loudness the owner had already approved.
+  3. **A duck could be yanked back up.** The bed opens with a 2.5 s fade-in, and
+     `applyAmbientMute()` wrote `gain.value` without `cancelScheduledValues`, so a speech duck (or
+     the Background-sound toggle) landing inside that fade stayed scheduled and pulled the bed back
+     to the fade target a tick later.
+- **Changed:**
+  - **D1 (primary) — restore what mute tore down.** `lib/sfx.ts` now remembers the requested scene
+    in `wantedScene` on EVERY `ambientStart()` call, including while muted or while the Settings
+    sheet holds the room (`ambientStart` records first, then refuses to sound). `ambientStop()` is
+    the hard stop and forgets the id; the mute listener now calls the new internal
+    `teardownAmbientBed()`, which stops the sound but keeps the id, and unmute calls
+    `restoreAmbientAfterMute()` → `ambientStart(wantedScene)`. So unmute rebuilds the bed with the
+    **current** backdrop id, including a backdrop the owner picked while muted, and does nothing at
+    all when no bed was running when mute was pressed. `lib/master-mute.ts` records every media
+    element that was actually playing in `mediaPausedByMute` **before** `pause()` and resumes exactly
+    those in `kickOutputsSyncAfterUnmute()` (inside the unmute gesture, so mobile autoplay policy
+    still counts it as user-initiated); elements that were already stopped are never started, and a
+    `<audio>` that uses a background-sound-muted bed stays paused. Spoken lines are detached
+    elements owned by the TTS stack, so they are not resumed mid-sentence — speech restarts on the
+    next line, as before.
+  - **D3 — one honest slider per layer.** The ambient level now reads `volumeLinear('bgmVol')`; the
+    `applySfxLevel()` helper (which existed only to push the SFX step into the scene) is gone,
+    replaced by `applyAmbientBgmLevel()` which the sheet calls beside `applyBgmLevel()` from the
+    **Background music** slider. The SFX slider now only persists `sfxVol` — foley reads that step
+    live when it schedules a sound, so it needs no applier and can no longer kill the scene.
+    **Defaults are untouched:** both keys default to 80, so the bed still opens at exactly **0.8
+    linear** (−24.4 dB under her voice, per `J-026`). Labels now say which is which, in all four
+    languages — en *"Background music & scene sound"* / yue *"背景音樂同場景聲"* / zh
+    *"背景音乐和场景声音"* / ja *"BGM と場面の環境音"*, and the effects slider en *"Sound effects
+    (taps & actions)"* / yue *"音效（按鈕同動作）"* / zh *"音效（按钮和动作）"* / ja
+    *"効果音（タップ・動作）"*.
+  - **D2 — the fade cannot survive a duck.** `applyAmbientMute()` (and the new
+    `applyAmbientBgmLevel()`) call `cancelScheduledValues(currentTime)` before writing the level.
+  - **D4 — the Settings page stays silent.** `silenceAllAudio('settings-open')` now also calls
+    `holdAmbientForSettings()`; while the hold is set, `ambientStart()` only remembers the id. Closing
+    the sheet goes through `resumeAmbientAfterSettings()`, which releases the hold **before** its
+    route/speech-gate guards (a stale hold would silence the scene for the session) and then starts
+    the newest id the sheet knows about. The chat panel's own `[backgroundId]` effect runs an
+    `ambientStop()` before every new `ambientStart()`, so that stop had to stop clearing the hold —
+    only `releaseAmbientHold()` does now, and any non-settings `silenceAllAudio(reason)` (leaving the
+    room, character select) releases it, so a hold cannot outlive the sheet and muzzle the next visit.
+  - **D5 — record correction only.** The 2026-12-08 audit said `J-026` still read *"Changed: nothing
+    yet"*; it does not on `main` — `lib/bgm-mix.ts` is `BGM_IDLE_TRIM = 0.2` and `BGM_DUCK_DB = −15`
+    and the row already says so. A dated correction note was **appended under `J-026`** (the row
+    itself is byte-for-byte unchanged) so nobody "fixes" a correct row.
+  - Revision `r2026-12-08.384` in `apps/web/lib/revision.ts` (`APP_REVISION`),
+    `apps/web/public/revision.txt` and `apps/web/public/sw.js` `CACHE` — all three identical.
+- **Evidence:** new `tests/bgm-restore-after-unmute.test.ts` (3) — unmute rebuilds the bed with the
+  current id, a backdrop chosen while muted is the one restored, and nothing starts when nothing was
+  playing (verified to FAIL on the pre-fix `lib/sfx.ts`: the bed stays absent, `ambientPlaying()`
+  false after unmute). New `tests/bgm-slider-controls-ambient.test.ts` (5) — default is exactly 0.8
+  linear (unchanged), `sfxVol=20` no longer drags the scene down, the BGM step moves it 0.4 / 0.73 /
+  0.2 immediately, `ambientLevel()` names `bgmVol` and no longer `sfxVol`, and a duck during the
+  2.5 s fade cancels the scheduled ramp before writing the ducked level (D2; verified to FAIL on the
+  pre-fix code). New `tests/bgm-mute-media-resume.test.ts` (3) — media that was playing is resumed on
+  unmute, media that was stopped is not started, a background-sound-muted bed stays paused, and a
+  second unmute does not re-play the same element (verified to FAIL pre-fix: `play()` was never
+  called). New `tests/bgm-settings-open-silent.test.ts` (3) — a scene change while the hold is on
+  stays silent and is only remembered, the chat panel's cleanup `ambientStop()` cannot drop the hold,
+  and closing the sheet starts the newest id (D4). `npx tsc --noEmit` = **exit 0**. Full
+  `npm test -- --run` in the worktree = **534 files, 4321 passed, 8 skipped**; the single failure
+  was the known `tests/ambient-no-hum.test.ts` parallel-load flake, which passes **10/10** when run
+  alone.
+  `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`.
+- **Remains:** owner phone check (real device, one sequence): (1) in the chat room pick a scene with
+  sound (rain / fire / meadow); (2) tap **Mute All**, wait a beat, tap it again — the scene bed must
+  come back on its own, together with her voice; (3) mute again, change the backdrop while muted,
+  unmute — the NEW backdrop must be the one that returns; (4) mute with no bed playing (a silent
+  scene) and unmute — nothing must start by itself; (5) Settings → **Background music** slider down
+  to ~20 must make the scene quieter, and back to 80 must restore the approved default, while the
+  **Sound effects** slider moved to 20 must NOT change the scene; (6) open Settings while a bed is
+  playing and change the backdrop inside it — the room must stay silent until the sheet closes, then
+  play the new scene. **Merged is not done** until a `ROW: J-067 … DEVICE: …` line exists in
+  `docs/PHONE_SMOKE.md`.
 
 ---
 
@@ -2894,3 +3004,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | Appended `J-064` (the two Cantonese female buttons sound the same on real Safari/Chrome). The relay was never the fault — the collapse was `pickVoice()`'s single `yue` matrix row handing both buttons the same voice/pitch/rate, plus the greeting starting the one shared `tl=yue` MP3 first. The relay now leads for that pair and the shared clip is only HiuMaan's fallback; a new device-voice **prosody floor** (`0.98/0.94` vs `1.18/1.10`, inside the clamp window) guarantees two different renderings on a one-Cantonese-voice device, and the `neuralOnly` fail-closed paths speak with that floor instead of going silent. Neither button was deleted. Renumbered from the planned `J-062`/`J-063` after the chat-stamp row claimed `J-062` concurrently. |
 | 2026-12-08 | Appended `J-065` — the owner's own instruction ("rewrite the program rather than fix the old program for weeks … keep this in record") applied to the voice session. New `lib/voice-session.ts` is the single capture owner (one lease, one `getUserMedia`, one `SpeechRecognition` constructor, a guard that throws in dev/test and degrades to "busy" in production); `mic-preflight`, `listen`, `mic-recorder` and `vad` all route through it; the gate no longer grabs the mic on the sample tap; Apple self-tests record → `/stt`; the chat room's recognizer is the one capture client (concurrent VAD and its 2 MB preload removed); `audio-capture` now reads BUSY, not "no device". Rebased onto `origin/main` 10f179b1 and shipped as `r2026-12-08.382` (main's `.381` Cantonese/poke round kept intact); the row was authored as `J-061` and renumbered to `J-065` after main claimed `J-061`–`J-064`. New tests `mic-exclusive-capture` (8), `mic-gate-apple-no-sample-tap` (5), `mic-apple-recorder-route` (9); five older mic tests' expectations rewritten where they encoded the old double capture (documented in the row, none deleted). |
 | 2026-12-08 | Appended `J-066` — the 24-hour rewrite applied to the microphone INPUT PATH (Bible rule 16, second rewrite of this seam). New `lib/mic-engine.ts` is one capture-strategy ladder: `recorder-plain` (`{ audio: true }`, no mime) FIRST because the tuned `echoCancellation`/`noiseSuppression`/`autoGainControl` toggles are the `OverconstrainedError` suspect on iOS (`playAndRecord`, Bluetooth) and `.382` asked for all three first, then `recorder-tuned`, `recorder-basic-mime` (`{}`), and on the recognizer family `recognizer-direct` → `recognizer-direct-unsupported-guard` (1.5 s attach watchdog); families never cross mid-run. Winner remembered under `amoji.micStrategy.v1` (older keys purged), tried first, and a failure always re-descends. `voice-session.ts` REUSED (one lease per rung, released before the next rung starts in a fresh task); `probeSpeechWithRecorder` DELETED, not left as a second lifecycle. Both entry points now render the raw detail (`recorder-plain · NotReadableError`, `data-mic-detail` + 10 px dim text) on failure only, absent on success. New tests `mic-engine-ladder` (9), `mic-engine-constraints` (6), `mic-engine-detail` (8); nine older suites re-pointed at the engine call sites and `mic-apple-recorder-route` rewritten off the deleted helper — no test deleted. Ships as `r2026-12-08.383`. |
+| 2026-12-08 | Appended `J-067` (background-sound restore round, audit finds D1/D3 + the cheap D2/D4). **D1:** `lib/sfx.ts` remembers the requested backdrop (`wantedScene`) on every `ambientStart`, the mute listener now tears the bed down without forgetting it, and unmute rebuilds it with that id (`restoreAmbientAfterMute`); `lib/master-mute.ts` records the media that was actually PLAYING before `pause()` and resumes exactly those inside the unmute gesture. **D3:** the ambient bed now reads `bgmVol` (it read `sfxVol`), `applySfxLevel` is gone in favour of `applyAmbientBgmLevel`, the SFX slider only persists, and the two slider labels were renamed in en/yue/zh/ja. **Defaults unchanged: 0.8 linear, the `J-026` bed level.** **D2:** `applyAmbientMute` cancels scheduled values, so a duck during the 2.5 s fade-in sticks. **D4:** opening Settings holds the bed (`holdAmbientForSettings`), so a backdrop tapped in the sheet cannot start sound underneath it; closing releases the hold before any guard and starts the newest id. `J-026` got a dated correction note **only** (the row already recorded 0.2 / −15 dB; the audit premise was stale) and was not rewritten. New tests `bgm-restore-after-unmute` (3), `bgm-slider-controls-ambient` (5), `bgm-mute-media-resume` (3), `bgm-settings-open-silent` (3); three older expectations rewritten where they encoded the cross-wiring (`bgm-duck-balance` applySfxLevel case, `settings-volume-slider-a11y` import/route assertions) plus widened `audio-silence` mocks. Revision `r2026-12-08.384` in all three stamps. Rebasing onto `0f3526fa` (mic capture ladder) kept that row intact; this one was authored as `J-066`/`.383` and renumbered because main claimed both. |

@@ -463,11 +463,25 @@ describe('the continuous Settings slider feeds the same contract', () => {
     expect(music.backgroundSoundSnapshot().band).toBeCloseTo(bgmGain(themeVol, 0.8, 'bgmVol'), 6);
   });
 
-  it('applySfxLevel honours any value; Background sound mute is still exactly 0', { timeout: 20_000 }, async () => {
+  // t-bgmrestore (D3) — this case used to assert `applySfxLevel`, i.e. the old
+  // cross-wiring where the ambient scene bed followed the "Sound effects" step.
+  // That contract was the defect: the slider the owner reaches for (Background
+  // music) did nothing to the scene, and turning the UI dings down killed it.
+  // The scene bed now follows `bgmVol`; the SFX step no longer touches it.
+  it('the Background-music slider moves the scene bed; the SFX step does not', { timeout: 20_000 }, async () => {
     const { sfx, bg } = await enginesForTest();
     sfx.ambientStart('rain');
-    setLevel('sfxVol', 73);
-    sfx.applySfxLevel(73);
+    // Unchanged default: both steps default to 80, so the approved bed level
+    // (0.8 linear) is exactly what it was before this fix.
+    expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.8, 6);
+
+    // A quieter SFX step (the "ding ding" control) must leave the scene alone.
+    setLevel('sfxVol', 20);
+    expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.8, 6);
+
+    // The Background-music step is what moves it, immediately.
+    setLevel('bgmVol', 73);
+    sfx.applyAmbientBgmLevel(73);
     expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.73, 6);
 
     bg.setBackgroundSoundMuted(true);
@@ -477,8 +491,8 @@ describe('the continuous Settings slider feeds the same contract', () => {
     bg.setBackgroundSoundMuted(false);
     expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.73, 6);
 
-    setLevel('sfxVol', 20);
-    sfx.applySfxLevel(20);
+    setLevel('bgmVol', 20);
+    sfx.applyAmbientBgmLevel(20);
     expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.2, 6);
   });
 

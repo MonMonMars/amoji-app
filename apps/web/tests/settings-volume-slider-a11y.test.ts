@@ -55,9 +55,16 @@ describe('SettingsSheet volume sliders', () => {
   it('routes every slider through the single existing application points', () => {
     expect(sheet).toContain('applyDialogueLevel(level)');
     expect(sheet).toContain('applyBgmLevel(level)');
-    expect(sheet).toContain('applySfxLevel(level)');
+    // t-bgmrestore (D3): the Background-music slider now also moves the ambient
+    // scene bed — the one layer that used to read the SFX step by mistake — so
+    // one slider owns every background sink. The SFX slider has no applier any
+    // more: foley reads `sfxVol` live when it schedules a sound, and the scene
+    // bed must not be dragged down with the UI dings. This rewrites the old
+    // expectation (`applySfxLevel(level)`), which encoded the cross-wiring.
+    expect(sheet).toContain('applyAmbientBgmLevel(level)');
+    expect(sheet).not.toContain('applySfxLevel');
     expect(sheet).toContain("import { applyBgmLevel, applyDialogueLevel } from '../lib/music'");
-    expect(sheet).toContain("import { applySfxLevel } from '../lib/sfx'");
+    expect(sheet).toContain("import { applyAmbientBgmLevel } from '../lib/sfx'");
   });
 
   it('persists each slider on the pre-existing prefs keys', () => {

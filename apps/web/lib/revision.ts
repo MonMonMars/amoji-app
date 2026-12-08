@@ -1498,7 +1498,16 @@
 //   chat notice render the RAW detail (`recorder-plain · NotReadableError`,
 //   `data-mic-detail` + 10 px dim text) whenever the engine fails, absent on
 //   success, so the next report names the layer instead of guessing.
-export const APP_REVISION = 'r2026-12-08.383';
+// · Owner 2026-12-08, "Mute All gives the scene back silent / Background music
+//   never moved it" (J-067, background-sound restore): unmute now rebuilds the
+//   ambient bed mute tore down, with the CURRENT backdrop id, and resumes only
+//   the media elements that were actually playing when mute hit. The bed reads
+//   `bgmVol` (it read `sfxVol`), so "Background music & scene sound" moves the
+//   scene and "Sound effects (taps & actions)" only owns the dings — defaults
+//   unchanged at 0.8 linear. The 2.5 s fade can no longer survive a duck, and
+//   the Settings sheet holds the bed so a backdrop tapped inside it stays
+//   silent until the sheet closes.
+export const APP_REVISION = 'r2026-12-08.384';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
