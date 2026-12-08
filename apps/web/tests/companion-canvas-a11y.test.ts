@@ -8,7 +8,9 @@ describe('CompanionCanvas character-aware aria-label a11y', () => {
   it('names the stage from the seeded character', () => {
     expect(src).toContain("aria-label={characterById(seedKey ?? '').name}");
     expect(src).not.toContain('aria-label="companion"');
-    expect(src).toContain("import { characterById } from '../lib/prefs'");
+    // The import grew other names over time; assert the symbol is imported from
+    // lib/prefs without pinning the whole clause to one name.
+    expect(src).toMatch(/import \{[^}]*\bcharacterById\b[^}]*\} from '\.\.\/lib\/prefs'/);
   });
 
   it('still accepts seedKey for persona wiring', () => {

@@ -1536,7 +1536,7 @@
 //   never thrown. The Japanese homophone riddles (はし = 橋／箸／端) stay in
 //   beside the setup-to-punchline ones by the owner's explicit decision, so
 //   nothing in the bank was rewritten.
-export const APP_REVISION = 'r2026-12-08.386';
+export const APP_REVISION = 'r2026-12-08.387';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

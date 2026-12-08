@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
@@ -11,7 +11,7 @@ import { tickEngine, lastLaughAt, activeMove, thinkingPoseActive, getPerfMotionP
 import { setLoadProgress } from '../lib/load-progress';
 import { type MoveKind } from '../lib/moves';
 import { PROPS, propsForMove, propPresence, propEnterFromTop, propMagicDust, type PropDef, type PropPart } from '../lib/props';
-import { characterById } from '../lib/prefs';
+import { characterById, loadPrefs } from '../lib/prefs';
 import { characterRender, vrmCandidatesForCharacter } from '../lib/robot-character';
 import { modelUrl } from '../lib/asset';
 import { pokeStyleFor, poseIdsFor, lookFor } from '../lib/persona';
@@ -129,6 +129,26 @@ import { pointerMayArmPcPan, resolveCameraGesture } from '../lib/camera-gesture'
 import { shouldShyHandDrag, SHY_HAND_DRAG_HOLD_MS } from '../lib/shy-hand-drag';
 import { CAM_LERP, getMiniGameView, miniGameModelCandidates, registerGroundPick, resolveGameClip, type GameAnim } from '../lib/minigames';
 import { disposeMiniGameStage, updateMiniGameStage } from './minigameStage';
+// r2026-12-08 (owner: iPhone Safari "連人物也會突然間消失", PC fine): the
+// stage's GPU budget and its own health. See lib/render-budget.ts (drawing
+// buffer + load fan-out), lib/vrm/dispose-tree.ts (free the old character),
+// lib/stage-health.ts (context loss / frozen frame counter).
+import {
+  clipLoadSlots,
+  readDeviceProfile,
+  stageAntialias,
+  stagePixelRatio,
+} from '../lib/render-budget';
+import { createLoadPool, type LoadPool } from '../lib/load-pool';
+import { disposeAvatarTree } from '../lib/vrm/dispose-tree';
+import {
+  attachStageRecovery,
+  nextStageHealth,
+  STAGE_HEALTH_OK,
+  STAGE_STALL_BEATS,
+  type StageHealthState,
+} from '../lib/stage-health';
+import { stageRecoveryCopy } from '../lib/stage-recovery-copy';
 
 // r97 (Master Simon): idle-clip restoration ??the mixer now starts the
 // moment the FIRST clip lands (it used to wait for all 26 loads, so a single
@@ -384,6 +404,12 @@ export default function CompanionCanvas({
   const wardrobeHeadId = WARDROBE_ENABLED ? wardrobeHeadProp : undefined;
   const wardrobeBodyId = WARDROBE_ENABLED ? wardrobeBodyProp : undefined;
   const hostRef = useRef<HTMLDivElement>(null);
+  // r2026-12-08: a WebGL stage can die without unmounting (iOS kills the
+  // context under memory pressure). `stageLost` renders the tap-to-restore
+  // overlay; `glEpoch` forces the effect below to rebuild the renderer and
+  // the model when the browser hands the context back.
+  const [stageLost, setStageLost] = useState(false);
+  const [glEpoch, setGlEpoch] = useState(0);
   const onNoticeRef = useRef(onNotice);
   onNoticeRef.current = onNotice;
   const onPokeRef = useRef(onPoke);
@@ -447,25 +473,58 @@ export default function CompanionCanvas({
       onNoticeRef.current?.({ reason: 'asset' });
     }, 25000);
 
+    // r2026-12-08 (owner: iPhone Safari, "連人物也會突然間消失", PC fine):
+    // ONE screen profile decides the drawing buffer for this mount.
+    //   desktop → exactly the old values: dpr as reported, antialias on
+    //   phone   → dpr capped at 1.5 (3x → 4x fewer pixels), no MSAA
+    const deviceProfile = readDeviceProfile();
+    // A fresh mount means no overlay: nothing has been lost yet.
+    setStageLost(false);
+
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({
+        antialias: stageAntialias(deviceProfile),
+        alpha: true,
+      });
     } catch {
       clearTimeout(loadWatchdog);
       setLoadProgress(null);
       onNoticeRef.current?.({ reason: 'webgl' });
       return;
     }
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(stagePixelRatio(deviceProfile));
     renderer.setSize(host.clientWidth, host.clientHeight);
     // Shared cast daylight + ACES (see lib/vrm/cast-lighting.ts).
     applyCastToneMapping(renderer, seedKey);
     host.appendChild(renderer.domElement);
 
+    // r2026-12-08: when iOS takes the context away the old build kept
+    // scheduling frames into a dead context — a blank stage with a live page.
+    // Stop drawing, say so, and let a restored context rebuild the scene.
+    let contextLost = false;
+    const detachStageRecovery = attachStageRecovery(renderer.domElement, {
+      onLost: () => {
+        contextLost = true;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        setStageLost(true);
+      },
+      onRestored: () => {
+        // Every GL object died with the old context; rebuild from zero.
+        setStageLost(false);
+        setGlEpoch((n) => n + 1);
+      },
+    });
+
     const scene = new THREE.Scene();
     // transparent canvas ??the page's themed gradient shows through (alpha:true)
     scene.background = null;
     let cancelled = false;
+    // r2026-12-08: declared HERE, not next to `loop` below, because the
+    // context-loss handler that stops the loop is installed a few lines down.
+    // A dead context during setup must still be able to cancel the frame id.
+    let raf = 0;
     // ONE shared cast daylight rig (chat / preview / thumbs / bake).
     // Cool sky hemi + white key + cool fill + ambient floor - no per-model lights.
     addCastDaylight(scene, seedKey);
@@ -920,6 +979,10 @@ export default function CompanionCanvas({
     ];
     const TOTAL_CLIPS = IDLE_SOURCES.length + IDLE_PICKS.length + PERF_SOURCES.length;
     const clips = new Map<string, THREE.AnimationClip>();
+    // r2026-12-08: the in-flight clip queue for THIS mount, so teardown can
+    // stop handing out slots instead of parsing the rest of the library into
+    // a scene that no longer exists.
+    let clipPool: LoadPool | null = null;
     // r103: node names of every bone ANY loaded clip animates ??scanned from
     // each clip's track names as it lands. The avatar hands those bones to
     // the mixer untouched; relaxed hands apply only to fingers no clip keys.
@@ -1380,7 +1443,7 @@ export default function CompanionCanvas({
       // r97: the mixer starts when the FIRST clip lands, not when all 26
       // resolve ??one hung URL used to mean no mixer ever = the T-pose stand
       let engineStarted = false;
-      const done = () => {
+      const done = (settle?: () => void) => {
         // r84: every resolved clip (success or exhausted retries) nudges the
         // loading indicator, so the percentage keeps moving even while the
         // model itself is already cached/fast
@@ -1399,12 +1462,15 @@ export default function CompanionCanvas({
           const fingers = [...clipAnimatedBones].filter((n) => avatar!.fingerBones.has(n));
           console.info(`[amoji] r103: ${clips.size} clips, ${clipAnimatedBones.size} animated bones, clip-driven fingers: ${fingers.length ? fingers.join(', ') : 'none'}`);
         }
+        // The pool slot for THIS source is free only now: after its whole
+        // URL chain settled (loaded, failed, or gave up).
+        settle?.();
       };
       // try each candidate URL in order: verified-live library first, the
       // local mirror as fallback (r97 ??the dead hosts were cut, see above)
-      const loadOne = (src: ClipSource, idx = 0) => {
+      const loadOne = (src: ClipSource, idx = 0, settle?: () => void) => {
         if (idx >= src.urls.length) {
-          done();
+          done(settle);
           return;
         }
         // r97: per-attempt watchdog ??without it a stalled stream (bytes
@@ -1417,7 +1483,7 @@ export default function CompanionCanvas({
         const attemptTimer = setTimeout(() => {
           if (settled) return;
           settled = true;
-          loadOne(src, idx + 1);
+          loadOne(src, idx + 1, settle);
         }, 12_000);
         animLoader.load(src.urls[idx]!, (animGltf) => {
           if (settled) return;
@@ -1464,15 +1530,23 @@ export default function CompanionCanvas({
               }
             }
           } catch { /* this clip is unusable on this rig ??skip it */ }
-          done();
+          done(settle);
         }, undefined, () => {
           if (settled) return;
           settled = true;
           clearTimeout(attemptTimer);
-          loadOne(src, idx + 1);
+          loadOne(src, idx + 1, settle);
         });
       };
-      for (const src of [...IDLE_SOURCES, ...IDLE_PICKS, ...PERF_SOURCES]) loadOne(src);
+      // r2026-12-08: this used to start EVERY request at once — 153 playable
+      // idles + the performance pack on one phone tab. Desktop keeps exactly
+      // that fan-out (slots = Infinity); a phone runs clipLoadSlots() at a
+      // time, in the same order, so the first idle still starts the mixer.
+      clipPool = createLoadPool(
+        [...IDLE_SOURCES, ...IDLE_PICKS, ...PERF_SOURCES],
+        clipLoadSlots(deviceProfile),
+        (src, settle) => loadOne(src, 0, settle),
+      );
     };
 
     const mountAvatar = (a: Avatar) => {
@@ -1586,9 +1660,23 @@ export default function CompanionCanvas({
     );
 
     const clearAvatar = () => {
-      avatar?.root.removeFromParent();
+      // r2026-12-08: removing the root frees nothing in three.js. A VRM keeps
+      // its MToon atlases, geometries and skeleton bone texture alive until
+      // they are disposed — and the next character allocates a full new set.
+      // That leak is what turned a couple of character switches into a dead
+      // tab on iPhone. Dispose the old tree, then drop the references.
+      if (avatar) {
+        avatar.root.removeFromParent();
+        disposeAvatarTree(avatar.root);
+      }
       avatar = null;
       mounted = false;
+      // The blend bookkeeping holds the OLD bone nodes; they are gone now.
+      blendAvatar = null;
+      blendNodes.length = 0;
+      blendNames.length = 0;
+      blendFrom.length = 0;
+      blendT0 = -1;
     };
 
     /** Drop the current mesh and load this candidate chain. A newer call wins. */
@@ -2239,8 +2327,13 @@ export default function CompanionCanvas({
       perfAction = action;
     };
 
-    let raf = 0;
     let last = performance.now();
+    // r2026-12-08: frames actually rendered, plus the health beat state. A
+    // frozen counter (or a lost context) while the tab is visible is the
+    // "she suddenly disappeared" symptom — see the stall timer below.
+    let frames = 0;
+    let lastBeatFrames = 0;
+    let stageHealth: StageHealthState = STAGE_HEALTH_OK;
     const loop = (now: number) => {
       const gameView = getMiniGameView();
       if (document.hidden && (gameView || pausedHidden)) {
@@ -2928,11 +3021,58 @@ export default function CompanionCanvas({
       }
       updateMiniGameStage(scene, gameView);
 
+      frames += 1;
       renderer.render(scene, camera);
     };
     raf = requestAnimationFrame(loop);
 
+    // r2026-12-08 stall watchdog. The 25 s load watchdog covers a model that
+    // never arrives; this covers a stage that DIES later — iOS can drop the
+    // WebGL context under memory pressure and often never fires
+    // `webglcontextlost`, which left the old build drawing into a dead context
+    // forever (the owner's "she suddenly disappeared"). Three beats (≈9 s) with
+    // no new frame, while the loop is scheduled and the tab is visible, means
+    // the stage is dead: stop drawing and offer the restore tap.
+    //
+    // A self-scheduling timeout, not setInterval: nothing in this file may be a
+    // periodic timer driving the stage (tests/dance-smooth-driver.test.ts holds
+    // that line), and a one-shot that re-arms itself is also easier to stop
+    // cleanly on unmount. It cannot live inside the rAF loop — a frozen loop is
+    // exactly the failure it has to observe from outside.
+    let healthTimer = 0;
+    const beatStageHealth = () => {
+      if (cancelled) return;
+      let glLost = false;
+      try {
+        glLost = renderer.getContext().isContextLost();
+      } catch {
+        glLost = false;
+      }
+      stageHealth = nextStageHealth(stageHealth, {
+        frames,
+        previousFrames: lastBeatFrames,
+        hidden: document.hidden,
+        loopRunning: raf !== 0,
+        contextLost: glLost,
+        threshold: STAGE_STALL_BEATS,
+      });
+      lastBeatFrames = frames;
+      if (stageHealth.stalled && !contextLost) {
+        contextLost = true;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        setStageLost(true);
+      }
+      // Keep beating while the stage is alive (a hidden tab legitimately stops
+      // the loop). Once the context is gone there is nothing left to observe:
+      // the recovery event or the owner's tap owns what happens next.
+      if (!contextLost) healthTimer = window.setTimeout(beatStageHealth, 3000);
+    };
+    healthTimer = window.setTimeout(beatStageHealth, 3000);
+
     const onGameVis = () => {
+      // A dead context must not be restarted by a tab switch.
+      if (contextLost) return;
       if (!document.hidden && pausedHidden && raf === 0) {
         pausedHidden = false;
         last = performance.now();
@@ -2973,6 +3113,12 @@ export default function CompanionCanvas({
       showLibraryRef.current = () => {};
       publishModularView('idle');
       cancelAnimationFrame(raf);
+      // r2026-12-08: stop the stage's own watchdogs and stop handing out clip
+      // slots — a route change must not keep parsing the library.
+      window.clearTimeout(healthTimer);
+      detachStageRecovery();
+      clipPool?.cancel();
+      clipPool = null;
       clearShyHoldTimer();
       window.clearTimeout(orientResizeTimer);
       clearTimeout(loadWatchdog);
@@ -2992,7 +3138,13 @@ export default function CompanionCanvas({
       host.removeEventListener('pointerup', onPointerUp);
       host.removeEventListener('pointercancel', onPointerUp);
       host.removeEventListener('wheel', onWheel);
-      avatar?.root.removeFromParent();
+      // r2026-12-08: unmount is a character leaving the stage too — free the
+      // VRM's atlases/geometries instead of leaving them to the GC.
+      if (avatar) {
+        avatar.root.removeFromParent();
+        disposeAvatarTree(avatar.root);
+        avatar = null;
+      }
       // dispose optional story-room GLB
       roomRoot.traverse((node) => {
         const mesh = node as THREE.Mesh;
@@ -3016,7 +3168,7 @@ export default function CompanionCanvas({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [accent, seedKey, wardrobeHeadId, sceneGlbUrl]);
+  }, [accent, seedKey, wardrobeHeadId, sceneGlbUrl, glEpoch]);
 
   // Outfit changes hot-swap body meshes when the modular GLBs mounted.
   // Otherwise they reload that outfit's full VRM. A head change rebuilds above.
@@ -3043,14 +3195,43 @@ export default function CompanionCanvas({
   // The canvas also stops taking pointer events while stargazing, so a stray
   // drag cannot pull the shot off its framing (the backdrop is
   // pointer-events-none, so nothing else receives it either).
+  // r2026-12-08: the stage recovery overlay. The canvas stays mounted (its ref
+  // is the WebGL host); this sits on top only when the stage is dead, so a
+  // vanished character is a visible, tappable state instead of a blank frame
+  // the owner cannot tell from "she is thinking".
+  //
+  // The tap reloads the page: an iOS tab whose context was killed under memory
+  // pressure needs a fresh drawing surface, and a reload is one deterministic
+  // tap. When the browser hands the context back on its own, the effect above
+  // rebuilds the scene without the owner doing anything.
+  const recovery = stageRecoveryCopy(loadPrefs().lang);
   return (
-    <div
-      ref={hostRef}
-      className={`absolute inset-0 touch-none ${
-        stargazing ? 'z-[5] pointer-events-none' : ''
-      }`}
-      aria-label={characterById(seedKey ?? '').name}
-    />
+    <>
+      <div
+        ref={hostRef}
+        className={`absolute inset-0 touch-none ${
+          stargazing ? 'z-[5] pointer-events-none' : ''
+        }`}
+        aria-label={characterById(seedKey ?? '').name}
+      />
+      {stageLost && (
+        <div
+          data-testid="stage-lost"
+          role="alert"
+          className="absolute inset-0 z-[6] flex items-center justify-center bg-black/45 p-6 backdrop-blur-[2px]"
+        >
+          <button
+            type="button"
+            data-testid="stage-lost-restore"
+            onClick={() => window.location.reload()}
+            className="fx-press ui-btn rounded-2xl border border-white/25 bg-black/70 px-5 py-3 text-center text-white shadow-lg"
+          >
+            <span className="block text-sm font-semibold">{recovery.title}</span>
+            <span className="mt-1 block text-xs text-white/75">{recovery.action}</span>
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 

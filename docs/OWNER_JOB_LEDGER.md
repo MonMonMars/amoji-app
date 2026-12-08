@@ -3074,6 +3074,93 @@ This table is a regenerated index, not the record. The numbered rows below are p
   or Safari here, so no claim is made that the phone works — only that the mechanism WebKit
   documents as the cause is now handled and that the next failure names its layer.
 
+### J-070 — iPhone Safari: the 3D stage died under memory pressure and had no way back
+
+- **Opened:** 2026-12-08
+- **Status:** shipped, awaiting phone
+- **Numbering:** authored as `J-069` / `.386`; `origin/main` claimed both while this branch was
+  open (the joke round took `J-069`, the next ship took `.386`), so the row and revision moved to
+  the next free pair. No other row was edited.
+- **Owner:** chat room on iPhone Safari at `r2026-12-08.385`, verbatim:
+
+  ```
+  電腦上用完全沒有問題，但是在iPhone手機上Safari就用不了，連人物也會突然間消失
+  在電腦上便沒有問題，又可能東西太多， cash Memory唔夠
+  ```
+
+  (PC is fine. On iPhone Safari it does not work, and the character suddenly disappears. On PC no
+  such problem. Maybe there is too much stuff, not enough cache/memory.)
+- **What was wrong (five hypotheses, ranked by code evidence):**
+  1. **CONFIRMED — drawing buffer + MSAA.** `CompanionCanvas.tsx` built the renderer with
+     `antialias: true` and then `renderer.setPixelRatio(window.devicePixelRatio)` **uncapped**. On a
+     3× iPhone (390×844 CSS) that is a 1170×2532 colour buffer (~12 MB) and, with 4× MSAA, roughly
+     47 MB of colour samples alone before depth/stencil — on top of every VRM texture below.
+  2. **CONFIRMED for clothes swaps, ruled out for the cast board.** The selection board is 2D PNG
+     thumbnails (`ModelThumb`/`bighead`), not WebGL renderers, so it decodes no GL textures.
+     `lib/modular/assemble.ts` `disposeMeshResources` did dispose geometry and materials on a body
+     hot-swap but **never the textures**, so every outfit change kept the whole atlas set resident.
+  3. **CONFIRMED — leaked VRMs across character switches.** `clearAvatar()` was exactly
+     `avatar?.root.removeFromParent()`. Three.js frees nothing on removal; the previous VRM's
+     geometries, MToon materials, atlases and skeleton bone texture stayed alive while the next
+     character allocated a full new set. `fumiriya.vrm` alone decodes ~108 MB of RGBA atlases.
+  4. **PARTIALLY CONFIRMED — the watchdogs.** There is a 25 s load watchdog that forces reveal and a
+     4 s texture fallback. Under starvation a failed load left an invisible-but-"revealed" model
+     with no error, and once the loop stopped nothing else watched the stage.
+  5. **CONFIRMED — no context-loss recovery at all.** `webglcontextlost` / `webglcontextrestored`
+     had **zero** listeners anywhere in the app. When iOS killed the context the old build kept
+     scheduling frames into a dead GL surface and the stage stayed blank forever — the exact
+     "she suddenly disappeared".
+- **Changed:** new `lib/render-budget.ts` is the one device profile. `stagePixelRatio` =
+  `min(dpr, 2)` on desktop and **1.5** on a phone-class device (coarse pointer + touch + dpr ≥ 2 →
+  4× fewer fragments on a 3× screen); `stageAntialias` is **false** on that class only;
+  `clipLoadSlots` = 3 on a phone, unbounded on desktop. `CompanionCanvas.tsx` builds the renderer
+  through those three functions. New `lib/vrm/dispose-tree.ts` walks a whole hierarchy, collects
+  every texture from standard slots, MToon slots (`shadeMultiplyTexture`, `matcapTexture`, …) and
+  `ShaderMaterial` uniforms, and disposes geometries/materials/textures/skeletons;
+  `clearAvatar()` and the unmount path now dispose the avatar tree instead of only
+  `removeFromParent()`, and `assemble.ts` collects and disposes body textures on a wardrobe swap.
+  New `lib/stage-health.ts` + `lib/load-pool.ts`: `attachStageRecovery` installs the
+  `webglcontextlost` listener, calls `preventDefault()` (so WebKit may fire
+  `webglcontextrestored`), stops the rAF loop and, on restore, bumps `glEpoch` so the effect
+  rebuilds renderer and model from zero; a self-scheduling 3 s heartbeat (not `setInterval` —
+  `tests/dance-smooth-driver.test.ts` forbids a periodic timer in this file) declares the stage dead
+  after `STAGE_STALL_BEATS` (3) frozen beats while visible, or immediately when
+  `isContextLost()`. Either path renders a `role="alert"` tap-to-restore overlay in all four
+  shipped languages (`lib/stage-recovery-copy.ts`); the tap reloads, which is the one deterministic
+  way to get a fresh drawing surface on iOS. The 153-idle clip fan-out now runs through
+  `createLoadPool` (3 in flight on a phone, Infinity on desktop, same order), and teardown cancels
+  the pool.
+- **Desktop unchanged except one guard:** the renderer keeps `antialias: true` and renders at the
+  reported DPR — the only deviation is `min(dpr, 2)`, which cannot change a 1×/2× desktop at all
+  and exists so a 3×-scaled desktop window cannot repeat the phone failure. No feature, character,
+  cast entry, backdrop or clip was removed.
+- **Tests:** new `tests/render-budget.test.ts` (14), `tests/vrm-dispose-tree.test.ts`,
+  `tests/load-pool.test.ts`, `tests/stage-recovery.test.ts` (10) — the real `EventTarget`
+  dispatch proves a cancelable `webglcontextlost` comes back `defaultPrevented`, the restore
+  callback fires, and detach stops listening; the heartbeat proves a stall needs 3 frozen beats and
+  a lost context is immediate. Rewritten expectations, none weakened or deleted:
+  `tests/companion-canvas-a11y.test.ts` (the `lib/prefs` import now carries a second name, so it
+  asserts the symbol is imported from that module rather than pinning a single-name clause).
+- **Evidence:** `npx tsc --noEmit` = **exit 0**. Full `npm test -- --run` in the worktree after the
+  rebase onto `6abdafec` = **541 files, 4463 passed, 8 skipped, 0 failed** (539 / 4376 before
+  main's joke round landed). `node scripts/check-repo-hygiene.mjs` =
+  `ok: 45 tracked package paths present, no risky node_modules junctions`. Revision bumped to
+  **`r2026-12-08.387`** in `lib/revision.ts`, `public/revision.txt` and `public/sw.js` (three
+  literals identical).
+- **Ship state:** branch `cursor/ios-memory-0340-0eac` in its own worktree `D:/amoji-wt-iosmem`
+  (own install, no junctioned `node_modules`), rebased onto `origin/main` @ `6abdafec`
+  (`r2026-12-08.386`), shipping as **`.387`** by pull request (`main` is protected).
+- **Remains:** owner phone check (real iPhone, Safari): (1) open the chat room and look at her —
+  the frame must be as sharp as before, just cheaper; (2) switch character, then change her
+  clothes three or four times, then switch back — she must stay visible and the page must stay
+  responsive (this is what used to blank the tab); (3) scroll between rooms and come back; (4) if
+  the stage is ever lost anyway, the black "立體畫面停咗 / 撳一下還原" card must appear instead of an
+  empty room, and the tap must bring her back. **Merged is not done** until a
+  `ROW: J-070 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`. Cannot be verified from this
+  machine: there is no iOS device here, so this is a well-founded mitigation against a mechanism
+  the code proved (uncapped DPR + MSAA + undisposed VRMs + no context-loss recovery), not a
+  reproduced-and-closed phone fix.
+
 ---
 
 ### J-069 — A content ask (joke / dance / song / story / fact / question) must never answer with a presence line
@@ -3206,3 +3293,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | 2026-12-08 | Appended `J-067` (background-sound restore round, audit finds D1/D3 + the cheap D2/D4). **D1:** `lib/sfx.ts` remembers the requested backdrop (`wantedScene`) on every `ambientStart`, the mute listener now tears the bed down without forgetting it, and unmute rebuilds it with that id (`restoreAmbientAfterMute`); `lib/master-mute.ts` records the media that was actually PLAYING before `pause()` and resumes exactly those inside the unmute gesture. **D3:** the ambient bed now reads `bgmVol` (it read `sfxVol`), `applySfxLevel` is gone in favour of `applyAmbientBgmLevel`, the SFX slider only persists, and the two slider labels were renamed in en/yue/zh/ja. **Defaults unchanged: 0.8 linear, the `J-026` bed level.** **D2:** `applyAmbientMute` cancels scheduled values, so a duck during the 2.5 s fade-in sticks. **D4:** opening Settings holds the bed (`holdAmbientForSettings`), so a backdrop tapped in the sheet cannot start sound underneath it; closing releases the hold before any guard and starts the newest id. `J-026` got a dated correction note **only** (the row already recorded 0.2 / −15 dB; the audit premise was stale) and was not rewritten. New tests `bgm-restore-after-unmute` (3), `bgm-slider-controls-ambient` (5), `bgm-mute-media-resume` (3), `bgm-settings-open-silent` (3); three older expectations rewritten where they encoded the cross-wiring (`bgm-duck-balance` applySfxLevel case, `settings-volume-slider-a11y` import/route assertions) plus widened `audio-silence` mocks. Revision `r2026-12-08.384` in all three stamps. Rebasing onto `0f3526fa` (mic capture ladder) kept that row intact; this one was authored as `J-066`/`.383` and renumbered because main claimed both. |
 | 2026-12-08 | Appended `J-068` — the iPhone mic failure read `recorder-basic-mime · InvalidStateError` on the real phone, which is the LAST recorder rung with the most permissive request there is: all three rungs had failed before a `MediaRecorder` existed, so `getUserMedia` itself was refused. The page had declared `navigator.audioSession.type = 'playback'` (to keep TTS off the earpiece) and never put it back; WebKit answers capture in that category with exactly `InvalidStateError` (w3c/audio-session#46). New `lib/audio-session.ts` owns that type: `requestCaptureStream` holds `play-and-record` before `getUserMedia` and releases it as the last step of `lease.release()`, mid-capture playback requests are deferred, and the original value is restored on every exit path. `mic-recorder.ts` rejects a ghost `ended` track, waits 200 ms and re-requests once; rung 3 no longer passes `{}`; the gate cuts its own sample synchronously before opening the mic; failure lines now carry `track:` and `session:`. `micLadderFor` re-read: a remembered winner only reorders. New `mic-ios-audio-session` (15); six older suites' expectations updated where they pinned the old raw assignment or the `{}` rung, none deleted. `tsc` exit 0, full suite **531 files / 4321 passed / 8 skipped / 0 failed**, hygiene ok. Ships as `r2026-12-08.385`; the phone is still unverified from here. |
 | 2026-12-07 | Appended `J-069` (a content ask must never answer with a presence line). Third repeat of the same shape (dance, then joke), so the fallback seam is classified once by `fallback-intent.ts` and serves real local content (joke / dance / ditty / short tale / local time) instead of a fourth per-verb patch. Authored as `J-052`; renumbered to `J-068` then to `J-069` because main claimed `J-052` and, later, `J-068` (the iOS audio-session round). No pre-existing row was edited. |
+| 2026-12-08 | Appended `J-070` — the character vanishing on iPhone Safari. Five hypotheses ranked by code evidence: the renderer was built `antialias: true` with an **uncapped** `setPixelRatio(devicePixelRatio)` (a 3× phone allocates ~12 MB colour + ~47 MB of 4× MSAA samples), `clearAvatar()` was only `removeFromParent()` so every character switch leaked a whole VRM (`fumiriya.vrm` decodes ~108 MB of atlases), a wardrobe swap disposed materials but not their textures, and there were **zero** `webglcontextlost` listeners, so a killed context left a permanently blank stage — the owner's "she suddenly disappeared". The cast board was ruled out (2D PNG thumbs, no WebGL). New `render-budget.ts` (DPR 1.5 + no MSAA + 3 clip slots on phone-class devices only), `vrm/dispose-tree.ts` (atlases from standard, MToon and uniform slots, plus geometries/materials/skeletons), `stage-health.ts` (`preventDefault` + restore epoch, and a 3-beat frozen-frame heartbeat that catches the silent kill), `load-pool.ts` (bounded clip fan-out, Infinity on desktop) and a four-language tap-to-restore card. Desktop differs only by `min(dpr, 2)`. `tsc` exit 0, full suite **541 files / 4463 passed / 8 skipped / 0 failed** after the rebase, hygiene ok. Ships as `r2026-12-08.387` (authored as `J-069`/`.386`; main claimed both concurrently). |
