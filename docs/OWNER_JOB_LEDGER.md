@@ -4439,6 +4439,19 @@ This table is a regenerated index, not the record. The numbered rows below are p
   is free weight removal that lowers exposure — the retry is the actual fix, and
   the variable that breaks is GitHub's sync time, not our build.
 
+- **Follow-up (2026-12-09, 15:46 UTC) — the other half of the failure: a green
+  build is cancelled by the *next* push.** `concurrency: group: pages` had
+  `cancel-in-progress: true`. Run `48338622586` built successfully, ran 6m45s,
+  and then died with `X The operation was canceled.` inside its `deploy` job when
+  `3bfef894` (`.405`) was pushed 11 s later; `5afaef09` (`.406`) then did the same
+  to that one. Result: `origin/main` reached `r2026-12-09.406` while
+  `revision.txt` still served `r2026-12-09.402` — the exact "fixes are invisible on
+  his phone" symptom this row exists to end, with no failed deploy to point at.
+  No retry step can help there, because the *whole run* is cancelled. Changed
+  `cancel-in-progress: false`: the in-flight deploy always finishes, a newer push
+  replaces the *pending* run so the last push still wins, and
+  `tests/pages-artifact.test.ts` asserts `false` and the absence of `true`.
+
 ### J-085 — A new waiting phase: one queued stall line, cut the instant the answer arrives
 
 > 「since the loading now is very very long, I prefer add some loading phase, actually we have added loading phase long time ago, but the phase will overlap with the LLM, wo we have delete. please try to add back the loading phase, but will not overlap with all other phase. say the phase one by one and line up , on queue.」

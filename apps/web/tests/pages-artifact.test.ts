@@ -182,6 +182,15 @@ describe('Pages workflow durability', () => {
     expect(workflow).toContain('exit 1');
   });
 
+  it('never cancels an in-flight deploy for a newer push', () => {
+    // 2026-12-09: with cancel-in-progress: true, run 48338622586 built green for
+    // 6m45s and was cancelled inside its deploy job by the next push, so live sat
+    // on `.402` while main reached `.406`. The deploy must be allowed to finish;
+    // a newer run still replaces the pending one, so the last push wins.
+    expect(workflow).toMatch(/concurrency:\s*\n\s*group: pages\s*\n(?:\s*#[^\n]*\n)*\s*cancel-in-progress: false/);
+    expect(workflow).not.toMatch(/cancel-in-progress: true/);
+  });
+
   it('asserts roster coverage before the artifact is uploaded', () => {
     expect(workflow).toContain('assert-roster-shipped.mjs');
     const assertAt = workflow.indexOf('assert-roster-shipped.mjs');
