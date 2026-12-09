@@ -3838,4 +3838,69 @@ This table is a regenerated index, not the record. The numbered rows below are p
   (this is the rewrite rule 16 asked for) when it claims to be done, and must close with the
   checklist in that file — not with the word "fixed".
 
+### J-077 — Who owns the turn: mic always available, music never interrupted, news and stories finish
+
+- **Opened:** 2026-12-09
+- **Owner:** five standing instructions from the 2026-12-09 session, quoted verbatim and recorded as
+  Bible rules 28–32:
+
+  > 「How about the mic can always working what ever the character is taking or not. And the character
+  > stop talking if the user talk」
+
+  > 「The character stop talking when character talk. And the character either resume and continue the
+  > same conversation or answer the user new questions. It based on what the user talking during
+  > character talking.」
+
+  > 「For the singing or music playing. The music and song should never stop and keep going whatever
+  > the user talk, it stop only when user say the word stop.」
+
+  > 「For the news and story telling, the conversation keep going and end the story and news first. And
+  > answer the new question later. Unless the user say stop.」
+
+  > 「在電腦PC沒有問題，這問題只出現在iPhone的瀏覽器上面」
+  > 「感覺上在聊天室中那個咪很快便自己關掉，我再開他又自己關掉」
+
+  Typos inside the quotations are his and are left untouched — "taking" for "talking", "when
+  character talk" for "when the user talks" — with the clarification written outside the quotation
+  marks. The last two observations bound every future failure diagnosis: one platform works, so the
+  feature is not missing; it repeats identically on every retry, so it is deterministic; his phone
+  settings were never changed (rules 12, 19).
+- **Status:** in progress
+- **Changed:** docs only, no revision bump. `docs/USER_PRODUCT_BIBLE.md` gained five rules after
+  rule 27 in the file's own `### N. Title (date)` numbering, plus one Change-log row: **28** — the
+  microphone is open whenever he wants to speak, and her speech is never why a tap is refused (the
+  mic must stay usable while she talks); **29** — she yields when he speaks, then either resumes the
+  same conversation or answers his new question, decided by what he said (backchannel → resume; new
+  question → drop the rest and answer); **30** — music and song never pause, duck or stop for
+  speech, only an explicit stop instruction ends them, and the stop must *be* the instruction rather
+  than the word inside an unrelated sentence; **31** — a news read or story is finished before a
+  question asked during it is answered, unless an explicit stop abandons the remainder; **32** — a
+  defect on one platform that reproduces identically on every retry is a rule firing unconditionally
+  in that platform's audio model, so "it must be your settings" is a failed diagnosis and tuning is
+  the wrong response (rules 16, 19). No implementation detail, file name, threshold or design
+  decision was written into the Bible — it stays the product contract. The rewrite preference he
+  repeated in the same session was checked before writing and is **already carried by rule 16** ("the
+  mic working fine now, so that next time we better rewrite the program rather than fix the old
+  program for weeks …"), so it was **not** recorded a second time. One contiguous insertion: no
+  existing rule was deleted, rewritten, reordered or "tidied", and no earlier ledger row was touched.
+  No source, test, `APP_REVISION`, `public/revision.txt` or `public/sw.js` change.
+- **Evidence:** append-only proof — `git diff --numstat` = `128 0 docs/USER_PRODUCT_BIBLE.md` and
+  `65 0 docs/OWNER_JOB_LEDGER.md`, i.e. **zero deletions** in both existing files. Encoding checked
+  the way `docs/AGENT_MISTAKES.md` M-7 requires: `git grep -c '咪'` = **1** line and
+  `git grep -c '—'` = **117** lines in the Bible after the write (both > 0, so the CJK and the em
+  dashes survived a UTF-8 write, not an ASCII encoder). Ledger-shape guard replicated with a
+  dependency-free node script using the same rules as `apps/web/tests/owner-job-ledger.test.ts`
+  (stable ids, no duplicates, no gaps, every row's Opened / Owner / Status / Changed / Evidence /
+  Remains non-empty, agreed status words) → `rows 77, max 77, duplicates 0, gaps [], missing [],
+  bad []`. Docs-only, so this row has no phone evidence of its own.
+- **Remains:** the rules are **written, not delivered** — `docs written, awaiting phone` is not
+  `done` (rules 5 and 26). Each of rules 28–32 stays open until `docs/PHONE_SMOKE.md` carries a
+  `ROW: J-077 … DEVICE: …` line showing, on his phone: the mic opens and captures while she is
+  speaking; a backchannel resumes her interrupted line while a new question replaces it; a song keeps
+  playing under speech and stops only on an explicit stop; a question asked during a news read or
+  story is answered after the content ends. Bookkeeping: `J-077` was the next free id on `origin/main`
+  (`ad117db5`) at authoring time — if the concurrently shipping mic rewrite also claimed `J-077`,
+  that branch must renumber, because the ledger's no-gaps guard forbids leaving a hole here (the same
+  note `J-076` left about `J-075`).
+
 

@@ -533,6 +533,133 @@ not read; a mistake made three times is a failure of this rule.
 - Merging without that record is not done (rules 5, 12, 13, 26). The ledger row for the work cites
   the entry it created or the entry it should have avoided.
 
+### 28. The microphone is open whenever the owner wants to speak (2026-12-09)
+
+> 「How about the mic can always working what ever the character is taking or not. And the character stop talking if the user talk」
+>
+> — owner, 2026-12-09, verbatim
+
+"taking" in the quotation is the owner's typo for "talking"; the quote is kept exactly as he typed
+it. Rules 28–31 are one contract about who owns the turn, given in the same session; rule 32 records
+whose fault a failure in that contract is.
+
+**Rule:** The microphone must remain usable while the character is speaking. Her speech is never the
+reason a tap is refused, a capture does not open, or his voice is not heard. Listening and speaking
+are concurrent, not two modes that exclude each other.
+
+**Comply:**
+- Whatever she is doing — idle, thinking, reading, singing — the mic still opens and still captures.
+  A mic that is available only when she is silent has already failed this rule.
+- Her own line stops when he speaks. She does not finish the sentence first, and she never plays over
+  him.
+- A mic that refuses, never prompts, or closes itself is a defect, not a mode the owner has to learn
+  to work around (rules 18, 19). "Tap it at the right moment" is not an instruction this rule
+  permits.
+
+### 29. She yields to the owner, then resumes the same conversation or answers the new question (2026-12-09)
+
+> 「The character stop talking when character talk. And the character either resume and continue the same conversation or answer the user new questions. It based on what the user talking during character talking.」
+>
+> — owner, 2026-12-09, verbatim
+
+"when character talk" means "when the user talks", as the sentence that follows it makes clear; the
+quotation is left as typed.
+
+**Rule:** When he speaks over her, she stops, and then does exactly one of two things, chosen by what
+he actually said while she was talking: **resume** the same conversation from where she was cut, or
+**answer** his new question instead of the rest of her reply. Both outcomes are required; neither may
+be the only one the app can produce.
+
+**Testable consequence:** a short acknowledgement or backchannel (「嗯」「係」「ok」) while she
+speaks resumes the same conversation; a new question or a new topic drops the rest of her reply and
+answers the new question instead.
+
+**Comply:**
+- Resume means resume, not restart: nothing repeated, nothing dropped (the interruption discipline
+  of rule 25 applies to every interruption, not only to poke).
+- Which branch is taken is decided by his utterance, not by the control he used, how long he spoke,
+  or a timer.
+- Answering the new question is not a reason to forget the conversation that was cut: the reply he
+  interrupted remains part of the history it belonged to.
+- Rule 31 is the documented exception: news and stories are finished first, because the owner asked
+  for that difference in the same session. No other content type inherits it.
+
+### 30. Music and song are never interrupted by speech (2026-12-09)
+
+> 「For the singing or music playing. The music and song should never stop and keep going whatever the user talk, it stop only when user say the word stop.」
+>
+> — owner, 2026-12-09, verbatim
+
+**Rule:** A song or a piece of music keeps playing whatever he says. Speech does not pause it, does
+not duck it away, and does not stop it. The only thing that ends it is his explicit stop
+instruction.
+
+**Testable consequence:** speaking over a song must not pause it, must not duck it to silence, and
+must not stop it; only an explicit stop ends it. A stop instruction means an utterance that *is* the
+instruction — "stop", 「停」, "stop the music" — not the word appearing incidentally inside an
+unrelated sentence.
+
+**Comply:**
+- A question asked during a song does not trade the song for the answer. She answers, and the music
+  keeps going underneath.
+- Never "fix" a clash between her voice and the music by muting the bed or stopping the track; rule
+  24 already forbids substituting or silencing a promised sound.
+- A song that stops by itself while he talks is a defect in this rule, not a choice she made.
+
+### 31. News and stories are finished before a new question is answered (2026-12-09)
+
+> 「For the news and story telling, the conversation keep going and end the story and news first. And answer the new question later. Unless the user say stop.」
+>
+> — owner, 2026-12-09, verbatim
+
+**Rule:** A news read or a story is one unit with an end. A question asked while it is being told is
+**held**, and answered after the content finishes. An explicit stop abandons the remainder and
+answers immediately.
+
+**Testable consequence:** a question asked during a news read or a story is held and answered after
+the content ends; an explicit stop abandons the remainder and answers immediately. The stop
+instruction is read the same way as in rule 30: what he said must *be* the instruction, not merely
+contain the word.
+
+**Comply:**
+- This is the deliberate difference from rule 29, and it is not negotiable into "answer first, then
+  resume the news": the news or story ends, then the question is answered.
+- A held question is not dropped. If a second question arrives before the content ends, the content
+  still finishes first, and the questions are answered after it.
+- Do not silence the remainder to look responsive, and do not restart the content afterwards.
+- Summarising rules 2 / 14 still govern what is spoken; "finish the news" never means reading the
+  fetched page raw.
+
+### 32. The failure is the platform's, and it is never the owner's fault (2026-12-09)
+
+> 「在電腦PC沒有問題，這問題只出現在iPhone的瀏覽器上面」
+>
+> 「感覺上在聊天室中那個咪很快便自己關掉，我再開他又自己關掉」
+>
+> — owner, 2026-12-09, verbatim
+
+**Rule:** When a defect appears on one platform and not the other, and it reproduces identically on
+every retry, it is a rule firing **unconditionally** in that platform's audio model. It is not a
+threshold that needs tuning, not an intermittent glitch, and never a setting the owner must go and
+change. He has said more than once that his phone settings are untouched and that this used to work
+(rules 12, 19).
+
+**Why:** the two observations above bound every future diagnosis. One platform works, so the
+feature is not missing. It fails the same way on every attempt, so it is deterministic. He never
+changed anything, so the variable is our code. An explanation that requires his device to behave
+differently on Tuesday than on Monday is not an explanation of a deterministic failure.
+
+**Comply:**
+- Treat "it must be your settings" as a **failed diagnosis**, not a hypothesis to offer again. The
+  same goes for cache, memory pressure and browser permissions when they are stated without evidence
+  from his device (rule 19).
+- A defect that repeats on every retry is not tuned — it is found and replaced. Tuning implies
+  intermittency, and the evidence rules that out; this is also what rule 16 asks for.
+- Never ask him to change a device setting, clear anything, or reinstall as the remedy for this
+  class. If a device step is genuinely needed, say exactly which observation it would prove first.
+- Do not present "PC works" as a control that clears the code. It is the half of the report that
+  says the failure is conditional on the platform's audio model, and it stays our code (rule 19).
+
 ---
 
 ## Done (on `main` — verify on Pages)
@@ -666,6 +793,7 @@ not read; a mistake made three times is a failure of this rule.
 
 | Date (HKT) | Change |
 |------------|--------|
+| 2026-12-09 | **Owner standing rules 28–32 recorded — who owns the turn, and whose fault a failure is** (docs only, no revision bump). Five rules appended after rule 27 in the file's own numbering: the microphone is open whenever he wants to speak; she yields to him and then either resumes the same conversation or answers the new question; music and song are never interrupted by speech; news and stories are finished before a new question is answered; a failure that appears on one platform and repeats identically on every retry is our code firing unconditionally, never his settings. The rewrite preference he repeated was checked first and is already carried by rule 16, so it was **not** duplicated. Owner quotes are verbatim, with the typos inside the quotation marks untouched and every clarification placed outside them. No existing rule was edited, deleted or reordered. |
 | 2026-12-09 | **Rule 27 added — record every agent mistake** (docs only, no revision bump). New file `docs/AGENT_MISTAKES.md`: a register of twelve agent mistakes from the mic / phone / docs rounds, each with what happened, the cost, evidence verified from git, the reasoning error and a testable rule, plus a closing checklist that binds any mic or phone claim. Nine claims in the brief that created it were corrected against git and are listed at the top of that file. Appended after rule 26; no existing rule was edited, deleted or reordered. |
 | 2026-12-08 | **Owner standing rules 17–26 recorded** (docs-only; no revision bump). Ten additions to the "Owner operating rules" section, inserted after rule 16 in the file's own numbering: rewrite only the proven layer (rule 16 addition); a dead control is input plumbing, not the feature; a phone nobody reconfigured is not the suspect; the 2026-12-08 raw-read failing case for rules 2/14; a canned comfort line is not an answer; the third same-voice report with distinct-or-delete-one (rule 3 addition); rails exposed, numbered and scrollable; a media button must make its sound; poke cadence and no overlap; report only what was observed (rules 5/12/13 addition). No existing rule was edited, deleted or reordered. |
 | 2026-11-22 r282 | Owner idle picker: small button beside the companion in `/chat` → C-coded list (owner 採用 C14/C15/C16/C18 + new Shapeweld C156–C160/C164/C165), tap = pin + live swap, Auto rotation unpins, pin persists (`amoji.idlePick.v6`). 7 Shapeweld VRMAs picker-only (curated rail stays 39); 11 universal CMA reaction SFX appended. **Merged:** r281 #557 → r282 #560 into `main` at `9cda0774`. Phone picker smoke Outstanding. |
