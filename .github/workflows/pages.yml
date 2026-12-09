@@ -52,6 +52,13 @@ jobs:
           grep -q 'class="audio-stop"' apps/web/out/docs/owner-resources.html
           ! grep -q 'input type="checkbox" class="keep"' apps/web/out/docs/owner-resources.html
           node -e "import('./apps/web/scripts/store-bundle.mjs').then(m=>{const r=m.verifyOwnerResourcesPagesAssets('apps/web/out');if(!r.ok){console.error(r);process.exit(1)}})"
+      - name: assert every selectable character ships
+        # The Pages tree is ~1,032 MiB and the artifact was ~698.4 MB, so the
+        # deploy drops the bytes listed in scripts/store-bundle.mjs PAGES_SKIP_*.
+        # This step refuses an artifact that is missing any roster model, and
+        # reports the real tree size so the next agent can compare against the
+        # deploy log.
+        run: node apps/web/scripts/assert-roster-shipped.mjs apps/web/out
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/out
@@ -61,7 +68,33 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deploy_retry.outputs.page_url || steps.deploy.outputs.page_url }}
     steps:
-      - id: deployment
+      # Pages file sync is the delivery bottleneck, not the build. Measured on
+      # 2026-12-09 — the artifact was 698.4 MB on every attempt:
+      #   48300788730  success — syncing_files → deployed in ~5 minutes
+      #   48332117012  success — deployed in ~2 minutes (same 698.4 MB)
+      #   48314445170  failure — still syncing_files at the 10-minute mark →
+      #                          "Timeout reached, aborting!"
+      #   48323175482  failure — same
+      #   48326953423  failure — deployment accepted, stuck in `queued`, never synced
+      # So 698.4 MB is not fatal by itself: the same bytes land in 2 minutes when
+      # the Pages backend is free, and never land when it is not. The 10-minute
+      # default is what turns a slow backend into a *failed* deploy of the
+      # owner's pending fixes, so raise it to 30 minutes (well past the 5-minute
+      # worst healthy sync) and retry once.
+      - id: deploy
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          timeout: 1800000
+          error_count: 20
+      # A timed-out attempt cancels its own deployment, so the retry starts a
+      # fresh one. That is also the only lever available for a deployment stuck in
+      # `queued` (48326953423), where nothing else in the workflow can unstick it.
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          timeout: 1800000
+          error_count: 20
