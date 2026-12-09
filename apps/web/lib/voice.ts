@@ -139,6 +139,13 @@ import { chatMaleEdgeVoiceId, currentDeviceVoices, maleVoiceRoute } from './male
 import { currentPlatform, planSynthFallbackForChoice } from './voice-synth-plan';
 import { synthProsodyForChoice } from './voice-speaker-prosody';
 import { stopThinkingSound } from './thinking-sound';
+import {
+  createWaitingPhase,
+  type WaitingPhaseController,
+  type WaitingSpeakContext,
+  type WaitingExternalStop,
+  type WaitingAction,
+} from './waiting-phase';
 import { primeAudioUnlockInGesture } from './audio-unlock';
 import { runEarlyAudioPreload } from './early-audio-preload';
 // r2026-10-05.112: tier 0 — OpenAI gpt-4o-mini-tts (ChatGPT-style emotional
@@ -1390,6 +1397,15 @@ interface SpeechJob {
   /** Loading filler: dropped the moment a real line needs the speaker. */
   filler?: boolean;
   /**
+   * Waiting-phase line (lib/waiting-phase.ts). Carries its session id so the
+   * answer can cut precisely this line and nothing else. A waiting job is
+   * never resumed after a poke, and it is always spoken on the same serial
+   * queue as the reply — that is what makes double-speak unrepresentable.
+   */
+  waitingLine?: number;
+  /** Called exactly once when a waiting line ends, is cut, or is dropped. */
+  waitSettled?: () => void;
+  /**
    * Voice choice this line must use, captured by speak() from the reply's
    * SpeechUtterance (null = the language default). performSpeak never re-reads
    * the live pin for a job that carries one, so one reply cannot switch
@@ -1502,6 +1518,10 @@ function clearHeldSpeechTimer(): void {
 
 /** Only spoken lines continue after a poke; one-shot clips are not replayed. */
 function resumableAfterOverlay(job: SpeechJob): boolean {
+  // A waiting line is a stall, not content: a poke ends it for good rather
+  // than resuming "one moment" after the clip, which would leave the answer
+  // queued behind it again.
+  if (typeof job.waitingLine === 'number') return false;
   return job.kind === 'speak' || job.kind === 'sing';
 }
 
@@ -1603,6 +1623,9 @@ function drainSpeech(): void {
     released = true;
     if (silentTimer) { clearTimeout(silentTimer); silentTimer = null; }
     lineQueue.finished(next.epoch);
+    // A waiting line releases its session promise here — normal end, cut, or
+    // the silent-line watchdog all arrive exactly once.
+    job.waitSettled?.();
     if (token === lineToken && lineQueue.epochNow() === next.epoch) drainSpeech();
   };
   silentTimer = setTimeout(() => {
@@ -1639,10 +1662,153 @@ function drainSpeech(): void {
         // lead — per-sentence jobs must not giggle before every full stop.
         (job.sentenceIndex ?? 0) === 0,
         // The caption is cleared when the LAST sentence of a reply ends, not
-        // between its sentences (that was one flicker per full stop).
-        (job.sentenceCount ?? 1) <= 1 || (job.sentenceIndex ?? 0) === (job.sentenceCount ?? 1) - 1,
+        // between its sentences (that was one flicker per full stop). A
+        // waiting line never clears it: it may settle AFTER the answer has
+        // begun, and clearing then would erase the answer's caption.
+        !isWaitingJob(job)
+          && ((job.sentenceCount ?? 1) <= 1 || (job.sentenceIndex ?? 0) === (job.sentenceCount ?? 1) - 1),
+        // Likewise, a cut waiting line must not release the foley hold that
+        // the answer has already taken; its own `cutWaitingLine` released it.
+        !isWaitingJob(job),
       );
   void run.finally(release);
+}
+
+// ---- New waiting phase (2026-12-09) ---------------------------------------
+//
+// Spoken "one moment" lines while a reply loads. The policy and the session
+// machine live in lib/waiting-phase.ts; this is only the adapter that binds
+// them to the room's ONE serial speech queue. A waiting line is a normal
+// SpeechJob tagged `waitingLine`, so:
+//   · it cannot play beside another line (the queue is serial),
+//   · the reply cuts it before it is enqueued (see speak()),
+//   · a poke never resumes it (see resumableAfterOverlay),
+//   · and it never becomes the answer (it carries no content).
+function isWaitingJob(job: SpeechJob): boolean {
+  return typeof job.waitingLine === 'number';
+}
+
+/**
+ * Something that is not this waiting line owns the speaker: a song/music bed,
+ * an audible news/story read, a poke clip, or any other queued/spoken line.
+ * The waiting line itself is excluded so it cannot gate itself off.
+ */
+function waitingFloorHeld(): boolean {
+  if (isLibraryClipAudible()) return true;
+  const active = lineQueue.activeItem();
+  if (active && !isWaitingJob(active)) return true;
+  if (lineQueue.queuedItems().some((job) => !isWaitingJob(job))) return true;
+  if (heldSpeech) {
+    return [...heldSpeech.jobs, ...heldSpeech.deferred].some((job) => !isWaitingJob(job));
+  }
+  return false;
+}
+
+/** Cut exactly one waiting session — never another session's line. */
+function cutWaitingLine(sessionId: number): void {
+  const active = lineQueue.activeItem();
+  const cutActive = !!active && active.waitingLine === sessionId;
+  // Queued copies resolve immediately; the active one resolves through its
+  // release path, or right here after the physical cut.
+  for (const job of lineQueue.queuedItems()) {
+    if (job.waitingLine === sessionId) job.waitSettled?.();
+  }
+  lineQueue.drop((job) => job.waitingLine === sessionId);
+  if (!cutActive) return;
+  // `drop` only makes the epoch stale. The engines must actually stop, or the
+  // answer is spoken over the last syllable of the filler.
+  stopVoiceClip();
+  stopOpenAi();
+  stopEdge();
+  stopGtts();
+  haltBrowserSynth();
+  endLipSync();
+  clearSpeechCaption();
+  sfxVoiceRelease();
+  active?.waitSettled?.();
+}
+
+function waitingLang(locale: string): Lang {
+  return locale === 'yue' || locale === 'zh' || locale === 'ja' ? locale : 'en';
+}
+
+/** Enqueue one waiting line on the same serial queue as every other line. */
+function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<void> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const settle = (): void => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    // Re-check at the moment of speaking, not only when the wait started.
+    if (!chatSpeechGateOpen() || !voiceOutputAllowed() || isLibraryClipAudible()) {
+      settle();
+      return;
+    }
+    const lang = waitingLang(ctx.locale);
+    enqueueSpeechJob({
+      kind: 'speak',
+      text,
+      characterId: ctx.characterId,
+      lang,
+      intensity: 1,
+      replyText: text,
+      sentenceCount: 1,
+      sentenceIndex: 0,
+      voicePin: effectiveVoiceChoiceId(lang, ctx.characterId),
+      waitingLine: ctx.sessionId,
+      waitSettled: settle,
+    });
+    drainSpeech();
+  });
+}
+
+let waitingPhaseController: WaitingPhaseController | null = null;
+
+function waitingPhase(): WaitingPhaseController {
+  if (!waitingPhaseController) {
+    waitingPhaseController = createWaitingPhase({
+      now: () => Date.now(),
+      floorHeld: waitingFloorHeld,
+      speak: enqueueWaitingLine,
+      cutLine: cutWaitingLine,
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: (id) => {
+        try { clearTimeout(id as ReturnType<typeof setTimeout>); } catch { /* ignore */ }
+      },
+    });
+  }
+  return waitingPhaseController;
+}
+
+/**
+ * Begin the waiting phase for one turn. Safe to call for every turn: a short
+ * wait is silence, and starting a new one retires the previous session.
+ */
+export function startWaitingPhase(opts: {
+  lang: Lang;
+  characterId: string;
+  /**
+   * `search` when this turn fetches something (web/learn lookup, news feed);
+   * omitted or `think` for pure generation. See lib/waiting-phase.ts.
+   */
+  action?: WaitingAction;
+}): void {
+  if (!chatSpeechGateOpen() || !voiceOutputAllowed()) return;
+  waitingPhase().start({
+    locale: opts.lang,
+    characterId: opts.characterId,
+    action: opts.action ?? 'think',
+  });
+}
+
+/**
+ * End the waiting phase. `answer` is the real reply arriving — it cuts a
+ * mid-line filler so the reply never waits for the stall to finish.
+ */
+export function endWaitingPhase(reason: WaitingExternalStop = 'answer'): void {
+  waitingPhaseController?.stop(reason);
 }
 
 /** t767/t777: call from Start / ENTER STORY click (user gesture) before chat mounts.
@@ -1784,6 +1950,9 @@ export function stopSpeaking(): void {
   // A mute/unload/new turn retires any pending poke resume.
   heldSpeech = null;
   clearHeldSpeechTimer();
+  // A user cut ends the waiting phase without a second audio cut; the queue
+  // interrupt below already silences everything.
+  waitingPhaseController?.cancel();
   lineQueue.interrupt();
   cancelIdleWaiters();
   stopThinkingSound();
@@ -1815,6 +1984,7 @@ export function stopSpeakingForInterrupt(): void {
 export function stopSpeakingForCardAudition(): void {
   heldSpeech = null;
   clearHeldSpeechTimer();
+  waitingPhaseController?.cancel();
   lineQueue.interrupt();
   cancelIdleWaiters();
   stopThinkingSound();
@@ -2035,6 +2205,10 @@ export function speak(
     }
     endPerformanceMusic();
   }
+  // The reply outranks the NEW waiting phase. Cut it BEFORE the idempotence
+  // check and before this line is enqueued, so the answer can never be
+  // mistaken for the filler, queued behind it, or spoken over it.
+  endWaitingPhase('answer');
   // Owner 2026-11-23: "now the character always repeat the answers two times."
   // speak() is the single choke point for every audible line, and it had no
   // idempotence: the tap-to-replay path (armed by the 8s no-audio watchdog or
@@ -2047,7 +2221,7 @@ export function speak(
     reportVoiceStatus('attempt', true, 'line already queued — not repeating it');
     return;
   }
-  // A real line outranks the wait cue: drop a pending or speaking filler so
+  // A real line outranks the old wait cue: drop a pending or speaking filler so
   // the reply is never talked over, and never interrupted by one.
   yieldFillerToReply();
   // ONE JOB PER SENTENCE (owner 2026-12-07: "when the poke voice ended, the
@@ -2112,6 +2286,11 @@ function performSpeak(
   sentenceLead = true,
   /** False for a non-final sentence so the caption does not flicker per line. */
   clearCaptionOnSettle = true,
+  /**
+   * False for a waiting line: its late settle must not release the foley hold
+   * that the answer (which pre-empted it) has already taken.
+   */
+  releaseSfxOnSettle = true,
 ): Promise<void> {
   return new Promise((resolve) => {
   let settled = false;
@@ -2119,7 +2298,9 @@ function performSpeak(
     if (settled) return;
     settled = true;
     if (!filler && clearCaptionOnSettle) clearSpeechCaption();
-    sfxVoiceRelease(); // t786: failed/silent speak must not hold poke/laugh 12s
+    // t786: failed/silent speak must not hold poke/laugh 12s. A waiting line
+    // is the exception — it was cut for the answer, not failed.
+    if (releaseSfxOnSettle) sfxVoiceRelease();
     resolve();
   };
   // Reply TTS takes the speaker. The wait cue must not play under it.
