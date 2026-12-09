@@ -1740,8 +1740,32 @@
 //   `window.__amojiPoseTrace` records every real stance change with its
 //   trigger, so the next phone report can quote a count.
 //   Not verified on a phone: the phone is the verdict.
-
-export const APP_REVISION = 'r2026-12-09.400';
+//
+// r2026-12-09.401 — J-083: SHE KNOWS SHE SPEAKS ALOUD AND HEARS HIM (Bible 34),
+//   and a direct question is no longer answered by a comfort bank.
+//   Owner: "Seems the LLM super dumb and super slow too" — four different
+//   questions, one answer (我喺度㗎 慢慢嚟 唔使急 ×3, 唔使急 我有的是時間陪你 ×1).
+//   That bank was `FALLBACK_BANKS` in client-chat.ts picked by
+//   `(msg.length % 3)`: three of the four lines hash to index 0 and the fourth
+//   to index 2, which is exactly the pattern he heard. The intent gate
+//   (2026-12-08) already refuses to let presence answer a question; this
+//   release adds the missing half — SHE now knows her own channels. Nothing in
+//   the prompt said her replies are voiced by TTS or that his speech arrives
+//   transcribed, so she inferred "text input ⇒ text-only chatbot" and denied a
+//   capability the product was demonstrating: 「我收唔到聲音」「亦唔可以直接
+//   出聲講」「只係我收到嘅仍然係文字」 while she was audibly speaking.
+//   `lib/self-modality.ts` owns the one true statement (rule 8 in BASE_SYSTEM:
+//   you speak aloud / his words are transcribed / you have no eyes) and the
+//   pure predicate `deniesOwnVoice`. A reply that contradicts a real channel
+//   gets the same single corrective retry the junk gate already uses.
+//   Measured on the production lane (browser-direct Pollinations, same model,
+//   temperature, max_tokens) — 「你聽唔聽到我講嘢？」 before: 「你而家打嘅說話
+//   我睇到」 (she reads typing); after: 「你講嘅說話已經傳到我呢度喇」.
+//   Prompt grew 8323 → 9157 chars; `max_tokens` 280 is unchanged because
+//   measurement shows no truncation (`finish_reason: stop`, 0 reasoning
+//   chars). TTS first byte measured 97–330 ms, so the remaining seconds are
+//   the free queue, not the voice path.
+export const APP_REVISION = 'r2026-12-09.401';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

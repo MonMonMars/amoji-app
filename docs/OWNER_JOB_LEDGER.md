@@ -4150,6 +4150,98 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Owner:** verbatim, 2026-12-09, his phone, first test of the always-on rewrite: 「And the Chinese keep jumping its idle pose.」 The visual symptom: the body does not hold a still, believable stance while a Cantonese / Mandarin line is being voiced — it snaps between stands, or re-seats the pose/blend every few moments.
 - **Changed:** the pose is now **keyed to the reply, not to the spoken segment.** The stance-change call site is `playClipAsIdle()` in `components/CompanionCanvas.tsx`, reached from four places, and three of them fired inside every reply because the reply pipeline asks for a stance while TTS is still voiced (a Chinese reply is split into several sentence jobs by `speak()`): (1) the pinned branch, driven by the content-idle `idleClip` prop from `ChatPanel.pushAutoIdle()`; (2) the Thinking branch, when `setThinkingPose(false)` runs in the generation `finally`, seconds before the last sentence ends; (3) the move-end / perf-finished branch, which called `nextIdle(FADE.perfEnd)` and therefore handed her a *different* stand — and never returned to the pinned stance it replaced; (4) the quiet rotation, which normally does not fire on the default `singleIdleStand` setup. **Observed frequency: 3–5 stance changes per reply** — pinned request as each sentence starts, Thinking entry then exit, plus one or two more when the reply matched an emotion word (ordinary Cantonese 「唔錯」/「叻」 resolves to `cheer` through `lib/moves.ts` → `resolveContentMotion` → `passive: false` → `idleClipPinsCanvas()` true). None of the four consulted `speaking`, which proves **hypothesis 1 (pose re-triggered per spoken segment) and hypothesis 3 (a pose path that ignores `speaking`) at the same seam** — not hypothesis 2 (barge-in resume) and not hypothesis 4 (bone/weight fight). New pure seam `lib/idle-pose-hold.ts`: while her line owns the speaker (`isSpeaking() || speechPending()`) an **automatic** stance request is parked and the newest one lands exactly once when the queue drains; `source: 'owner'` (idle-rail pin / pose preview, read through `idlePickFor` / `posePreviewFor`) and `source: 'gesture'` (poke / laugh / hand-drag, arriving through `playPerf`) still land immediately. A performance that ends now returns to the held stance with a soft `fadeIn` (same clip, loop clock kept, no `reset()` snap) instead of advancing the rotation. The 28 s joint refresh is gated off inside an idle crossfade, because `setEffectiveWeight(1)` there stops the fade and snapped the idle to full weight under the fading performance. `window.__amojiPoseTrace` records every real stance change with its trigger (`{at, from, to, source, heldMs}` plus `changes` / `held` counters), so the next phone report can quote a count instead of a guess. **No pose was deleted, renumbered or replaced** — see Evidence for the roster proof.
 - **Evidence:** `npx tsc --noEmit` clean on the rebased tree. Full suite **4733 passed | 8 skipped (4741), 561 files**, the ledger no-gaps guard included (`J-080`, `J-081`, `J-082` contiguous). The tests that fail on `.394`: the canvas carries no `requestPoseChange(`/`flushPoseHold(`/`speechOwned` and still has the unconditional `if (!gameView) nextIdle(FADE.perfEnd);`. New `apps/web/tests/idle-pose-hold.test.ts` (18 tests): four sentence jobs of one Cantonese reply, each re-requested for ten frames, change the stance **zero** times; the boundary applies the newest request **once** and a second silent frame applies nothing; a new reply still changes the stance; a gesture and an owner rail pick still land mid-line; a re-ask on later frames does not inflate the parked run (30 frames → `deferredCount: 1`); `flushPoseHold` never lands a stance while speech owns the body; and the real pipeline is pinned — `resolveContentMotion({assistantText: '我今日幾好呀，唔錯唔錯，你呢？'})` → `move: 'cheer'`, `passive: false`, `idleClipPinsCanvas()` true — the actual mid-line request, parked by the hold. **Pose-roster proof, asserted rather than claimed:** the test carries a literal second copy of the committed 27-chip set in rail order and asserts `OWNER_IDLE_RAIL_CLIP_IDS` equals it element by element with length 27; it asserts the five numbers the owner named still resolve to the same clips (`7 → TaDa`, `10 → IdleRpmFStanding001`, `12 → lib_C120`, `17 → StompAngry`, `19 → Bow`) and that the two he kept pinned are still adjacent (`8 → lib_C158`, `9 → lib_C159`); and it asserts `OWNER_POSE_PICK_IDS` is still his nine, in his order (C112/C113/C114/C118/C119/C121/C197/C198/C165). The untouched `tests/idle-owner-roles.test.ts` and `tests/idle-rail-27.test.ts` also pass. No file under `lib/idle-*rail*`, `lib/pose-picker.ts`, `lib/idle-library.ts` or the owner role table was edited. Encoding checked after the doc edits (M-7): 「」 and 唔錯 survive in `lib/revision.ts`, `components/CompanionCanvas.tsx` and this row. Worktree `D:/amoji-j081-pose`, branch `cursor/j081-pose-stable-0340-0eac`; stamps bumped together to `r2026-12-09.400`, above `.395` (STT guard), `.397` and `.399` (control overlap) which the concurrent agents had already taken.
-- **Remains:** **not verified on a phone**, and the visual symptom is his to judge — no test here can see the body. What he must see in `docs/PHONE_SMOKE.md` before this row leaves `in progress`: (1) a Cantonese reply of several sentences holds one stance from the first word to the last with no hop in between; (2) at most one soft stance change after the line ends (the room's content-idle request landing at the boundary), not a snap; (3) a poke / cheer / laugh mid-reply still moves her immediately, and an idle-rail pick still applies at once; (4) PC behaves the same — the desktop path runs the identical canvas code, `isSpeaking`/`speechPending` are platform-neutral, and nothing here is device-conditional; (5) `window.__amojiPoseTrace.changes` on the next report says how many stance changes one reply actually made, with `source` naming the trigger. Not changed in this row: a cheer spawned by an ordinary Cantonese word is still a deliberate gesture the message content asked for; whether `lib/moves.ts` should be less eager on filler words is a separate row, and nothing here narrows it.
+- **Remains:** **not verified on a phone**, and the visual symptom is his to judge — no test here can see the body. What he must see in `docs/PHONE_SMOKE.md` before this row leaves `in progress`: (1) a Cantonese reply of several sentences holds one stance from the first word to the last with no hop in between; (2) at most one soft stance change after the line ends (the room's content-idle request landing at the boundary), not a snap; (3) a poke / cheer / laugh mid-reply still moves her immediately, and an idle-rail pick still applies at once; (4) PC behaves the same — the desktop path runs the identical canvas code, `isSpeaking`/`speechPending` are platform-neutral, and nothing here is device-conditional; (5) `window.__amojiPoseTrace.changes` on the next report says how many stance changes one reply actually made, with `source` naming the trigger. Not changed in this row: a cheer spawned by an ordinary Cantonese word is still a deliberate gesture the message content asked for; whether `lib/moves.ts` should be less eager on filler words is a separate row,   and nothing here narrows it.
+
+### J-083 — She denied her own voice while speaking it, and four questions got one comfort line
+
+- **Opened:** 2026-12-09
+- **Status:** in progress
+- **Owner:** two reports, same lane. The first is the felt failure the second
+  one sits on top of:
+
+  > 「please make the LLM smarter and faster response.」
+
+  > 「Seems the LLM super dumb and super slow too: Question: 講你叫咩名呀
+  > REPLY: … 我喺度㗎 慢慢嚟 唔使急 Q: 聽唔聽到講嘢 A 聽到呀 我叫Saori
+  > Kamiya Llunne 聽得好清楚 Q: 你把聲又好似轉咗喎 A: 我喺度㗎 慢慢嚟
+  > 唔使急 Q: 你識得做啲咩嘢呀 A: 唔使急 我有的是時間陪你」
+
+  And the second, in the chat room with a working mic and audible TTS:
+
+  > 「She: 我識用文字同你傾偈呀 / 但呢度我收唔到聲音 / 亦唔可以直接出聲講
+  > Me: 其實你而家已經出緊聲㗎喇
+  > She: 原來你而家聽緊我嘅語音朗讀 / 咁我真係有出聲畀你聽呀 /
+  > 只係我收到嘅仍然係文字」
+
+- **Changed:** `r2026-12-09.401`; all three stamps (`lib/revision.ts`
+  `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE`) moved together
+  from `.395` — `.399` and `.400` were already claimed by the layout and pose
+  branches when this branch was cut, so `.401` is the next free number.
+  **What actually answers in production, established first:** not `/api/chat`
+  (it 404s on Pages — checked live), not the `llm.ts` provider ladder (no key
+  exists in a static deployment), and not the Cloudflare voice worker (it
+  serves STT/TTS only). Production is `lib/client-chat.ts`'s browser-direct
+  free lane: Pollinations `openai-fast`, plus one OVH `kepler` model and Puter,
+  first token wins. From this machine (HK, same region as the owner) **all
+  three OVH models answered HTTP 429 "API rate limit exceeded"** on 8 of 8
+  probes, and Pollinations answered a second in-flight request with 429
+  "Your previous request is still running" — so the free lane is the bottleneck
+  and the honest-failure line is what a throttled turn says. That path was
+  measured, nothing else was. **Why four questions got one answer:** the three
+  identical replies were `FALLBACK_BANKS.yue` in `client-chat.ts`, picked by
+  `bank[(lastUser.length + bank.length) % bank.length]` — 6, 6 and 9 characters
+  all land on index 0 (「我喺度㗎，慢慢嚟——唔使急。」) and 8 characters lands on
+  index 2 (「唔使急，我有的是時間陪你。」), which is exactly the pattern in his
+  quote. Those lines could answer because `expectsConcreteAnswer` classified
+  all four as `kind: 'none'` (no `？`, no tell-me verb, no feeling keyword).
+  That gate was fixed on 2026-12-08; this release pins it with the owner's own
+  four strings. **The self-knowledge defect:** nothing in the prompt described
+  her own I/O, so she inferred "text arrives ⇒ I am a text-only chatbot" and
+  denied a capability TTS was exercising in the same breath (Bible rule 34).
+  New pure module `lib/self-modality.ts` owns the one true statement — rule 8
+  in `BASE_SYSTEM`: her replies are read ALOUD, his speech reaches her as text
+  because it was transcribed, she has no eyes or camera — and the predicate
+  `deniesOwnVoice`. `clientChat`'s existing single-retry slot now also repairs
+  a reply that contradicts a real channel (`MODALITY_STRICT_APPENDIX`), and the
+  system prompt moved into one exported pure function
+  `buildChatSystemPrompt()` so assembly is testable instead of inlined.
+  **Not changed, with the measurement that says why:** `max_tokens` stays 280
+  (every sampled reply finished with `finish_reason: "stop"` and 0 reasoning
+  chars — there is no truncation to fix), temperature stays 0.7, and streaming
+  was already live (`ChatPanel` speaks the first closed sentence, r97), so no
+  token-cap or streaming churn was added. No existing persona rule was deleted
+  to make room; rule 8 is additive (+834 prompt chars).
+- **Evidence:** `npx tsc --noEmit` clean. Full suite **4749 passed | 8 skipped
+  (4757), 563 files**, green on the rebased tree, ledger no-gaps guard included
+  (`J-080`, `J-081`, `J-082`, `J-083` contiguous). An earlier run on the
+  pre-rebase tree timed out `tests/repo-hygiene.test.ts` twice at its 5 s
+  default under shared-disk load; that file passes 4/4 on its own (12.8 s) and
+  in the final run, and it imports nothing this row touched.
+  New `tests/self-modality.test.ts` (8) pins the owner's three lines,
+  the classic denials in yue/zh/ja/en, the truthful answers that must pass, the
+  honest "我冇鏡頭" that must not be treated as a denial, and that the modality
+  block rides `BASE_SYSTEM` intact and before the persona.
+  `tests/prompt-assembly.test.ts` (8) pins the four owner questions as
+  never-`none` and never answered from the comfort bank, the assembled prompt
+  containing the full modality block *before* the Cantonese rules, and a
+  prompt-size tripwire (8,000–9,600 chars). **Measured on the production lane,
+  same model / temperature / `max_tokens`, 2 reps each:** 「你聽唔聽到我講嘢？」
+  before → 「聽到呀，你而家打嘅說話我睇到，亦可以同你傾偈。」 (she *reads
+  typing*); after → 「聽到呀，你講嘅說話已經傳到我呢度喇。」.
+  「你識唔識講嘢呀？」 after → 「識呀，你而家聽到我把聲啦，我係沙織，會用廣東話
+  同你傾偈呀。」 TTS first byte 97 / 327 / 219 ms on this machine, so the voice
+  path is not where the seconds are. Honest limit: the same text was returned
+  on both reps, so this is one behavioural sample per question, not a
+  distribution — and lane TTFT swung 0.5 s → 39 s across probes, which is the
+  free queue, not this change.
+- **Remains:** nothing here is device-verified and nothing is merged. Owed:
+  a phone smoke on `r2026-12-09.401` asking her 「你識唔識講嘢呀？」 and
+  「你聽唔聽到我講嘢？」 out loud, so the verdict is his ears, not this
+  probe. The free lane itself is still the latency ceiling — OVH's anonymous
+  tier 429s from this region and Pollinations serialises per IP, so a
+  throttled turn still says the honest failure line; fixing that needs a
+  funded key or a proxy, which is a product decision this row does not take.
+  The guard is a retry, not a rewrite: if a model denies her voice twice in a
+  row the reply still ships (it is only logged here as a residual risk).
 
 
