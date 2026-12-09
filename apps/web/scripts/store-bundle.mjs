@@ -48,6 +48,19 @@ export const BUILD_MODE_FILE = path.join(WEB_ROOT, ".next", "amoji-build-mode.js
 export const DEV_PAGES = ["catalog.html", "decisions.html", "gallery.html", "voice-debug.html"];
 
 /**
+ * Pages-only diagnostics: real files in `public/`, so Next copies them into
+ * every export tree. They are intentionally served on the GitHub Pages build
+ * (the owner opens them by URL on a phone) and stripped from the store bundle
+ * in `postbuild()`.
+ *
+ * They are NOT `DEV_PAGES`. Those are dev mirrors that only exist in `public/`
+ * while `pnpm dev` runs, which is why a store build never sees them. A
+ * diagnostic here is permanent, so "not a QA page" is not enough -- unchecked,
+ * it would ship to the App Store and ask a reviewer for microphone permission.
+ */
+export const DIAGNOSTIC_PAGES = ["mic-check.html"];
+
+/**
  * Owner / status HTML under repo `docs/`. GitHub Pages serves `apps/web/out` only,
  * so the web (non-store) postbuild copies these into `out/docs/`.
  */
@@ -319,6 +332,24 @@ function devSync() {
  * out/. What this adds is the assertion that nothing reintroduced them, plus
  * the real invariant: zero adult tokens anywhere in the tree.
  */
+/**
+ * Remove Pages-only diagnostics from an export tree. Exported so the vitest
+ * suite can exercise the real strip against a temp dir instead of trusting the
+ * postbuild path, which only runs inside `pnpm build:app`.
+ * @returns the names actually removed
+ */
+export function stripDiagnosticPages(outDir) {
+  const removed = [];
+  for (const name of DIAGNOSTIC_PAGES) {
+    const target = path.join(outDir, name);
+    if (fs.existsSync(target)) {
+      fs.rmSync(target, { force: true });
+      removed.push(name);
+    }
+  }
+  return removed;
+}
+
 function verify({ store }) {
   if (!fs.existsSync(OUT_DIR)) {
     console.error("[store-bundle] no out/ directory -- run next build first");
@@ -330,6 +361,13 @@ function verify({ store }) {
 
   if (store) {
     for (const name of present) problems.push(`${name}: internal QA page present in out/`);
+    // Backstop: postbuild strips these, so a hit here means the strip was
+    // skipped or a new diagnostic was added without being listed.
+    for (const name of DIAGNOSTIC_PAGES) {
+      if (fs.existsSync(path.join(OUT_DIR, name))) {
+        problems.push(`${name}: Pages-only diagnostic present in the store bundle`);
+      }
+    }
   } else {
     for (const name of present) {
       console.log(`[store-bundle] web build keeps ${name} (QA page, GitHub Pages only)`);
@@ -402,6 +440,15 @@ function postbuild() {
     BUILD_MODE_FILE,
     JSON.stringify({ mode: store ? "app" : "web", at: new Date().toISOString() }, null, 2) + "\n"
   );
+  // Next copies public/ verbatim, so Pages-only diagnostics are in out/ even
+  // though the store bundle must not contain them. Strip before the gate runs
+  // so the gate sees exactly what would ship.
+  if (store) {
+    const stripped = stripDiagnosticPages(OUT_DIR);
+    if (stripped.length > 0) {
+      console.log(`[store-bundle] store build: stripped ${stripped.join(", ")} (Pages-only diagnostic)`);
+    }
+  }
   verify({ store });
 }
 
