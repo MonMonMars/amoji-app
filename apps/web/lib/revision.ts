@@ -1719,8 +1719,29 @@
 //   demo chips' chevrons moved into a gutter beside the scroller, and the
 //   "sound is off" banner moved from `fixed inset-x-3 top-14` into the room's
 //   one in-flow attention slot.
+//
+// r2026-12-09.400 — J-082: ONE STANCE PER REPLY WHILE SHE SPEAKS.
+//   Owner, his phone, first test of the always-on rewrite: 「And the Chinese
+//   keep jumping its idle pose.」 The canvas re-seated the body at reply
+//   pipeline boundaries, and every one of them lands while TTS is still
+//   voiced, because a Chinese reply is split into several sentence jobs:
+//   the content-idle prop (`pushAutoIdle`), the Thinking cue clearing in
+//   `finally` (generation finishes seconds before the last sentence), and a
+//   performance ending (`nextIdle` handed her a DIFFERENT stand, and never
+//   returned to the pinned stance it replaced). New seam
+//   `lib/idle-pose-hold.ts`: while her line owns the speaker
+//   (`isSpeaking() || speechPending()`) an AUTOMATIC stance request parks and
+//   lands once when the queue drains; an owner rail pick and a gesture
+//   reaction still land immediately. A performance that ends now returns to
+//   the held stance with a soft fade instead of advancing the rotation, and
+//   the 28 s joint refresh no longer runs inside a crossfade (it stopped the
+//   fade and snapped the idle to full weight). Pose ids, rail numbers and the
+//   owner's picks are untouched (`idle-owner-roles.test.ts` unchanged).
+//   `window.__amojiPoseTrace` records every real stance change with its
+//   trigger, so the next phone report can quote a count.
+//   Not verified on a phone: the phone is the verdict.
 
-export const APP_REVISION = 'r2026-12-09.399';
+export const APP_REVISION = 'r2026-12-09.400';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
