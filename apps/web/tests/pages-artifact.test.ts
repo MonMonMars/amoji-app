@@ -11,8 +11,10 @@
  *     the want VRMs are downloaded in CI and are not in a fresh checkout).
  *
  * It also pins the deploy durability fix: the 10-minute `actions/deploy-pages`
- * timeout was the thing that failed three times on 2026-12-09 while the build
- * was green, so a future edit that drops it back to the default has to fail here.
+ * window was the thing that failed three times on 2026-12-09 while the build was
+ * green. The action clamps any longer timeout to 600000 ms, so the fix is three
+ * windows plus a loud give-up step; a future edit that drops back to one default
+ * attempt has to fail here.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -156,17 +158,28 @@ describe('stripPagesDeadWeight', () => {
 describe('Pages workflow durability', () => {
   const workflow = fs.readFileSync(path.join(REPO, '.github/workflows/pages.yml'), 'utf8');
 
-  it('keeps the deploy timeout above the measured file-sync time', () => {
-    // 2026-12-09: the same 698.4 MB artifact synced in 5m34s and failed at the
-    // 10-minute default; the timeout is the fix, not the build.
-    expect(workflow).toContain('timeout: 1800000');
-    expect(workflow).not.toMatch(/uses: actions\/deploy-pages@v4\s*\n\s*with:\s*\n\s*timeout: 600000/);
+  it('keeps three deploy attempts at the maximum the action enforces', () => {
+    // 2026-12-09: the same 698.4 MB artifact synced in ~2 minutes and failed at
+    // the 10-minute mark. `actions/deploy-pages@v4` clamps anything above
+    // 600000 ms with "timeout value is greater than the allowed maximum", so the
+    // durability fix is *more attempts*, not a longer one. A future edit that
+    // drops back to a single default-timeout attempt has to fail here.
+    expect(workflow).not.toContain('timeout: 1800000');
+    const attempts = workflow.match(/uses: actions\/deploy-pages@v4/g) ?? [];
+    expect(attempts.length).toBe(3);
+    const windows = workflow.match(/timeout: 600000/g) ?? [];
+    expect(windows.length).toBe(3);
   });
 
   it('retries a deploy that timed out or queued instead of failing the run', () => {
     expect(workflow).toContain('continue-on-error: true');
     expect(workflow).toContain("if: steps.deploy.outcome == 'failure'");
     expect(workflow).toContain('id: deploy_retry');
+    expect(workflow).toContain('id: deploy_retry_2');
+    // Three failed windows must still fail the job — a silent give-up is worse
+    // than a red run, because the owner never learns the deploy did not land.
+    expect(workflow).toContain('deploy gave up after three attempts');
+    expect(workflow).toContain('exit 1');
   });
 
   it('asserts roster coverage before the artifact is uploaded', () => {
