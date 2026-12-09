@@ -445,6 +445,51 @@ careful merge, and because the script's output looked like a ledger.
 file whole, re-append the missing block by hand, then run the guard test. If the guard cannot be run
 where you are, do not commit the file.
 
+## M-13. An always-on microphone with no idea what a word was worth
+
+**What happened.** On 2026-12-09 the owner made one utterance — "testing testing 1234" — and the app
+answered a conversation that never happened:
+
+```
+DOMASTIC 1234
+请不吝点赞 订阅 转发 打赏支持明镜与点点栏目
+中文字幕 李宗盛
+字幕志愿者 杨茜茜
+Fantastic
+字幕志愿者 李宗盛
+中文字幕志愿者 李宗盛
+KANON BLAZER
+```
+
+Every line was transcribed from **near-silence** and every one was treated as a real user turn and
+replied to. `订阅 订阅 订阅 订阅`、`中文字幕 李宗盛`、`字幕志愿者 杨茜茜` are Whisper's canonical
+silence hallucinations — artifacts of YouTube subtitle training data. The codebase **already knew
+this**: the exact string 「字幕志愿者 李宗盛」 appears in comments at `lib/mic-route.ts:13` and
+`lib/mic-session.ts:740`, recorded days earlier during the diagnostic work.
+
+**The cost.** Not a dead button. A **fabricated conversation** — the character talking earnestly to
+a ghost, inventing answers about 李宗盛 and 杨茜茜 as if the owner had asked. He had said four
+words. This is worse than silence, because a user cannot tell whether the product is listening or
+inventing.
+
+**Why it happened.** `.393` moved from tap-to-talk to an always-open microphone. That change
+multiplied the number of uploads by an order of magnitude and included segments that had **no voiced
+frame** — breath, taps, room tone, the tail of her own playback. The local VAD existed and knew the
+answer (`voiced:0/N`); the upload path did not ask it. And the one filter that existed,
+`isCompanionEcho`, ran on the **returned transcript**, after the audio had already left the device
+— it defended against her voice, not against nothing at all.
+
+**The specific failure of judgement.** Two identical strings had been written into two source files
+as comments — evidence I had personally gathered — and then never turned into a check. I wrote down
+the symptom and shipped the cause. Recording a hallucination in a comment is not the same as
+refusing it in code, and I treated those comments as though the problem were handled.
+
+**The rule.** When a diagnostic reveals a known upstream defect, the comment is a note to the
+engineer, never a mitigation. Any change that increases how much audio is captured or uploaded must
+carry, in the same PR, the gate that rejects the artifice it newly admits. And a transcript is only
+a turn if the **local** evidence says a person spoke — confidence from a remote model is not
+evidence that anyone was there.
+
 <a id="checklist"></a>
 
 ## Before claiming any mic or phone fix is done
