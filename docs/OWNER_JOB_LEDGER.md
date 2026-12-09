@@ -4155,7 +4155,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-083 — She denied her own voice while speaking it, and four questions got one comfort line
 
 - **Opened:** 2026-12-09
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** two reports, same lane. The first is the felt failure the second
   one sits on top of:
 
@@ -4234,14 +4234,27 @@ This table is a regenerated index, not the record. The numbered rows below are p
   on both reps, so this is one behavioural sample per question, not a
   distribution — and lane TTFT swung 0.5 s → 39 s across probes, which is the
   free queue, not this change.
-- **Remains:** nothing here is device-verified and nothing is merged. Owed:
-  a phone smoke on `r2026-12-09.401` asking her 「你識唔識講嘢呀？」 and
-  「你聽唔聽到我講嘢？」 out loud, so the verdict is his ears, not this
+- **Remains:** a phone smoke on `r2026-12-09.401` asking her 「你識唔識講嘢呀？」
+  and 「你聽唔聽到我講嘢？」 out loud, so the verdict is his ears, not this
   probe. The free lane itself is still the latency ceiling — OVH's anonymous
   tier 429s from this region and Pollinations serialises per IP, so a
   throttled turn still says the honest failure line; fixing that needs a
   funded key or a proxy, which is a product decision this row does not take.
   The guard is a retry, not a rewrite: if a model denies her voice twice in a
   row the reply still ships (it is only logged here as a residual risk).
+
+- **Merge note (2026-12-09, evening):** merged as `b5281959` (PR #760) and
+  verified on `origin/main`. This row's status moved `in progress` →
+  `shipped, awaiting phone` in a docs-only follow-up because a merged row left
+  as "in progress" reads as unfinished work to the next agent — and per the
+  owner rule, merged is still not done until his phone. **Deployment, stated
+  honestly:** Pages was broken tonight independent of this change —
+  `b7162bee` (`.400`, the pose fix) failed its deploy with
+  `actions/deploy-pages@v4` → `syncing_files` never completing →
+  `Timeout reached, aborting!`, and live still served `r2026-12-09.399` while
+  the `.401` deploy job was auto-retried. That is GitHub Pages infrastructure,
+  not this diff: the `build` job's own gate *"assert owner picker in Pages
+  artifact"* passed and the artifact uploaded. If live has not moved to `.401`
+  when this is read, re-run the `pages` workflow — do not re-cut the release.
 
 
