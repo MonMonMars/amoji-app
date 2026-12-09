@@ -406,14 +406,14 @@
         logError('B.start(250)', e);
       }
 
-      log('waiting 3000ms, sampling recorder.state every 100ms …');
-      await sleep(3000);
+      log('recording for 6000ms — 請連續講嘢直至顯示 FINISHED，唔好停 (speak continuously) …');
+      await sleep(6000);
       sampling = false;
       clearInterval(sampler);
 
       if (primary) log('STATE TIMELINE A (no mimeType): ' + primarySamples.join(' · '));
       if (secondary) log('STATE TIMELINE B (mimeType=' + JSON.stringify(describe(secondary.mimeType)) + '): ' + secondarySamples.join(' · '));
-      log('navigator.audioSession.type (after 3s recording): ' + sessionType());
+      log('navigator.audioSession.type (after 6s recording): ' + sessionType());
 
       await stopAndWait(primary, 'A');
       await stopAndWait(secondary, 'B');
@@ -465,6 +465,38 @@
         } finally {
           if (timer) clearTimeout(timer);
         }
+      }
+      // === 3. SECOND TURN — the owner's other symptom: the mic works once,
+      // then the next tap does nothing. Reuse the SAME stream and instance,
+      // exactly like two taps in the chat room, and count what comes back.
+      if (primary) {
+        log('=== 3. SECOND TURN (same stream, same recorder, like a second tap) ===');
+        log('A state before second start: ' + describe(primary.state));
+        var turn2Chunks = [];
+        primary.ondataavailable = function (ev) {
+          if (ev && ev.data && ev.data.size > 0) turn2Chunks.push(ev.data);
+        };
+        var turn2Samples = [];
+        var turn2Start = nowMs();
+        try {
+          primary.start(250);
+          log('A.start(250) second turn — state=' + describe(primary.state));
+        } catch (e) {
+          logError('A.start(250) second turn', e);
+        }
+        var turn2Sampler = setInterval(function () {
+          try { turn2Samples.push(Math.round(nowMs() - turn2Start) + 'ms:' + primary.state); } catch (e) { /* ignore */ }
+        }, 100);
+        await sleep(2000);
+        clearInterval(turn2Sampler);
+        log('STATE TIMELINE A second turn: ' + turn2Samples.join(' · '));
+        await stopAndWait(primary, 'A2');
+        await sleep(150);
+        var turn2Bytes = 0;
+        for (var t2 = 0; t2 < turn2Chunks.length; t2++) turn2Bytes += turn2Chunks[t2].size;
+        log(turn2Chunks.length > 0
+          ? 'SECOND TURN captured ' + turn2Chunks.length + ' chunk(s), ' + turn2Bytes + ' bytes total'
+          : '!! SECOND TURN captured NOTHING — a second turn on the same stream produced no audio');
       }
     } catch (e) {
       logError('mic test body', e);
