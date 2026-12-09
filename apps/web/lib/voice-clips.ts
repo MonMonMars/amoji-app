@@ -555,6 +555,40 @@ function onoKind(token: string): EmotionClipKind | null {
   return null;
 }
 
+/** The filler vocalisation a shipped wait cue is written with (`um……`, `嗯……`). */
+const WAIT_CUE_LEAD = '(?:um+|uh+|hmm+|mmm+|嗯+|えっと|えーと|あの+|うん+|うーん+|はあ+)';
+
+/**
+ * A whole utterance that IS the wait cue, and nothing else.
+ *
+ * This gate exists to silence the shipped loading cues (`FILLER_CLIP_TEXT`,
+ * `LOADING_STUBS`) when they arrive as reply text. Its old form tested
+ * `token.length <= 24 && /諗下/` — "contains the word", in any sentence — so a
+ * real reply of 24–32 compact characters that merely mentioned 諗下 / 想想 /
+ * 上網 / 調べ was thrown away whole: no TTS, no caption, nothing. That is worse
+ * than the bug the gate was built for, because a bare filler at least makes a
+ * sound (owner: silence after asking a question).
+ *
+ * So every alternative is ANCHORED to the whole compacted line, and is the cue
+ * itself: the optional leading filler vocalisation the cue is shipped with,
+ * then the cue, then the end. A sentence that contains one of those words
+ * fails the anchor and is spoken normally.
+ */
+const BARE_THINK_CUE = new RegExp(
+  `^${WAIT_CUE_LEAD}?(?:letmethink|(?:等我)?諗下|(?:让我)?想想|考えさせて?)$`,
+);
+const BARE_SEARCH_CUE = new RegExp(
+  `^${WAIT_CUE_LEAD}?(?:letmesearch(?:theweb)?|searchtheweb|(?:等我)?上網搵下|(?:让我)?上网查一下|ネットで調べるね)$`,
+);
+
+/** `think` / `search` only for a whole-utterance wait cue; see above. */
+function bareWaitCueKind(token: string): 'think' | 'search' | null {
+  if (!token) return null;
+  if (BARE_THINK_CUE.test(token)) return 'think';
+  if (BARE_SEARCH_CUE.test(token)) return 'search';
+  return null;
+}
+
 /**
  * Which clip replaces TTS for this string.
  * `line` — the whole utterance (loading fillers, a bare laugh). A normal
@@ -565,8 +599,8 @@ export function emotionClipKind(text: string, role: 'lead' | 'line'): EmotionCli
   const raw = text.trim();
   if (!raw) return null;
   const token = compact(raw);
-  if (token.length > 0 && token.length <= 24 && /letmethink|諗下|想想|考えさせ/.test(token)) return 'think';
-  if (token.length > 0 && token.length <= 32 && /letmesearch|searchtheweb|上網|上网|調べ/.test(token)) return 'search';
+  const waitCue = bareWaitCueKind(token);
+  if (waitCue) return waitCue;
   const ono = onoKind(token);
   if (ono) return ono;
   if (role === 'line') return null;
