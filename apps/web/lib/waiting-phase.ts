@@ -69,10 +69,13 @@ export type WaitingAction = 'search' | 'think';
 type WaitingBank = Readonly<Record<WaitingLocale, readonly (readonly string[])[]>>;
 
 const SEARCH_BANK: WaitingBank = {
-  // Spoken Cantonese, not translated English. 「搵」 / 「查」 / 「睇下網上」 are
-  // how someone actually says "I'll look it up"; 「搜尋」 would read written.
+  // Spoken Cantonese, not translated English. 「搵」 / 「查」 / 「上網」 are how
+  // someone actually says "I'll look it up"; 「搜尋」 would read written.
+  // 「上網」 is natural here — it used to be written 「網上」 only to dodge the
+  // old contains-the-word wait-cue gate, which is narrowed (J-087), so the
+  // workaround is gone.
   yue: [
-    ['等我搵下網上嘅資料。', '好，我去查一查。', '我去搜一搜先。'],
+    ['等我上網搵下先。', '好，我去查一查。', '我去搜一搜先。'],
     ['仲搵緊，等多我一陣。', '未搵完，等多我一陣。', '搵緊喇，等多我一陣。'],
   ],
   zh: [
@@ -100,8 +103,7 @@ const SEARCH_BANK: WaitingBank = {
 const THINK_BANK: WaitingBank = {
   // Cantonese first: these are spoken lines, so they are written as speech,
   // not translated from the English. 「度下」 is the everyday word for
-  // "think it over"; 「諗下」 is deliberately avoided because the old loading
-  // classifier silences it as a wait stub.
+  // "think it over"; a line that is ONLY 「諗下」 is still the old wait cue.
   yue: [
     ['等我度下先。', '好，等我睇睇。', '等我執一執，好快。'],
     ['仲度緊，等多我一陣。', '就快喇，等多我一陣。', '仲爭少少，等多我一陣。'],

@@ -1804,8 +1804,22 @@
 //   bounded retry while ≥5 s of the 20 s turn budget remains. The feed is still
 //   never read aloud, today-only freshness is untouched, and a pageless
 //   candidate still falls through to the next story (pinned).
+//
+// r2026-12-09.407 — J-087: THE WAIT-CUE GATE SILENCED REAL REPLIES, NOT JUST
+//   UMBRELLA STUBS. `loadingFillerKind()` classified a line as 'think' /
+//   'search' when the compacted text was merely ≤24 / ≤32 characters and
+//   CONTAINED 諗下 / 想想 / 上網 / 調べ / letmethink, so a real reply that
+//   mentioned one of those words was dropped whole in `performSpeak` — no TTS,
+//   no caption, nothing (「我諗下先。」「好，我上網搵下。」「我諗下先，你想食咩？」
+//   「等我調べるね。」 all silent). The predicate is now anchored to the whole
+//   utterance: an optional leading filler vocalisation plus the shipped cue
+//   itself and nothing else. Bare `um` / `hmm` / `嗯` / `えっと` (and laugh
+//   stubs remapped to um) and the bare think / search cues are still silent;
+//   a sentence that contains the words is spoken. Because the constraint is
+//   gone, the Cantonese search bank says the natural 「等我上網搵下先。」 again
+//   instead of the 「網上」 workaround (`.405`).
 
-export const APP_REVISION = 'r2026-12-09.406';
+export const APP_REVISION = 'r2026-12-09.407';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
