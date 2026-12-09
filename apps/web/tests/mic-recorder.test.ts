@@ -19,6 +19,9 @@ import {
   transitionRecorder,
   type RecorderState,
 } from '../lib/mic-recorder';
+import { MIC_CAPTURE_PROOF_MS, MIC_MIN_TURN_MS } from '../lib/mic-state';
+import { MIC_TURN_TIMEOUT_MS } from '../lib/mic-tap';
+import { __resetVoiceSessionForTests } from '../lib/voice-session';
 
 class FakeMediaRecorder {
   static isTypeSupported = (_mime: string) => true;
@@ -45,6 +48,12 @@ class FakeMediaRecorder {
 }
 
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
+/**
+ * The model only announces `recording` after the liveness PROOF window (400 ms
+ * of an observed live, unmuted track). These tests run on real timers, so the
+ * harness has to wait for that window rather than a single microtask.
+ */
+const proven = () => new Promise<void>((r) => setTimeout(r, MIC_CAPTURE_PROOF_MS + 100));
 
 function stubCapture(over: { permission?: 'grant' | 'deny' } = {}) {
   const tracks = [{ stop: vi.fn() }];
@@ -67,6 +76,7 @@ function stubCapture(over: { permission?: 'grant' | 'deny' } = {}) {
 beforeEach(() => {
   FakeMediaRecorder.instances.length = 0;
   vi.unstubAllGlobals();
+  __resetVoiceSessionForTests();
 });
 
 describe('transitionRecorder', () => {
@@ -124,8 +134,13 @@ describe('rmsLevel (the silence endpointer)', () => {
   it('never divides by zero on an empty buffer', () => {
     expect(rmsLevel(new Float32Array(0))).toBe(0);
   });
-  it('caps a recording well below the upload ceiling', () => {
-    expect(RECORDER_MAX_MS).toBeLessThanOrEqual(20_000);
+  it('caps a recording inside the panel\'s 45 s turn budget', () => {
+    // 25 s of audio + the 15 s transcribe deadline must fit inside
+    // `MIC_TURN_TIMEOUT_MS` (45 s), so the machine always settles before the
+    // panel gives up on the turn. This is the invariant the old "20 s" number
+    // was standing in for.
+    expect(RECORDER_MAX_MS + 15_000).toBeLessThanOrEqual(MIC_TURN_TIMEOUT_MS);
+    expect(RECORDER_MAX_MS).toBeGreaterThanOrEqual(MIC_MIN_TURN_MS);
   });
 });
 
@@ -148,7 +163,7 @@ describe('startRecording — the real capture path', () => {
   it('returns null (no dead record button) when the browser cannot record', () => {
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } });
     vi.stubGlobal('window', {});
-    expect(startRecording({ lang: 'en', mime: 'audio/mp4', onResult: () => {} })).toBeNull();
+    expect(startRecording({ lang: 'en', mime: 'audio/mp4', maxMs: RECORDER_MAX_MS, onResult: () => {} })).toBeNull();
   });
 
   it('records mp4 on Safari, uploads it, and hands back the transcript', async () => {
@@ -160,6 +175,7 @@ describe('startRecording — the real capture path', () => {
     const handle = startRecording({
       lang: 'en',
       mime: 'audio/mp4',
+      maxMs: RECORDER_MAX_MS,
       transcribe,
       onState: (s) => states.push(s.phase),
       onResult: (r) => results.push(r as never),
@@ -169,6 +185,8 @@ describe('startRecording — the real capture path', () => {
     expect(FakeMediaRecorder.instances.length).toBe(1);
     expect(FakeMediaRecorder.instances[0].mimeType).toBe('audio/mp4');
     expect(FakeMediaRecorder.instances[0].state).toBe('recording');
+    // `recording` is announced only once the capture is PROVEN (400 ms).
+    await proven();
     expect(states).toContain('recording');
 
     handle!.stop();
@@ -184,7 +202,7 @@ describe('startRecording — the real capture path', () => {
   it('surfaces a refused permission as the actionable reason', async () => {
     stubCapture({ permission: 'deny' });
     const results: Array<{ text?: string; error?: string; detail?: string }> = [];
-    startRecording({ lang: 'en', mime: 'audio/mp4', onResult: (r) => results.push(r as never) });
+    startRecording({ lang: 'en', mime: 'audio/mp4', maxMs: RECORDER_MAX_MS, onResult: (r) => results.push(r as never) });
     await flush();
     // The reason AND the raw DOMException name: `detail` is what the room
     // shows in `data-mic-detail`, so a future report names the failing layer.
@@ -197,13 +215,19 @@ describe('startRecording — the real capture path', () => {
     const handle = startRecording({
       lang: 'en',
       mime: 'audio/mp4',
+      maxMs: RECORDER_MAX_MS,
       transcribe: async () => ({ ok: false as const, error: 'no-service' }),
       onResult: (r) => results.push(r as never),
     });
     await flush();
+    // A stop is only meaningful once the capture is live (the model refuses to
+    // leave `requesting`/`opening` on a stop).
+    await proven();
     handle!.stop();
     await flush();
-    expect(results[0]).toEqual({ error: 'service', detail: 'stt:no-service' });
+    expect(results[0]?.error).toBe('service');
+    // The model's reason leads; the relay's own code follows it.
+    expect(results[0]?.detail).toContain('stt:no-service');
   });
 
   it('cancel() stops the microphone and delivers nothing', async () => {
@@ -212,6 +236,7 @@ describe('startRecording — the real capture path', () => {
     const handle = startRecording({
       lang: 'en',
       mime: 'audio/mp4',
+      maxMs: RECORDER_MAX_MS,
       transcribe: async () => ({ ok: true as const, text: 'should not arrive' }),
       onResult: (r) => results.push(r),
     });

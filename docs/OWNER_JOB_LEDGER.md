@@ -82,6 +82,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 | `J-037` | Pages red — reconcile #712/#713 so the site deploys again | done |
 | `J-038` | Right poke rail round 2: delete 9, fix silent 10/11, add 12–15 | shipped, awaiting phone |
 | `J-039` | Poke voice 2 late against the poke move — preload, not a long recording | shipped, awaiting phone |
+| `J-075` | Mic rewritten as ONE explicit machine — not patched again | shipped, awaiting phone |
 
 ---
 
@@ -3651,4 +3652,141 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Remains:** nothing for the record. Rule 17 deliberately leaves the iPhone mic row open: the four
   rewrites did not end the symptom, and the next step there is proving the layer (rules 18/19), not
   a fifth rewrite.
+
+### J-075 — The microphone is ONE explicit machine now (rewrite, not another patch)
+
+- **Opened:** 2026-12-08
+- **Owner:** 「Mic Still not working」 and 「I suggest rewrite the mic program」 (2026-12-08, live
+  `r2026-12-08.390`, iPhone Safari, the pre-chat gate's 「2 咪高峰（可選）」 step). Quoted verbatim
+  from the message that opened this row; the pasted screen also carried
+  `咪高峰準備好。` / `語音輸入開唔到——今次係一時失誤。撳「開咪高峰」再試，或者打字。` /
+  `recorder-plain · watchdog:inactive`. The rewrite is his own standing instruction, verbatim:
+  「the mic working fine now, so that next time we better rewrite the program rather than fix the
+  old program for weeks. rewrite only takes few hours. fixing takes few weeks. keep this in record」
+  (2026-12-07) — recorded as `docs/USER_PRODUCT_BIBLE.md` rule 16 and quoted again by him on
+  2026-12-08. `AGENTS.md` is explicit that after a second "still not working" the seam that owns
+  the truth must be rewritten as one model, on its own branch and its own row.
+- **Status:** in progress
+- **Changed:** the mic seam was **rewritten**, not patched a seventh time. New
+  `apps/web/lib/mic-state.ts` — a pure reducer `(state, event) ⇒ state`, no I/O and no timers in
+  callbacks — is the single truth: phases `off → requesting → opening → live → stopping →
+  transcribing → off`, plus an explicit `failed{code, issue, detail}`. Every transition carries its
+  reason; a settled state refuses later events (a deadline that arrives for a phase that is no
+  longer current returns the *same object*), so no layer can overwrite another's reason. Every
+  waiting phase owns a deadline scheduled on entry and cleared on exit: `requesting` 12 s,
+  `opening` 2.5 s, `stopping` 2 s, `transcribing` 15 s, `live` 25 s (25 s audio + 15 s transcribe
+  fits inside `mic-tap.ts`'s 45 s `MIC_TURN_TIMEOUT_MS`). New `apps/web/lib/mic-session.ts` is the
+  one capture owner: one `getUserMedia` (through `voice-session.requestCaptureStream`, which keeps
+  the proven `play-and-record` audio-session handover), one `MediaRecorder`, one release, a 200 ms
+  liveness heartbeat plus track `ended` / `mute` / `unmute` listeners with a 600 ms mute grace —
+  replacing the one-shot 400 ms `verifyRecording` sample that let a stream die at 1.2 s unnoticed.
+  `apps/web/lib/mic-recorder.ts` was **reduced to a thin adapter** over it (it keeps `startRecording`,
+  `transitionRecorder`, `RecorderPhase`, `RecordingHandle`, `RECORDER_MAX_MS`, `SPEECH_PROBE_MS` so
+  every existing caller and test compiles), and `apps/web/lib/mic-engine.ts` **lost the race-prone
+  watchdog** that called `done({ detail: 'watchdog:<state>' })` immediately after `handle?.stop()`
+  and so masked the recorder's own better settle. Nothing was deleted wholesale: `mic-engine.ts`
+  keeps the ladder and the permission probe, `mic-tap.ts` (J-071 tap table), `lib/audio-session.ts`
+  (proven by `咪高峰準備好。`) and `lib/mic-machine.ts` (UI state) are untouched. The owner's failure
+  vocabulary is preserved — `inactive-no-data`, `track-ended`, `track-muted`, `open-timeout`,
+  `start-timeout`, `transcribe-timeout`, `capture-refused` (with the raw `DOMException` name as the
+  detail) — and `recorder-plain · <reason>` still names the layer. The anonymous `watchdog:<state>`
+  detail is gone by design. Gate and chat drive the SAME machine, so identical device behaviour
+  yields identical reasons on both surfaces. `ChatPanel` now passes an explicit `maxMs: MIC_TURN_MS`
+  to a real chat turn, so the 1.5 s speech-probe budget can no longer reach it (the owner's
+  2026-12-09 「I have a very short period of time to speak on mic」 is exactly what a 1.5 s turn
+  sounds like). Revision bumped to **`r2026-12-08.391`** in all three
+  stamps (`lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE`).
+  Phone-visible expectations: a recorder that never opens settles in ~0.4 s; a stop the platform
+  never acknowledges settles in 2 s (`no-onstop`); a silent permission prompt in 12 s
+  (`open-timeout`); a recorder that never starts in 2.5 s (`start-timeout`); a relay that never
+  answers in 15 s (`transcribe-timeout`); a turn never outlives 25 s.
+- **Evidence:** new `apps/web/tests/mic-state-reducer.test.ts` (19 tests: every phase, every
+  deadline, every named failure, settled-states-ignore-late-events, no gaps in the vocabulary) and
+  new `apps/web/tests/mic-settle-webkit.test.ts` (19 tests encoding the real WebKit shapes: `start()`
+  accepted then the track dies at 1.2 s and is caught there; the same death with no event at all
+  caught by the 200 ms heartbeat; a recorder that never enters `recording` settling at ~400 ms with
+  `inactive-no-data · recorder:inactive`; a persistent mute named `track-muted` after 600 ms while a
+  transient mute survives; `stop()` with no `onstop` settling at 2 s with `no-onstop`; `NotAllowedError`
+  → `denied`, `InvalidStateError` kept raw; `getUserMedia` that never resolves → `open-timeout`;
+  a dead first stream retried once; the engine no longer containing `watchdog:${observed}`; the
+  engine's watchdog unable to overwrite a settle; and the gate path and chat path returning the SAME
+  detail for a ghost recorder). `apps/web/tests/mic-recorder-settle.test.ts` was rewritten against
+  the adapter contract (the old expectations pinned `watchdog:inactive` and
+  `never-recording:inactive`, which the rewrite deliberately removes). Full suite:
+  `npx vitest run` = **550 files, 4560 passed, 3 skipped**. `npx tsc --noEmit` exit 0.
+  `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky
+  node_modules junctions`. **Not verified on a phone** — no iPhone was available in this session;
+  the stubs ARE the proof, and the owner's next `PHONE_SMOKE.md` row decides.
+  **The push itself was blocked from this session:** every gated command (`git push`) was refused by
+  the agent host — *"The approval ended without an answer: Agent host question has no active turn"* —
+  so the work exists as one local commit with message
+  `feat(mic): rewrite the microphone as ONE explicit machine (r2026-12-08.391)`, currently the tip of
+  `cursor/mic-settle-real-0340-0eac`. That branch label has been moving under a concurrent session
+  in this shared tree (it was renamed to `cursor/mic-rewrite-model-0340-0eac` and renamed back;
+  the pre-existing `cursor/mic-rewrite-0340-0eac` belongs to an older, unrelated worktree at
+  `D:/AI app development/amoji-app-mic-rewrite`, commit `4c0d86e3`), so trust the commit MESSAGE, not
+  the branch name: `git log --all --grep='ONE explicit machine'`. Nothing was reset, deleted or
+  rewritten by this row; the index is clean. The next agent needs only
+  `git push -u origin HEAD` and `gh pr create --base main --head "$(git branch --show-current)"`
+  with the body described above. Two edits in the shared tree belong to a parallel session and were
+  deliberately NOT staged: an untracked `apps/web/tests/mic-turn-ceiling.test.ts` and a
+  `maxMs` adaptation in `apps/web/tests/mic-ios-audio-session.test.ts`.
+- **Remains:** push `ac35aa83` and open the PR (the two commands above), then the owner phone check on
+  `r2026-12-08.391` — open the pre-chat gate's 「2 咪高峰（可選）」
+  and tap 「開咪高峰」: (1) a working mic must show 「咪高峰準備好。」 and then actually record;
+  (2) if it fails, the line must still name the layer (`recorder-plain · <reason>`) and must never be
+  a bare `watchdog`; (3) note which reason appears and how long the wait was (the bounds above are
+  what should be on screen). If this row still returns 「Mic Still not working」, do **not** patch a
+  seventh time: the next move is a phone-side capture of the actual `MediaRecorder` state sequence
+  (rule 17), because every layer has now been rewritten once and the remaining suspect is outside
+  our seam.
+- **Update — 2026-12-09 (same row; the seam was not reopened, only finished).** The owner returned
+  with a SECOND defect from a different surface, verbatim: 「I tested in iPhone chrome. If I keep
+  pressing the mic button in the chat room. It will turn off immediately. But I have a very short
+  period of time to speak on mic. And mic button and mic turned off again.」 That is the chat room,
+  not the gate, and it is measured on iPhone Chrome (also WebKit). Two things were added, and no
+  seventh patch was made:
+  1. **PROBE vs TURN are two named budgets.** The gate's self-test stays `MIC_PROBE_MS` = 1.5 s —
+     unchanged, because 1.5 s is correct for "does this device produce audio?". A chat utterance is
+     `MIC_TURN_MS` = 25 s (>16× the probe; 25 s of audio + the 15 s transcribe deadline = 40 s, inside
+     `mic-tap.ts`'s 45 s `MIC_TURN_TIMEOUT_MS`). `micCeilingFor(intent, requested)` is the ONLY
+     resolver: `intent: 'probe'` → the requested budget or 1.5 s; `intent: 'turn'` → the requested
+     budget or 25 s, and anything below `MIC_MIN_TURN_MS` (3.4 s = the silence window + 1 s) is
+     clamped UP, so a turn can never be given a probe-sized ceiling. `maxMs` is a REQUIRED argument
+     on `StartRecordingOptions`, `MicTurnOptions` and `ChatPanel.beginRecorderTurn`'s call
+     (`maxMs: MIC_TURN_MS`), so omission is a compile error; `intent` is REQUIRED on
+     `startMicCapture`. Enforced by `mic-turn-ceiling.test.ts`: a `@ts-expect-error` type guard for
+     each omission, a source guard on the ChatPanel call, a behavioural guard that a chat turn is
+     still recording at 5 s (it used to be cut at 1.5 s), and a guard that the gate probe still stops
+     at 1.5 s.
+  2. **Silence and mute are NAMED, and mute wins.** The endpointer ends a turn ~2.4 s
+     (`MIC_SILENCE_MS`) after speech stops, only after two frames (~240 ms) of real speech
+     (`MIC_SPEECH_FRAMES`) — one stray sample or an echo tail no longer arms it — and it records
+     `stoppedBy: 'silence'`, which rides into the detail (`empty · stt:empty · cause:silence`). It
+     never decides while the track is `muted` or while the analyser graph is suspended (a suspended
+     graph and a muted iOS track both read as pure silence; the old loop closed the mic with no
+     explanation). The 600 ms mute grace owns those turns and names them `track-muted`. The timer
+     ceiling records `cause:ceiling`. A reducer-only test cannot see a muted track, so this is pinned
+     in `mic-turn-ceiling.test.ts` against the runtime with a scripted analyser.
+  3. **A real browser finally runs it.** No Playwright/Puppeteer is installed and none can be
+     fetched offline, so `apps/web/scripts/verify-recorder-real.mjs` (plain Node + Chrome DevTools
+     Protocol, no dependencies) launches the installed Chrome headless with
+     `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream
+     --use-file-for-fake-audio-capture=<generated wav>`, serves the probe page from
+     `http://127.0.0.1` (a secure context), runs the app's `recorder-plain` sequence — plain
+     `getUserMedia({audio:true})`, `new MediaRecorder(stream)` with no options, `start(1000)`,
+     `stop()` — then the `recorder-tuned` (mp4) shape, and prints the whole
+     `MediaRecorder.state` timeline. Measured on this machine (HeadlessChrome 158): `start()` state
+     `recording`, reached `recording` at 103 ms, 3 `dataavailable` events, blob 33 021 bytes
+     `audio/webm;codecs=opus`, `onstop` delivered; tuned pass `audio/mp4`, 33 719 bytes. Exit code is
+     non-zero unless every pass reaches `recording` and produces bytes, so the WebKit "ghost stream"
+     shape fails there rather than on his phone. It still does NOT prove iOS WebKit or our TS runtime
+     in that page — stated in the script header and in the PR.
+- **Update — branch/PR correction (2026-12-09).** The 06:01 commit swept the parallel session's
+  finished reducer/session work and the tests above into `0b7ed679` on
+  `cursor/mic-rewrite-model-0340-0eac`; the push had been blocked. The work is now continued, with the
+  probe/turn and silence/mute additions, on **`cursor/mic-settle-real-0340-0eac`** (its parent chain
+  already contains `0b7ed679`), and that is the branch the PR is opened from. `0b7ed679` was not
+  rewritten; nothing was reset or deleted.
+
 

@@ -1,0 +1,688 @@
+'use client';
+/**
+ * THE MICROPHONE RUNTIME — the one executor of `lib/mic-state.ts`.
+ *
+ * THIS FILE OWNS THE DEVICE. Nothing else in the app:
+ *   - calls `getUserMedia` (it goes through `voice-session.requestCaptureStream`,
+ *     the single call site, which also hands the iOS audio session over);
+ *   - constructs a `MediaRecorder`;
+ *   - releases a capture lease;
+ *   - schedules a capture timeout.
+ *
+ * The old split was `mic-engine` (ladder + watchdog) → `mic-recorder` (a second
+ * lifecycle with its own `verifyTimer`/`maxTimer`/`settleTimer`) → `mic-machine`
+ * (UI). Each layer owned part of the truth and could rewrite another layer's
+ * reason. Every wait was a callback the platform might not fire. Now:
+ *
+ *   - the reducer in `mic-state.ts` decides every transition;
+ *   - this runtime feeds it OBSERVED facts only (stream resolved, recorder
+ *     started, track live/unmuted, blob delivered, relay answered) and the
+ *     platform's raw error names;
+ *   - each phase's deadline is armed here on entry and cleared on exit, and a
+ *     timeout is delivered to the reducer as an event — so a turn can always
+ *     end, with a name;
+ *   - liveness is a CONTINUOUS signal: track `ended`/`mute`/`unmute` listeners
+ *     plus a 200 ms heartbeat that re-reads `recorder.state`. A stream that
+ *     looked healthy at 400 ms and died at 1.2 s is caught at 1.2 s.
+ *
+ * The listener entries (`mic-recorder.ts`, `mic-engine.ts`) are thin adapters:
+ * they translate this model's states and reasons back into the existing public
+ * shapes, so untouched callers (the gate, `ChatPanel`, the ladder) still work.
+ */
+
+import { createDefaultAudioContext } from './audio-output';
+import { classifyMicError, type MicIssue } from './mic-recovery';
+import { transcribeAudio, type SttError, type SttResult } from './speech-to-text';
+import {
+  MIC_CAPTURE_HEARTBEAT_MS,
+  MIC_CAPTURE_PROOF_MS,
+  MIC_MUTE_GRACE_MS,
+  MIC_SILENCE_MS,
+  MIC_SILENCE_RMS,
+  MIC_SESSION_OFF,
+  MIC_SPEECH_FRAMES,
+  MIC_STREAM_DEAD_RETRY_MS,
+  MIC_TIMESLICE_MS,
+  audioTrackOf,
+  captureEvidence,
+  errorName,
+  micCeilingFor,
+  micDeadlineFor,
+  micFailureDetail,
+  micStopCause,
+  reduceMicSession,
+  rmsLevel,
+  stopStreamTracks,
+  streamAudioState,
+  type MicCaptureIntent,
+  type MicDeadlineId,
+  type MicFailureCode,
+  type MicSessionEvent,
+  type MicSessionPhase,
+  type MicSessionState,
+  type MicStopCause,
+} from './mic-state';
+import {
+  MIC_PLAIN_CONSTRAINTS,
+  beginCapture,
+  requestCaptureStream,
+  type CaptureLease,
+} from './voice-session';
+
+/* ------------------------------------------------------------------ *
+ * Public shapes
+ * ------------------------------------------------------------------ */
+
+export interface MicCaptureResult {
+  /** The transcript, when speech was heard. */
+  text?: string;
+  /** The named failure. Never set together with `text`. */
+  code?: MicFailureCode;
+  /** The classifier's issue for that failure, so the copy stays actionable. */
+  issue?: MicIssue;
+  /** `inactive-no-data · recorder:inactive · track:live,muted=false` */
+  detail?: string;
+}
+
+export interface MicCaptureOptions {
+  /**
+   * REQUIRED: is this a probe (the gate's 1.5 s self-test) or a turn (a human
+   * speaking, up to 25 s)? A turn can never inherit the probe's budget; see
+   * `micCeilingFor`.
+   */
+  intent: MicCaptureIntent;
+  lang: string;
+  /** The ladder rung's id, so a detail can read `recorder-plain · …`. */
+  strategy?: string;
+  /** A mime `MediaRecorder.isTypeSupported` accepted. '' = browser default. */
+  mime?: string;
+  /** Exactly what `getUserMedia` is asked for. Default: `{ audio: true }`. */
+  constraints?: MediaStreamConstraints;
+  /**
+   * The recording's ceiling. Omitted → the intent's own ceiling (25 s turn /
+   * 1.5 s probe). A turn below `MIC_MIN_TURN_MS` is clamped up, never honoured.
+   */
+  maxMs?: number;
+  silenceMs?: number;
+  /** Injectable for tests. Defaults to the worker's `/stt` route. */
+  transcribe?: (blob: Blob, lang: string) => Promise<SttResult>;
+  onState?: (state: MicSessionState) => void;
+  /** Fires ONCE, after liveness was proven — never from a phase string. */
+  onCaptured?: () => void;
+  onResult: (result: MicCaptureResult) => void;
+}
+
+export interface MicCaptureHandle {
+  /** The user tapped off (or the endpointer fired). Stop and transcribe. */
+  stop(): void;
+  /** Put the microphone away: no result, no notice. */
+  cancel(): void;
+  /** Diagnostics only — the observed `MediaRecorder.state`. */
+  diagnostic(): string;
+  /** The current model state (a value, never a live reference). */
+  state(): MicSessionState;
+}
+
+const STT_CODE: Readonly<Record<SttError, MicFailureCode>> = {
+  'no-service': 'service',
+  rejected: 'service',
+  network: 'network',
+  empty: 'empty',
+  'too-long': 'too-long',
+};
+
+/* ------------------------------------------------------------------ *
+ * The runtime
+ * ------------------------------------------------------------------ */
+
+/**
+ * Start ONE capture turn. Returns synchronously and issues `getUserMedia` in
+ * this task — that is the WebKit gesture rule; callers must not `await` first.
+ * Returns null when the browser cannot record at all (the caller reports the
+ * honest reason instead of lighting a dead mic).
+ */
+export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | null {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return null;
+  const md = (navigator as { mediaDevices?: { getUserMedia?: unknown } }).mediaDevices;
+  const RecorderCtor = (window as unknown as { MediaRecorder?: typeof MediaRecorder }).MediaRecorder;
+  if (!md || typeof md.getUserMedia !== 'function' || typeof RecorderCtor !== 'function') return null;
+
+  const strategy = opts.strategy ?? 'recorder';
+  const maxMs = micCeilingFor(opts.intent, opts.maxMs);
+  const silenceMs = opts.silenceMs ?? MIC_SILENCE_MS;
+
+  // THE capture slot. A second client (a recognizer session, a probe, a VAD)
+  // would contend for the phone's one audio session; `beginCapture` throws in
+  // dev/test and refuses in production, and the caller reports an honest busy.
+  const lease: CaptureLease | null = beginCapture('recorder', 'mic-session');
+  if (!lease) {
+    queueMicrotask(() => {
+      try { opts.onResult({ code: 'busy', detail: micFailureDetail('busy', 'CaptureConflict') }); } catch { /* UI */ }
+    });
+    return {
+      stop: () => {},
+      cancel: () => {},
+      diagnostic: () => 'no-recorder',
+      state: () => MIC_SESSION_OFF,
+    };
+  }
+
+  let state: MicSessionState = MIC_SESSION_OFF;
+  let stream: MediaStream | null = null;
+  let recorder: MediaRecorder | null = null;
+  let analyser: AnalyserNode | null = null;
+  let source: MediaStreamAudioSourceNode | null = null;
+  let levels: Float32Array<ArrayBuffer> | null = null;
+  let watchedTrack: MediaStreamTrack | null = null;
+  let capturedNotified = false;
+  let finished = false;
+  let cancelled = false;
+  let mime = opts.mime ?? '';
+
+  let phaseTimer: ReturnType<typeof setTimeout> | undefined;
+  let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
+  let pollTimer: ReturnType<typeof setInterval> | undefined;
+  let muteGraceTimer: ReturnType<typeof setTimeout> | undefined;
+  let liveAt = 0;
+  let sawSpeech = false;
+  let silenceSince: number | null = null;
+
+  /* ---- state plumbing ------------------------------------------- */
+
+  const notify = (next: MicSessionState) => {
+    try { opts.onState?.(next); } catch { /* the UI must not break the machine */ }
+  };
+
+  /**
+   * Apply an event and run the side effects of ENTERING/LEAVING a phase.
+   * This is the only place a timer is armed or cleared.
+   */
+  const apply = (event: MicSessionEvent): MicSessionState => {
+    const before = state;
+    const next = reduceMicSession(state, event);
+    if (next === state) return state;
+    state = next;
+    const phaseChanged = next.phase !== before.phase;
+    if (phaseChanged && before.phase !== 'off' && before.phase !== 'failed') clearPhaseTimer();
+    // Announce the new phase BEFORE its side effects: a `stopping` entry that
+    // discovers the recorder is already inactive must be seen to have entered
+    // `stopping` and then failed, never the reverse.
+    notify(next);
+    // Liveness proof is announced exactly once, and only from the model.
+    if (next.captured && !capturedNotified) {
+      capturedNotified = true;
+      try { opts.onCaptured?.(); } catch { /* diagnostics must not break capture */ }
+    }
+    if (phaseChanged) enterPhase(next.phase);
+    // A side effect may have advanced the state again (stop → failed). Callers
+    // must see the current state, not the one that started this call.
+    return state;
+  };
+
+  const enterPhase = (phase: MicSessionPhase) => {
+    switch (phase) {
+      case 'requesting':
+      case 'opening':
+      case 'transcribing':
+        armPhaseTimer(phase);
+        return;
+      case 'live':
+        liveAt = Date.now();
+        armPhaseTimer('live');
+        armHeartbeat();
+        startEndpointer();
+        return;
+      case 'stopping':
+        stopHeartbeat();
+        stopEndpointer();
+        // The platform is not obliged to answer `stop()`: WebKit accepts it,
+        // flips the recorder to `inactive`, and never fires `onstop`. This
+        // deadline — owned by the model, not by a callback — is what makes the
+        // turn end anyway, with a name.
+        armPhaseTimer('stopping');
+        issueStop();
+        return;
+      case 'off':
+      case 'failed':
+        stopHeartbeat();
+        stopEndpointer();
+        clearPhaseTimer();
+        detachTrackWatch();
+        return;
+      default:
+        return;
+    }
+  };
+
+  const armPhaseTimer = (phase: 'requesting' | 'opening' | 'transcribing' | 'stopping' | 'live') => {
+    clearPhaseTimer();
+    const ms = micDeadlineFor(phase, maxMs);
+    if (ms === null) return;
+    // `micDeadlineFor` has already proved this phase waits on a real deadline,
+    // so the only phases that reach here are `live` plus the four that name
+    // themselves. Naming the deadline here keeps one timer, one reward.
+    const deadline: MicDeadlineId = phase === 'live' ? 'live' : (phase as MicDeadlineId);
+    phaseTimer = setTimeout(() => {
+      phaseTimer = undefined;
+      onDeadline(deadline);
+    }, ms);
+  };
+
+  const clearPhaseTimer = () => {
+    if (phaseTimer) { clearTimeout(phaseTimer); phaseTimer = undefined; }
+  };
+
+  const onDeadline = (deadline: MicDeadlineId) => {
+    if (finished || cancelled) return;
+    const label = streamAudioState(stream);
+    const evidence = deadline === 'live'
+      ? `recorder:${recorder?.state ?? 'no-recorder'} · track:${label.label}`
+      : undefined;
+    const before = state.phase;
+    const next = apply({ type: 'timeout', deadline, evidence });
+    // A `live` deadline is the turn's ceiling: the reducer moves to `stopping`,
+    // whose entry hook issues the real `stop()`. A `failed` transition must
+    // also settle the caller; the failure came from the model, not a guess.
+    if (next.phase === 'failed' && before !== 'failed') {
+      settleFailure(next);
+    }
+  };
+
+  /* ---- cleanup and settlement ----------------------------------- */
+
+  const cleanup = () => {
+    clearPhaseTimer();
+    stopHeartbeat();
+    stopEndpointer();
+    if (muteGraceTimer) { clearTimeout(muteGraceTimer); muteGraceTimer = undefined; }
+    if (levels) levels = null;
+    try { source?.disconnect(); } catch { /* already gone */ }
+    source = null;
+    analyser = null;
+    // Detach BEFORE stopping our own tracks: our `track.stop()` must never look
+    // like the platform ending the turn.
+    detachTrackWatch();
+    stopStreamTracks(stream);
+    stream = null;
+    recorder = null;
+    lease.release();
+  };
+
+  const finish = (result: MicCaptureResult) => {
+    if (finished) return;
+    finished = true;
+    cleanup();
+    try { opts.onResult(result); } catch { /* the caller's problem, not ours */ }
+  };
+
+  /** The failure already lives in the model; the result only carries it out. */
+  const settleFailure = (failed: MicSessionState) => {
+    if (finished || cancelled) return;
+    if (failed.phase !== 'failed') return;
+    finish({
+      code: failed.failure.code,
+      issue: failed.failure.issue,
+      detail: failed.failure.detail,
+    });
+  };
+
+  const fail = (code: MicFailureCode, evidence?: string, issue?: MicIssue) => {
+    if (finished || cancelled) return;
+    const next = apply({ type: 'fail', code, evidence, issue });
+    if (next.phase === 'failed' && next.failure.code === code) settleFailure(next);
+  };
+
+  /* ---- stop / cancel -------------------------------------------- */
+
+  /**
+   * `stopping` is entered exactly once per turn. The recorder's `onstop` may
+   * never come (WebKit accepts `stop()` and goes silent), so the phase's own
+   * deadline — owned by the model — is the guarantee that the turn ends.
+   */
+  const issueStop = () => {
+    if (finished || cancelled) return;
+    const rec = recorder;
+    if (!rec) {
+      if (state.phase === 'stopping') {
+        const label = streamAudioState(stream);
+        fail('inactive-no-data', `recorder:no-recorder · track:${label.label}`);
+      }
+      return;
+    }
+    if (rec.state === 'inactive') {
+      const label = streamAudioState(stream);
+      fail('inactive-no-data', `recorder:inactive · track:${label.label} · after:${Date.now() - liveAt}ms`);
+      return;
+    }
+    try {
+      rec.stop();
+    } catch (thrown) {
+      fail('recorder-error', captureEvidence(errorName(thrown) || 'MediaRecorder.stop', streamAudioState(stream).label));
+    }
+  };
+
+  const requestStop = (because: MicStopCause = 'tap') => {
+    if (finished || cancelled) return;
+    if (state.phase !== 'live') return;
+    // A MUTING TRACK IS NEVER "THE USER FINISHED TALKING". On iOS a muted
+    // track yields pure silence, and the old endpointer read exactly that as
+    // end-of-utterance, so the mic closed with no explanation at all. The mute
+    // grace path owns this turn and will name it (`track-muted`).
+    const track = audioTrackOf(stream);
+    if (track && Boolean((track as { muted?: boolean }).muted)) return;
+    apply({ type: 'stop', because });
+  };
+
+  const cancel = () => {
+    if (finished) return;
+    cancelled = true;
+    apply({ type: 'cancel' });
+    finished = true;
+    cleanup();
+  };
+
+  /* ---- liveness -------------------------------------------------- */
+
+  const armHeartbeat = () => {
+    stopHeartbeat();
+    heartbeatTimer = setInterval(() => { heartbeat(); }, MIC_CAPTURE_HEARTBEAT_MS);
+  };
+
+  const stopHeartbeat = () => {
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = undefined; }
+  };
+
+  /**
+   * The liveness check the old one-shot could not be. Runs every 200 ms while
+   * the turn is `live`; reads the TRACK (the device) and the RECORDER (what it
+   * asked for) and only then decides.
+   */
+  const heartbeat = () => {
+    if (finished || cancelled) return;
+    if (state.phase !== 'live') return;
+    const label = streamAudioState(stream);
+    const track = watchedTrack;
+    const muted = Boolean((track as { muted?: boolean } | null)?.muted);
+    const elapsed = Date.now() - liveAt;
+
+    if (!label.live) {
+      fail('track-ended', `track:${label.label}`);
+      return;
+    }
+    if (muted) {
+      armMuteGrace(label);
+      return;
+    }
+    if (recorder?.state === 'recording') {
+      // THE PROOF: observed recording, live, unmuted, and it survived the
+      // whole window. Only then may anything upstream call this "captured".
+      if (!state.captured && elapsed >= MIC_CAPTURE_PROOF_MS) {
+        apply({ type: 'proven' });
+      }
+      return;
+    }
+    // Not recording. Give a slow phone its proof window, then say exactly what
+    // the recorder was doing — never wait for a turn ceiling that may not fire.
+    if (!state.captured && elapsed < MIC_CAPTURE_PROOF_MS) return;
+    fail(
+      'inactive-no-data',
+      `recorder:${recorder?.state ?? 'no-recorder'} · track:${label.label} · after:${elapsed}ms`,
+    );
+  };
+
+  const armMuteGrace = (label: { label: string }) => {
+    if (muteGraceTimer || finished || cancelled) return;
+    muteGraceTimer = setTimeout(() => {
+      muteGraceTimer = undefined;
+      fail('track-muted', `muted-for:${MIC_MUTE_GRACE_MS}ms · track:${label.label}`);
+    }, MIC_MUTE_GRACE_MS);
+  };
+
+  const onTrackEnded = () => {
+    fail('track-ended', `track:${streamAudioState(stream).label}`);
+  };
+  const onTrackMuted = () => {
+    armMuteGrace(streamAudioState(stream));
+  };
+  const onTrackUnmuted = () => {
+    if (muteGraceTimer) { clearTimeout(muteGraceTimer); muteGraceTimer = undefined; }
+  };
+
+  const watchTrack = (granted: MediaStream) => {
+    const track = audioTrackOf(granted);
+    if (!track || typeof track.addEventListener !== 'function') return;
+    watchedTrack = track;
+    try { track.addEventListener('ended', onTrackEnded); } catch { /* ignore */ }
+    try { track.addEventListener('mute', onTrackMuted); } catch { /* ignore */ }
+    try { track.addEventListener('unmute', onTrackUnmuted); } catch { /* ignore */ }
+  };
+
+  const detachTrackWatch = () => {
+    const track = watchedTrack;
+    watchedTrack = null;
+    if (!track || typeof track.removeEventListener !== 'function') return;
+    try { track.removeEventListener('ended', onTrackEnded); } catch { /* ignore */ }
+    try { track.removeEventListener('mute', onTrackMuted); } catch { /* ignore */ }
+    try { track.removeEventListener('unmute', onTrackUnmuted); } catch { /* ignore */ }
+  };
+
+  /* ---- the silence endpointer ----------------------------------- */
+
+  let speechFrames = 0;
+
+  const startEndpointer = () => {
+    stopEndpointer();
+    try {
+      // The SHARED context, not a fresh one: a context created in a promise
+      // continuation is `suspended`, and a suspended graph returns silence —
+      // the endpointer would then only ever fire on the max deadline.
+      const ctx = createDefaultAudioContext();
+      if (!ctx || !stream) return;
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+      source = ctx.createMediaStreamSource(stream);
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      source.connect(analyser);
+      levels = new Float32Array(analyser.fftSize);
+      pollTimer = setInterval(() => {
+        if (!analyser || !levels) return;
+        const reading = streamAudioState(stream);
+        const track = audioTrackOf(stream);
+        // A dead track is the heartbeat's fact to name (`track-ended`); a
+        // muted one belongs to the grace window (`track-muted`). Neither may
+        // be re-read here as "the user stopped talking".
+        if (!reading.live) return;
+        if (track && Boolean((track as { muted?: boolean }).muted)) {
+          silenceSince = null;
+          speechFrames = 0;
+          return;
+        }
+        // A suspended graph returns zeros and would look like an endless
+        // silence. We cannot measure, so we do not decide.
+        if (ctx.state !== 'running') return;
+        analyser.getFloatTimeDomainData(levels);
+        const level = rmsLevel(levels);
+        const now = Date.now();
+        if (level >= MIC_SILENCE_RMS) {
+          speechFrames += 1;
+          // ONE click or the tail of her own voice is not speech. Only
+          // sustained audio arms the endpointer, so a stray sample cannot turn
+          // the next 2.4 s of quiet into "he finished his sentence".
+          if (speechFrames >= MIC_SPEECH_FRAMES) sawSpeech = true;
+          silenceSince = null;
+          return;
+        }
+        speechFrames = 0;
+        if (!sawSpeech) return;
+        if (silenceSince === null) { silenceSince = now; return; }
+        if (now - silenceSince >= silenceMs) {
+          // The utterance ended the way it should: by silence, NAMED as such,
+          // with the recording that exists uploaded. Never a silent close.
+          requestStop('silence');
+        }
+      }, 120);
+    } catch {
+      // No endpointer (rare). The max deadline and the second tap still end it.
+      analyser = null;
+      levels = null;
+    }
+  };
+
+  const stopEndpointer = () => {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = undefined; }
+    try { source?.disconnect(); } catch { /* ignore */ }
+    source = null;
+    analyser = null;
+    levels = null;
+    sawSpeech = false;
+    speechFrames = 0;
+    silenceSince = null;
+  };
+
+  /* ---- the stream ------------------------------------------------ */
+
+  /**
+   * iOS can resolve `getUserMedia` with a track that is already `ended` for a
+   * beat after the previous capture released the device. Attaching a recorder
+   * to that corpse is a dead end. Stop it, give the device one beat, and ask
+   * ONCE more — inside this turn, before any ladder descent.
+   */
+  const acquireStream = async (): Promise<MediaStream> => {
+    let dead: { label: string } | null = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (cancelled) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+      const granted = await requestCaptureStream(lease, opts.constraints ?? MIC_PLAIN_CONSTRAINTS);
+      if (cancelled) {
+        stopStreamTracks(granted);
+        throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+      }
+      const reading = streamAudioState(granted);
+      if (reading.live) return granted;
+      stopStreamTracks(granted);
+      dead = reading;
+      if (attempt === 0) await new Promise<void>((r) => { setTimeout(r, MIC_STREAM_DEAD_RETRY_MS); });
+    }
+    throw Object.assign(new Error('dead stream'), {
+      name: 'DeadStream',
+      streamState: dead?.label ?? 'none',
+    });
+  };
+
+  const onStream = (granted: MediaStream) => {
+    stream = granted;
+    watchTrack(granted);
+    apply({ type: 'stream-open' });
+
+    const recorderOptions: MediaRecorderOptions | undefined = mime ? { mimeType: mime } : undefined;
+    try {
+      recorder = recorderOptions
+        ? new RecorderCtor(granted, recorderOptions)
+        : new RecorderCtor(granted);
+    } catch (thrown) {
+      // The chosen mime was refused even though isTypeSupported said yes. Retry
+      // once with the browser default rather than failing the whole turn.
+      const refusal = errorName(thrown) || 'NotSupportedError';
+      try {
+        recorder = new RecorderCtor(granted);
+        mime = recorder.mimeType || mime;
+      } catch {
+        fail('no-recorder', captureEvidence(refusal, streamAudioState(granted).label));
+        return;
+      }
+    }
+
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (event: BlobEvent) => {
+      if (event.data && event.data.size > 0) chunks.push(event.data);
+    };
+    recorder.onerror = (event: Event) => {
+      const raw = errorName((event as { error?: unknown }).error) || 'MediaRecorderError';
+      fail('recorder-error', captureEvidence(raw, streamAudioState(stream).label));
+    };
+    recorder.onstop = () => {
+      if (finished || cancelled) { cleanup(); return; }
+      // A recorder that stopped on its own is still an upload; the orb must not
+      // be left claiming to record.
+      if (state.phase === 'live') apply({ type: 'stop', because: 'recorder-ended' });
+      if (state.phase !== 'stopping') return;
+      const cause = micStopCause(state);
+      const type = mime || chunks[0]?.type || 'audio/mp4';
+      const blob = new Blob(chunks, { type });
+      if (blob.size === 0) {
+        // NAMED: an empty recording after a silence-end is "he stopped
+        // talking", not "the microphone is broken".
+        fail('empty', `empty-blob · ${cause}`);
+        return;
+      }
+      apply({ type: 'blob' });
+      runTranscribe(blob);
+    };
+
+    try {
+      // A TIMESLICE, not a bare start: WebKit otherwise buffers the whole turn
+      // and a track that dies mid-recording takes every byte with it.
+      recorder.start(MIC_TIMESLICE_MS);
+    } catch {
+      try {
+        recorder.start();
+      } catch (thrown) {
+        fail(
+          'no-recorder',
+          captureEvidence(errorName(thrown) || 'MediaRecorder.start', streamAudioState(granted).label),
+        );
+        return;
+      }
+    }
+    apply({ type: 'recorder-start' });
+  };
+
+  const runTranscribe = (blob: Blob) => {
+    const run = opts.transcribe ?? ((b: Blob, l: string) => transcribeAudio(b, { lang: l }));
+    void run(blob, opts.lang)
+      .then((result) => {
+        if (finished || cancelled) { cleanup(); return; }
+        if (result.ok) {
+          const done = apply({ type: 'transcribed' });
+          if (done.phase !== 'off') return;
+          finish({ text: result.text });
+          return;
+        }
+        // The stop cause rides along: `empty · stt:empty · cause:silence`
+        // tells the owner the mic closed because he stopped talking, not that
+        // the device failed.
+        const cause = micStopCause(state);
+        fail(STT_CODE[result.error] ?? 'error', `stt:${result.error} · ${cause}`);
+      })
+      .catch(() => {
+        fail('network', 'stt:threw');
+      });
+  };
+
+  const onStreamError = (err: unknown) => {
+    if (cancelled) {
+      cleanup();
+      apply({ type: 'cancel' });
+      finished = true;
+      return;
+    }
+    const dead = (err as { streamState?: string }).streamState;
+    if (dead) {
+      fail('dead-stream', captureEvidence('DeadStream', dead), classifyMicError(err));
+      return;
+    }
+    fail('capture-refused', captureEvidence(errorName(err) || 'getUserMedia'), classifyMicError(err));
+  };
+
+  // ---- the gesture task: ask for the microphone NOW -----------------------
+  // `apply` announces `requesting` and arms the phase's deadline; the request
+  // itself is issued in this task, which is what WebKit requires.
+  apply({ type: 'request', strategy });
+  void acquireStream().then(onStream, onStreamError);
+
+  return {
+    stop: () => requestStop('tap'),
+    cancel,
+    diagnostic: () => recorder?.state ?? 'no-recorder',
+    state: () => state,
+  };
+}
