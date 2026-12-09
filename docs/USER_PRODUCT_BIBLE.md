@@ -507,6 +507,32 @@ be verified. Merged is not done; a real device row is.
 - "Unverified" is a status, not a failure. Say which part you could not test and why (no iPhone on
   this machine, relay blocked, CI-only change). Silence about the gap reads as a claim.
 
+### 27. Record every agent mistake, and never re-learn it (2026-12-09)
+
+> 「Keep all your mistakes in record.」
+>
+> — owner, 2026-12-09, verbatim
+
+**Rule:** Every mistake the agent makes is written down, honestly and specifically, in
+[`docs/AGENT_MISTAKES.md`](./AGENT_MISTAKES.md) — what happened, what it cost, the evidence verified
+from git, the reasoning error, and the rule that prevents it. This is the agent's own record, not the
+owner's reports and not the product rules; rules 17–26 record what the owner said, this rule records
+what the agent got wrong after being told. A mistake that is made twice is a recorded rule that was
+not read; a mistake made three times is a failure of this rule.
+
+**Comply:**
+- Append, never soften and never delete. If an entry later proves wrong, add a dated **Correction**
+  under it with the verified fact; do not edit the entry to look better.
+- Verify before writing: commit SHAs, revision numbers and `file:line` are re-read from
+  `git log` / `git show` / `git grep`, never quoted from memory. If a claim in a brief does not
+  check out, write the true version and say that it was corrected.
+- Name the reasoning error, not the circumstances. "The stream died" is a fact about the network;
+  "I held all the work uncommitted" is the mistake.
+- Every entry ends in a testable rule, and the closing checklist in that file is binding for any mic
+  or phone fix: the words "fixed" and "done" may not be used before it passes.
+- Merging without that record is not done (rules 5, 12, 13, 26). The ledger row for the work cites
+  the entry it created or the entry it should have avoided.
+
 ---
 
 ## Done (on `main` — verify on Pages)
@@ -640,6 +666,7 @@ be verified. Merged is not done; a real device row is.
 
 | Date (HKT) | Change |
 |------------|--------|
+| 2026-12-09 | **Rule 27 added — record every agent mistake** (docs only, no revision bump). New file `docs/AGENT_MISTAKES.md`: a register of twelve agent mistakes from the mic / phone / docs rounds, each with what happened, the cost, evidence verified from git, the reasoning error and a testable rule, plus a closing checklist that binds any mic or phone claim. Nine claims in the brief that created it were corrected against git and are listed at the top of that file. Appended after rule 26; no existing rule was edited, deleted or reordered. |
 | 2026-12-08 | **Owner standing rules 17–26 recorded** (docs-only; no revision bump). Ten additions to the "Owner operating rules" section, inserted after rule 16 in the file's own numbering: rewrite only the proven layer (rule 16 addition); a dead control is input plumbing, not the feature; a phone nobody reconfigured is not the suspect; the 2026-12-08 raw-read failing case for rules 2/14; a canned comfort line is not an answer; the third same-voice report with distinct-or-delete-one (rule 3 addition); rails exposed, numbered and scrollable; a media button must make its sound; poke cadence and no overlap; report only what was observed (rules 5/12/13 addition). No existing rule was edited, deleted or reordered. |
 | 2026-11-22 r282 | Owner idle picker: small button beside the companion in `/chat` → C-coded list (owner 採用 C14/C15/C16/C18 + new Shapeweld C156–C160/C164/C165), tap = pin + live swap, Auto rotation unpins, pin persists (`amoji.idlePick.v6`). 7 Shapeweld VRMAs picker-only (curated rail stays 39); 11 universal CMA reaction SFX appended. **Merged:** r281 #557 → r282 #560 into `main` at `9cda0774`. Phone picker smoke Outstanding. |
 | 2026-11-22 | **Cantonese 3-voice decision** (owner): Edge `yue` = WanLung / HiuMaan / HiuGaai only; Apple Sin-ji / Sin-ju + Android `zh-HK` stay as the fallback tier; paid TTS APIs declined. Code + tests + catalogue annotations merged into `main` at `9cda0774` (**r284, #561**); voice Quality still phone Outstanding. |
