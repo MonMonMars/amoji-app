@@ -105,7 +105,21 @@ import {
   pullIdleTorsoUpright,
 } from '../lib/idle-stance-soften';
 import { chestPokeBounce, CHEST_BOUNCE_SEC, SOFT_CHEST_BOUNCE_SEC } from '../lib/vrm/chest-bounce';
-import { sampleSpeech } from '../lib/speech';
+import { isSpeaking, sampleSpeech } from '../lib/speech';
+import { speechPending } from '../lib/voice';
+import {
+  createPoseHold,
+  createPoseTrace,
+  flushPoseHold,
+  poseHeldForMs,
+  recordPoseChange,
+  recordPoseHold,
+  requestPoseChange,
+  type PoseHoldState,
+  type PoseTrace,
+} from '../lib/idle-pose-hold';
+import { idlePickFor } from '../lib/idle-pick';
+import { posePreviewFor } from '../lib/pose-picker';
 import { createExpressionPresenter } from '../lib/emotion-presentation';
 import { resolveExtraChannels } from '../lib/vrm/expression-names';
 import type { ExtraFaceChannel } from '@amoji/vrm-renderer';
@@ -1045,11 +1059,37 @@ export default function CompanionCanvas({
       perfEnd: 0.85,   // finished performance ??back to idle
     };
 
+    // ---- one stance per reply (J-081) -------------------------------------
+    // The reply pipeline hands this canvas a new stance as each sentence starts
+    // speaking: the content-idle prop arrives with `pushAutoIdle`, the Thinking
+    // stand clears when generation finishes (usually while TTS is mid-line),
+    // and a move-end calls nextIdle(). Owner 2026-12-09, his phone: 「And the
+    // Chinese keep jumping its idle pose.」 While her line owns the speaker an
+    // AUTOMATIC request parks here and lands once at the reply boundary; an
+    // owner rail pick and a gesture reaction never wait.
+    let poseHold: PoseHoldState = createPoseHold();
+    const poseTrace: PoseTrace = createPoseTrace();
+    if (typeof window !== 'undefined') {
+      (window as unknown as { __amojiPoseTrace?: PoseTrace }).__amojiPoseTrace = poseTrace;
+    }
+
+    /**
+     * True when this stance is the owner's own choice (idle-rail pin / pose
+     * preview) and not a room suggestion. His picks are deliberate boundaries
+     * and must land even mid-line — "the idle rail still works" is part of J-081.
+     */
+    const ownerPoseChoice = (clipId: string): boolean => {
+      const key = seedKey ?? '';
+      if (!clipId || !key) return false;
+      return idlePickFor(key) === clipId || posePreviewFor(key) === clipId;
+    };
+
     const playClipAsIdle = (
       clip: THREE.AnimationClip,
       id: string,
       fade: number,
       honorOwnerPin = false,
+      source = 'auto',
     ) => {
       if (!mixer) return;
       // Never play Pixel blend-bad / retired clips (lean-wall, IdleHug, etc.).
@@ -1058,10 +1098,11 @@ export default function CompanionCanvas({
       const safeId = resolveIdleClipForPlay(id, { honorOwnerPin });
       if (safeId !== id) {
         const safeClip = clips.get(safeId);
-        if (safeClip) return playClipAsIdle(safeClip, safeId, fade, honorOwnerPin);
+        if (safeClip) return playClipAsIdle(safeClip, safeId, fade, honorOwnerPin, source);
         return;
       }
       if (isRetiredIdleClip(safeId)) return;
+      const fromIdle = idleClipId;
       const sameClip = !!idleAction && idleClipId === safeId;
       const swapping = !!idleAction && idleClipId !== safeId;
       const compatible = !swapping || idleCrossfadeCompatible(idleClipId, safeId);
@@ -1111,6 +1152,17 @@ export default function CompanionCanvas({
       }
       idleAction = action;
       idleClipId = safeId;
+      if (!sameClip) {
+        // Phone trace: every real stance change, with what asked for it. The
+        // owner's next report can quote a count instead of a guess.
+        recordPoseChange(poseTrace, {
+          at: performance.now(),
+          from: fromIdle || null,
+          to: safeId,
+          source,
+          heldMs: poseHold.pendingClipId === safeId ? poseHeldForMs(poseHold, performance.now()) : 0,
+        });
+      }
       if (singleIdleStand) {
         idleHoldUntil = Infinity;
       } else {
@@ -1121,7 +1173,7 @@ export default function CompanionCanvas({
       idleRefreshAt = nextIdleRefreshAt(performance.now(), IDLE_JOINT_REFRESH_MS);
     };
 
-    const nextIdle = (fade: number) => {
+    const nextIdle = (fade: number, source = 'rotation') => {
       if (!mixer || !idleOrder.length) return;
       const raw = idleOrder[idleIdx % idleOrder.length]!;
       idleIdx++;
@@ -1129,16 +1181,39 @@ export default function CompanionCanvas({
       if (isRetiredIdleClip(id)) return;
       const clip = clips.get(id);
       if (!clip) return;
-      playClipAsIdle(clip, id, fade, false);
+      playClipAsIdle(clip, id, fade, false, source);
     };
 
-    const playNamedIdle = (id: string, fade: number, honorOwnerPin = false): boolean => {
+    const playNamedIdle = (id: string, fade: number, honorOwnerPin = false, source = 'named'): boolean => {
       const safeId = resolveIdleClipForPlay(id, { honorOwnerPin });
       if (isRetiredIdleClip(safeId)) return false;
       const clip = clips.get(safeId);
       if (!clip) return false;
-      playClipAsIdle(clip, safeId, fade, honorOwnerPin);
+      playClipAsIdle(clip, safeId, fade, honorOwnerPin, source);
       return true;
+    };
+
+    /**
+     * A one-shot performance ended: put the body back on the stance it was
+     * holding (or the owner's pinned stance) instead of advancing the idle
+     * rotation. `nextIdle()` here handed her a DIFFERENT stand — a fresh pose
+     * under a reply that was still being voiced, the other half of 「the
+     * Chinese keep jumping its idle pose」 (J-081).
+     *
+     * Same-clip return eases the weight back in instead of reset()ting the
+     * loop clock (a reset reads as a snap to frame 0 mid-reply).
+     */
+    const returnToHeldIdle = (fade: number, source: string) => {
+      const held = idleClipId || idleClipRef.current;
+      if (held && held === idleClipId && idleAction) {
+        idleAction.enabled = true;
+        idleAction.setEffectiveWeight(0);
+        idleAction.play();
+        idleAction.fadeIn(fade);
+        return;
+      }
+      if (held && playNamedIdle(held, fade, true, source)) return;
+      nextIdle(fade, source);
     };
 
     /** Start a MOVE_CLIP performance. Returns false when the VRMA is not loaded yet. */
@@ -1239,7 +1314,7 @@ export default function CompanionCanvas({
           // a one-shot performance ended ??glide back into the idle playlist
           perfAction = null;
           perfClipId = null;
-          nextIdle(FADE.perfEnd);
+          returnToHeldIdle(FADE.perfEnd, 'perf-finished');
         }
         // r93: idles never "finish" ??they loop until the swap timer hands
         // over mid-motion, so there is no clamped end-frame freeze to
@@ -1275,7 +1350,7 @@ export default function CompanionCanvas({
       // r59: blend IN from the current (procedural) pose over ~a second ??
       // the very first clip no longer pops in from nowhere
       const pinned = idleClipRef.current;
-      if (!(pinned && playNamedIdle(pinned, FADE.entry, true))) nextIdle(FADE.entry);
+      if (!(pinned && playNamedIdle(pinned, FADE.entry, true, 'entry-pin'))) nextIdle(FADE.entry, 'entry');
       if (pinned) idleHoldUntil = Infinity;
       // r124 / r2026-10-12: after the entry crossfade settles, re-measure
       // facing (yaw) and upright (hips?ead pitch/roll) on the inner model.
@@ -2700,31 +2775,63 @@ export default function CompanionCanvas({
             perfAction = null;
             perfClipId = null;
             clearPerfMotionProfile();
-            if (!gameView) nextIdle(FADE.perfEnd);
+            if (!gameView) returnToHeldIdle(FADE.perfEnd, 'move-end');
           }
           mvHandled = null;
         }
         // r93: idle handover ??when this idle's hold expires and no one-shot
         // performance is on stage, glide into the next idle mid-motion. The
         // body is always inside a live loop: no straight stand between moves.
+        // J-081: one stance per reply. `speechOwned` is true from the first
+        // spoken segment until the last one drains — the reply pipeline's
+        // stance requests (content idle, Thinking clear) used to land inside
+        // that window and hop the body mid-sentence.
+        const speechOwned = isSpeaking() || speechPending();
         if (mixerActive && !perfAction && !gameView) {
           const pinnedIdle = idleClipRef.current;
+          if (pinnedIdle && idleClipId !== pinnedIdle) {
+            const request = requestPoseChange(
+              poseHold,
+              {
+                clipId: pinnedIdle,
+                source: ownerPoseChoice(pinnedIdle) ? 'owner' : 'automatic',
+              },
+              { speechOwned, currentClipId: idleClipId || null, now },
+            );
+            poseHold = request.state;
+            if (request.firstHold) recordPoseHold(poseTrace);
+            // Automatic requests are parked while she is speaking; an owner
+            // rail pick lands immediately, exactly as before J-081.
+            if (request.apply) playNamedIdle(pinnedIdle, IDLE_PIN_CROSSFADE_S, true, 'pin');
+          }
+          // Reply boundary: the line queue drained — land the parked stance
+          // once, so a new reply still gets the stand the room chose.
+          const flush = flushPoseHold(poseHold, { speechOwned, currentClipId: idleClipId || null });
+          if (flush.applyClipId) playNamedIdle(flush.applyClipId, IDLE_PIN_CROSSFADE_S, true, 'reply-boundary');
+          poseHold = flush.state;
           if (pinnedIdle) {
-            if (idleClipId !== pinnedIdle) playNamedIdle(pinnedIdle, IDLE_PIN_CROSSFADE_S, true);
             idleHoldUntil = Infinity;
           } else if (thinkingPoseActive()) {
-            // Visual wait cue: Thinking pose (C56), upright stand if VRMA missing.
+            // Visual wait cue: Thinking pose (C56), upright stand if VRMA
+            // missing. It is a WAIT cue, not a line — never re-seat the body
+            // under a sentence she is already speaking (J-081).
             const thinkClip = clips.has('Thinking') ? 'Thinking' : DEFAULT_IDLE_CLIP_ID;
-            if (idleClipId !== thinkClip && !thinkMiss) {
+            if (!speechOwned && idleClipId !== thinkClip && !thinkMiss) {
               if (!playNamedIdle(thinkClip, FADE.idleRotate)) thinkMiss = true;
               else idleHoldUntil = performance.now() + 20000;
             }
           } else {
             thinkMiss = false;
-            if (!singleIdleStand && now >= idleHoldUntil) nextIdle(FADE.idleRotate);
+            // The quiet rotation is a room suggestion too: hold the stance for
+            // the whole reply instead of handing over mid-motion.
+            if (!singleIdleStand && !speechOwned && now >= idleHoldUntil) nextIdle(FADE.idleRotate);
           }
           // Periodic same-clip re-blend (pinned or rotating) — stops slow joint drift.
-          const idleBusy = !!perfAction || boost > 0 || !!handDrag || !!gameView;
+          // J-081: never inside a crossfade. `setEffectiveWeight(1)` stops the
+          // fade, so a refresh landing in the entry / return glide snapped the
+          // idle to full weight under the fading performance — a visible hop.
+          const idleBusy = !!perfAction || boost > 0 || !!handDrag || !!gameView
+            || idleSwapBlendActive(now, swapBlendUntil);
           if (shouldRefreshIdleJoints(now, idleRefreshAt, idleBusy) && idleClipId && idleAction) {
             const cur = clips.get(idleClipId);
             if (cur) {
