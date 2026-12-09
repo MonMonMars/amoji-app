@@ -1,0 +1,374 @@
+/**
+ * STT GUARD — local evidence decides whether a transcript is a turn.
+ *
+ * WHY THIS FILE EXISTS (owner, 2026-12-09)
+ * ----------------------------------------
+ * 「I say testing testing 1234. Here are the result. Seems it mis recognized
+ *  mandarin in Cantonese mode.」
+ *
+ * He spoke once. The room answered seven lines, five of them Whisper silence
+ * artifacts from YouTube subtitle training data:
+ *
+ *   请不吝点赞 订阅 转发 打赏支持明镜与点点栏目
+ *   中文字幕 李宗盛
+ *   字幕志愿者 杨茜茜
+ *   字幕志愿者 李宗盛
+ *   中文字幕志愿者 李宗盛
+ *
+ * These are the canonical hallucinations of a Whisper model handed audio with
+ * no speech in it. Two comments in this repo already recorded the mechanism —
+ * `lib/mic-route.ts:13` and `lib/mic-session.ts:740` — but nothing in the
+ * runtime rejected them. The room treated every returned string as HIS
+ * utterance and answered it. A fabricated conversation is worse than a mic
+ * failure: the owner was talking to a ghost.
+ *
+ * THE FOUR GATES, IN ORDER
+ * ------------------------
+ *   1. `no-voiced-frame` — the segment had NO frame that cleared the local VAD
+ *      bar. Local evidence outranks the remote recogniser: whatever Whisper
+ *      claims, a segment with no local speech cannot become a turn. This is the
+ *      primary gate.
+ *   2. `hallucination` — the whole utterance is one of the maintained
+ *      canonical artifacts (trailing punctuation and exact repetition
+ *      allowed). Equality, NEVER a substring: a genuine sentence containing
+ *      「訂閱」 must survive.
+ *   3. `degenerate-repetition` — the same transcript in a row, or one token
+ *      repeated N times (`订阅 订阅 订阅 订阅`). A ghost loop is coalesced by
+ *      dropping it; silence is the correct product behaviour.
+ *   4. `too-short` — near-empty or single-character noise. A single CJK
+ *      character is left alone because 「嗯」「好」「停」 are real turns.
+ *
+ * PURE MODULE: no DOM, no timers, no I/O at import time. The caller owns the
+ * recent-transcript window and the trace. Tests live in
+ * `tests/stt-guard.test.ts`.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Tunables
+ * ------------------------------------------------------------------ */
+
+/**
+ * How many IDENTICAL transcripts in a row are tolerated before the line is
+ * treated as a loop. 2 means the first is accepted and the second identical
+ * one — same normalised text, nothing in between — is dropped. Two natural
+ * repeats of the same word are already unusual; a recogniser returning the
+ * same invented line every few seconds is not conversation.
+ */
+export const STT_REPEAT_LIMIT = 2;
+
+/** How many accepted transcripts the repetition window remembers. */
+export const STT_RECENT_LIMIT = 8;
+
+/* ------------------------------------------------------------------ *
+ * Normalisation
+ * ------------------------------------------------------------------ */
+
+/**
+ * A small traditional → simplified map for the characters that occur in the
+ * canonical set. The owner types Cantonese (traditional) while Whisper often
+ * answers in simplified Mandarin script; both must match the same entry.
+ */
+const TRADITIONAL: Readonly<Record<string, string>> = {
+  請: '请',
+  贊: '赞',
+  讚: '赞',
+  訂: '订',
+  閱: '阅',
+  轉: '转',
+  發: '发',
+  賞: '赏',
+  鏡: '镜',
+  與: '与',
+  點: '点',
+  欄: '栏',
+  願: '愿',
+  誌: '志',
+  視: '视',
+  謝: '谢',
+  觀: '观',
+  頻: '频',
+  楊: '杨',
+  說: '说',
+  這: '这',
+  個: '个',
+};
+
+/** Whitespace + punctuation + symbols. Kept as ranges so the module needs no
+ *  Unicode-property regex support from the build target. */
+const STRIP = /[\s\u3000.,!?;:'"“”‘’`~～\-—_…·、，。！？；：（）()\[\]{}<>《》「」『』【】]/g;
+
+/**
+ * The matching form of a transcript: case-folded, punctuation-free, compact,
+ * with the small traditional→simplified map applied. `请不吝点赞 订阅` and
+ * `請不吝點贊，訂閱。` both become the same key.
+ */
+export function normaliseSttText(text: string): string {
+  const compact = (text ?? '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(STRIP, '');
+  return Array.from(compact, (ch) => TRADITIONAL[ch] ?? ch).join('');
+}
+
+/* ------------------------------------------------------------------ *
+ * The maintained hallucination set
+ * ------------------------------------------------------------------ */
+
+/**
+ * ONE collection, not scattered inline checks. Entries are already normalised
+ * (`normaliseSttText`), so punctuation/space variants match and traditional
+ * forms match after the map above.
+ *
+ * The rule is WHOLE-UTTERANCE equality. `我想睇下訂閱人數` contains 「訂閱」 and
+ * is genuine speech; it is longer than every entry and survives.
+ */
+export const CANONICAL_HALLUCINATIONS: readonly string[] = Object.freeze([
+  // The YouTube-broadcast credit the owner saw, and its fragments.
+  '请不吝点赞订阅转发打赏支持明镜与点点栏目',
+  '请不吝点赞订阅转发打赏',
+  '请不吝点赞',
+  '订阅转发打赏',
+  '订阅点赞转发打赏',
+  '明镜与点点栏目',
+  '订阅',
+  '点赞',
+  '转发',
+  '打赏',
+  '明镜',
+  '点点',
+  '点点栏目',
+
+  // Subtitle / credit lines.
+  '字幕',
+  '中文字幕',
+  '字幕志愿者',
+  '中文字幕志愿者',
+  '字幕志愿者李宗盛',
+  '字幕志愿者杨茜茜',
+  '中文字幕李宗盛',
+  '中文字幕志愿者李宗盛',
+  '中文字幕志愿者杨茜茜',
+  '李宗盛',
+  '杨茜茜',
+
+  // Common English silence artifacts.
+  'thankyou',
+  'thankyouverymuch',
+  'thanks',
+  'thanksforwatching',
+  'thanksforwatchingplease',
+  'thanksforwatchingpleasesubscribe',
+  'thanksforwatchingandpleasesubscribe',
+  'pleasesubscribetomychannel',
+  'subscribe',
+  'pleasesubscribe',
+  'likeandsubscribe',
+  'pleasesubscribetomychannel',
+  'blankaudio',
+  'blanksaudio',
+
+  // The same "thanks for watching" family in Chinese.
+  '感谢观看',
+  '感谢收看',
+  '谢谢观看',
+  '多谢观看',
+]);
+
+const CANONICAL_SET: ReadonlySet<string> = new Set(CANONICAL_HALLUCINATIONS);
+
+/** A bracketed tag is non-speech, whatever the language: `[BLANK_AUDIO]`,
+ *  `(music)`, `（掌聲）`, `<silence>`, `*laughs*`. */
+const NON_SPEECH_TAG = /^\s*[\[(（【<*][^\]）】>*]{0,48}[\]）】>*]\s*$/;
+
+/** An utterance that is only ellipsis / separators. */
+const ELLIPSIS_ONLY = /^[.\u2026·…\s\u3000]+$/;
+
+/** Is `compact` exactly `unit` repeated two or more times? */
+function isExactRepeat(compact: string, unit: string): boolean {
+  if (unit.length < 2 || compact.length <= unit.length) return false;
+  if (compact.length % unit.length !== 0) return false;
+  return compact === unit.repeat(compact.length / unit.length);
+}
+
+/**
+ * Is the WHOLE utterance a canonical silence artifact? Trailing/leading
+ * punctuation is already stripped by normalisation; exact repetition of a
+ * canonical phrase (`订阅 订阅 订阅`) also counts.
+ */
+export function isCanonicalHallucination(text: string): boolean {
+  const raw = text ?? '';
+  if (NON_SPEECH_TAG.test(raw) || ELLIPSIS_ONLY.test(raw)) return true;
+  const compact = normaliseSttText(raw);
+  if (!compact) return false;
+  if (CANONICAL_SET.has(compact)) return true;
+  for (const phrase of CANONICAL_HALLUCINATIONS) {
+    if (isExactRepeat(compact, phrase)) return true;
+  }
+  return false;
+}
+
+/* ------------------------------------------------------------------ *
+ * Degenerate repetition
+ * ------------------------------------------------------------------ */
+
+/**
+ * Is this utterance one token repeated N times? Covers both a spaced
+ * `订阅 订阅 订阅 订阅` / `ok ok ok` and a compact `哈哈哈哈` / `订阅订阅订阅`.
+ */
+export function isDegenerateRepetition(text: string): boolean {
+  const raw = (text ?? '').trim();
+  if (!raw) return false;
+
+  // Token level: every word is the same word, at least three of them.
+  const tokens = raw.split(/[\s\u3000]+/).filter(Boolean);
+  if (tokens.length >= 3) {
+    const first = normaliseSttText(tokens[0]!);
+    if (first && tokens.every((token) => normaliseSttText(token) === first)) return true;
+  }
+
+  // Character level: one character, or one repeating unit, three or more times.
+  const compact = normaliseSttText(raw);
+  if (compact.length < 3) return false;
+  const chars = Array.from(compact);
+  if (chars.every((ch) => ch === chars[0])) return true;
+  for (let size = 1; size <= Math.floor(compact.length / 3); size += 1) {
+    if (compact.length % size !== 0) continue;
+    const unit = compact.slice(0, size);
+    if (unit && compact === unit.repeat(compact.length / size)) return true;
+  }
+  return false;
+}
+
+/**
+ * Has the same normalised transcript appeared immediately before? With
+ * `STT_REPEAT_LIMIT = 2`, the second identical line in a row is a loop.
+ * Rejected lines are never remembered, so this stays true for the third and
+ * every later copy of the ghost.
+ */
+export function isRepeatedTranscript(normalised: string, recent: readonly string[]): boolean {
+  if (!normalised) return false;
+  let trailing = 0;
+  for (let i = recent.length - 1; i >= 0; i -= 1) {
+    if (normaliseSttText(recent[i] ?? '') !== normalised) break;
+    trailing += 1;
+  }
+  return trailing >= STT_REPEAT_LIMIT - 1;
+}
+
+/* ------------------------------------------------------------------ *
+ * Too short to be a turn
+ * ------------------------------------------------------------------ */
+
+/** Letters, digits and CJK/kana/hangul: the characters that carry a word. */
+const MEANINGFUL = /[0-9a-z\u00c0-\u024f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/i;
+
+/**
+ * Near-empty or single-character noise. Deliberately NOT a minimum word
+ * count: a backchannel is a legitimate turn (Bible rule 29), so one CJK
+ * character survives. A lone ASCII letter/digit does not — it is a mis-click
+ * or a recogniser tick, not a word.
+ */
+export function isTooShortToBeATurn(text: string): boolean {
+  const trimmed = (text ?? '').trim();
+  if (!trimmed) return true;
+  const meaningful = Array.from(trimmed).filter((ch) => MEANINGFUL.test(ch));
+  if (meaningful.length === 0) return true;
+  if (meaningful.length === 1 && /^[0-9a-z]$/i.test(meaningful[0]!)) return true;
+  return false;
+}
+
+/* ------------------------------------------------------------------ *
+ * The one assessment
+ * ------------------------------------------------------------------ */
+
+/** What the local segment measured while it was open. */
+export interface SttEvidence {
+  /** Frames at/above the local VAD speech bar. `0` means no local speech. */
+  voicedFrames?: number | null;
+  /** Frames measured while the segment was open (for the trace). */
+  totalFrames?: number | null;
+}
+
+export interface SttAssessmentInput {
+  /** The text the recogniser returned. */
+  text: string;
+  /** Local evidence for the segment that produced it, when the path has it. */
+  evidence?: SttEvidence | null;
+  /** Accepted transcripts, oldest → newest. The caller owns this window. */
+  recent?: readonly string[];
+}
+
+export type SttRejectionReason =
+  /** The local segment contained no voiced frame at all. */
+  | 'no-voiced-frame'
+  /** A maintained canonical Whisper silence artifact. */
+  | 'hallucination'
+  /** Identical-in-a-row or one token repeated N times. */
+  | 'degenerate-repetition'
+  /** Empty / punctuation only / a lone ASCII character. */
+  | 'too-short';
+
+export type SttAssessment =
+  | { accept: true; text: string; normalised: string }
+  | {
+      accept: false;
+      reason: SttRejectionReason;
+      normalised: string;
+      /** Short, greppable note for `mic-diag` (`voiced:0/12`, `repeat:2`). */
+      detail: string;
+    };
+
+function reject(reason: SttRejectionReason, normalised: string, detail: string): SttAssessment {
+  return { accept: false, reason, normalised, detail };
+}
+
+/**
+ * THE DECISION. Pure: same input, same verdict, no device and no clock.
+ *
+ * Order matters. Local evidence is checked FIRST so a plausible-looking
+ * sentence cannot override "this segment had no speech in it". A canonical
+ * artifact is checked before the repetition rules so the trace names the
+ * honest reason. Silence is returned as a rejection, never as a chat turn.
+ */
+export function assessTranscript(input: SttAssessmentInput): SttAssessment {
+  const text = (input.text ?? '').trim();
+  const normalised = normaliseSttText(text);
+
+  const voiced = input.evidence?.voicedFrames;
+  if (typeof voiced === 'number' && Number.isFinite(voiced) && voiced <= 0) {
+    const total = input.evidence?.totalFrames;
+    return reject(
+      'no-voiced-frame',
+      normalised,
+      `voiced:0/${typeof total === 'number' && Number.isFinite(total) ? total : '?'}`,
+    );
+  }
+
+  if (isCanonicalHallucination(text)) {
+    return reject('hallucination', normalised, `text:${normalised.slice(0, 24)}`);
+  }
+
+  if (isRepeatedTranscript(normalised, input.recent ?? [])) {
+    return reject('degenerate-repetition', normalised, `repeat:${STT_REPEAT_LIMIT}`);
+  }
+
+  if (isDegenerateRepetition(text)) {
+    return reject('degenerate-repetition', normalised, `unit:${normalised.slice(0, 24)}`);
+  }
+
+  if (isTooShortToBeATurn(text)) {
+    return reject('too-short', normalised, `chars:${text.length}`);
+  }
+
+  return { accept: true, text, normalised };
+}
+
+/**
+ * Remember one ACCEPTED transcript for the repetition window. Rejections must
+ * not call this: remembering a ghost would make the next honest line look
+ * like a repeat of it.
+ */
+export function rememberTranscript(recent: readonly string[], text: string): string[] {
+  const next = [...recent, text];
+  return next.length > STT_RECENT_LIMIT ? next.slice(next.length - STT_RECENT_LIMIT) : next;
+}

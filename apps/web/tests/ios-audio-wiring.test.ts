@@ -56,7 +56,12 @@ describe('the chat microphone on iPhone Safari records and uploads', () => {
   });
 
   it('delivers the transcript as a real user turn, and a failure as a notice', () => {
-    expect(chat).toContain('enqueueVoiceTurn(result.text)');
+    // J-080: the gate sits between the recogniser and `send()`, so the turn is
+    // the ACCEPTED transcript (`verdict.text`). The raw `result.text` must not
+    // be enqueued directly any more — that is the line that let
+    // 「字幕志愿者 李宗盛」 become a chat turn.
+    expect(chat).toContain('enqueueVoiceTurn(verdict.text)');
+    expect(chat).not.toContain('enqueueVoiceTurn(result.text)');
     // The engine already classified the reason; the room dispatches it and
     // keeps the raw detail for `data-mic-detail`.
     expect(chat).toContain('const issue = result.error ?? \'error\'');

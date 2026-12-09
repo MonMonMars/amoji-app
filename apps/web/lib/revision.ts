@@ -1687,8 +1687,26 @@
 //   she speaks cannot be told apart locally without an output-graph level for
 //   the TTS, which the cross-origin MP3 tier does not allow us to tap.
 //   Not verified on a phone: the phone is the verdict.
+//
+// r2026-12-09.395 — J-080: A TRANSCRIPT WITH NO LOCAL SPEECH IS NEVER A TURN.
+//   The owner spoke once ("testing testing 1234") and the room answered seven
+//   lines, five of them Whisper silence artifacts (「请不吝点赞 订阅 转发 打赏支持
+//   明镜与点点栏目」, 「中文字幕 李宗盛」, 「字幕志愿者 杨茜茜」). Those strings
+//   were documented in this repo as comments and rejected nowhere, so each one
+//   became his utterance and she answered a ghost. `lib/stt-guard.ts` is the
+//   pure gate now: local evidence first (`voiced:0/N` cannot be turned into a
+//   turn by any transcript), then a maintained whole-utterance artifact set
+//   (equality, never substring — 「我想睇下訂閱人數」 survives), then degenerate
+//   repetition (same line twice in a row, one token N times), then too-short
+//   (one CJK character such as 「嗯」 still passes, rule 29 needs backchannels).
+//   The always-on engine now counts voiced frames per segment and carries them
+//   out, and both `/stt` paths gate before the turn is applied. A rejection is
+//   traced as `stt:rejected-<reason>`, her held reply resumes, and nothing is
+//   answered or added to history. Not verified on a phone: the phone is the
+//   verdict, and the language finding (yue → Mandarin output) is reported, not
+//   changed.
 
-export const APP_REVISION = 'r2026-12-09.394';
+export const APP_REVISION = 'r2026-12-09.395';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -36,6 +36,7 @@ import {
   attributableToPlayback,
   ECHO_GUARD_MS,
   VAD_FRAME_MS,
+  VAD_START_FRAMES,
   type SegmentEvidence,
   type VadEvent,
   type VadState,
@@ -56,6 +57,15 @@ export interface AlwaysOnSegment {
    * stays as the second line of defence, never the only one.
    */
   fromPlayback: boolean;
+  /**
+   * LOCAL SPEECH EVIDENCE, before any upload: frames that cleared the VAD bar
+   * out of frames measured. `voicedFrames: 0` means the local segment had no
+   * speech in it at all; the caller must reject any transcript for it
+   * (`lib/stt-guard.ts`, gate 1). Counted while the segment was open, so it is
+   * the same evidence the segment boundary was cut from.
+   */
+  voicedFrames: number;
+  totalFrames: number;
 }
 
 export interface AlwaysOnOptions {
@@ -144,6 +154,15 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
   let segBarAtStart = 0;
   let segStartedInGuard = false;
   let segPeak = 0;
+  /**
+   * LOCAL SPEECH EVIDENCE, counted per segment (J-080). `segVoicedFrames` is
+   * how many frames of THIS segment cleared the speech bar after the segment
+   * opened; `segTotalFrames` is how many were measured. The transcript gate
+   * (`lib/stt-guard.ts`) refuses a turn whose segment recorded no voiced frame
+   * at all, whatever the recogniser answers.
+   */
+  let segVoicedFrames = 0;
+  let segTotalFrames = 0;
 
   const emitPhase = (next: AlwaysOnPhase, note?: string) => {
     phase = next;
@@ -187,11 +206,15 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       barAtStart: segBarAtStart,
       peak: segPeak,
       startedInEchoGuard: segStartedInGuard,
+      voicedFrames: segVoicedFrames,
+      totalFrames: segTotalFrames,
     };
     segDuringCompanion = false;
     segBarAtStart = 0;
     segStartedInGuard = false;
     segPeak = 0;
+    segVoicedFrames = 0;
+    segTotalFrames = 0;
     return ev;
   }
 
@@ -201,6 +224,8 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       ms: Math.max(0, Math.round(clock() - segmentStartedAt)),
       cause,
       fromPlayback: attributableToPlayback(ev),
+      voicedFrames: ev.voicedFrames ?? 0,
+      totalFrames: ev.totalFrames ?? 0,
     });
   }
 
@@ -297,6 +322,13 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     // The loudest frame of the open segment is the local evidence used to
     // decide (before any upload) whether it ever became more than her echo.
     if (segmentOpen && raw > segPeak) segPeak = raw;
+    // LOCAL SPEECH EVIDENCE (J-080): count the frames of THIS segment that
+    // cleared the speech bar. The opening frames are counted at speech-start,
+    // because the VAD already required `VAD_START_FRAMES` of them to open it.
+    if (segmentOpen && step.event !== 'speech-start') {
+      segTotalFrames += 1;
+      if (step.voiced) segVoicedFrames += 1;
+    }
     if (step.event === 'speech-start') {
       // THE OWNER'S POLICY: only conversation yields on speech; music keeps
       // playing and news/story run to the end (the caller enforces the table in
@@ -311,6 +343,12 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       segBarAtStart = step.threshold;
       segStartedInGuard = inGuard;
       segPeak = raw;
+      // The segment could not have opened without sustained frames over the
+      // bar, so its first `VAD_START_FRAMES` frames ARE its voiced evidence.
+      // Without this a real one-word turn that goes quiet immediately would
+      // report `voiced:0` and be refused as if no one had spoken.
+      segVoicedFrames = VAD_START_FRAMES;
+      segTotalFrames = VAD_START_FRAMES;
       opts.onSpeechStart?.({ duringCompanion: speaking });
       beginSegment(now);
       return;

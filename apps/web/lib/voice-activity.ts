@@ -95,6 +95,15 @@ export interface SegmentEvidence {
    * shorter/adjusted guard can never silently reopen the upload.
    */
   startedInEchoGuard: boolean;
+  /**
+   * LOCAL SPEECH EVIDENCE for the upload gate (`lib/stt-guard.ts`): how many
+   * frames while the segment was open cleared the speech bar, out of how many
+   * were measured. A segment with `voicedFrames: 0` must never become a turn,
+   * whatever a remote recogniser answers. Optional so older callers/tests that
+   * only care about echo attribution keep compiling.
+   */
+  voicedFrames?: number;
+  totalFrames?: number;
 }
 
 /**
