@@ -189,7 +189,7 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, type SpeechUtterance } from '../lib/voice';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, startWaitingPhase, endWaitingPhase, type SpeechUtterance } from '../lib/voice';
 import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
@@ -2408,6 +2408,10 @@ export default function ChatPanel({
       return;
     }
     setThinkingPose(true);
+    // New waiting phase (2026-12-09): if the reply takes a while, she may say
+    // one short "one moment" line — never the old 「um…」 cue. A short wait is
+    // silence, and the real reply cuts it the instant it starts streaming.
+    startWaitingPhase({ lang, characterId });
     pushAutoIdle('', undefined, true);
     // One reply = one voice (owner 2026-11-26: "it switch to different sound in
     // one talk. first normally is the default voice, second is the new voice").
@@ -2493,6 +2497,7 @@ export default function ChatPanel({
       // the model's own summary, so news turns always reach `clientChat`.
       if (isLiveFactsOnlyTurn(livePlan, worldSpoken) && !livePlan.news) {
         stopThinkingSound();
+        endWaitingPhase('answer');
         // Weather/news fact reads stay finished statements — no withQuestion fishing.
         const line = scrubLiveFactsSpoken(stripOfftopicAbilityTack(worldSpoken, text));
         if (!line.trim()) {
@@ -2548,6 +2553,10 @@ export default function ChatPanel({
           onPartial: (partial) => {
             // r.47 — the real stream is painting now: the wait cue stands down
             stopThinkingSound();
+            // The answer is here. Cut the waiting line mid-word if it is
+            // still talking; the streamed first sentence below must never
+            // queue behind a filler.
+            endWaitingPhase('answer');
             // hide a half-typed [emotion:{...}] tag so it never flashes on screen
             const clean = partial
               .replace(/\[emotion:[^\]]*$/, '')
@@ -2710,6 +2719,7 @@ export default function ChatPanel({
     } finally {
       if (turnGen !== sendGenRef.current) return;
       stopThinkingSound(); // reply (or failure) is here — stop the wait cue
+      endWaitingPhase('turn-end');
       setThinkingPose(false);
       stopMusic(); // r.48 — belt-and-braces: no PLAIN music outlives the turn
       // r86 — a live sing/duet/piano performance survives this stopMusic();

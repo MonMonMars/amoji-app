@@ -1,0 +1,356 @@
+// A new waiting phase — spoken "one moment, let me look" lines while a reply
+// is still being made. Pure decisions + an injected-clock runner. No DOM, no
+// speech engines, no timers created here (the caller supplies `setTimer`).
+//
+// WHY A NEW MODULE (owner, 2026-12-09)
+// -----------------------------------
+// 「since the loading now is very very long, I prefer add some loading phase …
+//   please try to add back the loading phase, but will not overlap with all
+//   other phase. say the phase one by one and line up, on queue.」
+// Then: 「please totally make a new waiting phase, the previous one is suck」
+//
+// The failed attempt is not a starting point: it queued a waiting line and the
+// real reply as two independent voices, so a slow reply produced a filler
+// talking over (or immediately before) the answer. This module is designed
+// against that failure mode, not repaired from it.
+//
+// THE MECHANISM THAT MAKES OVERLAP UNREPRESENTABLE
+// ------------------------------------------------
+// 1. ONE speaker. The runner never starts a line while it believes one is
+//    audible: `lineSpeaking` gates every `speak` move, and every line it asks
+//    for is enqueued into the room's ONE serial speech queue (voice.ts). Two
+//    waiting lines, or a waiting line plus the reply, cannot both be active —
+//    there is no second channel to play them on.
+// 2. ONE waiter. `start()` retires the previous session and cuts its line
+//    before a new session exists, so two concurrent requests can never each
+//    own a filler.
+// 3. THE ANSWER OWNS THE SPEAKER. `stop('answer')` cuts the filler through
+//    `cutLine` and clears the session BEFORE the reply is enqueued. The reply
+//    never waits for a filler to finish; it pre-empts mid-word.
+// 4. BOUNDED BY CONSTRUCTION. The line bank is a list of STAGES: stage 0 is
+//    spoken at most once, stage 1 at most once, and when every stage has been
+//    spoken the decision is `stop` forever. There is no loop to cap.
+// 5. SILENCE IS THE DEFAULT. Below `WAITING_FIRST_LINE_MS` the decision is
+//    `none`, so a fast reply is never preceded by a filler.
+// 6. THE FLOOR STAYS WITH WHATEVER ALREADY HOLDS IT. `floorHeld` (music/song
+//    bed, an audible news/story read, a poke clip, another line) turns the
+//    decision into `stop` — no line is layered over it, and a line already
+//    speaking is cut. Bible rules 30 and 31 stay intact.
+// 7. IT NEVER INVENTS CONTENT. Every line stalls ("let me look"); none carries
+//    a result, a summary or a fact. Stalling is not lying.
+//
+// The lines are deliberately NOT the old 「um……」 stubs and must never match
+// `loadingFillerKind()` — that gate silences the old wait cue in `voice.ts`,
+// and a waiting line routed into it would be inaudible. A test pins every line
+// against that classifier.
+
+export type WaitingLocale = 'en' | 'yue' | 'zh' | 'ja';
+
+export const WAITING_LOCALES: readonly WaitingLocale[] = ['en', 'yue', 'zh', 'ja'];
+
+/**
+ * Ordered stages, each with variants. Index in the outer array = how many
+ * waiting lines have already been spoken for this request. The first stage is
+ * a light "let me look"; the second admits that it is still going. Nothing
+ * past the last stage exists, which is what bounds a request.
+ */
+export const WAITING_STAGES: Readonly<
+  Record<WaitingLocale, readonly (readonly string[])[]>
+> = {
+  // Cantonese first: these are spoken lines, so they are written as speech,
+  // not translated from the English. 「度下」 is the everyday word for
+  // "think it over"; 「諗下」 is deliberately avoided because the old loading
+  // classifier silences it as a wait stub.
+  yue: [
+    ['等我度下先。', '好，等我睇睇。', '等我執一執，好快。'],
+    ['仲度緊，等多我一陣。', '就快喇，等多我一陣。', '仲爭少少，等多我一陣。'],
+  ],
+  zh: [
+    ['让我想一下。', '好，我看一下。', '让我整理一下，很快。'],
+    ['还在想，再等我一会儿。', '马上就好，再等我一下。', '还差一点，再等我一会儿。'],
+  ],
+  ja: [
+    ['ちょっと考えるね。', 'ちょっと見てみるね。', 'すぐ整えるね。'],
+    [
+      'まだ考え中、もうちょっと待ってね。',
+      'もうすぐだから、少しだけ待ってね。',
+      'あと少し、もうちょっと待ってね。',
+    ],
+  ],
+  en: [
+    ['One moment, let me look at this.', 'Okay, let me check.', 'Let me sort this out — one moment.'],
+    [
+      'Still on it — give me a moment.',
+      'Almost there, one more moment.',
+      'Just a little longer, I am nearly done.',
+    ],
+  ],
+};
+
+/**
+ * Silence under this. A filler behind a 700 ms wait is worse than silence,
+ * and the reply's own TTS needs a beat to start anyway.
+ */
+export const WAITING_FIRST_LINE_MS = 2_000;
+
+/**
+ * The second (last) line. Chosen so a 3–6 s wait hears one line, and only a
+ * genuinely long wait hears the second — never a stream of them.
+ */
+export const WAITING_SECOND_LINE_MS = 8_000;
+
+/** How often the runner re-evaluates; it is not a speech interval. */
+export const WAITING_POLL_MS = 250;
+
+/** Smallest stage count across locales: a request can never exceed this. */
+export const WAITING_MAX_LINES = Math.min(
+  ...WAITING_LOCALES.map((locale) => WAITING_STAGES[locale].length),
+);
+
+export function waitingLocale(lang: string): WaitingLocale {
+  return lang === 'yue' || lang === 'zh' || lang === 'ja' ? lang : 'en';
+}
+
+/** The line for one stage, rotated by request so two turns do not repeat it. */
+export function waitingLineFor(locale: string, stage: number, requestSeq: number): string {
+  const stages = WAITING_STAGES[waitingLocale(locale)];
+  const variants = stages[Math.max(0, Math.floor(stage))];
+  if (!variants || variants.length === 0) return '';
+  const seq = Number.isFinite(requestSeq) ? Math.abs(Math.floor(requestSeq)) : 0;
+  return variants[seq % variants.length] ?? '';
+}
+
+export type WaitingStopReason = 'answer-ready' | 'floor-held' | 'cap';
+
+export type WaitingWaitReason = 'early' | 'between' | 'line-speaking';
+
+export type WaitingMove =
+  | { action: 'none'; reason: WaitingWaitReason }
+  | { action: 'speak'; stage: number; text: string }
+  | { action: 'stop'; reason: WaitingStopReason };
+
+export interface WaitingObservation {
+  /** Milliseconds since this request was sent. */
+  elapsedMs: number;
+  /** A real reply (first stream token or the final text) has arrived. */
+  answerReady: boolean;
+  /**
+   * Something other than this waiting line owns the speaker: a music/song
+   * bed, an audible news/story read, a poke clip, or any other queued line.
+   */
+  floorHeld: boolean;
+  /** Waiting lines already spoken for this request. */
+  linesSpoken: number;
+  /** This request's own waiting line is still audible. */
+  lineSpeaking: boolean;
+  /** Stable per-request number; rotates which variant is chosen. */
+  requestSeq: number;
+  locale: string;
+}
+
+/**
+ * The whole policy, as one pure function. The clock is an input, never read
+ * here, so tests can pin every boundary.
+ */
+export function decideWaitingMove(obs: WaitingObservation): WaitingMove {
+  if (obs.answerReady) return { action: 'stop', reason: 'answer-ready' };
+  if (obs.floorHeld) return { action: 'stop', reason: 'floor-held' };
+
+  const stageCount = WAITING_STAGES[waitingLocale(obs.locale)].length;
+  const spoken = Number.isFinite(obs.linesSpoken)
+    ? Math.max(0, Math.floor(obs.linesSpoken))
+    : 0;
+
+  if (spoken >= stageCount) {
+    // Never cut the last line just to announce that no more are coming.
+    return obs.lineSpeaking
+      ? { action: 'none', reason: 'line-speaking' }
+      : { action: 'stop', reason: 'cap' };
+  }
+  if (obs.lineSpeaking) return { action: 'none', reason: 'line-speaking' };
+
+  const dueAt = spoken === 0 ? WAITING_FIRST_LINE_MS : WAITING_SECOND_LINE_MS;
+  if (!Number.isFinite(obs.elapsedMs) || obs.elapsedMs < dueAt) {
+    return { action: 'none', reason: spoken === 0 ? 'early' : 'between' };
+  }
+
+  const text = waitingLineFor(obs.locale, spoken, obs.requestSeq);
+  if (!text) return { action: 'none', reason: 'between' };
+  return { action: 'speak', stage: spoken, text };
+}
+
+// ---------------------------------------------------------------------------
+// Runner — injected clock, injected speaker. Every effect is a dependency so
+// the concurrency rules are provable with a fake single-channel speaker.
+// ---------------------------------------------------------------------------
+
+export interface WaitingSpeakContext {
+  sessionId: number;
+  locale: string;
+  characterId: string;
+}
+
+export interface WaitingPhaseDeps {
+  now(): number;
+  /** True when something other than this waiting line owns the speaker. */
+  floorHeld(): boolean;
+  /**
+   * Enqueue ONE line in the room's single serial speaker and resolve when it
+   * ends or is cut. Starting a second line while one is audible is a bug.
+   */
+  speak(text: string, ctx: WaitingSpeakContext): Promise<void>;
+  /** Remove every queued or audible line belonging to `sessionId`. */
+  cutLine(sessionId: number): void;
+  setTimer(fn: () => void, ms: number): unknown;
+  clearTimer(id: unknown): void;
+}
+
+export interface WaitingStartOptions {
+  locale: string;
+  characterId: string;
+  /** Defaults to this controller's own start counter. */
+  requestSeq?: number;
+}
+
+export type WaitingExternalStop = 'answer' | 'turn-end' | 'interrupt';
+
+export interface WaitingPhaseController {
+  /** Begin one wait. Retires and cuts any previous session. */
+  start(opts: WaitingStartOptions): number;
+  /** The answer / a new turn / a user interrupt arrived: end and cut. */
+  stop(reason: WaitingExternalStop): void;
+  /** End without touching audio — used when the caller already cut everything. */
+  cancel(): void;
+  isActive(): boolean;
+}
+
+interface WaitingSession {
+  id: number;
+  locale: string;
+  characterId: string;
+  requestSeq: number;
+  startedAt: number;
+  linesSpoken: number;
+  lineSpeaking: boolean;
+  timer: unknown;
+  hasTimer: boolean;
+  finished: boolean;
+}
+
+export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseController {
+  let active: WaitingSession | null = null;
+  let sessionSeq = 0;
+  let requestSeq = 0;
+
+  const finish = (session: WaitingSession, cut: boolean): void => {
+    if (session.finished) return;
+    session.finished = true;
+    if (session.hasTimer) {
+      deps.clearTimer(session.timer);
+      session.hasTimer = false;
+      session.timer = null;
+    }
+    if (cut) deps.cutLine(session.id);
+    if (active === session) active = null;
+  };
+
+  const schedule = (session: WaitingSession): void => {
+    if (session.finished) return;
+    if (session.hasTimer) deps.clearTimer(session.timer);
+    session.timer = deps.setTimer(() => {
+      session.hasTimer = false;
+      session.timer = null;
+      tick(session);
+    }, WAITING_POLL_MS);
+    session.hasTimer = true;
+  };
+
+  const tick = (session: WaitingSession): void => {
+    if (session.finished || active !== session) return;
+
+    const elapsedMs = deps.now() - session.startedAt;
+    const move = decideWaitingMove({
+      elapsedMs,
+      answerReady: false,
+      floorHeld: deps.floorHeld(),
+      linesSpoken: session.linesSpoken,
+      lineSpeaking: session.lineSpeaking,
+      requestSeq: session.requestSeq,
+      locale: session.locale,
+    });
+
+    if (move.action === 'stop') {
+      // An answer and a new floor both cut what is ours; a cap never has a
+      // line of ours talking (the pure function waits for it first).
+      finish(session, true);
+      return;
+    }
+
+    if (move.action === 'speak') {
+      session.linesSpoken += 1;
+      session.lineSpeaking = true;
+      let promise: Promise<void>;
+      try {
+        promise = deps.speak(move.text, {
+          sessionId: session.id,
+          locale: session.locale,
+          characterId: session.characterId,
+        });
+      } catch {
+        session.lineSpeaking = false;
+        schedule(session);
+        return;
+      }
+      void Promise.resolve(promise).then(
+        () => {
+          if (!session.finished) session.lineSpeaking = false;
+        },
+        () => {
+          if (!session.finished) session.lineSpeaking = false;
+        },
+      );
+    }
+
+    schedule(session);
+  };
+
+  return {
+    start(opts: WaitingStartOptions): number {
+      if (active) finish(active, true);
+      sessionSeq += 1;
+      requestSeq += 1;
+      const session: WaitingSession = {
+        id: sessionSeq,
+        locale: opts.locale,
+        characterId: opts.characterId,
+        requestSeq:
+          typeof opts.requestSeq === 'number' && Number.isFinite(opts.requestSeq)
+            ? Math.floor(opts.requestSeq)
+            : requestSeq,
+        startedAt: deps.now(),
+        linesSpoken: 0,
+        lineSpeaking: false,
+        timer: null,
+        hasTimer: false,
+        finished: false,
+      };
+      active = session;
+      tick(session);
+      return session.id;
+    },
+
+    stop(_reason: WaitingExternalStop): void {
+      if (!active) return;
+      finish(active, true);
+    },
+
+    cancel(): void {
+      if (!active) return;
+      finish(active, false);
+    },
+
+    isActive(): boolean {
+      return active !== null;
+    },
+  };
+}

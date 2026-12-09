@@ -1765,7 +1765,24 @@
 //   measurement shows no truncation (`finish_reason: stop`, 0 reasoning
 //   chars). TTS first byte measured 97–330 ms, so the remaining seconds are
 //   the free queue, not the voice path.
-export const APP_REVISION = 'r2026-12-09.402';
+//
+// r2026-12-09.405 — J-085: A NEW WAITING PHASE, and it names the action she is
+//   actually taking. Owner: 「since the loading now is very very long … please
+//   try to add back the loading phase, but will not overlap with all other
+//   phase. say the phase one by one and line up, on queue.」 and then
+//   「please totally make a new waiting phase, the previous one is suck」.
+//   `lib/waiting-phase.ts` is new (the deleted implementation is not
+//   resurrected): a short spoken stall enqueued on the SAME serial LineQueue
+//   every reply sentence uses, tagged `waitingLine`, so two fillers — or a
+//   filler and the answer — cannot both be audible. Silence under 2 s, at most
+//   two lines per request, and `speak()` ends the phase before it enqueues, so
+//   the answer cuts a mid-word stall and starts immediately. A song bed or a
+//   news/story read holds the floor and the phase says nothing (Bible 30/31).
+//   TWO BANKS: `search` when the turn fetches (`planTools().searchQuery ||
+//   .news`), `think` for pure generation, defaulting to `think` — she never
+//   claims a lookup she is not doing (Bible 34). Cantonese search:
+//   「等我搵下網上嘅資料。」「好，我去查一查。」「我去搜一搜先。」
+export const APP_REVISION = 'r2026-12-09.405';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

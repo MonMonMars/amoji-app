@@ -1,0 +1,455 @@
+/**
+ * New waiting phase (2026-12-09).
+ *
+ * The owner rejected the old loading phase because it overlapped with the LLM
+ * reply, and then rejected it entirely: 「please totally make a new waiting
+ * phase, the previous one is suck」. These tests are written against the NEW
+ * design, not the deleted one:
+ *
+ *   · silence below the threshold,
+ *   · at most one line at a time, and at most one line per stage,
+ *   · the answer CUTS a mid-line filler and speaks immediately,
+ *   · two concurrent requests never own two fillers,
+ *   · music/song and news/story reads hold the floor (Bible 30/31),
+ *   · every locale has natural lines, and none is classified as the silenced
+ *     old loading cue.
+ *
+ * On the pre-change tree the module does not exist, so every test here is red;
+ * what the runtime tests would have caught in the old design is stated in the
+ * test that exercises the cut.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import {
+  createWaitingPhase,
+  decideWaitingMove,
+  WAITING_FIRST_LINE_MS,
+  WAITING_LOCALES,
+  WAITING_MAX_LINES,
+  WAITING_SECOND_LINE_MS,
+  WAITING_STAGES,
+  waitingLineFor,
+  type WaitingPhaseDeps,
+  type WaitingSpeakContext,
+} from '../lib/waiting-phase';
+import { loadingFillerKind } from '../lib/voice-clips';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+describe('waiting phase — pure policy', () => {
+  const base = {
+    answerReady: false,
+    floorHeld: false,
+    linesSpoken: 0,
+    lineSpeaking: false,
+    requestSeq: 1,
+    locale: 'yue',
+  };
+
+  it('says nothing below the threshold — a short wait is silence', () => {
+    for (const elapsedMs of [0, 400, 1_200, WAITING_FIRST_LINE_MS - 1]) {
+      expect(decideWaitingMove({ ...base, elapsedMs }).action).toBe('none');
+    }
+  });
+
+  it('speaks exactly one line after the first threshold', () => {
+    const move = decideWaitingMove({ ...base, elapsedMs: WAITING_FIRST_LINE_MS });
+    expect(move.action).toBe('speak');
+    if (move.action !== 'speak') throw new Error('expected speak');
+    expect(move.stage).toBe(0);
+    expect(move.text.length).toBeGreaterThan(0);
+    expect(WAITING_STAGES.yue[0]).toContain(move.text);
+  });
+
+  it('does not chatter while its own line is still speaking', () => {
+    const move = decideWaitingMove({
+      ...base,
+      elapsedMs: WAITING_SECOND_LINE_MS * 3,
+      linesSpoken: 1,
+      lineSpeaking: true,
+    });
+    expect(move).toEqual({ action: 'none', reason: 'line-speaking' });
+  });
+
+  it('speaks the last stage once, then stops forever — no loop', () => {
+    expect(
+      decideWaitingMove({
+        ...base,
+        elapsedMs: WAITING_SECOND_LINE_MS,
+        linesSpoken: 1,
+      }).action,
+    ).toBe('speak');
+
+    for (const elapsedMs of [20_000, 120_000, 3_600_000]) {
+      const move = decideWaitingMove({
+        ...base,
+        elapsedMs,
+        linesSpoken: WAITING_MAX_LINES,
+      });
+      expect(move).toEqual({ action: 'stop', reason: 'cap' });
+    }
+  });
+
+  it('never exceeds the stage count, and every locale has the same count', () => {
+    const counts = WAITING_LOCALES.map((locale) => WAITING_STAGES[locale].length);
+    expect(new Set(counts).size).toBe(1);
+    expect(WAITING_MAX_LINES).toBe(counts[0]);
+    expect(WAITING_MAX_LINES).toBeLessThanOrEqual(2);
+  });
+
+  it('the answer becoming ready stops a line even mid-speech', () => {
+    expect(
+      decideWaitingMove({
+        ...base,
+        elapsedMs: WAITING_FIRST_LINE_MS + 200,
+        linesSpoken: 1,
+        lineSpeaking: true,
+        answerReady: true,
+      }),
+    ).toEqual({ action: 'stop', reason: 'answer-ready' });
+  });
+
+  it('a held floor stops the phase instead of layering over it', () => {
+    expect(
+      decideWaitingMove({
+        ...base,
+        elapsedMs: WAITING_FIRST_LINE_MS + 200,
+        floorHeld: true,
+      }),
+    ).toEqual({ action: 'stop', reason: 'floor-held' });
+    // Also while our own line is talking: a song starting mid-line ends it.
+    expect(
+      decideWaitingMove({
+        ...base,
+        elapsedMs: WAITING_FIRST_LINE_MS + 200,
+        linesSpoken: 1,
+        lineSpeaking: true,
+        floorHeld: true,
+      }),
+    ).toEqual({ action: 'stop', reason: 'floor-held' });
+  });
+
+  it('every locale has a non-empty line at every stage', () => {
+    for (const locale of WAITING_LOCALES) {
+      const stages = WAITING_STAGES[locale];
+      expect(stages.length, locale).toBeGreaterThan(0);
+      stages.forEach((variants, stage) => {
+        expect(variants.length, `${locale} stage ${stage}`).toBeGreaterThan(0);
+        for (const line of variants) {
+          expect(line.trim().length, `${locale} stage ${stage}`).toBeGreaterThan(0);
+        }
+      });
+    }
+  });
+
+  it('rotates variants per request so two turns do not repeat one line', () => {
+    const a = waitingLineFor('yue', 0, 1);
+    const b = waitingLineFor('yue', 0, 2);
+    expect(a).not.toBe(b);
+    expect(waitingLineFor('yue', 0, 1)).toBe(a);
+  });
+
+  it('falls back to English for an unknown locale', () => {
+    expect(waitingLineFor('fr', 0, 1)).toBe(waitingLineFor('en', 0, 1));
+  });
+
+  it('none of the lines is the silenced old loading cue', () => {
+    // `performSpeak` refuses anything `loadingFillerKind` recognises (the old
+    // um / let-me-think / let-me-search stubs). A new line that collided with
+    // that classifier would be queued and then make no sound at all.
+    for (const locale of WAITING_LOCALES) {
+      for (const variants of WAITING_STAGES[locale]) {
+        for (const line of variants) {
+          expect(loadingFillerKind(line), `${locale}: ${line}`).toBeNull();
+        }
+      }
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Runner tests: a fake clock plus a fake single-channel speaker. The speaker
+// throws if a second line starts while one is audible, so an overlap is a
+// failed test rather than something to inspect.
+// ---------------------------------------------------------------------------
+
+interface Interval {
+  sessionId: number;
+  text: string;
+  start: number;
+  end: number | null;
+}
+
+class FakeClock {
+  now = 0;
+  private nextId = 1;
+  private timers = new Map<number, { at: number; fn: () => void }>();
+
+  setTimer = (fn: () => void, ms: number): unknown => {
+    const id = this.nextId++;
+    this.timers.set(id, { at: this.now + ms, fn });
+    return id;
+  };
+
+  clearTimer = (id: unknown): void => {
+    if (typeof id === 'number') this.timers.delete(id);
+  };
+
+  advance(ms: number): void {
+    const target = this.now + ms;
+    for (;;) {
+      let next: [number, { at: number; fn: () => void }] | null = null;
+      for (const entry of this.timers) {
+        if (entry[1].at <= target && (!next || entry[1].at < next[1].at)) next = entry;
+      }
+      if (!next) break;
+      this.timers.delete(next[0]);
+      this.now = next[1].at;
+      next[1].fn();
+    }
+    this.now = target;
+  }
+
+  get pendingTimers(): number {
+    return this.timers.size;
+  }
+}
+
+class FakeSpeaker {
+  current: { sessionId: number; text: string } | null = null;
+  intervals: Interval[] = [];
+  private resolve: (() => void) | null = null;
+
+  constructor(private readonly clock: FakeClock) {}
+
+  speak = (text: string, ctx: WaitingSpeakContext): Promise<void> => {
+    if (this.current) {
+      throw new Error(`overlap: "${this.current.text}" + "${text}"`);
+    }
+    this.intervals.push({
+      sessionId: ctx.sessionId,
+      text,
+      start: this.clock.now,
+      end: null,
+    });
+    this.current = { sessionId: ctx.sessionId, text };
+    return new Promise((resolve) => {
+      this.resolve = resolve;
+    });
+  };
+
+  cut = (sessionId: number): void => {
+    if (!this.current || this.current.sessionId !== sessionId) return;
+    this.closeCurrent();
+  };
+
+  /** Test-only natural end of the line that is speaking. */
+  finish = (): void => {
+    if (this.current) this.closeCurrent();
+  };
+
+  /** Test-only: the real reply starts talking here. */
+  answer = (text: string): void => {
+    if (this.current) throw new Error(`answer overlapped "${this.current.text}"`);
+    this.intervals.push({ sessionId: -1, text, start: this.clock.now, end: null });
+  };
+
+  get audible(): number {
+    return this.current ? 1 : 0;
+  }
+
+  get open(): number {
+    return this.intervals.filter((line) => line.end === null).length;
+  }
+
+  private closeCurrent(): void {
+    const last = [...this.intervals].reverse().find((line) => line.end === null);
+    if (last) last.end = this.clock.now;
+    this.current = null;
+    const resolve = this.resolve;
+    this.resolve = null;
+    resolve?.();
+  }
+}
+
+function harness(opts: { floor?: () => boolean } = {}) {
+  const clock = new FakeClock();
+  const speaker = new FakeSpeaker(clock);
+  const deps: WaitingPhaseDeps = {
+    now: () => clock.now,
+    floorHeld: opts.floor ?? (() => false),
+    speak: speaker.speak,
+    cutLine: speaker.cut,
+    setTimer: clock.setTimer,
+    clearTimer: clock.clearTimer,
+  };
+  const phase = createWaitingPhase(deps);
+  return { clock, speaker, phase };
+}
+
+describe('waiting phase — one speaker, answer wins', () => {
+  it('a short wait never speaks', () => {
+    const { clock, speaker, phase } = harness();
+    phase.start({ locale: 'yue', characterId: 'a01-shino' });
+    clock.advance(WAITING_FIRST_LINE_MS - 1);
+    expect(speaker.intervals).toHaveLength(0);
+    phase.stop('answer');
+    clock.advance(30_000);
+    expect(speaker.intervals).toHaveLength(0);
+  });
+
+  it('a long wait speaks one line, then a second only after the last stage', async () => {
+    const { clock, speaker, phase } = harness();
+    phase.start({ locale: 'yue', characterId: 'a01-shino' });
+    clock.advance(WAITING_FIRST_LINE_MS);
+    expect(speaker.intervals).toHaveLength(1);
+    expect(speaker.open).toBe(1);
+
+    // The line is still speaking: the runner must not stack another.
+    clock.advance(2_000);
+    expect(speaker.intervals).toHaveLength(1);
+
+    speaker.finish();
+    await Promise.resolve();
+    clock.advance(WAITING_SECOND_LINE_MS - clock.now);
+    expect(speaker.intervals).toHaveLength(2);
+    expect(speaker.open).toBe(1);
+    speaker.finish();
+    await Promise.resolve();
+
+    // Ten more seconds: the cap is reached and nothing else is said.
+    clock.advance(10_000);
+    expect(speaker.intervals).toHaveLength(2);
+    expect(phase.isActive()).toBe(false);
+  });
+
+  it('the answer cuts a mid-line filler and starts immediately', () => {
+    const { clock, speaker, phase } = harness();
+    phase.start({ locale: 'yue', characterId: 'a01-shino' });
+    clock.advance(WAITING_FIRST_LINE_MS);
+    expect(speaker.open).toBe(1);
+    const filler = speaker.intervals[0]!;
+
+    clock.advance(400);
+
+    // This is what ChatPanel's onPartial / speak() do on the real path.
+    // In the old overlapping design both lines were queued and the answer
+    // waited (or the filler talked over it); here the filler ends in the
+    // same millisecond the answer starts.
+    phase.stop('answer');
+    speaker.answer('real reply');
+
+    expect(filler.end).toBe(clock.now);
+    expect(speaker.open).toBe(1);
+    expect(speaker.current).toBeNull();
+    expect(phase.isActive()).toBe(false);
+
+    clock.advance(60_000);
+    expect(speaker.intervals.filter((line) => line.sessionId >= 0)).toHaveLength(1);
+  });
+
+  it('two concurrent requests never own two fillers', () => {
+    const { clock, speaker, phase } = harness();
+    phase.start({ locale: 'yue', characterId: 'a01-shino' });
+    clock.advance(WAITING_FIRST_LINE_MS);
+    expect(speaker.open).toBe(1);
+    const first = speaker.intervals[0]!;
+
+    // A second turn starts while the first turn's filler is talking.
+    phase.start({ locale: 'yue', characterId: 'a01-shino' });
+    expect(first.end).toBe(clock.now);
+    expect(speaker.open).toBe(0);
+
+    clock.advance(WAITING_FIRST_LINE_MS);
+    expect(speaker.open).toBe(1);
+    expect(speaker.intervals).toHaveLength(2);
+    // The FakeSpeaker throws on a second simultaneous start; reaching here
+    // with one open interval is the assertion.
+    expect(speaker.intervals.filter((line) => line.end === null)).toHaveLength(1);
+  });
+
+  it('music/song holds the floor: no waiting line is spoken over it', () => {
+    let music = true;
+    const { clock, speaker, phase } = harness({ floor: () => music });
+    phase.start({ locale: 'yue', characterId: 'a01-shino' });
+    clock.advance(WAITING_FIRST_LINE_MS * 4);
+    expect(speaker.intervals).toHaveLength(0);
+    expect(phase.isActive()).toBe(false);
+
+    // Music starts while a waiting line is already talking: the line is cut.
+    music = false;
+    const second = harness({ floor: () => music });
+    second.phase.start({ locale: 'yue', characterId: 'a01-shino' });
+    second.clock.advance(WAITING_FIRST_LINE_MS);
+    expect(second.speaker.open).toBe(1);
+    music = true;
+    second.clock.advance(500);
+    expect(second.speaker.open).toBe(0);
+    expect(second.phase.isActive()).toBe(false);
+  });
+
+  it('a news/story read holds the floor: nothing is layered over it', () => {
+    // A news read is a normal line in the serial queue, so the adapter's
+    // `waitingFloorHeld()` reports it as held (the wiring test below pins
+    // that). Here the same contract is exercised through the runner.
+    let reading = true;
+    const { clock, speaker, phase } = harness({ floor: () => reading });
+    phase.start({ locale: 'zh', characterId: 'a01-shino' });
+    clock.advance(WAITING_FIRST_LINE_MS * 10);
+    expect(speaker.intervals).toHaveLength(0);
+
+    reading = false;
+    // The read ended: a fresh wait may still speak, but never *over* it.
+    phase.start({ locale: 'zh', characterId: 'a01-shino' });
+    clock.advance(WAITING_FIRST_LINE_MS);
+    expect(speaker.open).toBe(1);
+  });
+});
+
+describe('waiting phase — wiring stays on the one serial queue', () => {
+  const voice = fs.readFileSync(path.join(ROOT, 'lib/voice.ts'), 'utf8');
+  const panel = fs.readFileSync(path.join(ROOT, 'components/ChatPanel.tsx'), 'utf8');
+
+  it('there is one speech queue, and waiting lines go through it', () => {
+    // A second channel is how the old phase overlapped. There is exactly one.
+    expect((voice.match(/new LineQueue/g) ?? []).length).toBe(1);
+    expect(voice).toMatch(/function enqueueWaitingLine[\s\S]*?enqueueSpeechJob\(\{/);
+    expect(voice).toMatch(/function enqueueWaitingLine[\s\S]*?drainSpeech\(\)/);
+    // No private player for waiting lines.
+    expect(voice).not.toMatch(/waiting.*new Audio/i);
+  });
+
+  it('a real line pre-empts the waiting phase before it is enqueued', () => {
+    const speakBody = voice.slice(voice.indexOf('export function speak('));
+    const enqueueAt = speakBody.indexOf('for (let i = 0; i < parts.length');
+    expect(enqueueAt).toBeGreaterThan(0);
+    const beforeEnqueue = speakBody.slice(0, enqueueAt);
+    expect(beforeEnqueue).toContain("endWaitingPhase('answer')");
+  });
+
+  it('the answer path and the turn end both stop the phase', () => {
+    expect(panel).toContain('startWaitingPhase({ lang, characterId })');
+    const partial = panel.slice(panel.indexOf('onPartial: (partial) =>'), panel.indexOf('setStreamDraft(clean'));
+    expect(partial).toContain("endWaitingPhase('answer')");
+    expect(panel).toContain("endWaitingPhase('turn-end')");
+  });
+
+  it('music/song and any other line count as a held floor', () => {
+    expect(voice).toMatch(/function waitingFloorHeld\(\)[\s\S]*?isLibraryClipAudible\(\)/);
+    expect(voice).toMatch(/function waitingFloorHeld\(\)[\s\S]*?queuedItems\(\)\.some\(\(job\) => !isWaitingJob\(job\)\)/);
+    expect(voice).toMatch(/function waitingFloorHeld\(\)[\s\S]*?active && !isWaitingJob\(active\)/);
+  });
+
+  it('a poke ends a waiting line instead of resuming it', () => {
+    expect(voice).toMatch(/function resumableAfterOverlay\(job: SpeechJob\): boolean \{[\s\S]*?waitingLine[\s\S]*?return false/);
+  });
+
+  it('a user cut, mute or unmute-cancel clears the session', () => {
+    const stop = voice.slice(voice.indexOf('export function stopSpeaking(): void'), voice.indexOf('export function stopSpeakingForInterrupt'));
+    expect(stop).toContain('waitingPhaseController?.cancel()');
+    const audition = voice.slice(voice.indexOf('export function stopSpeakingForCardAudition'), voice.indexOf('export function speakThinkingFiller'));
+    expect(audition).toContain('waitingPhaseController?.cancel()');
+  });
+});
