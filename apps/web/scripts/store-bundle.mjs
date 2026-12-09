@@ -73,6 +73,44 @@ export const DOCS_PAGES = [
 ];
 
 /**
+ * Bytes Next copies into `out/` that the running app can never request.
+ *
+ * GitHub Pages file sync is what fails on this repo: the artifact was 698.4 MB
+ * of a ~1,032 MiB published tree on every 2026-12-09 attempt, and the sync took
+ * anywhere from ~2 minutes (run 48332117012) to never (runs 48314445170 and
+ * 48323175482 were still `syncing_files` when the deploy step gave up; 48326953423
+ * never left `queued`) — see `.github/workflows/pages.yml`. Every byte here is a
+ * byte Pages copies on every deploy, so this list only holds paths that are
+ * *unreachable at runtime* -- not "assets we don't like", and never a selectable
+ * character.
+ *
+ * `models/cast/` -- 14 CC0 "local demo" meshes (`models/ASSET_MANIFEST.md`
+ * calls them exactly that). Nothing constructs a `models/cast/...` URL:
+ * `lib/minigames/companion.ts` returns `[]` for them by design ("Seed-san and
+ * other local demos are omitted"), and `components/ModelPreview.tsx` is
+ * imported by no route (tests assert the board does not contain it). One of the
+ * 14, `cast/fumiriya.vrm`, is byte-identical to the shipped roster model
+ * `want/a03-fumiriya.vrm` (SHA-256 match, 18.45 MB twice). They stay in git and
+ * in `ASSET_MANIFEST.md`; only the deploy tree drops them.
+ *
+ * `models/want/a04-*` + `a05-*` -- the two AvatarSample exports removed from
+ * the roster for licensing (`lib/characters-want.ts` header). They are not in
+ * `want-roster.json`, so `scripts/fetch-want-vrms.mjs` never downloads them;
+ * they can only be sitting in a developer's local `public/`, where they used to
+ * inflate a local export that CI did not build.
+ *
+ * Guarded by `tests/pages-artifact.test.ts`: no entry here may name a roster
+ * model, and `scripts/assert-roster-shipped.mjs` fails the Pages build if any
+ * roster model is missing from `out/`.
+ */
+export const PAGES_SKIP_DIRS = ["models/cast"];
+
+export const PAGES_SKIP_FILES = [
+  "models/want/a04-avatarsample-a.vrm",
+  "models/want/a05-avatarsample-c.vrm",
+];
+
+/**
  * Tokens that may never appear in a shipped bundle. `hentai` is the hard gate:
  * an adult-content hit is an instant, hard-to-appeal store rejection. The rest
  * are cheap extra coverage that currently scan clean everywhere.
@@ -350,6 +388,51 @@ export function stripDiagnosticPages(outDir) {
   return removed;
 }
 
+/**
+ * Drop the unreachable bytes listed in `PAGES_SKIP_DIRS` / `PAGES_SKIP_FILES`
+ * from an export tree. Exported so the vitest suite can run the real strip
+ * against a temp dir.
+ *
+ * @returns `{ dirs, files, bytes }` — what was removed and how much it weighed.
+ *          A path that is already absent is not an error (CI never downloads
+ *          the two want leftovers, a fresh clone has no `models/cast`).
+ */
+export function stripPagesDeadWeight(outDir) {
+  const dirs = [];
+  const files = [];
+  let bytes = 0;
+
+  const weigh = (target) => {
+    const st = fs.lstatSync(target);
+    if (st.isDirectory()) {
+      let total = 0;
+      for (const entry of fs.readdirSync(target, { withFileTypes: true })) {
+        total += weigh(path.join(target, entry.name));
+      }
+      return total;
+    }
+    return st.size;
+  };
+
+  for (const rel of PAGES_SKIP_DIRS) {
+    const target = path.join(outDir, rel);
+    if (!fs.existsSync(target)) continue;
+    bytes += weigh(target);
+    fs.rmSync(target, { recursive: true, force: true });
+    dirs.push(rel);
+  }
+
+  for (const rel of PAGES_SKIP_FILES) {
+    const target = path.join(outDir, rel);
+    if (!fs.existsSync(target)) continue;
+    bytes += fs.lstatSync(target).size;
+    fs.rmSync(target, { force: true });
+    files.push(rel);
+  }
+
+  return { dirs, files, bytes };
+}
+
 function verify({ store }) {
   if (!fs.existsSync(OUT_DIR)) {
     console.error("[store-bundle] no out/ directory -- run next build first");
@@ -421,6 +504,17 @@ function postbuild() {
     console.log(
       `[store-bundle] web build: copied ${docsCopied.length} doc page(s) into out/docs/ (amoji-public-serve/ → ../)`
     );
+    // Pages file sync is the delivery bottleneck (see PAGES_SKIP_DIRS above).
+    // Strip only bytes no runtime path can request, then say the real numbers so
+    // the next agent can compare against the deploy log.
+    const dead = stripPagesDeadWeight(OUT_DIR);
+    if (dead.dirs.length > 0 || dead.files.length > 0) {
+      console.log(
+        `[store-bundle] web build: dropped ${(dead.bytes / (1024 * 1024)).toFixed(1)} MB of ` +
+          `unreachable bytes from the Pages tree — dirs [${dead.dirs.join(", ")}] ` +
+          `files [${dead.files.join(", ")}]`
+      );
+    }
     const assetCheck = verifyOwnerResourcesPagesAssets(OUT_DIR);
     if (!assetCheck.ok) {
       console.error("[store-bundle] owner-resources Pages assets failed:");

@@ -1765,7 +1765,7 @@
 //   measurement shows no truncation (`finish_reason: stop`, 0 reasoning
 //   chars). TTS first byte measured 97–330 ms, so the remaining seconds are
 //   the free queue, not the voice path.
-export const APP_REVISION = 'r2026-12-09.401';
+export const APP_REVISION = 'r2026-12-09.402';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
