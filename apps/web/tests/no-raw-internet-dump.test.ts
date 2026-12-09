@@ -1,13 +1,16 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  clearNewsTold,
   gatherLiveContext,
   hasNewsPromoBadge,
   isLiveFactsOnlyTurn,
+  newsReplyNamesStory,
   planTools,
   preferLiveReply,
   sayRecent,
   scrubNewsTitleForSpeech,
+  selectNewsLead,
   type Headline,
 } from '../lib/live-tools';
 import {
@@ -229,6 +232,101 @@ describe('Rule 2 — summariser failure produces a notice, not source text', () 
     expect(line).toContain('奇趣天地');
     // A summary speaks the story, not the raw headline string.
     expect(line).not.toBe(story.title);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Owner 2026-12-09, verbatim:
+//
+//   He asked:  「今日有咩新聞呀」
+//   She said:  「我搵到今日嘅新聞 / 但係而家整理唔到摘要 / 我唔照讀喇」
+//
+// That line (`newsSummaryFailedLine`) is printed when the fetch SUCCEEDED and
+// the model's summary was missing or rejected. One of the rejections was this
+// gate: a reply had to repeat the headline's distinctive word or its first four
+// CJK characters, so a correct Cantonese summary was discarded for its wording.
+// The two examples below are real Hong Kong headlines; both were rejected
+// before this change and are spoken now.
+// ─────────────────────────────────────────────────────────────────────────────
+describe('news gate — a correct summary is not thrown away for its wording', () => {
+  const failed = newsSummaryFailedLine('yue');
+  const nasaSpoken = '今日12月9號有條新聞：美國 NASA 南希·格雷斯·羅曼太空望遠鏡首批圖像曝光。呢單新聞由BBC報道。';
+  const nasaWorld = 'Light news (HK): “美國 NASA 南希·格雷斯·羅曼太空望遠鏡首批圖像曝光” (BBC) '
+    + 'Summary: 美國太空總署公布新一代南希格雷斯羅曼太空望遠鏡拍攝的首批太空影像，讓人們得以一窺遙遠星系的嶄新面貌。 '
+    + 'Key details: (1) 美國太空總署公布首批太空影像。';
+
+  it('accepts the Chinese name of a Latin-acronym subject (NASA → 美國太空總署)', () => {
+    const own = '美國太空總署公布新一代南希格雷斯羅曼太空望遠鏡拍攝嘅首批太空影像，睇到好遠嘅星系。';
+    expect(preferLiveReply(own, nasaWorld, nasaSpoken, 'yue')).toBe(own);
+  });
+
+  it('accepts a headline whose first four characters no sentence repeats (宏福苑大火 → 宏福苑)', () => {
+    const world = 'Light news (HK): “宏福苑大火｜居民質疑消防設備失靈” (香港01) '
+      + 'Summary: 大埔宏福苑昨晚發生大火，消防到場灌救，多名居民疏散。';
+    const line = '今日12月9號有條新聞：宏福苑大火。呢單新聞由香港01報道。';
+    const own = '大埔宏福苑昨晚發生大火，消防員到場灌救，居民要疏散。';
+    expect(preferLiveReply(own, world, line, 'yue')).toBe(own);
+  });
+
+  it('still rejects a shrug, an empty reply, and a reply about another story', () => {
+    expect(preferLiveReply('我唔清楚呀。', nasaWorld, nasaSpoken, 'yue')).toBe(failed);
+    expect(preferLiveReply('', nasaWorld, nasaSpoken, 'yue')).toBe(failed);
+    expect(preferLiveReply('鍾鎮濤榮升中山明星業主，娛樂圈掀起中山置業潮。', nasaWorld, nasaSpoken, 'yue')).toBe(failed);
+  });
+
+  it('names the story on a shared run, never on headline furniture alone', () => {
+    const title = '宏福苑大火｜居民質疑消防設備失靈';
+    expect(newsReplyNamesStory(title, '宏福苑昨晚火警，居民要疏散。')).toBe(true);
+    // 「今日」「新聞」 alone are not the story — every headline shares them.
+    expect(newsReplyNamesStory(title, '今日新聞講咗一聲。')).toBe(false);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// A story with no usable body must not block the next one, and the walk must
+// end. The pick already prefers a story with a body; the ring makes each
+// candidate attempted at most once, so a pool of pageless rows terminates.
+// ─────────────────────────────────────────────────────────────────────────────
+describe('news selection — a pageless story falls through, and the walk stops', () => {
+  const now = Date.parse('2026-12-05T04:00:00Z'); // Sat 5 Dec 2026, 12:00 Hong Kong
+  const kv = () => {
+    const m = new Map<string, string>();
+    return {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => { m.set(k, v); },
+      removeItem: (k: string) => { m.delete(k); },
+    };
+  };
+  beforeEach(() => clearNewsTold());
+
+  it('prefers the next story when the first candidate has no body', () => {
+    const storage = kv();
+    const picked = selectNewsLead([
+      { title: '海濱長廊延伸段今日開放', source: 'RTHK', publishedAt: now - 3_600_000 },
+      {
+        title: '大埔單車徑新路段今日啟用',
+        source: 'RTHK',
+        publishedAt: now - 3_600_000,
+        summary: '康文署表示，新路段今日正式開放，全長兩公里，沿途設有座椅及飲水機，方便市民使用。',
+      },
+    ], storage, now);
+    expect(picked?.title).toBe('大埔單車徑新路段今日啟用');
+  });
+
+  it('walks each pageless candidate once, then gives up instead of looping', () => {
+    const storage = kv();
+    const pageless = [
+      { title: '海濱長廊延伸段今日開放', source: 'RTHK', publishedAt: now - 3_600_000 },
+      { title: '大埔單車徑新路段今日啟用', source: 'RTHK', publishedAt: now - 3_600_000 },
+      { title: '圖書館延長周末開放時間', source: 'RTHK', publishedAt: now - 3_600_000 },
+    ];
+    const seen = [
+      selectNewsLead(pageless, storage, now)?.title,
+      selectNewsLead(pageless, storage, now)?.title,
+      selectNewsLead(pageless, storage, now)?.title,
+    ];
+    expect(new Set(seen).size).toBe(3);
+    expect(selectNewsLead(pageless, storage, now)).toBeUndefined();
   });
 });
 

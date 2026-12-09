@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
+  NEWS_SUMMARY_RETRY_MIN_MS,
   TURN_BUDGET_MS,
   clientChat,
+  isLostNewsSummary,
   localFallbackReply,
   resetRacerCooldowns,
+  retryLostNewsSummary,
+  type ClientChatResult,
 } from '../lib/client-chat';
 import {
   brainFailureLine,
@@ -20,6 +25,8 @@ import {
   type Place,
 } from '../lib/live-tools';
 import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine } from '../lib/web-summary';
+
+const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Owner 2026-12-08, verbatim: "Seems the LLM super dumb and super slow too"
@@ -200,5 +207,62 @@ describe('Bug 2 — news is her summary, never the scraped page', () => {
     // The summary is not the raw headline string either.
     expect(miss).not.toContain('【');
     expect(live.spoken).not.toBe(OWNER_TITLE);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Owner 2026-12-09, verbatim: asked 「今日有咩新聞呀」, she answered
+// 「我搵到今日嘅新聞 / 但係而家整理唔到摘要 / 我唔照讀喇」.
+//
+// The story was already fetched; only the model's summary was missing (an
+// empty 200 / a 429 on the free lane is enough). One lost model reply must not
+// throw away today's story: a news turn gets ONE more attempt, bounded, and
+// only while the turn's time budget can still afford it.
+// ─────────────────────────────────────────────────────────────────────────────
+describe('news — one upstream hiccup does not swallow today’s story', () => {
+  const failedLine = newsSummaryFailedLine('yue');
+  const summary = '美國太空總署公布新一代太空望遠鏡拍攝嘅首批太空影像，睇到好遠嘅星系。';
+  const result = (reply: string): ClientChatResult => ({ reply, emotionHints: {} });
+
+  it('re-asks once, and the second answer is spoken', async () => {
+    let calls = 0;
+    const out = await retryLostNewsSummary(result(failedLine), async () => {
+      calls += 1;
+      return result(summary);
+    }, 'yue');
+    expect(calls).toBe(1);
+    expect(out.reply).toBe(summary);
+  });
+
+  it('stops after that one retry — a second failure keeps the honest line', async () => {
+    let calls = 0;
+    const out = await retryLostNewsSummary(result(failedLine), async () => {
+      calls += 1;
+      return result(failedLine);
+    }, 'yue');
+    expect(calls).toBe(1);
+    expect(out.reply).toBe(failedLine);
+    expect(isLostNewsSummary(out.reply, 'yue')).toBe(true);
+  });
+
+  it('keeps the honest line when the retry throws, and never re-asks a real summary', async () => {
+    const thrown = await retryLostNewsSummary(result(failedLine), async () => { throw new Error('429'); }, 'yue');
+    expect(thrown.reply).toBe(failedLine);
+    let calls = 0;
+    const good = await retryLostNewsSummary(result(summary), async () => {
+      calls += 1;
+      return result(summary);
+    }, 'yue');
+    expect(calls).toBe(0);
+    expect(good.reply).toBe(summary);
+  });
+
+  it('the retry is wired into the live turn, and is budget-guarded', () => {
+    const src = read('../lib/client-chat.ts');
+    expect(src).toContain('retryLostNewsSummary(out');
+    expect(src).toContain('NEWS_SUMMARY_RETRY_MIN_MS');
+    // A retry may never stretch the one-turn ceiling the owner was promised.
+    expect(NEWS_SUMMARY_RETRY_MIN_MS).toBeGreaterThan(0);
+    expect(NEWS_SUMMARY_RETRY_MIN_MS).toBeLessThan(TURN_BUDGET_MS);
   });
 });
