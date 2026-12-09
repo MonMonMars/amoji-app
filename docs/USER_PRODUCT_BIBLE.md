@@ -660,6 +660,40 @@ differently on Tuesday than on Monday is not an explanation of a deterministic f
 - Do not present "PC works" as a control that clears the code. It is the half of the report that
   says the failure is conditional on the platform's audio model, and it stays our code (rule 19).
 
+### 33. Nothing she says is ever a reply to something he did not say (2026-12-09)
+
+> 「I say testing testing 1234. Here are the result.」
+
+He made **one** utterance. The app produced and answered eight:
+
+```
+DOMASTIC 1234
+请不吝点赞 订阅 转发 打赏支持明镜与点点栏目
+中文字幕 李宗盛
+字幕志愿者 杨茜茜
+Fantastic
+字幕志愿者 李宗盛
+中文字幕志愿者 李宗盛
+KANON BLAZER
+```
+
+Every one of those was Whisper inventing a sentence out of near-silence — the `订阅` / `字幕志愿者` /
+`中文字幕` family is its learned imitation of YouTube subtitle credits. She then answered each as
+though he had asked about 李宗盛 and 杨茜茜.
+
+**The rule.** A transcript becomes a turn only when **local** evidence says a person spoke. A remote
+model's confidence that it heard words is not evidence that anyone was there. If the captured
+segment had no voiced frame, its text is discarded — regardless of how plausible it reads, and
+whatever language it claims to be in.
+
+- Known silence artifacts are refused explicitly, as a maintained set, matched on the whole
+  utterance. A real sentence that happens to contain 「訂閱」 is speech and must survive.
+- Degenerate repetition is not a turn: `订阅 订阅 订阅 订阅`, the same string three times in a row.
+- The correct response to unconfirmed audio is **silence**. Answering nothing is a success; answering
+  a ghost is a failure he cannot distinguish from the product being broken.
+- This is the standing obligation of any change that captures more audio: the gate that refuses
+  invented speech ships with it, in the same release, never afterwards (see M-13).
+
 ---
 
 ## Done (on `main` — verify on Pages)
