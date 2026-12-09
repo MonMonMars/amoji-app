@@ -25,18 +25,23 @@ import { describe, expect, it } from 'vitest';
 import {
   createWaitingPhase,
   decideWaitingMove,
+  WAITING_BANKS,
   WAITING_FIRST_LINE_MS,
   WAITING_LOCALES,
   WAITING_MAX_LINES,
   WAITING_SECOND_LINE_MS,
   WAITING_STAGES,
   waitingLineFor,
+  type WaitingAction,
   type WaitingPhaseDeps,
   type WaitingSpeakContext,
 } from '../lib/waiting-phase';
 import { loadingFillerKind } from '../lib/voice-clips';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+/** Read once: the two files the adapter must stay wired into. */
+const voiceSrc = fs.readFileSync(path.join(ROOT, 'lib/voice.ts'), 'utf8');
+const panelSrc = fs.readFileSync(path.join(ROOT, 'components/ChatPanel.tsx'), 'utf8');
 
 describe('waiting phase — pure policy', () => {
   const base = {
@@ -409,8 +414,8 @@ describe('waiting phase — one speaker, answer wins', () => {
 });
 
 describe('waiting phase — wiring stays on the one serial queue', () => {
-  const voice = fs.readFileSync(path.join(ROOT, 'lib/voice.ts'), 'utf8');
-  const panel = fs.readFileSync(path.join(ROOT, 'components/ChatPanel.tsx'), 'utf8');
+  const voice = voiceSrc;
+  const panel = panelSrc;
 
   it('there is one speech queue, and waiting lines go through it', () => {
     // A second channel is how the old phase overlapped. There is exactly one.
@@ -430,7 +435,9 @@ describe('waiting phase — wiring stays on the one serial queue', () => {
   });
 
   it('the answer path and the turn end both stop the phase', () => {
-    expect(panel).toContain('startWaitingPhase({ lang, characterId })');
+    // The call site gained `action` (search vs think); the pin is that the
+    // phase still starts with this turn's language, character and bank.
+    expect(panel).toMatch(/startWaitingPhase\(\{[\s\S]{0,120}?lang,[\s\S]{0,60}?characterId,[\s\S]{0,80}?action:/);
     const partial = panel.slice(panel.indexOf('onPartial: (partial) =>'), panel.indexOf('setStreamDraft(clean'));
     expect(partial).toContain("endWaitingPhase('answer')");
     expect(panel).toContain("endWaitingPhase('turn-end')");
@@ -451,5 +458,115 @@ describe('waiting phase — wiring stays on the one serial queue', () => {
     expect(stop).toContain('waitingPhaseController?.cancel()');
     const audition = voice.slice(voice.indexOf('export function stopSpeakingForCardAudition'), voice.indexOf('export function speakThinkingFiller'));
     expect(audition).toContain('waitingPhaseController?.cancel()');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Two banks: the words must name the action she is actually taking.
+//
+// Owner 2026-12-09 gave four example lines and every one is search-flavoured
+// (「I am searching for the internet」 …), because the long waits are a web
+// lookup plus the model turn. A fetching turn that says 「等我度下先」 is
+// describing the wrong action (Bible rule 34).
+// ---------------------------------------------------------------------------
+describe('waiting phase — search and think banks', () => {
+  const ACTIONS: readonly WaitingAction[] = ['search', 'think'];
+
+  function flatBank(action: WaitingAction, locale: string): string[] {
+    return WAITING_BANKS[action][locale as 'en' | 'yue' | 'zh' | 'ja']
+      .flat()
+      .map((line) => line.trim());
+  }
+
+  it('every bank has at least one line for every locale, and none is empty', () => {
+    for (const action of ACTIONS) {
+      for (const locale of WAITING_LOCALES) {
+        const lines = flatBank(action, locale);
+        expect(lines.length, `${action}/${locale}`).toBeGreaterThan(0);
+        for (const line of lines) {
+          expect(line.length, `${action}/${locale}`).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it('has no duplicate line inside one bank (across its stages)', () => {
+    for (const action of ACTIONS) {
+      for (const locale of WAITING_LOCALES) {
+        const lines = flatBank(action, locale);
+        expect(new Set(lines).size, `${action}/${locale}`).toBe(lines.length);
+      }
+    }
+  });
+
+  it('the two banks are distinct — no locale reuses a line across them', () => {
+    for (const locale of WAITING_LOCALES) {
+      const search = new Set(flatBank('search', locale));
+      const think = flatBank('think', locale);
+      for (const line of think) {
+        expect(search.has(line), `${locale}: "${line}" is in both banks`).toBe(false);
+      }
+    }
+  });
+
+  it('the Cantonese search bank never reuses a thinking line', () => {
+    // Pinned by assertion, not by trusting the wording: the two failures this
+    // catches are (a) the search bank left as the thinking bank, (b) a copy
+    // edit that duplicates one line into both.
+    const search = new Set(flatBank('search', 'yue'));
+    const think = flatBank('think', 'yue');
+    expect(search.size).toBeGreaterThan(0);
+    for (const line of think) expect(search.has(line)).toBe(false);
+    // And the search bank must actually be about looking something up.
+    expect([...search].some((line) => /上網|查|搵|網上/.test(line))).toBe(true);
+  });
+
+  it('the chosen bank is the one that speaks', () => {
+    const base = {
+      answerReady: false,
+      floorHeld: false,
+      linesSpoken: 0,
+      lineSpeaking: false,
+      requestSeq: 0,
+      locale: 'yue',
+      elapsedMs: WAITING_FIRST_LINE_MS,
+    };
+    const search = decideWaitingMove({ ...base, action: 'search' });
+    const think = decideWaitingMove({ ...base, action: 'think' });
+    const fallback = decideWaitingMove(base);
+    expect(search.action).toBe('speak');
+    expect(think.action).toBe('speak');
+    if (search.action !== 'speak' || think.action !== 'speak' || fallback.action !== 'speak') {
+      throw new Error('expected both banks to speak');
+    }
+    expect(flatBank('search', 'yue')).toContain(search.text);
+    expect(flatBank('think', 'yue')).toContain(think.text);
+    // No `action` means think — never "let me look this up" by default.
+    expect(fallback.text).toBe(think.text);
+    expect(waitingLineFor('yue', 0, 0, 'search')).toBe(search.text);
+    expect(waitingLineFor('yue', 0, 0)).toBe(think.text);
+  });
+
+  it('no line in either bank is the silenced old loading cue', () => {
+    for (const action of ACTIONS) {
+      for (const locale of WAITING_LOCALES) {
+        for (const line of flatBank(action, locale)) {
+          expect(loadingFillerKind(line), `${action}/${locale}: ${line}`).toBeNull();
+        }
+      }
+    }
+  });
+
+  it('a fetching turn picks the search bank; generation picks think', () => {
+    const panel = panelSrc;
+    expect(panel).toMatch(/planTools\(text, priorUser\)/);
+    expect(panel).toMatch(/action:\s*waitPlan\.searchQuery \|\| waitPlan\.news \? 'search' : 'think'/);
+    // The words and the work come from the same pure plan.
+    const planAt = panel.indexOf('const waitPlan = planTools(text, priorUser)');
+    const startAt = panel.indexOf('startWaitingPhase({');
+    const livePlanAt = panel.indexOf('let livePlan = planTools(text, priorUser)');
+    expect(planAt).toBeGreaterThan(0);
+    expect(planAt).toBeLessThan(startAt);
+    expect(startAt).toBeLessThan(livePlanAt);
   });
 });

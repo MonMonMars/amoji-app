@@ -2411,7 +2411,19 @@ export default function ChatPanel({
     // New waiting phase (2026-12-09): if the reply takes a while, she may say
     // one short "one moment" line — never the old 「um…」 cue. A short wait is
     // silence, and the real reply cuts it the instant it starts streaming.
-    startWaitingPhase({ lang, characterId });
+    //
+    // The bank must name the RIGHT action: the owner's own examples are all
+    // search-flavoured because the long waits are a web lookup plus the model.
+    // A fetching turn says "let me look that up"; only pure generation says
+    // "let me think". `planTools` is the same pure plan that decides the
+    // fetch below, so the words and the work cannot disagree.
+    const priorUser = [...history].reverse().find((m) => m.role === 'user')?.content;
+    const waitPlan = planTools(text, priorUser);
+    startWaitingPhase({
+      lang,
+      characterId,
+      action: waitPlan.searchQuery || waitPlan.news ? 'search' : 'think',
+    });
     pushAutoIdle('', undefined, true);
     // One reply = one voice (owner 2026-11-26: "it switch to different sound in
     // one talk. first normally is the default voice, second is the new voice").
@@ -2477,7 +2489,6 @@ export default function ChatPanel({
       answered = true;
       return false;
     };
-    const priorUser = [...history].reverse().find((m) => m.role === 'user')?.content;
     let livePlan = planTools(text, priorUser);
     try {
       const live = await clientLiveContext(text, lang, priorUser);

@@ -38,6 +38,10 @@
 //    speaking is cut. Bible rules 30 and 31 stay intact.
 // 7. IT NEVER INVENTS CONTENT. Every line stalls ("let me look"); none carries
 //    a result, a summary or a fact. Stalling is not lying.
+// 8. IT NAMES THE RIGHT ACTION. Two banks, chosen by the caller: `search` when
+//    the turn actually fetches a page, `think` when it is pure generation. The
+//    default is `think`, because "let me think" while generating is honest and
+//    "let me look this up" when she is not is not (Bible rule 34).
 //
 // The lines are deliberately NOT the old 「um……」 stubs and must never match
 // `loadingFillerKind()` — that gate silences the old wait cue in `voice.ts`,
@@ -49,14 +53,51 @@ export type WaitingLocale = 'en' | 'yue' | 'zh' | 'ja';
 export const WAITING_LOCALES: readonly WaitingLocale[] = ['en', 'yue', 'zh', 'ja'];
 
 /**
- * Ordered stages, each with variants. Index in the outer array = how many
- * waiting lines have already been spoken for this request. The first stage is
- * a light "let me look"; the second admits that it is still going. Nothing
- * past the last stage exists, which is what bounds a request.
+ * WHAT she is doing, not just that she is waiting.
+ *
+ * Owner 2026-12-09 gave four example lines and every one is search-flavoured
+ * (「I am searching for the internet」 / 「let me search the web」 / 「let me go
+ * and check it out」 / 「let me check」), because the long waits are a web
+ * lookup plus the model turn. Saying 「等我度下先」 ("let me think a bit") while
+ * she is fetching a page describes the wrong action — Bible rule 34 is about
+ * never misdescribing what she is actually doing. So the bank is chosen by the
+ * caller: `search` when this turn fetches something, `think` when it is pure
+ * generation.
  */
-export const WAITING_STAGES: Readonly<
-  Record<WaitingLocale, readonly (readonly string[])[]>
-> = {
+export type WaitingAction = 'search' | 'think';
+
+type WaitingBank = Readonly<Record<WaitingLocale, readonly (readonly string[])[]>>;
+
+const SEARCH_BANK: WaitingBank = {
+  // Spoken Cantonese, not translated English. 「搵」 / 「查」 / 「睇下網上」 are
+  // how someone actually says "I'll look it up"; 「搜尋」 would read written.
+  yue: [
+    ['等我搵下網上嘅資料。', '好，我去查一查。', '我去搜一搜先。'],
+    ['仲搵緊，等多我一陣。', '未搵完，等多我一陣。', '搵緊喇，等多我一陣。'],
+  ],
+  zh: [
+    ['我在网上找一下。', '好，我去搜一搜。', '我去看看网上的资料。'],
+    ['还在查，再等我一会儿。', '还没查完，再等我一下。', '正在查，再等我一会儿。'],
+  ],
+  ja: [
+    ['ネットで探してみるね。', 'ちょっと検索してみるね。', 'ネットで見てくるね。'],
+    [
+      'まだ探してる、もうちょっと待ってね。',
+      'まだ終わってない、少しだけ待ってね。',
+      '今探してる、もうちょっと待ってね。',
+    ],
+  ],
+  en: [
+    ['One moment, I will look this up.', 'Okay, I will check the web for this.', 'I will go and look it up — one moment.'],
+    [
+      'Still searching — give me a moment.',
+      'Not done yet, one more moment.',
+      'Looking it up, just a moment.',
+    ],
+  ],
+};
+
+const THINK_BANK: WaitingBank = {
   // Cantonese first: these are spoken lines, so they are written as speech,
   // not translated from the English. 「度下」 is the everyday word for
   // "think it over"; 「諗下」 is deliberately avoided because the old loading
@@ -78,14 +119,34 @@ export const WAITING_STAGES: Readonly<
     ],
   ],
   en: [
-    ['One moment, let me look at this.', 'Okay, let me check.', 'Let me sort this out — one moment.'],
+    ['One moment, let me work this out.', 'Okay, give me a second.', 'Let me gather my thoughts — one moment.'],
     [
-      'Still on it — give me a moment.',
+      'Still thinking — give me a moment.',
       'Almost there, one more moment.',
       'Just a little longer, I am nearly done.',
     ],
   ],
 };
+
+/**
+ * The two banks, each an ordered list of stages with variants. Index in the
+ * outer array = how many waiting lines have already been spoken for this
+ * request. The first stage is a light "one moment"; the second admits that it
+ * is still going. Nothing past the last stage exists, which bounds a request.
+ */
+export const WAITING_BANKS: Readonly<Record<WaitingAction, WaitingBank>> = {
+  search: SEARCH_BANK,
+  think: THINK_BANK,
+};
+
+/**
+ * The thinking bank. Kept exported under its old name because the default
+ * (caller cannot tell what the turn is doing) is `think` — see the header:
+ * "let me think" while generating is honest, "let me look this up" when she is
+ * not is not.
+ */
+export const WAITING_STAGES = THINK_BANK;
+
 
 /**
  * Silence under this. A filler behind a 700 ms wait is worse than silence,
@@ -102,18 +163,29 @@ export const WAITING_SECOND_LINE_MS = 8_000;
 /** How often the runner re-evaluates; it is not a speech interval. */
 export const WAITING_POLL_MS = 250;
 
-/** Smallest stage count across locales: a request can never exceed this. */
+/** Smallest stage count across locales and banks: a request can never exceed this. */
 export const WAITING_MAX_LINES = Math.min(
-  ...WAITING_LOCALES.map((locale) => WAITING_STAGES[locale].length),
+  ...(['search', 'think'] as const).flatMap((action) =>
+    WAITING_LOCALES.map((locale) => WAITING_BANKS[action][locale].length),
+  ),
 );
 
 export function waitingLocale(lang: string): WaitingLocale {
   return lang === 'yue' || lang === 'zh' || lang === 'ja' ? lang : 'en';
 }
 
-/** The line for one stage, rotated by request so two turns do not repeat it. */
-export function waitingLineFor(locale: string, stage: number, requestSeq: number): string {
-  const stages = WAITING_STAGES[waitingLocale(locale)];
+/**
+ * The line for one stage, rotated by request so two turns do not repeat it.
+ * `action` defaults to `think` — see `WaitingAction`: the honest default when
+ * the caller cannot tell whether this turn fetches anything.
+ */
+export function waitingLineFor(
+  locale: string,
+  stage: number,
+  requestSeq: number,
+  action: WaitingAction = 'think',
+): string {
+  const stages = WAITING_BANKS[action][waitingLocale(locale)];
   const variants = stages[Math.max(0, Math.floor(stage))];
   if (!variants || variants.length === 0) return '';
   const seq = Number.isFinite(requestSeq) ? Math.abs(Math.floor(requestSeq)) : 0;
@@ -146,6 +218,12 @@ export interface WaitingObservation {
   /** Stable per-request number; rotates which variant is chosen. */
   requestSeq: number;
   locale: string;
+  /**
+   * What this turn is doing. Optional so every existing caller and test keeps
+   * working; the default is `think`, the honest stall when the caller cannot
+   * tell whether a page is being fetched.
+   */
+  action?: WaitingAction;
 }
 
 /**
@@ -156,7 +234,8 @@ export function decideWaitingMove(obs: WaitingObservation): WaitingMove {
   if (obs.answerReady) return { action: 'stop', reason: 'answer-ready' };
   if (obs.floorHeld) return { action: 'stop', reason: 'floor-held' };
 
-  const stageCount = WAITING_STAGES[waitingLocale(obs.locale)].length;
+  const action: WaitingAction = obs.action ?? 'think';
+  const stageCount = WAITING_BANKS[action][waitingLocale(obs.locale)].length;
   const spoken = Number.isFinite(obs.linesSpoken)
     ? Math.max(0, Math.floor(obs.linesSpoken))
     : 0;
@@ -174,7 +253,7 @@ export function decideWaitingMove(obs: WaitingObservation): WaitingMove {
     return { action: 'none', reason: spoken === 0 ? 'early' : 'between' };
   }
 
-  const text = waitingLineFor(obs.locale, spoken, obs.requestSeq);
+  const text = waitingLineFor(obs.locale, spoken, obs.requestSeq, action);
   if (!text) return { action: 'none', reason: 'between' };
   return { action: 'speak', stage: spoken, text };
 }
@@ -210,6 +289,8 @@ export interface WaitingStartOptions {
   characterId: string;
   /** Defaults to this controller's own start counter. */
   requestSeq?: number;
+  /** `search` when this turn fetches a page; defaults to `think`. */
+  action?: WaitingAction;
 }
 
 export type WaitingExternalStop = 'answer' | 'turn-end' | 'interrupt';
@@ -229,6 +310,7 @@ interface WaitingSession {
   locale: string;
   characterId: string;
   requestSeq: number;
+  action: WaitingAction;
   startedAt: number;
   linesSpoken: number;
   lineSpeaking: boolean;
@@ -277,6 +359,7 @@ export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseControll
       lineSpeaking: session.lineSpeaking,
       requestSeq: session.requestSeq,
       locale: session.locale,
+      action: session.action,
     });
 
     if (move.action === 'stop') {
@@ -327,6 +410,7 @@ export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseControll
           typeof opts.requestSeq === 'number' && Number.isFinite(opts.requestSeq)
             ? Math.floor(opts.requestSeq)
             : requestSeq,
+        action: opts.action ?? 'think',
         startedAt: deps.now(),
         linesSpoken: 0,
         lineSpeaking: false,

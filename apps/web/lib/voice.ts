@@ -144,6 +144,7 @@ import {
   type WaitingPhaseController,
   type WaitingSpeakContext,
   type WaitingExternalStop,
+  type WaitingAction,
 } from './waiting-phase';
 import { primeAudioUnlockInGesture } from './audio-unlock';
 import { runEarlyAudioPreload } from './early-audio-preload';
@@ -1785,9 +1786,21 @@ function waitingPhase(): WaitingPhaseController {
  * Begin the waiting phase for one turn. Safe to call for every turn: a short
  * wait is silence, and starting a new one retires the previous session.
  */
-export function startWaitingPhase(opts: { lang: Lang; characterId: string }): void {
+export function startWaitingPhase(opts: {
+  lang: Lang;
+  characterId: string;
+  /**
+   * `search` when this turn fetches something (web/learn lookup, news feed);
+   * omitted or `think` for pure generation. See lib/waiting-phase.ts.
+   */
+  action?: WaitingAction;
+}): void {
   if (!chatSpeechGateOpen() || !voiceOutputAllowed()) return;
-  waitingPhase().start({ locale: opts.lang, characterId: opts.characterId });
+  waitingPhase().start({
+    locale: opts.lang,
+    characterId: opts.characterId,
+    action: opts.action ?? 'think',
+  });
 }
 
 /**
