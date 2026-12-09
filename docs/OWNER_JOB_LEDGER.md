@@ -4452,6 +4452,22 @@ This table is a regenerated index, not the record. The numbered rows below are p
   replaces the *pending* run so the last push still wins, and
   `tests/pages-artifact.test.ts` asserts `false` and the absence of `true`.
 
+- **Closed (2026-12-09, 15:53 UTC) — the queue drained and landed.** After
+  #764 (`f5aebc2c`, three 10-minute windows) and #765 (`f15d74ec`,
+  `cancel-in-progress: false`), the two runs that were queued behind each other
+  both deployed: run `48340021351` (`.406`) and run `48341376067`, both
+  `deploy success`. On `48341376067` the retry steps are listed as *skipped* —
+  the first attempt finished inside its window (deploy job 15:52:21 → 15:52:53,
+  **32 s**, artifact **706,893,391 bytes = 674.1 MB**), and the
+  "timeout … maximum" warning from #763's run is **gone** because the file no
+  longer asks for more than the action allows. Live
+  `https://monmonmars.github.io/amoji-app/revision.txt` reads
+  **`r2026-12-09.406`** (`Last-Modified: Wed, 09 Dec 2026 15:52:48 GMT`), which is
+  byte-equal to `origin/main`'s `public/revision.txt` at `f15d74ec`. So the
+  delivery lane is current with `main` for the first time tonight, and the two
+  mechanisms that lost the earlier deploys are both closed: a single 10-minute
+  window, and a newer push cancelling the deploy that was already syncing.
+
 ### J-085 — A new waiting phase: one queued stall line, cut the instant the answer arrives
 
 > 「since the loading now is very very long, I prefer add some loading phase, actually we have added loading phase long time ago, but the phase will overlap with the LLM, wo we have delete. please try to add back the loading phase, but will not overlap with all other phase. say the phase one by one and line up , on queue.」
