@@ -2,23 +2,24 @@
 
 **Generated:** 2026-12-08 HKT (Asia/Hong_Kong)  
 **Repo:** [MonMonMars/amoji-app](https://github.com/MonMonMars/amoji-app)  
-**Live:** [github.io/amoji-app](https://monmonmars.github.io/amoji-app/) · [`revision.txt`](https://monmonmars.github.io/amoji-app/revision.txt) **= r2026-12-08.390** (matches `main`)  
+**Live:** [github.io/amoji-app](https://monmonmars.github.io/amoji-app/) · [`revision.txt`](https://monmonmars.github.io/amoji-app/revision.txt) **= r2026-12-08.391** (matches `main`)  
 **Phone smoke:** [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) — the only place an item becomes **Done**  
 **Visual board:** [Pages](https://monmonmars.github.io/amoji-app/docs/project-status.html) · repo [`project-status.html`](./project-status.html) — hand-maintained HTML that still carries its 2026-11-17 counts; **this file is the truth**, the HTML is decorative  
 **Pixel pickers:** [Pages owner-resources](https://monmonmars.github.io/amoji-app/docs/owner-resources.html) (music · poke · **idle** · **stories** · **news** · **demo** tabs) · local: `cd docs && python3 -m http.server 8765`  
-**`main` tip:** **r2026-12-08.390** — the tip SHA moves with every docs merge; read it live with `git rev-parse --short origin/main`.  
+**`main` tip:** **r2026-12-08.391** — the tip SHA moves with every docs merge; read it live with `git rev-parse --short origin/main`.  
 **Landed 2026-12-01/02 — #649→#661, `.339`–`.352` (earlier train; still unverified):** music/song ghost hand-spin + body shake (#649) · owner's song/listen picks authoritative (#650) · all audio silenced on leaving chat or opening Settings (#651) · PC mouse-wheel card scrolling (#652) · closer startup framing (1.518 m) + star close-up (#653) · star screen with a quit that quits (#654) · Mandarin's two real female speakers (#655) · real Hipparcos sky, 1 627 stars, draggable, no dependency (#656) · rails honour the owner's idle pick + 7 distinct poke sounds (#657) · serial re-stamp (#658) · star screen no longer buries her close-up (#659) · sky licence verified BSD-3-Clause (#660) · smoke rows `ROW: star-gaze` + `ROW: startup-framing` (#661).
 **Landed 2026-12-08 — #730→#741, `.382`–`.390`:** one voice-session owner (#730, `.382`) · capture-strategy ladder (#732, `.383`) · background bed restored on unmute (#733, `.384`) · iOS audio session handed to capture before `getUserMedia` (#736, `.385`) · 50 jokes per language with a shuffled deck (#731, `.386`) · phone stage memory capped + context-loss recovery (#737, `.387`) · hero mic can no longer latch dead (#738, `.388`) · recorder must prove it is recording and always settle (#739, `.389`) · answer the question or say the model failed (#740, `.390`) · owner rules 17–26 recorded (#741, `.390`, docs only).
-**Owner rule — Merged ≠ Done:** every item above (the `.339`–`.352` train and the `.382`–`.390` round) is live and **none of it is device-verified**. Each one still needs a `ROW: … DEVICE: …` report from a real phone in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).
+**Landed 2026-12-09 — #745→#746, `.391`:** a self-contained iPhone mic diagnostic page at `/mic-check.html` (#745, also stripped from the store build) · the microphone rewritten as ONE explicit machine — `lib/mic-state.ts` + `lib/mic-session.ts`, ledger `J-075` — which removes the 1.5 s `SPEECH_PROBE_MS` cap on every chat turn (a turn is now `MIC_TURN_MS` 25 s, floor `MIC_MIN_TURN_MS` 3.4 s, and ends ~2.4 s after the owner stops speaking) and deletes the engine watchdog that reported a slow network as `watchdog:inactive` (#746, `.391`).
+**Owner rule — Merged ≠ Done:** every item above (the `.339`–`.352` train and the `.382`–`.391` round) is live and **none of it is device-verified**. Each one still needs a `ROW: … DEVICE: …` report from a real phone in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).
 **Handoff pack (2026-12-02, current):** `HANDOFF_2026-12-02/` in this folder — packed by a parallel agent; that pack carries the long detail, this board stays the short truth if the two ever disagree.  
 **Copy-pasteable handoff prompt:** [`HANDOFF_PROMPT.md`](./HANDOFF_PROMPT.md) — the stable entry point for a fresh agent; it points at the current pack and carries the serial. A byte-identical copy is bundled in the pack.  
 **Older packs (frozen history — pointer only, do not read as current):** [`HANDOFF_2026-11-21/`](./HANDOFF_2026-11-21/README.md) (r280 snapshot) · [`HANDOFF_2026-11-19/`](./HANDOFF_2026-11-19/README_HANDOFF.md) (r264–r265 snapshot)
 
 ## Waiting on Pixel (owner)
 
-**CI:** the **2026-12-08** round **landed** on `main` (**r2026-12-08.390**). Run `cd apps/web && npm run verify:live` — it must print **r2026-12-08.390**. All three stamps agree (verified 2026-12-08): `lib/revision.ts` `APP_REVISION` = `r2026-12-08.390`, `public/sw.js` `CACHE` = `amoji-r2026-12-08.390`, `public/revision.txt` = `r2026-12-08.390`; live `revision.txt` and live `sw.js` both read `r2026-12-08.390`. **No live gap.**
+**CI:** the **2026-12-09** round **landed** on `main` (**r2026-12-08.391**). Run `cd apps/web && npm run verify:live` — it must print **r2026-12-08.391**. All three stamps agree (verified 2026-12-09 13:36 HKT): `lib/revision.ts` `APP_REVISION` = `r2026-12-08.391`, `public/sw.js` `CACHE` = `amoji-r2026-12-08.391`, `public/revision.txt` = `r2026-12-08.391`; live `revision.txt` and live `sw.js` both read `r2026-12-08.391`. **No live gap.** (This paragraph said `.390` until 2026-12-09; that value is historical.)
 
-**Pixel（粵）:** **r2026-12-08.390** 已經 live。請喺 **第一屏 hard refresh**（見到 amber **Refresh** 就 tap）。今次最想試嘅四組，全部列喺 [`PHONE_SMOKE.md`](./PHONE_SMOKE.md)：**① mic 掣連按都要有反應，講完要有真 transcript（`ROW: J-071` / `J-072`）② 講個笑話／問問題要答返你，唔好再出「我喺度㗎」（`ROW: J-069` / `J-073`）③ 讀新聞唔好再讀「附優惠詳情」同 raw headline（`ROW: J-073`）④ iPhone Safari 換人／換衫之後人物唔好突然消失（`ROW: J-070`）**。舊五組仍然等答案：**① 開房距離近咗、個頭有冇被 cut 咗（`ROW: startup-framing`）② 睇星星畫面 — 側面大頭望上天、拖／pinch zoom、quit 返正常 chat 有冇還原 chrome（`ROW: star-gaze`）③ 音樂／唱歌 — 手腕有冇 360° 自轉、身同腳有冇震 ④ 右邊 7 個 poke 掣係咪 7 把唔同聲 ⑤ 國語女聲係咪兩個真唔同人（zh-CN / zh-TW，zh-HK 重複已刪）**。仲有：**C14 / C15 / C16 / C18 四隻 Mixamo idle 係「貼地」定「浮腳」？**
+**Pixel（粵）:** **r2026-12-08.391** 已經 live。請喺 **第一屏 hard refresh**（見到 amber **Refresh** 就 tap）。**最新 `.391` 一組係 mic 重寫（#746）加診斷頁（#745）— `ROW: R20`–`R23`：講一句足 5–10 秒唔好停，睇下係咪講完先收咪；失敗就照原文引個 detail（唔應該再係 `watchdog:inactive`）；仲唔得就開 `https://monmonmars.github.io/amoji-app/mic-check.html` 撳「開咪高峰」講足 6 秒，再撳「複製全部」貼返嚟 — 唔使 app login。** 上一輪 `.390` 最想試嘅四組，全部列喺 [`PHONE_SMOKE.md`](./PHONE_SMOKE.md)：**① mic 掣連按都要有反應，講完要有真 transcript（`ROW: J-071` / `J-072`）② 講個笑話／問問題要答返你，唔好再出「我喺度㗎」（`ROW: J-069` / `J-073`）③ 讀新聞唔好再讀「附優惠詳情」同 raw headline（`ROW: J-073`）④ iPhone Safari 換人／換衫之後人物唔好突然消失（`ROW: J-070`）**。舊五組仍然等答案：**① 開房距離近咗、個頭有冇被 cut 咗（`ROW: startup-framing`）② 睇星星畫面 — 側面大頭望上天、拖／pinch zoom、quit 返正常 chat 有冇還原 chrome（`ROW: star-gaze`）③ 音樂／唱歌 — 手腕有冇 360° 自轉、身同腳有冇震 ④ 右邊 7 個 poke 掣係咪 7 把唔同聲 ⑤ 國語女聲係咪兩個真唔同人（zh-CN / zh-TW，zh-HK 重複已刪）**。仲有：**C14 / C15 / C16 / C18 四隻 Mixamo idle 係「貼地」定「浮腳」？**
 
 > **Historical:** 2026-11-18/19 嘅 merge ladder（#528 → #543，r248–r266）同 r271–r290 train **已全部 landed**，唔需要再跟。舊 ladder 文件 [`AGENT_FINISH_PIXEL_HANDOFF_2026-11-18.md`](./AGENT_FINISH_PIXEL_HANDOFF_2026-11-18.md) 只作歷史參考。
 
@@ -27,10 +28,10 @@
 | Handoff state (current) | `HANDOFF_2026-12-02/` — packed 2026-12-02 by a parallel agent; see its `README_HANDOFF.md` |
 | Handoff state (frozen 2026-11-21) | [`HANDOFF_2026-11-21/STATE.md`](./HANDOFF_2026-11-21/STATE.md) — r280 snapshot |
 | Binding constraints | [`HANDOFF_2026-11-21/README.md`](./HANDOFF_2026-11-21/README.md) · [`PROVENANCE.md`](./HANDOFF_2026-11-21/PROVENANCE.md) |
-| **Next stamp** | Nothing above **`.390`** exists on `main` or live, so the next unused stamp is **`r2026-12-08.391`** — confirm against `lib/revision.ts` before stamping. The 2026-12-08 series runs through `.390`; serials are reserved on branches, so a PR title can disagree with the merge commit (e.g. #739's title says `.386`, its merge commit reads `.389`) — always trust the file at the merge commit. Bump `APP_REVISION` + `sw.js` `CACHE` + `revision.txt` together, never one of the three. |
+| **Next stamp** | Nothing above **`.391`** exists on `main` or live (`.391` landed 2026-12-09 with #745–#746), so the next unused stamp is **`r2026-12-08.392`** — confirm against `lib/revision.ts` before stamping. The 2026-12-08 series runs through `.391`; serials are reserved on branches, so a PR title can disagree with the merge commit (e.g. #739's title says `.386`, its merge commit reads `.389`) — always trust the file at the merge commit. Bump `APP_REVISION` + `sw.js` `CACHE` + `revision.txt` together, never one of the three. |
 | Merged train (historical) | r271 #553 · r272 #554 · r273 #543 · r274 #545 · r275 #548 · r276 #534 · r277 #535 · r278 #555 · r279 #530 · r280 #556 |
 
-**Gap vs live (.390):** `main` and live both read **`r2026-12-08.390`**, and live `sw.js` serves `amoji-r2026-12-08.390`. **No live gap.** The real remaining gap is not a revision mismatch: **no phone has verified anything** — the whole `.339`–`.390` stack is merged *and* live, and not one item is device-verified.
+**Gap vs live (.391):** `main` and live both read **`r2026-12-08.391`**, and live `sw.js` serves `amoji-r2026-12-08.391`. **No live gap.** The real remaining gap is not a revision mismatch: **no phone has verified anything** — the whole `.339`–`.391` stack is merged *and* live, and not one item is device-verified.
 
 ## r282 idle picker (merged — superseded, kept as history)
 
@@ -50,13 +51,13 @@ Owner ask: *"add small button beside the character in the chat room … select o
 
 | Bucket | Count |
 | --- | ---: |
-| **Merged to `main`** | 100+ stack · through **`r2026-12-08.390`** (the #731–#741 Dec 8 train plus everything under it) |
+| **Merged to `main`** | 100+ stack · through **`r2026-12-08.391`** (#745–#746 plus the #731–#741 Dec 8 train and everything under it) |
 | **Open PRs** | **1** — [#20](https://github.com/MonMonMars/amoji-app/pull/20) *Spike: optional CosyVoice TTS beside Edge*, a **draft, CONFLICTING spike that is NOT queued for merge** (open since 2026-10-17; Edge stays the default and Cosy is not bundled). Nothing else is open. |
 | **Outstanding** — agents (no PR yet) | Nothing queued. Do **not** start new product work until a phone row comes back from `docs/PHONE_SMOKE.md`. |
-| **Outstanding** — Pixel / human | **every `.339`–`.390` item is un-device-verified** · **R10–R13 not Done** · **r280 idle planted-vs-floating answer** · stale SW · [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) |
+| **Outstanding** — Pixel / human | **every `.339`–`.391` item is un-device-verified** · **R20–R23 + R16–R19 not reported** · **R10–R13 not Done** · **r280 idle planted-vs-floating answer** · stale SW · [`PHONE_SMOKE.md`](./PHONE_SMOKE.md) |
 | **Hold** | licensed music · Stripe · PH · Search Console · spike [#20](https://github.com/MonMonMars/amoji-app/pull/20) · NanoBanana / PSX / BreathCalm / head-body swap |
 
-**Honesty:** Merged ≠ owner Done. **Do not mark R10–R13 Done** — and do not call any `.339`–`.390` fix fixed — without an owner OK on live **r2026-12-08.390** after deploy and a SW hard-refresh.  
+**Honesty:** Merged ≠ owner Done. **Do not mark R10–R13 Done** — and do not call any `.339`–`.391` fix fixed — without an owner OK on live **r2026-12-08.391** after deploy and a SW hard-refresh.  
 **Pages:** hard-refresh service worker after each revision bump — stale SW still a phone blocker.
 
 ### Progress by category (% merged to `main`)
@@ -75,11 +76,11 @@ Owner ask: *"add small button beside the character in the chat room … select o
 
 ## Done (merged to `main`)
 
-Living tip through **#741** / **r2026-12-08.390**. Product bible: [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md).
+Living tip through **#746** / **r2026-12-08.391**. Product bible: [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md).
 
 ### Dec 1–2 train (#649–#661, `.339`→`.352`)
 
-The serial column is the value in `apps/web/public/revision.txt` **at that PR's merge commit** (`git show <mergeSha>:apps/web/public/revision.txt`); sorted by merge time it rises monotonically `.339` → `.352`. It **skips `.341`/`.342`/`.344`** — those numbers were reserved on branches and never reached `main`. Two bookkeeping artefacts are worth knowing: `lib/revision.ts` carries a `.341` changelog note for the song-picks work that #656 backfilled, and the Mandarin fix shipped at `.348` before #658 re-stamped it to `.349`. **For that train the last three rows read `.352`; the current live tip is `r2026-12-08.390` (see the Dec 8 table below).**
+The serial column is the value in `apps/web/public/revision.txt` **at that PR's merge commit** (`git show <mergeSha>:apps/web/public/revision.txt`); sorted by merge time it rises monotonically `.339` → `.352`. It **skips `.341`/`.342`/`.344`** — those numbers were reserved on branches and never reached `main`. Two bookkeeping artefacts are worth knowing: `lib/revision.ts` carries a `.341` changelog note for the song-picks work that #656 backfilled, and the Mandarin fix shipped at `.348` before #658 re-stamped it to `.349`. **For that train the last three rows read `.352`; the current live tip is `r2026-12-08.391` (the Dec 8 table below stops at `.390`).**
 
 | Serial | PR | Item | Notes |
 | --- | --- | --- | --- |
@@ -240,7 +241,7 @@ Dance LoopRepeat, card greet, poke 我鍾意信 skip, news long read, unified ow
 
 ## Outstanding (actionable)
 
-**The one rule:** merged is not done until `docs/PHONE_SMOKE.md` rows come back from a real phone. The `.339`–`.352` and `.382`–`.390` rounds are merged **and** live at `r2026-12-08.390`; **not one of those items is device-verified.** Do not re-implement them, and do not describe them as fixed.
+**The one rule:** merged is not done until `docs/PHONE_SMOKE.md` rows come back from a real phone. The `.339`–`.352` and `.382`–`.391` rounds are merged **and** live at `r2026-12-08.391`; **not one of those items is device-verified.** Do not re-implement them, and do not describe them as fixed.
 
 ### Unverified visuals — name them exactly (phone rows)
 
@@ -263,13 +264,13 @@ Still open from earlier trains: **C14 / C15 / C16 / C18 planted-vs-floating** (r
 3. **Known flaky test — not a product bug:** `ambient-no-hum` fails intermittently **on this Windows box** (inherited from #651's noise-bed rewrite). Re-run it alone to confirm; do **not** chase it as a regression and do **not** weaken the test to make CI green.
 4. **Picker ship-set** — `node scripts/import-owner-picker-selection.mjs` after a notes export (see `OWNER_RESOURCE_LIBRARY.md`).
 5. **Duet path** — align with the library performance gate ([`SING_DANCE_PIPELINE.md`](./SING_DANCE_PIPELINE.md)).
-6. **Stale SW** — hard-refresh until `revision.txt` shows **r2026-12-08.390**.
+6. **Stale SW** — hard-refresh until `revision.txt` shows **r2026-12-08.391**.
 
 Do **not:** re-merge closed #497–#511 / #515 work; bump `APP_REVISION` on a docs-only PR; or mark R10–R13 Done without the owner.
 
 ### Phone / human (not agent Done)
 
-1. **Stale SW** — hard-refresh until live `revision.txt` is **r2026-12-08.390** (tap the amber **Refresh** chip on the first screen, not mid-chat).
+1. **Stale SW** — hard-refresh until live `revision.txt` is **r2026-12-08.391** (tap the amber **Refresh** chip on the first screen, not mid-chat).
 2. **The five un-verified `.339`–`.352` rows above** — startup framing · star-gaze · 7 poke sounds · Mandarin split · song motion — **plus the four `.385`–`.390` rows** (jokes · iPhone mic · chat answer/news · phone stage memory).
 3. **Idle planted vs floating (r280)** — C14/C15/C16/C18; R11 not Done until the phone says planted.
 4. **R10 voice / R11 idle / R12 lighting / R13 poke** — **not Done**.
@@ -287,7 +288,7 @@ Unchanged — licensed music, Stripe live, PH, Search Console, modular GLBs, and
 
 | Document | Path | Status |
 | --- | --- | --- |
-| **This status board** | `docs/PROJECT_STATUS.md` | **Refreshed 2026-12-08 HKT** · live **r2026-12-08.390** |
+| **This status board** | `docs/PROJECT_STATUS.md` | **Refreshed 2026-12-09 HKT** · live **r2026-12-08.391** |
 | Handoff pack (current) | `docs/HANDOFF_2026-12-02/` | Written 2026-12-02 by a parallel agent — the long detail; pointer-only from here |
 | Handoff state (frozen) | `docs/HANDOFF_2026-11-21/` | r280 snapshot — **banner-only pointer**; do not read as current |
 | Handoff (frozen 2026-11-19) | `docs/HANDOFF_2026-11-19/` | r264–r265 snapshot — **banner-only pointer**; body kept byte-identical as history |
