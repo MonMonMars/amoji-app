@@ -243,14 +243,52 @@ function distinctiveToken(title: string): string {
   return title.replace(/\s/g, '').slice(0, 4);
 }
 
-/** Does a model reply mention the fetched story at all? Accepts the lead
- *  subject or its first four CJK characters (「奇趣天地」 for
- *  「奇趣天地分店」) so a natural paraphrase is not called a miss. */
-function replyNamesHeadline(token: string, reply: string): boolean {
+/** CJK runs that every headline can share; a match on one is not identity. */
+const NEWS_GENERIC_CJK_RUN =
+  /^(?:今日|新聞|消息|最新|報道|图片|圖片|影片|網民|熱話|記者|港聞|頭條|全文|詳情|分析|專題|獨家)/u;
+
+/** Every run of 3+ CJK characters in `title` that also occurs in `reply`. */
+function sharedCjkRuns(title: string, reply: string): string[] {
+  const out = new Set<string>();
+  for (const segment of title.split(/[^\u3400-\u9fff]+/u)) {
+    for (let i = 0; i < segment.length; i++) {
+      for (let n = 3; i + n <= segment.length; n++) {
+        const run = segment.slice(i, i + n);
+        if (reply.includes(run)) out.add(run);
+      }
+    }
+  }
+  return [...out];
+}
+
+/**
+ * Does a model reply mention the fetched story at all?
+ *
+ * Owner 2026-12-09 (verbatim): asked 「今日有咩新聞呀」, she answered
+ * 「我搵到今日嘅新聞 / 但係而家整理唔到摘要 / 我唔照讀喇」. One way that line
+ * was printed is this check: it used to accept only the headline's distinctive
+ * word or its first four CJK characters, so a correct Cantonese summary that
+ * names the subject in other words was thrown away. Real examples that failed:
+ * a headline led by 「宏福苑大火」 answered with 「宏福苑昨晚發生大火」 (the
+ * first four characters are 「宏福苑大」, which a natural sentence never repeats),
+ * and a headline led by the acronym 「NASA」 answered with 「美國太空總署…」.
+ *
+ * A reply names the story when it shares ANY run of three or more CJK
+ * characters with the headline (excluding headline furniture such as 今日 /
+ * 新聞 / 報道), or it carries the Latin/digit token, or the first four CJK
+ * characters of that token. A shrug (「我唔清楚呀」) and a reply about a
+ * different story share no such run and are still rejected — the recitation
+ * guard and the today-only gate are unchanged, and the feed line is still
+ * never spoken as her answer.
+ */
+export function newsReplyNamesStory(title: string, reply: string, token = distinctiveToken(title)): boolean {
+  const r = String(reply ?? '');
+  if (!r.trim()) return false;
   if (!token) return true;
-  if (reply.toLowerCase().includes(token.toLowerCase())) return true;
+  if (r.toLowerCase().includes(token.toLowerCase())) return true;
   const cjk = token.match(/^[\u4e00-\u9fff]{4,}/u)?.[0];
-  return Boolean(cjk && reply.includes(cjk.slice(0, 4)));
+  if (cjk && r.includes(cjk.slice(0, 4))) return true;
+  return sharedCjkRuns(String(title ?? ''), r).some((run) => !NEWS_GENERIC_CJK_RUN.test(run));
 }
 
 /** Free models often shrug ("I don't have live weather") even when the facts
@@ -273,7 +311,7 @@ export function preferLiveReply(reply: string, world?: string, spoken?: string, 
   const venue = /(?:Places|Cafes|Parks|Outings)[^:\n]*:\s*[“"]([^”"]+)[”"]/.exec(facts);
   const dishTokens = worldHasRecipe(facts) ? recipeDishTokens(facts) : [];
   const tempOk = !temp || reply.includes(temp[1]!);
-  const newsOk = replyNamesHeadline(token, reply);
+  const newsOk = headline ? newsReplyNamesStory(headline[1]!, reply, token) : true;
   const venueOk = !venue?.[1] || reply.toLowerCase().includes(venue[1].toLowerCase());
   const dishOk = !dishTokens.length || dishTokens.some((w) => reply.includes(w));
   const recipeOk = !worldHasRecipe(facts)

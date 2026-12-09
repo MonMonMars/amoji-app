@@ -81,7 +81,7 @@ import { pickSong } from './songs';
 import { formatTaleForSpeech, talesForLength } from './classic-fairy-tales';
 import { spokenWorldClock } from './world-clock';
 import { BASE_SYSTEM, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
-import { brainBodyExtras, markBrainDead, pickBrain, type BrainSpec } from './brain';
+import { brainBodyExtras, isBrainDead, markBrainDead, pickBrain, type BrainSpec } from './brain';
 import { cleanForDisplay, scrubLiveFactsSpoken, stripLaughTokens } from './speak-text';
 import {
   brainFailureLine,
@@ -384,6 +384,11 @@ const KEYED_BUDGET_MS = 16_000;
  *  A slow-but-working model still streams: this bounds the TURN, not the
  *  length of a reply that has already started. */
 export const TURN_BUDGET_MS = 20_000;
+
+/** A news turn that lost its summary gets one more model attempt, but only
+ *  while this much of the turn's budget is left — a retry must never turn a
+ *  slow turn into a slower one (owner 2026-12-08: "super slow"). */
+export const NEWS_SUMMARY_RETRY_MIN_MS = 5_000;
 
 /** Attempt budget left in the turn, capped by the per-attempt ceiling. */
 function attemptBudgetMs(deadline?: number, cap = RACER_BUDGET_MS): number {
@@ -1572,61 +1577,107 @@ export async function clientChat(
     if (wrong.junk) return STRICT_REPLY_APPENDIX;
     return null;
   };
-  try {
-    const content = await streamModelReply(first.spec, first.key, system, recent, onPartial, maxTokens, raceOpts);
-    rejectCreditBody(first.spec.id, content);
-    const out = finalize(content);
-    const wrong = wrongReply(out.reply);
-    const correction = correctionFor(wrong);
-    if (correction) {
-      const strict = `${system}\n${correction}`;
-      try {
-        const retry = await streamModelReply(first.spec, first.key, strict, recent, undefined, maxTokens, raceOpts);
-        rejectCreditBody(first.spec.id, retry);
-        const retryOut = finalize(retry);
-        const stillWrong = wrongReply(retryOut.reply);
-        if (!stillWrong.junk && !stillWrong.denied) return retryOut;
-        // Junk still gets the honest failure line. A remaining hedge about her
-        // own voice is not something an apology improves, so keep the retry.
-        if (!wrong.junk && !stillWrong.junk) return retryOut;
-      } catch { /* the failure is reported below */ }
-      return failReply('nonsense');
-    }
-    return out;
-  } catch (err) {
-    const reason = classifyBrainFailure(err);
-    if (first.spec.id === 'pollinations') {
-      // The free lane itself is too slow/down. Say that honestly instead of
-      // imitating a warm answer (owner 2026-12-08: "super dumb").
-      return failReply(reason);
-    }
-    // Free fallback: retry once on the keyless lane so a bad/expired key
-    // degrades gracefully instead of dead-ending the chat.
-    // r.27 — park the failed brain for the rest of the session so the next
-    // messages don't keep timing out on a dead key; note it once in history
-    const credit = /out of credit$/.test((err as Error)?.message ?? '');
-    markBrainDead(first.spec.id);
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('amoji:brain-degraded', { detail: degradedNote(first.spec, opts?.language, credit) }));
-    }
+  const attemptTurn = async (): Promise<ClientChatResult> => {
     try {
-      const content = await raceFreeLanes(system, recent, onPartial, maxTokens, raceOpts);
-      if (content.length < 160 && CREDIT_RE.test(content)) throw new Error('pollinations credit');
+      const content = await streamModelReply(first.spec, first.key, system, recent, onPartial, maxTokens, raceOpts);
+      rejectCreditBody(first.spec.id, content);
       const out = finalize(content);
-      if (replyLooksNonsense(out.reply, sanityOpts(sanityCtx))) {
-        const strict = `${system}\n${STRICT_REPLY_APPENDIX}`;
+      const wrong = wrongReply(out.reply);
+      const correction = correctionFor(wrong);
+      if (correction) {
+        const strict = `${system}\n${correction}`;
         try {
-          const retry = await raceFreeLanes(strict, recent, undefined, maxTokens, raceOpts);
+          const retry = await streamModelReply(first.spec, first.key, strict, recent, undefined, maxTokens, raceOpts);
+          rejectCreditBody(first.spec.id, retry);
           const retryOut = finalize(retry);
-          if (!replyLooksNonsense(retryOut.reply, sanityOpts(sanityCtx))) return retryOut;
+          const stillWrong = wrongReply(retryOut.reply);
+          if (!stillWrong.junk && !stillWrong.denied) return retryOut;
+          // Junk still gets the honest failure line. A remaining hedge about her
+          // own voice is not something an apology improves, so keep the retry.
+          if (!wrong.junk && !stillWrong.junk) return retryOut;
         } catch { /* the failure is reported below */ }
         return failReply('nonsense');
       }
       return out;
-    } catch (freeErr) {
-      // Even the free race lost: report the connection failure, never a
-      // canned comfort line dressed as her opinion.
-      return failReply(classifyBrainFailure(freeErr));
+    } catch (err) {
+      const reason = classifyBrainFailure(err);
+      if (first.spec.id === 'pollinations') {
+        // The free lane itself is too slow/down. Say that honestly instead of
+        // imitating a warm answer (owner 2026-12-08: "super dumb").
+        return failReply(reason);
+      }
+      // Free fallback: retry once on the keyless lane so a bad/expired key
+      // degrades gracefully instead of dead-ending the chat.
+      // r.27 — park the failed brain for the rest of the session so the next
+      // messages don't keep timing out on a dead key; note it once in history
+      const credit = /out of credit$/.test((err as Error)?.message ?? '');
+      markBrainDead(first.spec.id);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('amoji:brain-degraded', { detail: degradedNote(first.spec, opts?.language, credit) }));
+      }
+      try {
+        const content = await raceFreeLanes(system, recent, onPartial, maxTokens, raceOpts);
+        if (content.length < 160 && CREDIT_RE.test(content)) throw new Error('pollinations credit');
+        const out = finalize(content);
+        const wrong = wrongReply(out.reply);
+        const correction = correctionFor(wrong);
+        if (correction) {
+          const strict = `${system}\n${correction}`;
+          try {
+            const retry = await raceFreeLanes(strict, recent, undefined, maxTokens, raceOpts);
+            const retryOut = finalize(retry);
+            const stillWrong = wrongReply(retryOut.reply);
+            if (!stillWrong.junk && !stillWrong.denied) return retryOut;
+            if (!wrong.junk && !stillWrong.junk) return retryOut;
+          } catch { /* the failure is reported below */ }
+          return failReply('nonsense');
+        }
+        return out;
+      } catch (freeErr) {
+        // Even the free race lost: report the connection failure, never a
+        // canned comfort line dressed as her opinion.
+        return failReply(classifyBrainFailure(freeErr));
+      }
     }
-  }
+  };
+
+  const out = await attemptTurn();
+  // Owner 2026-12-09: the news was fetched, but one upstream hiccup (an empty
+  // 200, a 429 on the only free lane) printed "I found today's news but I
+  // can't summarise it". The story is already in hand, so a news turn is worth
+  // ONE more attempt — never a loop, and never when the budget cannot afford it.
+  return retryLostNewsSummary(out, async () => {
+    if (!newsTurn || !opts?.worldSpoken?.trim()) return null;
+    if (isBrainDead(first.spec.id)) return null;
+    if (!raceOpts?.deadline || raceOpts.deadline - Date.now() < NEWS_SUMMARY_RETRY_MIN_MS) return null;
+    try {
+      const content = await streamModelReply(first.spec, first.key, system, recent, undefined, maxTokens, raceOpts);
+      rejectCreditBody(first.spec.id, content);
+      return finalize(content);
+    } catch {
+      return null;
+    }
+  }, opts?.language);
+}
+
+/** True when the reply is the news read's honest failure, not a summary. */
+export function isLostNewsSummary(reply: string, language?: string): boolean {
+  return String(reply ?? '').trim() === newsSummaryFailedLine(language).trim();
+}
+
+/**
+ * A news turn that lost its summary gets exactly ONE extra model attempt.
+ *
+ * The honest line stays the final answer if the retry also fails — this is a
+ * second chance, not a promise, and the bound is one call (`attempt` is never
+ * invoked twice). `attempt` returning null or throwing keeps the first reply.
+ */
+export async function retryLostNewsSummary(
+  first: ClientChatResult,
+  attempt: () => Promise<ClientChatResult | null>,
+  language?: string,
+): Promise<ClientChatResult> {
+  if (!isLostNewsSummary(first.reply, language)) return first;
+  const second = await attempt().catch(() => null);
+  return second && !isLostNewsSummary(second.reply, language) ? second : first;
 }
