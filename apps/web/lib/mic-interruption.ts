@@ -36,7 +36,11 @@
  * its start is the honest fallback.
  */
 
-/** What she is playing right now. The caller derives it from real state. */
+/**
+ * What she is playing RIGHT NOW. The caller derives it from live playback —
+ * never from configuration that merely exists (`playingClassOf` below is the
+ * one selector, so a second hand-written chain cannot disagree with the table).
+ */
 export type PlayingClass =
   /** A normal chat reply — the only class that may be interrupted freely. */
   | 'conversation'
@@ -242,6 +246,69 @@ export function coalesceQueued(
  * ------------------------------------------------------------------ */
 
 /**
+ * WHICH ROW IS SHE IN — from what is being SPOKEN, not from what is loaded.
+ *
+ * The bug this replaces (J-079, recorded as a limit of J-078): the selector
+ * asked `loadStorySession()`, which reports that a story is LOADED. Once a
+ * story had been opened, every later ordinary chat reply in that session was
+ * also classified `story`, so his backchannel/new question was QUEUED behind a
+ * reply instead of resuming or switching it — exactly what owner rule 29
+ * forbids:
+ *
+ *   「The character either resume and continue the same conversation or answer
+ *    the user new questions. It based on what the user talking during character
+ *    talking.」
+ *
+ * Rule 31 only lets queueing happen while news or a story is actually being
+ * told. So the row is chosen from the live TTS state the room already owns:
+ *
+ *   music         ← a song / bed / clip is audible (`musicPlaying`, `isLibraryClipAudible`)
+ *   story         ← a story session is loaded AND her TTS currently owns the speaker
+ *   news          ← the long live-facts read she owns is still in the queue
+ *   conversation  ← everything else (the default, and the safe one)
+ *
+ * `newsReadLive` must come from the live speech queue (`speechStillQueued` on
+ * the read's own text), never from a wall-clock window: a window estimated
+ * from characters can close while the read is still playing (his question then
+ * cuts the read) and stay open after it ended (his line is mis-queued).
+ *
+ * Loading a story while she is SILENT is therefore `conversation` — that is
+ * the whole point. While she is genuinely speaking in story mode it stays
+ * `story`; the audible line's provenance is not exposed by the speech engine,
+ * so "loaded story + her speech owns the speaker" is the honest test available.
+ */
+export interface PlayingFacts {
+  /** A song, a bed or a library clip is producing sound right now. */
+  musicAudible: boolean;
+  /** A story session is loaded — a fact about intent, not about sound. */
+  storyLoaded: boolean;
+  /**
+   * Her TTS still owns the speaker: audible at this instant (`isSpeaking()`)
+   * or holding the queue for its next sentence (`speechPending()`). This is the
+   * SAME predicate the always-on engine uses to decide she is speaking, so the
+   * table and the barge-in gate cannot disagree about who has the floor.
+   */
+  speechOwned: boolean;
+  /**
+   * The long live-facts read she last spoke is STILL IN THE SPEECH QUEUE.
+   * Proven by `speechStillQueued(readLine)`, not by an estimate.
+   */
+  newsReadLive: boolean;
+}
+
+export function playingClassOf(facts: PlayingFacts): PlayingClass {
+  if (facts.musicAudible) return 'music';
+  // A loaded-but-silent story is conversation: he may be answered now.
+  if (facts.storyLoaded && facts.speechOwned) return 'story';
+  if (facts.newsReadLive && facts.speechOwned) return 'news';
+  return 'conversation';
+}
+
+/* ------------------------------------------------------------------ *
+ * News shape (the read window helper stays, the classifier does not use it)
+ * ------------------------------------------------------------------ */
+
+/**
  * Is this spoken line a NEWS READ rather than a chat reply? The room marks live
  * tells with its own regex; a read is the long form of one. A one-line weather
  * remark stays `conversation` so he can still answer it.
@@ -252,7 +319,13 @@ export function isNewsReadLine(text: string, liveFacts: boolean): boolean {
   return liveFacts && text.trim().length >= NEWS_READ_MIN_CHARS;
 }
 
-/** Rough spoken length, used only to time the news-read window. */
+/**
+ * Rough spoken length of a read. It is an ESTIMATE and is NO LONGER used to
+ * classify `news`: a window computed from characters closes early on a slow
+ * read (cutting it) and stays open after a fast one (mis-queueing his line).
+ * Kept because it is still the honest way to bound a read when only the text
+ * is known (diagnostics, tests).
+ */
 export function estimateReadMs(text: string): number {
   const chars = text.trim().length;
   // ~4.5 Cantonese/English characters per second on the chat voice.

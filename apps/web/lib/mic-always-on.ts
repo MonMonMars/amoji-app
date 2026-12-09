@@ -33,8 +33,10 @@ import {
   echoThreshold,
   shouldBargeIn,
   vadStep,
+  attributableToPlayback,
   ECHO_GUARD_MS,
   VAD_FRAME_MS,
+  type SegmentEvidence,
   type VadEvent,
   type VadState,
 } from './voice-activity';
@@ -47,6 +49,13 @@ export interface AlwaysOnSegment {
   ms: number;
   /** Why it closed. */
   cause: 'speech-end' | 'segment-max' | 'stop';
+  /**
+   * Local verdict: this segment is HER PLAYBACK, not his voice. The caller must
+   * not upload it. Decided from the echo bar it cleared (or failed to clear with
+   * room to spare) — see `attributableToPlayback`. The transcript echo filter
+   * stays as the second line of defence, never the only one.
+   */
+  fromPlayback: boolean;
 }
 
 export interface AlwaysOnOptions {
@@ -127,6 +136,14 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
    */
   let echoLevel = 0;
   const guardMs = opts.echoGuardMs ?? ECHO_GUARD_MS;
+  /**
+   * The local evidence for the segment that is open right now, gathered as it
+   * is recorded so the upload decision can be made WITHOUT the recogniser.
+   */
+  let segDuringCompanion = false;
+  let segBarAtStart = 0;
+  let segStartedInGuard = false;
+  let segPeak = 0;
 
   const emitPhase = (next: AlwaysOnPhase, note?: string) => {
     phase = next;
@@ -163,6 +180,30 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     }
   }
 
+  /** Snapshot + clear the local evidence for the segment that just ended. */
+  function takeEvidence(): SegmentEvidence {
+    const ev: SegmentEvidence = {
+      duringCompanion: segDuringCompanion,
+      barAtStart: segBarAtStart,
+      peak: segPeak,
+      startedInEchoGuard: segStartedInGuard,
+    };
+    segDuringCompanion = false;
+    segBarAtStart = 0;
+    segStartedInGuard = false;
+    segPeak = 0;
+    return ev;
+  }
+
+  function emitSegment(blob: Blob, cause: 'speech-end' | 'segment-max' | 'stop', ev: SegmentEvidence) {
+    opts.onSegment({
+      blob,
+      ms: Math.max(0, Math.round(clock() - segmentStartedAt)),
+      cause,
+      fromPlayback: attributableToPlayback(ev),
+    });
+  }
+
   function beginSegment(now: number) {
     if (!stream || segmentOpen) return;
     try {
@@ -185,9 +226,8 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       chunks = [];
       recorder = null;
       segmentOpen = false;
-      if (blob.size > 0) {
-        opts.onSegment({ blob, ms: Math.max(0, Math.round(clock() - segmentStartedAt)), cause: 'speech-end' });
-      }
+      const ev = takeEvidence();
+      if (blob.size > 0) emitSegment(blob, 'speech-end', ev);
     };
     try {
       recorder.start(400);
@@ -200,9 +240,14 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
   function endSegment(cause: 'speech-end' | 'segment-max' | 'stop') {
     if (!recorder) {
       segmentOpen = false;
+      takeEvidence();
       return;
     }
     const active = recorder;
+    // Evidence is captured NOW: `segmentOpen = false` below lets the next
+    // segment begin before this recorder's `onstop` arrives, and it must not
+    // inherit this segment's verdict.
+    const ev = takeEvidence();
     recorder = null;
     segmentOpen = false;
     try {
@@ -210,9 +255,7 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       active.onstop = () => {
         const blob = new Blob(chunks, { type: active.mimeType || 'audio/mp4' });
         chunks = [];
-        if (blob.size > 0) {
-          opts.onSegment({ blob, ms: Math.max(0, Math.round(clock() - segmentStartedAt)), cause });
-        }
+        if (blob.size > 0) emitSegment(blob, cause, ev);
       };
       if (active.state !== 'inactive') active.stop();
       else active.onstop?.(new Event('stop') as unknown as Event);
@@ -251,6 +294,9 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     const step = vadStep(vad, now, inGuard ? 0 : raw, threshold);
     vad = step.state;
     opts.onLevel?.(raw, step.event, step.threshold);
+    // The loudest frame of the open segment is the local evidence used to
+    // decide (before any upload) whether it ever became more than her echo.
+    if (segmentOpen && raw > segPeak) segPeak = raw;
     if (step.event === 'speech-start') {
       // THE OWNER'S POLICY: only conversation yields on speech; music keeps
       // playing and news/story run to the end (the caller enforces the table in
@@ -259,6 +305,12 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       if (shouldBargeIn(step.event, speaking)) {
         try { opts.onBargeIn?.(); } catch { /* never break capture */ }
       }
+      // Freeze the evidence at the start of the segment: whether she was
+      // audible, the bar this segment had to clear, the ignore-window flag.
+      segDuringCompanion = speaking;
+      segBarAtStart = step.threshold;
+      segStartedInGuard = inGuard;
+      segPeak = raw;
       opts.onSpeechStart?.({ duringCompanion: speaking });
       beginSegment(now);
       return;

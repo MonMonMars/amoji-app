@@ -1667,8 +1667,28 @@
 //   Capture now waits for the model to leave `lib/load-progress.ts` (8 s cap)
 //   before opening, so a tap during the load no longer competes with it.
 //   Not verified on a phone: the phone is the verdict.
+//
+// r2026-12-09.394 — J-079: THE ROW IS WHAT IS AUDIBLE, AND HER ECHO STOPS
+//   BEFORE THE UPLOAD. Two limits that J-078 recorded honestly are retired.
+//   (1) `playingClassNow()` classified `story` from `loadStorySession()`, i.e.
+//   from a story being LOADED — so after one visit to story mode every later
+//   ordinary reply was `story` and his new question was queued behind it
+//   instead of answered (owner rule 29). The row now comes from live playback
+//   in `playingClassOf`: music audible, story only while her TTS owns the
+//   speaker, news only while the long read is still in the speech queue
+//   (`speechStillQueued`, not a wall-clock estimate), else conversation. The
+//   row is snapshotted BEFORE the barge-in cut, because the cut itself creates
+//   a hold that would make a silent story look spoken one tick later.
+//   (2) A segment that only tipped over her echo bar was still POSTed to
+//   `/stt`; now the engine measures the segment's loudest frame against the
+//   bar it cleared and marks it `fromPlayback`, and the room never uploads
+//   that — `isCompanionEcho` stays the second line of defence. Still deferred
+//   (stated, not hidden): her echo that clears the bar by MORE than 15 % while
+//   she speaks cannot be told apart locally without an output-graph level for
+//   the TTS, which the cross-origin MP3 tier does not allow us to tap.
+//   Not verified on a phone: the phone is the verdict.
 
-export const APP_REVISION = 'r2026-12-09.393';
+export const APP_REVISION = 'r2026-12-09.394';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
