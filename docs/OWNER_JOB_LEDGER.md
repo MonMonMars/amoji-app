@@ -4275,13 +4275,13 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-084 — Pages kept not deploying: the 10-minute sync ceiling turned a slow Pages backend into a lost deploy
 
 - **Opened:** 2026-12-09
-- **Status:** in progress
+- **Status:** done
 - **Why this is a build row, not a product row:** its evidence is the deploy job's
   own conclusion plus the `revision.txt` actually served, which is the strongest
   proof available without a device (same reasoning as `J-037`). Every product row
-  it unblocks keeps its own `shipped, awaiting phone`. This row is `in progress`
-  until the deploy of *its own merge commit* is observed; it becomes `done` on
-  that observation, never on a green `build` job.
+  it unblocks keeps its own `shipped, awaiting phone`. `done` here is the live
+  observation recorded in **Evidence** and the **Merge note** below, never a green
+  `build` job.
 - **Owner:** no new owner message opened this row; it is the delivery-lane
   consequence of the standing complaint. The owner's own words for the symptom
   (bible rule 6) are why this lane outranks everything else:
@@ -4347,13 +4347,21 @@ This table is a regenerated index, not the record. The numbered rows below are p
   `models/anims` — 67.7 MiB is the second-biggest target, but every file is
   addressable by clip id, so "no code names it" cannot be proven the way "no code
   constructs a `models/cast` URL" can. Left alone.
-- **Changed:** `.github/workflows/pages.yml` — deploy job now uses
-  `timeout: 1800000` (30 min, 5x the healthy sync) and `error_count: 20`, with
-  `continue-on-error: true` plus a second `deploy_retry` step so one slow sync is
-  retried instead of losing the deploy; the environment URL reads
-  `steps.deploy_retry.outputs.page_url || steps.deploy.outputs.page_url`. A new
-  `assert every selectable character ships` step runs
-  `apps/web/scripts/assert-roster-shipped.mjs apps/web/out` **before** the
+- **Changed:** `.github/workflows/pages.yml` — the deploy job now makes **three**
+  `actions/deploy-pages@v4` attempts of `timeout: 600000` / `error_count: 20`
+  each (`deploy`, `deploy_retry` when the first fails, `deploy_retry_2` when both
+  fail), all `continue-on-error: true`, plus a `deploy gave up after three
+  attempts` step that exits 1 so a total failure is red and loud; the environment
+  URL reads `steps.deploy_retry_2 || steps.deploy_retry || steps.deploy`.
+  **Correction, measured after the first landing:** 30 minutes is not available.
+  `actions/deploy-pages@v4` logged *"timeout value is greater than the allowed
+  maximum - timeout set to the maximum of 600000 milliseconds"* on the run that
+  shipped `.402`, so a `timeout: 1800000` is clamped and the earlier "raise it to
+  30 minutes" claim in this row's own first commit was wrong. The durability comes
+  from **three windows plus a fresh deployment per attempt** (a timed-out attempt
+  cancels its own deployment, which is why the next one can be accepted), not from
+  a longer single window. A new `assert every selectable character ships` step
+  runs `apps/web/scripts/assert-roster-shipped.mjs apps/web/out` **before** the
   artifact upload.
   `apps/web/scripts/store-bundle.mjs` — `PAGES_SKIP_DIRS = ["models/cast"]`,
   `PAGES_SKIP_FILES = ["models/want/a04-avatarsample-a.vrm",
@@ -4370,7 +4378,8 @@ This table is a regenerated index, not the record. The numbered rows below are p
   `apps/web/tests/pages-artifact.test.ts` (new) — pins roster integrity before and
   after, that no skip entry may name a roster model, that
   `stripPagesDeadWeight()` removes only the skip list, and that `pages.yml` keeps
-  the 30-minute timeout + retry. Revision
+  **three** attempts at the action's enforced `600000` max plus the loud give-up
+  step (asserting `timeout: 1800000` is *gone*, because it was clamped). Revision
   `r2026-12-09.401` → **`r2026-12-09.402`** in `lib/revision.ts`,
   `public/revision.txt`, `public/sw.js` (`CACHE`).
 - **Proof every selectable character survives:** roster enumerated from
@@ -4384,22 +4393,50 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Cost to load time:** **zero.** Nothing removed is requested by the running
   app, so no request disappears and no payload grows; the 44 roster VRMs, the
   animations, the audio, and the CDN list are byte-identical to `.401`. Startup
-  and the chat room load the same bytes as before. The deploy gets smaller
-  (~43 MiB raw, ~30 MB compressed); the phone gets nothing new to download.
+  and the chat room load the same bytes as before. The deploy got smaller
+  (43.4 MiB raw; the artifact **698.4 MB → 674.1 MB**, measured); the phone gets
+  nothing new to download.
 - **Evidence:** `npx tsc --noEmit` clean; targeted suites
-  `tests/pages-artifact.test.ts` (11) + `tests/owner-job-ledger.test.ts` (12)
-  green; full `vitest run` and the live `revision.txt` are recorded in the
-  merge note below, since neither can be true before the merge.
-- **Remains:** (1) a real deploy of this merge landing, then reading
-  `https://monmonmars.github.io/amoji-app/revision.txt` for `r2026-12-09.402` —
-  this row stays `in progress` until that string is observed, not until `build`
-  is green; (2) if a future deploy still hangs in `queued`, the only lever found
-  today is a fresh `workflow_dispatch` (run `48332117012` did unstick it), which
-  is why the retry step exists — but a repeat after this row should be reported as
-  a backend fault with the run ids, not patched again; (3) the artifact is still
-  ~670 MB, so the *durable* reduction is real work nobody has done: `models/anims`
-  (67.7 MiB) is addressable by id and `models/want` is the roster itself, so any
-  further cut means re-encoding or a same-origin asset host, both larger decisions
-  than this row.
+  `tests/pages-artifact.test.ts` + `tests/owner-job-ledger.test.ts` green; full
+  `vitest run` = **564 test files passed, 4760 passed | 8 skipped (4768)** in
+  33.6 s. The first CI run of this gate printed
+  `[assert-roster] roster 85 characters: 44 local model(s) present, 41 streamed
+  from the CDN — none missing.` and
+  `[assert-roster] export tree 996.5 MiB across 1328 files` after
+  `[store-bundle] web build: dropped 43.4 MB of unreachable bytes ... dirs
+  [models/cast]` (run `48336541436`). That run's `github-pages` artifact is
+  **706,892,495 bytes (674.1 MB)**, down from **732,314,320 bytes (698.4 MB)**.
+  **Live proof (rule 12, 2026-12-09 15:29:43 GMT):** PR **#763**, merge commit
+  `c335dde6`; `deploy` job `success`;
+  `https://monmonmars.github.io/amoji-app/revision.txt` returns
+  **`r2026-12-09.402`** (`Last-Modified: Wed, 09 Dec 2026 15:29:43 GMT`, read with
+  a cache-busting query and again plain, both `.402`). This is a deploy proof, not
+  a device proof.
+- **Remains:** (1) the durability fix is *three windows*, and the "second
+  deployment of the same artifact is accepted" path has not yet been exercised by
+  a real failure — if Pages rejects it, the give-up step turns that into a red run
+  with the run id, which is the intended behaviour, but it is unverified today;
+  (2) if a future deploy still hangs in `queued`, the only lever found today is a
+  fresh `workflow_dispatch` (run `48332117012` did unstick it) — a repeat after
+  this row is a backend fault to report with run ids, not to patch again; (3) the
+  artifact is still **674.1 MB**, so the *durable* reduction is real work nobody
+  has done: `models/anims` (67.7 MiB) is addressable by id and `models/want` is
+  the roster itself, so any further cut means re-encoding or a same-origin asset
+  host, both larger decisions than this row.
+
+- **Merge note (2026-12-09, 15:29 UTC):** merged as `c335dde6` (PR #763). The
+  `deploy` job ran 15:29:22 → 15:29:50 (**28 s** for a 674.1 MB artifact) and
+  concluded `success`; live `revision.txt` has read `r2026-12-09.402` since
+  `15:29:43 GMT`. Two corrections belong here instead of being quietly dropped:
+  (1) **the timeout cannot be raised.** The first landing logged *"timeout value
+  is greater than the allowed maximum - timeout set to the maximum of 600000
+  milliseconds"*, so the "30 minutes" wording in this row's first commit and in
+  PR #763's body was wrong; the code, the test and this row now say three
+  10-minute attempts with a loud give-up step. (2) **`models/cast` was not why the
+  earlier deploys failed.** The same 698.4 MB artifact deployed in 2m5s (15:06)
+  and this 674.1 MB one synced in 28 s, while other attempts sat in
+  `syncing_files` for 10+ minutes and one never left `queued`. The stripped cast
+  is free weight removal that lowers exposure — the retry is the actual fix, and
+  the variable that breaks is GitHub's sync time, not our build.
 
 
