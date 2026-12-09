@@ -22,7 +22,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
+import { CHAT_RAIL_BAND_BOTTOM_CSS, CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
 import { playVoiceClipOverlay } from '../lib/play-voice-clip';
 import {
   loadPokeVoiceCode,
@@ -97,7 +97,7 @@ export default function PokeVoicePicker({
         className="pointer-events-auto absolute flex flex-col items-end"
         style={{
           right: 'env(safe-area-inset-right, 0px)',
-          bottom: `calc(${CHAT_RAIL_METRICS.bottomClearPx}px + env(safe-area-inset-bottom, 0px))`,
+          bottom: CHAT_RAIL_BAND_BOTTOM_CSS,
         }}
       >
         {open && (

@@ -143,12 +143,16 @@ describe('in-chat idle picker rows (r282)', () => {
 
   it('the chat room shows numbered rails, not a covering sheet', () => {
     const rails = read('components/ChatIdlePokeRails.tsx');
+    const geometry = read('lib/chat-rails-geometry.ts');
     expect(rails).toContain('data-testid="chat-rails-idle"');
     expect(rails).toContain('data-testid="chat-rails-poke"');
     expect(rails).toContain('env(safe-area-inset-top');
-    expect(rails).toContain('env(safe-area-inset-bottom');
     expect(rails).toContain('env(safe-area-inset-left');
     expect(rails).toContain('env(safe-area-inset-right');
+    // The bottom inset moved into the shared `bottom` constant (J-082), so the
+    // column can also clear the measured dock; it is still honoured.
+    expect(rails).toContain('CHAT_RAIL_BAND_BOTTOM_CSS');
+    expect(geometry).toContain('env(safe-area-inset-bottom');
     // The r282 bottom sheet covered the character; it is gone.
     expect(() => read('components/IdlePickerSheet.tsx')).toThrow();
   });

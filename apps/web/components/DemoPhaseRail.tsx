@@ -131,9 +131,15 @@ export default function DemoPhaseRail({
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
+  // J-082: the arrows used to be 36 px tall and nudged 8 px above the row
+  // (`top-[calc(50%-0.5rem)]`), so on a phone they crossed into the music rail
+  // above AND the chip row below — measured as a tap on 「向左滑」 landing on a
+  // demo chip. They now sit fully inside this row, in a 28 px gutter on each
+  // side that the scroller does not occupy (`mx-7`), so no chip can ever rest
+  // or scroll under an arrow and steal its tap.
   const arrow = (enabled: boolean) =>
-    'fx-press-lite absolute top-[calc(50%-0.5rem)] z-30 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full ' +
-    'border border-white/35 bg-black/70 text-white shadow-[0_4px_14px_rgba(0,0,0,0.55)] backdrop-blur-sm transition active:scale-95 sm:h-10 sm:w-10 sm:border-2 sm:border-white/40 ' +
+    'fx-press-lite absolute top-1/2 z-30 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full ' +
+    'border border-white/35 bg-black/70 text-white shadow-[0_4px_14px_rgba(0,0,0,0.55)] backdrop-blur-sm transition active:scale-95 sm:h-7 sm:w-7 sm:border-2 sm:border-white/40 ' +
     (enabled
       ? 'cursor-pointer hover:border-white hover:bg-black/85 '
       : 'pointer-events-none opacity-25');
@@ -148,7 +154,7 @@ export default function DemoPhaseRail({
       <div
         ref={railRef}
         role="list"
-        className="demo-phase-rail-scroll flex w-full min-w-0 cursor-grab gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth px-0.5 pb-1.5 pt-0.5 active:cursor-grabbing [touch-action:pan-x] [-webkit-overflow-scrolling:touch]"
+        className="demo-phase-rail-scroll mx-7 flex min-w-0 cursor-grab gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth pb-1.5 pt-0.5 active:cursor-grabbing [touch-action:pan-x] [-webkit-overflow-scrolling:touch]"
         onPointerDown={(e) => {
           if (e.pointerType === 'mouse' && e.button !== 0) return;
           const el = railRef.current;
