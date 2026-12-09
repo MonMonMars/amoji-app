@@ -706,6 +706,10 @@ export interface MicTurnResult {
   error?: MicIssue;
   /** `recorder-plain · NotReadableError` — absent on success. */
   detail?: string;
+  /** The input route the turn really captured from, when the browser says. */
+  route?: string;
+  /** Why the recording stopped: `tap`, `silence`, `ceiling`, `recorder-ended`. */
+  cause?: 'tap' | 'silence' | 'ceiling' | 'recorder-ended';
   strategy?: MicStrategyId;
 }
 
@@ -780,7 +784,12 @@ export function startRecorderTurn(opts: MicTurnOptions): MicTurnHandle {
       if (finished) return;
       if (result.text) {
         rememberStrategy(strategy.id, storage);
-        finish({ text: result.text, strategy: strategy.id });
+        finish({
+          text: result.text,
+          strategy: strategy.id,
+          ...(result.route ? { route: result.route } : {}),
+          ...(result.cause ? { cause: result.cause } : {}),
+        });
         return;
       }
       const issue = micIssueFromRecorderReason(result.error ?? 'error');
@@ -788,6 +797,8 @@ export function startRecorderTurn(opts: MicTurnOptions): MicTurnHandle {
         error: issue,
         detail: formatMicDetail(strategy.id, rawDetail(result.detail, issue)),
         strategy: strategy.id,
+        ...(result.route ? { route: result.route } : {}),
+        ...(result.cause ? { cause: result.cause } : {}),
       };
       opts.onAttempt?.({
         strategy: strategy.id,

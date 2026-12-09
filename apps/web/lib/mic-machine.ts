@@ -160,6 +160,25 @@ export function isMicRequesting(state: MicState): boolean {
   return state.phase === 'requesting';
 }
 
+/**
+ * True when the microphone OWNS the page's audio session right now — a live
+ * session, a capture still opening, or a recorder handle that is mounted.
+ *
+ * WHY THIS EXISTS (owner, 2026-12-09)
+ * -----------------------------------
+ * `isMicLive` answers "is the orb lit", which is `armed`/`listening` only. The
+ * idle-talk gate needs a slightly wider question: from the instant he taps
+ * until the turn is delivered, nothing else may take the exclusive iOS audio
+ * session. That includes `requesting` (the `getUserMedia` is in flight) and a
+ * recorder handle that is still `recording` before the machine caught up.
+ *
+ * The second argument is the recorder ref, passed as a boolean so this stays
+ * pure (no React, no browser API).
+ */
+export function micOccupiesAudio(state: MicState, recorderHandle = false): boolean {
+  return recorderHandle || state.phase === 'requesting' || isMicLive(state);
+}
+
 /** True when the last attempt failed. */
 export function isMicFailed(state: MicState): state is Extract<MicState, { phase: 'failed' }> {
   return state.phase === 'failed';

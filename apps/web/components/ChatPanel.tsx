@@ -189,7 +189,7 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, type SpeechUtterance } from '../lib/voice';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, type SpeechUtterance } from '../lib/voice';
 import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
@@ -329,6 +329,32 @@ import {
   startRecorderTurn,
 } from '../lib/mic-engine';
 import { MIC_TURN_MS } from '../lib/mic-state';
+import { requestAlwaysOnStream, tryBeginCapture, type CaptureLease } from '../lib/voice-session';
+import { getLoadProgress, onLoadProgress } from '../lib/load-progress';
+import {
+  MIC_HIDDEN_GRACE_MS,
+  createMicLifecycleWatch,
+  type MicLifecycleWatch,
+} from '../lib/mic-lifecycle';
+import { settleCaptureAfterPlayback } from '../lib/audio-settle';
+import { holdCaptureAudioSession, releaseCaptureAudioSession } from '../lib/audio-session';
+import { createAlwaysOnCapture, type AlwaysOnCapture } from '../lib/mic-always-on';
+import {
+  coalesceQueued,
+  decideInterruption,
+  estimateReadMs,
+  isNewsReadLine,
+  type PendingAnswer,
+  type PlayingClass,
+} from '../lib/mic-interruption';
+import { claimAudioAttention, releaseAudioAttention } from '../lib/audio-attention';
+import { transcribeAudio } from '../lib/speech-to-text';
+import {
+  createMicTrace,
+  createMicTraceHistory,
+  publishMicTrace,
+  type MicTrace,
+} from '../lib/mic-diag';
 import { getEntryGateRecord, micPreflightGrantedThisSession } from '../lib/entry-gate';
 import { reacquireMicForVoiceMode } from '../lib/mic-preflight';
 import { micIssueCopy, micEnvIssue, micIssueFromRecognitionError, type MicIssue } from '../lib/mic-recovery';
@@ -337,6 +363,7 @@ import {
   isMicLive,
   isMicRequesting,
   micFailedIssue,
+  micOccupiesAudio,
   transitionMic,
   type MicEvent,
   type MicState,
@@ -441,6 +468,20 @@ const IDLE_REENGAGE_AFTER_MS = 6 * 60_000;
 /** user silence beyond this gets the soft closer — once, then she waits */
 const IDLE_CLOSER_AFTER_MS = 12 * 60_000;
 
+/**
+ * How long an always-on start may wait for the companion model to land.
+ *
+ * WHY (owner, 2026-12-09: 「the character model jam and jam everything」)
+ * ---------------------------------------------------------------------
+ * The owner's entry jank was the microphone competing with the Three.js model
+ * load. Always-on capture must begin AFTER the model is on stage, not while the
+ * main thread is parsing textures (`lib/load-progress.ts` publishes `null` when
+ * she is on stage or the load was given up). The cap is a safety valve: a load
+ * that publishes progress forever must not wedge the mic button, so after this
+ * the capture starts anyway and the trace says the wait timed out.
+ */
+const MODEL_READY_WAIT_MS = 8_000;
+
 export default function ChatPanel({
   characterName = 'Jun',
   characterId = 'jun',
@@ -508,6 +549,98 @@ export default function ChatPanel({
    * inside the failure notice, and absent whenever the mic works.
    */
   const [micDetail, setMicDetail] = useState<string | null>(null);
+  /**
+   * The input route the last turn really recorded from (`iPhone咪高風`,
+   * `OHR687 Acer Rose Gold Ear Ring`). The silent-route copy names it, so the
+   * owner reads "this phone is listening through …" instead of a generic
+   * "mic not working" — the fact that was missing from nine reports.
+   */
+  const [micRoute, setMicRoute] = useState<string | null>(null);
+  /**
+   * ALWAYS-ON CAPTURE (owner 2026-12-09: 「the mic can always working whatever
+   * the character is talking or not」). Created on the first mic tap — a real
+   * gesture, so WebKit's capture grant is legitimate — and then held for the
+   * rest of the room's life. Segments are cut locally by `lib/voice-activity.ts`
+   * and only speech is uploaded. Null on desktop and whenever the platform
+   * cannot hold a session (`alwaysOnSupported()`), which keeps the existing
+   * tap-per-turn path exactly as shipped.
+   */
+  const alwaysOnRef = useRef<AlwaysOnCapture | null>(null);
+  /**
+   * A start that is still waiting for the model (or for `getUserMedia`) must be
+   * cancellable: a second tap means OFF, and the late continuation must not arm
+   * a capture the owner just turned off.
+   */
+  const alwaysOnGenRef = useRef(0);
+  /** The one capture lease the held stream owns, so no second capture can open. */
+  const alwaysOnLeaseRef = useRef<CaptureLease | null>(null);
+  /**
+   * The content class of the segment that is being captured, and whether she
+   * was audible when it began. The decision itself is pure — see
+   * `lib/mic-interruption.ts` — this only remembers which row of the table
+   * applies to the transcript that is about to arrive.
+   */
+  const segmentClassRef = useRef<PlayingClass>('conversation');
+  const segmentDuringCompanionRef = useRef(false);
+  /** She was cut for a possible backchannel: the hold lets her continue. */
+  const speechHoldTokenRef = useRef<number | null>(null);
+  /** A news read is in progress: his line is queued, not answered now. */
+  const newsReadUntilRef = useRef(0);
+  /** ONE pending answer while a story/news read runs. Latest wins. */
+  const pendingAnswerRef = useRef<PendingAnswer | null>(null);
+  /**
+   * THE PHONE-READABLE ENDING LINE (`lib/mic-diag.ts`). One line, newest turn
+   * only: `mic#3 · tap→close 1180ms · rule:lifecycle-hidden · hidden:1240ms`.
+   * It exists because nine reports said "it turns off" without saying WHICH
+   * rule did it; this is what answers the next one.
+   */
+  const [micTraceLine, setMicTraceLine] = useState<string | null>(null);
+  const micTraceRef = useRef<MicTrace | null>(null);
+  const micTraceHistoryRef = useRef(createMicTraceHistory());
+  const micTurnSeqRef = useRef(0);
+  const micClock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const micTrace = (): MicTrace => {
+    if (!micTraceRef.current) micTraceRef.current = createMicTrace();
+    return micTraceRef.current;
+  };
+  const markMicTrace = (tag: string, note?: string) => {
+    micTraceRef.current?.mark(micClock(), tag, note);
+  };
+  const startMicTrace = (kind: string, route?: string) => {
+    micTurnSeqRef.current += 1;
+    micTrace().start(micTurnSeqRef.current, micClock(), route);
+    // One line = the LAST COMPLETED turn. A new tap retires the old ending so
+    // the owner never reads a stale rule over a turn that is still opening.
+    setMicTraceLine(null);
+    markMicTrace(kind);
+  };
+  /** Close the open turn with the rule that ended it, and show the line. */
+  const recordMicTrace = (rule: string, note?: string) => {
+    const trace = micTraceRef.current;
+    if (!trace || !trace.isOpen()) return;
+    const line = trace.close(micClock(), rule, note);
+    if (!line) return;
+    const lines = micTraceHistoryRef.current.record(line);
+    const snap = trace.snapshot();
+    publishMicTrace({ line, lines, events: snap.events, turn: snap.turn });
+    setMicTraceLine(line);
+  };
+  /**
+   * Does a capture own this instant? The idle-talk gate is the one place this
+   * matters, and the answer is NOT "the button is on":
+   *
+   *   - always-on armed: only while a speech segment is OPEN. The room holds
+   *     `play-and-record` for its life, so her voice may coexist with the
+   *     stream between his utterances; but she must never begin an unprompted
+   *     line over the moment he is actually speaking.
+   *   - fallback (per-turn) path: for the whole requesting/recording life,
+   *     because that capture is exclusive on iOS.
+   */
+  const micOwnsSessionNow = (): boolean => {
+    const engine = alwaysOnRef.current;
+    if (engine?.phase() === 'armed') return engine.inSpeech();
+    return micOccupiesAudio(micStateRef.current, Boolean(recorderRef.current));
+  };
   /**
    * What THIS browser can really do (lib/audio-capability.ts), read once per
    * mount from live feature detection. `capture` decides which microphone path
@@ -940,6 +1073,13 @@ export default function ChatPanel({
     // mood bank, scene ambient, companion motif or skill offer — stays silent
     // for a short window after a fact tell.
     if (opts?.idle && factTurnQuietActive()) return;
+    // A LIVE CAPTURE OWNS THE AUDIO SESSION (owner 2026-12-09). The poll's gate
+    // is the primary defence; this is the synchronous belt so a line that was
+    // already picked cannot steal the exclusive iOS session mid-recording.
+    // Idle lines only — a reply is never blocked, because a reply only runs
+    // after the turn has been handed over. Under always-on this is narrowed to
+    // "while he is actually speaking"; the room holds the session itself.
+    if (opts?.idle && micOwnsSessionNow()) return;
     // Durable spoken-line gate: reject unfinished templates / fragments /
     // banned idle interrogations / topic-menu interviews / history-resume
     // asks before TTS + history. Live weather/news lines skip nonsense scrub.
@@ -960,6 +1100,11 @@ export default function ChatPanel({
       ? { ...(hints ?? {}), [remembered]: Math.max(hints?.[remembered] ?? 0, 0.45) }
       : hints;
     lastSpokenRef.current = gated;
+    // A long live-tell read is NEWS for the interruption policy: he can talk
+    // under it, and his line is answered after the read finishes.
+    if (isNewsReadLine(gated, liveFacts)) {
+      newsReadUntilRef.current = Date.now() + estimateReadMs(gated);
+    }
     speak(gated, characterId, lang, voiced, lead, 1, opts?.rateBias ?? 0);
     // Her own voice restarts the unprompted-talk clock. An idle line also
     // widens the next gap (backoff); a reply to the user never does.
@@ -1050,6 +1195,7 @@ export default function ChatPanel({
     setThinkingPose(false);
     endPerformanceMusic();
     showTrack(null);
+    recordMicTrace('action-game');
     dispatchMic({ type: 'turn-off' });
     micStopRef.current?.stop();
     micStopRef.current = null;
@@ -1608,6 +1754,13 @@ export default function ChatPanel({
         musicPlaying: musicPlaying() || isLibraryClipAudible(),
         performance: isLibraryClipAudible(),
         factQuiet: factTurnQuietActive(),
+        // THE FIX (owner 2026-12-09): she must never speak unprompted over a
+        // capture that OWNS the audio session. Under always-on the room holds
+        // `play-and-record` for its life, so the gate stays open between his
+        // utterances and closes only while a speech segment is open; on the
+        // fallback path a per-turn capture is exclusive, so idle talk is
+        // suppressed for its whole life (`micOwnsSessionNow`).
+        micLive: micOwnsSessionNow(),
       };
       if (idleTalkSuppressed(env)) {
         idleCadenceRef.current = deferIdleLine(state, now);
@@ -2487,9 +2640,19 @@ export default function ChatPanel({
   // real speech BEFORE the first recognized word (so barge-in is earlier and
   // noise can never fake it) and knows the true moment you stop talking. If
   // the VAD can't load, everything falls back to the r86 behaviour exactly.
-  const endVoiceMode = () => {
+  const endVoiceMode = (rule = 'turn-off', note?: string) => {
     if (!isMicLive(micStateRef.current) && micStateRef.current.phase !== 'requesting' && !recorderRef.current) return;
     micSessionGenRef.current += 1;
+    // NAME THE ENDING before anything is torn down: the trace line is how the
+    // owner's next report says WHICH rule closed the turn, instead of "it
+    // turned off". `rule` is the call site's own tag.
+    markMicTrace(`end:${rule}`, note);
+    recordMicTrace(rule, note);
+    // The always-on session is a session, not a turn: only a real off ends it.
+    if (alwaysOnRef.current) {
+      alwaysOnRef.current.stop();
+      alwaysOnRef.current = null;
+    }
     // A recorder turn is closed here too: turning voice mode off must stop the
     // microphone, not leave it capturing while the orb says off.
     recorderRef.current?.cancel();
@@ -2615,6 +2778,7 @@ export default function ChatPanel({
         setLiveText('');
         // A classified reason becomes the visible `failed` branch; a clean end
         // is just off. The two can never be true at the same time.
+        recordMicTrace(issue ? `end:${issue}` : 'session-end');
         dispatchMic(issue ? { type: 'fail', issue } : { type: 'turn-off' });
         leaveVoiceChatAudioSession();
       },
@@ -2633,15 +2797,25 @@ export default function ChatPanel({
    * The iPhone microphone turn: record → upload → transcript.
    *
    * Safari has no working continuous recogniser, so this path opens a REAL
-   * microphone instead. It must be entered from the tap's own task (no
-   * `await` before `startRecording`, which calls `getUserMedia` in this turn)
-   * and it is strictly one turn per tap: a recording that grew into a loop
-   * would capture her own reply through the phone speaker and send it back as
-   * the user's words — a fabricated chat line is worse than a missing one.
+   * microphone instead.
+   *
+   * Two things changed on 2026-12-09 (owner: 「the character start idle talking
+   * and jam the mic button again」):
+   *
+   *  1. If her voice or a bed is audible at the tap, `stopSpeakingForInterrupt()`
+   *     only *requests* teardown. iOS settles the exclusive audio session on a
+   *     later turn of the event loop, so capture opened into that gap and the
+   *     track died. The turn now waits for the session to actually go quiet
+   *     (`lib/audio-settle.ts`, hard 400 ms budget) — but ONLY when something
+   *     was playing, so the common path keeps its zero-latency tap task.
+   *  2. A tap that arrives while that wait is in flight supersedes the older
+   *     attempt instead of starting a second capture (`micSessionGenRef`), so
+   *     the microphone can never be asked for twice.
    */
-  const beginRecorderTurn = () => {
+  const beginRecorderTurn = async () => {
     if (recorderRef.current) return;
     if (micPath !== 'recorder') {
+      recordMicTrace('no-recorder-path');
       dispatchMic({
         type: 'fail',
         issue: audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-recorder',
@@ -2649,14 +2823,30 @@ export default function ChatPanel({
       return;
     }
     dispatchMic({ type: 'request' });
+    const turnGen = ++micSessionGenRef.current;
     // She must not talk over the user's turn.
-    if (isSpeaking() || speechPending()) stopSpeakingForInterrupt();
+    const wasPlaying = isSpeaking() || speechPending() || musicPlaying() || isLibraryClipAudible();
+    if (wasPlaying) stopSpeakingForInterrupt();
     setLiveText('');
+    if (wasPlaying) {
+      // THE SETTLED, NOT MERELY REQUESTED, TEARDOWN (iOS exclusive session).
+      const settle = await settleCaptureAfterPlayback({
+        isPlaying: () => isSpeaking() || speechPending(),
+        now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
+        sleep: (ms) => new Promise<void>((r) => { setTimeout(r, ms); }),
+      });
+      markMicTrace('settle', `waited:${settle.waitedMs}ms${settle.settled ? '' : ' · still-playing'}`);
+      // A tap-off, a newer tap or a teardown happened while we waited: this
+      // attempt is stale and must not ask for the microphone.
+      if (turnGen !== micSessionGenRef.current) return;
+      if (recorderRef.current) return;
+    }
     // THE ENGINE owns the turn, including the capture-strategy ladder
     // (`{ audio: true }` first — the tuned toggles are the OverconstrainedError
-    // suspect). Rung one runs synchronously here, so getUserMedia belongs to
-    // this tap's task; a rung that failed before audio exists descends in a
-    // fresh task, never a second capture running beside the first.
+    // suspect). Rung one runs synchronously here (unless the audio session
+    // needed settling), so getUserMedia belongs to this tap's task; a rung that
+    // failed before audio exists descends in a fresh task, never a second
+    // capture running beside the first.
     const handle = startRecorderTurn({
       lang,
       capability: audioCap,
@@ -2670,12 +2860,14 @@ export default function ChatPanel({
         recorderPhaseRef.current = phase;
         if (phase === 'recording') {
           // Only proof of a live recorder may light the orb.
+          markMicTrace('live');
           dispatchMic({ type: 'opened' });
           lastActivityRef.current = Date.now();
           touchIdle();
           reengageStageRef.current = 0;
         } else if (phase === 'uploading') {
           // Capture is over; the orb must stop claiming to listen.
+          markMicTrace('uploading');
           dispatchMic({ type: 'turn-off' });
         }
       },
@@ -2683,8 +2875,15 @@ export default function ChatPanel({
         recorderRef.current = null;
         recorderPhaseRef.current = 'idle';
         clearTurnBounds();
+        if (result.route) {
+          setMicRoute(result.route);
+          micTraceRef.current?.route(result.route);
+        }
         if (result.text) {
           setMicDetail(null);
+          setMicRoute(null);
+          recordMicTrace(`result:${result.cause ?? 'tap'}`);
+          setMicRoute(null);
           dispatchMic({ type: 'turn-off' });
           setLiveText('');
           lastActivityRef.current = Date.now();
@@ -2696,11 +2895,302 @@ export default function ChatPanel({
         // name the exact rung + raw error so the next report is a fact.
         const issue = result.error ?? 'error';
         setMicDetail(result.detail ?? formatMicDetail(result.strategy ?? null, issue));
+        setMicRoute(result.route ?? null);
+        recordMicTrace(`fail:${result.cause ?? 'none'}`, result.detail ?? issue);
         dispatchMic({ type: 'fail', issue });
       },
     });
     recorderRef.current = handle;
     armTurnBounds();
+  };
+
+  /* ------------------------------------------------------------------ *
+   * ALWAYS-ON CAPTURE — the owner's architecture
+   * ------------------------------------------------------------------ */
+
+  /**
+   * Can this device hold one capture for the whole room?
+   *
+   * Apple touch ONLY, and only when the Audio Session API exists (iOS 16.4+),
+   * the platform's capture path is the recorder, and `MediaRecorder` exists.
+   * Every other platform keeps the tap-per-turn path — PC is clean today and
+   * must stay clean (「在電腦PC沒有問題」).
+   */
+  const alwaysOnSupported = () => {
+    if (micPath !== 'recorder') return false;
+    if (!isAppleTouchDevice()) return false;
+    if (typeof navigator === 'undefined') return false;
+    if (!('audioSession' in (navigator as object))) return false;
+    return typeof window !== 'undefined' && typeof window.MediaRecorder !== 'undefined';
+  };
+
+  /**
+   * Open the one stream and keep it. Segments are cut locally; only speech is
+   * transcribed. Barge-in is her own rule: his voice stops her mid-sentence.
+   *
+   * It is deliberately started from a TAP (a real user gesture) and never on
+   * mount: an entry-time `getUserMedia` would compete with the model load — the
+   * owner's 「the character model jam and jam everything」 — and a gesture-less
+   * capture is the refusal WebKit is entitled to make.
+   */
+  /**
+   * What is she playing right now? This is the row selector for the
+   * interruption table, and every branch reads existing room state — no new
+   * parallel "mode" the UI could disagree with:
+   *
+   *   music  ← `musicPlaying()` / `isLibraryClipAudible()` (lib/music.ts)
+   *   story  ← `loadStorySession()` (lib/story-session.ts)
+   *   news   ← the live-tell read window set in `sayLocal` (long LIVE_FACTS line)
+   *   else   ← conversation
+   */
+  const playingClassNow = (): PlayingClass => {
+    if (musicPlaying() || isLibraryClipAudible()) return 'music';
+    if (loadStorySession()) return 'story';
+    if (Date.now() < newsReadUntilRef.current) return 'news';
+    return 'conversation';
+  };
+
+  /** Answer the one question that was waiting under a story/news read. */
+  const answerPendingQuestion = () => {
+    const pending = pendingAnswerRef.current;
+    pendingAnswerRef.current = null;
+    const text = pending?.text.trim();
+    if (!text) return;
+    recordMicTrace('queued:answer');
+    // Through the room's queue, not `send()`: the reply's TTS can still be
+    // draining while the speech queue reports idle, and `send` refuses a turn
+    // while `busyRef` is set. `enqueueVoiceTurn` holds it until the room frees.
+    enqueueVoiceTurn(text);
+  };
+
+  /**
+   * Play the transcript through the owner's interruption table
+   * (lib/mic-interruption.ts) and act on the decision.
+   */
+  const applyInterruption = (text: string, cls: PlayingClass) => {
+    const decision = decideInterruption({
+      playing: cls,
+      utterance: text,
+      lastCompanionLine: lastSpokenRef.current,
+    });
+    recordMicTrace(`policy:${decision.action}`, decision.reason);
+    if (decision.action === 'ignore') return;
+    if (decision.action === 'stop') {
+      // Only an explicit whole-utterance stop word may cut a song or a read.
+      if (cls === 'music') {
+        stopMusic();
+        endPerformanceMusic();
+      }
+      pendingAnswerRef.current = null;
+      speechHoldTokenRef.current = null;
+      stopSpeakingForInterrupt();
+      return;
+    }
+    if (decision.action === 'queue') {
+      // ONE pending answer; latest wins (see coalesceQueued). It is spoken only
+      // after the read finishes — `whenSpeechIdle` fires on the idle edge.
+      pendingAnswerRef.current = coalesceQueued(pendingAnswerRef.current, {
+        text,
+        at: Date.now(),
+        playing: cls,
+      });
+      whenSpeechIdle(answerPendingQuestion);
+      return;
+    }
+    if (decision.action === 'interrupt-resume') {
+      // Backchannel: she was cut by the barge-in, continue at the next
+      // unplayed sentence (never mid-word). If no hold exists there is
+      // nothing to resume, so his line simply stands.
+      const token = speechHoldTokenRef.current;
+      speechHoldTokenRef.current = null;
+      if (token !== null) {
+        recordMicTrace('resume:sentences');
+        resumeSpeechAfterOverlay(token);
+        return;
+      }
+      return;
+    }
+    // interrupt-switch: drop her remaining reply and answer him.
+    speechHoldTokenRef.current = null;
+    stopSpeakingForInterrupt();
+    enqueueVoiceTurn(text);
+  };
+
+  /**
+   * Wait until the companion is on stage, or the load was given up.
+   *
+   * `lib/load-progress.ts` publishes `null` for both ("she is on stage (or the
+   * load was given up)"), so this can never wait forever on an honest load.
+   * The cap is only for a progress publisher that is stuck; it starts the
+   * capture anyway and the trace names the timeout. Returns false when a newer
+   * tap has already superseded this start.
+   */
+  const waitForModelReady = async (gen: number): Promise<boolean> => {
+    if (gen !== alwaysOnGenRef.current) return false;
+    if (getLoadProgress() === null) return true;
+    markMicTrace('wait:model');
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      let off: (() => void) | null = null;
+      const finish = (note: string) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        off?.();
+        markMicTrace(`model:${note}`);
+        resolve();
+      };
+      off = onLoadProgress((value) => { if (value === null) finish('ready'); });
+      timer = setTimeout(() => finish('wait-timeout'), MODEL_READY_WAIT_MS);
+    });
+    return gen === alwaysOnGenRef.current;
+  };
+
+  const startAlwaysOn = async () => {
+    if (alwaysOnRef.current?.isOn()) return true;
+    const gen = ++alwaysOnGenRef.current;
+    // ONE capture lease for the held stream. `lib/voice-session.ts` refuses a
+    // second capture while this is live, so a probe/VAD can never open beside
+    // the room's one capture on the phone that only has one session.
+    const lease = tryBeginCapture('recorder', 'chat-always-on');
+    if (!lease) {
+      recordMicTrace('always-on:busy');
+      dispatchMic({ type: 'fail', issue: 'busy' });
+      setMicDetail(formatMicDetail('always-on', 'capture-busy'));
+      return false;
+    }
+    alwaysOnLeaseRef.current = lease;
+    const engine = createAlwaysOnCapture({
+      // Echo cancellation is what makes a held microphone viable: without it
+      // her own playback is indistinguishable from his voice. (mic-check.html
+      // used bare `audio: true`, which is why the lab could not settle this.)
+      // The stream is requested through lib/voice-session.ts, the app's one
+      // capture owner, under the lease above — never called directly here.
+      getStream: () => requestAlwaysOnStream(lease),
+      isCompanionSpeaking: () => isSpeaking() || speechPending() || musicPlaying() || isLibraryClipAudible(),
+      onBargeIn: () => {
+        // His voice started. The table decides whether that stops her AT ALL:
+        // music keeps playing, news/story run to the end, conversation yields.
+        const cls = playingClassNow();
+        if (cls !== 'conversation') {
+          recordMicTrace(`barge-in:keep:${cls}`);
+          return;
+        }
+        markMicTrace('barge-in');
+        // Cut her now, but keep the unplayed sentences: whether she resumes or
+        // is replaced is decided by what he actually said, once transcribed.
+        speechHoldTokenRef.current = pauseSpeechForOverlay();
+      },
+      onPhase: (phase, note) => {
+        markMicTrace(`always-on:${phase}`, note);
+        if (phase === 'armed') {
+          dispatchMic({ type: 'opened' });
+          setMicDetail(null);
+        } else if (phase === 'failed') {
+          dispatchMic({ type: 'fail', issue: note === 'NotAllowedError' ? 'denied' : 'error' });
+          setMicDetail(formatMicDetail('always-on', note ?? 'failed'));
+        }
+      },
+      onRoute: (label) => {
+        setMicRoute(label);
+        micTraceRef.current?.route(label);
+      },
+      onSpeechStart: ({ duringCompanion }) => {
+        // Which row of the table applies is fixed when he starts talking, not
+        // when the transcript arrives (she may have been stopped meanwhile).
+        segmentClassRef.current = playingClassNow();
+        segmentDuringCompanionRef.current = duringCompanion;
+        markMicTrace('segment:start', duringCompanion ? 'during:companion' : 'during:silence');
+        lastActivityRef.current = Date.now();
+        touchIdle();
+        reengageStageRef.current = 0;
+      },
+      onSegment: (segment) => {
+        // Snapshot BOTH facts when the segment CLOSES, not when the async
+        // transcript returns: he can start a new segment while Whisper is
+        // decoding, and that newer segment must not rewrite the row this one
+        // is judged by.
+        const duringCompanion = segmentDuringCompanionRef.current;
+        const cls = segmentClassRef.current;
+        void transcribeAudio(segment.blob, { lang })
+          .then((result) => {
+            if (result.ok && result.text.trim()) {
+              const heard = result.text.trim();
+              // HER OWN VOICE IS NOT HIS (the echo trap). The measured-echo
+              // bar is the first defence; this is the second, and the same
+              // filter the recogniser path already uses. A segment that turns
+              // out to be her own line must never become a chat turn — the
+              // room would answer itself.
+              if (isCompanionEcho(heard, companionLinesForEcho())) {
+                recordMicTrace('segment:echo', `ms:${segment.ms}${duringCompanion ? ' · during:companion' : ''}`);
+                const token = speechHoldTokenRef.current;
+                speechHoldTokenRef.current = null;
+                if (token !== null) resumeSpeechAfterOverlay(token);
+                return;
+              }
+              recordMicTrace('segment:spoke', `ms:${segment.ms}${duringCompanion ? ' · during:companion' : ''}`);
+              applyInterruption(heard, cls);
+              return;
+            }
+            if (result.ok) {
+              // He spoke, the service heard nothing usable: named, not silent.
+              recordMicTrace('segment:empty', `ms:${segment.ms}`);
+              // She is still on hold from the barge-in; an unheard line must
+              // not leave her silent — continue the reply.
+              const token = speechHoldTokenRef.current;
+              speechHoldTokenRef.current = null;
+              if (token !== null) resumeSpeechAfterOverlay(token);
+              return;
+            }
+            recordMicTrace(`segment:fail`, `stt:${result.error}`);
+            const token = speechHoldTokenRef.current;
+            speechHoldTokenRef.current = null;
+            if (token !== null) resumeSpeechAfterOverlay(token);
+          })
+          .catch(() => recordMicTrace('segment:threw'));
+      },
+    });
+    alwaysOnRef.current = engine;
+    // THE ENTRY JANK, IN ORDER: model ready → session held (the room effect)
+    // → capture started. A tap during the load no longer competes with it.
+    if (!(await waitForModelReady(gen))) {
+      if (alwaysOnRef.current === engine) alwaysOnRef.current = null;
+      if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
+      engine.stop();
+      lease.release();
+      return false;
+    }
+    const ok = await engine.start();
+    // A tap-off during either wait superseded this start: never arm a stream
+    // the owner already turned off.
+    if (gen !== alwaysOnGenRef.current) {
+      engine.stop();
+      if (alwaysOnRef.current === engine) alwaysOnRef.current = null;
+      if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
+      lease.release();
+      return false;
+    }
+    if (!ok) {
+      recordMicTrace('always-on:failed');
+      if (alwaysOnRef.current === engine) alwaysOnRef.current = null;
+      if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
+      lease.release();
+      return false;
+    }
+    return true;
+  };
+
+  const stopAlwaysOn = () => {
+    // Retire any start still waiting for the model / the device.
+    alwaysOnGenRef.current += 1;
+    const engine = alwaysOnRef.current;
+    const lease = alwaysOnLeaseRef.current;
+    alwaysOnRef.current = null;
+    alwaysOnLeaseRef.current = null;
+    engine?.stop();
+    lease?.release();
+    if (engine) dispatchMic({ type: 'turn-off' });
   };
 
   /**
@@ -2739,6 +3229,7 @@ export default function ChatPanel({
       try { recorderRef.current?.cancel(); } catch { /* already gone */ }
       recorderRef.current = null;
       recorderPhaseRef.current = 'idle';
+      recordMicTrace(`watchdog:${over}`);
       setMicDetail(formatMicDetail('recorder', over === 'open' ? 'open-timeout' : 'turn-timeout'));
       dispatchMic({ type: 'fail', issue: 'error' });
     };
@@ -2749,6 +3240,27 @@ export default function ChatPanel({
     // Every tap is a fresh attempt: the previous raw detail must not linger
     // over an attempt that has not run yet.
     setMicDetail(null);
+    setMicRoute(null);
+    // ---- ALWAYS-ON (Apple touch): one tap starts the session, one stops it ---
+    // Under always-on there is no turn to expire, so the tap is a plain
+    // on/off — never a `stop` that spends his press on an OFF by accident.
+    if (alwaysOnSupported()) {
+      const engine = alwaysOnRef.current;
+      // A ref means ARMED *or* still opening (the model wait, getUserMedia in
+      // flight). Both are "on" to the owner: the next tap turns it off and
+      // retires the pending start (`alwaysOnGenRef` in `stopAlwaysOn`).
+      if (engine) {
+        startMicTrace('tap:always-on-off');
+        recordMicTrace('always-on:off');
+        stopAlwaysOn();
+        return;
+      }
+      startMicTrace('tap:always-on');
+      dispatchMic({ type: 'request' });
+      try { primeAudioForChatEnter(); } catch { /* ignore */ }
+      void startAlwaysOn();
+      return;
+    }
     // ONE decision table for every path (lib/mic-tap.ts). The old code had a
     // silent `return` here for a non-live recorder handle; that single branch
     // is what turned a repeated press into a permanently dead button.
@@ -2761,10 +3273,16 @@ export default function ChatPanel({
     // ---- iPhone Safari: record → /stt → transcript -------------------------
     if (plan.kind === 'stop') {
       // A turn IS recording: this tap ends it. One turn per tap, always.
+      markMicTrace('tap:stop');
       recorderRef.current?.stop();
       return;
     }
     if (plan.kind === 'start') {
+      // THE TRACE STARTS AT THE TAP, so every ending is measured from here and
+      // names its rule. Nine reports said "it turns off"; this line answers
+      // "which rule, and how many milliseconds after the tap".
+      if (plan.discardHandle) recordMicTrace('tap-superseded');
+      startMicTrace('tap:start');
       if (plan.discardHandle) {
         // A stale / never-settled / cancelled turn. Release it AND clear the
         // ref: a cancelled turn fires no `onResult`, so leaving the ref set is
@@ -2778,17 +3296,21 @@ export default function ChatPanel({
       // This tap is also the speaker's gesture on a phone that came back from
       // the background: prime the pooled element before we start recording.
       try { primeAudioForChatEnter(); } catch { /* ignore */ }
-      beginRecorderTurn();
+      // The settle wait can be awaited now; a newer tap supersedes it.
+      void beginRecorderTurn();
       return;
     }
     if (plan.kind === 'unavailable') {
       // No recogniser AND no recorder: never light a dead button.
+      startMicTrace('tap:unavailable');
+      recordMicTrace('unavailable', plan.issue);
       setMicDetail(formatMicDetail('capability', plan.issue));
       dispatchMic({ type: 'fail', issue: plan.issue });
       return;
     }
+    startMicTrace('tap:voice-mode');
     if (isMicLive(micStateRef.current)) {
-      endVoiceMode();
+      endVoiceMode('tap-toggle');
       return;
     }
     // Every tap is a fresh attempt. Moving to `requesting` clears any stale
@@ -2836,7 +3358,7 @@ export default function ChatPanel({
   };
 
   // Copy for the failure notice is derived here so the render stays tiny.
-  const micCopy = micIssue ? micIssueCopy(micIssue, lang) : null;
+  const micCopy = micIssue ? micIssueCopy(micIssue, lang, { device: micRoute }) : null;
 
   // A browser with NO way to hear at all must say so on arrival — never render
   // an inviting orb over a path that does not exist. iPhone Safari is NOT that
@@ -2910,26 +3432,107 @@ export default function ChatPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang, characterId]);
 
+  // ---- the room OWNS the audio session on Apple touch -------------------
+  //
+  // THE FIX FOR THE MIC DYING WHENEVER SHE SPEAKS (owner 2026-12-09).
+  //
+  // iOS gives a page one exclusive session, and `lib/audio-session.ts` already
+  // refuses to write `playback` while a capture hold exists — it *remembers*
+  // the request. But the hold it protects only lasted for ONE TURN, so between
+  // turns the app wrote `playback` again (and applied any deferred request at
+  // release). Per the W3C audio-session spec, setting a type other than
+  // `play-and-record`/`auto` ENDS the microphone track, so every boundary was
+  // a chance to lose the capture.
+  //
+  // So the room takes its own hold for as long as it is mounted. One session
+  // type for the whole chat room, chosen once: her voice and the capture
+  // coexist under `play-and-record`, which is exactly what the type is for.
+  // Routing is solved in `lib/audio-output.ts` (latch + pin-before-play), NOT
+  // by flipping the session type — that trade is what killed the mic.
+  useEffect(() => {
+    if (typeof navigator === 'undefined') return;
+    if (!isAppleTouchDevice()) return;
+    const hold = holdCaptureAudioSession('chat-room');
+    return () => {
+      stopAlwaysOn();
+      releaseCaptureAudioSession(hold);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---- a route change is a new acoustic world ---------------------------
+  //
+  // With the capture held while she speaks, the level her own voice leaks into
+  // the microphone depends on the CURRENT route (earpiece vs speaker vs a
+  // Bluetooth set that just connected). After a route change the old echo bar
+  // and the old level are both stale, so the analyser is ignored for one guard
+  // beat (`holdEchoGuard`) instead of that transition being read as his voice.
+  useEffect(() => {
+    if (typeof navigator === 'undefined') return;
+    const md = navigator.mediaDevices as MediaDevices | undefined;
+    if (!md || typeof md.addEventListener !== 'function') return;
+    const onDeviceChange = () => {
+      markMicTrace('route:changed');
+      alwaysOnRef.current?.holdEchoGuard?.();
+    };
+    md.addEventListener('devicechange', onDeviceChange);
+    return () => md.removeEventListener('devicechange', onDeviceChange);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---- one audio problem, one message -----------------------------------
+  // The room's mic notice wins the shared slot; the "sound is off" banner
+  // (`RequireChatAudio`) yields while it is up, so a single failure produces a
+  // single surface instead of the two the owner saw (top and bottom).
+  useEffect(() => {
+    if (!micIssue) return;
+    claimAudioAttention('mic');
+    return () => releaseAudioAttention('mic');
+  }, [micIssue]);
+
   // iOS/WebKit kills a live speech session when the page is backgrounded, the
   // screen locks, or the tab is hidden. Nothing reconciled that: the machine
   // stayed armed over a recognizer that no longer existed, so the next tap ran
   // endVoiceMode() (OFF) instead of turning the mic on — the mic could not be
   // turned back on. Owner 2026-12-05: "The mic button and mic still does not
-  // work". Ending the session on hide leaves an honest OFF state; the next tap
-  // is a real gesture and opens a fresh session.
+  // work".
+  //
+  // BUT A HIDDEN BLIP IS NOT A DEAD SESSION (owner 2026-12-09:
+  // 「我再開他又自己關掉」 — it closes again on every re-open). The old handler
+  // ended the turn the instant `document.hidden` was true. On a phone that flag
+  // flips for a single frame for reasons that do not kill a capture (the
+  // permission sheet, an app-switcher preview, a call banner, WebKit's own
+  // backgrounding). The rule now lives in `lib/mic-lifecycle.ts`: a hide must
+  // PERSIST for `MIC_HIDDEN_GRACE_MS`, a `visible` cancels it, a late timer
+  // re-reads the document instead of trusting its own lateness, and `pagehide`
+  // still ends immediately.
+  const micLifecycleRef = useRef<MicLifecycleWatch | null>(null);
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const endIfLive = () => {
-      if (isMicLive(micStateRef.current)) endVoiceMode();
-    };
-    const onVis = () => {
-      if (document.hidden) endIfLive();
-    };
+    const watch = createMicLifecycleWatch({
+      isHidden: () => document.hidden === true,
+      now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
+      graceMs: MIC_HIDDEN_GRACE_MS,
+      onEvent: (tag, note) => markMicTrace(`lifecycle:${tag}`, note),
+      onHiddenSettled: (hiddenMs) => {
+        if (isMicLive(micStateRef.current)) {
+          endVoiceMode('lifecycle-hidden', `hidden:${Math.round(hiddenMs)}ms`);
+        }
+      },
+      onPageHide: () => {
+        if (isMicLive(micStateRef.current)) endVoiceMode('lifecycle-pagehide');
+      },
+    });
+    micLifecycleRef.current = watch;
+    const onVis = () => watch.visibility();
+    const onHide = () => watch.pageHide();
     document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('pagehide', endIfLive);
+    window.addEventListener('pagehide', onHide);
     return () => {
       document.removeEventListener('visibilitychange', onVis);
-      window.removeEventListener('pagehide', endIfLive);
+      window.removeEventListener('pagehide', onHide);
+      watch.stop();
+      micLifecycleRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -3421,6 +4024,21 @@ export default function ChatPanel({
           >
             {t(lang, 'speakerGatedTap')}
           </button>
+        </div>
+      )}
+      {/* THE ENDING LINE (owner 2026-12-09). One selectable line, phone only:
+          `mic#3 · tap→close 1180ms · rule:lifecycle-hidden · hidden:1240ms`.
+          Every turn now says which rule ended it and how long it lived, so the
+          next report is a measurement instead of an impression. Kept off
+          desktop, whose microphone path is not the one under diagnosis. */}
+      {micTraceLine && isAppleTouchDevice() && (
+        <div
+          data-testid="mic-turn-trace"
+          data-mic-turn={micTraceLine}
+          role="status"
+          className="relative z-20 w-full select-all break-words rounded-xl border border-white/10 bg-black/30 px-2.5 py-1 text-[10px] leading-tight text-white/55"
+        >
+          {micTraceLine}
         </div>
       )}
       {/* Mic failure notice — the hero mic ALWAYS stays tappable. This says

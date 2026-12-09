@@ -275,14 +275,21 @@ describe('ChatPanel keeps the hero mic recoverable', () => {
     expect(chat).toContain("rec?.mic === 'unsupported' && micEnvIssue()");
   });
 
-  it('ends a live session on hide/pagehide so the next tap is a real ON', () => {
-    // iOS kills the speech session on background/lock. Without this the refs
-    // stayed latched ON over a dead recognizer and the next tap was spent on
-    // endVoiceMode() (OFF) — "cannot turn the mic button on".
-    expect(chat).toContain("document.addEventListener('visibilitychange', onVis)");
-    expect(chat).toContain("window.addEventListener('pagehide', endIfLive)");
-    expect(chat).toMatch(/if \(document\.hidden\) endIfLive\(\)/);
-    expect(chat).toMatch(/if \(isMicLive\(micStateRef\.current\)\) endVoiceMode\(\)/);
+  it('ends a live session on a REAL hide/pagehide so the next tap is a real ON', () => {
+    // iOS kills the speech session on background/lock. Without reconciling, the
+    // refs stayed latched ON over a dead recognizer and the next tap was spent
+    // on endVoiceMode() (OFF) — "cannot turn the mic button on".
+    //
+    // 2026-12-09: a ONE-FRAME `hidden` is not a real hide. On the owner's phone
+    // it flipped on every tap and closed the turn instantly (「我再開他又自己
+    // 關掉」), so the immediate handler was replaced by `lib/mic-lifecycle.ts`
+    // (grace, visible cancels, a late tick re-reads the document). A `pagehide`
+    // is still immediate: the document really is going away.
+    expect(chat).toContain('createMicLifecycleWatch(');
+    expect(chat).toContain("window.addEventListener('pagehide', onHide)");
+    expect(chat).toContain("endVoiceMode('lifecycle-pagehide')");
+    expect(chat).toContain("endVoiceMode('lifecycle-hidden'");
+    expect(chat).not.toMatch(/if \(document\.hidden\) endIfLive\(\)/);
   });
 });
 

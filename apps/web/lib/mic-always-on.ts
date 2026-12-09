@@ -1,0 +1,333 @@
+'use client';
+/**
+ * ALWAYS-ON CAPTURE — one stream for the whole chat session (owner, 2026-12-09).
+ *
+ * 「How about the mic can always working whatever the character is talking or
+ *  not. And the character stop talking if the user talk」
+ *
+ * WHAT THIS REPLACES
+ * ------------------
+ * The room used to acquire the microphone per tap, hold it for one "turn", and
+ * end that turn on silence, on a ceiling, on an open timeout, or on a page
+ * lifecycle event. Every one of those endings was a place the microphone could
+ * disappear — and on iOS the session flip at each boundary could end the track
+ * (see `lib/audio-session.ts`). The owner experienced all of it as "the mic
+ * turns itself off".
+ *
+ * This engine opens ONE stream, keeps it, and only segments the AUDIO it sends:
+ *
+ *   1. one `getUserMedia`, held until the user turns the mic off;
+ *   2. a level loop (`lib/voice-activity.ts`, relative floor) decides where a
+ *      speech segment starts and stops;
+ *   3. a `MediaRecorder` is started on speech and stopped on silence, so only
+ *      speech is uploaded — but the track itself never goes away;
+ *   4. a new segment that starts while she is talking requests a barge-in.
+ *
+ * Everything the browser supplies is injectable, so the whole loop is testable
+ * with fakes and fake timers. No React, no globals at import time.
+ */
+
+import {
+  closesSegment,
+  createVad,
+  echoThreshold,
+  shouldBargeIn,
+  vadStep,
+  ECHO_GUARD_MS,
+  VAD_FRAME_MS,
+  type VadEvent,
+  type VadState,
+} from './voice-activity';
+
+export type AlwaysOnPhase = 'off' | 'opening' | 'armed' | 'failed';
+
+export interface AlwaysOnSegment {
+  blob: Blob;
+  /** Segment length in ms (speech start → close). */
+  ms: number;
+  /** Why it closed. */
+  cause: 'speech-end' | 'segment-max' | 'stop';
+}
+
+export interface AlwaysOnOptions {
+  /** Acquire the one stream. Called once per `start()`. */
+  getStream: () => Promise<MediaStream>;
+  /** Level reader for this tick (0…1). Default: analyser RMS. */
+  readLevel?: () => number;
+  /** Her voice is audible right now — the barge-in input. */
+  isCompanionSpeaking?: () => boolean;
+  /**
+   * The level her OWN playback is producing right now (0 when silent). Used to
+   * raise the speech bar above her echo, so the room cannot interrupt itself.
+   */
+  playbackLevel?: () => number;
+  /** Ignore the analyser for this long after her audio starts or the route changes. */
+  echoGuardMs?: number;
+  /** She must stop mid-sentence — the caller applies the interruption policy. */
+  onBargeIn?: () => void;
+  /** A segment opened. `duringCompanion` says she was audible when it began. */
+  onSpeechStart?: (info: { duringCompanion: boolean }) => void;
+  /** A closed segment is ready to transcribe. */
+  onSegment: (segment: AlwaysOnSegment) => void;
+  onPhase?: (phase: AlwaysOnPhase, note?: string) => void;
+  /** The input route label, once known. */
+  onRoute?: (label: string) => void;
+  /** Diagnostics only. */
+  onLevel?: (rms: number, event: VadEvent, threshold: number) => void;
+  now?: () => number;
+  setIntervalFn?: (fn: () => void, ms: number) => unknown;
+  clearIntervalFn?: (handle: unknown) => void;
+  frameMs?: number;
+}
+
+export interface AlwaysOnCapture {
+  start(): Promise<boolean>;
+  stop(cause?: 'stop'): void;
+  isOn(): boolean;
+  phase(): AlwaysOnPhase;
+  /** True when a speech segment is open. */
+  inSpeech(): boolean;
+  /**
+   * Ignore the analyser for one guard beat from NOW (a route change, a new
+   * output device). The echo bar itself is not re-measured here: the level
+   * measured on the old route is the best available evidence, and extending
+   * the quiet window is what stops the transition being read as his voice.
+   */
+  holdEchoGuard(ms?: number): void;
+  /** The audio route the open stream is using. */
+  route(): string;
+}
+
+/** The engine's own view of the world; nothing here touches React. */
+export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
+  const frameMs = opts.frameMs ?? VAD_FRAME_MS;
+  const clock = opts.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+  const setTimer = opts.setIntervalFn ?? ((fn, ms) => setInterval(fn, ms));
+  const clearTimer = opts.clearIntervalFn ?? ((h) => clearInterval(h as ReturnType<typeof setInterval>));
+
+  let phase: AlwaysOnPhase = 'off';
+  let stream: MediaStream | null = null;
+  let analyser: { read: () => number } | null = null;
+  let context: { close?: () => unknown } | null = null;
+  let vad: VadState = createVad();
+  let timer: unknown = null;
+  let recorder: MediaRecorder | null = null;
+  let chunks: Blob[] = [];
+  let segmentStartedAt = 0;
+  let segmentOpen = false;
+  let routeLabel = '';
+  let starting = false;
+  /** A guard beat after her audio starts, so the session switch is not speech. */
+  let echoGuardUntil = 0;
+  let wasCompanionSpeaking = false;
+  /**
+   * The echo level this device ACTUALLY delivers, measured from the capture
+   * itself during her first guard beat (before he can be speaking). Not a
+   * constant: a quiet earpiece and a loud speakerphone get different bars.
+   */
+  let echoLevel = 0;
+  const guardMs = opts.echoGuardMs ?? ECHO_GUARD_MS;
+
+  const emitPhase = (next: AlwaysOnPhase, note?: string) => {
+    phase = next;
+    opts.onPhase?.(next, note);
+  };
+
+  function buildAnalyser(granted: MediaStream): { read: () => number } | null {
+    try {
+      const Ctor = (typeof window !== 'undefined'
+        ? (window as unknown as { AudioContext?: typeof AudioContext }).AudioContext
+        : undefined);
+      if (!Ctor) return null;
+      const ctx = new Ctor();
+      context = ctx as unknown as { close?: () => unknown };
+      const source = ctx.createMediaStreamSource(granted);
+      const node = ctx.createAnalyser();
+      node.fftSize = 1024;
+      source.connect(node);
+      const buf = new Float32Array(node.fftSize);
+      return {
+        read: () => {
+          try {
+            node.getFloatTimeDomainData(buf);
+            let sum = 0;
+            for (let i = 0; i < buf.length; i += 1) sum += buf[i]! * buf[i]!;
+            return Math.sqrt(sum / buf.length);
+          } catch {
+            return 0;
+          }
+        },
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function beginSegment(now: number) {
+    if (!stream || segmentOpen) return;
+    try {
+      const mime = typeof MediaRecorder !== 'undefined'
+        && typeof MediaRecorder.isTypeSupported === 'function'
+        && MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '';
+      recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    } catch {
+      recorder = null;
+      return;
+    }
+    chunks = [];
+    segmentStartedAt = now;
+    segmentOpen = true;
+    recorder.ondataavailable = (event: BlobEvent) => {
+      if (event.data && event.data.size > 0) chunks.push(event.data);
+    };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: recorder?.mimeType ?? 'audio/mp4' });
+      chunks = [];
+      recorder = null;
+      segmentOpen = false;
+      if (blob.size > 0) {
+        opts.onSegment({ blob, ms: Math.max(0, Math.round(clock() - segmentStartedAt)), cause: 'speech-end' });
+      }
+    };
+    try {
+      recorder.start(400);
+    } catch {
+      recorder = null;
+      segmentOpen = false;
+    }
+  }
+
+  function endSegment(cause: 'speech-end' | 'segment-max' | 'stop') {
+    if (!recorder) {
+      segmentOpen = false;
+      return;
+    }
+    const active = recorder;
+    recorder = null;
+    segmentOpen = false;
+    try {
+      // Tag the cause for the onstop handler before it fires.
+      active.onstop = () => {
+        const blob = new Blob(chunks, { type: active.mimeType || 'audio/mp4' });
+        chunks = [];
+        if (blob.size > 0) {
+          opts.onSegment({ blob, ms: Math.max(0, Math.round(clock() - segmentStartedAt)), cause });
+        }
+      };
+      if (active.state !== 'inactive') active.stop();
+      else active.onstop?.(new Event('stop') as unknown as Event);
+    } catch {
+      /* a wedged recorder must not stop the session */
+    }
+  }
+
+  function tick() {
+    if (phase !== 'armed') return;
+    const now = clock();
+    const speaking = Boolean(opts.isCompanionSpeaking?.());
+    if (speaking && !wasCompanionSpeaking) {
+      // Her audio just started (or a route change landed): ignore the analyser
+      // for one beat, or the session switch itself registers as his voice.
+      echoGuardUntil = now + guardMs;
+    }
+    wasCompanionSpeaking = speaking;
+    const level = opts.readLevel ? opts.readLevel() : analyser?.read() ?? 0;
+    const raw = Number.isFinite(level) ? level : 0;
+    const inGuard = now < echoGuardUntil;
+    if (speaking && inGuard) {
+      // MEASURE her echo with the microphone that will hear it. The MINIMUM of
+      // the guard beat is taken, not an average: if he starts talking inside
+      // that window his louder voice cannot raise the bar against himself.
+      // (With echo cancellation on, this residual is far below her output.)
+      echoLevel = echoLevel === 0 ? raw : Math.min(echoLevel, raw);
+    } else if (!speaking) {
+      echoLevel = 0;
+    }
+    // The bar moves with her output, so her own echo cannot clear it.
+    const threshold = echoThreshold(
+      vad.floor,
+      speaking ? Math.max(0, opts.playbackLevel?.() ?? 0, echoLevel) : 0,
+    );
+    const step = vadStep(vad, now, inGuard ? 0 : raw, threshold);
+    vad = step.state;
+    opts.onLevel?.(raw, step.event, step.threshold);
+    if (step.event === 'speech-start') {
+      // THE OWNER'S POLICY: only conversation yields on speech; music keeps
+      // playing and news/story run to the end (the caller enforces the table in
+      // `lib/mic-interruption.ts` — this engine reports the fact, it does not
+      // decide the policy).
+      if (shouldBargeIn(step.event, speaking)) {
+        try { opts.onBargeIn?.(); } catch { /* never break capture */ }
+      }
+      opts.onSpeechStart?.({ duringCompanion: speaking });
+      beginSegment(now);
+      return;
+    }
+    if (closesSegment(step.event)) endSegment(step.event as 'speech-end' | 'segment-max');
+  }
+
+  return {
+    async start() {
+      if (phase === 'armed' || starting) return phase === 'armed';
+      starting = true;
+      emitPhase('opening');
+      try {
+        stream = await opts.getStream();
+        const track = stream.getAudioTracks?.()[0];
+        routeLabel = typeof (track as { label?: unknown } | undefined)?.label === 'string'
+          ? ((track as { label: string }).label).trim()
+          : '';
+        if (routeLabel) opts.onRoute?.(routeLabel);
+        if (!track || (track as { readyState?: string }).readyState === 'ended') {
+          emitPhase('failed', 'no-track');
+          starting = false;
+          return false;
+        }
+        analyser = opts.readLevel ? null : buildAnalyser(stream);
+        vad = createVad();
+        emitPhase('armed');
+        timer = setTimer(tick, frameMs);
+        starting = false;
+        return true;
+      } catch (err) {
+        const name = (err as { name?: string } | null)?.name ?? 'error';
+        stream = null;
+        emitPhase('failed', name);
+        starting = false;
+        return false;
+      }
+    },
+    stop() {
+      starting = false;
+      if (timer !== null) {
+        clearTimer(timer);
+        timer = null;
+      }
+      if (segmentOpen) endSegment('stop');
+      try { stream?.getTracks?.().forEach((t) => t.stop()); } catch { /* ignore */ }
+      try { context?.close?.(); } catch { /* ignore */ }
+      stream = null;
+      analyser = null;
+      context = null;
+      segmentOpen = false;
+      vad = createVad();
+      emitPhase('off');
+    },
+    isOn() {
+      return phase === 'armed' || phase === 'opening';
+    },
+    phase() {
+      return phase;
+    },
+    inSpeech() {
+      return segmentOpen;
+    },
+    holdEchoGuard(ms?: number) {
+      if (phase !== 'armed') return;
+      echoGuardUntil = clock() + (ms ?? guardMs);
+    },
+    route() {
+      return routeLabel;
+    },
+  };
+}

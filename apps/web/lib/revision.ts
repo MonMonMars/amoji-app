@@ -1624,8 +1624,51 @@
 //   fake microphone and prints the `MediaRecorder.state` timeline; on this
 //   machine it reached `recording` in 103 ms and produced a non-empty blob.
 //   Still NOT verified on a phone.
+//
+// r2026-12-09.393 (J-077): THE CHAT ROOM'S UNCONDITIONAL CLOSE. Owner:
+//   「感覺上在聊天室中那個咪很快便自己關掉，我再開他又自己關掉」
+//   「在電腦PC沒有問題，這問題只出現在iPhone的瀏覽器上面」
+//   A close that reproduces on EVERY re-open with the same short life is a rule
+//   firing unconditionally, not a silence endpointer finishing an utterance.
+//   The room had one iPhone-only rule of that shape: `document.hidden` ended
+//   the live session on the spot. On iOS Safari that flag flips for a single
+//   frame (permission sheet, app-switcher preview, call banner), so the turn
+//   died on every tap. `lib/mic-lifecycle.ts` now owns the decision: a hide
+//   must PERSIST for 1.2 s, `visible` cancels it, a late timer re-reads the
+//   document instead of trusting its lateness, and `pagehide` alone ends
+//   immediately. `lib/mic-diag.ts` records one selectable line per turn —
+//   `mic#3 · tap→close 1180ms · rule:lifecycle-hidden · hidden:1240ms` — shown
+//   on an Apple touch device and published on `window.__amojiMicDiag`, so the
+//   next report names the rule and the milliseconds instead of guessing.
+//   Every ending is tagged (`tap-toggle`, `lifecycle-*`, `result:<cause>`,
+//   `fail:<cause>`), and the recorder now carries `cause` on success too.
+//   Also, demoted: a real turn prefers the built-in input when exactly one is
+//   identifiable (`lib/mic-route.ts`, OverconstrainedError falls back), and a
+//   turn with no frame above the speech threshold ends early and named
+//   (`silent-route`, 4 s, with the device label) instead of at the 25 s
+//   ceiling. Real Chrome with a fake mic: concurrent playback (before and
+//   during capture) did NOT kill the track — that is desktop, not iOS.
+//   Not verified on a phone.
+//
+//   SAME BATCH, THE HOLD THAT MAKES THE ROOM ONE SESSION: ChatPanel takes
+//   `holdCaptureAudioSession('chat-room')` for as long as it is mounted on
+//   Apple touch, so every companion-speech and visibility path's request for
+//   `playback` is remembered and applied only after the room releases — the
+//   type cannot flip to `playback` under a live capture any more. On that seat
+//   the room runs ONE held capture (`lib/mic-always-on.ts`, one
+//   `getUserMedia` under one lease, local VAD segments from
+//   `lib/voice-activity.ts`) and applies the owner's interruption table
+//   (`lib/mic-interruption.ts`): conversation yields, music keeps playing
+//   unless he says a whole-utterance stop word, news/story finishes first and
+//   queues his line. Echo is guarded by tuned constraints first, a bar from
+//   the echo the mic measures, a VAD ignore window after playback onset and
+//   `devicechange`, and the existing `isCompanionEcho` filter on segments. The
+//   "two mic popups" are one slot (`lib/audio-attention.ts`, mic > sound).
+//   Capture now waits for the model to leave `lib/load-progress.ts` (8 s cap)
+//   before opening, so a tap during the load no longer competes with it.
+//   Not verified on a phone: the phone is the verdict.
 
-export const APP_REVISION = 'r2026-12-08.391';
+export const APP_REVISION = 'r2026-12-09.393';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

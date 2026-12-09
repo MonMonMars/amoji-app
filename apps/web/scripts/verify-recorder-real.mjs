@@ -141,7 +141,27 @@ async function pageCapture(__durationMs) {
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  async function onePass(name, withOptions) {
+  /** A 1 s WAV of a 440 Hz tone as a data URL — a real `<audio>` source. */
+  function toneDataUrl() {
+    const rate = 48_000;
+    const frames = rate;
+    const bytes = new Uint8Array(44 + frames * 2);
+    const view = new DataView(bytes.buffer);
+    const ascii = (offset, text) => { for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i)); };
+    ascii(0, 'RIFF'); view.setUint32(4, 36 + frames * 2, true); ascii(8, 'WAVE');
+    ascii(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    ascii(36, 'data'); view.setUint32(40, frames * 2, true);
+    for (let i = 0; i < frames; i++) {
+      const sample = Math.sin((2 * Math.PI * 440 * i) / rate) * 0.3;
+      view.setInt16(44 + i * 2, Math.round(sample * 32767), true);
+    }
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    return `data:audio/wav;base64,${btoa(binary)}`;
+  }
+
+  async function onePass(name, withOptions, bed) {
     const pass = {
       name,
       mime: '',
@@ -152,11 +172,40 @@ async function pageCapture(__durationMs) {
       onstop: false,
       dataEvents: 0,
       track: [],
+      // Does concurrent playback (the room's music bed / her voice) kill the
+      // capture track? These fields answer it with facts, not a theory.
+      bed: bed || 'none',
+      bedStartedAtMs: null,
+      bedPaused: null,
+      trackEvents: [],
+      deadAtMs: null,
       stopSettledWithinMs: null,
       error: null,
     };
     let stream;
+    let bedAudio = null;
+    const startBed = async () => {
+      try {
+        // A real HTMLAudioElement, the same surface the room's music bed and
+        // her voice use. 1 s of tone, looped.
+        const url = toneDataUrl();
+        bedAudio = new Audio(url);
+        bedAudio.loop = true;
+        bedAudio.volume = 0.25;
+        await bedAudio.play();
+        pass.bedStartedAtMs = Math.round(performance.now() - t0);
+        mark(`${name}: playback started`, { paused: bedAudio.paused });
+      } catch (thrown) {
+        mark(`${name}: playback refused`, { error: String((thrown && thrown.name) || thrown) });
+      }
+    };
     try {
+      if (bed === 'before') {
+        await startBed();
+        // Let iOS/WebKit settle the *playback* session before capture asks for
+        // the record session — the ordering the room does not currently wait for.
+        await sleep(400);
+      }
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const track = stream.getAudioTracks()[0];
       mark(`${name}: getUserMedia resolved`, {
@@ -164,7 +213,17 @@ async function pageCapture(__durationMs) {
         muted: track ? Boolean(track.muted) : null,
       });
       if (!track) throw new Error('stream carried no audio track');
-      pass.track.push({ t: 0, readyState: track.readyState, muted: Boolean(track.muted) });
+      pass.track.push({ t: 0, readyState: track.readyState, muted: Boolean(track.muted), audioPaused: true });
+
+      // The events that would silently end the room's turn: record them.
+      for (const type of ['mute', 'unmute', 'ended']) {
+        try {
+          track.addEventListener(type, () => {
+            pass.trackEvents.push({ t: Math.round(performance.now() - t0), type, readyState: track.readyState });
+            mark(`${name}: track:${type}`, { readyState: track.readyState });
+          });
+        } catch { /* older WebKit */ }
+      }
 
       let recorder;
       const supported = typeof MediaRecorder.isTypeSupported === 'function';
@@ -210,6 +269,12 @@ async function pageCapture(__durationMs) {
       mark(`${name}: start(1000) returned`, { state: recorder.state });
 
       const startedAt = performance.now();
+      if (bed === 'during') {
+        // Playback begins MID-CAPTURE: the room's own shape (her reply, the
+        // music bed) and the one `mic-check.html` never exercised.
+        await sleep(300);
+        await startBed();
+      }
       // Sample the state the way the app's 200 ms heartbeat does. THIS is the
       // timeline the owner can read.
       while (performance.now() - startedAt < __durationMs) {
@@ -217,13 +282,21 @@ async function pageCapture(__durationMs) {
         if (recorder.state === 'recording' && pass.reachedRecordingAtMs === null) {
           pass.reachedRecordingAtMs = Math.round(performance.now() - startedAt);
         }
+        const dead = track.readyState !== 'live' || Boolean(track.muted);
+        if (dead && pass.deadAtMs === null) pass.deadAtMs = Math.round(performance.now() - startedAt);
         pass.track.push({
           t: Math.round(performance.now() - t0),
           readyState: track.readyState,
           muted: Boolean(track.muted),
           recorder: recorder.state,
+          audioPaused: bedAudio ? bedAudio.paused : null,
         });
-        mark(`${name}: state`, { state: recorder.state, track: track.readyState, muted: Boolean(track.muted) });
+        mark(`${name}: state`, {
+          state: recorder.state,
+          track: track.readyState,
+          muted: Boolean(track.muted),
+          audioPaused: bedAudio ? bedAudio.paused : undefined,
+        });
       }
 
       recorder.stop();
@@ -239,19 +312,24 @@ async function pageCapture(__durationMs) {
       pass.error = `${(thrown && thrown.name) || 'Error'}: ${(thrown && thrown.message) || String(thrown)}`;
       mark(`${name}: threw`, { error: pass.error });
     } finally {
+      try { bedAudio?.pause(); } catch { /* ignore */ }
       try { if (stream) stream.getTracks().forEach((track) => track.stop()); } catch { /* ignore */ }
     }
     return pass;
   }
 
-  const plain = await onePass('recorder-plain', false);
+  const plain = await onePass('recorder-plain', false, 'none');
   await sleep(200);
-  const tuned = await onePass('recorder-tuned', true);
+  const tuned = await onePass('recorder-tuned', true, 'none');
+  await sleep(200);
+  const withBed = await onePass('recorder-with-bed', false, 'during');
+  await sleep(200);
+  const afterBed = await onePass('recorder-after-bed', false, 'before');
 
   return {
     ok: [plain, tuned].every((p) => p.reachedRecordingAtMs !== null && p.bytes > 0 && p.onstop),
     userAgent: navigator.userAgent,
-    passes: [plain, tuned],
+    passes: [plain, tuned, withBed, afterBed],
     timeline,
   };
 }
@@ -430,6 +508,13 @@ async function main() {
         console.log(`  dataavailable events:  ${pass.dataEvents}`);
         console.log(`  blob:                  ${pass.bytes} bytes ${pass.blobType}`);
         console.log(`  onstop delivered:      ${pass.onstop ? 'yes' : 'NO'}`);
+        if (pass.bed && pass.bed !== 'none') {
+          console.log(`  concurrent playback:   ${pass.bed}${pass.bedStartedAtMs === null ? '' : ` from ${pass.bedStartedAtMs} ms`}`);
+          console.log(`  track died:            ${pass.deadAtMs === null ? 'never (readyState live, muted=false throughout)' : `at ${pass.deadAtMs} ms after start`}`);
+          if (pass.trackEvents?.length) {
+            console.log(`  track events:          ${pass.trackEvents.map((e) => `${e.type}@${e.t}ms`).join(', ')}`);
+          }
+        }
         if (pass.error) console.log(`  error:                 ${pass.error}`);
         console.log('');
       }
@@ -454,6 +539,13 @@ async function main() {
       return report;
     }
     console.log('[verify-recorder-real] PASS — the real MediaRecorder reached "recording" and produced audio.');
+    const bedPasses = report.passes.filter((p) => p.bed && p.bed !== 'none');
+    const bedBroken = bedPasses.filter((p) => p.deadAtMs !== null || p.bytes === 0);
+    if (bedBroken.length) {
+      console.log(`[verify-recorder-real] PLAYBACK KILLED CAPTURE in: ${bedBroken.map((p) => p.name).join(', ')} — sequence the audio session before capturing.`);
+    } else if (bedPasses.length) {
+      console.log(`[verify-recorder-real] concurrent playback did NOT kill capture on this machine (${bedPasses.map((p) => p.bed).join(', ')}).`);
+    }
     console.log('[verify-recorder-real] Not covered here: iOS WebKit and a real phone. See docs/PHONE_SMOKE.md.');
     return report;
   }

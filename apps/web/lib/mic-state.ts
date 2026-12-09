@@ -120,6 +120,22 @@ export const MIC_MAX_TURN_MS = MIC_TURN_MS;
 export const MIC_SILENCE_MS = 2_400;
 export const MIC_SILENCE_RMS = 0.012;
 /**
+ * HOW LONG A TURN MAY BE COMPLETELY SILENT BEFORE IT IS NAMED.
+ *
+ * The owner's 2026-12-09 measurement proved the failing route (a Bluetooth ear
+ * ring) delivers NO speech at all: the recorder runs, the blob is ~145 KB, and
+ * the service hears silence. With only the 25 s ceiling such a turn makes him
+ * wait half a minute to be told nothing — measured as 「it keep turn off very
+ * soon」 and 「the mic not working well」.
+ *
+ * Four seconds of a live, measured, untouched-open microphone with not one
+ * frame at/above `MIC_SILENCE_RMS` is conclusive enough to name the route, and
+ * long enough that a person who taps and then thinks before speaking is not
+ * cut off. A turn that DOES contain speech never uses this: it keeps the
+ * normal `MIC_SILENCE_MS` ending after he stops talking.
+ */
+export const MIC_SILENT_ROUTE_MS = 4_000;
+/**
  * Frames of speech (~120 ms each) required before silence may end a turn. One
  * click or the tail of an echo must not arm the endpointer; without this, the
  * first stray sample plus `MIC_SILENCE_MS` closes the mic mid-sentence.
@@ -232,6 +248,13 @@ export type MicFailureCode =
   | 'recorder-error'
   /** the recording held no transcribable speech */
   | 'empty'
+  /**
+   * EVERY frame of the turn was below the speech threshold: the microphone
+   * opened, recorded, and the route delivered no voice at all. This is not
+   * "the service heard nothing" (`empty`) and it is not a device/permission
+   * failure — it is the INPUT ROUTE, named with its label.
+   */
+  | 'silent-route'
   /** the recording exceeded the upload ceiling */
   | 'too-long'
   /** the transcription endpoint refused / is not deployed */
@@ -261,6 +284,7 @@ const ISSUE_FOR_CODE: Readonly<Record<MicFailureCode, MicIssue>> = {
   'track-muted': 'error',
   'recorder-error': 'error',
   empty: 'heard-nothing',
+  'silent-route': 'silent-route',
   'too-long': 'error',
   service: 'transcribe-unavailable',
   network: 'service-unreachable',
