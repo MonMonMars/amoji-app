@@ -109,6 +109,7 @@ import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchS
 import { userAsksForRecipe } from './recipe-reply';
 import { replyLooksNonsense, STRICT_REPLY_APPENDIX } from './reply-sanity';
 import { shapeCompanionReply } from './reply-shape';
+import { deniesOwnVoice, MODALITY_STRICT_APPENDIX } from './self-modality';
 import { detectExercise, type ExLang } from './exercises';
 import {
   martialFlowClipArmed,
@@ -1389,6 +1390,35 @@ export function isKeyedBrain(picked?: ReturnType<typeof pickBrain>): boolean {
   return !p.spec.keyless && !!p.key;
 }
 
+/**
+ * The system prompt for one chat turn, assembled in ONE place.
+ *
+ * Pure and exported so the prompt itself is unit-testable: the tests assert
+ * that her own-channel rules survive assembly (owner 2026-12-09 — she denied
+ * having a voice while TTS was speaking her), that they come before the
+ * language block, and that the whole prompt stays inside its size budget.
+ */
+export interface ChatSystemParts {
+  language?: string;
+  persona?: string;
+  memory?: string;
+  world?: string;
+  /** one-topic addendum (short/free turns) */
+  oneTopicAppendix?: string;
+  /** same-topic continuation block */
+  continuationBlock?: string;
+  /** kung-fu / taichi spoken guard */
+  martialBlock?: string;
+  /** reply-mode chart block (length + emotion + channel) */
+  modeBlock?: string;
+}
+
+export function buildChatSystemPrompt(parts: ChatSystemParts = {}): string {
+  return `${BASE_SYSTEM}${parts.oneTopicAppendix ?? ''}${parts.continuationBlock ?? ''}${parts.martialBlock ?? ''}
+Reply in speakable sentences only. NEVER show chain-of-thought, plans, analysis, markdown, code, or emotion labels in the prose. No "the user wants". Never type hehe/haha/hey-hey. The only machine tag is the final [emotion:{...}] line — weight real feelings 0.7–1.0 when strong so voice can carry them.
+${languageBlock(parts.language)}${parts.modeBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}`;
+}
+
 /** A cook-along / long companion turn legitimately needs more room than a chat turn. */
 export function wantsDetail(world?: string, userText?: string): boolean {
   if (/\b(?:Recipe|Learn)\s*:/.test(world ?? '')) return true;
@@ -1456,7 +1486,16 @@ export async function clientChat(
   const martialBlock = martialKind
     ? `\n${martialLlmSystemAppendix(martialKind, martialArmed, opts?.language === 'yue')}`
     : '';
-  const system = `${BASE_SYSTEM}${oneTopicAppendix}${continuationBlock}${martialBlock}\nReply in speakable sentences only. NEVER show chain-of-thought, plans, analysis, markdown, code, or emotion labels in the prose. No "the user wants". Never type hehe/haha/hey-hey. The only machine tag is the final [emotion:{...}] line — weight real feelings 0.7–1.0 when strong so voice can carry them.\n${languageBlock(opts?.language)}${modeBlock}${opts?.persona ? `\nPersona: ${opts.persona}` : ''}${opts?.memory ? `\n${opts.memory}` : ''}${worldBlock(opts?.world)}`;
+  const system = buildChatSystemPrompt({
+    language: opts?.language,
+    persona: opts?.persona,
+    memory: opts?.memory,
+    world: opts?.world,
+    oneTopicAppendix,
+    continuationBlock,
+    martialBlock,
+    modeBlock,
+  });
   const maxTokens = maxTokensForReplyMode(
     replyMode,
     (recipeDetail || contentContinuing) && replyMode.id === 'casual',
@@ -1516,17 +1555,40 @@ export async function clientChat(
     // is still worth saying; otherwise say the model failure plainly.
     return factsReply() ?? localFallbackReply(lastUser, opts?.language, reason);
   };
+  /**
+   * One corrective retry when the reply is junk AND when it denies a channel
+   * she actually has. Owner 2026-12-09: TTS was audibly speaking her replies
+   * while she told him she "only receives text" and "cannot make sound" —
+   * a small model infers its own modality from the word "text" in the input
+   * channel. `self-modality.ts` owns the true statement and this predicate;
+   * a denial is repaired in the same one-retry slot the junk gate already uses.
+   */
+  const wrongReply = (reply: string) => ({
+    junk: replyLooksNonsense(reply, sanityOpts(sanityCtx)),
+    denied: deniesOwnVoice(reply),
+  });
+  const correctionFor = (wrong: { junk: boolean; denied: boolean }): string | null => {
+    if (wrong.denied) return MODALITY_STRICT_APPENDIX;
+    if (wrong.junk) return STRICT_REPLY_APPENDIX;
+    return null;
+  };
   try {
     const content = await streamModelReply(first.spec, first.key, system, recent, onPartial, maxTokens, raceOpts);
     rejectCreditBody(first.spec.id, content);
     const out = finalize(content);
-    if (replyLooksNonsense(out.reply, sanityOpts(sanityCtx))) {
-      const strict = `${system}\n${STRICT_REPLY_APPENDIX}`;
+    const wrong = wrongReply(out.reply);
+    const correction = correctionFor(wrong);
+    if (correction) {
+      const strict = `${system}\n${correction}`;
       try {
         const retry = await streamModelReply(first.spec, first.key, strict, recent, undefined, maxTokens, raceOpts);
         rejectCreditBody(first.spec.id, retry);
         const retryOut = finalize(retry);
-        if (!replyLooksNonsense(retryOut.reply, sanityOpts(sanityCtx))) return retryOut;
+        const stillWrong = wrongReply(retryOut.reply);
+        if (!stillWrong.junk && !stillWrong.denied) return retryOut;
+        // Junk still gets the honest failure line. A remaining hedge about her
+        // own voice is not something an apology improves, so keep the retry.
+        if (!wrong.junk && !stillWrong.junk) return retryOut;
       } catch { /* the failure is reported below */ }
       return failReply('nonsense');
     }
