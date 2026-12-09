@@ -4021,4 +4021,111 @@ This table is a regenerated index, not the record. The numbered rows below are p
   re-stamp and rebase; nothing here depends on it. `J-078` itself stays
   `in progress` — this row retires two of its stated limits, not the whole job.
 
+### J-080 — A transcript with no local speech became a chat turn, and she answered a ghost
+
+- **Opened:** 2026-12-09
+- **Status:** in progress
+- **Owner:** the first phone test of the always-on rewrite, quoted verbatim:
+
+  > 「I say testing testing 1234. Here are the result. Seems it mis recognized
+  > mandarin in Cantonese mode.」
+
+  He spoke **once**. The room answered **seven** lines, each as his utterance:
+  `DOMASTIC 1234`, 「请不吝点赞 订阅 转发 打赏支持明镜与点点栏目」, 「中文字幕
+  李宗盛」, 「字幕志愿者 杨茜茜」, `Fantastic`, 「字幕志愿者 李宗盛」, 「中文字幕
+  志愿者 李宗盛」, `KANON BLAZER`. Five of them are the canonical Whisper
+  silence hallucinations — artifacts of YouTube subtitle training data emitted
+  when the audio holds no speech. They were already **documented as comments**
+  (`lib/mic-route.ts:13`, `lib/mic-session.ts:740`) and rejected **nowhere**, so
+  each one became a turn and she answered it. A fabricated conversation is worse
+  than a mic failure: he was talking to a ghost.
+- **Changed:** `r2026-12-09.395`; all three stamps (`lib/revision.ts`
+  `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE`) moved together
+  from `.394` — the next free number on every remote branch at authoring time
+  (checked with `git grep` across `origin/*`; no other branch claims `.395`).
+  **The gate.** New pure module `lib/stt-guard.ts`, in the style of
+  `lib/mic-state.ts` / `lib/mic-interruption.ts`: `assessTranscript()` returns
+  one verdict over four ordered gates — (1) `no-voiced-frame`, (2)
+  `hallucination`, (3) `degenerate-repetition`, (4) `too-short` — and the room
+  only ever answers an accepted one. **The chain, before and after:** the
+  always-on engine emits a closed segment → `onSegment` checked
+  `segment.fromPlayback` then called `transcribeAudio` → the returned text was
+  filtered only by `isCompanionEcho` → `applyInterruption(heard, cls)` →
+  `enqueueVoiceTurn`. The tap-per-turn path was the same shape:
+  `startRecorderTurn.onResult` went straight to `enqueueVoiceTurn(result.text)`.
+  The gate now sits immediately **before** `applyInterruption` and **before**
+  `enqueueVoiceTurn`; on refusal it records `stt:rejected-<reason>` (e.g.
+  `stt:rejected-hallucination · text:字幕志愿者李宗盛`, published on
+  `window.__amojiMicDiag` as its own line), resumes her held reply, adds
+  nothing to history, and answers nothing. **Gate 1 is real evidence, not a
+  claim:** `lib/mic-always-on.ts` now counts `voicedFrames`/`totalFrames` per
+  segment (the opening `VAD_START_FRAMES` are counted because the VAD already
+  required them) and carries them on `AlwaysOnSegment`; the tap path's
+  `lib/mic-session.ts` already refused a recording under
+  `MIC_SPEECH_FRAMES`, so it is covered by the same evidence rule there.
+  **Matching is whole-utterance equality, never a substring:**
+  「我想睇下訂閱人數」 survives while 「订阅」 alone does not; punctuation,
+  spacing and exact repetition are stripped first, and a small
+  traditional→simplified map lets 「請不吝點贊，訂閱」 match the same entry.
+  The set lives in one frozen `CANONICAL_HALLUCINATIONS` collection (the
+  「订阅/点赞/转发/打赏/明镜/点点」 family, 「字幕志愿者」/「中文字幕」 credits,
+  「请不吝点赞」, 「明镜与点点栏目」, 李宗盛/杨茜茜 credits, and the English
+  `Thank you.`, `Thanks for watching!`, `Subscribe`, `Please subscribe`,
+  `[BLANK_AUDIO]`, `...`). Repetition: an accepted transcript is remembered;
+  the same normalised line arriving again in a row is dropped, and one token
+  repeated N times (`订阅 订阅 订阅 订阅`) never becomes a turn. Short: one
+  CJK character (「嗯」「係」「停」) still passes — rule 29 needs backchannels —
+  while empty/punctuation-only and a lone ASCII character do not. **PC is
+  untouched:** the guard is applied only to the two Whisper-`/stt` paths, never
+  to the Web Speech recogniser PC Chrome uses, so the platform that was clean
+  cannot regress.
+- **Evidence:** `npx tsc --noEmit` clean. Full suite **4698 passed | 8 skipped
+  (4706), 559 files** (`.394` recorded 4674/4682, 558 files; the +24 are exactly
+  `tests/stt-guard.test.ts`). New `tests/stt-guard.test.ts`: every line in the
+  owner's log that is a canonical artifact is rejected; a genuine sentence
+  containing 「訂閱」 is **not**; `订阅 订阅 订阅 订阅` is rejected; a genuine
+  `testing testing 1234` with `voiced:12/40` is accepted; the same plausible
+  sentence with `voiced:0/N` is rejected as `no-voiced-frame`; the identical
+  transcript three times in a row is dropped after the first; one-character
+  Cantonese backchannels survive; every maintained entry is asserted already
+  normalised. **Which test fails on the old code:** the pure cases cannot even
+  import (the module did not exist), and the chain test is the one that pins
+  the defect — it slices `onSegment` from `ChatPanel.tsx` and asserts
+  `assessTranscript` runs between `isCompanionEcho(heard` and
+  `applyInterruption(heard, cls)` with a `return` in between; on `origin/main`
+  that ordering does not exist, so 「字幕志愿者 李宗盛」 reached
+  `applyInterruption` and was answered. `tests/ios-audio-wiring.test.ts` was
+  updated honestly: it pinned `enqueueVoiceTurn(result.text)` — the exact
+  ungated call — and now pins `enqueueVoiceTurn(verdict.text)` with a
+  `not.toContain('enqueueVoiceTurn(result.text)')` guard so the hole cannot
+  come back. Encoding checked after every edit (M-7): `git grep -c '咪'` and
+  `git grep -c '—'` are non-zero on `lib/stt-guard.ts`,
+  `lib/mic-always-on.ts`, `lib/voice-activity.ts`, `components/ChatPanel.tsx`,
+  `lib/revision.ts` and this ledger. Branch
+  `cursor/j080-stt-fabrication-0340-0eac`, own worktree `D:/amoji-j080-stt`,
+  install from the worktree root.
+- **Remains:** **not verified on a phone** — merged is not done, and this row
+  must stay `in progress` until `docs/PHONE_SMOKE.md` carries his
+  `ROW: J-080 … DEVICE: …` line. What he must see: say one thing and be
+  answered **once**; if the room hears nothing, the line above the mic reads
+  `stt:rejected-hallucination` (or `-no-voiced-frame`, `-degenerate-repetition`,
+  `-too-short`) and she says nothing rather than inventing a reply. **The
+  language finding, reported and NOT fixed:** `/stt` is called with
+  `?lang=yue`; the worker maps `yue → zh` before Workers AI
+  (`server/amoji-proxy/worker.js`, "Whisper ships no Cantonese model") and
+  `whisper-large-v3-turbo` answers in Mandarin — which is what he observed.
+  Changing the request language is a separate product decision and was
+  deliberately not taken here; what matters for this row is that Mandarin
+  output is not evidence that speech occurred. **Merge-order note:** one hunk
+  touches `components/ChatPanel.tsx`, confined to turn ingestion (the
+  `onSegment` gate and the `onResult` gate) — no layout, markup or CSS. Another
+  agent owns that file's layout, so land this first or rebase it over theirs.
+  Also stated honestly: 「DOMASTIC 1234」「Fantastic」「KANON BLAZER」 are **not**
+  in the maintained set, so they are kept by the local gates (voiced frames and
+  repetition); a fabricated line that is neither canonical nor repeated is
+  still possible, and only the voiced-frame evidence stands between it and a
+  turn. The always-on room keeps one trace per tap, so a rejection after the
+  first segment publishes its own line rather than rewriting the turn's.
+
+
 

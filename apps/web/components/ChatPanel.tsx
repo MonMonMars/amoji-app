@@ -195,6 +195,7 @@ import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragSta
 import { isAppleTouchDevice } from '../lib/apple-touch';
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
+import { assessTranscript, rememberTranscript, type SttRejectionReason } from '../lib/stt-guard';
 import { productionChat } from '../lib/backend-client';
 import { stopThinkingSound } from '../lib/thinking-sound';
 import { pickDuet } from '../lib/songs';
@@ -597,6 +598,14 @@ export default function ChatPanel({
   /** ONE pending answer while a story/news read runs. Latest wins. */
   const pendingAnswerRef = useRef<PendingAnswer | null>(null);
   /**
+   * ACCEPTED transcripts, oldest → newest (J-080). Whisper in silence can emit
+   * the same invented line every few seconds; a repeat of what was just
+   * accepted is a loop, not a new utterance. Only accepted lines are
+   * remembered — remembering a ghost would make the next honest line look
+   * like its repeat.
+   */
+  const sttRecentRef = useRef<string[]>([]);
+  /**
    * THE PHONE-READABLE ENDING LINE (`lib/mic-diag.ts`). One line, newest turn
    * only: `mic#3 · tap→close 1180ms · rule:lifecycle-hidden · hidden:1240ms`.
    * It exists because nine reports said "it turns off" without saying WHICH
@@ -631,6 +640,29 @@ export default function ChatPanel({
     const lines = micTraceHistoryRef.current.record(line);
     const snap = trace.snapshot();
     publishMicTrace({ line, lines, events: snap.events, turn: snap.turn });
+    setMicTraceLine(line);
+  };
+  /**
+   * A rejected transcript, recorded honestly (J-080): `stt:rejected-hallucination
+   * · text:字幕志愿者李宗盛`. The always-on room keeps ONE trace open across
+   * many segments, and the first segment's outcome closes it — so a rejection
+   * is recorded as its own line rather than being silently lost behind a
+   * `close()` that already happened.
+   */
+  const sttRejectedTrace = (reason: SttRejectionReason, detail: string) => {
+    const tag = `stt:rejected-${reason}`;
+    markMicTrace(tag, detail);
+    if (micTraceRef.current?.isOpen()) {
+      recordMicTrace(tag, detail);
+      return;
+    }
+    // The always-on room keeps ONE trace across many segments and the first
+    // one closes it, so a later rejection must publish its own line or the
+    // phone would show the first segment's outcome and nothing about this one.
+    const line = `${tag}${detail ? ` · ${detail}` : ''}`;
+    const lines = micTraceHistoryRef.current.record(line);
+    const snap = micTraceRef.current?.snapshot();
+    publishMicTrace({ line, lines, events: snap?.events ?? [], turn: snap?.turn ?? 0 });
     setMicTraceLine(line);
   };
   /**
@@ -2890,13 +2922,29 @@ export default function ChatPanel({
         if (result.text) {
           setMicDetail(null);
           setMicRoute(null);
+          // THE FABRICATION GATE (J-080) applies to the tap-per-turn `/stt`
+          // path too: the route's own voiced-frame gate already refuses a
+          // silent recording, but a segment that cleared it with breath or a
+          // tap still reaches Whisper, and Whisper answers with a credit line.
+          // `lib/mic-session.ts` does not carry the frame counts out, so this
+          // path is judged on the maintained artifact set and repetition.
+          const verdict = assessTranscript({ text: result.text, recent: sttRecentRef.current });
+          if (!verdict.accept) {
+            setLiveText('');
+            sttRejectedTrace(verdict.reason, verdict.detail);
+            dispatchMic({ type: 'turn-off' });
+            lastActivityRef.current = Date.now();
+            touchIdle();
+            return;
+          }
+          sttRecentRef.current = rememberTranscript(sttRecentRef.current, verdict.normalised);
           recordMicTrace(`result:${result.cause ?? 'tap'}`);
           setMicRoute(null);
           dispatchMic({ type: 'turn-off' });
           setLiveText('');
           lastActivityRef.current = Date.now();
           touchIdle();
-          enqueueVoiceTurn(result.text);
+          enqueueVoiceTurn(verdict.text);
           return;
         }
         // Nothing was heard, or the service did not answer — say which, and
@@ -3171,6 +3219,26 @@ export default function ChatPanel({
                 if (token !== null) resumeSpeechAfterOverlay(token);
                 return;
               }
+              // THE FABRICATION GATE (J-080). Local evidence and a maintained
+              // artifact set decide whether this is really a turn — never the
+              // recogniser alone. `voiced:0/N` cannot be turned into a chat
+              // turn by any transcript, and the canonical Whisper silence
+              // artifacts (「字幕志愿者 李宗盛」, 「请不吝点赞 订阅 转发 打赏支持
+              // 明镜与点点栏目」) are dropped WHOLE. Silence is the correct
+              // behaviour: she must not answer a sentence nobody said.
+              const verdict = assessTranscript({
+                text: heard,
+                evidence: { voicedFrames: segment.voicedFrames, totalFrames: segment.totalFrames },
+                recent: sttRecentRef.current,
+              });
+              if (!verdict.accept) {
+                sttRejectedTrace(verdict.reason, verdict.detail);
+                const token = speechHoldTokenRef.current;
+                speechHoldTokenRef.current = null;
+                if (token !== null) resumeSpeechAfterOverlay(token);
+                return;
+              }
+              sttRecentRef.current = rememberTranscript(sttRecentRef.current, verdict.normalised);
               recordMicTrace('segment:spoke', `ms:${segment.ms}${duringCompanion ? ' · during:companion' : ''}`);
               applyInterruption(heard, cls);
               return;
