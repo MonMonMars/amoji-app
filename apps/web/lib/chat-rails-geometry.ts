@@ -76,6 +76,111 @@ export const CHAT_RAIL_METRICS = {
  */
 export const MIC_ROW_CLEAR_PX = 96;
 
+// ── The bottom dock's real height (owner 2026-12-09, J-082) ─────────────────
+//
+// Owner: 「And all the buttons are over lapping each other.」 At 428×781 the
+// bottom dock is content-sized: history + music rail + demo chips + mic row,
+// and since `.393` a phone-only mic trace line and the mic-failure card. It
+// grows UP from `bottom: 0` without a height budget. The side rails used a
+// fixed `bottomClearPx = 136`, which is only correct while the dock is at most
+// 136 px tall — it is 229 px at rest and 373 px with the mic notice, so the
+// dock's rows landed under the rail chips and the pose/voice triggers.
+//
+// The fix is one measured number instead of a guess: the room publishes the
+// dock's distance from the viewport bottom on this CSS custom property, and
+// every rail surface takes `max(bottomClearPx + safe-area, that number)`.
+// Desktop keeps the old constant (the dock is centred and never reaches the
+// rail columns), so PC layout is unchanged.
+export const CHAT_DOCK_CLEAR_VAR = '--amoji-chat-clear-bottom';
+
+/** Daylight kept between the dock's top edge and the lowest rail chip. */
+export const CHAT_DOCK_GAP_PX = 8;
+
+/**
+ * The `bottom` every rail surface uses. Without a published measurement this
+ * reduces to the shipped fixed clearance; with one, the larger wins.
+ */
+export const CHAT_RAIL_BAND_BOTTOM_CSS =
+  `max(calc(${CHAT_RAIL_METRICS.bottomClearPx}px + env(safe-area-inset-bottom, 0px)), var(${CHAT_DOCK_CLEAR_VAR}, 0px))`;
+
+/** One honest tap target, mirrored by the components' inline CSS. */
+export const CHAT_RAIL_HIT_CSS =
+  `clamp(${CHAT_RAIL_METRICS.hitMin}px, ${CHAT_RAIL_METRICS.hitVw}vw, ${CHAT_RAIL_METRICS.hitMax}px)`;
+
+/**
+ * `bottom` for a rail column whose lowest slot is taken by its picker trigger
+ * (`PosePicker` on the left, `PokeVoicePicker` on the right).
+ *
+ * WHY: without the reservation the trigger sits EXACTLY on the last chip of its
+ * own column — both anchored to the same band bottom — so the trigger swallowed
+ * that chip's taps. That is the same "buttons over lapping" report (J-082), and
+ * it is why the left column already reserved this slot for the pose trigger.
+ */
+export const CHAT_RAIL_BAND_BOTTOM_WITH_TRIGGER_CSS =
+  `calc(${CHAT_RAIL_BAND_BOTTOM_CSS} + ${CHAT_RAIL_HIT_CSS} + ${CHAT_DOCK_GAP_PX}px)`;
+
+export interface ChatDockClearanceInput {
+  viewportWidth: number;
+  viewportHeight: number;
+  /** The dock's top edge in CSS px (its own rect.top). */
+  dockTopPx: number;
+  /** The dock's horizontal span in CSS px. */
+  dockLeftPx: number;
+  dockRightPx: number;
+  /** Tap-column width on this viewport (`railHitPx(width)`). */
+  railHitPx: number;
+  safeTop?: number;
+}
+
+export interface ChatDockClearance {
+  /**
+   * Distance from the viewport bottom that the rails must keep clear. When
+   * `overlapsDock` is false this is the legacy fixed clearance.
+   */
+  px: number;
+  /** Does the dock horizontally reach a rail column (or its dense strip)? */
+  overlapsDock: boolean;
+}
+
+/**
+ * How far the side-rail band must stop above the viewport bottom.
+ *
+ * WHY A PURE FUNCTION: `ChatPanel` measures its own rect and publishes the
+ * result; the test pins the arithmetic and the two invariants that matter —
+ * the band always ends above the dock, and a desktop dock that never reaches
+ * the rail columns leaves the shipped constant untouched.
+ */
+export function chatDockClearancePx({
+  viewportWidth,
+  viewportHeight,
+  dockTopPx,
+  dockLeftPx,
+  dockRightPx,
+  railHitPx,
+  safeTop = 0,
+}: ChatDockClearanceInput): ChatDockClearance {
+  // The dense strips sit inboard of the tap columns, so a dock that clears the
+  // 44 px rail but not the 48–88 px strip still overlaps a control.
+  const outerEdge = DENSE_RAIL_LEFT_PX + DENSE_RAIL_MAX_PX;
+  const overlapsDock =
+    dockLeftPx < outerEdge + CHAT_DOCK_GAP_PX
+    || dockRightPx > viewportWidth - outerEdge - CHAT_DOCK_GAP_PX;
+  if (!overlapsDock) {
+    return { px: CHAT_RAIL_METRICS.bottomClearPx, overlapsDock: false };
+  }
+  const wanted = Math.ceil(viewportHeight - dockTopPx) + CHAT_DOCK_GAP_PX;
+  // Never shrink the shipped clearance, and always leave at least one full tap
+  // target visible so a very tall dock cannot make the band collapse.
+  const most = Math.max(
+    CHAT_RAIL_METRICS.bottomClearPx,
+    viewportHeight - safeTop - CHAT_RAIL_METRICS.topClearPx - railHitPx,
+  );
+  return {
+    px: Math.min(most, Math.max(CHAT_RAIL_METRICS.bottomClearPx, wanted)),
+    overlapsDock: true,
+  };
+}
+
 /** Camera constants the projected column is derived from. */
 const FOV_DEG = 35;
 /** Lower clamp of `upperBodyHome()` distance — the closest the camera gets. */

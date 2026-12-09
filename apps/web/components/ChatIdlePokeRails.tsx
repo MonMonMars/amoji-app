@@ -37,7 +37,11 @@
 
 import { useEffect, useRef } from 'react';
 
-import { CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
+import {
+  CHAT_RAIL_BAND_BOTTOM_CSS,
+  CHAT_RAIL_BAND_BOTTOM_WITH_TRIGGER_CSS,
+  CHAT_RAIL_METRICS,
+} from '../lib/chat-rails-geometry';
 import type { PokeReactionGender } from '../lib/cma-reaction-gallery';
 import { listIdlePickerRows } from '../lib/idle-chat-picker';
 import { pokeVoiceChipsFor, POKE_VOICE_DEFAULT_FAMILY } from '../lib/poke-speech';
@@ -50,7 +54,10 @@ const CHIP_SIZE = `clamp(${CHAT_RAIL_METRICS.chipMin}px, ${CHAT_RAIL_METRICS.chi
 
 const columnStyle = {
   top: `calc(${CHAT_RAIL_METRICS.topClearPx}px + env(safe-area-inset-top, 0px))`,
-  bottom: `calc(${CHAT_RAIL_METRICS.bottomClearPx}px + env(safe-area-inset-bottom, 0px))`,
+  // `max(fixed clearance, the room's measured dock)` — see
+  // `CHAT_RAIL_BAND_BOTTOM_CSS`. The panel publishes one number, so a taller
+  // dock (mic notice / trace line) can never sit under a rail chip (J-082).
+  bottom: CHAT_RAIL_BAND_BOTTOM_CSS,
   width: HIT_SIZE,
 } as const;
 
@@ -62,7 +69,7 @@ const columnStyle = {
  */
 const idleColumnStyle = {
   ...columnStyle,
-  bottom: `calc(${CHAT_RAIL_METRICS.bottomClearPx}px + ${HIT_SIZE} + 8px + env(safe-area-inset-bottom, 0px))`,
+  bottom: CHAT_RAIL_BAND_BOTTOM_WITH_TRIGGER_CSS,
   // J-039: 27 chips overflow the band on every phone, and the scrollbar is
   // hidden. Fade the last 10 px so the owner can tell there is more below.
   // Kept above the visible chip's bottom edge so a chip at rest never dims.
@@ -76,9 +83,14 @@ const idleColumnStyle = {
  * and 10 × 40 px no longer fits the 360 px band on a 320×568 phone. It now
  * scrolls with the same 44 px tap targets and the same 10 px bottom fade as the
  * left rail. No chip is dropped or shrunk to make it fit.
+ *
+ * It ALSO reserves the trigger slot, like the left column: `PokeVoicePicker`'s
+ * 44 px trigger is anchored to the same band bottom, and without the
+ * reservation it covered the last poke chip completely (J-082).
  */
 const pokeColumnStyle = {
   ...columnStyle,
+  bottom: CHAT_RAIL_BAND_BOTTOM_WITH_TRIGGER_CSS,
   maskImage: 'linear-gradient(to bottom, #000 0, #000 calc(100% - 10px), transparent 100%)',
   WebkitMaskImage: 'linear-gradient(to bottom, #000 0, #000 calc(100% - 10px), transparent 100%)',
 } as const;

@@ -27,7 +27,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
+import { CHAT_RAIL_BAND_BOTTOM_CSS, CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
 import { posePickerGroups, poseRowFor, type PoseKind } from '../lib/pose-picker';
 import { t, type Lang, type StrKey } from '../lib/prefs';
 
@@ -95,7 +95,7 @@ export default function PosePicker({
         className="pointer-events-auto absolute flex flex-col items-start"
         style={{
           left: 'env(safe-area-inset-left, 0px)',
-          bottom: `calc(${CHAT_RAIL_METRICS.bottomClearPx}px + env(safe-area-inset-bottom, 0px))`,
+          bottom: CHAT_RAIL_BAND_BOTTOM_CSS,
         }}
       >
         {open && (

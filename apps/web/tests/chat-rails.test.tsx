@@ -559,9 +559,12 @@ describe('rails are passive overlay-free chips', () => {
     expect(src).toContain('hitMax');
     expect(src).toContain('chipMax');
     expect(src).toContain('env(safe-area-inset-top');
-    expect(src).toContain('env(safe-area-inset-bottom');
     expect(src).toContain('env(safe-area-inset-left');
     expect(src).toContain('env(safe-area-inset-right');
+    // J-082: the bottom edge is no longer a bare inset — it is the shared
+    // `max(fixed clearance + safe-area, measured dock)` constant.
+    expect(src).toContain('CHAT_RAIL_BAND_BOTTOM_CSS');
+    expect(read('lib/chat-rails-geometry.ts')).toContain('env(safe-area-inset-bottom');
   });
 
   it('the chat room mounts the rails and plays the right-rail SFX', () => {

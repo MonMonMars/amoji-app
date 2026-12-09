@@ -193,6 +193,11 @@ import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, r
 import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
+import {
+  CHAT_DOCK_CLEAR_VAR,
+  chatDockClearancePx,
+  railHitPx,
+} from '../lib/chat-rails-geometry';
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
 import { assessTranscript, rememberTranscript, type SttRejectionReason } from '../lib/stt-guard';
@@ -405,6 +410,7 @@ import type { ChatStatus } from '../lib/status';
 import EmotionOrb from './EmotionOrb';
 import DemoPhaseRail from './DemoPhaseRail';
 import ChatMusicRail from './ChatMusicRail';
+import { ChatSoundOffNoticeSlot } from './RequireChatAudio';
 import LiveRevisionBadge from './LiveRevisionBadge';
 import { demoPhaseFacetIndex, newDemoPhaseOrderSeed } from '../lib/demo-phase';
 import {
@@ -507,6 +513,55 @@ export default function ChatPanel({
 }: ChatPanelProps) {
   /** Reshuffle demo-phase chips on each chat-room entry (ChatPanel mount). */
   const demoPhaseOrderSeed = useMemo(() => newDemoPhaseOrderSeed(), []);
+  /**
+   * THE BOTTOM DOCK'S OWN HEIGHT (owner 2026-12-09, J-082).
+   *
+   * 「And all the buttons are over lapping each other.」 The panel is rendered
+   * in an `absolute inset-x-0 bottom-0` band and is CONTENT-sized: history +
+   * music rail + demo chips + mic row, plus (since `.393`, Apple touch only)
+   * one trace line and one attention notice. It grows upward with no height
+   * budget, so the fixed `bottomClearPx = 136` the side rails kept was false
+   * the moment a rail/trigger could share its band — measured at 428×781 the
+   * dock's top edge is 552 px at rest and 408 px with the mic notice, against a
+   * rail band that ended at 645.
+   *
+   * So the room measures itself and publishes ONE number, which every rail
+   * surface reads (`CHAT_RAIL_BAND_BOTTOM_CSS`). A resize observer (not a
+   * one-shot read) keeps it true while banners appear, the address bar
+   * collapses or the soft keyboard opens. On a desktop the dock is centred and
+   * never reaches a rail column, so the published value is removed and the
+   * shipped constant stays in force — PC is untouched.
+   */
+  const [dockEl, setDockEl] = useState<HTMLDivElement | null>(null);
+  const dockRef = useCallback((el: HTMLDivElement | null) => setDockEl(el), []);
+  useLayoutEffect(() => {
+    if (!dockEl || typeof window === 'undefined') return;
+    const root = document.documentElement;
+    const publish = () => {
+      const rect = dockEl.getBoundingClientRect();
+      const out = chatDockClearancePx({
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        dockTopPx: rect.top,
+        dockLeftPx: rect.left,
+        dockRightPx: rect.right,
+        railHitPx: railHitPx(window.innerWidth),
+      });
+      if (out.overlapsDock) root.style.setProperty(CHAT_DOCK_CLEAR_VAR, `${out.px}px`);
+      else root.style.removeProperty(CHAT_DOCK_CLEAR_VAR);
+    };
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(publish) : null;
+    observer?.observe(dockEl);
+    window.addEventListener('resize', publish);
+    window.addEventListener('orientationchange', publish);
+    publish();
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', publish);
+      window.removeEventListener('orientationchange', publish);
+      root.style.removeProperty(CHAT_DOCK_CLEAR_VAR);
+    };
+  }, [dockEl]);
   const [history, setHistory] = useState<Msg[]>([]);
   const historyRef = useRef<Msg[]>([]);
   const lastSpokenRef = useRef('');
@@ -3695,7 +3750,11 @@ export default function ChatPanel({
   if (starSceneActive) return null;
 
   return (
-    <div className="pointer-events-auto relative mx-auto flex w-full max-w-2xl flex-col items-center gap-1.5 px-4 pb-4">
+    <div
+      ref={dockRef}
+      data-testid="chat-dock"
+      className="pointer-events-auto relative mx-auto flex w-full max-w-2xl flex-col items-center gap-1.5 px-4 pb-4"
+    >
       {/* Owner 2026-12-08: "Please show the app version at chat room as well",
           placement "Middle top", size "tiny". Pinned to the panel root (not the
           history scrim, not either rail column), so scrolling the log or the
@@ -4111,6 +4170,14 @@ export default function ChatPanel({
             }}
           />
         )}
+      {/* ONE ATTENTION SLOT, IN FLOW (owner 2026-12-09, J-082). Every "one audio
+          problem, one message" surface lives here — the speaker gate, the mic
+          trace line and the mic notice (the sound notice joins from its own
+          slot below). They are laid out in the dock, never `fixed` over the
+          rail columns, so the winning surface pushes the composer down instead
+          of covering a control. Its height is what `ChatPanel` measures and
+          publishes as `--amoji-chat-clear-bottom`. */}
+      <div data-testid="chat-attention-slot" className="flex w-full flex-col items-center gap-1.5">
       {/* Speaker gate — iPhone Safari refused a line that did not start in a
           tap. One real gesture re-arms the warm element; the notice stays up
           until it does, so a silent reply is never mistaken for a mute app. */}
@@ -4208,6 +4275,11 @@ export default function ChatPanel({
           </div>
         </div>
       )}
+      {/* The single sound-off surface renders in the SAME slot; precedence
+          (`mic > sound`) is the settled `lib/audio-attention.ts` decision, and
+          only one of the two can be visible. */}
+      <ChatSoundOffNoticeSlot />
+      </div>
       <div className="relative flex w-full items-center gap-2.5">
         {/* r119: the voice watchdog armed a replay — a silent line is waiting
             for ANY tap to be re-spoken. Floating chip above the mic;

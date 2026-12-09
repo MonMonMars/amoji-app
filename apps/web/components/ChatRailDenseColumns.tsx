@@ -42,6 +42,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import {
+  CHAT_RAIL_BAND_BOTTOM_CSS,
   CHAT_RAIL_METRICS,
   DENSE_RAIL_LEFT_PX,
   DENSE_RAIL_WIDTH_CSS,
@@ -64,7 +65,8 @@ import { handleColumnWheel } from '../lib/wheel-nav';
 
 /** Same vertical band as the shipped rails. */
 const BAND_TOP = `calc(${CHAT_RAIL_METRICS.topClearPx}px + env(safe-area-inset-top, 0px))`;
-const BAND_BOTTOM = `calc(${CHAT_RAIL_METRICS.bottomClearPx}px + env(safe-area-inset-bottom, 0px))`;
+/** Same measured-dock clearance as the two shipped rails (J-082). */
+const BAND_BOTTOM = CHAT_RAIL_BAND_BOTTOM_CSS;
 
 /** Border tint = the clip's real type, the same language the panel uses. */
 const POSE_TINT: Record<string, string> = {

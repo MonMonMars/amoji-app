@@ -1705,8 +1705,22 @@
 //   answered or added to history. Not verified on a phone: the phone is the
 //   verdict, and the language finding (yue → Mandarin output) is reported, not
 //   changed.
+//
+// r2026-12-09.399 — J-081: THE CHAT ROOM'S CONTROLS WERE STACKED ON EACH OTHER
+//   ON A PHONE. Owner: 「And all the buttons are over lapping each other.」
+//   Measured at 428×781: the bottom dock is content-sized (229 px at rest,
+//   373 px with the mic notice) and grows UP, while the side rails used a fixed
+//   136 px bottom clearance — they overlapped by up to 237 px. The room now
+//   measures its own dock rect (ResizeObserver) and publishes
+//   `--amoji-chat-clear-bottom`; every rail surface takes `max(shipped
+//   clearance, that number)`, and desktop keeps the shipped constant because
+//   its dock never reaches a rail column. The poke column also reserves its
+//   voice-trigger slot (the trigger used to sit exactly on the last chip), the
+//   demo chips' chevrons moved into a gutter beside the scroller, and the
+//   "sound is off" banner moved from `fixed inset-x-3 top-14` into the room's
+//   one in-flow attention slot.
 
-export const APP_REVISION = 'r2026-12-09.395';
+export const APP_REVISION = 'r2026-12-09.399';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

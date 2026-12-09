@@ -62,7 +62,7 @@ class AudioGateBoundary extends Component<
 }
 
 /** Honest in-room notice: sound is off, with one tap to turn it on again. */
-function ChatSoundOffNotice() {
+export function ChatSoundOffNotice() {
   // Render-only-on-client: this branch can only be reached after a gesture.
   const [lang] = useState<Lang>(() => {
     try {
@@ -108,7 +108,7 @@ function ChatSoundOffNotice() {
       data-testid="chat-sound-off"
       role="status"
       aria-live="polite"
-      className="fixed inset-x-3 top-14 z-[9000] flex flex-wrap items-center gap-2 rounded-2xl border border-amber-300/35 bg-neutral-950/90 px-3 py-2 text-left text-xs leading-relaxed text-amber-50 shadow-lg backdrop-blur-md"
+      className="relative z-20 flex w-full flex-wrap items-center gap-2 rounded-2xl border border-amber-300/35 bg-neutral-950/90 px-3 py-2 text-left text-xs leading-relaxed text-amber-50 shadow-lg backdrop-blur-md"
     >
       <p className="min-w-0 flex-1">
         <span className="font-semibold">🔇 {t(lang, 'chatSoundOffTitle')}</span>{' '}
@@ -133,6 +133,26 @@ function ChatSoundOffNotice() {
       </button>
     </div>
   );
+}
+
+/**
+ * The sound notice, rendered by the ROOM in its one attention slot (J-082).
+ *
+ * It used to be a `fixed inset-x-3 top-14 z-[9000]` overlay mounted OUTSIDE the
+ * room, so on a phone it claimed the same screen coordinates as the top of the
+ * side rails and could take their taps. In flow it cannot cover anything: the
+ * slot pushes the composer down and the rails are measured above the dock.
+ * Precedence is unchanged — the mic notice still outranks it.
+ */
+const subscribeAudioGate = (cb: () => void) => subscribeChatAudio(cb);
+
+export function ChatSoundOffNoticeSlot() {
+  const state = useSyncExternalStore(
+    subscribeAudioGate,
+    chatAudioGateState,
+    () => 'boot' as ChatAudioGateState,
+  );
+  return state === 'off' ? <ChatSoundOffNotice /> : null;
 }
 
 export default function RequireChatAudio({ children }: { children: ReactNode }) {
@@ -166,10 +186,7 @@ export default function RequireChatAudio({ children }: { children: ReactNode }) 
     );
   }
 
-  return (
-    <>
-      {state === 'off' && <ChatSoundOffNotice />}
-      {children}
-    </>
-  );
+  // The room renders `ChatSoundOffNoticeSlot` in its own attention slot, so
+  // nothing here is `fixed` over the rails. `children` is the room.
+  return <>{children}</>;
 }

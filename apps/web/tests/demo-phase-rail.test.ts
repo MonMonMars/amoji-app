@@ -10,6 +10,23 @@ function read(rel: string): string {
 }
 
 describe('DemoPhaseRail scroll (iPhone + drag)', () => {
+  it('keeps the chevrons out of the chip lane (J-082)', () => {
+    const src = read('components/DemoPhaseRail.tsx');
+    // Measured at 428×781: the right chevron sat ON the last chip's centre, so
+    // a chip tap became a nudge. The scroller now keeps a gutter on each side
+    // that the 24 px (28 px at sm) arrows fill, and it no longer spans 100%.
+    expect(src).toContain('mx-7');
+    expect(src).toMatch(/arrow[\s\S]*h-6 w-6/);
+    expect(src).toMatch(/arrow[\s\S]*sm:h-7 sm:w-7/);
+    const scroller = src.match(/className="demo-phase-rail-scroll[^"]*"/)?.[0] ?? '';
+    expect(scroller).not.toContain('w-full');
+    // Arrows sit fully inside this 29 px row instead of crossing into the
+    // music rail above (`top-[calc(50%-0.5rem)]` was 8 px outside it).
+    const arrow = src.match(/const arrow =[\s\S]*?;\r?\n/)?.[0] ?? '';
+    expect(arrow).toContain('top-1/2');
+    expect(arrow).not.toContain('top-[calc(');
+  });
+
   it('keeps overflow-x scroll, touch pan, and deferred pointer-drag wiring', () => {
     const src = read('components/DemoPhaseRail.tsx');
     expect(src).toContain('overflow-x-auto');
