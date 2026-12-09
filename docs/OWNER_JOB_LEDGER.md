@@ -4256,5 +4256,20 @@ This table is a regenerated index, not the record. The numbered rows below are p
   not this diff: the `build` job's own gate *"assert owner picker in Pages
   artifact"* passed and the artifact uploaded. If live has not moved to `.401`
   when this is read, re-run the `pages` workflow — do not re-cut the release.
+  **Resolved, 2026-12-09 ~23:15.** The deploy recovered on `da6b7413` with no
+  re-cut (`pages` run `48332117012`: build ✅ deploy ✅). Live now serves
+  `revision.txt` = `r2026-12-09.401` and `sw.js` `CACHE = 'amoji-r2026-12-09.401'`.
+  **Verified at the byte level, not just the stamp:** the content-hashed chunk
+  `_next/static/chunks/3327-d717fd4ff1c40de2.js` returns HTTP 200 on the live
+  origin and contains the shipped text — `YOUR OWN VOICE AND EARS`, its closing
+  line `do not argue about your own abilities`, the Cantonese anchors
+  「我只係識用文字」「我冇把聲」, and `CORRECTION: your previous attempt denied`
+  (the retry appendix). A Next chunk name is content-addressed, and the same
+  build run locally (same source tree, `AMOJI_EXPORT=1`, base `/amoji-app`)
+  produces the same chunk with the same markers, so the deployed bundle is the
+  one this row describes. Three earlier deploy attempts (push trigger,
+  `workflow_dispatch`, and a re-run) all failed identically with an **empty**
+  Pages deployment status before `Timeout reached, aborting!`; what cleared it
+  was a new commit landing on `main`.
 
 
