@@ -14,12 +14,16 @@
  *      every frame of a segment that is already open.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import {
   closesSegment,
   createVad,
+  attributableToPlayback,
   shouldBargeIn,
   vadStep,
+  VOICE_OVER_BAR_RATIO,
   VAD_END_MS,
   VAD_FLOOR_MIN,
   VAD_SEGMENT_MAX_MS,
@@ -135,7 +139,7 @@ function harness(opts: { speaking?: () => boolean } = {}) {
   vi.stubGlobal('MediaRecorder', FakeRecorder);
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
 
-  const segments: Array<{ ms: number; cause: string; size: number }> = [];
+  const segments: Array<{ ms: number; cause: string; size: number; fromPlayback: boolean }> = [];
   const phases: string[] = [];
   const barges: number[] = [];
   const starts: number[] = [];
@@ -146,7 +150,7 @@ function harness(opts: { speaking?: () => boolean } = {}) {
     isCompanionSpeaking: opts.speaking,
     onBargeIn: () => barges.push(now),
     onSpeechStart: () => starts.push(now),
-    onSegment: (s) => segments.push({ ms: s.ms, cause: s.cause, size: s.blob.size }),
+    onSegment: (s) => segments.push({ ms: s.ms, cause: s.cause, size: s.blob.size, fromPlayback: s.fromPlayback }),
     onPhase: (p) => phases.push(p),
     now: () => now,
     setIntervalFn: (fn) => { ticks.push(fn); return ticks.length; },
@@ -291,5 +295,122 @@ describe('the always-on engine', () => {
     h.getUserMedia.mockRejectedValueOnce(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
     expect(await h.engine.start()).toBe(false);
     expect(h.engine.phase()).toBe('failed');
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * LOCAL ATTRIBUTION — decided before the upload (J-079)
+ *
+ * J-078 recorded this limit: a segment that cleared the echo bar was still
+ * POSTed to `/stt` and only the returned transcript was filtered by
+ * `isCompanionEcho`, so her voice left the device and a remote round trip was
+ * the thing that noticed. These tests pin the local decision: a segment that
+ * only TIPS over her own echo bar is hers and is not uploaded; a voice that
+ * clears it with room to spare still is.
+ * ------------------------------------------------------------------ */
+
+describe('the attribution rule', () => {
+  it('never attributes a segment recorded in silence to her playback', () => {
+    expect(attributableToPlayback({
+      duringCompanion: false,
+      barAtStart: 0.5,
+      peak: 0.6,
+      startedInEchoGuard: false,
+    })).toBe(false);
+  });
+
+  it('attributes a segment that only tips over her echo bar', () => {
+    // The bar was derived from a quiet guard beat (0.095); her louder syllable
+    // reaches 0.10 — 5% over, i.e. her echo, not a voice.
+    expect(attributableToPlayback({
+      duringCompanion: true,
+      barAtStart: 0.095,
+      peak: 0.1,
+      startedInEchoGuard: false,
+    })).toBe(true);
+  });
+
+  it('keeps a voice that clears the bar by the margin', () => {
+    expect(attributableToPlayback({
+      duringCompanion: true,
+      barAtStart: 0.095,
+      peak: 0.095 * VOICE_OVER_BAR_RATIO + 0.001,
+      startedInEchoGuard: false,
+    })).toBe(false);
+  });
+
+  it('an ignore-window start can never be uploaded', () => {
+    expect(attributableToPlayback({
+      duringCompanion: true,
+      barAtStart: 0,
+      peak: 9,
+      startedInEchoGuard: true,
+    })).toBe(true);
+  });
+});
+
+describe('the engine claims her echo locally', () => {
+  it('her echo that tips over the bar is marked fromPlayback — not uploaded', async () => {
+    const h = harness({ speaking: () => true });
+    await h.engine.start();
+    h.setLevel(0.05);
+    h.run(20); // her echo measured during the guard beat → bar 0.095
+    expect(h.segments).toEqual([]);
+    h.setLevel(0.1); // her louder syllable clears 0.095 by 5%
+    h.run(4);
+    h.setLevel(0.0005);
+    h.run(10);
+    expect(h.segments).toHaveLength(1);
+    expect(h.segments[0]?.fromPlayback).toBe(true);
+  });
+
+  it('a voice that clears the bar with room to spare is still his', async () => {
+    const h = harness({ speaking: () => true });
+    await h.engine.start();
+    h.setLevel(0.05);
+    h.run(20);
+    h.setLevel(0.4);
+    h.run(6);
+    h.setLevel(0.0005);
+    h.run(10);
+    expect(h.segments).toHaveLength(1);
+    expect(h.segments[0]?.fromPlayback).toBe(false);
+  });
+
+  it('his voice in silence is never attributed to playback', async () => {
+    const h = harness();
+    await h.engine.start();
+    h.run(6);
+    h.setLevel(0.3);
+    h.run(4);
+    h.setLevel(0.0005);
+    h.run(10);
+    expect(h.segments).toHaveLength(1);
+    expect(h.segments[0]?.fromPlayback).toBe(false);
+  });
+});
+
+describe('the room acts on the local verdict BEFORE the upload', () => {
+  const panelSrc = readFileSync(join(__dirname, '../components/ChatPanel.tsx'), 'utf8');
+  const from = panelSrc.indexOf('onSegment: (segment) => {');
+  const block = panelSrc.slice(from, panelSrc.indexOf('alwaysOnRef.current = engine;', from));
+
+  it('a segment marked as her playback returns without calling transcribeAudio', () => {
+    expect(from).toBeGreaterThan(0);
+    const verdict = block.indexOf('segment.fromPlayback');
+    const upload = block.indexOf('transcribeAudio(');
+    expect(verdict).toBeGreaterThan(0);
+    expect(upload).toBeGreaterThan(verdict);
+    // The verdict branch closes with `return` before the upload is reached.
+    const branch = block.slice(verdict, upload);
+    expect(branch).toContain('return;');
+    expect(branch).toContain('segment:echo-local');
+    // Her interrupted reply is continued — an echo is not an answer.
+    expect(branch).toContain('resumeSpeechAfterOverlay');
+  });
+
+  it('keeps the transcript filter as the SECOND line of defence', () => {
+    expect(block).toContain('isCompanionEcho(heard, companionLinesForEcho())');
+    expect(block.indexOf('isCompanionEcho(heard')).toBeGreaterThan(block.indexOf('transcribeAudio('));
   });
 });

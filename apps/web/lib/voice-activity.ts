@@ -62,6 +62,53 @@ export const ECHO_RATIO = 1.9;
 /** Ignore the analyser for a moment after playback starts or the route changes. */
 export const ECHO_GUARD_MS = 350;
 
+/**
+ * HER ECHO MUST NOT REACH THE RECOGNISER — the decision BEFORE the upload.
+ *
+ * The bar above already has to be cleared for a segment to open, but the bar is
+ * derived from the MINIMUM echo measured during the ignore beat (so his own
+ * voice inside that beat cannot raise it against himself). Her echo rises and
+ * falls with her syllables, so a louder syllable can clear a bar set from a
+ * quieter one — and that segment used to be POSTed to `/stt`, with only the
+ * returned transcript filtered by `isCompanionEcho`. That uploads her voice
+ * off-device and relies on a remote round trip to notice (J-078's recorded
+ * limit; retired in J-079).
+ *
+ * A real voice does not merely tip over the bar, it clears it with room to
+ * spare. So a segment that opened while she was audible is treated as HER
+ * PLAYBACK — and is not uploaded at all — unless its loudest frame reached the
+ * bar by this factor. Local evidence only; no device, no network.
+ */
+export const VOICE_OVER_BAR_RATIO = 1.15;
+
+/** What the engine measured while one segment was open. */
+export interface SegmentEvidence {
+  /** Her audio was audible when the segment opened. */
+  duringCompanion: boolean;
+  /** The bar (`echoThreshold`) the segment cleared when it opened. */
+  barAtStart: number;
+  /** The loudest frame measured inside the segment (0…1-ish). */
+  peak: number;
+  /**
+   * The segment opened inside the post-playback-onset ignore window. The loop
+   * feeds 0 into the VAD there, so this should be impossible; it is kept so a
+   * shorter/adjusted guard can never silently reopen the upload.
+   */
+  startedInEchoGuard: boolean;
+}
+
+/**
+ * Is this recorded segment attributable to her own playback? If so the caller
+ * must NOT upload it — her voice may not leave the device on the strength of a
+ * remote transcript filter.
+ */
+export function attributableToPlayback(e: SegmentEvidence): boolean {
+  if (e.startedInEchoGuard) return true;
+  if (!e.duringCompanion) return false;
+  if (!Number.isFinite(e.peak) || !Number.isFinite(e.barAtStart) || e.barAtStart <= 0) return false;
+  return e.peak < e.barAtStart * VOICE_OVER_BAR_RATIO;
+}
+
 export interface VadState {
   /** The tracked noise floor. */
   floor: number;

@@ -3919,4 +3919,106 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Shipped:** merged as `#750`, live at `r2026-12-09.393` (verified from `https://monmonmars.github.io/amoji-app/revision.txt`). Merged is **not** done: the row stays `in progress` until `docs/PHONE_SMOKE.md` carries his `ROW: J-078 … DEVICE: …` line.
 - **Follow-up pending — `mic-check.html` v2.** A separate branch `cursor/mic-check-v2-0340-0eac` (commit `14917084`, never pushed, no PR) added a dBFS level meter and a built-in-mic comparison to the diagnostic page and stamped itself `.392`. That stamp is now superseded by `.393`, so it must be re-stamped and rebased before it can merge. It is a diagnostic tool only — it does not carry the fix and nothing waits on it. Park until he next reports a route problem that needs measuring.
 
+### J-079 — The barge-in row comes from what is audible, and her echo stops before the upload
+
+- **Opened:** 2026-12-09
+- **Status:** in progress
+- **Owner:** rule 29, quoted verbatim:
+
+  > 「The character either resume and continue the same conversation or answer
+  > the user new questions. It based on what the user talking during character
+  > talking.」
+
+  and rule 31, which is the only place queueing is allowed:
+
+  > 「For the news and story telling, the conversation keep going and end the story
+  > and news first. And answer the new question later.」
+
+  Both were recorded as Bible rules on 2026-12-09 (J-077). The two defects were
+  then shipped **honestly labelled as limits** in `J-078`: *“`playingClassNow()`
+  treats a loaded story session as `story` even while she is giving an ordinary
+  reply, so his barge-in in that state is queued instead of switching; and a
+  segment that clears the bar is still POSTed to `/stt` before a transcript
+  recognised as her own echo is discarded.”* This row retires both, and the
+  owner's standing rule that **merged ≠ done** keeps it `in progress` until his
+  phone says otherwise.
+- **Changed:** `r2026-12-09.394`; all three stamps (`lib/revision.ts`
+  `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE`) moved together
+  from `.393`. **Gap 1 — the row is live playback.** The selector moved into
+  `lib/mic-interruption.ts` as `playingClassOf(facts)`, a pure function so it is
+  unit-testable without a phone: music when a song/bed/clip is audible; `story`
+  only when a story session is loaded **and** her TTS owns the speaker
+  (`isSpeaking() || speechPending()` — the same predicate the always-on engine
+  uses to decide she is speaking); `news` only while the long live-facts read is
+  still in the speech queue (`speechStillQueued(readLine)`); `conversation`
+  otherwise. `ChatPanel.tsx`'s `playingClassNow()` is now three facts and that
+  call, and `if (loadStorySession()) return 'story'` is gone — a loaded story
+  that is silent is `conversation`, so a backchannel resumes and a new question
+  switches. The row is snapshotted **before** the barge-in cut (`bargeInClassRef`
+  in `onBargeIn`), because `pauseSpeechForOverlay()` creates a hold that makes
+  `speechPending()` true; re-reading the row one tick later would let the loaded
+  story look spoken again. **The news branch was NOT honest** — reported rather
+  than silently changed: `Date.now() < newsReadUntilRef.current` was a wall clock
+  built from `estimateReadMs` (~4.5 chars/s, 4 s–180 s), so it could close while
+  the read was still playing (his question would cut the read — a rule 31
+  violation) and stay open after she finished (his line queued behind nothing).
+  The window is deleted from the classifier; the read's own text is remembered
+  per spoken line (`newsReadLineRef`) and the live queue decides. `estimateReadMs`
+  stays exported, documented as an estimate for diagnostics/tests only.
+  **Gap 2 — the upload decision moved before the network.** `lib/voice-activity.ts`
+  gained `attributableToPlayback(evidence)` and `VOICE_OVER_BAR_RATIO` (1.15):
+  the engine now records, per segment, whether she was audible at its start, the
+  echo bar (`threshold`) it cleared, whether it opened inside the post-onset
+  ignore window, and its loudest frame. A segment that opened while she was
+  audible and whose peak did not reach the bar by that margin is her playback;
+  `AlwaysOnSegment.fromPlayback` carries that verdict and `ChatPanel` returns
+  before `transcribeAudio`, tracing `segment:echo-local` and resuming her held
+  reply. `isCompanionEcho` remains the second line of defence, not the only one.
+  The VAD ignore window itself was verified and left as it was: frames inside
+  `ECHO_GUARD_MS` are fed to the VAD as 0, so a segment cannot start there at
+  all; the flag is kept in the evidence so a shorter guard cannot silently
+  reopen the upload. Nothing in the tap-per-turn path, the audio-session hold or
+  the five interruption behaviours changed; `story` queueing was not widened.
+- **Evidence:** `npx tsc --noEmit` clean. Full suite **4674 passed | 8 skipped
+  (4682), 558 files** (the `.393` row recorded 4653/4661, 557 files; the +21 are
+  exactly these: 12 in the new `mic-bargein-truth.test.ts`, 9 added to
+  `mic-always-on.test.ts`). The Gap 1 test that fails on the old code:
+  `playingClassOf({ storyLoaded: true, speechOwned: false })` → `conversation`,
+  and through the real table a short backchannel in that state is
+  `interrupt-resume` (was `queue`) while a new question is `interrupt-switch`;
+  with `speechOwned: true` the same two utterances still `queue`, so rule 31
+  is intact. The news honesty test drives the real `speak()` path: the read's
+  text is `speechStillQueued` while it plays and not after `stopSpeaking()`, and
+  `playingClassOf` follows that, not a window. Component wiring is pinned too:
+  the old unconditional story line is absent, the row is read before
+  `pauseSpeechForOverlay()`, and `segment.fromPlayback` is checked before
+  `transcribeAudio`. Gap 2: `attributableToPlayback` unit cases (silence → not
+  hers; echo tipping 5 % over the bar → hers; a voice clearing it by the margin
+  → his; an ignore-window start → never uploaded) plus engine runs with the
+  scripted analyser: her echo rising to 0.10 over a bar of 0.095 is emitted
+  `fromPlayback: true` (before this change that blob was POSTed), a 0.4 voice is
+  `false`, and speech in silence is `false`. Encoding checked after every edit
+  (M-7): `—` and `咪` both still present in `lib/revision.ts`,
+  `lib/mic-interruption.ts`, `lib/voice-activity.ts`, `lib/mic-always-on.ts`,
+  `components/ChatPanel.tsx` and this ledger. Branch
+  `cursor/j079-bargein-truth-0340-0eac`, own worktree, install from the worktree
+  root.
+- **Remains:** **not verified on a phone, and desktop cannot verify it** — an
+  iOS audio session is not exercised by any test here, so the verdict is his.
+  What he must see in `docs/PHONE_SMOKE.md` before this row can leave
+  `in progress`: (1) a story loaded but silent, a short 「嗯」 resumes her and a
+  new question replaces her line instead of being answered after it; (2) during
+  a real story/news read his question is still answered *after* the content ends
+  — this must not regress; (3) the `mic#…` trace line shows `segment:echo-local`
+  instead of a chat turn when she was the one speaking, and never shows her own
+  sentence answered as his. **Deferred, precisely:** her echo that clears the
+  measured bar by *more* than 15 % while she is speaking is still not decidable
+  from local evidence — the app has no output-graph level for the TTS (the MP3
+  tier is cross-origin, so it cannot be tapped), and that subset still waits for
+  the transcript filter; closing it needs an output-level reference, i.e. new
+  measurement machinery, which this row deliberately did not invent. The
+  microphone diagnostic page (`mic-check.html` v2, `.392`) still needs a
+  re-stamp and rebase; nothing here depends on it. `J-078` itself stays
+  `in progress` — this row retires two of its stated limits, not the whole job.
+
 

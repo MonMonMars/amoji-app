@@ -342,8 +342,8 @@ import { createAlwaysOnCapture, type AlwaysOnCapture } from '../lib/mic-always-o
 import {
   coalesceQueued,
   decideInterruption,
-  estimateReadMs,
   isNewsReadLine,
+  playingClassOf,
   type PendingAnswer,
   type PlayingClass,
 } from '../lib/mic-interruption';
@@ -584,8 +584,16 @@ export default function ChatPanel({
   const segmentDuringCompanionRef = useRef(false);
   /** She was cut for a possible backchannel: the hold lets her continue. */
   const speechHoldTokenRef = useRef<number | null>(null);
-  /** A news read is in progress: his line is queued, not answered now. */
-  const newsReadUntilRef = useRef(0);
+  /**
+   * The long live-facts read she last spoke. `news` is decided by asking the
+   * SPEECH QUEUE whether that line is still being spoken (`speechStillQueued`),
+   * not by a wall-clock window: a window can close while she is still reading
+   * (his question would cut her) and stay open after she finished (his line
+   * would be queued behind nothing).
+   */
+  const newsReadLineRef = useRef('');
+  /** The row of the table that applied when he started talking (pre-cut). */
+  const bargeInClassRef = useRef<PlayingClass | null>(null);
   /** ONE pending answer while a story/news read runs. Latest wins. */
   const pendingAnswerRef = useRef<PendingAnswer | null>(null);
   /**
@@ -1101,10 +1109,10 @@ export default function ChatPanel({
       : hints;
     lastSpokenRef.current = gated;
     // A long live-tell read is NEWS for the interruption policy: he can talk
-    // under it, and his line is answered after the read finishes.
-    if (isNewsReadLine(gated, liveFacts)) {
-      newsReadUntilRef.current = Date.now() + estimateReadMs(gated);
-    }
+    // under it, and his line is answered after the read finishes. The line — not
+    // a timer — is remembered; `playingClassNow` asks the live speech queue
+    // whether it is still being spoken.
+    newsReadLineRef.current = isNewsReadLine(gated, liveFacts) ? gated : '';
     speak(gated, characterId, lang, voiced, lead, 1, opts?.rateBias ?? 0);
     // Her own voice restarts the unprompted-talk clock. An idle line also
     // widens the next gap (backoff); a reply to the user never does.
@@ -2934,20 +2942,31 @@ export default function ChatPanel({
    * capture is the refusal WebKit is entitled to make.
    */
   /**
-   * What is she playing right now? This is the row selector for the
-   * interruption table, and every branch reads existing room state — no new
-   * parallel "mode" the UI could disagree with:
+   * What is she PLAYING right now? This is the row selector for the interruption
+   * table, and every fact is live playback state the room already owns — never
+   * configuration that merely exists:
    *
-   *   music  ← `musicPlaying()` / `isLibraryClipAudible()` (lib/music.ts)
-   *   story  ← `loadStorySession()` (lib/story-session.ts)
-   *   news   ← the live-tell read window set in `sayLocal` (long LIVE_FACTS line)
-   *   else   ← conversation
+   *   music  ← `musicPlaying()` / `isLibraryClipAudible()` (lib/music.ts), audible now
+   *   story  ← a story session is loaded AND her TTS owns the speaker right now
+   *   news   ← the long live-facts read is still in the speech queue
+   *   else   ← conversation (the default, and the safe one)
+   *
+   * The old `if (loadStorySession()) return 'story'` made a LOADED story look
+   * like a story being TOLD: after one visit to story mode, every ordinary reply
+   * was classified `story`, so his new question was queued behind it instead of
+   * switching — the rule 29 violation J-079 retires. The precedence itself lives
+   * in `playingClassOf` so it is unit-tested without a phone.
    */
   const playingClassNow = (): PlayingClass => {
-    if (musicPlaying() || isLibraryClipAudible()) return 'music';
-    if (loadStorySession()) return 'story';
-    if (Date.now() < newsReadUntilRef.current) return 'news';
-    return 'conversation';
+    const readLine = newsReadLineRef.current;
+    return playingClassOf({
+      musicAudible: musicPlaying() || isLibraryClipAudible(),
+      storyLoaded: !!loadStorySession(),
+      // `isSpeaking()` alone is not enough: a line whose audio has not started
+      // yet is still hers to finish, and the barge-in gate counts it as hers.
+      speechOwned: isSpeaking() || speechPending(),
+      newsReadLive: !!readLine && speechStillQueued(readLine),
+    });
   };
 
   /** Answer the one question that was waiting under a story/news read. */
@@ -3072,7 +3091,13 @@ export default function ChatPanel({
       onBargeIn: () => {
         // His voice started. The table decides whether that stops her AT ALL:
         // music keeps playing, news/story run to the end, conversation yields.
+        //
+        // The row is read HERE, before anything is cut: the cut itself sets a
+        // speech hold, `speechPending()` turns true, and a story session that
+        // was merely LOADED would then look like a story being told. What was
+        // audible at this instant is the only honest answer.
         const cls = playingClassNow();
+        bargeInClassRef.current = cls;
         if (cls !== 'conversation') {
           recordMicTrace(`barge-in:keep:${cls}`);
           return;
@@ -3099,7 +3124,12 @@ export default function ChatPanel({
       onSpeechStart: ({ duringCompanion }) => {
         // Which row of the table applies is fixed when he starts talking, not
         // when the transcript arrives (she may have been stopped meanwhile).
-        segmentClassRef.current = playingClassNow();
+        // When she was speaking, the row was already read before the cut (see
+        // `onBargeIn`); this is that snapshot, never a re-read after the hold.
+        segmentClassRef.current = duringCompanion
+          ? bargeInClassRef.current ?? playingClassNow()
+          : playingClassNow();
+        bargeInClassRef.current = null;
         segmentDuringCompanionRef.current = duringCompanion;
         markMicTrace('segment:start', duringCompanion ? 'during:companion' : 'during:silence');
         lastActivityRef.current = Date.now();
@@ -3113,6 +3143,18 @@ export default function ChatPanel({
         // is judged by.
         const duringCompanion = segmentDuringCompanionRef.current;
         const cls = segmentClassRef.current;
+        if (segment.fromPlayback) {
+          // LOCAL ATTRIBUTION, BEFORE THE UPLOAD (J-079). Her own echo cleared
+          // the bar by a hair — no frame inside this segment reached it with
+          // room to spare — so it is HER playback and must not leave the
+          // device. `isCompanionEcho` below stays the second line of defence
+          // for the part a local level cannot prove.
+          recordMicTrace('segment:echo-local', `ms:${segment.ms}${duringCompanion ? ' · during:companion' : ''}`);
+          const token = speechHoldTokenRef.current;
+          speechHoldTokenRef.current = null;
+          if (token !== null) resumeSpeechAfterOverlay(token);
+          return;
+        }
         void transcribeAudio(segment.blob, { lang })
           .then((result) => {
             if (result.ok && result.text.trim()) {
