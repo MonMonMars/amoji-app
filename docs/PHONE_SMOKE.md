@@ -1,13 +1,53 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-08.390` (verified 2026-12-08 HKT by `verify:live`; this line said `.379` and, before that, `.352` — both are historical) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **#736–#741 at `r2026-12-08.390`** (rows **R16–R19** below). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-08.391` (verified 2026-12-09 13:36 HKT by `verify:live`; this line said `.390` and, before that, `.379` and `.352` — all three are historical) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **#745–#746 at `r2026-12-08.391`** (rows **R20–R23** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
-## Priority now — the r2026-12-08.390 round: the mic, the recorder, the stage, the answer
+## Priority now — the r2026-12-08.391 round: the mic rewrite, and the diagnostic page when it still fails
+
+Landed 2026-12-09. `main` and live are both **`r2026-12-08.391`** (fetched with `verify:live` at
+2026-12-09 13:36 HKT, not inferred). The train that carried it: #745 (a self-contained iPhone mic
+diagnostic page, `mic-check.html` — live at `/amoji-app/mic-check.html` and stripped from the store
+build) and #746 (the microphone rewritten as ONE explicit machine, `lib/mic-state.ts` +
+`lib/mic-session.ts`, ledger **J-075**).
+
+**Two measured defects this round removes.** (1) **Every chat-room turn was capped at 1 500 ms** —
+`SPEECH_PROBE_MS = 1_500` was the default `maxMs`, and `ChatPanel` never passed one. A turn is now
+`MIC_TURN_MS = 25 000`, passed explicitly, and `micCeilingFor('turn', …)` clamps anything smaller up
+to `MIC_MIN_TURN_MS = 3 400`, so a turn cannot be handed a probe-sized budget. A turn ends ~2.4 s
+after you stop talking (`MIC_SILENCE_MS`), not at a fixed moment. (2) **`watchdog:inactive` lied
+about a slow network** — an instrumented harness at 1 200 / 1 800 / 2 500 ms of emulated latency
+showed the recorder started fine every time (`start-call@0`, `start@72`), but at ≥1 800 ms the
+engine's own watchdog overwrote the recorder's better settle and blamed the recorder. That watchdog
+call is gone, so the detail line now names a real reason.
+
+**All four rows are `shipped, awaiting phone` — none is fixed.** Each row below names the one
+observation only a phone can produce; the authoritative description and its "what is NOT verified"
+list are `docs/OWNER_JOB_LEDGER.md` **J-075**. Do not tick a row from CI green, a desktop check or
+an agent's report — there is no iPhone here. Bible rules **12, 13, 19 and 26**: the live revision
+must be observed to change *and* the failing behaviour re-tested, and whatever could not be
+verified must be said plainly.
+
+**Refresh first:** splash footer must read **`r2026-12-08.391`**. If it reads anything older, tap
+the amber **Refresh** chip (or remove + re-add the home-screen icon) before testing — an old shell
+would make every row below a false failure.
+
+### R20–R23 the `.391` round (r2026-12-08.391)
+
+| Row | What to do on the phone | PASS — and only the owner can say it |
+| --- | --- | --- |
+| **R20** — the mic no longer cuts you off mid-sentence (J-075, #746) | Press the mic in the chat room and speak a **full sentence of 5–10 seconds** (e.g. 「我叫…，我今日想同你講…」), without pausing. | The orb stays lit **while you speak**, and the turn ends shortly **after** you stop — about 2.4 s later — not at a fixed moment mid-sentence. FAIL = it ends ~1.5 s in, while you are still talking. That was the old `SPEECH_PROBE_MS` cap; a turn now gets `MIC_TURN_MS` (25 s), never less than 3.4 s. |
+| **R21** — a failure now names the real cause (J-075, #746) | If it still fails, read the detail line under the failure message. | The detail names a real reason — one of `open-timeout`, `start-timeout`, `inactive-no-data`, `track-ended`, `track-muted`, `no-onstop`, `transcribe-timeout`, `capture-refused`, `empty` — and **not** `watchdog:inactive`. FAIL = a bare `watchdog` / `watchdog:inactive`, or no detail at all. **Quote whatever it says verbatim** in the report. |
+| **R22** — the mic still works on a second and third tap (J-075, #746) | Tap, speak, let it send. Then tap again and speak again. Repeat **three times** in a row. | All three turns record. FAIL = the second or third tap does nothing, only the first turn records, or a turn hangs. (The diagnostic page exercises this on the same stream; this row confirms it in the real chat room.) |
+| **R23** — if R20–R22 fail, the diagnostic page replaces the guesswork (J-075, #745) | Open `https://monmonmars.github.io/amoji-app/mic-check.html` in the **same phone browser** and tap **`開咪高峰 / Open mic`**. Speak continuously for the full 6 seconds (the page records for 6 000 ms and says so). Then tap **`複製全部 / Copy all`** and paste the whole log in the chat. | The pasted log names what the microphone actually did — permission, track state, recorder state, sample verdict — and that is the fastest way to a real answer. It needs **no app login**: it is a plain page testing the browser's own microphone. If the page itself fails, its own error text is the answer — paste it as-is. |
+
+- [ ] Report each one as `ROW: R20-mic-full-turn DEVICE: <model>` · `ROW: R21-mic-fail-named DEVICE: <model>` · `ROW: R22-mic-repeat-taps DEVICE: <model>` · `ROW: R23-mic-diag-log DEVICE: <model>` — with the symptom you actually saw. **Never `fixed`** until the owner writes the pass.
+
+**Previous round, kept as history — the `.390` round (2026-12-08).**
 
 Landed 2026-12-08. `main` and live are both **`r2026-12-08.390`** (fetched with `verify:live`, not
 inferred). The train that carried it: #736 (iOS audio session handed to capture, `.385`), #731
@@ -22,10 +62,6 @@ its "what is NOT verified" list are `docs/OWNER_JOB_LEDGER.md` **J-070–J-073**
 from CI green, a desktop check or an agent's report — there is no iPhone here. Bible rules **12, 13,
 19 and 26**: the live revision must be observed to change *and* the failing behaviour re-tested, and
 whatever could not be verified must be said plainly.
-
-**Refresh first:** splash footer must read **`r2026-12-08.390`**. If it reads anything older, tap
-the amber **Refresh** chip (or remove + re-add the home-screen icon) before testing — an old shell
-would make every row below a false failure.
 
 ### R16–R19 the `.390` round (r2026-12-08.390)
 
@@ -752,16 +788,16 @@ still **streamed**, which is exactly where mobile autoplay policy differs from d
 
 ---
 
-## Agent pre-checks (2026-11-22 HKT — corrected 2026-12-08 HKT)
+## Agent pre-checks (2026-11-22 HKT — corrected 2026-12-09 HKT)
 
 | Check | Result |
 | --- | --- |
-| `main` tip | **r2026-12-08.390** (`verify:live` must match). This row said **r2026-11-24.297** until 2026-12-08; that value is historical, not a check — it was stale by more than two weeks. |
-| Live revision | **r2026-12-08.390** — `revision.txt` fetched 2026-12-08; must match the splash footer and the chat-room stamp |
+| `main` tip | **r2026-12-08.391** (`verify:live` must match). This row said **r2026-11-24.297** until 2026-12-08, then **r2026-12-08.390** until 2026-12-09; those values are historical, not a check — the first was stale by more than two weeks. |
+| Live revision | **r2026-12-08.391** — `revision.txt` fetched 2026-12-09 13:36 HKT; must match the splash footer and the chat-room stamp |
 | Verified by | **The owner's phone, and nothing else.** No agent on this machine has an iPhone or Safari; CI green and `verify:live` prove only that the build is live, never that a row passes. |
-| Newest round | r2026-12-08.390: #736 #731 #737 #738 #739 #740 #741 — rows **R16–R19** above |
+| Newest round | r2026-12-08.391: #745 #746 — rows **R20–R23** above (the `.390` round, #736 #731 #737 #738 #739 #740 #741, is rows **R16–R19**, still awaiting a phone) |
 | Landed train | r281 #557 · r282 #560 · r283 #558 · r284 #561 · r285 #564 #563 #565 · r286 #562 · r287 #568 #569 #570 #566 #567 · r288 #571 · r291 #582 · r294 #579 #581 #580 |
 | Closed in r285–r288 | all-language voice buttons · card greet on tap · poke lean/sound/interrupt · singing mouth + dancing beat · dance bounce sign |
-| Outstanding (owner) | **R16–R19 (r2026-12-08.390)** · the five rows dated 2026-11-30 · r280 idle planted-vs-float · news · **R10–R13 not Done** |
+| Outstanding (owner) | **R20–R23 (r2026-12-08.391)** · **R16–R19 (r2026-12-08.390)** · the five rows dated 2026-11-30 · r280 idle planted-vs-float · news · **R10–R13 not Done** |
 | Open PRs | **#571 merged** · **#20 CosyVoice on Hold** (do not merge) |
 | Superseded PRs | **#536 #537 #533** → #541 · **#524** → #543 · **#531** → #568 · **#539** → #569 · **#527** → #566 · **#526** → #567 |
