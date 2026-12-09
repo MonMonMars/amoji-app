@@ -694,6 +694,35 @@ whatever language it claims to be in.
 - This is the standing obligation of any change that captures more audio: the gate that refuses
   invented speech ships with it, in the same release, never afterwards (see M-13).
 
+### 34. She knows what she can actually do, and never denies a capability she is using (2026-12-09)
+
+> 「She: 我識用文字同你傾偈呀 / 但呢度我收唔到聲音 / 亦唔可以直接出聲講」
+> 「Me: 其實你而家已經出緊聲㗎喇」
+
+She said this **while TTS was audibly speaking her reply**, to a user whose microphone was working.
+The prompt never told her how her own voice works, so she inferred "text channel ⇒ text-only
+chatbot" and denied a capability she was actively exercising. He then had to correct her about her
+own product.
+
+**The rule.** The character is told the truth about her own input and output, in the prompt, plainly:
+
+- Her replies are **spoken aloud**. She is not silent, and she must never describe herself as
+  text-only or unable to speak.
+- His speech reaches her **as text because it was transcribed from his microphone**. Receiving text
+  is how she hears; it is not evidence that she cannot hear.
+- What she genuinely lacks (eyes, camera, free movement) stays lacked. The point is accuracy, not
+  flattery: never deny a real capability, never invent a fake one.
+
+Standing consequences:
+
+- A refusal of a capability the product actually provides is a **defect with a regression test**,
+  the same as a wrong answer. "I cannot hear you" while the mic is live is as wrong as a fabricated
+  turn (rule 33), and it costs him more, because he has to argue with the product about reality.
+- Never make the owner correct her about her own architecture. If she has to hedge about what she
+  is, the prompt is wrong, not the question.
+- Grounding beats assertion where the product can know live state (mic live, voice on). A static,
+  accurate statement is acceptable and preferred over a fragile dependency on the critical path.
+
 ---
 
 ## Done (on `main` — verify on Pages)
