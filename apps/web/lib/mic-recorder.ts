@@ -71,6 +71,12 @@ export type RecorderReason =
   | 'network'
   /** the recording contained no transcribable speech */
   | 'empty'
+  /**
+   * the route delivered no speech at all — the microphone opened but the
+   * input device heard nothing. Distinct from `empty` (the service heard
+   * nothing) because the copy must name the input route, not the service.
+   */
+  | 'silent-route'
   /** the recording exceeded the upload ceiling */
   | 'too-long'
   /** anything else — a ghost stream, a dead track, a timeout */
@@ -167,16 +173,20 @@ export function recorderReasonFromCode(code: MicFailureCode): RecorderReason {
       return 'network';
     case 'empty':
       return 'empty';
+    case 'silent-route':
+      return 'silent-route';
     case 'too-long':
       return 'too-long';
     default:
       return 'error';
-  }
+    }
 }
 
 /** `getUserMedia` / `MediaRecorder` failures reuse the mic vocabulary. */
 export function recorderReasonFromMicIssue(issue: MicIssue): RecorderReason {
   switch (issue) {
+    case 'silent-route':
+      return 'silent-route';
     case 'denied':
       return 'denied';
     case 'busy':
@@ -233,6 +243,8 @@ export function micIssueFromRecorderReason(reason: RecorderReason): MicIssue {
       return 'service-unreachable';
     case 'empty':
       return 'heard-nothing';
+    case 'silent-route':
+      return 'silent-route';
     case 'too-long':
     case 'error':
     default:
@@ -248,6 +260,15 @@ export interface RecordingResult {
   /** the words the service returned, already trimmed */
   text?: string;
   error?: RecorderReason;
+  /**
+   * The input route the turn really recorded from (`iPhone咪高風`,
+   * `OHR687 Acer Rose Gold Ear Ring`), when the browser exposes it. The room
+   * uses it to name the device in the silent-route copy instead of blaming
+   * the microphone.
+   */
+  route?: string;
+  /** Why the recording stopped: `tap`, `silence`, `ceiling`, `recorder-ended`. */
+  cause?: 'tap' | 'silence' | 'ceiling' | 'recorder-ended';
   /**
    * The RAW reason, never a guess and never overwritten by another layer:
    * `track-ended · track:ended,muted=false`, `inactive-no-data · recorder:…`,
@@ -355,7 +376,11 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
     },
     onResult: (result) => {
       if (result.text !== undefined) {
-        opts.onResult({ text: result.text });
+        opts.onResult({
+          text: result.text,
+          ...(result.route ? { route: result.route } : {}),
+          ...(result.cause ? { cause: result.cause } : {}),
+        });
         return;
       }
       const code = result.code ?? 'error';
@@ -367,6 +392,8 @@ export function startRecording(opts: StartRecordingOptions): RecordingHandle | n
       opts.onResult({
         error: byIssue !== 'error' ? byIssue : recorderReasonFromCode(code),
         detail: result.detail,
+        ...(result.route ? { route: result.route } : {}),
+        ...(result.cause ? { cause: result.cause } : {}),
       });
     },
   });

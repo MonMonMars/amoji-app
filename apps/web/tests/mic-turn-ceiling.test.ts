@@ -212,7 +212,7 @@ describe('the endpointer ends a turn by silence, and says so', () => {
 
     await vi.advanceTimersByTimeAsync(400);
     expect(transcribe).toHaveBeenCalledTimes(1);
-    expect(results[0]).toEqual({ text: '你好' });
+    expect(results[0]).toEqual({ text: '你好', cause: 'silence' });
     // The model recorded WHY the recording ended.
     const stopping = states.find((s) => s.phase === 'stopping');
     expect(stopping?.stoppedBy).toBe('silence');

@@ -153,6 +153,27 @@ export interface IdleTalkEnvironment {
   performance: boolean;
   /** A live fact read just finished — idle chatter stays quiet. */
   factQuiet: boolean;
+  /**
+   * THE USER IS HOLDING THE MICROPHONE RIGHT NOW (`isMicLive` / a recorder
+   * turn that has opened or is opening).
+   *
+   * WHY THIS TERM EXISTS (owner, 2026-12-09)
+   * ----------------------------------------
+   * 「the character start idle talking and jam the mic button again and the pop
+   * up comes again … the mic button never working」
+   *
+   * iOS gives a page ONE exclusive audio session. This gate decided whether she
+   * may speak unprompted but had no idea a capture was live, so an idle line
+   * could start while the user was recording. On iOS that playback reconfigures
+   * the session out from under the `MediaRecorder` track: the capture dies, the
+   * mic failure surface appears, the button jams, and the next tap repeats it
+   * the moment another idle line is due. Desktop audio is not exclusive, which
+   * is exactly why the owner sees this only on a phone.
+   *
+   * Required (not optional) so every construction site must state it and a
+   * future refactor cannot silently drop it (M-5).
+   */
+  micLive: boolean;
 }
 
 /** Pure gate: true when an unprompted line must stay unspoken. */
@@ -165,6 +186,9 @@ export function idleTalkSuppressed(env: IdleTalkEnvironment): boolean {
     || env.musicPlaying
     || env.performance
     || env.factQuiet
+    // NEVER speak over a live capture: on iOS she would take the exclusive
+    // audio session and kill the microphone mid-turn.
+    || env.micLive
   );
 }
 

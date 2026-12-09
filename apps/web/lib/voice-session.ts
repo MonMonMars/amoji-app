@@ -264,6 +264,32 @@ export function requestCaptureStream(
   return gum.call(devices, constraints);
 }
 
+/**
+ * A capture for the ALWAYS-ON room (owner, 2026-12-09).
+ *
+ * This is the one place the tuned constraints are asked for FIRST, because a
+ * held microphone without echo cancellation hears her own playback and the
+ * room transcribes itself. It is still guarded: a device that rejects the
+ * toggles (`OverconstrainedError`, the `.382` failure) is retried once with the
+ * plain request, so a tuned refusal can never be a dead microphone.
+ *
+ * It takes the capture LEASE rather than opening beside the one-capture
+ * invariant: a held stream lives for the whole room, and `beginCapture` is the
+ * only way the app may own the device. The lease is released by the room when
+ * it turns always-on off.
+ */
+export function requestAlwaysOnStream(lease: CaptureLease): Promise<MediaStream> {
+  const tuned = { audio: MIC_AUDIO_CONSTRAINTS } satisfies MediaStreamConstraints;
+  try {
+    return requestCaptureStream(lease, tuned).catch((err: { name?: string }) => {
+      if (err?.name === 'OverconstrainedError') return requestCaptureStream(lease, MIC_PLAIN_CONSTRAINTS);
+      throw err;
+    });
+  } catch (err) {
+    return Promise.reject(err);
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * SpeechRecognition — constructed here and nowhere else
  * ------------------------------------------------------------------ */

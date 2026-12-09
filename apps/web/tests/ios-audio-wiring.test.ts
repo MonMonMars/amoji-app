@@ -36,7 +36,9 @@ describe('the chat microphone on iPhone Safari records and uploads', () => {
     expect(chat).toContain('beginRecorderTurn()');
     // The turn comes from the ENGINE (`startRecorderTurn`), whose first rung
     // calls `startRecording` — and therefore `getUserMedia` — synchronously.
-    expect(chat).toMatch(/const beginRecorderTurn = \(\) => \{[\s\S]*?startRecorderTurn\(\{/);
+    // (.393 made this async so a live playback teardown can SETTLE first; the
+    // claim is the same — this function is the recorder entry, not a new path.)
+    expect(chat).toMatch(/const beginRecorderTurn = (?:async )?\(\) => \{[\s\S]*?startRecorderTurn\(\{/);
     // The mime is the engine's decision per rung (mp4 via `recorderMime` on
     // Safari), never a literal in the component.
     expect(chat).not.toContain('mime: audioCap.recorderMime');

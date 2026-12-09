@@ -18,7 +18,7 @@
  * fails to render falls through to the room with an honest "sound is off"
  * notice. Typing always works.
  */
-import { Component, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Component, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   chatAudioGateState,
   markChatAudioReady,
@@ -27,6 +27,13 @@ import {
   type ChatAudioGateState,
 } from '../lib/pre-chat-audio';
 import { primeAudioForChatEnter, setVoiceEnabled, voiceEnabled } from '../lib/voice';
+import {
+  audioAttentionHides,
+  audioAttentionOwner,
+  claimAudioAttention,
+  releaseAudioAttention,
+  subscribeAudioAttention,
+} from '../lib/audio-attention';
 import { isMasterMuted, setMasterMuted } from '../lib/master-mute';
 import { loadPrefs, t, type Lang } from '../lib/prefs';
 import PreChatAudioGate from './PreChatAudioGate';
@@ -65,6 +72,20 @@ function ChatSoundOffNotice() {
     }
   });
   const [hidden, setHidden] = useState(false);
+  // ONE AUDIO PROBLEM, ONE MESSAGE: the room's mic notice outranks this banner,
+  // and both read the same store (`lib/audio-attention.ts`). Without it the
+  // owner saw an amber "mic not working" at the top AND at the bottom.
+  useSyncExternalStore(
+    subscribeAudioAttention,
+    audioAttentionOwner,
+    () => 'none' as const,
+  );
+  const suppressed = audioAttentionHides('sound');
+
+  useEffect(() => {
+    claimAudioAttention('sound');
+    return () => releaseAudioAttention('sound');
+  }, []);
 
   /**
    * Turn sound on WITHOUT remounting the room (a remount would drop the
@@ -80,7 +101,7 @@ function ChatSoundOffNotice() {
     setHidden(true);
   };
 
-  if (hidden) return null;
+  if (hidden || suppressed) return null;
 
   return (
     <div

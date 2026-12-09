@@ -1,0 +1,195 @@
+'use client';
+/**
+ * VOICE ACTIVITY + BARGE-IN — two pure decisions, no device, no timers.
+ *
+ * WHY THIS FILE EXISTS (owner, 2026-12-09)
+ * ----------------------------------------
+ * 「How about the mic can always working whatever the character is talking or
+ *  not. And the character stop talking if the user talk」
+ *
+ * That is full duplex, and it only becomes safe if the room can answer two
+ * questions locally, from the level it is already analysing:
+ *
+ *   1. Is the user speaking NOW? (a segment boundary, not a turn boundary)
+ *   2. She is talking and he just started — may she be cut mid-utterance?
+ *
+ * Both are pure functions over numbers so they can be tested without a phone
+ * (Bible rule 16 — the precedent that finally fixed the microphone is a pure
+ * state machine, `lib/mic-state.ts`).
+ *
+ * THE FLOOR IS RELATIVE ON PURPOSE. An absolute `MIC_SILENCE_RMS = 0.012`
+ * armed on room tone and closed turns mid-sentence. Here the threshold is the
+ * measured noise floor times a ratio, with an absolute floor beneath it, so a
+ * noisy phone in a noisy room still needs a real voice to start a segment.
+ */
+
+/** How often the always-on loop reads a level frame. */
+export const VAD_FRAME_MS = 100;
+
+/** Consecutive frames over the threshold before a segment starts (~300 ms). */
+export const VAD_START_FRAMES = 3;
+
+/** Quiet time that closes a segment once speech has started. */
+export const VAD_END_MS = 700;
+
+/** Never let one segment grow past this; it is uploaded and a new one opens. */
+export const VAD_SEGMENT_MAX_MS = 15_000;
+
+/** The absolute floor: below this nothing is speech, whatever the room does. */
+export const VAD_FLOOR_MIN = 0.006;
+
+/** Speech must exceed the measured floor by this factor. */
+export const VAD_FLOOR_RATIO = 2.2;
+
+/** Floor tracking ease (per quiet frame). Slow, so it never chases a voice. */
+export const VAD_FLOOR_EASE = 0.06;
+
+/** Absolute ceiling for the tracked floor, so a loud room cannot deafen it. */
+export const VAD_FLOOR_MAX = 0.09;
+
+/**
+ * HER OWN VOICE IS NOT HIS (echo guard).
+ *
+ * With the capture held open while she speaks, the microphone hears her
+ * playback. A fixed threshold cannot tell them apart, so during her audio the
+ * bar is raised to a multiple of the level she is actually producing: only a
+ * voice LOUDER than her own output can start a segment. This is what stops the
+ * room from interrupting itself on every reply, and from uploading her voice to
+ * Whisper as if it were his (a self-transcript loop).
+ */
+export const ECHO_RATIO = 1.9;
+
+/** Ignore the analyser for a moment after playback starts or the route changes. */
+export const ECHO_GUARD_MS = 350;
+
+export interface VadState {
+  /** The tracked noise floor. */
+  floor: number;
+  /** Consecutive frames above the threshold. */
+  above: number;
+  /** When the current quiet run started, or null. */
+  quietSince: number | null;
+  /** Is a speech segment open? */
+  inSpeech: boolean;
+  /** When the open segment began. */
+  speechStartAt: number | null;
+}
+
+export type VadEvent = null | 'speech-start' | 'speech-end' | 'segment-max';
+
+export interface VadStep {
+  state: VadState;
+  event: VadEvent;
+  /** Was this frame over the threshold? */
+  voiced: boolean;
+  /** The threshold this frame was compared against. */
+  threshold: number;
+}
+
+export function createVad(floor = VAD_FLOOR_MIN): VadState {
+  return { floor, above: 0, quietSince: null, inSpeech: false, speechStartAt: null };
+}
+
+/** The threshold for this floor. Exported so the UI can show it honestly. */
+export function vadThreshold(floor: number): number {
+  return Math.max(VAD_FLOOR_MIN, floor * VAD_FLOOR_RATIO);
+}
+
+/**
+ * The threshold while she is audible: her own output level sets the bar, so
+ * echo cannot pass it. `playbackLevel` is the level she is producing right now
+ * (the app knows what it is playing); 0 means she is silent.
+ */
+export function echoThreshold(floor: number, playbackLevel: number): number {
+  const base = vadThreshold(floor);
+  if (!Number.isFinite(playbackLevel) || playbackLevel <= 0) return base;
+  return Math.max(base, playbackLevel * ECHO_RATIO);
+}
+
+function clampFloor(value: number): number {
+  if (!Number.isFinite(value)) return VAD_FLOOR_MIN;
+  return Math.min(VAD_FLOOR_MAX, Math.max(0.0005, value));
+}
+
+/**
+ * Advance one frame. `rms` is 0…1-ish, the same scale `mic-session.ts` already
+ * measures with `getFloatTimeDomainData`.
+ */
+export function vadStep(state: VadState, now: number, rms: number, thresholdOverride?: number): VadStep {
+  const level = Number.isFinite(rms) ? Math.max(0, rms) : 0;
+  const threshold = Number.isFinite(thresholdOverride) && (thresholdOverride ?? 0) > 0
+    ? Math.max(VAD_FLOOR_MIN, thresholdOverride as number)
+    : vadThreshold(state.floor);
+  const voiced = level >= threshold;
+
+  if (voiced) {
+    const above = state.above + 1;
+    // A sound that never stops (a fan, a held note) must still yield a segment:
+    // the cap applies while voiced too, or one segment would run forever.
+    if (state.inSpeech && now - (state.speechStartAt ?? now) >= VAD_SEGMENT_MAX_MS) {
+      return {
+        state: { ...state, above: 0, quietSince: null, inSpeech: false, speechStartAt: null },
+        event: 'segment-max',
+        voiced,
+        threshold,
+      };
+    }
+    if (!state.inSpeech && above >= VAD_START_FRAMES) {
+      return {
+        state: {
+          ...state,
+          above,
+          quietSince: null,
+          inSpeech: true,
+          speechStartAt: now,
+        },
+        event: 'speech-start',
+        voiced,
+        threshold,
+      };
+    }
+    return { state: { ...state, above, quietSince: null }, event: null, voiced, threshold };
+  }
+
+  // Quiet frame: the ONLY place the floor may move, and only while no segment
+  // is open — otherwise her own voice (or his) would raise the floor.
+  const floor = state.inSpeech ? state.floor : clampFloor(state.floor + (level - state.floor) * VAD_FLOOR_EASE);
+
+  if (!state.inSpeech) {
+    return { state: { ...state, floor, above: 0, quietSince: null }, event: null, voiced, threshold };
+  }
+
+  const quietSince = state.quietSince ?? now;
+  const startedAt = state.speechStartAt ?? now;
+  if (now - startedAt >= VAD_SEGMENT_MAX_MS) {
+    return {
+      state: { floor, above: 0, quietSince: null, inSpeech: false, speechStartAt: null },
+      event: 'segment-max',
+      voiced,
+      threshold,
+    };
+  }
+  if (now - quietSince >= VAD_END_MS) {
+    return {
+      state: { floor, above: 0, quietSince: null, inSpeech: false, speechStartAt: null },
+      event: 'speech-end',
+      voiced,
+      threshold,
+    };
+  }
+  return { state: { ...state, floor, above: 0, quietSince }, event: null, voiced, threshold };
+}
+
+/**
+ * BARGE-IN — the owner's own rule: 「the character stop talking if the user
+ * talk」. Only a NEW speech segment interrupts; a mid-segment frame or her own
+ * echo must not. `speaking` is her audible TTS / queued line at this instant.
+ */
+export function shouldBargeIn(event: VadEvent, speaking: boolean): boolean {
+  return event === 'speech-start' && speaking;
+}
+
+/** Does this event close an open segment (and therefore have audio to send)? */
+export function closesSegment(event: VadEvent): boolean {
+  return event === 'speech-end' || event === 'segment-max';
+}

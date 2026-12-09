@@ -195,7 +195,7 @@ describe('startRecording — the real capture path', () => {
     const [blob, lang] = transcribe.mock.calls[0] as unknown as [Blob, string];
     expect(blob.type).toBe('audio/mp4');
     expect(lang).toBe('en');
-    expect(results[0]).toEqual({ text: 'hello there' });
+    expect(results[0]).toEqual({ text: 'hello there', cause: 'tap' });
     expect(states).toContain('uploading');
   });
 

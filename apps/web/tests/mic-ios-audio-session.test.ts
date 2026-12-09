@@ -280,7 +280,7 @@ describe('startRecording refuses to attach a recorder to a ghost stream', () => 
 
     handle!.stop();
     await flush();
-    expect(results[0]).toEqual({ text: 'hello' });
+    expect(results[0]).toEqual({ text: 'hello', cause: 'tap' });
     // Every exit path restores the session the page had before the capture.
     expect(env.session.type).toBe('playback');
   });

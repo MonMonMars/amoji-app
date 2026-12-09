@@ -40,6 +40,7 @@ import {
   MIC_SILENCE_MS,
   MIC_SILENCE_RMS,
   MIC_SESSION_OFF,
+  MIC_SILENT_ROUTE_MS,
   MIC_SPEECH_FRAMES,
   MIC_STREAM_DEAD_RETRY_MS,
   MIC_TIMESLICE_MS,
@@ -68,6 +69,14 @@ import {
   requestCaptureStream,
   type CaptureLease,
 } from './voice-session';
+import {
+  findPreferredInputId,
+  inputDeviceIdOf,
+  inputRouteLabel,
+  namesInputDevice,
+  withInputDevice,
+  type MediaDevicesLike,
+} from './mic-route';
 
 /* ------------------------------------------------------------------ *
  * Public shapes
@@ -82,6 +91,18 @@ export interface MicCaptureResult {
   issue?: MicIssue;
   /** `inactive-no-data · recorder:inactive · track:live,muted=false` */
   detail?: string;
+  /**
+   * The input route this turn actually captured from, when the browser says:
+   * `iPhone咪高風`, `OHR687 Acer Rose Gold Ear Ring`, ''. Carried out so the
+   * failure copy can name the device instead of blaming the microphone.
+   */
+  route?: string;
+  /**
+   * WHY the recording stopped: `tap`, `silence`, `ceiling`, `recorder-ended`.
+   * A fact about the turn, not a failure — and now carried on SUCCESS too, so
+   * every ending can be named (`mic#4 · 3100ms · rule:silence`).
+   */
+  cause?: MicStopCause;
 }
 
 export interface MicCaptureOptions {
@@ -186,6 +207,19 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
   let liveAt = 0;
   let sawSpeech = false;
   let silenceSince: number | null = null;
+  /**
+   * WHAT THE ROUTE ACTUALLY DELIVERED. `measuredFrames` stays false when the
+   * analyser could not run (no AudioContext, suspended graph) — in that case
+   * the runtime must never claim "no speech", because it could not look.
+   * `voicedFrames` counts frames at/above `MIC_SILENCE_RMS`, the exact same
+   * evidence the endpointer uses to arm `sawSpeech`.
+   */
+  let measuredFrames = false;
+  let liveFrames = 0;
+  let voicedFrames = 0;
+  let firstLiveFrameAt = 0;
+  /** The device the turn is really recording from (`iPhone咪高風`, …). */
+  let routeLabel = '';
 
   /* ---- state plumbing ------------------------------------------- */
 
@@ -323,6 +357,10 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
       code: failed.failure.code,
       issue: failed.failure.issue,
       detail: failed.failure.detail,
+      // Optional facts are omitted when unknown, so a caller's exact-equality
+      // assertions see the same shape as before this instrumentation.
+      ...(routeLabel ? { route: routeLabel } : {}),
+      ...(failed.stoppedBy ? { cause: failed.stoppedBy } : {}),
     });
   };
 
@@ -503,7 +541,14 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
         analyser.getFloatTimeDomainData(levels);
         const level = rmsLevel(levels);
         const now = Date.now();
+        // THE MEASUREMENT. Counted per turn and never reset by the teardown,
+        // because `onstop` needs it to decide whether this recording is worth
+        // uploading. `voicedFrames` is the same evidence that arms `sawSpeech`.
+        measuredFrames = true;
+        liveFrames += 1;
+        if (firstLiveFrameAt === 0) firstLiveFrameAt = now;
         if (level >= MIC_SILENCE_RMS) {
+          voicedFrames += 1;
           speechFrames += 1;
           // ONE click or the tail of her own voice is not speech. Only
           // sustained audio arms the endpointer, so a stray sample cannot turn
@@ -513,7 +558,29 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
           return;
         }
         speechFrames = 0;
-        if (!sawSpeech) return;
+        if (!sawSpeech) {
+          // A ROUTE THAT NEVER DELIVERS ONE FRAME OF VOICE IS NOT "STILL
+          // THINKING". The owner's Bluetooth ear ring recorded six silent
+          // seconds and the service answered with invented words. Four
+          // measured seconds of nothing is conclusive enough to name the
+          // input device, and far better than making him wait for the 25 s
+          // ceiling to say nothing at all.
+          //
+          // TURN ONLY: a probe is the gate's "can this device capture at
+          // all?" self-test, where a quiet room is a PASS (it ends at 1.5 s
+          // anyway). The gate path is fixed and must not gain this verdict.
+          if (
+            opts.intent === 'turn'
+            && firstLiveFrameAt > 0
+            && now - firstLiveFrameAt >= MIC_SILENT_ROUTE_MS
+          ) {
+            fail(
+              'silent-route',
+              `route:${routeLabel || 'unknown'} · voiced:0/${liveFrames} · after:${now - firstLiveFrameAt}ms`,
+            );
+          }
+          return;
+        }
         if (silenceSince === null) { silenceSince = now; return; }
         if (now - silenceSince >= silenceMs) {
           // The utterance ended the way it should: by silence, NAMED as such,
@@ -547,6 +614,54 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
    * to that corpse is a dead end. Stop it, give the device one beat, and ask
    * ONCE more — inside this turn, before any ladder descent.
    */
+  /**
+   * PREFER THE BUILT-IN INPUT ON A REAL TURN (owner measurement, 2026-12-09).
+   *
+   * `{ audio: true }` takes the SYSTEM DEFAULT route. On the owner's iPhone
+   * that default was a Bluetooth ear ring that recorded pure silence while a
+   * second run on `iPhone咪高風` transcribed him perfectly. iOS only reveals
+   * labels after a grant, so the sequence is: open the default → read
+   * `enumerateDevices()` → re-open pinned to the built-in `deviceId`.
+   *
+   * Never applied to a probe (the pre-chat gate is fixed and its 1.5 s budget
+   * cannot afford a second `getUserMedia`), and never to a caller that already
+   * named a device. Every step is best-effort: an ambiguous label, a refused
+   * `deviceId` or a missing API all fall back to the stream that just opened.
+   */
+  const preferBuiltInInput = async (granted: MediaStream): Promise<MediaStream> => {
+    if (opts.intent !== 'turn') return granted;
+    if (namesInputDevice(opts.constraints)) return granted;
+    const openedId = inputDeviceIdOf(granted);
+    const md = (typeof navigator !== 'undefined' ? navigator : null) as
+      | { mediaDevices?: MediaDevicesLike }
+      | null;
+    const preferred = await findPreferredInputId(md?.mediaDevices ?? null);
+    if (!preferred || preferred === openedId) return granted;
+    if (cancelled) return granted;
+    // iOS keeps ONE capture session per page: the default route has to be
+    // released before the built-in can be asked for.
+    stopStreamTracks(granted);
+    try {
+      const explicit = await requestCaptureStream(
+        lease,
+        withInputDevice(opts.constraints ?? MIC_PLAIN_CONSTRAINTS, preferred),
+      );
+      if (cancelled) {
+        stopStreamTracks(explicit);
+        throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+      }
+      if (streamAudioState(explicit).live) return explicit;
+      stopStreamTracks(explicit);
+    } catch {
+      // A refused device selection (`OverconstrainedError` / `NotFoundError`)
+      // is not a capture failure: reopen the default that JUST worked rather
+      // than telling the owner the microphone broke.
+      if (cancelled) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+    }
+    if (cancelled) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+    return requestCaptureStream(lease, opts.constraints ?? MIC_PLAIN_CONSTRAINTS);
+  };
+
   const acquireStream = async (): Promise<MediaStream> => {
     let dead: { label: string } | null = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -557,7 +672,11 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
         throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
       }
       const reading = streamAudioState(granted);
-      if (reading.live) return granted;
+      if (reading.live) {
+        const routed = await preferBuiltInInput(granted);
+        routeLabel = inputRouteLabel(routed);
+        return routed;
+      }
       stopStreamTracks(granted);
       dead = reading;
       if (attempt === 0) await new Promise<void>((r) => { setTimeout(r, MIC_STREAM_DEAD_RETRY_MS); });
@@ -608,10 +727,26 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
       const cause = micStopCause(state);
       const type = mime || chunks[0]?.type || 'audio/mp4';
       const blob = new Blob(chunks, { type });
+      const route = `route:${routeLabel || 'unknown'}`;
       if (blob.size === 0) {
         // NAMED: an empty recording after a silence-end is "he stopped
         // talking", not "the microphone is broken".
-        fail('empty', `empty-blob · ${cause}`);
+        fail('empty', `empty-blob · ${cause} · ${route}`);
+        return;
+      }
+      // WE NEVER UPLOAD A RECORDING THE ROUTE PUT NO VOICE INTO.
+      //
+      // The owner's 2026-12-09 measurement: a Bluetooth ear ring recorded a
+      // full 6 s clip that the service answered with 「字幕志愿者 李宗盛」 —
+      // an invented line. Sending that to the chat as HIS words is worse than
+      // saying the input route was silent. `measuredFrames` is false when the
+      // analyser could not run (no AudioContext / suspended graph): then we
+      // honestly cannot judge, so the blob is uploaded as before.
+      //
+      // TURN ONLY: for a probe, a quiet room is a PASS (device + permission +
+      // relay all worked), which is the gate's existing contract.
+      if (opts.intent === 'turn' && measuredFrames && voicedFrames < MIC_SPEECH_FRAMES) {
+        fail('silent-route', `voiced:${voicedFrames}/${liveFrames} · ${cause} · ${route}`);
         return;
       }
       apply({ type: 'blob' });
@@ -642,16 +777,23 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
       .then((result) => {
         if (finished || cancelled) { cleanup(); return; }
         if (result.ok) {
+          // Read the stop cause BEFORE the transition: `transcribed` resolves
+          // to `off` and that state deliberately carries no cause.
+          const stopCause = state.stoppedBy ?? undefined;
           const done = apply({ type: 'transcribed' });
           if (done.phase !== 'off') return;
-          finish({ text: result.text });
+          finish({
+            text: result.text,
+            ...(routeLabel ? { route: routeLabel } : {}),
+            ...(stopCause ? { cause: stopCause } : {}),
+          });
           return;
         }
         // The stop cause rides along: `empty · stt:empty · cause:silence`
         // tells the owner the mic closed because he stopped talking, not that
         // the device failed.
         const cause = micStopCause(state);
-        fail(STT_CODE[result.error] ?? 'error', `stt:${result.error} · ${cause}`);
+        fail(STT_CODE[result.error] ?? 'error', `stt:${result.error} · ${cause} · route:${routeLabel || 'unknown'}`);
       })
       .catch(() => {
         fail('network', 'stt:threw');

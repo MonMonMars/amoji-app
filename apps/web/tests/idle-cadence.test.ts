@@ -26,6 +26,7 @@ const QUIET_ENV: IdleTalkEnvironment = {
   musicPlaying: false,
   performance: false,
   factQuiet: false,
+  micLive: false,
 };
 
 function seq(values: number[]): () => number {
@@ -170,6 +171,7 @@ describe('idle talk suppression', () => {
     'musicPlaying',
     'performance',
     'factQuiet',
+    'micLive',
   ] as const)('suppresses while %s', (flag) => {
     const env: IdleTalkEnvironment = { ...QUIET_ENV, [flag]: true };
     expect(idleTalkSuppressed(env)).toBe(true);

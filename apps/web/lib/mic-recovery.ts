@@ -35,6 +35,7 @@ export type MicIssue =
   | 'no-recorder' // MediaRecorder missing, or it refused every audio mime
   | 'transcribe-unavailable' // recorded, but the transcription service is not reachable/deployed
   | 'heard-nothing' // the service transcribed an empty recording
+  | 'silent-route' // the route delivered no speech at all — name the input device
   | 'error'; // anything else — a transient failure, always retryable
 
 /**
@@ -232,7 +233,7 @@ const DENIED_CHROME: Record<Lang, { title: string; body: string }> = {
   },
 };
 
-type CopyKey = 'no-speech-api' | 'no-recorder' | 'transcribe-unavailable' | 'heard-nothing' | 'unavailable' | 'denied' | 'service-blocked' | 'service-unreachable' | 'busy' | 'no-device' | 'constraint' | 'error';
+type CopyKey = 'no-speech-api' | 'no-recorder' | 'transcribe-unavailable' | 'heard-nothing' | 'silent-route' | 'unavailable' | 'denied' | 'service-blocked' | 'service-unreachable' | 'busy' | 'no-device' | 'constraint' | 'error';
 
 const KEY: Record<MicIssue, CopyKey> = {
   'no-speech-api': 'no-speech-api',
@@ -247,6 +248,7 @@ const KEY: Record<MicIssue, CopyKey> = {
   'no-recorder': 'no-recorder',
   'transcribe-unavailable': 'transcribe-unavailable',
   'heard-nothing': 'heard-nothing',
+  'silent-route': 'silent-route',
   error: 'error',
 };
 
@@ -322,6 +324,24 @@ const COPY: Record<CopyKey, Record<Lang, { title: string; body: string }>> = {
     ja: {
       title: 'ことばが聞こえませんでした',
       body: '録音が無音でした。スマホを近づけ、オーブが光ってから話して、もう一度押してください。入力も使えます。',
+    },
+  },
+  'silent-route': {
+    en: {
+      title: 'The microphone heard no speech',
+      body: 'The whole recording was silent, so the input may be the wrong device — this phone is listening through “{device}”. Check the microphone in Settings, or tap Try again.',
+    },
+    yue: {
+      title: '個咪聽唔到你講嘢',
+      body: '整段錄音都冇收到人聲，可能收音裝置唔啱——而家用緊「{device}」。去設定檢查咪高峰，或者撳「再試一次」。',
+    },
+    zh: {
+      title: '麦克风没有听到说话',
+      body: '整段录音都没有收到人声，可能收音装置不对——目前使用「{device}」。请到设置检查麦克风，或点「重试」。',
+    },
+    ja: {
+      title: 'マイクが音声を拾いませんでした',
+      body: '録音は最後まで無音でした。入力機器が違う可能性があります（現在「{device}」）。設定でマイクを確認するか、「再試行」を押してください。',
     },
   },
   unavailable: {
@@ -478,6 +498,8 @@ const LABEL: Record<Lang, {
   settingsOther: string;
   dictationApple: string;
   dictationOther: string;
+  /** Used only when the platform hides device labels (silent-route copy). */
+  unknownInput: string;
 }> = {
   en: {
     retry: 'Try again',
@@ -487,6 +509,7 @@ const LABEL: Record<Lang, {
     settingsOther: 'open your browser’s site settings for this page and allow the microphone',
     dictationApple: 'Settings › General › Keyboard › Enable Dictation',
     dictationOther: 'turn on your keyboard’s dictation / voice typing',
+    unknownInput: 'this phone’s default input',
   },
   yue: {
     retry: '再試一次',
@@ -496,6 +519,7 @@ const LABEL: Record<Lang, {
     settingsOther: '去瀏覽器嘅網站設定，允許呢一頁用咪高峰',
     dictationApple: '設定 › 一般 › 鍵盤 › 開啟「聽寫」',
     dictationOther: '去開鍵盤嘅「聽寫」／語音輸入',
+    unknownInput: '部電話嘅預設收音',
   },
   zh: {
     retry: '重试',
@@ -505,6 +529,7 @@ const LABEL: Record<Lang, {
     settingsOther: '打开浏览器的网站设置，允许此页面使用麦克风',
     dictationApple: '设置 › 通用 › 键盘 › 开启「听写」',
     dictationOther: '开启键盘的「听写」／语音输入',
+    unknownInput: '此手机的默认输入',
   },
   ja: {
     retry: '再試行',
@@ -514,6 +539,7 @@ const LABEL: Record<Lang, {
     settingsOther: 'ブラウザのサイト設定でこのページのマイクを許可してください',
     dictationApple: '設定 › 一般 › キーボード › 音声入力（ディクテーション）をオン',
     dictationOther: 'キーボードの音声入力をオンにしてください',
+    unknownInput: 'この端末の既定入力',
   },
 };
 
@@ -537,7 +563,7 @@ export function micDictationPath(lang: Lang, apple: boolean): string {
 export function micIssueCopy(
   issue: MicIssue,
   lang: Lang,
-  opts?: { apple?: boolean; standalone?: boolean; platform?: MicPlatform },
+  opts?: { apple?: boolean; standalone?: boolean; platform?: MicPlatform; device?: string | null },
 ): MicIssueCopy {
   const key = KEY[issue];
   const text = COPY[key][lang] ?? COPY[key].en;
@@ -555,7 +581,13 @@ export function micIssueCopy(
     : micSettingsPath(lang, apple, standalone);
   const chromeBlock = issue === 'denied' && platform === 'chrome-desktop';
   const title = chromeBlock ? DENIED_CHROME[lang].title : text.title;
-  const body = chromeBlock ? DENIED_CHROME[lang].body : text.body.replace('{settings}', settings);
+  // `{device}` is the input route the turn actually used (`iPhone咪高風`,
+  // `OHR687 Acer Rose Gold Ear Ring`). When the platform hides labels we say
+  // so honestly instead of leaving a hole in the sentence.
+  const deviceLabel = (opts?.device ?? '').trim() || LABEL[lang].unknownInput;
+  const body = chromeBlock
+    ? DENIED_CHROME[lang].body
+    : text.body.replace('{settings}', settings).replace('{device}', deviceLabel);
   const steps =
     issue === 'denied'
       ? platform === 'chrome-desktop'
