@@ -11,7 +11,14 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # MUST stay false. With `true`, every push to `main` cancels the run that is
+  # still deploying, so the site silently stays on an older revision while the
+  # build is green — measured 2026-12-09: run 48338622586 finished a green build
+  # after 6m45s and was cancelled in its `deploy` job ("X The operation was
+  # canceled.") by the next push at 15:43:57, and live stayed on `.402` while
+  # `main` moved to `.406`. With `false` the in-flight deploy always finishes;
+  # a newer run replaces the *pending* one, so the last push still wins.
+  cancel-in-progress: false
 
 jobs:
   build:
