@@ -3789,4 +3789,53 @@ This table is a regenerated index, not the record. The numbered rows below are p
   already contains `0b7ed679`), and that is the branch the PR is opened from. `0b7ed679` was not
   rewritten; nothing was reset or deleted.
 
+### J-076 — Every agent mistake is on the record, so it is not re-learned
+
+- **Opened:** 2026-12-09
+- **Status:** done
+- **Owner:** 「Keep all your mistakes in record.」 (2026-12-09, quoted verbatim). The same standing
+  instruction he gave on 2026-12-07 ("keep this in record") and 2026-12-05 ("please make a record of
+  my request … and keep updating the job list continuously"), now aimed one level lower: rules 17–26
+  record what the owner said, this row records what the **agents** got wrong after he said it. His
+  reports were accurate each time; the failures were the agents'.
+- **Changed:** docs only, no revision bump. New `docs/AGENT_MISTAKES.md` — a mistake register with a
+  table of contents, a "corrections to the brief" table, **twelve** numbered entries (M-1 … M-12),
+  and a closing checklist that binds any mic or phone fix claim. Each entry carries five fields:
+  what happened, the cost, the evidence (commit / revision / `file:line`, re-read from git), the
+  reasoning error, and the rule that prevents it. The entries: the wrong layer for seven rounds
+  (J-065/J-066/J-068 vs J-071); "PC works" as a false control (`audio-capability.ts:212–216`);
+  "repaired" before a phone saw it (J-072, `3dec9389`); a green suite that stubs the only path that
+  runs on a phone (nine mic test files, no browser automation in the repo); `SPEECH_PROBE_MS`
+  silently becoming a 1.5 s chat-turn cap (`mic-engine.ts:431`, `ChatPanel.tsx:2659`); the engine
+  watchdog resolving before the stop it asked for (`mic-engine.ts:515–532`); the ASCII rewrite of
+  `revision.ts` (208 em-dash sequences at `.388`, zero after); rule 16 ignored for five more rounds
+  (`.382`–`.389`, eight ledger rows, two owner rewrite requests); a report format with no current
+  `PHONE_SMOKE` row (fixed by #742's R16–R19); a duplicate docs PR (#743 closed unmerged 19 min
+  after #742); work lost to dying streams and recovered as "salvage" commits; and hand-rolled
+  conflict scripts that produced duplicate ledger ids. `docs/USER_PRODUCT_BIBLE.md` gained rule 27
+  ("Record every agent mistake, and never re-learn it") after rule 26, pointing at that file, plus
+  one change-log row; **no existing rule was edited, deleted or reordered**. No source, test,
+  `APP_REVISION`, `public/revision.txt` or `public/sw.js` change.
+- **Evidence:** additions only — `git diff --cached --numstat` = `477 0 docs/AGENT_MISTAKES.md`,
+  `47 0 docs/OWNER_JOB_LEDGER.md`, `27 0 docs/USER_PRODUCT_BIBLE.md`, i.e. **zero deletions** in the
+  two existing files (the proof that both edits are appends) and one new file. Encoding verified as
+  the register's own M-7 requires: `git grep -c '—' -- docs/AGENT_MISTAKES.md` = **46** lines and
+  `git grep -c '咪' -- docs/AGENT_MISTAKES.md` = **1** line (both > 0, so the write was UTF-8, not an
+  ASCII encoder). Every claim in the file was checked against git before writing (commits
+  `378ad11b`, `3dec9389`, `23e7cd54`, `0f3526fa`, `f5f16972`, `5142ddf7`; revisions `.382`–`.390`;
+  `gh pr view 742/743`); the nine claims in the brief that did not survive verification are
+  corrected in the file rather than hidden. Ledger-shape guard replicated with a dependency-free node
+  script (same rules as `apps/web/tests/owner-job-ledger.test.ts`: unique ids, no gaps, every row's
+  Opened / Owner / Status / Changed / Evidence / Remains non-empty, agreed status words) → `rows 75,
+  max 75, duplicates 0, gaps [], missing [], bad []`. Docs-only, so no phone row applies and no
+  revision bump is made by design.
+- **Remains:** nothing for this row. Two bookkeeping notes for the next agent: (1) `J-075` was the
+  next free id on `origin/main` (`5142ddf7`) at authoring time — if a concurrently shipping mic
+  rewrite also claimed `J-075`, that branch must renumber, because the ledger's no-gaps guard
+  forbids leaving a hole here; (2) the register is append-only: the next mistake gets `M-13` with
+  its own verified evidence, and a wrong entry is corrected underneath, never rewritten. The
+  in-flight mic rewrite must cite **M-1** (prove the layer), **M-2** (per-device path) and **M-8**
+  (this is the rewrite rule 16 asked for) when it claims to be done, and must close with the
+  checklist in that file — not with the word "fixed".
+
 
