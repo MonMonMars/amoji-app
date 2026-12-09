@@ -1742,6 +1742,7 @@
 //   Not verified on a phone: the phone is the verdict.
 //
 // r2026-12-09.401 — J-083: SHE KNOWS SHE SPEAKS ALOUD AND HEARS HIM (Bible 34),
+
 //   and a direct question is no longer answered by a comfort bank.
 //   Owner: "Seems the LLM super dumb and super slow too" — four different
 //   questions, one answer (我喺度㗎 慢慢嚟 唔使急 ×3, 唔使急 我有的是時間陪你 ×1).
@@ -1782,7 +1783,29 @@
 //   .news`), `think` for pure generation, defaulting to `think` — she never
 //   claims a lookup she is not doing (Bible 34). Cantonese search:
 //   「等我搵下網上嘅資料。」「好，我去查一查。」「我去搜一搜先。」
-export const APP_REVISION = 'r2026-12-09.405';
+//
+// r2026-12-09.406 — J-086: A CORRECT NEWS SUMMARY WAS THROWN AWAY FOR ITS
+//   WORDING, AND ONE UPSTREAM HICCUP ENDED THE READ. Owner, 2026-12-09: asked
+//   「今日有咩新聞呀」, she answered 「我搵到今日嘅新聞 / 但係而家整理唔到摘要 /
+//   我唔照讀喇」. That line is `newsSummaryFailedLine`: the fetch succeeded, the
+//   model's summary was missing or rejected. Two gates were measured. (1) The
+//   identity check accepted only the headline's distinctive word or its first
+//   four CJK characters, so a correct Cantonese summary that names the subject
+//   in other words was replaced by the failure line — 「宏福苑大火」 answered
+//   with 「宏福苑昨晚發生大火」 and the acronym 「NASA」 answered with
+//   「美國太空總署」 both failed. It now accepts any shared run of three or more
+//   CJK characters from the headline (headline furniture such as 今日 / 新聞 /
+//   報道 excluded); a shrug and a reply about another story are still rejected.
+//   (2) On the live Pages lane the news budget is 640 tokens (`reply-mode`
+//   news → HELP_MAX_TOKENS), so a truncated summary was not the cause there;
+//   the reproduced cause was an empty/refused model reply — the same keyless
+//   host answering a no-`choices` 200, and a 5/5 run of 「unreachable」 turns
+//   printed the failure line with no second attempt. A news turn now gets ONE
+//   bounded retry while ≥5 s of the 20 s turn budget remains. The feed is still
+//   never read aloud, today-only freshness is untouched, and a pageless
+//   candidate still falls through to the next story (pinned).
+
+export const APP_REVISION = 'r2026-12-09.406';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
