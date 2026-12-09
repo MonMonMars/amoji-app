@@ -4257,4 +4257,134 @@ This table is a regenerated index, not the record. The numbered rows below are p
   artifact"* passed and the artifact uploaded. If live has not moved to `.401`
   when this is read, re-run the `pages` workflow — do not re-cut the release.
 
+### J-084 — Pages kept not deploying: the 10-minute sync ceiling turned a slow Pages backend into a lost deploy
+
+- **Opened:** 2026-12-09
+- **Status:** in progress
+- **Why this is a build row, not a product row:** its evidence is the deploy job's
+  own conclusion plus the `revision.txt` actually served, which is the strongest
+  proof available without a device (same reasoning as `J-037`). Every product row
+  it unblocks keeps its own `shipped, awaiting phone`. This row is `in progress`
+  until the deploy of *its own merge commit* is observed; it becomes `done` on
+  that observation, never on a green `build` job.
+- **Owner:** no new owner message opened this row; it is the delivery-lane
+  consequence of the standing complaint. The owner's own words for the symptom
+  (bible rule 6) are why this lane outranks everything else:
+  > 「actually I have opened the github link, and the version is very updated,
+  > did you uploaded our latest version app on the git hub or we have newer
+  > version in PC? please give me the latest version link」
+- **Source:** 2026-12-09 delivery brief — "Make a Pages deployment actually land,
+  and make it reliably land from now on." Live was frozen at `r2026-12-09.399`
+  when the brief was written.
+- **What broke (observed in the runs, not inferred from size alone):**
+  `actions/deploy-pages@v4` defaults to a 10-minute timeout. The artifact was
+  **698.4 MB (732,314,320 bytes)** on *every* attempt on 2026-12-09, and the
+  outcomes split three ways:
+  - `48300788730` (`.399`) — deploy **success**, `syncing_files` → deployed in
+    ~5 minutes.
+  - `48314445170` (`.400`), `48323175482` (`.401`) — still `syncing_files` at the
+    10-minute mark → `Timeout reached, aborting!`
+  - `48326953423` (dispatch) — deployment accepted, sat `queued` from 14:49:59
+    and never started syncing; `gh run cancel` did not stop the step.
+  - `48332117012` (dispatch at 15:06:32 UTC) — **deploy success in 2m5s with the
+    same 698.4 MB artifact**, which is what moved live to `r2026-12-09.401` at
+    `15:08:31 GMT` (`Last-Modified` on `revision.txt`, read directly).
+  So 698.4 MB is not fatal by itself — the same bytes sync in ~2 minutes when the
+  Pages backend is free. The bug is that a slow backend is converted into a
+  *failed deploy* by a 10-minute ceiling, and a failed deploy is silent to the
+  owner.
+- **What is actually in the artifact** (measured on the clean worktree, the exact
+  tree CI builds — tracked `apps/web/public` plus the 44 roster VRMs that
+  `scripts/fetch-want-vrms.mjs` downloads):
+
+  | dir | MiB | reachable at runtime? |
+  |---|---|---|
+  | `models/want` | 728.2 | **yes** — the 44 local roster characters (source of truth: `lib/want-roster.json`) |
+  | `models/anims` | 67.7 | yes — 258 `.vrma`, addressed by clip id (`idle-library.ts`, `dance-clip-sources.ts`) |
+  | `models/cast` | 43.4 | **no** — see below |
+  | `models/scenes` | 25.7 | yes — story rooms (`lib/stories.ts`) |
+  | `models/seed-san.vrm` | 10.4 | yes — bundled companion |
+  | `audio` | 79.9 | yes |
+  | `backgrounds` | 27.6 | yes |
+  | `portraits` | 15.0 | yes |
+  | `thumbs` | 14.1 | yes |
+  | `cast-library` | 10.3 | yes — picker cards (`data/cast-library.json`) |
+  | `voice-clips` | 6.8 | yes |
+  | total `public/` | **1031.7** | → 698.4 MB compressed artifact |
+
+- **The one provably unreachable directory:** `models/cast/` — 14 CC0 "local demo"
+  meshes (`models/ASSET_MANIFEST.md` calls them exactly that). Nothing constructs a
+  `models/cast/...` URL: `lib/minigames/companion.ts` returns `[]` for them on
+  purpose ("Seed-san and other local demos are omitted"), and
+  `components/ModelPreview.tsx` is imported by no route. One of the 14,
+  `cast/fumiriya.vrm`, is byte-identical to the shipped roster model
+  `want/a03-fumiriya.vrm` (SHA-256 match), i.e. 18.45 MB of the 43.4 MB is a
+  second copy of a character that still ships. They stay in git and in
+  `ASSET_MANIFEST.md`; only the deploy tree drops them.
+- **Considered and rejected:** (a) **re-encoding** (Draco/meshopt/texture
+  recompression) touches every VRM, and this owner has lost selectable characters
+  to cleanups more than once — a silently degraded body is not acceptable, so no
+  model byte is rewritten; (b) **runtime CDN** — the workflow comment is right
+  that release assets are cross-origin, and `three.js` texture/mesh fetches from a
+  foreign origin fail WebGL's same-origin image rules without CORS headers this
+  app cannot add to GitHub release assets; the 41 streamed characters already use
+  the dedicated `amoji-cast-cdn` worker, which was **not** touched; (c) pruning
+  `models/anims` — 67.7 MiB is the second-biggest target, but every file is
+  addressable by clip id, so "no code names it" cannot be proven the way "no code
+  constructs a `models/cast` URL" can. Left alone.
+- **Changed:** `.github/workflows/pages.yml` — deploy job now uses
+  `timeout: 1800000` (30 min, 5x the healthy sync) and `error_count: 20`, with
+  `continue-on-error: true` plus a second `deploy_retry` step so one slow sync is
+  retried instead of losing the deploy; the environment URL reads
+  `steps.deploy_retry.outputs.page_url || steps.deploy.outputs.page_url`. A new
+  `assert every selectable character ships` step runs
+  `apps/web/scripts/assert-roster-shipped.mjs apps/web/out` **before** the
+  artifact upload.
+  `apps/web/scripts/store-bundle.mjs` — `PAGES_SKIP_DIRS = ["models/cast"]`,
+  `PAGES_SKIP_FILES = ["models/want/a04-avatarsample-a.vrm",
+  "models/want/a05-avatarsample-c.vrm"]` and `stripPagesDeadWeight(outDir)`,
+  called from `postbuild()` with the removed MiB printed in the build log. The two
+  `a0[45]` files were dropped from the roster for licensing
+  (`lib/characters-want.ts` header), are not in `want-roster.json`, and so are
+  never downloaded by `fetch-want-vrms.mjs` — removing them changes the CI
+  artifact by 0 MB and only stops a developer's local export from carrying them.
+  `apps/web/scripts/assert-roster-shipped.mjs` (new) — reads the roster source of
+  truth, refuses to upload if any local roster model is missing from `out/` **or**
+  if any roster model appears on the skip list, and prints the real tree size
+  against GitHub's 1 GB published-site ceiling.
+  `apps/web/tests/pages-artifact.test.ts` (new) — pins roster integrity before and
+  after, that no skip entry may name a roster model, that
+  `stripPagesDeadWeight()` removes only the skip list, and that `pages.yml` keeps
+  the 30-minute timeout + retry. Revision
+  `r2026-12-09.401` → **`r2026-12-09.402`** in `lib/revision.ts`,
+  `public/revision.txt`, `public/sw.js` (`CACHE`).
+- **Proof every selectable character survives:** roster enumerated from
+  `apps/web/lib/want-roster.json` **before and after** — 85 characters, 44 local +
+  41 streamed, identical ids, names, order, and `modelUrl`/`modelFile` values
+  (ids `a01-shino` … `a284-largecompetitiveswimsuit` in roster order; the test
+  enumerates rather than trusting this sentence). The artifact loses 0 roster models: `models/want` in CI is
+  exactly the 44 files `fetch-want-vrms.mjs` downloads (`git ls-files
+  apps/web/public/models/want` is only `.gitkeep`), and the build now *refuses*
+  to upload if that stops being true.
+- **Cost to load time:** **zero.** Nothing removed is requested by the running
+  app, so no request disappears and no payload grows; the 44 roster VRMs, the
+  animations, the audio, and the CDN list are byte-identical to `.401`. Startup
+  and the chat room load the same bytes as before. The deploy gets smaller
+  (~43 MiB raw, ~30 MB compressed); the phone gets nothing new to download.
+- **Evidence:** `npx tsc --noEmit` clean; targeted suites
+  `tests/pages-artifact.test.ts` (11) + `tests/owner-job-ledger.test.ts` (12)
+  green; full `vitest run` and the live `revision.txt` are recorded in the
+  merge note below, since neither can be true before the merge.
+- **Remains:** (1) a real deploy of this merge landing, then reading
+  `https://monmonmars.github.io/amoji-app/revision.txt` for `r2026-12-09.402` —
+  this row stays `in progress` until that string is observed, not until `build`
+  is green; (2) if a future deploy still hangs in `queued`, the only lever found
+  today is a fresh `workflow_dispatch` (run `48332117012` did unstick it), which
+  is why the retry step exists — but a repeat after this row should be reported as
+  a backend fault with the run ids, not patched again; (3) the artifact is still
+  ~670 MB, so the *durable* reduction is real work nobody has done: `models/anims`
+  (67.7 MiB) is addressable by id and `models/want` is the roster itself, so any
+  further cut means re-encoding or a same-origin asset host, both larger decisions
+  than this row.
+
 
