@@ -149,7 +149,7 @@ import {
   type WaitingExternalStop,
   type WaitingAction,
 } from './waiting-phase';
-import { primeAudioUnlockInGesture } from './audio-unlock';
+import { primeAudioUnlockInGesture, noteAudioPlayed } from './audio-unlock';
 import { runEarlyAudioPreload } from './early-audio-preload';
 // r2026-10-05.112: tier 0 — OpenAI gpt-4o-mini-tts (ChatGPT-style emotional
 // voice via natural-language instructions). Sits AHEAD of the free chain;
@@ -306,6 +306,11 @@ function markVoiceStarted(): void {
   // is the single audio-START choke point (gtts/edge/clip/synth all land here),
   // never a mount or an optimistic guess — and it is a no-op on 'gate'/'boot'.
   noteSoundObserved();
+  // J-093: the same evidence retires the iPhone speaker gate. Without this the
+  // "speaker needs a tap" latch stayed up while her voice was audibly working;
+  // only the gate's own tap could clear it. `blocked` → `unlocked` on a real
+  // playback start, never on mount.
+  noteAudioPlayed();
 }
 /** r100: true only when some tier's audio actually STARTED at/after `since`. */
 export function voiceStartedSince(since: number): boolean {

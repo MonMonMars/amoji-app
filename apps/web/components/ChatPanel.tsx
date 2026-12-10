@@ -135,7 +135,7 @@
 // so the pad painted over and hit-tested AHEAD of the hero mic and the text
 // field ("can't click the text box and the mic button"). The input row now
 // carries z-10 so it takes its clicks back.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { feedUtterance, applyContentMood, setThinkingPose, triggerLaugh, triggerMove, holdMove, clearMove, setPerfMotionProfile, clearPerfMotionProfile } from '../lib/companion';
 import { martialFlowDemoTurn, type MartialFlowKind } from '../lib/martial-speak-guard';
@@ -353,7 +353,7 @@ import {
   type PendingAnswer,
   type PlayingClass,
 } from '../lib/mic-interruption';
-import { claimAudioAttention, releaseAudioAttention } from '../lib/audio-attention';
+import { audioAttentionAllows, audioAttentionOwner, claimAudioAttention, releaseAudioAttention, subscribeAudioAttention } from '../lib/audio-attention';
 import { transcribeAudio } from '../lib/speech-to-text';
 import {
   createMicTrace,
@@ -745,6 +745,20 @@ export default function ChatPanel({
   const [audioCap] = useState<AudioCapability>(() => detectAudioCapability());
   /** Apple only: a real line was refused, so ONE gesture is needed to re-arm. */
   const [speakerGated, setSpeakerGated] = useState(false);
+  /**
+   * The shared ONE audio-problem slot (lib/audio-attention.ts). Reading the
+   * owner here is what re-renders the dock when the slot changes hands, so the
+   * speaker gate can never sit beside a higher-ranked notice (J-093). Every
+   * visible surface below renders through `audioAttentionAllows`; none may
+   * bypass this store (M-5).
+   */
+  const audioAttention = useSyncExternalStore(
+    subscribeAudioAttention,
+    audioAttentionOwner,
+    () => 'none' as const,
+  );
+  /** The speaker gate wants the slot only where it can actually render. */
+  const speakerGateWanted = speakerGated && isAppleTouchDevice();
   const micPath = audioCap.capture;
   /** The live recording, if any — one at a time. */
   const recorderRef = useRef<RecordingHandle | null>(null);
@@ -3560,13 +3574,26 @@ export default function ChatPanel({
 
   // Speaker gate (Apple only): a refused line is visible, not silent. The
   // banner appears ONLY after a real `play()` was refused or the context came
-  // back suspended — a cold page never shows it.
+  // back suspended — a cold page never shows it. J-093: it also clears on a
+  // real playback start (`noteAudioPlayed()`), so it cannot outlive the proof
+  // that her voice works; it is never cleared optimistically on mount.
   useEffect(() => {
     if (!isAppleTouchDevice()) return;
     const sync = (state: UnlockState) => setSpeakerGated(state.phase === 'blocked');
     sync(audioUnlockState());
     return subscribeAudioUnlock(sync);
   }, []);
+
+  // J-093: the speaker gate is an audio problem, so it takes the same ONE slot.
+  // Without this claim it rendered beside the sound banner — the owner's
+  // 「few voice not turned on pop up」. It ranks below mic (a failed capture is
+  // more specific and names the path back) and above sound (the least
+  // specific note), so at most one of the three is ever visible.
+  useEffect(() => {
+    if (!speakerGateWanted) return;
+    claimAudioAttention('speaker');
+    return () => releaseAudioAttention('speaker');
+  }, [speakerGateWanted]);
 
   // Grok-style: mic opens as soon as you enter chat (default ON). Do not wait
   // for the open cheer — cutCompanion:false keeps her greeting while listening.
@@ -4191,18 +4218,21 @@ export default function ChatPanel({
             }}
           />
         )}
-      {/* ONE ATTENTION SLOT, IN FLOW (owner 2026-12-09, J-082). Every "one audio
-          problem, one message" surface lives here — the speaker gate, the mic
-          trace line and the mic notice (the sound notice joins from its own
-          slot below). They are laid out in the dock, never `fixed` over the
-          rail columns, so the winning surface pushes the composer down instead
-          of covering a control. Its height is what `ChatPanel` measures and
-          publishes as `--amoji-chat-clear-bottom`. */}
+      {/* ONE ATTENTION SLOT, IN FLOW (owner 2026-12-09, J-082; J-093 folds the
+          speaker gate in). Every "one audio problem, one message" surface lives
+          here — speaker gate, mic notice and the sound banner — and each one
+          renders through `lib/audio-attention.ts`, so at most one NOTICE is
+          visible (the mic trace is a quiet caption, not a notice). They are
+          laid out in the dock, never `fixed` over the rail columns, so the
+          winning surface pushes the composer down instead of covering a
+          control. Its height is what `ChatPanel` measures and publishes as
+          `--amoji-chat-clear-bottom`. */}
       <div data-testid="chat-attention-slot" className="flex w-full flex-col items-center gap-1.5">
       {/* Speaker gate — iPhone Safari refused a line that did not start in a
-          tap. One real gesture re-arms the warm element; the notice stays up
-          until it does, so a silent reply is never mistaken for a mute app. */}
-      {speakerGated && isAppleTouchDevice() && (
+          tap. One real gesture re-arms the warm element; the notice retires the
+          moment a line actually plays (noteAudioPlayed), so it never claims the
+          voice is down while it is working. It shares the ONE slot below. */}
+      {speakerGateWanted && audioAttentionAllows('speaker', audioAttention) && (
         <div
           data-testid="speaker-gated"
           role="status"
@@ -4228,22 +4258,23 @@ export default function ChatPanel({
           `mic#3 · tap→close 1180ms · rule:lifecycle-hidden · hidden:1240ms`.
           Every turn now says which rule ended it and how long it lived, so the
           next report is a measurement instead of an impression. Kept off
-          desktop, whose microphone path is not the one under diagnosis. */}
+          desktop, whose microphone path is not the one under diagnosis.
+          J-093: a quiet CAPTION, not a notice — no box, no background and no
+          live region, so it cannot inflate the count of audio popups he sees. */}
       {micTraceLine && isAppleTouchDevice() && (
-        <div
+        <p
           data-testid="mic-turn-trace"
           data-mic-turn={micTraceLine}
-          role="status"
-          className="relative z-20 w-full select-all break-words rounded-xl border border-white/10 bg-black/30 px-2.5 py-1 text-[10px] leading-tight text-white/55"
+          className="w-full select-all break-words px-1 text-center text-[10px] leading-tight text-white/40"
         >
           {micTraceLine}
-        </div>
+        </p>
       )}
       {/* Mic failure notice — the hero mic ALWAYS stays tappable. This says
           why it did not open and offers Retry / Reload (an iPhone denial also
           names the real Settings path). Never rendered from a latch: mic()
           clears it on every tap and a successful open clears it again. */}
-      {micIssue && micCopy && (
+      {micIssue && micCopy && audioAttentionAllows('mic', audioAttention) && (
         <div
           data-testid="mic-issue"
           data-issue={micIssue}
@@ -4297,8 +4328,8 @@ export default function ChatPanel({
         </div>
       )}
       {/* The single sound-off surface renders in the SAME slot; precedence
-          (`mic > sound`) is the settled `lib/audio-attention.ts` decision, and
-          only one of the two can be visible. */}
+          (`mic > speaker > sound`) is the settled `lib/audio-attention.ts`
+          decision, and only one of the three can be visible. */}
       <ChatSoundOffNoticeSlot />
       </div>
       <div className="relative flex w-full items-center gap-2.5">

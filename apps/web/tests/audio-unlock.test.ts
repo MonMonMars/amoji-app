@@ -16,10 +16,12 @@ import {
   audioUnlockNeedsGesture,
   audioUnlockState,
   acquireTtsAudioElement,
+  noteAudioPlayed,
   noteAudioSuspended,
   notePlayRejected,
   primeAudioUnlockInGesture,
   resetAudioUnlockForTests,
+  subscribeAudioUnlock,
   transitionUnlock,
   ttsElementInUse,
   UNLOCK_IDLE,
@@ -139,6 +141,55 @@ describe('the live singleton', () => {
   it('a backgrounded page requires a gesture again', () => {
     noteAudioSuspended();
     expect(audioUnlockNeedsGesture()).toBe(true);
+  });
+});
+
+describe('a real spoken line retires the refusal (J-093)', () => {
+  it('transitionUnlock blocked → played unlocks and drops the gesture need', () => {
+    let s: UnlockState = transitionUnlock(UNLOCK_IDLE, {
+      type: 'blocked',
+      reason: 'media-rejected',
+    });
+    expect(s.phase).toBe('blocked');
+    s = transitionUnlock(s, { type: 'played' });
+    expect(s.phase).toBe('unlocked');
+    expect(s.reason).toBeNull();
+    expect(s.needsGesture).toBe(false);
+    // Audible evidence is not a silent prime; the diagnostic count stays put.
+    expect(s.primes).toBe(0);
+  });
+
+  it('live: notePlayRejected is undone by noteAudioPlayed', () => {
+    notePlayRejected({ name: 'NotAllowedError' });
+    expect(audioUnlockState().phase).toBe('blocked');
+    noteAudioPlayed();
+    expect(audioUnlockState().phase).toBe('unlocked');
+    expect(audioUnlockState().reason).toBeNull();
+    expect(audioUnlockNeedsGesture()).toBe(false);
+  });
+
+  it('notifies subscribers, so the room re-renders without the gate', () => {
+    const seen: string[] = [];
+    const stop = subscribeAudioUnlock((s) => seen.push(s.phase));
+    notePlayRejected({ name: 'NotAllowedError' });
+    noteAudioPlayed();
+    expect(seen).toEqual(['blocked', 'unlocked']);
+    stop();
+  });
+
+  it('is never called on a cold page — mount alone cannot unlock', () => {
+    // beforeEach reset: a fresh document is `idle` and needs a gesture.
+    expect(audioUnlockState()).toEqual(UNLOCK_IDLE);
+    expect(audioUnlockNeedsGesture()).toBe(true);
+    // A real line starting is what clears it; nothing else in this suite has
+    // called noteAudioPlayed before this point.
+  });
+
+  it('playing twice is a no-op once unlocked', () => {
+    noteAudioPlayed();
+    const once = audioUnlockState();
+    noteAudioPlayed();
+    expect(audioUnlockState()).toBe(once);
   });
 });
 
