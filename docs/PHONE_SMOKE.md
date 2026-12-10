@@ -7,6 +7,18 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## Priority now — the same voice button must speak the same woman (r2026-12-10.411)
+
+Owner 2026-12-10: *"during the sound testing page, the voice test always voice out different kind of female voices, both old and new and some unuse voices will show together."*
+
+Cause: the audition started gTTS and Edge **in parallel** and let whichever loaded first take the speaker — two different women on one button, decided by network timing. Now the tier is chosen before playback: the button's own Edge id when the relay is up, its own Google `tl` when it is not, and an Edge woman is never salvaged by another woman's voice or the device fallback.
+
+- [ ] Open the sound-testing / voice page and tap **one** Cantonese female button **4–5 times in a row, slowly**. Does it always sound like **the same woman**, every time?
+- [ ] Do the same on the **other** Cantonese female button. Still one consistent woman — and clearly a *different* one from the first?
+- [ ] Tap the male button several times: one consistent man, never a woman.
+- [ ] Repeat the first two checks with **airplane mode on** (no network). Each button should either use its own voice or honestly fall silent / fall to its own device voice — **never** the other female button's voice.
+- [ ] Report: `ROW: voice-audition-one DEVICE: <model>` + `same-woman` / `still-changes` / `silent` / `wrong-speaker`
+
 ## Priority now — the J-088 CDN move (r2026-12-09.408)
 
 42 cast models moved from the same-origin `models/want` folder to the CDN so the Pages
