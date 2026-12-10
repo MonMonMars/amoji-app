@@ -879,3 +879,21 @@ agent has a phone, so nothing here is device-verified.
 | Outstanding (owner) | **R20–R23 (r2026-12-08.391)** · **R16–R19 (r2026-12-08.390)** · the five rows dated 2026-11-30 · r280 idle planted-vs-float · news · **R10–R13 not Done** |
 | Open PRs | **#571 merged** · **#20 CosyVoice on Hold** (do not merge) |
 | Superseded PRs | **#536 #537 #533** → #541 · **#524** → #543 · **#531** → #568 · **#539** → #569 · **#527** → #566 · **#526** → #567 |
+
+---
+
+## J-092 sound notice tells the truth (`r2026-12-10.412`)
+
+The in-room 「sound not confirmed」 banner used to claim the browser was muting her
+even when her voice and the speakers worked. The copy no longer names a cause, and a
+real audible line now retires the banner by itself.
+
+- [ ] **Enter the room without the sound check** (answer the door with "I cannot hear
+      it" / skip the test), then let her say **one line**. Does the banner clear itself
+      once you hear her?
+
+      `ROW: sound-notice-honest DEVICE: <model>` + one of:
+      `clears-itself` / `still-stuck` / `never-shown` / `wrong-cause-claim`
+- [ ] If it stays: quote the exact banner text you still see. It must **not** say the
+      browser is muting her / 「瀏覽器會鎖住佢把聲」 in any language.
+

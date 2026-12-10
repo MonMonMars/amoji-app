@@ -346,3 +346,154 @@ describe('chat audio readiness is per document load', () => {
     }
   });
 });
+
+/**
+ * J-092 — `'off'` is a NOTE ("we did not confirm sound"), not a verdict. Once a
+ * tier genuinely starts audible output, that note is disproven and the banner
+ * must retire. Promotion must be driven ONLY by a real audio-start callback,
+ * never by mount, and must never open the door for a document that has not
+ * answered it.
+ */
+describe('J-092 — an observed sound start retires the "not confirmed" notice', () => {
+  afterEach(() => {
+    vi.resetModules();
+  });
+
+  it('answered "no" means off, and the room still mounts (never trapped)', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      m.markChatAudioReady('no');
+      expect(m.chatAudioGateState()).toBe('off');
+      expect(m.hasChatAudioReady()).toBe(true);
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('a real playback start promotes off → ready and notifies subscribers', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      const onChange = vi.fn();
+      const unsub = m.subscribeChatAudio(onChange);
+      m.markChatAudioReady('no');
+      expect(m.chatAudioGateState()).toBe('off');
+
+      onChange.mockClear();
+      m.noteSoundObserved();
+      expect(m.chatAudioGateState()).toBe('ready');
+      expect(onChange).toHaveBeenCalledTimes(1);
+      unsub();
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('a skipped door is promoted too — observed sound disproves the note', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      m.skipChatAudioForThisLoad();
+      expect(m.chatAudioGateState()).toBe('off');
+      m.noteSoundObserved();
+      expect(m.chatAudioGateState()).toBe('ready');
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('never rescues a document that has not answered (gate)', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      const onChange = vi.fn();
+      const unsub = m.subscribeChatAudio(onChange);
+      // The gate's OWN test line is audible while the store is still 'gate'.
+      expect(m.chatAudioGateState()).toBe('gate');
+      m.noteSoundObserved();
+      expect(m.chatAudioGateState()).toBe('gate');
+      expect(onChange).not.toHaveBeenCalled();
+      unsub();
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('never rescues boot (server / first paint, no window)', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      delete (globalThis as unknown as { window?: unknown }).window;
+      delete (globalThis as unknown as { sessionStorage?: unknown }).sessionStorage;
+      expect(m.chatAudioGateState()).toBe('boot');
+      m.noteSoundObserved();
+      expect(m.chatAudioGateState()).toBe('boot');
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('is a no-op once ready — a later line must not re-render the room', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      const onChange = vi.fn();
+      const unsub = m.subscribeChatAudio(onChange);
+      m.markChatAudioReady('yes');
+      expect(m.chatAudioGateState()).toBe('ready');
+
+      onChange.mockClear();
+      m.noteSoundObserved();
+      expect(m.chatAudioGateState()).toBe('ready');
+      expect(onChange).not.toHaveBeenCalled();
+      unsub();
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('pagehide still re-arms the door after a promotion (unlock dies with the doc)', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      const unsub = m.subscribeChatAudio(() => undefined); // arms pagehide
+      m.markChatAudioReady('no');
+      m.noteSoundObserved();
+      expect(m.chatAudioGateState()).toBe('ready');
+
+      env.fire('pagehide');
+      expect(m.chatAudioGateState()).toBe('gate');
+      unsub();
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('promotion is wired to the audio-START choke point, never to a mount', () => {
+    const voice = read('lib/voice.ts');
+    const start = voice.indexOf('function markVoiceStarted()');
+    const end = voice.indexOf('export function voiceStartedSince');
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    // Every tier's real onPlaying/onstart lands in markVoiceStarted().
+    expect(voice.slice(start, end)).toContain('noteSoundObserved()');
+    // The in-room guard renders the store; it must not promote by itself.
+    expect(read('components/RequireChatAudio.tsx')).not.toContain('noteSoundObserved');
+  });
+
+  it('the copy names no browser-mute cause in any of the four locales', () => {
+    const keys: StrKey[] = ['chatSoundOffTitle', 'chatSoundOffBody', 'chatSoundOffFix'];
+    for (const { id } of LANGS) {
+      for (const key of keys) {
+        const s = t(id, key);
+        expect(s, `${key}.${id}`).not.toMatch(/browser|瀏覽器|浏览器|ブラウザ/i);
+        expect(s, `${key}.${id}`).not.toMatch(/muted|鎖住|静音|ミュート/i);
+      }
+    }
+    // The old verdicts are gone, not merely reworded elsewhere.
+    expect(t('yue', 'chatSoundOffBody')).not.toContain('瀏覽器');
+    expect(t('en', 'chatSoundOffBody')).not.toContain('browser keeps');
+    expect(t('yue', 'chatSoundOffTitle')).not.toContain('冇聲');
+  });
+});

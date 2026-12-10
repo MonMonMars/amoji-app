@@ -2161,18 +2161,21 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     zh: '声音测试 OK——可以继续，或下一步允许麦克风。',
     ja: '音チェックOK——続けても、次にマイクを許可しても大丈夫です。',
   },
-  // J-008: the room says plainly that sound is off instead of being silent.
+  // J-008 / J-092: the room honestly offers to switch sound on. The copy must
+  // NOT name a cause the app never measured — 'off' only means "we could not
+  // confirm sound at the door", and the browser-mute verdict was a false claim
+  // the owner saw while his sound worked fine.
   chatSoundOffTitle: {
-    en: 'Sound is off in this room',
-    yue: '呢間房而家冇聲',
-    zh: '这个聊天室现在没有声音',
-    ja: 'この部屋は音がオフです',
+    en: 'Sound not confirmed yet',
+    yue: '仲未確認到聲',
+    zh: '还没有确认到声音',
+    ja: '音はまだ確認できていません',
   },
   chatSoundOffBody: {
-    en: 'You came in without the sound check, so the browser keeps her voice muted. Tap to switch sound on.',
-    yue: '你冇做聲音測試就入咗嚟，瀏覽器會鎖住佢把聲。撳一下開返聲。',
-    zh: '你没有做声音测试就进来了，浏览器会锁住她的声音。点一下打开声音。',
-    ja: '音のテストをせずに入ったため、ブラウザが彼女の声を止めています。タップで音をオンにできます。',
+    en: "We couldn't confirm sound here. Tap to try her voice.",
+    yue: '呢度仲未確認到有冇聲。撳一下試下佢把聲。',
+    zh: '这里还没有确认到声音。点一下试试她的声音。',
+    ja: 'ここではまだ音を確認できていません。タップして声を試してください。',
   },
   chatSoundOffFix: {
     en: 'Turn sound on',
