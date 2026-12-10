@@ -1,15 +1,43 @@
 // Secondary bounce for a chest or torso punch. A damped spring on the bust
-// bones (not the ribcage, shoulders, or hips): compress with the hit, rebound,
-// then still. Soft breast pokes (Mon t765) keep bouncing longer and bigger.
+// bones (not the ribcage, shoulders, or hips): a quick outward rebound, then
+// still. Soft breast pokes (Mon t765) keep bouncing a little longer and bigger.
 //
 // r2026-12-07.383 (J-046) — owner: "please work on the breast bouncing, make it
 // bouncing more and secondly, sometimes the breast skeleton bounce to backward
 // and stop at the back ward, which is super weird."
 //
+// r2026-12-11 (J-094) — owner reversed that tuning: "The breast now bounce too
+// slow and too long lasting. The previous one is better. Normally bound very
+// fast and stop soon. And should not bounce backwards." J-046 raised the peaks
+// and lowered the damping (0.5 / 0.72 rad at 2.9 / 1.45 1/s), which is exactly
+// the long tail he now rejects. The pre-J-046 feel is the baseline again —
+// peaks 0.38 / 0.58 rad, the frequency he liked (11 / 10.2 rad/s) — with the
+// damping pushed past even that version (4.4 / 3.0 vs 3.6 / 1.85 1/s), so it
+// settles sooner than the one he called better.
+//
+// Backwards is now structurally impossible, not merely bounded. The old signal
+// was a signed sine, so half of every cycle sat on the negative (backward) side
+// of rest and MAX_SWING_RAD only capped how far back it could go. The poke
+// signal below is a POSITIVE decaying envelope, PEAK·e^(-λt)·sin²(ωt): it can
+// only push outward and return to rest, it never crosses zero. sin² rather than
+// a sine clamped at zero is deliberate — max(0, sin) holds the bust dead still
+// for half of every period and puts a corner at every crossing (reads as a
+// stutter/tick), while sin² has value 0 AND slope 0 at each rest crossing, so
+// every lobe is a smooth outward push that eases back. The lobes recur at π/ω,
+// which is the cadence at which the old signed signal reached an extreme, so
+// the motion still reads as a jiggle rather than one long one-way push.
+// MAX_SWING_RAD and the hold guard stay as the safety net for the model's own
+// spring and for hostile input.
+//
 // Two systems touch the bust:
 //   1. the model's authored VRM springBone chain ("Bust", stiffness/dragForce),
 //      which produces the passive idle/clip sway; and
 //   2. this file, which writes the poke bounce on top of it.
+//
+// During an active poke the write below is absolute (authored rest × pitch ×
+// yaw), so it replaces the authored spring's result on the bust bones for that
+// frame: the visible poke is entirely this file. The native spring (and the
+// NATIVE_* scales) only shapes the idle sway between pokes.
 //
 // The old poke write was an open-loop `rest × delta` against a rest snapshot
 // taken once, never re-taken, with no bound on delta — so a rest captured at a
@@ -24,32 +52,35 @@ import * as THREE from 'three';
 /**
  * Every chest-spring tunable. "More" / "less" is one number here, not a code
  * change:
- *   · PEAK_RAD / SOFT_PEAK_RAD — how far the bust swings on a tap (bigger).
- *   · DAMPING / SOFT_DAMPING — how fast it dies (smaller = more visible cycles).
- *   · OMEGA / SOFT_OMEGA — how fast it oscillates (bigger = more of a jiggle).
- *   · MAX_SWING_RAD — the hard, symmetric window around rest. Nothing this
- *     file writes, and nothing the model's own spring holds, may exceed it.
- *   · MAX_HOLD_FRAMES — a bone parked at/outside the window this many frames is
+ *   · PEAK_RAD / SOFT_PEAK_RAD — the envelope a tap reaches; the visible peak is
+ *     55–65 % of it (the envelope has already decayed by the first lobe).
+ *   · DAMPING / SOFT_DAMPING — how fast it dies (bigger = settles sooner,
+ *     fewer visible lobes; this is the lever the owner feels as "slow").
+ *   · OMEGA / SOFT_OMEGA — how fast the lobes recur (bigger = more of a jiggle).
+ *   · MAX_SWING_RAD — the hard clamp around rest, in BOTH directions, for the
+ *     model's own spring and for hostile input. The poke signal never uses the
+ *     backward half.
+ *   · MAX_HOLD_FRAMES — a bone parked at/outside the clamp this many frames is
  *     snapped back to the authored rest (the "never stop backward" guarantee).
  *   · NATIVE_STIFFNESS_SCALE / NATIVE_DRAG_SCALE — gentle shaping of the
- *     model-authored bust spring only (more passive bounce while idle).
+ *     model-authored bust spring only (idle sway; more passive bounce).
  */
 export const CHEST_SPRING = {
-  /** Normal chest/torso tap peak swing, radians (~29°). */
-  PEAK_RAD: 0.5,
-  /** Soft female breast tap peak swing, radians (~41°). */
-  SOFT_PEAK_RAD: 0.72,
-  /** Exponential damping rate for a normal tap, 1/s. */
-  DAMPING: 2.9,
-  /** Exponential damping rate for a soft breast tap, 1/s. */
-  SOFT_DAMPING: 1.45,
-  /** Angular frequency for a normal tap, rad/s. */
+  /** Normal chest/torso tap envelope, radians (~22°). */
+  PEAK_RAD: 0.38,
+  /** Soft female breast tap envelope, radians (~33°). */
+  SOFT_PEAK_RAD: 0.58,
+  /** Exponential damping rate for a normal tap, 1/s (pre-J-046 was 3.6). */
+  DAMPING: 4.4,
+  /** Exponential damping rate for a soft breast tap, 1/s (pre-J-046 was 1.85). */
+  SOFT_DAMPING: 3,
+  /** Angular frequency for a normal tap, rad/s — the frequency he liked. */
   OMEGA: 11,
-  /** Angular frequency for a soft breast tap, rad/s. */
+  /** Angular frequency for a soft breast tap, rad/s — the frequency he liked. */
   SOFT_OMEGA: 10.2,
-  /** Hard symmetric window around the authored rest, radians (~52°). */
+  /** Hard clamp around the authored rest, both directions, radians (~52°). Safety net only. */
   MAX_SWING_RAD: 0.9,
-  /** Frames a bone may sit at/outside the window before it is reset. ~4 s @ 60 fps. */
+  /** Frames a bone may sit at/outside the clamp before it is reset. ~4 s @ 60 fps. */
   MAX_HOLD_FRAMES: 240,
   /** Torso taps are a smaller share of a chest tap. */
   TORSO_SCALE: 0.72,
@@ -57,39 +88,61 @@ export const CHEST_SPRING = {
   TIP_SCALE: 0.4,
   /** Side-to-side shake share of the pitch, so a poke reads as a jiggle. */
   YAW_SHARE: 0.3,
-  /** Shaping of the model-authored bust spring (punch/tap bounce only; never hair/skirt). */
+  /** Shaping of the model-authored bust spring (idle sway between pokes; never hair/skirt). */
   NATIVE_STIFFNESS_SCALE: 0.75,
   NATIVE_DRAG_SCALE: 0.7,
 } as const;
 
-/** How long the spring is allowed to move, seconds (default chest/torso). */
-export const CHEST_BOUNCE_SEC = 1.15;
+/**
+ * How long the normal poke is allowed to move, seconds. 0.857 s is 3π/11: the
+ * window closes on a zero of sin², so the signal is already back at rest when
+ * it ends and the cutoff cannot snap the bust.
+ */
+export const CHEST_BOUNCE_SEC = 0.857;
 
-/** Soft breast poke: sustained jiggle (Mon t765). */
-export const SOFT_CHEST_BOUNCE_SEC = 2.45;
+/**
+ * Soft breast poke: one more lobe than a normal tap, still 0.9 s shorter than
+ * the old 2.45 s. 1.232 s is 4π/10.2, so this one also ends exactly at rest.
+ */
+export const SOFT_CHEST_BOUNCE_SEC = 1.232;
 
-/** Hard symmetric clamp around rest — used by every write in this file. */
+/**
+ * Hard clamp around rest, both directions — the safety net for hostile input
+ * and the model's own passive spring. The poke signal is forward-only, so it
+ * never uses the negative half.
+ */
 export function clampSwing(rad: number): number {
   const max = CHEST_SPRING.MAX_SWING_RAD;
   return rad > max ? max : rad < -max ? -max : rad;
 }
 
-/** Pitch offset for a chest poke. Negative first (yield), then rebound. */
+/**
+ * Pitch offset for a chest poke. Forward-only: a positive decaying envelope.
+ *
+ * `sin²` gives repeated outward lobes that always return to rest and never
+ * cross it, so the bust cannot swing backwards past rest. It still reads as a
+ * jiggle because the envelope pushes outward again for 3 lobes (normal) / 4
+ * (soft) at the old extreme-to-extreme cadence, and the per-side yaw below
+ * makes left/right answer in opposite directions.
+ */
 export function chestBouncePitch(tSec: number): number {
   if (!(tSec > 0) || tSec >= CHEST_BOUNCE_SEC) return 0;
   const damp = Math.exp(-tSec * CHEST_SPRING.DAMPING);
-  const pitch = -CHEST_SPRING.PEAK_RAD * damp * Math.sin(tSec * CHEST_SPRING.OMEGA);
+  const s = Math.sin(tSec * CHEST_SPRING.OMEGA);
+  const pitch = CHEST_SPRING.PEAK_RAD * damp * s * s;
   return pitch === 0 ? 0 : clampSwing(pitch);
 }
 
 /**
- * Soft breast spring: bigger amplitude, slower damp, more cycles so the
- * bounce keeps reading after the tiny body recoil has settled.
+ * Soft breast spring: more amplitude and one more lobe than a normal tap, but
+ * still forward-only (`sin²`) and damped to be imperceptible by ~1.18 s instead
+ * of the old 2.45 s tail.
  */
 export function softChestBouncePitch(tSec: number): number {
   if (!(tSec > 0) || tSec >= SOFT_CHEST_BOUNCE_SEC) return 0;
   const damp = Math.exp(-tSec * CHEST_SPRING.SOFT_DAMPING);
-  const pitch = -CHEST_SPRING.SOFT_PEAK_RAD * damp * Math.sin(tSec * CHEST_SPRING.SOFT_OMEGA);
+  const s = Math.sin(tSec * CHEST_SPRING.SOFT_OMEGA);
+  const pitch = CHEST_SPRING.SOFT_PEAK_RAD * damp * s * s;
   return pitch === 0 ? 0 : clampSwing(pitch);
 }
 
@@ -179,7 +232,7 @@ interface BustEntry {
   bone: THREE.Object3D;
   rest: THREE.Quaternion;
   scale: number;
-  /** True only for bust/breast bones (the symmetric window applies here). */
+  /** True only for bust/breast bones (the rest clamp applies here). */
   secondary: boolean;
   joint: SpringJoint | null;
 }
@@ -195,7 +248,7 @@ export class ChestBounce {
   private wasActive = false;
   /** Consecutive active frames; a caller stuck above zero cannot hold forever. */
   private activeFrames = 0;
-  /** Frames each bone has spent at/outside the symmetric window. */
+  /** Frames each bone has spent at/outside the rest clamp. */
   private holdFrames: number[] = [];
   /** Set when the hold guard fired; cleared once the caller passes 0 again. */
   private blockedUntilZero = false;
@@ -219,15 +272,18 @@ export class ChestBounce {
   ): void {
     if (!this.bones) this.bones = collectBust(root, joints);
     const raw = Number.isFinite(pitch) ? pitch : 0;
-    const p = clampSwing(raw);
-    const active = Math.abs(p) > 1e-6;
+    // Forward-only write: a negative caller input is pinned to rest, never
+    // allowed to swing the bust backward. The clamp still caps a hostile
+    // positive impulse.
+    const p = Math.max(0, clampSwing(raw));
+    const active = p > 1e-6;
     let wrote = false;
 
     if (!active) this.blockedUntilZero = false;
 
     if (active && !this.blockedUntilZero) {
       this.activeFrames += 1;
-      // A caller that keeps a non-zero pitch past a full soft window is sick;
+      // A caller that keeps a non-zero pitch past the hold budget is sick;
       // restore rest rather than park the chest outside its range.
       if (this.activeFrames > CHEST_SPRING.MAX_HOLD_FRAMES) {
         this.blockedUntilZero = true;
@@ -291,9 +347,9 @@ export class ChestBounce {
   }
 
   /**
-   * Symmetric window guard for the MODEL's spring. Only secondary bust bones
-   * are clamped — the chest fallback (a humanoid bone a clip legitimately
-   * rotates) is left alone. Returns true when a bone was written.
+   * Rest clamp for the MODEL's spring. Only secondary bust bones are clamped —
+   * the chest fallback (a humanoid bone a clip legitimately rotates) is left
+   * alone. Returns true when a bone was written.
    */
   private enforceWindow(): boolean {
     if (!this.bones) return false;
@@ -363,7 +419,7 @@ function collectBust(root: THREE.Object3D, joints?: Iterable<SpringJoint> | null
     return out;
   }
   // More passive bounce while idle/dancing — bust chains only, never hair,
-  // skirt or tail. Bounded by the symmetric window above.
+  // skirt or tail. Bounded by the rest clamp above.
   for (const entry of out) {
     const settings = entry.joint?.settings;
     if (!settings) continue;

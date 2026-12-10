@@ -920,16 +920,16 @@ start. Both are fixed; this row is the phone verdict.
 
 ---
 
-## J-095 breast bounce is quick, settles at once, never swings backward (`r2026-12-10.413`)
+## J-094 breast bounce is quick, settles at once, never swings backward (`r2026-12-11.414`)
 
 The poke used to be a **signed** spring: it pushed outward for half of every cycle and
 swung **backward past rest** for the other half, and J-046's bigger peaks and lighter
-damping left a long visible tail. It is now a **forward-only** decaying envelope ¡X it
+damping left a long visible tail. It is now a **forward-only** decaying envelope â€” it
 can only push outward and return to rest, and it is imperceptible after about 0.8 s
 (normal tap) / 1.2 s (soft breast poke).
 
 - [ ] **Poke her chest once** (single tap, female model). Does it bounce **quickly and
-      settle almost at once** ¡X and does it ever swing **backward** past rest?
+      settle almost at once** â€” and does it ever swing **backward** past rest?
 
       `ROW: chest-bounce-quick DEVICE: <model>` + one of:
       `faster-no-backward` / `still-slow` / `still-backward` / `too-dead`

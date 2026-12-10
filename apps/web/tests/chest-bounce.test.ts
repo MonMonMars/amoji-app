@@ -19,11 +19,56 @@ import {
 } from '../lib/vrm/chest-bounce';
 import { createV1Avatar } from '../lib/vrm/avatar';
 
+/** "Imperceptible" on a bust bone: 0.005 rad ≈ 0.29°. */
+const EPS = 0.005;
+
 /** Peak absolute value of a sampled offset. */
 function peak(fn: (t: number) => number, seconds: number): number {
   let max = 0;
   for (let t = 0; t <= seconds; t += 1 / 240) max = Math.max(max, Math.abs(fn(t)));
   return max;
+}
+
+/** Outward lobes (local maxima above noise) in a forward-only signal. */
+function lobes(fn: (t: number) => number, seconds: number): number {
+  const dt = 1 / 240;
+  let prev = fn(0);
+  let curr = fn(dt);
+  let count = 0;
+  for (let t = 2 * dt; t <= seconds; t += dt) {
+    const next = fn(t);
+    if (curr > prev && curr >= next && curr > 1e-4) count += 1;
+    prev = curr;
+    curr = next;
+  }
+  return count;
+}
+
+/** Time of the largest sample — pins how quickly the peak arrives. */
+function argmax(fn: (t: number) => number, seconds: number): number {
+  let best = -Infinity;
+  let at = 0;
+  for (let t = 0; t <= seconds; t += 1 / 240) {
+    const v = fn(t);
+    if (v > best) {
+      best = v;
+      at = t;
+    }
+  }
+  return at;
+}
+
+/** Last time the signal is still above `eps`; after this it is imperceptible. */
+function settleTime(fn: (t: number) => number, seconds: number): number {
+  let last = 0;
+  for (let t = 0; t < seconds; t += 1 / 240) if (Math.abs(fn(t)) > EPS) last = t;
+  return last;
+}
+
+/** The J-046 shape (ABS of its signed sine), so the old tail can be compared. */
+function j046Pitch(peakRad: number, damping: number, omega: number, window: number) {
+  return (t: number) =>
+    t <= 0 || t >= window ? 0 : Math.abs(peakRad * Math.exp(-damping * t) * Math.sin(omega * t));
 }
 
 /** Quaternion angle in radians between two rotations. */
@@ -58,65 +103,94 @@ describe('chest spring signal', () => {
     expect(softChestBouncePitch(SOFT_CHEST_BOUNCE_SEC + 0.01)).toBe(0);
   });
 
-  it('starts negative (yield) and rebounds positive', () => {
-    expect(chestBouncePitch(0.08)).toBeLessThan(0);
-    expect(chestPokeBounce('torso', 0.08)).toBeLessThan(0);
-    let rebound = false;
-    for (let t = 0.02; t <= CHEST_BOUNCE_SEC; t += 0.02) {
-      if (chestBouncePitch(t) > 0.01) rebound = true;
+  it('is forward-only: every sample of a full bounce is outward, never backward', () => {
+    // J-094: no initial backward yield, no negative half — the first motion is
+    // outward and the signal never crosses rest.
+    expect(chestBouncePitch(0.08)).toBeGreaterThan(0);
+    expect(softChestBouncePitch(0.08)).toBeGreaterThan(0);
+    expect(chestPokeBounce('torso', 0.08)).toBeGreaterThan(0);
+    for (let t = 0; t <= CHEST_BOUNCE_SEC; t += 1 / 240) {
+      expect(chestBouncePitch(t)).toBeGreaterThanOrEqual(0);
+      expect(chestPokeBounce('torso', t)).toBeGreaterThanOrEqual(0);
     }
-    expect(rebound).toBe(true);
+    for (let t = 0; t <= SOFT_CHEST_BOUNCE_SEC; t += 1 / 240) {
+      expect(softChestBouncePitch(t)).toBeGreaterThanOrEqual(0);
+    }
+    // Still a multi-lobe bounce, not one dead push.
+    expect(lobes(chestBouncePitch, CHEST_BOUNCE_SEC)).toBeGreaterThanOrEqual(2);
+    expect(lobes(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC)).toBeGreaterThanOrEqual(3);
   });
 
-  it('swings measurably more than the old 0.38 / 0.58 peaks', () => {
-    // Pre-J-046 signal peaks measured on the same analytic shape: ~0.227 rad
-    // (hard) and ~0.436 rad (soft). The new peak must beat those clearly — a
-    // measurable assertion, not a vibe.
+  it('is reachable but no larger than the previous preferred peaks', () => {
+    // Pre-J-046 peaks measured on the old analytic shape: 0.2273 rad (normal)
+    // and 0.4362 rad (soft) — the version the owner liked. The new signal must
+    // still visibly move, must not be bigger, and must peak fast (< 0.15 s).
     const hard = peak(chestBouncePitch, CHEST_BOUNCE_SEC);
     const soft = peak(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
-    expect(hard).toBeGreaterThan(0.227 * 1.15);
-    expect(soft).toBeGreaterThan(0.436 * 1.15);
+    expect(hard).toBeGreaterThan(0.18);
+    expect(hard).toBeLessThanOrEqual(0.2273);
+    expect(soft).toBeGreaterThan(0.3);
+    expect(soft).toBeLessThanOrEqual(0.4362);
     expect(soft).toBeGreaterThan(hard);
+    expect(argmax(chestBouncePitch, CHEST_BOUNCE_SEC)).toBeLessThan(0.15);
+    expect(argmax(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC)).toBeLessThan(0.15);
   });
 
-  it('never exceeds the symmetric limit, forward or backward', () => {
+  it('is never negative and stays inside the rest clamp', () => {
     for (let t = 0; t <= CHEST_BOUNCE_SEC; t += 1 / 240) {
       const p = chestBouncePitch(t);
+      expect(p).toBeGreaterThanOrEqual(0);
       expect(p).toBeLessThanOrEqual(CHEST_SPRING.MAX_SWING_RAD);
-      expect(p).toBeGreaterThanOrEqual(-CHEST_SPRING.MAX_SWING_RAD);
     }
-    let back = 0;
     for (let t = 0; t <= SOFT_CHEST_BOUNCE_SEC; t += 1 / 240) {
       const p = softChestBouncePitch(t);
-      expect(Math.abs(p)).toBeLessThanOrEqual(CHEST_SPRING.MAX_SWING_RAD);
-      back = Math.min(back, p);
+      expect(p).toBeGreaterThanOrEqual(0);
+      expect(p).toBeLessThanOrEqual(CHEST_SPRING.MAX_SWING_RAD);
     }
-    // The backward extreme itself is inside the window.
-    expect(Math.abs(back)).toBeLessThanOrEqual(CHEST_SPRING.MAX_SWING_RAD);
   });
 
-  it('a step impulse returns to rest within N frames and stays there', () => {
-    // 60 fps sample of a soft (longest) impulse: by the end of the window the
-    // offset must be numerically at rest, and after it exactly zero.
+  it('is imperceptible well before the window ends and exactly at rest after', () => {
+    // Normal: nothing above EPS after 0.80 s, and the window (0.857 s) closes
+    // at exactly zero. Soft: nothing above EPS after 1.19 s, closing at 1.232 s.
+    for (let t = 0.8; t < CHEST_BOUNCE_SEC; t += 1 / 240) {
+      expect(chestBouncePitch(t)).toBeLessThan(EPS);
+    }
+    for (let t = 1.19; t < SOFT_CHEST_BOUNCE_SEC; t += 1 / 240) {
+      expect(softChestBouncePitch(t)).toBeLessThan(EPS);
+    }
+    // Stated times the owner would feel: normal is long over by 1.0 s, soft by
+    // 1.5 s — both exactly at rest, not merely small.
+    expect(chestBouncePitch(1.0)).toBe(0);
+    expect(softChestBouncePitch(1.5)).toBe(0);
+    expect(chestBouncePitch(CHEST_BOUNCE_SEC)).toBe(0);
+    expect(softChestBouncePitch(SOFT_CHEST_BOUNCE_SEC)).toBe(0);
+    // The window ends ON a zero of the poke, so the cutoff cannot snap the
+    // bust back: the last active sample is already at rest.
+    expect(chestBouncePitch(CHEST_BOUNCE_SEC - 1e-4)).toBeLessThan(1e-3);
+    expect(softChestBouncePitch(SOFT_CHEST_BOUNCE_SEC - 1e-4)).toBeLessThan(1e-3);
+    // 60 fps step sampling: no frame in the last ~40 ms is above EPS, and the
+    // first frame past the window is exactly 0 (no residual frame-to-frame pop).
     const frames = Math.ceil(SOFT_CHEST_BOUNCE_SEC * 60);
-    let last = 0;
-    for (let i = 0; i <= frames; i += 1) last = Math.abs(softChestBouncePitch(i / 60));
-    expect(last).toBeLessThan(0.01);
-    expect(softChestBouncePitch((frames + 1) / 60)).toBe(0);
-    expect(softChestBouncePitch(SOFT_CHEST_BOUNCE_SEC)).toBeCloseTo(0, 10);
-    // And it genuinely oscillates more than the old damping did.
-    let crossings = 0;
-    let prev = softChestBouncePitch(0.05);
-    for (let t = 0.07; t <= SOFT_CHEST_BOUNCE_SEC; t += 0.03) {
-      const p = softChestBouncePitch(t);
-      if (prev < 0 && p > 0) crossings += 1;
-      if (prev > 0 && p < 0) crossings += 1;
-      prev = p;
+    for (let i = frames - 3; i <= frames; i += 1) {
+      expect(softChestBouncePitch(i / 60)).toBeLessThan(0.01);
     }
-    expect(crossings).toBeGreaterThanOrEqual(3);
+    expect(softChestBouncePitch((frames + 1) / 60)).toBe(0);
   });
 
-  it('clamps a hostile impulse to the symmetric window', () => {
+  it('settles sooner than the J-046 tuning, under a second for a normal tap', () => {
+    const normal = settleTime(chestBouncePitch, CHEST_BOUNCE_SEC + 0.05);
+    const soft = settleTime(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC + 0.05);
+    const j046Normal = settleTime(j046Pitch(0.5, 2.9, 11, 1.15), 1.2);
+    const j046Soft = settleTime(j046Pitch(0.72, 1.45, 10.2, 2.45), 2.5);
+    // Measured: ~0.79 s (was ~1.10 s in J-046, ~0.99 s pre-J-046) and
+    // ~1.18 s soft (was ~2.41 s). Both ends are asserted, not just the max.
+    expect(normal).toBeLessThan(1.0);
+    expect(normal).toBeLessThan(j046Normal);
+    expect(soft).toBeLessThan(1.25);
+    expect(soft).toBeLessThan(j046Soft);
+  });
+
+  it('clamps a hostile impulse to the rest clamp', () => {
     expect(clampSwing(10)).toBe(CHEST_SPRING.MAX_SWING_RAD);
     expect(clampSwing(-10)).toBe(-CHEST_SPRING.MAX_SWING_RAD);
     expect(clampSwing(0.1)).toBe(0.1);
@@ -202,6 +276,45 @@ describe('ChestBounce writer', () => {
     expect(angle(bone.quaternion, authored)).toBeLessThan(1e-9);
   });
 
+  it('writes only the outward half of a full bounce (normal and soft)', () => {
+    const root = new THREE.Group();
+    const { bone, joint, authored } = fakeJointBone('J_Sec_L_Bust1', new THREE.Quaternion());
+    root.add(bone);
+    const bounce = new ChestBounce();
+    let moved = false;
+    for (const [fn, window, soft] of [
+      [chestBouncePitch, CHEST_BOUNCE_SEC, false],
+      [softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC, true],
+    ] as const) {
+      for (let t = 0; t < window; t += 1 / 60) {
+        const pitch = soft ? chestPokeBounce('chest', t, true) : chestPokeBounce('chest', t);
+        expect(pitch).toBeGreaterThanOrEqual(0);
+        expect(fn(t)).toBeGreaterThanOrEqual(0);
+        bounce.apply(root, pitch, [joint]);
+        const delta = authored.clone().invert().multiply(bone.quaternion);
+        // Pitch is about +X here; a backward (negative) write would show as a
+        // negative X component in the offset from rest.
+        expect(delta.x).toBeGreaterThanOrEqual(-1e-9);
+        if (angle(bone.quaternion, authored) > 0.01) moved = true;
+      }
+      bounce.apply(root, 0, [joint]);
+      expect(angle(bone.quaternion, authored)).toBeLessThan(1e-9);
+    }
+    expect(moved).toBe(true);
+  });
+
+  it('pins a negative caller input to rest instead of writing it', () => {
+    const root = new THREE.Group();
+    const { bone, joint, authored } = fakeJointBone('J_Sec_L_Bust1', new THREE.Quaternion());
+    root.add(bone);
+    const bounce = new ChestBounce();
+    bounce.apply(root, 0, [joint]);
+    for (let i = 0; i < 120; i += 1) {
+      bounce.apply(root, -0.4, [joint]);
+      expect(angle(bone.quaternion, authored)).toBeLessThan(1e-9);
+    }
+  });
+
   it('a hostile (fast-clip-sized) impulse cannot leave a permanent offset', () => {
     const root = new THREE.Group();
     const { bone, joint, authored } = fakeJointBone('J_Sec_L_Bust1', new THREE.Quaternion());
@@ -283,7 +396,7 @@ describe('ChestBounce writer', () => {
       CHEST_SPRING.MAX_SWING_RAD,
       5,
     );
-    // Held at the window: the guard snaps a parked bone back to rest.
+    // Held at the clamp: the guard snaps a parked bone back to rest.
     let snapped = false;
     for (let i = 0; i <= CHEST_SPRING.MAX_HOLD_FRAMES + 1; i += 1) {
       bone.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -1.4);
@@ -363,16 +476,26 @@ describe('bust spring on a real rig', () => {
     expect(bustJoint.settings.stiffness).toBeCloseTo(0.75 * CHEST_SPRING.NATIVE_STIFFNESS_SCALE, 6);
     expect(bustJoint.settings.dragForce).toBeCloseTo(0.05 * CHEST_SPRING.NATIVE_DRAG_SCALE, 6);
 
-    // Same rig, same instant: the old pre-J-046 signal vs the new one.
-    const t = 0.08;
-    const oldPitch = -0.38 * Math.exp(-t * 3.6) * Math.sin(t * 11);
-    avatar.applyChestBounce(oldPitch);
-    const oldMoved = world(tip!).distanceTo(tipRest);
+    // Same rig: compare peak displacements. The old pre-J-046 signal was
+    // signed, and this writer now pins negative input to rest, so compare its
+    // peak MAGNITUDE (applied positively) — the version the owner liked must
+    // not be exceeded by the new forward-only signal.
+    const oldPeakT = Math.PI / (2 * 11);
+    const oldPitchAtPeak = 0.38 * Math.exp(-oldPeakT * 3.6) * Math.sin(oldPeakT * 11);
+    avatar.applyChestBounce(oldPitchAtPeak);
+    const oldPeakMoved = world(tip!).distanceTo(tipRest);
     avatar.applyChestBounce(0);
-    avatar.applyChestBounce(chestPokeBounce('chest', t));
-    const newMoved = world(tip!).distanceTo(tipRest);
-    expect(newMoved).toBeGreaterThan(oldMoved * 1.15);
-    expect(newMoved).toBeLessThan(0.12);
+
+    // The new signal is outward from the first frame (positive), not a
+    // backward yield.
+    expect(chestPokeBounce('chest', 0.08)).toBeGreaterThan(0);
+    const newPeakT = argmax(chestBouncePitch, CHEST_BOUNCE_SEC); // measured, ~0.125 s
+    avatar.applyChestBounce(chestPokeBounce('chest', newPeakT));
+    const newPeakMoved = world(tip!).distanceTo(tipRest);
+    expect(oldPeakMoved).toBeGreaterThan(0);
+    expect(newPeakMoved).toBeGreaterThan(0.005);
+    expect(newPeakMoved).toBeLessThanOrEqual(oldPeakMoved * 1.02);
+    expect(newPeakMoved).toBeLessThan(0.12);
 
     expect(world(left).y).toBeCloseTo(footL, 4);
     expect(world(right).y).toBeCloseTo(footR, 4);
