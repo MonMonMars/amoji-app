@@ -87,7 +87,41 @@ whatever could not be verified must be said plainly.
 
 - [ ] Report each one as `ROW: R16-mic-alive DEVICE: <model>` · `ROW: R17-mic-fail-named DEVICE: <model>` · `ROW: R18-stage-kept DEVICE: <model>` · `ROW: R19-answer-or-fail DEVICE: <model>` — with the symptom you actually saw. **Never `fixed`** until the owner writes the pass.
 
+## Priority now — two Cantonese females, one Cantonese male (r2026-12-10.409)
+
+Live now, and **not** device-verified. This section **supersedes `voice-canto-one`
+(r2026-11-30.330)** — that row described a one-female picker that was only true at `.330`.
+Cantonese ships **2 female + 1 male** again: **HiuMaan** (`gtts:yue:f:mid`, the calmer
+register, labelled **廣東話**) and **HiuGaai** (`gtts:yue-HK:f:mid`, the brighter register,
+labelled **廣東話（明亮）**), plus the one male **WanLung** (`zh-HK-WanLungNeural`). HiuGaai was
+restored on **2026-12-02** (`beefe622`, #672) after it turned out the two “identical” MP3s were
+the **Google fallback**, not the Edge neural speakers: the neural tier carries two different
+Cantonese women, and only the gTTS MP3 is one voice behind two labels. English, Mandarin and
+Japanese are untouched.
+
+**This is the owner's question, twice over** — `J-048` and `J-064`: *“two cantonese female voice
+button, but they sound the same to me.”* Only the phone can answer it. Do not tick from CI green,
+a desktop check or `verify:live` — those prove the build is live, never that the two women sound
+different on the device.
+
+### 0. Refresh first (stale shell hides the change)
+
+- [ ] Hard refresh, or tap **Refresh** on the “Update ready” chip, or remove + re-add the home-screen icon. Splash footer must read **`r2026-12-10.409`**.
+- [ ] Open Settings → Voice (and the select-screen voice row): Cantonese shows **two female** buttons and **one male** button.
+
+### 1. Two female buttons, two women
+
+- [ ] Are there **two** female Cantonese buttons — **廣東話** and **廣東話（明亮）** — plus **one** male (WanLung)?
+- [ ] Tap the two females **back to back**: do they sound like **two different women** (a calmer one and a brighter one), or the same person with a different label?
+- [ ] Does the brighter one (**HiuGaai**) ever go **silent** instead of borrowing the other woman? It must **fail closed** — say nothing — rather than play HiuMaan under HiuGaai's label.
+- [ ] On a phone with only **one** installed Cantonese system voice, do the two buttons still differ in **pitch / pace**?
+- [ ] Tap female → male → female again: three distinct voices, no repeat, no silence?
+- [ ] Read the note under the Cantonese row: does it now say **two** female + **one** male, not the old `1 female + 1 male` line?
+- [ ] Report: `ROW: voice-canto-two DEVICE: <model>` + same-woman / silent / ok / only-one-button / wrong-note
+
 ## Priority now — one Cantonese female, one Cantonese male (r2026-11-30.330)
+
+- **Superseded by `voice-canto-two` (`r2026-12-10.409`)** — HiuGaai was restored 2026-12-02 (#672); the one-female state was only true at `.330`.
 
 Landed 2026-12-01. Owner decision: **drop the second Cantonese female entirely.**
 The picker used to show two female Cantonese buttons (HiuMaan and HiuGaai), but on
