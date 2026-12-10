@@ -108,6 +108,35 @@ export function markChatAudioReady(heard: ChatAudioEntry = 'yes'): void {
 }
 
 /**
+ * Observed success: some tier genuinely started playing audible output.
+ *
+ * `'off'` is only a NOTE that sound was not confirmed at the door — it is not a
+ * verdict, and it must not outlive the evidence. The moment a real line, clip
+ * or greeting actually starts (the tier's own audio-start callback in
+ * `lib/voice.ts` `markVoiceStarted()`), the "we could not confirm sound" notice
+ * is disproven, so promote `'off'` → `'ready'` and emit so the room re-renders
+ * without the banner.
+ *
+ * Deliberately narrow:
+ *  - never touches `'gate'` / `'boot'`: a document that has not answered the
+ *    door must still show it (the gate's own test line is audible while still
+ *    on `'gate'`, so this must be a no-op there);
+ *  - no-op once `'ready'`, so the per-line callback does not re-render the room;
+ *  - never called on mount — only from a real playback-start signal.
+ */
+export function noteSoundObserved(): void {
+  if (chatAudioGateState() !== 'off') return;
+  entryThisLoad = 'yes';
+  skippedThisLoad = false;
+  try {
+    if (typeof window !== 'undefined') window.sessionStorage.setItem(CHAT_AUDIO_READY_KEY, '1');
+  } catch {
+    /* ignore */
+  }
+  emit();
+}
+
+/**
  * Escape hatch (gate crashed / owner dismissed). The room is never trapped:
  * typing must always work. State becomes 'off' so the room says sound is off.
  */

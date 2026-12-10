@@ -1863,7 +1863,7 @@
 //   cancelled so a swipe cannot queue one per card. The loader, its loadToken,
 //   watchdog, fallback chain and `onNotice` asset path are untouched.
 
-export const APP_REVISION = 'r2026-12-10.411';
+export const APP_REVISION = 'r2026-12-10.412';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

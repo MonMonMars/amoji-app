@@ -94,6 +94,7 @@ import {
   shouldSuppressVisibilityAudioBurst,
 } from './audio-tab-visibility';
 import { isMasterMuted, subscribeMasterMute } from './master-mute';
+import { noteSoundObserved } from './pre-chat-audio';
 import { clampBrowserProsody, clampLaughDelivery, cleanForSpeech, isSpeakableText, prepareSpokenLead, speechLocale, stripLaughTokens, stripVoicedGlyphs } from './speak-text';
 import { analyzeText } from '@amoji/emotion-core';
 import { applyContentMood } from './companion';
@@ -300,6 +301,11 @@ function markVoiceStarted(): void {
   markMediaPrimed(); // real audio starting also proves the iOS media gate open
   sfxVoiceRelease(); // r102: a tier is audibly speaking — let the foley back in
   dismissReplayHint(); // r119: she IS audible — the tap-to-replay chip retires
+  // J-092: an audible start DISPROVES the "sound not confirmed" in-room notice.
+  // Promote 'off' → 'ready' so the banner retires the moment he hears her. This
+  // is the single audio-START choke point (gtts/edge/clip/synth all land here),
+  // never a mount or an optimistic guess — and it is a no-op on 'gate'/'boot'.
+  noteSoundObserved();
 }
 /** r100: true only when some tier's audio actually STARTED at/after `since`. */
 export function voiceStartedSince(since: number): boolean {
