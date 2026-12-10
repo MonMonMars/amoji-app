@@ -746,35 +746,32 @@ function noteSlowLane(lang?: string): void {
 }
 
 /**
- * The instant local lane's PRESENCE bank — warm, her own language,
- * statement-only, never an interview.
+ * The instant local lane's DEAD-BRAIN bank — one honest line per locale,
+ * spoken register, statement-only, never an interview.
  *
- * Owner 2026-12-07: this bank used to answer every failed turn, including
- * 講個笑話 / 跳隻舞, because the picker hashed the LENGTH of the message and
- * never read the ask. Presence is now gated by `expectsConcreteAnswer()`:
- * these lines may only answer `kind: 'none'` (a feeling, a greeting, quiet
- * company). Exported so the guard test can pin every line.
+ * Owner 2026-12-10: the lane answered a dead model with 「我喺度㗎，慢慢嚟——
+ * 唔使急。」 — canned comfort that sounds like her opinion, for a turn where
+ * nothing was thinking. A failed turn must say it failed. The old bank was
+ * also what owner 2026-12-07 heard for 講個笑話 / 跳隻舞; that gate is
+ * `expectsConcreteAnswer()` (still: these lines only answer `kind: 'none'`).
+ *
+ * J-089: the words now name the connection failure in the owner's voice —
+ * short, no blame, no repeated apology, and never a claim that she is merely
+ * being patient or waiting. The bank/modulo mechanism is unchanged; the
+ * `failed: '<reason>'` metadata still rides the result.
  */
 export const FALLBACK_BANKS: Record<string, string[]> = {
   yue: [
-    '我喺度㗎，慢慢嚟——唔使急。',
-    '聽到喇，我陪住你。',
-    '唔使急，我有的是時間陪你。',
+    '我而家連唔到大腦，等一陣再問我。',
   ],
   zh: [
-    '我在呀，慢慢来——不着急。',
-    '听到了，我陪着你。',
-    '不着急，我有的是时间陪你。',
+    '我现在连不上大脑，等一下再问我。',
   ],
   ja: [
-    'ここにいるよ、ゆっくりでいい。',
-    '聞こえてる、付き合うよ。',
-    '急がなくていいから、そばにいるね。',
+    'いま頭につながらないの。ちょっと待ってから聞いてね。',
   ],
   en: [
-    "I'm right here — take your time.",
-    "I hear you, and I'm with you.",
-    "No rush at all; I'm staying with you.",
+    "Can't reach my brain — ask me again in a bit.",
   ],
 };
 
@@ -808,15 +805,17 @@ function localStory(lastUser: string, lang: FallbackLang): string {
  * answered with presence. Order:
  *   1. performance → real local content (joke / dance / ditty / short tale)
  *   2. information → real local time, or an honest line when live data is out
- *   3. question    → honest "let me think" line, never "I'm here"
  *   3. question    → an honest failure line, because nothing is thinking
- *   4. none        → an honest failure line, never the presence bank
+ *   4. none        → `FALLBACK_BANKS`, one honest dead-brain line per locale
+ *                    (never comfort that pretends she is merely waiting)
  *
  *  Owner 2026-12-08: "Seems the LLM super dumb and super slow too" — enough
  *  back-to-back turns came back as 「我喺度㗎 / 慢慢嚟 / 唔使急」 that it read
  *  as her opinion. A canned comfort bank is never an answer to a question,
  *  so the failure is now said plainly (brief apology) and attributed in the
  *  chat via `amoji:brain-degraded`. Dance is still answered as a dance.
+ *  J-089 (2026-12-10) removed the comfort wording from the last bank too; even
+ *  a greeting now hears that the brain could not be reached.
  */
 export function localFallbackReply(
   lastUser: string,
