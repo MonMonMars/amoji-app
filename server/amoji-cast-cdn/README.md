@@ -1,6 +1,6 @@
 # amoji-cast-cdn
 
-The Cloudflare Worker that serves the 41 large VRM cast models and their PNG
+The Cloudflare Worker that serves the large VRM cast models and their PNG
 portraits outside GitHub Pages (the site is over the 1 GB Pages ceiling):
 
 ```
@@ -43,12 +43,21 @@ module scope and later range requests stream and slice without buffering.
 - `worker.js` — the handler (single file, no build step).
 - `wrangler.jsonc` — the deploy config that must sit next to `public/`.
 - `worker.test.mjs` — 14 offline tests: `node --test server/amoji-cast-cdn/worker.test.mjs`.
+- `vrm-manifest.json` — the offline record of every VRM object on the CDN, with
+  its verified byte size. `apps/web/tests/cdn-roster-inventory.test.ts` pins the
+  roster to it, so a `modelUrl` cannot point at a file that was never uploaded.
 
 ## Deploy
 
-The 600 MB of models live in `D:\AI app development\amoji-cast-cdn\public`
+The ~1.3 GB of models live in `D:\AI app development\amoji-cast-cdn\public`
 and are intentionally not in this repo. `worker.js` and `wrangler.jsonc` are
 kept in sync in both places (this directory is the reviewed copy).
+
+**Per-file ceiling:** Workers static assets are capped at **25 MiB** per file on
+the free plan. `a64-lily-lily-animeit.vrm` is 42.3 MiB, so `wrangler deploy`
+rejects it (`Asset too large`); it stays same-origin in
+`apps/web/public/models/want/` and is not on the CDN. Every other roster model
+is under the cap and is deployed.
 ```powershell
 cd "D:\AI app development\amoji-cast-cdn"
 npx wrangler deploy

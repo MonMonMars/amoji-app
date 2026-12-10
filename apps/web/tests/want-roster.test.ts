@@ -64,8 +64,10 @@ describe('want roster model sources', () => {
   it('CDN-hosted entries are played from the CDN, not downloaded into Pages', () => {
     const remote = live.filter((c) => isRemoteModelUrl(c.modelUrl));
     expect(remote.length).toBeGreaterThan(0);
-    // The new owner-selected cast is female-first.
-    for (const c of remote) expect(c.gender).toBe('female');
+    // The 41 owner-selected entries added 2026-12-05 are female-first. The
+    // original release cast joined them on the CDN in J-088, so "remote" is no
+    // longer female-only — pin the batch, not the transport.
+    for (const c of live.filter((x) => x.castNo !== undefined)) expect(c.gender).toBe('female');
 
     // The fetcher's guard is the shared predicate, not a re-typed regex.
     const src = fs.readFileSync(FETCHER, 'utf8');

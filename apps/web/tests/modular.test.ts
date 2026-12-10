@@ -143,12 +143,14 @@ describe('modular wardrobe catalog', () => {
   it('puts the outfit VRM ahead of the head when split GLBs are unavailable', () => {
     const modelFor = (id: string) => characterById(id).model;
     expect(vrmCandidatesForOutfit('A120', 'want/a02-shibu.vrm', modelFor)).toEqual([
-      'want/a120-morikawa-yuki-summer-uniform.vrm',
+      modelFor('a120-morikawa-yuki-summer-uniform'),
       'want/a02-shibu.vrm',
       'seed-san.vrm',
     ]);
-    expect(vrmCandidatesForOutfit('A02', 'want/a02-shibu.vrm', modelFor)).toEqual([
-      'want/a02-shibu.vrm',
+    // The outfit precedes the head, and identical candidates still dedupe — the
+    // head is passed as the same transport the outfit resolves to.
+    expect(vrmCandidatesForOutfit('A02', modelFor('a02-shibu'), modelFor)).toEqual([
+      modelFor('a02-shibu'),
       'seed-san.vrm',
     ]);
     expect(vrmCandidatesForOutfit(undefined, 'want/a98-ethan.vrm', modelFor)).toEqual([

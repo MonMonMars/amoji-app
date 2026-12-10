@@ -59,8 +59,9 @@ describe('cast roster', () => {
       const c = CHARACTERS.find((x) => x.id === id);
       expect(c, id).toBeTruthy();
       expect(c!.name).toBe(name);
-      // the model path still matches the unchanged id
-      expect(c!.model).toBe(`want/${id}.vrm`);
+      // the model URL still names the unchanged id (a local release path, or
+      // the CDN after J-088 moved the original cast off Pages)
+      expect(c!.model).toMatch(new RegExp(`(^|/)${id}\\.vrm$`));
       expect(c!.image).toBe(`${WANT_RELEASE}${id}.png`);
     }
     // and no shipped display name still advertises itself as a sample asset

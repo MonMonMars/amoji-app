@@ -38,7 +38,7 @@
       "kidSafe": true,
       "modelFile": "a02-shibu.vrm",
       "imageFile": "a02-shibu.png",
-      "modelUrl": "want/a02-shibu.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a02-shibu.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a02-shibu.png",
       "sourceFolder": "Shibu",
       "voiceHint": {
@@ -55,7 +55,7 @@
       "kidSafe": true,
       "modelFile": "a03-fumiriya.vrm",
       "imageFile": "a03-fumiriya.png",
-      "modelUrl": "want/a03-fumiriya.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a03-fumiriya.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a03-fumiriya.png",
       "sourceFolder": "Fumiriya",
       "voiceHint": {
@@ -72,7 +72,7 @@
       "kidSafe": true,
       "modelFile": "a10-agahomei-normal.vrm",
       "imageFile": "a10-agahomei-normal.png",
-      "modelUrl": "want/a10-agahomei-normal.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a10-agahomei-normal.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a10-agahomei-normal.png",
       "sourceFolder": "AgahoMei_Normal",
       "voiceHint": {
@@ -89,7 +89,7 @@
       "kidSafe": true,
       "modelFile": "a14-vivi.vrm",
       "imageFile": "a14-vivi.png",
-      "modelUrl": "want/a14-vivi.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a14-vivi.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a14-vivi.png",
       "sourceFolder": "Vivi",
       "voiceHint": {
@@ -106,7 +106,7 @@
       "kidSafe": true,
       "modelFile": "a16-vita.vrm",
       "imageFile": "a16-vita.png",
-      "modelUrl": "want/a16-vita.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a16-vita.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a16-vita.png",
       "sourceFolder": "Vita",
       "voiceHint": {
@@ -123,7 +123,7 @@
       "kidSafe": true,
       "modelFile": "a17-victoria-rubin.vrm",
       "imageFile": "a17-victoria-rubin.png",
-      "modelUrl": "want/a17-victoria-rubin.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a17-victoria-rubin.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a17-victoria-rubin.png",
       "sourceFolder": "Victoria_Rubin",
       "voiceHint": {
@@ -140,7 +140,7 @@
       "kidSafe": true,
       "modelFile": "a23-hairsample-female.vrm",
       "imageFile": "a23-hairsample-female.png",
-      "modelUrl": "want/a23-hairsample-female.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a23-hairsample-female.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a23-hairsample-female.png",
       "sourceFolder": "HairSample_Female",
       "voiceHint": {
@@ -157,7 +157,7 @@
       "kidSafe": true,
       "modelFile": "a24-hairsample-male.vrm",
       "imageFile": "a24-hairsample-male.png",
-      "modelUrl": "want/a24-hairsample-male.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a24-hairsample-male.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a24-hairsample-male.png",
       "sourceFolder": "HairSample_Male",
       "voiceHint": {
@@ -174,7 +174,7 @@
       "kidSafe": true,
       "modelFile": "a61-saori-kamiya-llunne.vrm",
       "imageFile": "a61-saori-kamiya-llunne.png",
-      "modelUrl": "want/a61-saori-kamiya-llunne.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a61-saori-kamiya-llunne.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a61-saori-kamiya-llunne.png",
       "sourceFolder": "Saori_Kamiya_Llunne",
       "voiceHint": {
@@ -191,7 +191,7 @@
       "kidSafe": true,
       "modelFile": "a63-hinoame-satuki-mei-sirayuki.vrm",
       "imageFile": "a63-hinoame-satuki-mei-sirayuki.png",
-      "modelUrl": "want/a63-hinoame-satuki-mei-sirayuki.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a63-hinoame-satuki-mei-sirayuki.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a63-hinoame-satuki-mei-sirayuki.png",
       "sourceFolder": "Hinoame_Satuki_Mei_Sirayuki",
       "voiceHint": {
@@ -225,7 +225,7 @@
       "kidSafe": true,
       "modelFile": "a70-vtuber-aihina-sample.vrm",
       "imageFile": "a70-vtuber-aihina-sample.png",
-      "modelUrl": "want/a70-vtuber-aihina-sample.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a70-vtuber-aihina-sample.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a70-vtuber-aihina-sample.png",
       "sourceFolder": "Vtuber_Aihina_Sample",
       "voiceHint": {
@@ -242,7 +242,7 @@
       "kidSafe": true,
       "modelFile": "a71-mary-sweety.vrm",
       "imageFile": "a71-mary-sweety.png",
-      "modelUrl": "want/a71-mary-sweety.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a71-mary-sweety.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a71-mary-sweety.png",
       "sourceFolder": "Mary_Sweety",
       "voiceHint": {
@@ -259,7 +259,7 @@
       "kidSafe": true,
       "modelFile": "a74-mizuka.vrm",
       "imageFile": "a74-mizuka.png",
-      "modelUrl": "want/a74-mizuka.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a74-mizuka.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a74-mizuka.png",
       "sourceFolder": "Mizuka",
       "voiceHint": {
@@ -276,7 +276,7 @@
       "kidSafe": true,
       "modelFile": "a75-sorano.vrm",
       "imageFile": "a75-sorano.png",
-      "modelUrl": "want/a75-sorano.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a75-sorano.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a75-sorano.png",
       "sourceFolder": "Sorano",
       "voiceHint": {
@@ -293,7 +293,7 @@
       "kidSafe": true,
       "modelFile": "a77-sasha.vrm",
       "imageFile": "a77-sasha.png",
-      "modelUrl": "want/a77-sasha.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a77-sasha.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a77-sasha.png",
       "sourceFolder": "Sasha",
       "voiceHint": {
@@ -310,7 +310,7 @@
       "kidSafe": true,
       "modelFile": "a79-amami-karasu.vrm",
       "imageFile": "a79-amami-karasu.png",
-      "modelUrl": "want/a79-amami-karasu.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a79-amami-karasu.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a79-amami-karasu.png",
       "sourceFolder": "Amami_Karasu",
       "voiceHint": {
@@ -327,7 +327,7 @@
       "kidSafe": true,
       "modelFile": "a81-cinna.vrm",
       "imageFile": "a81-cinna.png",
-      "modelUrl": "want/a81-cinna.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a81-cinna.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a81-cinna.png",
       "sourceFolder": "Cinna",
       "voiceHint": {
@@ -344,7 +344,7 @@
       "kidSafe": true,
       "modelFile": "a82-renel-bonnie.vrm",
       "imageFile": "a82-renel-bonnie.png",
-      "modelUrl": "want/a82-renel-bonnie.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a82-renel-bonnie.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a82-renel-bonnie.png",
       "sourceFolder": "Renel_Bonnie",
       "voiceHint": {
@@ -361,7 +361,7 @@
       "kidSafe": true,
       "modelFile": "a83-ao-witch.vrm",
       "imageFile": "a83-ao-witch.png",
-      "modelUrl": "want/a83-ao-witch.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a83-ao-witch.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a83-ao-witch.png",
       "sourceFolder": "Ao_Witch",
       "voiceHint": {
@@ -378,7 +378,7 @@
       "kidSafe": true,
       "modelFile": "a85-kara.vrm",
       "imageFile": "a85-kara.png",
-      "modelUrl": "want/a85-kara.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a85-kara.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a85-kara.png",
       "sourceFolder": "Kara",
       "voiceHint": {
@@ -395,7 +395,7 @@
       "kidSafe": true,
       "modelFile": "a89-rurina.vrm",
       "imageFile": "a89-rurina.png",
-      "modelUrl": "want/a89-rurina.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a89-rurina.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a89-rurina.png",
       "sourceFolder": "Rurina",
       "voiceHint": {
@@ -412,7 +412,7 @@
       "kidSafe": true,
       "modelFile": "a93-edokko.vrm",
       "imageFile": "a93-edokko.png",
-      "modelUrl": "want/a93-edokko.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a93-edokko.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a93-edokko.png",
       "sourceFolder": "Edokko",
       "voiceHint": {
@@ -431,7 +431,7 @@
       "kidSafe": true,
       "modelFile": "a94-rita.vrm",
       "imageFile": "a94-rita.png",
-      "modelUrl": "want/a94-rita.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a94-rita.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a94-rita.png",
       "sourceFolder": "Rita",
       "voiceHint": {
@@ -448,7 +448,7 @@
       "kidSafe": true,
       "modelFile": "a95-mizu.vrm",
       "imageFile": "a95-mizu.png",
-      "modelUrl": "want/a95-mizu.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a95-mizu.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a95-mizu.png",
       "sourceFolder": "Mizu",
       "voiceHint": {
@@ -465,7 +465,7 @@
       "kidSafe": true,
       "modelFile": "a96-pee-aruako.vrm",
       "imageFile": "a96-pee-aruako.png",
-      "modelUrl": "want/a96-pee-aruako.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a96-pee-aruako.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a96-pee-aruako.png",
       "sourceFolder": "Pee_Aruako",
       "voiceHint": {
@@ -482,7 +482,7 @@
       "kidSafe": true,
       "modelFile": "a97-pee-saaya.vrm",
       "imageFile": "a97-pee-saaya.png",
-      "modelUrl": "want/a97-pee-saaya.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a97-pee-saaya.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a97-pee-saaya.png",
       "sourceFolder": "Pee_Saaya",
       "voiceHint": {
@@ -499,7 +499,7 @@
       "kidSafe": true,
       "modelFile": "a98-ethan.vrm",
       "imageFile": "a98-ethan.png",
-      "modelUrl": "want/a98-ethan.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a98-ethan.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a98-ethan.png",
       "sourceFolder": "ETHAN",
       "voiceHint": {
@@ -516,7 +516,7 @@
       "kidSafe": true,
       "modelFile": "a99-miyora.vrm",
       "imageFile": "a99-miyora.png",
-      "modelUrl": "want/a99-miyora.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a99-miyora.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a99-miyora.png",
       "sourceFolder": "MIYORA",
       "voiceHint": {
@@ -533,7 +533,7 @@
       "kidSafe": true,
       "modelFile": "a103-rockredgradientjk.vrm",
       "imageFile": "a103-rockredgradientjk.png",
-      "modelUrl": "want/a103-rockredgradientjk.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a103-rockredgradientjk.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a103-rockredgradientjk.png",
       "sourceFolder": "RockRedGradientJK",
       "voiceHint": {
@@ -550,7 +550,7 @@
       "kidSafe": true,
       "modelFile": "a104-simplebrownsailorjk.vrm",
       "imageFile": "a104-simplebrownsailorjk.png",
-      "modelUrl": "want/a104-simplebrownsailorjk.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a104-simplebrownsailorjk.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a104-simplebrownsailorjk.png",
       "sourceFolder": "SimpleBrownSailorJK",
       "voiceHint": {
@@ -567,7 +567,7 @@
       "kidSafe": true,
       "modelFile": "a105-serizawa-aoi.vrm",
       "imageFile": "a105-serizawa-aoi.png",
-      "modelUrl": "want/a105-serizawa-aoi.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a105-serizawa-aoi.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a105-serizawa-aoi.png",
       "sourceFolder": "Serizawa_Aoi",
       "voiceHint": {
@@ -584,7 +584,7 @@
       "kidSafe": true,
       "modelFile": "a106-auroragradhairjk.vrm",
       "imageFile": "a106-auroragradhairjk.png",
-      "modelUrl": "want/a106-auroragradhairjk.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a106-auroragradhairjk.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a106-auroragradhairjk.png",
       "sourceFolder": "AuroraGradHairJK",
       "voiceHint": {
@@ -601,7 +601,7 @@
       "kidSafe": true,
       "modelFile": "a107-dm-office-casual.vrm",
       "imageFile": "a107-dm-office-casual.png",
-      "modelUrl": "want/a107-dm-office-casual.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a107-dm-office-casual.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a107-dm-office-casual.png",
       "sourceFolder": "DM_Office_Casual",
       "voiceHint": {
@@ -618,7 +618,7 @@
       "kidSafe": true,
       "modelFile": "a109-riona.vrm",
       "imageFile": "a109-riona.png",
-      "modelUrl": "want/a109-riona.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a109-riona.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a109-riona.png",
       "sourceFolder": "Riona",
       "voiceHint": {
@@ -635,7 +635,7 @@
       "kidSafe": true,
       "modelFile": "a112-mahochan-jk.vrm",
       "imageFile": "a112-mahochan-jk.png",
-      "modelUrl": "want/a112-mahochan-jk.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a112-mahochan-jk.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a112-mahochan-jk.png",
       "sourceFolder": "Mahochan_JK",
       "voiceHint": {
@@ -652,7 +652,7 @@
       "kidSafe": true,
       "modelFile": "a114-sailor-cardigan-girl.vrm",
       "imageFile": "a114-sailor-cardigan-girl.png",
-      "modelUrl": "want/a114-sailor-cardigan-girl.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a114-sailor-cardigan-girl.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a114-sailor-cardigan-girl.png",
       "sourceFolder": "Sailor_Cardigan_Girl",
       "voiceHint": {
@@ -669,7 +669,7 @@
       "kidSafe": true,
       "modelFile": "a116-haru-uniform.vrm",
       "imageFile": "a116-haru-uniform.png",
-      "modelUrl": "want/a116-haru-uniform.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a116-haru-uniform.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a116-haru-uniform.png",
       "sourceFolder": "Haru_Uniform",
       "voiceHint": {
@@ -686,7 +686,7 @@
       "kidSafe": true,
       "modelFile": "a117-erigawa-risa.vrm",
       "imageFile": "a117-erigawa-risa.png",
-      "modelUrl": "want/a117-erigawa-risa.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a117-erigawa-risa.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a117-erigawa-risa.png",
       "sourceFolder": "Erigawa_Risa",
       "voiceHint": {
@@ -703,7 +703,7 @@
       "kidSafe": true,
       "modelFile": "a119-kanami-uniform.vrm",
       "imageFile": "a119-kanami-uniform.png",
-      "modelUrl": "want/a119-kanami-uniform.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a119-kanami-uniform.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a119-kanami-uniform.png",
       "sourceFolder": "Kanami_Uniform",
       "voiceHint": {
@@ -720,7 +720,7 @@
       "kidSafe": true,
       "modelFile": "a120-morikawa-yuki-summer-uniform.vrm",
       "imageFile": "a120-morikawa-yuki-summer-uniform.png",
-      "modelUrl": "want/a120-morikawa-yuki-summer-uniform.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a120-morikawa-yuki-summer-uniform.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a120-morikawa-yuki-summer-uniform.png",
       "sourceFolder": "Morikawa_Yuki_Summer_Uniform",
       "voiceHint": {
@@ -737,7 +737,7 @@
       "kidSafe": true,
       "modelFile": "a121-nagano-mami-uniform.vrm",
       "imageFile": "a121-nagano-mami-uniform.png",
-      "modelUrl": "want/a121-nagano-mami-uniform.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a121-nagano-mami-uniform.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a121-nagano-mami-uniform.png",
       "sourceFolder": "Nagano_Mami_Uniform",
       "voiceHint": {
@@ -754,7 +754,7 @@
       "kidSafe": true,
       "modelFile": "a122-shiratori-hikari-shifuku.vrm",
       "imageFile": "a122-shiratori-hikari-shifuku.png",
-      "modelUrl": "want/a122-shiratori-hikari-shifuku.vrm",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a122-shiratori-hikari-shifuku.vrm",
       "imageUrl": "https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a122-shiratori-hikari-shifuku.png",
       "sourceFolder": "Shiratori_Hikari_Shifuku",
       "voiceHint": {
