@@ -1818,8 +1818,23 @@
 //   a sentence that contains the words is spoken. Because the constraint is
 //   gone, the Cantonese search bank says the natural 「等我上網搵下先。」 again
 //   instead of the 「網上」 workaround (`.405`).
+//
+// r2026-12-09.408 — J-088: 42 CAST MODELS MOVED OFF PAGES TO THE CDN, SO THE
+//   DEPLOY CAN LAND. The `github-pages` artifact was 674.1 MB, 728 of it the
+//   same-origin `models/want` VRMs, and `deploy-pages` kept timing out in
+//   `syncing_files` — merged fixes sat unreachable on his phone. 42 roster
+//   entries now keep an absolute `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/
+//   <file>.vrm` `modelUrl`; `scripts/fetch-want-vrms.mjs` already skips remote
+//   entries, so the build no longer downloads them. Nothing was renamed,
+//   reordered or removed: ids/order/metadata are byte-identical and only
+//   `modelUrl` changed. Two stay local on purpose — `a01-shino` is the default
+//   character and stays same-origin so first paint does not need a cross-origin
+//   range request, and `a64-lily-lily-animeit.vrm` is 42.3 MiB, over the 25 MiB
+//   Workers asset ceiling, so `wrangler deploy` rejects it. Every moved URL was
+//   probed after deploy (200, exact Content-Length, CORS *, Accept-Ranges,
+//   206 range) and recorded in `server/amoji-cast-cdn/vrm-manifest.json`.
 
-export const APP_REVISION = 'r2026-12-09.407';
+export const APP_REVISION = 'r2026-12-09.408';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -50,7 +50,7 @@ export const CHARACTERS_WANT = [
     accent: '#e8c4a0',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a02-shibu.png',
-    model: 'want/a02-shibu.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a02-shibu.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Shibu — gentle heart, steady cheer',
@@ -67,7 +67,7 @@ export const CHARACTERS_WANT = [
     accent: '#ff9e7a',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a03-fumiriya.png',
-    model: 'want/a03-fumiriya.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a03-fumiriya.vrm',
     voiceHint: { yue: 'zh-HK-WanLungNeural', en: 'en-HK-SamNeural' },
     tagline: {
       en: 'Fumiriya — warm friend, always listening',
@@ -84,7 +84,7 @@ export const CHARACTERS_WANT = [
     accent: '#38bdf8',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a10-agahomei-normal.png',
-    model: 'want/a10-agahomei-normal.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a10-agahomei-normal.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'AgahoMei Normal — calm buddy, curious and caring',
@@ -101,7 +101,7 @@ export const CHARACTERS_WANT = [
     accent: '#f9a8d4',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a14-vivi.png',
-    model: 'want/a14-vivi.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a14-vivi.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Vivi — warm friend, always listening',
@@ -118,7 +118,7 @@ export const CHARACTERS_WANT = [
     accent: '#c7b9ff',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a16-vita.png',
-    model: 'want/a16-vita.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a16-vita.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Vita — warm friend, always listening',
@@ -135,7 +135,7 @@ export const CHARACTERS_WANT = [
     accent: '#ff9ecb',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a17-victoria-rubin.png',
-    model: 'want/a17-victoria-rubin.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a17-victoria-rubin.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Victoria Rubin — sunny companion, kind voice',
@@ -152,7 +152,7 @@ export const CHARACTERS_WANT = [
     accent: '#8b93b8',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a23-hairsample-female.png',
-    model: 'want/a23-hairsample-female.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a23-hairsample-female.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Nagi — warm friend, always listening',
@@ -169,7 +169,7 @@ export const CHARACTERS_WANT = [
     accent: '#a78bfa',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a24-hairsample-male.png',
-    model: 'want/a24-hairsample-male.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a24-hairsample-male.vrm',
     voiceHint: { yue: 'zh-HK-WanLungNeural', en: 'en-HK-SamNeural' },
     tagline: {
       en: 'Ren — calm buddy, curious and caring',
@@ -186,7 +186,7 @@ export const CHARACTERS_WANT = [
     accent: '#34d399',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a61-saori-kamiya-llunne.png',
-    model: 'want/a61-saori-kamiya-llunne.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a61-saori-kamiya-llunne.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Saori Kamiya Llunne — calm buddy, curious and caring',
@@ -203,7 +203,7 @@ export const CHARACTERS_WANT = [
     accent: '#fbbf24',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a63-hinoame-satuki-mei-sirayuki.png',
-    model: 'want/a63-hinoame-satuki-mei-sirayuki.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a63-hinoame-satuki-mei-sirayuki.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Hinoame Satuki Mei Sirayuki — calm buddy, curious and caring',
@@ -237,7 +237,7 @@ export const CHARACTERS_WANT = [
     accent: '#f472b6',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a70-vtuber-aihina-sample.png',
-    model: 'want/a70-vtuber-aihina-sample.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a70-vtuber-aihina-sample.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Aihina — sunny companion, kind voice',
@@ -254,7 +254,7 @@ export const CHARACTERS_WANT = [
     accent: '#fb7185',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a71-mary-sweety.png',
-    model: 'want/a71-mary-sweety.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a71-mary-sweety.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Mary Sweety — calm buddy, curious and caring',
@@ -271,7 +271,7 @@ export const CHARACTERS_WANT = [
     accent: '#e8c4a0',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a74-mizuka.png',
-    model: 'want/a74-mizuka.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a74-mizuka.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Mizuka — sunny companion, kind voice',
@@ -288,7 +288,7 @@ export const CHARACTERS_WANT = [
     accent: '#ff9e7a',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a75-sorano.png',
-    model: 'want/a75-sorano.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a75-sorano.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Sorano — sunny companion, kind voice',
@@ -305,7 +305,7 @@ export const CHARACTERS_WANT = [
     accent: '#ff8fab',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a77-sasha.png',
-    model: 'want/a77-sasha.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a77-sasha.vrm',
     voiceHint: { yue: 'zh-HK-WanLungNeural', en: 'en-HK-SamNeural' },
     tagline: {
       en: 'Sasha — gentle heart, steady cheer',
@@ -322,7 +322,7 @@ export const CHARACTERS_WANT = [
     accent: '#ff6b4a',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a79-amami-karasu.png',
-    model: 'want/a79-amami-karasu.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a79-amami-karasu.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Amami Karasu — warm friend, always listening',
@@ -339,7 +339,7 @@ export const CHARACTERS_WANT = [
     accent: '#38bdf8',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a81-cinna.png',
-    model: 'want/a81-cinna.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a81-cinna.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Cinna — gentle heart, steady cheer',
@@ -356,7 +356,7 @@ export const CHARACTERS_WANT = [
     accent: '#f9a8d4',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a82-renel-bonnie.png',
-    model: 'want/a82-renel-bonnie.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a82-renel-bonnie.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Renel Bonnie — warm friend, always listening',
@@ -373,7 +373,7 @@ export const CHARACTERS_WANT = [
     accent: '#c7b9ff',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a83-ao-witch.png',
-    model: 'want/a83-ao-witch.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a83-ao-witch.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Ao Witch — warm friend, always listening',
@@ -390,7 +390,7 @@ export const CHARACTERS_WANT = [
     accent: '#ff9ecb',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a85-kara.png',
-    model: 'want/a85-kara.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a85-kara.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Kara — warm friend, always listening',
@@ -407,7 +407,7 @@ export const CHARACTERS_WANT = [
     accent: '#8b93b8',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a89-rurina.png',
-    model: 'want/a89-rurina.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a89-rurina.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Rurina — sunny companion, kind voice',
@@ -424,7 +424,7 @@ export const CHARACTERS_WANT = [
     accent: '#a78bfa',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a93-edokko.png',
-    model: 'want/a93-edokko.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a93-edokko.vrm',
     voiceHint: { yue: 'zh-HK-WanLungNeural', en: 'en-HK-SamNeural' },
     tagline: {
       en: 'Edokko — sunny companion, kind voice',
@@ -441,7 +441,7 @@ export const CHARACTERS_WANT = [
     accent: '#fbbf24',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a95-mizu.png',
-    model: 'want/a95-mizu.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a95-mizu.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Mizu — warm friend, always listening',
@@ -458,7 +458,7 @@ export const CHARACTERS_WANT = [
     accent: '#60a5fa',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a96-pee-aruako.png',
-    model: 'want/a96-pee-aruako.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a96-pee-aruako.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Pee Aruako — sunny companion, kind voice',
@@ -475,7 +475,7 @@ export const CHARACTERS_WANT = [
     accent: '#f472b6',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a97-pee-saaya.png',
-    model: 'want/a97-pee-saaya.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a97-pee-saaya.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Pee Saaya — gentle heart, steady cheer',
@@ -492,7 +492,7 @@ export const CHARACTERS_WANT = [
     accent: '#fb7185',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a98-ethan.png',
-    model: 'want/a98-ethan.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a98-ethan.vrm',
     voiceHint: { yue: 'zh-HK-WanLungNeural', en: 'en-HK-SamNeural' },
     tagline: {
       en: 'ETHAN — gentle heart, steady cheer',
@@ -509,7 +509,7 @@ export const CHARACTERS_WANT = [
     accent: '#e8c4a0',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a99-miyora.png',
-    model: 'want/a99-miyora.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a99-miyora.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'MIYORA — sunny companion, kind voice',
@@ -526,7 +526,7 @@ export const CHARACTERS_WANT = [
     accent: '#ff9e7a',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a103-rockredgradientjk.png',
-    model: 'want/a103-rockredgradientjk.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a103-rockredgradientjk.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'RockRedGradientJK — gentle heart, steady cheer',
@@ -543,7 +543,7 @@ export const CHARACTERS_WANT = [
     accent: '#ff8fab',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a104-simplebrownsailorjk.png',
-    model: 'want/a104-simplebrownsailorjk.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a104-simplebrownsailorjk.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'SimpleBrownSailorJK — calm buddy, curious and caring',
@@ -560,7 +560,7 @@ export const CHARACTERS_WANT = [
     accent: '#ff6b4a',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a105-serizawa-aoi.png',
-    model: 'want/a105-serizawa-aoi.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a105-serizawa-aoi.vrm',
     voiceHint: { yue: 'zh-HK-WanLungNeural', en: 'en-HK-SamNeural' },
     tagline: {
       en: 'Serizawa Aoi — warm friend, always listening',
@@ -577,7 +577,7 @@ export const CHARACTERS_WANT = [
     accent: '#38bdf8',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a106-auroragradhairjk.png',
-    model: 'want/a106-auroragradhairjk.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a106-auroragradhairjk.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'AuroraGradHairJK — warm friend, always listening',
@@ -594,7 +594,7 @@ export const CHARACTERS_WANT = [
     accent: '#f9a8d4',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a107-dm-office-casual.png',
-    model: 'want/a107-dm-office-casual.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a107-dm-office-casual.vrm',
     voiceHint: { yue: 'zh-HK-WanLungNeural', en: 'en-HK-SamNeural' },
     tagline: {
       en: 'DM Office Casual — warm friend, always listening',
@@ -611,7 +611,7 @@ export const CHARACTERS_WANT = [
     accent: '#c7b9ff',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a109-riona.png',
-    model: 'want/a109-riona.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a109-riona.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Riona — gentle heart, steady cheer',
@@ -628,7 +628,7 @@ export const CHARACTERS_WANT = [
     accent: '#ff9ecb',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a112-mahochan-jk.png',
-    model: 'want/a112-mahochan-jk.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a112-mahochan-jk.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Mahochan JK — calm buddy, curious and caring',
@@ -645,7 +645,7 @@ export const CHARACTERS_WANT = [
     accent: '#8b93b8',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a114-sailor-cardigan-girl.png',
-    model: 'want/a114-sailor-cardigan-girl.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a114-sailor-cardigan-girl.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Sailor Cardigan Girl — warm friend, always listening',
@@ -662,7 +662,7 @@ export const CHARACTERS_WANT = [
     accent: '#a78bfa',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a116-haru-uniform.png',
-    model: 'want/a116-haru-uniform.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a116-haru-uniform.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Haru Uniform — warm friend, always listening',
@@ -679,7 +679,7 @@ export const CHARACTERS_WANT = [
     accent: '#34d399',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a117-erigawa-risa.png',
-    model: 'want/a117-erigawa-risa.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a117-erigawa-risa.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Erigawa Risa — warm friend, always listening',
@@ -696,7 +696,7 @@ export const CHARACTERS_WANT = [
     accent: '#fbbf24',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a119-kanami-uniform.png',
-    model: 'want/a119-kanami-uniform.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a119-kanami-uniform.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Kanami Uniform — sunny companion, kind voice',
@@ -713,7 +713,7 @@ export const CHARACTERS_WANT = [
     accent: '#60a5fa',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a120-morikawa-yuki-summer-uniform.png',
-    model: 'want/a120-morikawa-yuki-summer-uniform.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a120-morikawa-yuki-summer-uniform.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Morikawa Yuki Summer Uniform — warm friend, always listening',
@@ -730,7 +730,7 @@ export const CHARACTERS_WANT = [
     accent: '#f472b6',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a121-nagano-mami-uniform.png',
-    model: 'want/a121-nagano-mami-uniform.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a121-nagano-mami-uniform.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Nagano Mami Uniform — calm buddy, curious and caring',
@@ -747,7 +747,7 @@ export const CHARACTERS_WANT = [
     accent: '#fb7185',
     kidSafe: true,
     image: 'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/a122-shiratori-hikari-shifuku.png',
-    model: 'want/a122-shiratori-hikari-shifuku.vrm',
+    model: 'https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a122-shiratori-hikari-shifuku.vrm',
     voiceHint: { yue: 'zh-HK-HiuMaanNeural', en: 'en-HK-YanNeural' },
     tagline: {
       en: 'Shiratori Hikari Shifuku — warm friend, always listening',

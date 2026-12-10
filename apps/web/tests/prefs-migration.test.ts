@@ -71,7 +71,7 @@ describe('a pick that was removed from the roster', () => {
       // Not merely "some character" — a real, pickable one.
       expect(CHARACTERS.some((c) => c.id === p.character), id).toBe(true);
       expect(p.character).toBe(retiredReplacement(id));
-      expect(characterById(p.character).model).toMatch(/^want\//);
+      expect(CHARACTERS.map((c) => c.model)).toContain(characterById(p.character).model);
       // and the migration is written back, so it happens once
       expect(h.raw(), id).toContain(`"character":"${p.character}"`);
       h.restore();

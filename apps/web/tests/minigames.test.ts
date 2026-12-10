@@ -335,9 +335,9 @@ describe('clips, lines, and chat entry', () => {
     expect(resolveMiniGameCompanion('a04-avatarsample-a').id).toBe('a01-shino');
     expect(resolveMiniGameCompanion('a05-avatarsample-c', 'a10-agahomei-normal').id).toBe('a10-agahomei-normal');
     expect(resolveMiniGameCompanion('a04-avatarsample-a').model).toMatch(/^want\//);
-    expect(miniGameModelCandidates(resolveMiniGameCompanion('a98-ethan', 'a02-shibu').model)).toEqual([
-      'want/a02-shibu.vrm',
-    ]);
+    // Whatever transport the chosen companion uses, the mini-game accepts it.
+    const shibu = resolveMiniGameCompanion('a98-ethan', 'a02-shibu');
+    expect(miniGameModelCandidates(shibu.model)).toEqual([shibu.model]);
     expect(miniGameModelCandidates('seed-san.vrm')).toEqual([]);
     expect(miniGameModelCandidates('cast/juno.vrm')).toEqual([]);
     expect(resolveMiniGameCompanion('a01-shino').gender).toBe('female');

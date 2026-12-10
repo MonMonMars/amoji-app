@@ -7,6 +7,19 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## Priority now — the J-088 CDN move (r2026-12-09.408)
+
+42 cast models moved from the same-origin `models/want` folder to the CDN so the Pages
+deploy stops timing out (J-088). **Nothing was renamed, reordered or removed** — only the
+`modelUrl` changed. Two stay on the site itself on purpose: **Shino (A01)** is the default, kept
+same-origin so first paint never waits on a cross-origin request, and **Lily Lily Animeit (A64)**
+is 42.3 MiB, over the Workers 25 MiB per-file limit, so it cannot be uploaded.
+
+- [ ] Open chat on the default **Shino**: she loads as before (this one did not move; it is the control).
+- [ ] Pick a character that **moved** — e.g. **Shibu (A02)**, **Vivi (A14)** or **Mizuka (A74)** — then a second moved one, then back to Shino. All load, animate and can be poked; none 404s or sits on a spinner.
+- [ ] On **mobile data** (Wi-Fi off), load one moved character: is the wait acceptable, or does the cross-origin download feel slower than the old same-origin one? Say which.
+- [ ] Report: `ROW: cast-cdn DEVICE: <model>` + ok / 404 / spinner / slower / faster
+
 ## Priority now — the r2026-12-08.391 round: the mic rewrite, and the diagnostic page when it still fails
 
 Landed 2026-12-09. `main` and live are both **`r2026-12-08.391`** (fetched with `verify:live` at
