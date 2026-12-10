@@ -2992,11 +2992,13 @@ export function playVoiceGreeting(
   /**
    * Who owns the speaker in this greeting (see lib/audition-claim.ts).
    *
-   * The MP3 and Edge tiers are started together so the tap is audible fast,
-   * but a tier that has fired `onplay` is ALREADY speaking; ignoring the loser
-   * left both elements playing — the owner's "double voice, two voice
-   * overlapping". Taking the speaker now tears the loser's element down, and a
-   * superseded greeting (newer tap) cannot claim at all.
+   * Only one tier is STARTED per tap now (Edge first when the relay is up,
+   * the Google MP3 when it is not), so a claim normally has a single taker.
+   * The claim still matters for the failure hops: a tier that has fired
+   * `onplay` is ALREADY speaking, so a salvage that arrives late cannot start
+   * over it — ignoring the loser left both elements playing, the owner's
+   * "double voice, two voice overlapping". Taking the speaker tears the
+   * loser's element down, and a superseded greeting cannot claim at all.
    */
   const claim = createAuditionClaim({
     stop: {
