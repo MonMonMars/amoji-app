@@ -191,6 +191,25 @@ export function trimHistoryForPrompt(messages: ChatMessage[]): ChatMessage[] {
 //    NO `Access-Control-Allow-Origin` and `Cross-Origin-Resource-Policy:
 //    same-origin`, so a browser can never read its reply — left out on
 //    purpose rather than shipped as a racer that always throws.
+// r2026-12-10.409 (J-089) — the free lane is widened again, and one lane is
+// our own Worker:
+//  · llm7.io (api.llm7.io) is a genuinely independent keyless host with CORS
+//    `*` and SSE streaming. Its anonymous models `gemma4:31b` and `gpt-oss:20b`
+//    answered in ~0.6 s from Hong Kong on 2026-12-10. Its free token allowance
+//    is small and answers 429 with `retry-after`, so one model races per turn
+//    and a refusal parks that (host, model) — never a dead turn.
+//  · `amoji-cast-cdn.monmonmars.workers.dev/llm/chat/completions` is our own
+//    Cloudflare Worker proxy (also the VRM CDN). Upstreams see Cloudflare's
+//    egress IP instead of the phone's, and the Worker rotates 429/402/5xx
+//    server-side inside one request. Keyless, CORS `*`, SSE passed through
+//    unbuffered. It is one racer beside the direct lanes, never a gate.
+//  · The race now carries one slot per host — Puter, our proxy, llm7,
+//    Pollinations, one OVH model — so a wider lane list does not starve the
+//    old ones. First token still wins; losers are still aborted.
+//  · Rejected after probing (do not re-add): api.airforce (401/402, auth
+//    required even for its "free" models), api.navy and free.v36.cm (401),
+//    api.paxsenix/cably/electronhub (DNS/tunnel dead), api.zukijourney
+//    (Cloudflare tunnel 530), aihubmix/openrouter (key required).
 
 /** Pollinations' origin; preconnected in the layout and warmed by warmLane()
  *  so the first real turn starts on a hot connection. */
@@ -199,6 +218,18 @@ export const LANE_ORIGIN = 'https://text.pollinations.ai';
 export const OVH_ORIGIN = 'https://oai.endpoints.kepler.ai.cloud.ovh.net';
 /** Puter's keyless browser SDK (loaded lazily by its racer). */
 export const PUTER_SDK_URL = 'https://js.puter.com/v2/';
+/** llm7.io — a keyless OpenAI-compatible host with CORS `*` and SSE. Its free
+ *  allowance is small (token-metered per IP), so the racers below use a real
+ *  cooldown and only one model is tried per turn. */
+export const LLM7_ORIGIN = 'https://api.llm7.io';
+export const LLM7_MODELS = ['gemma4:31b', 'gpt-oss:20b'] as const;
+export type Llm7ModelId = (typeof LLM7_MODELS)[number];
+/** Our own Cloudflare Worker (the VRM CDN) also proxies the free lane. It is
+ *  public and keyless: upstreams see the Worker's egress IP, and it rotates
+ *  429/402/5xx server-side instead of costing the turn. */
+export const LLM_PROXY_ORIGIN = 'https://amoji-cast-cdn.monmonmars.workers.dev';
+export const LLM_PROXY_URL = `${LLM_PROXY_ORIGIN}/llm/chat/completions`;
+export const LLM_PROXY_HEALTH_URL = `${LLM_PROXY_ORIGIN}/llm/health`;
 
 /** The ONE model Pollinations' anonymous tier serves (plus dead aliases).
  *  Pollinations describes it as "GPT-OSS 20B Reasoning LLM (OVH)" — the same
@@ -360,6 +391,10 @@ export const RACER_COOLDOWN_MS = {
   pollinations: 35_000,
   ovhcloud: 25_000,
   puter: 0,
+  llm7: 30_000,
+  // Our proxy rotates upstreams server-side and its 429 handling is internal;
+  // it has no per-IP budget of its own to protect.
+  'amoji-proxy': 0,
 } as const;
 
 /** How many dispatches one (host, model) slot may spend inside its window.
@@ -371,6 +406,8 @@ export const RACER_MAX_SENDS = {
   pollinations: 1,
   ovhcloud: 2,
   puter: Number.POSITIVE_INFINITY,
+  llm7: 1,
+  'amoji-proxy': Number.POSITIVE_INFINITY,
 } as const;
 
 export const RACER_BUDGET_MS = 14_000;
@@ -485,6 +522,41 @@ export const FREE_RACERS: RacerSpec[] = [
     }),
     parseChunk: openAiDelta,
   },
+  // llm7.io — independent keyless host, CORS `*`, SSE. Two models = two
+  // budgets, but `oneLlm7Max` lets only ONE of them race per turn: the free
+  // allowance is token-metered, so firing both would spend it on one line.
+  ...LLM7_MODELS.map((model, i): RacerSpec => ({
+    id: i === 0 ? 'llm7' : `llm7-${model}`,
+    host: 'llm7',
+    model,
+    cooldownMs: RACER_COOLDOWN_MS.llm7,
+    maxSends: RACER_MAX_SENDS.llm7,
+    buildRequest: (ctx) => ({
+      transport: 'http',
+      url: `${LLM7_ORIGIN}/v1/chat/completions`,
+      headers: { 'Content-Type': 'application/json' },
+      body: chatBody(model, ctx),
+    }),
+    parseChunk: openAiDelta,
+  })),
+  // Our own Cloudflare Worker proxy: a different egress IP and server-side
+  // rotation for the same keyless upstreams. The body's `model` is ignored
+  // there (the Worker picks the upstream); it still travels so the request
+  // shape is the ordinary OpenAI one.
+  {
+    id: 'amoji-proxy',
+    host: 'amoji-proxy',
+    model: 'amoji-free-race',
+    cooldownMs: RACER_COOLDOWN_MS['amoji-proxy'],
+    maxSends: RACER_MAX_SENDS['amoji-proxy'],
+    buildRequest: (ctx) => ({
+      transport: 'http',
+      url: LLM_PROXY_URL,
+      headers: { 'Content-Type': 'application/json' },
+      body: chatBody('amoji-free-race', ctx),
+    }),
+    parseChunk: openAiDelta,
+  },
   // One OVH racer per verified-working model, best Cantonese first. Each has
   // its own quota, so they race side by side instead of queueing.
   ...OVH_MODELS.map((model, i): RacerSpec => ({
@@ -584,12 +656,12 @@ export function resetRacerCooldowns(): void {
   clearStickyOvh();
 }
 
-/** How many racers one turn should launch at once. The whole point of the
- *  rotation is that a burst spreads across (host, model) slots instead of
- *  re-asking one, so a turn takes the freshest few rather than all of them —
- *  firing every slot every turn would spend five racers' allowances to answer
- *  one line (and both of each OVH model's two sends). */
-export const RACERS_PER_TURN = 3;
+/** How many racers one turn should launch at once. One slot per HOST —
+ *  Puter, our own proxy, llm7, Pollinations and one OVH model — so the wider
+ *  lane list actually gets tried instead of the new hosts crowding the old
+ *  ones out. Aliases on one host are still capped below (OVH, llm7), so this
+ *  is five dispatches, not every budget slot the file knows about. */
+export const RACERS_PER_TURN = 5;
 
 /** Which racers may fire right now, best-first. */
 export function eligibleRacers(at: number = Date.now()): RacerSpec[] {
@@ -610,13 +682,14 @@ export type SelectRacersOpts = {
  * to ONE model per turn — sticky / character home when fresh, otherwise the
  * next sibling — so a conversation does not hop brains mid-thread. Sibling
  * OVH models are the failover when the preferred lane is cooling, dead, or
- * slow in this region.
+ * slow in this region. llm7 is likewise capped to one model per turn because
+ * its free allowance is token-metered, not per model.
  */
 export function selectRacers(atOrOpts: number | SelectRacersOpts = Date.now()): RacerSpec[] {
   const opts: SelectRacersOpts = typeof atOrOpts === 'number' ? { at: atOrOpts } : atOrOpts;
   const at = opts.at ?? Date.now();
   const prefer = opts.preferOvh ?? preferOvhModels();
-  const fresh = oneOvhMax(rankForTurn(eligibleRacers(at), prefer), prefer);
+  const fresh = oneLlm7Max(oneOvhMax(rankForTurn(eligibleRacers(at), prefer), prefer));
   if (fresh.length >= RACERS_PER_TURN) return fresh.slice(0, RACERS_PER_TURN);
   // Already have a viable set (e.g. Puter + sticky OVH). Do not pull cooling
   // Pollinations / sibling OVH back in — that broke per-IP windows and could
@@ -673,6 +746,24 @@ export function oneOvhMax(specs: RacerSpec[], prefer: readonly OvhModelId[]): Ra
   return out;
 }
 
+/** At most one llm7 model per turn: its anonymous allowance is token-metered,
+ *  not per model, so asking both would spend one turn's free tokens twice. */
+export function oneLlm7Max(specs: RacerSpec[]): RacerSpec[] {
+  let kept = false;
+  const out: RacerSpec[] = [];
+  for (const r of specs) {
+    if (r.host !== 'llm7') {
+      out.push(r);
+      continue;
+    }
+    if (!kept) {
+      out.push(r);
+      kept = true;
+    }
+  }
+  return out;
+}
+
 /** The cooling (host, model) that has been waiting longest — last resort. */
 export function longestIdleRacer(at: number = Date.now()): RacerSpec | undefined {
   const cooling = FREE_RACERS.filter((r) => racerCoolingDown(r, at));
@@ -682,15 +773,23 @@ export function longestIdleRacer(at: number = Date.now()): RacerSpec | undefined
 
 let laneWarmed = false;
 /** Fire-and-forget lane warm-up: GET /models keeps DNS+TLS+connection hot
- *  without touching the LLM queue. Best-effort; aborts quietly at 6s. */
+ *  without touching the LLM queue. The proxy and llm7 get the same head start
+ *  they would otherwise lose to Pollinations on the first turn. Best-effort;
+ *  every ping aborts quietly at 6s and a failure is ignored. */
 export function warmLane(): void {
   if (laneWarmed || typeof fetch === 'undefined') return;
   laneWarmed = true;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 6_000);
-  fetch(`${LANE_ORIGIN}/models`, { signal: ctl.signal, cache: 'no-store' })
-    .catch(() => { /* warm-up is best-effort */ })
-    .finally(() => clearTimeout(timer));
+  const pings = [
+    `${LANE_ORIGIN}/models`,
+    `${LLM7_ORIGIN}/models`,
+    LLM_PROXY_HEALTH_URL,
+  ];
+  void Promise.all(pings.map((url) =>
+    fetch(url, { signal: ctl.signal, cache: 'no-store', mode: 'cors' })
+      .catch(() => { /* warm-up is best-effort */ })
+  )).finally(() => clearTimeout(timer));
 }
 
 // r126 — static hosts have no /api/chat. The FIRST send of a session still
@@ -746,35 +845,32 @@ function noteSlowLane(lang?: string): void {
 }
 
 /**
- * The instant local lane's PRESENCE bank — warm, her own language,
- * statement-only, never an interview.
+ * The instant local lane's DEAD-BRAIN bank — one honest line per locale,
+ * spoken register, statement-only, never an interview.
  *
- * Owner 2026-12-07: this bank used to answer every failed turn, including
- * 講個笑話 / 跳隻舞, because the picker hashed the LENGTH of the message and
- * never read the ask. Presence is now gated by `expectsConcreteAnswer()`:
- * these lines may only answer `kind: 'none'` (a feeling, a greeting, quiet
- * company). Exported so the guard test can pin every line.
+ * Owner 2026-12-10: the lane answered a dead model with 「我喺度㗎，慢慢嚟——
+ * 唔使急。」 — canned comfort that sounds like her opinion, for a turn where
+ * nothing was thinking. A failed turn must say it failed. The old bank was
+ * also what owner 2026-12-07 heard for 講個笑話 / 跳隻舞; that gate is
+ * `expectsConcreteAnswer()` (still: these lines only answer `kind: 'none'`).
+ *
+ * J-089: the words now name the connection failure in the owner's voice —
+ * short, no blame, no repeated apology, and never a claim that she is merely
+ * being patient or waiting. The bank/modulo mechanism is unchanged; the
+ * `failed: '<reason>'` metadata still rides the result.
  */
 export const FALLBACK_BANKS: Record<string, string[]> = {
   yue: [
-    '我喺度㗎，慢慢嚟——唔使急。',
-    '聽到喇，我陪住你。',
-    '唔使急，我有的是時間陪你。',
+    '我而家連唔到大腦，等一陣再問我。',
   ],
   zh: [
-    '我在呀，慢慢来——不着急。',
-    '听到了，我陪着你。',
-    '不着急，我有的是时间陪你。',
+    '我现在连不上大脑，等一下再问我。',
   ],
   ja: [
-    'ここにいるよ、ゆっくりでいい。',
-    '聞こえてる、付き合うよ。',
-    '急がなくていいから、そばにいるね。',
+    'いま頭につながらないの。ちょっと待ってから聞いてね。',
   ],
   en: [
-    "I'm right here — take your time.",
-    "I hear you, and I'm with you.",
-    "No rush at all; I'm staying with you.",
+    "Can't reach my brain — ask me again in a bit.",
   ],
 };
 
@@ -808,15 +904,17 @@ function localStory(lastUser: string, lang: FallbackLang): string {
  * answered with presence. Order:
  *   1. performance → real local content (joke / dance / ditty / short tale)
  *   2. information → real local time, or an honest line when live data is out
- *   3. question    → honest "let me think" line, never "I'm here"
  *   3. question    → an honest failure line, because nothing is thinking
- *   4. none        → an honest failure line, never the presence bank
+ *   4. none        → `FALLBACK_BANKS`, one honest dead-brain line per locale
+ *                    (never comfort that pretends she is merely waiting)
  *
  *  Owner 2026-12-08: "Seems the LLM super dumb and super slow too" — enough
  *  back-to-back turns came back as 「我喺度㗎 / 慢慢嚟 / 唔使急」 that it read
  *  as her opinion. A canned comfort bank is never an answer to a question,
  *  so the failure is now said plainly (brief apology) and attributed in the
  *  chat via `amoji:brain-degraded`. Dance is still answered as a dance.
+ *  J-089 (2026-12-10) removed the comfort wording from the last bank too; even
+ *  a greeting now hears that the brain could not be reached.
  */
 export function localFallbackReply(
   lastUser: string,

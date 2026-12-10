@@ -1833,8 +1833,22 @@
 //   Workers asset ceiling, so `wrangler deploy` rejects it. Every moved URL was
 //   probed after deploy (200, exact Content-Length, CORS *, Accept-Ranges,
 //   206 range) and recorded in `server/amoji-cast-cdn/vrm-manifest.json`.
+//
+// r2026-12-10.409 — J-089: THE DEAD-LANE LINE IS HONEST, AND THE FREE RACE IS
+//   WIDER AND HAS ITS OWN PROXY. When every model lane died, `FALLBACK_BANKS`
+//   still spoke 「我喺度㗎，慢慢嚟——唔使急。」 as her answer; the bank is now one
+//   short honest line per locale ("I can't reach my brain — ask me again in a
+//   bit."), with the `failed: '<reason>'` metadata and the bank/modulo
+//   mechanism unchanged. The free lane gains our own Worker proxy
+//   (`amoji-cast-cdn.monmonmars.workers.dev/llm/chat/completions`, keyless,
+//   CORS *, SSE passed through unbuffered, server-side 429/402/5xx rotation,
+//   a different egress IP from the phone) and llm7.io's keyless `gemma4:31b` /
+//   `gpt-oss:20b`. The race now carries one slot per host — Puter, proxy,
+//   llm7, Pollinations, one OVH model — so the new lanes cannot starve the old
+//   ones; first token still wins and losers are still aborted. Preconnect +
+//   warmLane cover the two new hosts.
 
-export const APP_REVISION = 'r2026-12-09.408';
+export const APP_REVISION = 'r2026-12-10.409';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

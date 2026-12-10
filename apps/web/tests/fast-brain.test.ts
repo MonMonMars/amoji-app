@@ -3,7 +3,8 @@
 // zero latency when every brain is slow or down.
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
-  LANE_ORIGIN, localFallbackReply, markNoApiRoute, shouldSkipServerProbe,
+  LANE_ORIGIN, LLM7_ORIGIN, LLM_PROXY_HEALTH_URL, localFallbackReply,
+  markNoApiRoute, shouldSkipServerProbe,
   trimHistoryForPrompt, PROMPT_HISTORY_CAP, FREE_RACERS, warmLane,
 } from '../lib/client-chat';
 import { countSpokenQuestions } from '../lib/spoken-line-sanity';
@@ -102,7 +103,7 @@ describe('static-host probe skip', () => {
 describe('lane warm-up', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
-  it('pings the pollinations models list exactly once and swallows errors', async () => {
+  it('warms every free-lane host exactly once and swallows errors', async () => {
     const calls: string[] = [];
     vi.stubGlobal('fetch', vi.fn((url: string) => {
       calls.push(String(url));
@@ -111,7 +112,11 @@ describe('lane warm-up', () => {
     warmLane();
     warmLane(); // second call is a no-op — one ping per session
     await new Promise((r) => setTimeout(r, 0));
-    expect(calls.length).toBe(1);
-    expect(calls[0]).toBe(`${LANE_ORIGIN}/models`);
+    // J-089 widened the race: Pollinations, llm7 and our own Worker proxy.
+    expect(calls.sort()).toEqual([
+      `${LANE_ORIGIN}/models`,
+      `${LLM7_ORIGIN}/models`,
+      LLM_PROXY_HEALTH_URL,
+    ].sort());
   });
 });

@@ -130,6 +130,17 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="dns-prefetch" href="https://text.pollinations.ai" />
         <link rel="preconnect" href="https://oai.endpoints.kepler.ai.cloud.ovh.net" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://oai.endpoints.kepler.ai.cloud.ovh.net" />
+        {/*
+          J-089 — the widened free race: llm7.io is a keyless independent host,
+          and our own Worker (the VRM CDN) also proxies the free lane with a
+          different egress IP. Preconnect both so the first turn does not pay
+          the handshake and lose to Pollinations; the same hosts are also
+          warmed by warmLane() at chat-room mount.
+        */}
+        <link rel="preconnect" href="https://api.llm7.io" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://api.llm7.io" />
+        <link rel="preconnect" href="https://amoji-cast-cdn.monmonmars.workers.dev" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://amoji-cast-cdn.monmonmars.workers.dev" />
         <link rel="preconnect" href="https://speech.platform.bing.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://speech.platform.bing.com" />
         <JsonLd />
