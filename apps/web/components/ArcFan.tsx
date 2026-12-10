@@ -115,6 +115,7 @@ export default function ArcFan<T extends { id: string }>({
   selectedId,
   onSelect,
   onConfirm,
+  onHoverChange,
   ariaLabel,
   size,
   label,
@@ -130,6 +131,12 @@ export default function ArcFan<T extends { id: string }>({
    * the user is scrolling (owner 2026-11-25).
    */
   onConfirm?: (id: string) => void;
+  /**
+   * SPECULATIVE hover intent — pointer entered/left a card. Never selection,
+   * never a tap: the board uses it to arm a dwell timer that warms a model only
+   * if the pointer stays (see lib/model-prefetch.ts). `null` on leave.
+   */
+  onHoverChange?: (id: string | null) => void;
   ariaLabel: string;
   /** portrait: large character heads. compact: small language cards. scene: backgrounds. */
   size: 'portrait' | 'compact' | 'scene';
@@ -360,6 +367,10 @@ export default function ArcFan<T extends { id: string }>({
               aria-label={label(item)}
               aria-pressed={active}
               onKeyDown={onKeyNav}
+              onPointerEnter={() => onHoverChange?.(item.id)}
+              onPointerLeave={() => onHoverChange?.(null)}
+              onFocus={() => onHoverChange?.(item.id)}
+              onBlur={() => onHoverChange?.(null)}
               onClick={() => {
                 if (suppress.current) return;
                 if (onConfirm) onConfirm(item.id);
