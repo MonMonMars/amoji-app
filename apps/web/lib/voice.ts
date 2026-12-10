@@ -101,6 +101,7 @@ import { pokeSpeechLine } from './poke-speech';
 import {
   edgeProsodyForTier,
   edgeVoiceIdForTier,
+  isFemaleNeuralVoice,
   isMaleNeuralVoice,
   selectBrowserVoice,
   synthNameList,
@@ -124,6 +125,7 @@ import { osVoicePinFor, saveOsVoicePin } from './os-voice-picks';
 import { resolveOsPin, resolvePinnedVoice } from './os-voice-resolve';
 import {
   deliveryGenderForChoice,
+  edgeRelayAvailable,
   edgeVoiceIdForChoice,
   isVoiceLocale,
   pitchTierForChoice,
@@ -2932,27 +2934,40 @@ export function playVoiceGreeting(
   // gated male choice from falling to the female Google speaker.
   const relayMale = choice?.engine === 'edge' || choiceId.startsWith('edge:');
   const relayEdgeVoice = choice?.edgeVoiceId;
+  // A relay FEMALE choice (Xiaoyi) is an Edge voice too. The old `!relayMale`
+  // guard made `neuralOnly` false for her, so when the relay failed she was
+  // "salvaged" by the device voice — another woman under her label. The prefix
+  // keeps that true while a breaker cooldown makes `voiceChoiceById` undefined.
+  const edgeFemale = (choice ? choice.engine === 'edge' && choice.deliveryGender === 'female' : false)
+    || (choiceId.startsWith('edge:') && isFemaleNeuralVoice(choiceId.slice(5)));
   /**
    * RULE 3 (owner's third "same voice" report): this button's Google `tl`
    * resolves to a speaker another enabled button already owns, so the MP3 tier
    * would play that other woman under this label. Edge is its only tier; gTTS
    * and the shared device voice are refused rather than fail open.
    */
-  const neuralOnly = !relayMale
-    && isVoiceLocale(lang)
-    && buttonCannotUseGtts(lang, choiceId);
+  const neuralOnly = isVoiceLocale(lang)
+    && (buttonCannotUseGtts(lang, choiceId) || edgeFemale);
   /**
-   * NEURAL FIRST for the shared-speaker pair (owner 2026-12-08).
+   * NEURAL FIRST whenever the relay can carry the button's own id.
    *
-   * `tl=yue` and `tl=yue-HK` are ONE Google MP3, but the two Cantonese female
-   * buttons are two different Edge speakers. Starting the MP3 tier first let
-   * the shared Google woman claim the speaker before the neural id could
-   * answer, so both buttons played her. With the relay configured, Edge now
-   * starts first and gTTS is only the fallback the owner of that Google
-   * speaker (HiuMaan) is allowed to use; HiuGaai stays `neuralOnly` and falls
-   * to the device voice with her own prosody floor, never to the other woman.
+   * Owner 2026-12-10 ("the voice test always voice out different kind of
+   * female voices"): gTTS and Edge used to be started in PARALLEL for a hosted
+   * button, and whichever element fired `onplay` first claimed the speaker. The
+   * two tiers are different women (Google `tl` speaker vs the button's Edge
+   * id), so the same button spoke a different person from one tap to the next —
+   * a pure network-timing race. The neural id is the button's unique speaker
+   * (see tts-button-registry), so it leads whenever the relay is usable; gTTS
+   * becomes the sequential fallback only after Edge has actually failed.
+   * With no relay, gTTS starts alone. One tap starts at most one of them, so
+   * the speaker can no longer depend on which network answered first.
+   *
+   * The Cantonese pair is the same rule (owner 2026-12-08): `tl=yue` and
+   * `tl=yue-HK` are ONE Google MP3, so starting it first collapsed both
+   * buttons onto the shared Google woman.
    */
-  const neuralFirst = !relayMale && isVoiceLocale(lang) && gttsSpeakerIsShared(lang, tl);
+  const edgePlayable = edgeRelayAvailable();
+  const neuralFirst = !relayMale && isVoiceLocale(lang) && edgePlayable;
   let session = 0;
   /** Set by whichever tier actually starts, so the loser can bail out. */
   let spokenBy: 'edge' | 'gtts' | 'synth' | null = null;
@@ -3210,16 +3225,24 @@ export function playVoiceGreeting(
   };
   // Give the MP3 tier a moment to prove itself before declaring silence: Edge
   // 403s immediately, so without this the synth fallback fires on virtually
-  // every greeting, overlapping the MP3 tier.
-  edgeGrace = setTimeout(() => {
-    if (stale()) return;
-    if (spokenBy || gttsPending) return;
-    runSynthAudition('greeting fallback (no tier started)');
-  }, 2200);
+  // every greeting, overlapping the MP3 tier. Only when gTTS is the PRIMARY
+  // tier (`neuralFirst` false): with the relay leading, the timer would start
+  // the Google woman over a merely-slow neural line — a different speaker.
+  if (!neuralFirst) {
+    edgeGrace = setTimeout(() => {
+      if (stale()) return;
+      if (spokenBy || gttsPending) return;
+      runSynthAudition('greeting fallback (no tier started)');
+    }, 2200);
+  }
   // Edge still wins if it ever answers again: onPlaying halts the other tiers.
-  // Skip while the breaker is open — a rejected Edge path used to help shove
-  // greetings onto OS synth after gTTS had already failed once.
-  if (edgeEndpointsDead()) return;
+  // No relay right now = Edge cannot produce its own speaker. Do not start a
+  // tier that can only fail: a male / neural-only button goes straight to its
+  // own fallback, and a hosted button is already speaking on its Google tier.
+  if (!edgePlayable) {
+    if (relayMale || neuralOnly) queueMicrotask(() => runSynthAudition('greeting no relay'));
+    return;
+  }
   void speakEdge(text, greetEdgeOpts()).then(() => {
     clearTimeout(edgeGrace);
     if (session) finishLipSync(session);
@@ -3515,17 +3538,22 @@ export function previewVoiceChoice(locale: Lang, choiceId: string): Promise<void
   const choice = voiceChoiceById(choiceId);
   const relayMale = choice?.engine === 'edge' || choiceId.startsWith('edge:');
   const relayEdgeVoice = choice?.edgeVoiceId;
-  // Cantonese `yue` and `yue-HK` are one Google MP3, so the second female
-  // button (HiuGaai) has no MP3 speaker of her own. gTTS is not a fallback
-  // here — it would play the other button's woman (rule 3).
-  const neuralOnly = !relayMale
-    && isVoiceLocale(locale)
-    && buttonCannotUseGtts(locale, choiceId);
-  // NEURAL FIRST for the shared-speaker pair — same rule as `playVoiceGreeting`
-  // (owner 2026-12-08). The relay is the tier that actually carries two
-  // different Cantonese women, so it starts first; the shared MP3 is only
-  // HiuMaan's fallback and is never started for HiuGaai.
-  const neuralFirst = !relayMale && isVoiceLocale(locale) && gttsSpeakerIsShared(locale, tl);
+  // A relay FEMALE choice (Xiaoyi) is Edge-only. Without this she slipped past
+  // `neuralOnly` (because `relayMale` absorbed every edge id) and the device
+  // voice spoke another woman when the relay failed.
+  const edgeFemale = (choice ? choice.engine === 'edge' && choice.deliveryGender === 'female' : false)
+    || (choiceId.startsWith('edge:') && isFemaleNeuralVoice(choiceId.slice(5)));
+  // Rule 3 buttons (HiuGaai, Xiaoyi) have no Google speaker of their own: gTTS
+  // would play the woman another button already owns.
+  const neuralOnly = isVoiceLocale(locale)
+    && (buttonCannotUseGtts(locale, choiceId) || edgeFemale);
+  // NEURAL FIRST whenever the relay can carry the button's own id — same one
+  // rule as `playVoiceGreeting` (owner 2026-12-10). Starting gTTS and Edge in
+  // parallel let network timing pick between two different women on the same
+  // button; the neural id is the button's unique speaker, so it leads and gTTS
+  // is only a sequential fallback after Edge has failed.
+  const edgePlayable = edgeRelayAvailable();
+  const neuralFirst = !relayMale && isVoiceLocale(locale) && edgePlayable;
   // Same rotating short greet as select-board voice cards.
   const text = nextCardGreetPhrase(locale);
   let spokenBy: 'edge' | 'gtts' | 'synth' | null = null;
@@ -3735,15 +3763,24 @@ export function previewVoiceChoice(locale: Lang, choiceId: string): Promise<void
     return salvage();
   };
 
-  // Edge is a free upside: the relay carries real neural audio when it is
-  // configured. When it loses the speaker race the element is paused by
-  // `claim`, and `edgeSilenced` settles this branch so the returned preview
-  // promise cannot hang on a paused element.
-  const edgeRun: Promise<void> = speakEdge(text, previewEdgeOpts()).then(() => undefined).catch((err: unknown) => {
-    if ((err as Error | undefined)?.message === 'canceled') return undefined;
-    return onPreviewEdgeFail((err as Error | undefined)?.message ?? 'preview edge failed')
-      .then(() => undefined);
-  });
+  // Edge speaks only when the relay can actually carry it. It used to start in
+  // parallel with gTTS for every hosted button and let whichever element loaded
+  // first claim the speaker — two different women on one button, decided by
+  // network timing (owner 2026-12-10). Now the tier is chosen before playback:
+  // the button's own neural id when the relay is up, its Google `tl` when not.
+  // `edgeSilenced` still settles a branch a newer audition cut.
+  const edgeRun: Promise<void> = edgePlayable
+    ? speakEdge(text, previewEdgeOpts()).then(() => undefined).catch((err: unknown) => {
+      if ((err as Error | undefined)?.message === 'canceled') return undefined;
+      return onPreviewEdgeFail((err as Error | undefined)?.message ?? 'preview edge failed')
+        .then(() => undefined);
+    })
+    : Promise.resolve();
+  // A male / neural-only button has no gTTS tier to fall back on, so when the
+  // relay is absent its own fallback must be scheduled explicitly.
+  if (!edgePlayable && (relayMale || neuralOnly)) {
+    queueMicrotask(() => { void runSynthAudition('preview no relay'); });
+  }
   return Promise.all([gtts, Promise.race([edgeRun, edgeSilenced])]).then(() => undefined);
 }
 
