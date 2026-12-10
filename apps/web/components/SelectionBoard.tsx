@@ -5,7 +5,7 @@
 // uses that same portrait card, shrunk so it is the smallest row. A last row
 // of small TTS buttons persists the Edge voice pin. START / Change writes
 // prefs, then /chat loads the chosen character. This page does not stream a model.
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import ArcFan from './ArcFan';
 import SceneBackdrop from './SceneBackdrop';
@@ -18,7 +18,13 @@ import TtsVoiceRow from './TtsVoiceRow';
 import SelectTopBars, { type BoardMode, type CastGenderFilter } from './SelectTopBars';
 import StorySetupPanel from './StorySetupPanel';
 import { LangCardFace } from './selectors';
-import { assetUrl } from '../lib/asset';
+import { assetUrl, modelUrl } from '../lib/asset';
+import {
+  cancelModelPrefetch,
+  prefetchModel,
+  runWhenIdle,
+  scheduleDwellPrefetch,
+} from '../lib/model-prefetch';
 import { bigheadPath } from '../lib/bighead';
 import { playVoiceGreeting } from '../lib/voice';
 import { openChatAudio, silenceAllAudio } from '../lib/audio-silence';
@@ -80,6 +86,104 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
   // so the shape of the prefs object is unchanged for anything reading it.
 
   const character = characterById(live.character);
+
+  // ── Model prefetch (J-090) ────────────────────────────────────────────────
+  // Opening the chat room cold spends most of its wait downloading one VRM
+  // (11–25 MB). Warming those bytes while he is still on this board turns the
+  // chat room's own load into a cache read. Nothing here parses a model; the
+  // budget/gate policy lives in `lib/model-prefetch.ts`.
+  //
+  // Three triggers, one shared budget:
+  //   1. mount — the initial selection (the welcoming default on a fresh
+  //      device) is warmed on the first idle after paint;
+  //   2. a tap — that character starts immediately, before /chat navigates;
+  //   3. a dwell — 500 ms of pointer/focus, or of the card being the selected
+  //      one on touch, then that model starts; leaving early cancels.
+  const dwellCancel = useRef<null | (() => void)>(null);
+  const idleCancel = useRef<null | (() => void)>(null);
+  // The ONE speculative URL this board is currently paying for. A newer
+  // selection cancels it, so a swipe through 84 cards cannot queue a download
+  // per card (the engine is serial; an obsolete 20 MB pull would block the
+  // card he actually chose).
+  const warmStarted = useRef('');
+  // Read by the mount-idle callback so it warms whatever is selected THEN.
+  const selectedModel = useRef<string | undefined>(undefined);
+  selectedModel.current = character.model;
+
+  const cancelDwell = () => {
+    dwellCancel.current?.();
+    dwellCancel.current = null;
+  };
+
+  /** Start this character's model now (tap / START). Swallows every failure. */
+  const warmModel = (model?: string) => {
+    const url = modelUrl(model);
+    if (!url) return;
+    const result = prefetchModel(url);
+    if (result.accepted) warmStarted.current = url;
+  };
+
+  /** Arm the dwell timer for one card; cancelled by the next arm/leave. */
+  const armDwell = (model?: string) => {
+    cancelDwell();
+    dwellCancel.current = scheduleDwellPrefetch({
+      url: modelUrl(model),
+      onFire: (url) => {
+        const result = prefetchModel(url);
+        if (result.accepted) warmStarted.current = url;
+      },
+    });
+  };
+
+  // (a) Mount: after the first paint, warm the card he would start with. The
+  // "most welcoming" character is the stored default (`a01-shino` on a fresh
+  // device); it is also the initial selection. Never in front of the paint.
+  useEffect(() => {
+    if (!prefsReady) return undefined;
+    idleCancel.current = runWhenIdle(() => {
+      const url = modelUrl(selectedModel.current);
+      // If a hover already started a different card's download, do not spend a
+      // second model's data on the old selection as well.
+      if (!url || (warmStarted.current && warmStarted.current !== url)) return;
+      warmModel(selectedModel.current);
+    });
+    return () => {
+      idleCancel.current?.();
+      idleCancel.current = null;
+    };
+    // Deliberately once per mount. Later selections are the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefsReady]);
+
+  // (b/c) Selection changes: cancel the model we were paying for if the card
+  // changed, then arm the dwell for the new one. On touch (no hover) this is
+  // what makes "stay on a card" warm it. On unmount the timer is cleared but a
+  // download already running is NOT aborted — it is the one /chat will ask for.
+  useEffect(() => {
+    if (!prefsReady) return undefined;
+    const next = character.model;
+    const nextUrl = modelUrl(next);
+    if (warmStarted.current && warmStarted.current !== nextUrl) {
+      cancelModelPrefetch(warmStarted.current);
+      warmStarted.current = '';
+    }
+    armDwell(next);
+    return cancelDwell;
+    // `character.id` is the stable identity; the row object is registry data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefsReady, character.id]);
+
+  /** Hover/focus intent from the fan: arm the dwell, restore the selected card
+   *  on leave. Only the character fan passes this — scenes/languages do not. */
+  const onCardHover = (id: string | null) => {
+    if (!id) {
+      armDwell(character.model);
+      return;
+    }
+    const hovered = ALL_CHARACTERS.find((c) => c.id === id);
+    armDwell(hovered?.model);
+  };
+
   const background = backgroundById(live.background);
   const lang = live.lang;
   const dirty = draft !== null;
@@ -147,6 +251,10 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
       clearStorySession();
       const next = flushLivePrefs();
       setPrefs(next);
+      // (b) The card he confirmed starts downloading before /chat's own loader
+      // asks for it. A tap already warmed it from onConfirm; this covers a
+      // plain START after a gender change that reselected the first female.
+      warmModel(characterById(next.character).model);
       router.push('/chat');
     };
     // Fade + slight scale, then navigate. Reduced motion skips the wait.
@@ -271,12 +379,17 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
                   // Selection only. Wheel, drag, arrow keys, Home/End and the
                   // chevrons all land here — and none of them may speak.
                   onSelect={(id) => pick({ character: id })}
+                  // Hover/focus intent only arms the dwell timer (J-090); it
+                  // never selects or speaks.
+                  onHoverChange={onCardHover}
                   // TAP ONLY (owner 2026-11-25): the greeting belongs to a real
                   // tap / Enter / Space on the card, never to scrolling.
                   onConfirm={(id) => {
                     pick({ character: id });
                     const chosen = cast.find((item) => item.id === id);
                     if (!chosen) return;
+                    // (b) The model starts now, not after /chat mounts.
+                    warmModel(chosen.model);
                     // Short rotating greet in this character's pitch + the
                     // language's real speaker. Sync inside the tap gesture
                     // (iOS drops a deferred play()); the voice layer keeps it

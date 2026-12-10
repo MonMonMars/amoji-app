@@ -833,6 +833,25 @@ still **streamed**, which is exactly where mobile autoplay policy differs from d
 
 - [ ] [`OWNER_RESOURCE_LIBRARY.md`](./OWNER_RESOURCE_LIBRARY.md) claims match live Pages URLs (no 404 stub)
 
+### J-090 model prefetch (startup, `r2026-12-10.410`)
+
+Cold-start of `/chat/` spends most of its wait downloading one VRM (11–25 MB).
+The selection board now warms **only the character he is about to open**. No
+agent has a phone, so nothing here is device-verified.
+
+- [ ] **Cold default:** clear site data, open `/select/`, stay ~2 s, press START — does the
+      chat room's character appear faster than before? Report
+      `ROW: prefetch-default DEVICE: <model>` + faster / same / slower, and roughly how long
+- [ ] **Tap:** tap a character card, then press START quickly — does that character come up
+      faster than a card he did **not** tap? `ROW: prefetch-tap DEVICE: <model>`
+- [ ] **Dwell:** rest a finger / pointer on a card for ~1 s **without** tapping, then watch the
+      phone's network or a devtools Network tab — its `.vrm` starts downloading.
+      `ROW: prefetch-dwell DEVICE: <model>` + started / not started
+- [ ] **Mobile data respect:** with Save-Data on, or on 2G, no model is prefetched; only the
+      character he actually opens still loads. `ROW: prefetch-gate DEVICE: <model>`
+- [ ] **No regression:** with the prefetch cancelled (leave the card) or offline, chat still
+      opens through the normal loader, with the same failure message as before
+
 ---
 
 ## Agent pre-checks (2026-11-22 HKT — corrected 2026-12-09 HKT)

@@ -1847,9 +1847,25 @@
 //   llm7, Pollinations, one OVH model — so the new lanes cannot starve the old
 //   ones; first token still wins and losers are still aborted. Preconnect +
 //   warmLane cover the two new hosts.
+//
+// r2026-12-10.410 — J-090: THE CHAT ROOM'S FIRST LOAD IS WARMED FROM THE
+//   SELECTION BOARD. The owner asked twice for a faster chat-room start. The
+//   wait is one 11–25 MB VRM download; `lib/model-prefetch.ts` now `fetch()`es
+//   only the character about to be opened so CompanionCanvas's own GLTFLoader
+//   finds the bytes in the HTTP cache (CDN `max-age=31536000, immutable`, so a
+//   plain default-mode fetch is the cache the loader reads — no Cache API, no
+//   second store, no revision key that could serve a stale file). Nothing is
+//   parsed. Three triggers, one 64 MiB session budget, one download at a time,
+//   hard skips on `saveData` / `2g` / `slow-2g`: (a) the initial selection on
+//   the first idle after paint, (b) a tapped card immediately (and again on
+//   START from the flushed prefs), (c) a 500 ms dwell via pointer/focus or the
+//   selected card on touch, cancelled on leave. A superseded card's download is
+//   cancelled so a swipe cannot queue one per card. The loader, its loadToken,
+//   watchdog, fallback chain and `onNotice` asset path are untouched.
 
-export const APP_REVISION = 'r2026-12-10.409';
+export const APP_REVISION = 'r2026-12-10.410';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
 export const APP_TAGLINE = 'An emotional AI companion who laughs, sulks, and stays with you.';
+
