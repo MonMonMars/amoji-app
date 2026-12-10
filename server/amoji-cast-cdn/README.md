@@ -38,11 +38,45 @@ The asset layer does not return a size, so the first request for a path in a
 fresh isolate buffers that object once to learn `size`; the size is cached in
 module scope and later range requests stream and slice without buffering.
 
+## LLM proxy (`/llm/*`)
+
+The same Worker is also the browser-direct LLM lane's fallback proxy. GitHub
+Pages is static, so the app races keyless providers straight from the phone;
+the Worker adds one more lane that retries/rotates upstreams server-side, so a
+single 429 costs a retry instead of the user's turn.
+
+```
+POST https://amoji-cast-cdn.monmonmars.workers.dev/llm/chat/completions
+GET  https://amoji-cast-cdn.monmonmars.workers.dev/llm/health
+```
+
+- **No secret is involved.** Every upstream is keyless, plus Cloudflare
+  Workers AI through this Worker's own `AI` binding (the free daily Neuron
+  allocation). Nothing is a funded key, and no key appears in the repo or the
+  static bundle. If a keyed upstream is ever added, it goes in a Worker secret
+  (`wrangler secret put …`) and is read from `env`, never committed.
+- The request body is OpenAI chat-completions shape. Unknown fields are passed
+  through; responses are SSE (`text/event-stream`) streamed chunk-by-chunk with
+  no buffering, so the client still speaks the first closed sentence.
+- CORS: `Access-Control-Allow-Origin: *`, `POST, GET, OPTIONS`,
+  `content-type, x-amoji-probe-fail-first`; `OPTIONS` answers `204`.
+- Upstreams are tried in order with bounded time: 6 s to first byte per
+  upstream (`UPSTREAM_FIRST_BYTE_MS`) and a 15 s total turn budget
+  (`PROXY_TOTAL_MS`). A 429/402/5xx/timeout/network error rotates to the next
+  upstream. Request bodies are capped at 64 KiB and 24 messages. If every
+  upstream fails, the Worker returns a clear non-2xx (`502` with a JSON
+  `{ error, attempts, upstream }` body) so the client's own failure path stays
+  truthful. `/llm/health` lists the upstreams and any cooling ones.
+- Workers AI models run inside Cloudflare's network, so the Worker's shared
+  egress IP hitting an external host's free queue does not starve this lane.
+  `x-amoji-probe-fail-first: 429` is a test-only header that forces the first
+  upstream to fail, which is how rotation is proven in the probe.
+
 ## Files
 
 - `worker.js` — the handler (single file, no build step).
 - `wrangler.jsonc` — the deploy config that must sit next to `public/`.
-- `worker.test.mjs` — 14 offline tests: `node --test server/amoji-cast-cdn/worker.test.mjs`.
+- `worker.test.mjs` — 25 offline tests: `node --test server/amoji-cast-cdn/worker.test.mjs`.
 - `vrm-manifest.json` — the offline record of every VRM object on the CDN, with
   its verified byte size. `apps/web/tests/cdn-roster-inventory.test.ts` pins the
   roster to it, so a `modelUrl` cannot point at a file that was never uploaded.
@@ -74,6 +108,9 @@ That directory's `wrangler.jsonc` is already the range-capable one:
     "directory": "./public",
     "binding": "ASSETS",
     "run_worker_first": true
+  },
+  "ai": {
+    "binding": "AI"
   }
 }
 ```
