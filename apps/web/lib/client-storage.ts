@@ -51,6 +51,7 @@ export const CLIENT_STORAGE_KEYS: ClientStorageKey[] = [
   { key: 'amoji.idlePick.v4', kind: 'local', purpose: 'Per-character idle pick (legacy v4)', wipeable: true },
   { key: 'amoji.idlePick.v5', kind: 'local', purpose: 'Per-character idle pick (legacy v5)', wipeable: true },
   { key: 'amoji.idlePick.v6', kind: 'local', purpose: 'Per-character idle pick (migrates owner picks)', wipeable: true },
+  { key: 'amoji.idleNormalDefault.v1', kind: 'local', purpose: 'One-time marker: normal idle moved to rail 10 (J-095)', wipeable: true },
   { key: 'amoji.cmaReactionSfx.picks.v1', kind: 'local', purpose: 'CMA reaction SFX gallery picks', wipeable: true },
   { key: 'amoji.ownerPerfPicks.v1', kind: 'local', purpose: 'Owner listen/sing picks (stale — deleted on read)', wipeable: true },
   { key: 'amoji.ownerPerfPicks.v2', kind: 'local', purpose: 'Owner listen MV codes + sing audio ship picks (stamped)', wipeable: true },

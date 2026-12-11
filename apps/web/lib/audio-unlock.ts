@@ -24,7 +24,10 @@
  *   3. re-arming on `visibilitychange` / `pageshow`, because the tab coming
  *      back is not a gesture;
  *   4. a TRUTHFUL report when a real `play()` is refused, so the UI can offer
- *      one tap instead of pretending the voice worked.
+ *      one tap instead of pretending the voice worked;
+ *   5. the reverse: a real spoken line that DID start retires that refusal
+ *      (`noteAudioPlayed`, J-093), so a "tap needed" notice can never outlive
+ *      the evidence that her voice is working.
  *
  * The prime itself is synchronous on purpose. It must run inside the tap's own
  * task: an `await` before `play()` hands control back to the event loop and
@@ -75,6 +78,8 @@ export type UnlockEvent =
   | { type: 'prime' }
   /** a media element really started inside that gesture */
   | { type: 'primed' }
+  /** a REAL spoken line started playing: the speaker is provably working */
+  | { type: 'played' }
   /** the attempt failed; `reason` is the honest cause */
   | { type: 'blocked'; reason: UnlockReason }
   /** the document was hidden / bfcache-frozen: a new gesture will be needed */
@@ -101,6 +106,14 @@ export function transitionUnlock(state: UnlockState, event: UnlockEvent): Unlock
       // that has already been superseded must not claim the speaker.
       if (state.phase !== 'priming') return state;
       return { phase: 'unlocked', reason: null, needsGesture: false, primes: state.primes + 1 };
+    case 'played':
+      // J-093: a REAL line started sounding. That is direct proof the speaker
+      // works, so it retires an earlier refusal even when no new gesture was
+      // needed to play it (speechSynthesis, a warm element that survived, a
+      // fresh element WebKit allowed anyway). Never increments `primes`: the
+      // counter records silent primes, this records audible evidence.
+      if (state.phase === 'unlocked' && !state.needsGesture) return state;
+      return { ...state, phase: 'unlocked', reason: null, needsGesture: false };
     case 'blocked':
       return { ...state, phase: 'blocked', reason: event.reason, needsGesture: true };
     case 'suspend':
@@ -298,6 +311,18 @@ export function notePlayRejected(err: unknown): void {
   const name = (err as { name?: string } | null | undefined)?.name ?? '';
   if (name !== 'NotAllowedError' && name !== 'SecurityError') return;
   setState(transitionUnlock(state, { type: 'blocked', reason: 'media-rejected' }));
+}
+
+/**
+ * Observed success (J-093): a real spoken line started playing, so the speaker
+ * is working and any earlier "one tap needed" refusal is disproven.
+ *
+ * Called from the ONE audio-start choke point, `lib/voice.ts`
+ * `markVoiceStarted()` — every tier's real `onPlaying` / `onstart` lands there.
+ * Never on mount, never from a resolved promise.
+ */
+export function noteAudioPlayed(): void {
+  setState(transitionUnlock(state, { type: 'played' }));
 }
 
 /** The tab went away: the next line needs a fresh gesture. */

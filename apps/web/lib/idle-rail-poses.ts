@@ -52,7 +52,7 @@ import { OWNER_IDLE_RAIL_CLIP_IDS } from './idle-rail-ship-set';
 import {
   NORMAL_IDLE_RANKED_RAIL_NUMBERS,
   OWNER_HAPPY_IDLE_RAIL_NUMBER,
-  OWNER_NORMAL_IDLE_SECOND_RAIL_NUMBER,
+  OWNER_NORMAL_IDLE_DEFAULT_RAIL_NUMBER,
   OWNER_NORMAL_IDLE_THIRD_RAIL_NUMBER,
   OWNER_RELAXED_IDLE_RAIL_NUMBER,
   OWNER_UNDERSEA_IDLE_RAIL_NUMBER,
@@ -515,6 +515,10 @@ export const ARMS_INTO_TORSO_CLIP_IDS: readonly string[] = [
 // committed ship set rather than being copied as clip ids. If the ship set is
 // re-ordered without updating the numbers the tests fail — silence is worse.
 // No chip was added or removed to make room for a role: he said "keep".
+//
+// 2026-12-10 (J-095): he said "Please use the idle pose 10 for now."
+// Rail 10 is now the NORMAL default (role `normal-default`), not a "second"
+// choice; the number and clip are unchanged. Rail 26 stays ranked below it.
 
 function committedRailClip(num: number, role: string): string {
   const clipId = idleRailClipIdAt(num);
@@ -530,8 +534,9 @@ export const RELAXED_IDLE_CLIP_ID = committedRailClip(OWNER_RELAXED_IDLE_RAIL_NU
 
 /**
  * Ranked NORMAL idle, resolved from `NORMAL_IDLE_RANKED_RAIL_NUMBERS`.
- * First = today's default (`IdleQuaterniusHuman`, rail 26), then his rail 10,
- * then his rail 17. Exactly three; no invented fourth.
+ * First = his rail 10 (`IdleRpmFStanding001`, the calm default he asked for on
+ * 2026-12-10), then the previous default rail 26, then his rail 17. Exactly
+ * three; no invented fourth.
  */
 export const NORMAL_IDLE_RANKED_CLIP_IDS: readonly string[] =
   NORMAL_IDLE_RANKED_RAIL_NUMBERS
@@ -540,7 +545,7 @@ export const NORMAL_IDLE_RANKED_CLIP_IDS: readonly string[] =
 
 export type OwnerIdleRole =
   | 'happy'
-  | 'normal-second'
+  | 'normal-default'
   | 'under-sea-only'
   | 'normal-third'
   | 'relaxed';
@@ -561,9 +566,9 @@ export interface OwnerIdleRoleRow {
 export const OWNER_IDLE_ROLE_TABLE: readonly OwnerIdleRoleRow[] = [
   { number: OWNER_HAPPY_IDLE_RAIL_NUMBER, role: 'happy', clipId: HAPPY_IDLE_CLIP_ID },
   {
-    number: OWNER_NORMAL_IDLE_SECOND_RAIL_NUMBER,
-    role: 'normal-second',
-    clipId: committedRailClip(OWNER_NORMAL_IDLE_SECOND_RAIL_NUMBER, 'normal second'),
+    number: OWNER_NORMAL_IDLE_DEFAULT_RAIL_NUMBER,
+    role: 'normal-default',
+    clipId: committedRailClip(OWNER_NORMAL_IDLE_DEFAULT_RAIL_NUMBER, 'normal default'),
   },
   { number: OWNER_UNDERSEA_IDLE_RAIL_NUMBER, role: 'under-sea-only', clipId: UNDERSEA_IDLE_CLIP_ID },
   {

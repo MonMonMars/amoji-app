@@ -104,6 +104,20 @@ describe('speech is played from a gesture-unlocked element', () => {
     expect(openai).toContain('notePlayRejected(err)');
     expect(chat).toContain('data-testid="speaker-gated"');
   });
+
+  it('a real audible line retires the speaker gate (J-093)', () => {
+    // The ONE audio-start choke point is where the refusal is disproven.
+    const start = voice.indexOf('function markVoiceStarted()');
+    const end = voice.indexOf('export function voiceStartedSince');
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    expect(voice.slice(start, end)).toContain('noteAudioPlayed()');
+    expect(voice).toContain('noteAudioPlayed');
+    // The room mirrors `blocked` only; it never clears the gate on mount and
+    // never claims "speaker on" optimistically.
+    expect(chat).toContain("setSpeakerGated(state.phase === 'blocked')");
+    expect(chat).not.toContain('setSpeakerGated(false)');
+  });
 });
 
 describe('the transcription hop', () => {

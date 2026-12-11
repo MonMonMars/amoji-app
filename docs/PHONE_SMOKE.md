@@ -897,3 +897,55 @@ real audible line now retires the banner by itself.
 - [ ] If it stays: quote the exact banner text you still see. It must **not** say the
       browser is muting her / 「瀏覽器會鎖住佢把聲」 in any language.
 
+---
+
+## J-095 rail 10 is the idle default (`r2026-12-11.415`)
+
+Owner 2026-12-10: *"Please use the idle pose 10 for now. The existing idle pose move too much and very annoying."* The normal idle default is now rail **10** (`IdleRpmFStanding001`, the calm relaxed stand) instead of rail 26, and a **returning** device's stored pin to the old default is moved once so he actually sees the change.
+
+- [ ] Open the room and let her idle for ~30 seconds **without touching anything**. Does she mostly stand calmly — clearly less busy than before?
+- [ ] Does she still breathe / sway a little (not frozen stiff)? `too-static` is a valid answer.
+- [ ] If she still moves too much: say so — the remaining motion would then come from the separate procedural offset layer, not the clip, and that has to be calmed next.
+
+`ROW: idle-10-calm DEVICE: <model>` + one of:
+`calmer` / `same-as-before` / `too-static` / `still-annoying`
+
+---
+
+## J-093 one audio notice, and it clears (`r2026-12-11.413`)
+
+The room could show **several** "voice not on" notices at once — the iPhone speaker
+gate sat outside the one-notice arbitration — and the speaker gate could stay up
+while her voice was actually working, because nothing retired it on a real playback
+start. Both are fixed; this row is the phone verdict.
+
+- [ ] **Enter the room without the sound check** and watch the bottom of the room:
+      how many audio notices are visible at once? Then let her say **one line** through
+      the speaker: does the "voice not on" notice disappear once she actually speaks?
+      It must not come back while she keeps talking.
+
+      `ROW: one-audio-notice DEVICE: <model>` + one of:
+      `one-then-clears` / `still-several` / `stuck` / `none-shown`
+- [ ] If several remain: quote each notice's text (or screenshot the dock). If the
+      "voice not on" one stays after you hear her, note whether tapping it clears it.
+
+
+
+---
+
+## J-094 breast bounce is quick, settles at once, never swings backward (`r2026-12-11.414`)
+
+The poke used to be a **signed** spring: it pushed outward for half of every cycle and
+swung **backward past rest** for the other half, and J-046's bigger peaks and lighter
+damping left a long visible tail. It is now a **forward-only** decaying envelope — it
+can only push outward and return to rest, and it is imperceptible after about 0.8 s
+(normal tap) / 1.2 s (soft breast poke).
+
+- [ ] **Poke her chest once** (single tap, female model). Does it bounce **quickly and
+      settle almost at once** — and does it ever swing **backward** past rest?
+
+      `ROW: chest-bounce-quick DEVICE: <model>` + one of:
+      `faster-no-backward` / `still-slow` / `still-backward` / `too-dead`
+- [ ] If it still swings back: say whether it happens **on the poke** or while she is
+      **just idling / breathing**. The authored bust spring still supplies idle sway;
+      this row only owns the poke.

@@ -106,6 +106,29 @@ export function clearIdlePick(characterId: string): void {
   persist(next);
 }
 
+/**
+ * Drop every pin still holding `clipId` (all companions). Used by the one-time
+ * normal-default move (J-095): a device that pinned the OLD default would
+ * otherwise keep showing it and never pick up the new one. Returns true when
+ * at least one pin was removed.
+ */
+export function clearIdlePinsForClip(clipId: string): boolean {
+  const cur = hydrate();
+  let changed = false;
+  const next: PickMap = {};
+  for (const [characterId, pinned] of Object.entries(cur)) {
+    if (pinned === clipId) changed = true;
+    else next[characterId] = pinned;
+  }
+  if (changed) persist(next);
+  return changed;
+}
+
+/** Read-only view of the stored pin map (test / migration introspection). */
+export function storedIdlePicks(): PickMap {
+  return { ...hydrate() };
+}
+
 export function resetIdlePicks(): void {
   memory = {};
   loaded = true;

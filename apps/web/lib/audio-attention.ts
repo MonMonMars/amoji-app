@@ -26,11 +26,23 @@
  * --------
  * One owner of the single audio-attention slot, with fixed precedence:
  *
- *     mic  >  sound  >  none
+ *     mic  >  speaker  >  sound  >  none
  *
- * The mic notice wins: it is the more specific, actionable problem, and the
- * sound-off state stays reachable from Settings. When the mic notice clears,
- * the sound notice may return — nothing is lost, only de-duplicated.
+ * - `mic` is the most specific, actionable problem: a capture really failed and
+ *   the notice names the path back (Retry / Reload / iPhone Settings).
+ * - `speaker` is a genuine one-tap fix, but it is a hypothesis about playback,
+ *   not a failed action the owner just took — so it yields to `mic`.
+ * - `sound` is the least specific: "we did not confirm sound at the door" is a
+ *   note, not a diagnosis, and Settings still reaches it.
+ *
+ * J-093 (owner: 「few voice not turned on pop up … actually the voice working
+ * fine」) folded the speaker gate into this slot. It used to sit OUTSIDE the
+ * arbitration, so it could be on screen beside the sound banner (two notices)
+ * and, because nothing released it on a real playback start, it could outlive
+ * the very evidence that her voice worked.
+ *
+ * When a higher-ranked notice clears, the lower one may return — nothing is
+ * lost, only de-duplicated.
  *
  * PURE MODULE: a tiny store with no React import, so the precedence is testable
  * directly and both surfaces read one source of truth (M-5: a decision made in
@@ -38,12 +50,12 @@
  */
 
 /** A surface that may want the audio-attention slot. */
-export type AudioAttentionClaim = 'mic' | 'sound';
+export type AudioAttentionClaim = 'mic' | 'speaker' | 'sound';
 
 /** Who owns the slot right now. */
 export type AudioAttentionOwner = AudioAttentionClaim | 'none';
 
-const RANK: Readonly<Record<AudioAttentionClaim, number>> = { sound: 1, mic: 2 };
+const RANK: Readonly<Record<AudioAttentionClaim, number>> = { sound: 1, speaker: 2, mic: 3 };
 
 const claims = new Set<AudioAttentionClaim>();
 const listeners = new Set<() => void>();
@@ -98,11 +110,30 @@ export function releaseAudioAttention(claim: AudioAttentionClaim): void {
 
 /**
  * True when a specific surface must stay hidden because a higher-ranked one
- * owns the slot. The sound notice uses it; the mic notice always shows.
+ * owns the slot. Every claiming surface uses it; no surface may bypass the
+ * store (M-5).
  */
-export function audioAttentionHides(claim: AudioAttentionClaim): boolean {
-  const owner = audioAttentionOwner();
+function hidesAgainst(owner: AudioAttentionOwner, claim: AudioAttentionClaim): boolean {
   return owner !== 'none' && owner !== claim && RANK[owner] > RANK[claim];
+}
+
+export function audioAttentionHides(
+  claim: AudioAttentionClaim,
+  owner: AudioAttentionOwner = cachedOwner,
+): boolean {
+  return hidesAgainst(owner, claim);
+}
+
+/**
+ * The positive form of the rule, and the one the room renders with: may this
+ * claim show right now? `owner` is injectable so precedence is testable for
+ * EVERY pair without mutating the singleton.
+ */
+export function audioAttentionAllows(
+  claim: AudioAttentionClaim,
+  owner: AudioAttentionOwner = cachedOwner,
+): boolean {
+  return !hidesAgainst(owner, claim);
 }
 
 /** Vitest only — module state must not leak between cases. */

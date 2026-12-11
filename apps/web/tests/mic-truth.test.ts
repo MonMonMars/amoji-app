@@ -122,7 +122,10 @@ describe('the chat room renders the classified reason instead of swallowing it',
 
   it('a recognizer end reason becomes a visible, retryable notice', () => {
     expect(chat).toMatch(/onEnd: \(reason\)[\s\S]*?micIssueFromRecognitionError\(reason\)/);
-    expect(chat).toContain('{micIssue && micCopy && (');
+    // J-093: the notice still renders whenever it is classified, now through
+    // the one audio-attention slot (it is the top-ranked claim, so this stays
+    // true whenever the mic notice is wanted).
+    expect(chat).toMatch(/micIssue && micCopy && audioAttentionAllows\('mic', audioAttention\)/);
     expect(chat).toContain('data-testid="mic-issue-retry"');
     // A failed attach is a `failed` state (never live), and a clean end is
     // `off`: the union makes "listening while failed" unrepresentable.
