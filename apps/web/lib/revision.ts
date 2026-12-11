@@ -1874,8 +1874,25 @@
 //   drops ONLY that old default once per device, then writes a marker so a
 //   later deliberate re-pin at 26 is preserved. Happy 7 / under-sea 12 /
 //   relaxed 19 are untouched.
+//
+// r2026-12-11.416 — J-096: THE SUBTITLE LEADS THE VOICE, AND ONE LINE IS SAID
+//   ONCE. He said "The character sometimes will repeat the news or repeat the
+//   talk" and "Sometimes there are no chat history showing while talking or
+//   after talking … the speech should sync with the chat history. Like a
+//   caption of movie." Three causes, all real: (1) gTTS cleared the caption per
+//   sentence, so the room went blank BETWEEN sentences while she kept talking;
+//   (2) nothing painted the first clause until an MP3 returned, so a slow tier
+//   left the room empty for the whole network round-trip; (3) a line that had
+//   already finished could be re-dispatched a beat later (a late retry / a
+//   resume callback / a tap racing the end) and spoken again from the start.
+//   `voice.ts` now owns the caption lifecycle: it dispatches the opening clause
+//   the instant a job begins and clears only when the reply's last sentence
+//   settles; clause identity ignores trailing punctuation/spacing so a chunked
+//   re-dispatch cannot paint the same words twice; and a line that actually
+//   SOUNDED is refused for `REPEAT_GUARD_MS` if the same text returns, while a
+//   line that never started is NOT remembered (the rescue tap keeps working).
 
-export const APP_REVISION = 'r2026-12-11.415';
+export const APP_REVISION = 'r2026-12-11.416';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

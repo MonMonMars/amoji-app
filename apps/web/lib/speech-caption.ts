@@ -65,9 +65,16 @@ export function rollingCaptionFromText(text: string, maxClauses = 1): string {
   return parts.slice(-maxClauses).join(' ');
 }
 
-/** Clause body without trailing closers — matches speech-queue lead dedupe (#399). */
+/**
+ * Clause body without whitespace or trailing closers — the SAME spoken clause
+ * can be dispatched twice with different glyphs (a chunk carries its trailing
+ * `\n`, a roll trims it; a resumed tail starts mid-clause). Two dispatches that
+ * differ only in spacing/punctuation must count as one clause, otherwise the
+ * ladder promotes the old front and paints the same words twice — the owner's
+ * "repeat the talk" seen in the text layer.
+ */
 function captionClauseBody(line: string): string {
-  return line.trim().replace(/[\s。.！!？?]+$/u, '');
+  return line.replace(/\s+/gu, '').replace(/[。.！!？?]+$/u, '');
 }
 
 function captionClausesMatch(a: string, b: string): boolean {
@@ -76,6 +83,23 @@ function captionClausesMatch(a: string, b: string): boolean {
   if (!ta || !tb) return false;
   if (ta === tb) return true;
   return captionClauseBody(ta) === captionClauseBody(tb);
+}
+
+/**
+ * First spoken clause of a line. This is the subtitle she is on the instant a
+ * line starts, before any TTS chunk has arrived — voice.ts dispatches it when
+ * the job begins, so the room never shows an empty history while the first
+ * MP3 is still downloading (owner 2026-12-11: "no chat history showing while
+ * talking … the speech should sync with the chat history").
+ */
+export function openingCaptionClause(text: string): string {
+  const spoken = cleanForSpeech(text);
+  if (!spoken.trim()) return '';
+  for (const raw of splitChunks(spoken)) {
+    const shown = stripVoicedGlyphs(raw).trim();
+    if (shown) return shown;
+  }
+  return '';
 }
 
 /** Drop consecutive identical clauses (TTS lead→remainder can re-dispatch). */
@@ -108,7 +132,9 @@ export function stepCaptionLadder(
   const n = next.trim();
   const c = current.trim();
   if (!n) return { ladder: [], current: '' };
-  if (c && c !== n) {
+  // Same clause re-dispatched (a second caption source, a resume, a chunk that
+  // grew a trailing glyph): refresh the front text, never promote a copy.
+  if (c && !captionClausesMatch(c, n)) {
     // Skip promoting a line that is already the settled tail (re-dispatch).
     const promoted = (ladder.length && captionClausesMatch(ladder[ladder.length - 1]!, c))
       ? ladder
@@ -132,15 +158,32 @@ export function commitCaptionLines(ladder: string[], current: string): string[] 
 }
 
 /**
- * True when sealed caption lines already cover the assistant reply text
- * (whitespace/punct differences ignored). Used to hide the full-phrase
+ * True when `next` is the clause already at the end of `lines` (the same clause
+ * re-dispatched by a second caption source). The room keeps one ordered list of
+ * every clause she has said; a re-dispatch must not add a second copy.
+ */
+export function captionRepeatsTail(lines: string[], next: string): boolean {
+  const n = next.trim();
+  if (!n || !lines.length) return false;
+  return captionClausesMatch(lines[lines.length - 1]!, n);
+}
+
+/**
+ * True when sealed caption lines are the WHOLE assistant reply (spacing,
+ * punctuation and glyph rewriting ignored). Used to hide the full-phrase
  * history replay after realtime captions.
+ *
+ * Deliberately exact about the words: the old "nearly covers" tolerance
+ * (a prefix, a superset, or merely >= 24 chars) let a reply that was cut
+ * mid-read, or a caption list that began with a wait line, REPLACE the stored
+ * message with a fragment — the owner's "no chat history … after talking".
+ * When the captions are not the whole reply, the message keeps its full text.
  */
 export function captionsCoverReply(lines: string[], content: string): boolean {
   if (!lines.length) return false;
-  const norm = (s: string) => s.replace(/\s+/g, '').trim();
+  const norm = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, '');
   const joined = norm(lines.join(''));
   const full = norm(content);
   if (!joined || !full) return false;
-  return joined === full || full.includes(joined) || joined.includes(full);
+  return joined === full;
 }

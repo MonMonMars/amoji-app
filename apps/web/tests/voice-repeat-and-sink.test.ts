@@ -180,8 +180,10 @@ describe('(a) one turn is one utterance — no replay, no second full answer', (
     expect(block).toMatch(/leadLive && alreadySpoken && !leadMatched/);
     expect(block).toMatch(/stopSpeaking\(\)/);
     expect(block).toMatch(/speechTailAfterLead\(reply, alreadySpoken\.text\)/);
-    // speak() itself must refuse a duplicate of an in-flight line.
-    expect(voiceSrc).toMatch(/if \(speechStillQueued\(cleaned\)\) \{/);
+    // speak() itself must refuse a duplicate of an in-flight line — and a copy
+    // of the line that just finished sounding (owner 2026-12-11: "the character
+    // sometimes will repeat the news or repeat the talk").
+    expect(voiceSrc).toMatch(/if \(speechStillQueued\(cleaned\) \|\| lineJustFinished\(cleaned, characterId, lang\)\) \{/);
   });
 });
 
