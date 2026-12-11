@@ -882,6 +882,21 @@ agent has a phone, so nothing here is device-verified.
 
 ---
 
+## J-097 illustrated cards for 47-87 (`r2026-12-11.417`)
+
+Owner 2026-12-11: *"Install the illustrated Amoji select cards for characters 47 through 87."* 41 portraits are now in `apps/web/public/thumbs/bighead/`. Cards 1–46 were not touched. Three cards (59, 62, 87) were redone and the new art is what shipped.
+
+- [ ] Open the character select board on the phone. Do characters **47–87 show illustrated portraits** — not the old placeholder/release stills?
+- [ ] Scroll the whole grid: do all 41 new cards appear, with **no blank, broken, or duplicated** tile anywhere in 47–87?
+- [ ] Check **1–46 are unchanged** — the old cards must still look exactly as before.
+- [ ] Tap into a few of the new ones (especially **59, 62, 87**): does the bighead in the room match the illustrated card, and is it the **new** art rather than the previous version?
+- [ ] Hard-refresh once if the old stills persist — a stale service-worker cache shows the previous bundle.
+
+`ROW: cards-47-87 DEVICE: <model>` + one of:
+`all-41-illustrated` / `some-blank` / `old-art` / `changed-1-46`
+
+---
+
 ## J-096 subtitles lead the voice, and nothing is said twice (`r2026-12-11.416`)
 
 Owner 2026-12-11: *"The character sometimes will repeat the news or repeat the talk."* and *"Sometimes there are no chat history showing while talking or after talking … the speech should sync with the chat history. Like a caption of movie."*

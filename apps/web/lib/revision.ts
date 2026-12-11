@@ -1891,8 +1891,21 @@
 //   re-dispatch cannot paint the same words twice; and a line that actually
 //   SOUNDED is refused for `REPEAT_GUARD_MS` if the same text returns, while a
 //   line that never started is NOT remembered (the rescue tap keeps working).
+//
+// r2026-12-11.417 — J-097: CARDS 47-87 ARE THE ILLUSTRATED ART. The owner packed
+//   41 app-ready 382x512 RGBA portraits ("Install the illustrated Amoji select
+//   cards for characters 47 through 87") and they are now in
+//   `public/thumbs/bighead/`, each named for its id, byte-identical to the pack.
+//   Cards 59, 62 and 87 were REDONE and the pack versions are authoritative —
+//   proven by hash, not assumed, and their newer mtimes distinguish them from the
+//   38 that carry the previous day's stamp. `lib/bighead.ts` `BIGHEAD_IDS` grew
+//   43 -> 84 because `bigheadPath()` returns undefined for an unlisted id: without
+//   it the 41 files would have shipped invisible, and `selection-layout.test.ts`
+//   asserts the on-disk count equals the allowlist length. `castNo.ts` and the
+//   `characters-want.ts` select list already covered 47-87, so neither was
+//   touched and no cast number was renumbered. Cards 1-46 are unchanged.
 
-export const APP_REVISION = 'r2026-12-11.416';
+export const APP_REVISION = 'r2026-12-11.417';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
