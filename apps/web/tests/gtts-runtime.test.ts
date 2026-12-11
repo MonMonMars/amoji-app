@@ -84,7 +84,12 @@ interface Stub {
   pause(): void;
 }
 
-function boot() {
+/**
+ * Boot the compiled gtts module in a vm with a stub <audio>. `strip` replaces
+ * `stripVoicedGlyphs`; the default is identity, but a caller can supply the
+ * real "drop glyphs/emoji" behaviour to prove text-offset reporting.
+ */
+function boot(opts: { strip?: (s: string) => string } = {}) {
   const created: Stub[] = [];
   class A implements Stub {
     src: string;
@@ -132,7 +137,7 @@ function boot() {
         };
       }
       if (id.includes('playback-volume')) return { applyPlaybackVolume: () => {} };
-      if (id.includes('speak-text')) return { stripVoicedGlyphs: (s: string) => s };
+      if (id.includes('speak-text')) return { stripVoicedGlyphs: opts.strip ?? ((s: string) => s) };
       if (id.includes('speech')) return { followAudioElement: () => {} };
       return {};
     },
@@ -266,6 +271,33 @@ describe.skipIf(!esbuildAvailable)('speakGtts real behaviour (esbuild + vm)', ()
     expect(created.length).toBeGreaterThan(1);
     for (const a of created) {
       expect(textOf(a).length).toBeLessThanOrEqual(120);
+    }
+  });
+
+  it('reports progress in the CALLER text coordinates, so a resume never repeats a word', async () => {
+    // Owner 2026-12-11: "the character sometimes will repeat the news or repeat
+    // the talk." A mid-line tier failure resumes from `text.slice(0, spoken)`.
+    // Reporting the SPOKEN (glyph-stripped) length put that cut inside the chunk
+    // that had already played, so the fallback re-said the tail of the previous
+    // clause as a fragment. Progress must be an offset in the ORIGINAL text.
+    const strip = (s: string) => s.replace(/[😀✨]/gu, '');
+    const { api, created } = boot({ strip });
+    const text = 'First 😀 part. Second ✨ part. Third part.';
+    const progress: number[] = [];
+    await playThrough(
+      created,
+      api.speakGtts(text, { lang: 'en', onProgress: (n: number) => progress.push(n) }),
+    );
+    expect(created.length).toBeGreaterThan(1);
+    expect(progress.length).toBe(created.length);
+    for (let i = 0; i < created.length - 1; i += 1) {
+      // Everything already spoken is exactly what the caller has heard, in the
+      // caller's own string: the remainder starts at the NEXT clause, never
+      // inside the one that just ended.
+      const rest = text.slice(progress[i]!).trimStart();
+      const next = textOf(created[i + 1]!).trimStart();
+      expect(rest.startsWith(next.slice(0, 6))).toBe(true);
+      expect(rest).not.toContain('😀');
     }
   });
 });

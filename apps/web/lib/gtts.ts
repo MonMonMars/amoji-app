@@ -34,7 +34,7 @@ import { acquireTtsAudioElement, notePlayRejected } from './audio-unlock';
 import type { Lang } from './prefs';
 import { stripVoicedGlyphs } from './speak-text';
 import { followAudioElement } from './speech';
-import { dispatchSpeechCaption, clearSpeechCaption } from './speech-caption';
+import { dispatchSpeechCaption } from './speech-caption';
 
 /**
  * Amoji lang → default Google TTS locale. This is only the DEFAULT: the
@@ -211,7 +211,12 @@ export function resumeGttsForTabShow(): void {
 export function stopGtts(): void {
   generation++;
   pausedByHide = false;
-  clearSpeechCaption();
+  // The caption is NOT cleared here. It used to be, which meant every new
+  // sentence job wiped the subtitle of the sentence that had just been read —
+  // the room went blank between sentences while she kept talking (owner
+  // 2026-12-11). voice.ts owns the caption lifecycle now: it dispatches the
+  // opening clause when a job begins and clears only when the last sentence of
+  // a reply settles (see performSpeak's `clearCaptionOnSettle`).
   if (gapTimer) { clearTimeout(gapTimer); gapTimer = null; }
   const reject = pendingReject;
   pendingReject = null;
@@ -235,7 +240,6 @@ export function stopGtts(): void {
 function beginGttsGestureLine(): number {
   generation++;
   pausedByHide = false;
-  clearSpeechCaption();
   if (gapTimer) { clearTimeout(gapTimer); gapTimer = null; }
   const reject = pendingReject;
   pendingReject = null;
@@ -330,15 +334,31 @@ export function speakGtts(text: string, opts: GttsOpts): Promise<void> {
   // Lead (poke laugh / ouch) is its own chunk. It is not glued on with a
   // comma, and every chunk sets playbackRate itself so the laugh cannot
   // leave the following line fast or pitched.
-  const pieces: { text: string; pauseAfter: number }[] = [];
+  // Per piece: `rawEnd` is the index in the ORIGINAL `text` where this piece
+  // ends. Progress must be reported in that coordinate space — counting either
+  // the spoken (glyph-stripped) length or a running total of chunk lengths made
+  // `text.slice(0, spokenChars)` land inside the clause that had already
+  // played (`splitClauses` trims whitespace, so chunks do not concatenate back
+  // into `text`). A mid-line tier failure then re-said the tail of the previous
+  // clause as a fragment — the owner's "repeat the talk". The lead chunk
+  // carries no text of the line, so its position stays 0.
+  const pieces: { text: string; pauseAfter: number; rawEnd: number }[] = [];
   if (opts.lead) {
     const lead = stripVoicedGlyphs(opts.lead);
-    if (lead) pieces.push({ text: lead, pauseAfter: 140 });
+    if (lead) pieces.push({ text: lead, pauseAfter: 140, rawEnd: 0 });
   }
+  let cursor = 0;
   for (const chunk of splitChunks(text)) {
+    // Locate this clause in the caller's own string (chunks are produced in
+    // order and are trimmed, so search forward from the last position).
+    const core = chunk.trim();
+    const found = core ? text.indexOf(core, cursor) : -1;
+    const start = found >= 0 ? found : cursor;
+    const end = Math.min(text.length, start + core.length);
+    cursor = Math.max(cursor, end);
     const spoken = stripVoicedGlyphs(chunk);
     if (!spoken) continue;
-    pieces.push({ text: spoken, pauseAfter: pauseAfterClause(chunk) });
+    pieces.push({ text: spoken, pauseAfter: pauseAfterClause(chunk), rawEnd: end });
   }
   return new Promise<void>((resolve, reject) => {
     if (pieces.length === 0) { resolve(); return; }
@@ -358,7 +378,9 @@ export function speakGtts(text: string, opts: GttsOpts): Promise<void> {
     }
     function doneLine() {
       clearPending();
-      clearSpeechCaption();
+      // Do not clear the caption here: voice.ts clears at the end of the
+      // reply (not between its sentences) so the subtitle never blinks out
+      // while she is still talking.
       resolve();
     }
     pendingReject = failLine;
@@ -406,7 +428,8 @@ export function speakGtts(text: string, opts: GttsOpts): Promise<void> {
       audio.onended = () => {
         settle(() => {
           if (currentAudio === audio) currentAudio = null;
-          spokenChars += piece.text.length;
+          // Report progress in the caller's own text coordinates (see `rawEnd`).
+          spokenChars = piece.rawEnd;
           try { opts.onProgress?.(spokenChars); } catch { /* ignore */ }
           const more = i < pieces.length;
           if (more && piece.pauseAfter > 0 && gen === generation) {

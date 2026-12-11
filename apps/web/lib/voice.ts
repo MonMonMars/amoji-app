@@ -167,7 +167,7 @@ import { dominant, pickInterjection } from './fillers';
 import { emotionIntensityScale, emotionProsody } from './emotion-prosody';
 import { SONG_MELODY } from './songs';
 import { endLipSync, finishLipSync, holdLipSync, isSpeaking, noteSpeechStarted, notifySpeaking } from './speech';
-import { clearSpeechCaption, dispatchSpeechCaption, rollCaptionsForLine } from './speech-caption';
+import { clearSpeechCaption, dispatchSpeechCaption, openingCaptionClause, rollCaptionsForLine } from './speech-caption';
 import { duckLibraryBed, endPerformanceMusic, isLibraryClipAudible } from './music';
 import { clearMove, clearPerfMotionProfile, setThinkingPose } from './companion';
 import { companionPlaybackSession, duckExternalAudioForCompanion } from './voice-chat-focus';
@@ -1594,6 +1594,69 @@ export function speechStillQueued(text: string): boolean {
 }
 
 /**
+ * Guard against saying one sentence twice in a row.
+ *
+ * `speechStillQueued` only covers a line that is STILL active or queued. The
+ * owner's "repeats the talk" also has a post-finish shape: a late retry / a
+ * resume callback / a tap racing the end of the line re-dispatches the line a
+ * beat AFTER the queue released it, so nothing is left to dedupe against and it
+ * is spoken again from the beginning. Any line that actually SOUNDED is
+ * remembered for a short window and refused if the SAME JOB comes back inside
+ * it. A line that never started (silent release) is NOT remembered, so the
+ * rescue tap keeps working; a genuinely new turn (or a deliberate re-say after
+ * a can't-hear reply) happens well outside the window.
+ *
+ * The identity is the JOB, not the bare text: a re-dispatch carries the same
+ * `characterId` and `lang`, while a new turn that happens to use the same words
+ * is a different job. Keying on text alone refused a legitimate turn — a second
+ * line tested `en` immediately after the same words were said in `yue`, and the
+ * guard swallowed it (`thinking-filler-voice.test.ts`). Text-only was a bug, not
+ * a simplification.
+ */
+export const REPEAT_GUARD_MS = 1200;
+let lastFinishedLine = '';
+let lastFinishedWho = '';
+let lastFinishedAt = 0;
+
+/** `characterId` + `lang` of one job — the part a re-dispatch preserves. */
+function finishedWho(characterId: string, lang: string): string {
+  return `${characterId}\u0000${lang}`;
+}
+
+/** Record a line that finished audibly (called from performSpeak's settle). */
+function noteLineFinished(text: string, characterId: string, lang: string): void {
+  const t = text.trim();
+  if (!t) return;
+  lastFinishedLine = t;
+  lastFinishedWho = finishedWho(characterId, lang);
+  lastFinishedAt = Date.now();
+}
+
+/**
+ * True when THIS job just finished sounding (a re-dispatch race). Same text in
+ * a different language/character is a different job and is not refused.
+ */
+export function lineJustFinished(
+  text: string,
+  characterId: string,
+  lang: string,
+  now = Date.now(),
+): boolean {
+  const t = text.trim();
+  if (!t || !lastFinishedLine) return false;
+  if (t !== lastFinishedLine) return false;
+  if (finishedWho(characterId, lang) !== lastFinishedWho) return false;
+  return now - lastFinishedAt < REPEAT_GUARD_MS;
+}
+
+/** Test helper — forget the last finished line. */
+export function resetFinishedLineForTests(): void {
+  lastFinishedLine = '';
+  lastFinishedWho = '';
+  lastFinishedAt = 0;
+}
+
+/**
  * How long a line may own the serial speaker without any audio starting.
  * gTTS stalls at 10s per chunk, Edge at 3.5s, browser synth at an 8s safety —
  * so 12s with no start callback proves the line is silent, not slow.
@@ -1619,6 +1682,19 @@ function drainSpeech(): void {
   const token = ++lineToken;
   const startSeqAtBegin = voiceStartSeq;
   activeLineStartSeq = startSeqAtBegin;
+  /**
+   * MOVIE SUBTITLES, ONE OWNER (owner 2026-12-11: "I believe the speech should
+   * sync with the chat history. Like a caption of movie."). The line's opening
+   * clause is painted the instant the job begins, BEFORE any tier has fetched
+   * its first MP3 — so the room is never blank while her voice is starting
+   * (gTTS needs a network round-trip per clause). Tiers that dispatch a real
+   * clause when their audio starts re-sync the same clause, which the ladder
+   * treats as a no-op. A waiting/filler line is short and is announced the same
+   * way (she really is saying it).
+   */
+  if (job.kind === 'speak') {
+    try { dispatchSpeechCaption(openingCaptionClause(job.text)); } catch { /* ignore */ }
+  }
   let released = false;
   let silentTimer: ReturnType<typeof setTimeout> | null = null;
   /**
@@ -2230,7 +2306,7 @@ export function speak(
   // and the answer played twice. A line that is already going to be spoken is
   // never enqueued a second time — the watchdog still cuts a dead line and
   // releases the queue, so a genuinely silent line keeps its rescue tap.
-  if (speechStillQueued(cleaned)) {
+  if (speechStillQueued(cleaned) || lineJustFinished(cleaned, characterId, lang)) {
     reportVoiceStatus('attempt', true, 'line already queued — not repeating it');
     return;
   }
@@ -2307,9 +2383,16 @@ function performSpeak(
 ): Promise<void> {
   return new Promise((resolve) => {
   let settled = false;
+  /** A tier's audio-START callback fired: this line was really heard. */
+  let heard = false;
+  /** Audio-start counter at the moment this line began (any tier counts). */
+  const startSeq = voiceStartSeq;
   const settle = () => {
     if (settled) return;
     settled = true;
+    // Only a line that actually sounded counts as "the line just finished";
+    // a dead/silent line must stay re-speakable by the rescue tap.
+    if (heard || voiceStartSeq !== startSeq) noteLineFinished(text, characterId, lang);
     if (!filler && clearCaptionOnSettle) clearSpeechCaption();
     // t786: failed/silent speak must not hold poke/laugh 12s. A waiting line
     // is the exception — it was cut for the answer, not failed.
@@ -2460,7 +2543,7 @@ function performSpeak(
   }
   const speechEpoch = lineQueue.epochNow();
   const speechAlive = () => lineQueue.epochNow() === speechEpoch;
-  const onHeard = () => { noteSpeechStarted(tic ? `${tic.text} ${text}` : text); };
+  const onHeard = () => { heard = true; noteSpeechStarted(tic ? `${tic.text} ${text}` : text); };
 
   const beginTts = () => {
   if (!speechAlive()) { settle(); return; }

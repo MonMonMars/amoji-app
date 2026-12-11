@@ -36,8 +36,16 @@ describe('voice does not switch speaker mid-line or between characters', () => {
 
   it('gtts reports progress so a fallback knows how far it got', () => {
     expect(gtts).toContain('onProgress?: (spokenChars: number) => void');
-    expect(gtts).toMatch(/spokenChars \+= piece\.text\.length/);
+    // J-096: progress is reported in the CALLER's original-text coordinates via
+    // `piece.rawEnd`, because `voice.ts` computes the remainder with
+    // `text.slice(0, spokenChars)`. Counting the spoken (glyph-stripped) length,
+    // or a running total of chunk lengths, did not land inside `text` —
+    // `splitClauses` trims whitespace so chunks do not concatenate back — and
+    // the fallback then re-said the tail that had already played.
+    expect(gtts).toMatch(/spokenChars = piece\.rawEnd/);
     expect(gtts).toContain('opts.onProgress?.(spokenChars)');
+    // The old accumulation must not come back: it is the bug above.
+    expect(gtts).not.toMatch(/spokenChars \+= piece\.text\.length/);
   });
 
   it('gTTS plays the original audio; speaker identity is the `tl` only', () => {

@@ -882,6 +882,22 @@ agent has a phone, so nothing here is device-verified.
 
 ---
 
+## J-096 subtitles lead the voice, and nothing is said twice (`r2026-12-11.416`)
+
+Owner 2026-12-11: *"The character sometimes will repeat the news or repeat the talk."* and *"Sometimes there are no chat history showing while talking or after talking … the speech should sync with the chat history. Like a caption of movie."*
+
+Now the clause she is on is painted **before** the audio arrives, the subtitle is not wiped between sentences, and a line that already sounded cannot be re-woken a beat later.
+
+- [ ] Ask for a **long** answer (news or a story) and watch while she talks. Is the text on screen **while** she is speaking, line by line, like movie subtitles — not blank, and not arriving all at once at the end?
+- [ ] Does the text stay up between her sentences (no blink/blank gap), and does the **full** reply appear in the chat history after she finishes — beginning included, not just the last part?
+- [ ] Listen for a **repeat**: is any sentence spoken twice from the start, especially right after a poke / a mic turn / a tap near the end of a line?
+- [ ] Tap somewhere during her speech (the gesture-replay rescue): if the line had really gone silent it must still replay; if it was audible it must **not** play a second copy.
+
+`ROW: caption-sync-repeat DEVICE: <model>` + one of:
+`subtitles-in-sync` / `text-missing` / `text-late` / `repeats`
+
+---
+
 ## J-092 sound notice tells the truth (`r2026-12-10.412`)
 
 The in-room 「sound not confirmed」 banner used to claim the browser was muting her

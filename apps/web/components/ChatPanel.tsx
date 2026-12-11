@@ -395,9 +395,12 @@ import { adaptiveBlock, pickSceneLine } from '../lib/adaptive';
 import { claimFactLineOnce, factTurnQuietActive } from '../lib/fact-turn-quiet';
 import {
   SPEECH_CAPTION_EVENT,
+  captionRepeatsTail,
   captionsCoverReply,
+  clearSpeechCaption,
   commitCaptionLines,
   dedupeConsecutiveCaptions,
+  openingCaptionClause,
   rollingCaptionFromText,
   stepCaptionLadder,
 } from '../lib/speech-caption';
@@ -785,6 +788,24 @@ export default function ChatPanel({
    * clear locked a partial line and hid the rest of the reply (#393 gap).
    */
   const captionSealAccRef = useRef<string[]>([]);
+  /**
+   * Every clause she has actually said in this reply, in order. The display
+   * ladder is capped so the phone never shows a paragraph of history, but the
+   * SEAL needs the complete list: with only the ladder's last few lines the
+   * sealed body could never cover a long news/story reply, and a shorter one
+   * used to replace the message with a fragment (owner 2026-12-11: "no chat
+   * history showing … after talking").
+   */
+  const captionHistoryRef = useRef<string[]>([]);
+  /**
+   * Text the speech queue is currently responsible for. voice.ts paints the
+   * opening clause by event, but if a turn queues behind another line (or a
+   * tier starts late) the front row would be empty while the history bubble is
+   * hidden — so the first clause is also rendered from this source until a
+   * real caption arrives.
+   */
+  const [speechSource, setSpeechSource] = useState('');
+  const speechSourceRef = useRef('');
   /** Streamed reply draft — not painted full-width in history while speaking. */
   const [streamDraft, setStreamDraft] = useState('');
   const [pinnedBottom, setPinnedBottom] = useState(true);
@@ -920,14 +941,12 @@ export default function ChatPanel({
           if (row.role !== 'assistant' || !row.content.trim() || row.content.trim() === '…') {
             continue;
           }
-          // Prefer spoken clauses whenever they cover (or nearly cover)
-          // the reply — otherwise keep the full blob for truncated TTS.
-          if (
-            !captionsCoverReply(final, row.content)
-            && final.join('').length < Math.min(24, row.content.trim().length / 2)
-          ) {
-            return h;
-          }
+          // The sealed clauses BECOME the message, so they must be the whole
+          // reply. Anything less (a read cut short by a mic turn, a caption
+          // list that opened with a wait line) keeps the full text — replacing
+          // it used to leave the room showing only the fragment she got to,
+          // which reads as "the chat history is missing".
+          if (!captionsCoverReply(final, row.content)) return h;
           // Replace any partial seal from an earlier job in this turn
           // (streamed lead finished before the remainder).
           const next = h.slice();
@@ -944,9 +963,13 @@ export default function ChatPanel({
         // history only when the speech queue is idle so lead+remainder become
         // one sealed body (no partial lock / duplicate full-phase replay).
         if (!line.trim()) {
-          const sealed = commitCaptionLines(captionLadderRef.current, prev);
+          const sealed = commitCaptionLines(captionHistoryRef.current, prev);
+          captionHistoryRef.current = [];
           captionLadderRef.current = [];
           setCaptionLadder([]);
+          // The line is over: no fallback text may repaint it.
+          speechSourceRef.current = '';
+          setSpeechSource('');
           if (sealed.length) {
             captionSealAccRef.current = dedupeConsecutiveCaptions([
               ...captionSealAccRef.current,
@@ -965,11 +988,30 @@ export default function ChatPanel({
         const stepped = stepCaptionLadder(captionLadderRef.current, prev, line);
         captionLadderRef.current = stepped.ladder;
         setCaptionLadder(stepped.ladder);
+        // Keep the FULL clause list for the seal; the display ladder drops the
+        // oldest lines so the phone never paints a paragraph of history.
+        if (stepped.current.trim() && !captionRepeatsTail(captionHistoryRef.current, stepped.current)) {
+          captionHistoryRef.current = [...captionHistoryRef.current, stepped.current];
+        }
         return stepped.current;
       });
     };
     window.addEventListener(SPEECH_CAPTION_EVENT, onCap);
-    return () => window.removeEventListener(SPEECH_CAPTION_EVENT, onCap);
+    /**
+     * Safety net: a caption must never outlive its voice. When nothing is
+     * queued and no tier is audible, any clause still on screen is sealed into
+     * history (an interrupted job's settle may never fire, and a caption that
+     * hangs there forever reads as "the history is wrong").
+     */
+    const idleSeal = setInterval(() => {
+      if (!speechCaptionRef.current.trim()) return;
+      if (isSpeaking() || speechPending()) return;
+      clearSpeechCaption();
+    }, 600);
+    return () => {
+      clearInterval(idleSeal);
+      window.removeEventListener(SPEECH_CAPTION_EVENT, onCap);
+    };
   }, []);
   // r126 — warm the free lane while she's still saying hello: DNS+TLS and a
   // live connection are ready before the first real message is typed/spoken
@@ -1215,6 +1257,11 @@ export default function ChatPanel({
     // whether it is still being spoken.
     newsReadLineRef.current = isNewsReadLine(gated, liveFacts) ? gated : '';
     speak(gated, characterId, lang, voiced, lead, 1, opts?.rateBias ?? 0);
+    // Subtitles: if her first clause has not been dispatched yet (the line is
+    // queued behind another, or a tier is slow to start) the room paints this
+    // text instead of an empty history.
+    speechSourceRef.current = gated;
+    setSpeechSource(gated);
     // Her own voice restarts the unprompted-talk clock. An idle line also
     // widens the next gap (backoff); a reply to the user never does.
     idleCadenceRef.current = noteIdleSpoken(
@@ -2469,6 +2516,12 @@ export default function ChatPanel({
       const replace = transientRef.current;
       transientRef.current = false;
       setStreamDraft('');
+      if (content.trim()) {
+        // The speech queue is responsible for this text now: the opening
+        // clause is painted from here until a tier's caption takes over.
+        speechSourceRef.current = content;
+        setSpeechSource(content);
+      }
       // History shows talking only — no per-turn "memories used" strip.
       setHistory((h) => {
         const tail = h[h.length - 1];
@@ -3797,6 +3850,30 @@ export default function ChatPanel({
   // stays mounted so the quit teardown effect above still runs.
   if (starSceneActive) return null;
 
+  /**
+   * MOVIE SUBTITLES, ONE SOURCE, ONE TEXT (owner 2026-12-11: "the speech should
+   * sync with the chat history. Like a caption of movie"). Whatever is painted
+   * under the history is the clause she is on RIGHT NOW:
+   *   · the clause a tier dispatched when its audio started (per gTTS chunk,
+   *     per synth clause, or the neural clause clock);
+   *   · before the first clause lands (a chunk still downloading, a queued job,
+   *     a slow tier) the opening clause of the line she is speaking;
+   *   · a live stream draft only while she is actually talking.
+   * The bubble body is hidden only when there IS this text to stand in for it —
+   * an empty history with her voice running was the owner's whole report.
+   */
+  const liveSubtitle = (() => {
+    const cap = speechCaption.trim();
+    if (cap) return cap;
+    const live = speakingNow || speechPending();
+    if (!live && !(busy && streamDraft.trim())) return '';
+    const src = speechSource.trim();
+    if (src) return openingCaptionClause(src);
+    if (streamDraft.trim()) return rollingCaptionFromText(streamDraft, 1);
+    return '';
+  })();
+  const liveSubtitleText = liveSubtitle.trim();
+
   return (
     <div
       ref={dockRef}
@@ -3845,19 +3922,18 @@ export default function ChatPanel({
             m.role === 'assistant' &&
             i === history.length - 1 &&
             pinnedBottom;
-          const captionActive =
-            speechCaption.trim().length > 0
-            || captionLadder.length > 0
-            || (busy && streamDraft.trim().length > 0 && speakingNow);
-          // Keep the bubble body hidden across lead→remainder queue gaps so
-          // the full reply cannot flash beside captions mid-turn.
+          // Hide the bubble body ONLY while a live subtitle is painted in its
+          // place (the full reply and the subtitle must not say the same thing
+          // twice on one screen). No subtitle text = the message stays visible:
+          // an empty room with her voice running is the owner's report.
           const streamingTail =
             tailAssistant &&
+            m.content.trim() !== '' &&
+            liveSubtitleText.length > 0 &&
             (speakingNow
               || speechPending()
-              || (busy && streamDraft.trim().length > 0)
-              || captionActive) &&
-            m.content.trim() !== '';
+              || captionLadder.length > 0
+              || (busy && streamDraft.trim().length > 0));
           // Caption ladder owns the spoken lines while TTS runs — keep the
           // history bubble body empty so it cannot overlap the subtitle.
           return (
@@ -3879,23 +3955,18 @@ export default function ChatPanel({
             <p className="text-white/70">{line}</p>
           </div>
         ))}
-        {(() => {
-          const front = speechCaption.trim()
-            || (speakingNow && streamDraft.trim() ? rollingCaptionFromText(streamDraft, 1) : '');
-          if (!front) return null;
-          return (
-            <div className="text-left" data-testid="speech-caption-front">
-              <p
-                className="text-white/95 italic"
-                data-testid="speech-caption"
-                aria-live="polite"
-                aria-atomic
-              >
-                {front}
-              </p>
-            </div>
-          );
-        })()}
+        {liveSubtitleText ? (
+          <div className="text-left" data-testid="speech-caption-front">
+            <p
+              className="text-white/95 italic"
+              data-testid="speech-caption"
+              aria-live="polite"
+              aria-atomic
+            >
+              {liveSubtitleText}
+            </p>
+          </div>
+        ) : null}
         {/* r81 — the words you're speaking RIGHT NOW: italic + slightly dimmed
             in your accent colour, replaced by the committed message the
             instant the ~1s silence endpoint sends it, exactly like ChatGPT. */}
