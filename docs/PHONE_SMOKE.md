@@ -899,6 +899,19 @@ real audible line now retires the banner by itself.
 
 ---
 
+## J-095 rail 10 is the idle default (`r2026-12-11.415`)
+
+Owner 2026-12-10: *"Please use the idle pose 10 for now. The existing idle pose move too much and very annoying."* The normal idle default is now rail **10** (`IdleRpmFStanding001`, the calm relaxed stand) instead of rail 26, and a **returning** device's stored pin to the old default is moved once so he actually sees the change.
+
+- [ ] Open the room and let her idle for ~30 seconds **without touching anything**. Does she mostly stand calmly — clearly less busy than before?
+- [ ] Does she still breathe / sway a little (not frozen stiff)? `too-static` is a valid answer.
+- [ ] If she still moves too much: say so — the remaining motion would then come from the separate procedural offset layer, not the clip, and that has to be calmed next.
+
+`ROW: idle-10-calm DEVICE: <model>` + one of:
+`calmer` / `same-as-before` / `too-static` / `still-annoying`
+
+---
+
 ## J-093 one audio notice, and it clears (`r2026-12-11.413`)
 
 The room could show **several** "voice not on" notices at once — the iPhone speaker

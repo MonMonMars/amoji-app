@@ -8,6 +8,7 @@ import ChatPanel from '../../components/ChatPanel';
 import { resolveChatAutoIdle } from '../../lib/chat-auto-idle';
 import { FAREWELL_WAVE_CLIP_ID } from '../../lib/idle-farewell';
 import { clearIdlePick, idlePickFor, saveIdlePick } from '../../lib/idle-pick';
+import { applyIdleNormalDefaultMove } from '../../lib/idle-normal-default';
 import { idlePickerRowFor } from '../../lib/idle-chat-picker';
 import { idleRailPoseFor } from '../../lib/idle-rail-poses';
 import ChatIdlePokeRails from '../../components/ChatIdlePokeRails';
@@ -163,6 +164,10 @@ function ChatRoom() {
     warmPokeRailSfx(rosterGender(character.id));
   }, [bootReady, character.id]);
   useEffect(() => {
+    // J-095 (2026-12-10): the owner moved the normal idle to rail 10. A device
+    // that still holds the OLD default (rail 26) as a pin or preview would keep
+    // showing it and never pick up the change. Drop only that old default, once.
+    applyIdleNormalDefaultMove();
     // A saved pin (idle picker) survives reload and wins over the greet pick;
     // otherwise fall back to the normal content-driven opening idle.
     //

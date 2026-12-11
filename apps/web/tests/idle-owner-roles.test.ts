@@ -33,7 +33,7 @@ import {
   NORMAL_IDLE_RANKED_RAIL_NUMBERS,
   OWNER_HAPPY_IDLE_RAIL_NUMBER,
   OWNER_IDLE_RAIL_CLIP_IDS,
-  OWNER_NORMAL_IDLE_SECOND_RAIL_NUMBER,
+  OWNER_NORMAL_IDLE_DEFAULT_RAIL_NUMBER,
   OWNER_NORMAL_IDLE_THIRD_RAIL_NUMBER,
   OWNER_RELAXED_IDLE_RAIL_NUMBER,
   OWNER_UNDERSEA_IDLE_RAIL_NUMBER,
@@ -50,7 +50,7 @@ import { BACKGROUNDS, DEFAULT_PREFS } from '../lib/prefs';
 describe('number → role table (left rail numbers)', () => {
   it('keeps the exact five numbers the owner named', () => {
     expect(OWNER_HAPPY_IDLE_RAIL_NUMBER).toBe(7);
-    expect(OWNER_NORMAL_IDLE_SECOND_RAIL_NUMBER).toBe(10);
+    expect(OWNER_NORMAL_IDLE_DEFAULT_RAIL_NUMBER).toBe(10);
     expect(OWNER_UNDERSEA_IDLE_RAIL_NUMBER).toBe(12);
     expect(OWNER_NORMAL_IDLE_THIRD_RAIL_NUMBER).toBe(17);
     expect(OWNER_RELAXED_IDLE_RAIL_NUMBER).toBe(19);
@@ -70,10 +70,10 @@ describe('number → role table (left rail numbers)', () => {
     expect(RELAXED_IDLE_CLIP_ID).toBe('Bow');
   });
 
-  it('exposes one role table with 7 happy, 10 second, 17 third, 19 relaxed, 12 under-sea only', () => {
+  it('exposes one role table with 7 happy, 10 normal-default, 17 third, 19 relaxed, 12 under-sea only', () => {
     const byNum = new Map(OWNER_IDLE_ROLE_TABLE.map((r) => [r.number, r]));
     expect(byNum.get(7)?.role).toBe('happy');
-    expect(byNum.get(10)?.role).toBe('normal-second');
+    expect(byNum.get(10)?.role).toBe('normal-default');
     expect(byNum.get(17)?.role).toBe('normal-third');
     expect(byNum.get(19)?.role).toBe('relaxed');
     expect(byNum.get(12)?.role).toBe('under-sea-only');
@@ -96,16 +96,16 @@ describe('number → role table (left rail numbers)', () => {
 });
 
 describe('ranked normal idle', () => {
-  it("is first = today's default, second = rail 10, third = rail 17, and no fourth", () => {
-    expect(NORMAL_IDLE_RANKED_RAIL_NUMBERS).toEqual([26, 10, 17]);
+  it('is first = owner rail 10 (J-095), second = previous default 26, third = rail 17, and no fourth', () => {
+    expect(NORMAL_IDLE_RANKED_RAIL_NUMBERS).toEqual([10, 26, 17]);
     expect(NORMAL_IDLE_RANKED_CLIP_IDS).toHaveLength(3);
-    expect(NORMAL_IDLE_RANKED_CLIP_IDS[0]).toBe('IdleQuaterniusHuman');
-    expect(NORMAL_IDLE_RANKED_CLIP_IDS[1]).toBe('IdleRpmFStanding001');
+    expect(NORMAL_IDLE_RANKED_CLIP_IDS[0]).toBe('IdleRpmFStanding001');
+    expect(NORMAL_IDLE_RANKED_CLIP_IDS[1]).toBe('IdleQuaterniusHuman');
     expect(NORMAL_IDLE_RANKED_CLIP_IDS[2]).toBe('StompAngry');
   });
 
   it('picks the first playable entry, so ONE changed entry changes the pick', () => {
-    expect(pickRankedNormalIdle()).toBe('IdleQuaterniusHuman');
+    expect(pickRankedNormalIdle()).toBe('IdleRpmFStanding001');
     // One edit to the list — no other code touched — moves the selection.
     expect(pickRankedNormalIdle(['StompAngry'])).toBe('StompAngry');
     // An unplayable / unknown first entry falls through to the next rank.
@@ -114,9 +114,20 @@ describe('ranked normal idle', () => {
     expect(pickRankedNormalIdle(['not-a-real-clip'])).toBeNull();
   });
 
+  it('falls through 10 → 26 → 17 when the earlier ranks cannot play', () => {
+    // Rail 10 itself cannot play → the previous default 26 wins.
+    expect(pickRankedNormalIdle(['not-a-real-clip', 'IdleQuaterniusHuman', 'StompAngry']))
+      .toBe('IdleQuaterniusHuman');
+    // 10 and 26 both unplayable → rail 17 (StompAngry) is still reachable.
+    expect(pickRankedNormalIdle(['not-a-real-clip', 'not-a-real-clip', 'StompAngry']))
+      .toBe('StompAngry');
+    // The shipped ranking keeps rail 26 available below 10, not deleted.
+    expect(NORMAL_IDLE_RANKED_RAIL_NUMBERS).toContain(26);
+  });
+
   it('is the neutral-mood pick and is stable across repeated calls', () => {
     const first = pickOwnerRoleIdle({ mood: 'neutral' });
-    expect(first).toBe('IdleQuaterniusHuman');
+    expect(first).toBe('IdleRpmFStanding001');
     for (let i = 0; i < 5; i++) expect(pickOwnerRoleIdle({ mood: 'neutral' })).toBe(first);
   });
 });
@@ -129,8 +140,8 @@ describe('happy idle (rail 7)', () => {
     // …and feltMood()'s text tag.
     expect(pickOwnerRoleIdle({ mood: 'happy' })).toBe('TaDa');
     // A bare generic joy hint does NOT hijack the idle — the shipped
-    // `tests/chat-auto-idle.test.ts` contract still wins.
-    expect(pickOwnerRoleIdle({ emotionHints: { joy: 0.9 } })).toBe('IdleQuaterniusHuman');
+    // `tests/chat-auto-idle.test.ts` contract still wins (now rail 10, J-095).
+    expect(pickOwnerRoleIdle({ emotionHints: { joy: 0.9 } })).toBe('IdleRpmFStanding001');
   });
 
   it('is never selected by a mood that is not happy', () => {

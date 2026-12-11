@@ -240,6 +240,23 @@ export function clearPosePreview(characterId: string): void {
   persist(next);
 }
 
+/**
+ * Drop every stored preview still showing `clipId`. The one-time normal-default
+ * move (J-095) uses this so a device left previewing the OLD default does not
+ * hold it forever. Returns true when at least one preview was removed.
+ */
+export function clearPosePreviewsForClip(clipId: string): boolean {
+  const cur = hydrate();
+  let changed = false;
+  const next: PreviewMap = {};
+  for (const [characterId, clip] of Object.entries(cur)) {
+    if (clip === clipId) changed = true;
+    else next[characterId] = clip;
+  }
+  if (changed) persist(next);
+  return changed;
+}
+
 export function resetPosePreviews(): void {
   memory = {};
   loaded = true;

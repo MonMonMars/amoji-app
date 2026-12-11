@@ -88,8 +88,17 @@ export const OWNER_IDLE_RAIL_CLIP_IDS: readonly string[] = [
 // 1-based position in `OWNER_IDLE_RAIL_CLIP_IDS` — not a library number and not
 // a C-code. Resolve through `idleRailClipIdAt()` so a future re-order moves the
 // role with the number the owner actually reads, or is caught by the tests.
+//
+// Owner 2026-12-10 (J-095), verbatim:
+//   "Please use the idle pose 10 for now. The existing idle pose move too much
+//    and very annoying"
+// Rail 10 (`IdleRpmFStanding001`) is now the NORMAL default, not the number-26
+// Quaternius stand. The number itself is unchanged — only its rank — so the
+// rest of the role table and the left rail stay exactly as he approved. The
+// constant is named DEFAULT, not SECOND, because "second" would now be a lie;
+// rail 26 stays ranked below it so nothing becomes unreachable.
 export const OWNER_HAPPY_IDLE_RAIL_NUMBER = 7;
-export const OWNER_NORMAL_IDLE_SECOND_RAIL_NUMBER = 10;
+export const OWNER_NORMAL_IDLE_DEFAULT_RAIL_NUMBER = 10;
 export const OWNER_UNDERSEA_IDLE_RAIL_NUMBER = 12;
 export const OWNER_NORMAL_IDLE_THIRD_RAIL_NUMBER = 17;
 export const OWNER_RELAXED_IDLE_RAIL_NUMBER = 19;
@@ -97,18 +106,19 @@ export const OWNER_RELAXED_IDLE_RAIL_NUMBER = 19;
 /**
  * Ranked NORMAL idle — first match that can play wins.
  *
- * First choice is TODAY'S DEFAULT (`IdleQuaterniusHuman`, rail **26**), kept so
- * the ordinary room looks the same as before. Second is his rail 10 and third
- * his rail 17, because those two are what he called the normal idle after the
- * default. There is deliberately no fourth: he named three.
+ * First is his rail **10** (`IdleRpmFStanding001`) per 2026-12-10 (J-095):
+ * it is the calm stand he asked for "for now". Second is the previous default,
+ * rail **26** (`IdleQuaterniusHuman`), kept playable below it so the change is
+ * reversible and nothing becomes unreachable. Third is his rail **17**. There
+ * is deliberately no fourth: he named three.
  *
  * This is the ONE list to edit to change the normal idle order; the selection
  * helper takes the list as an argument, so moving a number here (or passing a
  * different list in a test) changes the result without touching anything else.
  */
 export const NORMAL_IDLE_RANKED_RAIL_NUMBERS: readonly number[] = [
-  26, // first  — IdleQuaterniusHuman, the live default
-  10, // second — owner rail 10, IdleRpmFStanding001
+  10, // first  — owner rail 10, IdleRpmFStanding001 (calm default, J-095)
+  26, // second — IdleQuaterniusHuman, the previous default (still reachable)
   17, // third  — owner rail 17, StompAngry
 ];
 

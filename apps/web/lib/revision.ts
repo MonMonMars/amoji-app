@@ -1862,8 +1862,20 @@
 //   selected card on touch, cancelled on leave. A superseded card's download is
 //   cancelled so a swipe cannot queue one per card. The loader, its loadToken,
 //   watchdog, fallback chain and `onNotice` asset path are untouched.
+//
+// r2026-12-11.415 — J-095: THE NORMAL IDLE IS THE OWNER'S RAIL 10, AND A
+//   RETURNING DEVICE ACTUALLY LANDS ON IT. He said "Please use the idle pose 10
+//   for now. The existing idle pose move too much and very annoying", so
+//   `NORMAL_IDLE_RANKED_RAIL_NUMBERS` is now `[10, 26, 17]`: rail 10 first,
+//   the previous default rail 26 still ranked second (reversible, nothing
+//   unreachable), rail 17 third. Changing the ranking alone is not enough: a
+//   stored pin (`amoji.idlePick.v6`) or pose preview at the OLD default
+//   (`IdleQuaterniusHuman`, rail 26) outranks it, so `lib/idle-normal-default.ts`
+//   drops ONLY that old default once per device, then writes a marker so a
+//   later deliberate re-pin at 26 is preserved. Happy 7 / under-sea 12 /
+//   relaxed 19 are untouched.
 
-export const APP_REVISION = 'r2026-12-11.414';
+export const APP_REVISION = 'r2026-12-11.415';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
