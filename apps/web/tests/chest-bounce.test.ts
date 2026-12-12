@@ -250,6 +250,33 @@ function fakeJointBone(name: string, authored: THREE.Quaternion) {
 }
 
 describe('ChestBounce writer', () => {
+  it('shapes the native spring from the AUTHORED values on every reset (J-098)', () => {
+    // The owner reported "too slow / lasts too long" three times because the
+    // numbers could not fix this: collectBust() multiplied the LIVE settings in
+    // place, and CompanionCanvas calls resetChestBounce() on every idle/clip
+    // change, so each swap multiplied again (0.75^n stiffness, 0.7^n drag).
+    // After a handful of idle swaps the chain was nearly undamped — slow, and
+    // it never stopped. This runs on a synthetic joint, so it also covers CI
+    // where the VRM fixture is absent.
+    const root = new THREE.Group();
+    const { bone, joint } = fakeJointBone('J_Sec_L_Bust1', new THREE.Quaternion());
+    root.add(bone);
+    const bounce = new ChestBounce();
+    bounce.apply(root, 0, [joint]);
+    const stiffness = joint.settings.stiffness;
+    const drag = joint.settings.dragForce;
+    expect(stiffness).toBeCloseTo(0.75 * CHEST_SPRING.NATIVE_STIFFNESS_SCALE, 6);
+    expect(drag).toBeCloseTo(0.05 * CHEST_SPRING.NATIVE_DRAG_SCALE, 6);
+
+    // Ten idle swaps, exactly as the chat room drives it.
+    for (let i = 0; i < 10; i += 1) {
+      bounce.reset();
+      bounce.apply(root, 0, [joint]);
+    }
+    expect(joint.settings.stiffness).toBeCloseTo(stiffness, 6);
+    expect(joint.settings.dragForce).toBeCloseTo(drag, 6);
+  });
+
   it('is a no-op at zero input and never drifts over many frames', () => {
     const root = new THREE.Group();
     const { bone, joint } = fakeJointBone('J_Sec_L_Bust1', new THREE.Quaternion());
@@ -503,7 +530,7 @@ describe('bust spring on a real rig', () => {
     expect(world(tip!).distanceTo(tipRest)).toBeLessThan(0.0005);
   });
 
-  it('shapes the native spring from the AUTHORED values on every reset (J-098)', async () => {
+  it.skipIf(!existsSync(BUST_FIXTURE))('shapes the native spring from the AUTHORED values on every reset (J-098)', async () => {
     // The owner reported "too slow / lasts too long" three times because the
     // numbers could not fix this: `collectBust` multiplied the LIVE settings in
     // place, and CompanionCanvas calls resetChestBounce() on every idle/clip
