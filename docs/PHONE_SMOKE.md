@@ -7,6 +7,23 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## J-100 the "sound not confirmed" alarm has to be earned (`r2026-12-12.420`)
+
+Owner 2026-12-12, verbatim:
+
+> “🔇 仲未確認到聲 呢度仲未確認到有冇聲。撳一下試下佢把聲。
+>
+> These two pop up still pop up at the beginning and disappear itself soon.”
+
+Entering the room without finishing the door's sound test records *"we could not confirm sound at the door"*, and the amber banner painted that as if the room were silent — then her greeting actually sounded and the banner removed itself. The notice now waits for **evidence**: a line that was really attempted and produced **no audio start** (the same 8 s proof that arms the tap-to-replay chip). A working room should now show **no banner at all**.
+
+- [ ] Enter the room **without** pressing “I can hear her” on the door (tap straight through). Does the amber `🔇` “sound not confirmed” banner stay **absent** while she greets you? `flash` is a valid answer if you still see it appear and vanish.
+- [ ] Let her speak a normal reply. Any banner at the top of the composer? `no-banner` / `appears-then-goes` / `stays`
+- [ ] Force a **soft** failure (if you can: silent switch / volume 0 for one line) and let a line go silent for ~8 s. Does the honest notice + “turn sound on” then appear, and retire once sound plays again?
+- [ ] Report: `ROW: sound-notice-earned DEVICE: <model>` + one of `no-banner` / `appears-then-goes` / `stays` / `never-even-when-silent`
+
+`ROW: sound-notice-earned DEVICE: <model>` + one of `no-banner` / `appears-then-goes` / `stays` / `never-even-when-silent`
+
 ## J-099 the wait is a bar, not a paragraph (`r2026-12-12.419`)
 
 Owner 2026-12-12, verbatim:

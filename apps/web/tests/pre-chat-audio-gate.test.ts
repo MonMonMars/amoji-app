@@ -482,6 +482,89 @@ describe('J-092 — an observed sound start retires the "not confirmed" notice',
     expect(read('components/RequireChatAudio.tsx')).not.toContain('noteSoundObserved');
   });
 
+  /**
+   * J-100 (2026-12-12): the amber notice used to paint the moment the room
+   * mounted with 'off' and then retire itself when the greeting proved sound.
+   * "These two pop up still pop up at the beginning and disappear itself soon."
+   * The notice must now wait for a real silent line.
+   */
+  it('an unanswered sound door does NOT paint the alarm before evidence', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      m.markChatAudioReady('no');
+      expect(m.chatAudioGateState()).toBe('off');
+      // 'off' alone is a note about the door — not proof the room is silent.
+      expect(m.chatSoundNoticeArmed()).toBe(false);
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('a line that never sounded arms the alarm; hearing her retires it', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      const onChange = vi.fn();
+      const unsub = m.subscribeChatAudio(onChange);
+      m.markChatAudioReady('no');
+      onChange.mockClear();
+
+      m.noteSilenceProven();
+      expect(m.chatSoundNoticeArmed()).toBe(true);
+      expect(onChange).toHaveBeenCalledTimes(1);
+
+      // Evidence is idempotent — a second silent line must not re-render.
+      onChange.mockClear();
+      m.noteSilenceProven();
+      expect(onChange).not.toHaveBeenCalled();
+
+      // Her voice actually starts: the alarm was disproven and retires.
+      m.noteSoundObserved();
+      expect(m.chatAudioGateState()).toBe('ready');
+      expect(m.chatSoundNoticeArmed()).toBe(false);
+      unsub();
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('silence evidence never arms a ready room nor a door not yet answered', async () => {
+    const env = fakeBrowser();
+    try {
+      const m = await freshGuard();
+      // 'gate': the gate's OWN test line can fail while the door is open.
+      m.noteSilenceProven();
+      expect(m.chatAudioGateState()).toBe('gate');
+      expect(m.chatSoundNoticeArmed()).toBe(false);
+
+      // 'ready': a room that already heard her must never grow an alarm.
+      m.markChatAudioReady('yes');
+      m.noteSilenceProven();
+      expect(m.chatAudioGateState()).toBe('ready');
+      expect(m.chatSoundNoticeArmed()).toBe(false);
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('the room paints the alarm only from the no-audio watchdog, not on mount', () => {
+    const guard = read('components/RequireChatAudio.tsx');
+    // Slot reads the evidence store, never the bare gate state.
+    expect(guard).toContain('chatSoundNoticeArmed');
+    expect(guard).not.toMatch(/state === 'off' \? <ChatSoundOffNotice/);
+    // The proof is raised where a line was attempted and nothing sounded.
+    const voice = read('lib/voice.ts');
+    const start = voice.indexOf('function armNoAudioWatchdog');
+    const end = voice.indexOf('export function dismissReplayHint');
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const block = voice.slice(start, end);
+    expect(block).toContain('noteSilenceProven()');
+    // ...and only after the audio-start check has passed (no false alarm).
+    expect(block.indexOf('voiceStartedSince')).toBeLessThan(block.indexOf('noteSilenceProven'));
+  });
+
   it('the copy names no browser-mute cause in any of the four locales', () => {
     const keys: StrKey[] = ['chatSoundOffTitle', 'chatSoundOffBody', 'chatSoundOffFix'];
     for (const { id } of LANGS) {

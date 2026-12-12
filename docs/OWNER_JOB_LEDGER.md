@@ -4651,7 +4651,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-099 — The wait is a bar, not a paragraph of words that vanish
 
 - **Opened:** 2026-12-12
-- **Status:** open
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (2026-12-12):
   > 「When I asked questions. The caption show many many words as loading. And these words then disappear. Please don’t display these loading words. You can replace it by a loading bar or loading icon. And if the loading too long. Please use the loading phases, such as, please wait , I am searching the web, or please wait for a moment, I am loading, or I am thinking. Let me think. Um… let me think.」
 - **Changed:** `r2026-12-12.419` (three stamps together). Two causes, one symptom.
@@ -4661,3 +4661,18 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Evidence:** `npx tsc --noEmit` clean. New `tests/wait-no-words.test.ts` **8** (a waiting job mutes captions and releases on the single exit; under 2 s the label is `''` in all four locales and both banks; at 2 s it is exactly the spoken line and is stable until 8 s; at 8 s it becomes the *other* line and never grows past it; the search and think lines differ and each names its action; the panel paints the dot + bar and only conditionally the phase row; the old generic visible words line is gone while the `aria-label` still says something; the `…` row is not rendered; the dot has motion). Related suites re-run: `waiting-phase` **30** (its `action:` pin updated to the hoisted `waitAction`, because the screen and the voice must pick from ONE decision), `thinking-status` **5**, `voice-clips`, `thinking-sound`, `warmup`, `loading-voice-delay`, `thinking-filler-voice` → **46**.
 - **Not proven:** no device run, and the phase line has not been seen on a phone. The 2 s / 8 s boundaries are the existing spoken-phase boundaries, chosen so a fast reply never shows a word at all.
 - **Remains:** the phone verdict is his — `wait-bar-no-words` in `docs/PHONE_SMOKE.md`.
+- **Shipped:** PR [#790](https://github.com/MonMonMars/amoji-app/pull/790) squash-merged as `a1914b1c`; CI `build` **pass** (3m22s).
+
+### J-100 — The "sound not confirmed" alarm must be earned, not painted on arrival
+
+- **Opened:** 2026-12-12
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (2026-12-12):
+  > 「🔇 仲未確認到聲 呢度仲未確認到有冇聲。撳一下試下佢把聲。
+  >
+  > These two pop up still pop up at the beginning and disappear itself soon.」
+- **Changed:** `r2026-12-12.420` (three stamps together). One seam bug, one symptom. The banner is `ChatSoundOffNotice` (`components/RequireChatAudio.tsx`), and its slot rendered it whenever `chatAudioGateState() === 'off'`. `'off'` only means **"the DOOR could not confirm sound"** — entering the room without finishing the sound test writes `markChatAudioReady('no')`. So the amber two-line notice painted on the room's first frame, and a beat later her greeting really did sound: `markVoiceStarted()` → `noteSoundObserved()` promotes `'off'` → `'ready'`, the slot stops rendering, and the alarm deleted itself under his eyes. A note about the door was being rendered as a verdict about the room — the same class of false claim J-092 removed from the copy, still alive in the trigger.
+  **The fix is evidence, not a delay.** New `noteSilenceProven()` + `chatSoundNoticeArmed()` in `lib/pre-chat-audio.ts`. The alarm is only armed where a line was **really attempted and no tier's audio-START callback fired** — `armNoAudioWatchdog` in `lib/voice.ts`, after its existing `voiceStartedSince(attemptAt)` check and before it arms the tap-to-replay chip, so the two share one proof. `noteSilenceProven()` is a no-op on `'gate'`/`'boot'` (the door's own test line can fail while the door is open) and on `'ready'`; it is cleared by `markChatAudioReady()`, `skipChatAudioForThisLoad()`, `noteSoundObserved()` and a new document load. `ChatSoundOffNoticeSlot` now reads `chatSoundNoticeArmed()` instead of the bare gate state. Net effect: a working room **never shows the notice at all** (no flash, nothing to disappear), and a genuinely silent room still gets it after the 8 s proof, retiring the moment audio starts. No new timer, no new copy, no second notice.
+- **Evidence:** `npx tsc --noEmit` clean. `tests/pre-chat-audio-gate.test.ts` **33** passed, including four new cases: `'no'` alone does **not** arm the notice; a silent line arms it (one emit) and `noteSoundObserved()` retires it; the proof never arms `'gate'` or `'ready'`; and the structural pin that the slot reads `chatSoundNoticeArmed`, never `state === 'off' ? <ChatSoundOffNotice`, with `noteSilenceProven()` inside `armNoAudioWatchdog` *after* the `voiceStartedSince` check. Full suite: **582 files / 4963 passed / 3 skipped**.
+- **Not proven:** no device run. Whether the banner stays invisible on his iPhone is his call; if it appears now, it is real evidence of a silent line, not a door note.
+- **Remains:** the phone verdict is his — `sound-notice-earned` in `docs/PHONE_SMOKE.md`. The separate iPhone mic-blocking report (2026-12-12, "something still blocking the voice recognizing") is **not** touched by this row and stays open.
