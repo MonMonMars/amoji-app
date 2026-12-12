@@ -795,7 +795,12 @@ const _fgBlend = new THREE.Quaternion();
 const FINGER_BEND = 0.08;
 const FINGER_TAU = 0.2;
 
-/** Clip fingers stay a little bent, and the bend eases in instead of snapping. */
+/**
+ * Ease the relaxed curl in instead of snapping. J-098: the owner wants the
+ * fingers "natural blended" and "always" — a hard write when the idle changes
+ * pops the hand from straight to curled in one frame. Easing over FINGER_TAU
+ * (0.2 s) reads as the hand relaxing.
+ */
 function smoothClipFingers(
   entries: readonly RelaxedHandEntry[],
   clipAnimatedBones: ReadonlySet<string>,
@@ -803,7 +808,7 @@ function smoothClipFingers(
   dt: number,
   fullIdle = false,
 ): void {
-  const a = fullIdle ? 1 : 1 - Math.exp(-Math.max(0, dt) / FINGER_TAU);
+  const a = 1 - Math.exp(-Math.max(0, dt) / FINGER_TAU);
   const bend = fullIdle ? 1 : FINGER_BEND;
   for (const e of entries) {
     if (!fullIdle && !clipAnimatedBones.has(e.node.name)) continue;

@@ -1905,7 +1905,25 @@
 //   `characters-want.ts` select list already covered 47-87, so neither was
 //   touched and no cast number was renumbered. Cards 1-46 are unchanged.
 
-export const APP_REVISION = 'r2026-12-11.417';
+// r2026-12-12.418 — J-098: her fingers are relaxed in every idle, and the bust
+//   bounce no longer sleeps. Two owner reports, two SEAM bugs rather than values.
+//   (1) Rail 10 (`IdleRpmFStanding001`) is the NORMAL default since J-095, but
+//   it is in the owner-honorable set that is banned from the AUTO banks, so
+//   `isPixelCalmIdleClip()` is FALSE for it. The chat room gated the relaxed
+//   finger curl on that predicate, so the DEFAULT idle got only the 8 % clip
+//   bend — "the idle pose 10 fingers are too straight". The gate is now "she is
+//   just idling" (`!perfAction && boost === 0 && !gameView && !handDrag`), the
+//   curl eases in over 0.2 s instead of snapping, and the calm set keeps its
+//   real job (torso upright). The banned/calm sets were NOT widened.
+//   (2) "The breast bouncing too slow and last too long time" was not tunable:
+//   `collectBust()` multiplied the rig's live spring settings in place, and
+//   `resetChestBounce()` runs on EVERY idle/clip change, so stiffness and drag
+//   compounded (0.75^n / 0.7^n) until the bust chain was nearly undamped and
+//   never settled. Scaling is now idempotent from the authored values, pushed
+//   the other way (1.25 stiffness / 1.45 drag), and the poke is faster: omega
+//   17/16 rad/s, damping 8/6.5 1/s, whole event 0.74 s normal / 0.98 s soft.
+
+export const APP_REVISION = 'r2026-12-12.418';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
