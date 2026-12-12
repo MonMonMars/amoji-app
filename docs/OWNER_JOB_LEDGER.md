@@ -4681,7 +4681,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-101 — The room listens by itself, and the words appear while he is still talking
 
 - **Opened:** 2026-12-12
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (2026-12-12):
   > 「Ok. I find out how to make the app recognize my voice now. I need to press the mic button every time I want to speak and I talk, and wait. And it will display my words after a long time. If I don't press the mic button , it show nothing. It should show my words immediately and no delay, and no need to press the mic button since we have turned on the mic at the settings page before go to chat room.」
 - **Changed:** `r2026-12-12.421` (three stamps together). Two ceilings, both policy rather than physics.
@@ -4690,10 +4690,11 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Evidence:** `npx tsc --noEmit` clean. New `tests/mic-live-words.test.ts` **9**: a partial is emitted mid-utterance (not before 700 ms, not only after the silence); cadence/count are bounded and the `seq` restarts with a new utterance; the final segment is still the only authority; the echo guard is inside the partial block; `track-ended` is reported both from the event and from the per-tick check; `alwaysOnSupported` no longer tests for `audioSession` and does test `alwaysOnBrokenRef`; the auto-open path requires `micPreflightGrantedThisSession()` and calls `startAlwaysOn(true)`; and the partial wiring transcribes, paints `setLiveText`, and clears it when the segment closes. Related suites: `mic-always-on` **23**, `mic-auto-on-enter` **5**, `mic-room-session-hold` **5**, `mic-machine` **21**, `ios-audio-wiring` **13** all pass. Full suite: **583 files / 4972 passed / 3 skipped**.
 - **Not proven:** no device run. The 700 ms / 1.2 s / 3-cut bounds are a compromise between "words now" and the number of `/stt` calls an utterance costs; whether Whisper's answer on a 1 s cut is readable enough, and whether an older iPhone keeps the held track alive while she speaks, are both his call on the phone.
 - **Remains:** the phone verdict is his — `mic-no-tap-live-words` in `docs/PHONE_SMOKE.md`. The earlier J-008 mic row stays open.
+- **Shipped:** same PR as J-102 — [#792](https://github.com/MonMonMars/amoji-app/pull/792) squash-merged as `3fd92f23`; CI `build` **pass** (2m40s). **Verified live:** `revision.txt` = **`r2026-12-12.422`** and `sw.js` `CACHE` = **`amoji-r2026-12-12.422`** (`npm run verify:live` OK against `https://monmonmars.github.io/amoji-app`, previously `.420`).
 ### J-102 — No mic-not-working popups for things that are not failures
 
 - **Opened:** 2026-12-12
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (2026-12-12):
   > 「Still have those mic not working pop up. Delete them if they are useless. Keep them or modify them if useful」
 - **Changed:** `r2026-12-12.422` (three stamps together). Two surfaces, two decisions — keep what is actionable, delete what only repeated the fix.
@@ -4702,4 +4703,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Evidence:** `npx tsc --noEmit` clean. New `tests/mic-notice-policy.test.ts` **46**: every transient issue stays quiet after one tap failure and shows after two; every transient issue is silent for an automatic attempt even at five strikes; every sticky issue shows after one tap and not after one automatic attempt; every sticky issue shows on an environment fact; `envFact` can never make a transient issue appear; negative/NaN streaks and unknown issues are handled. Updated pins: `ios-audio-wiring` (**13**) asserts the `speaker-gated` banner is gone and `armReplayForGesture` is in the room; `audio-attention` (**15**) asserts no `claimAudioAttention('speaker')` remains and the mic notice renders through the store *behind* `micNoticeAllowed`; `mic-truth` (**9**) matches the new render condition; `string-table-hygiene` (**3**) is clean after the orphan strings were deleted. Full suite: **584 files / 5018 passed / 3 skipped**.
 - **Not proven:** no device run. Whether these were the exact two popups he saw is his call; if a 🎤 panel still appears now, it means a **tap** really failed twice (or the browser cannot capture at all) — which is the evidence the notice is meant to carry.
 - **Remains:** the phone verdict is his — `notices-earned` in `docs/PHONE_SMOKE.md`. J-101's phone row stays open.
-- **Shipped:** same PR as J-101 — [#792](https://github.com/MonMonMars/amoji-app/pull/792) (branch `cursor/j100-record-live-0340-0eac`).
+- **Shipped:** same PR as J-101 — [#792](https://github.com/MonMonMars/amoji-app/pull/792) squash-merged as `3fd92f23`; CI `build` **pass** (2m40s). **Verified live:** `revision.txt` = **`r2026-12-12.422`**, `sw.js` `CACHE` = **`amoji-r2026-12-12.422`** (`npm run verify:live` OK). He must see the amber **Refresh** prompt on the first load (stale bundle) before judging.
