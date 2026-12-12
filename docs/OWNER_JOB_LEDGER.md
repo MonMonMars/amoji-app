@@ -4636,7 +4636,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-098 — Her fingers relax in every idle, and the bust bounce is quick again
 
 - **Opened:** 2026-12-12
-- **Status:** fix written, PR open — not merged, not on the phone yet
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (2026-12-12):
   > 「1. Please use idle pose 10 on the left selection at chat room. But the idle pose 10 fingers are too straight, please make the fingers more natural blended. And always keep the fingers natural blended.
   > 2. The breast bouncing too slow and last too long time. Please make it shake fast and slow down and stop. Whole process only few seconds.」
