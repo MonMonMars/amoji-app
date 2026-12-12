@@ -28,8 +28,12 @@ describe('idle pose smooth + catalog trim', () => {
     expect(canvas).toContain('dampenIdleClip');
     expect(canvas).toContain('calmIdleHeadPitch');
     expect(canvas).toMatch(/!perfAction[\s\S]*applyIdleClipSoftening/);
-    // Calm relaxed-hands gate follows Pixel calm idle set (not only legacy BreathCalm).
+    // The calm set still owns the torso-upright gate (calmClipNow). The FINGER
+    // gate is deliberately NOT keyed on it — rail 10, the default, is banned
+    // from the auto banks and so is not in the calm set (J-098). See
+    // `tests/idle-fingers-relaxed.test.ts` for the finger pins.
     expect(canvas).toContain('isPixelCalmIdleClip(idleClipId)');
+    expect(canvas).toContain('const relaxedIdle = !perfAction');
   });
 
   it('pins longer crossfade (~0.85s) and defers foot IK during leg blend window', () => {

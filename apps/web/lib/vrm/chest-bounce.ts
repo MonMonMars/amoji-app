@@ -6,6 +6,20 @@
 // bouncing more and secondly, sometimes the breast skeleton bounce to backward
 // and stop at the back ward, which is super weird."
 //
+// r2026-12-12 (J-098) — owner, for the THIRD report, and he was right that the
+// numbers alone were not it: "The breast bouncing too slow and last too long
+// time. Please make it shake fast and slow down and stop. Whole process only
+// few seconds." The real cause was not the envelope below — it was `collectBust`
+// multiplying the rig's authored spring settings IN PLACE on every reset, and
+// `resetChestBounce()` runs on every idle/clip change. Each change multiplied
+// stiffness by 0.75 and dragForce by 0.7 AGAIN, so after ten idle swaps the
+// bust chain was ~0.06× stiffness and ~0.03× drag: nearly undamped, very slow,
+// and it never stopped. No poke-envelope value could fix that. The scaling is
+// now idempotent (see `authoredSpring`), and the scales push the opposite way
+// (stiffer + more drag) so the passive sway is quick and settles. The poke
+// envelope is also faster: omega 17 / 16 rad/s and damping 8 / 6.5 1/s, so the
+// whole event is 0.74 s normal / 0.98 s soft.
+//
 // r2026-12-11 (J-094) — owner reversed that tuning: "The breast now bounce too
 // slow and too long lasting. The previous one is better. Normally bound very
 // fast and stop soon. And should not bounce backwards." J-046 raised the peaks
@@ -66,18 +80,22 @@ import * as THREE from 'three';
  *     model-authored bust spring only (idle sway; more passive bounce).
  */
 export const CHEST_SPRING = {
-  /** Normal chest/torso tap envelope, radians (~22°). */
-  PEAK_RAD: 0.38,
-  /** Soft female breast tap envelope, radians (~33°). */
-  SOFT_PEAK_RAD: 0.58,
-  /** Exponential damping rate for a normal tap, 1/s (pre-J-046 was 3.6). */
-  DAMPING: 4.4,
+  /** Normal chest/torso tap envelope, radians (~23°). */
+  PEAK_RAD: 0.4,
+  /** Soft female breast tap envelope, radians (~36°). */
+  SOFT_PEAK_RAD: 0.62,
+  /**
+   * Exponential damping rate for a normal tap, 1/s. J-098 raised this from 3.6
+   * (pre-J-046) → 4.4 → 8: the envelope is gone in about half a second, which
+   * is the "shake fast then stop" he asked for.
+   */
+  DAMPING: 8,
   /** Exponential damping rate for a soft breast tap, 1/s (pre-J-046 was 1.85). */
-  SOFT_DAMPING: 3,
-  /** Angular frequency for a normal tap, rad/s — the frequency he liked. */
-  OMEGA: 11,
-  /** Angular frequency for a soft breast tap, rad/s — the frequency he liked. */
-  SOFT_OMEGA: 10.2,
+  SOFT_DAMPING: 6.5,
+  /** Angular frequency for a normal tap, rad/s — J-098 11 → 17 (faster shake). */
+  OMEGA: 17,
+  /** Angular frequency for a soft breast tap, rad/s — J-098 10.2 → 16. */
+  SOFT_OMEGA: 16,
   /** Hard clamp around the authored rest, both directions, radians (~52°). Safety net only. */
   MAX_SWING_RAD: 0.9,
   /** Frames a bone may sit at/outside the clamp before it is reset. ~4 s @ 60 fps. */
@@ -88,23 +106,29 @@ export const CHEST_SPRING = {
   TIP_SCALE: 0.4,
   /** Side-to-side shake share of the pitch, so a poke reads as a jiggle. */
   YAW_SHARE: 0.3,
-  /** Shaping of the model-authored bust spring (idle sway between pokes; never hair/skirt). */
-  NATIVE_STIFFNESS_SCALE: 0.75,
-  NATIVE_DRAG_SCALE: 0.7,
+  /**
+   * Shaping of the model-authored bust spring (idle sway between pokes; never
+   * hair/skirt). J-098 flipped these ABOVE 1 on purpose: stiffer answers faster
+   * and more drag stops sooner, which is "shake fast and slow down and stop".
+   * The old 0.75 / 0.7 made the chain softer and less damped — the slow, long
+   * wobble he kept reporting.
+   */
+  NATIVE_STIFFNESS_SCALE: 1.25,
+  NATIVE_DRAG_SCALE: 1.45,
 } as const;
 
 /**
- * How long the normal poke is allowed to move, seconds. 0.857 s is 3π/11: the
- * window closes on a zero of sin², so the signal is already back at rest when
- * it ends and the cutoff cannot snap the bust.
+ * How long the normal poke is allowed to move, seconds. 4π/17 (J-098) is two
+ * full sin² periods: the window closes on a zero of the signal, so the bust is
+ * already back at rest when it ends and the cutoff cannot snap.
  */
-export const CHEST_BOUNCE_SEC = 0.857;
+export const CHEST_BOUNCE_SEC = 0.7392;
 
 /**
- * Soft breast poke: one more lobe than a normal tap, still 0.9 s shorter than
- * the old 2.45 s. 1.232 s is 4π/10.2, so this one also ends exactly at rest.
+ * Soft breast poke, seconds. 5π/16 (J-098) — one lobe more than a normal tap
+ * and still closing exactly at rest. Whole event just under a second.
  */
-export const SOFT_CHEST_BOUNCE_SEC = 1.232;
+export const SOFT_CHEST_BOUNCE_SEC = 0.9817;
 
 /**
  * Hard clamp around rest, both directions — the safety net for hostile input
@@ -237,8 +261,7 @@ interface BustEntry {
   joint: SpringJoint | null;
 }
 
-const _pitchQ = new THREE.Quaternion();
-const _yawQ = new THREE.Quaternion();
+const _pitchQ = new THREE.Quaternion();const _yawQ = new THREE.Quaternion();
 const _axisX = new THREE.Vector3(1, 0, 0);
 const _axisZ = new THREE.Vector3(0, 0, 1);
 const _scratch = new THREE.Quaternion();
@@ -382,6 +405,15 @@ export class ChestBounce {
   }
 }
 
+/**
+ * J-098: the rig's AUTHORED spring settings, captured the first time a joint is
+ * seen. `collectBust` runs again after every reset (i.e. every idle/clip
+ * change), so scaling the live values in place compounded them — the bust chain
+ * got softer and less damped on every pose change until it wobbled slowly and
+ * never stopped. Keyed by the joint object, which outlives the reset.
+ */
+const authoredSpring = new WeakMap<SpringJoint, { stiffness?: number; dragForce?: number }>();
+
 function collectBust(root: THREE.Object3D, joints?: Iterable<SpringJoint> | null): BustEntry[] {
   const byBone = new Map<THREE.Object3D, SpringJoint>();
   if (joints) {
@@ -420,14 +452,29 @@ function collectBust(root: THREE.Object3D, joints?: Iterable<SpringJoint> | null
   }
   // More passive bounce while idle/dancing — bust chains only, never hair,
   // skirt or tail. Bounded by the rest clamp above.
+  //
+  // J-098: this used to multiply the LIVE settings in place, and collectBust()
+  // runs again on every ChestBounce.reset() — which CompanionCanvas calls on
+  // every idle/clip change. So each change multiplied again (0.75^n stiffness,
+  // 0.7^n drag): after ten idle swaps the bust chain was ~6 % stiffness and
+  // ~3 % drag, i.e. nearly undamped and very slow, and it never settled. That
+  // is the "too slow / lasts too long" the owner kept reporting no matter what
+  // the poke envelope did. Scale ONCE from the authored values, remembered per
+  // joint, so repeated collection is idempotent.
   for (const entry of out) {
-    const settings = entry.joint?.settings;
-    if (!settings) continue;
-    if (typeof settings.stiffness === 'number') {
-      settings.stiffness *= CHEST_SPRING.NATIVE_STIFFNESS_SCALE;
+    const joint = entry.joint;
+    const settings = joint?.settings;
+    if (!joint || !settings) continue;
+    let authored = authoredSpring.get(joint);
+    if (!authored) {
+      authored = { stiffness: settings.stiffness, dragForce: settings.dragForce };
+      authoredSpring.set(joint, authored);
     }
-    if (typeof settings.dragForce === 'number') {
-      settings.dragForce *= CHEST_SPRING.NATIVE_DRAG_SCALE;
+    if (typeof authored.stiffness === 'number') {
+      settings.stiffness = authored.stiffness * CHEST_SPRING.NATIVE_STIFFNESS_SCALE;
+    }
+    if (typeof authored.dragForce === 'number') {
+      settings.dragForce = authored.dragForce * CHEST_SPRING.NATIVE_DRAG_SCALE;
     }
   }
   return out;

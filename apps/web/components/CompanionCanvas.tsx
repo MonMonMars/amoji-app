@@ -2895,11 +2895,20 @@ export default function CompanionCanvas({
         }
         // r103: relaxed fingers + shoulder ROM run AFTER the mixer and
         // applyPose wrote the skeleton and BEFORE the spring bones react.
-        // Pixel-OK calm stands (not only legacy BreathCalm / StandardIdle).
-        const calmIdle = !perfAction && boost === 0 && !gameView && !handDrag
-          && isPixelCalmIdleClip(idleClipId);
-        avatar.applyRelaxedHands(calmIdle);
-        avatar.smoothFingers(dt / 1000, calmIdle);
+        //
+        // J-098: the gate is "she is just idling", NOT "this clip is in the calm
+        // set". The calm set (`isPixelCalmIdleClip`) deliberately excludes the
+        // owner's honest stands because they are banned from the AUTO banks —
+        // and rail 10 (`IdleRpmFStanding001`), the NORMAL default since J-095,
+        // is one of them. So the default idle fell through to the 8 % clip bend
+        // and her fingers looked straight (owner 2026-12-12: "the idle pose 10
+        // fingers are too straight … always keep the fingers natural blended").
+        // Every plain idle now owns the fingers; a performance action, an
+        // emotion boost, game view or a hand drag still wins (those poses mean
+        // something with the hand).
+        const relaxedIdle = !perfAction && boost === 0 && !gameView && !handDrag;
+        avatar.applyRelaxedHands(relaxedIdle);
+        avatar.smoothFingers(dt / 1000, relaxedIdle);
         // Shoulder ROM mid-crossfade yanked arms — skip during glide.
         // Hang rewrite on calm upright stands fights the VRMA (strange blend).
         if (!idleLegGlide) avatar.clampShoulderROM();

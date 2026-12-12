@@ -7,6 +7,24 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## J-098 her fingers relax in every idle, and the bust bounce stops quickly (`r2026-12-12.418`)
+
+Owner 2026-12-12, verbatim:
+
+> “1. Please use idle pose 10 on the left selection at chat room. But the idle pose 10 fingers are too straight, please make the fingers more natural blended. And always keep the fingers natural blended.
+> 2. The breast bouncing too slow and last too long time. Please make it shake fast and slow down and stop. Whole process only few seconds.”
+
+Both were **seams**, not values. (1) Rail 10 is the default since J-095, but its clip is in the owner-honorable set that is banned from the auto banks, so the calm-set test returned false and the default idle only got an 8 % finger bend. The relaxed-hand curl is now gated on “she is just idling”, and it eases in over 0.2 s instead of snapping. (2) Every idle/clip change reset the chest bounce and multiplied the rig's live bust spring settings **again** (0.75× stiffness, 0.7× drag each time), so after a few idle swaps the chain was nearly undamped: slow, and it never stopped. Scaling is now idempotent from the authored values, and stiffer + more drag, so the sway is quick and settles.
+
+- [ ] Open the room and let her **idle** (rail 10). Look at her hands: are the fingers **softly curled**, not straight/stiff fingers? `still-straight` is a valid answer.
+- [ ] Watch for ~20 seconds and let her change idle a couple of times. Do the fingers stay naturally curled the whole time — no snap, no claw?
+- [ ] Poke her **chest** (female character). Does the bounce **shake fast, then slow down and stop within about a second**? It must never swing backwards.
+- [ ] Poke again after several idle changes: the bounce should be **the same speed** as the first poke, not slower and not longer.
+- [ ] Report: `ROW: idle-fingers-natural DEVICE: <model>` + one of `curled` / `still-straight` / `snaps`
+- [ ] Report: `ROW: bust-quick-settle DEVICE: <model>` + one of `fast-stop` / `still-slow` / `goes-backward`
+
+`ROW: idle-fingers-natural DEVICE: <model>` + `ROW: bust-quick-settle DEVICE: <model>`
+
 ## Priority now — the same voice button must speak the same woman (r2026-12-10.411)
 
 Owner 2026-12-10: *"during the sound testing page, the voice test always voice out different kind of female voices, both old and new and some unuse voices will show together."*

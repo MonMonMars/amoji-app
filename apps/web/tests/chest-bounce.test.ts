@@ -502,4 +502,54 @@ describe('bust spring on a real rig', () => {
     avatar.applyChestBounce(0);
     expect(world(tip!).distanceTo(tipRest)).toBeLessThan(0.0005);
   });
+
+  it('shapes the native spring from the AUTHORED values on every reset (J-098)', async () => {
+    // The owner reported "too slow / lasts too long" three times because the
+    // numbers could not fix this: `collectBust` multiplied the LIVE settings in
+    // place, and CompanionCanvas calls resetChestBounce() on every idle/clip
+    // change, so each swap multiplied again (0.75^n stiffness, 0.7^n drag).
+    // After a handful of idle swaps the bust chain was nearly undamped — slow,
+    // and it never stopped. Scaling must be idempotent across resets.
+    const buf = readFileSync(BUST_FIXTURE);
+    (globalThis as { self?: unknown }).self ??= globalThis;
+    const loader = new GLTFLoader();
+    loader.register((parser) => new VRMLoaderPlugin(parser));
+    const error = console.error;
+    const warn = console.warn;
+    console.error = () => {};
+    console.warn = () => {};
+    let gltf: Awaited<ReturnType<GLTFLoader['parseAsync']>>;
+    try {
+      gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    } finally {
+      console.error = error;
+      console.warn = warn;
+    }
+    const vrm = gltf.userData.vrm;
+    const avatar = createV1Avatar(vrm);
+    avatar.update(0);
+
+    const joints = [...vrm.springBoneManager!.joints] as unknown as Array<{
+      bone: THREE.Object3D;
+      settings: { stiffness: number; dragForce: number };
+    }>;
+    const bustJoint = joints.find((j) => j.bone.name === 'J_Sec_L_Bust1')!;
+
+    avatar.applyChestBounce(0);
+    const firstStiffness = bustJoint.settings.stiffness;
+    const firstDrag = bustJoint.settings.dragForce;
+    expect(firstStiffness).toBeCloseTo(0.75 * CHEST_SPRING.NATIVE_STIFFNESS_SCALE, 6);
+    expect(firstDrag).toBeCloseTo(0.05 * CHEST_SPRING.NATIVE_DRAG_SCALE, 6);
+
+    // Ten idle swaps, exactly as the chat room drives it.
+    for (let i = 0; i < 10; i += 1) {
+      avatar.resetChestBounce();
+      avatar.applyChestBounce(0);
+    }
+    expect(bustJoint.settings.stiffness).toBeCloseTo(firstStiffness, 6);
+    expect(bustJoint.settings.dragForce).toBeCloseTo(firstDrag, 6);
+    // And it has not drifted towards the dead, undamped spring that caused it.
+    expect(bustJoint.settings.stiffness).toBeGreaterThan(0.1);
+    expect(bustJoint.settings.dragForce).toBeGreaterThan(0.01);
+  });
 });
