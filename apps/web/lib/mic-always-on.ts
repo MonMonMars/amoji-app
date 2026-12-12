@@ -68,6 +68,30 @@ export interface AlwaysOnSegment {
   totalFrames: number;
 }
 
+/**
+ * A PROVISIONAL cut of an open segment (J-101).
+ *
+ * The owner (2026-12-12): 「It should show my words immediately and no delay」.
+ * On iPhone the words can only come from `/stt`, and the old path waited for
+ * the WHOLE utterance plus the end-of-speech silence before the first byte left
+ * the device — three to six seconds of blank screen. This is the audio recorded
+ * so far, handed to the same `/stt` while he is still talking, so the room can
+ * paint provisional words.
+ *
+ * `seq` is the partial's index inside its segment (1, 2, 3 …) and is reset when
+ * a new segment opens, so a response that arrives late cannot repaint the wrong
+ * utterance. The FINAL segment upload stays the only authority — a partial is
+ * display only and must never create a chat turn.
+ */
+export interface AlwaysOnPartial {
+  blob: Blob;
+  /** Audio in this cut, from the segment's start (cumulative). */
+  ms: number;
+  /** 1-based index of this partial within the open segment. */
+  seq: number;
+}
+
+
 export interface AlwaysOnOptions {
   /** Acquire the one stream. Called once per `start()`. */
   getStream: () => Promise<MediaStream>;
@@ -91,6 +115,19 @@ export interface AlwaysOnOptions {
   onPhase?: (phase: AlwaysOnPhase, note?: string) => void;
   /** The input route label, once known. */
   onRoute?: (label: string) => void;
+  /**
+   * A PROVISIONAL cut of the segment that is open right now (J-101). Display
+   * only: the final `onSegment` upload is the only authority. Emitted at most
+   * `partialMaxPerSegment` times per utterance, and never while the segment is
+   * attributable to her own playback.
+   */
+  onPartial?: (partial: AlwaysOnPartial) => void;
+  /** Speech must have lasted this long before the first partial. Default 700. */
+  partialMinMs?: number;
+  /** Spacing between partials. Default 1200. */
+  partialEveryMs?: number;
+  /** Hard cap per segment, so one long sentence cannot flood `/stt`. Default 3. */
+  partialMaxPerSegment?: number;
   /** Diagnostics only. */
   onLevel?: (rms: number, event: VadEvent, threshold: number) => void;
   now?: () => number;
@@ -116,7 +153,6 @@ export interface AlwaysOnCapture {
   /** The audio route the open stream is using. */
   route(): string;
 }
-
 /** The engine's own view of the world; nothing here touches React. */
 export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
   const frameMs = opts.frameMs ?? VAD_FRAME_MS;
@@ -163,6 +199,18 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
    */
   let segVoicedFrames = 0;
   let segTotalFrames = 0;
+  /**
+   * J-101 provisional transcript state: when the last partial was emitted and
+   * how many have gone out for THIS segment. Both reset in `beginSegment`.
+   */
+  let lastPartialAt = 0;
+  let partialsThisSegment = 0;
+  const partialMinMs = opts.partialMinMs ?? 700;
+  const partialEveryMs = opts.partialEveryMs ?? 1200;
+  const partialMax = opts.partialMaxPerSegment ?? 3;
+  /** The live track, so a track that ENDS can be reported instead of going quiet. */
+  let liveTrack: { readyState?: string; addEventListener?: (t: string, cb: () => void) => void; removeEventListener?: (t: string, cb: () => void) => void } | null = null;
+  let onTrackEnded: (() => void) | null = null;
 
   const emitPhase = (next: AlwaysOnPhase, note?: string) => {
     phase = next;
@@ -231,6 +279,8 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
 
   function beginSegment(now: number) {
     if (!stream || segmentOpen) return;
+    lastPartialAt = now;
+    partialsThisSegment = 0;
     try {
       const mime = typeof MediaRecorder !== 'undefined'
         && typeof MediaRecorder.isTypeSupported === 'function'
@@ -291,6 +341,11 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
 
   function tick() {
     if (phase !== 'armed') return;
+    // Belt and braces: some WebKit builds end the track without the event.
+    if (liveTrack && liveTrack.readyState === 'ended') {
+      try { onTrackEnded?.(); } catch { /* ignore */ }
+      return;
+    }
     const now = clock();
     const speaking = Boolean(opts.isCompanionSpeaking?.());
     if (speaking && !wasCompanionSpeaking) {
@@ -353,6 +408,33 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       beginSegment(now);
       return;
     }
+    // J-101: PROVISIONAL WORDS WHILE HE IS STILL TALKING. The final upload is
+    // the only authority; this just stops the room from being blank for the
+    // seconds the utterance and its end-of-speech silence take. Never for a
+    // segment that is her own echo, never more than `partialMax` times, and
+    // never faster than `partialEveryMs`.
+    if (segmentOpen && opts.onPartial && recorder && chunks.length > 0
+      && partialsThisSegment < partialMax
+      && now - segmentStartedAt >= partialMinMs
+      && (partialsThisSegment === 0 || now - lastPartialAt >= partialEveryMs)) {
+      const echo = attributableToPlayback({
+        duringCompanion: segDuringCompanion,
+        barAtStart: segBarAtStart,
+        peak: segPeak,
+        startedInEchoGuard: segStartedInGuard,
+      });
+      if (!echo) {
+        lastPartialAt = now;
+        partialsThisSegment += 1;
+        try {
+          opts.onPartial({
+            blob: new Blob(chunks, { type: recorder.mimeType || 'audio/mp4' }),
+            ms: Math.max(0, Math.round(now - segmentStartedAt)),
+            seq: partialsThisSegment,
+          });
+        } catch { /* a provisional read must never break the capture */ }
+      }
+    }
     if (closesSegment(step.event)) endSegment(step.event as 'speech-end' | 'segment-max');
   }
 
@@ -373,6 +455,21 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
           starting = false;
           return false;
         }
+        // A HELD STREAM CAN STILL DIE (J-101). Without this the level simply
+        // reads 0 forever: the room looks armed and hears nothing, which is the
+        // owner's 「zero response」. Report it, so the caller can say so and fall
+        // back to a tap.
+        liveTrack = track as typeof liveTrack;
+        onTrackEnded = () => {
+          if (phase !== 'armed') return;
+          emitPhase('failed', 'track-ended');
+          if (timer !== null) {
+            clearTimer(timer);
+            timer = null;
+          }
+          if (segmentOpen) endSegment('stop');
+        };
+        try { liveTrack?.addEventListener?.('ended', onTrackEnded); } catch { /* older iOS */ }
         analyser = opts.readLevel ? null : buildAnalyser(stream);
         vad = createVad();
         emitPhase('armed');
@@ -393,6 +490,11 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
         clearTimer(timer);
         timer = null;
       }
+      if (onTrackEnded) {
+        try { liveTrack?.removeEventListener?.('ended', onTrackEnded); } catch { /* ignore */ }
+      }
+      onTrackEnded = null;
+      liveTrack = null;
       if (segmentOpen) endSegment('stop');
       try { stream?.getTracks?.().forEach((t) => t.stop()); } catch { /* ignore */ }
       try { context?.close?.(); } catch { /* ignore */ }

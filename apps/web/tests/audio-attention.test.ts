@@ -171,16 +171,18 @@ describe('every surface reads the one store (M-5)', () => {
   it('the room claims the mic notice and renders it through the store', () => {
     expect(chat).toContain("claimAudioAttention('mic')");
     expect(chat).toContain("releaseAudioAttention('mic')");
-    expect(chat).toMatch(/micIssue && micCopy && audioAttentionAllows\('mic', audioAttention\)/);
+    // J-102: still through the store, and now behind the evidence policy.
+    expect(chat).toMatch(
+      /micIssue && micCopy && micNoticeAllowed && audioAttentionAllows\('mic', audioAttention\)/,
+    );
   });
 
-  it('the speaker gate claims the same slot and renders through it', () => {
-    expect(chat).toContain("claimAudioAttention('speaker')");
-    expect(chat).toContain("releaseAudioAttention('speaker')");
-    expect(chat).toMatch(
-      /speakerGateWanted && audioAttentionAllows\('speaker', audioAttention\)/,
-    );
-    expect(chat).toContain("data-testid=\"speaker-gated\"");
+  it('the speaker banner is retired: one tap anywhere, not a second panel (J-102)', () => {
+    expect(chat).not.toContain("claimAudioAttention('speaker')");
+    expect(chat).not.toContain('speakerGateWanted');
+    expect(chat).not.toContain('data-testid="speaker-gated"');
+    // The useful half survives: a refused line arms the tap-to-replay chip.
+    expect(chat).toContain('armReplayForGesture(');
   });
 
   it('the sound banner claims its slot and yields to higher notices', () => {

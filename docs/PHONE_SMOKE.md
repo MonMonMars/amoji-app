@@ -1,11 +1,44 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-08.391` (verified 2026-12-09 13:36 HKT by `verify:live`; this line said `.390` and, before that, `.379` and `.352` — all three are historical) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Tip on main:** `r2026-12-12.421` (verified 2026-12-12 12:20 HKT by `verify:live`) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
 **Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **#745–#746 at `r2026-12-08.391`** (rows **R20–R23** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
+
+## J-102 the mic notice has to be earned, and the speaker banner is gone (`r2026-12-12.422`)
+
+Owner 2026-12-12, verbatim:
+
+> “Still have those mic not working pop up. Delete them if they are useless. Keep them or modify them if useful”
+
+Two surfaces. (1) The amber 🎤 **mic notice is kept** — it is the only thing that names the real iPhone Settings path and offers Retry — but it now has to be **earned**: it shows after a tap that really failed (sticky issues on the first tap; a transient blip only after two taps in a row), and an automatic attempt by the room never shows it. The one arrival notice left is the honest one: a browser that genuinely cannot capture at all. (2) The sky-blue 「要撳一下先有聲」 **speaker banner is deleted** — its fix was one tap anywhere, which is exactly the small tap-to-replay chip above the mic, so a refused line now arms that chip at once instead of adding a second paragraph.
+
+- [ ] Enter the room normally and just listen / talk. Do you see **any** amber 🎤 “mic not working” panel — at the top or the bottom — at any point while the mic is working? `flash` is a valid answer if you see one appear and vanish.
+- [ ] Do you still see the sky-blue 「要撳一下先有聲」 banner anywhere? (It should be gone entirely.)
+- [ ] When a line is refused by Safari (e.g. lock the screen, come back, let her speak), does the **small chip** above the mic appear instead, and does one tap anywhere replay her line?
+- [ ] If the mic genuinely fails: tap the orb once. Does a 🎤 notice then appear with Retry / the iPhone Settings path?
+- [ ] Report: `ROW: notices-earned DEVICE: <model>` + one of `no-popups` / `mic-popup-flash` / `speaker-banner-still-there` / `no-notice-on-real-failure`
+
+`ROW: notices-earned DEVICE: <model>` + one of `no-popups` / `mic-popup-flash` / `speaker-banner-still-there` / `no-notice-on-real-failure`
+
+## J-101 the room listens by itself, and the words appear while you speak (`r2026-12-12.421`)
+
+Owner 2026-12-12, verbatim:
+
+> “I need to press the mic button every time I want to speak and I talk, and wait. And it will display my words after a long time. If I don’t press the mic button , it show nothing. It should show my words immediately and no delay, and no need to press the mic button since we have turned on the mic at the settings page before go to chat room.”
+
+Two things changed. (1) On iPhone the room now opens its **held** microphone by itself when the door already granted the mic — no tap per sentence; a held track that dies is reported and falls back to the tap path. (2) While you are still talking, the audio so far is sent to `/stt` (from ~0.7 s, at most 3 cuts) and your words are painted in the live italic line about a second in; the final transcript still becomes the chat turn.
+
+- [ ] Enter the room **without** pressing the mic button. Do you see the mic orb on / listening, and does talking produce words with **no press at all**? `needs-tap` is a valid answer.
+- [ ] Talk a normal sentence. Do your words start appearing **while you are still speaking** (italic line), instead of only after you stop? `words-late` is a valid answer.
+- [ ] Say a longer sentence. Does the provisional line keep updating (not go blank between updates)?
+- [ ] Does the final message in the chat match what you said, with the provisional line gone?
+- [ ] Turn the mic off and on with the button: does on resume listening by itself afterwards?
+- [ ] Report: `ROW: mic-no-tap-live-words DEVICE: <model>` + one of `auto-live` / `needs-tap` / `words-late` / `provisional-wrong`
+
+`ROW: mic-no-tap-live-words DEVICE: <model>` + one of `auto-live` / `needs-tap` / `words-late` / `provisional-wrong`
 
 ## J-100 the "sound not confirmed" alarm has to be earned (`r2026-12-12.420`)
 

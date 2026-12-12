@@ -102,10 +102,13 @@ describe('speech is played from a gesture-unlocked element', () => {
     expect(gtts).toContain('notePlayRejected(err)');
     expect(edge).toContain('notePlayRejected(err)');
     expect(openai).toContain('notePlayRejected(err)');
-    expect(chat).toContain('data-testid="speaker-gated"');
+    // J-102: the refusal is no longer its own banner — the fix was always one
+    // tap anywhere, so the room arms the tap-to-replay chip instead.
+    expect(chat).not.toContain('data-testid="speaker-gated"');
+    expect(chat).toContain('armReplayForGesture(');
   });
 
-  it('a real audible line retires the speaker gate (J-093)', () => {
+  it('a real audible line retires the one-tap chip (J-093/J-102)', () => {
     // The ONE audio-start choke point is where the refusal is disproven.
     const start = voice.indexOf('function markVoiceStarted()');
     const end = voice.indexOf('export function voiceStartedSince');
@@ -113,10 +116,11 @@ describe('speech is played from a gesture-unlocked element', () => {
     expect(end).toBeGreaterThan(start);
     expect(voice.slice(start, end)).toContain('noteAudioPlayed()');
     expect(voice).toContain('noteAudioPlayed');
-    // The room mirrors `blocked` only; it never clears the gate on mount and
-    // never claims "speaker on" optimistically.
-    expect(chat).toContain("setSpeakerGated(state.phase === 'blocked')");
-    expect(chat).not.toContain('setSpeakerGated(false)');
+    // The room arms the chip only for a real refusal ('unsupported' cannot be
+    // fixed by a tap, so it must not promise one) and never on mount.
+    expect(chat).toContain("if (state.phase !== 'blocked') return;");
+    expect(chat).toContain("if (state.reason === 'unsupported') return;");
+    expect(chat).not.toContain('setSpeakerGated');
   });
 });
 

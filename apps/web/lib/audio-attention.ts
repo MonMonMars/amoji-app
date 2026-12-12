@@ -30,8 +30,12 @@
  *
  * - `mic` is the most specific, actionable problem: a capture really failed and
  *   the notice names the path back (Retry / Reload / iPhone Settings).
- * - `speaker` is a genuine one-tap fix, but it is a hypothesis about playback,
- *   not a failed action the owner just took — so it yields to `mic`.
+ * - `speaker` — RETIRED AS A SURFACE in J-102. The claim still ranks here so
+ *   the precedence stays complete and testable, but nothing claims it any
+ *   more: a refused `play()` now arms the small tap-to-replay chip
+ *   (`armReplayForGesture`), because its fix was always one tap anywhere, not
+ *   a second amber panel. The owner read that panel as another "voice not
+ *   turned on" popup.
  * - `sound` is the least specific: "we did not confirm sound at the door" is a
  *   note, not a diagnosis, and Settings still reaches it.
  *
