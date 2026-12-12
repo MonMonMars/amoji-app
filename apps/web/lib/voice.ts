@@ -167,7 +167,7 @@ import { dominant, pickInterjection } from './fillers';
 import { emotionIntensityScale, emotionProsody } from './emotion-prosody';
 import { SONG_MELODY } from './songs';
 import { endLipSync, finishLipSync, holdLipSync, isSpeaking, noteSpeechStarted, notifySpeaking } from './speech';
-import { clearSpeechCaption, dispatchSpeechCaption, openingCaptionClause, rollCaptionsForLine } from './speech-caption';
+import { clearSpeechCaption, dispatchSpeechCaption, muteSpeechCaption, openingCaptionClause, rollCaptionsForLine } from './speech-caption';
 import { duckLibraryBed, endPerformanceMusic, isLibraryClipAudible } from './music';
 import { clearMove, clearPerfMotionProfile, setThinkingPose } from './companion';
 import { companionPlaybackSession, duckExternalAudioForCompanion } from './voice-chat-focus';
@@ -1692,7 +1692,15 @@ function drainSpeech(): void {
    * treats as a no-op. A waiting/filler line is short and is announced the same
    * way (she really is saying it).
    */
-  if (job.kind === 'speak') {
+  /**
+   * J-099: a waiting line is a status, not content — mute the subtitle for its
+   * whole life so "let me think" never paints into the caption ladder and then
+   * vanishes when the answer lands. The mute is released in `release()`, the
+   * single exit that every normal end, cut and silent-line watchdog shares.
+   */
+  const waitingJob = typeof job.waitingLine === 'number';
+  muteSpeechCaption(waitingJob);
+  if (job.kind === 'speak' && !waitingJob) {
     try { dispatchSpeechCaption(openingCaptionClause(job.text)); } catch { /* ignore */ }
   }
   let released = false;
@@ -1711,6 +1719,8 @@ function drainSpeech(): void {
     if (released) return;
     released = true;
     if (silentTimer) { clearTimeout(silentTimer); silentTimer = null; }
+    // J-099: the next job decides its own caption policy; never inherit a mute.
+    if (waitingJob) muteSpeechCaption(false);
     lineQueue.finished(next.epoch);
     // A waiting line releases its session promise here — normal end, cut, or
     // the silent-line watchdog all arrive exactly once.

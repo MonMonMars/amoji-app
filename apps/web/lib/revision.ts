@@ -1923,7 +1923,27 @@
 //   the other way (1.25 stiffness / 1.45 drag), and the poke is faster: omega
 //   17/16 rad/s, damping 8/6.5 1/s, whole event 0.74 s normal / 0.98 s soft.
 
-export const APP_REVISION = 'r2026-12-12.418';
+// r2026-12-12.419 — J-099: the wait is a bar, not a paragraph. Owner:
+//   "The caption show many many words as loading. And these words then
+//   disappear. Please don't display these loading words. You can replace it by
+//   a loading bar or loading icon. And if the loading too long. Please use the
+//   loading phases … Let me think. Um… let me think."
+//   Two faults, one visible symptom. (1) Waiting lines are ordinary `speak`
+//   jobs, so `voice.ts` painted their opening clause as a SUBTITLE and every
+//   tier rolled the line clause by clause — wait words in the caption area,
+//   promoted into the ladder, then wiped the instant the answer arrived. They
+//   are now muted for the whole life of the job, one owner in
+//   `speech-caption.ts` (`muteSpeechCaption`), released in `release()` so the
+//   normal end, a cut and the silent-line watchdog all unmute. (2) The
+//   transient '…' bubble was rendered as a message and replaced by the answer
+//   — same disappearing words — so it is no longer painted at all (it stays in
+//   state; `commitReply` swaps it in place). In their place: a pulsing dot plus
+//   the existing indeterminate bar, and ONE short phase line only when the wait
+//   runs long — 2 s, replaced at 8 s, from the SAME banks the spoken phases use
+//   (`waitingPhaseLabel`), so screen and voice cannot disagree and no line is
+//   ever appended.
+
+export const APP_REVISION = 'r2026-12-12.419';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -7,6 +7,22 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## J-099 the wait is a bar, not a paragraph (`r2026-12-12.419`)
+
+Owner 2026-12-12, verbatim:
+
+> “When I asked questions. The caption show many many words as loading. And these words then disappear. Please don’t display these loading words. You can replace it by a loading bar or loading icon. And if the loading too long. Please use the loading phases, such as, please wait , I am searching the web, or please wait for a moment, I am loading, or I am thinking. Let me think. Um… let me think.”
+
+The wait words were being painted as subtitles (a waiting line is an ordinary speech job) and the `…` placeholder was a real bubble — both then vanished when the answer landed. Now the wait is a pulsing dot + indeterminate bar, with **one** short phase line only when it runs long (2 s, replaced at 8 s).
+
+- [ ] Ask her a question that answers **fast**. While it waits, is there only a **bar/icon** — no words at all, and nothing that later disappears? `words-then-gone` is a valid answer.
+- [ ] Ask her something **slow** (e.g. a web lookup: 「今日有咩新聞」 / news). After a couple of seconds, does **one** short line appear (“one moment, let me look this up” / 「等我上網搵下先」), and does it say **look/search** rather than “thinking”?
+- [ ] If it is still loading after ~8 s, does that line get **replaced** by the “still searching” line — never a growing list of lines?
+- [ ] When the answer arrives, does the wait line **disappear cleanly** with the bar, and the answer start captioning normally?
+- [ ] Report: `ROW: wait-bar-no-words DEVICE: <model>` + one of `bar-only` / `words-then-gone` / `phase-wrong-action` / `phase-stacks`
+
+`ROW: wait-bar-no-words DEVICE: <model>` + one of `bar-only` / `words-then-gone` / `phase-wrong-action` / `phase-stacks`
+
 ## J-098 her fingers relax in every idle, and the bust bounce stops quickly (`r2026-12-12.418`)
 
 Owner 2026-12-12, verbatim:

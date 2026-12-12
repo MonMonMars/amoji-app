@@ -7,6 +7,30 @@ export const SPEECH_CAPTION_EVENT = 'amoji:speech-caption';
 
 let rollTimer: ReturnType<typeof setTimeout> | null = null;
 
+/**
+ * J-099: a waiting/filler line ("let me think") is SPEAKING, not content. The
+ * owner asked for a loading bar plus one short phase line instead of words
+ * that paint into the subtitle and then vanish:
+ *
+ *  > "The caption show many many words as loading. And these words then
+ *  >  disappear. Please don't display these loading words. You can replace it
+ *  >  by a loading bar or loading icon."
+ *
+ * `voice.ts` mutes captions for the whole life of a job tagged `waitingLine`.
+ * Muting here (one owner) also covers the tier-level `rollCaptionsForLine`,
+ * which does not know which job it is speaking for. `clearSpeechCaption()`
+ * always works, so an unmute can never be blocked by the mute itself.
+ */
+let captionMuted = false;
+
+export function muteSpeechCaption(muted: boolean): void {
+  captionMuted = muted;
+}
+
+export function speechCaptionMuted(): boolean {
+  return captionMuted;
+}
+
 export function clearSpeechCaption(): void {
   if (rollTimer) {
     clearTimeout(rollTimer);
@@ -19,6 +43,7 @@ export function clearSpeechCaption(): void {
 
 /** One clause now on screen (driven by the active TTS chunk). */
 export function dispatchSpeechCaption(line: string): void {
+  if (captionMuted) return;
   if (rollTimer) {
     clearTimeout(rollTimer);
     rollTimer = null;
@@ -32,6 +57,7 @@ export function dispatchSpeechCaption(line: string): void {
 
 /** Neural / single-blob tiers: advance captions on a clause clock. */
 export function rollCaptionsForLine(text: string): void {
+  if (captionMuted) return;
   if (rollTimer) {
     clearTimeout(rollTimer);
     rollTimer = null;

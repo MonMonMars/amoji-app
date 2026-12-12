@@ -404,6 +404,7 @@ import {
   rollingCaptionFromText,
   stepCaptionLadder,
 } from '../lib/speech-caption';
+import { waitingPhaseLabel } from '../lib/waiting-phase';
 import {
   scheduleChatScrollToLatest,
   shouldFollowLiveChat,
@@ -808,6 +809,17 @@ export default function ChatPanel({
   const speechSourceRef = useRef('');
   /** Streamed reply draft — not painted full-width in history while speaking. */
   const [streamDraft, setStreamDraft] = useState('');
+  /**
+   * J-099: the ONE on-screen wait phase line ('' = bar only). Set from the
+   * per-turn clock and the same banks the spoken phases use, so the room shows
+   * a loading bar first and a single short line only when the wait runs long —
+   * never a stream of words that later disappear.
+   */
+  const [waitPhaseLabel, setWaitPhaseLabel] = useState('');
+  /** Clock + bank for the wait phase. Reset on every send. */
+  const waitSinceRef = useRef(0);
+  const waitActionRef = useRef<'search' | 'think'>('think');
+  const waitSeqRef = useRef(0);
   const [pinnedBottom, setPinnedBottom] = useState(true);
   // r81 — the half-heard words of the current voice burst, painted live in
   // an italic user bubble; cleared the moment the utterance finalizes and
@@ -1189,6 +1201,37 @@ export default function ChatPanel({
   useEffect(() => {
     speechCaptionRef.current = speechCaption;
   }, [speechCaption]);
+
+  /**
+   * J-099: one ticker for the wait phase line. Below 2 s nothing but the bar;
+   * at 2 s one short line; at 8 s it is replaced (never appended). The text is
+   * the SAME line the waiting phase speaks, so screen and voice agree, and it
+   * is cleared the moment the answer lands (`busy` false) so no words linger.
+   */
+  useEffect(() => {
+    if (!busy) {
+      setWaitPhaseLabel('');
+      return;
+    }
+    let last = '';
+    const tick = () => {
+      const since = waitSinceRef.current;
+      if (!since) return;
+      const next = waitingPhaseLabel(
+        lang,
+        Date.now() - since,
+        waitSeqRef.current,
+        waitActionRef.current,
+      );
+      if (next !== last) {
+        last = next;
+        setWaitPhaseLabel(next);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [busy, lang]);
 
   // live status for the top-left plate + speaking flag for the mic orb
   useEffect(() => {
@@ -2480,10 +2523,16 @@ export default function ChatPanel({
     // fetch below, so the words and the work cannot disagree.
     const priorUser = [...history].reverse().find((m) => m.role === 'user')?.content;
     const waitPlan = planTools(text, priorUser);
+    const waitAction: 'search' | 'think' = waitPlan.searchQuery || waitPlan.news ? 'search' : 'think';
+    // J-099: the clock for the on-screen phase line starts with the wait.
+    waitSinceRef.current = Date.now();
+    waitActionRef.current = waitAction;
+    waitSeqRef.current += 1;
+    setWaitPhaseLabel('');
     startWaitingPhase({
       lang,
       characterId,
-      action: waitPlan.searchQuery || waitPlan.news ? 'search' : 'think',
+      action: waitAction,
     });
     pushAutoIdle('', undefined, true);
     // One reply = one voice (owner 2026-11-26: "it switch to different sound in
@@ -3918,6 +3967,15 @@ export default function ChatPanel({
       >
         {history.length === 0 && <p className="text-center text-white/40">{t(lang, 'sayHi', { name: characterName })}</p>}
         {history.map((m, i) => {
+          // J-099: the transient wait placeholder ('…') is not a message. It
+          // used to be painted as a bubble and then replaced by the answer —
+          // the owner's "many words as loading … then they disappear". The
+          // thinking-status bar above IS the wait, so the placeholder row is
+          // not rendered at all (it still exists in state; commitReply swaps
+          // it in place when the real reply lands).
+          if (m.role === 'assistant' && m.content.trim() === '…' && !m.captionLines?.length) {
+            return null;
+          }
           const tailAssistant =
             m.role === 'assistant' &&
             i === history.length - 1 &&
@@ -3981,16 +4039,24 @@ export default function ChatPanel({
             className="flex flex-col items-start gap-1.5"
             role="status"
             aria-live="polite"
-            aria-label={t(lang, 'typing', { name: characterName })}
+            aria-label={waitPhaseLabel || t(lang, 'typing', { name: characterName })}
           >
-            <p className="text-white/45">{t(lang, 'typing', { name: characterName })}</p>
-            {/* Indeterminate wait bar — no fake % (reply progress is unknown). */}
-            <div
-              className="ui-thinking-bar h-0.5 w-28 overflow-hidden rounded-full bg-white/10"
-              aria-hidden
-            >
-              <div className="ui-thinking-bar-fill h-full w-1/3 rounded-full bg-white/50" />
+            {/* J-099 — the wait is a bar/icon, not words. The owner asked for
+                exactly this: "You can replace it by a loading bar or loading
+                icon." No filler words are painted, so nothing can disappear
+                when the real reply lands. A single short PHASE line appears
+                only when the wait runs long (2 s), and is replaced at 8 s —
+                it is the same line the waiting phase speaks. */}
+            <div className="flex items-center gap-2" aria-hidden>
+              <span className="ui-wait-dot h-1.5 w-1.5 rounded-full bg-white/60" />
+              {/* Indeterminate wait bar — no fake % (reply progress is unknown). */}
+              <div className="ui-thinking-bar h-0.5 w-28 overflow-hidden rounded-full bg-white/10">
+                <div className="ui-thinking-bar-fill h-full w-1/3 rounded-full bg-white/50" />
+              </div>
             </div>
+            {waitPhaseLabel ? (
+              <p className="text-white/45" data-testid="wait-phase">{waitPhaseLabel}</p>
+            ) : null}
           </div>
         )}
         {/* Crisis guard fired on the last turn: the fixed reply is above, and
