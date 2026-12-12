@@ -1961,7 +1961,33 @@
 //   all, and a genuinely silent room still gets it (then it retires the moment
 //   audio starts, unchanged). No new timer, no new copy, no second notice.
 
-export const APP_REVISION = 'r2026-12-12.420';
+// r2026-12-12.421 — J-101: the room listens by itself, and the words appear
+//   while he is still talking. Owner: 「I need to press the mic button every
+//   time I want to speak and I talk, and wait. And it will display my words
+//   after a long time. If I don't press the mic button, it show nothing. It
+//   should show my words immediately and no delay, and no need to press the mic
+//   button since we have turned on the mic at the settings page before go to
+//   chat room.」 Two separate ceilings, both policy not physics.
+//   (1) TAP-PER-UTTERANCE. `alwaysOnSupported()` required the Audio Session API,
+//   which only exists on iOS 16.4+, and the room's auto-open explicitly refused
+//   the recorder path — so an older iPhone could only hear him after a press,
+//   every time. The Audio Session API is no longer required (without it there is
+//   no `playback` flip to lose the track to, and the capture hold is already a
+//   null-hold no-op), the auto-open now starts the HELD capture on its own when
+//   the door already granted the mic this session, and a failed AUTO attempt
+//   stays quiet (no notice) so it cannot become another startup popup. A held
+//   stream whose track ends is reported (`track-ended`), latched off for the
+//   load, and the mic button falls back to the tap path that works.
+//   (2) LATE WORDS. The words could only exist after the whole utterance, the
+//   end-of-speech silence (700 ms) and a Whisper round trip — three to six
+//   seconds of blank room. The engine now hands a PROVISIONAL cut of the open
+//   segment to the same `/stt` while he is still speaking (from 700 ms, every
+//   1.2 s, at most 3 per utterance, never for her own echo) and the room paints
+//   it in the existing live slot (`liveText`, the italic dimmed line PC already
+//   uses). The final segment transcript is still the only thing that becomes a
+//   chat turn; a late partial is dropped by its generation.
+
+export const APP_REVISION = 'r2026-12-12.421';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

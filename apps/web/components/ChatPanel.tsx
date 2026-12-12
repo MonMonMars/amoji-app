@@ -635,6 +635,16 @@ export default function ChatPanel({
   /** The one capture lease the held stream owns, so no second capture can open. */
   const alwaysOnLeaseRef = useRef<CaptureLease | null>(null);
   /**
+   * J-101: a held stream that ENDED (older iOS ends the track when playback
+   * starts) must not be retried forever. Once this is set, taps use the
+   * per-turn recorder path instead of a capture that would hear nothing.
+   */
+  const alwaysOnBrokenRef = useRef(false);
+  /** One provisional `/stt` at a time — a newer partial supersedes an older one. */
+  const partialBusyRef = useRef(false);
+  /** Segment generation, so a late partial can never paint another utterance. */
+  const partialGenRef = useRef(0);
+  /**
    * The content class of the segment that is being captured, and whether she
    * was audible when it began. The decision itself is pure — see
    * `lib/mic-interruption.ts` — this only remembers which row of the table
@@ -3159,16 +3169,24 @@ export default function ChatPanel({
   /**
    * Can this device hold one capture for the whole room?
    *
-   * Apple touch ONLY, and only when the Audio Session API exists (iOS 16.4+),
-   * the platform's capture path is the recorder, and `MediaRecorder` exists.
-   * Every other platform keeps the tap-per-turn path — PC is clean today and
-   * must stay clean (「在電腦PC沒有問題」).
+   * Apple touch, when the platform's capture path is the recorder and
+   * `MediaRecorder` exists.
+   *
+   * J-101: the Audio Session API is NO LONGER required. It only exists on
+   * iOS 16.4+, and requiring it silently demoted every older iPhone to
+   * tap-per-turn — exactly the owner's 「I need to press the mic button every
+   * time I want to speak」 (2026-12-12). Without the API there is also nothing
+   * that can flip the session to `playback`, which is the flip that used to end
+   * the track; and `holdCaptureAudioSession()` is already a null-hold no-op
+   * there. A held stream that still dies is now reported (`track-ended`) and
+   * latched off through `alwaysOnBrokenRef`, so the fallback is a tap, not
+   * silence.
    */
   const alwaysOnSupported = () => {
     if (micPath !== 'recorder') return false;
     if (!isAppleTouchDevice()) return false;
+    if (alwaysOnBrokenRef.current) return false;
     if (typeof navigator === 'undefined') return false;
-    if (!('audioSession' in (navigator as object))) return false;
     return typeof window !== 'undefined' && typeof window.MediaRecorder !== 'undefined';
   };
 
@@ -3306,7 +3324,7 @@ export default function ChatPanel({
     return gen === alwaysOnGenRef.current;
   };
 
-  const startAlwaysOn = async () => {
+  const startAlwaysOn = async (auto = false) => {
     if (alwaysOnRef.current?.isOn()) return true;
     const gen = ++alwaysOnGenRef.current;
     // ONE capture lease for the held stream. `lib/voice-session.ts` refuses a
@@ -3315,8 +3333,10 @@ export default function ChatPanel({
     const lease = tryBeginCapture('recorder', 'chat-always-on');
     if (!lease) {
       recordMicTrace('always-on:busy');
-      dispatchMic({ type: 'fail', issue: 'busy' });
-      setMicDetail(formatMicDetail('always-on', 'capture-busy'));
+      if (!auto) {
+        dispatchMic({ type: 'fail', issue: 'busy' });
+        setMicDetail(formatMicDetail('always-on', 'capture-busy'));
+      }
       return false;
     }
     alwaysOnLeaseRef.current = lease;
@@ -3353,6 +3373,27 @@ export default function ChatPanel({
           dispatchMic({ type: 'opened' });
           setMicDetail(null);
         } else if (phase === 'failed') {
+          // A held stream that ENDED is not a permission problem: say what it
+          // was, latch this load off always-on, and let the mic button fall back
+          // to the per-turn recorder (J-101) instead of leaving a dead capture.
+          if (note === 'track-ended') {
+            alwaysOnBrokenRef.current = true;
+            alwaysOnRef.current = null;
+            if (!auto) {
+              setMicDetail(formatMicDetail('always-on', 'track-ended'));
+              dispatchMic({ type: 'fail', issue: 'error' });
+            }
+            return;
+          }
+          // An AUTOMATIC start that failed must not paint a notice the owner
+          // never asked for — that is the 「pop up at the beginning」 complaint
+          // in a new coat. The room simply stays off, so the mic button still
+          // starts the normal path with a real tap.
+          if (auto) {
+            recordMicTrace('always-on:auto-failed', note);
+            dispatchMic({ type: 'turn-off' });
+            return;
+          }
           dispatchMic({ type: 'fail', issue: note === 'NotAllowedError' ? 'denied' : 'error' });
           setMicDetail(formatMicDetail('always-on', note ?? 'failed'));
         }
@@ -3371,10 +3412,44 @@ export default function ChatPanel({
           : playingClassNow();
         bargeInClassRef.current = null;
         segmentDuringCompanionRef.current = duringCompanion;
+        partialGenRef.current += 1;
+        setLiveText('');
         markMicTrace('segment:start', duringCompanion ? 'during:companion' : 'during:silence');
         lastActivityRef.current = Date.now();
         touchIdle();
         reengageStageRef.current = 0;
+      },
+      // J-101: WORDS WHILE HE IS STILL TALKING. The owner's 「It should show my
+      // words immediately and no delay」 cannot be met by waiting for the
+      // utterance to end plus the end-of-speech silence plus Whisper: on a
+      // phone that is three to six seconds of blank room. So the audio recorded
+      // SO FAR is sent to the same `/stt` a few times inside the segment and
+      // painted in the room's existing live slot (`liveText` — the italic,
+      // dimmed line PC's recogniser already uses). It is display only: the
+      // final `onSegment` transcript is the one that becomes a chat turn, and a
+      // late partial is dropped by its generation.
+      onPartial: (partial) => {
+        const gen = partialGenRef.current;
+        if (!partial.blob.size) return;
+        // One request at a time; the newest words arrive in the next cut.
+        if (partialBusyRef.current) return;
+        partialBusyRef.current = true;
+        void transcribeAudio(partial.blob, { lang, timeoutMs: 12_000 })
+          .then((result) => {
+            if (gen !== partialGenRef.current) return;
+            if (!result.ok || !result.text.trim()) return;
+            const heard = result.text.trim();
+            if (isCompanionEcho(heard, companionLinesForEcho())) return;
+            setLiveText(heard);
+            setUserSpeaking(true);
+            lastActivityRef.current = Date.now();
+            touchIdle();
+            reengageStageRef.current = 0;
+            followLiveChatScroll();
+            recordMicTrace('partial:spoke', `ms:${partial.ms} · seq:${partial.seq}`);
+          })
+          .catch(() => { /* provisional: never surfaces a failure */ })
+          .finally(() => { partialBusyRef.current = false; });
       },
       onSegment: (segment) => {
         // Snapshot BOTH facts when the segment CLOSES, not when the async
@@ -3383,6 +3458,12 @@ export default function ChatPanel({
         // is judged by.
         const duringCompanion = segmentDuringCompanionRef.current;
         const cls = segmentClassRef.current;
+        // The utterance is over: the provisional words are retired now. The
+        // final transcript below replaces them with the committed turn, and the
+        // generation bump drops any partial that is still in flight.
+        partialGenRef.current += 1;
+        setLiveText('');
+        setUserSpeaking(false);
         if (segment.fromPlayback) {
           // LOCAL ATTRIBUTION, BEFORE THE UPLOAD (J-079). Her own echo cleared
           // the bar by a hair — no frame inside this segment reached it with
@@ -3461,6 +3542,7 @@ export default function ChatPanel({
       if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
       engine.stop();
       lease.release();
+      if (auto) dispatchMic({ type: 'turn-off' });
       return false;
     }
     const ok = await engine.start();
@@ -3478,6 +3560,7 @@ export default function ChatPanel({
       if (alwaysOnRef.current === engine) alwaysOnRef.current = null;
       if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
       lease.release();
+      if (auto) dispatchMic({ type: 'turn-off' });
       return false;
     }
     return true;
@@ -3709,9 +3792,28 @@ export default function ChatPanel({
       }
     }
     if (micAutoArmedRef.current) return;
+    // ---- J-101: iPhone listens WITHOUT a tap -----------------------------
+    // The owner (2026-12-12): 「no need to press the mic button since we have
+    // turned on the mic at the settings page before go to chat room」. The mic
+    // was granted in-gesture at the door (`micPreflightGrantedThisSession()`),
+    // so the permission prompt is already answered for this session; a room
+    // that still demanded a tap for every utterance was a policy, not a
+    // platform limit. The ONE held capture now opens by itself once the model
+    // is ready (`startAlwaysOn()` waits for it, so this cannot fight the load).
+    if (alwaysOnSupported()) {
+      if (!micPreflightGrantedThisSession()) return;
+      micAutoArmedRef.current = true;
+      const t = window.setTimeout(() => {
+        if (alwaysOnRef.current) return;
+        dispatchMic({ type: 'request' });
+        void startAlwaysOn(true);
+      }, 0);
+      return () => clearTimeout(t);
+    }
     // PC Chrome keeps the auto-open recogniser session exactly as shipped. The
-    // recorder path NEVER auto-opens: a phone microphone must not start without
-    // a tap, and a gesture-less getUserMedia can be refused silently by WebKit.
+    // per-turn recorder path NEVER auto-opens: a phone microphone must not start
+    // without a tap, and a gesture-less getUserMedia can be refused silently by
+    // WebKit.
     if (micPath !== 'speech-recognition') return;
     if (!listenSupported()) return;
     const preflight = micPreflightGrantedThisSession();
