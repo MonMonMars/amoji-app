@@ -31,6 +31,22 @@ export type ChatAudioEntry = 'yes' | 'no';
 let entryThisLoad: ChatAudioEntry | null = null;
 let skippedThisLoad = false;
 let pagehideArmed = false;
+
+/**
+ * J-100 (2026-12-12) — 'off' is a NOTE about the door, never a verdict about
+ * the room. The owner reported the amber "sound not confirmed" banner painting
+ * itself the instant the room mounted and then retiring on its own a moment
+ * later ("these two pop up still pop up at the beginning and disappear itself
+ * soon"): the greeting really did sound, so `noteSoundObserved()` promoted
+ * 'off' → 'ready' and the alarm vanished under his eyes.
+ *
+ * An alarm needs evidence. This flag is only set by a real playback attempt
+ * that produced NO audio start — the same 8s no-sound proof the tap-to-replay
+ * watchdog uses (`lib/voice.ts` `armNoAudioWatchdog`). Until then the notice is
+ * simply not rendered, so "we could not confirm sound at the door" can no
+ * longer masquerade as "your sound is broken".
+ */
+let silenceProvenThisLoad = false;
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -46,6 +62,7 @@ function emit(): void {
 function resetThisLoad(): void {
   entryThisLoad = null;
   skippedThisLoad = false;
+  silenceProvenThisLoad = false;
   try {
     if (typeof window !== 'undefined') window.sessionStorage.removeItem(CHAT_AUDIO_READY_KEY);
   } catch {
@@ -97,6 +114,9 @@ export function hasChatAudioReady(): boolean {
 export function markChatAudioReady(heard: ChatAudioEntry = 'yes'): void {
   entryThisLoad = heard;
   skippedThisLoad = false;
+  // A fresh answer at the door re-opens the question: no silence evidence
+  // carried over from an earlier line may keep an alarm up.
+  silenceProvenThisLoad = false;
   try {
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem(CHAT_AUDIO_READY_KEY, heard === 'yes' ? '1' : 'no');
@@ -128,6 +148,7 @@ export function noteSoundObserved(): void {
   if (chatAudioGateState() !== 'off') return;
   entryThisLoad = 'yes';
   skippedThisLoad = false;
+  silenceProvenThisLoad = false;
   try {
     if (typeof window !== 'undefined') window.sessionStorage.setItem(CHAT_AUDIO_READY_KEY, '1');
   } catch {
@@ -143,7 +164,30 @@ export function noteSoundObserved(): void {
 export function skipChatAudioForThisLoad(): void {
   skippedThisLoad = true;
   entryThisLoad = null;
+  silenceProvenThisLoad = false;
   emit();
+}
+
+/**
+ * REAL evidence that the room is silent: a line was attempted and no tier's
+ * audio-START callback fired (the same event that arms the tap-to-replay chip).
+ * Only then does the in-room "sound not confirmed" notice earn the screen.
+ *
+ * Narrow on purpose:
+ *  - no-op unless the door answered 'off' (a 'ready' room must never grow an
+ *    alarm, and the gate's own test line can fail while the door is 'gate');
+ *  - idempotent, so a second silent line does not re-render the room.
+ */
+export function noteSilenceProven(): void {
+  if (chatAudioGateState() !== 'off') return;
+  if (silenceProvenThisLoad) return;
+  silenceProvenThisLoad = true;
+  emit();
+}
+
+/** Should the room paint the amber "sound not confirmed" notice right now? */
+export function chatSoundNoticeArmed(): boolean {
+  return chatAudioGateState() === 'off' && silenceProvenThisLoad;
 }
 
 /** Forget this load's answer — asks the door again, in place (dev / recovery). */

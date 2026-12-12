@@ -21,6 +21,7 @@
 import { Component, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   chatAudioGateState,
+  chatSoundNoticeArmed,
   markChatAudioReady,
   skipChatAudioForThisLoad,
   subscribeChatAudio,
@@ -147,12 +148,17 @@ export function ChatSoundOffNotice() {
 const subscribeAudioGate = (cb: () => void) => subscribeChatAudio(cb);
 
 export function ChatSoundOffNoticeSlot() {
-  const state = useSyncExternalStore(
+  // J-100: render on EVIDENCE, not on arrival. `chatSoundNoticeArmed()` is
+  // false for a plain 'off' (the door could not confirm sound) and only turns
+  // true after a line was really attempted and never sounded. That is what
+  // stops the amber banner flashing at the top of the room and then retiring
+  // itself once her greeting proves the sound was fine all along.
+  const armed = useSyncExternalStore(
     subscribeAudioGate,
-    chatAudioGateState,
-    () => 'boot' as ChatAudioGateState,
+    chatSoundNoticeArmed,
+    () => false,
   );
-  return state === 'off' ? <ChatSoundOffNotice /> : null;
+  return armed ? <ChatSoundOffNotice /> : null;
 }
 
 export default function RequireChatAudio({ children }: { children: ReactNode }) {

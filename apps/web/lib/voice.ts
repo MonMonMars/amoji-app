@@ -94,7 +94,7 @@ import {
   shouldSuppressVisibilityAudioBurst,
 } from './audio-tab-visibility';
 import { isMasterMuted, subscribeMasterMute } from './master-mute';
-import { noteSoundObserved } from './pre-chat-audio';
+import { noteSilenceProven, noteSoundObserved } from './pre-chat-audio';
 import { clampBrowserProsody, clampLaughDelivery, cleanForSpeech, isSpeakableText, prepareSpokenLead, speechLocale, stripLaughTokens, stripVoicedGlyphs } from './speak-text';
 import { analyzeText } from '@amoji/emotion-core';
 import { applyContentMood } from './companion';
@@ -244,6 +244,7 @@ function armNoAudioWatchdog(attemptAt: number): void {
     watchdogTimer = null;
     if (voiceStartedSince(attemptAt)) return;                 // she spoke — done
     if (!lastSpeak || lastSpeak.at !== attemptAt) return;     // a newer line owns the floor
+    noteSilenceProven();       // J-100: a line was attempted and nothing sounded
     armGestureReplay('no-audio watchdog');
     try {
       window.dispatchEvent(new CustomEvent('amoji:voice-replay-hint', { detail: { armed: true } }));

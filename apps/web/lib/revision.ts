@@ -1943,7 +1943,25 @@
 //   (`waitingPhaseLabel`), so screen and voice cannot disagree and no line is
 //   ever appended.
 
-export const APP_REVISION = 'r2026-12-12.419';
+// r2026-12-12.420 — J-100: the "sound not confirmed" alarm has to be earned.
+//   Owner: "🔇 仲未確認到聲 … These two pop up still pop up at the beginning and
+//   disappear itself soon." Exactly that: entering the room without the door's
+//   sound test sets 'off' ("we could not confirm sound at the door"), and the
+//   amber banner painted on the first frame — a beat later her greeting really
+//   sounded, `markVoiceStarted()` → `noteSoundObserved()` promoted 'off' →
+//   'ready', and the alarm retired itself under his eyes. A note about the door
+//   was being rendered as a verdict about the room.
+//
+//   The banner now waits for EVIDENCE: `noteSilenceProven()` in
+//   `pre-chat-audio.ts` is raised only where a line was really attempted and
+//   no tier's audio-START callback fired — the same 8 s proof that already arms
+//   the tap-to-replay chip (`armNoAudioWatchdog`), and only after
+//   `voiceStartedSince` says nothing sounded. `chatSoundNoticeArmed()` gates
+//   `ChatSoundOffNoticeSlot`, so a room that works never shows the notice at
+//   all, and a genuinely silent room still gets it (then it retires the moment
+//   audio starts, unchanged). No new timer, no new copy, no second notice.
+
+export const APP_REVISION = 'r2026-12-12.420';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
