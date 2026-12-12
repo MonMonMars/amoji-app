@@ -560,7 +560,10 @@ describe('waiting phase — search and think banks', () => {
   it('a fetching turn picks the search bank; generation picks think', () => {
     const panel = panelSrc;
     expect(panel).toMatch(/planTools\(text, priorUser\)/);
-    expect(panel).toMatch(/action:\s*waitPlan\.searchQuery \|\| waitPlan\.news \? 'search' : 'think'/);
+    // J-099: the action is hoisted into `waitAction` so the ON-SCREEN phase
+    // line and the spoken line are chosen by one decision.
+    expect(panel).toMatch(/const waitAction: 'search' \| 'think' = waitPlan\.searchQuery \|\| waitPlan\.news \? 'search' : 'think';/);
+    expect(panel).toMatch(/action: waitAction,/);
     // The words and the work come from the same pure plan.
     const planAt = panel.indexOf('const waitPlan = planTools(text, priorUser)');
     const startAt = panel.indexOf('startWaitingPhase({');

@@ -194,9 +194,53 @@ export function waitingLineFor(
   return variants[seq % variants.length] ?? '';
 }
 
-export type WaitingStopReason = 'answer-ready' | 'floor-held' | 'cap';
+// ---------------------------------------------------------------------------
+// On-screen phase (J-099)
+//
+// The owner asked for the wait itself to be a bar/icon, with ONE phase line
+// only when it runs long:
+//
+//   «You can replace it by a loading bar or loading icon. And if the loading
+//    too long. Please use the loading phases, such as, please wait, I am
+//    searching the web, or please wait for a moment, I am loading, or I am
+//    thinking. Let me think. Um… let me think.»
+//
+// These helpers use the SAME banks as the spoken lines, so the words on screen
+// and the words she says can never disagree (Bible rule 34), and the same
+// 2 s / 8 s boundaries apply. Nothing here speaks.
+// ---------------------------------------------------------------------------
 
-export type WaitingWaitReason = 'early' | 'between' | 'line-speaking';
+/**
+ * Which phase line to show, or -1 for "bar only, no words yet".
+ * Reuses `WAITING_FIRST_LINE_MS` / `WAITING_SECOND_LINE_MS` so the visual phase
+ * and the spoken phase turn over together.
+ */
+export function waitingPhaseStage(
+  elapsedMs: number,
+  action: WaitingAction = 'think',
+  locale: string = 'en',
+): number {
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return -1;
+  const stageCount = WAITING_BANKS[action][waitingLocale(locale)].length;
+  if (stageCount <= 0) return -1;
+  if (elapsedMs < WAITING_FIRST_LINE_MS) return -1;
+  if (elapsedMs < WAITING_SECOND_LINE_MS) return 0;
+  return Math.min(1, stageCount - 1);
+}
+
+/** The single phase line to paint, or '' while the bar alone should show. */
+export function waitingPhaseLabel(
+  locale: string,
+  elapsedMs: number,
+  requestSeq = 0,
+  action: WaitingAction = 'think',
+): string {
+  const stage = waitingPhaseStage(elapsedMs, action, locale);
+  if (stage < 0) return '';
+  return waitingLineFor(locale, stage, requestSeq, action);
+}
+
+export type WaitingStopReason = 'answer-ready' | 'floor-held' | 'cap';export type WaitingWaitReason = 'early' | 'between' | 'line-speaking';
 
 export type WaitingMove =
   | { action: 'none'; reason: WaitingWaitReason }
