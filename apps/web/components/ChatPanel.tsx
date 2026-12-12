@@ -189,7 +189,7 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, startWaitingPhase, endWaitingPhase, type SpeechUtterance } from '../lib/voice';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, type SpeechUtterance } from '../lib/voice';
 import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
@@ -321,7 +321,6 @@ import { listenSupported } from '../lib/listen';
 import { detectAudioCapability, type AudioCapability } from '../lib/audio-capability';
 import {
   audioUnlockState,
-  primeAudioUnlockInGesture,
   subscribeAudioUnlock,
   type UnlockState,
 } from '../lib/audio-unlock';
@@ -366,6 +365,7 @@ import { reacquireMicForVoiceMode } from '../lib/mic-preflight';
 import { micIssueCopy, micEnvIssue, micIssueFromRecognitionError, type MicIssue } from '../lib/mic-recovery';
 import {
   MIC_OFF,
+  isMicFailed,
   isMicLive,
   isMicRequesting,
   micFailedIssue,
@@ -374,6 +374,7 @@ import {
   type MicEvent,
   type MicState,
 } from '../lib/mic-machine';
+import { micNoticeWanted } from '../lib/mic-notice-policy';
 import {
   MIC_OPEN_TIMEOUT_MS,
   MIC_TURN_TIMEOUT_MS,
@@ -585,10 +586,26 @@ export default function ChatPanel({
    */
   const [micState, setMicState] = useState<MicState>(MIC_OFF);
   const micStateRef = useRef<MicState>(MIC_OFF);
+  /**
+   * J-102 — EVIDENCE FOR THE MIC NOTICE. A failure is only worth a panel when
+   * the owner caused it (`micUserAttemptRef`) or it is an environment fact
+   * (`micEnvFactRef`). `micFailStreakRef` counts consecutive failures since the
+   * last successful open, so a transient issue can be told apart from a real one.
+   */
+  const micUserAttemptRef = useRef(false);
+  const micEnvFactRef = useRef(false);
+  const micFailStreakRef = useRef(0);
   const dispatchMic = useCallback((event: MicEvent) => {
-    const next = transitionMic(micStateRef.current, event);
-    if (next === micStateRef.current) return;
+    const prev = micStateRef.current;
+    const next = transitionMic(prev, event);
+    if (next === prev) return;
     micStateRef.current = next;
+    // One attempt, one strike. Reset on ANY non-failed state: a capture that
+    // opened (or an explicit off) ends the streak, so the next single blip is
+    // not "the second failure".
+    if (isMicFailed(next) && !isMicFailed(prev)) micFailStreakRef.current += 1;
+    else if (!isMicFailed(next)) micFailStreakRef.current = 0;
+    if (isMicLive(next)) micUserAttemptRef.current = false;
     setMicState(next);
   }, []);
   /** A session is genuinely on — the only thing that may light the orb. */
@@ -757,8 +774,6 @@ export default function ChatPanel({
    * the MediaRecorder → /stt path on iPhone Safari, or none (button says so).
    */
   const [audioCap] = useState<AudioCapability>(() => detectAudioCapability());
-  /** Apple only: a real line was refused, so ONE gesture is needed to re-arm. */
-  const [speakerGated, setSpeakerGated] = useState(false);
   /**
    * The shared ONE audio-problem slot (lib/audio-attention.ts). Reading the
    * owner here is what re-renders the dock when the slot changes hands, so the
@@ -771,8 +786,6 @@ export default function ChatPanel({
     audioAttentionOwner,
     () => 'none' as const,
   );
-  /** The speaker gate wants the slot only where it can actually render. */
-  const speakerGateWanted = speakerGated && isAppleTouchDevice();
   const micPath = audioCap.capture;
   /** The live recording, if any — one at a time. */
   const recorderRef = useRef<RecordingHandle | null>(null);
@@ -3626,6 +3639,9 @@ export default function ChatPanel({
     // over an attempt that has not run yet.
     setMicDetail(null);
     setMicRoute(null);
+    // J-102: THIS attempt was asked for by the owner. It is what earns the
+    // failure notice if it fails; an automatic start never does.
+    micUserAttemptRef.current = true;
     // ---- ALWAYS-ON (Apple touch): one tap starts the session, one stops it ---
     // Under always-on there is no turn to expire, so the tap is a plain
     // on/off — never a `stop` that spends his press on an OFF by accident.
@@ -3744,6 +3760,18 @@ export default function ChatPanel({
 
   // Copy for the failure notice is derived here so the render stays tiny.
   const micCopy = micIssue ? micIssueCopy(micIssue, lang, { device: micRoute }) : null;
+  /**
+   * J-102: the notice has to be EARNED (see `lib/mic-notice-policy.ts`). A
+   * transient blip, or a failure the owner never asked for, stays quiet instead
+   * of flashing an amber "mic not working" panel on arrival.
+   */
+  const micNoticeAllowed = micIssue
+    ? micNoticeWanted(micIssue, {
+        fromUserTap: micUserAttemptRef.current,
+        consecutiveFailures: micFailStreakRef.current,
+        envFact: micEnvFactRef.current,
+      })
+    : false;
 
   // A browser with NO way to hear at all must say so on arrival — never render
   // an inviting orb over a path that does not exist. iPhone Safari is NOT that
@@ -3751,34 +3779,39 @@ export default function ChatPanel({
   // until a recording actually fails (2026-12-07 owner report).
   useEffect(() => {
     if (micPath !== 'none') return;
+    // J-102: this is a FACT about the browser, not a failed attempt, so it may
+    // be reported without a tap (the one honest arrival notice that remains).
+    micEnvFactRef.current = true;
     dispatchMic({
       type: 'fail',
       issue: audioCap.captureBlocked === 'no-capture' ? 'no-media-devices' : 'no-speech-api',
     });
   }, [dispatchMic, micPath, audioCap.captureBlocked]);
 
-  // Speaker gate (Apple only): a refused line is visible, not silent. The
-  // banner appears ONLY after a real `play()` was refused or the context came
-  // back suspended — a cold page never shows it. J-093: it also clears on a
-  // real playback start (`noteAudioPlayed()`), so it cannot outlive the proof
-  // that her voice works; it is never cleared optimistically on mount.
+  // ---- a refused line becomes a TAP, never a banner (J-102) --------------
+  // Owner: 「Still have those mic not working pop up. Delete them if they are
+  // useless. Keep them or modify them if useful.」
+  //
+  // This used to be a second amber banner (the 「要撳一下先有聲」 sky panel)
+  // claiming the slot beside the mic and sound notices. It was
+  // TRUE but useless as a panel: the fix is one tap ANYWHERE, which the room
+  // already has in `armReplayForGesture()` — the same path the 8 s no-audio
+  // watchdog uses, painted by the small `replayHint` chip above the mic. So a
+  // refused `play()` now arms that chip IMMEDIATELY (instead of a separate
+  // paragraph), and the chip retires on a real playback start (`noteAudioPlayed`
+  // → `dismissReplayHint`, both from `lib/voice.ts`). One cause, one surface.
   useEffect(() => {
     if (!isAppleTouchDevice()) return;
-    const sync = (state: UnlockState) => setSpeakerGated(state.phase === 'blocked');
+    const sync = (state: UnlockState) => {
+      if (state.phase !== 'blocked') return;
+      // 'unsupported' is a different failure (no <audio> at all) and cannot be
+      // fixed by a tap, so it must not promise one.
+      if (state.reason === 'unsupported') return;
+      armReplayForGesture('speaker refused a line');
+    };
     sync(audioUnlockState());
     return subscribeAudioUnlock(sync);
   }, []);
-
-  // J-093: the speaker gate is an audio problem, so it takes the same ONE slot.
-  // Without this claim it rendered beside the sound banner — the owner's
-  // 「few voice not turned on pop up」. It ranks below mic (a failed capture is
-  // more specific and names the path back) and above sound (the least
-  // specific note), so at most one of the three is ever visible.
-  useEffect(() => {
-    if (!speakerGateWanted) return;
-    claimAudioAttention('speaker');
-    return () => releaseAudioAttention('speaker');
-  }, [speakerGateWanted]);
 
   // Grok-style: mic opens as soon as you enter chat (default ON). Do not wait
   // for the open cheer — cutCompanion:false keeps her greeting while listening.
@@ -3805,6 +3838,9 @@ export default function ChatPanel({
       micAutoArmedRef.current = true;
       const t = window.setTimeout(() => {
         if (alwaysOnRef.current) return;
+        // J-102: an automatic capture is NOT the owner's attempt, so if it
+        // fails it must not paint a "mic not working" panel.
+        micUserAttemptRef.current = false;
         dispatchMic({ type: 'request' });
         void startAlwaysOn(true);
       }, 0);
@@ -3834,11 +3870,14 @@ export default function ChatPanel({
     // OPEN_CHEER_MS — that felt like “mic not open at start”.
     const micDelay = 0;
     const t0 = window.setTimeout(() => {
+      // J-102: automatic — a failure here is not something he asked for.
+      micUserAttemptRef.current = false;
       if (!isMicLive(micStateRef.current)) void beginVoiceMode({ cutCompanion: false });
     }, micDelay);
     // One retry if listen never stuck (permission race after gate Allow).
     const t1 = window.setTimeout(() => {
       if (!micOpenedThisMountRef.current && !isMicLive(micStateRef.current)) {
+        micUserAttemptRef.current = false;
         void beginVoiceMode({ cutCompanion: false });
       }
     }, micDelay + 700);
@@ -4467,32 +4506,11 @@ export default function ChatPanel({
           control. Its height is what `ChatPanel` measures and publishes as
           `--amoji-chat-clear-bottom`. */}
       <div data-testid="chat-attention-slot" className="flex w-full flex-col items-center gap-1.5">
-      {/* Speaker gate — iPhone Safari refused a line that did not start in a
-          tap. One real gesture re-arms the warm element; the notice retires the
-          moment a line actually plays (noteAudioPlayed), so it never claims the
-          voice is down while it is working. It shares the ONE slot below. */}
-      {speakerGateWanted && audioAttentionAllows('speaker', audioAttention) && (
-        <div
-          data-testid="speaker-gated"
-          role="status"
-          aria-live="polite"
-          className="relative z-20 w-full rounded-2xl border border-sky-300/35 bg-sky-300/10 px-3 py-2 text-left text-xs leading-relaxed text-sky-50"
-        >
-          <p className="font-semibold">🔈 {t(lang, 'speakerGatedTitle')}</p>
-          <p className="mt-0.5 text-sky-50/85">{t(lang, 'speakerGatedBody')}</p>
-          <button
-            type="button"
-            data-testid="speaker-gated-tap"
-            onClick={() => {
-              try { primeAudioUnlockInGesture(); } catch { /* ignore */ }
-              try { resumeVoiceEngines(); } catch { /* ignore */ }
-            }}
-            className="ui-btn mt-2 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-black"
-          >
-            {t(lang, 'speakerGatedTap')}
-          </button>
-        </div>
-      )}
+      {/* J-102: the speaker banner is GONE. A refused line now arms the small
+          tap-to-replay chip above the mic (see the effect near `armReplayFor
+          Gesture`), because the fix was always one tap anywhere — never a
+          second amber paragraph claiming the same slot as the mic and sound
+          notices. The chip retires on the next real playback start. */}
       {/* THE ENDING LINE (owner 2026-12-09). One selectable line, phone only:
           `mic#3 · tap→close 1180ms · rule:lifecycle-hidden · hidden:1240ms`.
           Every turn now says which rule ended it and how long it lived, so the
@@ -4513,7 +4531,7 @@ export default function ChatPanel({
           why it did not open and offers Retry / Reload (an iPhone denial also
           names the real Settings path). Never rendered from a latch: mic()
           clears it on every tap and a successful open clears it again. */}
-      {micIssue && micCopy && audioAttentionAllows('mic', audioAttention) && (
+      {micIssue && micCopy && micNoticeAllowed && audioAttentionAllows('mic', audioAttention) && (
         <div
           data-testid="mic-issue"
           data-issue={micIssue}

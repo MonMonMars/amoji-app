@@ -1987,7 +1987,28 @@
 //   uses). The final segment transcript is still the only thing that becomes a
 //   chat turn; a late partial is dropped by its generation.
 
-export const APP_REVISION = 'r2026-12-12.421';
+// r2026-12-12.422 — J-102: no mic-not-working popups for things that are not
+//   failures. Owner: 「Still have those mic not working pop up. Delete them if
+//   they are useless. Keep them or modify them if useful.」
+//   (1) THE 🎤 NOTICE IS EARNED. It used to paint for ANY `failed` state —
+//   including transient ones (`busy`, `error`, `service-unreachable`,
+//   `heard-nothing`, `silent-route`, `transcribe-unavailable`) that clear on
+//   the next try, and including captures the room started by ITSELF. It is kept
+//   (the only surface that names the real iPhone Settings path and offers
+//   Retry) but `lib/mic-notice-policy.ts` now decides: sticky issues
+//   (`denied`, `no-speech-api`, `insecure`, `no-device`, `no-recorder`,
+//   `service-blocked`, `constraint`, `no-media-devices`) show after ONE real tap
+//   failure; transient ones need TWO consecutive tap failures; an automatic
+//   attempt never shows anything. A mount-time CAPABILITY fact (`micPath ===
+//   'none'`) still shows on arrival — that browser genuinely cannot capture.
+//   (2) THE SPEAKER BANNER IS DELETED. 「要撳一下先有聲」 was true but useless as
+//   a panel: its fix (one tap anywhere) is exactly what `armGestureReplay`
+//   already does, so a refused `play()` now arms the small tap-to-replay chip
+//   above the mic IMMEDIATELY instead of a second amber paragraph claiming the
+//   room's one audio-attention slot. One cause, one surface, no popup. The
+//   three unused strings were removed, not left unreachable.
+
+export const APP_REVISION = 'r2026-12-12.422';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

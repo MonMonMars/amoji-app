@@ -7,6 +7,22 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## J-102 the mic notice has to be earned, and the speaker banner is gone (`r2026-12-12.422`)
+
+Owner 2026-12-12, verbatim:
+
+> “Still have those mic not working pop up. Delete them if they are useless. Keep them or modify them if useful”
+
+Two surfaces. (1) The amber 🎤 **mic notice is kept** — it is the only thing that names the real iPhone Settings path and offers Retry — but it now has to be **earned**: it shows after a tap that really failed (sticky issues on the first tap; a transient blip only after two taps in a row), and an automatic attempt by the room never shows it. The one arrival notice left is the honest one: a browser that genuinely cannot capture at all. (2) The sky-blue 「要撳一下先有聲」 **speaker banner is deleted** — its fix was one tap anywhere, which is exactly the small tap-to-replay chip above the mic, so a refused line now arms that chip at once instead of adding a second paragraph.
+
+- [ ] Enter the room normally and just listen / talk. Do you see **any** amber 🎤 “mic not working” panel — at the top or the bottom — at any point while the mic is working? `flash` is a valid answer if you see one appear and vanish.
+- [ ] Do you still see the sky-blue 「要撳一下先有聲」 banner anywhere? (It should be gone entirely.)
+- [ ] When a line is refused by Safari (e.g. lock the screen, come back, let her speak), does the **small chip** above the mic appear instead, and does one tap anywhere replay her line?
+- [ ] If the mic genuinely fails: tap the orb once. Does a 🎤 notice then appear with Retry / the iPhone Settings path?
+- [ ] Report: `ROW: notices-earned DEVICE: <model>` + one of `no-popups` / `mic-popup-flash` / `speaker-banner-still-there` / `no-notice-on-real-failure`
+
+`ROW: notices-earned DEVICE: <model>` + one of `no-popups` / `mic-popup-flash` / `speaker-banner-still-there` / `no-notice-on-real-failure`
+
 ## J-101 the room listens by itself, and the words appear while you speak (`r2026-12-12.421`)
 
 Owner 2026-12-12, verbatim:

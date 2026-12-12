@@ -225,6 +225,23 @@ function armGestureReplay(reason: string): void {
   reportVoiceStatus('attempt', false, `muted by browser autoplay gate (${reason}) — tap anywhere to replay`);
 }
 
+/**
+ * J-102 — ask, from OUTSIDE this module, for the same one-tap fix.
+ *
+ * `lib/audio-unlock.ts` records a refused `play()` as the speaker being
+ * blocked. That used to be painted as its own amber banner (「要撳一下先有聲」),
+ * a second panel claiming the room's one audio-attention slot. The fix it
+ * offered was always "tap anywhere", which is exactly what `armGestureReplay`
+ * already does — so the room calls this instead, the small `replayHint` chip
+ * appears immediately, and the tap that clears it also replays her line.
+ *
+ * Harmless when there is nothing to replay (`lastSpeak` null): no chip, no
+ * promise, no state.
+ */
+export function armReplayForGesture(reason: string): void {
+  armGestureReplay(reason);
+}
+
 // ---- r119: universal no-audio watchdog + tap-to-replay hint ------------------
 // r111 caught tiers that REPORT a gesture-gate error, but silence can also
 // arrive with no error at all: play() resolves yet nothing sounds, a socket
