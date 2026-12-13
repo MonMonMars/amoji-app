@@ -1782,8 +1782,12 @@ export async function clientChat(
    */
   const ensureFreshReply = async (out: ClientChatResult): Promise<ClientChatResult> => {
     if (!variationEligible || out.failed || !out.reply.trim()) return out;
+    // The additive shape ("previous answer + 另外 + tail") is a repeat on ANY
+    // turn, not only after "another": the owner's complaint is repeated
+    // content within one conversation, and a same-question turn can come back
+    // as the old answer with a fresh clause glued on just as easily.
     const repeats = (reply: string) =>
-      isRepeatReply(reply, earlierReplies) || (anotherAsk && isAdditiveRepeat(reply, earlierReplies));
+      isRepeatReply(reply, earlierReplies) || isAdditiveRepeat(reply, earlierReplies);
     if (!repeats(out.reply)) return out;
     const forceBlock = `\n${variationSystemBlock(opts?.language, earlierReplies, {
       another: anotherAsk,

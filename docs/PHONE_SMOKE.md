@@ -1,11 +1,42 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.442` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`**, **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **shy-openings**, **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-13.445` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`**, **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`**, **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **shy-openings**, **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
+
+## J-136 the same question twice gets a different answer, and 「講多個」 never re-tells (`r2026-12-13.445`)
+
+Owner 2026-12-13, verbatim — **repeated content within one conversation**, not a spoken re-dispatch:
+
+> 「Better not repeat same answer, even I have same question, or will be very boring.
+>
+> 同我講個小秘密
+>
+> 我有個小秘密：
+> 我鍾意聽雨聲，
+> 覺得好舒服。
+>
+> 講多個小秘密畀我聽
+>
+> Ms Miami
+>
+> 我有個小秘密
+> 我鍾意聽雨聲
+> 覺得好舒服
+> 另外
+> 我仲鍾意看日落
+> 覺得好美麗」
+
+Two shapes: the **same answer to the same question**, and **「另外」 + the old secret + a tail** when he asks for another. This is the model's **text**, not a canned bank; the fix is a deterministic guard in our own code (compare against the conversation's last 24 replies; strip the old text and the 「另外」 glue; if nothing new survives, say an honest “I already told you that” line). The prompt alone is **not** the guarantee.
+
+- [ ] Ask 「同我講個小秘密」 **twice in the same conversation**. Are the two answers **different** (not the same secret, not the same sentence with one word changed)?
+- [ ] Then ask 「講多個小秘密畀我聽」. Does the answer contain **only new content** — never the earlier secret, and never the earlier secret followed by 「另外」?
+- [ ] Ask for another **three or four times**. Does every answer add something not said before, and does a failed model turn still get an honest line rather than a blank bubble?
+- [ ] Ask the **same** question again after a different topic in between. Does it still avoid re-using the earlier answer?
+- [ ] Report: `ROW: no-repeated-answers DEVICE: <model>` + one of `all-good` / same-answer / another-retells / blank-bubble / honest-fallback
 
 ## J-134 the chat history box shows the bar, then her reply — never loading words (`r2026-12-13.440`)
 

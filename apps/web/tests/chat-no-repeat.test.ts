@@ -88,6 +88,23 @@ describe('the same question twice cannot return the same reply', () => {
     );
     expect(second.reply).not.toContain('雨聲');
   });
+
+  it('strips an additive re-say even when the same question was asked again', async () => {
+    // The model ignores the instruction on every attempt and returns
+    // "old secret + 另外 + new tail". The deterministic guard — not the
+    // prompt — must remove the old secret from what is committed.
+    stubAnswer((system) =>
+      system.includes('You already gave') ? `${RAIN}另外，${SUNSET}` : RAIN,
+    );
+    const first = await clientChat([{ role: 'user', content: '同我講個小秘密' }], { language: 'yue' });
+    resetRacerCooldowns();
+    const second = await clientChat(turn('同我講個小秘密', [first.reply]), { language: 'yue' });
+
+    expect(second.reply).toContain('日落');
+    expect(second.reply).not.toContain('雨聲');
+    expect(second.reply).not.toContain(first.reply);
+    expect(second.reply).not.toContain('另外');
+  });
 });
 
 describe('"another" must add unseen content, never re-tell', () => {

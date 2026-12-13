@@ -2357,9 +2357,13 @@
 // r2026-12-13.442 (J-122) — the J-119 correction that the squash merge dropped:
 // badge 111 (a369-kireinaabon) is female by the owner's word, with a female
 // voice hint, tagline and persona. Her badge, name, card and .vrm are untouched.
-// r2026-12-13.443 — J-131: main took .442 with J-122, so this rebase claims the
+// r2026-12-13.443 — J-131: main took .442 with J-122, so this rebase claimed the
 // next free stamp; both revision notes are kept.
-export const APP_REVISION = 'r2026-12-13.443';
+// r2026-12-13.445 — J-136 follow-up: main holds .443 (J-131) and .444 is
+// assigned to J-135, so this branch takes the next free number rather than
+// merging a duplicate stamp. Never a stale number: ask the same question twice
+// and the second answer is not the first.
+export const APP_REVISION = 'r2026-12-13.445';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
