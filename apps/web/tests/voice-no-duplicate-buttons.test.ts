@@ -37,6 +37,7 @@ import {
 import {
   pickerEdgeVoiceIds,
   selectRelayFemaleButtons,
+  selectRelayLibraryButtons,
   selectRelayVoiceButtons,
   selectTtsButtons,
 } from '../lib/tts-button-registry';
@@ -83,6 +84,9 @@ function enabledButtons(locale: VoiceLocale): EnabledButton[] {
   const picker = selectTtsButtons(locale);
   const relay = selectRelayVoiceButtons(locale);
   const relayFemale = selectRelayFemaleButtons(locale);
+  // J-128: the library speakers are picker buttons now, so the duplicate
+  // guard MUST see them too.
+  const library = selectRelayLibraryButtons(locale);
   const offered = pickerEdgeVoiceIds(locale);
   const catalogueButtons = ttsAppPicksForLocale(locale)
     .filter((row) => ttsAppPickHasAudition(row, offered))
@@ -110,6 +114,12 @@ function enabledButtons(locale: VoiceLocale): EnabledButton[] {
       gender: b.deliveryGender,
       edgeVoiceId: b.edgeVoiceId,
       surface: 'relay' as const,
+    })),
+    ...library.map((b) => ({
+      id: `library:${b.id}`,
+      gender: b.deliveryGender,
+      edgeVoiceId: b.edgeVoiceId,
+      surface: 'picker' as const,
     })),
     ...catalogueButtons,
   ];
@@ -183,14 +193,28 @@ describe('one resolved voice = one enabled button, per language', () => {
     }
   });
 
-  it('still auditions a catalogue Edge voice the picker does not offer', () => {
-    // TTS-143 is en-GB-MaisieNeural: a real, shipping Edge voice with no
-    // picker button. It must keep its audition button — the fix removes
-    // duplicates, not the catalogue.
+  it('withholds every catalogue audition the widened picker now offers', () => {
+    // J-128 widened the picker to every servable Edge speaker, so no shipping
+    // Edge catalogue row can keep a second button: the keep/delete row stays
+    // (`ttsAppPickById` still resolves it), only the duplicate is gone. This
+    // replaces the pre-J-128 case where Maisie was "not offered" — she is now
+    // a picker button, which is exactly the owner's request.
     const row = ttsAppPickById('TTS-143')!;
     expect(row.edgeVoiceId).toBe('en-GB-MaisieNeural');
-    expect(pickerEdgeVoiceIds('en').has('en-GB-MaisieNeural')).toBe(false);
-    expect(ttsAppPickHasAudition(row, pickerEdgeVoiceIds('en'))).toBe(true);
+    expect(pickerEdgeVoiceIds('en').has('en-GB-MaisieNeural')).toBe(true);
+    expect(ttsAppPickHasAudition(row, pickerEdgeVoiceIds('en'))).toBe(false);
+
+    for (const locale of LOCALES) {
+      for (const pick of ttsAppPicksForLocale(locale)) {
+        if (pick.kind !== 'edge') continue;
+        const id = pick.edgeVoiceId;
+        if (!id || !isShippingEdgeVoice(id)) continue;
+        expect(
+          ttsAppPickHasAudition(pick, pickerEdgeVoiceIds(locale)),
+          `${locale} ${pick.id} ${id} must not be a second button`,
+        ).toBe(false);
+      }
+    }
   });
 
   it('renders the audition only through the de-duplicating helper', () => {

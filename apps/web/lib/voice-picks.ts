@@ -35,6 +35,7 @@ import {
   edgeChoiceId,
   isVoiceLocale,
   preferredVoiceChoiceForGender,
+  relayLibrarySeeds,
   relayMaleChoicesFor,
   resolveVoiceChoiceId,
   shippingVoiceChoicesFor,
@@ -98,6 +99,14 @@ function pinTarget(id: string | null | undefined): PinTarget | undefined {
   for (const seed of RELAY_FEMALE_SEEDS) {
     if (edgeChoiceId(seed.edgeVoiceId) === resolved) {
       return { id: resolved, locale: seed.locale, gender: 'female' };
+    }
+  }
+  // Same identity rule for the 2026-12-13 LIBRARY voices (J-128). A pin on one
+  // of them is a real speaker id; it must survive an Edge breaker cooldown and
+  // a relay that is cleared later, instead of being silently dropped.
+  for (const seed of relayLibrarySeeds()) {
+    if (edgeChoiceId(seed.edgeVoiceId) === resolved) {
+      return { id: resolved, locale: seed.locale, gender: seed.gender };
     }
   }
   return undefined;

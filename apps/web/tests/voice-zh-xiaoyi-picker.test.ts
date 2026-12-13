@@ -42,6 +42,7 @@ import {
   deliveredButtonTier,
   pickerEdgeVoiceIds,
   selectRelayFemaleButtons,
+  selectRelayLibraryButtons,
   selectRelayVoiceButtons,
   selectTtsButtons,
 } from '../lib/tts-button-registry';
@@ -120,7 +121,7 @@ describe('Xiaoyi is the ONE Mandarin female button this adds', () => {
     expect(isFemaleNeuralVoice(XIAOYI)).toBe(true);
   });
 
-  it('the Mandarin female picker has exactly one more distinct button', () => {
+  it('the Mandarin female picker keeps Xiaoyi on her own id, after the two Google women', () => {
     const female = zhFemaleButtons();
     // The gTTS grid still has only its two real Google speakers…
     expect(selectTtsButtons('zh').filter((b) => b.deliveryGender === 'female')).toHaveLength(2);
@@ -137,8 +138,9 @@ describe('Xiaoyi is the ONE Mandarin female button this adds', () => {
       'zh-CN-XiaoyiNeural',
       'zh-TW-HsiaoChenNeural',
     ]);
-    // The note above it now counts the button it renders.
-    expect(freeTierCeiling('zh')).toMatchObject({ female: 3, male: 3 });
+    // The note above it counts every button the row renders, and since J-128
+    // that includes the three library Mandarin women + the library male.
+    expect(freeTierCeiling('zh')).toMatchObject({ female: 6, male: 4 });
   });
 
   it('is reachable by her own id and survives as the user pin', () => {
@@ -187,20 +189,34 @@ describe('her speaker is not shared with another Mandarin female (rule 3)', () =
   });
 });
 
-describe('the candidates the audit declined stay out of the picker', () => {
-  it('no second Taiwan / provincial Mandarin female becomes a button', () => {
-    // All four are real shipping catalogue rows (they may keep an audition in
-    // the keep/delete catalogue); none may become a seventh picker button.
+describe('the J-128 library block: what the 2026-12-07 trim declined is offered now', () => {
+  it('the three declined Mandarin women are library buttons, exactly once each', () => {
+    // 2026-12-07 declined them to hold the row at 3F. Owner 2026-12-13 asked
+    // for the library instead ("we found alot in our library"), so they are
+    // offered — still ONE button per speaker, on their own neural id.
     for (const id of [
       'zh-TW-HsiaoYuNeural',
       'zh-CN-liaoning-XiaobeiNeural',
       'zh-CN-shaanxi-XiaoniNeural',
     ]) {
-      expect(pickerEdgeVoiceIds('zh').has(id), id).toBe(false);
+      expect(pickerEdgeVoiceIds('zh').has(id), id).toBe(true);
+      expect(
+        selectRelayLibraryButtons('zh').filter((b) => b.edgeVoiceId === id),
+        id,
+      ).toHaveLength(1);
+      expect(
+        zhFemaleButtons()
+          .map((b) => b.edgeVoiceId)
+          .filter((resolvedId) => resolvedId === id),
+        id,
+      ).toHaveLength(0); // never a second row for the same speaker
     }
-    // The English pool is already 3F/3M: no reachable extra becomes a button.
+    // Maisie is a real English library button now, still just one button.
     expect(selectRelayFemaleButtons('en')).toEqual([]);
-    expect(pickerEdgeVoiceIds('en').has('en-GB-MaisieNeural')).toBe(false);
+    expect(pickerEdgeVoiceIds('en').has('en-GB-MaisieNeural')).toBe(true);
+    expect(
+      selectRelayLibraryButtons('en').filter((b) => b.edgeVoiceId === 'en-GB-MaisieNeural'),
+    ).toHaveLength(1);
     // The same-person *Multilingual* variants stay non-shipping.
     for (const id of [
       'en-US-AndrewMultilingualNeural',
@@ -241,7 +257,9 @@ describe('both voice surfaces render the relay female row', () => {
 
   it('the Settings picker puts her in the female grid, not the male group', () => {
     expect(picker).toContain('selectRelayFemaleButtons');
-    expect(picker).toContain('const rows = [...hostedRows, ...selectRelayFemaleButtons(locale)]');
+    // She still sits with the female rows; the J-128 library block appends
+    // after her (females first), never into the male group.
+    expect(picker).toContain('...selectRelayFemaleButtons(locale), ...allLibraryRows.filter((b) => b.deliveryGender === \'female\')');
   });
 
   it('the select-board row appends her with the gated registry', () => {

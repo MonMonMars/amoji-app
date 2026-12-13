@@ -17,6 +17,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   distinctHostedButtons,
   selectRelayFemaleButtons,
+  selectRelayLibraryButtons,
   selectRelayVoiceButtons,
   selectTtsButtons,
   ttsButtonSpeaker,
@@ -144,6 +145,9 @@ export default function VoicePicker({
         // Edge neural male buttons. Empty — not disabled, not silent — when the
         // relay is unavailable, so no male button can exist without audio.
         const allMaleRows = selectRelayVoiceButtons(locale);
+        // J-128 LIBRARY rows: every remaining servable Edge speaker in the
+        // catalog. Empty without a relay, so they never become dead buttons.
+        const allLibraryRows = selectRelayLibraryButtons(locale);
         // One button per speaker THIS device can really produce. A duplicate
         // is omitted from the row, not annotated (owner 2026-12-05: "Delete
         // the duplicate buttons"). `builtFor` is the row's high-water mark, so
@@ -154,15 +158,19 @@ export default function VoicePicker({
           relayAvailable: relayUp,
           hosted: hostedRows,
           male: allMaleRows,
+          library: allLibraryRows,
           voices: deviceVoices ?? [],
           platform,
           builtFor: builtForRef.current.get(locale),
         });
         builtForRef.current.set(locale, rowPlan.builtFor);
         const omittedIds = new Set(rowPlan.omitted);
-        const rows = [...hostedRows, ...selectRelayFemaleButtons(locale)]
+        // Library females join the female grid right after Xiaoyi; library
+        // males join the male section. Append-only: no existing row moves.
+        const rows = [...hostedRows, ...selectRelayFemaleButtons(locale), ...allLibraryRows.filter((b) => b.deliveryGender === 'female')]
           .filter((button) => !omittedIds.has(button.id));
-        const maleRows = allMaleRows.filter((button) => !omittedIds.has(button.id));
+        const maleRows = [...allMaleRows, ...allLibraryRows.filter((b) => b.deliveryGender === 'male')]
+          .filter((button) => !omittedIds.has(button.id));
         // A pin can point at a relay male voice that this render no longer
         // offers (relay cleared in Settings, or the Edge breaker tripped). Fall
         // back to the language default so SOME button stays selected instead of
@@ -204,7 +212,9 @@ export default function VoicePicker({
             ? t(lang, 'voiceFreeMale')
             : t(lang, 'voiceFreeFemale');
           const pitchLabel = t(lang, pitchTierLabelKey(button.pitchTier));
-          const numLabel = `#${button.n} ${t(lang, button.labelKey)} · ${genderLabel} · ${pitchLabel}`;
+          const numLabel = button.label?.trim()
+            ? `#${button.n} ${button.label.trim()} · ${t(lang, button.labelKey)} · ${genderLabel} · ${pitchLabel}`
+            : `#${button.n} ${t(lang, button.labelKey)} · ${genderLabel} · ${pitchLabel}`;
           const selected = button.id === activeId;
           const live = playing === button.id;
           const assignment = rowPlan.assignments.get(button.id);

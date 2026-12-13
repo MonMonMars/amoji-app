@@ -25,7 +25,12 @@
 // (RELAY_MALE_SEEDS below, a different engine, never a label on this one).
 
 import type { StrKey } from './prefs';
-import { isFemaleNeuralVoice, isMaleNeuralVoice, type VoiceLocale } from './voice-catalog';
+import {
+  VOICE_CATALOG,
+  isFemaleNeuralVoice,
+  isMaleNeuralVoice,
+  type VoiceLocale,
+} from './voice-catalog';
 import type { GttsPitchTier } from './gtts-timbre';
 import { edgeEndpointsDead, getTtsProxy } from './edge-tts';
 import {
@@ -36,6 +41,7 @@ import {
   type ExtraRoom,
 } from './voice-extras';
 import { VOICE_PICKER_PER_GENDER } from './voice-picker-policy';
+import { VOICE_LIBRARY } from './voice-library';
 
 /**
  * Selectable pitch personas. The free tier no longer reshapes pitch (owner
@@ -245,6 +251,14 @@ export interface VoiceChoice {
   pitchTier: GttsPitchTier;
   /** Localized region label, e.g. "UK English". */
   labelKey: StrKey;
+  /**
+   * Speaker name (a proper noun, never translated) when the localized region
+   * label cannot tell two buttons apart. The 2026-12-13 library widening adds
+   * many same-region speakers (six US English women, for example), so the rail
+   * and the picker print `label` when it is present and fall back to
+   * `labelKey` otherwise. The NUMBER is still the primary handle.
+   */
+  label?: string;
   /** 1-based position inside the language. */
   n: number;
 }
@@ -437,18 +451,22 @@ export interface RelayFemaleSeed {
 }
 
 /**
- * Every FEMALE Edge voice the picker adds on the relay, per locale.
+ * Every FEMALE Edge voice the picker adds on the relay as a PRIMARY button,
+ * per locale.
  *
- * Deliberately ONE. The 2026-12-07 audit found 41 relay-reachable ids with no
- * button; only Xiaoyi fills a gap the owner can hear (Mandarin 2F → 3F). The
- * other Mandarin female candidates were declined on purpose:
- *   - `zh-TW-HsiaoYuNeural` — a second Taiwan female; zh-TW is already the
- *     HsiaoChen button, so this would be two women from one region and the
- *     ceiling is full.
- *   - `zh-CN-liaoning-XiaobeiNeural` / `zh-CN-shaanxi-XiaoniNeural` — provincial
- *     Mandarin accents; adding either alongside Xiaoyi would make FOUR Mandarin
- *     females and repeat the "many buttons, one sound" complaint.
- * English is already at 3F/3M, so none of its 36 reachable extras is a button.
+ * HISTORY (kept): the 2026-12-07 audit found 41 relay-reachable ids with no
+ * button and added only Xiaoyi, because the 3-per-gender trim was in force and
+ * Mandarin 2F → 3F was the only gap. The three provincial/peer Mandarin women
+ * (`zh-TW-HsiaoYuNeural`, `zh-CN-liaoning-XiaobeiNeural`,
+ * `zh-CN-shaanxi-XiaoniNeural`) were declined then.
+ *
+ * AMENDED 2026-12-13 (J-128), owner verbatim: "yes, I would Like more choices,
+ * please try to use the voices in our library first, we found alot in our
+ * library". The 3-per-gender trim is no longer a cap: every real, servable
+ * speaker in `VOICE_CATALOG` is offered, appended as a LIBRARY button (see
+ * `relayLibrarySeeds` below). This primary list stays the six original seeds
+ * (five male + Xiaoyi) so their numbers never move; the library appends after
+ * them. The Rule-3 duplicate guard is unchanged and still binding.
  */
 export const RELAY_FEMALE_SEEDS: readonly RelayFemaleSeed[] = [
   { locale: 'zh', edgeVoiceId: 'zh-CN-XiaoyiNeural', labelKey: 'voiceNeuralXiaoyi' },
@@ -506,8 +524,13 @@ export function relayFemaleCount(locale: VoiceLocale): number {
 }
 
 /**
- * Every MALE Edge voice the free read-aloud pool serves, per locale — TRIMMED
- * to the three-per-gender picker rule (owner 2026-12-01).
+ * Every MALE Edge voice the free read-aloud pool serves, per locale — the
+ * three-per-gender trim of owner 2026-12-01.
+ *
+ * SUPERSEDED IN PART, J-128 (owner 2026-12-13: "more choices … use the voices in
+ * our library first"). These seeds stay the PRIMARY male buttons and keep their
+ * numbers; the remaining servable male Edge rows are appended after them by
+ * `relayLibrarySeeds()` below. Nothing here is removed or renumbered.
  *
  * The first seed of a locale is its default male (that is what
  * `maleEdgeVoiceIdFor` returns), so order is behaviour. The survivor rule is
@@ -636,6 +659,92 @@ export function relayMaleCount(locale: VoiceLocale): number {
   return relayMaleChoicesFor(locale).length;
 }
 
+// ---------------------------------------------------------------------------
+// LIBRARY voices — every remaining servable Edge speaker in VOICE_CATALOG.
+// ---------------------------------------------------------------------------
+// Owner, 2026-12-13 (J-128), verbatim:
+//
+//   "yes, I would Like more choices, please try to use the voices in our library
+//    first, we found alot in our library"
+//
+// So the picker no longer stops at the three-per-gender trim. Every catalog
+// row that is `engine: 'edge'` and `shipping: true` is a real, servable neural
+// speaker; the ones the grid and the two relay seed lists already name are
+// primary buttons, and every remaining one is appended here as a LIBRARY
+// button. Nothing is invented: the ids come from the catalog itself, and a
+// `shipping: false` row stays out for the reason its note gives (the free pool
+// refuses it — 502/1007 — or it is a Multilingual near-duplicate of a voice we
+// already offer).
+//
+// NUMBERING: the numbers live in `lib/voice-library.ts` (`VOICE_LIBRARY`) and
+// are FROZEN there — append-only, never renumbered, never reused. They were
+// chosen to continue after each language's primary buttons, so no existing `#n`
+// moved: zh #7 HsiaoYu/#8 Xiaobei/#9 Xiaoni/#10 Yunxia; en #7..#25 the extra
+// women and #26..#42 the extra men; yue and ja have no row because the free
+// pool serves no further speaker in those languages.
+//
+// These buttons are relay-only speakers, like Xiaoyi: their identity IS the
+// Edge id, and a device fallback would be a different person. Without a relay
+// configured they do not exist (no dead chips); while the breaker is open they
+// render disabled with `needs the neural relay`, never borrowed from another
+// speaker.
+
+export interface RelayLibrarySeed {
+  locale: VoiceLocale;
+  edgeVoiceId: string;
+  gender: 'female' | 'male';
+}
+
+/**
+ * Every library speaker, as seeds. Static (does not read the relay), so the
+ * inventory and the free-tier count agree with the buttons on any device.
+ */
+export function relayLibrarySeeds(): readonly RelayLibrarySeed[] {
+  return VOICE_LIBRARY.map((voice) => ({
+    locale: voice.locale,
+    edgeVoiceId: voice.edgeVoiceId,
+    gender: voice.gender,
+  }));
+}
+
+/**
+ * Library buttons as choices, carrying the frozen number and the speaker's own
+ * name (the region label alone cannot tell two US women apart). Empty when no
+ * relay is CONFIGURED (same identity gate as the male/female seeds: a pin keeps
+ * its id through a breaker cooldown, but a build with no relay cannot speak any
+ * of them).
+ */
+export function allRelayLibraryChoices(): readonly VoiceChoice[] {
+  if (!edgeRelayConfigured()) return [];
+  return VOICE_LIBRARY.map((voice) => ({
+    id: edgeChoiceId(voice.edgeVoiceId),
+    locale: voice.locale,
+    engine: 'edge' as const,
+    // Handle only; an edge choice is never spoken by the Google speaker.
+    tl: DEFAULT_TL[voice.locale],
+    edgeVoiceId: voice.edgeVoiceId,
+    deliveryGender: voice.gender,
+    pitchTier: 'mid' as const,
+    labelKey: voice.labelKey,
+    label: voice.name,
+    n: voice.n,
+  }));
+}
+
+export function relayLibraryChoicesFor(locale: VoiceLocale): readonly VoiceChoice[] {
+  return allRelayLibraryChoices().filter((c) => c.locale === locale);
+}
+
+export function relayLibraryChoiceById(id: string | null | undefined): VoiceChoice | undefined {
+  if (!id) return undefined;
+  return allRelayLibraryChoices().find((c) => c.id === id);
+}
+
+/** How many library buttons this language currently offers (0 when gated). */
+export function relayLibraryCount(locale: VoiceLocale): number {
+  return relayLibraryChoicesFor(locale).length;
+}
+
 /**
  * What the FREE tier can offer a language, per gender, plus the label that
  * names it. Counted from the shipping grid and the male seed list themselves,
@@ -661,13 +770,17 @@ const CEILING_LANGUAGE_KEY: Record<VoiceLocale, StrKey> = {
 };
 
 export function freeTierCeiling(locale: VoiceLocale): FreeTierCeiling {
+  const library = relayLibrarySeeds();
   return {
     female: VOICE_CHOICES.filter(
       (c) => c.locale === locale && c.deliveryGender === 'female',
-    ).length + RELAY_FEMALE_SEEDS.filter((s) => s.locale === locale).length,
+    ).length
+      + RELAY_FEMALE_SEEDS.filter((s) => s.locale === locale).length
+      + library.filter((s) => s.locale === locale && s.gender === 'female').length,
     // Static identity, so the note is the same whether or not this device has
     // a relay right now: it describes the tier, not the current session.
-    male: RELAY_MALE_SEEDS.filter((s) => s.locale === locale).length,
+    male: RELAY_MALE_SEEDS.filter((s) => s.locale === locale).length
+      + library.filter((s) => s.locale === locale && s.gender === 'male').length,
     languageKey: CEILING_LANGUAGE_KEY[locale],
   };
 }
@@ -731,10 +844,13 @@ export const SHIPPING_VOICE_IDS: ReadonlySet<string> = new Set(VOICE_CHOICES.map
  */
 function extraRoom(): ExtraRoom {
   const room: ExtraRoom = {};
+  const library = relayLibrarySeeds();
   for (const locale of ALL_LOCALES) {
     const female = VOICE_CHOICES.filter(
       (c) => c.locale === locale && c.deliveryGender === 'female',
-    ).length + RELAY_FEMALE_SEEDS.filter((s) => s.locale === locale).length;
+    ).length
+      + RELAY_FEMALE_SEEDS.filter((s) => s.locale === locale).length
+      + library.filter((s) => s.locale === locale && s.gender === 'female').length;
     room[locale] = Math.max(0, VOICE_PICKER_PER_GENDER - female);
   }
   return room;
@@ -759,7 +875,8 @@ export function voiceChoiceById(id: string | null | undefined): VoiceChoice | un
   return VOICE_CHOICES.find((c) => c.id === resolved)
     ?? extraVoiceById(resolved, SHIPPING_VOICE_IDS, extraRoom())
     ?? relayFemaleChoiceById(resolved)
-    ?? relayMaleChoiceById(resolved);
+    ?? relayMaleChoiceById(resolved)
+    ?? relayLibraryChoiceById(resolved);
 }
 
 /**

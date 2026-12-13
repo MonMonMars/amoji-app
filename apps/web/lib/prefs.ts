@@ -362,7 +362,8 @@ export type StrKey =
   | 'voiceRegionMandarin' | 'voiceRegionTaiwan' | 'voiceRegionJapanese'
   | 'voiceRegionUs' | 'voiceRegionUk' | 'voiceRegionAu' | 'voiceRegionIn' | 'voiceRegionNg'
   | 'voiceRegionIe' | 'voiceRegionZa' | 'voiceRegionNz' | 'voiceRegionHkEn' | 'voiceRegionCa'
-  | 'voiceRegionSg' | 'voiceRegionHkZh'
+  | 'voiceRegionSg' | 'voiceRegionHkZh' | 'voiceRegionLiaoning' | 'voiceRegionShaanxi'
+  | 'voiceRegionPh' | 'voiceRegionKe' | 'voiceRegionTz'
   | 'voiceFreeFemale' | 'voiceFreeMale'
   // Edge neural MALE voices carried by the TTS relay (restored 2026-11-25).
   // The name is the Edge short name so the owner can see which man is speaking.
@@ -567,6 +568,14 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   voiceRegionCa: { en: 'Canadian English', yue: '加拿大英文', zh: '加拿大英语', ja: 'カナダ英語' },
   voiceRegionSg: { en: 'Singapore English', yue: '新加坡英文', zh: '新加坡英语', ja: 'シンガポール英語' },
   voiceRegionHkZh: { en: 'Hong Kong Mandarin', yue: '香港普通話', zh: '香港普通话', ja: '香港普通話' },
+  // 2026-12-13 (J-128): the remaining real Edge speakers the library already
+  // held — a regional Mandarin pair and three more English regions.
+  voiceRegionLiaoning: { en: 'Liaoning Mandarin', yue: '遼寧國語', zh: '辽宁国语', ja: '遼寧普通話' },
+  voiceRegionShaanxi: { en: 'Shaanxi Mandarin', yue: '陝西國語', zh: '陕西国语', ja: '陝西普通話' },
+  voiceRegionPh: { en: 'Philippine English', yue: '菲律賓英文', zh: '菲律宾英语', ja: 'フィリピン英語' },
+  voiceRegionKe: { en: 'Kenyan English', yue: '肯雅英文', zh: '肯尼亚英语', ja: 'ケニア英語' },
+  voiceRegionTz: { en: 'Tanzanian English', yue: '坦桑尼亞英文', zh: '坦桑尼亚英语', ja: 'タンザニア英語' },
+
   voiceFreeFemale: { en: 'Female', yue: '女聲', zh: '女声', ja: '女性' },
   voiceFreeMale: { en: 'Male', yue: '男聲', zh: '男声', ja: '男性' },
   voiceNeuralWanLung: { en: 'WanLung', yue: '雲龍', zh: '云龙', ja: 'ワンロン' },

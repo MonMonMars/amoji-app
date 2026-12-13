@@ -17,12 +17,14 @@ import { maleChoiceUnavailableReason } from './male-voice-route';
 import {
   VOICE_CHOICES,
   allRelayFemaleChoices,
+  allRelayLibraryChoices,
   allRelayMaleChoices,
   distinctSpeakerCount,
   distinctVoiceCount,
   edgeRelayAvailable,
   engineIsOffered,
   relayFemaleChoicesFor,
+  relayLibraryChoicesFor,
   voiceChoiceById,
   voiceChoicesFor,
   type VoiceChoice,
@@ -43,6 +45,8 @@ export interface TtsButtonVoice {
   pitchTier: GttsPitchTier;
   /** Localized region label key, e.g. voiceRegionUk. */
   labelKey: VoiceChoice['labelKey'];
+  /** Speaker name when the region label cannot tell two buttons apart. */
+  label?: string;
   /** Per-language index, 1-based. */
   n: number;
   shipping: true;
@@ -263,6 +267,7 @@ export function pickerEdgeVoiceIds(locale: VoiceLocale): ReadonlySet<string> {
       ...selectTtsButtons(locale),
       ...selectRelayFemaleButtons(locale),
       ...selectRelayVoiceButtons(locale),
+      ...selectRelayLibraryButtons(locale),
     ].map((button) => button.edgeVoiceId),
   );
 }
@@ -295,6 +300,7 @@ export function selectRelayVoiceButtons(locale?: VoiceLocale): readonly RelayVoi
     deliveryGender: choice.deliveryGender,
     pitchTier: choice.pitchTier,
     labelKey: choice.labelKey,
+    label: choice.label,
     n: choice.n,
     shipping: true as const,
     unavailableReason: maleChoiceUnavailableReason(choice.locale),
@@ -326,6 +332,36 @@ export function selectRelayFemaleButtons(locale?: VoiceLocale): readonly RelayVo
     deliveryGender: choice.deliveryGender,
     pitchTier: choice.pitchTier,
     labelKey: choice.labelKey,
+    label: choice.label,
+    n: choice.n,
+    shipping: true as const,
+    unavailableReason: relayFemaleUnavailableReason(),
+  }));
+}
+
+/**
+ * LIBRARY buttons (J-128, owner 2026-12-13): every remaining servable Edge
+ * speaker in the catalog that the grid and the two relay seed lists do not
+ * already name.
+ *
+ * They are the same contract as Xiaoyi, because that is what they are: a
+ * neural id with no honest Google stand-in. `unavailableReason` is set when the
+ * relay is configured but not usable, and without a relay they do not exist at
+ * all — `allRelayLibraryChoices()` is empty, so a static export with no relay
+ * renders no dead chip. Nothing new is downloaded and no new dependency is
+ * added: the ids were already in `VOICE_CATALOG`.
+ */
+export function selectRelayLibraryButtons(locale?: VoiceLocale): readonly RelayVoiceButton[] {
+  const choices = locale ? relayLibraryChoicesFor(locale) : allRelayLibraryChoices();
+  return choices.map((choice) => ({
+    id: choice.id,
+    engine: 'edge' as const,
+    locale: choice.locale,
+    edgeVoiceId: choice.edgeVoiceId!,
+    deliveryGender: choice.deliveryGender,
+    pitchTier: choice.pitchTier,
+    labelKey: choice.labelKey,
+    label: choice.label,
     n: choice.n,
     shipping: true as const,
     unavailableReason: relayFemaleUnavailableReason(),
