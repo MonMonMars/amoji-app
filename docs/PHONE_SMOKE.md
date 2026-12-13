@@ -7,6 +7,39 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## J-103 poked hands rise together, the subtitle lands with the voice, and a sentence no longer rebuilds the audio (`r2026-12-13.423`)
+
+Owner 2026-12-13, verbatim:
+
+> “The Brest bounds too little now. Cannot mention it. Make it bound bigger. The poke has delay. … the voice come after the caption for one or two seconds, which is a huge delay … Oh. Sometimes the whole screen stopped and stay still. Even the background Sakura stat still with the character together every single sentence voice out. … For the poke move. The right hand of the character rises higher than her left hand. I prefer almost the same high.”
+
+Four things: (1) a poke now raises both hands to almost the same height (the right one used to finish visibly higher), while a poke that lands on one arm still flinches that arm more; (2) the bust bounce is visibly bigger again and still settles in under a second with no backwards swing; (3) her words and her voice now arrive **together** — the subtitle is no longer painted a network round trip ahead of the first MP3; (4) `speak()` no longer re-runs the forced audio unlock per sentence (three audio-unit rebuilds with the mic live), which is the "whole screen stopped" hitch.
+
+- [ ] Poke her (chest / body). Do the two hands rise to **roughly the same height** now? `still-uneven` / `left-higher-now` are valid answers.
+- [ ] Poke her chest and watch the bust: is the bounce **bigger** than the last build, and does it still stop in about a second without swinging backwards? `too-small` / `swings-back` are valid answers.
+- [ ] Send a normal message on the phone. Do the subtitle and her voice start **at the same moment** (no 1–2 s of silent words)? `caption-first` / `voice-first` are valid answers.
+- [ ] During a reply, watch the **Sakura background** and her body: does the screen freeze for a moment at the start of each sentence, or does it keep moving? `freezes-each-sentence` is a valid answer.
+- [ ] Poke while she is speaking: does her reaction look immediate, or is there a loading gap? `poke-lag` is a valid answer.
+- [ ] Report: `ROW: poke-hands-voice-sync DEVICE: <model>` + one of `even-hands` / `still-uneven` / `sync` / `caption-first` / `freezes-each-sentence` / `poke-lag`
+
+`ROW: poke-hands-voice-sync DEVICE: <model>` + one of `even-hands` / `still-uneven` / `sync` / `caption-first` / `freezes-each-sentence` / `poke-lag`
+
+## J-103b OPEN QUESTION — the iPhone volume cannot reach zero
+
+Owner 2026-12-13, verbatim:
+
+> “Seems the app overrides the iPhone volume control and it cannot turn the volume down to zero.”
+
+**Not fixed yet, deliberately.** The room declares `play-and-record` for as long as anything captures, and a declared capture session is a *call-like* route on iOS: the hardware rocker may be moving call volume rather than media volume, and a call route has no zero. Changing that session type is the same mic seam that has already been reported broken three times, so it is not being touched on a guess.
+
+One fact needed from the phone:
+
+- [ ] Does the **in-app** voice slider (`Settings → voice level`) also refuse to reach zero, or does it reach 0 and she is still audible?
+- [ ] With the **hardware** buttons: which slider appears on screen when you press them (media / ringer / “volume”)?
+- [ ] Report: `ROW: volume-zero DEVICE: <model>` + one of `app-slider-floors-at-20` / `hardware-media` / `hardware-call` / `hardware-ringer` / `stays-audible-at-zero`
+
+`ROW: volume-zero DEVICE: <model>` + one of `app-slider-floors-at-20` / `hardware-media` / `hardware-call` / `hardware-ringer` / `stays-audible-at-zero`
+
 ## J-102 the mic notice has to be earned, and the speaker banner is gone (`r2026-12-12.422`)
 
 Owner 2026-12-12, verbatim:

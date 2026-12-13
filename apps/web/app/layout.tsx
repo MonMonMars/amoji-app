@@ -143,6 +143,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="dns-prefetch" href="https://amoji-cast-cdn.monmonmars.workers.dev" />
         <link rel="preconnect" href="https://speech.platform.bing.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://speech.platform.bing.com" />
+        {/*
+          J-103 — the Google Translate TTS host (lib/gtts.ts) was never warmed,
+          so the FIRST clause of a reply paid DNS+TLS before a single byte of
+          audio could arrive: the owner's 「the voice come after the caption for
+          one or two seconds」. `prepareTtsOrigin()` in lib/gtts.ts also warms it
+          from the room, because a reply can land before this link is honoured.
+        */}
+        <link rel="preconnect" href="https://translate.google.com" />
+        <link rel="dns-prefetch" href="https://translate.google.com" />
         <JsonLd />
         <AppleMeta />
         <ServiceWorkerRegistrar />

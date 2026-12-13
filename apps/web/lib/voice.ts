@@ -1682,6 +1682,21 @@ export function resetFinishedLineForTests(): void {
 export const SILENT_LINE_RELEASE_MS = 12_000;
 
 /**
+ * J-103: how long the OPENING subtitle may wait for its own voice before it is
+ * painted alone. Inside this window the tier's audio-start callback paints the
+ * clause, so the words and the voice land together; past it the clause is
+ * painted anyway, so a slow tier never leaves an empty room.
+ *
+ * J-104 (owner 2026-12-13): 「the voice come after the caption for one or two
+ * seconds, which is a huge delay」 — he was still seeing the subtitle lead on
+ * the phone, because 400 ms is far shorter than a mobile gTTS round trip. The
+ * window now covers a slow-but-alive line (~1.2 s), so a tier that is merely
+ * fetching never gets a lone caption in front of it; only a genuinely dead line
+ * (12 s watchdog) or one slower than this window is painted without sound.
+ */
+export const OPENING_CAPTION_GRACE_MS = 1200;
+
+/**
  * Monotonic per-line token. The queue epoch only moves on interrupt/drop, so
  * two lines that start inside the same epoch would both pass an epoch check;
  * a released line must never free its successor.
@@ -1718,11 +1733,41 @@ function drainSpeech(): void {
    */
   const waitingJob = typeof job.waitingLine === 'number';
   muteSpeechCaption(waitingJob);
-  if (job.kind === 'speak' && !waitingJob) {
-    try { dispatchSpeechCaption(openingCaptionClause(job.text)); } catch { /* ignore */ }
-  }
+  /**
+   * J-103 — THE VOICE AND ITS SUBTITLE SHOULD ARRIVE TOGETHER, but an empty
+   * room is worse than an early subtitle. Owner, 2026-12-13:
+   *
+   *   「the voice come after the caption for one or two seconds, which is a huge
+   *     delay, and previous didn't has this delay」
+   *
+   * J-096 painted the opening clause the instant the job began, i.e. BEFORE
+   * the first MP3 existed. That is only worth doing while a slow tier is still
+   * fetching; on the normal path it made the subtitle lead the voice by the
+   * whole round trip, which reads as "she is late". So the clause is now armed
+   * on a short grace timer instead of painted immediately: a tier that starts
+   * its audio inside the grace paints both at once (every tier dispatches its
+   * own clause on audio-start), and a tier that is still fetching after
+   * OPENING_CAPTION_GRACE_MS gets the pre-painted clause exactly as before.
+   * Neither path can leave the room blank.
+   */
+  const openingCaption = (() => {
+    if (job.kind !== 'speak' || waitingJob) return '';
+    // A caption helper must never be able to kill the line that is about to
+    // speak (it runs before any tier is even asked).
+    try { return openingCaptionClause(job.text); } catch { return ''; }
+  })();
+  let openingCaptionTimer: ReturnType<typeof setTimeout> | null = null;
   let released = false;
   let silentTimer: ReturnType<typeof setTimeout> | null = null;
+  if (openingCaption) {
+    openingCaptionTimer = setTimeout(() => {
+      openingCaptionTimer = null;
+      if (released || token !== lineToken) return;
+      // Sound already began: its own clause is on screen (or is about to be).
+      if (voiceStartSeq !== startSeqAtBegin) return;
+      try { dispatchSpeechCaption(openingCaption); } catch { /* ignore */ }
+    }, OPENING_CAPTION_GRACE_MS);
+  }
   /**
    * Owner 2026-11-23: "sometimes has voice, but mostly has no voice."
    * Intermittent silence survived because ONE reply whose tier neither started
@@ -1737,6 +1782,7 @@ function drainSpeech(): void {
     if (released) return;
     released = true;
     if (silentTimer) { clearTimeout(silentTimer); silentTimer = null; }
+    if (openingCaptionTimer) { clearTimeout(openingCaptionTimer); openingCaptionTimer = null; }
     // J-099: the next job decides its own caption policy; never inherit a mute.
     if (waitingJob) muteSpeechCaption(false);
     lineQueue.finished(next.epoch);
@@ -2475,10 +2521,24 @@ function performSpeak(
   // used to run only on window gestures, so a session where the user typed
   // before ever tapping fetched every voice tier and stayed silent (autoplay
   // policy). Speaking a reply IS a user-intended audio act: take the unlock.
-  unlockAudio(true);
-  // Best-effort re-prime (force). Chat may be outside a tap; sticky unlock from
-  // select/splash still needs a cleared latch after stopSpeaking().
-  try { primeSynthInGesture(true); } catch { /* ignore */ }
+  //
+  // J-103: NOT forced. `force` re-ran the whole unlock *per sentence* — a fresh
+  // WebAudio tick, `speechSynthesis.resume()`, and a real silent `<audio>.play()`
+  // on EVERY line. On iPhone each of those is an audio-unit reconfiguration
+  // while the room's capture is live, which is the per-sentence hitch the owner
+  // described ("the whole screen stopped … every single sentence") and one more
+  // thing mutating the session under his volume slider. The sticky latches still
+  // open on the first real gesture, and every genuine stop clears them, so a
+  // non-forced unlock is enough here.
+  unlockAudio();
+  // Best-effort prime. NOT forced (J-103): `haltBrowserSynth()` already clears
+  // the latch on every stop/cancel, so a forced prime re-activated the OS
+  // speech engine on EVERY line for no benefit. On iPhone that meant each
+  // sentence woke a second audio engine while the room's capture was live —
+  // the kind of audio-unit reconfiguration that shows up as the whole page
+  // hitching for a moment. The latch still re-primes after any real stop, and
+  // the synth tier re-primes itself when it actually has to speak.
+  try { primeSynthInGesture(); } catch { /* ignore */ }
   // A premade song/dance bed ducks while a real line plays (poke, dance
   // reply) so the words stay intelligible. Singing itself does not come
   // through speak(), so a song stays full until something else talks.
@@ -2784,6 +2844,13 @@ function performSpeak(
             onPlaying: () => {
               onHeard();
               markVoiceStarted();
+              // J-103: paint the clause the instant it is AUDIBLE, not when the
+              // job was queued. The grace timer in drainSpeech() is only the
+              // fallback for a tier that is still fetching, so a healthy line
+              // shows its words with its voice instead of one round trip before
+              // it (owner 2026-12-13: 「the voice come after the caption for one
+              // or two seconds, which is a huge delay」).
+              try { dispatchSpeechCaption(openingCaptionClause(text)); } catch { /* ignore */ }
               reportVoiceStatus('gtts', true, 'google-tts playing');
             },
             onProgress: (n) => { spokenChars = n; },

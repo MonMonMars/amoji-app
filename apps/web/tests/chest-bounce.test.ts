@@ -121,19 +121,25 @@ describe('chest spring signal', () => {
     expect(lobes(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC)).toBeGreaterThanOrEqual(3);
   });
 
-  it('is reachable but no larger than the previous preferred peaks', () => {
-    // Pre-J-046 peaks measured on the old analytic shape: 0.2273 rad (normal)
-    // and 0.4362 rad (soft) — the version the owner liked. The new signal must
-    // still visibly move, must not be bigger, and must peak fast (< 0.15 s).
+  it('is big enough to read, and still keeps the bust inside its rest clamp', () => {
+    // J-103 (owner 2026-12-13): 「The Brest bounds too little now. Cannot
+    // mention it. Make it bound bigger.」 J-098's fast 0.62 envelope only ever
+    // reached ~0.33 rad at its first lobe — fast but barely visible. The
+    // numbers below pin BOTH halves of the new contract: clearly bigger than
+    // J-098, and still under the 0.9 rad rest clamp so nothing can swing out
+    // of the rig. Measured: 0.2402 rad normal, 0.5461 rad soft.
     const hard = peak(chestBouncePitch, CHEST_BOUNCE_SEC);
     const soft = peak(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
-    expect(hard).toBeGreaterThan(0.18);
-    expect(hard).toBeLessThanOrEqual(0.2273);
-    expect(soft).toBeGreaterThan(0.3);
-    expect(soft).toBeLessThanOrEqual(0.4362);
-    expect(soft).toBeGreaterThan(hard);
+    expect(hard).toBeGreaterThan(0.22);
+    expect(hard).toBeLessThanOrEqual(0.28);
+    expect(soft).toBeGreaterThan(0.5);
+    expect(soft).toBeLessThanOrEqual(0.62);
+    // The breast tap must be unmistakably bigger than a neutral chest poke.
+    expect(soft / hard).toBeGreaterThan(2);
+    // Still arrives fast — the speed J-098 got right is not traded away.
     expect(argmax(chestBouncePitch, CHEST_BOUNCE_SEC)).toBeLessThan(0.15);
     expect(argmax(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC)).toBeLessThan(0.15);
+    expect(soft).toBeLessThan(CHEST_SPRING.MAX_SWING_RAD);
   });
 
   it('is never negative and stays inside the rest clamp', () => {
@@ -503,10 +509,11 @@ describe('bust spring on a real rig', () => {
     expect(bustJoint.settings.stiffness).toBeCloseTo(0.75 * CHEST_SPRING.NATIVE_STIFFNESS_SCALE, 6);
     expect(bustJoint.settings.dragForce).toBeCloseTo(0.05 * CHEST_SPRING.NATIVE_DRAG_SCALE, 6);
 
-    // Same rig: compare peak displacements. The old pre-J-046 signal was
-    // signed, and this writer now pins negative input to rest, so compare its
-    // peak MAGNITUDE (applied positively) — the version the owner liked must
-    // not be exceeded by the new forward-only signal.
+    // Same rig: compare peak displacements against the old pre-J-046 signal
+    // (signed, pinned to rest here, so its peak magnitude is what matters).
+    // J-103 reversed the "must not be bigger" half of this pin: the owner asked
+    // for MORE movement, so the new envelope must now be visibly bigger than
+    // the old one — while still bounded, never a rig-breaking swing.
     const oldPeakT = Math.PI / (2 * 11);
     const oldPitchAtPeak = 0.38 * Math.exp(-oldPeakT * 3.6) * Math.sin(oldPeakT * 11);
     avatar.applyChestBounce(oldPitchAtPeak);
@@ -521,7 +528,10 @@ describe('bust spring on a real rig', () => {
     const newPeakMoved = world(tip!).distanceTo(tipRest);
     expect(oldPeakMoved).toBeGreaterThan(0);
     expect(newPeakMoved).toBeGreaterThan(0.005);
-    expect(newPeakMoved).toBeLessThanOrEqual(oldPeakMoved * 1.02);
+    // Bigger than the pre-J-046 motion the owner called "better", but bounded:
+    // a chest poke can never travel like a rag-doll.
+    expect(newPeakMoved).toBeGreaterThan(oldPeakMoved);
+    expect(newPeakMoved).toBeLessThanOrEqual(oldPeakMoved * 1.35);
     expect(newPeakMoved).toBeLessThan(0.12);
 
     expect(world(left).y).toBeCloseTo(footL, 4);

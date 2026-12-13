@@ -80,22 +80,32 @@ import * as THREE from 'three';
  *     model-authored bust spring only (idle sway; more passive bounce).
  */
 export const CHEST_SPRING = {
-  /** Normal chest/torso tap envelope, radians (~23°). */
-  PEAK_RAD: 0.4,
-  /** Soft female breast tap envelope, radians (~36°). */
-  SOFT_PEAK_RAD: 0.62,
+  /** Normal chest/torso tap envelope, radians (~29°). */
+  PEAK_RAD: 0.5,
+  /**
+   * Soft female breast tap envelope, radians (~57°).
+   *
+   * J-103 (owner 2026-12-13): 「The Brest bounds too little now. Cannot mention
+   * it. Make it bound bigger.」 J-098 had pulled the envelope down to 0.62 while
+   * making it FAST — the speed he asked for, but the visible peak (55–65 % of
+   * the envelope at the first lobe) fell to ~0.35 rad, which reads as barely
+   * moving. The speed is the part he liked, so the frequency keeps the J-098
+   * character and only the AMPLITUDE goes back up.
+   */
+  SOFT_PEAK_RAD: 1.0,
   /**
    * Exponential damping rate for a normal tap, 1/s. J-098 raised this from 3.6
    * (pre-J-046) → 4.4 → 8: the envelope is gone in about half a second, which
-   * is the "shake fast then stop" he asked for.
+   * is the "shake fast then stop" he asked for. J-103 relaxed it slightly (7) so
+   * the bigger peak survives its first lobe instead of being damped away.
    */
-  DAMPING: 8,
-  /** Exponential damping rate for a soft breast tap, 1/s (pre-J-046 was 1.85). */
-  SOFT_DAMPING: 6.5,
-  /** Angular frequency for a normal tap, rad/s — J-098 11 → 17 (faster shake). */
-  OMEGA: 17,
-  /** Angular frequency for a soft breast tap, rad/s — J-098 10.2 → 16. */
-  SOFT_OMEGA: 16,
+  DAMPING: 7,
+  /** Exponential damping rate for a soft breast tap, 1/s (J-103: 6.5 → 5.2). */
+  SOFT_DAMPING: 5.2,
+  /** Angular frequency for a normal tap, rad/s — J-098 11 → 17, J-103 15. */
+  OMEGA: 15,
+  /** Angular frequency for a soft breast tap, rad/s — J-098 10.2 → 16, J-103 13.5. */
+  SOFT_OMEGA: 13.5,
   /** Hard clamp around the authored rest, both directions, radians (~52°). Safety net only. */
   MAX_SWING_RAD: 0.9,
   /** Frames a bone may sit at/outside the clamp before it is reset. ~4 s @ 60 fps. */
@@ -118,17 +128,17 @@ export const CHEST_SPRING = {
 } as const;
 
 /**
- * How long the normal poke is allowed to move, seconds. 4π/17 (J-098) is two
+ * How long the normal poke is allowed to move, seconds. 4π/15 (J-103) is two
  * full sin² periods: the window closes on a zero of the signal, so the bust is
  * already back at rest when it ends and the cutoff cannot snap.
  */
-export const CHEST_BOUNCE_SEC = 0.7392;
+export const CHEST_BOUNCE_SEC = 0.8378;
 
 /**
- * Soft breast poke, seconds. 5π/16 (J-098) — one lobe more than a normal tap
- * and still closing exactly at rest. Whole event just under a second.
+ * Soft breast poke, seconds. 5π/13.5 (J-103) — one lobe more than a normal tap
+ * and still closing exactly at rest, just over a second.
  */
-export const SOFT_CHEST_BOUNCE_SEC = 0.9817;
+export const SOFT_CHEST_BOUNCE_SEC = 1.1636;
 
 /**
  * Hard clamp around rest, both directions — the safety net for hostile input

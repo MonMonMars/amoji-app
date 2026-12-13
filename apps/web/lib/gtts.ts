@@ -148,6 +148,12 @@ export function splitClauses(text: string): string[] {
   return parts;
 }
 
+/**
+ * J-104: head-chunk budget for the SPOKEN chain (not a cap on `splitChunks`,
+ * which keeps its own 120 default and its remnant guard).
+ */
+export const FIRST_AUDIBLE_CHUNK_MAX = 56;
+
 export function splitChunks(text: string, maxLen = 120): string[] {
   const chunks: string[] = [];
   for (const p of splitClauses(text)) {
@@ -183,6 +189,42 @@ let gapTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingReject: ((err: Error) => void) | null = null;
 /** True while a tab hide owns the pause, so the show seam knows to resume. */
 let pausedByHide = false;
+
+/**
+ * J-103 — WARM THE TTS ORIGIN (owner 2026-12-13: 「the voice come after the
+ * caption for one or two seconds, which is a huge delay」).
+ *
+ * The caption is painted the moment a line starts (J-096, deliberately), so
+ * every millisecond before the first MP3 byte is READ AS a delay between the
+ * words on screen and her voice. A cold connection to `translate.google.com`
+ * pays DNS + TLS before the request even leaves the phone — on a mobile radio
+ * that is often most of the gap. The static `<link rel=preconnect>` in
+ * `app/layout.tsx` covers a page load; this covers a reply that lands after a
+ * `stopSpeaking()`/in-app navigation cleared nothing but the socket.
+ *
+ * Idempotent, DOM-optional, and it never fails a line: a browser that refuses
+ * the hint simply keeps the old behaviour.
+ */
+let ttsOriginWarmed = false;
+export function prepareTtsOrigin(): void {
+  if (ttsOriginWarmed) return;
+  ttsOriginWarmed = true;
+  try {
+    if (typeof document === 'undefined' || !document.head) return;
+    for (const rel of ['preconnect', 'dns-prefetch'] as const) {
+      if (document.querySelector(`link[rel="${rel}"][href="https://translate.google.com"]`)) continue;
+      const link = document.createElement('link');
+      link.rel = rel;
+      link.href = 'https://translate.google.com';
+      document.head.appendChild(link);
+    }
+  } catch { /* a failed hint must never break a line */ }
+}
+
+/** Vitest only — the once-per-page latch is module state. */
+export function __resetTtsOriginForTests(): void {
+  ttsOriginWarmed = false;
+}
 
 /** Pause in-flight chunk when the tab is hidden (chain stays alive). */
 export function pauseGttsForTabHide(): void {
@@ -348,7 +390,20 @@ export function speakGtts(text: string, opts: GttsOpts): Promise<void> {
     if (lead) pieces.push({ text: lead, pauseAfter: 140, rawEnd: 0 });
   }
   let cursor = 0;
-  for (const chunk of splitChunks(text)) {
+  // J-104 (owner 2026-12-13): 「the poke has delay … the voice come after the
+  // caption for one or two seconds」. The chain speaks chunk 0 first, and one
+  // gTTS request for a full 120-character clause both synthesises slower and
+  // ships a bigger MP3 before a single sample can play. The FIRST clause is
+  // therefore cut to a shorter budget: time-to-first-sound is set by the head
+  // chunk, while every later chunk keeps the 120 cap (fewer requests, fewer
+  // boundaries). `splitChunks` keeps its own remnant/surrogate guards, so a
+  // short first clause is returned untouched.
+  const chunks = splitChunks(text);
+  const head = chunks[0];
+  if (head && !opts.lead && head.trim().length > FIRST_AUDIBLE_CHUNK_MAX) {
+    chunks.splice(0, 1, ...splitChunks(head, FIRST_AUDIBLE_CHUNK_MAX));
+  }
+  for (const chunk of chunks) {
     // Locate this clause in the caller's own string (chunks are produced in
     // order and are trimmed, so search forward from the last position).
     const core = chunk.trim();
