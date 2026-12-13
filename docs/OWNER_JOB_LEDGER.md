@@ -4958,7 +4958,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-119 — The owner prunes the J-108 batch by number: six badges retired (89, 127, 132, 184, 187, 188)
 
 - **Opened:** 2026-12-13
-- **Status:** in progress (code, tests and CI green; the phone verdict is open)
+- **Status:** in progress
 - **Owner:** An **ongoing delete-by-number pruning session** on the J-108 batch (badges 101–188), not a one-off deletion. Five deletion requests in a row, verbatim where recorded:
   > 「delete 89」
   > 「delete character 187」
