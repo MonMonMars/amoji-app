@@ -7,6 +7,24 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## J-104 her voice has a real zero in the room (`r2026-12-13.424`)
+
+Owner 2026-12-13, verbatim:
+
+> “Seems the app overrides the iPhone volume control and it cannot turn the volume down to zero.”
+
+**What it really was** (his answers: hardware buttons; the volume HUD snaps back instead of stopping at 0): the room declares `play-and-record` for as long as anything captures — that is the always-on mic from J-101, which he asked for — and an active capture is a *call-like* route on iOS. That route's volume has no zero, so the rocker rebounds. The app was not raising any gain behind his back.
+
+**What changed:** a **speaker button beside Send**. It toggles the same switch as Settings → Voice replies: it cuts the line that is playing right now and refuses later ones. The mic, barge-in, subtitles and the sound effects are untouched — that is what makes it different from Mute All. Its state is read back on load, and it turns amber when she is silent.
+
+- [ ] Tap the new speaker button beside Send. Does she stop mid-sentence, and stay silent afterwards?
+- [ ] Do her **words** still appear (subtitles / chat text) while she is silent?
+- [ ] Can you still talk to her, and can she still be interrupted — i.e. does the mic behave exactly as before?
+- [ ] Turn her voice back on: does the next reply speak normally, and does the button go back to a quiet speaker?
+- [ ] Report: `ROW: her-voice-zero DEVICE: <model>` + one of `true-zero` / `still-audible` / `words-lost` / `mic-changed`
+
+`ROW: her-voice-zero DEVICE: <model>` + one of `true-zero` / `still-audible` / `words-lost` / `mic-changed`
+
 ## J-103 poked hands rise together, the subtitle lands with the voice, and a sentence no longer rebuilds the audio (`r2026-12-13.423`)
 
 Owner 2026-12-13, verbatim:
@@ -24,21 +42,13 @@ Four things: (1) a poke now raises both hands to almost the same height (the rig
 
 `ROW: poke-hands-voice-sync DEVICE: <model>` + one of `even-hands` / `still-uneven` / `sync` / `caption-first` / `freezes-each-sentence` / `poke-lag`
 
-## J-103b OPEN QUESTION — the iPhone volume cannot reach zero
+## J-103b ANSWERED — the iPhone volume cannot reach zero
 
 Owner 2026-12-13, verbatim:
 
 > “Seems the app overrides the iPhone volume control and it cannot turn the volume down to zero.”
 
-**Not fixed yet, deliberately.** The room declares `play-and-record` for as long as anything captures, and a declared capture session is a *call-like* route on iOS: the hardware rocker may be moving call volume rather than media volume, and a call route has no zero. Changing that session type is the same mic seam that has already been reported broken three times, so it is not being touched on a guess.
-
-One fact needed from the phone:
-
-- [ ] Does the **in-app** voice slider (`Settings → voice level`) also refuse to reach zero, or does it reach 0 and she is still audible?
-- [ ] With the **hardware** buttons: which slider appears on screen when you press them (media / ringer / “volume”)?
-- [ ] Report: `ROW: volume-zero DEVICE: <model>` + one of `app-slider-floors-at-20` / `hardware-media` / `hardware-call` / `hardware-ringer` / `stays-audible-at-zero`
-
-`ROW: volume-zero DEVICE: <model>` + one of `app-slider-floors-at-20` / `hardware-media` / `hardware-call` / `hardware-ringer` / `stays-audible-at-zero`
+**Answered 2026-12-13:** hardware buttons, and the volume HUD **snaps back** instead of stopping at 0 — the signature of a call-like route. Cause: the room declares `play-and-record` while the always-on mic captures (J-101). The session type is deliberately NOT changed (that seam has been reported broken three times, and a hardware-volume fix there costs the barge-in). The room's own zero shipped in **J-104** above (`ROW: her-voice-zero`).
 
 ## J-102 the mic notice has to be earned, and the speaker banner is gone (`r2026-12-12.422`)
 

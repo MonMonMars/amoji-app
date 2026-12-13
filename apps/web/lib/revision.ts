@@ -2042,7 +2042,26 @@
 //   and `openingCaptionClause` is called inside a guard so a caption helper can
 //   never abort the line before a tier is even asked.
 
-export const APP_REVISION = 'r2026-12-13.423';
+// r2026-12-13.424 — J-104: the room has its own TRUE ZERO for her voice.
+//   Owner: 「Seems the app overrides the iPhone volume control and it cannot turn
+//   the volume down to zero.」 Asked for the missing fact, he answered: hardware
+//   buttons, and the volume HUD SNAPS BACK instead of stopping at 0. That is the
+//   tell for a call-like route. The room declares `play-and-record` for as long as
+//   anything captures (J-101's always-on mic — the barge-in he asked for three
+//   times), an active capture is a call route on iOS, and that route's volume has
+//   no zero. No gain was being raised behind his back; the hardware control simply
+//   cannot express what he wanted.
+//   So the zero now lives in the room: a speaker button beside Send toggles the
+//   SAME switch as Settings → Voice replies (`setVoiceEnabled`) — it cuts the line
+//   that is audible right now and refuses later ones, while the mic, barge-in,
+//   captions and sound effects are untouched (that stays Mute All's job). State is
+//   read back on mount so a reload cannot lie about whether she is audible, and
+//   the button carries `aria-pressed` + a distinct off tint instead of silently
+//   doing nothing. The capture session itself is NOT touched: that seam has been
+//   reported broken three times and a hardware-volume fix there would cost him the
+//   barge-in.
+
+export const APP_REVISION = 'r2026-12-13.424';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
