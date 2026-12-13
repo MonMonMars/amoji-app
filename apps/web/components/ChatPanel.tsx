@@ -346,6 +346,7 @@ import {
 import { settleCaptureAfterPlayback } from '../lib/audio-settle';
 import { holdCaptureAudioSession, releaseCaptureAudioSession } from '../lib/audio-session';
 import { createAlwaysOnCapture, type AlwaysOnCapture } from '../lib/mic-always-on';
+import { decideCaptureRecovery } from '../lib/mic-capture-recovery';
 import {
   coalesceQueued,
   decideInterruption,
@@ -661,10 +662,17 @@ export default function ChatPanel({
   const alwaysOnLeaseRef = useRef<CaptureLease | null>(null);
   /**
    * J-101: a held stream that ENDED (older iOS ends the track when playback
-   * starts) must not be retried forever. Once this is set, taps use the
-   * per-turn recorder path instead of a capture that would hear nothing.
+   * starts) must not be retried forever. Once this is set, taps and the
+   * automatic entry start agree to stop reopening it; a TAP clears it, so one
+   * press always recovers the microphone (J-138).
    */
   const alwaysOnBrokenRef = useRef(false);
+  /**
+   * J-138: automatic restarts spent since the owner's last real attempt. A
+   * transient iOS track loss is reopened without a tap, a bounded number of
+   * times (`lib/mic-capture-recovery.ts`); the budget resets on a tap.
+   */
+  const alwaysOnLossesRef = useRef(0);
   /** One provisional `/stt` at a time — a newer partial supersedes an older one. */
   const partialBusyRef = useRef(false);
   /** Segment generation, so a late partial can never paint another utterance. */
@@ -2942,6 +2950,32 @@ export default function ChatPanel({
   // real speech BEFORE the first recognized word (so barge-in is earlier and
   // noise can never fake it) and knows the true moment you stop talking. If
   // the VAD can't load, everything falls back to the r86 behaviour exactly.
+  /**
+   * GIVE THE DEVICE BACK, ONCE (J-138).
+   *
+   * Every path that ends the held capture funnels here — a tap-off,
+   * `endVoiceMode()`, the room unmounting, a session that failed — because the
+   * old paths each released a different subset of {engine ref, capture lease}
+   * and the ones that released neither left the ONE iOS audio session held for
+   * the rest of the load. Every later attempt then failed `busy`, and only a
+   * reload recovered the microphone.
+   *
+   * `stop()` closes the engine's session, which reports `onClosed`; the explicit
+   * release covers a start that never reached `start()` (the model wait), where
+   * there is no session to close. `release()` is idempotent.
+   */
+  const dropHeldCapture = () => {
+    // Retire any start still waiting on the model or on `getUserMedia` FIRST:
+    // a grant that lands after this line must not arm a capture nobody owns.
+    alwaysOnGenRef.current += 1;
+    const engine = alwaysOnRef.current;
+    const lease = alwaysOnLeaseRef.current;
+    alwaysOnRef.current = null;
+    alwaysOnLeaseRef.current = null;
+    engine?.stop();
+    if (lease && !lease.released) lease.release();
+  };
+
   const endVoiceMode = (rule = 'turn-off', note?: string) => {
     if (!isMicLive(micStateRef.current) && micStateRef.current.phase !== 'requesting' && !recorderRef.current) return;
     micSessionGenRef.current += 1;
@@ -2950,11 +2984,9 @@ export default function ChatPanel({
     // turned off". `rule` is the call site's own tag.
     markMicTrace(`end:${rule}`, note);
     recordMicTrace(rule, note);
-    // The always-on session is a session, not a turn: only a real off ends it.
-    if (alwaysOnRef.current) {
-      alwaysOnRef.current.stop();
-      alwaysOnRef.current = null;
-    }
+    // The always-on session is a session, not a turn: only a real off ends it,
+    // and it gives the device back through the ONE helper (J-138).
+    if (alwaysOnRef.current || alwaysOnLeaseRef.current) dropHeldCapture();
     // A recorder turn is closed here too: turning voice mode off must stop the
     // microphone, not leave it capturing while the orb says off.
     recorderRef.current?.cancel();
@@ -3385,8 +3417,13 @@ export default function ChatPanel({
   };
 
   const startAlwaysOn = async (auto = false) => {
-    if (alwaysOnRef.current?.isOn()) return true;
-    const gen = ++alwaysOnGenRef.current;
+    // ONE STARTER (J-138). An engine that exists — opening or armed — IS the
+    // session, so a second start must neither take a second lease (it would be
+    // refused `busy`) nor retire the one already in flight. The old code bumped
+    // `alwaysOnGenRef` BEFORE trying for the lease, so the loser of that race
+    // cancelled the winner's pending start and then failed itself: both
+    // starters died and the orb was left asking forever.
+    if (alwaysOnRef.current) return true;
     // ONE capture lease for the held stream. `lib/voice-session.ts` refuses a
     // second capture while this is live, so a probe/VAD can never open beside
     // the room's one capture on the phone that only has one session.
@@ -3399,14 +3436,32 @@ export default function ChatPanel({
       }
       return false;
     }
+    // Only a starter that OWNS the device may retire the session before it.
+    const gen = ++alwaysOnGenRef.current;
     alwaysOnLeaseRef.current = lease;
-    const engine = createAlwaysOnCapture({
+    let engine: AlwaysOnCapture | null = null;
+    const built = createAlwaysOnCapture({
       // Echo cancellation is what makes a held microphone viable: without it
       // her own playback is indistinguishable from his voice. (mic-check.html
       // used bare `audio: true`, which is why the lab could not settle this.)
       // The stream is requested through lib/voice-session.ts, the app's one
       // capture owner, under the lease above — never called directly here.
       getStream: () => requestAlwaysOnStream(lease),
+      /**
+       * ONE OWNER OF THE DEVICE (J-138). Whichever way the session ends — a tap,
+       * a page-hide, the platform ending the track, a refused capture — the ref
+       * and the capture lease are given back HERE. The old code released them
+       * only in `stopAlwaysOn()`, which `endVoiceMode()` and the `track-ended`
+       * branch never reached: one transient iOS hiccup left the lease held and
+       * the handle dropped, so every later capture was refused `busy` and only a
+       * reload recovered the microphone.
+       */
+      onClosed: (cause) => {
+        recordMicTrace('always-on:closed', cause);
+        if (engine && alwaysOnRef.current === engine) alwaysOnRef.current = null;
+        if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
+        if (!lease.released) lease.release();
+      },
       isCompanionSpeaking: () => isSpeaking() || speechPending() || musicPlaying() || isLibraryClipAudible(),
       onBargeIn: () => {
         // His voice started. The table decides whether that stops her AT ALL:
@@ -3433,29 +3488,47 @@ export default function ChatPanel({
           dispatchMic({ type: 'opened' });
           setMicDetail(null);
         } else if (phase === 'failed') {
-          // A held stream that ENDED is not a permission problem: say what it
-          // was, latch this load off always-on, and let the mic button fall back
-          // to the per-turn recorder (J-101) instead of leaving a dead capture.
-          if (note === 'track-ended') {
-            alwaysOnBrokenRef.current = true;
-            alwaysOnRef.current = null;
-            if (!auto) {
-              setMicDetail(formatMicDetail('always-on', 'track-ended'));
-              dispatchMic({ type: 'fail', issue: 'error' });
-            }
+          // WHAT A DEAD SESSION MEANS IS A TABLE, NOT AN `if` (J-138).
+          // `lib/mic-capture-recovery.ts` decides; this branch only performs.
+          //
+          // The engine has already closed its session by the time the deferred
+          // restart runs (`onClosed` lands right after this phase), so the
+          // capture lease is free for the new attempt.
+          //
+          // J-101's answer — latch OFF for the whole load on the first
+          // `track-ended` — turned one transient iOS hiccup into "this phone's
+          // mic is broken", and the room never listened by itself again. His
+          // voice should not need a press: a platform hiccup is reopened.
+          const decision = decideCaptureRecovery({
+            note: note ?? '',
+            restartsSoFar: alwaysOnLossesRef.current,
+          });
+          if (decision.action === 'restart') {
+            alwaysOnLossesRef.current += 1;
+            recordMicTrace('always-on:restart', `${decision.cause}#${decision.attempt}`);
+            setMicDetail(null);
+            window.setTimeout(() => {
+              // A tap-off, a page-hide, or a spent budget in between wins.
+              if (alwaysOnBrokenRef.current || alwaysOnRef.current) return;
+              // Automatic, exactly like the start it replaces: a background
+              // retry must never paint the "mic not working" panel.
+              micUserAttemptRef.current = false;
+              dispatchMic({ type: 'request' });
+              void startAlwaysOn(true);
+            }, 0);
             return;
           }
-          // An AUTOMATIC start that failed must not paint a notice the owner
-          // never asked for — that is the 「pop up at the beginning」 complaint
-          // in a new coat. The room simply stays off, so the mic button still
-          // starts the normal path with a real tap.
+          // Nothing a retry can cure: a permission verdict, no track, or a
+          // spent budget. Turn the orb OFF — never a lit orb over a capture
+          // that cannot hear — and let the next tap take the path that works.
+          alwaysOnBrokenRef.current = true;
           if (auto) {
             recordMicTrace('always-on:auto-failed', note);
             dispatchMic({ type: 'turn-off' });
             return;
           }
+          setMicDetail(formatMicDetail('always-on', note || decision.cause));
           dispatchMic({ type: 'fail', issue: note === 'NotAllowedError' ? 'denied' : 'error' });
-          setMicDetail(formatMicDetail('always-on', note ?? 'failed'));
         }
       },
       onRoute: (label) => {
@@ -3594,32 +3667,34 @@ export default function ChatPanel({
           .catch(() => recordMicTrace('segment:threw'));
       },
     });
-    alwaysOnRef.current = engine;
+    engine = built;
+    alwaysOnRef.current = built;
     // THE ENTRY JANK, IN ORDER: model ready → session held (the room effect)
     // → capture started. A tap during the load no longer competes with it.
     if (!(await waitForModelReady(gen))) {
-      if (alwaysOnRef.current === engine) alwaysOnRef.current = null;
+      if (alwaysOnRef.current === built) alwaysOnRef.current = null;
       if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
-      engine.stop();
-      lease.release();
+      built.stop();
+      if (!lease.released) lease.release();
       if (auto) dispatchMic({ type: 'turn-off' });
       return false;
     }
-    const ok = await engine.start();
+    const ok = await built.start();
     // A tap-off during either wait superseded this start: never arm a stream
-    // the owner already turned off.
+    // the owner already turned off. (`stop()` retires an in-flight grant too —
+    // see `sessionSeq` in lib/mic-always-on.ts.)
     if (gen !== alwaysOnGenRef.current) {
-      engine.stop();
-      if (alwaysOnRef.current === engine) alwaysOnRef.current = null;
+      built.stop();
+      if (alwaysOnRef.current === built) alwaysOnRef.current = null;
       if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
-      lease.release();
+      if (!lease.released) lease.release();
       return false;
     }
     if (!ok) {
       recordMicTrace('always-on:failed');
-      if (alwaysOnRef.current === engine) alwaysOnRef.current = null;
+      if (alwaysOnRef.current === built) alwaysOnRef.current = null;
       if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
-      lease.release();
+      if (!lease.released) lease.release();
       if (auto) dispatchMic({ type: 'turn-off' });
       return false;
     }
@@ -3627,15 +3702,9 @@ export default function ChatPanel({
   };
 
   const stopAlwaysOn = () => {
-    // Retire any start still waiting for the model / the device.
-    alwaysOnGenRef.current += 1;
-    const engine = alwaysOnRef.current;
-    const lease = alwaysOnLeaseRef.current;
-    alwaysOnRef.current = null;
-    alwaysOnLeaseRef.current = null;
-    engine?.stop();
-    lease?.release();
-    if (engine) dispatchMic({ type: 'turn-off' });
+    const hadSession = Boolean(alwaysOnRef.current || alwaysOnLeaseRef.current);
+    dropHeldCapture();
+    if (hadSession) dispatchMic({ type: 'turn-off' });
   };
 
   /**
@@ -3692,15 +3761,32 @@ export default function ChatPanel({
     // ---- ALWAYS-ON (Apple touch): one tap starts the session, one stops it ---
     // Under always-on there is no turn to expire, so the tap is a plain
     // on/off — never a `stop` that spends his press on an OFF by accident.
+    //
+    // A TAP IS ALWAYS A FRESH ATTEMPT (J-138). A dead held capture suspends the
+    // automatic start for the load so it cannot retry-loop; iOS also ends a
+    // track for transient reasons (a route change, an interruption, the screen
+    // locking), and those must not cost him a reload. One press clears both the
+    // suspension and the restart budget.
+    alwaysOnBrokenRef.current = false;
+    alwaysOnLossesRef.current = 0;
     if (alwaysOnSupported()) {
       const engine = alwaysOnRef.current;
       // A ref means ARMED *or* still opening (the model wait, getUserMedia in
       // flight). Both are "on" to the owner: the next tap turns it off and
       // retires the pending start (`alwaysOnGenRef` in `stopAlwaysOn`).
       if (engine) {
-        startMicTrace('tap:always-on-off');
-        recordMicTrace('always-on:off');
-        stopAlwaysOn();
+        if (engine.isOn()) {
+          startMicTrace('tap:always-on-off');
+          recordMicTrace('always-on:off');
+          stopAlwaysOn();
+          return;
+        }
+        // Still PREPARING (the model wait — `start()` has not opened the
+        // session yet). He is pressing to be heard, not to cancel a capture he
+        // cannot see: the old code treated this as OFF and silently killed the
+        // start, which is one way 「sometimes works」 looked random.
+        recordMicTrace('always-on:preparing');
+        startMicTrace('tap:always-on');
         return;
       }
       startMicTrace('tap:always-on');
