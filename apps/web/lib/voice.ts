@@ -134,6 +134,7 @@ import {
   voiceChoiceById,
 } from './voice-capability';
 import { createAuditionClaim } from './audition-claim';
+import { pokeProsodyFor } from './male-poke-voice';
 import { cantoNanoAvailable, speakCantoNano } from './canto-nano';
 import { auditionRoute } from './voice-audition';
 import { formatVoiceChain, freeVoiceHops } from './tts-chain';
@@ -3673,8 +3674,21 @@ export function playPokeBurst(
   // Impact first, words after. `mustBeHeard` keeps the line alive if a stale
   // song-bed flag is still set when speak() runs (it ends the bed instead of
   // dropping the line).
+  //
+  // J-125: the male and female poke used to share `{ surprise: 0.62 }` at
+  // intensity 1.05. On a man that contour lifts WanLung by +0.2126 pitch — the
+  // "super ugly" male poke (edge-cast.ts: a positive lift on a male neural
+  // reads as female). `pokeProsodyFor()` keeps the owner-approved female
+  // reaction byte-identical and drops the pitch contour for a man (neutral
+  // pitch + a small pace lift).
+  //
+  // MERGE NOTE (J-118, in flight): J-118 adds a `gender` argument to
+  // `pokeSpeechLine` so a man speaks `POKE_LINES_MALE`. Keep that — the words
+  // should match the voice. Only THIS `speak(...)` line must never go back to
+  // `{ surprise: 0.62 }` for a man: that is the rejected contour.
   const line = pokeSpeechLine(z, lang, pokeN);
-  speak(line, characterId, lang, { surprise: 0.62 }, undefined, 1.05, 0, { mustBeHeard: true });
+  const prosody = pokeProsodyFor(gender);
+  speak(line, characterId, lang, prosody.emotionHints, undefined, prosody.intensity, prosody.rateBias, { mustBeHeard: true });
 }
 /** Funny-path laugh: queue a CLIP_LIBRARY laugh/giggle/smile before the reply TTS. Never speaks hehe. */
 export function playLaughBurst(characterId: string, lang: Lang): void {

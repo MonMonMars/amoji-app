@@ -2204,7 +2204,41 @@
 //   Blinks: `BlinkClock` + the expression layer are untouched, and a test
 //   advances the real clock for the same 60 s the head is calm in.
 
-export const APP_REVISION = 'r2026-12-13.432';
+// r2026-12-13.438 — J-125: the male poke voice, and the owner's audition list.
+//   Owner (verbatim): 「the male poke voice is now super ugly, please find me new
+//   ones and let me select」
+//   MEASURED CAUSE — not a new number on the same knob. The male poke was spoken
+//   with the female reaction `{ surprise: 0.62 }` at intensity 1.05. On the Edge
+//   tier that is `emotionProsody('surprise', 0.62).pitch` = 0.30 × 0.69125 =
+//   +0.2074, × amp 1.025 = **+0.2126 pitch** (~+21%, +3.4 semitones) and
+//   **+0.0992 rate** (~10% faster). A relay male choice is always
+//   `pitchTier: 'mid'`, so the tier term is 0 — the emotion contour is the whole
+//   lift, and `lib/edge-cast.ts` already says a positive lift on a male neural
+//   reads female. It was NOT a woman pitched down: the male route refuses a
+//   female speaker and drops the line instead (`lib/male-voice-route.ts`). It was
+//   also NOT the line text (the same `POKE_LINES` read fine on a woman).
+//   FIX: `lib/male-poke-voice.ts` holds the male/female poke plans. Female keeps
+//   `{ surprise: 0.62 }` @ 1.05 byte-identical; male speaks neutral pitch (0)
+//   plus a 6% pace lift. `playPokeBurst` asks `pokeProsodyFor(gender)` instead of
+//   hard-coding the female contour for both.
+//   SELECT: `MALE_POKE_VOICE_OPTIONS` (MP1–MP8) is every free male Edge speaker
+//   the relay serves — WanLung (MP1, the shipped default), Yunjian/Yunxi/Yunyang,
+//   Keita, Guy/Ryan/William — each at pitch 0 inside `MALE_POKE_PITCH_BAND`
+//   [−0.14, +0.10]. They are auditioned by tapping the existing voice rail
+//   (`selectAndAuditionVoice()` pins then speaks in one gesture), so the owner can
+//   hear each and name a number. MP2–MP8 are flagged `weak` for a Cantonese poke
+//   (a real male speaker, wrong language for the line); full strength only when
+//   the app language matches. Only ONE free male Cantonese neural exists
+//   (WanLung), so there is no second Cantonese timbre to offer.
+//   J-118, in flight, adds `POKE_LINES_MALE` and a `gender` argument to
+//   `pokeSpeechLine` — that is kept (the words should match the voice). What J-125
+//   supersedes is only J-118's `speak(..., { surprise: 0.62 }, 1.05, 0, ...)`: the
+//   words changed, the rejected contour did not, and that contour is the ugliness.
+//   Not done here, deliberately: no V-library or bare-rail pruning (J-122).
+//   NOT proven: no device run. The owner has not picked a number; the row stays
+//   open as "shipped, awaiting phone".
+
+export const APP_REVISION = 'r2026-12-13.438';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

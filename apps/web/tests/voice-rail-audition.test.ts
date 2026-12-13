@@ -27,6 +27,10 @@ vi.mock('../lib/voice-picks', () => ({
 }));
 
 import { selectAndAuditionVoice } from '../lib/voice-rail';
+import {
+  MALE_POKE_VOICE_OPTIONS,
+  malePokeVoiceChoiceId,
+} from '../lib/male-poke-voice';
 
 beforeEach(() => {
   mocks.saveVoicePick.mockClear();
@@ -50,5 +54,17 @@ describe('selectAndAuditionVoice', () => {
     const result = selectAndAuditionVoice('kizuna', 'yue', 'edge:zh-HK-WanLungNeural');
     expect(result).toBeUndefined();
     expect(mocks.playVoiceGreeting).toHaveBeenCalled();
+  });
+
+  it('auditions every J-125 male poke option through the same tap path', () => {
+    // J-125: "find me new ones and let me select". Each option is a real male
+    // Edge speaker on the voice rail; tapping it pins AND speaks in one gesture.
+    for (const option of MALE_POKE_VOICE_OPTIONS) {
+      mocks.saveVoicePick.mockClear();
+      mocks.playVoiceGreeting.mockClear();
+      selectAndAuditionVoice('kizuna', option.locale, malePokeVoiceChoiceId(option));
+      expect(mocks.saveVoicePick).toHaveBeenCalledWith(option.locale, malePokeVoiceChoiceId(option));
+      expect(mocks.playVoiceGreeting).toHaveBeenCalledWith('kizuna', option.locale, malePokeVoiceChoiceId(option));
+    }
   });
 });
