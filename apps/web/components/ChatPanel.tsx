@@ -397,14 +397,14 @@ import { adaptiveBlock, pickSceneLine } from '../lib/adaptive';
 import { claimFactLineOnce, factTurnQuietActive } from '../lib/fact-turn-quiet';
 import {
   SPEECH_CAPTION_EVENT,
+  appendCaptionSeal,
   captionRepeatsTail,
-  captionsCoverReply,
   clearSpeechCaption,
   commitCaptionLines,
-  dedupeConsecutiveCaptions,
   openingCaptionClause,
   rollingCaptionFromText,
   stepCaptionLadder,
+  takeCaptionSeal,
 } from '../lib/speech-caption';
 import { waitingPhaseLabel } from '../lib/waiting-phase';
 import {
@@ -814,6 +814,13 @@ export default function ChatPanel({
    */
   const captionSealAccRef = useRef<string[]>([]);
   /**
+   * J-111 — the seal is attempted from outside the caption effect too: a
+   * streamed first sentence can finish before the reply row exists, so the
+   * commit has to retry once that row is on screen. The effect assigns the
+   * real closure here (it owns the history/caption refs).
+   */
+  const flushCaptionSealRef = useRef<() => void>(() => undefined);
+  /**
    * Every clause she has actually said in this reply, in order. The display
    * ladder is capped so the phone never shows a paragraph of history, but the
    * SEAL needs the complete list: with only the ladder's last few lines the
@@ -989,31 +996,43 @@ export default function ChatPanel({
     return () => window.removeEventListener('amoji:voice-replay-hint', onHint);
   }, []);
   useEffect(() => {
+    /**
+     * J-111 — attach the spoken clause lines to the reply they belong to.
+     *
+     * The original one-reply seal assumed the clause list was complete, then
+     * emptied the accumulator on every clear. That is false for the normal
+     * streamed turn: the first sentence is spoken (and sealed) while the
+     * history row is still the `…` placeholder, so its lines were discarded;
+     * the remainder could not cover the committed reply on its own, no seal
+     * was attached, and the finished bubble fell back to the whole body as one
+     * paragraph (the owner's "combine into a huge paragraph").
+     *
+     * Now the accumulator survives until a committed reply exists AND the
+     * accumulated clauses cover it — the SAME exact-cover rule as before, so a
+     * read cut short by a mic turn still keeps its full text.
+     */
     const flushCaptionSeal = () => {
-      const final = dedupeConsecutiveCaptions(captionSealAccRef.current);
+      const at = historyRef.current.length - 1;
+      const tail = historyRef.current[at];
+      const content = tail?.role === 'assistant' && tail.content.trim() && tail.content.trim() !== '…'
+        ? tail.content
+        : null;
+      const { lines } = takeCaptionSeal(captionSealAccRef.current, content);
+      if (!lines || !tail) return; // not ready — keep accumulating
+      // Only consume the clauses once the row they belong to is really there.
+      if (historyRef.current[at]?.content !== tail.content) return;
       captionSealAccRef.current = [];
-      if (!final.length) return;
       setHistory((h) => {
-        for (let i = h.length - 1; i >= 0; i--) {
-          const row = h[i]!;
-          if (row.role !== 'assistant' || !row.content.trim() || row.content.trim() === '…') {
-            continue;
-          }
-          // The sealed clauses BECOME the message, so they must be the whole
-          // reply. Anything less (a read cut short by a mic turn, a caption
-          // list that opened with a wait line) keeps the full text — replacing
-          // it used to leave the room showing only the fragment she got to,
-          // which reads as "the chat history is missing".
-          if (!captionsCoverReply(final, row.content)) return h;
-          // Replace any partial seal from an earlier job in this turn
-          // (streamed lead finished before the remainder).
-          const next = h.slice();
-          next[i] = { ...row, captionLines: final };
-          return next;
-        }
-        return h;
+        const row = h[at];
+        if (!row || row.role !== 'assistant' || row.content !== tail.content) return h;
+        // Never drop an earlier partial seal: this replaces it with the full
+        // clause list now that the whole reply has been spoken.
+        const next = h.slice();
+        next[at] = { ...row, captionLines: lines };
+        return next;
       });
     };
+    flushCaptionSealRef.current = flushCaptionSeal;
     const onCap = (e: Event) => {
       const line = (e as CustomEvent<{ line?: string }>).detail?.line ?? '';
       setSpeechCaption((prev) => {
@@ -1029,10 +1048,7 @@ export default function ChatPanel({
           speechSourceRef.current = '';
           setSpeechSource('');
           if (sealed.length) {
-            captionSealAccRef.current = dedupeConsecutiveCaptions([
-              ...captionSealAccRef.current,
-              ...sealed,
-            ]);
+            captionSealAccRef.current = appendCaptionSeal(captionSealAccRef.current, sealed);
           }
           if (captionSealAccRef.current.length) {
             if (speechPending()) {
@@ -1195,7 +1211,10 @@ export default function ChatPanel({
   }, []);
   // settings sheet can wipe the conversation from one central place
   useEffect(() => {
-    const clear = () => setHistory([]);
+    const clear = () => {
+      captionSealAccRef.current = [];
+      setHistory([]);
+    };
     window.addEventListener('amoji:clear-history', clear);
     return () => window.removeEventListener('amoji:clear-history', clear);
   }, []);
@@ -1800,6 +1819,7 @@ export default function ChatPanel({
     const hadUser = prior.some((m) => m.role === 'user');
     if (fresh || inStory) {
       saveHistory([]);
+      captionSealAccRef.current = [];
       setHistory([]);
       userHasSpokenRef.current = false;
     } else if (hadUser) {
@@ -2180,6 +2200,11 @@ export default function ChatPanel({
     userHasSpokenRef.current = true;
     nearBottomRef.current = true;
     stopSpeakingForInterrupt();
+    // J-111 — a new turn owns a fresh caption seal. Any clauses still waiting
+    // here belong to a reply that was already cut off; they must never bleed
+    // into this turn's message (and the cut-off reply renders from its own
+    // stored text, line by line).
+    captionSealAccRef.current = [];
     showTrack(null);
     onWatchingStarsActive?.(false);
     // r.42 — together-modes intercept the turn BEFORE any LLM work: quitting
@@ -2627,6 +2652,12 @@ export default function ChatPanel({
         }
         return [...h, { role: 'assistant', content }];
       });
+      // J-111 — a streamed first sentence can finish before this reply row
+      // exists. Attempt the seal again once the commit has rendered (the
+      // remainder's own clear will retry if it is still being spoken).
+      if (captionSealAccRef.current.length) {
+        setTimeout(() => flushCaptionSealRef.current(), 0);
+      }
     };
     // r70 — persona + adaptive block (scene + warmth calibration)
     const personaForBrain = fullPersona();

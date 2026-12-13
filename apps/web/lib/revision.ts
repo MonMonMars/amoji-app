@@ -2204,7 +2204,20 @@
 //   Blinks: `BlinkClock` + the expression layer are untouched, and a test
 //   advances the real clock for the same 60 s the head is calm in.
 
-export const APP_REVISION = 'r2026-12-13.432';
+// r2026-12-13.433 — J-111: the finished reply keeps the caption's line shape.
+//   Owner (verbatim): 「about the caption display. now it show the chat history
+//   like caption, one by one sentence, but after the voice out, the caption will
+//   combine into a huge paragraph, please simply show it as the same as the
+//   caption , no need change, no combine afterward. show it as it was.」
+//   Display only: the sealed/history bubble renders the same per-sentence lines
+//   the caption roll used (one `<p>` each, paragraph gaps kept as gaps) instead
+//   of falling back to one `whitespace-pre-wrap` paragraph. Stored text, voice
+//   and the roll itself are unchanged. No device run yet.
+//   Renumbered `.431` → `.433`: `.431` was reserved for this job in J-112's
+//   placeholder while this PR was in review, then `.432` landed with J-112, so
+//   this row takes the next free stamp. Nothing in `.431` ever reached main.
+
+export const APP_REVISION = 'r2026-12-13.433';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
