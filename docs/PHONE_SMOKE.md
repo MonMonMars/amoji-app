@@ -1,11 +1,99 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.445` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`**, **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`**, **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **shy-openings**, **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-13.450` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
+
+## J-137 the right poke rail keeps HIS numbers 2 / 4 / 5 / 7 / 9 / 11 / 12, plus 13–16 (`r2026-12-13.449`)
+
+Owner 2026-12-13, verbatim — the third report of the same deletion:
+
+> 「the poke voice in the right, you still didn't delet yet」
+
+His numbering decision, verbatim:
+
+> 「Stable: #2 stays #2, deleted slots left empty」
+
+and the instruction the rail was first built from, still binding:
+
+> 「keep the voice number I selected, delete the one I say delete, and no need gap」
+
+J-135 removed the four takes and the `VXX` strip but **renumbered the survivors 1…7**, so the rail stopped looking like the numbers he speaks. J-137 puts **his numbers back** and keeps every deletion. The right poke rail now reads **2, 4, 5, 7, 9, 11, 12** for the takes he kept, then **13, 14, 15** for the library voices added after the biggest number (**16** `hey` is male-only, so a female character shows ten chips and a male shows four). **1, 3, 6, 8 and 10 are retired holes** — never refilled, never renumbered, never drawn as an empty slot.
+
+- [ ] Open `/chat` with a **female** character and look at the right poke rail. Does it read **2, 4, 5, 7, 9, 11, 12, 13, 14, 15**, with **no chip at 1, 3, 6, 8 or 10**?
+- [ ] Is there **no `V` column** anywhere on the right, and no second numbered voice strip?
+- [ ] Tap **2**, then **12**, then **15**. Does each play a **different** voice the first time?
+- [ ] Poke her **body** (not a chip). Does the answer still come from the **`oh` take, now printed on 2** — the same recording that answered before?
+- [ ] If your saved voice was one you deleted, does the rail land on that `oh` chip instead of showing a dead selection?
+- [ ] Open `/select` (start board) and `/sfx-gallery`. Can any deleted take (`huh` / `argh` / `ouch` / `ha`) still be played or “wanted” there?
+- [ ] Report: `ROW: poke-rail-numbers DEVICE: <model>` + one of `all-good` / `wrong-numbers` / `deleted-number-drawn` / `V-column-back` / `nothing-plays` / `deleted-take-auditionable`
+
+## J-131 his five poses, the C/L library in one scroll, water on poses 1 and 2 (`r2026-12-13.443`)
+
+Owner 2026-12-13, verbatim, on the left rail:
+
+> 「1 to 27 in the left, only keep the above selected idle pose, and please delete all other.」
+
+> 「the C and L poses didn't deploy yet in the chat room left side, please show in one scrollable roll.」
+
+> 「The five, plus the full C/L library in the same scroll」
+
+and on the two water poses:
+
+> 「idle 1 and 2 is floating under water idle pose. Please make few underwater background and add water bubble and fishes swimming around and use these swimming idle pose.」
+
+The left column of `/chat` is now **one scroll**: his five kept chips printed on the numbers he speaks — **1, 2, 7, 10, 19** — then every surviving `C`/`L` library pose printed as its code (`C118`, `L90`, …). The other 22 rail numbers are absent from every pose surface — no chip, no row in the `姿` panel, no dense strip. Poses **1** and **2** put procedural water behind her (bubbles, fish, light shafts); every other pose shows none.
+
+- [ ] Open `/chat` and look at the left column. Are the bare numbers **1, 2, 7, 10, 19** the only chips, and does tapping one change her pose?
+- [ ] Scroll that column down. Do the `C`/`L` rows appear **in the same list**, and does one of them still select its pose?
+- [ ] Look for a pose he deleted (**3, 8, 9, 11, 12, 13, 14, 26** are the obvious ones). Is it **nowhere** — not in the `姿` panel, not in the dense strip, not behind a long-press?
+- [ ] Flick the column and let go. Does it keep moving for a beat instead of stopping dead?
+- [ ] Drag the column without lifting. Does it **scroll** without choosing a pose?
+- [ ] Pick **pose 1**, then **pose 2**. Do you see water, rising bubbles and fish swimming, with the floating/swimming idle?
+- [ ] Pick **pose 7** or **10**. Is there **no water at all** behind her?
+- [ ] Report: `ROW: pose-column-water DEVICE: <model>` + one of `all-good` / `extra-chip` / `chip-missing` / `library-missing` / `deleted-pose-still-there` / `scroll-stops-dead` / `drag-selects` / `no-water` / `water-on-wrong-pose`
+
+## J-112 pose 10 rests with relaxed fingers and a breathing head — and she still blinks (`r2026-12-13.432`)
+
+Owner 2026-12-13, verbatim:
+
+> 「use idle pose 10, but change the finger to relex fingers, and change the head movement where no sudden head move, only breathing moves」
+
+and, sent on purpose right after:
+
+> 「keep the eys blinks」
+
+She still rests on **pose 10** (`IdleRpmFStanding001`). What changed is what happens *on* it: the emotion engine's saccades no longer swing her head — two opposite saccades used to move it **6.19° in a single frame**, the “bird” snap — and the head now comes from one authored **8.8 s breath** (about **1.15°** of pitch), measured at **0.02°/frame**, 25× under the 0.5°/frame bar. Her fingers are the calibrated relaxed set, not the tense curls baked into the clip. **Blinking was not read, damped or switched off** — that is a required check, not a bonus.
+
+- [ ] Let her idle on **pose 10** for a full minute without touching anything. Does her head **only breathe** — no snap, no sudden nod, no bird-like turn?
+- [ ] Is she **not frozen**? A small, slow breath is the target; a statue is a failure.
+- [ ] Look at her hands. Do the fingers read **relaxed at her sides** — not stiff, not splayed, not a claw or a fist?
+- [ ] Watch her face while she stands still. **Does she still blink?**
+- [ ] Report: `ROW: pose10-idle DEVICE: <model>` + one of `all-good` / `still-snaps` / `head-frozen` / `fingers-stiff` / `fingers-claw` / `no-blinks`
+
+## J-109 / J-120 the shy opening: 60 options, #9 is the default (`r2026-12-13.435`)
+
+Owner 2026-12-13, verbatim — the line he heard, then the two requests that followed:
+
+> 「你好，我係Towadapa Simple Swimsuit。 我有少少怕醜，不過我鍾意茶。 你嚟咗就好，唔使趕。」
+
+> 「please make 30 demo opening for me, let me select .」
+
+> 「use 9 for shy personality girls characters. please show more for me to select.」
+
+Every female character now speaks **option #9** when the room opens: it keeps the shyness, `不過` turns against it instead of naming a hobby, and the trailing 「唔使趕」 is gone. The table holds **60** hand-written lines (30 at `.429`, 30 more at `.435`) in all four languages.
+
+**What is not built, said plainly:** there is still **no on-phone menu** to audition the 60 lines — `SHY_OPENING_OPTIONS` has no UI, so the line you hear is the shipped default unless you name another. This row therefore tests **the one line you actually hear** and asks you to name any other number you want tried.
+
+- [ ] Open the room with a **female** character. Does she open with a short shy line — no 「唔使趕」 / “no rush” / “take your time” at the end?
+- [ ] Is the `不過` (“but”) part a **real turn** against being shy, rather than “I'm shy, but I like tea”?
+- [ ] Is the whole opener **short enough** to land in one breath — one short sentence, not three?
+- [ ] Open a **second** female character. Does she speak the **same** line (#9 is one shared default, not per character)?
+- [ ] If you want a different one, name the number. Anything **1–60** can become the default in one line.
+- [ ] Report: `ROW: shy-openings DEVICE: <model>` + one of `all-good` / `still-ends-with-nusrush` / `but-not-a-turn` / `too-long` / `different-per-character` / `want-number-N` (replace N with 1–60)
 
 ## J-136 the same question twice gets a different answer, and 「講多個」 never re-tells (`r2026-12-13.445`)
 
@@ -1292,6 +1380,15 @@ can only push outward and return to rest, and it is imperceptible after about 0.
 ---
 
 ## J-135 right poke rail: his numbers `2, 4, 5, 7, 9, 11, 12` and no `VXX` column (`r2026-12-13.449`)
+
+> **J-137 note (J-139):** the `.446` build this row first shipped compacted the survivors to `1…11`.
+> J-137 **reverted that renumbering at his request**, so `1…11` is history and not something to
+> check — the renumber was reverted, and **only the numbering** moved back; every deletion this row
+> describes still stands. His two rulings, verbatim, the second one settling the first:
+> 「keep the voice number I selected, delete the one I say delete, and no need gap. add new ones
+> follow the biggest number」 — then, asked whether the survivors should compress or keep their
+> numbers, 「Stable: #2 stays #2, deleted slots left empty」. The number check is the **J-137** row
+> above (`ROW: poke-rail-numbers`).
 
 The right poke rail on `/chat` now shows exactly the voices he kept **on the numbers he kept** —
 `2, 4, 5, 7, 9, 11, 12` — with the library voices appended right after the highest one
