@@ -9,8 +9,9 @@ import { resolveChatAutoIdle } from '../../lib/chat-auto-idle';
 import { FAREWELL_WAVE_CLIP_ID } from '../../lib/idle-farewell';
 import { clearIdlePick, idlePickFor, saveIdlePick } from '../../lib/idle-pick';
 import { applyIdleNormalDefaultMove } from '../../lib/idle-normal-default';
-import { idlePickerRowFor } from '../../lib/idle-chat-picker';
+import { isDrawableIdlePin } from '../../lib/idle-chat-picker';
 import { idleRailPoseFor } from '../../lib/idle-rail-poses';
+import { firstKeptIdleClipId, isDeletedIdleRailClip } from '../../lib/idle-rail-prune';
 import ChatIdlePokeRails from '../../components/ChatIdlePokeRails';
 import ChatRailDenseColumns from '../../components/ChatRailDenseColumns';
 import PokeVoicePicker from '../../components/PokeVoicePicker';
@@ -176,22 +177,31 @@ function ChatRoom() {
     // a pin saved in `amoji.idlePick.v6` can point at a clip that no longer has
     // a chip. That must degrade to Auto rotation — not a stuck pose with no
     // selected chip. The pin is dropped so the next visit starts clean.
+    //
+    // J-131 (2026-12-13): the rail is now his five keeps. A device that held a
+    // pin on any of the 22 deleted poses (8/9 included) must NOT resurrect that
+    // row: `isDrawableIdlePin` fails, the stored pin is cleared, and the opening
+    // idle falls back to a kept pose (never a deleted one).
     const saved = idlePickFor(character.id);
-    const pin = saved && idlePickerRowFor(saved) ? saved : null;
+    const pin = saved && isDrawableIdlePin(saved) ? saved : null;
     if (saved && !pin) clearIdlePick(character.id);
     // J-025 — a stored pose preview is the owner's last look at a clip and
     // outranks the rail pin on reload. It is NOT a rail decision: picking an
     // idle chip or Auto clears it (pickIdle / resumeAutoIdle / resumePose).
+    // A preview pointing at a deleted pose is scrubbed by `posePreviewFor`.
     const preview = posePreviewFor(character.id);
     previewPoseRef.current = preview;
     setPreviewPose(preview);
     pinnedIdleRef.current = pin;
     setPinnedIdle(pin);
-    setIdleClip(preview ?? pin ?? resolveChatAutoIdle({
+    const autoIdle = resolveChatAutoIdle({
       assistantText: '',
       openGreet: true,
       characterId: character.id,
-    }));
+    });
+    // Never open on a pose he deleted: if the content-driven pick lands on one,
+    // use a kept pose instead of starting the room with a pruned animation.
+    setIdleClip(preview ?? pin ?? (isDeletedIdleRailClip(autoIdle) ? firstKeptIdleClipId() : autoIdle));
   }, [character.id]);
 
   /** Pin one idle from the picker — live swap now, persisted for reload. */

@@ -10,39 +10,47 @@
 //    them out and list at the left, allow me to scroll them up and down and
 //    select like the existing idle pose button」
 //
+// and, looking at the first pruned ship, the final content decision:
+//   「those pose I asked to delete still here, please delete the one i asked to
+//    delete」
+//   「The five, plus the full C/L library in the same scroll」
+//
 // WHAT THIS IS
-// The single ordered list the left column renders: the surviving RAIL chips
-// first (J-131's five keeps + the pinned 8/9), then every remaining pose in the
-// pose LIBRARY — the same rows the `姿` panel lists, so no clip is reachable only
-// through a popup any more.
+// The single ordered list the left column renders:
+//   1. his five kept poses — 1, 2, 7, 10, 19 — in that order;
+//   2. then the full C/L library in this same scroll, not a second list and not
+//      behind a button.
+// The 22 old rail poses he deleted are absent from the UI entirely — no chip,
+// no library row, no `姿` panel row (`isDeletedIdleRailClip`). Their clips remain
+// in the library data/assets; nothing is destroyed and no number is reused.
 //
 // NUMBERING DISCIPLINE (lib/rail-numbering.ts, docs/RAIL_NUMBERS.md)
-//   • a rail chip prints its BARE rail number (1, 2, 7, 8, 9, 10, 19) — those are
-//     positions on the shipped 27-chip rail and pruning moved none of them;
+//   • a kept chip prints its BARE rail number (1, 2, 7, 10, 19) — the number he
+//     named and still speaks;
 //   • a library row prints its C/L CODE (`C112`, `L90`) and keeps its `P` number
 //     in the accessible name and tooltip. It never becomes a bare number, so a
 //     tap cannot be confused with a rail chip and he can still say "delete C14".
 //
 // NO DUPLICATE POSE IN THE LIST
-// A clip that is already a rail chip is not repeated as a library row. The
-// library number keeps its slot regardless (gaps, never renumber) — 7 of the 146
-// rows are simply drawn as their rail chip instead, in the chat room only.
+// A clip that is already a kept chip is not repeated as a library row: the chip
+// IS that library row, promoted. The library number keeps its slot regardless,
+// so every remaining (not deleted) library clip appears exactly once.
 
 import { listIdlePickerRows } from './idle-chat-picker';
-import { isIdleRailNumberVisible } from './idle-rail-prune';
-import { poseLibraryNumbering } from './rail-numbering';
+import { isDeletedIdleRailClip, isIdleRailNumberVisible } from './idle-rail-prune';
+import { visiblePoseLibraryNumbering } from './rail-numbering';
 import type { PoseGroupId, PoseKind } from './pose-picker';
 import type { ExpressionState } from './robot-face';
 import type { StrKey } from './prefs';
 
-/** A surviving rail chip: bare number, his keeps in rail order. */
+/** A kept rail chip: the bare number he named, his five in rail order. */
 export interface ChatPoseRailRow {
   kind: 'rail';
-  /** The bare number printed on the chip — a rail position, never renumbered. */
+  /** The bare rail number printed on the chip (1, 2, 7, 10, 19). */
   railNum: number;
   clipId: string;
-  /** C-code, or `L<libNum>` when the library row has none. */
-  code: string | null;
+  /** C-code, or `L<libNum>` when the library row has none. Always present. */
+  code: string;
   libNum: number;
   name: string;
   nameKey: StrKey;
@@ -79,8 +87,9 @@ export function chatPoseColumnRailNumbers(): number[] {
 /**
  * The one list the left column renders. Pure over its two sources, so the
  * component cannot drift from the rail or from the library:
- *   1. surviving rail chips, in shipped rail order;
- *   2. pose-library rows in canonical `P` order, minus any clip already a chip.
+ *   1. his five kept chips, in shipped rail order;
+ *   2. the full remaining pose library in canonical `P` order, minus the five
+ *      clips already drawn as chips and minus every clip he deleted.
  */
 export function listChatPoseColumnRows(): ChatPoseColumnRow[] {
   const rail: ChatPoseRailRow[] = [];
@@ -90,7 +99,7 @@ export function listChatPoseColumnRows(): ChatPoseColumnRow[] {
       kind: 'rail',
       railNum: row.railNum,
       clipId: row.clipId,
-      code: row.cId,
+      code: row.label,
       libNum: row.libNum,
       name: row.name,
       nameKey: row.nameKey,
@@ -102,8 +111,9 @@ export function listChatPoseColumnRows(): ChatPoseColumnRow[] {
 
   const onRail = new Set(rail.map((row) => row.clipId));
   const library: ChatPoseLibraryRow[] = [];
-  for (const row of poseLibraryNumbering()) {
+  for (const row of visiblePoseLibraryNumbering()) {
     if (onRail.has(row.clipId)) continue;
+    if (isDeletedIdleRailClip(row.clipId)) continue;
     library.push({
       kind: 'library',
       libKey: row.key,
@@ -127,8 +137,9 @@ export function chatPoseColumnRowFor(clipId: string | null | undefined): ChatPos
 }
 
 /**
- * Is this clip still reachable from the left column — as a rail chip or as a
- * library row? Used by the retention guard: a hidden rail pose must answer true.
+ * Is this clip still reachable from the left column — as a kept chip or as a
+ * visible library row? A deleted rail pose answers false: it is gone from the
+ * UI, not hidden behind a scroll.
  */
 export function isClipInChatPoseColumn(clipId: string): boolean {
   return Boolean(chatPoseColumnRowFor(clipId));

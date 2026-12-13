@@ -28,6 +28,7 @@
 // filed under the dance heading. `clipDrivesDanceLegs()` decides "dance".
 
 import { idleByClipId, playableIdles } from './idle-library';
+import { isDeletedIdleRailClip } from './idle-rail-prune';
 import { isHonorableIdleClip } from './idle-owner-migrate';
 import { isRetiredIdleClip } from './idle-retired';
 import { clipDrivesDanceLegs, clipFreesFeet, isMartialFlowClip } from './vrm/plant-feet';
@@ -136,9 +137,17 @@ export function posePickerOptions(): PosePickerRow[] {
  *   3. martial     (isMartialFlowClip — kata / tai chi)
  *   4. everything else (standing idles, poses, locomotion, reactions)
  * Empty groups are omitted. Owner-picked rows are not duplicated in groups 2–4.
+ *
+ * J-131 (2026-12-13): this is the CANONICAL, unfiltered order — `rail-numbering`
+ * numbers the library over it, so the `P` numbers never move. UI surfaces must
+ * use `visiblePosePickerGroups()` below, which drops the rail clips the owner
+ * deleted.
  */
 export function posePickerGroups(): PosePickerGroup[] {
-  const options = posePickerOptions();
+  return groupsFor(posePickerOptions());
+}
+
+function groupsFor(options: PosePickerRow[]): PosePickerGroup[] {
   const ownerIds = new Set<string>(OWNER_POSE_PICK_IDS);
   const byId = new Map(options.map((row) => [row.clipId, row]));
 
@@ -164,10 +173,30 @@ export function posePickerGroups(): PosePickerGroup[] {
   return groups.filter((g) => g.rows.length > 0);
 }
 
-/** Resolve one clip to its preview row (undefined → not previewable). */
+/**
+ * J-131 — what any POSE UI may offer: the library minus the rail clips the
+ * owner deleted (22 of the 27). This is the one place the deletion filter is
+ * applied before rows reach a surface, so the `姿` panel, a picker sheet and any
+ * future list all agree. The clips themselves stay in `posePickerOptions()` as
+ * data (the numbering and the VRMAs are untouched).
+ */
+export function visiblePosePickerOptions(): PosePickerRow[] {
+  return posePickerOptions().filter((row) => !isDeletedIdleRailClip(row.clipId));
+}
+
+/** The picker groups a UI may paint — canonical order, deleted clips removed. */
+export function visiblePosePickerGroups(): PosePickerGroup[] {
+  return groupsFor(visiblePosePickerOptions());
+}
+
+/**
+ * Resolve one clip to its preview row (undefined → not previewable). A deleted
+ * rail clip is NOT previewable: a stale stored preview is therefore rejected on
+ * hydrate and cannot resurrect a row the owner deleted.
+ */
 export function poseRowFor(clipId: string | null | undefined): PosePickerRow | undefined {
   if (!clipId) return undefined;
-  return posePickerOptions().find((row) => row.clipId === clipId);
+  return visiblePosePickerOptions().find((row) => row.clipId === clipId);
 }
 
 // ---- persisted preview pin ------------------------------------------------

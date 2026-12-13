@@ -133,7 +133,9 @@ describe('in-chat idle picker rows (r282)', () => {
     expect(chat).toContain('idlePickFor(character.id)');
     // J-025: a stored pose preview outranks the rail pin; with no preview the
     // pin still outranks content-driven rotation (the ordering is explicit).
-    expect(chat).toContain('setIdleClip(preview ?? pin ?? resolveChatAutoIdle(');
+    // J-131: the third fallback guards the opening idle against a deleted pose.
+    expect(chat).toContain('setIdleClip(preview ?? pin ??');
+    expect(chat).toContain('isDeletedIdleRailClip(autoIdle) ? firstKeptIdleClipId() : autoIdle');
     expect(chat).toMatch(/if \(pinnedIdleRef\.current\) return;/);
     expect(chat).toContain('saveIdlePick(character.id, clipId)');
     // The trigger lives in the room itself — two rails, never a sheet over her.

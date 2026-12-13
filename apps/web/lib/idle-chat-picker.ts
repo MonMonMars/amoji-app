@@ -15,6 +15,7 @@
 
 import { isRetiredIdleClip } from './idle-retired';
 import { isHonorableIdleClip } from './idle-owner-migrate';
+import { isIdleRailNumberVisible } from './idle-rail-prune';
 import { idleByClipId } from './idle-library';
 import { resolveIdleRail, type IdleRailPose } from './idle-rail-poses';
 import type { ExpressionState } from './robot-face';
@@ -98,4 +99,15 @@ export function listIdlePickerRows(): IdlePickerRow[] {
 export function idlePickerRowFor(clipId: string | null | undefined): IdlePickerRow | undefined {
   if (!clipId) return undefined;
   return listIdlePickerRows().find((row) => row.clipId === clipId);
+}
+
+/**
+ * J-131 — can a stored idle pin be drawn on the rail? Only when it is one of
+ * the kept chips. A device that pinned a deleted pose (with 8/9 included) gets
+ * `false`, so the page drops the pin and falls back instead of painting a chip
+ * that no longer exists — or worse, resurrecting the row the owner deleted.
+ */
+export function isDrawableIdlePin(clipId: string | null | undefined): boolean {
+  const row = idlePickerRowFor(clipId);
+  return Boolean(row && isIdleRailNumberVisible(row.railNum));
 }
