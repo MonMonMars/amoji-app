@@ -2318,7 +2318,7 @@
 //   is the one authority that keeps the provisional '…' row out of the log.
 //   NOT proven: no device run; the phone verdict is the owner's.
 
-export const APP_REVISION = 'r2026-12-13.440';
+export const APP_REVISION = 'r2026-12-13.441';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
