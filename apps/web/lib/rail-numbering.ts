@@ -16,8 +16,10 @@
 //
 //   bare `1, 2, 7, 10, 19` → the five kept left idle chips (J-131; the other
 //                              22 numbers of the old 1…27 rail are deleted)
-//   bare `1…11`  → the right poke rail      (`chat-rail-poke-*`, J-046; pruned
-//                  to the owner's keep list on 2026-12-13, J-135)
+//   bare `2, 4, 5, 7, 9, 11, 12` then `13…16` → the right poke rail
+//                  (`chat-rail-poke-*`, J-046; pruned to the owner's keep list
+//                  on 2026-12-13, J-135, and the numbers he spoke restored by
+//                  J-137 — `1 / 3 / 6 / 8 / 10` stay retired, never compacted)
 //   `P1…PN`      → the POSE LIBRARY         (this module, `posePickerGroups()`)
 //
 //   `V1…VM`      → RETIRED 2026-12-13 (J-135). The owner, verbatim: 「all the
@@ -263,7 +265,7 @@ export function renderRailNumbersDoc(): string {
         `| ${row.key} | \`${mdCell(row.clipId)}\` | ${mdCell(row.name)} | ${GROUP_LABEL[row.group]} |`,
     ),
     '',
-    `## Poke-voice library — ${voices.length} rows (RETIRED from the stage, J-137)`,
+    `## Poke-voice library — ${voices.length} rows (RETIRED from the stage, J-135; numbers re-confirmed J-137)`,
     '',
     '| # | clip id | label | gender | rail # |',
     '|---|---|---|---|---|',
