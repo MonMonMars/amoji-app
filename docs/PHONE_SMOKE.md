@@ -7,6 +7,39 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## J-114 one mute control in the room (`r2026-12-13.451`)
+
+Owner 2026-12-13, verbatim: 「actually the speaker icon on the top right is already a mute button, why add a extra one on the bottom right? I prefer use the one on the top right is good enough」 and 「One mute button — remove the extra one entirely」.
+
+The top-right speaker is now the only mute control. It is the **master** (speech, SFX, poke, bed). Her-voice-only on/off stays in **Settings → Voice replies**.
+
+- [ ] In the chat room there is **exactly one** speaker/mute icon (top-right). The old bottom-right speaker beside Send is **gone**.
+- [ ] Tap the top-right icon: speech and sound effects go silent; the mic button still works. The icon shows the amber ring while muted.
+- [ ] Reload the page: the icon still shows the same muted/unmuted state (it does not lie after a reload).
+- [ ] Open **Settings → Voice replies**, turn it off: her speech stops but this is a separate switch from the room's master mute.
+- [ ] Report: `ROW: mute-control DEVICE: <model>` + one of `all-good` / two-icons / no-mute / state-lost / settings-missing
+
+## J-115 the chat-room chip is her card-art face (`r2026-12-13.451`)
+
+Owner 2026-12-13, verbatim: 「the top left corner of chat room, there is a thumnail of the character, please update teh thumnail using the character card, crop the big face area of each character card image. exisiting is 3D model which looks bad.」
+
+The top-left chip now uses the **same primary art as the selection card**, with a measured face box per character.
+
+- [ ] Pick a **short/bust** character (one whose card is a head-and-shoulders bighead) and enter the chat. Does the top-left chip show her **face**, framed on the head?
+- [ ] Pick a **tall/full-body** card. Does the chip still land on the **face** (not the chest, not the top of the hair, not decapitated)?
+- [ ] Pick a **2D-face** character (Mira / Pixel). Does the chip show something sensible (Mira's canvas face, Pixel's square head)?
+- [ ] Report: `ROW: chat-thumbnail DEVICE: <model>` + `bust: <good|off>` / `tall: <good|off>` / `2d: <good|off>`
+
+## J-116 every important button looks and presses like one system (`r2026-12-13.451`)
+
+Owner 2026-12-13, verbatim: 「the character selection page, the back on top and confirm button on bottom, both are very important buttons, please unify the style of these important button, use a more detail graphic designed button and in colored button with shading and proper icon. and add press down effect when press on it. so do all important confirm button, exist button , close pop up button. etc.」
+
+- [ ] On the character selection page, the **back** (top) and **confirm** (bottom) look like a matched pair, each with its own icon.
+- [ ] Press and hold each: it visibly **travels down** (the bottom edge collapses), then returns on release.
+- [ ] Open Settings, Report, the crisis helpline and the mini-game picker: their **close** buttons match the same system and are easy to hit (not tiny).
+- [ ] Keyboard / reduced-motion: with "Reduce Motion" on, the pressed state is still visible (darkens/insets) even without travel.
+- [ ] Report: `ROW: important-buttons DEVICE: <model>` + one of `all-good` / unmatched / no-press / small-target / close-missing
+
 ## J-136 the same question twice gets a different answer, and 「講多個」 never re-tells (`r2026-12-13.445`)
 
 Owner 2026-12-13, verbatim — **repeated content within one conversation**, not a spoken re-dispatch:

@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { splashDisplay } from './fonts';
 import LiveRevisionBadge from '../components/LiveRevisionBadge';
+import ImportantButton from '../components/ImportantButton';
 import { APP_NAME, APP_TAGLINE } from '../lib/revision';
 import { t, usePrefs } from '../lib/prefs';
 import { assetUrl } from '../lib/asset';
@@ -113,16 +114,18 @@ export default function Splash() {
           {t(lang, 'setupOneLead')}
         </p>
 
-        <button
+        <ImportantButton
           type="button"
+          variant="primary"
+          icon="check"
           data-testid="splash-start"
           aria-label={startLabel}
           disabled={busy}
           onClick={() => void start()}
-          className="ui-btn splash-start-pulse mt-14 h-14 min-w-[14rem] rounded-full border border-rose-100/35 bg-gradient-to-b from-rose-100 to-rose-200/90 px-10 text-lg font-semibold tracking-[0.18em] text-[#2a1218] shadow-[0_18px_50px_-18px_rgba(255,200,210,0.85)] transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-100 disabled:opacity-60"
+          className="mt-14 h-14 min-w-[14rem] px-10 text-lg tracking-[0.18em]"
         >
           {busy ? t(lang, 'gateAudioPlaying') : startLabel}
-        </button>
+        </ImportantButton>
 
         <p className="mt-6 max-w-sm text-[11px] leading-relaxed text-rose-50/45">
           <SetupOneAiNotice lang={lang} className="text-[11px] leading-relaxed text-rose-50/50" />

@@ -95,16 +95,8 @@ body {
 .splash-title-breathe {
   animation: splash-title-breathe 5.5s ease-in-out infinite;
 }
-@keyframes splash-start-pulse {
-  0%, 100% { box-shadow: 0 18px 50px -18px rgba(255, 200, 210, 0.7); transform: translateY(0); }
-  50% { box-shadow: 0 22px 60px -14px rgba(255, 200, 210, 0.95); transform: translateY(-2px); }
-}
-.splash-start-pulse {
-  animation: splash-start-pulse 2.8s ease-in-out infinite;
-}
 @media (prefers-reduced-motion: reduce) {
   .splash-title-breathe,
-  .splash-start-pulse,
   .animate-kenburns {
     animation: none !important;
   }
@@ -180,6 +172,164 @@ button:not(:disabled):active,
 @keyframes fx-shimmer {
   0%, 52%   { transform: translateX(-130%); }
   82%, 100% { transform: translateX(130%); }
+}
+
+/* ============================================================
+   IMPORTANT ACTIONS (J-116, owner 2026-12-13)
+   One shared button system for consequential controls only:
+   confirm/start (primary), back/exit (back), destructive exit
+   (danger) and close-popup (close). Chips, toggles, rail items
+   and cards are NOT important actions — they keep .ui-btn /
+   .ui-card. The component is components/ImportantButton.tsx.
+
+   Craft: coloured fill + moulded top gloss + inner bevel + a
+   solid extruded bottom edge, so the control reads as a physical
+   key rather than a flat rectangle. Press: the key travels down
+   3px and the bottom edge collapses — a real depression, not
+   only a colour swap. Every key is ≥44×44 px.
+   ============================================================ */
+.important-btn {
+  --important-accent: #f9a8d4;
+  --important-edge: rgba(94, 33, 63, 0.9);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-width: 2.75rem;  /* 44 px touch target */
+  min-height: 2.75rem; /* 44 px touch target */
+  padding: 0 1.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  background-color: var(--important-accent);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.14) 42%,
+    rgba(0, 0, 0, 0.08) 62%,
+    rgba(0, 0, 0, 0.24) 100%
+  );
+  color: #1c1917;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.18),
+    0 4px 0 var(--important-edge),
+    0 10px 20px -8px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  /* A phone press must land immediately (no 300 ms double-tap delay). */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 90ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    box-shadow 90ms cubic-bezier(0.2, 0.8, 0.3, 1),
+    filter 120ms ease,
+    opacity 120ms ease;
+  will-change: transform;
+}
+.important-btn__icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.25));
+}
+.important-btn__label {
+  position: relative;
+  z-index: 1;
+}
+/* Moulded top gloss — the highlight that makes the cap read as a cap. */
+.important-btn::before {
+  content: '';
+  position: absolute;
+  inset: 1px 8% auto;
+  height: 42%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+  pointer-events: none;
+  z-index: 0;
+}
+.important-btn:hover { filter: brightness(1.06); }
+.important-btn:focus-visible {
+  outline: 2px solid rgba(249, 168, 212, 0.95);
+  outline-offset: 3px;
+}
+.important-btn:active,
+.important-btn[data-pressed='true'] {
+  transform: translateY(3px);
+  filter: brightness(0.97) saturate(1.05);
+  box-shadow:
+    inset 0 3px 7px rgba(0, 0, 0, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.4),
+    0 1px 0 var(--important-edge),
+    0 2px 5px rgba(0, 0, 0, 0.4);
+}
+.important-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  filter: grayscale(0.4);
+  transform: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.12),
+    0 2px 0 var(--important-edge);
+}
+.important-btn:disabled:active,
+.important-btn:disabled[data-pressed='true'] {
+  transform: none;
+  filter: grayscale(0.4);
+}
+/* Close-popup with no label: a compact 44 × 44 px key. */
+.important-btn[data-icon-only] {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+}
+
+/* ---- variants: each one owns its colour and the edge it stands on ---- */
+.important-btn--primary { color: #1c1917; }
+.important-btn--back {
+  --important-accent: #52627d;
+  --important-edge: #232c3b;
+  color: #f8fafc;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+.important-btn--danger {
+  --important-accent: #dc2626;
+  --important-edge: #6f1010;
+  color: #fff7f7;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+.important-btn--close {
+  --important-accent: #3f3f46;
+  --important-edge: #18181b;
+  color: #fafafa;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+/* Reduced motion: no travel, but pressed is still unmistakable (darker +
+   inset). The state attribute is wired the same way. */
+@media (prefers-reduced-motion: reduce) {
+  .important-btn { transition: none; }
+  .important-btn:active,
+  .important-btn[data-pressed='true'] {
+    transform: none;
+    filter: brightness(0.78) saturate(1.15);
+    box-shadow:
+      inset 0 4px 9px rgba(0, 0, 0, 0.5),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.3),
+      0 1px 0 var(--important-edge);
+  }
 }
 
 /* Chat wait: indeterminate thinking bar (no fake percentage). */
@@ -338,37 +488,6 @@ a:focus-visible,
 /* Rest at invisible so a missed animation cannot leave a full-screen cover. */
 .fx-route-veil-in { opacity: 0; animation: fx-veil-in 0.48s ease both; }
 .fx-route-veil-out { opacity: 0; animation: fx-veil-out 0.32s ease both; }
-
-/* Embossed selection CTA — depth at rest, pressed-in on click. */
-.fx-start {
-  background-color: #f4f4f5;
-  background-image: linear-gradient(180deg, #ffffff 0%, #f5f5f4 46%, #d6d3d1 100%);
-  color: #1c1917;
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  font-weight: 800;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -3px 5px rgba(68, 64, 60, 0.28),
-    0 1px 0 rgba(255, 255, 255, 0.45),
-    0 12px 28px -10px rgba(0, 0, 0, 0.72),
-    0 4px 10px rgba(0, 0, 0, 0.35);
-}
-.ui-btn-primary.fx-start:hover {
-  background-image: linear-gradient(180deg, #ffffff 0%, #fafaf9 40%, #e7e5e4 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -2px 4px rgba(68, 64, 60, 0.18),
-    0 16px 36px -12px rgba(255, 255, 255, 0.5),
-    0 14px 28px -10px rgba(0, 0, 0, 0.62);
-}
-.ui-btn-primary.fx-start:active {
-  background-image: linear-gradient(180deg, #d6d3d1 0%, #f5f5f4 58%, #ffffff 100%);
-  box-shadow:
-    inset 0 3px 7px rgba(68, 64, 60, 0.32),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.75),
-    0 3px 8px rgba(0, 0, 0, 0.32);
-}
 
 /* Card fan slides into the new focus. Reduced motion drops the slide. */
 .arc-card {

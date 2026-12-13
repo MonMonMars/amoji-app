@@ -11,6 +11,7 @@ import { useScrollReachedEnd } from '../lib/scroll-unlock';
 import EarlyAudioUnlock from './EarlyAudioUnlock';
 import { SetupOneScrollBody } from './setup-one-shared';
 import LiveRevisionBadge from './LiveRevisionBadge';
+import ImportantButton from './ImportantButton';
 import { absorbNavReturnFromReferrer, navigateNavBack } from '../lib/nav-return';
 import { type SelectReturnFrom } from '../lib/select-return';
 
@@ -106,15 +107,17 @@ export default function QuickSetup({
       {!viewOnly && <EarlyAudioUnlock />}
 
       {showBackBtn && (
-        <button
+        <ImportantButton
           type="button"
+          variant="back"
+          icon="back"
           data-testid={backTestId}
           aria-label={t(lang, 'back')}
           onClick={() => navigateNavBack(router)}
-          className="ui-btn absolute left-4 top-4 z-20 rounded-full border border-white/15 bg-black/35 px-3.5 py-2 text-sm text-white/85 backdrop-blur-md safe-t"
+          className="absolute left-4 top-4 z-20 text-sm safe-t"
         >
-          ← {t(lang, 'back')}
-        </button>
+          {t(lang, 'back')}
+        </ImportantButton>
       )}
 
       <div className="mx-auto flex w-full max-w-md min-h-0 flex-1 flex-col gap-3 py-14 safe-b safe-t">
@@ -142,17 +145,19 @@ export default function QuickSetup({
         )}
 
         {!viewOnly && (
-          <button
+          <ImportantButton
             type="button"
+            variant="primary"
+            icon="check"
             data-testid="setup-start"
             disabled={startDisabled}
             aria-label={t(lang, 'splashStart')}
             aria-disabled={startDisabled}
             onClick={() => void start()}
-            className="ui-btn splash-start-pulse mx-auto h-14 min-w-[14rem] rounded-full border border-rose-100/35 bg-gradient-to-b from-rose-100 to-rose-200/90 px-10 text-lg font-semibold tracking-[0.12em] text-[#2a1218] shadow-[0_18px_50px_-18px_rgba(255,200,210,0.85)] disabled:opacity-50"
+            className="mx-auto h-14 min-w-[14rem] px-10 text-lg tracking-[0.12em]"
           >
             {busy ? t(lang, 'gateAudioPlaying') : t(lang, 'splashStart')}
-          </button>
+          </ImportantButton>
         )}
       </div>
 

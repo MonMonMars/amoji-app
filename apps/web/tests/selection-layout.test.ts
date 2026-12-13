@@ -33,9 +33,10 @@ describe('selection layout', () => {
     expect(STRINGS.confirmCta).toEqual({ en: 'START', yue: 'START', zh: 'START', ja: 'START' });
     expect(board).toContain("t(lang, 'confirmCta')");
     expect(board).not.toContain('{ name: character.name }');
-    expect(board).toContain('fx-start');
+    expect(board).toContain('ImportantButton');
+    expect(board).toContain('variant="primary"');
     expect(board).toContain("t(lang, 'changeCta')");
-    const start = board.indexOf('fx-start');
+    const start = board.indexOf('variant="primary"');
     const characters = board.indexOf('chooseCharacter');
     expect(start).toBeGreaterThan(characters);
   });
@@ -276,7 +277,7 @@ describe('selection layout', () => {
     const languages = board.indexOf("ariaLabel={t(lang, 'chooseLanguage')}");
     const voices = board.indexOf('<TtsVoiceRow');
     const reactions = board.indexOf('<EmotionClipRow');
-    const start = board.indexOf('fx-start');
+    const start = board.indexOf('variant="primary"');
     expect(characters).toBeGreaterThan(-1);
     expect(characters).toBeLessThan(scenes);
     expect(scenes).toBeLessThan(languages);
@@ -327,7 +328,9 @@ describe('selection layout', () => {
   });
 
   it('gives selection controls a press flash and a short route transition', () => {
-    expect(board).toContain('fx-press');
+    expect(board).toContain('ImportantButton');
+    expect(css).toContain('.important-btn:active');
+    expect(css).toContain(".important-btn[data-pressed='true']");
     expect(board).toContain('fx-select-in');
     expect(board).toContain('fx-select-out');
     expect(css).toContain('@keyframes fx-ripple');
