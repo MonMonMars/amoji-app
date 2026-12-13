@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { PHI_HOME, PHI_MAX, PHI_MIN } from '../lib/orbit-limits';
+import {
+  LOOK_Y_MAX,
+  LOOK_Y_MIN,
+  ORBIT_DIST_MAX,
+  ORBIT_DIST_MIN,
+  PHI_HOME,
+  PHI_MAX,
+  PHI_MIN,
+} from '../lib/orbit-limits';
 
-/** Clamp on main before this change. */
+/** Clamp on main before the first widening. */
 const PHI_MIN_PREV = 1.08;
 const PHI_MAX_PREV = 2.55;
+/** The stop that shipped before J-105 (2026-12-13). */
+const PHI_MIN_JOINED = 0.25;
 
 const EYE = Math.PI / 2;
 const toDeg = (rad: number) => (rad * 180) / Math.PI;
@@ -15,17 +25,27 @@ describe('chat VRM polar orbit', () => {
     expect(PHI_MAX).toBeGreaterThan(PHI_MAX_PREV);
     expect(PHI_MAX - PHI_MIN).toBeGreaterThan(PHI_MAX_PREV - PHI_MIN_PREV);
 
-    // ~28° above → ~76° above; ~56° below → ~76° below.
+    // ~28° above → ~84° above; ~56° below → ~76° below.
     expect(toDeg(EYE - PHI_MIN)).toBeGreaterThan(toDeg(EYE - PHI_MIN_PREV) + 40);
     expect(toDeg(PHI_MAX - EYE)).toBeGreaterThan(toDeg(PHI_MAX_PREV - EYE) + 15);
   });
 
-  it('stays off both poles so lookAt does not roll the camera upside-down', () => {
-    const clearance = 0.2;
-    expect(PHI_MIN).toBeGreaterThanOrEqual(clearance);
-    expect(PHI_MAX).toBeLessThanOrEqual(Math.PI - clearance);
-    // Same placement as CompanionCanvas applyCamera. Screen-up must keep a
-    // positive world-Y at both stops (the roll flips only at the poles).
+  it('lets the DOWN drag reach overhead — the owner’s "camera higher" (J-105)', () => {
+    // Owner 2026-12-13: 「allow me to drag the character lower which means the
+    // camera higher to see more of her head」. The old stop left 14° of head
+    // unreachable; the new one is inside 6° of straight up.
+    expect(PHI_MIN).toBeLessThan(PHI_MIN_JOINED);
+    expect(toDeg(PHI_MIN)).toBeLessThan(6);
+    // Still off the pole: a drag can approach top-down without flipping.
+    expect(PHI_MIN).toBeGreaterThan(0.05);
+  });
+
+  it('stays off both poles so lookAt cannot roll or flip the camera', () => {
+    // The old check demanded `screen up .y > 0.2`, which is really `sin(phi)` —
+    // a proxy that forbade any real overhead shot. The thing that actually
+    // breaks at a pole is ROLL, and roll shows up in the screen-RIGHT axis: it
+    // must stay horizontal (y = 0) at every polar angle. Measured here at both
+    // stops, plus a finite, unit-length basis.
     const camera = new THREE.PerspectiveCamera();
     const target = new THREE.Vector3(0, 1.05, 0);
     const dist = 2.6;
@@ -37,8 +57,12 @@ describe('chat VRM polar orbit', () => {
         target.z + dist * Math.sin(phi) * Math.cos(0),
       );
       camera.lookAt(target);
+      const screenRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
       const screenUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-      expect(screenUp.y).toBeGreaterThan(0.2);
+      expect(Math.abs(screenRight.y), `roll at phi ${phi}`).toBeLessThan(1e-9);
+      // Screen up is a real direction, not a degenerate zero vector.
+      expect(screenUp.length(), `up at phi ${phi}`).toBeCloseTo(1, 9);
+      expect(Number.isFinite(camera.quaternion.w)).toBe(true);
     }
   });
 
@@ -49,3 +73,23 @@ describe('chat VRM polar orbit', () => {
     expect(EYE).toBeLessThan(PHI_MAX);
   });
 });
+
+describe('chat VRM pan window (the other half of the drag)', () => {
+  it('reaches her crown so the character can be dragged LOW in the frame', () => {
+    // Default rig: hips .796 / chest 1.057 / head bone 1.332, crown ≈ 1.56.
+    const CROWN_Y = 1.332 + 0.23;
+    expect(LOOK_Y_MAX).toBeGreaterThan(CROWN_Y);
+    // It used to stop at 1.28 — above the resting aim by ~7 cm, which is why the
+    // downward drag felt like a limit rather than a control.
+    expect(LOOK_Y_MAX).toBeGreaterThan(1.28);
+    expect(LOOK_Y_MAX - 1.28).toBeGreaterThan(0.25);
+  });
+
+  it('still cannot aim past her, and still reaches her knees', () => {
+    // A ceiling far above the cast would let the room be dragged into empty air.
+    expect(LOOK_Y_MAX).toBeLessThan(1.9);
+    expect(LOOK_Y_MIN).toBeGreaterThan(0);
+    expect(ORBIT_DIST_MIN).toBeLessThan(ORBIT_DIST_MAX);
+  });
+});
+

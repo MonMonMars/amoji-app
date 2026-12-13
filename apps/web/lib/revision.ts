@@ -2042,26 +2042,22 @@
 //   and `openingCaptionClause` is called inside a guard so a caption helper can
 //   never abort the line before a tier is even asked.
 
-// r2026-12-13.424 — J-104: the room has its own TRUE ZERO for her voice.
-//   Owner: 「Seems the app overrides the iPhone volume control and it cannot turn
-//   the volume down to zero.」 Asked for the missing fact, he answered: hardware
-//   buttons, and the volume HUD SNAPS BACK instead of stopping at 0. That is the
-//   tell for a call-like route. The room declares `play-and-record` for as long as
-//   anything captures (J-101's always-on mic — the barge-in he asked for three
-//   times), an active capture is a call route on iOS, and that route's volume has
-//   no zero. No gain was being raised behind his back; the hardware control simply
-//   cannot express what he wanted.
-//   So the zero now lives in the room: a speaker button beside Send toggles the
-//   SAME switch as Settings → Voice replies (`setVoiceEnabled`) — it cuts the line
-//   that is audible right now and refuses later ones, while the mic, barge-in,
-//   captions and sound effects are untouched (that stays Mute All's job). State is
-//   read back on mount so a reload cannot lie about whether she is audible, and
-//   the button carries `aria-pressed` + a distinct off tint instead of silently
-//   doing nothing. The capture session itself is NOT touched: that seam has been
-//   reported broken three times and a hardware-volume fix there would cost him the
-//   barge-in.
+// r2026-12-13.425 — J-105: the camera drag now reaches her head.
+//   Owner: 「I can see you have cameras drag limits. Please allow me to drag the
+//   character lower which means the camera higher to see more of her head.」
+//   Two clamps were eating the gesture, not one. The polar stop sat 14° short of
+//   straight overhead (0.25 rad), and — the one he actually hit, because a slow
+//   drag on a phone IS a long press — the vertical PAN could only aim 7 cm above
+//   the resting aim (1.28 m), so dragging the character down died almost
+//   immediately. Measured through the real lens, aiming at 1.28 m moves her
+//   crown from 0.75 to 0.59 NDC; aiming at her crown (1.62 m) reaches −0.12,
+//   i.e. the whole head inside the frame with air above it and the body below.
+//   Both clamps now live in `lib/orbit-limits.ts` and BOTH ends of the drag are
+//   widened: PHI_MIN 0.25 → 0.10 (5.7° off the pole — still no roll, measured in
+//   `orbit-limits.test.ts`) and LOOK_Y 1.28 → 1.62 (her crown + 6 cm of air).
+//   The resting shot, the reset pose and the stargazing framing are untouched.
 
-export const APP_REVISION = 'r2026-12-13.424';
+export const APP_REVISION = 'r2026-12-13.425';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

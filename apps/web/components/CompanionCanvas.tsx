@@ -138,7 +138,7 @@ import { WARDROBE_ENABLED, modularGlbUrl, vrmCandidatesForOutfit } from '../lib/
 import { assembleModular, replaceBodyMeshes, type ModularAssembly } from '../lib/modular/assemble';
 import { loadModularGltf } from '../lib/modular/load';
 import { publishModularView } from '../lib/modular/storage';
-import { PHI_HOME, PHI_MAX, PHI_MIN } from '../lib/orbit-limits';
+import { PHI_HOME, PHI_MAX, PHI_MIN, LOOK_X_LIMIT, LOOK_Y_MAX, LOOK_Y_MIN, ORBIT_DIST_MAX, ORBIT_DIST_MIN } from '../lib/orbit-limits';
 import { pointerMayArmPcPan, resolveCameraGesture } from '../lib/camera-gesture';
 import { shouldShyHandDrag, SHY_HAND_DRAG_HOLD_MS } from '../lib/shy-hand-drag';
 import { CAM_LERP, getMiniGameView, miniGameModelCandidates, registerGroundPick, resolveGameClip, type GameAnim } from '../lib/minigames';
@@ -597,9 +597,15 @@ export default function CompanionCanvas({
 
     const applyCamera = () => {
       orbit.phi = clamp(orbit.phi, PHI_MIN, PHI_MAX);
-      orbit.dist = clamp(orbit.dist, 0.7, 5);
-      target.x = clamp(target.x, -0.9, 0.9);
-      target.y = clamp(target.y, 0.12, 1.28);
+      orbit.dist = clamp(orbit.dist, ORBIT_DIST_MIN, ORBIT_DIST_MAX);
+      target.x = clamp(target.x, -LOOK_X_LIMIT, LOOK_X_LIMIT);
+      // J-105: the aim window lives in lib/orbit-limits.ts, and its ceiling is
+      // her CROWN (1.62 m), not the 1.28 m used to be — a downward drag of the
+      // character could only travel about a centimetre before (owner
+      // 2026-12-13: 「allow me to drag the character lower … to see more of her
+      // head」). Aiming at the crown centres her head and drops her body, which
+      // is the gesture read as "camera higher".
+      target.y = clamp(target.y, LOOK_Y_MIN, LOOK_Y_MAX);
       camera.position.set(
         target.x + orbit.dist * Math.sin(orbit.phi) * Math.sin(orbit.theta),
         target.y + orbit.dist * Math.cos(orbit.phi),
@@ -2572,10 +2578,11 @@ export default function CompanionCanvas({
         avatar.root.position.set(0, 0, 0);
         avatar.root.scale.set(BASE_SX, BASE_SY, BASE_SX);
         avatar.root.rotation.set(0, 0, 0);
-        // r102: hard on-screen clamp ??whatever a clip or reaction wrote
+        // r102: hard on-screen clamp — whatever a clip or reaction wrote
         // into the root this frame, the avatar can never leave the visible
-        // stage. The camera target is already clamped (y 0.4??.7 in
-        // applyCamera); this box is the matching root-side guarantee.
+        // stage. The camera aim is clamped separately in applyCamera (its
+        // window lives in lib/orbit-limits.ts); this box is the matching
+        // root-side guarantee.
         avatar.root.position.x = clamp(avatar.root.position.x, -0.6, 0.6);
         avatar.root.position.y = clamp(avatar.root.position.y, -0.35, 0.5);
         avatar.root.position.z = clamp(avatar.root.position.z, -0.8, 0.8);
