@@ -410,6 +410,30 @@ interface Gains {
 }
 
 /**
+ * J-103 (owner 2026-12-13): 「For the poke move. The right hand of the character
+ * rises higher than her left hand. I prefer almost the same high.」
+ *
+ * WHY THE HANDS WERE UNEQUAL. Every poke recipe carries an `armUpBias` /
+ * `elbowBias` — an artistic asymmetry that was supposed to read as "one arm
+ * answers first". It is applied as `left = base + bias` vs `right = base −
+ * bias·0.55`, so the two hands differed by 1.5 × the bias. On a chest poke the
+ * raise is `0.22 ± 0.05` (left 0.17 / right 0.245) and the elbow is `0.42 ± 0.1`
+ * (left 0.52 / right 0.365): the right upper arm lifted noticeably further and
+ * the left elbow bent further, so the right hand ended up the higher of the two.
+ *
+ * WHY A RESIDUAL, NOT ZERO. "Almost the same height" is what he asked for, and a
+ * perfectly mirrored pair reads as mechanical — the flinch stops looking like a
+ * body. This keeps 15 % of the authored skew, so the two hands differ by about
+ * a tenth of what they did while the move still has a leading side.
+ *
+ * SCOPE. It is applied to the RAISE and ELBOW channels only, never to the
+ * poked-limb swing: poking one arm MUST move that arm more than the other
+ * (`armL` / `armR` in the recipe), and that is a different question from how
+ * high the two hands sit.
+ */
+export const ARM_RAISE_EVENNESS = 0.15;
+
+/**
  * Body recipe for one poked band.
  *
  * FRONT/BACK ARE MIRRORS (owner 2026-11-26: "the front and back should mirror
@@ -660,10 +684,16 @@ export function pokeBodyReaction(opts: {
     hipShiftZ: clamp(az * shiftGain * punch, CAP.shift),
     lArmX: clamp(armDir * armL * armPunch, CAP.arm),
     rArmX: clamp(armDir * armR * 0.94 * armPunch, CAP.arm),
-    lElbowZ: clamp((g.elbow + g.elbowBias) * armPunch, CAP.elbow),
-    rElbowZ: clamp((g.elbow - g.elbowBias * 0.55) * armPunch, CAP.elbow),
-    lArmUp: clamp(-Math.abs(fx) * (g.armUp + g.armUpBias) * armPunch, CAP.armUp),
-    rArmUp: clamp(-Math.abs(fx) * (g.armUp - g.armUpBias * 0.5) * armPunch, CAP.armUp),
+    // J-103: the two hands must rise almost to the SAME height. `armUpBias` and
+    // `elbowBias` are the artistic skew, and they used to be applied at full
+    // strength in opposite proportions (1.0 vs 0.55), so the pair differed by
+    // 1.5 × bias. Both channels now carry the bias at ARM_RAISE_EVENNESS, split
+    // evenly about the base, so the leading side keeps a whisper of the motion
+    // and the right hand no longer sits above the left.
+    lElbowZ: clamp((g.elbow + g.elbowBias * ARM_RAISE_EVENNESS) * armPunch, CAP.elbow),
+    rElbowZ: clamp((g.elbow - g.elbowBias * ARM_RAISE_EVENNESS) * armPunch, CAP.elbow),
+    lArmUp: clamp(-Math.abs(fx) * (g.armUp + g.armUpBias * ARM_RAISE_EVENNESS) * armPunch, CAP.armUp),
+    rArmUp: clamp(-Math.abs(fx) * (g.armUp - g.armUpBias * ARM_RAISE_EVENNESS) * armPunch, CAP.armUp),
   };
 }
 

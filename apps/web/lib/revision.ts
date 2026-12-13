@@ -2008,7 +2008,41 @@
 //   room's one audio-attention slot. One cause, one surface, no popup. The
 //   three unused strings were removed, not left unreachable.
 
-export const APP_REVISION = 'r2026-12-12.422';
+// r2026-12-13.423 — J-103: the poked hands rise together, the subtitle lands
+//   WITH the voice, and a spoken sentence stops costing an audio-unit rebuild.
+//   Four owner reports from one phone session, none of them a value to nudge.
+//   (1) 「The right hand of the character rises higher than her left hand. I
+//   prefer almost the same high.」 Every poke recipe carries an `armUpBias` /
+//   `elbowBias` meant to read as "one arm answers first", applied as `left =
+//   base + bias` vs `right = base − bias·0.55` — so a chest poke lifted the
+//   right upper arm 0.245 and the left 0.17 while bending the LEFT elbow more,
+//   and the right hand finished above the left. Both channels now carry the
+//   bias at `ARM_RAISE_EVENNESS` (0.15), split evenly about the base: the pair
+//   differs by about a tenth of what it did (a machine-mirrored flinch reads as
+//   mechanical, so the residual is kept) and the poked-limb swing is untouched —
+//   poking one arm must still move that arm more than the other.
+//   (2) 「The Brest bounds too little now … Make it bound bigger.」 J-098's
+//   fast-settling spring had pulled the visible travel down with it. Peak rad
+//   0.4 → 0.5 (soft 0.62 → 1.0), omega/damping kept, durations recomputed from
+//   the new omega so the outward-only envelope still never crosses zero.
+//   (3) 「the voice come after the caption for one or two seconds」 + 「the poke
+//   has delay … Seems too many programs」. The caption is not painted a round
+//   trip ahead of the voice any more: the gTTS tier paints its clause on
+//   AUDIO-START, and `drainSpeech()` only arms the opening clause on a grace
+//   timer (400 → 1200 ms) as the fallback for a line that is still fetching.
+//   The first clause is also cut to `FIRST_AUDIBLE_CHUNK_MAX` (56 chars) so the
+//   head MP3 synthesises and arrives sooner, and the Google TTS origin is
+//   preconnected from `app/layout.tsx` and `prepareTtsOrigin()`.
+//   (4) 「the whole screen stopped and stay still … every single sentence voice
+//   out」. `speak()` re-ran the FORCED unlock on every line — a fresh WebAudio
+//   tick, `speechSynthesis.resume()` and a real silent `<audio>.play()`, i.e.
+//   three audio-unit reconfigurations per sentence while the room's capture is
+//   live. Both the unlock and the synth prime are now non-forced (the sticky
+//   latches still open on the first gesture and every real stop clears them),
+//   and `openingCaptionClause` is called inside a guard so a caption helper can
+//   never abort the line before a tier is even asked.
+
+export const APP_REVISION = 'r2026-12-13.423';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

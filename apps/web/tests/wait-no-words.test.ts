@@ -51,7 +51,11 @@ describe('loading wait — no words, then one phase line (J-099)', () => {
     // single exit every end/cut/watchdog path shares.
     expect(voice).toMatch(/const waitingJob = typeof job\.waitingLine === 'number';/);
     expect(voice).toContain('muteSpeechCaption(waitingJob);');
-    expect(voice).toMatch(/if \(job\.kind === 'speak' && !waitingJob\)/);
+    // J-103: the opening clause is ARMED on a grace timer, not painted at once
+    // (owner 2026-12-13: the subtitle led his voice by a gTTS round trip). The
+    // waiting-job guard that J-099 pinned is the same one, now written as the
+    // early-return that decides whether there is anything to arm at all.
+    expect(voice).toMatch(/job\.kind !== 'speak' \|\| waitingJob/);
     expect(voice).toMatch(/const release = \(\): void => \{[\s\S]{0,600}?muteSpeechCaption\(false\)/);
   });
 

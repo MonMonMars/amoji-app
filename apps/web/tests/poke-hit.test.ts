@@ -272,6 +272,43 @@ describe('pokeBodyReaction', () => {
     expect(Math.abs(butt.hipShiftX) + Math.abs(butt.hipShiftZ)).toBe(0);
   });
 
+  it('raises both hands to almost the same height (J-103)', () => {
+    // Owner 2026-12-13: 「The right hand of the character rises higher than her
+    // left hand. I prefer almost the same high.」 The raise and the elbow bend
+    // are the two channels that decide where a hand ends up, and both used to
+    // carry the recipe's skew at full strength in opposite proportions.
+    const zones = ['head', 'chest', 'torso', 'side', 'belly', 'butt', 'legL', 'legR'] as const;
+    for (const zone of zones) {
+      for (const t of [0.08, 0.14, 0.22, 0.34]) {
+        const hit = pokeBodyReaction({
+          t, zone, fallX: 0.6, fallZ: -0.8, sideSign: 1, softChest: false, twist: 0.1, direction: 'frontRight',
+        });
+        // Both hands within a tenth of the pair's own scale — "almost the same".
+        const raiseGap = Math.abs(hit.lArmUp - hit.rArmUp);
+        const elbowGap = Math.abs(hit.lElbowZ - hit.rElbowZ);
+        const scale = Math.max(Math.abs(hit.lArmUp), Math.abs(hit.rArmUp), 0.05);
+        expect(raiseGap / scale, `${zone} t=${t} raise`).toBeLessThan(0.2);
+        expect(elbowGap, `${zone} t=${t} elbow`).toBeLessThan(0.06);
+      }
+    }
+    // The residual is real but small: the pair is NOT bit-identical (a machine-
+    // mirrored flinch reads as mechanical), and it never inverts to a large gap.
+    const hit = pokeBodyReaction({
+      t: 0.14, zone: 'chest', fallX: 0.6, fallZ: -0.8, sideSign: 1, softChest: false, twist: 0.1, direction: 'frontRight',
+    });
+    expect(hit.lArmUp).not.toBe(hit.rArmUp);
+    expect(Math.abs(hit.lArmUp - hit.rArmUp)).toBeLessThan(0.03);
+  });
+
+  it('still lifts the POKED arm more than the other one', () => {
+    // J-103 must not flatten the poked-limb answer: which arm answers is a
+    // different question from how high the two hands sit.
+    const leftArm = pokeBodyReaction({ t: 0.12, zone: 'armL', fallX: -0.2, fallZ: -1, sideSign: -1, softChest: false, twist: 0, direction: 'front' });
+    const rightArm = pokeBodyReaction({ t: 0.12, zone: 'armR', fallX: 0.2, fallZ: -1, sideSign: 1, softChest: false, twist: 0, direction: 'front' });
+    expect(Math.abs(leftArm.lArmX)).toBeGreaterThan(Math.abs(leftArm.rArmX) * 2);
+    expect(Math.abs(rightArm.rArmX)).toBeGreaterThan(Math.abs(rightArm.lArmX) * 2);
+  });
+
 });
 
 

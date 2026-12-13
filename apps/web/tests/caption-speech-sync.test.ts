@@ -156,16 +156,19 @@ describe('defect B — subtitles track the voice, not the wire', () => {
     voice.resetFinishedLineForTests();
   });
 
-  it('B1: the clause she is on is on screen before the first MP3 starts', async () => {
+  it('B1: the clause is on screen with its voice, and by the grace at the latest', async () => {
     const voice = await import('../lib/voice');
-    // The tier has not started anything yet: the room must already know what
-    // she is about to say. (gTTS needs a network round-trip PER CLAUSE; the old
-    // room showed nothing until that MP3 returned — the owner's "no chat
-    // history showing while talking".)
+    // J-103 (owner 2026-12-13: 「the voice come after the caption for one or two
+    // seconds, which is a huge delay」): the subtitle may no longer be painted
+    // one round trip ahead of a voice that is about to arrive. While the tier is
+    // still fetching, the room stays quiet; the grace timer is the fallback that
+    // keeps a slow or dead line from leaving it blank forever.
     tierSilent = true;
     voice.speak('The long news line she is reading now.', 'a01-shino', 'en', undefined, undefined, 1, 0, { resumable: true });
     await pump();
     expect(sink).toHaveLength(1);
+    expect(captions.filter(Boolean)).toEqual([]);
+    await vi.advanceTimersByTimeAsync(voice.OPENING_CAPTION_GRACE_MS);
     expect(captions.filter(Boolean)).toEqual(['The long news line she is reading now']);
     // …and it is the caption, not the history: the front line is what a movie
     // subtitle is. The event carries the exact clause she is speaking.

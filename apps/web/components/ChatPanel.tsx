@@ -155,6 +155,7 @@ import { voiceOpening, type VoiceId } from '../lib/personality-voice';
 import { laughStyleFor, LAUGH_RE } from '../lib/laugh';
 import { assetUrl } from '../lib/asset';
 import { clientChat, markNoApiRoute, shouldSkipServerProbe, warmLane } from '../lib/client-chat';
+import { prepareTtsOrigin } from '../lib/gtts';
 import { loadStorySession, storyOpeningLine } from '../lib/story-session';
 import { guardCompanionTurn, type HelplineRegion } from '../lib/crisis';
 import { readHelplineLocationHints } from '../lib/crisis-location';
@@ -1049,8 +1050,10 @@ export default function ChatPanel({
     };
   }, []);
   // r126 — warm the free lane while she's still saying hello: DNS+TLS and a
-  // live connection are ready before the first real message is typed/spoken
-  useEffect(() => { warmLane(); }, []);
+  // live connection are ready before the first real message is typed/spoken.
+  // J-103 — and warm the TTS host, so her first clause does not pay the
+  // handshake while the subtitle is already on screen.
+  useEffect(() => { warmLane(); prepareTtsOrigin(); }, []);
   useEffect(() => bindVoiceChatFocusLifecycle(), []);
   const scrollRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
