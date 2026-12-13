@@ -1,11 +1,28 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.438` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#438 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`**, **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **shy-openings**, **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-13.440` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`**, **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **shy-openings**, **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
+
+## J-134 the chat history box shows the bar, then her reply — never loading words (`r2026-12-13.440`)
+
+Owner 2026-12-13, **a repeat report** (he had already told us on 2026-12-12, J-099), verbatim:
+
+> 「a problem I mention before, seems not fix yet, when ask a question, it will loading and has some loading words showing and the loading words disappear, please don't show those loading words in chat history box.」
+
+> 「in the chat history block, the loading words shows in the box and the loading words disappeared, and then show the loading bar, and then finally the caption together with the voice. actually you only need to show the loading bar and final caption together with caption voice. no need to show the loading words.」
+
+J-099 removed two word sources; one was left — the **long-wait phase line** (`等我度下先。` / “Let me think”) painted in the log at 2 s, replaced at 8 s, gone when the answer landed. It is **no longer painted**: the wait is the pulsing dot + indeterminate bar only. Caption and voice timing are unchanged.
+
+- [ ] Ask a question that takes a few seconds to answer (a lookup or a longer reply). While you wait, does the box show **only the loading bar** — **no words at all**, at any moment?
+- [ ] Do **no** words appear and then disappear before the bar / before her reply?
+- [ ] Does the reply still arrive **once**, with the caption and her voice as before (the bar goes away, the caption stays)?
+- [ ] Does the finished bubble show **one** reply (no duplicate bubble, no leftover empty bubble)?
+- [ ] Disconnect / use a turn that genuinely fails (or the news read when the summary fails). Is an **honest failure line** still shown, rather than silence?
+- [ ] Report: `ROW: wait-bar-no-words-repeat DEVICE: <model>` + one of `all-good` / `words-still-appear` / `bar-missing` / `duplicate-reply` / `failure-silent`
 
 ## J-119 cast prune: 89, 127, 132, 184, 187 and 188 deleted (`r2026-12-13.438`)
 

@@ -2298,7 +2298,27 @@
 //   edges clean (166's max stretch 2.178 vs badge 2's 2.501).
 //   NOT proven: no device run; the phone verdict is the owner's.
 
-export const APP_REVISION = 'r2026-12-13.439';
+// r2026-12-13.440 — J-134: the chat history box shows the wait BAR, then her
+//   reply — no "loading words" ever. He had already reported this once (J-099)
+//   and reported it again the same day:
+//   「a problem I mention before, seems not fix yet, when ask a question, it
+//    will loading and has some loading words showing and the loading words
+//    disappear, please don't show those loading words in chat history box.」
+//   J-099 had removed the caption roll of a waiting line and the '…' bubble,
+//   but ONE word source was left inside the log: the long-wait PHASE line
+//   (`data-testid="wait-phase"`), painted at 2 s from `waitingPhaseLabel()`,
+//   replaced at 8 s, cleared when the answer landed — words that appear and
+//   then disappear, exactly his sentence. It is no longer painted. The dot +
+//   indeterminate bar (`.ui-wait-dot`, `.ui-thinking-bar`) are unchanged, and
+//   the phase line survives only as the status region's aria-label. Caption and
+//   voice timing are untouched (J-132 owns captions).
+//   The wait markup moved from `ChatPanel` into `components/ChatWaitStatus.tsx`
+//   and the message list into `components/ChatHistoryRows.tsx`, so both can be
+//   rendered directly in tests; `visibleChatTurns()` in `lib/chat-turn-log.ts`
+//   is the one authority that keeps the provisional '…' row out of the log.
+//   NOT proven: no device run; the phone verdict is the owner's.
+
+export const APP_REVISION = 'r2026-12-13.440';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

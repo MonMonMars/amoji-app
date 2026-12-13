@@ -94,7 +94,11 @@ describe('chat log — stable unique ids', () => {
 
 describe('ChatPanel wiring', () => {
   it('renders each row with its stable id as the React key', () => {
-    expect(PANEL).toContain('key={m.id ?? `row-${i}`}');
+    // J-134: the row loop moved out of ChatPanel into the component it mounts
+    // (`ChatHistoryRows`), so the key pin follows the code, unchanged.
+    const ROWS = readFileSync(join(__dirname, '../components/ChatHistoryRows.tsx'), 'utf8');
+    expect(ROWS).toContain('key={m.id ?? `row-${i}`}');
+    expect(PANEL).toContain('<ChatHistoryRows');
   });
 
   it('send() drops a repeat of a still-unanswered user turn before doing any work', () => {

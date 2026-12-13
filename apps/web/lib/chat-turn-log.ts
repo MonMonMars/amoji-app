@@ -50,6 +50,32 @@ export function hasPendingUserTurn(msgs: readonly ChatTurn[], text: string): boo
 }
 
 /**
+ * J-134 — is this row provisional state rather than something she said?
+ *
+ * `send()` pushes ONE transient assistant row (`content: '…'`) so the streamed
+ * reply and `commitReply` could replace it in place. It is NOT a message: the
+ * owner reported (twice) that words appear in the history box while a reply is
+ * pending and then disappear. The room renders only real turns, so the log is
+ * pixel-identical before the request and while it is pending. An empty
+ * assistant row is the same thing — never a bubble.
+ */
+export function isProvisionalChatTurn(m: ChatTurn): boolean {
+  if (m.role !== 'assistant') return false;
+  if (m.captionLines?.length) return false; // sealed lines are real speech
+  return !m.content.trim() || m.content.trim() === '…';
+}
+
+/**
+ * The turns the chat history may render: everything except the provisional
+ * wait row. Returns the SAME array reference when there is nothing to drop, so
+ * a pending turn cannot cause a pointless re-render of the whole log.
+ */
+export function visibleChatTurns(msgs: readonly ChatTurn[]): ChatTurn[] {
+  const clean = msgs.filter((m) => !isProvisionalChatTurn(m));
+  return clean.length === msgs.length ? (msgs as ChatTurn[]) : clean;
+}
+
+/**
  * Append one user turn. Returns the SAME array (same reference) when the text
  * duplicates a still-unanswered turn, so callers can tell "dropped".
  * `replace` wipes the log first (r267 new-topic interrupt).
