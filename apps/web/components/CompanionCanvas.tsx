@@ -91,7 +91,12 @@ import {
   calmIdleHeadPitch,
   dampenIdleClip,
   idlePlaybackTimeScale,
+  pinIdleHeadTracks,
 } from '../lib/idle-amplitude';
+import {
+  idleHeadBreathAt,
+  isBreathingHeadIdleClip,
+} from '../lib/idle-head-breath';
 import {
   shortestEulerYXZSlerp,
   shortestQuatSlerp,
@@ -1592,6 +1597,9 @@ export default function CompanionCanvas({
               // Idle-only: crush VRMA thrash + baked sky-look before mixer play.
               // Rocketbox breathe rows keep authored amplitude (see idle-amplitude).
               if (IDLE_IDS.has(src.id)) dampenIdleClip(clip, src.id);
+              // J-112: the resting idle's head belongs to the breath driver,
+              // so its own head/neck keys are held at frame 0 (constant).
+              if (isBreathingHeadIdleClip(src.id)) pinIdleHeadTracks(clip);
               if (!clipFreesFeet(src.id)) pinPlantedClipTracks(clip, plantRest);
               if (clip.tracks.length) {
                 clips.set(src.id, clip);
@@ -2708,6 +2716,14 @@ export default function CompanionCanvas({
 
         const b = targets.bones;
         const calmClipNow = isPixelCalmIdleClip(idleClipId);
+        // J-112: rail 10's resting head is owned by BREATHING. While that
+        // clip holds the body (and no performance / mini-game / hand drag
+        // owns it), the engine's gaze / emotion head channels are NOT read at
+        // all — their saccade is a per-frame step. Poke and laugh still ride
+        // the additive channels below, and stargazing still owns the yaw.
+        const breathingHeadIdle = !perfAction && !gameView && !handDrag
+          && isBreathingHeadIdleClip(idleClipId);
+        const headBreath = breathingHeadIdle ? idleHeadBreathAt(frame.t) : null;
         // r341: the neck follows the SKY, not a fixed angle. Both numbers are
         // 0 unless the star scene owns the frame, are rebuilt from scratch
         // every frame (never `+=` on a bone), and are clamped inside the
@@ -2722,11 +2738,19 @@ export default function CompanionCanvas({
         const starYaw = stargazingHeadYaw(skyAzimuthDeg(sky), 0, starT);
         const poseTargets: AvatarPose = {
           // Calm idle: kill engine look-at-sky; poke/laugh still use headPitchAdd.
-          headX: calmClipNow && !perfAction && boost === 0
-            ? calmIdleHeadPitch(b.headPitch)
-            : b.headPitch,
-          headY: (calmClipNow && !perfAction && boost === 0 ? b.headYaw * 0.2 : b.headYaw) + starYaw,
-          headZ: calmClipNow && !perfAction && boost === 0 ? b.headRoll * 0.25 : b.headRoll,
+          // J-112: the breathing idle contributes ZERO to these channels — its
+          // whole head is in the additive terms, so no gaze step can reach it.
+          headX: breathingHeadIdle
+            ? 0
+            : calmClipNow && !perfAction && boost === 0
+              ? calmIdleHeadPitch(b.headPitch)
+              : b.headPitch,
+          headY: breathingHeadIdle
+            ? 0
+            : (calmClipNow && !perfAction && boost === 0 ? b.headYaw * 0.2 : b.headYaw) + starYaw,
+          headZ: breathingHeadIdle
+            ? 0
+            : calmClipNow && !perfAction && boost === 0 ? b.headRoll * 0.25 : b.headRoll,
           // r334 stargazing: ONE additive head channel on the ONE head writer
           // (applyPose / applyClipHeadAdd rebuild it from their own base every
           // frame — this number is never `+=`-ed onto a bone). It is exactly
@@ -2734,8 +2758,9 @@ export default function CompanionCanvas({
           // and `stargazingHeadPitchForSky` already bounds it to
           // [-STARGAZING_HEAD_PITCH_MAX, 0] — deliberately no second clamp on
           // the SUM, which would retune an existing poke head reaction.
-          headPitchAdd: skHeadX + starPitch,
-          headRollAdd: skHeadZ,
+          headPitchAdd: (headBreath?.pitch ?? 0) + skHeadX + starPitch,
+          headYawAdd: (headBreath?.yaw ?? 0) + (breathingHeadIdle ? starYaw : 0),
+          headRollAdd: (headBreath?.roll ?? 0) + skHeadZ,
           spineX: b.spinePitch, chestX: b.chestPitch,
           leftUpperArm: b.leftUpperArm, rightUpperArm: b.rightUpperArm,
           leftLowerArm: b.leftLowerArm, rightLowerArm: b.rightLowerArm,

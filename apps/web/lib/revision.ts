@@ -2177,7 +2177,34 @@
 //   length is a real UX question for the owner; and the new portraits are the
 //   library's companion PNGs, not the illustrated 47–87 card set.
 
-// r2026-12-13.431 — J-111: the finished reply keeps the caption's line shape.
+// r2026-12-13.432 — J-112: pose 10 rests with relaxed hands and a head that only
+//   breathes; the blinks stay.
+//   Owner (verbatim, 2026-12-13): 「use idle pose 10, but change the finger to
+//   relex fingers, and change the head movement where no sudden head move, only
+//   breathing moves」 then 「keep the eys blinks」 — the second is the condition
+//   on the first: do not buy a calm head by switching her face layer off.
+//   Pose 10 resolved, not guessed: it is already the resting clip —
+//   `OWNER_NORMAL_IDLE_DEFAULT_RAIL_NUMBER = 10` → `OWNER_IDLE_RAIL_CLIP_IDS[9]`
+//   → `IdleRpmFStanding001`, and `NORMAL_IDLE_RANKED_CLIP_IDS[0]` is the same.
+//   What was wrong was what happened ON it. The clip's own head track moves
+//   7.8° over 16.2 s (0.42°/frame); the jarring motion was the emotion
+//   saccade clock stepping gaze.x between −0.6 and +0.6 every 0.3–2.6 s, mapped
+//   into `headYaw` (×0.3) and again by the clip additive (×0.3) = 0.108 rad =
+//   6.19° in ONE frame — his "head moves like a bird".
+//   `lib/idle-head-breath.ts`: for this idle only, the gaze/emotion channels into
+//   the head are dropped, the clip's head/neck/eye quaternion tracks are pinned
+//   to key 0 (`pinIdleHeadTracks`, so crossfades/swaps/the 28 s refresh can only
+//   interpolate toward one constant), and all head rotation comes from one
+//   breath clock: 8.8 s period (2× the 4.4 s torso breath), pitch 0.020 rad,
+//   yaw 0.012, roll 0.008 with fixed phases → 0.02°/frame, never zero.
+//   `headYawAdd` joined `AvatarPose`/`clampPoseHuman`/`applyClipHeadAdd` because
+//   the additive path scaled yaw to 0.3 and the breath would have been 0.2°.
+//   Fingers: the resting idle now uses the calibrated `RELAXED_CURL` at
+//   `fullIdle`, bounded 0.10–0.45 rad (0.10 = stiff bind pose, 0.45 = claw).
+//   Blinks: `BlinkClock` + the expression layer are untouched, and a test
+//   advances the real clock for the same 60 s the head is calm in.
+
+// r2026-12-13.433 — J-111: the finished reply keeps the caption's line shape.
 //   Owner (verbatim): 「about the caption display. now it show the chat history
 //   like caption, one by one sentence, but after the voice out, the caption will
 //   combine into a huge paragraph, please simply show it as the same as the
@@ -2186,8 +2213,11 @@
 //   the caption roll used (one `<p>` each, paragraph gaps kept as gaps) instead
 //   of falling back to one `whitespace-pre-wrap` paragraph. Stored text, voice
 //   and the roll itself are unchanged. No device run yet.
+//   Renumbered `.431` → `.433`: `.431` was reserved for this job in J-112's
+//   placeholder while this PR was in review, then `.432` landed with J-112, so
+//   this row takes the next free stamp. Nothing in `.431` ever reached main.
 
-export const APP_REVISION = 'r2026-12-13.431';
+export const APP_REVISION = 'r2026-12-13.433';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

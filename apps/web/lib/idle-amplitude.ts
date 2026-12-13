@@ -98,6 +98,33 @@ export function dampenIdleClipAmplitude(
   }
 }
 
+/**
+ * J-112: hold an idle clip's head/neck (and eye) quaternion keys at the clip's
+ * FIRST frame, so the clip contributes NO head angle over time. The resting
+ * head is then owned by the breath driver (`lib/idle-head-breath.ts`) through
+ * the additive head channel — a clip swap, an A→B crossfade or the 28 s joint
+ * refresh can only change the constant base, never introduce a step.
+ *
+ * Why this is safe: the caller applies it only to the breathing-head idle
+ * (`isBreathingHeadIdleClip`), and the track still exists (constant), so the
+ * bone stays inside `clipAnimatedBones` and the mixer still owns that bone.
+ */
+export function pinIdleHeadTracks(clip: THREE.AnimationClip): void {
+  for (const track of clip.tracks) {
+    if (!track.name.endsWith('.quaternion')) continue;
+    if (!isHeadishTrack(track.name)) continue;
+    const v = track.values;
+    if (v.length < 8) continue;
+    const qx = v[0]!, qy = v[1]!, qz = v[2]!, qw = v[3]!;
+    for (let i = 4; i + 3 < v.length; i += 4) {
+      v[i] = qx;
+      v[i + 1] = qy;
+      v[i + 2] = qz;
+      v[i + 3] = qw;
+    }
+  }
+}
+
 /** Scale personality idle timeScale down for calm static stands. */
 export function idlePlaybackTimeScale(personalityScale: number): number {
   const p = Number.isFinite(personalityScale) ? personalityScale : 1;

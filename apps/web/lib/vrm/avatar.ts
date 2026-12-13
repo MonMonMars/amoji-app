@@ -124,6 +124,12 @@ export interface AvatarPose {
    */
   headPitchAdd?: number; headRollAdd?: number;
   /**
+   * J-112: the resting idle's breathing yaw, applied at FULL strength (unlike
+   * `headY`, which the clip-mode additive scales to 30 %). Optional so older
+   * pose literals keep compiling; absent = 0.
+   */
+  headYawAdd?: number;
+  /**
    * r86: move-performance arm raises — + lifts the arm from wherever it
    * is right now (semantic, not raw-axis: each avatar kind maps it to
    * its own bone axes). Optional so existing pose literals keep compiling.
@@ -195,6 +201,7 @@ function clampPoseHuman(p: AvatarPose): AvatarPose {
     chestPitchAdd: clampField(p.chestPitchAdd, HUMAN_LIMITS.chestPitchAdd),
     headPitchAdd: clampField(p.headPitchAdd ?? 0, HUMAN_LIMITS.headPitchAdd),
     headRollAdd: clampField(p.headRollAdd ?? 0, HUMAN_LIMITS.headRollAdd),
+    headYawAdd: clampField(p.headYawAdd ?? 0, [-HEAD_ADD_ROM.y, HEAD_ADD_ROM.y] as const),
     lArmRaise: clampField(p.lArmRaise ?? 0, HUMAN_LIMITS.lArmRaise),
     rArmRaise: clampField(p.rArmRaise ?? 0, HUMAN_LIMITS.rArmRaise),
   };
@@ -475,13 +482,25 @@ function vroidFingerHumanoid(boneName: string): string | null {
 }
 
 /** Gentle curl, proximal→distal. Enough to relax a straight bind pose, not a fist. */
-const RELAXED_CURL: Record<(typeof FINGERS)[number], readonly [number, number, number]> = {
-  Thumb: [0.22, 0.16, 0.14],
-  Index: [0.20, 0.26, 0.20],
-  Middle: [0.18, 0.24, 0.18],
-  Ring: [0.20, 0.26, 0.20],
-  Little: [0.22, 0.28, 0.20],
+export const RELAXED_CURL: Record<(typeof FINGERS)[number], readonly [number, number, number]> = {
+  Thumb: [0.24, 0.18, 0.14],
+  Index: [0.22, 0.30, 0.18],
+  Middle: [0.20, 0.28, 0.16],
+  Ring: [0.22, 0.30, 0.18],
+  Little: [0.24, 0.32, 0.18],
 };
+
+/**
+ * The relaxed-hand band the table above must stay inside, radians per joint.
+ * 0.10 rad (5.7°) is the floor: below it the hand reads as the model's stiff,
+ * splayed bind pose. 0.45 rad (25.8°) is the ceiling: past it a resting hand
+ * starts to read as a claw/fist. A real claw is ≥1.0 rad (57°).
+ * tests/idle-head-breath.test.ts asserts every entry (and the DOM math that
+ * composes them) stays in this band — a future "relax it more" cannot silently
+ * turn the resting hand into a fist.
+ */
+export const RELAXED_FINGER_CURL_MIN_RAD = 0.10;
+export const RELAXED_FINGER_CURL_MAX_RAD = 0.45;
 const CURL_PROBE = 0.35;       // rad — calibration test rotation per axis
 const CURL_MIN_GAIN = 0.004;   // metres — ignore twist/noise that barely shortens the chain
 const THUMB_OPPOSITION = 0.16; // rad — thumb proximal rolls toward the index
@@ -983,7 +1002,7 @@ class V1Avatar implements Avatar {
       // track owned the head bone between frames.
       this.applyClipHeadAdd(p);
     } else {
-      setEuler('head', headX, p.headY, headZ);
+      setEuler('head', headX, p.headY + (p.headYawAdd ?? 0), headZ);
       setEuler('leftUpperArm', 0, 0, -p.leftUpperArm);
       setEuler('rightUpperArm', 0, 0, p.rightUpperArm);
       setEuler('leftLowerArm', 0, 0, -p.leftLowerArm);
@@ -1081,7 +1100,7 @@ class V1Avatar implements Avatar {
       this.headAddInit = true;
     }
     const ox = clampField(p.headX * 0.3 + (p.headPitchAdd ?? 0), HUMAN_LIMITS.headPitchAdd);
-    const oy = clampField(p.headY * 0.3, [-HEAD_ADD_ROM.y, HEAD_ADD_ROM.y] as const);
+    const oy = clampField(p.headY * 0.3 + (p.headYawAdd ?? 0), [-HEAD_ADD_ROM.y, HEAD_ADD_ROM.y] as const);
     const oz = clampField(p.headZ * 0.3 + (p.headRollAdd ?? 0), HUMAN_LIMITS.headRollAdd);
     const parent = node.parent;
     const parentWorld = parent
@@ -1513,7 +1532,7 @@ class GenericAvatar implements Avatar {
     this.applyBone(
       'head',
       clampField(p.headX + (p.headPitchAdd ?? 0), HUMAN_LIMITS.headPitchAdd),
-      p.headY,
+      p.headY + (p.headYawAdd ?? 0),
       clampField(p.headZ + (p.headRollAdd ?? 0), HUMAN_LIMITS.headRollAdd),
     );
     // The calibrated rest already hangs the arm. mapFrameToVrm's upper-arm
