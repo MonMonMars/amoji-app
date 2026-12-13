@@ -5142,7 +5142,6 @@ This table is a regenerated index, not the record. The numbered rows below are p
   > 「the C and L poses didn't deploy yet in the chat room left side, please show in one scrollable roll.」
 
   > 「those pose I asked to delete still here, please delete the one i asked to delete」
-  > 「those pose I asked to delete still here, please delete the one i asked to delete」
 
   And, asked what the single column should contain:
   > 「The five, plus the full C/L library in the same scroll」
