@@ -13,6 +13,7 @@ import {
   cmaReactionPath,
   cmaReactionVerdict,
   forgetCmaReactionPickCache,
+  isPokeRailDeletedCode,
   listCmaReactionPicks,
   setCmaReactionVerdict,
   type CmaReactionClip,
@@ -46,10 +47,16 @@ export default function EmotionClipRow({
   }, []);
 
   // Prefer matching companion gender; still show the other group below so Mon can assign.
-  const ordered: CmaReactionClip[] = [
+  // J-135: a take the owner deleted from the right rail is not auditionable
+  // here either. The number stays with the clip's original position, so the
+  // surviving numbers keep their gaps instead of sliding (the owner deletes by
+  // number; a renumber would point his next "delete N" at a different voice).
+  const ordered: { clip: CmaReactionClip; n: number }[] = [
     ...CMA_REACTION_GALLERY.filter((c) => c.gender === gender),
     ...CMA_REACTION_GALLERY.filter((c) => c.gender !== gender),
-  ];
+  ]
+    .map((clip, i) => ({ clip, n: i + 1 }))
+    .filter(({ clip }) => !isPokeRailDeletedCode(clip.code));
 
   const onTap = (clip: CmaReactionClip) => {
     if (!voiceOutputAllowed()) return;
@@ -79,8 +86,7 @@ export default function EmotionClipRow({
           vertical scroller on the page (Mon). */}
       <div className="w-full">
         <div className="grid w-full grid-cols-2 gap-1 min-[420px]:grid-cols-3 sm:grid-cols-4">
-          {ordered.map((clip, i) => {
-            const n = i + 1;
+          {ordered.map(({ clip, n }) => {
             const verdict = (picks[clip.code] ?? cmaReactionVerdict(clip.code)) as CmaReactionVerdict;
             const wanted = verdict === 'want';
             const skipped = verdict === 'skip';

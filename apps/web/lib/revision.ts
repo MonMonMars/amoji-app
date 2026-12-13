@@ -2397,8 +2397,17 @@
 //   `visiblePoseLibraryNumbering()` (gaps, never renumbered) and the left rail
 //   keeps its five numbers 1, 2, 7, 10, 19 — this row owns only the right rail.
 //   NOT proven: no device run; the phone verdict is the owner's.
+//
+// 2026-12-13 (J-135 second pass) — r2026-12-13.448. `.446` pruned the rail but
+//   two OTHER surfaces still painted the whole catalogue and could audition a
+//   deleted take: `EmotionClipRow` on the `/select` start board and
+//   `/sfx-gallery`. Both now list `auditionableCmaReactionClips()` (the
+//   catalogue minus `POKE_RAIL_DELETED_TAKES`), so the seven deleted voices are
+//   not tappable anywhere. Reaction numbers stay with each clip's original
+//   position (deleted slots are gaps, never renumbered). Painted proof:
+//   `tests/j135-no-deleted-voice-surface.test.tsx`.
 
-export const APP_REVISION = 'r2026-12-13.446';
+export const APP_REVISION = 'r2026-12-13.448';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -608,6 +608,25 @@ export const POKE_RAIL_DELETED_TAKES: readonly string[] = [
   'CMA00354', // 2026-12-07 — old #13 `smile`
 ] as const;
 
+/**
+ * True for a take the owner removed from the right rail.
+ *
+ * The catalogue row and MP3 stay on disk for audit (and for laugh/smile reuse),
+ * but no owner-facing AUDITION surface may list one. The two surfaces that used
+ * to paint the whole catalogue — `EmotionClipRow` on `/select` and
+ * `/sfx-gallery` — filter with this predicate, so "delete" cannot leave a
+ * deleted voice tappable somewhere else in the app.
+ */
+export function isPokeRailDeletedCode(code: string | null | undefined): boolean {
+  if (!code) return false;
+  return POKE_RAIL_DELETED_TAKES.includes(code.trim());
+}
+
+/** `CMA_REACTION_GALLERY` minus every take the owner deleted from the rail. */
+export function auditionableCmaReactionClips(): readonly CmaReactionClip[] {
+  return CMA_REACTION_GALLERY.filter((clip) => !isPokeRailDeletedCode(clip.code));
+}
+
 /** Resolve a catalogue code to its shipped file. Throws if the row is gone. */
 function railTake(code: string): PokeReactionTake {
   const row = cmaReactionByCode(code);
