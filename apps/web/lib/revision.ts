@@ -2088,7 +2088,7 @@
 //   `en-IN-PrabhatNeural`, a voice the server refuses — 7 males never reached it,
 //   16 would have.
 
-export const APP_REVISION = 'r2026-12-13.426';
+export const APP_REVISION = 'r2026-12-13.429';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
