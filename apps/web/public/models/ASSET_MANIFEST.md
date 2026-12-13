@@ -2,7 +2,7 @@
 
 Every binary in this directory (top level or under `cast/`) must have an entry. CI fails on unmanifested files.
 
-Live companion cast (**181 characters**) streams from GitHub Releases; binaries are **not** committed to git (`models/want/` stays `.gitkeep`). Pages downloads each relative roster `modelUrl` at build time; absolute CDN URLs stream at runtime.
+Live companion cast (**179 characters**) streams from GitHub Releases; binaries are **not** committed to git (`models/want/` stays `.gitkeep`). Pages downloads each relative roster `modelUrl` at build time; absolute CDN URLs stream at runtime.
 
 - **`free-library-want-2026-10-12`** ??the want-list release ([release](https://github.com/MonMonMars/amoji-app/releases/tag/free-library-want-2026-10-12)). It carries 46 assets; the app ships 43. `a04-avatarsample-a` and `a05-avatarsample-c` left the roster on 2026-11-08 (licensing); `a94-rita` left on 2026-11-25 (no expressions/visemes). See "Removed from the roster" below.
 
@@ -12,7 +12,7 @@ Live companion cast (**181 characters**) streams from GitHub Releases; binaries 
 |---|---|---|---|
 | seed-san.vrm | VRM Public License 1.0 (https://vrm.dev/en/licenses/1.0/index) ??"Seed-san" model by VirtualCast, Inc.; credit notation required | Official VRM 1.0 conformance sample: https://github.com/vrm-c/vrm-specification/tree/master/samples/Seed-san | Licensed fallback avatar for open-source and GitHub Pages builds. Also the universal fallback whenever a cast file is missing or fails to load. Credit: Seed-san model by VirtualCast, Inc. |
 
-## Live cast — free-library WANT list (181 characters)
+## Live cast — free-library WANT list (179 characters)
 
 Source of truth: `apps/web/lib/want-roster.json` ??generated `apps/web/lib/characters-want.ts` (`node scripts/generate-want-cast.mjs`).
 
@@ -102,7 +102,6 @@ Source of truth: `apps/web/lib/want-roster.json` ??generated `apps/web/lib/chara
 | a291-whiteswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a291-whiteswimsuit.vrm` |
 | a284-largecompetitiveswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a284-largecompetitiveswimsuit.vrm` |
 | a439-amanoeririn | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a439-amanoeririn.vrm` | <!-- badge 88 -->
-| a438-shinojisan | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a438-shinojisan.vrm` | <!-- badge 89 -->
 | a433-sokkurisan | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a433-sokkurisan.vrm` | <!-- badge 90 -->
 | a432-chilldark | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a432-chilldark.vrm` | <!-- badge 91 -->
 | a419-manv2 | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a419-manv2.vrm` | <!-- badge 92 -->
@@ -198,7 +197,6 @@ Source of truth: `apps/web/lib/want-roster.json` ??generated `apps/web/lib/chara
 | a141-azusa-komiko | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a141-azusa-komiko.vrm` | <!-- badge 184 -->
 | a140-shoujoa | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a140-shoujoa.vrm` | <!-- badge 185 -->
 | a137-koede-sumire-chef | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a137-koede-sumire-chef.vrm` | <!-- badge 186 -->
-| a134-fuyutsuki-casual-dress | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a134-fuyutsuki-casual-dress.vrm` | <!-- badge 187 -->
 | a111-showa-yukiko | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a111-showa-yukiko.vrm` | <!-- badge 188 -->
 
 Added 2026-12-13 (J-108): 88 owner-pasted library characters, badges 101–188, streamed from the cast CDN (`/vrm/<id>.vrm`, `/img/<id>.png`). `Mef2` (A221) is excluded pending the owner's decision — 46.4 MB, over the 25 MiB Workers static-asset cap, and Pages is near its 1 GiB ceiling — so it has no file and no row (badge 189 stays free).
@@ -243,6 +241,21 @@ If one is ever damaged, the only safe move is to drop it from the roster.
 Both still exist in the release and in local `want/` trees; they are simply no
 longer roster entries, so nothing loads them. `apps/web/lib/castNo.ts` keeps their
 badge numbers (4 and 5) reserved so the rest of the fan is not renumbered.
+
+### Removed from the roster 2026-12-13 (J-113, owner's decision)
+
+| Character id | Badge | Why removed |
+|---|---|---|
+| a438-shinojisan | 89 | The owner deleted character 89 from the select roster on 2026-12-13 (`「delete 89」`). No replacement card was added. |
+| a134-fuyutsuki-casual-dress | 187 | The owner deleted character 187 from the select roster on 2026-12-13 (`「delete character 187」`). No replacement card was added. |
+
+Neither is renumbered and neither file was deleted: `apps/web/lib/castNo.ts` keeps
+badges **89** and **187** retired forever (the next character may not take them),
+the two `.vrm` files stay in `server/amoji-cast-cdn/vrm-manifest.json` and on the
+CDN, and both bighead cards stay on disk. Their `want-roster.json` rows stay as
+catalog entries flagged `retired: true`. A saved pick of 89 migrates to
+`a93-edokko` (a still-shipping male); a saved pick of 187 migrates to
+`a111-showa-yukiko` (the neighbouring still-shipping female at 188).
 
 ### Removed from the roster 2026-12-13 (J-106, owner's decision)
 

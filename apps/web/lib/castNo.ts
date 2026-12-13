@@ -3,7 +3,8 @@
 // releaseTag: free-library-want-2026-10-12
 //
 // Badge numbers are STABLE and deliberately not renumbered: a04 (4), a05 (5),
-// a94 (27), a98 (31) and a107 (37) were removed from the live roster, so their
+// a94 (27), a98 (31), a107 (37), a438-shinojisan (89) and
+// a134-fuyutsuki-casual-dress (187) were removed from the live roster, so their
 // numbers are retired. Everything after them keeps the number it already shipped with.
 // Retired ids still resolve, so a saved prefs/localStorage value cannot come
 // back as "unknown character".
@@ -91,7 +92,6 @@ export const CAST_NO = {
   'a291-whiteswimsuit': 86,
   'a284-largecompetitiveswimsuit': 87,
   'a439-amanoeririn': 88,
-  'a438-shinojisan': 89,
   'a433-sokkurisan': 90,
   'a432-chilldark': 91,
   'a419-manv2': 92,
@@ -187,17 +187,18 @@ export const CAST_NO = {
   'a141-azusa-komiko': 184,
   'a140-shoujoa': 185,
   'a137-koede-sumire-chef': 186,
-  'a134-fuyutsuki-casual-dress': 187,
   'a111-showa-yukiko': 188,
   'a04-avatarsample-a': 4, // retired — removed from the live roster
   'a05-avatarsample-c': 5, // retired — removed from the live roster
   'a94-rita': 27, // retired — removed from the live roster
   'a98-ethan': 31, // retired — removed from the live roster
   'a107-dm-office-casual': 37, // retired — removed from the live roster
+  'a438-shinojisan': 89, // retired — removed from the live roster
+  'a134-fuyutsuki-casual-dress': 187, // retired — removed from the live roster
 } as const;
 
 /** Ids that shipped, then left the live roster. `prefs` migrates them. */
-export const RETIRED_CAST_IDS: readonly string[] = ['a04-avatarsample-a', 'a05-avatarsample-c', 'a94-rita', 'a98-ethan', 'a107-dm-office-casual'];
+export const RETIRED_CAST_IDS: readonly string[] = ['a04-avatarsample-a', 'a05-avatarsample-c', 'a94-rita', 'a98-ethan', 'a107-dm-office-casual', 'a438-shinojisan', 'a134-fuyutsuki-casual-dress'];
 
 export type CastId = keyof typeof CAST_NO;
 

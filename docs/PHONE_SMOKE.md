@@ -1,8 +1,8 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.433` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **J-111 at `r2026-12-13.433`** + **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-13.436` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **J-121 at `r2026-12-13.436`** (row **retire-89-187**), with **J-111 at `r2026-12-13.433`** (**caption-lines-after-voice**) and **J-108 at `r2026-12-13.430`** still open (rows **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
@@ -24,7 +24,22 @@ While she talks, the subtitle is one sentence at a time — that was already rig
 
 `ROW: caption-lines-after-voice DEVICE: <model>` + one of `all-good` / `still-one-paragraph` / `lines-rejoined` / `paragraph-gap-lost` / `history-flat`
 
+## J-121 characters 89 and 187 deleted (`r2026-12-13.436`)
 
+Owner 2026-12-13, verbatim:
+
+> 「delete 89」
+>
+> 「delete character 187」
+
+**Character 89 (ShinOjisan) and character 187 (Fuyutsuki Casual Dress) are gone from the select board.** Their numbers are retired forever — no other card took 89 or 187, and nothing on the fan was renumbered. No replacement card was added (he did not ask for one). The cast is now **179 pickable (120 female + 59 male)**, down from 181. If you had either selected before this build, you land on a real surviving companion of the same gender — ShinOjisan on Edokko (badge 26, male), Fuyutsuki on Showa Yukiko (badge 188, female) — not on "unknown character" and not on a blank room.
+
+- [ ] Open the select board. Are **badge 89** and **badge 187** gone? (Everything else keeps its number — 88 is still AmanoEririn, 90 is still SokkuriSan, 188 is still Showa Yukiko.)
+- [ ] If you had ShinOjisan selected before the update, does the room land on a real male (Edokko, 26) instead of "unknown character"?
+- [ ] If you had Fuyutsuki Casual Dress selected, does the room land on a real female (Showa Yukiko, 188) and keep her as the last female pick?
+- [ ] Report: `ROW: retire-89-187 DEVICE: <model>` + one of `all-good` / `89-present` / `187-present` / `unknown-character` / `wrong-gender`
+
+`ROW: retire-89-187 DEVICE: <model>` + one of `all-good` / `89-present` / `187-present` / `unknown-character` / `wrong-gender`
 ## J-107 the breast bounce is big enough to see (`r2026-12-13.427`)
 
 Owner 2026-12-13, verbatim:

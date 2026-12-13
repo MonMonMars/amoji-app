@@ -42,6 +42,10 @@ const RETIRED_CAST_NO = [
   // (J-106). The ids keep their numbers so nothing after them is renumbered.
   ['a98-ethan', 31],
   ['a107-dm-office-casual', 37],
+  // 2026-12-13 (J-113): the owner deleted character 89 「delete 89」 and
+  // character 187 「delete character 187」. Retired, never renumbered.
+  ['a438-shinojisan', 89],
+  ['a134-fuyutsuki-casual-dress', 187],
 ];
 
 function castNoOf(id, entry) {
@@ -171,7 +175,8 @@ const castNoLines = [
   `// releaseTag: ${roster.releaseTag}`,
   '//',
   '// Badge numbers are STABLE and deliberately not renumbered: a04 (4), a05 (5),',
-  '// a94 (27), a98 (31) and a107 (37) were removed from the live roster, so their',
+  '// a94 (27), a98 (31), a107 (37), a438-shinojisan (89) and',
+  '// a134-fuyutsuki-casual-dress (187) were removed from the live roster, so their',
   '// numbers are retired. Everything after them keeps the number it already shipped with.',
   '// Retired ids still resolve, so a saved prefs/localStorage value cannot come',
   '// back as "unknown character".',

@@ -1,7 +1,7 @@
 {
   "releaseTag": "free-library-want-2026-10-12",
   "source": "D:\\\\Blender\\\\projects\\\\mon-character\\\\free-library\\\\notes\\\\WANT-LIST-2026-10-12.txt",
-  "count": 181,
+  "count": 179,
   "defaultCharacterId": "a01-shino",
   "creditNotes": [
     "VRoid Sendagaya Shino/Shibu and Sakurada Fumiriya: CC0",
@@ -15,7 +15,8 @@
     "Removed from the live roster 2026-12-13 (J-106, owner deleted characters 31 and 37): a98-ethan (31) and a107-dm-office-casual (37). Both stay as catalog rows with their badges retired — nothing is renumbered, and the .vrm files stay on the CDN.",
     "Added 2026-12-13 (J-108): 88 of the 89 owner-pasted library characters (44 male / 44 female), badges 101–188, streamed from the cast CDN. README `Gender:` is authoritative for the roster gender; the README `ID:` is the libraryId.",
     "Mef2 (A221, 46.4 MB) is EXCLUDED pending the owner's decision — he has not been asked yet, and the exclusion is the agent's call, not his: the VRM is over the 25 MiB Workers static-asset cap and Pages is near its 1 GiB ceiling, so it is not served same-origin either. It has NO roster row (nothing points at a missing URL) and consumes NO badge; 189 stays free for it or the next batch.",
-    "Attribution from each VRM's own embedded meta (not the folder README): a142-salty-prototype (ステラー) and a111-showa-yukiko (file author blank; the folder README names the Hub creator 鉄腕アマノ) require a visible credit and are on /credits."
+    "Attribution from each VRM's own embedded meta (not the folder README): a142-salty-prototype (ステラー) and a111-showa-yukiko (file author blank; the folder README names the Hub creator 鉄腕アマノ) require a visible credit and are on /credits.",
+    "Removed from the live roster 2026-12-13 (J-113, owner: 「delete 89」 and 「delete character 187」): a438-shinojisan (89) and a134-fuyutsuki-casual-dress (187). Both stay as catalog rows with their badges retired — nothing is renumbered, no replacement card was added, and the .vrm files stay on the CDN. A saved pick of 89 migrates to a93-edokko (male); a saved pick of 187 migrates to a111-showa-yukiko (female)."
   ],
   "characters": [
     {
@@ -1824,6 +1825,8 @@
     },
     {
       "id": "a438-shinojisan",
+      "retired": true,
+      "retiredReason": "Owner deleted character 89 (2026-12-13, J-113): 「delete 89」. Kept as a catalog row so badge 89 stays reserved; the .vrm and the card remain on the CDN. Nothing else may take number 89, and no replacement card was added.",
       "libraryId": "A438",
       "name": "ShinOjisan",
       "gender": "male",
@@ -4224,6 +4227,8 @@
     },
     {
       "id": "a134-fuyutsuki-casual-dress",
+      "retired": true,
+      "retiredReason": "Owner deleted character 187 (2026-12-13, J-113): 「delete character 187」. Kept as a catalog row so badge 187 stays reserved; the .vrm and the card remain on the CDN. Nothing else may take number 187, and no replacement card was added.",
       "libraryId": "A134",
       "name": "Fuyutsuki Casual Dress",
       "gender": "female",

@@ -2223,7 +2223,28 @@
 //   (31–60) add a physical habit, a confession, a small offer, dry stubbornness,
 //   `{noun}` as a bridge, and a different shyness texture. Same three rules.
 
-export const APP_REVISION = 'r2026-12-13.435';
+// r2026-12-13.436 — J-121: the owner deleted cast 89 and 187; both badges stay
+//   reserved and a saved pick migrates to a real companion.
+//   Owner (verbatim, 2026-12-13): 「delete 89」 and 「delete character 187」.
+//   OUT — retired, not deleted and not renumbered: a438-shinojisan (ShinOjisan,
+//   badge 89, male) and a134-fuyutsuki-casual-dress (Fuyutsuki Casual Dress,
+//   badge 187, female). Both stay as catalog rows flagged `retired: true` with
+//   their numbers in the generator's `RETIRED_CAST_NO` and in the regenerated
+//   `castNo.ts` (`CAST_NO` keeps 89/187; `RETIRED_CAST_IDS` gains both). The two
+//   `.vrm` files and both bighead cards stay on the CDN. No replacement card was
+//   added — the owner did not ask for one.
+//   prefs: `retiredReplacement()` sends a saved 89 to `a93-edokko` (the nearest
+//   surviving male) and a saved 187 to `a111-showa-yukiko` (the neighbouring
+//   surviving female at 188), so neither reads "unknown character" and a male
+//   pick never silently overwrites `lastFemale`.
+//   Counts, before → after (pickable, excluding the two 2D faces): total
+//   181 → 179; female 121 → 120; male 60 → 59. `want-roster.json` `count`
+//   181 → 179 (184 catalog rows, 5 retired).
+//   The hand-maintained 2D faces stay at 190/191 — the highest generated badge
+//   is still 188 — so `tests/face-badges-above-cast.test.ts` is untouched.
+//   NOT proven: no device run; the phone verdict is the owner's.
+
+export const APP_REVISION = 'r2026-12-13.436';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

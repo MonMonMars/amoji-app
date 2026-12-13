@@ -2843,6 +2843,9 @@ export function femaleLibraryId(id: string | undefined | null): string | undefin
  * companion would also silently overwrite the remembered `lastFemale`. Anything
  * unmapped lands on the default companion. The 2026-12-13 removals (a98-ethan,
  * a107-dm-office-casual — both male) follow the same rule and land on a male.
+ * J-113's two retirements keep the same gender rule: ShinOjisan (89) was male
+ * and lands on the still-shipping male at the same fan position; Fuyutsuki
+ * Casual Dress (187) was female and lands on the next surviving female (188).
  */
 export function retiredReplacement(id: string): string {
   const map: Record<string, string> = {
@@ -2856,6 +2859,12 @@ export function retiredReplacement(id: string): string {
     // than on the default companion.
     'a98-ethan': 'a93-edokko',
     'a107-dm-office-casual': 'a93-edokko',
+    // 2026-12-13 (J-113): the owner deleted ShinOjisan (89, 「delete 89」) and
+    // Fuyutsuki Casual Dress (187, 「delete character 187」). Neither requested a
+    // replacement card; a saved pick must still land on a real companion of the
+    // same gender, never on the default female in the male case.
+    'a438-shinojisan': 'a93-edokko',
+    'a134-fuyutsuki-casual-dress': 'a111-showa-yukiko',
   };
   const next = map[id];
   return next && CHARACTERS.some((c) => c.id === next) ? next : DEFAULT_PREFS.character;
@@ -2883,9 +2892,10 @@ export function loadPrefs(): Prefs {
       if (isHiddenCast(character)) character = DEFAULT_PREFS.character;
       // A pick that was removed from the roster (a04/a05 licensing purge
       // 2026-11-08, a94-rita expressionless 2026-11-25, the owner's deletion of
-      // ETHAN 31 / DM Office Casual 37 on 2026-12-13) is not an unknown id:
-      // keep the saved companion usable by moving to the nearest still-shipping
-      // character rather than silently resetting to the default.
+      // ETHAN 31 / DM Office Casual 37 / ShinOjisan 89 / Fuyutsuki 187 on
+      // 2026-12-13) is not an unknown id: keep the saved companion usable by
+      // moving to the nearest still-shipping character rather than silently
+      // resetting to the default.
       // `characterById` also falls back, but doing it here means the migrated
       // value is what gets persisted and shown.
       if (character === DEFAULT_PREFS.character && RETIRED_CAST_IDS.includes(storedCharacter)) {

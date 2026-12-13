@@ -62,15 +62,15 @@ describe('characterVoiceGender', () => {
       'a419-manv2',
       'a432-chilldark',
       'a433-sokkurisan',
-      'a438-shinojisan',
       'a439-amanoeririn',
       'a77-sasha',
       'a93-edokko',
     ]);
-    // 121 female + 60 male after J-108 (2026-12-13) added 44 males and 44
-    // females on top of J-106's 77 + 16.
-    expect(CHARACTERS.filter((c) => c.gender === 'female').length).toBe(121);
-    expect(CHARACTERS.filter((c) => c.gender === 'male').length).toBe(60);
+    // 120 female + 59 male after J-108 (2026-12-13) added 44 males and 44
+    // females on top of J-106's 77 + 16, minus the two J-113 retirements
+    // (89 male, 187 female).
+    expect(CHARACTERS.filter((c) => c.gender === 'female').length).toBe(120);
+    expect(CHARACTERS.filter((c) => c.gender === 'male').length).toBe(59);
     for (const c of CHARACTERS) {
       expect(characterVoiceGender(c.id)).toBe(c.gender);
     }
