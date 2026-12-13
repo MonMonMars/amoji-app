@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ChatPanel from '../../components/ChatPanel';
 import { resolveChatAutoIdle } from '../../lib/chat-auto-idle';
-import { FAREWELL_WAVE_CLIP_ID } from '../../lib/idle-farewell';
 import { clearIdlePick, idlePickFor, saveIdlePick } from '../../lib/idle-pick';
 import { applyIdleNormalDefaultMove } from '../../lib/idle-normal-default';
 import { isDrawableIdlePin } from '../../lib/idle-chat-picker';
@@ -117,6 +116,31 @@ function ChatRoom() {
   useEffect(() => subscribeMiniGameChrome(setGameChromeHidden), []);
   useEffect(() => () => { restorePriorMasterMuteAfterChat(); }, []);
 
+  /**
+   * Leave for the character-selection board (`/change`): fade the room out, then
+   * route. J-130 — this deliberately does NOT hand the body a new idle stance.
+   *
+   * Owner, 2026-12-13, verbatim: 「something funny, when I press the top left
+   * button, enter the character selection page. the character will suddenly
+   * blended to her left side, a sudden big body blend」
+   *
+   * WHAT WAS WRONG (not layout, not camera): leaving used to run
+   * `setIdleClip(resolveChatAutoIdle({ sessionFarewell: true }))`, which returns
+   * `HelloWave`. That clip is farewell-ONLY, so the canvas's
+   * `resolveIdleClipForPlay()` remaps it to `IdleQuaterniusHuman` — a different
+   * author rig from the stance she was holding (rail 10 `IdleRpmFStanding001` by
+   * default). Two different families may not crossfade long, so the mixer used
+   * `IDLE_INCOMPAT_CROSSFADE_S` (0.32 s, `lib/idle-clip-family.ts`): a
+   * rig-sized whole-body swing started on the same frame as the route fade.
+   * That 0.32 s cut is the "sudden big body blend".
+   *
+   * WHY REMOVING IT IS THE FIX, NOT ANIMATING IT: the board renders 2D bigheads
+   * only — there is no second stage to hand her over to — and the room fades out
+   * over 0.32 s and routes at 340 ms, so a farewell stance could never finish.
+   * The correct transition is to hold the stance already on stage: no stance
+   * request, no crossfade, no lateral movement at all. A real goodbye line still
+   * waves through the one-shot performance path (`MOVE_CLIP.goodbye`).
+   */
   const openSelect = () => {
     if (leaving) return;
     const go = () => router.push('/change');
@@ -251,14 +275,6 @@ function ChatRoom() {
     setIdleClip(pinnedIdleRef.current ?? null);
   };
 
-  useEffect(() => {
-    if (!leaving) return;
-    setIdleClip(resolveChatAutoIdle({
-      assistantText: '',
-      sessionFarewell: true,
-      characterId: character.id,
-    }) ?? FAREWELL_WAVE_CLIP_ID);
-  }, [leaving, character.id]);
   const background = backgroundById(prefs.background);
   const storyScene = activeStoryScene();
   const inStory = !!storyScene;
