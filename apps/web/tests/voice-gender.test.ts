@@ -40,7 +40,6 @@ describe('characterVoiceGender', () => {
       'a358-coolboyken',
       'a361-m58',
       'a367-joushi',
-      'a369-kireinaabon',
       'a376-actor3casual',
       'a377-pinkoniisan',
       'a383-shunin',
@@ -64,11 +63,14 @@ describe('characterVoiceGender', () => {
       'a77-sasha',
       'a93-edokko',
     ]);
-    // 118 female + 57 male after J-108 (2026-12-13) added 44 males and 44
+    // 119 female + 56 male after J-108 (2026-12-13) added 44 males and 44
     // females on top of J-106's 77 + 16, minus the six J-119 retirements
-    // (89, 127, 132 male; 184, 187, 188 female).
-    expect(CHARACTERS.filter((c) => c.gender === 'female').length).toBe(118);
-    expect(CHARACTERS.filter((c) => c.gender === 'male').length).toBe(57);
+    // (89, 127, 132 male; 184, 187, 188 female), plus the owner's correction of
+    // character 111 (a369-kireinaabon) from male to female — 「character 111 is
+    // female」. Her TTS gender follows the roster, so the flip is what makes her
+    // speak with a female Cantonese voice.
+    expect(CHARACTERS.filter((c) => c.gender === 'female').length).toBe(119);
+    expect(CHARACTERS.filter((c) => c.gender === 'male').length).toBe(56);
     for (const c of CHARACTERS) {
       expect(characterVoiceGender(c.id)).toBe(c.gender);
     }

@@ -2318,6 +2318,9 @@
 //   is the one authority that keeps the provisional '…' row out of the log.
 //   NOT proven: no device run; the phone verdict is the owner's.
 
+// r2026-12-13.442 (J-122) — the J-119 correction that the squash merge dropped:
+// badge 111 (a369-kireinaabon) is female by the owner's word, with a female
+// voice hint, tagline and persona. Her badge, name, card and .vrm are untouched.
 export const APP_REVISION = 'r2026-12-13.443';
 
 /** app identity, rendered on the splash screen and status plate */

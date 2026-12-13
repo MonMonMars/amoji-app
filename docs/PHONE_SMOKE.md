@@ -1,8 +1,8 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.440` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`**, **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **shy-openings**, **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-13.442` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`**, **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **shy-openings**, **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
@@ -71,7 +71,7 @@ Owner 2026-12-13, an **ongoing delete-by-number pruning session** on the J-108 b
 
 **The retirement list is now six badges and is expected to keep growing.**
 
-**Characters 89 (ShinOjisan), 127 (Boy Piyachato), 132 (Rein41 Salopette), 184 (Azusa Ko Miko), 187 (Fuyutsuki Casual Dress) and 188 (Showa Yukiko) are gone from the select board.** Their numbers are retired forever — no other card took any of them, and nothing on the fan was renumbered. No replacement card was added (he did not ask for one). The cast is now **175 pickable (118 female + 57 male)**, down from 181. If you had any of them selected before this build, you land on a real surviving companion of the same gender — 89 → Edokko (26, male), 127 → Casual Male (128, male), 132 → Hoodie Boy (131, male), 184 → Shoujo A (185, female), 187 → Koede Sumire Chef (186, female), 188 → Salty Prototype (183, female) — not on "unknown character" and not on a blank room. All six targets are different cards.
+**Characters 89 (ShinOjisan), 127 (Boy Piyachato), 132 (Rein41 Salopette), 184 (Azusa Ko Miko), 187 (Fuyutsuki Casual Dress) and 188 (Showa Yukiko) are gone from the select board.** Their numbers are retired forever — no other card took any of them, and nothing on the fan was renumbered. No replacement card was added (he did not ask for one). The cast is now **175 pickable (119 female + 56 male)**, down from 181 — character 111 also moved from the male column to the female one in the same build (see the next section). If you had any of them selected before this build, you land on a real surviving companion of the same gender — 89 → Edokko (26, male), 127 → Casual Male (128, male), 132 → Hoodie Boy (131, male), 184 → Shoujo A (185, female), 187 → Koede Sumire Chef (186, female), 188 → Salty Prototype (183, female) — not on "unknown character" and not on a blank room. All six targets are different cards.
 
 - [ ] Open the select board. Are **badges 89, 127, 132, 184, 187 and 188** gone? (Everything else keeps its number — 88 is still AmanoEririn, 126 is still OriginalAvatar0006Uniform, 128 is still Casual Male, 131 is still Hoodie Boy, 133 is still Ryutoku, 183/185/186 are still Salty Prototype / Shoujo A / Koede Sumire Chef.)
 - [ ] If you had ShinOjisan selected before the update, does the room land on a real male (Edokko, 26) instead of "unknown character"?
@@ -81,6 +81,20 @@ Owner 2026-12-13, an **ongoing delete-by-number pruning session** on the J-108 b
 - [ ] If you had Fuyutsuki Casual Dress selected, does the room land on a real female (Koede Sumire Chef, 186)?
 - [ ] If you had Showa Yukiko selected, does the room land on a real female (Salty Prototype, 183)?
 - [ ] Report: `ROW: retire-cast-prune DEVICE: <model>` + one of `all-good` / `89-present` / `127-present` / `132-present` / `184-present` / `187-present` / `188-present` / `unknown-character` / `wrong-gender`
+
+## J-122 character 111 is female (`r2026-12-13.442`)
+
+Owner 2026-12-13, verbatim:
+
+> 「character 111 is female」
+
+**Badge 111 (Kireina Abon, library A369) is female now.** She was recorded male because her own library folder README says `Gender: male` — the owner's correction overrides the scraped README, the same way his word overrides it for badge 88 in the other direction. Her badge (111), her name, her card and her `.vrm` did not change; her **voice, tagline and persona did**, because a character flipped to female but still speaking with a male voice is not fixed. This is the correction J-119's squash merge (#816) dropped; it is separate from the six retirements and lands in this bundle.
+
+- [ ] Pick badge **111 (Kireina Abon)**. Does she **speak with a female Cantonese voice** (the cast-default woman's voice, not the male WanLung one), in chat and in her card greeting?
+- [ ] Does her **written line** under the card read like a woman's ("gentle company, always listening" / 溫柔陪住你) rather than the old male line?
+- [ ] Poke her **chest**. Does she take the **big soft bounce** (the female envelope, around two seconds) rather than the small torso tap?
+- [ ] Poke her anywhere and let her **poke reaction sound** play. Is it a **female** take, not a male grunt?
+- [ ] Report: `ROW: character-111-female DEVICE: <model>` + one of `all-good` / `male-voice` / `male-line` / `no-bounce` / `male-poke-voice`
 
 ## J-111 the finished reply keeps its caption lines (`r2026-12-13.433`)
 

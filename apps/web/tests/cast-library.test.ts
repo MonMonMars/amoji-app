@@ -91,8 +91,10 @@ describe('cast library: card files match the manifest', () => {
     const female = castLibraryCards('female');
     const male = castLibraryCards('male');
     expect(female.length + male.length).toBe(89);
-    expect(female.length).toBe(43);
-    expect(male.length).toBe(46);
+    // J-119 (2026-12-13): the owner corrected character 111 (A369 KireinaAbon)
+    // to female, so the gallery card moves with the roster: 44 / 45.
+    expect(female.length).toBe(44);
+    expect(male.length).toBe(45);
     expect(castLibraryCardById('A445')?.name).toBe('AmamiV05');
     expect(castLibraryCardById('nope')).toBeUndefined();
   });

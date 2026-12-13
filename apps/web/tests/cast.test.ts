@@ -122,7 +122,6 @@ describe('cast roster', () => {
       'a358-coolboyken',
       'a361-m58',
       'a367-joushi',
-      'a369-kireinaabon',
       'a376-actor3casual',
       'a377-pinkoniisan',
       'a383-shunin',
@@ -146,7 +145,9 @@ describe('cast roster', () => {
       'a77-sasha',
       'a93-edokko',
     ].sort());
-    expect(male).toHaveLength(57);
+    // J-119 (2026-12-13): the owner corrected character 111 (a369-kireinaabon)
+    // to female — 「character 111 is female」 — so the male count is 56, not 57.
+    expect(male).toHaveLength(56);
     for (const c of male) {
       expect(isMaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(true);
       expect(isFemaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(false);
@@ -154,7 +155,7 @@ describe('cast roster', () => {
       expect(c.voiceHint?.yue).toBe('zh-HK-WanLungNeural');
     }
     const female = CHARACTERS.filter((c) => c.gender === 'female');
-    expect(female).toHaveLength(118);
+    expect(female).toHaveLength(119);
     for (const c of female) {
       expect(isFemaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(true);
       expect(isMaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(false);
@@ -179,6 +180,16 @@ describe('cast roster', () => {
     // owner placed it in his male set (2026-12-13) and it is recorded as male on
     // his instruction. A female voice must never be assigned to it.
     expect(CHARACTERS.find((c) => c.id === 'a439-amanoeririn')?.gender).toBe('male');
+    // J-119 (2026-12-13): the reverse case, and the owner's correction. Kireina
+    // Abon (badge 111) reads `Gender: male` in her own library README; the owner
+    // said 「character 111 is female」, so the roster, her voice hint and her
+    // tagline/persona all follow HIM, not the scraped README. She must also
+    // resolve female in `MALE_CAST_IDS` (see tests/cast-adjust.test.ts) — that
+    // hand list drives the poke-rail voice family, so a label-only flip would
+    // leave her poking with a male clip.
+    const kireina = CHARACTERS.find((c) => c.id === 'a369-kireinaabon');
+    expect(kireina?.gender).toBe('female');
+    expect(isFemaleNeuralVoice(kireina!.voiceHint!.en!)).toBe(true);
   });
 
   it('every character has a stable number — unique, 1..188, with 4, 5, 27, 31, 37, 89, 127, 132, 184, 187 and 188 retired', () => {
