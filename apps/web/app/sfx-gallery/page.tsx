@@ -9,11 +9,12 @@ import { loadPrefs } from '../../lib/prefs';
 import {
   CMA_REACTION_GALLERY,
   CMA_REACTION_GALLERY_KEY,
+  auditionableCmaReactionClips,
   clearSkippedCmaReactionPicks,
   cmaReactionPath,
   cmaReactionVerdict,
-  countCmaReactionPicks,
   forgetCmaReactionPickCache,
+  isPokeRailDeletedCode,
   listCmaReactionPicks,
   missingCmaReactionCodes,
   resetCmaReactionPicks,
@@ -156,8 +157,14 @@ export default function SfxGalleryPage() {
 
   const refresh = () => setPicks(listCmaReactionPicks());
 
+  // J-135: the owner deleted seven takes from the right rail. Their catalogue
+  // rows stay on disk, but this audition surface must not offer them: he can
+  // still tap Play here, and "still not deleted" is judged by what he can hear.
+  const auditionable = useMemo(() => auditionableCmaReactionClips(), []);
+  const hiddenDeleted = CMA_REACTION_GALLERY.length - auditionable.length;
+
   const visible = useMemo(() => {
-    return CMA_REACTION_GALLERY.filter((c) => {
+    return auditionable.filter((c) => {
       const v = picks[c.code] ?? 'undecided';
       if (filter === 'want') return v === 'want';
       if (filter === 'skip') return v === 'skip';
@@ -166,12 +173,15 @@ export default function SfxGalleryPage() {
       if (filter === 'male') return c.gender === 'male';
       return true;
     });
-  }, [filter, picks]);
+  }, [auditionable, filter, picks]);
 
   const wanted = wantedCmaReactionCodes();
   const skipped = skippedCmaReactionCodes();
-  const counts = countCmaReactionPicks(picks);
-  const undecided = counts.undecided;
+  // Tab counts describe what is actually on screen, so a hidden deleted take
+  // cannot inflate "Wanted" or leave "Undecided" short by one.
+  const wantedVisible = wanted.filter((c) => !isPokeRailDeletedCode(c)).length;
+  const skippedVisible = skipped.filter((c) => !isPokeRailDeletedCode(c)).length;
+  const undecided = Math.max(0, auditionable.length - wantedVisible - skippedVisible);
 
   useEffect(() => {
     if (visible.length === 0) {
@@ -255,10 +265,10 @@ export default function SfxGalleryPage() {
   };
 
   const filters: { id: Filter; label: string }[] = [
-    { id: 'all', label: `All (${counts.all})` },
+    { id: 'all', label: `All (${auditionable.length})` },
     { id: 'undecided', label: `Undecided (${undecided})` },
-    { id: 'want', label: `Wanted (${wanted.length})` },
-    { id: 'skip', label: `Skipped (${skipped.length})` },
+    { id: 'want', label: `Wanted (${wantedVisible})` },
+    { id: 'skip', label: `Skipped (${skippedVisible})` },
     { id: 'female', label: 'Female' },
     { id: 'male', label: 'Male' },
   ];
@@ -284,7 +294,8 @@ export default function SfxGalleryPage() {
           </p>
           <h1 id="amoji-sfx-gallery-title" className="text-2xl font-semibold tracking-tight">Reaction SFX gallery</h1>
           <p className="max-w-2xl text-sm text-white/65">
-            CMA keepers + poke ({CMA_REACTION_GALLERY.length} clips present
+            CMA keepers + poke ({auditionable.length} clips audible
+            {hiddenDeleted ? `, ${hiddenDeleted} owner-deleted hidden` : ''}
             {missing.length ? `, ${missing.length} missing` : ', 0 missing'}). Play each clip, then
             Want or Skip. Picks stay in localStorage (<code className="text-white/80">{CMA_REACTION_GALLERY_KEY}</code>).
             Keyboard: arrows focus · <kbd className="rounded border border-white/20 px-1">W</kbd> Want ·{' '}
