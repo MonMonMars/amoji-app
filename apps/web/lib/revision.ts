@@ -2544,7 +2544,33 @@
 //   CI, so this row takes `.456`, one past main, rather than merge a duplicate.
 //   Every side is kept.
 
-export const APP_REVISION = 'r2026-12-13.456';
+// r2026-12-13.458 — J-127 + J-133: two audio reports, one branch.
+//   J-127: the owner ruled Cantonese female 2 (zh-HK-HiuGaaiNeural) out of
+//   DEFAULT use — 「cantonese female voice 2 is sound too old, better not use
+//   it. keep it in library. we only use cantonese female voice 1 for now.」
+//   She stays in the library (catalogue row, settings choice, picker id) and a
+//   NEW Settings tap on her is honoured, but she is never the chat speaker:
+//   `HELD_BACK_EDGE_VOICE_IDS` + `voiceChoiceIsHeldBack` keep her out of every
+//   default, and a STALE stored pin on her is dropped so chat, opening lines,
+//   pokes and the rail all fall back to HiuMaan together. Mandarin untouched.
+//   J-133: a song ask is never refused. 「唱第二首歌」 / 唱多首歌 / 再唱一首 /
+//   唱另一首 / 換首歌 / "sing a second song" / もう一曲 now route to the existing
+//   player in all four languages, consecutive asks rotate, and when her voice
+//   has only ONE recording in the ship-set she sings a different original ditty
+//   live over the house band instead of repeating it or borrowing a man's vocal.
+//   Prompt: COMPANION_MODALITY_RULES now states she sings and plays music, and
+//   `deniesOwnVoice` catches 「只能夠用文字…冇能力唱歌」.
+//   Tests: `tests/canto-female-one.test.ts`, `tests/sing-request.test.ts`.
+//   Version note: `.449` was live when this branch was cut and other workers held
+//   `.450`/`.451`, so it stamped `.452`. While this PR sat in CI `main` took J-126
+//   (`.450`), J-117 (`.451`), J-130 (`.453`), J-110 (`.454`), J-114/115/116
+//   (`.455`) and J-123/J-129 (`.456`), so the stamps were re-applied each time —
+//   never a duplicate. Rebased onto `7cef7e70` (`.456`). The owner then assigned
+//   fixed slots for four merges in one night (mic `.456`, eyes `.457`, this PR
+//   `.458`, face anchor `.459`), so this row takes `.458` rather than "one past
+//   main" — read `origin/main` once more immediately before squash-merging.
+
+export const APP_REVISION = 'r2026-12-13.458';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

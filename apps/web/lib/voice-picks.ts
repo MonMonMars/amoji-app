@@ -39,6 +39,7 @@ import {
   resolveVoiceChoiceId,
   shippingVoiceChoicesFor,
   voiceChoiceById,
+  voiceChoiceIsHeldBack,
   voiceChoicesFor,
   type VoiceChoice,
 } from './voice-capability';
@@ -52,6 +53,17 @@ const KEY = 'amoji.voiceChoices.v2';
 const FLAT_KEY = 'amoji.voiceChoices.v1';
 /** Predecessor key: Edge short names in gender slots. Cleared, never migrated. */
 const DEAD_KEY = 'amoji.voicePicks.v2';
+
+/**
+ * Ids the owner has EXPLICITLY selected since a voice was held back
+ * (2026-12-13, J-127). A pin alone is not consent: a pin written before this
+ * decision is stale, and a stale Cantonese pin on voice 2 must fall back to
+ * voice 1 instead of quietly reviving the voice the owner ruled out. Only
+ * {@link saveVoicePick} — the Settings picker tap — writes this list, so
+ * "selectable in Settings if he wants it later" stays true while an old saved
+ * pick does not become an accidental choice.
+ */
+const OPT_IN_KEY = 'amoji.voiceHeldBackOptIn.v1';
 
 /** Fallback `tl` for an Edge seed when a caller needs a gTTS handle. It is a
  *  handle only — a male choice is never spoken by the Google speaker. */
@@ -69,6 +81,33 @@ export type VoicePickMap = Partial<Record<VoiceLocale, GenderPicks>>;
 
 let memory: VoicePickMap = {};
 let loaded = false;
+/** Cache of {@link OPT_IN_KEY}; `null` until read. */
+let optIns: Set<string> | null = null;
+
+function heldBackOptIns(): Set<string> {
+  if (optIns) return optIns;
+  optIns = new Set<string>();
+  try {
+    if (typeof localStorage === 'undefined') return optIns;
+    const raw = localStorage.getItem(OPT_IN_KEY);
+    if (!raw) return optIns;
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      for (const id of parsed) if (typeof id === 'string') optIns.add(id);
+    }
+  } catch { /* private mode / corrupt payload: no opt-ins */ }
+  return optIns;
+}
+
+function recordHeldBackOptIn(id: string): void {
+  const set = heldBackOptIns();
+  if (set.has(id)) return;
+  set.add(id);
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(OPT_IN_KEY, JSON.stringify([...set]));
+  } catch { /* private mode: honoured for this session only */ }
+}
 
 interface PinTarget {
   id: string;
@@ -80,11 +119,18 @@ interface PinTarget {
  * Static identity of a pinned/known id, WITHOUT asking whether its transport is
  * up right now. A user's explicit male pick must survive an Edge breaker trip
  * (the id is still meaningful); availability is decided at play time.
+ *
+ * A HELD-BACK voice (owner 2026-12-13, J-127: Cantonese female 2 "sound too
+ * old … keep it in library") resolves as an id but is NOT a pinnable choice
+ * unless the owner selected her here after the decision. Refusing it drops a
+ * stale pin on load, so chat, opening lines, pokes and the rail all fall back
+ * to voice 1 together and nothing silently resurrects voice 2.
  */
 function pinTarget(id: string | null | undefined): PinTarget | undefined {
   if (!id) return undefined;
   const resolved = resolveVoiceChoiceId(id);
   if (!resolved) return undefined;
+  if (voiceChoiceIsHeldBack(resolved) && !heldBackOptIns().has(resolved)) return undefined;
   const hit = voiceChoiceById(resolved);
   if (hit) return { id: hit.id, locale: hit.locale, gender: hit.deliveryGender };
   for (const seed of RELAY_MALE_SEEDS) {
@@ -197,8 +243,11 @@ export function voicePickFor(locale: string, gender?: VoiceGender): string | nul
   if (!isVoiceLocale(locale)) return null;
   const row = hydrate()[locale];
   if (!row) return null;
-  if (gender) return row[gender] ?? null;
-  return row.female ?? row.male ?? null;
+  const id = gender ? row[gender] ?? null : row.female ?? row.male ?? null;
+  // Belt and braces with `sanitize`: a pin on a held-back voice is never
+  // returned, even if it reached memory some other way (owner 2026-12-13 —
+  // Cantonese female 2 kept in the library, not used by default).
+  return id && voiceChoiceIsHeldBack(id) && !heldBackOptIns().has(id) ? null : id;
 }
 
 /** The male Edge seed for this language, ignoring the relay gate. */
@@ -348,6 +397,12 @@ export function effectiveVoiceChoiceId(locale: string, characterId: string): str
  */
 export function saveVoicePick(locale: VoiceLocale, choiceId: string): VoicePickMap {
   const current = { ...hydrate() };
+  const resolved = resolveVoiceChoiceId(choiceId);
+  // A Settings tap is EXPLICIT consent. If it names a voice the owner held back
+  // from default use (2026-12-13, J-127: Cantonese female 2), record that and
+  // honour it — this is the "keep it in library, selectable later" half of the
+  // instruction. A pin found in storage without this record stays stale.
+  if (resolved && voiceChoiceIsHeldBack(resolved)) recordHeldBackOptIn(resolved);
   const target = pinTarget(choiceId);
   if (!target || target.locale !== locale) return current;
   current[locale] = { ...current[locale], [target.gender]: target.id };
@@ -361,11 +416,13 @@ export function saveVoicePick(locale: VoiceLocale, choiceId: string): VoicePickM
 export function resetVoicePicks(rehydrate = false): void {
   memory = {};
   loaded = !rehydrate;
+  optIns = null;
   if (rehydrate) return;
   try {
     if (typeof localStorage === 'undefined') return;
     localStorage.removeItem(KEY);
     localStorage.removeItem(FLAT_KEY);
     localStorage.removeItem(DEAD_KEY);
+    localStorage.removeItem(OPT_IN_KEY);
   } catch { /* ignore */ }
 }
