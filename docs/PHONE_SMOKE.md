@@ -2,7 +2,7 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** `r2026-12-13.450` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-138 at `r2026-12-13.452`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
@@ -1459,3 +1459,38 @@ touching it mid-glide catches it without a jump; a tap still selects and greets.
 
       `ROW: cast-scroll DEVICE: <model>` + one of:
       `glides-and-stops` / `still-stops-dead` / `jumps-on-grab` / `tap-broken`
+
+---
+
+## J-138 the held microphone survives a platform hiccup, and one press always recovers it (`r2026-12-13.452`)
+
+`iphone-mic-stable`. His report on iOS **27.2.1**, verbatim: 「the mic in iphone still not
+stable, sometimes can work, but most of the time not working, and it stoppes very soon even
+it works」, and when asked when it stops: 「no pattern」. Random + very soon is a **race**, not
+a timer. Three defects were found and fixed together; this row judges all three at once.
+
+- [ ] **Do not press anything after the first start. Say five sentences in a row**, waiting
+      for her to finish each reply, on the **same** screen, without touching the mic button
+      again. Every one of the five must be heard.
+
+      `ROW: iphone-mic-stable DEVICE: <model>` + `five-no-repress` / `stopped-at-N` / `never-started`
+
+- [ ] **When it stops, do NOT press the mic — reload the page instead.** Does the microphone
+      work again after the reload, without pressing anything else?
+
+      `ROW: iphone-mic-stable` + `reload-recovers` / `reload-does-not-recover`
+
+      This is the latch answer: if `reload-recovers` is what he sees, the seam that used to
+      hold the one iOS audio session after a transient track loss was the cause. If the mic
+      is already listening again **before** he reloads, the bounded auto-restart did its job.
+
+- [ ] **After it stops, press the mic once.** Does the room listen again on that same press
+      (no reload needed)? It must — a tap clears the suspension and the restart budget.
+
+      `ROW: iphone-mic-stable` + `tap-recovers` / `tap-does-not-recover` / `tap-turns-it-off-instead`
+
+- [ ] **Say whether the orb stayed lit while nothing was heard.** A lit orb over a deaf
+      capture is the failure this row removes; it should now turn **off** or **come back on
+      by itself**, never sit lit and silent.
+
+      `ROW: iphone-mic-stable` + `never-lit-and-deaf` / `lit-and-deaf` / `goes-off-then-on`

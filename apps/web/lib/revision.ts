@@ -2440,6 +2440,30 @@
 //   this PR was in CI, so this row re-stamped `.449` rather than duplicate it.
 //   NOT proven: no device run; the phone verdict is the owner's.
 
+// 2026-12-13 (J-138) — r2026-12-13.452. THE HELD MIC CAME BACK FROM THE DEAD.
+//   Owner (verbatim): 「the mic in iphone still not stable, sometimes can work,
+//   but most of the time not working, and it stoppes very soon even it works」,
+//   and when asked when it stops: 「no pattern」. On iOS 27.2.1. Random + very
+//   soon is a race, not a timer: `mic-always-on.ts` `start()` awaited
+//   `getUserMedia` with no session identity, so a `stop()` in that window
+//   (a tap-off, `endVoiceMode()` from a page-hide, a newer start) cleared what
+//   existed and then the late grant ARMED the capture anyway — with no owner
+//   left to stop it. Two more paths dropped the engine handle WITHOUT releasing
+//   the capture lease (`endVoiceMode`, and the `track-ended` branch), so after
+//   one transient iOS track loss every later capture was refused `busy` and
+//   only a reload recovered the microphone.
+//   Now: the engine owns a session id, a superseded grant is stopped and never
+//   armed, `onClosed` fires exactly once per session on every terminal path and
+//   is the ONE place the lease is given back, one starter cannot retire the one
+//   in flight, and `lib/mic-capture-recovery.ts` reopens a platform-ended track
+//   automatically (bounded) instead of latching the phone off for the load.
+//   A tap always clears the suspension and the budget. Tests:
+//   `tests/mic-always-on-race.test.ts`, `tests/mic-capture-recovery.test.ts`.
+//   Version note: `.450` was taken by J-126 and `.451` by J-117 while this
+//   PR was in CI, so this row re-stamped `.452`, one past the live main,
+//   rather than merge a duplicate number.
+//   NOT proven: no device run; the phone row is `iphone-mic-stable`.
+
 // r2026-12-13.450 — J-126: the mouth is gated on SOUND, not on reply text.
 //   Owner (verbatim): 「the mouth move should sync with the caption and voice
 //   talking. never mouth open if no voice talking. can mouth open for poke
@@ -2473,7 +2497,7 @@
 //   scroller (`touch-pan-y` untouched, no preventDefault).
 //   NOT proven: no device run. Phone check in `docs/OWNER_JOB_LEDGER.md` J-117.
 
-export const APP_REVISION = 'r2026-12-13.451';
+export const APP_REVISION = 'r2026-12-13.452';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
