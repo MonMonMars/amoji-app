@@ -2273,7 +2273,32 @@
 //   190/191 and the max live cast badge is 186 (127/132 are well below it).
 //   NOT proven: no device run; the phone verdict is the owner's.
 
-export const APP_REVISION = 'r2026-12-13.438';
+// r2026-12-13.439 — J-121: the male gate. Owner rule (verbatim, 2026-12-13):
+//   「no breast bounce for the male characters」— and it collides head-on with
+//   J-107, which chose the envelope from the BODY (`bustChain === true`) to fix
+//   badge 88 moving half as far as a02-shibu. A rig scan on 2026-12-13 found
+//   **42 of the 62 male-badged rows** in `want-roster.json` ship a bust chain
+//   (badge 88's 4-bone chain is one), so J-107's rule was necessary but NOT
+//   sufficient: 38 pickable male bodies were still bouncing.
+//   The rule is now a CONJUNCTION, stated once in `bustBounceAllowed()`:
+//     bust bounce  ⟺  hasBustBones() === true  AND  the roster is NOT male
+//   It is consulted INSIDE `ChestBounce.apply()`, not only at the call site, so
+//   the first frame — where `hasBustBones()` is still `null` — cannot leak a male
+//   bounce; the roster label is latched next to the skeleton and dropped by
+//   `reset()`, so it cannot survive onto the next character either. On a male
+//   stage the three bust-chain channels are written at REST (pitch, side shake,
+//   rigid lift) rather than skipped, because the VRM spring has already run this
+//   frame and would otherwise swing the chest from the poke's body recoil.
+//   NOT gated: the ribcage fallback for a rig with no bust bones, the body recoil
+//   / chest lift in CompanionCanvas, the hip lean, and the poke audio — a male
+//   poke is still a full poke, it simply has no breast bounce on the end of it.
+//   Measured: male badge 88 **0.00 cm / 0.000 µm residual**; female badge 2
+//   unchanged from .427 at **7.62 cm / 67.2 px / 7.96 %**; badge 166 **11.51 cm /
+//   101.5 px / 12.02 %** (1.51× badge 2); a no-bust rig identical either way;
+//   edges clean (166's max stretch 2.178 vs badge 2's 2.501).
+//   NOT proven: no device run; the phone verdict is the owner's.
+
+export const APP_REVISION = 'r2026-12-13.439';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

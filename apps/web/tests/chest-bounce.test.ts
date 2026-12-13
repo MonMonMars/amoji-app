@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
@@ -9,6 +10,7 @@ import {
   softChestBouncePitch,
   chestPokeBounce,
   chestBounceIsSoft,
+  bustBounceAllowed,
   isBustBoneName,
   isChestFallbackBoneName,
   clampSwing,
@@ -106,33 +108,55 @@ describe('chest spring naming', () => {
   });
 });
 
-describe('which envelope a chest poke takes (J-107)', () => {
+describe('which envelope a chest poke takes (J-107, corrected by J-120)', () => {
   // Regression at the seam that caused the "disappeared" report. The choice used
   // to be `zone === 'chest' && gender === 'female'` in CompanionCanvas, i.e. the
   // roster LABEL decided the physics. a439-amanoeririn (badge 88) is rostered
   // male on the owner's instruction (J-106) but her rig ships a real bust chain,
   // so she took the 0.5 normal envelope and moved exactly half as far.
   it('gives the soft envelope to a female chest poke (unchanged)', () => {
-    expect(chestBounceIsSoft('chest', { female: true, bustChain: null })).toBe(true);
-    expect(chestBounceIsSoft('chest', { female: true, bustChain: false })).toBe(true);
-    expect(chestBounceIsSoft('chest', { female: true, bustChain: true })).toBe(true);
+    for (const bustChain of [true, false, null] as const) {
+      expect(chestBounceIsSoft('chest', { female: true, male: false, bustChain })).toBe(true);
+    }
   });
 
-  it('gives the soft envelope to a body that HAS a bust chain, whatever its badge says', () => {
-    // The bug: male badge + bust chain used to mean the normal (half) envelope.
-    expect(chestBounceIsSoft('chest', { female: false, bustChain: true })).toBe(true);
+  it('gives the soft envelope to a NON-MALE body that has a bust chain', () => {
+    expect(chestBounceIsSoft('chest', { female: false, male: false, bustChain: true })).toBe(true);
   });
 
-  it('keeps the normal envelope for a body with no bust chain', () => {
-    expect(chestBounceIsSoft('chest', { female: false, bustChain: false })).toBe(false);
+  // J-120 — the owner's hard rule: 「no breast bounce for the male characters」.
+  // J-107's `bustChain === true` was NECESSARY BUT NOT SUFFICIENT: 42 rostered
+  // male bodies ship the chain (badge 88 is only the one he happened to poke),
+  // so neither signal may decide alone. The rule is the conjunction.
+  it('NEVER gives a male a bust bounce, whatever his rig ships', () => {
+    for (const bustChain of [true, false, null] as const) {
+      expect(chestBounceIsSoft('chest', { female: false, male: true, bustChain })).toBe(false);
+    }
+    // The writer's own gate is the same conjunction, stated once:
+    expect(bustBounceAllowed({ male: true, bustChain: true })).toBe(false);
+    // …and the two halves are each load-bearing, so a future "simplification"
+    // to either signal alone fails here.
+    expect(bustBounceAllowed({ male: false, bustChain: true })).toBe(true);
+    expect(bustBounceAllowed({ male: false, bustChain: null })).toBe(false);
+    expect(bustBounceAllowed({ male: false, bustChain: false })).toBe(false);
+  });
+
+  it('keeps the normal envelope for a body with no bust chain (unaffected either way)', () => {
+    // The ribcage fallback is a chest recoil, not a breast bounce: J-120 does
+    // not touch it, so a no-bust rig behaves exactly as it did under J-107 —
+    // for both labels.
+    expect(chestBounceIsSoft('chest', { female: false, male: false, bustChain: false })).toBe(false);
+    expect(chestBounceIsSoft('chest', { female: false, male: false, bustChain: null })).toBe(false);
+    expect(chestBounceIsSoft('chest', { female: false, male: true, bustChain: false })).toBe(false);
     // Before the skeleton is collected only the label is known — fall back to
     // the old behaviour rather than guessing a bust chain into existence.
-    expect(chestBounceIsSoft('chest', { female: false, bustChain: null })).toBe(false);
+    expect(chestBounceIsSoft('chest', { female: false, male: false, bustChain: null })).toBe(false);
   });
 
   it('never lifts the envelope for a non-chest zone', () => {
     for (const zone of ['torso', 'head', 'side', 'back', 'belly', 'butt', 'armL', 'legR', 'hand']) {
-      expect(chestBounceIsSoft(zone, { female: true, bustChain: true })).toBe(false);
+      expect(chestBounceIsSoft(zone, { female: true, male: false, bustChain: true })).toBe(false);
+      expect(chestBounceIsSoft(zone, { female: false, male: true, bustChain: true })).toBe(false);
     }
   });
 
@@ -730,6 +754,211 @@ describe('ChestBounce writer', () => {
 // stands in. The want/ files are gitignored, so the spec is skipped when the
 // local tree has not downloaded them.
 const BUST_FIXTURE = fileURLToPath(new URL('../public/models/want/a02-shibu.vrm', import.meta.url));
+
+// ─── J-120: the male gate, against the REAL roster and REAL rigs ──────────────
+//
+// The owner's hard rule is 「no breast bounce for the male characters」. The
+// guard therefore may not be tested with a hand-passed `{ male: true }` stub
+// alone: the whole point is that the gender comes from the roster and the bust
+// chain comes from the rig's skeleton. These specs read both.
+const WANT_DIR = fileURLToPath(new URL('../public/models/want', import.meta.url));
+const MALE_BUST_FIXTURE = path.join(WANT_DIR, 'a439-amanoeririn.vrm');
+const NO_BUST_FIXTURE = path.join(WANT_DIR, 'a03-fumiriya.vrm');
+
+const ROSTER = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../lib/want-roster.json', import.meta.url)), 'utf8'),
+) as {
+  characters: { id: string; gender: 'female' | 'male'; retired?: boolean; castNo?: number }[];
+};
+
+/** The roster's own gender for an id — the field the room reads, not a copy. */
+function rosterGender(id: string): 'female' | 'male' {
+  const row = ROSTER.characters.find((c) => c.id === id);
+  if (!row) throw new Error(`no roster row for ${id}`);
+  return row.gender;
+}
+
+/** Load a real VRM the way the room does. */
+async function loadAvatar(file: string) {
+  const buf = readFileSync(file);
+  (globalThis as { self?: unknown }).self ??= globalThis;
+  const loader = new GLTFLoader();
+  loader.register((parser) => new VRMLoaderPlugin(parser));
+  const error = console.error;
+  const warn = console.warn;
+  console.error = () => {};
+  console.warn = () => {};
+  let gltf: Awaited<ReturnType<GLTFLoader['parseAsync']>>;
+  try {
+    gltf = await loader.parseAsync(
+      buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+      '',
+    );
+  } finally {
+    console.error = error;
+    console.warn = warn;
+  }
+  const vrm = gltf.userData.vrm;
+  return { vrm, avatar: createV1Avatar(vrm) };
+}
+
+/** Every bust/breast node on a loaded rig, by the shipped naming rule. */
+function bustNodes(root: THREE.Object3D): THREE.Object3D[] {
+  const out: THREE.Object3D[] = [];
+  root.traverse((o) => {
+    if (isBustBoneName(o.name)) out.push(o);
+  });
+  return out;
+}
+
+describe('J-120 — the male gate', () => {
+  it('refuses the bust-chain envelope for every live male row in the real roster', () => {
+    const liveMale = ROSTER.characters.filter((c) => !c.retired && c.gender === 'male');
+    // Non-vacuity: if the roster ever loses its male rows this stops testing
+    // anything, so pin a floor rather than a passing zero.
+    expect(liveMale.length).toBeGreaterThan(30);
+    for (const row of liveMale) {
+      // "Even if his rig ships a bust chain" — the only other input there is.
+      expect(bustBounceAllowed({ male: row.gender === 'male', bustChain: true })).toBe(false);
+      expect(
+        chestBounceIsSoft('chest', { female: false, male: true, bustChain: true }),
+      ).toBe(false);
+    }
+    // Badge 88 is the body that exposed the J-107 bug and the one he placed in
+    // his male set; it must be on the refused side, not the soft side.
+    expect(rosterGender('a439-amanoeririn')).toBe('male');
+    expect(ROSTER.characters.find((c) => c.id === 'a439-amanoeririn')?.castNo).toBe(88);
+  });
+
+  // The real-rig spec below is the honest one, but the `want/` VRMs are
+  // gitignored, so on CI (and this worktree) it skips. This synthetic twin runs
+  // everywhere and is the one that would fail if the gate were removed: a male
+  // stage with a real bust chain must stay byte-identical to rest, while the
+  // same writer on a female stage still moves.
+  it('a male stage with a bust bone writes ZERO, and the same rig as female still moves', () => {
+    const root = new THREE.Group();
+    const { bone, joint } = fakeJointBone('J_Sec_L_Bust1', new THREE.Quaternion());
+    root.add(bone);
+    const bounce = new ChestBounce();
+    bounce.apply(root, 0, [joint], { male: true }); // collect + latch label
+    expect(bounce.hasBustBones()).toBe(true);
+    const restPos = bone.position.clone();
+    const t = argmax(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
+
+    // Every frame of the soft window, driven through the real writer.
+    for (let s = 0; s <= SOFT_CHEST_BOUNCE_SEC; s += 1 / 60) {
+      bounce.apply(root, chestPokeBounce('chest', s, true), [joint], { male: true });
+      expect(bone.quaternion.angleTo(new THREE.Quaternion())).toBe(0);
+      expect(bone.position.distanceTo(restPos)).toBe(0);
+    }
+
+    // Same writer, same bone, roster label female: the envelope is alive, so the
+    // zero above is the GATE and not a dead channel.
+    bounce.reset();
+    bounce.apply(root, 0, [joint], { male: false });
+    bounce.apply(root, chestPokeBounce('chest', t, true), [joint], { male: false });
+    expect(bone.quaternion.angleTo(new THREE.Quaternion())).toBeGreaterThan(0.05);
+  });
+
+  it.skipIf(!existsSync(MALE_BUST_FIXTURE))(
+    'a MALE rig that ships bust bones produces ZERO bust displacement (badge 88)',
+    async () => {
+      const { vrm, avatar } = await loadAvatar(MALE_BUST_FIXTURE);
+      avatar.update(0);
+      const stage = { male: rosterGender('a439-amanoeririn') === 'male' };
+      expect(stage.male).toBe(true);
+      avatar.applyChestBounce(0, stage); // collect the skeleton
+      // The rig really does have the chain — otherwise this test would prove
+      // nothing at all (the failure mode J-107 was written for).
+      expect(avatar.hasBustChain()).toBe(true);
+
+      const busts = bustNodes(vrm.scene);
+      expect(busts.length).toBeGreaterThanOrEqual(2);
+      const restPos = busts.map((b) => b.getWorldPosition(new THREE.Vector3()));
+      const restQ = busts.map((b) => b.quaternion.clone());
+
+      // The whole soft window, at 60 fps, driven through the real writer.
+      for (let t = 0; t <= SOFT_CHEST_BOUNCE_SEC; t += 1 / 60) {
+        avatar.applyChestBounce(chestPokeBounce('chest', t, true), stage);
+        busts.forEach((b, i) => {
+          // All three channels: rotation (pitch + yaw) and the rigid lift.
+          expect(b.quaternion.angleTo(restQ[i])).toBe(0);
+          expect(b.getWorldPosition(new THREE.Vector3()).distanceTo(restPos[i])).toBe(0);
+        });
+      }
+      avatar.applyChestBounce(0, stage);
+      busts.forEach((b, i) => {
+        expect(b.quaternion.angleTo(restQ[i])).toBe(0);
+        expect(b.getWorldPosition(new THREE.Vector3()).distanceTo(restPos[i])).toBe(0);
+      });
+    },
+    60_000,
+  );
+
+  it.skipIf(!existsSync(BUST_FIXTURE))(
+    'a FEMALE rig with the same bust chain still bounces',
+    async () => {
+      const { vrm, avatar } = await loadAvatar(BUST_FIXTURE);
+      avatar.update(0);
+      const stage = { male: rosterGender('a02-shibu') === 'male' };
+      expect(stage.male).toBe(false);
+      avatar.applyChestBounce(0, stage);
+      expect(avatar.hasBustChain()).toBe(true);
+
+      const busts = bustNodes(vrm.scene);
+      const restPos = busts.map((b) => b.getWorldPosition(new THREE.Vector3()));
+      const t = argmax(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
+      avatar.applyChestBounce(chestPokeBounce('chest', t, true), stage);
+      const moved = Math.max(
+        ...busts.map((b, i) =>
+          b.getWorldPosition(new THREE.Vector3()).distanceTo(restPos[i]),
+        ),
+      );
+      // J-107's measured surface travel is 7.62 cm on this rig; the pin only has
+      // to prove the gate did not take it away.
+      expect(moved).toBeGreaterThan(0.02);
+      avatar.applyChestBounce(0, stage);
+      busts.forEach((b, i) => {
+        expect(b.getWorldPosition(new THREE.Vector3()).distanceTo(restPos[i])).toBeLessThan(0.0005);
+      });
+    },
+    60_000,
+  );
+
+  it.skipIf(!existsSync(NO_BUST_FIXTURE))(
+    'a rig with NO bust bones is unaffected either way — the chest recoil survives',
+    async () => {
+      const { vrm, avatar } = await loadAvatar(NO_BUST_FIXTURE);
+      avatar.update(0);
+      // a03-fumiriya is rostered male: this is the "male, no bust chain" case,
+      // which must keep the ribcage fallback rather than losing all motion.
+      expect(rosterGender('a03-fumiriya')).toBe('male');
+      avatar.applyChestBounce(0, { male: true });
+      expect(avatar.hasBustChain()).toBe(false);
+
+      const chest = vrm.scene.getObjectByName('J_Bip_C_Chest');
+      const upper = vrm.scene.getObjectByName('J_Bip_C_UpperChest');
+      expect(chest ?? upper).toBeTruthy();
+      const targets = [chest, upper].filter(Boolean) as THREE.Object3D[];
+      const rest = targets.map((b) => b.quaternion.clone());
+      const t = argmax(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
+
+      const written = (male: boolean) => {
+        avatar.applyChestBounce(chestPokeBounce('chest', t, true), { male });
+        return targets.map((b) => b.quaternion.clone());
+      };
+      const asMale = written(true);
+      const asFemale = written(false);
+      // Identical either way: with no bust chain there is no bust envelope to
+      // gate, so J-120 changes nothing on this body (float noise only).
+      asMale.forEach((q, i) => expect(q.angleTo(asFemale[i])).toBeLessThan(1e-6));
+      // …and the chest lift is still there (not silently disabled with it).
+      expect(Math.max(...asMale.map((q, i) => q.angleTo(rest[i])))).toBeGreaterThan(0.1);
+      avatar.applyChestBounce(0, { male: true });
+    },
+    60_000,
+  );
+});
 
 describe('bust spring on a real rig', () => {
   it.skipIf(!existsSync(BUST_FIXTURE))('springs the bust and leaves both feet on the ground', async () => {
