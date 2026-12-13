@@ -72,11 +72,24 @@ describe('want roster model sources', () => {
     for (const c of live.filter((x) => x.castNo !== undefined && x.castNo <= 87)) {
       expect(c.gender, c.id).toBe('female');
     }
-    for (const c of live.filter((x) => x.castNo !== undefined && x.castNo >= 88)) {
+    // J-106 (2026-12-13): badges 88–98 are the 11 MALES the owner added.
+    for (const c of live.filter((x) => x.castNo !== undefined && x.castNo >= 88 && x.castNo <= 98)) {
       expect(c.gender, c.id).toBe('male');
-      expect(c.castNo, c.id).toBeGreaterThanOrEqual(88);
-      expect(c.castNo, c.id).toBeLessThanOrEqual(98);
     }
+    // J-108 (2026-12-13): the owner's batch is males first (101–144) then
+    // females (145–188). 99/100 belong to the hand-maintained 2D faces and are
+    // deliberately absent from the roster, so the batch starts after them.
+    for (const c of live.filter((x) => x.castNo !== undefined && x.castNo >= 101 && x.castNo <= 144)) {
+      expect(c.gender, c.id).toBe('male');
+    }
+    for (const c of live.filter((x) => x.castNo !== undefined && x.castNo >= 145 && x.castNo <= 188)) {
+      expect(c.gender, c.id).toBe('female');
+    }
+    const badges = live.filter((c) => c.castNo !== undefined).map((c) => c.castNo!);
+    expect(new Set(badges).size).toBe(badges.length);
+    expect(Math.max(...badges)).toBe(188);
+    expect(badges).not.toContain(99);
+    expect(badges).not.toContain(100);
 
     // The fetcher's guard is the shared predicate, not a re-typed regex.
     const src = fs.readFileSync(FETCHER, 'utf8');

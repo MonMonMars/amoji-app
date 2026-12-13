@@ -2129,23 +2129,63 @@
 //   `bone-joint-limits.ts` (chest / upperChest x), because the bigger envelope
 //   would otherwise tip that rig's chest ~21° and read as the torso lurching.
 
+// r2026-12-13.429 — J-109: the shy self-introduction is 30 owner-selectable openings.
+//   Owner (verbatim): 「sound very weird … can keep I am shy … after but is a
+//   opposite … delete 你嚟咗就好，唔使趕 … please make 30 demo opening for me」
+//   — three rules: keep the shyness; `不過` only with a real contrast (never the
+//   hobby noun); no trailing filler. `SHY_OPENING_OPTIONS` in
+//   `lib/personality-voice.ts` holds all 30 (en/yue/zh/ja); option 1 ships as a
+//   flagged default only until he picks. No device run yet — his pick is open.
+
+// r2026-12-13.430 — J-108: the owner's cast batch, both genders (88 cards).
+//   Reserved as `.428` when J-107 held `.427`; J-109 landed `.429` while this
+//   was in review, so the batch ships one stamp later. Nothing in `.428` ever
+//   reached main — it is not a rollback, just a renumber.
+//   Owner (verbatim): 「Please add all the following characters to the app , both
+//   male and female here:」 + 122 pasted companion-PNG paths from the character
+//   library. 117 of them were unique folders; 28 were already shipping, 89 were
+//   new. One of the 89 — `Mef2` (A221, 46.4 MB) — is over the 25 MiB Workers
+//   static-asset cap, and the owner has chosen to **skip it permanently**: no
+//   upload, no roster row, no badge — nothing points at a missing URL. That is
+//   88 shipped here, not 89.
+//   IN: the remaining **88** — 44 male (badges **101–144**) then 44 female
+//   (badges **145–188**), each group newest library id first, mirroring J-106.
+//   Cast after: **181 pickable** (was 93) — 121 female + 60 male. VRM + companion
+//   PNG for each were copied to the cast CDN and probed (HEAD 200 +
+//   Content-Length + Accept-Ranges, Range → 206); `vrm-manifest.json` records the
+//   exact deployed byte sizes. Two uploads require credit inside their own VRM
+//   meta (`credit=necessary`): a142-salty-prototype (ステラー) and
+//   a111-showa-yukiko (file author blank; Hub creator 鉄腕アマノ) — both are on
+//   `/credits`.
+//   Because the generated cast passed 100, the two app-only 2D faces had to move
+//   again: ROBOT_FACE_BADGE 99 → **190**, SOFT_FACE_BADGE 100 → **191**, and
+//   `tests/face-badges-above-cast.test.ts` now fails the moment any generated
+//   badge reaches or passes them (the collision that bit 47/48 and 88/89 cannot
+//   happen silently a third time). 189 is left free for the next batch.
+//   Voices: the new entries are spread across the shipped neural pools instead of
+//   one voice per gender — 20 English male / 21 English female, and both
+//   Cantonese women (22/22) with WanLung for every male. That took the female
+//   count past the old pitch×pace ladder (2 Cantonese voices × 10 × 5 = 100
+//   signatures for 121 women), so `lib/edge-cast.ts` extends the ladders to
+//   12 × 8 for females and 8 × 9 male Cantonese paces — no companion wraps onto
+//   another's voice because the cast grew. All still gender-correct.
+//   Taglines/personas in en/yue/zh/ja are stored per entry in want-roster.json
+//   (seeded from 10 tagline archetypes × 12 personas, each carrying the
+//   character's own name, so no two read the same); the generator uses the
+//   stored copy, so regenerating does not rewrite them.
+//   NOT proven: no device run. The select fan now holds 181 cards, so scroll
+//   length is a real UX question for the owner; and the new portraits are the
+//   library's companion PNGs, not the illustrated 47–87 card set.
+
 // r2026-12-13.431 — J-111: the finished reply keeps the caption's line shape.
 //   Owner (verbatim): 「about the caption display. now it show the chat history
 //   like caption, one by one sentence, but after the voice out, the caption will
 //   combine into a huge paragraph, please simply show it as the same as the
 //   caption , no need change, no combine afterward. show it as it was.」
-//   DISPLAY ONLY — the voice pipeline, the stored text and what is spoken are
-//   untouched. Two paths produced the merge: (1) the seal discarded its clause
-//   accumulator on every caption clear, so a streamed first sentence (sealed
-//   while the row was still the `…` placeholder) was thrown away and the
-//   remainder could never cover the reply; no `captionLines` were attached and
-//   `ChatMessage` fell back to the whole body as one paragraph; (2) a reply with
-//   no seal at all — reloaded history, a cut-short read — had no line renderer.
-//   Fixed as one model: `takeCaptionSeal` keeps clauses until a committed reply
-//   can take them (and ChatPanel retries the seal after the reply commits), and
-//   `captionLinesForReply` splits stored text with the SAME clause authority the
-//   caption roll used, so every finished bubble renders line by line — live,
-//   sealed, or reloaded — with a real gap where the author wrote a blank line.
+//   Display only: the sealed/history bubble renders the same per-sentence lines
+//   the caption roll used (one `<p>` each, paragraph gaps kept as gaps) instead
+//   of falling back to one `whitespace-pre-wrap` paragraph. Stored text, voice
+//   and the roll itself are unchanged. No device run yet.
 
 export const APP_REVISION = 'r2026-12-13.431';
 

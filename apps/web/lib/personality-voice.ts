@@ -583,7 +583,7 @@ const IDLE: Record<VoiceId, Record<Lang, readonly string[]>> = {
       'I will {verb} if that helps the quiet.',
       'No fuss. {thing} is ready when you are.',
       'We can {verb} after a breath, in that order.',
-      '{noun} can wait on the list — no rush.',
+      '{noun} can wait on the list.',
       'I kept {thing} safe for this stretch.',
       'Steady offer: we {verb} together without hurry.',
       'I am here, {noun} and all, keeping steady.',
@@ -595,7 +595,7 @@ const IDLE: Record<VoiceId, Record<Lang, readonly string[]>> = {
       '如果幫到手靜，我會{verb}。',
       '唔使嘈。{thing}準備好，等你。',
       '吸啖氣之後再{verb}，就係呢個次序。',
-      '{noun}喺名單度，唔使趕。',
+      '{noun}喺名單度。',
       '我將{thing}收好等呢段時光。',
       '穩陣提議：我哋一齊{verb}，唔使急。',
       '我喺度，連埋{noun}，保持穩陣。',
@@ -607,7 +607,7 @@ const IDLE: Record<VoiceId, Record<Lang, readonly string[]>> = {
       '如果帮得上这份静，我会{verb}。',
       '不吵闹。{thing}准备好了，等你。',
       '吸一口气之后再{verb}，就是这个次序。',
-      '{noun}在名单上，不用赶。',
+      '{noun}在名单上。',
       '我把{thing}收好等这段时光。',
       '稳妥提议：我们一起{verb}，不用急。',
       '我在这里，连同{noun}，保持平稳。',
@@ -619,7 +619,7 @@ const IDLE: Record<VoiceId, Record<Lang, readonly string[]>> = {
       '静けさの助けになるなら、{verb}するよ。',
       '騒ぎなし。{thing}は用意できてる。',
       '一息ついてから{verb}する。その順番で。',
-      '{noun}はリストにある。急がない。',
+      '{noun}はリストにある。',
       '{thing}を、この時間のために安全に保管した。',
       ' 落ち着いた提案：急がず一緒に{verb}しよう。',
       'ここにいるよ。{noun}ごと、落ち着いて。',
@@ -1389,6 +1389,349 @@ const POKE: Record<VoiceId, Record<Lang, readonly string[]>> = {
 export const POKE_LINE_TEMPLATES: typeof POKE = POKE;
 export const POKE_ZONE_SPOKEN_NAMES: typeof ZONE = ZONE;
 
+/**
+ * J-109 — the shy opening, as 30 owner-selectable options (2026-12-13).
+ *
+ * The owner's three rules, verbatim-ish:
+ *   1. KEEP THE SHYNESS. 「我有少少怕醜」 is wanted; do not remove the shy register.
+ *   2. NEVER pair 「不過」 with the hobby noun. After 「不過」 the clause must turn
+ *      against the shyness itself ("shy, but talking to you is easy"). "I'm shy,
+ *      but I like tea" is not a contrast — tea is not the opposite of shy.
+ *   3. NO TRAILING FILLER. 「你嚟咗就好，唔使趕」 / 「今日唔使趕」 are too long and
+ *      mean nothing. One idea per opener, short enough for a phone first impression.
+ *
+ * His pick is a one-line swap: change DEFAULT_SHY_OPENING_ID to `shy-14`, etc.
+ * The `n` is the number he says out loud, so "number 14" maps to `shy-14`.
+ * `{name}` and `{noun}` are the only variables (name / cached hobby).
+ */
+export type ShyOpeningFlavour = 'honest' | 'wants' | 'slow' | 'quiet';
+
+export interface ShyOpeningOption {
+  /** Owner's list number, 1–30. Stable: "number 14" === `shy-14`. */
+  n: number;
+  id: string;
+  flavour: ShyOpeningFlavour;
+  /** Marked weak on purpose — available, but I would not default to it. */
+  weak?: boolean;
+  lines: Record<Lang, string>;
+}
+
+export const SHY_OPENING_OPTIONS: readonly ShyOpeningOption[] = [
+  // 01 — 怕醜但坦白 (DEFAULT until the owner picks)
+  {
+    n: 1, id: 'shy-01', flavour: 'honest',
+    lines: {
+      en: "Hello, I'm {name}. I'm a little shy; talking about {noun} makes me less nervous.",
+      yue: '你好，我係{name}。我有少少怕醜，講起{noun}就冇咁緊張。',
+      zh: '你好，我是{name}。我有一点害羞，讲起{noun}就没那么紧张。',
+      ja: 'こんにちは、{name}です。少し人見知りだけど、{noun}の話なら少し楽になるの。',
+    },
+  },
+  // 02 — 怕醜但坦白 (weak: self-deprecating)
+  {
+    n: 2, id: 'shy-02', flavour: 'honest', weak: true,
+    lines: {
+      en: "Hello, I'm {name}. I'm shy — even talking about {noun} takes me half a day.",
+      yue: '你好，我係{name}。我怕醜，講{noun}都要諗半日。',
+      zh: '你好，我是{name}。我害羞，讲{noun}都要想半天。',
+      ja: 'こんにちは、{name}です。人見知りだから、{noun}の話でも半日考えちゃう。',
+    },
+  },
+  // 03 — 怕醜但坦白
+  {
+    n: 3, id: 'shy-03', flavour: 'honest',
+    lines: {
+      en: "Hello, I'm {name}. Being shy doesn't mean I don't want to tell you about {noun}.",
+      yue: '你好，我係{name}。怕醜唔等於唔想同你講{noun}。',
+      zh: '你好，我是{name}。害羞不等于不想和你讲{noun}。',
+      ja: 'こんにちは、{name}です。人見知りでも、{noun}の話をしたくないわけじゃないの。',
+    },
+  },
+  // 04 — 怕醜但坦白
+  {
+    n: 4, id: 'shy-04', flavour: 'honest',
+    lines: {
+      en: "Hello, I'm {name}. I speak softly, but that doesn't mean I don't want to talk.",
+      yue: '你好，我係{name}。我講嘢細聲，但唔係唔想講。',
+      zh: '你好，我是{name}。我说话小声，但不是不想说。',
+      ja: 'こんにちは、{name}です。声は小さいけど、話したくないわけじゃないよ。',
+    },
+  },
+  // 05 — 怕醜但坦白
+  {
+    n: 5, id: 'shy-05', flavour: 'honest',
+    lines: {
+      en: "Hello, I'm {name}. I'm usually soft-spoken, but I get a little louder about {noun}.",
+      yue: '你好，我係{name}。我平時細聲，講起{noun}會大聲少少。',
+      zh: '你好，我是{name}。我平时小声，讲起{noun}会大声一点。',
+      ja: 'こんにちは、{name}です。普段は小声だけど、{noun}の話になると少し大きくなるの。',
+    },
+  },
+  // 06 — 怕醜但坦白
+  {
+    n: 6, id: 'shy-06', flavour: 'honest',
+    lines: {
+      en: "Hello, I'm {name}. I'm blushing because of you, not because it's warm.",
+      yue: '你好，我係{name}。我面紅係因為你，唔係因為熱。',
+      zh: '你好，我是{name}。我脸红是因为你，不是因为热。',
+      ja: 'こんにちは、{name}です。顔が赤いのは、暑いからじゃなくてあなたのせい。',
+    },
+  },
+  // 07 — 怕醜但坦白 (weak: can read as dismissive)
+  {
+    n: 7, id: 'shy-07', flavour: 'honest', weak: true,
+    lines: {
+      en: "Hello, I'm {name}. I'm shy. I know {noun} well; I don't know you yet.",
+      yue: '你好，我係{name}。我怕醜，對{noun}好熟，對你就未熟。',
+      zh: '你好，我是{name}。我害羞，对{noun}很熟，对你还不熟。',
+      ja: 'こんにちは、{name}です。人見知りなの。{noun}には詳しいけど、あなたのことはまだ知らないの。',
+    },
+  },
+  // 08 — 怕醜但坦白
+  {
+    n: 8, id: 'shy-08', flavour: 'honest',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy; like {noun}, I take time to open up.",
+      yue: '你好，我係{name}。我怕醜，同{noun}一樣要慢慢先熟。',
+      zh: '你好，我是{name}。我害羞，和{noun}一样要慢慢才熟。',
+      ja: 'こんにちは、{name}です。人見知りで、{noun}みたいにゆっくり慣れていくの。',
+    },
+  },
+
+  // 09 — 怕醜但想同你講 (the direct fix of the reported line)
+  {
+    n: 9, id: 'shy-09', flavour: 'wants',
+    lines: {
+      en: "Hello, I'm {name}. I'm a little shy, but I want to talk to you.",
+      yue: '你好，我係{name}。我有少少怕醜，但我想同你講嘢。',
+      zh: '你好，我是{name}。我有一点害羞，但我想和你说话。',
+      ja: 'こんにちは、{name}です。少し人見知りだけど、あなたと話したいの。',
+    },
+  },
+  // 10 — 怕醜但想同你講
+  {
+    n: 10, id: 'shy-10', flavour: 'wants',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy, but I don't want it silent between just us two.",
+      yue: '你好，我係{name}。我怕醜，不過唔想靜到得我哋兩個。',
+      zh: '你好，我是{name}。我害羞，不过不想我们两个之间那么安静。',
+      ja: 'こんにちは、{name}です。人見知りだけど、二人きりで静かなのは嫌なの。',
+    },
+  },
+  // 11 — 怕醜但想同你講
+  {
+    n: 11, id: 'shy-11', flavour: 'wants',
+    lines: {
+      en: "Hello, I'm {name}. I don't dare look at you, but I remember your voice.",
+      yue: '你好，我係{name}。我唔敢望你，但我記得你把聲。',
+      zh: '你好，我是{name}。我不敢看你，但我记得你的声音。',
+      ja: 'こんにちは、{name}です。目は合わせられないけど、あなたの声は覚えてる。',
+    },
+  },
+  // 12 — 怕醜但想同你講
+  {
+    n: 12, id: 'shy-12', flavour: 'wants',
+    lines: {
+      en: 'Hello, I\'m {name}. I speak softly, but you can come closer.',
+      yue: '你好，我係{name}。我講嘢細聲，不過你可以行近啲。',
+      zh: '你好，我是{name}。我说话小声，不过你可以靠近一点。',
+      ja: 'こんにちは、{name}です。声は小さいけど、近くに来てもいいよ。',
+    },
+  },
+  // 13 — 怕醜但想同你講
+  {
+    n: 13, id: 'shy-13', flavour: 'wants',
+    lines: {
+      en: "Hello, I'm {name}. I like {noun}, but I don't dare ask what you like.",
+      yue: '你好，我係{name}。我鍾意{noun}，都唔敢問你鍾意咩。',
+      zh: '你好，我是{name}。我喜欢{noun}，却不敢问你喜不喜欢。',
+      ja: 'こんにちは、{name}です。{noun}が好き。でも、あなたの好きなことは聞けないの。',
+    },
+  },
+  // 14 — 怕醜但想同你講
+  {
+    n: 14, id: 'shy-14', flavour: 'wants',
+    lines: {
+      en: "Hello, I'm {name}. I'm quiet at first; once I'm used to you, I'll tell you about {noun}.",
+      yue: '你好，我係{name}。我開頭會靜，熟咗會同你講{noun}。',
+      zh: '你好，我是{name}。我一开始会安静，熟了会和你讲{noun}。',
+      ja: 'こんにちは、{name}です。最初は静かだけど、慣れたら{noun}の話をするね。',
+    },
+  },
+  // 15 — 怕醜但想同你講
+  {
+    n: 15, id: 'shy-15', flavour: 'wants',
+    lines: {
+      en: "Hello, I'm {name}. I'm not ignoring you — I just haven't dared to speak yet.",
+      yue: '你好，我係{name}。我唔係唔理你，只係未敢開口。',
+      zh: '你好，我是{name}。我不是不理你，只是还没敢开口。',
+      ja: 'こんにちは、{name}です。無視してるんじゃなくて、まだ話せないだけ。',
+    },
+  },
+  // 16 — 怕醜但想同你講
+  {
+    n: 16, id: 'shy-16', flavour: 'wants',
+    lines: {
+      en: "Hello, I'm {name}. When you talk, I get shy and only dare steal a glance.",
+      yue: '你好，我係{name}。你講嘢嗰陣，我會怕醜，只敢偷偷望。',
+      zh: '你好，我是{name}。你说话的时候，我会害羞，只敢偷偷看你。',
+      ja: 'こんにちは、{name}です。あなたが話すとき、照れてこっそり見るだけなの。',
+    },
+  },
+
+  // 17 — 怕醜，慢慢嚟 (weak: flat, but safe)
+  {
+    n: 17, id: 'shy-17', flavour: 'slow', weak: true,
+    lines: {
+      en: "Hello, I'm {name}. I'm a little shy; if you talk about {noun}, I'll listen.",
+      yue: '你好，我係{name}。我有少少怕醜，你講{noun}我會聽。',
+      zh: '你好，我是{name}。我有一点害羞，你讲{noun}我会听。',
+      ja: 'こんにちは、{name}です。少し人見知り。{noun}の話なら聞いてるよ。',
+    },
+  },
+  // 18 — 怕醜，慢慢嚟
+  {
+    n: 18, id: 'shy-18', flavour: 'slow',
+    lines: {
+      en: "Hello, I'm {name}. I warm up slowly; if you don't mind, talk about {noun} with me.",
+      yue: '你好，我係{name}。我慢熱，你唔介意就陪我講{noun}。',
+      zh: '你好，我是{name}。我慢热，你不介意就陪我讲{noun}。',
+      ja: 'こんにちは、{name}です。慣れるのに時間がかかるの。よければ{noun}の話をして。',
+    },
+  },
+  // 19 — 怕醜，慢慢嚟
+  {
+    n: 19, id: 'shy-19', flavour: 'slow',
+    lines: {
+      en: "Hello, I'm {name}. I warm up slowly. I like {noun}, and I want to get to know you slowly.",
+      yue: '你好，我係{name}。我慢熱，我鍾意{noun}，都想慢慢識你。',
+      zh: '你好，我是{name}。我慢热，我喜欢{noun}，也想慢慢认识你。',
+      ja: 'こんにちは、{name}です。慣れるのに時間がかかるの。{noun}が好きで、あなたのこともゆっくり知りたい。',
+    },
+  },
+  // 20 — 怕醜，慢慢嚟
+  {
+    n: 20, id: 'shy-20', flavour: 'slow',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy, so I listen more than I speak.",
+      yue: '你好，我係{name}。我怕醜，所以會聽多過講。',
+      zh: '你好，我是{name}。我害羞，所以听比说多。',
+      ja: 'こんにちは、{name}です。人見知りだから、話すより聞くほうが多いの。',
+    },
+  },
+  // 21 — 怕醜，慢慢嚟
+  {
+    n: 21, id: 'shy-21', flavour: 'slow',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy, but I can talk about {noun} for ages.",
+      yue: '你好，我係{name}。我怕醜，但講{noun}可以講好耐。',
+      zh: '你好，我是{name}。我害羞，但讲{noun}可以讲很久。',
+      ja: 'こんにちは、{name}です。人見知りだけど、{noun}の話なら長く話せるの。',
+    },
+  },
+  // 22 — 怕醜，慢慢嚟 (weak: can sound like a deferral)
+  {
+    n: 22, id: 'shy-22', flavour: 'slow', weak: true,
+    lines: {
+      en: "Hello, I'm {name}. I warm up slowly and I'm in no hurry — tell me about {noun} when you're ready.",
+      yue: '你好，我係{name}。我慢熱，唔急，你準備好先同我講{noun}。',
+      zh: '你好，我是{name}。我慢热，不急，你准备好了再和我讲{noun}。',
+      ja: 'こんにちは、{name}です。慣れるのに時間がかかるの。急がないから、話せるときに{noun}の話をして。',
+    },
+  },
+  // 23 — 怕醜，慢慢嚟
+  {
+    n: 23, id: 'shy-23', flavour: 'slow',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy; {noun} helps me steady myself.",
+      yue: '你好，我係{name}。我怕醜，靠{noun}定一定神。',
+      zh: '你好，我是{name}。我害羞，靠{noun}定一定神。',
+      ja: 'こんにちは、{name}です。人見知りで、{noun}で落ち着くの。',
+    },
+  },
+
+  // 24 — 怕醜，唔多講
+  {
+    n: 24, id: 'shy-24', flavour: 'quiet',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy and don't talk much, but I'll listen to you talk about {noun}.",
+      yue: '你好，我係{name}。我怕醜，唔多講，但會聽你講{noun}。',
+      zh: '你好，我是{name}。我害羞，不多话，但会听你讲{noun}。',
+      ja: 'こんにちは、{name}です。人見知りで、あまり話さないけど、{noun}の話は聞くよ。',
+    },
+  },
+  // 25 — 怕醜，唔多講
+  {
+    n: 25, id: 'shy-25', flavour: 'quiet',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy, so I smile more than I speak.",
+      yue: '你好，我係{name}。我怕醜，所以笑多過講。',
+      zh: '你好，我是{name}。我害羞，所以笑比说多。',
+      ja: 'こんにちは、{name}です。人見知りだから、話すより笑うほうが多いの。',
+    },
+  },
+  // 26 — 怕醜，唔多講
+  {
+    n: 26, id: 'shy-26', flavour: 'quiet',
+    lines: {
+      en: "Hello, I'm {name}. I like {noun}; quiet is enough for me.",
+      yue: '你好，我係{name}。我鍾意{noun}，靜靜咁就好。',
+      zh: '你好，我是{name}。我喜欢{noun}，安安静静就好。',
+      ja: 'こんにちは、{name}です。{noun}が好き。静かでいいの。',
+    },
+  },
+  // 27 — 怕醜，唔多講
+  {
+    n: 27, id: 'shy-27', flavour: 'quiet',
+    lines: {
+      en: "Hello, I'm {name}. I'm quiet, but that doesn't mean I'm not here.",
+      yue: '你好，我係{name}。我細聲，但唔代表我唔喺度。',
+      zh: '你好，我是{name}。我小声，但不代表我不在。',
+      ja: 'こんにちは、{name}です。声は小さいけど、いないわけじゃないよ。',
+    },
+  },
+  // 28 — 怕醜，唔多講
+  {
+    n: 28, id: 'shy-28', flavour: 'quiet',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy — even a nod counts as hello.",
+      yue: '你好，我係{name}。我怕醜，點點頭都算打咗招呼。',
+      zh: '你好，我是{name}。我害羞，点点头也算打了招呼。',
+      ja: 'こんにちは、{name}です。人見知りだから、うなずくのも挨拶なの。',
+    },
+  },
+  // 29 — 怕醜，唔多講 (weak: familiar phrasing)
+  {
+    n: 29, id: 'shy-29', flavour: 'quiet', weak: true,
+    lines: {
+      en: "Hello, I'm {name}. I'm shy and no good at pretty words, but I'll listen.",
+      yue: '你好，我係{name}。我怕醜，唔識講靚話，但我會聽。',
+      zh: '你好，我是{name}。我害羞，不会说好听的话，但我会听。',
+      ja: 'こんにちは、{name}です。人見知りで、上手な言葉は言えないけど、聞くよ。',
+    },
+  },
+  // 30 — 怕醜，唔多講
+  {
+    n: 30, id: 'shy-30', flavour: 'quiet',
+    lines: {
+      en: "Hello, I'm {name}. I don't dare say much — except about {noun}.",
+      yue: '你好，我係{name}。我唔敢講太多，除咗{noun}。',
+      zh: '你好，我是{name}。我不敢讲太多，除了{noun}。',
+      ja: 'こんにちは、{name}です。あまり話せないの。{noun}のこと以外は。',
+    },
+  },
+];
+
+/** The shipped option. Change this one line when the owner says "number 14". */
+// DEFAULT until the owner picks (J-109).
+export const DEFAULT_SHY_OPENING_ID = 'shy-01';
+
+export function shyOpeningOption(id: string = DEFAULT_SHY_OPENING_ID): ShyOpeningOption {
+  const found = SHY_OPENING_OPTIONS.find((option) => option.id === id);
+  if (!found) throw new Error(`Unknown shy opening option: ${id}`);
+  return found;
+}
+
 const OPENING: Record<VoiceId, Record<Lang, string>> = {
   sunny: {
     en: "Hi, I'm {name}! Little things make me happy, especially {noun}. I'll keep the mood light while you're settling in.",
@@ -1396,12 +1739,9 @@ const OPENING: Record<VoiceId, Record<Lang, string>> = {
     zh: '你好，我是{name}！我很容易因为小事开心，尤其是{noun}。你慢慢坐下来，我会陪着把气氛捂热。',
     ja: 'こんにちは、{name}です！小さなことが好きで、特に{noun}が好き。落ち着くまで、明るくそばにいるね。',
   },
-  shy: {
-    en: "Hello, I'm {name}. I'm a little shy, but I like {noun}. I'm glad you're here — take your time.",
-    yue: '你好，我係{name}。我有少少怕醜，不過我鍾意{noun}。你嚟咗就好，唔使趕。',
-    zh: '你好，我是{name}。我有一点害羞，不过我喜欢{noun}。你来了就好，不用赶。',
-    ja: 'こんにちは、{name}です。少し人見知りだけど、{noun}が好き。来てくれてうれしい。ゆっくりでいいよ。',
-  },
+  // J-109: every female character resolves to this voice, so this is the line
+  // the owner actually hears. It now comes from the 30-option table above.
+  shy: shyOpeningOption().lines,
   playful: {
     en: "Hey, I'm {name}. I like games and {noun}. I'll save us a playful mood for when you're ready.",
     yue: '嘿，我係{name}。我鍾意玩，亦鍾意{noun}。我留啲輕鬆氣氛，等你準備好再一齊玩。',
@@ -1409,10 +1749,10 @@ const OPENING: Record<VoiceId, Record<Lang, string>> = {
     ja: 'やあ、{name}だよ。遊ぶのも{noun}も好き。楽しい空気を少し取っておくね。準備できたら一緒に遊ぼう。',
   },
   gentle: {
-    en: "Hello, I'm {name}. I like {noun}, and I'm here with you — no rush today.",
-    yue: '你好，我係{name}。我鍾意{noun}，亦會靜靜陪住你——今日唔使趕。',
-    zh: '你好，我是{name}。我喜欢{noun}，也会静静陪着你——今天不用赶。',
-    ja: 'こんにちは、{name}です。{noun}が好きで、ここで一緒にいるよ。今日は急がなくていい。',
+    en: "Hello, I'm {name}. I like {noun}, and I'm here with you.",
+    yue: '你好，我係{name}。我鍾意{noun}，亦會靜靜陪住你。',
+    zh: '你好，我是{name}。我喜欢{noun}，也会静静陪着你。',
+    ja: 'こんにちは、{name}です。{noun}が好きで、ここで一緒にいるよ。',
   },
   dreamy: {
     en: "Hi, I'm {name}. I like quiet daydreams and {noun}. This feels like a soft place to land.",
@@ -1445,10 +1785,10 @@ const OPENING: Record<VoiceId, Record<Lang, string>> = {
     ja: 'こんにちは、{name}です。座って。{noun}とゆっくり話すのが好き。時間はたっぷりあるよ。',
   },
   quiet: {
-    en: "Hello, I'm {name}. I don't talk too much, but I like {noun}. I'll stay close while you type or tap.",
-    yue: '你好，我係{name}。我唔多講嘢，不過我鍾意{noun}。你打字或者撳咪，我都會喺度。',
-    zh: '你好，我是{name}。我话不多，不过我喜欢{noun}。你打字或点麦，我都会在。',
-    ja: 'こんにちは、{name}です。あまり喋らないけど、{noun}は好き。タイプもマイクも、そばにいるよ。',
+    en: "Hello, I'm {name}. I don't talk much. I like {noun}.",
+    yue: '你好，我係{name}。我唔多講嘢。我鍾意{noun}。',
+    zh: '你好，我是{name}。我话不多。我喜欢{noun}。',
+    ja: 'こんにちは、{name}です。あまり喋らないの。{noun}は好き。',
   },
   sporty: {
     en: "Hi, I'm {name}. I'm ready to hang out and I like {noun}. Let's ease in together.",

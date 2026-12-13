@@ -118,9 +118,9 @@ describe('per-character personality profiles', () => {
       const raw = globalThis.localStorage.getItem('amoji.personality.v2');
       expect(raw).toContain(c.id);
     }
-    // 12 motifs × 4 cadences = 48 slots per gender. The 77-female roster
-    // deliberately reuses a slot after the pool is exhausted (personality.ts
-    // says so); every slot must still be used, not skipped.
+    // 12 motifs × 4 cadences = 48 slots per gender. A roster larger than 48 of
+    // one gender deliberately reuses a slot after the pool is exhausted
+    // (personality.ts says so); every slot must still be used, not skipped.
     for (const gender of ['female', 'male'] as const) {
       const count = CHARACTERS.filter((c) => c.gender === gender).length;
       expect(seenByGender.get(gender)!.size, gender).toBe(Math.min(count, capacity));
@@ -151,10 +151,22 @@ describe('per-character personality profiles', () => {
       const slotCapacity = (['female', 'male'] as const).reduce((sum, gender) => (
         sum + Math.min(CHARACTERS.filter((c) => c.gender === gender).length, MOTIFS.length * FRAME_COUNT)
       ), 0);
-      expect(new Set(idle).size, `idle ${lang}`).toBe(slotCapacity);
-      expect(new Set(poke).size, `poke ${lang}`).toBe(slotCapacity);
+      // J-108 (2026-12-13): the cast outgrew the 48-slot pool on BOTH genders
+      // for the first time (121 female / 60 male), so a repeated slot can now
+      // carry a different personality's bank and the distinct-line count rises
+      // ABOVE the slot count. The guarantee that still matters is the one this
+      // test was written for — every slot is used, so no character silently
+      // falls back to the cheerful default bank — so the pin is a floor, not an
+      // exact number that would break on the next legitimate roster growth.
+      const atLeastSlots = (size: number, tag: string) =>
+        expect(size, `${tag} ${lang}`).toBeGreaterThanOrEqual(slotCapacity);
+      atLeastSlots(new Set(idle).size, 'idle');
+      atLeastSlots(new Set(poke).size, 'poke');
       expect(new Set(openers).size, `opener ${lang}`).toBe(CHARACTERS.length);
-      expect(new Set(prompts).size, `prompt ${lang}`).toBe(slotCapacity);
+      atLeastSlots(new Set(prompts).size, 'prompt');
+      // …and a character is never the only one speaking its line by accident:
+      // the pool is shared, so the count can never exceed one per character.
+      expect(new Set(idle).size, `idle ${lang} vs roster`).toBeLessThanOrEqual(CHARACTERS.length);
       for (const line of [...idle, ...poke, ...openers]) {
         expect(line).not.toMatch(/\{/);
         expect(line).not.toMatch(UNSAFE);

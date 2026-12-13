@@ -127,6 +127,25 @@ export const REQUIRED_CREDITS: readonly CreditEntry[] = [
     license: 'VRoid Hub commercial licence (credit required)',
     licenseUrl: 'https://vroid.pixiv.help/hc/en-us/articles/360013153714',
   },
+  {
+    // Added 2026-12-13 (J-108). Embedded meta: licenseName "Other" with
+    // credit=necessary in otherPermissionUrl; author ステラー.
+    id: 'a142-salty-prototype',
+    work: 'Salty Prototype',
+    by: 'ステラー',
+    license: 'VRoid Hub commercial licence (credit required)',
+    licenseUrl: 'https://vroid.pixiv.help/hc/en-us/articles/360013153714',
+  },
+  {
+    // Added 2026-12-13 (J-108). The file's author field is blank and its meta
+    // carries credit=necessary; 鉄腕アマノ is the Hub creator named by the
+    // folder's README, and crediting the wrong name is the same as no credit.
+    id: 'a111-showa-yukiko',
+    work: 'Showa Yukiko',
+    by: '鉄腕アマノ',
+    license: 'VRoid Hub commercial licence (credit required)',
+    licenseUrl: 'https://vroid.pixiv.help/hc/en-us/articles/360013153714',
+  },
 ];
 
 /**

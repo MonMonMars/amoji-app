@@ -25,6 +25,11 @@ const ATTRIBUTION_IDS = [
   'a107-dm-office-casual',
   'a109-riona',
   'a112-mahochan-jk',
+  // Added 2026-12-13 (J-108): both uploads carry credit=necessary inside the
+  // VRM's own meta. a111's file author is blank, so the Hub creator named by its
+  // README is used.
+  'a111-showa-yukiko',
+  'a142-salty-prototype',
 ] as const;
 
 describe('credits table', () => {
