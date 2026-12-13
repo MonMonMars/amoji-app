@@ -436,6 +436,11 @@ interface Msg extends ChatTurn {
 
 export interface ChatPanelProps {
   characterName?: string;
+  /**
+   * J-110: the name a speech path says out loud. Japanese uses the exact kana
+   * reading, English the romaji; the visible `characterName` stays kanji.
+   */
+  characterSpeechName?: string;
   characterId?: string;
   lang?: Lang;
   accent?: string;
@@ -498,6 +503,7 @@ const MODEL_READY_WAIT_MS = 8_000;
 
 export default function ChatPanel({
   characterName = 'Jun',
+  characterSpeechName,
   characterId = 'jun',
   lang = 'yue',
   accent = '#f9a8d4',
@@ -1829,7 +1835,7 @@ export default function ChatPanel({
     const userName = ensureUserNameFromProfile(loadProfile().name);
     const visit = recordVisit();
     const namedHello = buildEnterNameGreeting(lang, userName ?? visit.userName);
-    const startupVars = { name: characterName };
+    const startupVars = { name: characterSpeechName ?? characterName };
     const shortDaily =
       !fresh && !inStory && visit.isNewDay
         ? buildDailyGreeting(lang, visit, { skipThread: true, privacyOnly: true })
@@ -1840,7 +1846,9 @@ export default function ChatPanel({
       profile.motif,
       profile.frame,
       lang,
-      characterName ?? 'friend',
+      // J-110: spoken opener — kana in Japanese, romaji in English; the visible
+      // kanji name is what the UI prints.
+      characterSpeechName ?? characterName ?? 'friend',
     );
     // Story open must never fall through to chat hello / persona intro.
     const storyOpen = inStory ? storyOpeningLine(lang) : null;

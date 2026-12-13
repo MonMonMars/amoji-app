@@ -29,6 +29,8 @@ import {
   characterById, backgroundById,
   t, type Prefs, type StrKey,
 } from '../lib/prefs';
+// J-110: never print the archived asset-pack name.
+import { displayNameFor, taglineFor } from '../lib/cast-japanese-names';
 import { LangChips } from './selectors';
 import { useFocusTrap } from '../lib/use-focus-trap';
 import VoicePicker from './VoicePicker';
@@ -591,14 +593,14 @@ export default function SettingsSheet({
               className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full"
               style={{ boxShadow: `0 0 0 2px ${accent}, 0 4px 14px -4px ${accent}` }}
             >
-              <ModelThumb url={me.model} accent={me.accent} name={me.name} image={me.image} />
+              <ModelThumb url={me.model} accent={me.accent} name={displayNameFor(me)} image={me.image} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-base font-semibold text-white">
-                {me.name}
+                {displayNameFor(me)}
                 <span className="text-xs text-white/45">{me.gender === 'female' ? '♀' : '♂'}</span>
               </span>
-              <span className="block truncate text-xs text-white/50">{me.tagline[lang] ?? me.tagline.en}</span>
+              <span className="block truncate text-xs text-white/50">{taglineFor(me, lang)}</span>
               <span className="mt-0.5 block text-[11px]" style={{ color: `${accent}cc` }}>
                 🎨 {t(lang, 'settingsScene')}: {t(lang, scene.nameKey as never)}
               </span>

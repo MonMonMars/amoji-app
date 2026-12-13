@@ -25,6 +25,12 @@ import {
   type CastLibraryFilter,
 } from '../../lib/cast-library';
 import { t, usePrefs, type Lang } from '../../lib/prefs';
+import { displayNameFor } from '../../lib/cast-japanese-names';
+
+/** J-110: the gallery shows the display name, never the archived library name. */
+function cardName(card: CastLibraryCard): string {
+  return displayNameFor({ id: card.id, libraryId: card.id });
+}
 
 const FILTERS: readonly { id: CastLibraryFilter; key: 'castLibraryFilterAll' | 'castLibraryFilterFemale' | 'castLibraryFilterMale' }[] = [
   { id: 'all', key: 'castLibraryFilterAll' },
@@ -137,7 +143,7 @@ export default function CastLibraryPage() {
                 <button
                   type="button"
                   onClick={() => open(card)}
-                  aria-label={`${card.name} — ${card.id} ${genderMark(card)}${credit ? ` · ${credit}` : ''}`}
+                  aria-label={`${cardName(card)} — ${card.id} ${genderMark(card)}${credit ? ` · ${credit}` : ''}`}
                   className="group block w-full overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 text-left transition-colors hover:border-white/30"
                 >
                   <span className="relative block aspect-[3/4] w-full overflow-hidden bg-neutral-900">
@@ -157,7 +163,7 @@ export default function CastLibraryPage() {
                     </span>
                   </span>
                   <span className="block px-2 py-1.5">
-                    <span className="block truncate text-xs font-semibold text-white">{card.name}</span>
+                    <span className="block truncate text-xs font-semibold text-white">{cardName(card)}</span>
                     <span className="block text-[10px] leading-none text-white/55">
                       {genderMark(card)}
                     </span>
@@ -215,7 +221,7 @@ export default function CastLibraryPage() {
               />
               <div className="min-w-0 flex-1">
                 <h2 id="amoji-cast-card-name" className="break-words text-lg font-bold leading-tight">
-                  {selected.name}
+                  {cardName(selected)}
                 </h2>
                 <p className="mt-0.5 text-xs text-white/60">
                   {selected.id} · {genderMark(selected)}

@@ -6,7 +6,10 @@ const src = readFileSync(join(__dirname, '../components/CompanionCanvas.tsx'), '
 
 describe('CompanionCanvas character-aware aria-label a11y', () => {
   it('names the stage from the seeded character', () => {
-    expect(src).toContain("aria-label={characterById(seedKey ?? '').name}");
+    // J-110: the stage name is the display accessor, never the archived roster
+    // name; the roster name must not leak into the label.
+    expect(src).toContain("aria-label={displayNameFor(characterById(seedKey ?? ''))}");
+    expect(src).not.toContain("characterById(seedKey ?? '').name");
     expect(src).not.toContain('aria-label="companion"');
     // The import grew other names over time; assert the symbol is imported from
     // lib/prefs without pinning the whole clause to one name.

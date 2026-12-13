@@ -14,8 +14,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import CastLibraryPage from '../app/cast/page';
 import { CAST_LIBRARY_CREDIT_REQUIRED_CARDS } from '../lib/cast-library';
 import { DEFAULT_PREFS, STRINGS } from '../lib/prefs';
+import { displayNameFor } from '../lib/cast-japanese-names';
 
 const html = renderToStaticMarkup(<CastLibraryPage />);
+const shownName = (id: string) => displayNameFor({ id, libraryId: id });
 // The page boots on DEFAULT_PREFS, which is Cantonese — so this also proves the
 // credit is translated rather than hardcoded English.
 const LANG = DEFAULT_PREFS.lang;
@@ -45,9 +47,11 @@ describe('cast gallery renders the four required credits as real text', () => {
     expect(CAST_LIBRARY_CREDIT_REQUIRED_CARDS).toHaveLength(4);
   });
 
-  it('the three new non-attribution cards render their name and no credit', () => {
+  it('the three new non-attribution cards render their display name and no credit', () => {
     for (const { id, name } of UNCEDITED) {
-      expect(html, `${name} tile`).toContain(name);
+      expect(html, `${id} tile`).toContain(shownName(id));
+      // J-110: the archived library name is backend-only now.
+      expect(html, `${id} leaked the archived name`).not.toContain(name);
       expect(html, `${id} must not be credited`).not.toContain(`data-testid="cast-credit-${id}"`);
     }
   });
@@ -61,7 +65,8 @@ describe('cast gallery renders the four required credits as real text', () => {
 
   it('the credit joins the tile accessible name, so a screen reader hears it', () => {
     for (const { id, name, credit } of CREDITED) {
-      expect(html, `${name} aria-label`).toContain(`aria-label="${name} — ${id} ♀ · ${creditLabel(credit)}"`);
+      expect(html, `${name} aria-label`).toContain(`aria-label="${shownName(id)} — ${id} ♀ · ${creditLabel(credit)}"`);
+      expect(html, `${id} leaked the archived name`).not.toContain(name);
     }
   });
 

@@ -38,6 +38,9 @@ import {
   type Prefs,
 } from '../lib/prefs';
 import { selectionBadge, selectionCast, selectPortraitPosition } from '../lib/cast-adjust';
+// J-110: display names only. `character.name` / `c.name` is the archived
+// asset-pack name and must never be printed (see lib/cast-japanese-names.ts).
+import { displayNameFor, taglineFor } from '../lib/cast-japanese-names';
 import { clearStorySession } from '../lib/story-session';
 import { absorbSelectReturnFromSearch, resolveSelectReturnPath } from '../lib/select-return';
 
@@ -351,11 +354,11 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
             <section className="pointer-events-auto w-full min-w-0">
               <div className="w-full shrink-0 px-1 text-center">
                 <p className="truncate text-lg font-bold drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)] sm:text-xl">
-                  {character.name}
+                  {displayNameFor(character)}
                   <span className="ml-1.5 text-sm font-normal text-white/75">{character.gender === 'female' ? '♀' : '♂'}</span>
                 </p>
                 <p className="truncate text-xs text-white/80 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)] sm:text-sm">
-                  {character.tagline[lang] ?? character.tagline.en}
+                  {taglineFor(character, lang)}
                 </p>
                 {mode === 'change' && (
                   <p className="mt-0.5 text-[10px] uppercase tracking-widest text-white/60">
@@ -400,7 +403,7 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
                       activeVoiceChoice(lang, chosen.gender).id,
                     );
                   }}
-                  label={(c) => c.name}
+                  label={(c) => displayNameFor(c)}
                 >
                   {(c, active) => {
                     const num = selectionBadge(c.id);
@@ -413,9 +416,9 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
                         >
                           {num}
                         </span>
-                        <ModelThumb accent={c.accent} name={c.name} image={c.image} bighead={bigheadPath(c.id)} crop="face" portraitPosition={selectPortraitPosition(c.id)} faceStyle={c.faceStyle} />
+                        <ModelThumb accent={c.accent} name={displayNameFor(c)} image={c.image} bighead={bigheadPath(c.id)} crop="face" portraitPosition={selectPortraitPosition(c.id)} faceStyle={c.faceStyle} />
                         <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-3 pb-3 pt-12 text-center">
-                          <span className="block whitespace-normal break-words text-base font-semibold leading-tight sm:text-lg">{c.name}</span>
+                          <span className="block whitespace-normal break-words text-base font-semibold leading-tight sm:text-lg">{displayNameFor(c)}</span>
                           <span className="text-xs leading-none text-white/75 sm:text-sm">{c.gender === 'female' ? '♀' : '♂'}</span>
                         </span>
                         {active && (

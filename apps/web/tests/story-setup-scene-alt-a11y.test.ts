@@ -8,7 +8,7 @@ describe('StorySetupPanel scene-background alt a11y', () => {
   it('names the large cast portrait as the hero', () => {
     expect(src).toContain('data-testid="story-hero"');
     expect(src).toContain('src={assetUrl(character.image)}');
-    expect(src).toContain('alt={character.name}');
+    expect(src).toContain('alt={displayNameFor(character)}');
     expect(src).toContain('aspect-[3/4]');
   });
 

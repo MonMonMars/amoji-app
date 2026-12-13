@@ -12,6 +12,7 @@ import { setLoadProgress } from '../lib/load-progress';
 import { type MoveKind } from '../lib/moves';
 import { PROPS, propsForMove, propPresence, propEnterFromTop, propMagicDust, type PropDef, type PropPart } from '../lib/props';
 import { characterById, loadPrefs } from '../lib/prefs';
+import { displayNameFor } from '../lib/cast-japanese-names';
 import { characterRender, vrmCandidatesForCharacter } from '../lib/robot-character';
 import { modelUrl } from '../lib/asset';
 import { pokeStyleFor, poseIdsFor, lookFor } from '../lib/persona';
@@ -3373,7 +3374,7 @@ export default function CompanionCanvas({
         className={`absolute inset-0 touch-none ${
           stargazing ? 'z-[5] pointer-events-none' : ''
         }`}
-        aria-label={characterById(seedKey ?? '').name}
+        aria-label={displayNameFor(characterById(seedKey ?? ''))}
       />
       {stageLost && (
         <div

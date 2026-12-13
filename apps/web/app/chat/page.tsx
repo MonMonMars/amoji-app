@@ -39,6 +39,9 @@ import { useModularSelection } from '../../lib/modular/storage';
 import { resolveMiniGameCompanion } from '../../lib/minigames/companion';
 import type { ActionGame } from '../../lib/minigames/types';
 import { usePrefs, characterById, backgroundById, KID_PERSONA_GUARD, t } from '../../lib/prefs';
+// J-110: the roster `name` is an archived asset-pack name. Every user-facing
+// surface (title, status plate, chat author, aria) goes through the accessor.
+import { displayNameFor, personaFor, speechNameFor } from '../../lib/cast-japanese-names';
 import { characterRender } from '../../lib/robot-character';
 import { activeStoryScene, storyPersonaSuffix } from '../../lib/story-session';
 import { resolveStorySceneGlb } from '../../lib/stories';
@@ -180,6 +183,10 @@ function ChatRoom() {
   }, []);
 
   const character = characterById(prefs.character);
+  // Display name for every screen/aria label; kana/romaji for the speech
+  // paths only (the startup line says "I'm {name}" out loud).
+  const shownName = displayNameFor(character);
+  const speechName = speechNameFor(character, prefs.lang);
   // Owner 2026-12-06: "The poke voice 2. Now is a bit delayed according to the
   // poke move." The recording is not late (chip 2 female answers 10 ms after
   // its first byte); the tap-time fetch of an unloaded MP3 was. Silent preload
@@ -315,7 +322,7 @@ function ChatRoom() {
       aria-labelledby="amoji-chat-title"
     >
       <h1 id="amoji-chat-title" className="sr-only">
-        {inStory ? `${storyTitle} — ${character.name}` : character.name}
+        {inStory ? `${storyTitle} — ${shownName}` : shownName}
       </h1>
       <div
         aria-hidden
@@ -367,7 +374,7 @@ function ChatRoom() {
         <div className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 ${bootReady ? '' : 'opacity-0'}`}>
           <div className="pointer-events-auto min-w-0 space-y-2">
             <StatusPlate
-              name={character.name}
+              name={shownName}
               accent={character.accent}
               portrait={character.image}
               lang={prefs.lang}
@@ -443,7 +450,8 @@ function ChatRoom() {
       >
         {bootReady && <ChatPanel
           key={`${character.id}:${prefs.lang}`}
-          characterName={character.name}
+          characterName={shownName}
+          characterSpeechName={speechName}
           characterId={character.id}
           lang={prefs.lang}
           accent={character.accent}
@@ -453,7 +461,7 @@ function ChatRoom() {
             // (adult-only product), so the KID_PERSONA_GUARD branch is now
             // unreachable. It is kept so the persisted field keeps a meaning
             // rather than being a dangling key in old records.
-            const base = prefs.kidMode ? `${character.persona}\n\n${KID_PERSONA_GUARD}` : character.persona;
+            const base = prefs.kidMode ? `${personaFor(character)}\n\n${KID_PERSONA_GUARD}` : personaFor(character);
             return story ? `${base}\n\n${story}` : base;
           })()}
           backgroundId={background.id}

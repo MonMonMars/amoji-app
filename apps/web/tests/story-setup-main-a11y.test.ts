@@ -13,7 +13,7 @@ describe('StorySetupPanel main landmark a11y', () => {
   });
 
   it('names the cast portrait and keeps pack/start labels', () => {
-    expect(src).toContain('alt={character.name}');
+    expect(src).toContain('alt={displayNameFor(character)}');
     expect(src).toContain('aria-label={LABEL.start[lang]}');
     expect(src).toContain('role="group"');
   });

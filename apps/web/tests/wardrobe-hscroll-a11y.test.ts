@@ -14,6 +14,7 @@ describe('WardrobeSwap HScroll row labels a11y', () => {
 
   it('keeps FrontStill alt + dialog landmark from prior slices', () => {
     expect(src).toContain('aria-labelledby="amoji-wardrobe-title"');
-    expect(src).toContain('alt={characterById(characterId).name}');
+    expect(src).toContain('alt={displayNameFor(characterById(characterId))}');
+    expect(src).not.toContain('alt={characterById(characterId).name}');
   });
 });

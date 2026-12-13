@@ -13,7 +13,7 @@ describe('CharacterGrid / BackgroundGrid aria-labels', () => {
     // Group name is localized — the literal "Character" was English-only.
     expect(slice).toContain("aria-label={t(lang, 'chooseCharacter')}");
     expect(slice).not.toContain('aria-label="Character"');
-    expect(slice).toContain('aria-label={c.name}');
+    expect(slice).toContain('aria-label={displayNameFor(c)}');
     expect(slice).toContain('aria-pressed={active}');
     expect(slice).toContain('type="button"');
   });
