@@ -46,10 +46,10 @@ describe('body poke answers rail chip 2 (`oh`) — J-036', () => {
     expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
     const chip = POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY);
     expect(chip, 'the default family must be a rail chip').toBeTruthy();
-    // J-135: the prune compressed the column, so `oh` moved from #2 to #1. The
-    // DEFAULT IS RESOLVED BY FAMILY, not by number, so the sound never moved.
-    expect(chip!.n).toBe(1);
-    expect(POKE_VOICE_DEFAULT_NUMBER).toBe(1);
+    // J-137: the owner-confirmed number is #2 again. The DEFAULT IS RESOLVED BY
+    // FAMILY, not by number, so the sound never moved.
+    expect(chip!.n).toBe(2);
+    expect(POKE_VOICE_DEFAULT_NUMBER).toBe(2);
     expect(POKE_VOICE_CHIPS[POKE_VOICE_DEFAULT_VARIANT]!.family).toBe('oh');
   });
 

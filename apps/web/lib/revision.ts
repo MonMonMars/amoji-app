@@ -2407,7 +2407,32 @@
 //   position (deleted slots are gaps, never renumbered). Painted proof:
 //   `tests/j135-no-deleted-voice-surface.test.tsx`.
 
-export const APP_REVISION = 'r2026-12-13.448';
+// r2026-12-13.449 — J-137: the owner re-confirmed his numbers, so the rail
+//   keeps 2 / 4 / 5 / 7 / 9 / 11 / 12 and J-135's 1…11 renumber is undone.
+//   Owner (verbatim, after being shown the keep/delete list): 「As sent —
+//   delete 3, 6, 8, 10 and all VXX, keep 2, 4, 5, 7, 9, 11, 12」, and again
+//   today: 「the poke voice in the right, you still didn't delet yet」.
+//   `PokeRailSeed` now carries the number he spoke; `buildPokeRail()` sorts by
+//   it and never renumbers, so #1/#3/#6/#8/#10 stay retired and the survivors
+//   cannot slide. The four library voices are appended after the biggest kept
+//   number: #13 `gasp · Woven` CMA00360, #14 `giggle · Light` CMA00353,
+//   #15 `what` CMA00490/CMA00550, #16 `hey` CMA00495 (male only).
+//   Deleted and unreachable from every voice surface: #3 `huh`
+//   CMA00496/CMA00498, #6 `argh` CMA00469/CMA00645, #8 `ouch`
+//   CMA00623/CMA00566, #10 `ha` CMA00350. The rail and the `声` picker derive
+//   from the seeds; `EmotionClipRow` and `/sfx-gallery` filter all deleted
+//   takes via `auditionableCmaReactionClips()` (J-135 second pass, rebased
+//   here), and the body-poke fallback table no longer names CMA00350.
+//   Catalogue rows and MP3s stay on disk (no binary deletions).
+//   `ChatRailDenseColumns` still paints no `V…` strip (J-135) and its doc is
+//   regenerated. Tests: `tests/j135-poke-voice-rail.test.tsx` asserts the
+//   PAINTED numbers 2/4/5/7/9/11/12 + 13…16, the retired slots, and the
+//   absence of every deleted code from the rail and the picker.
+//   Version note: `.448` was taken by the J-135 second-pass squash merge while
+//   this PR was in CI, so this row re-stamped `.449` rather than duplicate it.
+//   NOT proven: no device run; the phone verdict is the owner's.
+
+export const APP_REVISION = 'r2026-12-13.449';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

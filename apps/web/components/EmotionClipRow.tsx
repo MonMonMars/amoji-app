@@ -46,11 +46,12 @@ export default function EmotionClipRow({
     setPicks(listCmaReactionPicks());
   }, []);
 
-  // Prefer matching companion gender; still show the other group below so Mon can assign.
   // J-135: a take the owner deleted from the right rail is not auditionable
   // here either. The number stays with the clip's original position, so the
   // surviving numbers keep their gaps instead of sliding (the owner deletes by
   // number; a renumber would point his next "delete N" at a different voice).
+  // J-137: the predicate covers the four chips he re-confirmed (and every
+  // earlier round), so the select board cannot audition a deleted poke voice.
   const ordered: { clip: CmaReactionClip; n: number }[] = [
     ...CMA_REACTION_GALLERY.filter((c) => c.gender === gender),
     ...CMA_REACTION_GALLERY.filter((c) => c.gender !== gender),

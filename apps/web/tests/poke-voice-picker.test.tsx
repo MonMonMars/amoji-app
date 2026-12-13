@@ -162,9 +162,9 @@ describe('chip 13 is deleted and every row carries its rail number', () => {
     expect(POKE_VOICE_OPTIONS.some((o) => o.family === ('smile' as never))).toBe(false);
   });
 
-  it('stamps rail numbers 1…10 on the panel rows and their accessible names', () => {
+  it('stamps his rail numbers (2/4/5/7/9/11/12 + 13…15) on the panel rows', () => {
     const html = markup('en', 'female', true);
-    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    for (const n of [2, 4, 5, 7, 9, 11, 12, 13, 14, 15]) {
       expect(html, `panel number ${n}`).toContain(`data-poke-voice-number="${n}"`);
       expect(html, `panel badge ${n}`).toContain(`data-poke-voice-number-badge="${n}"`);
       expect(html, `panel aria ${n}`).toMatch(new RegExp(`aria-label="#${n} `));
@@ -172,9 +172,9 @@ describe('chip 13 is deleted and every row carries its rail number', () => {
     // Every option is a numbered rail chip; there is no unnumbered take the
     // panel could show without a number the owner can name (J-052).
     expect(pokeVoiceOptionsFor('female').every((o) => typeof o.n === 'number')).toBe(true);
-    // No deleted chip's number is painted anywhere.
-    for (const n of [11, 12, 13]) {
-      expect(html).not.toContain(`data-poke-voice-number="${n}"`);
+    // A deleted chip's number is never painted here.
+    for (const n of [1, 3, 6, 8, 10, 16]) {
+      expect(html, `retired panel number ${n}`).not.toContain(`data-poke-voice-number="${n}"`);
     }
   });
 

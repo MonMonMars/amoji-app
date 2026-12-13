@@ -26,13 +26,13 @@ import { recordedPokeClip } from '../lib/voice-clips';
 const web = join(__dirname, '..');
 const CLIP_DIR = join(web, 'public', 'voice-clips', 'cma-reaction');
 
-// Numbers were compacted twice: 2026-12-07 (chip 13 deleted) and 2026-12-13
-// (J-135, chips 3 / 6 / 8 / 10 deleted, survivors renumbered 1…7). The approved
-// families/codes/files are unchanged, only their slot numbers moved.
+// Numbers were re-confirmed on 2026-12-13 (J-137): the approved families keep
+// 2 / 4 / 5, and 1/3/6/8/10 stay retired. J-135 had briefly renumbered them
+// 1…7; that renumber is undone. Only the numbers changed here, not the takes.
 const KEPT = [
-  { n: 1, family: 'oh', code: 'CMA00480', file: 'CMA00480_universal_female_oh.mp3' },
-  { n: 2, family: 'gasp', code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
-  { n: 3, family: 'ah', code: 'CMA00557', file: 'CMA00557_universal_female_ah.mp3' },
+  { n: 2, family: 'oh', code: 'CMA00480', file: 'CMA00480_universal_female_oh.mp3' },
+  { n: 4, family: 'gasp', code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
+  { n: 5, family: 'ah', code: 'CMA00557', file: 'CMA00557_universal_female_ah.mp3' },
 ] as const;
 
 const DELETED_FILES = [
@@ -43,7 +43,7 @@ const DELETED_FILES = [
 ] as const;
 
 describe('J-035 legacy guard', () => {
-  it('keeps the approved chips (now 1 / 2 / 3) at their original family, code and file', () => {
+  it('keeps the approved chips (2 / 4 / 5) at their original family, code and file', () => {
     const byN = new Map(POKE_VOICE_CHIPS.map((c) => [c.n, c]));
     for (const kept of KEPT) {
       const chip = byN.get(kept.n)!;

@@ -200,12 +200,12 @@ describe('numbered chips: idle left, poke voice right', () => {
     expect(html).toContain('data-pose-lib="P4"');
   });
 
-  it('paints the 2026-12-13 keep list, contiguous 1…11 (J-135)', () => {
-    // Owner 2026-12-13 (verbatim): 「keep 2, delete 3, keep 4, keep 5, delete 6,
-    // keep 7, delete 8, keep 9, delete 10, keep 11, keep 12」 + 「no need gap.
-    // add new ones follow the biggest number」. The survivors are identified by
-    // take (not by index), so the numbers below follow the seed list.
-    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  it('paints the owner-confirmed numbers 2/4/5/7/9/11/12 + 13…16 (J-137)', () => {
+    // Owner 2026-12-13 (verbatim, re-confirmed): 「As sent — delete 3, 6, 8, 10
+    // and all VXX, keep 2, 4, 5, 7, 9, 11, 12」 + 「add new ones follow the
+    // biggest number」. The survivors are identified by take and carry the
+    // number he spoke; the appended library voices start at #13.
+    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([2, 4, 5, 7, 9, 11, 12, 13, 14, 15, 16]);
     expect(POKE_VOICE_CHIPS.map((c) => c.variant)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(POKE_VOICE_CHIPS.map((c) => c.family)).toEqual([
       'oh', 'gasp', 'ah', 'ow', 'giggle', 'um', 'wow', 'gasp', 'giggle', 'what', 'hey',
@@ -219,13 +219,12 @@ describe('numbered chips: idle left, poke voice right', () => {
     const secondGasp = POKE_VOICE_CHIPS.find((c) => c.family === 'gasp' && c.take);
     expect(secondGasp?.takes.female?.code).toBe('CMA00360');
     expect(secondGasp?.take).toBe('Woven');
-    // The default "poke voice" is still `oh`, same clip as before; only its
-    // number moved (2 → 1) because the column compressed.
+    // The default "poke voice" is still `oh`, same clip as before.
     expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
     // Owner 2026-12-01: the same sounds answer a poke anywhere, so a chip must
     // not carry a body zone at all.
     expect(POKE_VOICE_CHIPS.some((c) => 'zone' in c)).toBe(false);
-    expect(POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY)?.n).toBe(1);
+    expect(POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY)?.n).toBe(2);
     expect(POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY)?.takes.female?.code).toBe(
       'CMA00480',
     );
@@ -233,12 +232,12 @@ describe('numbered chips: idle left, poke voice right', () => {
     // The owner tests on a female character: all ten female chips must render,
     // each with its number on the chip face and in the accessible name.
     const female = markup('en', null, 'female');
-    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    for (const n of [2, 4, 5, 7, 9, 11, 12, 13, 14, 15]) {
       expect(female, `female poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
       expect(female, `female chip ${n} number badge`).toContain(`data-poke-number-badge="${n}"`);
       expect(female, `female chip ${n} aria`).toContain(`>${n}</span>`);
     }
-    for (const n of [11, 12, 13]) {
+    for (const n of [1, 3, 6, 8, 10, 16]) {
       expect(female, `poke chip ${n} must not paint`).not.toContain(
         `data-testid="chat-rail-poke-${n}"`,
       );
@@ -247,10 +246,10 @@ describe('numbered chips: idle left, poke voice right', () => {
     // A male character renders only chips with a male take — never a silent
     // chip, and never another gender's recording. `hey` is male-only.
     const male = markup('en', null, 'male');
-    for (const n of [1, 4, 10, 11]) {
+    for (const n of [2, 7, 15, 16]) {
       expect(male, `male poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
     }
-    for (const n of [2, 3, 5, 6, 7, 8, 9]) {
+    for (const n of [1, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14]) {
       expect(male, `male must not render silent chip ${n}`).not.toContain(
         `data-testid="chat-rail-poke-${n}"`,
       );

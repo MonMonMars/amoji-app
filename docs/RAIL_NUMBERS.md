@@ -15,16 +15,18 @@ chat room. And show them with number. So I can select which one to stay."
 |---|---|---|
 | bare `1, 2, 7, 10, 19` (left) | the five kept poses | `ChatIdlePokeRails` (J-131) |
 | bare `1…27` (old, no longer drawn) | the pre-J-131 idle rail; 22 numbers deleted, only 1, 2, 7, 10, 19 kept | — (J-131 pruned it) |
-| bare `1…11` (right) | the poke rail, pruned to the owner’s keep list | `ChatIdlePokeRails` (J-046, pruned J-135) |
+| bare `2, 4, 5, 7, 9, 11, 12` then `13…16` (right) | the poke rail: the seven kept numbers, then the appended library voices; 1/3/6/8/10 stay retired | `ChatIdlePokeRails` (J-046, pruned J-135, numbers restored J-137) |
 | `P1…P146` (inboard left) | the pose library (the `姿` panel) | `ChatRailDenseColumns` (J-052) |
 | `V1…V14` (RETIRED 2026-12-13) | the old inboard voice strip — no longer painted | — (J-135) |
 
 Say the prefix when pruning a library row ("delete P14"). A bare number
 always means the rail chip, never a library row.
 
-Owner 2026-12-13 (J-135), verbatim: 「all the VXX are the same voices, please
-delete all VXX」. The `V…` strip is gone from the stage; this table is the
-retired numbering, kept so an older note still resolves.
+Owner 2026-12-13 (J-135, numbers re-confirmed for J-137): 「all the VXX are
+the same voices, please delete all VXX」. The `V…` strip is gone from the
+stage; this table is the retired numbering, kept so an older note still
+resolves. The surviving rails keep the numbers the owner spoke, and the
+library voices were appended after the biggest kept number.
 
 ## Pose library — 146 rows
 
@@ -177,24 +179,24 @@ retired numbering, kept so an older note still resolves.
 | P145 | `Bow` | Bow | pose |
 | P146 | `StompAngry` | StompAngry | pose |
 
-## Poke-voice library — 14 rows (RETIRED from the stage, J-135)
+## Poke-voice library — 14 rows (RETIRED from the stage, J-137)
 
 | # | clip id | label | gender | rail # |
 |---|---|---|---|---|
-| V1 | `CMA00480` | Oh | female | 1 |
-| V2 | `CMA00560` | Oh | male | 1 |
-| V3 | `CMA00483` | Gasp | female | 2 |
-| V4 | `CMA00557` | Ah | female | 3 |
-| V5 | `CMA00500` | Ow | female | 4 |
-| V6 | `CMA00561` | Ow | male | 4 |
-| V7 | `CMA00364` | Giggle | female | 5 |
-| V8 | `CMA00363` | Um | female | 6 |
-| V9 | `CMA00366` | Wow | female | 7 |
-| V10 | `CMA00360` | Gasp · Woven | female | 8 |
-| V11 | `CMA00353` | Giggle · Light | female | 9 |
-| V12 | `CMA00490` | What | female | 10 |
-| V13 | `CMA00550` | What | male | 10 |
-| V14 | `CMA00495` | Hey | male | 11 |
+| V1 | `CMA00480` | Oh | female | 2 |
+| V2 | `CMA00560` | Oh | male | 2 |
+| V3 | `CMA00483` | Gasp | female | 4 |
+| V4 | `CMA00557` | Ah | female | 5 |
+| V5 | `CMA00500` | Ow | female | 7 |
+| V6 | `CMA00561` | Ow | male | 7 |
+| V7 | `CMA00364` | Giggle | female | 9 |
+| V8 | `CMA00363` | Um | female | 11 |
+| V9 | `CMA00366` | Wow | female | 12 |
+| V10 | `CMA00360` | Gasp · Woven | female | 13 |
+| V11 | `CMA00353` | Giggle · Light | female | 14 |
+| V12 | `CMA00490` | What | female | 15 |
+| V13 | `CMA00550` | What | male | 15 |
+| V14 | `CMA00495` | Hey | male | 16 |
 
 ## How this file is regenerated
 

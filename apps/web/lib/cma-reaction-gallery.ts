@@ -504,32 +504,38 @@ export interface PokeReactionSfx {
  * -------------------------------------------
  * His keep list is spoken in NUMBERS, and numbers are exactly what move when a
  * rail is trimmed. So the lists below name the SURVIVORS BY IDENTITY — the
- * family plus the exact CMA recording per gender — and the number is DERIVED
- * from list position (1…N, no gaps). Reordering the input cannot change which
- * speakers are kept; deleting one cannot silently promote another; and putting
- * a deleted take back requires editing the constant, which a test rejects.
+ * family plus the exact CMA recording per gender — and every seed CARRIES THE
+ * NUMBER HE SPOKE (`PokeRailSeed.n`). `buildPokeRail()` sorts by that number
+ * and never renumbers, so a deleted slot stays empty and a survivor can never
+ * slide into a number he did not approve. Reordering the input cannot change
+ * which speakers are kept; deleting one cannot silently promote another; and
+ * putting a deleted take back requires editing the constant, which a test
+ * rejects.
  *
- * OLD NUMBER → SPEAKER → NEW NUMBER (2026-12-13, the shop's audit trail)
+ * OWNER-CONFIRMED NUMBERING (2026-12-13, re-confirmed after J-135 renumbered
+ * the survivors to 1…11 and he answered "As sent"):
  *
- *   old #2  `oh`     CMA00480 / CMA00560  → #1  (body-poke default; the default
- *                                               is keyed by FAMILY `oh`, so the
- *                                               sound is unchanged by the move)
- *   old #4  `gasp`   CMA00483             → #2
- *   old #5  `ah`     CMA00557             → #3
- *   old #7  `ow`     CMA00500 / CMA00561  → #4
- *   old #9  `giggle` CMA00364             → #5
- *   old #11 `um`     CMA00363             → #6
- *   old #12 `wow`    CMA00366             → #7
- *   new     `gasp` · Woven    CMA00360    → #8
- *   new     `giggle` · Light  CMA00353    → #9
- *   new     `what`  CMA00490 / CMA00550   → #10
- *   new     `hey`   CMA00495 (male only)  → #11
+ *   #2  `oh`     CMA00480 / CMA00560  — kept, and the body-poke default
+ *   #3  `huh`    CMA00496 / CMA00498  — DELETED
+ *   #4  `gasp`   CMA00483             — kept
+ *   #5  `ah`     CMA00557             — kept
+ *   #6  `argh`   CMA00469 / CMA00645  — DELETED
+ *   #7  `ow`     CMA00500 / CMA00561  — kept
+ *   #8  `ouch`   CMA00623 / CMA00566  — DELETED
+ *   #9  `giggle` CMA00364             — kept
+ *   #10 `ha`     CMA00350             — DELETED
+ *   #11 `um`     CMA00363             — kept
+ *   #12 `wow`    CMA00366             — kept
+ *   #13 `gasp` · Woven    CMA00360    — appended after the biggest kept number
+ *   #14 `giggle` · Light  CMA00353    — appended
+ *   #15 `what`  CMA00490 / CMA00550   — appended
+ *   #16 `hey`   CMA00495 (male only)  — appended
  *
- * Deleted on the same instruction, and NOT to be re-added: old #3 `huh`
- * (CMA00496/CMA00498), old #6 `argh` (CMA00469/CMA00645), old #8 `ouch`
- * (CMA00623/CMA00566), old #10 `ha` (CMA00350). Their rows stay in the
- * catalogue and their binaries stay on disk (no binary deletions); they just
- * have no rail seed.
+ * Slot #1 stays retired from the 2026-12-05 deletion. The deleted rows stay in
+ * the catalogue and their binaries stay on disk (no binary deletions); they
+ * just have no rail seed, so no painted chip or picker row can offer them.
+ * They are also filtered out of the two audition surfaces that used to list the
+ * raw catalogue (`EmotionClipRow`, `/sfx-gallery`).
  *
  * The earlier deletions are still binding: CMA00449 (old #1), CMA00489 (old
  * #3 `what`), CMA00536 (old #5), CMA00541 (old #4 `yelp`) from 2026-12-05,
@@ -555,6 +561,12 @@ export interface PokeReactionSfx {
 
 /** One survivor of an owner keep/delete pass. Identity, never an index. */
 export interface PokeRailSeed {
+  /**
+   * The owner-facing number he spoke ("keep 2", "delete 3"). It is explicit,
+   * never derived, because deleting a chip must NOT renumber the survivors.
+   * A retired number is simply absent from the rail (`POKE_RAIL_RETIRED_NUMBERS`).
+   */
+  n: number;
   family: PokeReactionFamily;
   /** Short take name when a family owns more than one chip (e.g. "Woven"). */
   take?: string;
@@ -566,29 +578,38 @@ export interface PokeRailSeed {
 
 /**
  * Kept on 2026-12-13 — his numbers 2 / 4 / 5 / 7 / 9 / 11 / 12, by identity.
- * Order here IS the new order (1…7).
+ * `n` is written out, not positional: deleting #3/#6/#8/#10 must leave those
+ * slots empty rather than sliding #4 down to #3.
  */
 export const POKE_RAIL_KEEP_TAKES: readonly PokeRailSeed[] = [
-  { family: 'oh', female: 'CMA00480', male: 'CMA00560' },
-  { family: 'gasp', female: 'CMA00483' },
-  { family: 'ah', female: 'CMA00557' },
-  { family: 'ow', female: 'CMA00500', male: 'CMA00561' },
-  { family: 'giggle', female: 'CMA00364' },
-  { family: 'um', female: 'CMA00363' },
-  { family: 'wow', female: 'CMA00366' },
+  { n: 2, family: 'oh', female: 'CMA00480', male: 'CMA00560' },
+  { n: 4, family: 'gasp', female: 'CMA00483' },
+  { n: 5, family: 'ah', female: 'CMA00557' },
+  { n: 7, family: 'ow', female: 'CMA00500', male: 'CMA00561' },
+  { n: 9, family: 'giggle', female: 'CMA00364' },
+  { n: 11, family: 'um', female: 'CMA00363' },
+  { n: 12, family: 'wow', female: 'CMA00366' },
 ];
 
 /**
- * Appended AFTER the highest kept number, per 「add new ones follow the biggest
- * number」, and drawn from the library this repo already ships — no new engine,
- * no paid voice, no relay change.
+ * Appended AFTER the highest kept number (12), per 「add new ones follow the
+ * biggest number」, and drawn from the library this repo already ships — no new
+ * engine, no paid voice, no relay change. The numbers are contiguous 13…16.
  */
 export const POKE_RAIL_ADDED_TAKES: readonly PokeRailSeed[] = [
-  { family: 'gasp', take: 'Woven', female: 'CMA00360' },
-  { family: 'giggle', take: 'Light', female: 'CMA00353' },
-  { family: 'what', female: 'CMA00490', male: 'CMA00550' },
-  { family: 'hey', male: 'CMA00495' },
+  { n: 13, family: 'gasp', take: 'Woven', female: 'CMA00360' },
+  { n: 14, family: 'giggle', take: 'Light', female: 'CMA00353' },
+  { n: 15, family: 'what', female: 'CMA00490', male: 'CMA00550' },
+  { n: 16, family: 'hey', male: 'CMA00495' },
 ];
+
+/**
+ * Numbers the owner has retired from this rail. They are never re-used and no
+ * survivor is renumbered into them. #1 was deleted on 2026-12-05; #3/#6/#8/#10
+ * on 2026-12-13. A test pins the painted numbers against this list.
+ */
+export const POKE_RAIL_RETIRED_NUMBERS: readonly number[] = [1, 3, 6, 8, 10] as const;
+
 
 /**
  * Every take the owner has deleted from this rail, in order of the instruction
@@ -622,6 +643,27 @@ export function isPokeRailDeletedCode(code: string | null | undefined): boolean 
   return POKE_RAIL_DELETED_TAKES.includes(code.trim());
 }
 
+/**
+ * The four-chip subset he pruned on 2026-12-13 (#3 huh, #6 argh, #8 ouch,
+ * #10 ha), named so the rail/picker tests can assert them literally. Prefer
+ * `isPokeRailDeletedCode()` / `auditionableCmaReactionClips()` for filtering:
+ * a surface must never paint ANY deleted take, earlier rounds included.
+ */
+export const POKE_RAIL_DELETED_POKE_CODES: readonly string[] = [
+  'CMA00496',
+  'CMA00498',
+  'CMA00469',
+  'CMA00645',
+  'CMA00623',
+  'CMA00566',
+  'CMA00350',
+] as const;
+
+/** Alias kept for J-137's tests: the predicate is the full deleted-take set. */
+export function isPokeRailDeletedPokeCode(code: string | null | undefined): boolean {
+  return isPokeRailDeletedCode(code);
+}
+
 /** `CMA_REACTION_GALLERY` minus every take the owner deleted from the rail. */
 export function auditionableCmaReactionClips(): readonly CmaReactionClip[] {
   return CMA_REACTION_GALLERY.filter((clip) => !isPokeRailDeletedCode(clip.code));
@@ -635,36 +677,54 @@ function railTake(code: string): PokeReactionTake {
 }
 
 /**
- * Number a seed list contiguously from 1. Exported so a test can feed a
- * REORDERED copy of the keep list and prove the kept SPEAKERS are unchanged —
- * the numbers follow position, the identities never do.
+ * Build the rail from seed entries that carry the owner's own number.
+ *
+ * The seeds are SORTED by `n`, so a reordered input list still paints the same
+ * column in the same order. Numbers are validated: a duplicate, a zero/negative
+ * or non-integer number throws at module load, which is preferable to silently
+ * painting two chips with the same face.
  */
 export function buildPokeRail(seeds: readonly PokeRailSeed[]): PokeReactionSfx[] {
-  return seeds.map((seed, i) => ({
-    n: i + 1,
-    family: seed.family,
-    ...(seed.take ? { take: seed.take } : {}),
-    takes: {
-      ...(seed.female ? { female: railTake(seed.female) } : {}),
-      ...(seed.male ? { male: railTake(seed.male) } : {}),
-    },
-  }));
+  const ordered = [...seeds].sort((a, b) => a.n - b.n);
+  const seen = new Set<number>();
+  return ordered.map((seed) => {
+    if (!Number.isInteger(seed.n) || seed.n < 1) {
+      throw new Error(`poke rail seed ${seed.family} has an invalid number ${seed.n}`);
+    }
+    if (seen.has(seed.n)) {
+      throw new Error(`poke rail seed number ${seed.n} is duplicated`);
+    }
+    seen.add(seed.n);
+    return {
+      n: seed.n,
+      family: seed.family,
+      ...(seed.take ? { take: seed.take } : {}),
+      takes: {
+        ...(seed.female ? { female: railTake(seed.female) } : {}),
+        ...(seed.male ? { male: railTake(seed.male) } : {}),
+      },
+    };
+  });
 }
 
-/** Keep list first (1…7), then the appended library voices (8…11). */
+/**
+ * His seven kept chips at their original numbers (2…12 with retired slots),
+ * then the library voices appended at 13…16. The array is ascending by `n`.
+ */
 export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = buildPokeRail([
   ...POKE_RAIL_KEEP_TAKES,
   ...POKE_RAIL_ADDED_TAKES,
 ]);
 
 /**
- * The owner-facing numbers on the right rail, top to bottom. Derived from the
- * seed lists, so the column cannot have a gap and a test can prove it.
+ * The owner-facing numbers on the right rail, top to bottom. Non-contiguous by
+ * design: 1/3/6/8/10 are retired forever and no survivor moved into them.
  */
 export const POKE_REACTION_NUMBERS: readonly number[] = POKE_REACTION_SFX.map((s) => s.n);
 
-/** The chip the owner means by "the body-poke voice" — `oh`, now #1. */
-export const POKE_REACTION_DEFAULT_CHIP: PokeReactionSfx = POKE_REACTION_SFX[0]!;
+/** The chip the owner means by "the body-poke voice" — `oh`, chip #2. */
+export const POKE_REACTION_DEFAULT_CHIP: PokeReactionSfx =
+  POKE_REACTION_SFX.find((s) => s.family === 'oh') ?? POKE_REACTION_SFX[0]!;
 
 /**
  * True when a code/file belongs to the deleted chip 13 (`smile`, CMA00354).
