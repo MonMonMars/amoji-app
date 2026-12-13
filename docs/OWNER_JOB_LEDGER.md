@@ -5239,6 +5239,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 
 - **Opened:** 2026-12-13
 - **Status:** shipped, awaiting phone
+- **Shipped:** squash-merged as `26945bb4` (PR [#824](https://github.com/MonMonMars/amoji-app/pull/824), branch kept) at `r2026-12-13.446`; the Pages deploy for `26945bb4` completed **success** and `npm run verify:live` reports `[verify-pages-live] OK r2026-12-13.446 @ https://monmonmars.github.io/amoji-app`. Main's revision was re-read as `.445` immediately before the merge; `.446` is one past it, not a duplicate (`.447` was reserved for another job). **Merged is not done:** the row stays `shipped, awaiting phone` until his `ROW: J-135 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
 - **Owner:** Verbatim (2026-12-13, after the prune list had been sitting unanswered):
   > 「the poke voice in the right, you still didn't delet yet」
 
