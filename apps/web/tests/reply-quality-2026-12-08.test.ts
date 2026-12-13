@@ -259,7 +259,9 @@ describe('news — one upstream hiccup does not swallow today’s story', () => 
 
   it('the retry is wired into the live turn, and is budget-guarded', () => {
     const src = read('../lib/client-chat.ts');
-    expect(src).toContain('retryLostNewsSummary(out');
+    // J-136 wrapped the finished turn in `ensureFreshReply(out)`; the retry is
+    // still awaited on the live turn and still uses the budget guard below.
+    expect(src).toMatch(/await retryLostNewsSummary\(await attemptTurn\(\)/);
     expect(src).toContain('NEWS_SUMMARY_RETRY_MIN_MS');
     // A retry may never stretch the one-turn ceiling the owner was promised.
     expect(NEWS_SUMMARY_RETRY_MIN_MS).toBeGreaterThan(0);
