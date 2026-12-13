@@ -2217,7 +2217,13 @@
 //   placeholder while this PR was in review, then `.432` landed with J-112, so
 //   this row takes the next free stamp. Nothing in `.431` ever reached main.
 
-export const APP_REVISION = 'r2026-12-13.433';
+// r2026-12-13.435 — J-120: shy opening default is #9, and the menu grows to 60.
+//   Owner (verbatim): 「use 9 for shy personality girls characters. please show
+//   more for me to select.」 `DEFAULT_SHY_OPENING_ID = 'shy-09'`; 30 new options
+//   (31–60) add a physical habit, a confession, a small offer, dry stubbornness,
+//   `{noun}` as a bridge, and a different shyness texture. Same three rules.
+
+export const APP_REVISION = 'r2026-12-13.435';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

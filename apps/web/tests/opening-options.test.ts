@@ -1,11 +1,14 @@
 /**
- * J-109 — the shy opening, 30 owner-selectable options.
+ * J-109 / J-120 — the shy opening, now 60 owner-selectable options.
  *
  * The owner reported the shipped line as nonsense:
  *   「我有少少怕醜，不過我鍾意茶。你嚟咗就好，唔使趕。」
  * and set three rules: keep the shyness, make 「不過」 a real turn (never pair
  * it with the hobby noun), and delete the trailing filler. These tests pin the
  * rules so a later agent cannot quietly re-introduce 「不過我鍾意茶」.
+ *
+ * J-120 (2026-12-13): he picked #9 and asked for a larger menu, so 31–60 were
+ * added. Every assertion below now covers the whole 60, not the first 30.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,6 +24,12 @@ import { LANGS } from '../lib/prefs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
+/** The real shipped count: 30 from J-109, 30 more from J-120. */
+const OPTION_COUNT = 60;
+
+/** New options authored by J-120, in addition to the original 1–30. */
+const NEW_NUMBERS = Array.from({ length: 30 }, (_, i) => i + 31);
+
 /** Fill like the runtime does, with a deliberately long cast name. */
 function fill(line: string, name = 'Towadapa Simple Swimsuit', noun = '茶'): string {
   return line.replace(/\{name\}/g, name).replace(/\{noun\}/g, noun);
@@ -34,17 +43,23 @@ function spokenCjkLength(line: string): number {
     .length;
 }
 
-describe('J-109 shy opening options', () => {
-  it('offers exactly 30 numbered options with unique ids', () => {
-    expect(SHY_OPENING_OPTIONS).toHaveLength(30);
-    expect(new Set(SHY_OPENING_OPTIONS.map((o) => o.id)).size).toBe(30);
-    expect(new Set(SHY_OPENING_OPTIONS.map((o) => o.n)).size).toBe(30);
+describe('J-109 / J-120 shy opening options', () => {
+  it('offers exactly 60 numbered options with unique ids', () => {
+    expect(SHY_OPENING_OPTIONS).toHaveLength(OPTION_COUNT);
+    expect(new Set(SHY_OPENING_OPTIONS.map((o) => o.id)).size).toBe(OPTION_COUNT);
+    expect(new Set(SHY_OPENING_OPTIONS.map((o) => o.n)).size).toBe(OPTION_COUNT);
   });
 
   it('maps the owner’s spoken number to the same key', () => {
     for (const option of SHY_OPENING_OPTIONS) {
       expect(option.id, `number ${option.n}`).toBe(`shy-${String(option.n).padStart(2, '0')}`);
     }
+  });
+
+  it('contains the 30 new J-120 numbers, 31–60, and still contains 1–30', () => {
+    const numbers = new Set(SHY_OPENING_OPTIONS.map((o) => o.n));
+    for (let n = 1; n <= OPTION_COUNT; n += 1) expect(numbers.has(n), `number ${n}`).toBe(true);
+    expect(NEW_NUMBERS).toHaveLength(30);
   });
 
   it('has all four languages, non-empty, and names her in Cantonese', () => {
@@ -88,14 +103,15 @@ describe('J-109 shy opening options', () => {
       for (const { id: lang } of LANGS) {
         const line = fill(option.lines[lang]!);
         expect(line, `${option.id}/${lang}`).not.toMatch(/\{\w+\}/);
-        expect(line.trim(), `${option.id}/${lang}`).toMatch(/[.。!！]$/);
+        // Statements end in . / 。 / ! / ！; a deliberate question may end in ? / ？.
+        expect(line.trim(), `${option.id}/${lang}`).toMatch(/[.。!！?？]$/);
       }
     }
   });
 
   it('keeps every Cantonese opener inside the short first-impression budget', () => {
     // ~6 seconds on a phone. The owner's rule is "short"; 30 CJK characters is
-    // the ceiling, and the longest shipped line is noted below.
+    // the ceiling for the whole 60-option menu.
     const longest = Math.max(...SHY_OPENING_OPTIONS.map((o) => spokenCjkLength(o.lines.yue)));
     for (const option of SHY_OPENING_OPTIONS) {
       expect(spokenCjkLength(option.lines.yue), `${option.id}: ${option.lines.yue}`).toBeLessThanOrEqual(30);
@@ -103,15 +119,23 @@ describe('J-109 shy opening options', () => {
     expect(longest).toBeLessThanOrEqual(30);
   });
 
-  it('renders 30 distinct Cantonese lines for the same character', () => {
+  it('renders 60 distinct Cantonese lines for the same character', () => {
     const rendered = SHY_OPENING_OPTIONS.map((o) => fill(o.lines.yue));
-    expect(new Set(rendered).size).toBe(30);
+    expect(new Set(rendered).size).toBe(OPTION_COUNT);
   });
 
-  it('ships one of the 30 as the default, via the single swap constant', () => {
+  it('never reuses another option’s fully rendered line in any language', () => {
+    for (const { id: lang } of LANGS) {
+      const rendered = SHY_OPENING_OPTIONS.map((o) => fill(o.lines[lang]!));
+      expect(new Set(rendered).size, `rendered duplicates in ${lang}`).toBe(OPTION_COUNT);
+    }
+  });
+
+  it('ships #9 as the default, per the owner’s J-120 pick', () => {
+    expect(DEFAULT_SHY_OPENING_ID).toBe('shy-09');
     const shipped = SHY_OPENING_OPTIONS.find((o) => o.id === DEFAULT_SHY_OPENING_ID);
     expect(shipped, DEFAULT_SHY_OPENING_ID).toBeDefined();
-    expect(shyOpeningOption().id).toBe(DEFAULT_SHY_OPENING_ID);
+    expect(shyOpeningOption().id).toBe('shy-09');
     // The motif lexeme is localised: tea / 茶 / 茶 / お茶.
     const teaNoun = { en: 'tea', yue: '茶', zh: '茶', ja: 'お茶' } as const;
     for (const { id: lang } of LANGS) {
