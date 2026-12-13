@@ -216,6 +216,54 @@ describe('chest spring signal', () => {
     expect(soft).toBeLessThan(CHEST_SPRING.MAX_SWING_RAD);
   });
 
+  it('pins the lift to the measured clean ceiling, and the cap never bites the lobe', () => {
+    // J-121 swept LIFT_PER_RAD_M against the mesh (a02-shibu + a01-shino) and
+    // measured projected travel AND a z-buffered raster of the skinned bust:
+    //   lift   px    % frame   root-ring travel  root seam stretch
+    //   0.016  69.5   8.24 %        4.5 cm            2.42×  (J-107, shipped)
+    //   0.032  87.3  10.34 %        5.5 cm            2.84×
+    //   0.040  96.2  11.39 %        6.0 cm            3.05×  (shipped)
+    //   0.048 105.0  12.45 %        6.6 cm            3.27×
+    //   0.056 113.9  13.50 %        7.1 cm            3.48×
+    // There are ZERO inverted pixels at every one of those values: the fold the
+    // triangle-normal test reports is on the interior of the fold and never wins
+    // the depth test, so nothing on screen tears. The ceiling is the root seam
+    // reading as a cone pulled off the chest, which starts around 0.048.
+    expect(CHEST_SPRING.LIFT_PER_RAD_M).toBeGreaterThanOrEqual(0.036);
+    expect(CHEST_SPRING.LIFT_PER_RAD_M).toBeLessThanOrEqual(0.048);
+
+    // The soft first lobe must NOT flatten against the hard cap — that would
+    // read as a stutter instead of a bounce.
+    const soft = peak(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
+    expect(soft * CHEST_SPRING.LIFT_PER_RAD_M).toBeLessThan(CHEST_SPRING.MAX_LIFT_M);
+    // …while the cap still has to bite on hostile input, or it is not a cap.
+    expect(10 * CHEST_SPRING.LIFT_PER_RAD_M).toBeGreaterThan(CHEST_SPRING.MAX_LIFT_M);
+  });
+
+  it('travels clearly further than the number the owner rejected three times', () => {
+    // The owner's floor, as arithmetic rather than a rig fixture (the want/
+    // VRMs are gitignored, so this must hold in CI too).
+    //
+    // The room's lens: 844 px of frame height at 1.518 m through 35° vertical
+    // fov covers 2·1.518·tan(17.5°) = 0.9573 m, i.e. 881.6 px per metre at the
+    // subject. Rotation alone saturates at 51.8 px (6.14 %) — measured, and
+    // flat from 1.25 rad to 2.0 rad — so all further travel is the lift, which
+    // runs along the screen-vertical axis: px ≈ metres × 881.6.
+    const PX_PER_M = 844 / (2 * 1.518 * Math.tan((35 / 2) * (Math.PI / 180)));
+    const ROT_ONLY_PX = 51.8;
+    const soft = peak(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
+    const liftPx = soft * CHEST_SPRING.LIFT_PER_RAD_M * PX_PER_M;
+    const totalPct = ((ROT_ONLY_PX + liftPx) / 844) * 100;
+
+    // J-107 shipped 8.05 %, which he called "still too weak". A future retune
+    // that quietly walks back towards it must fail here.
+    expect(totalPct).toBeGreaterThan(10.5);
+    expect(totalPct).toBeLessThan(13.5);
+    // And the lift channel alone is a real share of the frame, not a rounding
+    // error — this is the half of the problem rotation cannot solve.
+    expect((liftPx / 844) * 100).toBeGreaterThan(4.5);
+  });
+
   it('settles inside the owner\'s one-to-two-second window, from the constants', () => {
     // J-107: "… and stop in one or two seconds". Both envelopes must land in
     // 1.0–2.0 s, computed from PEAK/λ/EPS (see settleFromConstants) rather than
@@ -458,7 +506,7 @@ describe('ChestBounce writer', () => {
     expect(lift).toBeGreaterThan(0.01);
     expect(lift).toBeLessThanOrEqual(CHEST_SPRING.MAX_LIFT_M + 1e-9);
     // Proportional to the pitch, i.e. derived from one number rather than a
-    // second tuning: 0.016 m per radian.
+    // second tuning: LIFT_PER_RAD_M metres per radian (0.04 since J-121).
     expect(lift).toBeCloseTo(soft * CHEST_SPRING.LIFT_PER_RAD_M, 3);
 
     // A hostile impulse cannot tear the chest, and zero input returns it exactly.

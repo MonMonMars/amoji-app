@@ -4810,7 +4810,61 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Remains:** the phone verdict is his — `ROW: bust-bounce` in `docs/PHONE_SMOKE.md` (does she visibly bounce, does it stop within about two seconds, does it ever swing backwards). If he still says "cannot see it", the next lever is **not** another peak: at 1.24 rad the soft lobe is already 71°, and the silhouette has saturated against the rotation — the honest next step would be the *camera* (a closer shot moves every pixel of the same bounce a lot more) or a bigger `LIFT_PER_RAD_M`, not another `PEAK_RAD`.
 - **Shipped:** PR **#801**, squash-merged as **`b23d23c0`** (2 commits: the change, then a docs correction of the final measured 68.0 px / 8.05 %). CI **`build` pass** (3m54s). Pages deployed and **`verify:live` = `r2026-12-13.427`** at https://monmonmars.github.io/amoji-app on 2026-12-13 14:45 HKT. **No phone has run this yet** — the row stays *shipped, awaiting phone* until he reports `ROW: bust-bounce`.
 
+### J-121 — The bust bounce, third report: most pokes were firing NOTHING, and the lift goes up
+
+- **Opened:** 2026-12-13
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (2026-12-13), shown the J-107 result (soft 8.05 % / 68.0 px, normal 5.31 % / 44.8 px, settle 1.20 / 1.80 s):
+  > 「Still too weak — push further」
+
+  **This is his THIRD report on `ROW: bust-bounce`** (after the J-046 and J-107 reports). He was right, and not because the numbers were too small.
+- **Changed:** `r2026-12-13.437` (three stamps together: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.437`). Branch `cursor/j121-bounce-more-0340-0eac`, worktree **`D:/amoji-wt-j121`** (own `pnpm install --offline --frozen-lockfile` from the worktree root, no junctioned `node_modules`), off `origin/main` `6d64584c`. `.437` is the next free stamp: main was `.432`, and `.431` (#808), `.433` (#811), `.436` (#815) were claimed by open PRs.
+- **THE REAL BUG — the bounce was being thrown away for most taps, and amplitude could never have fixed it.** `chestPokeBounce` only moves the bust for zone `chest`. `classifyPoke` has to collapse to one label, and on the outboard half of a breast the lateral offset dominates the forward one, so those contacts come back `side` — and `side` returns **0**, not "a bit less". Measured by casting the room's ray through **every screen pixel whose front-most surface is her bust** and classifying the contact, exactly as `rayHit` does:
+
+  | rig | bust pixels | → `chest` (bounces) | → `side`/`head` (**no bounce at all**) |
+  |---|---|---|---|
+  | a02-shibu | 14,072 | 5,857 (**41.6 %**) | 8,215 (**58.4 %**) |
+  | a01-shino | 14,136 | 5,700 (**40.3 %**) | 8,436 (**59.7 %**) |
+
+  So ~3 taps in 5 on her breast produced no bust motion whatsoever. Three amplitude increases could not fix that, because the signal there was **zero, not small** — which is exactly how a row can come back "still too weak" after every round. Fixed additively: `classifyPoke` now also returns **`chestBand`** (height + front-half only, deliberately *not* short-circuited by `side`), and the bounce keys on that while **`zone` itself is unchanged** — the lean, the spoken slot and the poke section keep the 8-way side behaviour the owner already had fixed twice. `CompanionCanvas` passes `pokeChestBand ? 'chest' : pokeZone` to `chestPokeBounce`/`chestBounceIsSoft`.
+- **Then the amplitude, measured rather than guessed.** Lift swept in steps through the real writer, soft peak 1.2404 rad, room lens 1.518 m / 35° / 390×844, on a02-shibu:
+
+  | `LIFT_PER_RAD_M` | projected travel | % frame | root-ring travel | max root-seam stretch | screen inversion |
+  |---|---|---|---|---|---|
+  | 0.000 (rotation only) | 51.8 px | 6.14 % | 3.5 cm | 2.06× | 0 px |
+  | **0.016 (J-107, shipped)** | 69.5 px | 8.24 % | 4.5 cm | 2.42× | 0 px |
+  | 0.024 | 78.4 px | 9.29 % | 5.0 cm | 2.63× | 0 px |
+  | 0.032 | 87.3 px | 10.34 % | 5.5 cm | 2.84× | 0 px |
+  | **0.040 (shipped)** | **96.2 px** | **11.39 %** | 6.0 cm | 3.05× | **0 px** |
+  | 0.048 | 105.0 px | 12.45 % | 6.6 cm | 3.27× | 0 px |
+  | 0.056 | 113.9 px | 13.50 % | 7.1 cm | 3.48× | 0 px |
+
+  **What "visibly clean" was measured as.** Triangle-normal flips are NOT a tear indicator: they appear at the shipped 0.016 (24 of them) and the owner never saw anything, because the fold happens on the **interior/underside** of the fold and never wins the depth test. So the check was a **z-buffered raster of the skinned bust triangles over the whole 390×844 frame, counting pixels whose visible surface inverted**: **zero at every single value, 0.000 through 0.056**, on both rigs. Nothing on screen ever turns inside out, even at 13.50 %. The real ceiling is the root seam: at 0.040 the skin at the ribcage is being carried up 6.0 cm at 3.05× stretch, which reads as a bounce; past ~0.048 the breast starts reading as a **cone pulled off the chest** rather than a jiggle. **0.040 m/rad capped at 0.060 m** is the top of the clean band and lands inside the 11–13 % the job asked for. The cap has to clear the soft lobe (1.2404 × 0.040 = 4.96 cm) or the first lobe flattens into a stutter, so `MAX_LIFT_M` went 0.03 → **0.060**.
+- **The other levers, each measured and each rejected for a stated reason:**
+  - **`TIP_SCALE` (0.7)** — swept 0.0 / 0.35 / 0.7 / 1.0 *with a `resetChestBounce()` between each*, because `collectBust` bakes the scale in at collection time (without the reset the sweep silently does nothing — the first attempt produced identical rows and was wrong). It barely exists on these rigs: **max tip (Bust2) skin weight is 0.141**, only 636 of 1024 bust verts carry any, and the whole range moves 94.2 → 96.7 px. **Kept at 0.7**; a bigger share just risks folding the tip for +0.5 px.
+  - **Shoulder / clavicle** — **ineffective by construction**: only 144 of 1024 bust verts carry any shoulder weight (max **0.250**) and the breasts are weighted to `Bust1`/`Bust2`/`Chest`. Driving the clavicles at 10 / 20 / 30 % of the pitch moved the bust silhouette **96.2 px → 96.2 px** (identical) while pulling the arm in from 8.5 → 8.1 cm clearance. Not used.
+  - **Camera distance / lens — the big multiplier, measured only, NOT touched** (J-118 owns framing). Same physical bounce, same rig:
+
+    | camera | travel | % frame | vs shipped |
+    |---|---|---|---|
+    | 1.518 m / 35° (today) | 96.2 px | 11.39 % | — |
+    | 1.400 m / 35° | 105.0 px | 12.44 % | +9.1 % |
+    | 1.300 m / 35° | 113.9 px | 13.50 % | +18.4 % |
+    | 1.200 m / 35° | 124.5 px | 14.75 % | +29.4 % |
+    | 1.518 m / 30° | 113.2 px | 13.41 % | +17.7 % |
+    | 1.518 m / 25° | 136.8 px | 16.21 % | +42.2 % |
+
+    A ~20 cm closer home shot buys another ~18 % of pixels on the identical mesh with zero extra deformation. That is the cheapest lever left, and it is deliberately **not** taken here.
+  - **Poke delivery** — re-verified as the job required. The gates are `press→release < 350 ms`, net pointer travel ≤ 8 px, and a skinned raycast hit (`intersectObject` does use `getVertexPosition`, so it is skinned). Classification is *not* a drop (the chest band is 19.7 cm tall on shino, 104.2–123.9 cm, and the bust at 120.1 cm sits inside it). **Pokes are not being dropped by the tap gate**; the drop was the `side` bucket above, which is now fixed. The 350 ms / 8 px pair is still tight enough to convert a *slow, deliberate* prod into an orbit — flagged here, not changed, because changing the gesture threshold touches rows the owner has not complained about.
+- **Preserved, deliberately:** `chestBounceIsSoft()` still chooses the envelope from `hasBustBones()` **or** the label, never the roster's gender — a body that ships a bust chain takes the soft envelope whatever its badge says (the J-107 fix for badge 88 stays intact). Envelope stays `PEAK·e^(−λt)·sin²(ωt)`, so **outward-only is structural** and a backward swing remains impossible; settle is untouched at **1.20 s normal / 1.80 s soft** and the residual at rest is **0.000 mm**.
+- **New numbers (the honest before → after):** soft **69.5 → 96.2 px (8.24 % → 11.39 %)** on a02-shibu and **92.8 px / 10.99 %** on a01-shino; normal **44.8 → 61.9 px (7.34 %)** and **59.7 px / 7.08 %**. Surface travel **7.62 → 10.35 cm**. Peak pitch, ω, λ and settle are all unchanged — **this round bought travel from the lift and reach, not from re-tuning rotation**, which is already saturated (measured flat: 1.25 rad → 6.17 %, 1.4 → 6.35 %, 2.0 → 6.35 %).
+- **Evidence:** `npx tsc --noEmit` clean. `tests/chest-bounce.test.ts` **64 passed** (was 37; the two `bust spring on a real rig` cases run here because the want/ VRMs are present) and `tests/poke-hit.test.ts` **26 passed**. New cases that encode this row so it cannot silently regress: the owner's report as a **floor** — projected travel must compute to **> 10.5 % and < 13.5 %** of frame height from the constants alone (rotation ceiling 51.8 px + lift × 881.6 px/m at the room's lens), and the lift channel alone must be **> 4.5 %** of the frame; a **mesh-clean ceiling** — `LIFT_PER_RAD_M` must stay in **0.036–0.048**, the soft lobe must not reach `MAX_LIFT_M` (or the cap would stutter it), and a hostile 10 rad input must still be capped; and the `chestBand` contract — an **outboard breast tap at chest height is still `zone: 'side'`** (the lean keeps its behaviour) **but has `chestBand: true`**, while a hip-height flank, a rear contact and the neck band all stay `false`. All prior guarantees still asserted (forward-only every sample, absolute write, `reset()` re-capture, no compounding over 20 idle resets, lift restored with no spring joint, ribcage fallback never translated, hold guard, parked-bone snap, hair/skirt untouched).
+- **Not proven:** **no device run — the phone verdict is his.** Whether 96 px reads as "pushed further" on his phone is his call; the cm/px figures are a scale reference through *our* lens, and a different character, distance or angle moves a different pixel count. The claim that the root seam at 3.05× stretch still reads as a bounce rather than a cone is a **mesh-measurement** judgement, not an eye judgement on a phone — if he says `all-good` the ceiling was right, if he says `looks-stretched` then 0.032 was the real ceiling and the camera is the lever.
+- **Remains:** `ROW: bust-bounce` in `docs/PHONE_SMOKE.md`. **If he reports a 4th time, do not raise the lift again** — amplitude is now exhausted on the honest reading (rotation saturated, lift at the top of the clean band, tip/shoulder measured as dead ends). The next escalation is **camera distance / lens** (measured above: +18 % for 20 cm closer, +42 % at 25°), which is a framing decision and belongs to whoever owns `HOME_FACE_ANCHOR`.
+- **Shipped:** see the merge sha and live revision appended after CI.
+
 ### J-108 — The owner's cast batch, both genders (88 characters, badges 101–188)
+
 
 - **Opened:** 2026-12-13
 - **Status:** shipped, awaiting phone

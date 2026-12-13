@@ -28,6 +28,31 @@ describe('classifyPoke', () => {
     expect(classifyPoke({ x: 0, y: 1.2, z: 0.3 }, hips, head, chest, left, right).zone).toBe('back');
   });
 
+  it('keeps the chest BAND when the side qualifier wins the label (J-121)', () => {
+    // The bug this pins: the outboard half of a breast is further from the
+    // centre line than it is forward, so `zone` has to resolve it to `side` —
+    // which is correct for the LEAN (she rocks away from the side you touched)
+    // but made `chestPokeBounce` return 0, so those taps produced no bounce at
+    // all. Measured by casting the room's ray through every screen pixel that
+    // lands on a02-shibu's bust: 58.4 % of the visible breast was in this
+    // bucket (a01-shino 59.7 %). Amplitude could never fix it — the signal was
+    // zero, not small. `chestBand` is height + front half only, so the bounce
+    // can reach the whole breast while `zone` stays untouched.
+    const outboard = classifyPoke({ x: 0.09, y: 1.28, z: -0.1 }, hips, head, chest, left, right);
+    expect(outboard.zone).toBe('side'); // the lean still sees a side poke…
+    expect(outboard.chestBand).toBe(true); // …but the bust bounce must fire
+
+    // A hip-height flank tap is NOT chest band: it must not lift the bust.
+    expect(classifyPoke({ x: 0.45, y: 1.1, z: 0 }, hips, head, chest, left, right).chestBand).toBe(false);
+    // Nor is a rear contact, or the neck/head band above the chest.
+    expect(classifyPoke({ x: 0.09, y: 1.28, z: 0.25 }, hips, head, chest, left, right).chestBand).toBe(false);
+    expect(classifyPoke({ x: 0, y: 1.5, z: -0.2 }, hips, head, chest, left, right).chestBand).toBe(false);
+    // A centred front chest tap is band AND label, as before.
+    const centred = classifyPoke({ x: 0, y: 1.28, z: -0.25 }, hips, head, chest, left, right);
+    expect(centred.zone).toBe('chest');
+    expect(centred.chestBand).toBe(true);
+  });
+
   it('pushes away from the contact on the ground plane', () => {
     const front = classifyPoke({ x: 0, y: 1.05, z: -0.3 }, hips, head, chest, left, right);
     expect(front.zone).toBe('torso');

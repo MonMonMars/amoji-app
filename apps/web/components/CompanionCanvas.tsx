@@ -1925,6 +1925,11 @@ export default function CompanionCanvas({
     let chestClipKey = '';
     // r115: which body zone the current poke reaction belongs to
     let pokeZone: TalkZone = 'torso';
+    // J-121: did that poke land on the front chest BAND? Kept separate from
+    // `pokeZone` because a breast tap resolves to `side` for the lean, and the
+    // bust bounce needs to know it was chest height regardless of the side
+    // label. See `classifyPoke().chestBand`.
+    let pokeChestBand = false;
     let pokeDirection: PokeDirection = 'front';
     let pokeSection: PokeSection = resolvePokeSection('torso', 'front');
     let pokeSideSign = 1;
@@ -2231,6 +2236,7 @@ export default function CompanionCanvas({
               },
             );
             pokeZone = cls.zone;
+            pokeChestBand = cls.chestBand;
             pokeDirection = cls.direction;
             pokeFallDir.set(cls.impulse.x, 0, cls.impulse.z);
             pokeSideSign = cls.sideSign;
@@ -3015,7 +3021,15 @@ export default function CompanionCanvas({
         // J-107: the envelope is chosen from the BODY, not the roster badge —
         // a rig with a bust chain takes the soft breast envelope even when the
         // roster calls it male (see chestBounceIsSoft).
-        const bounceSoft = chestBounceIsSoft(pokeZone, {
+        // J-121: the bounce band is `chestBand`, NOT `pokeZone`. `zone` has to
+        // collapse to one label, so a tap on the outboard half of a breast
+        // resolves to `side` and the bounce returned 0 there — measured 58.4 %
+        // of the visible breast's screen area on a02-shibu (59.7 % on
+        // a01-shino). Most taps moved nothing at all; amplitude could not fix
+        // a zero. `chestBand` is height + front-half only, so the whole breast
+        // moves while the lean/voice/section still use the untouched `zone`.
+        const bounceBand = pokeChestBand ? 'chest' : pokeZone;
+        const bounceSoft = chestBounceIsSoft(bounceBand, {
           female: gender === 'female',
           bustChain: avatar.hasBustChain(),
         });
@@ -3030,7 +3044,7 @@ export default function CompanionCanvas({
           chestClipKey = chestClipNow;
           avatar.resetChestBounce();
         }
-        avatar.applyChestBounce(chestPokeBounce(pokeZone, bounceT, bounceSoft));
+        avatar.applyChestBounce(chestPokeBounce(bounceBand, bounceT, bounceSoft));
 
         // r109 NaN sweep: a corrupt clip key or a bad spring-bone write can
         // poison a quaternion/scale and make the whole skinned mesh collapse

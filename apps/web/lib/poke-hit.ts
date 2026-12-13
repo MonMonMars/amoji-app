@@ -113,6 +113,25 @@ export interface PokeClass {
   /** Character facing axes used to classify the punch (XZ). */
   forward: { x: number; z: number };
   right: { x: number; z: number };
+  /**
+   * J-121: did this contact land on the FRONT CHEST BAND (the body), even if
+   * the left/right qualifier above resolved it to `side`?
+   *
+   * `zone` has to collapse to a single label, so a tap on the outboard half of
+   * a breast comes back `side` — the lateral offset dominates the forward one
+   * on the outer surface. That is right for the LEAN (she rocks away from the
+   * side you touched) but wrong for the bust bounce: `chestPokeBounce` only
+   * moves the bust for `chest`, so the outer half of the breast produced NO
+   * bounce at all. Measured on a02-shibu through the room's lens, 58.4 % of
+   * the visible breast's screen area resolved to `side` (a01-shino 59.7 %),
+   * i.e. most taps on the breast were doing nothing and no amount of extra
+   * amplitude could fix it — the signal was 0, not small.
+   *
+   * So the bounce reads THIS flag instead of `zone`. It is additive and
+   * `zone` itself is unchanged, so the lean, the spoken slot and the poke
+   * section keep the side behaviour the owner already had fixed.
+   */
+  chestBand: boolean;
 }
 
 function sub(a: Vec3, b: Vec3): Vec3 {
@@ -274,6 +293,12 @@ export function classifyPoke(
   const side = Math.abs(s) > Math.abs(f) * SIDE_AXIAL_RATIO && Math.abs(s) > SIDE_LATERAL_MIN_M;
   const back = !side && f < -0.02;
   const mid = (chest.y + head.y) * 0.5;
+  // J-121: the front-chest BAND, computed from height and front/back only —
+  // deliberately NOT short-circuited by `side`. This is what the bust bounce
+  // keys on, so a tap on the outboard half of a breast (which `zone` has to
+  // call `side` for the lean) still moves the bust. `f >= -0.02` keeps a rear
+  // flank tap out of it: only the front half counts as chest body.
+  const chestBand = f >= -0.02 && hit.y >= chest.y - 0.06 && hit.y < mid - 0.02;
   let zone: TalkZone;
   if (side) zone = 'side';
   else if (back) zone = 'back';
@@ -330,6 +355,7 @@ export function classifyPoke(
     sideSign: s >= 0 ? 1 : -1,
     forward,
     right: rightN,
+    chestBand,
   };
 }
 

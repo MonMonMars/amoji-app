@@ -2,6 +2,28 @@
 // bones (not the ribcage, shoulders, or hips): a quick outward rebound, then
 // still. Soft breast pokes (Mon t765) keep bouncing longer and bigger.
 //
+// r2026-12-13.434 (J-121) — owner, THIRD report on this row: 「Still too weak —
+// push further」, shown the J-107 numbers (soft 8.05 % / 68.0 px, normal
+// 5.31 % / 44.8 px). Two things were wrong and only one of them was amplitude.
+//
+// 1. THE BOUNCE WAS BEING DROPPED FOR MOST TAPS. `chestPokeBounce` only moves
+//    the bust for zone `chest`, but `classifyPoke` has to collapse to one label
+//    and the lateral offset dominates the forward one on the outboard half of a
+//    breast, so those taps came back `side` — and `side` returned 0. Measured by
+//    casting the room's ray through every screen pixel that lands on her bust
+//    and classifying the front-most contact: **58.4 % of the visible breast's
+//    area on a02-shibu (59.7 % on a01-shino) produced NO bounce at all**. Three
+//    amplitude increases could never have fixed that, because the signal there
+//    was not small, it was zero. The bounce now keys on `classifyPoke().chestBand`
+//    (height + front half only) while `zone` is untouched, so the side lean the
+//    owner already had fixed stays exactly as it was.
+// 2. THEN THE AMPLITUDE. With the bounce actually reaching the whole breast the
+//    lift was swept against the mesh (see `LIFT_PER_RAD_M`): 0.016 → 0.040
+//    m/rad takes the soft peak from **8.24 % (69.5 px) to 11.39 % (96.2 px)**,
+//    and a normal tap from 5.31 % to **7.34 % (61.9 px)**. Zero inverted pixels
+//    in a z-buffered raster of the skinned bust at every value up to 0.056, so
+//    the ceiling is the root seam reading as a cone (~0.048+), not a tear.
+//
 // r2026-12-13.427 (J-107) — owner, for the FIFTH report: 「The breast bounce
 // seems disappeared. Or too weak for me to see it. Make it bounce more and
 // bigger and fast and stop in one or two seconds」. Measured before touching a
@@ -125,14 +147,14 @@ import { BONE_BLEND_LIMITS } from './bone-joint-limits';
  */
 export const CHEST_SPRING = {
   /**
-   * Normal chest/torso tap envelope, radians (~57°).
-   *
+ * Normal chest/torso tap envelope, radians (~57°).
+ *
    * Arithmetic: t₁ = atan(2ω/λ)/ω = atan(44/4.422)/22 = **0.0668 s**; envelope
    * left at t₁ = e^(-4.422·0.0668) = **0.744**; visible peak = 1.008 × 0.744 =
    * **0.743 rad (42.5°)**; settle = ln(1.008/0.005)/4.422 = **1.20 s**.
-   * Measured through the room's lens: **41.7 px — 4.94 % of the frame** on
-   * a02-shibu (60 % of the soft peak in radians, 59 % in pixels, because the
-   * rotation saturates before the lift does).
+   * Measured through the room's lens: **61.9 px — 7.34 % of the frame** on
+   * a02-shibu (59.7 px / 7.08 % on a01-shino) at J-121's 0.040 m/rad lift;
+   * 44.8 px / 5.31 % was J-107's 0.016.
    */
   PEAK_RAD: 1.008,
   /**
@@ -143,11 +165,12 @@ export const CHEST_SPRING = {
    * **1.25 rad (71.6°)**; settle = ln(1.629/0.005)/3.214 = **1.80 s**.
    *
    * Measured on the two reference rigs through the room's own lens (1.518 m, 35°
-   * fov, 390×844), peak frame driven through the real writer:
-   *   · a02-shibu: **7.62 cm of surface travel, 67.2 px = 7.96 % of the frame**
-   *   · a01-shino: **7.26 cm, 64.0 px = 7.59 %**
-   * against J-103's 2.78 cm / 24.8 px / 2.94 % — the number he called "almost no
-   * bounce at all". That is **2.7× the travel and 2.7× the pixels**.
+   * fov, 390×844), peak frame driven through the real writer, at J-121's
+   * 0.040 m/rad lift:
+   *   · a02-shibu: **10.35 cm of surface travel, 96.2 px = 11.39 % of the frame**
+   *   · a01-shino: **10.00 cm, 92.8 px = 10.99 %**
+   * against J-107's 7.62 cm / 68.0 px / 8.05 % and J-103's 2.78 cm / 24.8 px /
+   * 2.94 % — the number he called "almost no bounce at all".
    *
    * WHY IT TAKES TWO CHANNELS. Rotation alone cannot reach 8 %: the visible peak
    * saturates at 5.99 % (1.25 rad) because the breast surface has swung past
@@ -155,7 +178,7 @@ export const CHEST_SPRING = {
    * mesh through the ribcage (measured 1.6 rad → 6.16 %, 2.0 rad → 6.16 %). The
    * remaining third comes from `LIFT_PER_RAD_M` — the bust bones translate
    * outward as well as rotate, which is how soft tissue actually rebounds and
-   * which is what carries the silhouette from 50.6 px to 68.0 px.
+   * which is what carries the silhouette from 51.8 px to 96.2 px.
    */
   SOFT_PEAK_RAD: 1.629,
   /**
@@ -216,23 +239,52 @@ export const CHEST_SPRING = {
    * breast surface has swung past perpendicular and its projected displacement
    * saturates (measured 1.25 → 5.99 %, 1.6 → 6.16 %, 2.0 → 6.16 % while the mesh
    * folds through the ribcage). A soft-body rebound is mostly the mass *moving*,
-   * not the bone spinning, so the bust bones now also translate outward along
-   * their own +Y — which is the screen-vertical axis, i.e. the one the eye
-   * actually sees (a forward +Z nudge is pure depth: 3 cm of it is 2.0 px).
+   * not the bone spinning, so the bust bones also translate outward along their
+   * own +Y — which is the screen-vertical axis, i.e. the one the eye actually
+   * sees (a forward +Z nudge is pure depth: 3 cm of it is 2.0 px).
    *
-   * Measured on a02-shibu: 1 cm = 10.7 px, and on top of the rotation the two
-   * compose almost directly — rot 1.25 gives 50.6 px (5.99 %), +1 cm 59.5 px
-   * (7.05 %), **+2 cm 68.5 px (8.12 %)** at a 1.25 rad peak, +3 cm 77.5 px. So
-   * 0.016 m/rad puts the soft peak at 2.0 cm and clears the 8 % target, and the
-   * normal envelope at 1.2 cm follows the same 60 % split automatically.
+   * J-121 (owner's THIRD report on this row: 「Still too weak — push further」)
+   * swept this upward in steps and measured the mesh, not the feel. Through the
+   * room's lens (1.518 m, 35° fov, 390×844) at the soft peak 1.2404 rad:
+   *
+   *   lift   px    % frame   root-ring travel  max root seam stretch
+   *   0.000  51.8   6.14 %        3.5 cm            2.06×   (rotation only)
+   *   0.016  69.5   8.24 %        4.5 cm            2.42×   (J-107, shipped)
+   *   0.024  78.4   9.29 %        5.0 cm            2.63×
+   *   0.032  87.3  10.34 %        5.5 cm            2.84×
+   *   0.040  96.2  11.39 %        6.0 cm            3.05×   ← shipped
+   *   0.048 105.0  12.45 %        6.6 cm            3.27×
+   *   0.056 113.9  13.50 %        7.1 cm            3.48×
+   *
+   * The ceiling is not a tear. A screen-space z-buffer over the skinned bust
+   * triangles (every pixel, both rigs) shows **zero inverted pixels at every
+   * one of those values** — the fold that the triangle-normal test reports
+   * happens on the interior/underside of the fold and never wins the depth
+   * test, so nothing on screen ever turns inside out, at 0.056 either. What
+   * does grow is the root seam: 3.05× stretch at 0.040 is the skin at the
+   * ribcage being carried up 6.0 cm, which is what a real soft-tissue rebound
+   * looks like, but past ~0.048 the breast starts reading as a cone pulled off
+   * the chest rather than a bounce. 0.040 is the top of the clean band and
+   * lands inside the 11–13 % the owner's job asked for; do not go past 0.048
+   * without looking at it on a phone first.
+   *
+   * The two reference rigs agree: a02-shibu 96.2 px / 11.39 %, a01-shino
+   * 92.8 px / 10.99 % at the soft peak, and 61.9 / 59.7 px (7.34 / 7.08 %) on
+   * a normal tap.
    *
    * This is safer than the rotation it rides on: a rigid translation shears the
    * skin only across the weight gradient at the bust root, whereas the 1.25 rad
    * rotation already shears it ~5 cm at the same seam.
    */
-  LIFT_PER_RAD_M: 0.016,
-  /** Hard ceiling on that lift, metres — hostile input must not tear the chest. */
-  MAX_LIFT_M: 0.03,
+  LIFT_PER_RAD_M: 0.04,
+  /**
+   * Hard ceiling on that lift, metres — hostile input must not tear the chest.
+   * The soft envelope's peak asks for 1.2404 rad × 0.04 = 4.96 cm, so this has
+   * to clear that or the first lobe flattens against the cap and the bounce
+   * reads as a stutter. 6 cm leaves that headroom while still bounding a
+   * hostile 20 rad input.
+   */
+  MAX_LIFT_M: 0.06,
   /**
    * Shaping of the model-authored bust spring (idle sway between pokes; never
    * hair/skirt). J-098 flipped these ABOVE 1 on purpose: stiffer answers faster

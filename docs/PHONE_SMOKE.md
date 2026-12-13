@@ -25,6 +25,26 @@ It was not dead — it was too small to see. Measured on a real bust chain, the 
 `ROW: bust-bounce DEVICE: <model>` + one of `all-good` / `still-too-small` / `too-slow` / `too-long` / `swings-backward` / `stutters`
 
 
+## J-121 the bust bounce, THIRD attempt — most pokes were firing nothing (`r2026-12-13.437`)
+
+Owner 2026-12-13, verbatim (shown the J-107 numbers: soft 8.05 % / 68.0 px, normal 5.31 % / 44.8 px):
+
+> 「Still too weak — push further」
+
+**This is the third attempt on `ROW: bust-bounce`.** Two things were wrong and only one of them was size. **First, a real bug: about 3 taps in 5 on her breast were producing NO bounce at all.** A tap on the outboard half of a breast classifies as `side` (correct for the lean — she rocks away from the side you touched), and the bust bounce only fired for `chest`, so `side` returned **zero**, not "less". Measured by casting the room's ray through every screen pixel that lands on her bust: **58.4 % of the visible breast on Shibu, 59.7 % on Shino.** No amount of extra amplitude could ever fix that, which is how this row kept coming back. That is now fixed without touching the lean. **Second, size:** the bust now also travels further outward, taking the soft poke from **69.5 px to 96.2 px (8.24 % → 11.39 % of the frame)**, and a normal chest tap from 44.8 to **61.9 px (7.34 %)**. It still arrives in 0.067 s, still settles in **1.20 s normal / 1.80 s soft**, still cannot swing backwards, and still returns to exactly **0.000 mm**.
+
+- [ ] **Poke the OUTER half of her breast** (the side nearest the edge of the body) — the half that used to do nothing. Does it bounce **now**?
+- [ ] Poke the **centre** of her chest. Does it bounce outward once, clearly, and look **bigger than the 8.05 % version**?
+- [ ] Does it read as **one clear bounce plus a quick jiggle**, not a slow shove — and is it **over within about two seconds**?
+- [ ] Watch closely: does she **ever swing backwards** (inward) or stop parked backward?
+- [ ] Does the bounce look **stretched or cone-shaped** where the breast meets the ribcage, rather than a bounce? (This is the honest limit of the size increase — if yes, say `looks-stretched`.)
+- [ ] Poke her **side** — does she still **lean away from the side you touched** (the lean must not have changed), and does the bust bounce **too**?
+- [ ] Report: `ROW: bust-bounce DEVICE: <model>` + one of `all-good` / `still-too-small` / `too-slow` / `too-long` / `swings-backward` / `stutters` / `looks-stretched`
+
+**If this still does not read on the phone, the next lever is NOT more amplitude.** Rotation saturates (flat from 1.25 rad to 2.0 rad), the lift is at the top of the clean band, and `TIP_SCALE` / shoulders were measured as dead ends. The measured remaining lever is the **camera**: the same bounce subtends **+18 % more pixels 20 cm closer** (1.30 m) and **+42 % at a 25° lens**. That is a framing decision, not a bounce one.
+
+`ROW: bust-bounce DEVICE: <model>` + one of `all-good` / `still-too-small` / `too-slow` / `too-long` / `swings-backward` / `stutters` / `looks-stretched`
+
 ## J-108 the owner's cast batch, both genders — 88 cards (`r2026-12-13.430`)
 
 Owner 2026-12-13, verbatim:

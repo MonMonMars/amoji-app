@@ -2177,7 +2177,7 @@
 //   length is a real UX question for the owner; and the new portraits are the
 //   library's companion PNGs, not the illustrated 47–87 card set.
 
-export const APP_REVISION = 'r2026-12-13.430';
+export const APP_REVISION = 'r2026-12-13.437';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
