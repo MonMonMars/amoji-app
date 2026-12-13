@@ -257,6 +257,12 @@ export interface Avatar {
   /** Soft secondary spring on bust bones. 0 restores them. Does not move the hips or feet. */
   applyChestBounce(pitch: number): void;
   /**
+   * J-107: does the rig on stage ship a real bust chain? `null` until the first
+   * `applyChestBounce()`. Drives which envelope a chest poke takes, so a body
+   * that has one gets the breast bounce regardless of its roster gender badge.
+   */
+  hasBustChain(): boolean | null;
+  /**
    * J-046: drop the chest spring's cached rest so the next frame re-captures
    * the authored rest (and re-seeds the VRM spring tails). Call on a
    * character or clip change; a stale rest is how a poke used to park.
@@ -1137,6 +1143,10 @@ class V1Avatar implements Avatar {
     this.chestBounce.apply(this.vrm.scene, pitch, joints);
   }
 
+  hasBustChain(): boolean | null {
+    return this.chestBounce.hasBustBones();
+  }
+
   resetChestBounce(): void {
     this.chestBounce.reset();
   }
@@ -1576,6 +1586,10 @@ class GenericAvatar implements Avatar {
 
   applyChestBounce(pitch: number): void {
     this.chestBounce.apply(this.inner, pitch);
+  }
+
+  hasBustChain(): boolean | null {
+    return this.chestBounce.hasBustBones();
   }
 
   resetChestBounce(): void {

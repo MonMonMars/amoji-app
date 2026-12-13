@@ -104,7 +104,7 @@ import {
   IDLE_CALM_TORSO_PITCH_MAX,
   pullIdleTorsoUpright,
 } from '../lib/idle-stance-soften';
-import { chestPokeBounce, CHEST_BOUNCE_SEC, SOFT_CHEST_BOUNCE_SEC } from '../lib/vrm/chest-bounce';
+import { chestPokeBounce, chestBounceIsSoft, CHEST_BOUNCE_SEC, SOFT_CHEST_BOUNCE_SEC } from '../lib/vrm/chest-bounce';
 import { isSpeaking, sampleSpeech } from '../lib/speech';
 import { speechPending } from '../lib/voice';
 import {
@@ -3012,7 +3012,13 @@ export default function CompanionCanvas({
         if (!revealPending) stabilizeEyeMaterials(avatar.root);
         // Chest and torso punches: bust spring after the skeleton update.
         // Soft breast (Mon t765): bounce clock outlives the tiny body recoil.
-        const bounceSoft = pokeZone === 'chest' && gender === 'female';
+        // J-107: the envelope is chosen from the BODY, not the roster badge —
+        // a rig with a bust chain takes the soft breast envelope even when the
+        // roster calls it male (see chestBounceIsSoft).
+        const bounceSoft = chestBounceIsSoft(pokeZone, {
+          female: gender === 'female',
+          bustChain: avatar.hasBustChain(),
+        });
         const bounceLimit = bounceSoft ? SOFT_CHEST_BOUNCE_SEC : CHEST_BOUNCE_SEC;
         const bounceAge = (now - pokeAt) / 1000;
         const bounceT = pokeAt > 0 && bounceAge >= 0 && bounceAge < bounceLimit ? bounceAge : -1;

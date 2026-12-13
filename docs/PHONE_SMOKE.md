@@ -1,11 +1,29 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.426` (verified 2026-12-13 13:37 HKT by `verify:live`) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **J-103 → J-106 at `r2026-12-13.426`** (rows **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-13.427` (verified 2026-12-13 14:45 HKT by `verify:live`) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **J-103 → J-107 at `r2026-12-13.427`** (rows **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
+
+## J-107 the breast bounce is big enough to see (`r2026-12-13.427`)
+
+Owner 2026-12-13, verbatim:
+
+> “The breast bounce seems disappeared. Or too weak for me to see it. Make it bounce more and bigger and fast and stop in one or two seconds”
+
+It was not dead — it was too small to see. Measured on a real bust chain, the old bounce moved **2.78 cm** of her chest, which is **24.8 px** on a 390×844 phone frame (2.9 % of the height) and was over in under a second. It now moves **7.62 cm (67 px, 7.96 %)** — 2.7× in every unit, and the 8 % of frame height he needs to register it at all — arriving in **0.067 s** and settling in **1.80 s** on a breast poke (**1.20 s** on a normal chest tap), the one-to-two seconds he asked for. It took two changes, not one: the envelope got bigger and faster, *and* the bust bones now also move outward, because rotation alone saturated at 6 % of the frame no matter how hard it was pushed. A real bug was fixed too: her body, not her gender badge, now decides whether a chest poke gets the big breast bounce, so the newest character (AmanoEririn, badge 88 — recorded male, but the body has a bust chain) no longer gets exactly half the bounce.
+
+- [ ] Poke her **chest** (a normal centre poke). Does it bounce **outward once, clearly**, and look **bigger than before** — not a twitch?
+- [ ] Poke a **female** character's **breast / upper chest** (the soft path, e.g. Shibu or Shino). Does she bounce **bigger still**, and does it read as a quick **jiggle** (a few fast lobes) rather than one slow shove?
+- [ ] Time it by eye: is it **over within about two seconds**, and does it come to rest instead of wobbling on?
+- [ ] Watch a full bounce closely — does it **ever swing backwards** (inward / into her body) or stop parked backward at any point?
+- [ ] Pick **AmanoEririn (badge 88)** and poke her chest. Does she get the **big** bounce, the same as a female character?
+- [ ] Report: `ROW: bust-bounce DEVICE: <model>` + one of `all-good` / `still-too-small` / `too-slow` / `too-long` / `swings-backward` / `stutters`
+
+`ROW: bust-bounce DEVICE: <model>` + one of `all-good` / `still-too-small` / `too-slow` / `too-long` / `swings-backward` / `stutters`
+
 
 ## J-106 the male cast swap — two deleted, eleven added (`r2026-12-13.426`)
 
