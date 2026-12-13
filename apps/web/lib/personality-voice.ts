@@ -1400,14 +1400,30 @@ export const POKE_ZONE_SPOKEN_NAMES: typeof ZONE = ZONE;
  *   3. NO TRAILING FILLER. 「你嚟咗就好，唔使趕」 / 「今日唔使趕」 are too long and
  *      mean nothing. One idea per opener, short enough for a phone first impression.
  *
+ * J-120 (2026-12-13): he picked **#9** and asked for a larger menu
+ * 「please show more for me to select」, so 31–60 below add six new angles
+ * (a physical habit, a confession, a small offer, dry stubbornness, {noun} as
+ * a bridge, and a different shyness texture) rather than 30 paraphrases.
+ *
  * His pick is a one-line swap: change DEFAULT_SHY_OPENING_ID to `shy-14`, etc.
  * The `n` is the number he says out loud, so "number 14" maps to `shy-14`.
  * `{name}` and `{noun}` are the only variables (name / cached hobby).
  */
-export type ShyOpeningFlavour = 'honest' | 'wants' | 'slow' | 'quiet';
+export type ShyOpeningFlavour =
+  | 'honest'
+  | 'wants'
+  | 'slow'
+  | 'quiet'
+  // J-120 — the new angles the first 30 did not cover.
+  | 'habit'
+  | 'confess'
+  | 'offer'
+  | 'dry'
+  | 'bridge'
+  | 'texture';
 
 export interface ShyOpeningOption {
-  /** Owner's list number, 1–30. Stable: "number 14" === `shy-14`. */
+  /** Owner's list number, 1–60. Stable: "number 14" === `shy-14`. */
   n: number;
   id: string;
   flavour: ShyOpeningFlavour;
@@ -1720,11 +1736,320 @@ export const SHY_OPENING_OPTIONS: readonly ShyOpeningOption[] = [
       ja: 'こんにちは、{name}です。あまり話せないの。{noun}のこと以外は。',
     },
   },
+
+  // ── J-120 (2026-12-13): the larger menu, 31–60, six new angles ──
+
+  // 31 — 怕醜小動作：捻住袖口
+  {
+    n: 31, id: 'shy-31', flavour: 'habit',
+    lines: {
+      en: "Hello, I'm {name}. I'm a little shy — I keep tugging at my sleeve and haven't dared look up.",
+      yue: '你好，我係{name}。我有少少怕醜，一路捻住個袖口，都未敢望你。',
+      zh: '你好，我是{name}。我有一点害羞，一直捏着袖口，还没敢看你。',
+      ja: 'こんにちは、{name}です。少し人見知りで、袖口をずっといじりながら、まだ顔を上げられないの。',
+    },
+  },
+  // 32 — 怕醜小動作：同地下講嘢
+  {
+    n: 32, id: 'shy-32', flavour: 'habit',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy — when I talk to you, I look at the floor more than at you.",
+      yue: '你好，我係{name}。我怕醜，同你講嘢嗰陣，對住地下多過對住你。',
+      zh: '你好，我是{name}。我害羞，和你说话的时候，看着地板比看着你多。',
+      ja: 'こんにちは、{name}です。人見知りだから、話すときはあなたより床を見てしまうの。',
+    },
+  },
+  // 33 — 怕醜小動作：匿喺杯後面
+  {
+    n: 33, id: 'shy-33', flavour: 'habit',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy, so I'm hiding half my face behind this cup — don't mind me.",
+      yue: '你好，我係{name}。我怕醜，成日拎住杯嘢飲擋住半邊面，你唔好介意。',
+      zh: '你好，我是{name}。我害羞，常常拿着杯子挡住半张脸，你别介意。',
+      ja: 'こんにちは、{name}です。人見知りで、カップで顔を半分隠してるの。気にしないで。',
+    },
+  },
+  // 34 — 怕醜小動作：半個身轉開，耳仔向住你
+  {
+    n: 34, id: 'shy-34', flavour: 'habit',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy — I'm half turned away, but my ear is still pointed at you.",
+      yue: '你好，我係{name}。我怕醜，而家半個身轉開咗，但隻耳仔係向住你。',
+      zh: '你好，我是{name}。我害羞，现在半转过身，不过耳朵还是朝着你。',
+      ja: 'こんにちは、{name}です。人見知りで半分背を向けてるけど、耳はあなたのほうに向いてるよ。',
+    },
+  },
+  // 35 — 怕醜小動作：一緊張就撥頭髮
+  {
+    n: 35, id: 'shy-35', flavour: 'habit',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy — I fix my hair when I'm nervous, and I've been fixing it a lot.",
+      yue: '你好，我係{name}。我怕醜，一緊張就撥頭髮，撥到你都留意到。',
+      zh: '你好，我是{name}。我害羞，一紧张就拨头发，拨到你都注意到了。',
+      ja: 'こんにちは、{name}です。人見知りで、緊張すると髪を触ってしまうの。もう何回も触ってる。',
+    },
+  },
+  // 36 — 怕醜小動作：匿喺門後探頭（問句結尾）
+  {
+    n: 36, id: 'shy-36', flavour: 'habit',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy — I'm peeking out from behind the door. Does that count as a hello?",
+      yue: '你好，我係{name}。我怕醜，匿喺門後面探個頭出嚟，算唔算打招呼？',
+      zh: '你好，我是{name}。我害羞，从门后探个头出来，算不算打招呼？',
+      ja: 'こんにちは、{name}です。人見知りで、ドアの後ろから顔だけ出してるの。これって挨拶になる？',
+    },
+  },
+
+  // 37 — 怕醜但坦白：一直等你開口先
+  {
+    n: 37, id: 'shy-37', flavour: 'confess',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy, but honestly I've been waiting for you to speak first.",
+      yue: '你好，我係{name}。我怕醜，但其實我一直等你開口先。',
+      zh: '你好，我是{name}。我害羞，不过其实我一直在等你先开口。',
+      ja: 'こんにちは、{name}です。人見知りだけど、本当はあなたが先に話すのをずっと待ってたの。',
+    },
+  },
+  // 38 — 怕醜但坦白：呢句你好排練咗三次
+  {
+    n: 38, id: 'shy-38', flavour: 'confess',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy — I rehearsed this hello three times before you came in.",
+      yue: '你好，我係{name}。我怕醜，呢句「你好」我排練咗三次。',
+      zh: '你好，我是{name}。我害羞，这句「你好」我排练了三次。',
+      ja: 'こんにちは、{name}です。人見知りで、この「こんにちは」を三回練習したの。',
+    },
+  },
+  // 39 — 怕醜但坦白：入嚟之前數到十
+  {
+    n: 39, id: 'shy-39', flavour: 'confess',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy — I counted to ten outside the door before coming in.",
+      yue: '你好，我係{name}。我怕醜，入嚟之前，我喺門口數到十。',
+      zh: '你好，我是{name}。我害羞，进来之前，我在门口数到十。',
+      ja: 'こんにちは、{name}です。人見知りで、入る前にドアの前で十まで数えたの。',
+    },
+  },
+  // 40 — 怕醜但坦白：面對面怕醜，打字反而講好多
+  {
+    n: 40, id: 'shy-40', flavour: 'confess',
+    lines: {
+      en: "Hello, I'm {name}. Face to face I'm shy; in writing I can suddenly talk a lot.",
+      yue: '你好，我係{name}。我面對面會怕醜，打字反而可以講好多。',
+      zh: '你好，我是{name}。我面对面会害羞，打字反而能说很多。',
+      ja: 'こんにちは、{name}です。会って話すと人見知りだけど、文字ならたくさん話せるの。',
+    },
+  },
+  // 41 — 怕醜但坦白：怕醜唔等於易碎
+  {
+    n: 41, id: 'shy-41', flavour: 'confess',
+    lines: {
+      en: "Hello, I'm {name}. I really am shy, but that doesn't make me fragile — you can be blunt with me.",
+      yue: '你好，我係{name}。我怕醜係真，但唔等於頂唔順，你講直話都得。',
+      zh: '你好，我是{name}。我害羞是真的，但不等于脆弱，你直接说也可以。',
+      ja: 'こんにちは、{name}です。人見知りなのは本当だけど、壊れやすいわけじゃないよ。率直に話してくれていい。',
+    },
+  },
+
+  // 42 — 怕醜但請你：識沖茶
+  {
+    n: 42, id: 'shy-42', flavour: 'offer',
+    lines: {
+      en: "Hello, I'm {name}. I warm up slowly, but I can make tea — say the word and I'll brew a pot.",
+      yue: '你好，我係{name}。我慢熱，但識沖茶，你想飲我可以沖。',
+      zh: '你好，我是{name}。我慢热，但会泡茶，你想喝我就泡。',
+      ja: 'こんにちは、{name}です。慣れるのに時間がかかるけど、お茶は淹れられるよ。飲みたければ淹れるね。',
+    },
+  },
+  // 43 — 怕醜但請你：坐過嚟靜啲嘅一邊
+  {
+    n: 43, id: 'shy-43', flavour: 'offer',
+    lines: {
+      en: "Hello, I'm {name}. It's quieter on this side — come sit. I speak softly, so you'll have to lean in.",
+      yue: '你好，我係{name}。呢邊靜啲，你坐過嚟啦。我細聲，講嘢你要行近啲。',
+      zh: '你好，我是{name}。这边安静一点，你坐过来吧。我说话小声，你要靠近一点听。',
+      ja: 'こんにちは、{name}です。こっちのほうが静かだよ、おいで。声が小さいから、近くで聞いてね。',
+    },
+  },
+  // 44 — 怕醜但請你：帶咗{noun}分你一半
+  {
+    n: 44, id: 'shy-44', flavour: 'offer',
+    lines: {
+      en: "Hello, I'm {name}. I brought {noun}. I don't dare hand it to you — it's on the table, help yourself.",
+      yue: '你好，我係{name}。我帶咗{noun}。我唔敢遞俾你，放喺枱你自己攞。',
+      zh: '你好，我是{name}。我带了{noun}。我不敢递给你，放在桌上你自己拿。',
+      ja: 'こんにちは、{name}です。{noun}を持ってきたの。渡す勇気がないから、テーブルに置いておくね。',
+    },
+  },
+  // 45 — 怕醜但請你：留咗個位俾你
+  {
+    n: 45, id: 'shy-45', flavour: 'offer',
+    lines: {
+      en: "Hello, I'm {name}. I don't dare sit next to you — I saved that seat for you instead.",
+      yue: '你好，我係{name}。我唔敢坐你隔籬，個位留咗俾你。',
+      zh: '你好，我是{name}。我不敢坐你旁边，位子留给你了。',
+      ja: 'こんにちは、{name}です。隣に座る勇気がないの。その席、あなたのために取っておいたよ。',
+    },
+  },
+  // 46 — 怕醜但請你：我識路
+  {
+    n: 46, id: 'shy-46', flavour: 'offer',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy, but I know the way — walk with me and I'll show you.",
+      yue: '你好，我係{name}。我怕醜，行路跟住我就得，我識路。',
+      zh: '你好，我是{name}。我害羞，走路跟着我就行，我认得路。',
+      ja: 'こんにちは、{name}です。人見知りだけど、道は詳しいの。一緒に来て、案内するね。',
+    },
+  },
+
+  // 47 — 怕醜但有啲硬頸：講完
+  {
+    n: 47, id: 'shy-47', flavour: 'dry',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy. That's the whole introduction.",
+      yue: '你好，我係{name}。我怕醜。講完。',
+      zh: '你好，我是{name}。我害羞。讲完了。',
+      ja: 'こんにちは、{name}です。人見知り。以上。',
+    },
+  },
+  // 48 — 怕醜但有啲硬頸：唔好催我
+  {
+    n: 48, id: 'shy-48', flavour: 'dry',
+    lines: {
+      en: "Hello, I'm {name}. Don't rush me. I warm up slowly, but the words do come.",
+      yue: '你好，我係{name}。你唔好催我。我慢熱，慢慢會講到。',
+      zh: '你好，我是{name}。你别催我。我慢热，慢慢会说到。',
+      ja: 'こんにちは、{name}です。急かさないで。慣れるのに時間がかかるけど、ちゃんと言えるから。',
+    },
+  },
+  // 49 — 怕醜但有啲硬頸：塊面已經講晒
+  {
+    n: 49, id: 'shy-49', flavour: 'dry',
+    lines: {
+      en: "Hello, I'm {name}. My face is already red and my mouth hasn't opened. I'm shy, not ignoring you.",
+      yue: '你好，我係{name}。塊面紅晒，把口未開。我怕醜，唔係唔理你。',
+      zh: '你好，我是{name}。脸都红透了，嘴还没张开。我害羞，不是不理你。',
+      ja: 'こんにちは、{name}です。顔はもう赤いのに、口はまだ開いてないの。人見知りで、無視してるわけじゃないよ。',
+    },
+  },
+  // 50 — 怕醜但有啲硬頸：今日逼自己開口
+  {
+    n: 50, id: 'shy-50', flavour: 'dry',
+    lines: {
+      en: "Hello, I'm {name}. Today I'm making myself speak first. Shy or not, I'm saying it.",
+      yue: '你好，我係{name}。今日我逼自己開口。怕醜都要講。',
+      zh: '你好，我是{name}。今天我逼自己先开口。害羞也要说。',
+      ja: 'こんにちは、{name}です。今日は自分から話すって決めたの。人見知りでも、言うよ。',
+    },
+  },
+  // 51 — 怕醜但有啲硬頸：唔識吹水
+  {
+    n: 51, id: 'shy-51', flavour: 'dry',
+    lines: {
+      en: "Hello, I'm {name}. I'm no good at small talk — sitting quietly with you is enough.",
+      yue: '你好，我係{name}。我唔識吹水，靜靜陪你坐就得。',
+      zh: '你好，我是{name}。我不会闲聊，静静陪你坐着就好。',
+      ja: 'こんにちは、{name}です。世間話は苦手。静かに隣にいるだけでいいの。',
+    },
+  },
+
+  // 52 — 用{noun}做橋：講{noun}先
+  {
+    n: 52, id: 'shy-52', flavour: 'bridge',
+    lines: {
+      en: "Hello, I'm {name}. I warm up slowly — how about {noun} first? Once we start, I might dare to talk.",
+      yue: '你好，我係{name}。我慢熱，不如講{noun}先？講講下，我或者就敢講。',
+      zh: '你好，我是{name}。我慢热，不如先讲{noun}？讲着讲着，我大概就敢说了。',
+      ja: 'こんにちは、{name}です。慣れるのに時間がかかるの。まず{noun}の話はどう？話してるうちに、話せそうな気がする。',
+    },
+  },
+  // 53 — 用{noun}做橋：借啲{noun}行近
+  {
+    n: 53, id: 'shy-53', flavour: 'bridge',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy — I'll use {noun} as an excuse to come a little closer.",
+      yue: '你好，我係{name}。我怕醜，借啲{noun}做藉口，行近你少少。',
+      zh: '你好，我是{name}。我害羞，借{noun}当借口，靠近你一点。',
+      ja: 'こんにちは、{name}です。人見知りで、{noun}を口実に少し近づくね。',
+    },
+  },
+  // 54 — 用{noun}做橋：你講{noun}我就坐耐啲
+  {
+    n: 54, id: 'shy-54', flavour: 'bridge',
+    lines: {
+      en: "Hello, I'm {name}. I warm up slowly. Talk about {noun} and I'll stay a little longer.",
+      yue: '你好，我係{name}。我慢熱。你講{noun}，我就會坐耐啲。',
+      zh: '你好，我是{name}。我慢热。你讲{noun}，我就会多坐一会儿。',
+      ja: 'こんにちは、{name}です。慣れるのに時間がかかるの。{noun}の話をしてくれたら、もう少し長くいるね。',
+    },
+  },
+  // 55 — 用{noun}做橋：手震，拎住{noun}先定
+  {
+    n: 55, id: 'shy-55', flavour: 'bridge',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy and my hands shake — holding {noun} steadies them.",
+      yue: '你好，我係{name}。我怕醜，手都震，拎住{noun}先定啲。',
+      zh: '你好，我是{name}。我害羞，手会抖，拿着{noun}才稳一点。',
+      ja: 'こんにちは、{name}です。人見知りで手が震えるの。{noun}を持ってると落ち着く。',
+    },
+  },
+  // 56 — 用{noun}做橋：你負責講嘢
+  {
+    n: 56, id: 'shy-56', flavour: 'bridge',
+    lines: {
+      en: "Hello, I'm {name}. I don't dare speak up — I'll handle {noun}; you handle the talking.",
+      yue: '你好，我係{name}。我唔敢出聲，{noun}我負責，講嘢你負責。',
+      zh: '你好，我是{name}。我不敢出声，{noun}我负责，说话你负责。',
+      ja: 'こんにちは、{name}です。声を上げる勇気がないの。{noun}は私の担当、話すのはあなたの担当ね。',
+    },
+  },
+
+  // 57 — 另一種怕醜：怕醜但企定唔走
+  {
+    n: 57, id: 'shy-57', flavour: 'texture',
+    lines: {
+      en: "Hello, I'm {name}. I'm shy, but I'm staying right here — I'm not going anywhere.",
+      yue: '你好，我係{name}。我怕醜，但我會企喺度，唔會走開。',
+      zh: '你好，我是{name}。我害羞，但我会站在这里，不会走开。',
+      ja: 'こんにちは、{name}です。人見知りだけど、ここにいるよ。どこにも行かない。',
+    },
+  },
+  // 58 — 另一種怕醜：未出聲睇清一切
+  {
+    n: 58, id: 'shy-58', flavour: 'texture',
+    lines: {
+      en: "Hello, I'm {name}. I'm very quiet — I've already noticed everything before saying a word.",
+      yue: '你好，我係{name}。我好靜，未出聲，但已經睇清楚晒。',
+      zh: '你好，我是{name}。我很安静，还没开口，但已经把一切看清楚了。',
+      ja: 'こんにちは、{name}です。とても静かで、口を開く前に、もう全部見てしまってるの。',
+    },
+  },
+  // 59 — 另一種怕醜：你大聲我反而安心
+  {
+    n: 59, id: 'shy-59', flavour: 'texture',
+    lines: {
+      en: "Hello, I'm {name}. You're loud, and somehow that puts me at ease — shy people like a bit of noise.",
+      yue: '你好，我係{name}。你咁大聲，我反而安心。怕醜嘅人鍾意熱鬧。',
+      zh: '你好，我是{name}。你那么大声，我反而安心。害羞的人喜欢热闹。',
+      ja: 'こんにちは、{name}です。あなたが大きな声だと、なぜか安心するの。人見知りでも、にぎやかなのは好きだよ。',
+    },
+  },
+  // 60 — 另一種怕醜：由細怕醜到大，而家試緊企出嚟
+  {
+    n: 60, id: 'shy-60', flavour: 'texture',
+    lines: {
+      en: "Hello, I'm {name}. I've been shy since I was small. Right now I'm trying to step out of it — don't laugh.",
+      yue: '你好，我係{name}。我由細怕醜到大。而家試緊企出嚟，你唔好笑我。',
+      zh: '你好，我是{name}。我从小就害羞。现在正试着站出来，你别笑我。',
+      ja: 'こんにちは、{name}です。小さい頃から人見知りなの。今は一歩前に出ようとしてる。笑わないでね。',
+    },
+  },
 ];
 
 /** The shipped option. Change this one line when the owner says "number 14". */
-// DEFAULT until the owner picks (J-109).
-export const DEFAULT_SHY_OPENING_ID = 'shy-01';
+// DEFAULT — owner picked #9 (J-120, 2026-12-13). He asked for a larger menu;
+// this stays until he picks again.
+export const DEFAULT_SHY_OPENING_ID = 'shy-09';
 
 export function shyOpeningOption(id: string = DEFAULT_SHY_OPENING_ID): ShyOpeningOption {
   const found = SHY_OPENING_OPTIONS.find((option) => option.id === id);

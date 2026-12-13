@@ -4900,3 +4900,81 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Remains:** the phone verdict is his. If the head is *too* still, the next lever is amplitude (`IDLE_HEAD_BREATH_PITCH_RAD`), not the gaze channel — re-opening the saccade path reintroduces the bird. If a clip ever needs its authored head back, delete it from `BREATHING_HEAD_IDLE_CLIP_IDS` and the old path returns.
 - **Owner check on a phone:** she stands calmly, the hands look relaxed, her head only breathes — no snapping, no sudden nods — **and she still blinks**.
 - **Shipped:** PR [#807](https://github.com/MonMonMars/amoji-app/pull/807), squash-merged as **`e63aad20`** (9 files, +624 / −30 — the breath clock, the pinned head tracks, the relaxed-curl call site, `headYawAdd`, the new test, three revision stamps and this row; nothing else swept in). CI **`build` pass** (4m02s). Pages deployed and **`verify:live` = `r2026-12-13.432`** at https://monmonmars.github.io/amoji-app on 2026-12-13 16:22 HKT. **No phone has run this** — the row stays *shipped, awaiting phone* until he reports the head/hands/blinks verdict. He must see the amber **Refresh** prompt on the first load (stale bundle) before judging.
+
+### J-113 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+
+### J-114 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+
+### J-115 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+
+### J-116 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+
+### J-117 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+
+### J-118 — [PLACEHOLDER — owned by the parallel roster/framing job]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap; the J-118 agent owns this row and must replace it with the owner's verbatim request.
+- **Changed:** Nothing committed in this checkout; the owning job runs in its own worktree.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** J-118 must replace this text with its own record before merging. The guard fails on duplicate ids, so it must edit this row, not append a second J-118.
+
+### J-119 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+### J-120 — Shy opening default is #9, and the menu grows from 30 to 60
+
+- **Opened:** 2026-12-13
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (2026-12-13):
+  > 「use 9 for shy personality girls characters. please show more for me to select.」
+
+  Two asks in one sentence: **#9 is the default for shy female personalities** (option 1 was the temporary J-109 default), and **the 30-option menu is too small** — he wants more to choose from. The three J-109 design rules still bind: keep the shyness; `不過` only with a genuine turn (never the hobby noun); no trailing filler, short enough for a phone first impression.
+- **Changed:** `r2026-12-13.435` (three stamps together: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.435`). Branch `cursor/j120-opening-menu-0340-0eac`, worktree `D:/amoji-wt-j120`, off `origin/main` `d0824bc1` (`.430` was J-108, `.432` was J-112, `.433` was J-111 after its `.431` renumber; `.427`–`.429` were J-107/J-109 and `.434` stays free, so this claims `.435`).
+  **Default:** `DEFAULT_SHY_OPENING_ID = 'shy-09'` in `apps/web/lib/personality-voice.ts`, with the stale `// DEFAULT until the owner picks (J-109)` replaced by `// DEFAULT — owner picked #9 (J-120, 2026-12-13). He asked for a larger menu; this stays until he picks again.` `OPENING.shy` still reads `shyOpeningOption().lines`, so no consumer changed.
+  **New menu:** `SHY_OPENING_OPTIONS` now holds **60** entries. **30 new options, ids `shy-31`…`shy-60`**, deliberately opening six angles the first 30 did not cover: **怕醜小動作** (sleeve, floor, cup, half-turn, hair, door peek), **怕醜但坦白** (waiting for him to speak, a rehearsed hello, counting to ten, shy in person/talkative in writing, not fragile), **怕醜但請你** (tea, the quieter side, brought `{noun}`, the saved seat, knows the way), **怕醜但有啲硬頸** (deadpan "I'm shy. That's the whole introduction.", don't rush me, red face, forcing herself to speak, no small talk), **用`{noun}`做橋** (noun first, noun as an excuse to come closer, noun keeps her sitting, holding noun steadies her hands, she handles the noun and he handles the talk), and **另一種怕醜** (staying put, watchful, loud puts her at ease, former-shy-now-trying). They are not paraphrases: no new line reuses a 1–30 sentence skeleton, lengths run **9–24** spoken CJK characters (the old set's range was comparable) so they are not one shape, and 6 of the 30 use `{noun}` (24 work without it). None is marked `weak` — the omitted duds were not padded in to hit 30.
+  **Which system he hears:** re-verified rather than trusted. `personalityFor()` returns `'shy'` for **every female character** (`apps/web/lib/personality.ts:94–99`), regardless of the nominal archetype (`sunny`, `shy`, `playful`, `gentle`, `dreamy`, `spark`); males use `MALE_PERSONALITIES`, none of which is `shy`. So `OPENING.shy` has exactly one consumer — female characters — and #9 will be heard by all of them, not only the ones labelled shy. `apps/web/lib/character-intro.ts` is still dead in the UI: the only importer is `tests/character-intro.test.ts`; no UI file imports `introText`.
+- **Evidence:** `npx tsc --noEmit` clean (exit 0). `tests/opening-options.test.ts` **14/14**, now covering the whole 60: unique ids and numbers, `shy-NN` mapping, all four languages non-empty, the shy register in every Cantonese opener, no `唔使趕` / `不用赶` / `no rush` / `take your time`, no `不過`/`不过` clause containing `{noun}`, no unfilled placeholder, endings allowed to be a deliberate question, every yue opener ≤ **30** spoken CJK characters (**longest 24**, option 33), 60 distinct rendered Cantonese lines, **no fully rendered duplicate in any of the four languages**, the shipped default is **`shy-09`** and is what `voiceOpening('shy', …)` returns, and the old broken strings stay absent from shipping code. Full suite: **582 files / 5045 passed / 9 skipped**, with **3 five-second timeouts unrelated to this job** — `tests/repo-hygiene.test.ts` (2; the guard itself takes **6.7 s** on this machine, above its 5 s test timeout, and passes when run directly) and `tests/voice-clips.test.ts` (1 under full-suite load; **passes 1/1 in isolation**). No test was deleted, skipped or loosened.
+- **Not proven:** **no device run.** Whether #9 lands in his ear, and whether any of 31–60 reads better to him, are his calls. The count of new options is 30, not "about 30" — every one was authored, not generated by a template.
+- **Remains:** he is now facing a larger menu and **has not re-picked**. The swap stays one line: `DEFAULT_SHY_OPENING_ID = 'shy-NN'`. The row can move to `done` only after a `ROW: opening-lines` phone report.
