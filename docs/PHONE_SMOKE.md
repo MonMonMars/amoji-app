@@ -1291,25 +1291,31 @@ can only push outward and return to rest, and it is imperceptible after about 0.
 
 ---
 
-## J-135 right poke rail pruned to 1…11, no `VXX` column (`r2026-12-13.448`)
+## J-135 right poke rail: his numbers `2, 4, 5, 7, 9, 11, 12` and no `VXX` column (`r2026-12-13.449`)
 
-The right poke rail on `/chat` now shows exactly the voices he kept (old 2/4/5/7/9/11/12)
-renumbered **1…11 with no gaps**, plus four library voices appended at 8–11. Old 3/6/8/10
-(`huh` / `argh` / `ouch` / `ha`) and the duplicate `V1…V16` strip are gone. The deletion had
-never shipped before this row — it was not a stale bundle. A second pass (`.448`) also removed
-those deleted takes from the **start-board reaction row** (`/select`, and `/change`) and from
-`/sfx-gallery`, where they could still be auditioned after the rail was pruned.
+The right poke rail on `/chat` now shows exactly the voices he kept **on the numbers he kept** —
+`2, 4, 5, 7, 9, 11, 12` — with the library voices appended right after the highest one
+(`13, 14, 15`, and `16` on a male character). Old `3` / `6` / `8` / `10` (`huh` / `argh` / `ouch` /
+`ha`) and the duplicate `V1…V16` strip are gone. The deletion had never shipped before this row —
+it was not a stale bundle. `.448` also removed those deleted takes from the **start-board reaction
+row** (`/select`, and `/change`) and from `/sfx-gallery`, where they could still be auditioned
+after the rail was pruned. An earlier `.446` build shrank the survivors to `1…11`; `.449` restores
+his own numbers, so **the numbers on his screen are the numbers he named**.
 
 - [ ] **Open `/chat` and look at the right poke rail.** Count the chips. Does it show
-      **1…11 only** (no 3/6/8/10 gap, no `V` column anywhere on the right), and does one
-      tap still play the voice?
+      **`2, 4, 5, 7, 9, 11, 12` then the new ones after 12** (no `3`, `6`, `8`, `10`, no `V`
+      column anywhere on the right), and does one tap still play the voice?
 
       `ROW: poke-rail-prune DEVICE: <model>` + one of:
-      `1-to-11-and-plays` / `still-shows-deleted` / `V-column-still-there` / `nothing-plays`
+      `numbers-2-4-5-7-9-11-12-and-plays` / `still-shows-deleted` / `V-column-still-there` / `nothing-plays`
 - [ ] If his saved voice was one of the deleted ones, is the rail showing **no selection**
-      (or #1 `oh`), never a dead chip? Say which chip looks selected.
+      (or the default `oh`), never a dead chip? Say which chip looks selected.
 - [ ] **Open `/select` (the startup board) and scroll the reaction row.** Is there any card
       for `huh` / `argh` / `ouch` / `ha` that he deleted, or can any of those still be tapped
       and heard? Then open `/sfx-gallery` and search the same four families.
 
       `ROW: poke-rail-prune` + `select-board-clean` / `select-board-still-has-deleted` / `gallery-still-has-deleted`
+
+**Read this before judging:** a phone that has been open since an older build still holds that
+bundle, and the app shows an amber **Refresh** (`live r2026-12-13.449 (yours r2026-12-13.448)`)
+until it is tapped. A report of "still not deleted" from a stale bundle is not a code report.
