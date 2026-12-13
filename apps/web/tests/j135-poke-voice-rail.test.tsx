@@ -22,18 +22,22 @@
  * These assertions are on the PAINTED rail (`ChatIdlePokeRails`), not on the
  * data function, because "still didn't delete" is a claim about what he sees.
  *
- * Old → new, so the next "delete N" cannot be guessed wrong again:
- *   old #2  oh     CMA00480 / CMA00560 → #1
- *   old #4  gasp   CMA00483            → #2
- *   old #5  ah     CMA00557            → #3
- *   old #7  ow     CMA00500 / CMA00561 → #4
- *   old #9  giggle CMA00364            → #5
- *   old #11 um     CMA00363            → #6
- *   old #12 wow    CMA00366            → #7
- *   NEW  gasp · Woven   CMA00360       → #8
- *   NEW  giggle · Light CMA00353       → #9
- *   NEW  what  CMA00490 / CMA00550     → #10
- *   NEW  hey   CMA00495 (male only)    → #11
+ * Old → current, so the next "delete N" cannot be guessed wrong again:
+ *   #2  oh     CMA00480 / CMA00560 → #2 (kept; body-poke default)
+ *   #4  gasp   CMA00483            → #4
+ *   #5  ah     CMA00557            → #5
+ *   #7  ow     CMA00500 / CMA00561 → #7
+ *   #9  giggle CMA00364            → #9
+ *   #11 um     CMA00363            → #11
+ *   #12 wow    CMA00366            → #12
+ *   NEW gasp · Woven   CMA00360    → #13
+ *   NEW giggle · Light CMA00353    → #14
+ *   NEW what  CMA00490 / CMA00550  → #15
+ *   NEW hey   CMA00495 (male only) → #16
+ *
+ * J-137 restored the numbers he spoke after J-135 briefly renumbered the
+ * survivors 1…11. #1/#3/#6/#8/#10 stay retired; the appended voices follow the
+ * biggest kept number (#12).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -43,6 +47,7 @@ import {
   POKE_RAIL_ADDED_TAKES,
   POKE_RAIL_DELETED_TAKES,
   POKE_RAIL_KEEP_TAKES,
+  POKE_RAIL_RETIRED_NUMBERS,
   POKE_REACTION_SFX,
   buildPokeRail,
 } from '../lib/cma-reaction-gallery';
@@ -96,23 +101,23 @@ const paintedNumbers = (html: string) =>
  * owner deleted has to edit this list, and the reason is right above it.
  */
 const FEMALE_RAIL = [
-  'CMA00480', // #1  oh      — kept (old #2), body-poke default
-  'CMA00483', // #2  gasp    — kept (old #4)
-  'CMA00557', // #3  ah      — kept (old #5)
-  'CMA00500', // #4  ow      — kept (old #7)
-  'CMA00364', // #5  giggle  — kept (old #9)
-  'CMA00363', // #6  um      — kept (old #11)
-  'CMA00366', // #7  wow     — kept (old #12)
-  'CMA00360', // #8  gasp · Woven   — appended from the library
-  'CMA00353', // #9  giggle · Light — appended from the library
-  'CMA00490', // #10 what           — appended from the library
+  'CMA00480', // #2  oh      — kept, body-poke default
+  'CMA00483', // #4  gasp    — kept
+  'CMA00557', // #5  ah      — kept
+  'CMA00500', // #7  ow      — kept
+  'CMA00364', // #9  giggle  — kept
+  'CMA00363', // #11 um      — kept
+  'CMA00366', // #12 wow     — kept
+  'CMA00360', // #13 gasp · Woven   — appended from the library
+  'CMA00353', // #14 giggle · Light — appended from the library
+  'CMA00490', // #15 what           — appended from the library
 ] as const;
 
 const MALE_RAIL = [
-  'CMA00560', // #1  oh
-  'CMA00561', // #4  ow
-  'CMA00550', // #10 what
-  'CMA00495', // #11 hey — male-only, so a female character never sees it
+  'CMA00560', // #2  oh
+  'CMA00561', // #7  ow
+  'CMA00550', // #15 what
+  'CMA00495', // #16 hey — male-only, so a female character never sees it
 ] as const;
 
 describe('the painted rail is exactly the keep list + the appended library voices', () => {
@@ -153,25 +158,38 @@ describe('the painted rail is exactly the keep list + the appended library voice
 });
 
 describe('numbering', () => {
-  it('is contiguous 1…N with no gaps and nothing at 12 or 13', () => {
-    expect(paintedNumbers(rail('female'))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(paintedNumbers(rail('male'))).toEqual([1, 4, 10, 11]);
-    for (const html of [rail('female'), rail('male')]) {
-      expect(html).not.toContain('data-poke-number="12"');
-      expect(html).not.toContain('data-poke-number="13"');
-    }
-    expect(POKE_REACTION_SFX.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  it('keeps the numbers he spoke (2/4/5/7/9/11/12) and appends 13…16', () => {
+    expect(paintedNumbers(rail('female'))).toEqual([2, 4, 5, 7, 9, 11, 12, 13, 14, 15]);
+    expect(paintedNumbers(rail('male'))).toEqual([2, 7, 15, 16]);
+    expect(POKE_REACTION_SFX.map((s) => s.n)).toEqual([2, 4, 5, 7, 9, 11, 12, 13, 14, 15, 16]);
   });
 
-  it('numbers the survivors from list position, so the count IS the top number', () => {
+  it('leaves the deleted slots empty — never paints 1, 3, 6, 8 or 10', () => {
+    for (const gender of ['female', 'male'] as const) {
+      const html = rail(gender);
+      for (const retired of POKE_RAIL_RETIRED_NUMBERS) {
+        expect(html, `${gender} paints retired ${retired}`).not.toContain(`data-poke-number="${retired}"`);
+        expect(html, `${gender} badge ${retired}`).not.toContain(`data-poke-number-badge="${retired}"`);
+      }
+    }
+    expect([...POKE_RAIL_RETIRED_NUMBERS]).toEqual([1, 3, 6, 8, 10]);
+  });
+
+  it('appends the library voices after the biggest kept number, with no gap', () => {
     expect(POKE_RAIL_KEEP_TAKES).toHaveLength(7);
     expect(POKE_RAIL_ADDED_TAKES).toHaveLength(4);
     expect(POKE_REACTION_SFX).toHaveLength(11);
+    const highestKept = Math.max(...POKE_RAIL_KEEP_TAKES.map((s) => s.n));
+    expect(highestKept).toBe(12);
+    expect(POKE_RAIL_ADDED_TAKES.map((s) => s.n)).toEqual([13, 14, 15, 16]);
+    for (let i = 1; i < POKE_RAIL_ADDED_TAKES.length; i++) {
+      expect(POKE_RAIL_ADDED_TAKES[i]!.n).toBe(POKE_RAIL_ADDED_TAKES[i - 1]!.n + 1);
+    }
   });
 });
 
 describe('the keep list is identity-based, not index-based', () => {
-  it('keeps the same speakers when the input order is reversed', () => {
+  it('keeps the same speakers and the same numbers when the input order is reversed', () => {
     const reversed = buildPokeRail([...POKE_RAIL_KEEP_TAKES].reverse());
     const codesOf = (list: ReturnType<typeof buildPokeRail>) =>
       list
@@ -181,10 +199,19 @@ describe('the keep list is identity-based, not index-based', () => {
     expect(codesOf(reversed)).toEqual(
       codesOf(buildPokeRail([...POKE_RAIL_KEEP_TAKES])),
     );
-    // Only the NUMBERS moved; the speakers did not.
-    expect(reversed.map((sfx) => sfx.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(reversed[0]!.family).toBe('wow');
-    expect(reversed.at(-1)!.family).toBe('oh');
+    // The numbers travel with the seed, so reversing cannot renumber anyone.
+    expect(reversed.map((sfx) => sfx.n)).toEqual(POKE_RAIL_KEEP_TAKES.map((s) => s.n));
+    expect(reversed[0]!.family).toBe('oh');
+    expect(reversed.at(-1)!.family).toBe('wow');
+  });
+
+  it('rejects a duplicated number instead of painting two chips with one face', () => {
+    expect(() =>
+      buildPokeRail([
+        { n: 2, family: 'oh', female: 'CMA00480' },
+        { n: 2, family: 'gasp', female: 'CMA00483' },
+      ]),
+    ).toThrow(/duplicated/);
   });
 
   it('never lets a seed name a take the owner deleted', () => {
@@ -247,10 +274,10 @@ describe('one scrollable column, one tap to audition', () => {
   it('renders each chip as its own button with the owner-facing number', () => {
     const html = rail('female');
     expect((html.match(/data-poke-rail-chip=/g) ?? [])).toHaveLength(FEMALE_RAIL.length);
-    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    for (const n of [2, 4, 5, 7, 9, 11, 12, 13, 14, 15]) {
       expect(html).toContain(`data-poke-number-badge="${n}"`);
     }
-    // #1 is still the body-poke default family, whatever its number.
+    // #2 is still the body-poke default family, whatever else moves.
     expect(html).toContain('data-poke-voice-default="1"');
   });
 });

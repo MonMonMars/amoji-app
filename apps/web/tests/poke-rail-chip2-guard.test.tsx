@@ -31,6 +31,7 @@ import {
   POKE_CHIP_13_DELETED_CODE,
   POKE_CHIP_13_DELETED_FILE,
   POKE_RAIL_DELETED_TAKES,
+  POKE_RAIL_RETIRED_NUMBERS,
   POKE_REACTION_NUMBERS,
   POKE_REACTION_SFX,
   cmaReactionPath,
@@ -80,7 +81,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('deleted chips are gone; the rest are numbered with no gaps', () => {
+describe('deleted chips are gone; the survivors keep the numbers he spoke', () => {
   it('has exactly the kept identities plus the appended library voices', () => {
     // 7 kept + 4 appended = 11 chips. `hey` is male-only, so a female stage
     // sees 10 of them and a male sees 4 (he keeps fewer, never a silent chip).
@@ -90,17 +91,19 @@ describe('deleted chips are gone; the rest are numbered with no gaps', () => {
     expect(pokeVoiceChipsFor('male')).toHaveLength(4);
   });
 
-  it('removes the smile family and never re-fills slot 13', () => {
-    expect(POKE_REACTION_SFX.some((s) => s.n === 13)).toBe(false);
-    expect(POKE_VOICE_CHIPS.some((c) => c.n === 13)).toBe(false);
+  it('removes the smile family; slot 13 is a different recording, never the deleted one', () => {
+    // J-137 appends the library voices after the biggest kept number (12), so
+    // #13 now names `gasp · Woven` (CMA00360). The deleted `smile` recording
+    // CMA00354 is still unreachable — no family, code or file on the rail.
+    expect(POKE_REACTION_SFX.some((s) => s.n === 13)).toBe(true);
+    expect(POKE_REACTION_SFX.find((s) => s.n === 13)!.family).toBe('gasp');
+    expect(POKE_REACTION_SFX.find((s) => s.n === 13)!.take).toBe('Woven');
     expect(POKE_REACTION_SFX.some((s) => s.family === ('smile' as never))).toBe(false);
     const takes = POKE_REACTION_SFX.flatMap((s) =>
       [s.takes.female, s.takes.male].filter((x): x is NonNullable<typeof x> => Boolean(x)),
     );
     expect(takes.some((take) => isDeletedPokeChip13(take.code))).toBe(false);
     expect(takes.some((take) => isDeletedPokeChip13(take.file))).toBe(false);
-    // 13 is not silently replaced by another take.
-    expect(POKE_REACTION_NUMBERS).not.toContain(13);
   });
 
   it('never resurrects a take the owner deleted (J-135 and earlier rounds)', () => {
@@ -115,18 +118,21 @@ describe('deleted chips are gone; the rest are numbered with no gaps', () => {
     }
   });
 
-  it('numbers 1…11 in visual order, exactly one more than the row above', () => {
-    expect(POKE_REACTION_NUMBERS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  it('numbers the kept 2/4/5/7/9/11/12 and appends 13…16, in ascending order', () => {
+    expect(POKE_REACTION_NUMBERS).toEqual([2, 4, 5, 7, 9, 11, 12, 13, 14, 15, 16]);
     for (let i = 1; i < POKE_REACTION_NUMBERS.length; i += 1) {
-      expect(POKE_REACTION_NUMBERS[i]).toBe(POKE_REACTION_NUMBERS[i - 1]! + 1);
+      expect(POKE_REACTION_NUMBERS[i]).toBeGreaterThan(POKE_REACTION_NUMBERS[i - 1]!);
+    }
+    for (const retired of POKE_RAIL_RETIRED_NUMBERS) {
+      expect(POKE_REACTION_NUMBERS, `retired ${retired}`).not.toContain(retired);
     }
     expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual(POKE_REACTION_NUMBERS);
   });
 
   it('keeps the body-poke chip as the exact `oh` clip it always was', () => {
-    // The NUMBER moved 2 → #1 when the prune compressed the column; the family
-    // and both recordings are byte-identical, so no sound changed.
-    expect(POKE_VOICE_DEFAULT_NUMBER).toBe(1);
+    // The number is back to the one the owner spoke (#2) and the family and
+    // both recordings are byte-identical, so no sound changed.
+    expect(POKE_VOICE_DEFAULT_NUMBER).toBe(2);
     expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
     const bodyChip = POKE_VOICE_CHIPS.find((c) => c.n === POKE_VOICE_DEFAULT_NUMBER)!;
     expect(bodyChip.family).toBe('oh');

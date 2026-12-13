@@ -157,9 +157,10 @@ export default function SfxGalleryPage() {
 
   const refresh = () => setPicks(listCmaReactionPicks());
 
-  // J-135: the owner deleted seven takes from the right rail. Their catalogue
-  // rows stay on disk, but this audition surface must not offer them: he can
-  // still tap Play here, and "still not deleted" is judged by what he can hear.
+  // J-135/J-137: the owner deleted seven takes from the right rail. Their
+  // catalogue rows stay on disk, but this audition surface must not offer them:
+  // he can still tap Play here, and "still not deleted" is judged by what he can
+  // hear. The predicate covers the four chips he re-confirmed on 2026-12-13.
   const auditionable = useMemo(() => auditionableCmaReactionClips(), []);
   const hiddenDeleted = CMA_REACTION_GALLERY.length - auditionable.length;
 

@@ -390,8 +390,8 @@ export const RECORDED_POKE_ZONE: Record<VoiceClipGender, Record<string, string>>
     legs: '/voice-clips/cma-reaction/CMA00366_universal_female_ouch_wow.mp3',
     legL: '/voice-clips/cma-reaction/CMA00366_universal_female_ouch_wow.mp3',
     legR: '/voice-clips/cma-reaction/CMA00366_universal_female_ouch_wow.mp3',
-    foot: '/voice-clips/cma-reaction/CMA00350_universal_female_ouch_ha.mp3', // #3 punch HA
-    torso: '/voice-clips/cma-reaction/CMA00350_universal_female_ouch_ha.mp3', // #3 punch/hit
+    foot: '/voice-clips/cma-reaction/CMA00365_universal_female_ouch_ha_full.mp3', // kept hard take (J-137)
+    torso: '/voice-clips/cma-reaction/CMA00365_universal_female_ouch_ha_full.mp3', // kept hard take (J-137)
     side: '/voice-clips/cma-reaction/CMA00365_universal_female_ouch_ha_full.mp3', // #13 scary
     back: '/voice-clips/cma-reaction/CMA00360_universal_female_gasp_woven.mp3', // #10 scare
     default: '/voice-clips/cma-reaction/CMA00351_universal_female_ouch_oh.mp3',

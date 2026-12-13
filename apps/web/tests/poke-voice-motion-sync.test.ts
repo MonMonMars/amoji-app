@@ -162,7 +162,9 @@ describe('poke SFX answers the zone that was hit', () => {
     expect(RECORDED_POKE_ZONE.female.head).not.toContain('CMA00354');
     expect(RECORDED_POKE_ZONE.female.head).not.toBe(RECORDED_POKE_ZONE.female.chest);
     expect(RECORDED_POKE_ZONE.female.belly).toContain('CMA00363');
-    expect(RECORDED_POKE_ZONE.female.torso).toContain('CMA00350');
+    // J-137: the old `ha` take (CMA00350, deleted chip #10) is gone from the
+    // fallback too, so nothing in this table can play a pruned poke voice.
+    expect(RECORDED_POKE_ZONE.female.torso).toContain('CMA00365');
     expect(RECORDED_POKE_ZONE.male.default).toContain('CMA00318');
     expect(RECORDED_POKE_ZONE.male.torso).toBe(RECORDED_POKE_ZONE.male.chest);
     // Runtime poke paths must come from the EmotionClipRow / CMA ship-set.

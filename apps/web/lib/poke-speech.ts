@@ -199,14 +199,15 @@ export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): str
  * others. please add number to the voices in side the Poke voice button on the
  * right, so I can tell you which one to keep". Chip 13 (`smile`) is gone.
  *
- * Owner 2026-12-13 (J-135): 「keep 2, delete 3, keep 4, keep 5, delete 6, keep
- * 7, delete 8, keep 9, delete 10, keep 11, keep 12」and 「no need gap. add new
- * ones follow the biggest number」. The kept IDENTITIES are `POKE_RAIL_KEEP_TAKES`
- * in cma-reaction-gallery.ts and the numbers are derived from that list, so the
- * rail is now 1…11 with no gaps: old 2→1 `oh`, 4→2 `gasp`, 5→3 `ah`, 7→4 `ow`,
- * 9→5 `giggle`, 11→6 `um`, 12→7 `wow`, then the four library voices he asked
- * for at 8–11. The body-poke default is still `oh`; it is keyed by FAMILY, not
- * by the number, so moving it from #2 to #1 changes no sound.
+ * Owner 2026-12-13 (J-137, re-confirmed): 「keep 2, delete 3, keep 4, keep 5,
+ * delete 6, keep 7, delete 8, keep 9, delete 10, keep 11, keep 12」and 「add new
+ * ones follow the biggest number」. The kept IDENTITIES are
+ * `POKE_RAIL_KEEP_TAKES` in cma-reaction-gallery.ts and each seed carries the
+ * number he spoke, so the rail keeps 2 / 4 / 5 / 7 / 9 / 11 / 12 with the
+ * deleted slots empty, then appends the four library voices at 13–16. J-135 had
+ * briefly renumbered the survivors to 1…11; that renumber is undone — the owner
+ * confirmed his original numbers are still the ones he means. The body-poke
+ * default is still `oh`; it is keyed by FAMILY, not by the number.
  *
  * They are one-shot SFX, not sentences: the rail plays the clip directly and
  * never routes it through `speak()`. `n` is the owner-facing number and
@@ -217,7 +218,7 @@ export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): str
  * `POKE_LINES` still answers a body-hit poke; it is deliberately not deleted.
  */
 export interface PokeVoiceChip {
-  /** Owner-facing rail number (1…N — not the list index). */
+  /** Owner-facing rail number (2…12 with retired slots, then 13… — not the index). */
   n: number;
   /** Index into the rail's SFX list — the existing `pokeN`-style argument. */
   variant: number;
@@ -262,9 +263,9 @@ export function pokeVoiceChipsFor(gender: PokeReactionGender): readonly PokeVoic
  * for now" — this is the one family every character inherits, including cast
  * added later; no per-character mapping exists or should be added.
  *
- * J-135 (2026-12-13) renumbered the rail and `oh` is now chip #1. The default
- * is resolved by FAMILY here, never by number, so the sound is unchanged and a
- * future renumber cannot move it again.
+ * J-137 (2026-12-13) restored the owner's original numbers: `oh` is chip #2
+ * again, and the default is resolved by FAMILY here, never by number, so a
+ * future renumber cannot move it.
  */
 export const POKE_VOICE_DEFAULT_FAMILY: PokeReactionFamily = 'oh';
 
@@ -276,5 +277,5 @@ export const POKE_VOICE_DEFAULT_VARIANT: number =
 export const POKE_VOICE_DEFAULT_CHIP: PokeVoiceChip | undefined =
   POKE_VOICE_CHIPS[POKE_VOICE_DEFAULT_VARIANT];
 
-/** Owner-facing number of the body-poke default (1 since the 2026-12-13 prune). */
+/** Owner-facing number of the body-poke default (2 — the number he named). */
 export const POKE_VOICE_DEFAULT_NUMBER: number = POKE_VOICE_DEFAULT_CHIP?.n ?? 0;

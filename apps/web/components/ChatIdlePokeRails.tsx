@@ -381,17 +381,17 @@ export default function ChatIdlePokeRails({
           move in new poke voice for me to select." Owner 2026-12-06 round 2:
           keep 2/6/7/8, delete 9, make 10/11 sound on a female character, and
           add 12–15. Owner 2026-12-07: "delete 13, keep all others."
-          Owner 2026-12-13 (J-135): 「keep 2, delete 3, keep 4, keep 5, delete
+          Owner 2026-12-13 (J-137): 「keep 2, delete 3, keep 4, keep 5, delete
           6, keep 7, delete 8, keep 9, delete 10, keep 11, keep 12」 and
-          「no need gap. add new ones follow the biggest number」. The survivors
-          are expressed by IDENTITY in `POKE_RAIL_KEEP_TAKES` +
-          `POKE_RAIL_ADDED_TAKES` and numbered 1…11 from list position, so the
-          column has no gap and a deleted voice has no slot to come back to.
-          `pokeVoiceChipsFor(gender)` means a chip with no recording for the
-          character's gender is never rendered — the old "silent chip" bug is
-          structurally impossible. It is ONE scrolling column: eleven chips do
-          not fit the 360 px band on a 320×568 phone, and no chip may be dropped
-          or shrunk. */}
+          「add new ones follow the biggest number」. The survivors are expressed
+          by IDENTITY + the number he spoke in `POKE_RAIL_KEEP_TAKES` +
+          `POKE_RAIL_ADDED_TAKES`, so 1/3/6/8/10 stay retired and the survivors
+          keep 2/4/5/7/9/11/12 (appended library voices 13–16). Deleting a chip
+          never renumbers the rest. `pokeVoiceChipsFor(gender)` means a chip
+          with no recording for the character's gender is never rendered — the
+          old "silent chip" bug is structurally impossible. It is ONE scrolling
+          column: eleven chips do not fit the 360 px band on a 320×568 phone,
+          and no chip may be dropped or shrunk. */}
       <div
         ref={pokeColRef}
         data-testid="chat-rails-poke"
