@@ -7,6 +7,23 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## J-111 the finished reply keeps its caption lines (`r2026-12-13.431`)
+
+Owner 2026-12-13, verbatim:
+
+> “about the caption display. now it show the chat history like caption, one by one sentence, but after the voice out, the caption will combine into a huge paragraph, please simply show it as the same as the caption , no need change, no combine afterward. show it as it was.”
+
+While she talks, the subtitle is one sentence at a time — that was already right and is unchanged. What was wrong is the state **after the voice stops**: the saved chat bubble fell back to the whole reply as one wrapped paragraph. It now keeps the **same sentence lines, in the same order**, that you watched — for a live turn, a reply cut short, and a reply reloaded from history. The message text itself is not modified; only how it is drawn.
+
+- [ ] Ask a question whose answer is **3+ sentences**. While she speaks, note the lines. When the voice **ends**, does the bubble still show **3+ separate lines** (not one paragraph)?
+- [ ] Are the finished lines the **same order and same breaks** you just watched (no re-joining, no re-flow, no new split)?
+- [ ] Ask for an answer with **two paragraphs** (e.g. “tell me two short paragraphs”). After the voice ends, is there a **visible gap** between the paragraphs instead of one long run?
+- [ ] Send a **one-sentence** reply. Is it still one line before and after?
+- [ ] Reload the app / scroll back to an older answer. Does history still show **line per sentence**?
+- [ ] Report: `ROW: caption-lines-after-voice DEVICE: <model>` + one of `all-good` / `still-one-paragraph` / `lines-rejoined` / `paragraph-gap-lost` / `history-flat`
+
+`ROW: caption-lines-after-voice DEVICE: <model>` + one of `all-good` / `still-one-paragraph` / `lines-rejoined` / `paragraph-gap-lost` / `history-flat`
+
 ## J-107 the breast bounce is big enough to see (`r2026-12-13.427`)
 
 Owner 2026-12-13, verbatim:

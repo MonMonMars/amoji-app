@@ -81,7 +81,9 @@ describe('no double speak on one turn', () => {
   it('caption seal waits for speech idle so lead+remainder do not lock a partial history body', () => {
     expect(panel).toContain('captionSealAccRef');
     expect(panel).toContain('whenSpeechIdle(flushCaptionSeal)');
-    expect(panel).toContain('dedupeConsecutiveCaptions');
+    // J-111 moved the accumulator append (and its consecutive-dedupe) into the
+    // caption module so the clamp and the dedupe are one tested function.
+    expect(panel).toContain('appendCaptionSeal');
     // Streaming tail stays hidden while the queue still has the remainder.
     expect(panel).toMatch(/speechPending\(\)/);
   });

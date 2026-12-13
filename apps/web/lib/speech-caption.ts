@@ -213,3 +213,96 @@ export function captionsCoverReply(lines: string[], content: string): boolean {
   if (!joined || !full) return false;
   return joined === full;
 }
+
+/**
+ * J-111 — one finished reply, rendered line by line.
+ *
+ * The owner (2026-12-13): 「now it show the chat history like caption, one by
+ * one sentence, but after the voice out, the caption will combine into a huge
+ * paragraph … show it as it was.」 The live caption roll is the authority for
+ * how a reply is broken up, so the finished bubble must use the SAME clause
+ * segmentation — never a second splitter and never the raw blob.
+ *
+ * The splitter runs on the STORED text (it is not rewritten or re-saved), so a
+ * reply reloaded from persisted history renders exactly like a live one. A
+ * blank line in the reply is kept as a paragraph gap; `paragraph` marks the
+ * first line after it so the view can render a real gap instead of squashing
+ * two paragraphs into one run.
+ */
+export interface CaptionDisplayLine {
+  text: string;
+  /** First line after a blank line in the reply (a paragraph gap precedes it). */
+  paragraph?: true;
+}
+
+export function captionLinesForReply(content: string): CaptionDisplayLine[] {
+  const raw = String(content ?? '').replace(/\r\n?/g, '\n');
+  if (!raw.trim()) return [];
+  const out: CaptionDisplayLine[] = [];
+  let paragraphNext = false;
+  for (const chunk of splitChunks(raw)) {
+    // `splitChunks` attaches trailing `\n` / `\n\n` markers to the clause they
+    // close, so a blank line belongs to the line BEFORE the gap.
+    const gapAfter = /\n[^\S\n]*\n/.test(chunk);
+    const text = chunk.replace(/\s+/gu, ' ').trim();
+    if (!text) {
+      if (gapAfter) paragraphNext = true;
+      continue;
+    }
+    out.push(paragraphNext && out.length ? { text, paragraph: true } : { text });
+    paragraphNext = gapAfter;
+  }
+  return out;
+}
+
+/**
+ * Paragraph flags for a SEALED caption list (lines she actually said, captured
+ * from the live roll). Those strings no longer carry the newline markers, so
+ * align them with the stored reply's own line split — when they are the same
+ * lines, the sealed bubble keeps the paragraph gap it showed while speaking.
+ * Any mismatch (a cut-short reply, a cleaned glyph) simply means no gap.
+ */
+export function captionParagraphFlagsForSealed(lines: string[], content: string): boolean[] {
+  if (!lines.length) return [];
+  const derived = captionLinesForReply(content);
+  const none = () => lines.map(() => false);
+  if (derived.length !== lines.length) return none();
+  const norm = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, '');
+  for (let i = 0; i < lines.length; i += 1) {
+    if (norm(lines[i] ?? '') !== norm(derived[i]?.text ?? '')) return none();
+  }
+  return derived.map((line) => !!line.paragraph);
+}
+
+/**
+ * Add the clauses a finished TTS job contributed to the seal accumulator.
+ * One reply may be spoken as several jobs (the streamed first sentence, then
+ * the remainder), so the seal must accumulate across them.
+ */
+export function appendCaptionSeal(acc: string[], clauses: string[]): string[] {
+  if (!clauses.length) return acc;
+  return dedupeConsecutiveCaptions([...acc, ...clauses]);
+}
+
+export interface CaptionSealResult {
+  /** Lines ready to attach to the committed reply, or null when not ready. */
+  lines: string[] | null;
+  /** Clauses to keep accumulating — a spoken line is never dropped early. */
+  rest: string[];
+}
+
+/**
+ * J-111 — the seal may only consume once a COMMITTED reply exists and the
+ * accumulated clauses cover it. The old code emptied the accumulator on every
+ * clear, so the streamed first sentence (sealed while the history row was
+ * still the `…` placeholder) was thrown away; the remainder could then never
+ * cover the reply, no sealed lines were attached, and the finished bubble
+ * fell back to the whole body as one paragraph — exactly the owner's report.
+ * Keeping the accumulator until it can be used is the fix.
+ */
+export function takeCaptionSeal(acc: string[], content: string | null | undefined): CaptionSealResult {
+  const final = dedupeConsecutiveCaptions(acc);
+  if (!final.length) return { lines: null, rest: [] };
+  if (!content || !captionsCoverReply(final, content)) return { lines: null, rest: final };
+  return { lines: final, rest: [] };
+}

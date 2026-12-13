@@ -2129,7 +2129,25 @@
 //   `bone-joint-limits.ts` (chest / upperChest x), because the bigger envelope
 //   would otherwise tip that rig's chest ~21° and read as the torso lurching.
 
-export const APP_REVISION = 'r2026-12-13.427';
+// r2026-12-13.431 — J-111: the finished reply keeps the caption's line shape.
+//   Owner (verbatim): 「about the caption display. now it show the chat history
+//   like caption, one by one sentence, but after the voice out, the caption will
+//   combine into a huge paragraph, please simply show it as the same as the
+//   caption , no need change, no combine afterward. show it as it was.」
+//   DISPLAY ONLY — the voice pipeline, the stored text and what is spoken are
+//   untouched. Two paths produced the merge: (1) the seal discarded its clause
+//   accumulator on every caption clear, so a streamed first sentence (sealed
+//   while the row was still the `…` placeholder) was thrown away and the
+//   remainder could never cover the reply; no `captionLines` were attached and
+//   `ChatMessage` fell back to the whole body as one paragraph; (2) a reply with
+//   no seal at all — reloaded history, a cut-short read — had no line renderer.
+//   Fixed as one model: `takeCaptionSeal` keeps clauses until a committed reply
+//   can take them (and ChatPanel retries the seal after the reply commits), and
+//   `captionLinesForReply` splits stored text with the SAME clause authority the
+//   caption roll used, so every finished bubble renders line by line — live,
+//   sealed, or reloaded — with a real gap where the author wrote a blank line.
+
+export const APP_REVISION = 'r2026-12-13.431';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
