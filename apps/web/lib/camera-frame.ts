@@ -86,9 +86,14 @@ export const CHAT_HOME_DIST_MIN = 1.4;
 /** Never further than this (tall rigs / odd root scales). */
 export const CHAT_HOME_DIST_MAX = 2.15;
 /**
- * Aim ceiling. `CompanionCanvas.applyCamera` clamps the look target to
- * [0.12, 1.28], so anything above 1.28 would be silently squashed; capping it
- * here keeps the constant honest and leaves the top of frame open.
+ * Aim ceiling for the RESTING chat framing (the `chatHome` portrait).
+ *
+ * `CompanionCanvas.applyCamera` clamps the live look target to
+ * [LOOK_Y_MIN, LOOK_Y_MAX] from `lib/orbit-limits.ts` — that window reaches her
+ * CROWN (1.62 m) since J-105, so a downward drag of the character can move her
+ * low in the frame. This constant is narrower on purpose: it is the aim the
+ * room RESETS to, and the resting shot must keep the whole head with air above
+ * it, not start aimed at the top of her skull.
  */
 export const CHAT_HOME_LOOK_Y_MAX = 1.28;
 /** Clear air wanted above the crown, metres (crop guard, pinned by tests). */

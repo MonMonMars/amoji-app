@@ -7,6 +7,19 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## J-105 the camera drag reaches her head (`r2026-12-13.425`)
+
+Owner 2026-12-13, verbatim:
+
+> “I can see you have cameras drag limits. Please allow me to drag the character lower which means the camera higher to see more of her head.”
+
+Two clamps were eating the gesture. The **polar stop** sat 14° short of straight overhead, and the **vertical pan** (a slow drag on a phone is a long press, so it pans rather than orbits) could only aim 7 cm above the resting aim — measured through the real lens, that moved her crown from 0.75 to 0.59 in frame, i.e. almost nowhere. Both ends of the drag are now wider: overhead reaches 5.7° from the pole, and the aim reaches **her crown** (1.62 m) instead of 1.28 m, which drops the crown below the middle of the frame — the whole head inside the picture with air above it. The resting shot, the double-tap reset and the stargazing framing are unchanged.
+
+- [ ] Drag the character **down** in the room (one finger). Does the camera keep going until you are looking down on the top of her head, with her whole head in frame?
+- [ ] Hold still for a moment, then drag **down** again (the slow drag). Does the character move further down the screen instead of stopping after a few pixels?
+- [ ] Drag the other way. Can you still bring her back to the normal portrait, and does a **double tap** still return the resting shot exactly as before?
+- [ ] Report: `ROW: camera-drag-reach DEVICE: <model>` + one of `reaches-crown` / `still-capped` / `went-too-far` / `reset-broke`
+
 ## J-104 her voice has a real zero in the room (`r2026-12-13.424`)
 
 Owner 2026-12-13, verbatim:

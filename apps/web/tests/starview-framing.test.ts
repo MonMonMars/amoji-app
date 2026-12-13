@@ -24,6 +24,7 @@ import {
   CHAT_HOME_CROWN_MARGIN_M,
   CHAT_HOME_DIST_GUARD_MAX,
   CHAT_HOME_DIST_MIN,
+  CHAT_HOME_LOOK_Y_MAX,
   DEFAULT_CAMERA_HOME,
   HEAD_HALF_DEPTH_M,
   HEAD_TOP_FROM_BONE_M,
@@ -61,7 +62,7 @@ import {
   wrapDeg,
   type CameraHome,
 } from '../lib/camera-frame';
-import { PHI_HOME } from '../lib/orbit-limits';
+import { LOOK_Y_MAX, LOOK_Y_MIN, PHI_HOME } from '../lib/orbit-limits';
 
 const web = join(__dirname, '..');
 const read = (rel: string) => readFileSync(join(web, rel), 'utf8');
@@ -208,11 +209,18 @@ function measureVrmHead(glbPath: string): {
 //   camera.position = look + dist · (sinφ·sinθ, cosφ, sinφ·cosθ)
 //   camera.lookAt(look)
 // ---------------------------------------------------------------------------
-function orbitCamera(home: CameraHome, aspect: number, theta = 0, phi = PHI_HOME) {
+function orbitCamera(
+  home: CameraHome,
+  aspect: number,
+  theta = 0,
+  phi = PHI_HOME,
+  aimCeiling = LOOK_Y_MAX,
+) {
   const cam = new THREE.PerspectiveCamera(CHAT_CAMERA_FOV, aspect, 0.1, 20);
-  // Same clamps as CompanionCanvas.applyCamera — including the aim ceiling,
-  // which is what makes a very tall rig's shot identical before and after.
-  const lookY = Math.min(Math.max(home.lookY, 0.12), 1.28);
+  // Same clamps as CompanionCanvas.applyCamera (window in lib/orbit-limits.ts).
+  // `aimCeiling` lets the historic framing comparisons below clamp exactly like
+  // the HOME path (CHAT_HOME_LOOK_Y_MAX) instead of the wider drag window.
+  const lookY = Math.min(Math.max(home.lookY, LOOK_Y_MIN), aimCeiling);
   cam.position.set(
     home.lookX + home.dist * Math.sin(phi) * Math.sin(theta),
     lookY + home.dist * Math.cos(phi),
@@ -625,11 +633,11 @@ describe('default startup framing is closer than before', () => {
     // Nothing is cropped any worse than it was BEFORE this change: the new
     // camera projects her crown to exactly the same place the old one did.
     const before = ndcOf(
-      orbitCamera(old, PHONE_ASPECT),
+      orbitCamera(old, PHONE_ASPECT, 0, PHI_HOME, CHAT_HOME_LOOK_Y_MAX),
       new THREE.Vector3(0, tall.headY + HEAD_TOP_FROM_BONE_M, 0),
     );
     const after = ndcOf(
-      orbitCamera(home, PHONE_ASPECT),
+      orbitCamera(home, PHONE_ASPECT, 0, PHI_HOME, CHAT_HOME_LOOK_Y_MAX),
       new THREE.Vector3(0, tall.headY + HEAD_TOP_FROM_BONE_M, 0),
     );
     expect(after.y).toBeCloseTo(before.y, 6);
