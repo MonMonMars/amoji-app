@@ -228,8 +228,13 @@ function rebuildWarmLater(url: string | null): void {
  * first (`pauseSpeechForOverlay` in voice.ts), starts this, and resumes the
  * queue from `onEnded`. That ordering is the contract: the utterance is already
  * stopped before this starts, so the two can never be audible together. This
- * path still never touches the `current` gesture clip or lip sync (a non-speech
- * impact must not drive her mouth).
+ * path never touches the `current` gesture clip.
+ *
+ * J-126 (owner: "can mouth open for poke voice"): a poke clip IS audio, so it
+ * opens the mouth from its own `play` and closes it on `ended`/`pause`/error.
+ * It goes through `noteSpeechStarted` + `followAudioElement` — the same gate as
+ * a spoken line — so a clip that never plays (muted, 404, blocked autoplay)
+ * leaves the mouth shut, and the jaw cannot park open after it.
  *
  * Reuses the warmed element for a known path (`currentTime` reset to 0), so a
  * tap after warm-up starts from memory. The single-slot rule is unchanged: the
@@ -262,6 +267,7 @@ export function playVoiceClipOverlay(file: string, opts?: OverlayClipOptions): v
     overlayUrl = null;
     audio.onended = null;
     audio.onerror = null;
+    audio.onplay = null;
     if (cut) {
       // A timed-out / failed clip must not keep sounding under resumed speech.
       try { audio.pause(); } catch { /* ignore */ }
@@ -274,6 +280,13 @@ export function playVoiceClipOverlay(file: string, opts?: OverlayClipOptions): v
   };
   audio.onended = () => finish(false);
   audio.onerror = () => finish(true);
+  // J-126: the mouth opens on the clip's OWN playback start — a clip that never
+  // sounds cannot move her jaw — and the element's `ended`/`pause` shuts it.
+  audio.onplay = () => {
+    if (overlay !== audio) return;
+    try { noteSpeechStarted('poke voice'); } catch { /* ignore */ }
+    try { followAudioElement(audio, true); } catch { /* ignore */ }
+  };
   // A dead load that never fires `ended` still resumes the talk.
   overlayTimer = setTimeout(() => finish(true), opts?.endFallbackMs ?? OVERLAY_CLIP_FALLBACK_MS);
   void startHtmlAudioOnDefaultSpeakers(audio, 'gesture-safe').catch(() => finish(true));
@@ -289,6 +302,7 @@ export function stopVoiceClipOverlay(): void {
   if (!audio) return;
   audio.onended = null;
   audio.onerror = null;
+  audio.onplay = null;
   try { audio.pause(); } catch { /* ignore */ }
   try { audio.src = ''; } catch { /* ignore */ }
   rebuildWarmLater(url);

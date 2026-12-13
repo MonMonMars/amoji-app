@@ -2203,6 +2203,14 @@
 //   `fullIdle`, bounded 0.10–0.45 rad (0.10 = stiff bind pose, 0.45 = claw).
 //   Blinks: `BlinkClock` + the expression layer are untouched, and a test
 //   advances the real clock for the same 60 s the head is calm in.
+//
+// r2026-12-13.438 — J-126, the mouth is gated on SOUND. `notifySpeaking()` (the
+//   "reply text arrived" call) only shapes the syllable clock; the gate that
+//   `sampleSpeech()` requires is `noteSpeechStarted()` / a live analyser frame /
+//   a playing clip's own `play`. It closes on `finishLipSync`/`endLipSync`/
+//   `silenceMouth`/element pause/end/error and while the tab is hidden, so no
+//   path (failed TTS, queued line, poke cut, character switch) can park the jaw
+//   open. Poke voice is audio, so it opens the same gate.
 
 // r2026-12-13.433 — J-111: the finished reply keeps the caption's line shape.
 //   Owner (verbatim): 「about the caption display. now it show the chat history
@@ -2432,7 +2440,20 @@
 //   this PR was in CI, so this row re-stamped `.449` rather than duplicate it.
 //   NOT proven: no device run; the phone verdict is the owner's.
 
-export const APP_REVISION = 'r2026-12-13.449';
+// r2026-12-13.450 — J-126: the mouth is gated on SOUND, not on reply text.
+//   Owner (verbatim): 「the mouth move should sync with the caption and voice
+//   talking. never mouth open if no voice talking. can mouth open for poke
+//   voice.」 `sampleSpeech()` returns `null` unless `isMouthAudible()`, and the
+//   gate opens only on a real playback callback (the same `audio.onplay` /
+//   synth `onstart` that paints the caption) or an analyser frame; it closes
+//   hard on `finishLipSync`/`endLipSync`/`silenceMouth`/element
+//   pause-end-error/tab hide. Poke voice is audio, so its own `play` opens it.
+//   Version note: the branch was written at `.438`, rebased when main reached
+//   `.448`, and `.449` was then taken by J-137's squash merge while this PR was
+//   in CI — so this row takes `.450`, one past main, rather than merge a
+//   duplicate. Both sides kept; `.438` never reached main.
+
+export const APP_REVISION = 'r2026-12-13.450';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

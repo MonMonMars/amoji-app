@@ -166,7 +166,7 @@ import { resumeSfxContext, sfxEnabled, sfxVoiceHold, sfxVoiceRelease } from './s
 import { dominant, pickInterjection } from './fillers';
 import { emotionIntensityScale, emotionProsody } from './emotion-prosody';
 import { SONG_MELODY } from './songs';
-import { endLipSync, finishLipSync, holdLipSync, isSpeaking, noteSpeechStarted, notifySpeaking } from './speech';
+import { endLipSync, finishLipSync, holdLipSync, isSpeaking, noteSpeechStarted, notifySpeaking, setMouthSuppressed } from './speech';
 import { clearSpeechCaption, dispatchSpeechCaption, muteSpeechCaption, openingCaptionClause, rollCaptionsForLine } from './speech-caption';
 import { duckLibraryBed, endPerformanceMusic, isLibraryClipAudible } from './music';
 import { clearMove, clearPerfMotionProfile, setThinkingPose } from './companion';
@@ -4604,6 +4604,10 @@ function synthSpeak(
 if (typeof window !== 'undefined') {
   registerTabVisibilityHooks({
     pauseTtsMedia: () => {
+      // J-126: a hidden tab is not audible, so it may not move her mouth. The
+      // paused element closes it too, but that only fires when the element is
+      // ours and analysable; this covers every tier and the screen-lock case.
+      setMouthSuppressed(true);
       pauseGttsForTabHide();
       pauseEdgeForTabHide();
     },
@@ -4618,6 +4622,9 @@ if (typeof window !== 'undefined') {
     // paused chunk held the serial speaker and the reply finished silently -
     // the "mostly no voice" shape after a screen lock / app switch.
     onShow: () => {
+      // Back in view: the resumed element re-arms the mouth through its own
+      // `play` (the gate is playback, never visibility).
+      setMouthSuppressed(false);
       resumeGttsForTabShow();
       resumeEdgeForTabShow();
       try {

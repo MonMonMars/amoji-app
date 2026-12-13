@@ -29,7 +29,7 @@ import { subscribeBgmDuck, requestBgmDuck, syncBgmDuck } from './bgm-duck';
 import { isMasterMuted } from './master-mute';
 import { backgroundSoundOnFactor, subscribeBackgroundSound } from './background-sound';
 import { assetUrl } from './asset';
-import { clearSpeechLevel, feedSpeechLevel } from './speech';
+import { clearSpeechLevel, feedSpeechLevel, silenceMouth } from './speech';
 import { readVocalFrame } from './vocal-envelope';
 import { attachLiveAnalyser, detachLiveAnalyser, setKnownTempo } from './live-beat';
 import { estimateBpm } from './performance-motion';
@@ -628,6 +628,10 @@ function stopSongMouth(): void {
     clearInterval(mouthTimer);
     mouthTimer = null;
   }
+  // J-126: the song's audio is over, so the mouth closes for good. `clearSpeechLevel`
+  // alone would leave the gate open and let the TEXT clock (notifySpeaking) flap
+  // the jaw after the music stopped.
+  silenceMouth();
   clearSpeechLevel();
 }
 

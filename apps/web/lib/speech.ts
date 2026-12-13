@@ -38,6 +38,49 @@ let speakingUntil = 0, startedAt = 0, seed = 1, syllableCount = 1;
 /** Bumped on every real start so a finished older line cannot cut the new one. */
 let lipSession = 0;
 
+// ---------------------------------------------------------------------------
+// J-126 — the mouth gate: SOUND, not text
+// ---------------------------------------------------------------------------
+/**
+ * Owner, 2026-12-13, verbatim:
+ *   「the mouth move should sync with the caption and voice talking. never mouth
+ *     open if no voice talking. can mouth open for poke voice.」
+ *
+ * The syllable clock above is started from TEXT (`notifySpeaking`), and it used
+ * to be all `sampleSpeech()` required. So a reply whose TTS never produced a
+ * sample still opened her jaw for the whole guessed duration, and a queued line
+ * opened it one network round trip before its first syllable — the mouth moving
+ * with no voice.
+ *
+ * The gate is set by the SAME signal the caption is painted from: the tier's own
+ * "this audio is playing now" callback (`noteSpeechStarted`, fired by gTTS/Edge/
+ * OpenAI `onPlaying`, `speechSynthesis.onstart`, and a playing voice clip), and
+ * by a live analyser frame (`feedSpeechLevel`, which is real measured sound and
+ * is how a singing clip drives the lips). It is cleared the instant that audio
+ * ends (`finishLipSync`), is cut (`endLipSync` / `stopSpeaking`) or pauses
+ * (`closeMouthFromElement` / `silenceMouth`). Text arriving is not proof.
+ */
+let mouthAudible = false;
+/**
+ * The tab is hidden: nothing she does can be heard, so nothing may move her
+ * mouth. Cleared on show, where the app restores the same line.
+ */
+let mouthSuppressed = false;
+
+/** Is the mouth allowed to move right now (a line is PLAYING, not merely known)? */
+export function isMouthAudible(): boolean {
+  return mouthAudible && !mouthSuppressed;
+}
+
+/**
+ * Hide/show the mouth with the tab. Suppression is not a cut: the line keeps
+ * its session, so coming back restores the same mouth instead of leaving her
+ * talking silently.
+ */
+export function setMouthSuppressed(on: boolean): void {
+  mouthSuppressed = !!on;
+}
+
 function hashText(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -51,11 +94,28 @@ let fed: { mouth: number; vowel: VisemeVowel; until: number } | null = null;
 export function feedSpeechLevel(mouth: number, vowel: VisemeVowel = 'aa', holdMs = 140, now = Date.now()): void {
   const m = mouth < 0 ? 0 : mouth > 1 ? 1 : mouth;
   fed = { mouth: m, vowel, until: now + holdMs };
+  // A measured frame is proof of sound: a premade song clip drives the mouth
+  // through this path (music.ts), so the gate opens for it here too.
+  mouthAudible = true;
 }
 
 /** Drop the live level. The syllable clock (if any) takes the mouth back. */
 export function clearSpeechLevel(): void {
   fed = null;
+}
+
+/**
+ * J-126: the sound is gone — close the mouth and keep it closed.
+ *
+ * Unlike `clearSpeechLevel()` (which only drops the live level and lets the
+ * text clock carry the same line through a dead tap), this ends the mouth's
+ * claim to be audible. It is the song-stop path and the explicit "nothing is
+ * playing" statement; it deliberately does not touch `speakingUntil`, so
+ * `isSpeaking()` / the background duck keep their existing meaning.
+ */
+export function silenceMouth(): void {
+  fed = null;
+  mouthAudible = false;
 }
 
 // ---------------------------------------------------------------------------
@@ -83,6 +143,21 @@ function stopMouthLoop(clear = true): void {
 }
 
 /**
+ * J-126: the element that owned the mouth is no longer sounding (paused, ended
+ * or detected paused by the poll). A paused element is silence, so the mouth
+ * closes at once — this is the tab-hide / screen-lock / mid-line pause path.
+ *
+ * The same line keeps its session, so the next `play` re-arms through the
+ * analyser (`feedSpeechLevel`) and the syllable clock continues where the text
+ * is; nothing is cut here.
+ */
+function closeMouthFromElement(el: HTMLMediaElement): void {
+  if (mouthEl !== el) return;
+  stopMouthLoop();
+  mouthAudible = false;
+}
+
+/**
  * Can this element's audio be tapped without going silent? A MediaElementSource
  * on a CORS-cross-origin resource outputs silence (and takes the element's own
  * output with it), so only same-origin, blob: and data: sources qualify.
@@ -107,14 +182,14 @@ function startMouthLoop(el: HTMLMediaElement, an: AnalyserNode | null): void {
   let level = 0;
   let sawEnergy = false;
   let silentMs = 0;
-  const onStop = () => { if (mouthEl === el) stopMouthLoop(); };
+  const onStop = () => closeMouthFromElement(el);
   try {
     el.addEventListener('pause', onStop);
     el.addEventListener('ended', onStop);
   } catch { /* non-DOM stub */ }
   mouthTimer = setInterval(() => {
     if (mouthEl !== el) return;
-    if (el.paused || el.ended) { stopMouthLoop(); return; }
+    if (el.paused || el.ended) { closeMouthFromElement(el); return; }
     const frame = readVocalFrame(an, timeData, freqData);
     if (frame.mouth > 0.03) {
       sawEnergy = true;
@@ -195,11 +270,18 @@ export function notifySpeaking(text: string, now = Date.now()): void {
   startedAt = now; speakingUntil = now + durationMs;
   seed = hashText(text);
   syllableCount = Math.max(1, Math.round(durationMs / SYLLABLE_MS));
+  // J-126: text arriving is NOT sound. This only prepares the shape of the
+  // syllable clock; `noteSpeechStarted` (a tier's real audio-start callback)
+  // opens the mouth gate. A reply whose voice never loads must stay shut.
 }
 
 /**
  * Audio actually started. Restarts the viseme clock so fetch latency is not
  * eaten out of the sentence, and returns the session later chunks must use.
+ *
+ * This is the mouth gate's arming signal, and it is deliberately the same
+ * "playing now" callback the caption is painted from, so the words and the
+ * lips can never disagree about whether she is speaking.
  */
 export function noteSpeechStarted(text: string, now = Date.now()): number {
   lipSession += 1;
@@ -207,6 +289,7 @@ export function noteSpeechStarted(text: string, now = Date.now()): number {
   // Stay open until the player reports a real duration. A short guess used
   // to close the mouth while the rest of the file was still playing.
   holdLipSync(lipSession, Math.max(speechDurationMs(text), 1400), now);
+  mouthAudible = true;
   return lipSession;
 }
 
@@ -263,12 +346,30 @@ export function followAudioElement(audio: LipAudioClock, last: boolean): void {
     else holdLipSync(id, 700);
     stopSpeechAnalyser();
   };
+  /**
+   * J-126: the gate is this element's own transport. A resumed line (the tab
+   * came back, a poke released the queue) re-opens on `play`; any pause —
+   * a chunk gap, a poke cut, a screen lock — closes it instead of freezing an
+   * open jaw. Only while this line is still the current one.
+   */
+  const onPlay = () => {
+    if (id !== lipSession) return;
+    mouthAudible = true;
+    sync();
+    startSpeechAnalyser(audio);
+  };
+  const onPause = () => {
+    if (id !== lipSession) return;
+    mouthAudible = false;
+    fed = null;
+  };
   if (typeof audio.addEventListener === 'function') {
-    for (const ev of ['loadedmetadata', 'durationchange', 'timeupdate', 'play']) {
+    for (const ev of ['loadedmetadata', 'durationchange', 'timeupdate']) {
       audio.addEventListener(ev, sync);
     }
     // Re-tap on every play: a paused/resumed line keeps following its audio.
-    audio.addEventListener('play', () => startSpeechAnalyser(audio));
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onPause);
     audio.addEventListener('ended', onEnd);
     audio.addEventListener('error', () => { stopSpeechAnalyser(); finishLipSync(id); });
   }
@@ -276,14 +377,25 @@ export function followAudioElement(audio: LipAudioClock, last: boolean): void {
   sync();
 }
 
-/** Snap the mouth shut shortly after this session's audio ends. Older ids are ignored. */
+/**
+ * Snap the mouth shut when this session's audio ends. Older ids are ignored, so
+ * a finished chunk cannot close the line that replaced it.
+ *
+ * J-126: the gate closes HERE, not after `tailMs`. The `speakingUntil` tail is
+ * kept for the syllable clock and the background duck, but the mouth is a hard
+ * rest — "no decay that leaves 10% open".
+ */
 export function finishLipSync(sessionId: number, now = Date.now(), tailMs = 140): void {
   if (sessionId !== lipSession || sessionId === 0) return;
   speakingUntil = now + Math.max(0, tailMs);
+  mouthAudible = false;
+  fed = null;
 }
 
 /** Cut whatever is on the mouth now (stop / a new line took over). */
 export function endLipSync(now = Date.now()): void {
+  mouthAudible = false;
+  fed = null;
   if (lipSession === 0) {
     speakingUntil = now;
     return;
@@ -298,6 +410,11 @@ function syllableNoise(i: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 export function sampleSpeech(now = Date.now()): SpeechSample | null {
+  // J-126 — THE MOUTH GATE. No audible sound, no mouth: not at rest, not after
+  // a reply whose voice failed, not during a queued line, not while the tab is
+  // hidden. `notifySpeaking` (text) never opens this; only a real audio-start
+  // or a measured analyser frame does.
+  if (!isMouthAudible()) return null;
   if (fed && now < fed.until) {
     return { mouth: fed.mouth, vowel: fed.vowel, duck: fed.mouth > 0.05 ? 0.9 : 0.15 };
   }
