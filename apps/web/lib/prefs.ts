@@ -257,6 +257,10 @@ export type StrKey =
   // in-room trigger rails (owner 2026-11-30): numbered idle chips on the left,
   // numbered poke-voice chips on the right, nothing covering the character.
   | 'chatRailsGroupIdle' | 'chatRailsGroupPoke' | 'chatRailsIdleAria' | 'chatRailsPokeAria'
+  // J-131 (2026-12-13): the pose library is now listed in the same left column
+  // as the rail chips, so a library row needs its own accessible name — its C/L
+  // code plus the clip name, never a bare number that could read as a rail chip.
+  | 'chatRailsPoseLibAria'
   // numbered music rail (owner 2026-12-07): every owner song / listen track /
   // dance move gets one visible number, and the picker lists all of them.
   | 'musicRailGroup' | 'musicRailAria' | 'musicRailOpen' | 'musicRailClose'
@@ -966,6 +970,16 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
     yue: '拮聲 {n}',
     zh: '戳声 {n}',
     ja: 'つつき声 {n}',
+  },
+  // J-131 (2026-12-13): the pose LIBRARY is listed in the same left column, so
+  // every library row names its code (the C/L number he reads), its library
+  // number and the clip name. `${n}` stays in the label so "delete P12" still
+  // identifies one row, but the chip face shows `${code}` — never a bare number.
+  chatRailsPoseLibAria: {
+    en: 'Pose {code} ({n}): {name}',
+    yue: '姿勢 {code}（{n}）：{name}',
+    zh: '姿势 {code}（{n}）：{name}',
+    ja: 'ポーズ {code}（{n}）：{name}',
   },
   // Numbered music rail (owner 2026-12-07). `${n}` is the visible chip number;
   // `${title}` is the catalogue row's real title — never a raw filename.

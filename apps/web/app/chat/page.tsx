@@ -23,6 +23,7 @@ import MiniGamePicker, { MiniGameMenuButton } from '../../components/MiniGamePic
 import DevPanel from '../../components/DevPanel';
 import FallbackNotice from '../../components/FallbackNotice';
 import SceneBackdrop from '../../components/SceneBackdrop';
+import UnderwaterScene from '../../components/UnderwaterScene';
 import StarStage from '../../components/StarStage';
 import { isStarSceneActive, quitStarScene, setStarSceneActive } from '../../lib/star-scene';
 import SettingsSheet from '../../components/SettingsSheet';
@@ -295,6 +296,13 @@ function ChatRoom() {
         className={`pointer-events-none absolute inset-0 z-30 ${leaving ? 'fx-route-veil-out' : 'fx-route-veil-in'}`}
       />
       {bootReady && <SceneBackdrop background={background} />}
+      {/* J-131 (owner 2026-12-13): the two swimming idle poses get a procedural
+          water scene — rising bubbles, drifting fish, light shafts — drawn in
+          code behind her (`lib/underwater.ts`, no image assets, no WebGL). It
+          only paints for rail 1 / rail 2, fades in and out, and its rAF loop
+          stops completely for every other pose. Visual only: it never touches
+          the rig, the pose or the camera. */}
+      {bootReady && <UnderwaterScene clipId={idleClip} />}
       {bootReady && (
         <StarStage
           active={starScene}
