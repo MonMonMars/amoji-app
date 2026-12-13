@@ -19,7 +19,7 @@ const DROPPED_REALISTIC_IDS = [
 const REMOVED_LICENSING_IDS = ['a04-avatarsample-a', 'a05-avatarsample-c'];
 
 describe('cast roster', () => {
-  it('has 181 want-list characters with taglines in every language', () => {
+  it('has 175 want-list characters with taglines in every language', () => {
     // 46 from the original release minus a04-avatarsample-a and
     // a05-avatarsample-c (removed 2026-11-08: VRoidPreset originals whose pixiv
     // terms forbid redistributing the sample VRM file in exchange for a fee)
@@ -32,7 +32,9 @@ describe('cast roster', () => {
     // in the roster and one (Mef2, 46.4 MB) is skipped for size, so 88 new
     // characters were added (44 male / 45 female reduced to 44 female by that
     // skip) at badges 101–188 → 93 + 88 = 181.
-    expect(CHARACTERS.length).toBe(181);
+    // J-119 (2026-12-13): the owner is pruning the J-108 batch by number; he
+    // deleted characters 89, 127, 132, 184, 187 and 188 → 181 − 6 = 175.
+    expect(CHARACTERS.length).toBe(175);
     expect(WANT_CAST_RELEASE).toBe('free-library-want-2026-10-12');
     expect(CHARACTERS.map((c) => c.id)).not.toEqual(expect.arrayContaining(DROPPED_REALISTIC_IDS));
     expect(CHARACTERS.map((c) => c.id)).not.toEqual(expect.arrayContaining(REMOVED_LICENSING_IDS));
@@ -101,12 +103,10 @@ describe('cast roster', () => {
       'a248-houraikun',
       'a253-terao',
       'a259-ryutoku',
-      'a265-rein41-salopette',
       'a269-hoodieboy',
       'a272-vrc02male',
       'a275-kurachiyosuke',
       'a277-casualmale',
-      'a281-boy-piyachato',
       'a287-originalavatar0006uniform',
       'a288-inamorikeisuke',
       'a289-mobstudentglasses',
@@ -142,12 +142,11 @@ describe('cast roster', () => {
       'a419-manv2',
       'a432-chilldark',
       'a433-sokkurisan',
-      'a438-shinojisan',
       'a439-amanoeririn',
       'a77-sasha',
       'a93-edokko',
     ].sort());
-    expect(male).toHaveLength(60);
+    expect(male).toHaveLength(57);
     for (const c of male) {
       expect(isMaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(true);
       expect(isFemaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(false);
@@ -155,7 +154,7 @@ describe('cast roster', () => {
       expect(c.voiceHint?.yue).toBe('zh-HK-WanLungNeural');
     }
     const female = CHARACTERS.filter((c) => c.gender === 'female');
-    expect(female).toHaveLength(121);
+    expect(female).toHaveLength(118);
     for (const c of female) {
       expect(isFemaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(true);
       expect(isMaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(false);
@@ -164,7 +163,9 @@ describe('cast roster', () => {
     // Spread, not two labels over two voices: the J-108 batch alone uses at
     // least ten English voices per gender and both Cantonese women.
     const batch = CHARACTERS.filter((c) => castNo(c.id) >= 101);
-    expect(batch).toHaveLength(88);
+    // J-119 retired 127, 132, 184, 187 and 188 out of the J-108 batch, so 83 of
+    // its 88 cards remain.
+    expect(batch).toHaveLength(83);
     const newMales = batch.filter((c) => c.gender === 'male');
     const newFemales = batch.filter((c) => c.gender === 'female');
     expect(new Set(newMales.map((c) => c.voiceHint!.en)).size).toBeGreaterThanOrEqual(10);
@@ -180,7 +181,7 @@ describe('cast roster', () => {
     expect(CHARACTERS.find((c) => c.id === 'a439-amanoeririn')?.gender).toBe('male');
   });
 
-  it('every character has a stable number — unique, 1..188, with 4, 5, 27, 31 and 37 retired', () => {
+  it('every character has a stable number — unique, 1..188, with 4, 5, 27, 31, 37, 89, 127, 132, 184, 187 and 188 retired', () => {
     const numbers = CHARACTERS.map((c) => castNo(c.id));
     for (const n of numbers) {
       expect(n).toBeGreaterThanOrEqual(1);
@@ -196,28 +197,43 @@ describe('cast roster', () => {
     // J-106 (2026-12-13): retired, not renumbered — the retired ids keep 31/37.
     expect(castNo('a98-ethan')).toBe(31);
     expect(castNo('a107-dm-office-casual')).toBe(37);
+    // J-119 (2026-12-13): the owner's ongoing pruning; all six keep their numbers.
+    expect(castNo('a438-shinojisan')).toBe(89);
+    expect(castNo('a281-boy-piyachato')).toBe(127);
+    expect(castNo('a265-rein41-salopette')).toBe(132);
+    expect(castNo('a134-fuyutsuki-casual-dress')).toBe(187);
+    expect(castNo('a111-showa-yukiko')).toBe(188);
+    expect(castNo('a141-azusa-komiko')).toBe(184);
     // 88–98 are the 11 males J-106 added.
     expect(castNo('a439-amanoeririn')).toBe(88);
     expect(castNo('a396-swagrazor')).toBe(98);
     // J-108 (2026-12-13): 88 new library characters, males first (badges
     // 101–144) then females (145–188), each group newest library id first.
+    // J-119 retired 184/187/188, so the highest surviving female badge is 186.
     expect(castNo('a416-tatsuoparka')).toBe(101);
     expect(castNo('a224-boy-gratiaxjuan')).toBe(144);
     expect(castNo('a420-maimommyshiranui')).toBe(145);
-    expect(castNo('a111-showa-yukiko')).toBe(188);
-    expect(numbers).toEqual(expect.arrayContaining([101, 144, 145, 188]));
+    expect(castNo('a137-koede-sumire-chef')).toBe(186);
+    expect(numbers).toEqual(expect.arrayContaining([101, 144, 145, 186]));
     expect(castNo('a459-chinesewarriormonk')).toBe(0);
     expect(castNo('a468-eric')).toBe(0);
     expect(new Set(numbers).size).toBe(CHARACTERS.length);
     // 4 and 5 belonged to the two VRoidPreset characters removed for licensing.
     // 27 belonged to a94-rita, removed 2026-11-25 (no expressions/visemes).
-    // 31 and 37 belonged to the two the owner deleted on 2026-12-13 (J-106).
+    // 31 and 37 belonged to the two the owner deleted on 2026-12-13 (J-106),
+    // and 89/127/132/184/187/188 to the six he deleted the same day (J-119).
     // They stay reserved so the rest of the fan is not renumbered.
     expect(numbers).not.toContain(4);
     expect(numbers).not.toContain(5);
     expect(numbers).not.toContain(27);
     expect(numbers).not.toContain(31);
     expect(numbers).not.toContain(37);
+    expect(numbers).not.toContain(89);
+    expect(numbers).not.toContain(127);
+    expect(numbers).not.toContain(132);
+    expect(numbers).not.toContain(184);
+    expect(numbers).not.toContain(187);
+    expect(numbers).not.toContain(188);
     // 99 and 100 are the two hand-maintained 2D faces (Pixel, Mira); the
     // generated cast must never take them, and 189 is left free for the next
     // batch so the faces at 190/191 stay the highest numbers on the fan.

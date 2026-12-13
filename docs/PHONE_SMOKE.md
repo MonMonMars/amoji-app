@@ -1,11 +1,40 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.433` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **J-111 at `r2026-12-13.433`** + **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-13.438` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#438 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), with **J-108 at `r2026-12-13.430`** still open (rows **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
+
+## J-119 cast prune: 89, 127, 132, 184, 187 and 188 deleted (`r2026-12-13.438`)
+
+Owner 2026-12-13, an **ongoing delete-by-number pruning session** on the J-108 batch (101–188), verbatim:
+
+> 「delete 89」
+>
+> 「delete character 187」
+>
+> 「delete character 188」
+>
+> 「delete character 184」
+>
+> 「delete character 132 and 127」
+
+**The retirement list is now six badges and is expected to keep growing.**
+
+**Characters 89 (ShinOjisan), 127 (Boy Piyachato), 132 (Rein41 Salopette), 184 (Azusa Ko Miko), 187 (Fuyutsuki Casual Dress) and 188 (Showa Yukiko) are gone from the select board.** Their numbers are retired forever — no other card took any of them, and nothing on the fan was renumbered. No replacement card was added (he did not ask for one). The cast is now **175 pickable (118 female + 57 male)**, down from 181. If you had any of them selected before this build, you land on a real surviving companion of the same gender — 89 → Edokko (26, male), 127 → Casual Male (128, male), 132 → Hoodie Boy (131, male), 184 → Shoujo A (185, female), 187 → Koede Sumire Chef (186, female), 188 → Salty Prototype (183, female) — not on "unknown character" and not on a blank room. All six targets are different cards.
+
+- [ ] Open the select board. Are **badges 89, 127, 132, 184, 187 and 188** gone? (Everything else keeps its number — 88 is still AmanoEririn, 126 is still OriginalAvatar0006Uniform, 128 is still Casual Male, 131 is still Hoodie Boy, 133 is still Ryutoku, 183/185/186 are still Salty Prototype / Shoujo A / Koede Sumire Chef.)
+- [ ] If you had ShinOjisan selected before the update, does the room land on a real male (Edokko, 26) instead of "unknown character"?
+- [ ] If you had Boy Piyachato selected, does the room land on a real male (Casual Male, 128)?
+- [ ] If you had Rein41 Salopette selected, does the room land on a real male (Hoodie Boy, 131)?
+- [ ] If you had Azusa Ko Miko selected, does the room land on a real female (Shoujo A, 185)?
+- [ ] If you had Fuyutsuki Casual Dress selected, does the room land on a real female (Koede Sumire Chef, 186)?
+- [ ] If you had Showa Yukiko selected, does the room land on a real female (Salty Prototype, 183)?
+- [ ] Report: `ROW: retire-cast-prune DEVICE: <model>` + one of `all-good` / `89-present` / `127-present` / `132-present` / `184-present` / `187-present` / `188-present` / `unknown-character` / `wrong-gender`
+
+`ROW: retire-cast-prune DEVICE: <model>` + one of `all-good` / `89-present` / `127-present` / `132-present` / `184-present` / `187-present` / `188-present` / `unknown-character` / `wrong-gender`
 
 ## J-111 the finished reply keeps its caption lines (`r2026-12-13.433`)
 

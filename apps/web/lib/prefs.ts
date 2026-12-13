@@ -2843,6 +2843,23 @@ export function femaleLibraryId(id: string | undefined | null): string | undefin
  * companion would also silently overwrite the remembered `lastFemale`. Anything
  * unmapped lands on the default companion. The 2026-12-13 removals (a98-ethan,
  * a107-dm-office-casual — both male) follow the same rule and land on a male.
+ * J-119 is the owner's ongoing delete-by-number pruning session on the J-108
+ * batch. Every removal keeps the same gender rule and — because six badges left
+ * within a few numbers of each other — no two of the six may land on the same
+ * survivor (that "collapse" is what `tests/prefs-migration.test.ts` pins):
+ *   ShinOjisan (89, male)            → a93-edokko (26)
+ *   Boy Piyachato (127, male)        → a277-casualmale (128)
+ *   Rein41 Salopette (132, male)     → a269-hoodieboy (131)
+ *   Fuyutsuki Casual Dress (187)     → a137-koede-sumire-chef (186)
+ *   Showa Yukiko (188)               → a142-salty-prototype (183)
+ *   Azusa Ko Miko (184)              → a140-shoujoa (185)
+ * 187 takes its immediate lower neighbour; 184 its immediate upper neighbour;
+ * 188 walks down past the retired 187 and the two now-taken neighbours to the
+ * next surviving female; 127 takes its upper neighbour and 132 its lower, so the
+ * two males deleted together stay two different companions. All six targets are
+ * live and distinct. The three pre-J-119 male retirements (27, 31, 37)
+ * intentionally still share 26 — that mapping predates this session and is not
+ * part of the six-badge pruning group.
  */
 export function retiredReplacement(id: string): string {
   const map: Record<string, string> = {
@@ -2856,6 +2873,15 @@ export function retiredReplacement(id: string): string {
     // than on the default companion.
     'a98-ethan': 'a93-edokko',
     'a107-dm-office-casual': 'a93-edokko',
+    // 2026-12-13 (J-119): the owner's ongoing delete-by-number pruning of the
+    // J-108 batch. One line per badge; none may target another retired id or a
+    // target already used by a neighbour in this group.
+    'a438-shinojisan': 'a93-edokko', // 89 male → nearest male
+    'a281-boy-piyachato': 'a277-casualmale', // 127 male → 128
+    'a265-rein41-salopette': 'a269-hoodieboy', // 132 male → 131
+    'a134-fuyutsuki-casual-dress': 'a137-koede-sumire-chef', // 187 → 186
+    'a111-showa-yukiko': 'a142-salty-prototype', // 188 → 183 (186/185 taken)
+    'a141-azusa-komiko': 'a140-shoujoa', // 184 → 185
   };
   const next = map[id];
   return next && CHARACTERS.some((c) => c.id === next) ? next : DEFAULT_PREFS.character;
@@ -2883,9 +2909,10 @@ export function loadPrefs(): Prefs {
       if (isHiddenCast(character)) character = DEFAULT_PREFS.character;
       // A pick that was removed from the roster (a04/a05 licensing purge
       // 2026-11-08, a94-rita expressionless 2026-11-25, the owner's deletion of
-      // ETHAN 31 / DM Office Casual 37 on 2026-12-13) is not an unknown id:
-      // keep the saved companion usable by moving to the nearest still-shipping
-      // character rather than silently resetting to the default.
+      // ETHAN 31 / DM Office Casual 37 / ShinOjisan 89 / Fuyutsuki 187 /
+      // Boy Piyachato 127 / Rein41 Salopette 132 on 2026-12-13) is not an
+      // unknown id: keep the saved companion usable by moving to the nearest
+      // still-shipping character rather than silently resetting to the default.
       // `characterById` also falls back, but doing it here means the migrated
       // value is what gets persisted and shown.
       if (character === DEFAULT_PREFS.character && RETIRED_CAST_IDS.includes(storedCharacter)) {

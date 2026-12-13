@@ -21,12 +21,10 @@ describe('characterVoiceGender', () => {
       'a248-houraikun',
       'a253-terao',
       'a259-ryutoku',
-      'a265-rein41-salopette',
       'a269-hoodieboy',
       'a272-vrc02male',
       'a275-kurachiyosuke',
       'a277-casualmale',
-      'a281-boy-piyachato',
       'a287-originalavatar0006uniform',
       'a288-inamorikeisuke',
       'a289-mobstudentglasses',
@@ -62,15 +60,15 @@ describe('characterVoiceGender', () => {
       'a419-manv2',
       'a432-chilldark',
       'a433-sokkurisan',
-      'a438-shinojisan',
       'a439-amanoeririn',
       'a77-sasha',
       'a93-edokko',
     ]);
-    // 121 female + 60 male after J-108 (2026-12-13) added 44 males and 44
-    // females on top of J-106's 77 + 16.
-    expect(CHARACTERS.filter((c) => c.gender === 'female').length).toBe(121);
-    expect(CHARACTERS.filter((c) => c.gender === 'male').length).toBe(60);
+    // 118 female + 57 male after J-108 (2026-12-13) added 44 males and 44
+    // females on top of J-106's 77 + 16, minus the six J-119 retirements
+    // (89, 127, 132 male; 184, 187, 188 female).
+    expect(CHARACTERS.filter((c) => c.gender === 'female').length).toBe(118);
+    expect(CHARACTERS.filter((c) => c.gender === 'male').length).toBe(57);
     for (const c of CHARACTERS) {
       expect(characterVoiceGender(c.id)).toBe(c.gender);
     }

@@ -32,16 +32,28 @@ const SHIPPED_CAST_NO = {
   'a121-nagano-mami-uniform': 45, 'a122-shiratori-hikari-shifuku': 46,
 };
 
-/** Removed from the roster but their numbers stay reserved. */
+/**
+ * APPEND-ONLY retirement column — this is the one place a deletion is recorded.
+ *
+ * Add ONE line per retired badge: `['<character id>', <badge number>], // why`.
+ * Never renumber a survivor to fill a gap and never delete a line: a saved
+ * prefs/localStorage pick of a retired id must keep resolving (see
+ * `retiredReplacement()` in `apps/web/lib/prefs.ts`), and every later card must
+ * keep the number it already shipped with. `RETIRED_CAST_IDS` in the generated
+ * `lib/castNo.ts` is derived from this array, so one line here is the whole edit.
+ */
 const RETIRED_CAST_NO = [
-  ['a04-avatarsample-a', 4],
-  ['a05-avatarsample-c', 5],
-  // 2026-11-25: blendShapeGroups: [] — no expressions, no visemes (mute face).
-  ['a94-rita', 27],
-  // 2026-12-13: the owner deleted characters 31 and 37 from the select roster
-  // (J-106). The ids keep their numbers so nothing after them is renumbered.
-  ['a98-ethan', 31],
-  ['a107-dm-office-casual', 37],
+  ['a04-avatarsample-a', 4], // 2026-11-08 licensing — VRoidPreset original
+  ['a05-avatarsample-c', 5], // 2026-11-08 licensing — VRoidPreset original
+  ['a94-rita', 27], // 2026-11-25 blendShapeGroups: [] — no expressions/visemes
+  ['a98-ethan', 31], // 2026-12-13 J-106 owner: 「delete character 37 and 31」
+  ['a107-dm-office-casual', 37], // 2026-12-13 J-106 owner: 「delete character 37 and 31」
+  ['a438-shinojisan', 89], // 2026-12-13 J-119 owner: 「delete 89」
+  ['a281-boy-piyachato', 127], // 2026-12-13 J-119 owner: 「delete character 132 and 127」
+  ['a265-rein41-salopette', 132], // 2026-12-13 J-119 owner: 「delete character 132 and 127」
+  ['a134-fuyutsuki-casual-dress', 187], // 2026-12-13 J-119 owner: 「delete character 187」
+  ['a111-showa-yukiko', 188], // 2026-12-13 J-119 owner: 「delete character 188」
+  ['a141-azusa-komiko', 184], // 2026-12-13 J-119 owner: 「delete character 184」
 ];
 
 function castNoOf(id, entry) {
@@ -170,9 +182,9 @@ const castNoLines = [
   '// AUTO-GENERATED from want-roster.json — keep in sync with CHARACTERS order in prefs.ts',
   `// releaseTag: ${roster.releaseTag}`,
   '//',
-  '// Badge numbers are STABLE and deliberately not renumbered: a04 (4), a05 (5),',
-  '// a94 (27), a98 (31) and a107 (37) were removed from the live roster, so their',
-  '// numbers are retired. Everything after them keeps the number it already shipped with.',
+  '// Badge numbers are STABLE and deliberately not renumbered. Retired ids keep',
+  '// their numbers (the RETIRED_CAST_NO column in scripts/generate-want-cast.mjs',
+  '// lists every one) and everything after them keeps the number it shipped with.',
   '// Retired ids still resolve, so a saved prefs/localStorage value cannot come',
   '// back as "unknown character".',
   'export const CAST_NO = {',
