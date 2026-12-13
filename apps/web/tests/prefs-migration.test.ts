@@ -39,11 +39,13 @@ describe('loadPrefs migration', () => {
   });
 
   it('keeps a male pick and remembers the last female library companion', () => {
+    // 'a98-ethan' was the male here until the owner deleted character 31 on
+    // 2026-12-13 (J-106); a77-sasha is a male who still ships.
     const h = withPrefs({
-      character: 'a98-ethan', background: 'void', lang: 'yue', kidMode: false, lastFemale: 'a02-shibu',
+      character: 'a77-sasha', background: 'void', lang: 'yue', kidMode: false, lastFemale: 'a02-shibu',
     });
     const p = h.load();
-    expect(p.character).toBe('a98-ethan');
+    expect(p.character).toBe('a77-sasha');
     expect(p.lastFemale).toBe('a02-shibu');
     h.restore();
   });
@@ -52,9 +54,14 @@ describe('loadPrefs migration', () => {
 describe('a pick that was removed from the roster', () => {
   // a04/a05 were pulled on 2026-11-08 (VRoidPreset originals, not
   // redistributable for a fee); a94-rita on 2026-11-25 (blendShapeGroups: [],
-  // i.e. no expressions and no visemes). Someone who picked one of them must
-  // still get a working companion, not a blank character or a crash.
-  const RETIRED = ['a04-avatarsample-a', 'a05-avatarsample-c', 'a94-rita'];
+  // i.e. no expressions and no visemes); a98-ethan (31) and a107-dm-office-casual
+  // (37) on 2026-12-13, when the owner deleted characters 31 and 37 (J-106).
+  // Someone who picked one of them must still get a working companion, not a
+  // blank character or a crash.
+  const RETIRED = [
+    'a04-avatarsample-a', 'a05-avatarsample-c', 'a94-rita',
+    'a98-ethan', 'a107-dm-office-casual',
+  ];
 
   it('only lists ids that really are gone from the roster', () => {
     expect([...RETIRED_CAST_IDS].sort()).toEqual([...RETIRED].sort());
@@ -85,11 +92,13 @@ describe('a pick that was removed from the roster', () => {
   });
 
   it('preserves the gender of the pick it replaces', () => {
-    // a04 was female, a05 and a94 were male. Landing a male pick on a female
-    // companion would also silently rewrite lastFemale.
+    // a04 was female, a05/a94/a98/a107 were male. Landing a male pick on a
+    // female companion would also silently rewrite lastFemale.
     expect(characterById(retiredReplacement('a04-avatarsample-a')).gender).toBe('female');
     expect(characterById(retiredReplacement('a05-avatarsample-c')).gender).toBe('male');
     expect(characterById(retiredReplacement('a94-rita')).gender).toBe('male');
+    expect(characterById(retiredReplacement('a98-ethan')).gender).toBe('male');
+    expect(characterById(retiredReplacement('a107-dm-office-casual')).gender).toBe('male');
   });
 
   it('keeps lastFemale consistent with the migrated pick', () => {
@@ -123,6 +132,23 @@ describe('a pick that was removed from the roster', () => {
     expect(castNo('a04-avatarsample-a')).toBe(4);
     expect(castNo('a05-avatarsample-c')).toBe(5);
     expect(castNo('a94-rita')).toBe(27);
+    // J-106: the owner deleted characters 31 and 37; the numbers stay reserved.
+    expect(castNo('a98-ethan')).toBe(31);
+    expect(castNo('a107-dm-office-casual')).toBe(37);
+  });
+
+  it('lands a saved ETHAN pick (badge 31) on a real male, not "unknown character"', () => {
+    // The phone-smoke wording is literally "a saved selection that pointed at
+    // ETHAN lands somewhere valid instead of 'unknown character'".
+    const h = withPrefs({
+      character: 'a98-ethan', background: 'void', lang: 'yue', kidMode: false, lastFemale: 'a16-vita',
+    });
+    const p = h.load();
+    expect(p.character).not.toBe('a98-ethan');
+    expect(CHARACTERS.some((c) => c.id === p.character)).toBe(true);
+    expect(characterById(p.character).gender).toBe('male');
+    expect(p.lastFemale).toBe('a16-vita');
+    h.restore();
   });
 
   it('gives a minigame a playable companion instead of the removed mesh', () => {

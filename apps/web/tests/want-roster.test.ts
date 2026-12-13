@@ -67,7 +67,16 @@ describe('want roster model sources', () => {
     // The 41 owner-selected entries added 2026-12-05 are female-first. The
     // original release cast joined them on the CDN in J-088, so "remote" is no
     // longer female-only — pin the batch, not the transport.
-    for (const c of live.filter((x) => x.castNo !== undefined)) expect(c.gender).toBe('female');
+    // J-106 (2026-12-13): badges 88–98 are the 11 MALES the owner added, so the
+    // gender pin is scoped to the batches that really were female.
+    for (const c of live.filter((x) => x.castNo !== undefined && x.castNo <= 87)) {
+      expect(c.gender, c.id).toBe('female');
+    }
+    for (const c of live.filter((x) => x.castNo !== undefined && x.castNo >= 88)) {
+      expect(c.gender, c.id).toBe('male');
+      expect(c.castNo, c.id).toBeGreaterThanOrEqual(88);
+      expect(c.castNo, c.id).toBeLessThanOrEqual(98);
+    }
 
     // The fetcher's guard is the shared predicate, not a re-typed regex.
     const src = fs.readFileSync(FETCHER, 'utf8');

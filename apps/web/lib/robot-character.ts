@@ -22,12 +22,13 @@ export const ROBOT_FACE_ID = 'pixel-face';
 
 /**
  * Hand-maintained select badge. Next free number after the want cast
- * (a122-shiratori-hikari-shifuku = 46); 4, 5 and 27 stay retired. Badge
- * numbers never renumber, so this value must never be reused.
+ * (a396-swagrazor = 98 since J-106 on 2026-12-13); 4, 5, 27, 31 and 37 stay
+ * retired. Badge numbers never renumber, so this value must never be reused.
  */
-// Kept after the generated roster: castNo.ts now reaches 87 with the CDN cast,
-// so the old 47/48 collided with a158 (47) and a156 (48) on the select board.
-export const ROBOT_FACE_BADGE = 88;
+// Kept after the generated roster: castNo.ts now reaches 98 with the CDN cast,
+// so 47/48 collided with a158 (47) / a156 (48), and 88/89 collided with
+// a439 (88) / a438 (89) once the owner added his 11 males on 2026-12-13.
+export const ROBOT_FACE_BADGE = 99;
 
 /** Local still rendered from the face itself (glowing eyes + smile). */
 export const ROBOT_FACE_PORTRAIT = '/portraits/pixel-face.svg';

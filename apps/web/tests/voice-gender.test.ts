@@ -8,13 +8,24 @@ describe('characterVoiceGender', () => {
     expect(males).toEqual([
       'a03-fumiriya',
       'a105-serizawa-aoi',
-      'a107-dm-office-casual',
       'a24-hairsample-male',
+      // J-106 (2026-12-13): the 11 males the owner added, badges 88–98.
+      'a396-swagrazor',
+      'a401-rkunshirt',
+      'a407-salzyouth',
+      'a412-ftest2',
+      'a413-basicboy',
+      'a417-iliya',
+      'a419-manv2',
+      'a432-chilldark',
+      'a433-sokkurisan',
+      'a438-shinojisan',
+      'a439-amanoeririn',
       'a77-sasha',
       'a93-edokko',
-      'a98-ethan',
     ]);
-    // 77 female + 7 male after the CDN roster merged (was 36 + 7).
+    // 77 female + 16 male after J-106 retired a98/a107 and added 11 males
+    // (was 77 + 7).
     expect(CHARACTERS.filter((c) => c.gender === 'female').length).toBe(77);
     for (const c of CHARACTERS) {
       expect(characterVoiceGender(c.id)).toBe(c.gender);

@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-10",
+  "generated": "2026-12-13",
   "worker": "amoji-cast-cdn",
   "base": "https://amoji-cast-cdn.monmonmars.workers.dev",
-  "note": "Offline record of the VRM objects deployed on the CDN. It exists so a roster edit cannot point a character at a file that was never uploaded. Every entry was probed after deploy (HEAD 200, Content-Length equal to this byte count, Access-Control-Allow-Origin: *, Accept-Ranges: bytes; Range: bytes=0-15 answered 206 with the same total). The bytes are the verified size, not a guess.",
+  "note": "Offline record of the VRM objects deployed on the CDN. It exists so a roster edit cannot point a character at a file that was never uploaded. Every entry was probed after deploy (HEAD 200, Content-Length equal to this byte count, Access-Control-Allow-Origin: *, Accept-Ranges: bytes; Range: bytes=0-15 answered 206 with the same total). The bytes are the verified size, not a guess. 2026-12-13 (J-106): the 11 male library characters A394-A439 (badges 88-98) were added, each probed the same way after `wrangler deploy` — HEAD 200 with an exact Content-Length equal to the byte count below, Accept-Ranges: bytes, and Range: bytes=0-15 answered 206 with Content-Range bytes 0-15/<total>. The deploy was additive: 22 files uploaded, 125 existing objects unchanged.",
   "keptSameOrigin": [
     {
       "id": "a01-shino",
@@ -113,6 +113,17 @@
     "a96-pee-aruako.vrm": 15012192,
     "a97-pee-saaya.vrm": 15950064,
     "a98-ethan.vrm": 21278504,
-    "a99-miyora.vrm": 23280624
+    "a99-miyora.vrm": 23280624,
+    "a396-swagrazor.vrm": 14678940,
+    "a401-rkunshirt.vrm": 16634212,
+    "a407-salzyouth.vrm": 14428048,
+    "a412-ftest2.vrm": 19353884,
+    "a413-basicboy.vrm": 19656724,
+    "a417-iliya.vrm": 19303124,
+    "a419-manv2.vrm": 16537860,
+    "a432-chilldark.vrm": 14153372,
+    "a433-sokkurisan.vrm": 14438972,
+    "a438-shinojisan.vrm": 17562068,
+    "a439-amanoeririn.vrm": 16484212
   }
 }

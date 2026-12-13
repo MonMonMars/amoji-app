@@ -21,17 +21,32 @@ const HIDDEN = new Set(HIDDEN_CAST_IDS);
 /**
  * Explicit males. Every other roster id stays female, including unreviewed
  * models that used to be tagged male. a05 was removed from the roster for
- * licensing (2026-11-08) and a94-rita on 2026-11-25 (no expressions/visemes),
- * so neither appears here.
+ * licensing (2026-11-08) and a94-rita on 2026-11-25 (no expressions/visemes);
+ * a98-ethan (31) and a107-dm-office-casual (37) left on the owner's instruction
+ * 2026-12-13 (J-106), so none of them appears here.
+ *
+ * This list is load-bearing, not a label: `rosterGender()` drives the poke-rail
+ * voice family in the chat room, so a male missing from here would borrow a
+ * female clip.
  */
 export const MALE_CAST_IDS: readonly string[] = [
   'a03-fumiriya', // 3
   'a24-hairsample-male', // 11
   'a77-sasha', // 19
   'a93-edokko', // 26 — male cast; card bighead rebaked from VRM thumbnail
-  'a98-ethan', // 31
   'a105-serizawa-aoi', // 35
-  'a107-dm-office-casual', // 37
+  // 2026-12-13 (J-106): the 11 males the owner added, badges 88–98.
+  'a439-amanoeririn', // 88
+  'a438-shinojisan', // 89
+  'a433-sokkurisan', // 90
+  'a432-chilldark', // 91
+  'a419-manv2', // 92
+  'a417-iliya', // 93
+  'a413-basicboy', // 94
+  'a412-ftest2', // 95
+  'a407-salzyouth', // 96
+  'a401-rkunshirt', // 97
+  'a396-swagrazor', // 98
 ];
 
 /** Neck/head yaw + roll leveled. 13 is the severe case; same full correction. */

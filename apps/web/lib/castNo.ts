@@ -2,9 +2,9 @@
 // AUTO-GENERATED from want-roster.json — keep in sync with CHARACTERS order in prefs.ts
 // releaseTag: free-library-want-2026-10-12
 //
-// Badge numbers are STABLE and deliberately not renumbered: a04 (4), a05 (5)
-// and a94 (27) were removed from the live roster, so their numbers are
-// retired. Everything after them keeps the number it already shipped with.
+// Badge numbers are STABLE and deliberately not renumbered: a04 (4), a05 (5),
+// a94 (27), a98 (31) and a107 (37) were removed from the live roster, so their
+// numbers are retired. Everything after them keeps the number it already shipped with.
 // Retired ids still resolve, so a saved prefs/localStorage value cannot come
 // back as "unknown character".
 export const CAST_NO = {
@@ -35,13 +35,11 @@ export const CAST_NO = {
   'a95-mizu': 28,
   'a96-pee-aruako': 29,
   'a97-pee-saaya': 30,
-  'a98-ethan': 31,
   'a99-miyora': 32,
   'a103-rockredgradientjk': 33,
   'a104-simplebrownsailorjk': 34,
   'a105-serizawa-aoi': 35,
   'a106-auroragradhairjk': 36,
-  'a107-dm-office-casual': 37,
   'a109-riona': 38,
   'a112-mahochan-jk': 39,
   'a114-sailor-cardigan-girl': 40,
@@ -92,13 +90,26 @@ export const CAST_NO = {
   'a292-poolsidewear': 85,
   'a291-whiteswimsuit': 86,
   'a284-largecompetitiveswimsuit': 87,
+  'a439-amanoeririn': 88,
+  'a438-shinojisan': 89,
+  'a433-sokkurisan': 90,
+  'a432-chilldark': 91,
+  'a419-manv2': 92,
+  'a417-iliya': 93,
+  'a413-basicboy': 94,
+  'a412-ftest2': 95,
+  'a407-salzyouth': 96,
+  'a401-rkunshirt': 97,
+  'a396-swagrazor': 98,
   'a04-avatarsample-a': 4, // retired — removed from the live roster
   'a05-avatarsample-c': 5, // retired — removed from the live roster
   'a94-rita': 27, // retired — removed from the live roster
+  'a98-ethan': 31, // retired — removed from the live roster
+  'a107-dm-office-casual': 37, // retired — removed from the live roster
 } as const;
 
 /** Ids that shipped, then left the live roster. `prefs` migrates them. */
-export const RETIRED_CAST_IDS: readonly string[] = ['a04-avatarsample-a', 'a05-avatarsample-c', 'a94-rita'];
+export const RETIRED_CAST_IDS: readonly string[] = ['a04-avatarsample-a', 'a05-avatarsample-c', 'a94-rita', 'a98-ethan', 'a107-dm-office-casual'];
 
 export type CastId = keyof typeof CAST_NO;
 

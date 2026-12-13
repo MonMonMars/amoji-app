@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CHARACTERS, WANT_CAST_RELEASE } from '../lib/prefs';
 import { REQUIRED_CREDITS } from '../lib/credits';
+import { RETIRED_CAST_IDS } from '../lib/castNo';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const MODELS = path.resolve(here, '../public/models');
@@ -78,8 +79,14 @@ describe('asset governance', () => {
   });
 
   it('every id the credits page names is a character that still ships', () => {
+    // An id that left the roster still owes its credit while its VRM is still
+    // served from the cast CDN: a98-ethan (31) and a107-dm-office-casual (37)
+    // were retired on 2026-12-13 (J-106) but their files remain deployed and
+    // both licences require attribution — so "retired" is allowed, "unknown" is not.
     const ids = new Set(CHARACTERS.map((c) => c.id));
-    for (const entry of REQUIRED_CREDITS) expect(ids.has(entry.id), entry.id).toBe(true);
+    for (const entry of REQUIRED_CREDITS) {
+      expect(ids.has(entry.id) || RETIRED_CAST_IDS.includes(entry.id), entry.id).toBe(true);
+    }
   });
 
   it('the legacy cast importer cannot silently restore the purged binaries', () => {
