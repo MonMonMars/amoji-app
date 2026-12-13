@@ -2648,6 +2648,9 @@ export default function CompanionCanvas({
         // Wide-eyed surprise holds the lids open (the blink clock yields).
         // Game view owns its own blink weights, so it is never suppressed.
         avatar!.setBlinkSuppressed(!gameView && targets.blendShape.surprise >= 0.55);
+        // J-123: the laugh envelope is the ONLY thing allowed to narrow the
+        // lids; a smile drives mouth/brows only (lib/vrm/smile-eyes.ts).
+        avatar!.setLaughLevel(gameView ? 0 : laugh);
         if (gameView) {
           const expr = gameView.expr;
           applyDominatedEyeExpressions(setEm, {

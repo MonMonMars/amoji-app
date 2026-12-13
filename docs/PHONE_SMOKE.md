@@ -1505,3 +1505,45 @@ Owner 2026-12-13, verbatim:
 - [ ] Keyboard focus shows a visible ring on those buttons.
 - [ ] With reduced motion enabled on the phone, the press is still visible but does not animate.
 - [ ] Report: `ROW: important-buttons DEVICE: <model>` + one of `all-good` / `back-not-styled` / `confirm-not-styled` / `popup-close-not-styled` / `no-press-effect`
+
+---
+
+## J-123 eyes open by default — narrow only for a genuine big laugh (`r2026-12-13.456`)
+
+Every VRoid rig's `Joy` / `Fun` preset is one morph that carries the smile **and the
+eyelid squint**, and the resting face sat on `Fun` ~0.2, so the whole cast read as
+half-lidded. Smiles now drive the rig's own mouth + brow morphs; the eyelid channels stay
+at 0. The authored squint returns only while a real poke-laugh envelope is above 0.55.
+Blinking is unchanged and still fires on its own timer.
+
+- [ ] **Let her idle with no message, then send a happy line.** Are her eyes **fully
+      open** at rest and while she smiles (no permanent half-lids)? Then **poke/tickle her
+      into a real laugh** — do the eyes narrow only during that laugh, and open again?
+
+      `ROW: eyes-open-smile DEVICE: <model>` + one of:
+      `open-at-rest-and-smiling` / `still-half-at-rest` / `squints-on-every-smile` / `no-laugh-squint`
+- [ ] **Watch her for ~30 seconds without touching anything.** Does she still **blink
+      normally** (full close → open) while smiling/idle?
+
+      `ROW: eyes-open-smile` + `blinks-yes` / `blinks-no`
+- [ ] While she is smiling, is the **mouth still smiling** and the brows moving (the fix
+      must not have flattened the face to neutral)?
+
+      `ROW: eyes-open-smile` + `face-still-expressive` / `smile-gone`
+
+---
+
+## J-129 badge 124 glasses lenses fully clear (`r2026-12-13.456`)
+
+Character **124** (`a289-mobstudentglasses`) shipped a translucent lens film over his eyes.
+The lens material is now opacity 0 + no depth write; the frames keep their shading.
+
+- [ ] **Select character 124 and look at his face straight on, then from a slight angle.**
+      Are his **eyes fully visible** through the lenses, with the **frames still visible**
+      (he still looks like he is wearing glasses)?
+
+      `ROW: glasses-124-clear DEVICE: <model>` + one of:
+      `eyes-clear-frames-visible` / `still-filmed` / `frames-gone` / `z-fight-or-dark-patch`
+- [ ] If any dark/black patch remains over the eyes, say whether it appears **only when
+      the head turns** (z-fight) or **all the time** (texture/material), and include a
+      screenshot if possible.
