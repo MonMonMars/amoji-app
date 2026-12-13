@@ -28,7 +28,7 @@
  */
 'use strict';
 
-var CACHE = 'amoji-r2026-12-13.449';
+var CACHE = 'amoji-r2026-12-13.450';
 
 self.addEventListener('install', function (event) {
   // No precache. Take over immediately so activate() can clean up.

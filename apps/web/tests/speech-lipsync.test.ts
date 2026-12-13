@@ -10,7 +10,11 @@ describe('lip sync covers the whole sentence', () => {
     expect(dur).toBeGreaterThan(170 * 6);
     expect(dur).toBeGreaterThan(speechDurationMs('哈'));
     const t0 = 1_000_000;
+    // J-126: the clock is shaped by the text, but only a real audio start opens
+    // the mouth (see tests/speech-mouth-gate.test.ts). Text alone stays shut.
     notifySpeaking(line, t0);
+    expect(sampleSpeech(t0 + 80)).toBeNull();
+    noteSpeechStarted(line, t0);
     expect(sampleSpeech(t0 + 80)?.mouth ?? 0).toBeGreaterThan(0);
     expect(sampleSpeech(t0 + Math.floor(dur / 2))?.mouth ?? 0).toBeGreaterThan(0.1);
     expect(sampleSpeech(t0 + dur - 400)?.mouth ?? 0).toBeGreaterThan(0.05);

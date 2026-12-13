@@ -1319,3 +1319,30 @@ his own numbers, so **the numbers on his screen are the numbers he named**.
 **Read this before judging:** a phone that has been open since an older build still holds that
 bundle, and the app shows an amber **Refresh** (`live r2026-12-13.449 (yours r2026-12-13.448)`)
 until it is tapped. A report of "still not deleted" from a stale bundle is not a code report.
+
+## J-126 her mouth moves only while she is actually talking (`r2026-12-13.450`)
+
+Owner 2026-12-13: *"the mouth move should sync with the caption and voice talking. never
+mouth open if no voice talking. can mouth open for poke voice."*
+
+Her jaw used to follow the **reply text** (the line was known, so the mouth ran for a
+guessed length) instead of the **sound**. Now it opens from the same "this audio is
+playing now" callback that paints the caption, and it snaps fully shut the frame that
+audio ends, is cut, pauses, or the tab hides. A poke clip that really plays moves it;
+a mute/absent poke clip does not.
+
+- [ ] Say nothing and just watch her for **20 seconds**. Is her mouth **completely shut**
+      the whole time — no drifting, no half-open rest, no slow yawn?
+- [ ] Ask for a long answer. Does the mouth **move only while you hear her voice**, and
+      stop the instant the voice stops — including the little pause between sentences?
+- [ ] Watch the **caption** and the mouth together: do they agree on **when** she is
+      talking (the mouth must never move while the caption is idle/empty)?
+- [ ] Turn the phone's **silent switch on** / mute it, then send a message. The text
+      appears and no sound plays — is the mouth **shut** the whole time?
+- [ ] **Poke** her where a poke voice is configured: does the mouth move for that short
+      poke voice? Then poke with **poke SFX muted** in settings: mouth stays shut.
+- [ ] Poke her **while she is in the middle of a sentence**, then switch to another
+      character mid-line. Does the mouth ever stay parked open after the cut?
+
+      `ROW: mouth-sync DEVICE: <model>` + one of:
+      `mouth-only-with-voice` / `still-flaps-silent` / `parks-open` / `poke-no-mouth`
