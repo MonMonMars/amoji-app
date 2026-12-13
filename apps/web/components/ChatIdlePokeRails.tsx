@@ -375,22 +375,23 @@ export default function ChatIdlePokeRails({
         })}
       </div>
 
-      {/* RIGHT — poke voice. One distinct recorded reaction family per chip,
-          so no two buttons can sound the same. Owner 2026-12-05: "keep 2 , 6, 7
-          … and delete others, and move in new poke voice for me to select."
-          Owner 2026-12-06 round 2: keep 2/6/7/8, delete 9, make 10/11 sound on
-          a female character, and add 12–15.
-          Owner 2026-12-07: "delete 13, keep all others. please add number to
-          the voices inside the Poke voice button … so I can tell you which one
-          to keep." Chip 13 (`smile`) is gone; the rest keep their visual order
-          and are numbered with no gaps (2…12 — chip 2 stays the body-poke
-          anchor; see POKE_REACTION_SFX). The number IS the chip face and is
-          also in the aria-label, so the owner can say "keep 7, delete 12".
+      {/* RIGHT — poke voice. One recorded performance per chip; two chips may
+          share a family only when the recordings differ (`Gasp` / `Gasp ·
+          Woven`). Owner 2026-12-05: "keep 2 , 6, 7 … and delete others, and
+          move in new poke voice for me to select." Owner 2026-12-06 round 2:
+          keep 2/6/7/8, delete 9, make 10/11 sound on a female character, and
+          add 12–15. Owner 2026-12-07: "delete 13, keep all others."
+          Owner 2026-12-13 (J-135): 「keep 2, delete 3, keep 4, keep 5, delete
+          6, keep 7, delete 8, keep 9, delete 10, keep 11, keep 12」 and
+          「no need gap. add new ones follow the biggest number」. The survivors
+          are expressed by IDENTITY in `POKE_RAIL_KEEP_TAKES` +
+          `POKE_RAIL_ADDED_TAKES` and numbered 1…11 from list position, so the
+          column has no gap and a deleted voice has no slot to come back to.
           `pokeVoiceChipsFor(gender)` means a chip with no recording for the
           character's gender is never rendered — the old "silent chip" bug is
-          structurally impossible. It SCROLLS now: eleven female chips no longer
-          fit the 360 px band on a 320×568 phone, and no chip may be dropped or
-          shrunk. */}
+          structurally impossible. It is ONE scrolling column: eleven chips do
+          not fit the 360 px band on a 320×568 phone, and no chip may be dropped
+          or shrunk. */}
       <div
         ref={pokeColRef}
         data-testid="chat-rails-poke"
@@ -412,6 +413,7 @@ export default function ChatIdlePokeRails({
               data-poke-number={chip.n}
               data-poke-variant={chip.variant}
               data-poke-family={chip.family}
+              data-poke-code={chip.takes[gender]?.code}
               data-poke-voice-default={chip.family === POKE_VOICE_DEFAULT_FAMILY ? '1' : undefined}
               aria-label={label}
               title={label}

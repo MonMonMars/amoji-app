@@ -44,7 +44,10 @@ describe('docs/RAIL_NUMBERS.md is generated, not written by hand', () => {
     expect(onDisk).toContain('GENERATED FILE — DO NOT EDIT BY HAND');
     // Both numbering schemes are explained where he will look for them.
     expect(onDisk).toContain('bare `1…27`');
-    expect(onDisk).toContain('bare `2…12`');
+    expect(onDisk).toContain('bare `1…11`');
+    // J-135: the V strip is retired, and the doc says so instead of implying it
+    // is still painted.
+    expect(onDisk).toContain('RETIRED 2026-12-13');
   });
 
   it('is sorted by number in both tables and mentions its own count', () => {

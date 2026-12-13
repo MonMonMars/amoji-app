@@ -16,9 +16,15 @@
 //
 //   bare `1, 2, 7, 10, 19` → the five kept left idle chips (J-131; the other
 //                              22 numbers of the old 1…27 rail are deleted)
-//   bare `2…12`  → the right poke rail      (`chat-rail-poke-*`, J-046)
+//   bare `1…11`  → the right poke rail      (`chat-rail-poke-*`, J-046; pruned
+//                  to the owner's keep list on 2026-12-13, J-135)
 //   `P1…PN`      → the POSE LIBRARY         (this module, `posePickerGroups()`)
-//   `V1…VM`      → the POKE-VOICE LIBRARY   (this module, `POKE_VOICE_OPTIONS`)
+//
+//   `V1…VM`      → RETIRED 2026-12-13 (J-135). The owner, verbatim: 「all the
+//                  VXX are the same voices, please delete all VXX」. The voice
+//                  strip is no longer mounted by `ChatRailDenseColumns`; the
+//                  data below survives only so the printed inventory can record
+//                  what was retired and so an old `V7` note still resolves.
 //
 // NUMBERING RULES
 //  · Numbers are positional over the picker's own canonical order, never over
@@ -162,6 +168,12 @@ function voiceLabel(option: PokeVoiceOption): string {
 /**
  * The full poke-voice library, both genders, in `POKE_VOICE_OPTIONS` order.
  * Gender-independent numbers: `V7` always names the same recording.
+ *
+ * RETIRED FROM THE UI on 2026-12-13 (J-135). The owner, verbatim: 「all the VXX
+ * are the same voices, please delete all VXX」. `ChatRailDenseColumns` no longer
+ * mounts the `V…` strip, so these numbers are not painted anywhere. The data is
+ * kept (and printed in docs/RAIL_NUMBERS.md) so the retirement is checkable and
+ * so an old note that says `V7` stays answerable; it is NOT a render path.
  */
 export function voiceLibraryNumbering(): VoiceLibraryNumber[] {
   const options = POKE_VOICE_OPTIONS;
@@ -229,12 +241,16 @@ export function renderRailNumbersDoc(): string {
     '|---|---|---|',
     '| bare `1, 2, 7, 10, 19` (left) | the five kept poses | `ChatIdlePokeRails` (J-131) |',
     '| bare `1…27` (old, no longer drawn) | the pre-J-131 idle rail; 22 numbers deleted, only 1, 2, 7, 10, 19 kept | — (J-131 pruned it) |',
-    '| bare `2…12` (right) | the poke rail | `ChatIdlePokeRails` (J-046) |',
+    '| bare `1…11` (right) | the poke rail, pruned to the owner\u2019s keep list | `ChatIdlePokeRails` (J-046, pruned J-135) |',
     `| \`${POSE_LIBRARY_PREFIX}1…${POSE_LIBRARY_PREFIX}${poses.length}\` (inboard left) | the pose library (the \`姿\` panel) | \`ChatRailDenseColumns\` (J-052) |`,
-    `| \`${VOICE_LIBRARY_PREFIX}1…${VOICE_LIBRARY_PREFIX}${voices.length}\` (inboard right) | the poke-voice library (the \`声\` panel) | \`ChatRailDenseColumns\` (J-052) |`,
+    `| \`${VOICE_LIBRARY_PREFIX}1…${VOICE_LIBRARY_PREFIX}${voices.length}\` (RETIRED 2026-12-13) | the old inboard voice strip — no longer painted | — (J-135) |`,
     '',
-    'Say the prefix when pruning a library row ("delete P14", "keep V3"). A',
-    'bare number always means the rail chip, never a library row.',
+    'Say the prefix when pruning a library row ("delete P14"). A bare number',
+    'always means the rail chip, never a library row.',
+    '',
+    'Owner 2026-12-13 (J-135), verbatim: 「all the VXX are the same voices, please',
+    'delete all VXX」. The `V…` strip is gone from the stage; this table is the',
+    'retired numbering, kept so an older note still resolves.',
     '',
     `## Pose library — ${poses.length} rows`,
     '',
@@ -245,7 +261,7 @@ export function renderRailNumbersDoc(): string {
         `| ${row.key} | \`${mdCell(row.clipId)}\` | ${mdCell(row.name)} | ${GROUP_LABEL[row.group]} |`,
     ),
     '',
-    `## Poke-voice library — ${voices.length} rows`,
+    `## Poke-voice library — ${voices.length} rows (RETIRED from the stage, J-135)`,
     '',
     '| # | clip id | label | gender | rail # |',
     '|---|---|---|---|---|',

@@ -44,19 +44,24 @@ const read = (rel: string) => readFileSync(join(web, rel), 'utf8');
 
 /** The chips the owner explicitly approved, byte-for-byte (new numbers). */
 const KEPT = [
-  { n: 2, family: 'oh', code: 'CMA00480', file: 'CMA00480_universal_female_oh.mp3' },
-  { n: 3, family: 'huh', code: 'CMA00496', file: 'CMA00496_universal_female_huh.mp3' },
-  { n: 4, family: 'gasp', code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
-  { n: 5, family: 'ah', code: 'CMA00557', file: 'CMA00557_universal_female_ah.mp3' },
+  { n: 1, family: 'oh', code: 'CMA00480', file: 'CMA00480_universal_female_oh.mp3' },
+  { n: 2, family: 'gasp', code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
+  { n: 3, family: 'ah', code: 'CMA00557', file: 'CMA00557_universal_female_ah.mp3' },
+  { n: 4, family: 'ow', code: 'CMA00500', file: 'CMA00500_universal_female_ouch.mp3' },
 ] as const;
 
-/** The later distinct families, at their post-renumber slots. */
+/**
+ * The later round at its post-J-135 slots: three survivors (5/6/7) plus the four
+ * library voices appended after the biggest kept number (8–11).
+ */
 const NEW_ROUND = [
-  { n: 8, family: 'ouch', female: 'CMA00623', male: 'CMA00566' },
-  { n: 9, family: 'giggle', female: 'CMA00364' },
-  { n: 10, family: 'ha', female: 'CMA00350' },
-  { n: 11, family: 'um', female: 'CMA00363' },
-  { n: 12, family: 'wow', female: 'CMA00366' },
+  { n: 5, family: 'giggle', female: 'CMA00364' },
+  { n: 6, family: 'um', female: 'CMA00363' },
+  { n: 7, family: 'wow', female: 'CMA00366' },
+  { n: 8, family: 'gasp', female: 'CMA00360', take: 'Woven' },
+  { n: 9, family: 'giggle', female: 'CMA00353', take: 'Light' },
+  { n: 10, family: 'what', female: 'CMA00490', male: 'CMA00550' },
+  { n: 11, family: 'hey', male: 'CMA00495' },
 ] as const;
 
 /** Exact performances the owner deleted; none may reappear as a rail take. */
@@ -67,6 +72,13 @@ const DELETED_FILES = [
   'CMA00536_universal_female_arrr.mp3', // old chip 5
   'CMA00624_universal_female_grunt.mp3', // old chip 9, deleted 2026-12-06
   'CMA00354_universal_female_ouch_smile.mp3', // chip 13, deleted 2026-12-07
+  'CMA00496_universal_female_huh.mp3', // chip 3, deleted 2026-12-13 (J-135)
+  'CMA00498_universal_male_huh.mp3',
+  'CMA00469_universal_female_arrr.mp3', // chip 6, deleted 2026-12-13
+  'CMA00645_universal_male_argh.mp3',
+  'CMA00623_universal_female_ouch.mp3', // chip 8, deleted 2026-12-13
+  'CMA00566_universal_male_ouch.mp3',
+  'CMA00350_universal_female_ouch_ha.mp3', // chip 10, deleted 2026-12-13
 ] as const;
 
 function take(sfx: (typeof POKE_REACTION_SFX)[number], gender: 'female' | 'male') {
@@ -75,7 +87,7 @@ function take(sfx: (typeof POKE_REACTION_SFX)[number], gender: 'female' | 'male'
 
 describe('poke rail round 2 (2026-12-06)', () => {
   it('keeps the approved families exactly and numbers the column with no gaps', () => {
-    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     const byN = new Map(POKE_VOICE_CHIPS.map((c) => [c.n, c]));
     for (const kept of KEPT) {
       const chip = byN.get(kept.n)!;
@@ -111,18 +123,20 @@ describe('poke rail round 2 (2026-12-06)', () => {
     expect(existsSync(join(clipDir, 'CMA00624_universal_female_grunt.mp3'))).toBe(true);
   });
 
-  it('fixes 10/11 with genuine female takes, so neither is silent on a female character', () => {
-    expect(pokeReactionTake('argh', 'female')?.code).toBe('CMA00469');
-    expect(pokeReactionTake('argh', 'male')?.code).toBe('CMA00645');
+  it('gives the two-gender families genuine female takes, so neither gender is silent', () => {
+    // J-135 deleted `argh` (#6); `ow` and `what` remain and both carry a female
+    // recording of their own.
     expect(pokeReactionTake('ow', 'female')?.code).toBe('CMA00500');
     expect(pokeReactionTake('ow', 'male')?.code).toBe('CMA00561');
-    for (const family of ['argh', 'ow'] as const) {
+    expect(pokeReactionTake('what', 'female')?.code).toBe('CMA00490');
+    expect(pokeReactionTake('what', 'male')?.code).toBe('CMA00550');
+    for (const family of ['ow', 'what', 'oh'] as const) {
       for (const gender of ['female', 'male'] as const) {
         expect(pokeReactionTake(family, gender), `${family}/${gender}`).toBeTruthy();
       }
     }
     // The female files are female recordings, not the male take reused.
-    expect(pokeReactionTake('argh', 'female')!.file).toContain('_female_');
+    expect(pokeReactionTake('what', 'female')!.file).toContain('_female_');
     expect(pokeReactionTake('ow', 'female')!.file).toContain('_female_');
   });
 
@@ -131,14 +145,17 @@ describe('poke rail round 2 (2026-12-06)', () => {
     for (const row of NEW_ROUND) {
       const chip = byN.get(row.n)!;
       expect(chip, `chip ${row.n}`).toBeTruthy();
-      expect(chip.family).toBe(row.family);
-      expect(chip.takes.female?.code).toBe(row.female);
-      if ('male' in row) expect(chip.takes.male?.code).toBe(row.male);
+      expect(chip.family, `chip ${row.n} family`).toBe(row.family);
+      if ('female' in row) expect(chip.takes.female?.code, `chip ${row.n} female`).toBe(row.female);
+      else expect(chip.takes.female).toBeUndefined();
+      if ('male' in row) expect(chip.takes.male?.code, `chip ${row.n} male`).toBe(row.male);
       else expect(chip.takes.male).toBeUndefined();
+      if ('take' in row) expect(chip.take, `chip ${row.n} take label`).toBe(row.take);
+      else expect(chip.take).toBeUndefined();
     }
-    // Every new family is distinct from every existing chip.
-    const families = POKE_VOICE_CHIPS.map((c) => c.family);
-    expect(new Set(families).size).toBe(families.length);
+    // A family may repeat only when the take differs and is labelled (J-135).
+    const labelled = POKE_VOICE_CHIPS.map((c) => `${c.family}:${c.take ?? ''}`);
+    expect(new Set(labelled).size).toBe(labelled.length);
   });
 
   it('every shipped take is a real MP3, catalogued, and fits the recoil window', () => {
@@ -166,13 +183,15 @@ describe('poke rail round 2 (2026-12-06)', () => {
     for (const gone of DELETED_FILES) expect(files, gone).not.toContain(gone);
   });
 
-  it('has no duplicate family / code / file on the same gender', () => {
+  it('has no duplicate code or file on the same gender (families may repeat, takes may not)', () => {
     for (const gender of ['female', 'male'] as const) {
       const chips = pokeVoiceChipsFor(gender);
-      expect(new Set(chips.map((c) => c.family)).size).toBe(chips.length);
       const takes = chips.map((c) => c.takes[gender]!);
       expect(new Set(takes.map((t) => t.code)).size).toBe(takes.length);
       expect(new Set(takes.map((t) => t.file)).size).toBe(takes.length);
+      // Two chips of one family are only legal with a distinct take label.
+      const labels = chips.map((c) => `${c.family}:${c.take ?? ''}`);
+      expect(new Set(labels).size).toBe(labels.length);
     }
   });
 
@@ -189,6 +208,7 @@ describe('poke rail round 2 (2026-12-06)', () => {
         n: s.n,
         variant: POKE_REACTION_SFX.indexOf(s),
         family: s.family,
+        ...(s.take ? { take: s.take } : {}),
         takes: s.takes,
       })));
       for (const chip of rendered) {
@@ -200,24 +220,26 @@ describe('poke rail round 2 (2026-12-06)', () => {
         if (!chip.takes[gender]) expect(rendered, `${chip.n} must not render`).not.toContain(chip);
       }
     }
-    // Female sees the owner's test surface: 11 chips, numbered 2…12 with no gaps.
-    expect(pokeVoiceChipsFor('female').map((c) => c.n)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    // Male sees only chips with a male recording — 4/5/9/10/11/12 are not rendered.
-    expect(pokeVoiceChipsFor('male').map((c) => c.n)).toEqual([2, 3, 6, 7, 8]);
+    // Female sees the owner's test surface: 10 chips, numbered 1…10 with no gaps.
+    expect(pokeVoiceChipsFor('female').map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    // Male sees only chips with a male recording — the female-only ones are not
+    // rendered, and `hey` (#11) is male-only.
+    expect(pokeVoiceChipsFor('male').map((c) => c.n)).toEqual([1, 4, 10, 11]);
   });
 
   it('still returns silence for a stale caller asking for a missing take', () => {
-    expect(pokeRailSfxPath(0, 'male')).toBeTruthy(); // chip 2 oh
-    // Chip 7 (gasp) has no male take: the player returns null, never the female clip.
+    expect(pokeRailSfxPath(0, 'male')).toBeTruthy(); // chip 1 oh
+    // Chip 2 (gasp) has no male take: the player returns null, never the female clip.
     const gaspVariant = POKE_VOICE_CHIPS.find((c) => c.family === 'gasp')!.variant;
     expect(pokeRailSfxPath(gaspVariant, 'male')).toBeNull();
     expect(pokeRailSfxPath(gaspVariant, 'female')).toContain('_female_');
   });
 
-  it('keeps the default poke voice on chip 2 (`oh`)', () => {
+  it('keeps the default poke voice on `oh` (now #1)', () => {
     expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
     expect(POKE_VOICE_CHIPS[POKE_VOICE_DEFAULT_VARIANT]?.family).toBe('oh');
-    expect(POKE_VOICE_CHIPS[POKE_VOICE_DEFAULT_VARIANT]?.n).toBe(2);
+    // J-135: the number moved 2 → 1 with the prune; the family and take did not.
+    expect(POKE_VOICE_CHIPS[POKE_VOICE_DEFAULT_VARIANT]?.n).toBe(1);
     expect(pokeReactionTake(POKE_VOICE_DEFAULT_FAMILY, 'female')?.file).toBe(
       'CMA00480_universal_female_oh.mp3',
     );

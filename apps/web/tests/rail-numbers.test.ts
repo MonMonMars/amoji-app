@@ -145,15 +145,18 @@ describe('poke-voice library numbering (V1…VM)', () => {
     const withRail = rows.filter((r) => r.railNumber != null);
     expect(withRail.length).toBeGreaterThan(10);
     for (const row of withRail) {
-      expect(row.railNumber).toBeGreaterThanOrEqual(2);
-      expect(row.railNumber).toBeLessThanOrEqual(12);
+      // J-135: the rail is 1…11 after the owner's keep list was applied.
+      expect(row.railNumber).toBeGreaterThanOrEqual(1);
+      expect(row.railNumber).toBeLessThanOrEqual(11);
     }
     // Every row is a NUMBERED rail chip. The 2026-12-02 catalog-only extras
     // (second female `ah`, male `yelp` / `arrr`) are deliberately not pickable
     // body voices (J-038), so the library can never resolve a take the owner
     // cannot see on the right.
     expect(rows.every((r) => r.railNumber != null)).toBe(true);
-    expect(voiceLibraryNumbering().length).toBe(16);
+    // 14 takes over 11 chips: 10 female + 4 male (the four pruned chips took
+    // six codes off this list on 2026-12-13).
+    expect(voiceLibraryNumbering()).toHaveLength(14);
   });
 });
 
@@ -162,8 +165,9 @@ describe('the shipped rails are NOT renumbered', () => {
     expect(listIdlePickerRows()).toHaveLength(27);
   });
 
-  it('keeps the poke rail at 2…12 with no 13', () => {
-    expect(pokeVoiceChipsFor('female').map((c) => c.n)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  it('keeps the poke rail contiguous 1…11 with no 13', () => {
+    expect(pokeVoiceChipsFor('female').map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(pokeVoiceChipsFor('male').map((c) => c.n)).toEqual([1, 4, 10, 11]);
     expect(POKE_REACTION_SFX.some((s) => s.n === 13)).toBe(false);
     // Library keys can never collide with a bare rail number.
     for (const row of voiceLibraryNumbering()) expect(Number.isNaN(Number(row.key))).toBe(true);

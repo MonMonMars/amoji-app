@@ -6,14 +6,19 @@
  *   2. "as I said, all poke voice use number 2 for now, but many new added
  *      character still using 13, which sound bad."
  *
- * This file is the structural guard for both sentences:
+ * Owner 2026-12-13 (J-135), verbatim: 「keep 2, delete 3, keep 4, keep 5, delete
+ * 6, keep 7, delete 8, keep 9, delete 10, keep 11, keep 12」 + 「no need gap」.
+ *
+ * This file is the structural guard for those sentences:
  *   - chip 13 (`smile`, CMA00354) is gone and its slot is not re-filled;
- *   - the remaining rail is numbered with no gaps and chip 2 keeps the exact
- *     `oh` recording it had before;
+ *   - the deleted identities (`huh`/`argh`/`ouch`/`ha`) are gone too;
+ *   - the rail is numbered contiguously (1…11 since J-135) and the body-poke
+ *     default keeps the exact `oh` recording it always had (the NUMBER moved
+ *     from 2 to 1; the sound did not);
  *   - EVERY character in the cast — and a character added later — resolves a
- *     body poke to chip 2, with no per-character mapping to remember;
+ *     body poke to that default, with no per-character mapping to remember;
  *   - no poke-voice surface (rail / picker / body-poke / zone fallback) can
- *     resolve the deleted clip;
+ *     resolve a deleted clip;
  *   - Rule 3: one chip, one distinct recording.
  */
 import { readFileSync } from 'node:fs';
@@ -25,6 +30,7 @@ import ChatIdlePokeRails from '../components/ChatIdlePokeRails';
 import {
   POKE_CHIP_13_DELETED_CODE,
   POKE_CHIP_13_DELETED_FILE,
+  POKE_RAIL_DELETED_TAKES,
   POKE_REACTION_NUMBERS,
   POKE_REACTION_SFX,
   cmaReactionPath,
@@ -74,12 +80,14 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('chip 13 is deleted; the rest are numbered with no gaps', () => {
-  it('has exactly the pre-delete rail minus one chip', () => {
-    // Before this change the rail had 12 chips. One is gone.
+describe('deleted chips are gone; the rest are numbered with no gaps', () => {
+  it('has exactly the kept identities plus the appended library voices', () => {
+    // 7 kept + 4 appended = 11 chips. `hey` is male-only, so a female stage
+    // sees 10 of them and a male sees 4 (he keeps fewer, never a silent chip).
     expect(POKE_VOICE_CHIPS).toHaveLength(11);
     expect(POKE_REACTION_SFX).toHaveLength(11);
-    expect(pokeVoiceChipsFor('female')).toHaveLength(11);
+    expect(pokeVoiceChipsFor('female')).toHaveLength(10);
+    expect(pokeVoiceChipsFor('male')).toHaveLength(4);
   });
 
   it('removes the smile family and never re-fills slot 13', () => {
@@ -95,24 +103,38 @@ describe('chip 13 is deleted; the rest are numbered with no gaps', () => {
     expect(POKE_REACTION_NUMBERS).not.toContain(13);
   });
 
-  it('numbers 2…12 in visual order, exactly one more than the row above', () => {
-    expect(POKE_REACTION_NUMBERS).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  it('never resurrects a take the owner deleted (J-135 and earlier rounds)', () => {
+    const all = POKE_REACTION_SFX.flatMap((s) =>
+      [s.takes.female, s.takes.male].filter((x): x is NonNullable<typeof x> => Boolean(x)),
+    ).map((take) => take.code);
+    for (const deleted of POKE_RAIL_DELETED_TAKES) {
+      expect(all, `${deleted} is deleted by owner instruction`).not.toContain(deleted);
+    }
+    for (const family of ['huh', 'argh', 'ouch', 'ha', 'smile'] as const) {
+      expect(POKE_REACTION_SFX.some((s) => s.family === family), family).toBe(false);
+    }
+  });
+
+  it('numbers 1…11 in visual order, exactly one more than the row above', () => {
+    expect(POKE_REACTION_NUMBERS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     for (let i = 1; i < POKE_REACTION_NUMBERS.length; i += 1) {
       expect(POKE_REACTION_NUMBERS[i]).toBe(POKE_REACTION_NUMBERS[i - 1]! + 1);
     }
     expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual(POKE_REACTION_NUMBERS);
   });
 
-  it('keeps chip 2 as the exact `oh` clip it was before the deletion', () => {
-    expect(POKE_VOICE_DEFAULT_NUMBER).toBe(2);
+  it('keeps the body-poke chip as the exact `oh` clip it always was', () => {
+    // The NUMBER moved 2 → #1 when the prune compressed the column; the family
+    // and both recordings are byte-identical, so no sound changed.
+    expect(POKE_VOICE_DEFAULT_NUMBER).toBe(1);
     expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
-    const chip2 = POKE_VOICE_CHIPS.find((c) => c.n === 2)!;
-    expect(chip2.family).toBe('oh');
-    expect(chip2.takes.female).toEqual({
+    const bodyChip = POKE_VOICE_CHIPS.find((c) => c.n === POKE_VOICE_DEFAULT_NUMBER)!;
+    expect(bodyChip.family).toBe('oh');
+    expect(bodyChip.takes.female).toEqual({
       code: 'CMA00480',
       file: 'CMA00480_universal_female_oh.mp3',
     });
-    expect(chip2.takes.male).toEqual({
+    expect(bodyChip.takes.male).toEqual({
       code: 'CMA00560',
       file: 'CMA00560_universal_male_oh.mp3',
     });
@@ -201,21 +223,39 @@ describe('no poke-voice surface resolves the deleted clip', () => {
 });
 
 describe('Rule 3 — one chip, one distinct recording', () => {
-  it('has no duplicate family, code or file on the same gender', () => {
+  it('has no duplicate code or file on the same gender', () => {
     for (const gender of ['female', 'male'] as const) {
       const chips = pokeVoiceChipsFor(gender);
-      expect(new Set(chips.map((c) => c.family)).size).toBe(chips.length);
       const takes = chips.map((c) => c.takes[gender]!);
       expect(new Set(takes.map((t) => t.code)).size).toBe(takes.length);
       expect(new Set(takes.map((t) => t.file)).size).toBe(takes.length);
     }
   });
 
-  it('does not put chip 2’s recording in any other chip', () => {
-    const chip2 = POKE_VOICE_CHIPS.find((c) => c.n === 2)!;
+  it('lets a family repeat only when the take is named and the recording differs', () => {
+    // J-135: `gasp` and `giggle` each own two chips (his "add more voice, use
+    // our library"), so family alone is no longer unique. The contract is: the
+    // second chip of a family must be labelled, and the bytes must differ.
+    const seen = new Map<string, string[]>();
+    for (const sfx of POKE_REACTION_SFX) {
+      const list = seen.get(sfx.family) ?? [];
+      list.push(sfx.take ?? '');
+      seen.set(sfx.family, list);
+    }
+    for (const [family, takes] of seen) {
+      if (takes.length === 1) continue;
+      expect(takes.filter(Boolean), `${family} repeats without a take label`).toHaveLength(
+        takes.length - 1,
+      );
+      expect(new Set(takes).size, `${family} reuses a take label`).toBe(takes.length);
+    }
+  });
+
+  it('does not put the body-poke recording in any other chip', () => {
+    const body = POKE_VOICE_CHIPS.find((c) => c.n === POKE_VOICE_DEFAULT_NUMBER)!;
     for (const gender of ['female', 'male'] as const) {
-      const code = chip2.takes[gender]!.code;
-      const others = POKE_VOICE_CHIPS.filter((c) => c.n !== 2)
+      const code = body.takes[gender]!.code;
+      const others = POKE_VOICE_CHIPS.filter((c) => c.n !== body.n)
         .map((c) => c.takes[gender]?.code)
         .filter(Boolean);
       expect(others, gender).not.toContain(code);
@@ -256,6 +296,6 @@ describe('the number is inside every chip and its accessible name', () => {
       if (option.n == null) continue;
       expect(railNumbers.has(option.n), `${option.code} has a real rail number`).toBe(true);
     }
-    expect(pokeVoiceOptionsFor('female').some((o) => o.n === 2)).toBe(true);
+    expect(pokeVoiceOptionsFor('female').some((o) => o.n === POKE_VOICE_DEFAULT_NUMBER)).toBe(true);
   });
 });

@@ -1288,3 +1288,21 @@ can only push outward and return to rest, and it is imperceptible after about 0.
 - [ ] If it still swings back: say whether it happens **on the poke** or while she is
       **just idling / breathing**. The authored bust spring still supplies idle sway;
       this row only owns the poke.
+
+---
+
+## J-135 right poke rail pruned to 1…11, no `VXX` column (`r2026-12-13.439`)
+
+The right poke rail on `/chat` now shows exactly the voices he kept (old 2/4/5/7/9/11/12)
+renumbered **1…11 with no gaps**, plus four library voices appended at 8–11. Old 3/6/8/10
+(`huh` / `argh` / `ouch` / `ha`) and the duplicate `V1…V16` strip are gone. The deletion had
+never shipped before this row — it was not a stale bundle.
+
+- [ ] **Open `/chat` and look at the right poke rail.** Count the chips. Does it show
+      **1…11 only** (no 3/6/8/10 gap, no `V` column anywhere on the right), and does one
+      tap still play the voice?
+
+      `ROW: poke-rail-prune DEVICE: <model>` + one of:
+      `1-to-11-and-plays` / `still-shows-deleted` / `V-column-still-there` / `nothing-plays`
+- [ ] If his saved voice was one of the deleted ones, is the rail showing **no selection**
+      (or #1 `oh`), never a dead chip? Say which chip looks selected.

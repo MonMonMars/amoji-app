@@ -13,16 +13,22 @@
 //
 // 2026-12-07: chip 13 (`smile`, CMA00354) was deleted by the owner. It is no
 // longer a picker option, so a stale pin that says CMA00354 fails closed and
-// the body falls back to rail chip 2 (`oh`).
+// the body falls back to rail chip #1 (`oh`).
 //
 // 2026-12-07 (owner report "the poke voice still using the old poke voice"):
 // the pin key is versioned per catalogue (`POKE_VOICE_CATALOGUE_VERSION`), so
-// a pin written against an older rail cannot survive a renumber. The v1 key is
-// deleted on sight and never read. A v2 pin must still resolve to a NUMBERED
-// RAIL TAKE in `POKE_REACTION_SFX` for the character's gender; anything else —
-// deleted clip, unknown code, catalog-only extra, wrong gender — is removed
-// from storage and the body answers chip 2. That is the difference between
-// "ignores a bad value in memory" and "cannot keep serving a stale value".
+// a pin written against an older rail cannot survive a renumber. Older keys
+// are deleted on sight and never read. A live pin must still resolve to a
+// NUMBERED RAIL TAKE in `POKE_REACTION_SFX` for the character's gender;
+// anything else — deleted clip, unknown code, catalog-only extra, wrong
+// gender — is removed from storage and the body answers chip #1. That is the
+// difference between "ignores a bad value in memory" and "cannot keep serving
+// a stale value".
+//
+// 2026-12-13 (J-135): the owner's keep list went live — four chips deleted,
+// survivors renumbered 1…7, four library voices appended. The catalogue
+// version is now 3 and `amoji.pokeVoice.v2` joined the legacy list, because a
+// v2 pin can name a take he just deleted.
 //
 // Rules (the same ones the poke SFX already lives by):
 //  - language-neutral only: every clip is `universal/{gender}` under
@@ -89,9 +95,9 @@ export interface PokeVoiceOption {
   gender: PokeVoiceGender;
   family: PokeVoiceFamily;
   /**
-   * The owner-facing rail number this option sits on (2…12). Absent for an
-   * extra batch take that is not a rail chip, so the panel never invents a
-   * number the owner cannot see on the rail.
+   * The owner-facing rail number this option sits on (1…N since 2026-12-13).
+   * Absent for an extra batch take that is not a rail chip, so the panel never
+   * invents a number the owner cannot see on the rail.
    */
   n?: number;
   /** Localized family label (prefs.ts STRINGS), when one exists. */
@@ -132,6 +138,8 @@ const FAMILY_LABEL_TEXT: Partial<Record<PokeVoiceFamily, Record<Lang, string>>> 
   ha: { en: 'Ha', yue: '哈哈', zh: '哈哈', ja: 'はっ' },
   um: { en: 'Um', yue: '嗯…', zh: '嗯…', ja: 'うーん' },
   wow: { en: 'Wow', yue: '哇', zh: '哇', ja: 'わっ' },
+  // J-135 (2026-12-13): the library already held this male reaction.
+  hey: { en: 'Hey', yue: '喂', zh: '喂', ja: 'ねえ' },
 };
 
 /**
@@ -188,6 +196,9 @@ function railVoiceOption(
     file: take.file,
     gender,
     family: sfx.family,
+    // Two chips of one family (Gasp / Gasp · Woven) are told apart by the take
+    // name; a lone chip keeps the plain family label.
+    ...(sfx.take ? { take: sfx.take } : {}),
     // The number the owner sees inside the rail chip. The panel repeats it so
     // "keep 7, delete 12" is unambiguous in both surfaces.
     n: sfx.n,
@@ -276,24 +287,37 @@ export function pokeVoicePath(code: string | null | undefined): string | null {
  *
  * v1 → v2 (2026-12-07): chip 13 deleted, every chip renumbered 2…12, and the
  * owner reported the old voice still answering the body.
+ *
+ * v2 → v3 (2026-12-13, J-135): the owner's keep list went live. Four chips
+ * deleted (#3 `huh`, #6 `argh`, #8 `ouch`, #10 `ha`), every survivor
+ * renumbered 1…7, and four library voices appended at 8–11. A v2 pin can name
+ * a deleted take (`CMA00496`, `CMA00469`, `CMA00623`, `CMA00350`), so the v2
+ * key is not read, not migrated, and deleted on sight. The body falls back to
+ * chip #1 (`oh`), which is the same recording as the old chip #2 default.
  */
-export const POKE_VOICE_CATALOGUE_VERSION = 2;
+export const POKE_VOICE_CATALOGUE_VERSION = 3;
 
 /**
  * The live pin key, written out in full so a `grep -n "amoji.pokeVoice"` on
  * this file shows the generation it writes and the one it deletes.
  */
-export const POKE_VOICE_KEY_V2 = 'amoji.pokeVoice.v2';
+export const POKE_VOICE_KEY_V3 = 'amoji.pokeVoice.v3';
 
-/** localStorage key. One value: the chosen CMA code, absent = chip 2 default. */
-export const POKE_VOICE_KEY = POKE_VOICE_KEY_V2;
+/** localStorage key. One value: the chosen CMA code, absent = chip #1 default. */
+export const POKE_VOICE_KEY = POKE_VOICE_KEY_V3;
 
 /**
  * Older catalogue keys. They are DELETED on sight when the pin is read or
  * written; never parsed, never migrated. A pin written for a rail that no
  * longer exists is exactly the "old poke voice" the owner is still hearing.
+ *
+ * v2 joined this list on 2026-12-13 (J-135) — the prune changed what every
+ * number means, so a v2 take can be one the owner deleted.
  */
-export const POKE_VOICE_LEGACY_KEYS: readonly string[] = ['amoji.pokeVoice.v1'];
+export const POKE_VOICE_LEGACY_KEYS: readonly string[] = [
+  'amoji.pokeVoice.v1',
+  'amoji.pokeVoice.v2',
+];
 
 function storage(): Storage | null {
   try {
@@ -332,10 +356,10 @@ function normalizeStoredCode(raw: string): string {
 /**
  * The stored choice, or null.
  *
- * Fail-closed is not enough on its own: the v2 value must resolve to a
+ * Fail-closed is not enough on its own: the live value must resolve to a
  * NUMBERED RAIL TAKE for the current catalogue. A value that does not is
  * removed from storage (not silently kept for the next read) and the body
- * returns null — which `recordedPokeClip` maps to rail chip 2.
+ * returns null — which `recordedPokeClip` maps to rail chip #1 (`oh`).
  *
  * A pin for the OTHER gender is kept: the picker is per gender and switching
  * the on-stage character must not delete the opposite gender's choice.

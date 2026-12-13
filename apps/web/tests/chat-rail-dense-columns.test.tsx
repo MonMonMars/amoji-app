@@ -1,15 +1,18 @@
 /**
- * The two dense numbered strips that put the `姿` / `声` contents OUTSIDE.
+ * The dense numbered strip that puts the `姿` contents OUTSIDE — and the proof
+ * that the `V…` poke-voice strip beside it is GONE.
  *
  * Owner 2026-12-08 03:10: "Keep them but show all the buttons outside on the
  * chat room. And show them with number. So I can select which one to stay."
  *
- * So: the triggers stay, and additionally every row of both libraries is on the
- * stage as a small numbered chip — `P1…PN` (pose library) and `V1…VM` (poke-voice
- * library), prefixes chosen so a library number can never be mistaken for a rail
- * chip. These tests pin the count (every row, no silently dropped rows), the
- * numbering, the tap wiring, the shared wheel policy, and the placement guards
- * against her body, her 2D face and the composer.
+ * Owner 2026-12-13 (J-135), verbatim: 「all the VXX are the same voices, please
+ * delete all VXX」. The pose strip stays (`P1…PN`); the voice strip is not
+ * mounted, so no `V…` row can be painted at all.
+ *
+ * These tests pin the count (every pose row, no silently dropped rows), the
+ * numbering, the tap wiring, the shared wheel policy, the placement guards
+ * against her body, her 2D face and the composer, and the retirement of the
+ * voice strip.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,11 +29,9 @@ import {
   rectsIntersect,
 } from '../lib/chat-rails-geometry';
 import { posePickerGroups, posePickerOptions, visiblePosePickerGroups, visiblePosePickerOptions } from '../lib/pose-picker';
-import { POKE_VOICE_OPTIONS } from '../lib/poke-voice-picker';
 import {
   poseLibraryNumbering,
   visiblePoseLibraryNumbering,
-  voiceLibraryForGender,
 } from '../lib/rail-numbering';
 import { t } from '../lib/prefs';
 
@@ -65,12 +66,14 @@ describe('every library row is outside, once, with its number', () => {
     }
   });
 
-  it('renders one chip per voice row the stage gender can play', () => {
+  it('renders NO poke-voice strip and no V-numbered chip (owner, 2026-12-13)', () => {
     for (const gender of ['female', 'male'] as const) {
       const html = markup(gender);
-      const chips = [...html.matchAll(/data-voice-code="([^"]+)"/g)].map((m) => m[1]);
-      expect(chips, gender).toEqual(voiceLibraryForGender(gender).map((r) => r.code));
-      expect(chips.length).toBeLessThan(POKE_VOICE_OPTIONS.length);
+      expect(html, gender).not.toContain('chat-dense-voice');
+      expect(html, gender).not.toContain('data-voice-code');
+      expect(html, gender).not.toContain('data-voice-lib-key');
+      // No painted chip face may be a `V` number.
+      expect(html, gender).not.toMatch(/>V\d+</);
     }
   });
 
@@ -106,7 +109,8 @@ describe('every library row is outside, once, with its number', () => {
 
   it('is always visible — no gate, no expand/collapse, same as the rails', () => {
     const html = markup();
-    expect((html.match(/data-dense-gate="none"/g) ?? [])).toHaveLength(2);
+    // One strip since J-135: the pose library. The voice strip is retired.
+    expect((html.match(/data-dense-gate="none"/g) ?? [])).toHaveLength(1);
     const src = read('components/ChatRailDenseColumns.tsx');
     expect(src).not.toContain('setOpen');
     expect(src).not.toContain('aria-expanded');
@@ -127,12 +131,15 @@ describe('a tap applies that numbered clip on the existing path', () => {
   it('wires the chip to onPickPose(clipId), not a second playback path', () => {
     const src = read('components/ChatRailDenseColumns.tsx');
     expect(src).toContain('onClick={() => onPick(row.clipId)}');
-    expect(src).toContain('onClick={() => onPick(row.code)}');
+    // J-135: the voice strip is retired, so this component no longer owns any
+    // voice write. Picking a poke voice stays in `ChatIdlePokeRails` / the `声`
+    // panel — reused, not re-implemented here.
+    expect(src).not.toContain('savePokeVoiceCode');
+    expect(src).not.toContain('playVoiceClipOverlay');
+    expect(src).not.toContain('chat-dense-voice');
     // Reused, not re-implemented: the preview/voice application lives elsewhere.
     expect(src).toContain("from '../lib/rail-numbering'");
     expect(src).not.toMatch(/savePosePreview\(/);
-    expect(src).toContain('savePokeVoiceCode');
-    expect(src).toContain('playVoiceClipOverlay');
     expect(src).not.toContain('AnimationMixer');
   });
 

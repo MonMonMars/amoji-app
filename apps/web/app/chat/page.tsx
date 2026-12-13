@@ -490,8 +490,8 @@ function ChatRoom() {
       {/* Owner 2026-12-05 (J-035): "move in new poke voice for me to select."
           One more small chip in the right margin (below the seven preview chips,
           above the composer clear zone) opens the pin list. The pick persists in
-          `amoji.pokeVoice.v1` and recordedPokeClip reads it on the next body tap;
-          Auto hands the call back to rail chip 2 (`oh`). Nothing here is a sheet:
+          `amoji.pokeVoice.v3` and recordedPokeClip reads it on the next body tap;
+          Auto hands the call back to rail chip #1 (`oh`). Nothing here is a sheet:
           no scrim, no full-screen panel, and the character stays visible.
           J-029's quarantine is superseded in J-035 — the owner asked to select. */}
       {bootReady && !chromeHidden && !inStory && !leaving && POKE_VOICE_IN_CHAT_ENABLED && (

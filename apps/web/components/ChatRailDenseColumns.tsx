@@ -10,38 +10,45 @@
 // panel. Nothing may stay reachable ONLY through a popup.
 //
 // WHAT THIS RENDERS
-// Two dense numbered strips, inboard of the shipped rails (see
-// `chatDenseRailLayout()` in lib/chat-rails-geometry.ts for why they cannot be
-// second 44 px columns): the pose LIBRARY on the left, the poke-voice LIBRARY on
-// the right. Number only — the panels keep the full names.
+// ONE dense numbered strip, inboard of the shipped idle rail (see
+// `chatDenseRailLayout()` in lib/chat-rails-geometry.ts for why it cannot be a
+// second 44 px column): the pose LIBRARY on the left. Number only — the panels
+// keep the full names.
 //
 //   `P1…P146`  pose library   (`visiblePoseLibraryNumbering()`, picker order;
 //                             J-131 removes the 22 deleted rail clips, numbers
 //                             preserved with gaps — never renumbered)
-//   `V1…V19`   voice library  (`voiceLibraryForGender()`, numbers are global)
 //
-// The prefix is deliberate. A bare number on the left already means a rail chip
-// (`ChatIdlePokeRails` 1…27) and on the right a poke chip (2…12), both shipped
-// contracts. Re-using those numbers for a different list is the confusion he has
-// complained about, so a library row is always spoken with its prefix.
+// 2026-12-13 (J-135) — THE VOICE STRIP IS GONE. The `V1…V16` column on the
+// right is no longer mounted. The owner, verbatim: 「all the VXX are the same
+// voices, please delete all VXX」. Deleting only some rows was not enough: the
+// strip duplicated what the numbered poke rail already shows, and he read the
+// `V` numbers as extra voices that would not go away. Choosing a poke voice
+// still works exactly as before — on the rail (`ChatIdlePokeRails` 1…11) and
+// in the `声` panel — so nothing became unreachable. `voiceLibraryForGender()`
+// stays in rail-numbering.ts only so the printed inventory and its guard test
+// can prove the strip is retired; no component renders it.
+//
+ // The remaining prefix is deliberate. A bare number on the left already means a
+ // rail chip (`ChatIdlePokeRails` 1, 2, 7, 10, 19 after J-131) and on the right a
+ // poke chip (1…11); a library row is always spoken `P14`.
 //
 // NOT A SECOND PLAYBACK PATH
 // A pose tap calls `onPickPose(clipId)` — the page's `pickPose` →
 // `savePosePreview` → `idleClip` → `playNamedIdle` → `playClipAsIdle`, the same
-// path the panel and the rail use. A voice tap calls `savePokeVoiceCode` and the
-// shared single-overlay preview, exactly like `PokeVoicePicker`. Nothing here
-// resolves a clip, chooses a take or touches the rails.
+// path the panel and the rail use. Nothing here resolves a clip or touches a
+// rail.
 //
 // SCROLLING reuses `handleColumnWheel` (lib/wheel-nav.ts) — the same vertical
 // policy the rails use, no second implementation. Touch scroll is `pan-y` via
 // `chat-rail-scroll`.
 //
 // 2D companions: the face card leaves only a 48 px gutter, so an inboard strip
-// would sit on her face. The strips are not mounted there (the page gates on
-// `faceOnly`, exactly like `PosePicker`); the two triggers stay, so nothing is
+// would sit on her face. The strip is not mounted there (the page gates on
+// `faceOnly`, exactly like `PosePicker`); the trigger stays, so nothing is
 // unreachable — see docs/RAIL_NUMBERS.md.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 import {
   CHAT_RAIL_BAND_BOTTOM_CSS,
@@ -49,19 +56,11 @@ import {
   DENSE_RAIL_LEFT_PX,
   DENSE_RAIL_WIDTH_CSS,
 } from '../lib/chat-rails-geometry';
-import { playVoiceClipOverlay } from '../lib/play-voice-clip';
-import {
-  loadPokeVoiceCode,
-  pokeVoicePath,
-  savePokeVoiceCode,
-  type PokeVoiceGender,
-} from '../lib/poke-voice-picker';
 import {
   visiblePoseLibraryNumbering,
-  voiceLibraryForGender,
   type PoseLibraryNumber,
-  type VoiceLibraryNumber,
 } from '../lib/rail-numbering';
+import type { PokeVoiceGender } from '../lib/poke-voice-picker';
 import { t, type Lang } from '../lib/prefs';
 import { handleColumnWheel } from '../lib/wheel-nav';
 
@@ -119,85 +118,33 @@ function PoseChip({
   );
 }
 
-function VoiceChip({
-  row,
-  lang,
-  selected,
-  onPick,
-}: {
-  row: VoiceLibraryNumber;
-  lang: Lang;
-  selected: boolean;
-  onPick: (code: string) => void;
-}) {
-  // The aria name carries BOTH numbers: the library number he prunes by and the
-  // rail chip this take already owns, so the two surfaces cross-reference.
-  const rail = row.railNumber != null ? ` rail ${row.railNumber}` : '';
-  const label = t(lang, 'pokeVoiceAria', { name: `${row.key}${rail} ${row.label}` });
-  return (
-    <button
-      type="button"
-      data-testid={`chat-dense-voice-${row.key}`}
-      data-voice-lib-number={row.n}
-      data-voice-lib-key={row.key}
-      data-voice-code={row.code}
-      data-voice-rail-number={row.railNumber ?? undefined}
-      aria-pressed={selected}
-      aria-label={label}
-      title={label}
-      onClick={() => onPick(row.code)}
-      className={`flex aspect-square items-center justify-center rounded-[3px] border bg-black/45 text-[7px] font-bold leading-none tabular-nums tracking-tight focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white ${
-        selected ? 'border-sky-300 bg-sky-300/30 text-white' : 'border-sky-200/30 text-sky-100/85'
-      }`}
-    >
-      {row.key}
-    </button>
-  );
-}
-
 export default function ChatRailDenseColumns({
   lang,
-  gender,
   selectedPose,
   onPickPose,
 }: {
   lang: Lang;
-  gender: PokeVoiceGender;
+  /**
+   * Kept in the public prop type so the page's call site does not churn, but the
+   * voice strip it selected a gender for is retired (J-135). No voice row is
+   * rendered; see the header comment.
+   */
+  gender?: PokeVoiceGender;
   /** The pose preview currently on stage (page `previewPose`). */
   selectedPose: string | null;
   /** Page `pickPose` — the existing `idleClip` application path. */
   onPickPose: (clipId: string) => void;
 }) {
   const poses = visiblePoseLibraryNumbering();
-  const voices = voiceLibraryForGender(gender);
-
-  // Same read/persist pair as the `声` panel: one stored CMA code, shared.
-  const [voiceCode, setVoiceCode] = useState<string | null>(null);
-  useEffect(() => {
-    setVoiceCode(loadPokeVoiceCode(gender));
-  }, [gender]);
-
-  const pickVoice = (code: string) => {
-    const stored = savePokeVoiceCode(code);
-    setVoiceCode(stored);
-    const path = code ? pokeVoicePath(code) : null;
-    if (path) playVoiceClipOverlay(path); // one-shot, single overlay slot
-  };
 
   // One effect, the shared column policy — same as the rails.
   const poseColRef = useRef<HTMLDivElement | null>(null);
-  const voiceColRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const columns = [poseColRef.current, voiceColRef.current]
-      .filter((el): el is HTMLDivElement => Boolean(el));
-    const bound = columns.map((el) => {
-      const onWheel = (event: WheelEvent) => { handleColumnWheel(el, event); };
-      el.addEventListener('wheel', onWheel, { passive: false });
-      return { el, onWheel };
-    });
-    return () => {
-      for (const { el, onWheel } of bound) el.removeEventListener('wheel', onWheel);
-    };
+    const el = poseColRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => { handleColumnWheel(el, event); };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
   return (
@@ -239,39 +186,6 @@ export default function ChatRailDenseColumns({
                 lang={lang}
                 selected={selectedPose === row.clipId}
                 onPick={onPickPose}
-              />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* RIGHT — the poke-voice library, inboard of the poke rail. */}
-      <div
-        ref={voiceColRef}
-        data-testid="chat-dense-voice"
-        data-dense-gate="none"
-        data-dense-voice-gender={gender}
-        role="group"
-        aria-label={t(lang, 'pokeVoiceTitle')}
-        className="chat-rail-scroll chat-dense-rail pointer-events-auto absolute flex-col overflow-y-auto overscroll-contain"
-        style={{
-          right: `calc(env(safe-area-inset-right, 0px) + ${DENSE_RAIL_LEFT_PX}px)`,
-          top: BAND_TOP,
-          bottom: BAND_BOTTOM,
-          width: DENSE_RAIL_WIDTH_CSS,
-        }}
-      >
-        <div
-          className="grid w-full gap-px"
-          style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(18px, 1fr))' }}
-        >
-          {voices.map((row) => (
-            <span key={row.code} className="contents">
-              <VoiceChip
-                row={row}
-                lang={lang}
-                selected={voiceCode === row.code}
-                onPick={pickVoice}
               />
             </span>
           ))}

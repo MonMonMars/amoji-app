@@ -2363,7 +2363,42 @@
 // assigned to J-135, so this branch takes the next free number rather than
 // merging a duplicate stamp. Never a stale number: ask the same question twice
 // and the second answer is not the first.
-export const APP_REVISION = 'r2026-12-13.445';
+
+// r2026-12-13.446 — J-135: the RIGHT poke-voice rail finally carries the prune
+//   he asked for, and the `V…` library strip is gone.
+//   Owner (verbatim, 2026-12-13): 「the poke voice in the right, you still
+//   didn't delet yet」 — referring to his earlier 「keep 2, delete 3, keep 4,
+//   keep 5, delete 6, keep 7, delete 8, keep 9, delete 10, keep 11, keep 12」
+//   plus 「all the VXX are the same voices, please delete all VXX」 and 「no need
+//   gap. add new ones follow the biggest number」. The deletion had NEVER
+//   shipped: `main` still carried the 2…12 table, so no cache fix could have
+//   shown it.
+//   Rail (identity → number): old #2 `oh` CMA00480/CMA00560 → #1 (body-poke
+//   default, same recordings); old #4 `gasp` CMA00483 → #2; old #5 `ah`
+//   CMA00557 → #3; old #7 `ow` CMA00500/CMA00561 → #4; old #9 `giggle`
+//   CMA00364 → #5; old #11 `um` CMA00363 → #6; old #12 `wow` CMA00366 → #7.
+//   Appended from the library we already ship: #8 `gasp · Woven` CMA00360,
+//   #9 `giggle · Light` CMA00353, #10 `what` CMA00490/CMA00550, #11 `hey`
+//   CMA00495 (male only). Deleted, never re-seeded: #3 `huh`
+//   CMA00496/CMA00498, #6 `argh` CMA00469/CMA00645, #8 `ouch`
+//   CMA00623/CMA00566, #10 `ha` CMA00350. Numbers are DERIVED from the two seed
+//   lists (`POKE_RAIL_KEEP_TAKES` / `POKE_RAIL_ADDED_TAKES`), so a future
+//   deletion cannot silently promote a different voice into the number he said.
+//   `ChatRailDenseColumns` no longer mounts the right `V…` strip at all
+//   (`chat-dense-voice` is gone); the pose library `P1…P146` is untouched.
+//   Stale pin: `amoji.pokeVoice.v3` is the live key and `v2` joined `v1` in the
+//   delete-on-sight list — a v2 value can name a just-deleted take — so the
+//   body falls back to #1 (`oh`), the same recording as the old #2 default.
+//   Tests: `tests/j135-poke-voice-rail.test.tsx` asserts the PAINTED rail
+//   (exact codes, 1…11 contiguous, no deleted family, no `V` row), identity
+//   reordering, and stale-pin handling. `poke-rail-chip2-guard` and
+//   `rail-numbers` were updated for the new numbering (named in the ledger).
+//   Rebased over J-131's rail prune: the pose library keeps
+//   `visiblePoseLibraryNumbering()` (gaps, never renumbered) and the left rail
+//   keeps its five numbers 1, 2, 7, 10, 19 — this row owns only the right rail.
+//   NOT proven: no device run; the phone verdict is the owner's.
+
+export const APP_REVISION = 'r2026-12-13.446';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

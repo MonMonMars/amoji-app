@@ -25,6 +25,7 @@ import { POKE_REACTION_MS } from '../lib/poke-hit';
 import {
   POKE_VOICE_CHIPS,
   POKE_VOICE_DEFAULT_FAMILY,
+  POKE_VOICE_DEFAULT_NUMBER,
   POKE_VOICE_DEFAULT_VARIANT,
 } from '../lib/poke-speech';
 import { cmaReactionPath, pokeReactionTake } from '../lib/cma-reaction-gallery';
@@ -41,13 +42,14 @@ const BODY_ZONES = [
 ] as const;
 
 describe('body poke answers rail chip 2 (`oh`) — J-036', () => {
-  it('uses the family the owner named: chip 2 (`oh`), not a stray default', () => {
+  it('uses the family the owner named: `oh`, not a stray default', () => {
     expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
     const chip = POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY);
     expect(chip, 'the default family must be a rail chip').toBeTruthy();
-    expect(chip!.n).toBe(2);
-    // The owner allowed 2 or 7; assert we are inside that allowance.
-    expect([2, 7]).toContain(chip!.n);
+    // J-135: the prune compressed the column, so `oh` moved from #2 to #1. The
+    // DEFAULT IS RESOLVED BY FAMILY, not by number, so the sound never moved.
+    expect(chip!.n).toBe(1);
+    expect(POKE_VOICE_DEFAULT_NUMBER).toBe(1);
     expect(POKE_VOICE_CHIPS[POKE_VOICE_DEFAULT_VARIANT]!.family).toBe('oh');
   });
 
@@ -70,12 +72,14 @@ describe('body poke answers rail chip 2 (`oh`) — J-036', () => {
 
   it('never crosses gender — a missing take is silence, not the other take', () => {
     // `oh` has both takes, so prove the mechanism on families that do not:
-    // `gasp` / `giggle` are female-only and must have NO male take at all.
-    // (`smile` was the other example until the owner deleted chip 13 on
-    // 2026-12-07; `giggle` is still a rail chip and still female-only.)
+    // `gasp` / `giggle` / `um` are female-only and must have NO male take at
+    // all. `hey` is the mirror case since J-135 (male-only).
     expect(pokeReactionTake('gasp', 'male')).toBeNull();
     expect(pokeReactionTake('giggle', 'male')).toBeNull();
-    expect(pokeReactionTake('argh', 'female')).toBeTruthy();
+    expect(pokeReactionTake('um', 'male')).toBeNull();
+    expect(pokeReactionTake('um', 'female')).toBeTruthy();
+    expect(pokeReactionTake('hey', 'female')).toBeNull();
+    expect(pokeReactionTake('hey', 'male')).toBeTruthy();
     expect(recordedPokeClip('female', 'head')).toContain('_female_');
     expect(recordedPokeClip('female', 'head')).not.toContain('_male_');
     expect(recordedPokeClip('male', 'head')).toContain('_male_');

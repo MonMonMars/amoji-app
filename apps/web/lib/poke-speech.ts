@@ -197,11 +197,16 @@ export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): str
  *
  * Owner 2026-12-07: "for the poke voice on the right, delete 13, keep all
  * others. please add number to the voices in side the Poke voice button on the
- * right, so I can tell you which one to keep". Chip 13 (`smile`) is gone; the
- * remaining chips keep their visual order and are numbered with no gaps (2…12).
- * Starting at 1 would silently move the owner's "number 2" (the body-poke
- * default) to number 1, so slot 1 stays retired with the chip he deleted on
- * 2026-12-05.
+ * right, so I can tell you which one to keep". Chip 13 (`smile`) is gone.
+ *
+ * Owner 2026-12-13 (J-135): 「keep 2, delete 3, keep 4, keep 5, delete 6, keep
+ * 7, delete 8, keep 9, delete 10, keep 11, keep 12」and 「no need gap. add new
+ * ones follow the biggest number」. The kept IDENTITIES are `POKE_RAIL_KEEP_TAKES`
+ * in cma-reaction-gallery.ts and the numbers are derived from that list, so the
+ * rail is now 1…11 with no gaps: old 2→1 `oh`, 4→2 `gasp`, 5→3 `ah`, 7→4 `ow`,
+ * 9→5 `giggle`, 11→6 `um`, 12→7 `wow`, then the four library voices he asked
+ * for at 8–11. The body-poke default is still `oh`; it is keyed by FAMILY, not
+ * by the number, so moving it from #2 to #1 changes no sound.
  *
  * They are one-shot SFX, not sentences: the rail plays the clip directly and
  * never routes it through `speak()`. `n` is the owner-facing number and
@@ -212,12 +217,17 @@ export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): str
  * `POKE_LINES` still answers a body-hit poke; it is deliberately not deleted.
  */
 export interface PokeVoiceChip {
-  /** Owner-facing rail number (2…12 — not the list index). */
+  /** Owner-facing rail number (1…N — not the list index). */
   n: number;
   /** Index into the rail's SFX list — the existing `pokeN`-style argument. */
   variant: number;
-  /** Distinct reaction family, so two chips can never share one sound. */
+  /**
+   * Reaction family. Two chips may share a family only when their recordings
+   * differ and the second one carries a `take` name (`Gasp` / `Gasp · Woven`).
+   */
   family: PokeReactionFamily;
+  /** Short take name when the family repeats on the rail. */
+  take?: string;
   /** Recorded takes; a missing gender means silence for that character. */
   takes: { female?: PokeReactionTake; male?: PokeReactionTake };
 }
@@ -226,6 +236,7 @@ export const POKE_VOICE_CHIPS: readonly PokeVoiceChip[] = POKE_REACTION_SFX.map(
   n: sfx.n,
   variant,
   family: sfx.family,
+  ...(sfx.take ? { take: sfx.take } : {}),
   takes: sfx.takes,
 }));
 
@@ -245,11 +256,15 @@ export function pokeVoiceChipsFor(gender: PokeReactionGender): readonly PokeVoic
  * The single "poke voice" — the reaction family a poke uses when no chip has
  * been picked.
  *
- * Owner 2026-12-05: "use either 2 or 7 for the poke voice." Chip 2 is `oh`.
+ * Owner 2026-12-05: "use either 2 or 7 for the poke voice." Chip 2 was `oh`.
  * `oh` was chosen because it is the most neutral reaction and the least jarring
  * when a poke fires repeatedly. Owner 2026-12-07: "all poke voice use number 2
  * for now" — this is the one family every character inherits, including cast
  * added later; no per-character mapping exists or should be added.
+ *
+ * J-135 (2026-12-13) renumbered the rail and `oh` is now chip #1. The default
+ * is resolved by FAMILY here, never by number, so the sound is unchanged and a
+ * future renumber cannot move it again.
  */
 export const POKE_VOICE_DEFAULT_FAMILY: PokeReactionFamily = 'oh';
 
@@ -257,9 +272,9 @@ export const POKE_VOICE_DEFAULT_FAMILY: PokeReactionFamily = 'oh';
 export const POKE_VOICE_DEFAULT_VARIANT: number =
   POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY)?.variant ?? 0;
 
-/** The chip object the owner means by "number 2" — the body-poke answer. */
+/** The chip object the owner means by "the body-poke voice" — `oh`, now #1. */
 export const POKE_VOICE_DEFAULT_CHIP: PokeVoiceChip | undefined =
   POKE_VOICE_CHIPS[POKE_VOICE_DEFAULT_VARIANT];
 
-/** Owner-facing number of the body-poke default (2). */
+/** Owner-facing number of the body-poke default (1 since the 2026-12-13 prune). */
 export const POKE_VOICE_DEFAULT_NUMBER: number = POKE_VOICE_DEFAULT_CHIP?.n ?? 0;
