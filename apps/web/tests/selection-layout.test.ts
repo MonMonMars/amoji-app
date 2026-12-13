@@ -33,9 +33,9 @@ describe('selection layout', () => {
     expect(STRINGS.confirmCta).toEqual({ en: 'START', yue: 'START', zh: 'START', ja: 'START' });
     expect(board).toContain("t(lang, 'confirmCta')");
     expect(board).not.toContain('{ name: character.name }');
-    expect(board).toContain('fx-start');
+    expect(board).toContain('<ImportantButton');
     expect(board).toContain("t(lang, 'changeCta')");
-    const start = board.indexOf('fx-start');
+    const start = board.indexOf('data-testid="selection-confirm-cta"');
     const characters = board.indexOf('chooseCharacter');
     expect(start).toBeGreaterThan(characters);
   });
@@ -276,7 +276,7 @@ describe('selection layout', () => {
     const languages = board.indexOf("ariaLabel={t(lang, 'chooseLanguage')}");
     const voices = board.indexOf('<TtsVoiceRow');
     const reactions = board.indexOf('<EmotionClipRow');
-    const start = board.indexOf('fx-start');
+    const start = board.indexOf('data-testid="selection-confirm-cta"');
     expect(characters).toBeGreaterThan(-1);
     expect(characters).toBeLessThan(scenes);
     expect(scenes).toBeLessThan(languages);

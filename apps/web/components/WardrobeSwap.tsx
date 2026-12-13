@@ -3,6 +3,7 @@
 // never rescaled to fit the clothes.
 import { useEffect, useRef, useState } from 'react';
 import HScrollRow from './HScrollRow';
+import ImportantButton from './ImportantButton';
 import { assetUrl } from '../lib/asset';
 import {
   DEFAULT_DEMO_HEAD,
@@ -231,16 +232,17 @@ function WardrobeSwapLive({
     >
       <header className="flex items-center justify-between gap-3 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <h2 id="amoji-wardrobe-title" className="text-base font-semibold tracking-tight">{copy.title}</h2>
-        <button
+        <ImportantButton
           ref={wardrobeCloseRef}
-          type="button"
+          icon="close"
+          variant="close"
+          size="sm"
           onClick={() => setOpen(false)}
           aria-label={copy.collapse}
+          title={copy.collapse}
           data-dev="S3"
-          className="ui-btn relative flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/10 text-sm hover:bg-white/20 sm:h-10 sm:w-10"
-        >
-          ✕
-        </button>
+          className="shrink-0"
+        />
       </header>
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {head && body && (

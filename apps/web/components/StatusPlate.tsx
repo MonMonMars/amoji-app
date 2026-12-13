@@ -28,7 +28,7 @@
 import { useEffect, useState } from 'react';
 import { getLatestFrame, dominantMood, type MoodId } from '../lib/companion';
 import { getLoadProgress, onLoadProgress, type LoadProgress } from '../lib/load-progress';
-import { assetUrl } from '../lib/asset';
+import CardFacePortrait from './CardFacePortrait';
 import { t, type Lang, type StrKey } from '../lib/prefs';
 import type { ChatStatus } from '../lib/status';
 import {
@@ -143,13 +143,10 @@ export default function StatusPlate({
           style={{ background: portrait ? '#0b0b12' : `radial-gradient(circle at 35% 30%, #ffffffcc, ${accent})` }}
         >
           {portrait && faceOk ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={assetUrl(portrait)}
-              alt={name}
-              draggable={false}
-              onError={() => setFaceOk(false)}
-              className="h-full w-full object-cover object-top"
+            <CardFacePortrait
+              src={portrait}
+              name={name}
+              onFail={() => setFaceOk(false)}
             />
           ) : (
             name[0]

@@ -147,6 +147,112 @@ body {
 }
 .ui-btn:disabled { transform: none; filter: none; }
 
+/* ---- J-116: THE important button (select Back / START, popup Close) -------
+ * Owner 2026-12-13: important buttons had drifted apart (flat pills, white
+ * embossed CTA, bare ✕). One designed control now carries all of them: a
+ * coloured face, a lit top edge, a chunky shaded bottom edge, an SVG icon and
+ * a real press — translate + inset shadow, not a colour swap. The accent is
+ * `--imp-accent` (the character's colour for START); back/close set their own.
+ */
+.important-btn {
+  --imp-accent: #f9a8d4;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background-color: var(--imp-accent);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.12) 42%,
+    rgba(0, 0, 0, 0.26) 100%
+  );
+  color: #1a1024;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -3px 6px rgba(45, 20, 60, 0.34),
+    0 4px 0 -1px rgba(45, 20, 60, 0.42),
+    0 10px 22px -8px rgba(0, 0, 0, 0.75);
+  transition:
+    transform 90ms ease,
+    box-shadow 90ms ease,
+    filter 140ms ease;
+}
+.important-btn svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+}
+.important-btn__label { position: relative; z-index: 1; }
+.important-btn--sm {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 9999px;
+  font-size: 0.95rem;
+}
+.important-btn--md {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+}
+.important-btn--lg {
+  min-height: 3rem;
+  padding: 0 1.6rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+}
+.important-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.important-btn:active {
+  transform: translateY(3px) scale(0.97);
+  filter: brightness(0.99);
+  box-shadow:
+    inset 0 4px 9px rgba(35, 15, 45, 0.48),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+    0 1px 0 -1px rgba(45, 20, 60, 0.35),
+    0 3px 8px rgba(0, 0, 0, 0.42);
+}
+.important-btn:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.95);
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -3px 6px rgba(45, 20, 60, 0.34),
+    0 10px 22px -8px rgba(0, 0, 0, 0.75);
+}
+.important-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .important-btn { transition: none; }
+  .important-btn:hover { transform: none; }
+  /* The press is still legible without movement: a deep inset ring. */
+  .important-btn:active {
+    transform: none;
+    filter: brightness(0.94);
+    box-shadow:
+      inset 0 0 0 3px rgba(35, 15, 45, 0.42),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+      0 3px 8px rgba(0, 0, 0, 0.42);
+  }
+}
+
 /* Every press, including controls that are not .ui-btn. */
 button:not(:disabled):active,
 [role="button"]:not([aria-disabled="true"]):active {

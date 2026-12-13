@@ -35,6 +35,7 @@ import { LangChips } from './selectors';
 import { useFocusTrap } from '../lib/use-focus-trap';
 import VoicePicker from './VoicePicker';
 import ModelThumb from './ModelThumb';
+import ImportantButton from './ImportantButton';
 import BrainAdvanced from './BrainAdvanced';
 import { speak, voiceEnabled, setVoiceEnabled, neuralEnabled, setNeuralEnabled, testVoiceChain, testProxyVoice, testOpenAiVoice, playVoiceGreeting, VOICE_TIER_LABEL, GATE_TEST_LINES } from '../lib/voice';
 import { activeVoiceChoice } from '../lib/voice-picks';
@@ -571,7 +572,16 @@ export default function SettingsSheet({
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 id="amoji-settings-title" className="text-lg font-semibold text-white">{t(lang, 'settings')}</h2>
-          <button ref={settingsCloseRef} type="button" onClick={onClose} aria-label={t(lang, 'close')} className="ui-btn rounded-full bg-white/10 px-3 py-1 text-sm text-white/70 hover:bg-white/20">✕</button>
+          <ImportantButton
+            ref={settingsCloseRef}
+            icon="close"
+            variant="close"
+            size="sm"
+            onClick={onClose}
+            aria-label={t(lang, 'close')}
+            title={t(lang, 'close')}
+            className="shrink-0"
+          />
         </div>
 
         <div className="space-y-6">

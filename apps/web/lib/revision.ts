@@ -2507,7 +2507,21 @@
 //   `displayNameFor()`, `NAME_FORMAT` defaults to 'kanji-full'; speech uses the
 //   exact kana. The roster's asset names stay verbatim as the archived source.
 
-export const APP_REVISION = 'r2026-12-13.454';
+// r2026-12-13.455 — J-114 / J-115 / J-116 chat chrome.
+//   Re-stamped a third time: `.452` was written, J-130's squash took `.453`,
+//   and J-110's squash took `.454` while this PR was in CI, so this row moves
+//   one past main again rather than merge a duplicate. Branch rebased onto
+//   `6ff364e0`.
+//   J-114: the room keeps exactly ONE audio-off control — the top-right master
+//   MuteButton. J-103's bottom-right `her-voice-toggle` is removed; it was the
+//   same persisted switch as Settings → Voice replies and Mute All already
+//   silences her voice.
+//   J-115: the top-left thumbnail is the character CARD art cropped to the
+//   face (`lib/card-face-crop.ts`) instead of a top-of-card 3D-looking sliver.
+//   J-116: select Back / START and every popup Close share one designed,
+//   coloured, shaded `ImportantButton` with an SVG icon and a real press state.
+
+export const APP_REVISION = 'r2026-12-13.455';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

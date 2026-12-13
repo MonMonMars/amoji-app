@@ -80,7 +80,7 @@ describe('select board uses exactly one vertical scroll container', () => {
     const scrollStart = board.indexOf('data-testid="select-scroll"');
     expect(scrollEnd).toBeGreaterThan(scrollStart);
     expect(cta).toBeGreaterThan(scrollEnd);
-    expect(board).toContain('fx-start');
+    expect(board).toContain('<ImportantButton');
   });
 
   it('keeps mobile safe-area padding on the shared scroller', () => {

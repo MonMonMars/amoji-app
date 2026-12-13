@@ -10,6 +10,7 @@ import { crisisCopy, type HelplineRegion } from '../lib/crisis';
 import { t, type Lang } from '../lib/prefs';
 import { useFocusTrap } from '../lib/use-focus-trap';
 import { HelplineList } from './HelplineList';
+import ImportantButton from './ImportantButton';
 
 export default function CrisisHelplineDialog({
   lang,
@@ -65,15 +66,16 @@ export default function CrisisHelplineDialog({
           <h2 id={titleId} className="text-base font-semibold text-rose-50">
             {copy.popupTitle}
           </h2>
-          <button
+          <ImportantButton
             ref={closeRef}
-            type="button"
+            icon="close"
+            variant="close"
+            size="sm"
             onClick={onClose}
             aria-label={copy.popupClose}
-            className="ui-btn shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/70 hover:bg-white/20"
-          >
-            ×
-          </button>
+            title={copy.popupClose}
+            className="shrink-0"
+          />
         </div>
 
         <p className="text-sm leading-relaxed text-rose-50/90">{copy.popupLead}</p>

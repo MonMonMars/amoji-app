@@ -88,10 +88,10 @@ Only four status words are used here, and each one means exactly this:
 | `J-111` | The finished reply keeps the caption's sentence lines | live, awaiting phone | `r2026-12-13.433` |
 | `J-112` | Pose 10, relaxed fingers, a head that only breathes — blinks kept | live, awaiting phone | `r2026-12-13.432` |
 | `J-113` | No owner request recorded — placeholder only | never started | — |
-| `J-114` | No owner request recorded — placeholder only | never started | — |
-| `J-115` | No owner request recorded — placeholder only | never started | — |
-| `J-116` | No owner request recorded — placeholder only | never started | — |
-| `J-117` | The cast rail coasts, slows down and stops, and can be grabbed again | in flight — PR #815 (conflicting) | — |
+| `J-114` | One audio-off control in the chat room — the top-right Mute, and it mutes everything | shipped, awaiting phone | `r2026-12-13.455` |
+| `J-115` | The chat thumbnail is the character's card face, cropped | shipped, awaiting phone | `r2026-12-13.455` |
+| `J-116` | One designed important button for Back, START and every popup Close | shipped, awaiting phone | `r2026-12-13.455` |
+| `J-117` | The cast rail coasts, slows down and stops, and can be grabbed again | live, awaiting phone | `r2026-12-13.451` |
 | `J-118` | One standard face anchor for every rig; badge 89 retired; male poke voice | in flight — PR #811 (conflicting) | — |
 | `J-119` | Prune the cast by number — 89/127/132/184/187/188 retired; 111 is female | live, awaiting phone | `r2026-12-13.438` |
 | `J-120` | Shy opening default is #9, and the menu grows 30 → 60 | live, awaiting phone | `r2026-12-13.435` |
@@ -130,7 +130,7 @@ Only four status words are used here, and each one means exactly this:
   mistaken for today's rail.
 - **`never started` describes the route to `main`, not "no file was written".** J-125 and J-128 have
   a pushed branch and no pull request, so nothing of theirs can reach him; the placeholder rows
-  (J-113/114/115/116/123/124/127/129/130/132/133) have no owner words at all and exist only because
+  (J-113/123/124/127/129/130/132/133) have no owner words at all and exist only because
   the ledger guard rejects a gap in the permanent record.
 - **`J-139` is docs only.** There is nothing to test on a phone; the "awaiting phone" is him reading
   this table and saying whether it now answers his question.
@@ -4924,7 +4924,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (2026-12-13):
   > 「please give each character a new name, keep the existing name in the backend system for future reference only, for front end, please make each person a new japanese name. each person one new japanese name. typical general japanese name. no famous artist or singer or celebrites names, no political sensitive names.」
-- **Changed:** `r2026-12-13.454` (all three stamps: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.454`; one past `origin/main`'s `.451` at the final rebase). Branch `cursor/j110-japanese-names-0340-0eac` in worktree `D:/amoji-wt-j110`. **Shipped late:** written at `.436`, this PR sat open while `main` rose to `.451` (J-119's six retirements, J-121/J-134/J-131/J-135/J-136/J-126/J-117 and their docs), so it was rebased with both sides kept and re-stamped one past main immediately before merging; the six retired badge ids stay in the names table (unused rows are harmless — `displayNameFor()` is never reached for a retired id, and no table row was deleted).
+- **Changed:** `r2026-12-13.455` (all three stamps: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.455`; one past `origin/main`'s `.451` at the final rebase). Branch `cursor/j110-japanese-names-0340-0eac` in worktree `D:/amoji-wt-j110`. **Shipped late:** written at `.436`, this PR sat open while `main` rose to `.451` (J-119's six retirements, J-121/J-134/J-131/J-135/J-136/J-126/J-117 and their docs), so it was rebased with both sides kept and re-stamped one past main immediately before merging; the six retired badge ids stay in the names table (unused rows are harmless — `displayNameFor()` is never reached for a retired id, and no table row was deleted).
   **The mechanism, deliberately not a roster edit.** The parallel J-108 job landed 88 characters in `want-roster.json` in the same JSON, so editing that file would have lost characters in the merge. Instead every display name lives in a NEW module, `lib/cast-japanese-names.ts`, keyed by the stable character **id**, with two merge-safe secondary keys: the roster `libraryId` (`A107`) and the numeric id stem (`a107-`), so a J-108 slug change still resolves. The UI goes through one accessor, `displayNameFor()`; the roster's `name` field is **byte-for-byte untouched** and documented in the module as the archived source name (it is the only link to the source PNG/VRM library and the cast CDN). Rebased onto the merged J-108 tree: **zero roster rows are unnamed, by id or by libraryId.**
   **One format switch.** `NAME_FORMAT` in that module is `'kanji-full'` (default, 「佐藤 春香」), `'kanji-given'` (「春香」) or `'romaji'` (「Haruka Sato」). Flipping that one line changes every surface; a test asserts all three renderings. All three shapes are stored per character (`kanji`, exact `kana`, `romaji`, `gender`).
   **Speech path exists and uses the kana.** The startup line and the spoken self-intro already accepted a character name; `app/chat/page.tsx` now passes `speechNameFor(character, lang)` into `ChatPanel` (`characterSpeechName`): Japanese speaks the kana, English the romaji, Cantonese/Mandarin the kanji. Nothing speaks the asset name.
@@ -4933,7 +4933,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `npx tsc --noEmit` clean. Full suite on the merged J-108 tree: **583 files / 5059 passed / 9 skipped (5068)** with `--testTimeout=20000`. At the stock 5 s timeout the same suite produced only *load* timeouts while parallel agents saturated the disk — `repo-hygiene` (it spawns node) and the already-known `ambient-no-hum` / `crisis-api-route` flakes, a different set on each run, all green in isolation and none deleted or loosened. New `tests/cast-japanese-names.test.ts` **13** (every roster id resolves; 190-entry coverage; unique kanji/kana/romaji; unique given names per gender and no cross-gender given; deny list; surname cap 2; J-108 slug-change survival through libraryId + numeric stem; all 89 `/cast` cards name; all three `NAME_FORMAT` renderings; unknown id falls back to the archived name, never `undefined`; every leftover reservation stays merge-safe). Existing a11y pins that read the old raw `.name` were moved to the accessor, not deleted: `chat-page-a11y`, `character-background-grid-a11y`, `story-setup-main-a11y`, `story-setup-scene-alt-a11y`, `card-greet-tap-only`, `companion-canvas-a11y`, `robot-face-character`, `soft-face-character`, `wardrobe-frontstill-alt-a11y`, `wardrobe-hscroll-a11y`, `cast-credit-render`.
 - **Not proven:** **no device run.** The owner has **not** yet chosen a display format and has **not** approved the specific names — he reviews all 190 in `docs/CAST_JAPANESE_NAMES.md` (badge · id · gender · archived source name · kanji · kana · romaji · surname repeat). The row stays open until he signs off; a name he dislikes is a one-line table edit plus the unique/deny tests.
 - **Remains:** (1) owner sign-off on the table; (2) his pick of `NAME_FORMAT` (one-line flip); (3) whether ordinary Japanese names read right for these characters is his call, not this machine's.
-- **Shipped:** PR [#809](https://github.com/MonMonMars/amoji-app/pull/809), `r2026-12-13.454`. **Shipped late:** the PR sat open on a stale base while `main` rose from `.436` to `.451`, so the merge is a rebase onto `origin/main` with both sides kept (the J-119 retirements and this names table coexist; no roster row was edited by either side) and a re-stamp one past main immediately before merging. The merge sha is recorded in the follow-up ledger note.
+- **Shipped:** PR [#809](https://github.com/MonMonMars/amoji-app/pull/809), `r2026-12-13.455`. **Shipped late:** the PR sat open on a stale base while `main` rose from `.436` to `.451`, so the merge is a rebase onto `origin/main` with both sides kept (the J-119 retirements and this names table coexist; no roster row was edited by either side) and a re-stamp one past main immediately before merging. The merge sha is recorded in the follow-up ledger note.
 
 ### J-111 — The finished reply keeps the caption's lines, instead of collapsing into one paragraph
 
@@ -4985,32 +4985,40 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
 - **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
 
-### J-114 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+### J-114 — One audio-off control in the chat room: the top-right Mute, and it mutes everything
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
-- **Changed:** Nothing committed in this checkout.
-- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
-- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (2026-12-13):
+  > 「the speaker icon on the top right is already a mute button, why add a extra one on the bottom right? I prefer use the one on the top right is good enough」
+  The ruling restated by the owner when this PR was re-opened: 「One mute button — remove the extra one entirely」.
+- **Changed:** `r2026-12-13.455` (three stamps together: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.455`). Branch `cursor/j140-chat-chrome-0340-0eac`, worktree **`D:/amoji-wt-j140`**, rebased three times onto `origin/main`; main moved `.449 → .451` (J-126 `.450`, J-117 `.451`), then `.453` (J-130), then `.454` (J-110) while this PR was open or in CI, so this row takes `.455`, one past main at merge time, instead of merging a duplicate. Rebase kept both sides: J-126's mouth gate, J-117's rail momentum, J-130's name-plate board open and J-110's `displayNameFor` casts are untouched by this lane.
+  **The two controls were genuinely different, and only one was deleted.** The top-right `components/MuteButton.tsx` is the master mute (`setMasterMuted` in `lib/master-mute.ts`): it silences TTS, SFX, poke, music, ambient and performance clips and suspends the shared audio context. J-103's bottom-right `her-voice-toggle` in `components/ChatPanel.tsx` was the persisted **Settings → Voice replies** switch (`setVoiceEnabled`): it stopped her spoken line and refused later ones, leaving mic/SFX alone. The owner asked for the top-right one only. The bottom-right button, its `herVoiceOff` state and `toggleHerVoice` are removed; the top-right master mute is the single surface and it silences her voice too (`silenceAllOutputs()` calls `stopSpeaking()` and suspends the shared context). The narrower capability is **not deleted**: it is still Settings → Voice replies, wired to `setVoiceEnabled`. `ChatPanel.tsx` stays surgical: 60 deleted lines, 3 added, no other seam touched.
+- **Evidence:** `npx tsc --noEmit` clean (exit 0) **after** the rebase onto `5841d8c1`. `tests/her-voice-toggle.test.ts` rewritten (same file, named in the report): exactly one `<MuteButton>` in the chat top bar before the settings gear, the absence of `her-voice-toggle` / `setVoiceEnabled` in `ChatPanel`, `setMasterMuted` routing, master mute stopping speech, and the surviving Settings switch. Suite numbers are in PR [#841](https://github.com/MonMonMars/amoji-app/pull/841).
+- **Not proven:** **no device run — the phone verdict is his.**
+- **Remains:** `ROW: one-mute-button` in `docs/PHONE_SMOKE.md`: confirm the bottom-right control is gone and the top-right speaker still silences her.
 
-### J-115 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
-
-- **Opened:** 2026-12-13
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
-- **Changed:** Nothing committed in this checkout.
-- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
-- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
-
-### J-116 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+### J-115 — The chat-room thumbnail is the character's card face, cropped
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
-- **Changed:** Nothing committed in this checkout.
-- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
-- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (2026-12-13):
+  > 「the top left corner of chat room, there is a thumnail of the character, please update teh thumnail using the character card, crop the big face area of each character card image. exisiting is 3D model which looks bad.」
+- **Changed:** `r2026-12-13.455` (same stamp as J-114 — one PR, one revision). **The card art was already the source; the crop was the defect.** `StatusPlate` read `character.image` (not a canvas), but painted it with `object-cover object-top`, which on a tall 3:4 card shows mostly the top sliver and read as a bad 3D head. It now renders the same PNG through `components/CardFacePortrait.tsx` and `lib/card-face-crop.ts`. No canvas, no runtime VRM frame, no binary asset added. Two documented focal rects, measured with `anime-face-detector` (YOLOv3) on the real shipped cards, not eyeballed: **tall 3:4 (384×512, 382×512) `{ cx: 0.5, cy: 0.125, sizeH: 0.24 }`** and **square 1:1 (384×384) `{ cx: 0.5, cy: 0.54, sizeH: 0.49 }`**. `sizeH` is a square crop side as a fraction of card height; the `<img>` is scaled by height (`100 / sizeH`%) and `translateX(-50%)`, so no card aspect is stretched. A missing or failed image returns `null` and the plate paints the character's initial — no broken box.
+- **Evidence:** `npx tsc --noEmit` clean after the rebase. `tests/card-face-thumbnail.test.ts` pins the URLs (card image, not a canvas), the rect table, the exact crop CSS, the face-inside-crop proof for the measured sample — a289 (tall, the owner's example), a01, a64 (largest face), a71, a74 (highest face), a82 (lowest face), a93, a99, a104 — and the initial fallback. Suite numbers are in PR [#841](https://github.com/MonMonMars/amoji-app/pull/841).
+- **Not proven:** **no device run — the phone verdict is his.**
+- **Remains:** `ROW: card-face-thumbnail` in `docs/PHONE_SMOKE.md`: confirm the top-left thumbnail reads as her card face on his current character.
+
+### J-116 — One designed important button: Back, START, and every popup Close
+
+- **Opened:** 2026-12-13
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (2026-12-13):
+  > 「the character selection page, the back on top and confirm button on bottom, both are very important buttons, please unify the style of these important button, use a more detail graphic designed button and in colored button with shading and proper icon. and add press down effect when press on it. so do all important confirm button, exist button , close pop up button. etc.」
+- **Changed:** `r2026-12-13.455` (same stamp as J-114 — one PR, one revision). **One shared designed button at every important site.** New `components/ImportantButton.tsx`: a real `<button>` with a required `aria-label`, an SVG icon chosen by role (`back` / `confirm` / `close` / `exit`), a coloured accent face with a lit top edge, a chunky shaded bottom edge, a visible focus ring, and a real `:active` press (`translateY(3px) scale(0.97)` + inset shadow). `prefers-reduced-motion` drops the movement but keeps an inset press ring. Used for select **Back** (top), select **START / Change** (bottom, accent = the character's colour), and the popup Close in **SettingsSheet**, **ReportDialog**, **MiniGamePicker**, **CrisisHelplineDialog** and **WardrobeSwap**. The old white `.fx-start` emboss and the hand-rolled close pills are retired from those controls.
+- **Evidence:** `npx tsc --noEmit` clean after the rebase. `tests/important-buttons.test.ts` pins the shared component at all seven sites, the icon and accessible name, the `:active` transform/inset shadow, and the reduced-motion branch. Existing tests updated by name, none deleted or weakened: `tests/selection-layout.test.ts` (three `.fx-start` assertions moved to the shared `ImportantButton` / confirm testid) and `tests/select-single-scroll.test.ts` (same `.fx-start` pin). Suite numbers are in PR [#841](https://github.com/MonMonMars/amoji-app/pull/841).
+- **Not proven:** **no device run — the phone verdict is his.**
+- **Remains:** `ROW: important-buttons` in `docs/PHONE_SMOKE.md`: confirm Back, START and every popup Close look like the same coloured button and visibly press down.
 
 ### J-117 — The cast rail keeps scrolling, slows down, and stops (and can be grabbed again)
 
