@@ -95,6 +95,14 @@ import {
 import { BlinkClock } from './blink';
 import { buildExpressionNameMap, isBlinkExpression, resolveExpressionName } from './expression-names';
 import type { ExpressionNameMap } from './expression-names';
+import {
+  applySmileFrame,
+  buildSmileRig,
+  emptySmileState,
+  smileKindOf,
+  type SmileRig,
+  type SmileState,
+} from './smile-eyes';
 import type { CastEyeProfile } from './cast-eye-profile';
 import { applyCastFix, captureCastFix, type CastFixState } from './cast-pose';
 import { needsFullUpright } from '../cast-adjust';
@@ -235,6 +243,12 @@ export interface Avatar {
    * surprise falls away.
    */
   setBlinkSuppressed(on: boolean): void;
+  /**
+   * J-123: the only face signal allowed to narrow the lids. 0 = no laugh.
+   * A smile drives mouth/brows only (see lib/vrm/smile-eyes.ts); the idle
+   * blink clock is untouched by this and keeps owning the full blink.
+   */
+  setLaughLevel(level: number): void;
   applyPose(pose: AvatarPose): void;
   /** r103: re-apply the calibrated relaxed-hand curl (idempotent base·delta) */
   applyRelaxedHands(fullIdle?: boolean): void;
@@ -908,6 +922,14 @@ class V1Avatar implements Avatar {
   private readonly frame: PokeAxes = makePokeAxes();
   private castFix: CastFixState | null = null;
   private eyeScalePins: EyeScalePin[] = [];
+  /**
+   * J-123: morph slots a smile is rebuilt from (mouth + brows), the authored
+   * lid squint reserved for a big laugh, and the preset keys we must hold at
+   * zero every frame so no clip or direct write can close the lids.
+   */
+  private readonly smileRig: SmileRig;
+  private readonly smileState: SmileState = emptySmileState();
+  private readonly smilePresetKeys: readonly string[];
 
   constructor(vrm: VRM, clipAnimatedBones: ReadonlySet<string> = new Set()) {
     this.vrm = vrm;
@@ -961,6 +983,12 @@ class V1Avatar implements Avatar {
     // Stray look-at (target or lookLeft morphs) rolls the iris out of the socket.
     disableVrmAutoLookAt(vrm);
     this.eyeScalePins = captureEyeRestScales(vrm.scene);
+    // J-123: a smile is rebuilt from the rig's component mouth/brow morphs so
+    // the preset's bundled lid squint is never applied (see smile-eyes.ts).
+    this.smileRig = buildSmileRig(vrm.scene);
+    this.smilePresetKeys = this.smileRig.retargetable
+      ? [...new Set(this.expressionNames.values())].filter((n) => smileKindOf(n) !== null)
+      : [];
   }
 
   setExpression(name: string, value: number): void {
@@ -970,9 +998,22 @@ class V1Avatar implements Avatar {
     // Absent preset (e.g. relaxed on a rig without it) stays a no-op — never
     // guess a sibling name.
     if (!resolved) return;
+    // J-123: a smile moves mouth + brows only. The rig's `Joy`/`Fun` preset is
+    // one Fcl_ALL_* morph carrying the lid squint too, so it is held at zero
+    // and the smile is rebuilt from component morphs after vrm.update().
+    const kind = this.smileRig.retargetable ? smileKindOf(resolved) : null;
+    if (kind) {
+      this.smileState[kind] = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+      em.setValue(resolved, 0);
+      return;
+    }
     // A scripted/game lid weight this frame means the blink clock must yield.
     if (value > 0 && isBlinkExpression(resolved)) this.externalBlink = true;
     em.setValue(resolved, capEyeExpression(resolved, value, this.eyeProfile));
+  }
+
+  setLaughLevel(level: number): void {
+    this.smileState.laugh = Number.isFinite(level) ? Math.min(1, Math.max(0, level)) : 0;
   }
 
   setBlinkSuppressed(on: boolean): void {
@@ -1230,7 +1271,16 @@ class V1Avatar implements Avatar {
     // Lids are ours unless the canvas scripted a blink this frame. Must run
     // BEFORE vrm.update(), which applies expression weights to the binds.
     this.updateBlink(dt);
+    // J-123: hold every smile preset at zero — a clip (or a direct manager
+    // write) must not reintroduce the bundled lid squint mid-frame.
+    if (this.smilePresetKeys.length) {
+      const em = this.vrm.expressionManager;
+      if (em) for (const key of this.smilePresetKeys) em.setValue(key, 0);
+    }
     this.vrm.update(dt);
+    // Rebuild the smile from component morphs AFTER the manager cleared its
+    // bind targets. Eyes stay fully open; only a big laugh narrows them.
+    applySmileFrame(this.smileRig, this.smileState);
     pinVrmEyeGaze(this.vrm);
     pinEyeRestScales(this.eyeScalePins);
   }
@@ -1511,6 +1561,13 @@ class GenericAvatar implements Avatar {
     if (!binds) return;
     for (const b of binds) b.mesh.morphTargetInfluences![b.index] = v;
   }
+
+  /**
+   * J-123 lives on the VRoid (V1) path, which owns the six-preset morph rigs.
+   * A legacy/plain head has no component mouth morph to rebuild a smile from,
+   * so its authored preset is left alone and there is no laugh lid layer here.
+   */
+  setLaughLevel(_level: number): void { /* no-op on the generic path */ }
 
   setBlinkSuppressed(on: boolean): void {
     if (this.blinkSuppressed === on) return;

@@ -2495,8 +2495,6 @@
 //   scroller (`touch-pan-y` untouched, no preventDefault).
 //   NOT proven: no device run. Phone check in `docs/OWNER_JOB_LEDGER.md` J-117.
 
-
-
 // r2026-12-13.436 — J-110: every cast member shows one ordinary Japanese name.
 //   Owner (verbatim): 「please give each character a new name, keep the existing
 //   name in the backend system for future reference only, for front end, please
@@ -2521,7 +2519,32 @@
 //   J-116: select Back / START and every popup Close share one designed,
 //   coloured, shaded `ImportantButton` with an SVG icon and a real press state.
 
-export const APP_REVISION = 'r2026-12-13.455';
+// r2026-12-13.456 — J-123 + J-129 (one PR, two owner rows).
+//   J-123 (eyes): the owner has now asked twice for normal, open eyes —
+//   「seems most of the time you have make all the character eyes half open,
+//   please try to make their eyes open normally. half open only when big big
+//   laughing … smile can open eye wide.」 Root cause: a VRoid `Joy`/`Fun`
+//   preset is ONE `Fcl_ALL_*` morph carrying the mouth smile and the lid
+//   squint together, and the live face sat on `Fun` ~0.2 even at rest
+//   (mapFrameToVrm's relaxed channel → the `relaxed`→`Fun` alias), so every
+//   lid was permanently half down. `lib/vrm/smile-eyes.ts` stops applying the
+//   preset and rebuilds the smile from the rig's own `Fcl_MTH_*`/`Fcl_BRW_*`
+//   component morphs; the authored squint returns only for a big laugh (the
+//   canvas' poke-laugh envelope above 0.55). Blink keeps its own
+//   `BlinkClock`/`Fcl_EYE_Close` path untouched.
+//   Record correction: an earlier report that J-123 shipped in `e63aad20` was
+//   wrong — that commit is J-112, and `smile-eyes.ts` was never on `main`.
+//   J-129 (badge 124, a289-mobstudentglasses): the glasses LENS material
+//   `Accessory_GlassesHiLens_01_MATCAP` is forced to opacity 0 / depthWrite
+//   off, keyed by character id; the frame material keeps its shading.
+//   NOT proven: no device run; phone rows `eyes-open-smile` and
+//   `glasses-124-clear` are in docs/PHONE_SMOKE.md.
+//   Version note: written at `.451`; `.452`/`.453`/`.454`/`.455` were taken by
+//   J-117, J-130, J-110 and J-114/115/116 squash merges while this PR was in
+//   CI, so this row takes `.456`, one past main, rather than merge a duplicate.
+//   Every side is kept.
+
+export const APP_REVISION = 'r2026-12-13.456';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

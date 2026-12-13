@@ -221,6 +221,49 @@ export function stabilizeCastEyes(root: THREE.Object3D, characterId: string): vo
 }
 
 /**
+ * J-129 — badge 124 (`a289-mobstudentglasses`) wears glasses whose lenses must
+ * be fully see-through so his eyes read. Keyed by CHARACTER ID and the exact
+ * lens material authored in that rig, never by a name substring: the frame
+ * material (`Accessory_GlassesHiFrame_01_MATCAP`) sits on the same mesh
+ * primitive set and must keep catching light, and another character's glasses
+ * must not change. Only the lens is cleared.
+ */
+const CLEAR_GLASSES_LENSES: Readonly<Record<string, readonly string[]>> = {
+  'a289-mobstudentglasses': ['accessory_glasseshilens_01_matcap'],
+};
+
+/** glTF exporters append " (Instance)"; the authored name is the stable key. */
+function normalizeMaterialName(name: string): string {
+  return name.replace(/\s*\(instance\)\s*$/i, '').trim().toLowerCase();
+}
+
+/** Returns how many lens materials were made clear (0 when not badge 124). */
+export function clearCastGlassesLenses(root: THREE.Object3D, characterId?: string): number {
+  if (!characterId) return 0;
+  const lenses = CLEAR_GLASSES_LENSES[characterId];
+  if (!lenses) return 0;
+  const wanted = new Set(lenses);
+  let cleared = 0;
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const mat of mats) {
+      if (!wanted.has(normalizeMaterialName(mat.name || ''))) continue;
+      // Fully clear: alpha 0, no depth write (so it cannot hide the eyes or
+      // z-fight them), and no cutout test. The frame material is untouched.
+      if (!mat.transparent) mat.transparent = true;
+      if (mat.opacity !== 0) mat.opacity = 0;
+      if (mat.depthWrite) mat.depthWrite = false;
+      if (mat.alphaTest !== 0) mat.alphaTest = 0;
+      mat.needsUpdate = true;
+      cleared += 1;
+    }
+  });
+  return cleared;
+}
+
+/**
  * Shared post-load path: shade floor, MToon unify, matcap/rim dampen, eyes.
  * Wardrobe texture patches run when characterId is set (chat / preview / thumbs / bake).
  */
@@ -230,6 +273,7 @@ export function applyCastShaderLook(root: THREE.Object3D, characterId?: string):
   dampenCastMatcap(root, characterId);
   stabilizeEyeMaterials(root);
   if (characterId) {
+    clearCastGlassesLenses(root, characterId);
     patchCastTextures(root, characterId);
     stabilizeCastEyes(root, characterId);
   }

@@ -5155,14 +5155,18 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Shipped:** [#822](https://github.com/MonMonMars/amoji-app/pull/822) squash-merged as `f3d2114f`; CI `build` **pass** (2m30s); Pages deploy **success**. **Verified live:** `revision.txt` = **`r2026-12-13.442`**, `sw.js` `CACHE` = **`amoji-r2026-12-13.442`** (`npm run verify:live` OK against `https://monmonmars.github.io/amoji-app`). He must see the amber **Refresh** prompt on the first load (stale SW) before judging.
 - **Remains:** the phone verdict — `ROW: character-111-female` in `docs/PHONE_SMOKE.md`. The number is not the deliverable, the live bundle is.
 
-### J-123 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-123 — Eyes open by default and while smiling; only a genuine big laugh narrows them
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-123 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
-- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
-- **Remains:** J-123 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-123.
+- **Status:** shipped, awaiting phone
+- **Owner:** 「oh, seems most of the time you have make all the character eyes half open, please try to make their eyes open normally. half open only when big big laughing, which is seldomlly big laugh, smile can open eye wide.」 Earlier, identical-shaped report: 「seems you have make all the eyes only half open, please make all eyes normal open and have eyes blink normally.」
+- **Honest record correction:** an earlier session recorded this job as shipped in `e63aad20`. **That was wrong.** `e63aad20` is J-112 (idle pose 10), its stat lists only J-112 files, and `apps/web/lib/vrm/smile-eyes.ts` never existed on `main`. The `D:/amoji-wt-j123` worktree was sitting on J-112's head and never committed the J-123 work, and neither `origin/cursor/j123-eyes-open-0340-0eac` nor a J-123 PR exists. This row is the first J-123 implementation on `main`.
+- **Real cause:** a VRoid rig's `Joy` / `Fun` preset is ONE authored morph (`Fcl_ALL_Joy` / `Fcl_ALL_Fun`) that carries the mouth smile, brows and eyelid squint together, and the live face was almost never neutral: `packages/vrm-renderer/src/frame-mapper.ts:81-86` folds `cheekRaise` into joy and gives the `relaxed` channel a `(1 - mouthOpen) * 0.2` floor, whose `relaxed → Fun` alias (`lib/vrm/expression-names.ts:36`) put `Fun` at ~0.2 permanently. `lib/vrm/eyes.ts:53-56` classed happy/joy/fun/relaxed as `squint` and `capEyeExpression` could only scale the whole preset, so any visible smile kept half the squint. Measured on badge 124's own rig (`a289-mobstudentglasses`, 14,288,852 B): `Fcl_ALL_Joy` moves the eyelids exactly like `Fcl_EYE_Joy` (lid/blink vertex ratio mean **0.745**, max **1.882**); `Fcl_ALL_Fun` does the same at **0.172** mean. Before = `Joy`/`Fun` expression weight 1.0/0.2 writes `Fcl_ALL_Joy` 1.0 / `Fcl_ALL_Fun` 0.2 (both include the lid). After = both presets held at **0**, `Fcl_MTH_*` / `Fcl_BRW_*` written instead, every `Fcl_EYE_*` smile channel at **0**.
+- **Changed:** new `apps/web/lib/vrm/smile-eyes.ts` (discovers the rig's own `Fcl_MTH_Joy/Fun` mouth and `Fcl_BRW_Joy/Fun` brow morphs, writes them after `vrm.update()`, and reserves the authored `Fcl_EYE_Joy` squint for a big laugh only). `apps/web/lib/vrm/avatar.ts` — `Avatar.setLaughLevel()`, hold every resolved smile preset at 0 in `V1Avatar.update` (so a VRMA expression track cannot reintroduce the squint), rebuild the smile from components, generic path documented as a no-op. `apps/web/components/CompanionCanvas.tsx` — **one added call** (`avatar.setLaughLevel(gameView ? 0 : laugh)` beside `setBlinkSuppressed`, ~3 lines with comments); the laugh envelope already existed there and no other avatar input carries it. Blinking is untouched: `updateBlink`/`BlinkClock` still writes `Blink` (`Fcl_EYE_Close`), which the smile never writes.
+- **Big-laugh gate:** `LAUGH_LID_MIN = 0.55`; `laughLidWeight(level)` is 0 at/below 0.55 and ramps to 1 at level 1. The canvas' poke-laugh envelope decays 1→0 over 1.6 s, so only the real laugh squints for its first ~0.7 s; a smile (even at weight 1) never moves a lid.
+- **Evidence:** `npx tsc --noEmit` **exit 0**. New `tests/smile-eyes.test.ts` (11 tests) proves a `joy`/`fun` smile leaves every `Fcl_EYE_*`/`Fcl_ALL_*` channel at 0 while mouth+brow move, the laugh is thresholded, a direct `happy`/clip write cannot squint, and blinking still fires over 1,200 frames through the real `BlinkClock` while the smile is held. New `tests/glasses-124.test.ts` (4 tests) covers J-129. Full suite: see the Shipped line.
+- **Not proven:** **no device run** — the phone verdict is his. See `ROW: eyes-open-smile` in `docs/PHONE_SMOKE.md`.
+- **Remains:** `ROW: eyes-open-smile` on a real phone: eyes open at rest and while smiling, a rare big laugh narrows them, and blinks still happen.
 
 ### J-124 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
 
@@ -5220,14 +5224,16 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
 - **Remains:** J-128 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-128.
 
-### J-129 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-129 — Badge 124's glasses lenses are fully transparent so his eyes read
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-129 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
-- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
-- **Remains:** J-129 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-129.
+- **Status:** shipped, awaiting phone
+- **Owner:** 「please make the glasses of character 124 into transparent, totally transparent, so we can see his eyes.」
+- **Real cause:** badge 124 (`a289-mobstudentglasses`, `lib/castNo.ts:126`) ships two separate glasses materials on the body mesh — `Accessory_GlassesHiFrame_01_MATCAP (Instance)` (glTF material 8, `alphaMode: MASK`) and `Accessory_GlassesHiLens_01_MATCAP (Instance)` (material 9, `alphaMode: BLEND`, `_BlendMode: 2`, `_ZWrite: 0`). The lens was authored translucent (alpha texture), so his eyes sat behind a visible film.
+- **Changed:** `apps/web/lib/vrm/cast-materials.ts` — new `clearCastGlassesLenses(root, characterId)` called from the shared `applyCastShaderLook` post-load path, keyed by the **character id** `a289-mobstudentglasses` and the exact authored lens material name (exporter `(Instance)` suffix normalised), never a name substring. It forces the lens to `opacity = 0`, `transparent = true`, `depthWrite = false`, `alphaTest = 0` so it cannot hide the eyes or z-fight them. The frame material is not matched and keeps its MToon shading.
+- **Evidence:** new `tests/glasses-124.test.ts` (4 tests): lens fully transparent through the real post-load path, frame opacity/transparent/depthWrite untouched, an identical glasses material on another character id left alone, and the bare + `(Instance)` spellings both matched. `npx tsc --noEmit` exit 0.
+- **Not proven:** **no device run** — the phone verdict is his. See `ROW: glasses-124-clear` in `docs/PHONE_SMOKE.md`.
+- **Remains:** `ROW: glasses-124-clear` on a real phone: 124's eyes clearly visible through the lenses, frames still visible, no z-fighting or dark film.
 
 ### J-130 — the top-left name plate opens the board without a sideways body blend
 
