@@ -7,6 +7,7 @@ import {
   CREDITS_COPY, FALLBACK_CREDIT, REQUIRED_CREDITS, creditsDoc,
 } from '../lib/credits';
 import { CHARACTERS, LANGS, STRINGS, t, type Lang } from '../lib/prefs';
+import { RETIRED_CAST_IDS } from '../lib/castNo';
 import CreditsPage from '../app/credits/page';
 
 const web = join(__dirname, '..');
@@ -30,9 +31,13 @@ describe('credits table', () => {
   it('lists every attribution-required character in the shipping roster', () => {
     const listed = REQUIRED_CREDITS.map((e) => e.id).sort();
     expect(listed).toEqual([...ATTRIBUTION_IDS].sort());
-    // Nothing listed that a user cannot pick any more.
+    // Nothing listed that a user cannot pick any more — except a retired id
+    // whose file is still served from the CDN, which still owes its credit
+    // (a98-ethan 31 / a107-dm-office-casual 37, retired 2026-12-13 by J-106).
     const roster = new Set(CHARACTERS.map((c) => c.id));
-    for (const entry of REQUIRED_CREDITS) expect(roster.has(entry.id), entry.id).toBe(true);
+    for (const entry of REQUIRED_CREDITS) {
+      expect(roster.has(entry.id) || RETIRED_CAST_IDS.includes(entry.id), entry.id).toBe(true);
+    }
   });
 
   it('gives every entry a real credit, a licence and a licence URL', () => {

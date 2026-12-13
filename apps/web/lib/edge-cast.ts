@@ -104,7 +104,13 @@ const POOLS: Record<VoiceLocale, { female: PoolVoice[]; male: PoolVoice[] }> = {
       'en-IE-ConnorNeural',
       'en-US-RogerNeural',
       'en-US-SteffanNeural',
-      'en-IN-PrabhatNeural',
+      // en-IN-PrabhatNeural removed 2026-12-13 (J-106). It was listed here but
+      // the server refuses it (`502 / upstream closed 1006`, 4 attempts,
+      // 2026-12-07 — see voice-catalog.ts, shipping:false), and it was harmless
+      // only while the male cast was 7: `assign` walks the pool in sorted-id
+      // order, so nobody ever reached index 12. Growing the male cast to 16
+      // (badges 88–98) pushed a real character onto it, which would have failed
+      // that line on the neural tier. A pool must only hold servable voices.
       'en-CA-LiamNeural',
       'en-NZ-MitchellNeural',
       'en-SG-WayneNeural',

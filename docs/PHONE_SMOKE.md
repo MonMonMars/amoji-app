@@ -7,6 +7,27 @@ Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Don
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
 
+## J-106 the male cast swap — two deleted, eleven added (`r2026-12-13.426`)
+
+Owner 2026-12-13, verbatim:
+
+> “I did say delete character 37 and 31 and then add the new male characters, may be you did not receive it?”
+>
+> “Please add following, here are part of them, actually I remember I send you these PNG links before, pleaes check, these are the male character I would like to add to the app.”
+
+**Character 31 (ETHAN) and character 37 (DM Office Casual) are gone from the select board.** Their numbers are retired forever — no other card took 31 or 37, and nothing on the fan was renumbered. **Eleven male characters are new: badges 88–98** (AmanoEririn 88, ShinOjisan 89, SokkuriSan 90, ChillDark 91, ManV2 92, Iliya 93, BasicBoy 94, Ftest2 95, SalzYouth 96, RKunShirt 97, SwagRazor 98). This is a **partial** batch — he said the rest is coming. The cast is now 93 pickable (77 female + 16 male).
+
+If you had **ETHAN or DM Office Casual** selected before this build, you will land on a different male companion (Edokko, badge 26) rather than on "unknown character" or a blank room.
+
+- [ ] Open the select board. Are **badge 31** and **badge 37** gone? (Everything else should still carry the number it had — e.g. 30 is still Pee Saaya's neighbour, 32 is still MIYORA, 47 is still SchoolUniformGirl Summer A.)
+- [ ] Do the **eleven new males** appear at the end of the fan as badges **88–98**, with faces and names (AmanoEririn … SwagRazor)? `missing-card` / `wrong-face` / `blank-card` are valid answers.
+- [ ] Pick one of the new males and enter the room. Does he **load and stand there** (no black screen, no seed-san fallback, no spinner stuck)? Try two of them — the portraits are the 384×512 library cards, so they are a little softer than the illustrated cards 47–87.
+- [ ] Poke one of the new males. Does he use a **male** reaction voice / male poke family, never a female clip?
+- [ ] If you had ETHAN (31) or DM Office Casual (37) selected before this build: does the app open on a working male companion instead of "unknown character" / a blank room?
+- [ ] Report: `ROW: male-cast-swap DEVICE: <model>` + one of `all-good` / `missing-card` / `wrong-face` / `wont-load` / `female-voice` / `unknown-character`
+
+`ROW: male-cast-swap DEVICE: <model>` + one of `all-good` / `missing-card` / `wrong-face` / `wont-load` / `female-voice` / `unknown-character`
+
 ## J-105 the camera drag reaches her head (`r2026-12-13.425`)
 
 Owner 2026-12-13, verbatim:

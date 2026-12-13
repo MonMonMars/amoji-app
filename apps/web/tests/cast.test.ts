@@ -18,14 +18,16 @@ const DROPPED_REALISTIC_IDS = [
 const REMOVED_LICENSING_IDS = ['a04-avatarsample-a', 'a05-avatarsample-c'];
 
 describe('cast roster', () => {
-  it('has 84 want-list characters with taglines in every language', () => {
+  it('has 93 want-list characters with taglines in every language', () => {
     // 46 from the original release minus a04-avatarsample-a and
     // a05-avatarsample-c (removed 2026-11-08: VRoidPreset originals whose pixiv
     // terms forbid redistributing the sample VRM file in exchange for a fee)
     // minus a94-rita (removed 2026-11-25: blendShapeGroups: [], i.e. mute), plus
     // 41 owner-selected female characters added 2026-12-05 and streamed from
     // the CDN in want-roster.json.
-    expect(CHARACTERS.length).toBe(84);
+    // J-106 (2026-12-13): the owner deleted ETHAN (31) and DM Office Casual (37)
+    // and added 11 male library characters as badges 88–98 → 84 − 2 + 11 = 93.
+    expect(CHARACTERS.length).toBe(93);
     expect(WANT_CAST_RELEASE).toBe('free-library-want-2026-10-12');
     expect(CHARACTERS.map((c) => c.id)).not.toEqual(expect.arrayContaining(DROPPED_REALISTIC_IDS));
     expect(CHARACTERS.map((c) => c.id)).not.toEqual(expect.arrayContaining(REMOVED_LICENSING_IDS));
@@ -70,16 +72,25 @@ describe('cast roster', () => {
     }
   });
 
-  it('male voice hints differ from female (A24, A77, A93, A98, A105, A107)', () => {
+  it('male voice hints differ from female (5 original males + the 11 J-106 males)', () => {
     const male = CHARACTERS.filter((c) => c.gender === 'male');
     expect(male.map((c) => c.id).sort()).toEqual([
       'a03-fumiriya',
       'a105-serizawa-aoi',
-      'a107-dm-office-casual',
       'a24-hairsample-male',
+      'a396-swagrazor',
+      'a401-rkunshirt',
+      'a407-salzyouth',
+      'a412-ftest2',
+      'a413-basicboy',
+      'a417-iliya',
+      'a419-manv2',
+      'a432-chilldark',
+      'a433-sokkurisan',
+      'a438-shinojisan',
+      'a439-amanoeririn',
       'a77-sasha',
       'a93-edokko',
-      'a98-ethan',
     ].sort());
     for (const c of male) {
       expect(c.voiceHint?.en).toBe('en-HK-SamNeural');
@@ -91,14 +102,17 @@ describe('cast roster', () => {
     }
     expect(CHARACTERS.find((c) => c.id === 'a75-sorano')?.gender).toBe('female');
     expect(CHARACTERS.find((c) => c.id === 'a77-sasha')?.gender).toBe('male');
-    expect(CHARACTERS.find((c) => c.id === 'a107-dm-office-casual')?.gender).toBe('male');
+    // J-106: AmanoEririn reads `Gender: female` in its own library README but the
+    // owner placed it in his male set (2026-12-13) and it is recorded as male on
+    // his instruction. A female voice must never be assigned to it.
+    expect(CHARACTERS.find((c) => c.id === 'a439-amanoeririn')?.gender).toBe('male');
   });
 
-  it('every character has a stable number — unique, 1..87, with 4, 5 and 27 retired', () => {
+  it('every character has a stable number — unique, 1..98, with 4, 5, 27, 31 and 37 retired', () => {
     const numbers = CHARACTERS.map((c) => castNo(c.id));
     for (const n of numbers) {
       expect(n).toBeGreaterThanOrEqual(1);
-      expect(n).toBeLessThanOrEqual(87);
+      expect(n).toBeLessThanOrEqual(98);
     }
     expect(castNo('a122-shiratori-hikari-shifuku')).toBe(46);
     // 47+ are the owner-selected female cast added 2026-12-05 (CDN-hosted).
@@ -107,16 +121,26 @@ describe('cast roster', () => {
     expect(castNo('a75-sorano')).toBe(18);
     expect(castNo('a77-sasha')).toBe(19);
     expect(castNo('a94-rita')).toBe(27);
+    // J-106 (2026-12-13): retired, not renumbered — the retired ids keep 31/37.
+    expect(castNo('a98-ethan')).toBe(31);
     expect(castNo('a107-dm-office-casual')).toBe(37);
+    // 88–98 are the 11 males the owner added; 99 is deliberately still free.
+    expect(castNo('a439-amanoeririn')).toBe(88);
+    expect(castNo('a396-swagrazor')).toBe(98);
     expect(castNo('a459-chinesewarriormonk')).toBe(0);
     expect(castNo('a468-eric')).toBe(0);
     expect(new Set(numbers).size).toBe(CHARACTERS.length);
     // 4 and 5 belonged to the two VRoidPreset characters removed for licensing.
     // 27 belonged to a94-rita, removed 2026-11-25 (no expressions/visemes).
+    // 31 and 37 belonged to the two the owner deleted on 2026-12-13 (J-106).
     // They stay reserved so the rest of the fan is not renumbered.
     expect(numbers).not.toContain(4);
     expect(numbers).not.toContain(5);
     expect(numbers).not.toContain(27);
+    expect(numbers).not.toContain(31);
+    expect(numbers).not.toContain(37);
+    // 99 must stay free for the next batch the owner sends.
+    expect(numbers).not.toContain(99);
     expect(castNo('a04-avatarsample-a')).toBe(4);
     expect(castNo('a05-avatarsample-c')).toBe(5);
     expect(Object.keys(CAST_NO).sort()).toEqual(

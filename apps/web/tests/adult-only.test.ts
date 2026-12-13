@@ -42,11 +42,14 @@ describe('adult-only product — Kid Mode is unreachable', () => {
     // defaults. An adult must keep what they actually chose.
     const { map, restore } = withStorage({
       [PREFS_KEY]: JSON.stringify({
-        character: 'a98-ethan', background: 'rain', lang: 'en', kidMode: true,
+        // a77-sasha (badge 19) is a live male; 'a98-ethan' was used here until
+        // the owner deleted character 31 on 2026-12-13 (J-106), after which a
+        // saved pick of it is migrated instead of kept.
+        character: 'a77-sasha', background: 'rain', lang: 'en', kidMode: true,
       }),
     });
     const p = loadPrefs();
-    expect(p.character).toBe('a98-ethan');
+    expect(p.character).toBe('a77-sasha');
     expect(p.background).toBe('rain');
     expect(p.kidMode).toBe(false);
     expect(map.get(PREFS_KEY)).toContain('"kidMode":false');

@@ -2,7 +2,7 @@
 
 Every binary in this directory (top level or under `cast/`) must have an entry. CI fails on unmanifested files.
 
-Live companion cast (**84 characters**) streams from GitHub Releases; binaries are **not** committed to git (`models/want/` stays `.gitkeep`). Pages downloads each relative roster `modelUrl` at build time; absolute CDN URLs stream at runtime.
+Live companion cast (**93 characters**) streams from GitHub Releases; binaries are **not** committed to git (`models/want/` stays `.gitkeep`). Pages downloads each relative roster `modelUrl` at build time; absolute CDN URLs stream at runtime.
 
 - **`free-library-want-2026-10-12`** ??the want-list release ([release](https://github.com/MonMonMars/amoji-app/releases/tag/free-library-want-2026-10-12)). It carries 46 assets; the app ships 43. `a04-avatarsample-a` and `a05-avatarsample-c` left the roster on 2026-11-08 (licensing); `a94-rita` left on 2026-11-25 (no expressions/visemes). See "Removed from the roster" below.
 
@@ -12,7 +12,7 @@ Live companion cast (**84 characters**) streams from GitHub Releases; binaries a
 |---|---|---|---|
 | seed-san.vrm | VRM Public License 1.0 (https://vrm.dev/en/licenses/1.0/index) ??"Seed-san" model by VirtualCast, Inc.; credit notation required | Official VRM 1.0 conformance sample: https://github.com/vrm-c/vrm-specification/tree/master/samples/Seed-san | Licensed fallback avatar for open-source and GitHub Pages builds. Also the universal fallback whenever a cast file is missing or fails to load. Credit: Seed-san model by VirtualCast, Inc. |
 
-## Live cast — free-library WANT list (84 characters)
+## Live cast — free-library WANT list (93 characters)
 
 Source of truth: `apps/web/lib/want-roster.json` ??generated `apps/web/lib/characters-want.ts` (`node scripts/generate-want-cast.mjs`).
 
@@ -45,13 +45,11 @@ Source of truth: `apps/web/lib/want-roster.json` ??generated `apps/web/lib/chara
 | a95-mizu | female | `??a95-mizu.vrm` |
 | a96-pee-aruako | female | `??a96-pee-aruako.vrm` |
 | a97-pee-saaya | female | `??a97-pee-saaya.vrm` |
-| a98-ethan | male | `??a98-ethan.vrm` |
 | a99-miyora | female | `??a99-miyora.vrm` |
 | a103-rockredgradientjk | female | `??a103-rockredgradientjk.vrm` |
 | a104-simplebrownsailorjk | female | `??a104-simplebrownsailorjk.vrm` |
 | a105-serizawa-aoi | female | `??a105-serizawa-aoi.vrm` |
 | a106-auroragradhairjk | female | `??a106-auroragradhairjk.vrm` |
-| a107-dm-office-casual | male | `??a107-dm-office-casual.vrm` |
 | a109-riona | female | `??a109-riona.vrm` |
 | a112-mahochan-jk | female | `??a112-mahochan-jk.vrm` |
 | a114-sailor-cardigan-girl | female | `??a114-sailor-cardigan-girl.vrm` |
@@ -103,10 +101,22 @@ Source of truth: `apps/web/lib/want-roster.json` ??generated `apps/web/lib/chara
 | a292-poolsidewear | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a292-poolsidewear.vrm` |
 | a291-whiteswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a291-whiteswimsuit.vrm` |
 | a284-largecompetitiveswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a284-largecompetitiveswimsuit.vrm` |
+| a439-amanoeririn | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a439-amanoeririn.vrm` | <!-- badge 88 -->
+| a438-shinojisan | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a438-shinojisan.vrm` | <!-- badge 89 -->
+| a433-sokkurisan | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a433-sokkurisan.vrm` | <!-- badge 90 -->
+| a432-chilldark | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a432-chilldark.vrm` | <!-- badge 91 -->
+| a419-manv2 | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a419-manv2.vrm` | <!-- badge 92 -->
+| a417-iliya | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a417-iliya.vrm` | <!-- badge 93 -->
+| a413-basicboy | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a413-basicboy.vrm` | <!-- badge 94 -->
+| a412-ftest2 | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a412-ftest2.vrm` | <!-- badge 95 -->
+| a407-salzyouth | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a407-salzyouth.vrm` | <!-- badge 96 -->
+| a401-rkunshirt | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a401-rkunshirt.vrm` | <!-- badge 97 -->
+| a396-swagrazor | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a396-swagrazor.vrm` | <!-- badge 98 -->
 
 ### CDN-hosted cast (added 2026-12-05)
 
-The 41 owner-selected female characters above stream from
+The 41 owner-selected female characters above — plus the 11 male characters the
+owner added on 2026-12-13 (badges 88–98) — stream from
 `https://amoji-cast-cdn.monmonmars.workers.dev` (Cloudflare Workers static
 assets) instead of this release. That worker sends `Access-Control-Allow-Origin: *`,
 which GitHub release downloads do not — three.js GLTFLoader needs it for a
@@ -143,6 +153,21 @@ If one is ever damaged, the only safe move is to drop it from the roster.
 Both still exist in the release and in local `want/` trees; they are simply no
 longer roster entries, so nothing loads them. `apps/web/lib/castNo.ts` keeps their
 badge numbers (4 and 5) reserved so the rest of the fan is not renumbered.
+
+### Removed from the roster 2026-12-13 (J-106, owner's decision)
+
+| Character id | Badge | Why removed |
+|---|---|---|
+| a98-ethan | 31 | The owner deleted character 31 from the select roster on 2026-12-13. |
+| a107-dm-office-casual | 37 | The owner deleted character 37 from the select roster on 2026-12-13. |
+
+Neither is renumbered and neither file was deleted: `apps/web/lib/castNo.ts` keeps
+badges **31** and **37** retired forever (the next character may not take them),
+the two `.vrm` files stay in `server/amoji-cast-cdn/vrm-manifest.json` and on the
+CDN, and both 382×512 bighead cards stay on disk. They remain in `REQUIRED_CREDITS`
+because their licences require attribution for as long as the files are served, and
+their `want-roster.json` rows stay as catalog entries flagged `retired: true`.
+A saved pick of either migrates to a still-shipping male (`retiredReplacement`).
 
 ### Removed from the roster 2026-11-25
 

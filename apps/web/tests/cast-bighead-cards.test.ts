@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bigheadPath } from '../lib/bighead';
-import { castNo } from '../lib/castNo';
-import { ALL_CHARACTERS, characterById } from '../lib/prefs';
+import { castNo, RETIRED_CAST_IDS } from '../lib/castNo';
+import { ALL_CHARACTERS, CHARACTERS, characterById } from '../lib/prefs';
 import { selectionBadge, selectionCast } from '../lib/cast-adjust';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -22,14 +22,23 @@ const bigheadDir = path.resolve(here, '../public/thumbs/bighead');
  */
 const CARD_30_TO_38 = [
   [30, 'a97-pee-saaya', 'Pee Saaya'],
-  [31, 'a98-ethan', 'ETHAN'],
   [32, 'a99-miyora', 'MIYORA'],
   [33, 'a103-rockredgradientjk', 'RockRedGradientJK'],
   [34, 'a104-simplebrownsailorjk', 'SimpleBrownSailorJK'],
   [35, 'a105-serizawa-aoi', 'Serizawa Aoi'],
   [36, 'a106-auroragradhairjk', 'AuroraGradHairJK'],
-  [37, 'a107-dm-office-casual', 'DM Office Casual'],
   [38, 'a109-riona', 'Riona'],
+] as const;
+
+/**
+ * J-106 (2026-12-13): the owner deleted characters **31** and **37** from the
+ * select roster. Their badges stay reserved (nothing is renumbered) and their
+ * bighead PNGs stay on disk, but they are no longer live cast members — so they
+ * are pinned against the catalog below instead of against the fan.
+ */
+const CARD_31_AND_37_RETIRED = [
+  [31, 'a98-ethan'],
+  [37, 'a107-dm-office-casual'],
 ] as const;
 
 /** Cards 39–42 were already on the sunny-bg illustrated pack; keep them pinned. */
@@ -60,14 +69,30 @@ describe('cast bighead cards 30–42 (J-003)', () => {
     }
   });
 
-  it('has a real 382×512 render on disk for each of cards 30–38', () => {
-    for (const [, id] of CARD_30_TO_38) {
+  it('has a real 382×512 render on disk for each of cards 30–38 (31 and 37 included)', () => {
+    // The two retired cards keep their files: nothing was deleted, only removed
+    // from the select roster.
+    for (const [, id] of [...CARD_30_TO_38, ...CARD_31_AND_37_RETIRED]) {
       const src = bigheadPath(id);
       expect(src).toBeDefined();
       const file = path.join(bigheadDir, `${id}_bighead.png`);
       expect(fs.existsSync(file)).toBe(true);
       expect(fs.statSync(file).size).toBeGreaterThan(0);
       expect(pngSize(file)).toEqual({ width: 382, height: 512 });
+    }
+  });
+
+  it('cards 31 and 37 are retired: off the fan, still numbered, file still shipped', () => {
+    for (const [card, id] of CARD_31_AND_37_RETIRED) {
+      expect(castNo(id), id).toBe(card);
+      expect(selectionBadge(id), id).toBe(card);
+      // Gone from the picker …
+      expect(CHARACTERS.some((c) => c.id === id), id).toBe(false);
+      expect(RETIRED_CAST_IDS, id).toContain(id);
+      // … and a saved pick does not resolve to a phantom id.
+      expect(characterById(id).id, id).not.toBe(id);
+      // The card art itself is untouched.
+      expect(bigheadPath(id)).toBe(`/thumbs/bighead/${id}_bighead.png`);
     }
   });
 

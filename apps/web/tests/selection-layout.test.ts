@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PORTRAIT_CENTER_SCALE, arcPose, compactCardBox, portraitCardBox, portraitTop } from '../components/ArcFan';
 import { BIGHEAD_IDS, bigheadPath } from '../lib/bighead';
+import { RETIRED_CAST_IDS } from '../lib/castNo';
 import { CHARACTERS, LANGS, STRINGS } from '../lib/prefs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -134,7 +135,12 @@ describe('selection layout', () => {
     for (const id of BIGHEAD_IDS) {
       expect(bigheadPath(id)).toBe(`/thumbs/bighead/${id}_bighead.png`);
       expect(files).toContain(`${id}_bighead.png`);
-      expect(CHARACTERS.some((c) => c.id === id)).toBe(true);
+      // Retired ids keep their card file on purpose (nothing was deleted when
+      // the owner removed characters 31 and 37 on 2026-12-13 — J-106).
+      expect(
+        CHARACTERS.some((c) => c.id === id) || RETIRED_CAST_IDS.includes(id),
+        id,
+      ).toBe(true);
     }
     // 39–46 (a112…a122) now have packed VRM bigheads; leftover roster still falls back.
     expect(read('../components/ModelThumb.tsx')).toContain('onError');

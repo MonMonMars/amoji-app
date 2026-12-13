@@ -2841,7 +2841,8 @@ export function femaleLibraryId(id: string | undefined | null): string | undefin
  * companion is the closest thing the user was looking at. Gender is preserved:
  * a05 was the roster's male sample, and landing a male pick on a female
  * companion would also silently overwrite the remembered `lastFemale`. Anything
- * unmapped lands on the default companion.
+ * unmapped lands on the default companion. The 2026-12-13 removals (a98-ethan,
+ * a107-dm-office-casual — both male) follow the same rule and land on a male.
  */
 export function retiredReplacement(id: string): string {
   const map: Record<string, string> = {
@@ -2850,6 +2851,11 @@ export function retiredReplacement(id: string): string {
     // 2026-11-25: a94-rita had zero expressions/visemes. Nearest still-shipping
     // male keeps the saved companion's gender (and the fan position, 26).
     'a94-rita': 'a93-edokko',
+    // 2026-12-13 (J-106): the owner deleted ETHAN (31) and DM Office Casual (37).
+    // Both were male, so both land on the nearest still-shipping male rather
+    // than on the default companion.
+    'a98-ethan': 'a93-edokko',
+    'a107-dm-office-casual': 'a93-edokko',
   };
   const next = map[id];
   return next && CHARACTERS.some((c) => c.id === next) ? next : DEFAULT_PREFS.character;
@@ -2876,7 +2882,8 @@ export function loadPrefs(): Prefs {
       let character = ALL_CHARACTERS.some((c) => c.id === storedCharacter) ? storedCharacter : DEFAULT_PREFS.character;
       if (isHiddenCast(character)) character = DEFAULT_PREFS.character;
       // A pick that was removed from the roster (a04/a05 licensing purge
-      // 2026-11-08, a94-rita expressionless 2026-11-25) is not an unknown id:
+      // 2026-11-08, a94-rita expressionless 2026-11-25, the owner's deletion of
+      // ETHAN 31 / DM Office Casual 37 on 2026-12-13) is not an unknown id:
       // keep the saved companion usable by moving to the nearest still-shipping
       // character rather than silently resetting to the default.
       // `characterById` also falls back, but doing it here means the migrated

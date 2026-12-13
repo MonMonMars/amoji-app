@@ -2057,7 +2057,38 @@
 //   `orbit-limits.test.ts`) and LOOK_Y 1.28 → 1.62 (her crown + 6 cm of air).
 //   The resting shot, the reset pose and the stargazing framing are untouched.
 
-export const APP_REVISION = 'r2026-12-13.425';
+// r2026-12-13.426 — J-106: the owner's male cast — two deleted, eleven added.
+//   Owner (verbatim): 「I did say delete character 37 and 31 and then add the new
+//   male characters, may be you did not receive it?」 「Please add following, here
+//   are part of them, actually I remember I send you these PNG links before,
+//   pleaes check, these are the male character I would like to add to the app.」
+//   A partial batch — he will send more. His first list never reached this
+//   machine (no ledger row, no branch, no roster change), so this is the first
+//   time any of it was done.
+//   OUT: character 31 `a98-ethan` and character 37 `a107-dm-office-casual`. The
+//   ids stay as `retired: true` catalog rows and `RETIRED_CAST_NO` holds their
+//   numbers, exactly like a04 (4), a05 (5) and a94 (27) — so **no surviving card
+//   is renumbered**, and a saved pick of either migrates to a still-shipping
+//   male (`retiredReplacement`) instead of reading "unknown character".
+//   IN: 11 male library characters as badges **88–98**, newest library id first
+//   — A439 AmanoEririn, A438 ShinOjisan, A433 SokkuriSan, A432 ChillDark, A419
+//   ManV2, A417 Iliya, A413 BasicBoy, A412 Ftest2, A407 SalzYouth, A401 RKunShirt,
+//   A396 SwagRazor. VRM + portrait for each were uploaded to the cast CDN and
+//   probed (HEAD 200 + Content-Length + Accept-Ranges, Range → 206) before the
+//   roster pointed at them; `server/amoji-cast-cdn/vrm-manifest.json` records
+//   the deployed byte sizes. AmanoEririn's own library README says
+//   `Gender: female`; the owner placed it in his male set, it is recorded as
+//   male on his instruction, and it gets a male voice (a later agent must not
+//   "correct" it from the scraped README).
+//   Cast after: **93 pickable** (was 84) — 77 female + **16 male** (was 7),
+//   plus the two app-only 2D faces. Badges 31 and 37 are retired forever, 99 and
+//   100 belong to the two 2D faces (they had to move off 88/89, which are now
+//   real cast badges), so the owner's next batch continues at 101.
+//   Also fixed, because the male cast grew: `lib/edge-cast.ts` no longer lists
+//   `en-IN-PrabhatNeural`, a voice the server refuses — 7 males never reached it,
+//   16 would have.
+
+export const APP_REVISION = 'r2026-12-13.426';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

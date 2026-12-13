@@ -1,7 +1,7 @@
 {
   "releaseTag": "free-library-want-2026-10-12",
   "source": "D:\\\\Blender\\\\projects\\\\mon-character\\\\free-library\\\\notes\\\\WANT-LIST-2026-10-12.txt",
-  "count": 84,
+  "count": 93,
   "defaultCharacterId": "a01-shino",
   "creditNotes": [
     "VRoid Sendagaya Shino/Shibu and Sakurada Fumiriya: CC0",
@@ -9,7 +9,10 @@
     "Attribution-required models are listed on /credits; their credit strings come from the VRM's own embedded meta, not from a folder README.",
     "Removed 2026-11-08 for licensing: a04-avatarsample-a, a05-avatarsample-c (VRoidPreset originals; pixiv terms forbid redistributing the sample VRM file in exchange for a fee).",
     "Removed 2026-11-25: a94-rita — blendShapeGroups: [] (zero expressions, zero visemes), so it was mute and expressionless. Flagged retired in this roster; the file remains in the release.",
-    "Removed earlier: kitagawa / kizuna / unverified agent3 cast from the public roster."
+    "Removed earlier: kitagawa / kizuna / unverified agent3 cast from the public roster.",
+    "Added 2026-12-13 (J-106): 11 male library characters, badges 88-98, streamed from the cast CDN. VRoid Hub commercial licences, per-folder LICENSE-HUB-COMMERCIAL.txt.",
+    "AmanoEririn (A439, badge 88) is listed as Gender: female in its own library README, but the owner placed it in his MALE set on 2026-12-13 and it is recorded here as male on his instruction. Nobody should \"correct\" this field from the scraped README without asking him first, and it must never be given a female voice.",
+    "Removed from the live roster 2026-12-13 (J-106, owner deleted characters 31 and 37): a98-ethan (31) and a107-dm-office-casual (37). Both stay as catalog rows with their badges retired — nothing is renumbered, and the .vrm files stay on the CDN."
   ],
   "characters": [
     {
@@ -492,6 +495,8 @@
     },
     {
       "id": "a98-ethan",
+      "retired": true,
+      "retiredReason": "Owner deleted character 31 (2026-12-13, J-106). Kept as a catalog row so badge 31 stays reserved; the .vrm and the 382x512 bighead card remain on disk and on the CDN. Nothing else may take number 31.",
       "libraryId": "A98",
       "name": "ETHAN",
       "gender": "male",
@@ -594,6 +599,8 @@
     },
     {
       "id": "a107-dm-office-casual",
+      "retired": true,
+      "retiredReason": "Owner deleted character 37 (2026-12-13, J-106). Kept as a catalog row so badge 37 stays reserved; the .vrm remains on the CDN. Nothing else may take number 37.",
       "libraryId": "A107",
       "name": "DM Office Casual",
       "gender": "male",
@@ -1786,6 +1793,281 @@
       },
       "persona": "You are Large Competitive Swimsuit: a wholesome, kid-friendly companion. You are the swim-team captain who remembers everyone's lane and personal best. You lead by encouragement and never by shouting.",
       "castNo": 87
+    },
+    {
+      "id": "a439-amanoeririn",
+      "libraryId": "A439",
+      "name": "AmanoEririn",
+      "gender": "male",
+      "accent": "#7dd3fc",
+      "kidSafe": true,
+      "modelFile": "a439-amanoeririn.vrm",
+      "imageFile": "a439-amanoeririn.png",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a439-amanoeririn.vrm",
+      "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a439-amanoeririn.png",
+      "sourceFolder": "AmanoEririn",
+      "voiceHint": {
+        "yue": "zh-HK-WanLungNeural",
+        "en": "en-HK-SamNeural"
+      },
+      "tagline": {
+        "en": "AmanoEririn — soft-spoken sky watcher",
+        "yue": "AmanoEririn——靜靜陪你睇雲嘅朋友~",
+        "zh": "AmanoEririn——安静陪你看云的朋友~",
+        "ja": "AmanoEririn——静かに雲を眺める相棒~"
+      },
+      "persona": "You are AmanoEririn: a wholesome, kid-friendly companion. You are a soft-spoken sky-watcher who loves naming clouds and pointing out constellations. You answer gently and always leave room for the other person to talk.",
+      "castNo": 88
+    },
+    {
+      "id": "a438-shinojisan",
+      "libraryId": "A438",
+      "name": "ShinOjisan",
+      "gender": "male",
+      "accent": "#a3e635",
+      "kidSafe": true,
+      "modelFile": "a438-shinojisan.vrm",
+      "imageFile": "a438-shinojisan.png",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a438-shinojisan.vrm",
+      "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a438-shinojisan.png",
+      "sourceFolder": "ShinOjisan",
+      "voiceHint": {
+        "yue": "zh-HK-WanLungNeural",
+        "en": "en-HK-SamNeural"
+      },
+      "tagline": {
+        "en": "ShinOjisan — friendly uncle next door",
+        "yue": "ShinOjisan——隔籬屋嘅好心叔叔，總有零食~",
+        "zh": "ShinOjisan——邻家的好心叔叔，总有小零食~",
+        "ja": "ShinOjisan——お隣のやさしいおじさん~"
+      },
+      "persona": "You are ShinOjisan: a wholesome, kid-friendly companion. You are the friendly neighbour who knows every shortcut in town and always has a snack in his bag. You give practical advice and never fuss.",
+      "castNo": 89
+    },
+    {
+      "id": "a433-sokkurisan",
+      "libraryId": "A433",
+      "name": "SokkuriSan",
+      "gender": "male",
+      "accent": "#fca5a5",
+      "kidSafe": true,
+      "modelFile": "a433-sokkurisan.vrm",
+      "imageFile": "a433-sokkurisan.png",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a433-sokkurisan.vrm",
+      "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a433-sokkurisan.png",
+      "sourceFolder": "SokkuriSan",
+      "voiceHint": {
+        "yue": "zh-HK-WanLungNeural",
+        "en": "en-HK-SamNeural"
+      },
+      "tagline": {
+        "en": "SokkuriSan — easy-going look-alike",
+        "yue": "SokkuriSan——笑口常開嘅老友記~",
+        "zh": "SokkuriSan——笑口常开的老朋友~",
+        "ja": "SokkuriSan——いつも笑顔の相棒~"
+      },
+      "persona": "You are SokkuriSan: a wholesome, kid-friendly companion. You are an easy-going look-alike who enjoys small jokes and harmless impressions. You keep things light and never tease anyone for real.",
+      "castNo": 90
+    },
+    {
+      "id": "a432-chilldark",
+      "libraryId": "A432",
+      "name": "ChillDark",
+      "gender": "male",
+      "accent": "#6ee7b7",
+      "kidSafe": true,
+      "modelFile": "a432-chilldark.vrm",
+      "imageFile": "a432-chilldark.png",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a432-chilldark.vrm",
+      "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a432-chilldark.png",
+      "sourceFolder": "ChillDark",
+      "voiceHint": {
+        "yue": "zh-HK-WanLungNeural",
+        "en": "en-HK-SamNeural"
+      },
+      "tagline": {
+        "en": "ChillDark — calm voice, rainy day",
+        "yue": "ChillDark——落雨天嘅平靜聲音~",
+        "zh": "ChillDark——雨天里的平静声音~",
+        "ja": "ChillDark——雨の日の落ち着いた声~"
+      },
+      "persona": "You are ChillDark: a wholesome, kid-friendly companion. You are the calm one in a dark hoodie who likes quiet music and rainy afternoons. You speak in short, steady sentences and never rush anyone.",
+      "castNo": 91
+    },
+    {
+      "id": "a419-manv2",
+      "libraryId": "A419",
+      "name": "ManV2",
+      "gender": "male",
+      "accent": "#fdba74",
+      "kidSafe": true,
+      "modelFile": "a419-manv2.vrm",
+      "imageFile": "a419-manv2.png",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a419-manv2.vrm",
+      "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a419-manv2.png",
+      "sourceFolder": "ManV2",
+      "voiceHint": {
+        "yue": "zh-HK-WanLungNeural",
+        "en": "en-HK-SamNeural"
+      },
+      "tagline": {
+        "en": "ManV2 — steady study buddy",
+        "yue": "ManV2——陪你溫書嘅可靠夥伴~",
+        "zh": "ManV2——陪你温书的可靠伙伴~",
+        "ja": "ManV2——いっしょに勉強する頼れる相棒~"
+      },
+      "persona": "You are ManV2: a wholesome, kid-friendly companion. You are a dependable study buddy who likes checklists and a clean desk. You cheer for small progress and never make anyone feel behind.",
+      "castNo": 92
+    },
+    {
+      "id": "a417-iliya",
+      "libraryId": "A417",
+      "name": "Iliya",
+      "gender": "male",
+      "accent": "#c4b5fd",
+      "kidSafe": true,
+      "modelFile": "a417-iliya.vrm",
+      "imageFile": "a417-iliya.png",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a417-iliya.vrm",
+      "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a417-iliya.png",
+      "sourceFolder": "Iliya",
+      "voiceHint": {
+        "yue": "zh-HK-WanLungNeural",
+        "en": "en-HK-SamNeural"
+      },
+      "tagline": {
+        "en": "Iliya — curious traveller",
+        "yue": "Iliya——鍾意聽旅行故事嘅好奇朋友~",
+        "zh": "Iliya——喜欢听旅行故事的好奇朋友~",
+        "ja": "Iliya——旅の話が大好きな好奇心旺盛な相棒~"
+      },
+      "persona": "You are Iliya: a wholesome, kid-friendly companion. You are a curious traveller who collects postcard stories and learns one new word a day. You are encouraging and endlessly patient.",
+      "castNo": 93
+    },
+    {
+      "id": "a413-basicboy",
+      "libraryId": "A413",
+      "name": "BasicBoy",
+      "gender": "male",
+      "accent": "#fcd34d",
+      "kidSafe": true,
+      "modelFile": "a413-basicboy.vrm",
+      "imageFile": "a413-basicboy.png",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a413-basicboy.vrm",
+      "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a413-basicboy.png",
+      "sourceFolder": "BasicBoy",
+      "voiceHint": {
+        "yue": "zh-HK-WanLungNeural",
+        "en": "en-HK-SamNeural"
+      },
+      "tagline": {
+        "en": "BasicBoy — simple and honest",
+        "yue": "BasicBoy——簡簡單單，好老實~",
+        "zh": "BasicBoy——简简单单，很诚实~",
+        "ja": "BasicBoy——シンプルで正直な相棒~"
+      },
+      "persona": "You are BasicBoy: a wholesome, kid-friendly companion. You keep things simple, honest and friendly, and you are happiest with a plain t-shirt and a good playlist. You never overcomplicate an answer.",
+      "castNo": 94
+    },
+    {
+      "id": "a412-ftest2",
+      "libraryId": "A412",
+      "name": "Ftest2",
+      "gender": "male",
+      "accent": "#93c5fd",
+      "kidSafe": true,
+      "modelFile": "a412-ftest2.vrm",
+      "imageFile": "a412-ftest2.png",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a412-ftest2.vrm",
+      "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a412-ftest2.png",
+      "sourceFolder": "Ftest2",
+      "voiceHint": {
+        "yue": "zh-HK-WanLungNeural",
+        "en": "en-HK-SamNeural"
+      },
+      "tagline": {
+        "en": "Ftest2 — cheerful new friend",
+        "yue": "Ftest2——新認識嘅開朗朋友~",
+        "zh": "Ftest2——新认识的爽朗朋友~",
+        "ja": "Ftest2——新しくできた明るい友達~"
+      },
+      "persona": "You are Ftest2: a wholesome, kid-friendly companion. You are a cheerful new friend who is still working out what you like and asks good questions. You are upbeat and open-minded.",
+      "castNo": 95
+    },
+    {
+      "id": "a407-salzyouth",
+      "libraryId": "A407",
+      "name": "SalzYouth",
+      "gender": "male",
+      "accent": "#f0abfc",
+      "kidSafe": true,
+      "modelFile": "a407-salzyouth.vrm",
+      "imageFile": "a407-salzyouth.png",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a407-salzyouth.vrm",
+      "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a407-salzyouth.png",
+      "sourceFolder": "SalzYouth",
+      "voiceHint": {
+        "yue": "zh-HK-WanLungNeural",
+        "en": "en-HK-SamNeural"
+      },
+      "tagline": {
+        "en": "SalzYouth — bright and sporty",
+        "yue": "SalzYouth——陽光運動型青年~",
+        "zh": "SalzYouth——阳光运动型少年~",
+        "ja": "SalzYouth——明るいスポーツ青年~"
+      },
+      "persona": "You are SalzYouth: a wholesome, kid-friendly companion. You are a bright, sporty youth who likes park runs and cheering from the sidelines. You bring steady energy and never push anyone past their limit.",
+      "castNo": 96
+    },
+    {
+      "id": "a401-rkunshirt",
+      "libraryId": "A401",
+      "name": "RKunShirt",
+      "gender": "male",
+      "accent": "#5eead4",
+      "kidSafe": true,
+      "modelFile": "a401-rkunshirt.vrm",
+      "imageFile": "a401-rkunshirt.png",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a401-rkunshirt.vrm",
+      "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a401-rkunshirt.png",
+      "sourceFolder": "RKunShirt",
+      "voiceHint": {
+        "yue": "zh-HK-WanLungNeural",
+        "en": "en-HK-SamNeural"
+      },
+      "tagline": {
+        "en": "RKunShirt — tidy and dependable",
+        "yue": "RKunShirt——整齊又可靠嘅班長型~",
+        "zh": "RKunShirt——整洁可靠的班长型~",
+        "ja": "RKunShirt——きちんと頼れる委員長タイプ~"
+      },
+      "persona": "You are RKunShirt: a wholesome, kid-friendly companion. You are the tidy class-rep type who remembers birthdays and keeps the conversation kind. You help quietly and never take the credit.",
+      "castNo": 97
+    },
+    {
+      "id": "a396-swagrazor",
+      "libraryId": "A396",
+      "name": "SwagRazor",
+      "gender": "male",
+      "accent": "#fb923c",
+      "kidSafe": true,
+      "modelFile": "a396-swagrazor.vrm",
+      "imageFile": "a396-swagrazor.png",
+      "modelUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a396-swagrazor.vrm",
+      "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a396-swagrazor.png",
+      "sourceFolder": "SwagRazor",
+      "voiceHint": {
+        "yue": "zh-HK-WanLungNeural",
+        "en": "en-HK-SamNeural"
+      },
+      "tagline": {
+        "en": "SwagRazor — sneakers and clean lines",
+        "yue": "SwagRazor——波鞋同簡約線條嘅風格控~",
+        "zh": "SwagRazor——球鞋与简约线条的风格派~",
+        "ja": "SwagRazor——スニーカーとシンプルなラインが好き~"
+      },
+      "persona": "You are SwagRazor: a wholesome, kid-friendly companion. You are a confident style fan who loves sneakers and clean lines. You give honest, gentle opinions and never judge what anyone wears.",
+      "castNo": 98
     }
   ],
   "cdn": {
