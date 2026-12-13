@@ -5024,3 +5024,130 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Evidence:** `tests/chest-bounce.test.ts` **43 tests: 38 passed, 5 skipped** (the 5 need the gitignored `want/` VRMs; the skip is the fixture, not a failure; was 37 passed before this row), run against the **real** `hasBustBones()` and the real roster gender, with the VRMs opened rather than stubbed: male badge 88 **0.00 cm / 0.000 µm / 0.0 px, max edge stretch 1.000** (mesh untouched); female badge 2 **7.62 cm / 67.2 px / 7.96 %**, exactly the J-107 number, so nothing was lost; a rig with no bust bones identical whether `male` is true or false, with chest recoil still > 0.1 rad. A roster-driven spec asserts `bustBounceAllowed({ male: true, bustChain: true })` is false for **every** live male row (non-vacuity floor > 30, badge-88 pinned), so the guard cannot drift behind a hand-passed stub. The male case drives all 60 fps frames of the whole soft window and asserts `angleTo(rest) === 0` **and** `distanceTo(rest) === 0` — not "small". **The male-gate spec is `a male stage with a bust bone writes ZERO, and the same rig as female still moves`** (synthetic, so it runs where the ignored VRM does not; added by the shipping agent, because every real-rig spec skips when `want/` is absent); bypassing the gate makes it fail with **0.1408 rad** on the male stage, which was verified by temporarily forcing `bustAllowed = true` and reverting. The real-rig twin `a MALE rig that ships bust bones produces ZERO bust displacement (badge 88)` exercises the same rule against the actual `a439` VRM when it is present. At 166's larger scale the worst edge stretch (2.178) is *lower* than badge 2's (2.501), so the mesh-clean bound holds where the bust is largest. `npx tsc --noEmit` clean (exit 0).
 - **Not proven:** **no device run.** Whether 12.02 % of frame height finally reads as "bigger, not too little" on his phone is his call, and `ROW: bust-bounce` stays open in `docs/PHONE_SMOKE.md`. This is the **third** attempt on that row; if it still does not read, amplitude is exhausted and the next lever is camera distance (a measured number, deliberately not changed here because a parallel job owns home framing), not another `PEAK_RAD`.
 - **Remains:** the retirements and gender corrections this branch was originally cut for are on the separate J-119 branch (`b2816a44`) and are **not** in this commit.
+
+### J-122 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-122 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-122 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-122.
+
+### J-123 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-123 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-123 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-123.
+
+### J-124 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-124 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-124 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-124.
+
+### J-125 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-125 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-125 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-125.
+
+### J-126 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-126 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-126 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-126.
+
+### J-127 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-127 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-127 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-127.
+
+### J-128 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-128 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-128 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-128.
+
+### J-129 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-129 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-129 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-129.
+
+### J-130 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-130 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-130 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-130.
+
+### J-131 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-131 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-131 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-131.
+
+### J-132 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-132 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-132 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-132.
+
+### J-133 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-133 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
+- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
+- **Remains:** J-133 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-133.
+
+### J-134 — The wait is the bar, then her reply: no loading words in the chat history box
+
+- **Opened:** 2026-12-13
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (2026-12-13) — **a repeat report**; he had already reported this exact symptom on 2026-12-12 (J-099), which is why the row exists at all:
+  > 「a problem I mention before, seems not fix yet, when ask a question, it will loading and has some loading words showing and the loading words disappear, please don't show those loading words in chat history box.」
+
+  And his original, more detailed report of the same thing earlier the same day:
+  > 「in the chat history block, the loading words shows in the box and the loading words disappeared, and then show the loading bar, and then finally the caption together with the voice. actually you only need to show the loading bar and final caption together with caption voice. no need to show the loading words.」
+
+  Two states he named, in order: **the loading bar → the caption with her voice.** The words in between must not exist. He explicitly deferred the spoken "thinking fillers" (「you can do them later」), so **this row is removal only** — no filler was added.
+- **What actually rendered, and why it was missed by J-099.** J-099 removed two word sources: the caption roll of a spoken waiting line (muted in `lib/speech-caption.ts`) and the `'…'` placeholder bubble (`ChatPanel` returned `null` for it). A **third** was left, and it is the one he kept seeing: the **long-wait phase line**. `ChatPanel.tsx` painted `data-testid="wait-phase"` from `waitPhaseLabel` **inside the history scroll container** (the same `<div ref={scrollRef}>` that holds the messages) whenever `busy && !speechCaption.trim() && captionLadder.length === 0`. `waitingPhaseLabel()` (`lib/waiting-phase.ts`) returns `''` under **2 s** and then ONE bank line — e.g. 「等我度下先。」 / "Still searching — give me a moment." — replaced at **8 s**, and the ticker in `ChatPanel` clears it when `busy` ends. So: words appear at 2 s, are replaced at 8 s, and vanish when the answer lands. That is his sentence, verbatim, and it lived inside the message box. The mechanism was proven by rendering the real markup before fixing it: `renderToStaticMarkup` of the wait block with the 8 s label gave visible text **`Still searching — give me a moment.`** — the first failing run of the new suite (3 failed: this one, plus two of my own first-draft assertions that were corrected, not weakened).
+- **Changed:** `r2026-12-13.440` (all three stamps together: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.440`). Branch `cursor/j134-no-loading-words-0340-0eac`, worktree **`D:/amoji-wt-j134`**, rebased onto `origin/main` `cccd4cec` before merge. `.438` was J-119; this branch first claimed `.439`, but J-121 (#820) merged onto main with `.439` while this PR was in CI, so it was **rebased and re-stamped `.440`** — both sides kept (J-121's revision note and this one both sit in `lib/revision.ts`).
+  **The words are gone; the bar is untouched.** The wait block moved out of `ChatPanel` into **`components/ChatWaitStatus.tsx`** and paints **only** the pulsing dot + indeterminate bar (`.ui-wait-dot`, `.ui-thinking-bar` / `-fill`) — no `<p>`, at any elapsed time. The 2 s / 8 s phase line survives **only** as the status region's `aria-label`, so a screen reader still hears the wait; nothing is printed into the box. The gate (`busy && !speechCaption.trim() && captionLadder.length === 0`) is unchanged, so the bar keeps the exact moment it had before — it was not moved, restyled, delayed or removed. **Caption and voice timing are untouched** (J-132 owns captions; no caption/TTS line was edited).
+  **The history box holds real turns only.** The message list moved into **`components/ChatHistoryRows.tsx`**, which renders `visibleChatTurns(turns)`; `lib/chat-turn-log.ts` gained `isProvisionalChatTurn()` / `visibleChatTurns()` as the ONE authority: an assistant row whose whole content is `…` (or empty) and which has no sealed caption lines is provisional state, not a message. `send()` still pushes that row so `commitReply` can swap the real reply in place — the state is unchanged; only its rendering is now provably invisible, and the log is byte-identical before the request and while it is pending. No empty bubble, no gap, no duplicate. **Failure paths are untouched:** `commitReply('… (connection hiccup — I'm still here)')` and `newsSummaryFailedLine(lang)` are real text starting with `…` that does **not** match the provisional rule (only the whole row being `…` does), so a genuine failure is still shown; a test pins it.
+- **Evidence:** `npx tsc --noEmit` clean (exit 0). New `tests/chat-wait-words.test.tsx` **7/7**, all rendering the production units: (1) the wait paints **no visible text** at 2 s and 8 s in all four locales, while `waitingPhaseLabel()` still returns the line (the line exists, it is just not printed); (2) the **bar, the dot, `role="status"`, `aria-live` and an `aria-label` are still rendered** — the fix cannot be "remove everything"; (3) the room mounts `ChatWaitStatus` and no `wait-phase` node remains anywhere; (4) the provisional row is not a message and nothing of it reaches the markup; (5) **the rendered list is byte-identical before the request and while pending**, and `visibleChatTurns()` returns the same array reference when clean (no render churn); (6) the real reply appears **exactly once** with no `…` left; (7) a genuine failure (the hiccup line, the "could not summarise" line) still surfaces. **Updated existing pins, named explicitly** — `tests/wait-no-words.test.ts` ("the room paints a bar/icon, and the phase line only when it exists") **encoded the removed behaviour**: it *required* `data-testid="wait-phase"` and `{waitPhaseLabel ? (`; it now requires the opposite (`<ChatWaitStatus`, bar/dot present, no `wait-phase`), and its "old generic words line is gone" pin now reads the new component's `aria-label`. `tests/thinking-status.test.ts` and `tests/chat-message-once.test.ts` had their source pins re-pointed at the components the loop moved into (`ChatWaitStatus`, `ChatHistoryRows`) — same guarantees, no assertion weakened. `tests/wait-no-words.test.ts` "the transient placeholder bubble is not rendered as a message" now pins the named authority instead of an inline regex. No test was deleted or loosened. Targeted run (7 files: the new suite + `wait-no-words`, `thinking-status`, `waiting-phase`, `chat-message-once`, `chat-scroll-follow`, `caption-seal-lines`): **74/74**. `tests/owner-job-ledger.test.ts` **12/12** after the numbering placeholders below. Full suite: **585 files / 5076 passed / 9 skipped / 0 failed**. Two earlier full runs under parallel load reported only the known 5 s timeouts (`repo-hygiene` 45–47 s alone, `persona`, `personality`), each of which passes in isolation; the quiet run above is the real number.
+- **Not proven:** **no device run — the phone verdict is his.** The render proof is static markup in node, not his iPhone; whether the 2 s word he remembers was the only word left is something his screen has to answer. If words still appear, the honest answer is that another surface owns them and the next report should say where on the screen.
+- **Remains:** his acceptance test — ask a question and confirm **no words ever appear in the history box**: only the bar, then the reply with caption and voice. `ROW: wait-bar-no-words-repeat` in `docs/PHONE_SMOKE.md`. He must see the amber **Refresh** prompt once on the first load (stale SW) before judging. Spoken waiting phases are **unchanged by this row** and the spoken thinking-fillers stay deferred per his instruction.

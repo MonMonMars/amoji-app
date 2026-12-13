@@ -38,6 +38,9 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const voice = read('lib/voice.ts');
 const caption = read('lib/speech-caption.ts');
 const panel = read('components/ChatPanel.tsx');
+// J-134: the wait markup moved out of ChatPanel into the component the room
+// mounts. The component is still the thing painted inside the history box.
+const wait = read('components/ChatWaitStatus.tsx');
 const css = read('app/globals.css');
 
 describe('loading wait — no words, then one phase line (J-099)', () => {
@@ -106,12 +109,15 @@ describe('loading wait — no words, then one phase line (J-099)', () => {
     expect(waitingPhaseLabel('en', WAITING_FIRST_LINE_MS, 2, 'think').toLowerCase()).toMatch(/thought|second|moment/);
   });
 
-  it('the room paints a bar/icon, and the phase line only when it exists', () => {
-    expect(panel).toContain('data-testid="thinking-status"');
-    expect(panel).toContain('ui-thinking-bar');
-    expect(panel).toContain('ui-wait-dot');
-    expect(panel).toContain('data-testid="wait-phase"');
-    expect(panel).toContain('{waitPhaseLabel ? (');
+  it('the room paints a bar/icon, and the long-wait phase line is not painted (J-134)', () => {
+    // J-134 — this test used to require `data-testid="wait-phase"` and
+    // `{waitPhaseLabel ? (` here: it encoded the very words the owner asked us
+    // to remove. The bar/dot stay; the words are gone.
+    expect(panel).toContain('<ChatWaitStatus');
+    expect(wait).toContain('data-testid="thinking-status"');
+    expect(wait).toContain('ui-thinking-bar');
+    expect(wait).toContain('ui-wait-dot');
+    expect(wait).not.toContain('data-testid="wait-phase"');
     // The clock is per-send and the label is cleared when the wait ends.
     expect(panel).toMatch(/waitSinceRef\.current = Date\.now\(\);/);
     expect(panel).toMatch(/waitActionRef\.current = waitAction;/);
@@ -122,14 +128,18 @@ describe('loading wait — no words, then one phase line (J-099)', () => {
   it('the old generic words line is gone from the wait block', () => {
     // It used to print t(lang,'typing') as the visible wait text; now that text
     // is only the accessibility label (a screen reader needs something).
-    expect(panel).not.toMatch(/data-testid="thinking-status"[\s\S]{0,400?}<p className="text-white\/45">\{t\(/);
-    expect(panel).toMatch(/aria-label=\{waitPhaseLabel \|\| t\(lang, 'typing'/);
+    expect(wait).not.toMatch(/data-testid="thinking-status"[\s\S]{0,400?}<p className="text-white\/45">\{t\(/);
+    expect(wait).toMatch(/aria-label=\{label \|\| t\(lang, 'typing'/);
   });
 
   it('the transient placeholder bubble is not rendered as a message', () => {
-    expect(panel).toMatch(
-      /if \(m\.role === 'assistant' && m\.content\.trim\(\) === '…' && !m\.captionLines\?\.length\) \{\s*return null;/,
+    // J-134: the filter is now one named authority (`visibleChatTurns`) used by
+    // the row list `ChatPanel` mounts, so the rule can be unit-tested too.
+    expect(read('components/ChatHistoryRows.tsx')).toContain('visibleChatTurns(turns)');
+    expect(read('lib/chat-turn-log.ts')).toMatch(
+      /export function isProvisionalChatTurn[\s\S]{0,400}?m\.content\.trim\(\) === '…'/,
     );
+    expect(panel).toContain('<ChatHistoryRows');
   });
 
   it('the wait dot has motion defined', () => {

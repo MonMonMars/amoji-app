@@ -309,7 +309,8 @@ import { recentUserMood } from '../lib/talk-history';
 import { detectGame, startGame, playTurn, gameFarewellLine, type GameState } from '../lib/games';
 import { detectActionGame, setMiniGameChromeHidden, subscribeMiniGameOpen, type ActionGame } from '../lib/minigames';
 import MiniGameOverlay from './MiniGameOverlay';
-import ChatMessage from './ChatMessage';
+import ChatHistoryRows from './ChatHistoryRows';
+import ChatWaitStatus from './ChatWaitStatus';
 import CrisisHelplineDialog from './CrisisHelplineDialog';
 import { DUET_TRIGGER, QUIT_RE, MEAL_TOGETHER_TRIGGER, duetInviteLine, duetGoodbyeLine, pickMealToast } from '../lib/activities';
 import { detectExercise, startExercise, advanceExercise, exerciseFarewellLine, type ExerciseState } from '../lib/exercises';
@@ -4163,47 +4164,22 @@ export default function ChatPanel({
         style={{ maxHeight: '17vh' }}
       >
         {history.length === 0 && <p className="text-center text-white/40">{t(lang, 'sayHi', { name: characterName })}</p>}
-        {history.map((m, i) => {
-          // J-099: the transient wait placeholder ('…') is not a message. It
-          // used to be painted as a bubble and then replaced by the answer —
-          // the owner's "many words as loading … then they disappear". The
-          // thinking-status bar above IS the wait, so the placeholder row is
-          // not rendered at all (it still exists in state; commitReply swaps
-          // it in place when the real reply lands).
-          if (m.role === 'assistant' && m.content.trim() === '…' && !m.captionLines?.length) {
-            return null;
-          }
-          const tailAssistant =
-            m.role === 'assistant' &&
-            i === history.length - 1 &&
-            pinnedBottom;
-          // Hide the bubble body ONLY while a live subtitle is painted in its
-          // place (the full reply and the subtitle must not say the same thing
-          // twice on one screen). No subtitle text = the message stays visible:
-          // an empty room with her voice running is the owner's report.
-          const streamingTail =
-            tailAssistant &&
-            m.content.trim() !== '' &&
-            liveSubtitleText.length > 0 &&
-            (speakingNow
-              || speechPending()
-              || captionLadder.length > 0
-              || (busy && streamDraft.trim().length > 0));
-          // Caption ladder owns the spoken lines while TTS runs — keep the
-          // history bubble body empty so it cannot overlap the subtitle.
-          return (
-            <ChatMessage
-              key={m.id ?? `row-${i}`}
-              role={m.role}
-              content={m.content}
-              captionLines={m.captionLines}
-              tailStreaming={streamingTail}
-              lang={lang}
-              accent={accent}
-              label={m.role === 'assistant' && i === history.length - 1 ? characterName : undefined}
-            />
-          );
-        })}
+        {/* J-134: real turns only. The transient '…' wait row still exists in
+            state (commitReply swaps it in place), but it is never a message in
+            the box — see `visibleChatTurns()`. */}
+        <ChatHistoryRows
+          turns={history}
+          lang={lang}
+          accent={accent}
+          characterName={characterName}
+          pinnedBottom={pinnedBottom}
+          liveSubtitleText={liveSubtitleText}
+          speakingNow={speakingNow}
+          speechPending={speechPending()}
+          captionCount={captionLadder.length}
+          busy={busy}
+          streamDraft={streamDraft}
+        />
         {/* Settled captions (moved up) sit above the live front caption. */}
         {captionLadder.map((line, i) => (
           <div key={`cap-settled-${i}-${line.slice(0, 12)}`} className="text-left" data-testid="speech-caption-settled">
@@ -4231,30 +4207,12 @@ export default function ChatPanel({
           </div>
         )}
         {busy && !speechCaption.trim() && captionLadder.length === 0 && (
-          <div
-            data-testid="thinking-status"
-            className="flex flex-col items-start gap-1.5"
-            role="status"
-            aria-live="polite"
-            aria-label={waitPhaseLabel || t(lang, 'typing', { name: characterName })}
-          >
-            {/* J-099 — the wait is a bar/icon, not words. The owner asked for
-                exactly this: "You can replace it by a loading bar or loading
-                icon." No filler words are painted, so nothing can disappear
-                when the real reply lands. A single short PHASE line appears
-                only when the wait runs long (2 s), and is replaced at 8 s —
-                it is the same line the waiting phase speaks. */}
-            <div className="flex items-center gap-2" aria-hidden>
-              <span className="ui-wait-dot h-1.5 w-1.5 rounded-full bg-white/60" />
-              {/* Indeterminate wait bar — no fake % (reply progress is unknown). */}
-              <div className="ui-thinking-bar h-0.5 w-28 overflow-hidden rounded-full bg-white/10">
-                <div className="ui-thinking-bar-fill h-full w-1/3 rounded-full bg-white/50" />
-              </div>
-            </div>
-            {waitPhaseLabel ? (
-              <p className="text-white/45" data-testid="wait-phase">{waitPhaseLabel}</p>
-            ) : null}
-          </div>
+          /* J-134 (owner 2026-12-13): the box shows the wait BAR only. The
+             long-wait phase line is no longer painted here — he reported the
+             same "loading words appear and then disappear" twice, and named
+             exactly two states he wants: the bar, then the caption with her
+             voice. The line survives only as the status region's aria-label. */
+          <ChatWaitStatus lang={lang} characterName={characterName} label={waitPhaseLabel} />
         )}
         {/* Crisis guard fired on the last turn: the fixed reply is above, and
             this card carries the tap-through to the helplines. It stays until

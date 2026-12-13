@@ -16,13 +16,17 @@ describe('chat thinking status (not typing)', () => {
     }
   });
 
-  it('ChatPanel shows thinking status + indeterminate bar, no percent readout', () => {
+  it('the room shows thinking status + indeterminate bar, no percent readout', () => {
+    // J-134: the wait markup moved into the component ChatPanel mounts; the
+    // bar/status guarantees are unchanged, the words are not painted.
     const panel = fs.readFileSync(path.join(ROOT, 'components/ChatPanel.tsx'), 'utf8');
-    expect(panel).toContain('data-testid="thinking-status"');
-    expect(panel).toContain('ui-thinking-bar');
-    expect(panel).toContain('Indeterminate wait bar');
+    const wait = fs.readFileSync(path.join(ROOT, 'components/ChatWaitStatus.tsx'), 'utf8');
+    expect(panel).toContain('<ChatWaitStatus');
+    expect(wait).toContain('data-testid="thinking-status"');
+    expect(wait).toContain('ui-thinking-bar');
+    expect(wait).toContain('Indeterminate wait bar');
     // No live percent label like "42%" next to the thinking status.
-    expect(panel).not.toMatch(/thinking-status[\s\S]{0,280}\d\s*%/);
+    expect(wait).not.toMatch(/thinking-status[\s\S]{0,280}\d\s*%/);
   });
 
   it('ChatPanel wires thinking pose + auto idle (no spoken um)', () => {
