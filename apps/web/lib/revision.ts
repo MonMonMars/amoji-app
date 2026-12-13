@@ -2129,7 +2129,15 @@
 //   `bone-joint-limits.ts` (chest / upperChest x), because the bigger envelope
 //   would otherwise tip that rig's chest ~21° and read as the torso lurching.
 
-export const APP_REVISION = 'r2026-12-13.427';
+// r2026-12-13.429 — J-109: the shy self-introduction is 30 owner-selectable openings.
+//   Owner (verbatim): 「sound very weird … can keep I am shy … after but is a
+//   opposite … delete 你嚟咗就好，唔使趕 … please make 30 demo opening for me」
+//   — three rules: keep the shyness; `不過` only with a real contrast (never the
+//   hobby noun); no trailing filler. `SHY_OPENING_OPTIONS` in
+//   `lib/personality-voice.ts` holds all 30 (en/yue/zh/ja); option 1 ships as a
+//   flagged default only until he picks. No device run yet — his pick is open.
+
+export const APP_REVISION = 'r2026-12-13.429';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
