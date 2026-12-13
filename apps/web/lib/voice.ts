@@ -3673,7 +3673,10 @@ export function playPokeBurst(
   // Impact first, words after. `mustBeHeard` keeps the line alive if a stale
   // song-bed flag is still set when speak() runs (it ends the bed instead of
   // dropping the line).
-  const line = pokeSpeechLine(z, lang, pokeN);
+  // J-118: the words follow the voice. Male companions speak the male bank, so
+  // a man's TTS is not reading "Hehe, that tickles" (owner: 「change the poke
+  // voice of male characters」).
+  const line = pokeSpeechLine(z, lang, pokeN, gender);
   speak(line, characterId, lang, { surprise: 0.62 }, undefined, 1.05, 0, { mustBeHeard: true });
 }
 /** Funny-path laugh: queue a CLIP_LIBRARY laugh/giggle/smile before the reply TTS. Never speaks hehe. */

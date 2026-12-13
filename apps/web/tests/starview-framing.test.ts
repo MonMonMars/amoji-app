@@ -21,13 +21,17 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   CHAT_CAMERA_FOV,
+  CHAT_HIPS_NDC_FLOOR,
   CHAT_HOME_CROWN_MARGIN_M,
   CHAT_HOME_DIST_GUARD_MAX,
+  CHAT_HOME_DIST_MAX,
   CHAT_HOME_DIST_MIN,
   CHAT_HOME_LOOK_Y_MAX,
+  CHAT_HOME_SPAN_FACTOR,
   DEFAULT_CAMERA_HOME,
   HEAD_HALF_DEPTH_M,
   HEAD_TOP_FROM_BONE_M,
+  HOME_FACE_ANCHOR_NDC_Y,
   STARGAZING_CAMERA,
   STARGAZING_DIST,
   STARGAZING_FOV,
@@ -48,6 +52,7 @@ import {
   cropSafeChatDist,
   defaultChatFraming,
   defaultChatPose,
+  faceCentreY,
   framingCameraPosition,
   sampleStarviewTween,
   skyAltitudeDeg,
@@ -62,7 +67,7 @@ import {
   wrapDeg,
   type CameraHome,
 } from '../lib/camera-frame';
-import { LOOK_Y_MAX, LOOK_Y_MIN, PHI_HOME } from '../lib/orbit-limits';
+import { LOOK_Y_AIR_ABOVE_CROWN, LOOK_Y_MAX, LOOK_Y_MIN, PHI_HOME, lookCeilingFor } from '../lib/orbit-limits';
 
 const web = join(__dirname, '..');
 const read = (rel: string) => readFileSync(join(web, rel), 'utf8');
@@ -551,31 +556,196 @@ describe('head pitch follows the sky orientation', () => {
 });
 
 // ---------------------------------------------------------------------------
-// B. The DEFAULT startup framing is closer (owner: "now too far")
+// B. THE resting shot: one face anchor for the whole cast (J-118)
+//
+// Owner 2026-12-13 (verbatim): 「some characters are too tall, and their head
+// always out of the screen. please make all character start up at the chart
+// room, face and head center and middle in the standard location, make a head
+// face location standard location in the chat room and every character face
+// start at this location spot.」
+//
+// The cause was two absolute numbers: the aim was capped at 1.28 m and the lens
+// at 2.15 m, so a head at 1.8–2.7 m was framed as if it were at 1.3 m. The fix
+// is one normalised screen point (`HOME_FACE_ANCHOR_NDC_Y`) that the camera is
+// SOLVED for, per rig, from the MEASURED head.
 // ---------------------------------------------------------------------------
-describe('default startup framing is closer than before', () => {
-  it('brings the SHIPPED cast from 2.15 m to ~1.52 m', () => {
-    const home = defaultChatFraming(SEED_BONES);
-    const old = upperBodyHome(SEED_BONES);
-    expect(old.dist).toBeCloseTo(OLD_DEFAULT_DIST, 6);
-    expect(home.dist).toBeCloseTo(1.518, 2);
-    // Concrete: 1.42× bigger linearly, 2.01× the on-screen area.
-    expect(OLD_DEFAULT_DIST / home.dist).toBeGreaterThan(1.38);
-    expect(OLD_DEFAULT_DIST / home.dist).toBeLessThan(1.45);
-    expect((OLD_DEFAULT_DIST / home.dist) ** 2).toBeGreaterThan(1.9);
-    // The aim is unchanged (still the upper chest), so this is a lens distance
-    // change and not a re-aim.
-    expect(home.lookY).toBeCloseTo(old.lookY, 6);
-    expect(home.lookY).toBeLessThan(1.28);
-    expect(home.lookX).toBeCloseTo(old.lookX, 6);
-    // Her head really is a bigger share of the frame: 17.0 % → 24.0 %.
-    const oldFrame = frameHeightAt(old.dist);
-    const newFrame = frameHeightAt(home.dist);
-    expect(HEAD_M / oldFrame).toBeCloseTo(0.17, 1);
-    expect(HEAD_M / newFrame).toBeCloseTo(0.24, 1);
+
+/**
+ * Real rigs, measured 2026-12-13 from the cast CDN VRMs (GLB JSON chunk: node
+ * TRS world matrices for the humanoid bones + the POSITION bounds of every
+ * mesh, hair included). These are the heights the owner actually scrolls past:
+ * 1.14 m chibi → 3.21 m giant. Keep them when editing; they are the "short,
+ * medium, tall" triple the fix is judged on.
+ */
+const MEASURED_RIGS = [
+  { id: 'a70-vtuber-aihina-sample (shortest, 1.14 m)', hipsY: 0.602, chestY: 0.731, headY: 0.961, crownY: 1.143 },
+  { id: 'a01-shino (default, 1.65 m)', hipsY: 0.935, chestY: 1.102, headY: 1.417, crownY: 1.645 },
+  { id: 'a439-amanoeririn (badge 88, 1.61 m)', hipsY: 0.908, chestY: 1.073, headY: 1.386, crownY: 1.612 },
+  { id: 'a417-iliya (1.97 m)', hipsY: 1.123, chestY: 1.373, headY: 1.747, crownY: 1.972 },
+  { id: 'a407-salzyouth (tall, 2.03 m)', hipsY: 1.157, chestY: 1.371, headY: 1.795, crownY: 2.032 },
+  { id: 'a396-swagrazor (giant, 3.21 m)', hipsY: 1.722, chestY: 2.054, headY: 2.731, crownY: 3.209 },
+] as const;
+
+/**
+ * The PRE-J-118 resting framing, frozen here so the owner's bug stays a test
+ * instead of a memory: aim = torso aim capped at 1.28 m, distance = span-based
+ * portrait with a 2.15 m ceiling and a crown crop guard. Do not "fix" this
+ * function — it is the control group.
+ */
+function preJ118ChatHome(bones: { hipsY: number; chestY: number; headY: number }) {
+  const base = upperBodyHome(bones);
+  const span = Math.max(0.35, bones.headY - bones.hipsY);
+  const lookY = Math.min(base.lookY, CHAT_HOME_LOOK_Y_MAX);
+  const portrait = Math.min(
+    Math.max(span * CHAT_HOME_SPAN_FACTOR, CHAT_HOME_DIST_MIN),
+    CHAT_HOME_DIST_MAX,
+  );
+  const guard = Math.min(
+    Math.max(cropSafeChatDist(lookY, bones.headY + HEAD_TOP_FROM_BONE_M), 0),
+    CHAT_HOME_DIST_GUARD_MAX,
+  );
+  const ceiling = Math.min(base.dist, CHAT_HOME_DIST_GUARD_MAX);
+  const dist = Math.min(Math.max(Math.max(portrait, guard), 0), ceiling);
+  return { lookX: base.lookX, lookY, dist };
+}
+
+describe('resting framing: ONE face anchor for every rig (J-118)', () => {
+  it('lands the face centre on HOME_FACE_ANCHOR_NDC_Y for short, default, tall and giant rigs', () => {
+    for (const rig of MEASURED_RIGS) {
+      const home = chatHome(rig);
+      for (const aspect of [PHONE_ASPECT, DESKTOP_ASPECT]) {
+        const cam = orbitCamera(home, aspect, 0, PHI_HOME, lookCeilingFor(rig.crownY));
+        const face = ndcOf(cam, new THREE.Vector3(0, faceCentreY(rig), 0));
+        // Tight: the solve is exact, so this is a 1e-9 property with a
+        // generous 1e-3 tolerance for the float path through lookAt/project.
+        expect(face.y, `${rig.id} aspect=${aspect.toFixed(3)}`).toBeCloseTo(
+          HOME_FACE_ANCHOR_NDC_Y,
+          3,
+        );
+        // Horizontal: the face is centred, not pushed to a side third.
+        expect(Math.abs(face.x), rig.id).toBeLessThan(0.05);
+      }
+    }
+    // The anchor is a documented, owner-visible intent: face just above middle.
+    expect(HOME_FACE_ANCHOR_NDC_Y).toBeGreaterThan(0.15);
+    expect(HOME_FACE_ANCHOR_NDC_Y).toBeLessThan(0.4);
   });
 
-  it('never moves the lens FURTHER than the shot it replaces', () => {
+  it('pins the owner bug: the OLD framing put tall heads off the top of the screen', () => {
+    // These old numbers are what the owner saw; the new ones are the fix. If
+    // someone reverts to the old rule, the anchor test above fails FIRST and
+    // this test explains why.
+    for (const rig of MEASURED_RIGS) {
+      const before = preJ118ChatHome(rig);
+      const beforeCam = orbitCamera(before, PHONE_ASPECT, 0, PHI_HOME, LOOK_Y_MAX);
+      const oldCrown = ndcOf(beforeCam, new THREE.Vector3(0, rig.crownY, 0)).y;
+      const oldFace = ndcOf(beforeCam, new THREE.Vector3(0, faceCentreY(rig), 0)).y;
+
+      const after = chatHome(rig);
+      const afterCam = orbitCamera(after, PHONE_ASPECT, 0, PHI_HOME, lookCeilingFor(rig.crownY));
+      const newCrown = ndcOf(afterCam, new THREE.Vector3(0, rig.crownY, 0)).y;
+
+      if (rig.headY > 1.7) {
+        // A 2.03 m / 3.21 m rig's hair was projected ABOVE the top edge.
+        expect(oldCrown, rig.id).toBeGreaterThan(0.9);
+        expect(oldFace, rig.id).toBeGreaterThan(0.8);
+      }
+      // …and the old shot was never on the anchor either (that was the second
+      // half of the complaint: the face was not in a standard place at all).
+      expect(Math.abs(oldFace - HOME_FACE_ANCHOR_NDC_Y), rig.id).toBeGreaterThan(0.1);
+      // Every rig now keeps its whole head with air above the hair.
+      expect(newCrown, rig.id).toBeLessThan(0.62);
+    }
+  });
+
+  it('tall rig has headroom and the short rig is not a speck', () => {
+    for (const rig of MEASURED_RIGS) {
+      const home = chatHome(rig);
+      const headH = rig.crownY - rig.headY;
+      const share = headH / (2 * home.dist * Math.tan((CHAT_CAMERA_FOV * Math.PI) / 360));
+      // One head stays a readable share of the frame: NOT a speck…
+      expect(share, rig.id).toBeGreaterThan(0.18);
+      // …and not a wall of face either.
+      expect(share, rig.id).toBeLessThan(0.31);
+      // Hair fully inside the frame with at least ~19 % of the height above it.
+      const cam = orbitCamera(home, PHONE_ASPECT, 0, PHI_HOME, lookCeilingFor(rig.crownY));
+      const crown = ndcOf(cam, new THREE.Vector3(0, rig.crownY, 0)).y;
+      expect(1 - crown, rig.id).toBeGreaterThan(0.18);
+      // Distance stays in the sanity window (no absurd push-back on a giant).
+      expect(home.dist, rig.id).toBeGreaterThanOrEqual(CHAT_HOME_DIST_MIN - 1e-9);
+      expect(home.dist, rig.id).toBeLessThanOrEqual(CHAT_HOME_DIST_MAX + 1e-9);
+    }
+  });
+
+  it('the home aim is inside the live pan window for every rig (J-105 range intact)', () => {
+    for (const rig of MEASURED_RIGS) {
+      const home = chatHome(rig);
+      // CompanionCanvas clamps target.y to [LOOK_Y_MIN, lookCeilingFor(crown)].
+      // If the ceiling were the flat 1.62 m constant, a tall rig's home aim
+      // would be clamped back onto its chest and its head would leave the frame
+      // again — the exact bug. The ceiling must follow the measured crown.
+      expect(home.lookY, rig.id).toBeGreaterThanOrEqual(LOOK_Y_MIN);
+      expect(home.lookY, rig.id).toBeLessThanOrEqual(lookCeilingFor(rig.crownY) + 1e-9);
+      // J-105's floor never shrinks: the default cast keeps its 1.62 m ceiling.
+      expect(lookCeilingFor(rig.crownY), rig.id).toBeGreaterThanOrEqual(LOOK_Y_MAX - 1e-9);
+    }
+    // The default 1.6 m cast is untouched by the per-rig ceiling: the constant
+    // is the floor, so a SHORTER rig keeps exactly the J-105 window and a
+    // slightly taller one only gains the few cm above its own hair.
+    expect(lookCeilingFor(null)).toBe(LOOK_Y_MAX);
+    expect(lookCeilingFor(1.5)).toBe(LOOK_Y_MAX);
+    expect(lookCeilingFor(1.645)).toBeCloseTo(1.645 + LOOK_Y_AIR_ABOVE_CROWN, 6);
+    expect(lookCeilingFor(1.645) - LOOK_Y_MAX).toBeLessThan(0.1);
+  });
+
+  it('brings the SHIPPED default cast closer than the pre-J-105 2.15 m shot', () => {
+    // a01-shino is DEFAULT_PREFS.character; measured head 0.229 m, so the
+    // head-share rule wants 1.397 m and the distance floor rounds it up.
+    const shino = MEASURED_RIGS.find((r) => r.id.startsWith('a01-shino'))!;
+    const home = defaultChatFraming(shino);
+    const old = upperBodyHome(shino);
+    expect(old.dist).toBeCloseTo(OLD_DEFAULT_DIST, 6);
+    expect(home.dist).toBeCloseTo(1.4, 2);
+    // Closer than the 2.15 m shot the owner called "too far", by ~1.5×.
+    expect(OLD_DEFAULT_DIST / home.dist).toBeGreaterThan(1.5);
+    // Aim is the FACE, not the upper chest: higher than the old torso aim and
+    // above the old 1.28 m aim ceiling.
+    const face = faceCentreY(shino);
+    expect(home.lookY).toBeGreaterThan(old.lookY);
+    expect(home.lookY).toBeGreaterThan(CHAT_HOME_LOOK_Y_MAX);
+    expect(home.lookY).toBeLessThan(face);
+    // Face centred, not offset.
+    expect(home.lookX).toBeCloseTo(0, 6);
+  });
+
+  it('never crops the head of the SHIPPED cast (phone AND desktop)', () => {
+    const rig = MEASURED_RIGS.find((r) => r.id.startsWith('a01-shino'))!;
+    const home = chatHome(rig);
+    for (const aspect of [PHONE_ASPECT, SMALL_PHONE_ASPECT, DESKTOP_ASPECT, 1]) {
+      const cam = orbitCamera(home, aspect, 0, PHI_HOME, lookCeilingFor(rig.crownY));
+      const label = `aspect=${aspect.toFixed(3)}`;
+      // Real air above the hair, on the phone and on a wide window.
+      const crown = ndcOf(cam, new THREE.Vector3(0, rig.crownY, 0));
+      expect(crown.y, label).toBeLessThan(0.9);
+      expect(1 - crown.y, label).toBeGreaterThan(0.12);
+      // Chest inside the frame: still a person, not a floating head.
+      const chest = ndcOf(cam, new THREE.Vector3(0, rig.chestY, 0));
+      expect(chest.y, label).toBeGreaterThan(-1);
+      // The hips are allowed to sit just past the bottom edge: moving the face
+      // to the standard (lower) point on a portrait-length lens can only keep
+      // head-torso, not the thighs. The guard is what must hold — never further
+      // below the frame than CHAT_HIPS_NDC_FLOOR.
+      const hips = ndcOf(cam, new THREE.Vector3(0, rig.hipsY, 0));
+      expect(hips.y, label).toBeGreaterThan(CHAT_HIPS_NDC_FLOOR - 1e-6);
+      // …and her whole head is inside the WIDTH too (the phone is narrow).
+      const earL = ndcOf(cam, new THREE.Vector3(-0.11, rig.headY, 0));
+      const earR = ndcOf(cam, new THREE.Vector3(0.11, rig.headY, 0));
+      expect(Math.abs(earL.x), label).toBeLessThan(0.9);
+      expect(Math.abs(earR.x), label).toBeLessThan(0.9);
+    }
+  });
+
+  it('never moves the lens FURTHER than the pre-J-118 portrait for any normal rig', () => {
     for (const bones of [
       { hipsY: 0.75, chestY: 0.95, headY: 1.2 },
       SEED_BONES,
@@ -584,63 +754,16 @@ describe('default startup framing is closer than before', () => {
       { hipsY: 1.1, chestY: 1.45, headY: 1.95 },
     ]) {
       const home = chatHome(bones);
-      const old = upperBodyHome(bones);
+      // Pre-J-118 distance for the same rig (the 2.15 m capped portrait).
+      const before = preJ118ChatHome(bones);
       const label = `headY=${bones.headY}`;
-      // "Closer" can never become "further": the guard cannot push past the
-      // distance that shipped yesterday.
-      expect(home.dist, label).toBeLessThanOrEqual(old.dist + 1e-9);
+      expect(home.dist, label).toBeLessThanOrEqual(before.dist + 1e-9);
       expect(home.dist, label).toBeGreaterThanOrEqual(CHAT_HOME_DIST_MIN - 1e-9);
-      expect(home.dist, label).toBeLessThanOrEqual(CHAT_HOME_DIST_GUARD_MAX + 1e-9);
+      expect(home.dist, label).toBeLessThanOrEqual(CHAT_HOME_DIST_MAX + 1e-9);
       expect(Number.isFinite(home.dist), label).toBe(true);
-      // Every rig below the aim ceiling gets a genuinely closer shot.
-      if (bones.headY <= 1.6) expect(home.dist, label).toBeLessThan(old.dist);
+      // Every rig below the old aim cap gets a genuinely closer shot.
+      if (bones.headY <= 1.6) expect(home.dist, label).toBeLessThan(before.dist);
     }
-  });
-
-  it('never crops her head at the new distance (phone AND desktop)', () => {
-    const home = chatHome(SEED_BONES);
-    for (const aspect of [PHONE_ASPECT, SMALL_PHONE_ASPECT, DESKTOP_ASPECT, 1]) {
-      const cam = orbitCamera(home, aspect);
-      // The MEASURED top of the hair (seed-san: 0.248 m above the head bone),
-      // not the guard's own constant — that would be circular.
-      const crown = ndcOf(cam, new THREE.Vector3(0, SEED_BONES.headY + SEED_CROWN_M, 0));
-      const label = `aspect=${aspect.toFixed(3)}`;
-      // Real air above the hair, on the phone and on a wide window.
-      expect(crown.y, label).toBeLessThan(0.9);
-      expect(1 - crown.y, label).toBeGreaterThan(0.12);
-      // Her hips stay inside the bottom of the frame: still a person, not a
-      // floating head.
-      const hips = ndcOf(cam, new THREE.Vector3(0, SEED_BONES.hipsY, 0));
-      expect(hips.y, label).toBeGreaterThan(-1);
-      // …and her whole head is inside the WIDTH too (the phone is narrow).
-      const earL = ndcOf(cam, new THREE.Vector3(-0.11, SEED_BONES.headY, 0));
-      const earR = ndcOf(cam, new THREE.Vector3(0.11, SEED_BONES.headY, 0));
-      expect(Math.abs(earL.x), label).toBeLessThan(0.9);
-      expect(Math.abs(earR.x), label).toBeLessThan(0.9);
-    }
-  });
-
-  it('stops at the guard instead of cropping an unusually tall rig', () => {
-    const tall = { hipsY: 1.1, chestY: 1.45, headY: 1.95 };
-    const home = chatHome(tall);
-    const old = upperBodyHome(tall);
-    // The guard asks for more distance than the (clamped) portrait, and more
-    // than yesterday — so the ceiling keeps yesterday's shot exactly.
-    expect(cropSafeChatDist(home.lookY, tall.headY + HEAD_TOP_FROM_BONE_M)).toBeGreaterThan(
-      old.dist,
-    );
-    expect(home.dist).toBeCloseTo(old.dist, 6);
-    // Nothing is cropped any worse than it was BEFORE this change: the new
-    // camera projects her crown to exactly the same place the old one did.
-    const before = ndcOf(
-      orbitCamera(old, PHONE_ASPECT, 0, PHI_HOME, CHAT_HOME_LOOK_Y_MAX),
-      new THREE.Vector3(0, tall.headY + HEAD_TOP_FROM_BONE_M, 0),
-    );
-    const after = ndcOf(
-      orbitCamera(home, PHONE_ASPECT, 0, PHI_HOME, CHAT_HOME_LOOK_Y_MAX),
-      new THREE.Vector3(0, tall.headY + HEAD_TOP_FROM_BONE_M, 0),
-    );
-    expect(after.y).toBeCloseTo(before.y, 6);
   });
 
   it('is what a reset returns to (double-tap, leave, QUIT)', () => {
@@ -659,7 +782,7 @@ describe('default startup framing is closer than before', () => {
       lookY: home.lookY,
       lookZ: 0,
     });
-    expect(cam.z).toBeGreaterThan(1.4);
+    expect(cam.z).toBeGreaterThan(1.3);
     expect(cam.x).toBeCloseTo(0, 6);
   });
 
@@ -673,7 +796,7 @@ describe('default startup framing is closer than before', () => {
     expect(pose.position.z).toBeCloseTo(cam.position.z, 9);
     expect(pose.look).toEqual({ x: home.lookX, y: home.lookY, z: 0 });
     // …which is the ordinary front-on portrait, NOT the star close-up.
-    expect(pose.position.z).toBeGreaterThan(1.4);
+    expect(pose.position.z).toBeGreaterThan(1.3);
     expect(pose.position.x).toBeCloseTo(0, 9);
     expect(pose.position.x).not.toBeCloseTo(framingCameraPosition(STARGAZING_CAMERA).x, 1);
   });
@@ -695,6 +818,17 @@ describe('default startup framing is closer than before', () => {
     // …and the measured bones are the ones this suite frames.
     expect(measured.headY).toBeCloseTo(SEED_BONES.headY, 2);
     expect(measured.hipsY).toBeCloseTo(SEED_BONES.hipsY, 2);
+    // J-118: framing the REAL vendored head (its measured crown, not the 0.23 m
+    // guess) puts that head's face centre on the one standard anchor.
+    const real = {
+      hipsY: measured.hipsY,
+      chestY: SEED_BONES.chestY,
+      headY: measured.headY,
+      crownY: measured.crown,
+    };
+    const cam = orbitCamera(chatHome(real), PHONE_ASPECT);
+    const face = ndcOf(cam, new THREE.Vector3(0, faceCentreY(real), 0));
+    expect(face.y).toBeCloseTo(HOME_FACE_ANCHOR_NDC_Y, 3);
   });
 });
 
@@ -720,7 +854,13 @@ describe('the star close-up never touches the normal framing', () => {
   it('is a genuinely different shot from the resting portrait', () => {
     const home = chatHome(REF_BONES);
     expect(STARGAZING_CAMERA.dist).not.toBeCloseTo(home.dist);
-    expect(STARGAZING_CAMERA.lookY).toBeGreaterThan(home.lookY);
+    // J-118: the resting aim is now the FACE (≈1.53 m on the reference rig),
+    // so "the star aim is numerically higher" is no longer the distinction.
+    // They stay distinct as SHOTS: the star one is a side close-up whose
+    // framing is absolute, while the resting one is solved from the face
+    // anchor. Pin that they are within a head of each other yet never equal.
+    expect(Math.abs(STARGAZING_CAMERA.lookY - home.lookY)).toBeLessThan(0.25);
+    expect(STARGAZING_CAMERA.lookY).not.toBeCloseTo(home.lookY, 3);
     // Side-on vs front-on.
     expect(Math.abs(framingCameraPosition(STARGAZING_CAMERA).x)).toBeGreaterThan(0.8);
     expect(framingCameraPosition({
@@ -874,7 +1014,7 @@ describe('poke hit zones still line up at the new default framing', () => {
     expect(canvasSrc).toContain('handScreen');
   });
 
-  it('keeps every body tier on screen and separated at the new distance', () => {
+  it('keeps the head and chest tiers on screen and every tier a tap apart', () => {
     const home = chatHome(REF_BONES);
     for (const aspect of [PHONE_ASPECT, DESKTOP_ASPECT]) {
       const cam = orbitCamera(home, aspect);
@@ -883,10 +1023,15 @@ describe('poke hit zones still line up at the new default framing', () => {
       const chest = ndcOf(cam, new THREE.Vector3(0, REF_BONES.chestY, 0));
       const hips = ndcOf(cam, new THREE.Vector3(0, REF_BONES.hipsY, 0));
       const label = `aspect=${aspect.toFixed(3)}`;
-      for (const p of [head, chest, hips]) {
+      // J-118: the face anchor sits lower in the frame, so the head and chest
+      // are the tiers guaranteed on screen; the hips may sit just past the
+      // bottom edge (a portrait, not a full-body shot) but never past the
+      // guard line.
+      for (const p of [head, chest]) {
         expect(Math.abs(p.x), label).toBeLessThan(0.5);
         expect(Math.abs(p.y), label).toBeLessThan(1);
       }
+      expect(hips.y, label).toBeGreaterThan(CHAT_HIPS_NDC_FLOOR - 1e-6);
       // Tier bands stay a comfortable tap apart (a phone tap target is ~44 px).
       expect(px(head.y) - px(chest.y), label).toBeGreaterThan(120);
       expect(px(chest.y) - px(hips.y), label).toBeGreaterThan(120);

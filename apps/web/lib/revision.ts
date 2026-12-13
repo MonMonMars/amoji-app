@@ -2611,8 +2611,57 @@
 //   J-110's names table, #841's chat chrome, #846's eyes/glasses and this mic
 //   rewrite coexist.
 
+// r2026-12-13.460 — J-118: ONE standard face location in the chat room, and a
+//   male poke voice. (The badge-89 retirement this PR also carried is NOT in
+//   this diff: J-119 had already landed the same retirement on main — the a438
+//   catalog row, `castNo` 89, and the 89 → a93-edokko migration — so replaying
+//   it at the rebase would have double-retired the badge. Counts below are
+//   main's, regenerated from `want-roster.json`, not the stale 92/15/77 this
+//   PR was written against.)
+//   Owner (verbatim, 2026-12-13): 「characters update: 1. 88 is a male, not
+//   female. 2. delete 89. 3. some characters are too tall, and their head
+//   always out of the screen. please make all character start up at the chart
+//   room, face and head center and middle in the standard location, make a
+//   head face location standard location in the chat room and every character
+//   face start at this location spot. 4. change the poke voice of male
+//   characters.」
+//   THE FRAMING BUG, measured first. The resting shot used two ABSOLUTE
+//   numbers: the aim was `min(torso aim, CHAT_HOME_LOOK_Y_MAX = 1.28 m)` and
+//   the lens was capped at 2.15 m. A rig's head is not at 1.28 m — on the
+//   shipped CDN it is 0.961 m (a70, the 1.14 m chibi) to 2.731 m (a396-
+//   swagrazor, the 3.21 m giant) — so a 2.03 m rig's crown projected to NDC y
+//   1.124 and the giant's to 1.910: face and hair above the top edge. That is
+//   exactly 「their head always out of the screen」, and it was two constants,
+//   not a per-model bug.
+//   THE FIX: `HOME_FACE_ANCHOR_NDC_Y = 0.3` (face centre 35 % down the frame),
+//   `dist = headHeight / (0.26 · 2·tan(17.5°))` from the model's measured
+//   crown, and `lookY = faceCentreY − anchorAimFraction(0.3) · dist`, the exact
+//   inverse of the orbit projection, so the face lands on 0.30 at any height,
+//   aspect or FOV. `lookCeilingFor(crownY)` keeps J-105's pan window on the
+//   default cast while letting a tall rig aim at its own face.
+//   RE-MEASURED against the rebased main roster (all six rigs still live;
+//   a439-amanoeririn still male), face-centre NDC y old → new: 1.14 m 0.443 →
+//   0.300; 1.61 m 0.536 → 0.300; 1.65 m 0.539 → 0.300; 1.97 m 0.864 → 0.300;
+//   2.03 m 0.945 → 0.300; 3.21 m 1.668 → 0.300. Crown now 0.508–0.563 on all
+//   of them, where the 2.03 m rig's crown was 1.124 and the 3.21 m rig's 1.910
+//   — off the top edge. One head stays 20.6–26.0 % of the frame height; the
+//   giant's lens is 2.915 m, the chibi still sits on the 1.4 m floor.
+//   0.3 STILL HOLDS with post-PR furniture: J-115's card-face thumbnail changes
+//   the top-left tile, not the 3D room; J-130's select-board camera work is a
+//   different call site; J-121's male breast-bounce gate was not touched. A
+//   measurement, not a taste call: a 0.3 anchor leaves 0.44–0.49 NDC of air
+//   above the crown on every measured rig.
+//   ITEM 4: `POKE_LINES_MALE` (yue / zh / ja / en, the same seven slots) and
+//   `pokeSpeechLine(zone, lang, n, gender)` called with the same
+//   `characterVoiceGender()` the recorded poke clip already used. The female
+//   bank is byte-identical. ITEM 1's visible symptom was this: badge 88 was
+//   already male in the roster, `MALE_CAST_IDS` and the TTS gender, but a poke
+//   spoke the shared bank, three of whose lines read as a girl.
+//   Evidence on the rebased tree: `tsc` clean; the framing suite and the
+//   cast/prefs/poke/orbit/ledger suites green. NOT proven: no device run — the
+//   phone verdict on the anchor and the male lines is the owner's.
 
-export const APP_REVISION = 'r2026-12-13.459';
+export const APP_REVISION = 'r2026-12-13.460';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -25,10 +25,12 @@
  * became 「哦……我個頭」 — a bare body-part noun. Nothing about that is a
  * sentence, which is what the owner heard as "not make sense".
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadingFillerKind, recordedPokeClip } from '../lib/voice-clips';
 import { setMasterMuted } from '../lib/master-mute';
-import { POKE_LINES, POKE_VOICE_CHIPS, pokeSpeechLine, pokeSpeechZone } from '../lib/poke-speech';
+import { POKE_LINES, POKE_LINES_MALE, POKE_VOICE_CHIPS, pokeSpeechLine, pokeSpeechZone } from '../lib/poke-speech';
 // Imported at collection time: `lib/voice` is a large module and its transform
 // must not be counted against a 5 s test timeout on a loaded CI box.
 import * as voice from '../lib/voice';
@@ -331,5 +333,63 @@ describe('poke line bank', () => {
         expect(pokeSpeechLine(zone, lang, 2), `${zone}/${lang}`).toBe(bank[2]);
       }
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// J-118 item 4: male companions speak a MALE bank
+//
+// Owner 2026-12-13: 「change the poke voice of male characters」. Before this,
+// male and female cast shared one bank and three of its seven lines read as a
+// girl ("Hehe, that tickles" / 「嘻嘻，好痕呀」 / 「ふふ、くすぐったい」), so a man's
+// TTS read a girl's line. The female bank is unchanged (owner-approved).
+// ---------------------------------------------------------------------------
+describe('male poke bank (J-118)', () => {
+  it('has seven distinct, non-empty, real lines in every language', () => {
+    for (const lang of LANGS) {
+      const bank = POKE_LINES_MALE[lang];
+      expect(bank, lang).toBeTruthy();
+      expect(bank.length, `${lang} len`).toBe(7);
+      expect(new Set(bank).size, `${lang} distinct`).toBe(bank.length);
+      for (const line of bank) {
+        expect(line.trim(), `${lang} empty`).not.toBe('');
+        const ceiling = lang === 'en' ? 32 : 16;
+        expect(line.length, `${lang} too long: ${line}`).toBeLessThanOrEqual(ceiling);
+        expect(line.replace(/[。.!?！？…]/g, '').length, `${lang} too short: ${line}`)
+          .toBeGreaterThanOrEqual(4);
+        expect(loadingFillerKind(line), `${lang} filler: ${line}`).toBeNull();
+        expect(line).not.toMatch(/where was i|as i was saying|唔記得|唔記|不記得|忘记|忘れ|resume/i);
+        expect(line).not.toMatch(/\{|\}|<|>|…+|__/);
+        expect(line, `${lang} names a body part: ${line}`)
+          .not.toMatch(/個頭|側邊|腰|前面|头|頭|head|side|waist|front/i);
+      }
+    }
+  });
+
+  it('differs from the female bank in every language — no shared line', () => {
+    for (const lang of LANGS) {
+      for (let i = 0; i < POKE_LINES_MALE[lang].length; i++) {
+        expect(POKE_LINES_MALE[lang][i], `${lang}[${i}]`).not.toBe(POKE_LINES[lang][i]);
+      }
+      // No feminine-written marker may survive in the male bank: this is the
+      // actual "sounds like a girl" tell the owner heard.
+      for (const line of POKE_LINES_MALE[lang]) {
+        expect(line, `${lang}: ${line}`).not.toMatch(/嘻嘻|hehe|teehee|ふふ|くすぐったい.*ね/i);
+      }
+    }
+    // The bank actually selected depends on gender, deterministically.
+    expect(pokeSpeechLine('torso', 'en', 2, 'male')).toBe(POKE_LINES_MALE.en[2]);
+    expect(pokeSpeechLine('torso', 'en', 2, 'female')).toBe(POKE_LINES.en[2]);
+    expect(pokeSpeechLine('torso', 'yue', 2)).toBe(POKE_LINES.yue[2]); // default female
+    expect(pokeSpeechLine('torso', 'zh', 0, 'male')).toBe(POKE_LINES_MALE.zh[0]);
+    // Wraps exactly like the female bank.
+    expect(pokeSpeechLine('torso', 'ja', 7, 'male')).toBe(POKE_LINES_MALE.ja[0]);
+  });
+
+  it('is wired: the body-poke speaks with the character’s own voice gender', () => {
+    const src = readFileSync(join(__dirname, '..', 'lib', 'voice.ts'), 'utf8');
+    // playPokeBurst resolves gender from the character, then passes it in.
+    expect(src).toContain('const gender = characterVoiceGender(characterId);');
+    expect(src).toContain('pokeSpeechLine(z, lang, pokeN, gender)');
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import {
+  LOOK_Y_AIR_ABOVE_CROWN,
   LOOK_Y_MAX,
   LOOK_Y_MIN,
   ORBIT_DIST_MAX,
@@ -8,6 +9,7 @@ import {
   PHI_HOME,
   PHI_MAX,
   PHI_MIN,
+  lookCeilingFor,
 } from '../lib/orbit-limits';
 
 /** Clamp on main before the first widening. */
@@ -90,6 +92,24 @@ describe('chat VRM pan window (the other half of the drag)', () => {
     expect(LOOK_Y_MAX).toBeLessThan(1.9);
     expect(LOOK_Y_MIN).toBeGreaterThan(0);
     expect(ORBIT_DIST_MIN).toBeLessThan(ORBIT_DIST_MAX);
+  });
+
+  it('raises the ceiling with the rig, and only then (J-118)', () => {
+    // The resting aim is the FACE now, so a 2.03 m rig aims at ~1.7 m and a
+    // 3.21 m rig at ~2.7 m. A flat 1.62 m clamp would yank both back onto the
+    // chest and put the head off the top of the frame again — the owner's bug.
+    expect(lookCeilingFor(null)).toBe(LOOK_Y_MAX);
+    expect(lookCeilingFor(Number.NaN)).toBe(LOOK_Y_MAX);
+    // A rig no taller than the default cast keeps exactly the J-105 window.
+    expect(lookCeilingFor(1.55)).toBe(LOOK_Y_MAX);
+    expect(lookCeilingFor(LOOK_Y_MAX - LOOK_Y_AIR_ABOVE_CROWN)).toBe(LOOK_Y_MAX);
+    // A tall rig's ceiling clears its own face, with the same 4 cm of air.
+    expect(lookCeilingFor(2.032)).toBeCloseTo(2.072, 6);
+    expect(lookCeilingFor(3.209)).toBeCloseTo(3.249, 6);
+    // …and a corrupt crown cannot open an unbounded pan into empty air.
+    expect(lookCeilingFor(99)).toBe(3.6);
+    // The constant itself never shrank: J-105's approved range is intact.
+    expect(LOOK_Y_AIR_ABOVE_CROWN).toBe(0.04);
   });
 });
 
