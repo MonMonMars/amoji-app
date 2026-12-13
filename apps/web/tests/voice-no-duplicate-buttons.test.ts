@@ -277,12 +277,16 @@ describe('a removed button id falls back to that language default, never silence
     vi.resetModules();
   });
 
-  it('a saved Cantonese pick on the restored HiuGaai voice keeps that voice', async () => {
-    // HiuGaai (tl=yue-HK) was removed on 2026-12-01 because the Google tier
-    // returns byte-identical audio for `yue` and `yue-HK`. It came back on
-    // 2026-12-02 as a distinct EDGE speaker, so a user who still has
-    // `gtts:yue-HK:f:mid` in storage keeps the brighter Cantonese woman
-    // instead of being silently moved to HiuMaan.
+  it('a STALE Cantonese pick on the held-back voice falls back to voice 1 (J-127)', async () => {
+    // UPDATED 2026-12-13 (J-127). This case used to assert that a stored
+    // `gtts:yue-HK:f:mid` pin was honoured, because HiuGaai came back on
+    // 2026-12-02 as a distinct Edge speaker. The owner has since ruled that
+    // voice out of default use — 「cantonese female voice 2 is sound too old,
+    // better not use it. keep it in library. we only use cantonese female
+    // voice 1 for now.」 — so a pin written BEFORE that decision is stale: it
+    // must resolve to voice 1 instead of quietly reviving voice 2. The voice
+    // itself is not deleted, and a NEW Settings tap on her is honoured (the
+    // sibling test below).
     const h = withStorage({
       'amoji.voiceChoices.v2': JSON.stringify({
         yue: { female: 'gtts:yue-HK:f:mid' },
@@ -296,15 +300,35 @@ describe('a removed button id falls back to that language default, never silence
       const femaleCharacter = CHARACTERS.find((c) => c.gender === 'female')!;
       const effective = picks.effectiveVoiceChoice('yue', femaleCharacter.id);
 
-      expect(picks.voicePickFor('yue', 'female')).toBe('gtts:yue-HK:f:mid');
-      expect(effective.id).toBe('gtts:yue-HK:f:mid');
-      expect(effective.pinned).toBe(true);
+      expect(picks.voicePickFor('yue', 'female'), 'stale pin is dropped, not spoken').toBeNull();
+      expect(effective.id).toBe('gtts:yue:f:mid');
+      expect(effective.pinned).toBe(false);
       expect(effective.playable).toBe(true);
-      expect(effective.choice?.edgeVoiceId).toBe('zh-HK-HiuGaaiNeural');
-      expect(isShippingEdgeVoice(effective.choice!.edgeVoiceId!), effective.id!).toBe(true);
-      // The OTHER Cantonese female stays available and distinct.
-      expect(picks.activeVoiceChoice('yue', 'female').id).toBe('gtts:yue-HK:f:mid');
+      expect(effective.choice?.edgeVoiceId).toBe('zh-HK-HiuMaanNeural');
+      // Voice 2 is KEPT in the library — she is not deleted or renumbered.
+      expect(capability.voiceChoiceById('gtts:yue-HK:f:mid')?.edgeVoiceId)
+        .toBe('zh-HK-HiuGaaiNeural');
+      expect(isShippingEdgeVoice('zh-HK-HiuGaaiNeural')).toBe(true);
+      expect(picks.activeVoiceChoice('yue', 'female').id).toBe('gtts:yue:f:mid');
       expect(capability.defaultVoiceChoice('yue').edgeVoiceId).toBe('zh-HK-HiuMaanNeural');
+    } finally {
+      h.restore();
+      vi.resetModules();
+    }
+  });
+
+  it('a NEW Settings pick on the kept Cantonese voice is still honoured (J-127)', async () => {
+    // "keep it in library": the owner can still choose voice 2 himself. An
+    // explicit saveVoicePick tap is consent, so it must speak the voice it
+    // names — only a pre-decision stored pin is stale.
+    const h = withStorage({});
+    try {
+      vi.resetModules();
+      const picks = await import('../lib/voice-picks');
+
+      picks.saveVoicePick('yue', 'gtts:yue-HK:f:mid');
+      expect(picks.voicePickFor('yue', 'female')).toBe('gtts:yue-HK:f:mid');
+      expect(picks.activeVoiceChoice('yue', 'female').edgeVoiceId).toBe('zh-HK-HiuGaaiNeural');
     } finally {
       h.restore();
       vi.resetModules();

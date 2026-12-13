@@ -25,7 +25,12 @@
 // (RELAY_MALE_SEEDS below, a different engine, never a label on this one).
 
 import type { StrKey } from './prefs';
-import { isFemaleNeuralVoice, isMaleNeuralVoice, type VoiceLocale } from './voice-catalog';
+import {
+  isFemaleNeuralVoice,
+  isHeldBackEdgeVoice,
+  isMaleNeuralVoice,
+  type VoiceLocale,
+} from './voice-catalog';
 import type { GttsPitchTier } from './gtts-timbre';
 import { edgeEndpointsDead, getTtsProxy } from './edge-tts';
 import {
@@ -377,6 +382,26 @@ function expandSeeds(seeds: readonly VoiceSeed[]): VoiceChoice[] {
 }
 
 export const VOICE_CHOICES: readonly VoiceChoice[] = expandSeeds(VOICE_SEEDS);
+
+/**
+ * HELD BACK — kept in the library, not used by default (owner 2026-12-13, J-127).
+ *
+ *   「I find out cantonese female voice 2 is sound too old, better not use it.
+ *     keep it in library. we only use cantonese female voice 1 for now.」
+ *
+ * This is the ONE predicate for that decision, keyed on the Edge speaker so
+ * every id that names a held-back voice is covered (the picker choice
+ * `gtts:yue-HK:f:mid`, a stored pin, an explicit greeting id). A held-back
+ * choice still RESOLVES and stays in the library; it is simply never a
+ * default, and a stored pin on it is dropped rather than spoken
+ * (`lib/voice-picks.ts`).
+ */
+export function voiceChoiceIsHeldBack(id: string | null | undefined): boolean {
+  if (!id) return false;
+  const resolved = resolveVoiceChoiceId(id);
+  if (!resolved) return false;
+  return isHeldBackEdgeVoice(VOICE_CHOICES.find((c) => c.id === resolved)?.edgeVoiceId);
+}
 
 // ---------------------------------------------------------------------------
 // Edge neural MALE voices, carried by the TTS relay (restored 2026-11-25).
@@ -844,7 +869,12 @@ export function preferredVoiceChoiceForGender(
   locale: VoiceLocale,
   gender: 'female' | 'male',
 ): VoiceChoice {
-  const choices = voiceChoicesFor(locale);
+  // A held-back voice (owner taste decision, 2026-12-13, J-127) is never the
+  // default: "we only use cantonese female voice 1 for now". The full list is
+  // the last resort so a catalogue that somehow held every row still resolves
+  // to a real id instead of throwing.
+  const offered = voiceChoicesFor(locale).filter((c) => !voiceChoiceIsHeldBack(c.id));
+  const choices = offered.length ? offered : voiceChoicesFor(locale);
   return choices.find((c) => c.deliveryGender === gender && c.pitchTier === 'mid')
     ?? choices.find((c) => c.deliveryGender === gender)
     ?? choices[0]

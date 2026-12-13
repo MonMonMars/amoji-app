@@ -222,12 +222,17 @@ import {
 import { isMasterMuted } from '../lib/master-mute';
 import {
   listMusicPickOptions,
+  musicAskCannotPlayLine,
   musicAskListenOnly,
   musicAskShowKind,
   musicAskStyleWithContext,
   musicSelectOfferLine,
+  nextMusicAskSeed,
+  nextSingDitty,
+  nextSongPick,
   randomMusicSeed,
   resolveMusicAsk,
+  songRotationExhausted,
   type MusicPickOption,
 } from '../lib/music-ask';
 import { beginSearch, searchGateConfigured } from '../lib/search-gate';
@@ -1137,6 +1142,11 @@ export default function ChatPanel({
   const lastOfferKindRef = useRef<ShowcaseKind | null>(null);
   const lastOfferAtRef = useRef(0);
   const perfCountRef = useRef(0);
+  /**
+   * The song clip the player started last. A repeated song ask must not replay
+   * it (owner 2026-12-13, J-133: 「唱第二首歌」 = the SECOND song).
+   */
+  const lastSongClipIdRef = useRef<string | null>(null);
   /** Rotates classic fairy-tale length tiers on demo / showcase Story taps. */
   const storyTellCountRef = useRef(0);
   const lastFeltRef = useRef<string | undefined>(undefined);
@@ -1645,6 +1655,9 @@ export default function ChatPanel({
     }
     setActiveMusicRailId(entry.id);
     perfCountRef.current += 1;
+    // Remember the sung clip so a following 「唱第二首歌」 picks a different one
+    // (owner 2026-12-13, J-133).
+    if (entry.kind === 'sing') lastSongClipIdRef.current = playback.clipId;
     const seed = randomMusicSeed();
     setMusicRailNotice(
       playback.providerBlocked ? railFallbackNote(lang, playback.title) : null,
@@ -2422,6 +2435,9 @@ export default function ChatPanel({
       if (ask.mode === 'random' && (ask.kind === 'music' || ask.kind === 'song' || ask.kind === 'dance')) {
         setMusicPicks(null);
         perfCountRef.current += 1;
+        // J-133: a chat ask is a music request like a rail tap, so a bed that
+        // cannot start must surface the same visible reason (rule 24).
+        musicRailTapAtRef.current = Date.now();
         // Owner policy for the OPTIONAL API-search lane (admin breaker).
         // GitHub Pages has no NEXT_PUBLIC_AMOJI_API, so `searchGateConfigured()`
         // is false and this whole block is skipped: no fetch, no budget write,
@@ -2443,15 +2459,54 @@ export default function ChatPanel({
         const priorUser = [...history].reverse().find((m) => m.role === 'user')?.content;
         const styleForBed = ask.style ?? musicAskStyleWithContext(text, priorUser);
         const showKind = musicAskShowKind(ask.kind);
+        // J-133: 唱第二首歌 with only ONE recording for her voice. Replaying it
+        // would be the same refusal in a quieter form, and borrowing the other
+        // gender's clip would put a man's voice in her mouth (Bible rule 3).
+        // She sings a different original ditty live, in her own voice, instead.
+        if (
+          ask.kind === 'song'
+          && songRotationExhausted({ gender: characterGender, previousId: lastSongClipIdRef.current })
+        ) {
+          const ditty = nextSingDitty(characterId, lang);
+          const sung = ditty.lyrics.join(' ');
+          musicRailTapAtRef.current = 0;
+          startPerformanceMusic('band', characterId, 24_000);
+          sayLocal(ditty.line, { joy: 0.62 });
+          sing(sung, characterId, lang);
+          notifySpeaking(sung);
+          feedUtterance(sung);
+          triggerMove('sing');
+          setHistory((h) => [...h, { role: 'assistant', content: sung }]);
+          done();
+          return;
+        }
+        // J-133: 「唱第二首歌」 / 「sing a second song」 asks for the NEXT song, so
+        // the pick rotates instead of being reseeded at random. `nextSongPick`
+        // never returns the clip that just played; the seed rotation below does
+        // the same for streamed beds.
+        const songPick = ask.kind === 'song'
+          ? nextSongPick({ gender: characterGender, previousId: lastSongClipIdRef.current, seed: 0 })
+          : null;
+        if (!songPick && ask.kind === 'song') {
+          // Nothing playable at all. Name the player, never her ability
+          // (rule 34): she can sing, this track/player could not start.
+          musicRailTapAtRef.current = 0;
+          sayLocal(musicAskCannotPlayLine(lang), { sadness: 0.2 });
+          done();
+          return;
+        }
+        if (songPick?.clipId) lastSongClipIdRef.current = songPick.clipId;
         beginShow(
           showKind,
           18_000,
           undefined,
-          randomMusicSeed(),
+          nextMusicAskSeed(ask.kind),
           ask.kind === 'music',
           styleForBed,
           undefined,
-          undefined,
+          songPick
+            ? { clipId: songPick.clipId, title: songPick.title, genre: songPick.genre }
+            : undefined,
           musicAskListenOnly(ask.kind, ask),
           undefined,
           // Owner 2026-12-07: 播歌 / 聽歌 → listen-music motion (lib_C41);
