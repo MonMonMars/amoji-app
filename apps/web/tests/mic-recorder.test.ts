@@ -49,11 +49,27 @@ class FakeMediaRecorder {
 
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
 /**
- * The model only announces `recording` after the liveness PROOF window (400 ms
- * of an observed live, unmuted track). These tests run on real timers, so the
- * harness has to wait for that window rather than a single microtask.
+ * The model only announces `recording` after the liveness PROOF window
+ * (`MIC_CAPTURE_PROOF_MS`, 400 ms of an observed live, unmuted track). These
+ * tests run on real timers, so the harness has to wait for that window rather
+ * than a single microtask.
+ *
+ * It POLLS rather than sleeping a fixed `PROOF + 100 ms`: that fixed sleep
+ * raced the model's own timer under parallel CI load and failed twice on
+ * `build` with `expected [ 'requesting' ] to include 'recording'` — a harness
+ * race, not a lost capture. Polling keeps the assertion (the phase MUST
+ * arrive) and gives a stalled model a real deadline to fail against.
  */
-const proven = () => new Promise<void>((r) => setTimeout(r, MIC_CAPTURE_PROOF_MS + 100));
+async function waitForPhase(seen: string[], phase: string, what: string): Promise<void> {
+  const budgetMs = Math.max(5_000, MIC_CAPTURE_PROOF_MS * 10);
+  const deadline = Date.now() + budgetMs;
+  while (!seen.includes(phase)) {
+    if (Date.now() > deadline) {
+      throw new Error(`timed out after ${budgetMs} ms waiting for ${what}; saw ${JSON.stringify(seen)}`);
+    }
+    await new Promise<void>((r) => setTimeout(r, 25));
+  }
+}
 
 function stubCapture(over: { permission?: 'grant' | 'deny' } = {}) {
   const tracks = [{ stop: vi.fn() }];
@@ -186,7 +202,7 @@ describe('startRecording — the real capture path', () => {
     expect(FakeMediaRecorder.instances[0].mimeType).toBe('audio/mp4');
     expect(FakeMediaRecorder.instances[0].state).toBe('recording');
     // `recording` is announced only once the capture is PROVEN (400 ms).
-    await proven();
+    await waitForPhase(states, 'recording', 'the proven capture');
     expect(states).toContain('recording');
 
     handle!.stop();
@@ -212,17 +228,19 @@ describe('startRecording — the real capture path', () => {
   it('says the service is missing instead of losing the recording', async () => {
     stubCapture();
     const results: Array<{ text?: string; error?: string; detail?: string }> = [];
+    const states: string[] = [];
     const handle = startRecording({
       lang: 'en',
       mime: 'audio/mp4',
       maxMs: RECORDER_MAX_MS,
       transcribe: async () => ({ ok: false as const, error: 'no-service' }),
+      onState: (s) => states.push(s.phase),
       onResult: (r) => results.push(r as never),
     });
     await flush();
     // A stop is only meaningful once the capture is live (the model refuses to
     // leave `requesting`/`opening` on a stop).
-    await proven();
+    await waitForPhase(states, 'recording', 'the proven capture');
     handle!.stop();
     await flush();
     expect(results[0]?.error).toBe('service');

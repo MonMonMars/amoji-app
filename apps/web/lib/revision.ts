@@ -2570,7 +2570,49 @@
 //   `.458`, face anchor `.459`), so this row takes `.458` rather than "one past
 //   main" — read `origin/main` once more immediately before squash-merging.
 
-export const APP_REVISION = 'r2026-12-13.458';
+// r2026-12-13.459 — J-138: the iPhone held-mic session has ONE owner and can
+//   only be armed when it can actually hear. Owner (verbatim): 「the mic in
+//   iphone still not stable, sometimes can work, but most of the time not
+//   working, and it stoppes very soon even it works」; asked when it stops he
+//   answered 「no pattern」 — so not a timer. Four seams were wrong:
+//   1. DOUBLE START: `startAlwaysOn()` bumped `alwaysOnGenRef` BEFORE asking for
+//      the capture lease, so the loser of a race (auto-open vs his tap)
+//      cancelled the winner's pending start and then failed itself. The lease is
+//      taken first, and one engine IS the session.
+//   2. NO SESSION IDENTITY: `stop()` could only clear what already existed; a
+//      `getUserMedia` that answered after a tap-off ARMED the capture with no
+//      owner, holding the one iOS audio session until reload. Every start now
+//      has an id, a late grant is stopped and released (`AlwaysOnCloseCause`),
+//      and exactly one `onClosed` reports the ending.
+//   3. THE LEASE LEAKED: `track-ended` and `endVoiceMode()` dropped the engine
+//      handle without releasing the capture lease, so every later attempt was
+//      `busy` — "sometimes works" was whether the hiccup had happened yet. One
+//      `dropHeldCapture()` gives the device back on every off path, and the
+//      engine closes its own session (tracks stopped, analyser disconnected).
+//   4. THE METER WAS DEAF: the always-on level graph created its own
+//      AudioContext inside a promise continuation, which iOS leaves
+//      `suspended` — zeroes for ever, a lit orb, no segment, no error. It now
+//      runs on the app's shared gesture-primed context and REFUSES to arm a
+//      graph that is not `running` (`graph-suspended` → tap-per-turn fallback).
+//      Closing that context is never the mic's business any more.
+//   Policy is now a table, not an `if` (`lib/mic-capture-recovery.ts`): a
+//   `track-ended` hiccup restarts itself with no tap, twice; a permission
+//   verdict / suspended graph / busy slot falls back to the recorder path; a
+//   spent budget turns the orb OFF instead of leaving it lit over a dead mic.
+//   Every tap clears the budget. Tests: `mic-j138-iphone-mic-stable.test.ts`,
+//   `mic-always-on-race.test.ts`, `mic-capture-recovery.test.ts` (behaviour +
+//   the four source contracts + a dedicated guard for the recovery table).
+//   NOT proven: no iPhone in CI — the device verdict is the owner's.
+//   Version note: stamped `.450` on main at `.449`; J-126 took `.450`, J-117
+//   `.451`, J-130 `.453`, J-110 `.454`, J-114/115/116 `.455` (#841) and
+//   J-123/J-129 `.456` (#846) while this PR was in CI (`.452` was reserved for
+//   this row by J-130's own note), so this row re-stamps `.457`, one past main,
+//   instead of merging a duplicate stamp. Both sides kept in every conflict:
+//   J-110's names table, #841's chat chrome, #846's eyes/glasses and this mic
+//   rewrite coexist.
+
+
+export const APP_REVISION = 'r2026-12-13.459';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

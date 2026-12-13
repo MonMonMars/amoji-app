@@ -2,7 +2,7 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** `r2026-12-13.450` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-138 at `r2026-12-13.459`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
@@ -1576,3 +1576,33 @@ song on the second ask.
       (`唱多首歌`, `sing another song`, `もう一曲`). Any refusal wording, copy it exactly.
 
       `ROW: sing-request` + `yue-ok` / `zh-ok` / `en-ok` / `ja-ok` / `refused:<the words>`
+
+---
+
+## J-138 iPhone mic stays open: five sentences in a row, no tap (`r2026-12-13.459`)
+
+The held iPhone microphone now has **one owner** and only arms when its level graph is really
+running. A platform hiccup (`track-ended` — a route change, an interruption, the screen locking)
+restarts the session **by itself, twice**, instead of latching always-on off for the whole load;
+every off path gives the capture slot back, so the next attempt is not refused `busy`; and the
+level meter no longer creates its own iOS-suspended `AudioContext` (a lit orb that heard
+nothing). What is left to prove is WebKit's behaviour on his handset.
+
+- [ ] **Open `/chat` on the iPhone without pressing the mic** (accept the amber **Refresh**
+      first if it appears). Say one sentence — do the words appear? Then say **five sentences
+      in a row**, pausing naturally between them, and let her answer each one. **Do not press
+      the mic** between sentences.
+
+      `ROW: iphone-mic-stable DEVICE: <model> / iOS <version>` + one of:
+      `all-good` / `stops-after-one` / `stops-while-she-talks` / `needs-tap-each-time` / `silent`
+- [ ] Does it survive **her replies** — i.e. after she finishes talking, can he speak again
+      without a press?
+
+      `ROW: iphone-mic-stable` + `survives-her-replies` / `stops-when-she-speaks`
+- [ ] If it does stop, does the orb go **dark** (never a lit orb over a mic that cannot hear),
+      and does the next tap bring the mic back **without reloading the page**?
+
+      `ROW: iphone-mic-stable` + `dark-then-tap-recovers` / `stays-lit-and-deaf` / `needs-reload`
+- [ ] If it still fails, send the room's mic trace line (`always-on:track-ended`,
+      `always-on:restart`, `always-on:closed`, `graph-suspended`) so the cause is named
+      rather than guessed.
