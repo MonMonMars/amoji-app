@@ -2473,7 +2473,63 @@
 //   scroller (`touch-pan-y` untouched, no preventDefault).
 //   NOT proven: no device run. Phone check in `docs/OWNER_JOB_LEDGER.md` J-117.
 
-export const APP_REVISION = 'r2026-12-13.451';
+// r2026-12-13.452 — J-114/115/116: one speaker button in the room, and the
+//   top-left chip is her card-art face.
+//   Version note: `.450` was taken by J-126 and `.451` by J-117's squash merge
+//   while this PR was in CI, so this row re-stamps `.452`, one past main,
+//   rather than duplicate either.
+//   Owner (verbatim, 2026-12-13):
+//   (A) 「actually the speaker icon on the top right is already a mute button,
+//       why add a extra one on the bottom right? I prefer use the one on the top
+//       right is good enough」
+//   (B) 「the top left corner of chat room, there is a thumnail of the
+//       character, please update teh thumnail using the character card, crop the
+//       big face area of each character card image. exisiting is 3D model which
+//       looks bad.」
+//   (A) The two speaker controls were on the SAME screen (`/chat`): the
+//   top-right `MuteButton` owns master mute (lib/master-mute), the bottom-right
+//   one step from J-103 only toggled Settings → Voice replies. Both hang off
+//   one visibility flag — `chromeHidden` hides the top-right row, and ChatPanel
+//   renders no bottom bar in those states at all (it returns null for the star
+//   field and swaps to the mini-game) — so deleting the bottom one leaves no
+//   screen without a mute. Master mute is still a TRUE zero (stopSpeaking +
+//   pause every media element), so J-103's iPhone need is kept; speech-only
+//   on/off stays in Settings. Two now-dead strings removed.
+//   (B) The chip rendered `character.image` — the release render still — even
+//   where the selection card's primary art is the local `bighead` illustration.
+//   It now uses the card's own primary/fallback order and a CSS face crop of
+//   that same art, with a measured box per id committed in
+//   lib/character-face-crops.ts: the pack is not uniform (84 bust cards at
+//   382x512 put the face at ~35% height; 99 full-body cards at 384x512 put it at
+//   ~12.5%), so one shared crop decapitates one group. Measured at authoring
+//   time (anime LBP cascade over 4 rotations x 4 scales + flip, skin-region
+//   second opinion, YuNet third: 165/183 had 4/4 agreement, 178/183 >= 2, and a
+//   closed-loop re-detect found the face inside 183/183 authored crops vs 85/183
+//   for a blind centre crop). Runtime is one `<img>` with a width/left/top
+//   triple — no canvas, no new assets, no CV; measured 0 cards upscale (worst
+//   0.99:1 device pixel ratio at 28 px). Mira keeps her canvas face; Pixel's
+//   square SVG head uses the whole-square box. Unknown ids keep today's
+//   top-square crop instead of a guessed zoom. NOT proven: no phone run yet.
+
+//   J-116 — one important-action button system.
+//   Owner (verbatim): 「the character selection page, the back on top and
+//   confirm button on bottom, both are very important buttons, please unify
+//   the style of these important button, use a more detail graphic designed
+//   button and in colored button with shading and proper icon. and add press
+//   down effect when press on it. so do all important confirm button, exist
+//   button, close pop up button. etc.」
+//   `components/ImportantButton.tsx` + `.important-btn` in globals.css: four
+//   variants (primary/confirm, back/exit, danger, close), inline stroke SVG,
+//   coloured fill + gloss + inner bevel + a solid bottom edge. Press is wired
+//   from pointer AND keyboard into `data-pressed` (3 px travel, edge collapses;
+//   reduced-motion keeps a dark inset state), every key ≥ 44×44 px. Converted:
+//   select back + confirm, Settings close, pre-chat back + enter, Legal accept,
+//   Report close/submit/done, Crisis close ×2, mini-game close, story start,
+//   setup back + start, splash start. Chips/toggles/rail items are untouched.
+//   NOT proven: no phone run; whether the pair reads as matched and the 3 px
+//   travel feels tactile are his calls.
+
+export const APP_REVISION = 'r2026-12-13.452';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

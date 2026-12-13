@@ -351,9 +351,11 @@ function ChatRoom() {
         <div className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 ${bootReady ? '' : 'opacity-0'}`}>
           <div className="pointer-events-auto min-w-0 space-y-2">
             <StatusPlate
+              characterId={character.id}
               name={character.name}
               accent={character.accent}
               portrait={character.image}
+              faceStyle={character.faceStyle}
               lang={prefs.lang}
               status={status}
               memCount={memCount}
