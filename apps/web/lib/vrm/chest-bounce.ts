@@ -2,6 +2,29 @@
 // bones (not the ribcage, shoulders, or hips): a quick outward rebound, then
 // still. Soft breast pokes (Mon t765) keep bouncing longer and bigger.
 //
+// r2026-12-13 (J-120) — owner: 「no breast bounce for the male characters」. A
+// HARD rule, and it collides head-on with J-107: that row made the envelope
+// choice `bustChain === true`, which was necessary but NOT sufficient — a male
+// rig can carry the chain. Badge 88 (a439-amanoeririn) proves it, and so do 41
+// other male-badged bodies (rig-scanned 2026-12-13). So the rule is now a
+// CONJUNCTION, not either signal:
+//
+//     bust bounce  ⟺  hasBustBones() === true  AND  the roster is NOT male
+//
+// Both halves are needed: `hasBustBones()` alone gives badge 88 a bounce, and
+// "not male" alone is J-107's bug (a bust body on a male badge moves half as
+// far). The gate (`bustBounceAllowed`) sits in the WRITER, so it holds even
+// before `hasBustBones()` is known (`null` on the first frame) — a male cannot
+// get one frame of bounce while the skeleton is still being collected.
+//
+// What is gated is exactly the bust-chain envelope and nothing else: the three
+// channels this file writes on bust bones — pitch (X), side shake (yaw, Z) and
+// the rigid outward lift (translation). The ribcage fallback (a rig with NO
+// bust bones), the body recoil / chest lift computed in CompanionCanvas
+// (`hitReaction` skChest / softChest), the hip lean and the poke audio are all
+// untouched, so a male poke is still a full poke — it simply has no breast
+// bounce on the end of it.
+//
 // r2026-12-13.427 (J-107) — owner, for the FIFTH report: 「The breast bounce
 // seems disappeared. Or too weak for me to see it. Make it bounce more and
 // bigger and fast and stop in one or two seconds」. Measured before touching a
@@ -312,32 +335,73 @@ export function chestPokeBounce(zone: string, tSec: number, soft = false): numbe
 }
 
 /**
- * Which envelope a chest poke takes — ONE decision, in one place (J-107).
+ * Which envelope a chest poke takes — ONE decision, in one place (J-107),
+ * corrected by J-120.
  *
- * It used to be `pokeZone === 'chest' && gender === 'female'`, i.e. the roster's
- * LABEL decided the physics. That is wrong at the seam: the soft envelope exists
- * to move a bust chain, so whether a body HAS one is a fact about the rig, and a
- * label cannot know it. a439-amanoeririn (badge 88) is the case that exposed it:
- * J-106 records her as rostered male on the owner's instruction, but her rig
- * ships the same 4-bone bust chain as a02-shibu (chest 1.073 / head 1.386, 121
- * skinned bust verts), so a chest poke on her took the 0.5 normal envelope and
- * moved half as far as the same poke on a02 — the owner's "too weak to see",
- * reproduced on the body he had just been handed.
+ * J-107 replaced `zone === 'chest' && gender === 'female'` with the label OR a
+ * bust chain present on the rig, to fix badge 88 (rostered male, ships a real
+ * bust chain) moving half as far as the same poke on a02-shibu. J-120 is the
+ * owner's counter-instruction — 「no breast bounce for the male characters」 —
+ * and it shows why the OR was only half an answer: **`hasBustBones()` is
+ * necessary but not sufficient.** 42 of the 62 male-badged rows in
+ * `want-roster.json` ship a bust chain (badge 88's 4-bone chain is the one that
+ * exposed it), so "body picks the envelope" gives every one of them a bounce
+ * the owner has now forbidden.
  *
- * So: the label OR a bust chain actually present on the rig. That is additive —
- * no character that had the soft envelope loses it — and it never touches the
- * roster's gender, which stays authoritative for voice (J-106).
+ * The rule that satisfies BOTH rows is a conjunction, and it lives in
+ * `bustBounceAllowed()` below: `hasBustBones() === true && !male`. This function
+ * then only decides WHICH envelope a permitted chest poke takes:
+ *   · a real bust chain → the soft breast envelope (J-107, badge 88 included);
+ *   · no bust chain, rostered female → the soft envelope on the RIBCAGE
+ *     fallback, which is a chest recoil rather than a breast bounce and is
+ *     therefore still allowed (J-107's capped fallback; J-120 does not touch the
+ *     no-bust path at all);
+ *   · male → the normal envelope at most, and the writer mutes the bust chain
+ *     itself, so no bust bone moves (see `ChestBounce.apply`).
  *
  * `bustChain` is `null` until the rig has been collected once (the first
- * `apply()`), where only the label is known; that falls back to the J-103
- * behaviour rather than guessing.
+ * `apply()`), where only the label is known; that falls back to the label rather
+ * than guessing — and a male never gets the soft envelope either way.
  */
 export function chestBounceIsSoft(
   zone: string,
-  opts: { female: boolean; bustChain: boolean | null },
+  opts: { female: boolean; male: boolean; bustChain: boolean | null },
 ): boolean {
   if (zone !== 'chest') return false;
-  return opts.female || opts.bustChain === true;
+  // J-120, the hard rule. Stated first so no later branch can re-admit a male.
+  if (opts.male) return false;
+  return opts.bustChain === true || opts.female;
+}
+
+/**
+ * The J-120 gate: may the BUST-CHAIN envelope fire at all? Both halves, and both
+ * for a reason:
+ *
+ *   · `bustChain === true` — a body with no bust bones has nothing to bounce,
+ *     and the ribcage fallback is a different channel (chest lift on a poke,
+ *     which the owner has never asked to remove).
+ *   · `!male` — the owner's hard rule. 42 male-badged rows ship a bust chain
+ *     (`want-roster.json`, scanned rig by rig on 2026-12-13), so this is not a
+ *     hypothetical: without it, badge 88 and 41 others keep bouncing.
+ *
+ * `bustChain === null` (skeleton not collected yet) is NOT enough — the writer
+ * pins the bust chain on a male stage from the very first frame, so a one-frame
+ * bounce cannot slip through the unknown state.
+ */
+export function bustBounceAllowed(opts: {
+  male: boolean;
+  bustChain: boolean | null;
+}): boolean {
+  return opts.bustChain === true && !opts.male;
+}
+
+/**
+ * The roster label a writer needs (J-120). `male` comes from the character's own
+ * roster row, the same field the room already reads for voice — one source of
+ * truth, not a second gender table.
+ */
+export interface StageLabel {
+  male: boolean;
 }
 
 /** Secondary bust bones only — not the chest/upper-chest ribcage. */
@@ -457,6 +521,12 @@ export class ChestBounce {
   private holdFrames: number[] = [];
   /** Set when the hold guard fired; cleared once the caller passes 0 again. */
   private blockedUntilZero = false;
+  /**
+   * J-120: the stage's roster label, latched on the first `apply()`. A character
+   * swap calls `reset()`, which drops it, so a male answer can never leak onto
+   * the next body (the same rule as `hasBustBones()`).
+   */
+  private stageMale = false;
 
   /**
    * Drop the cached rest. Call on a character or clip change (the next `apply`
@@ -468,6 +538,7 @@ export class ChestBounce {
     // on every idle change (exactly the J-098 bug class, in translation).
     if (this.bones) for (const entry of this.bones) entry.bone.position.copy(entry.restPos);
     this.bones = null;
+    this.stageMale = false;
     this.wasActive = false;
     this.activeFrames = 0;
     this.holdFrames = [];
@@ -485,12 +556,26 @@ export class ChestBounce {
     return this.bones.some((entry) => entry.secondary);
   }
 
+  /**
+   * `stage` carries the roster label for the body on stage (J-120). Omit it and
+   * the writer behaves as it did before the male gate — which is why every
+   * caller in the room passes it explicitly (`CompanionCanvas` →
+   * `applyChestBounce`).
+   */
   apply(
     root: THREE.Object3D,
     pitch: number,
     joints?: Iterable<SpringJoint> | null,
+    stage?: StageLabel | null,
   ): void {
     if (!this.bones) this.bones = collectBust(root, joints);
+    // The label is latched alongside the skeleton: `reset()` clears both, so a
+    // male answer cannot survive onto the next character.
+    if (stage) this.stageMale = stage.male === true;
+    const bustAllowed = bustBounceAllowed({
+      male: this.stageMale,
+      bustChain: this.hasBustBones(),
+    });
     const raw = Number.isFinite(pitch) ? pitch : 0;
     // Forward-only write: a negative caller input is pinned to rest, never
     // allowed to swing the bust backward. The clamp still caps a hostile
@@ -511,6 +596,21 @@ export class ChestBounce {
         wrote = true;
       } else {
         for (const entry of this.bones) {
+          // J-120: on a male stage the bust-chain envelope is ZERO on every one
+          // of its three channels — pitch (X), side shake (yaw, Z) and the rigid
+          // lift (translation). Writing the authored rest here is deliberate
+          // rather than "not writing": the VRM spring simulation has already run
+          // this frame, so skipping the write would let the model's own spring
+          // swing the chest from the poke's body recoil, i.e. a male would still
+          // see a bounce. Everything that is NOT a bust bone (the ribcage
+          // fallback below) keeps its full envelope.
+          if (entry.secondary && !bustAllowed) {
+            entry.bone.quaternion.copy(entry.rest);
+            entry.bone.position.copy(entry.restPos);
+            entry.bone.updateMatrix();
+            entry.bone.updateWorldMatrix(false, true);
+            continue;
+          }
           // Bust bones carry MAX_SWING_RAD; the ribcage fallback carries the
           // documented chest/upperChest ceiling instead (J-107).
           const local = entry.secondary

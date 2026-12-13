@@ -3040,8 +3040,15 @@ export default function CompanionCanvas({
         // J-107: the envelope is chosen from the BODY, not the roster badge —
         // a rig with a bust chain takes the soft breast envelope even when the
         // roster calls it male (see chestBounceIsSoft).
+        // J-120: the owner's hard rule is 「no breast bounce for the male
+        // characters」, so the envelope alone is not the guard — the stage label
+        // goes to the writer too, and a male body writes its bust chain at rest
+        // (pitch, yaw and lift all zero). Chest lift / body recoil above is not
+        // touched; only the bust-chain envelope is gated.
+        const stageLabel = { male: gender === 'male' } as const;
         const bounceSoft = chestBounceIsSoft(pokeZone, {
           female: gender === 'female',
+          male: stageLabel.male,
           bustChain: avatar.hasBustChain(),
         });
         const bounceLimit = bounceSoft ? SOFT_CHEST_BOUNCE_SEC : CHEST_BOUNCE_SEC;
@@ -3055,7 +3062,7 @@ export default function CompanionCanvas({
           chestClipKey = chestClipNow;
           avatar.resetChestBounce();
         }
-        avatar.applyChestBounce(chestPokeBounce(pokeZone, bounceT, bounceSoft));
+        avatar.applyChestBounce(chestPokeBounce(pokeZone, bounceT, bounceSoft), stageLabel);
 
         // r109 NaN sweep: a corrupt clip key or a bad spring-bone write can
         // poison a quaternion/scale and make the whole skinned mesh collapse

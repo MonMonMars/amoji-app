@@ -82,7 +82,7 @@ import {
   worldAxisDelta,
   type PokeAxes,
 } from './frame-axes';
-import { ChestBounce } from './chest-bounce';
+import { ChestBounce, type StageLabel } from './chest-bounce';
 import {
   capEyeExpression,
   captureEyeRestScales,
@@ -261,8 +261,12 @@ export interface Avatar {
    * Drop residual poke hip lean without foot IK (safe mid idle A→B glide).
    */
   clearPlantLean(): void;
-  /** Soft secondary spring on bust bones. 0 restores them. Does not move the hips or feet. */
-  applyChestBounce(pitch: number): void;
+  /**
+   * Soft secondary spring on bust bones. 0 restores them. Does not move the
+   * hips or feet. `stage` is the roster label (J-120): a male stage writes the
+   * bust chain at rest, so no breast bounce can fire on it.
+   */
+  applyChestBounce(pitch: number, stage?: StageLabel | null): void;
   /**
    * J-107: does the rig on stage ship a real bust chain? `null` until the first
    * `applyChestBounce()`. Drives which envelope a chest poke takes, so a body
@@ -1157,9 +1161,9 @@ class V1Avatar implements Avatar {
     this.planter.clearLean();
   }
 
-  applyChestBounce(pitch: number): void {
+  applyChestBounce(pitch: number, stage?: StageLabel | null): void {
     const joints = this.vrm.springBoneManager?.joints;
-    this.chestBounce.apply(this.vrm.scene, pitch, joints);
+    this.chestBounce.apply(this.vrm.scene, pitch, joints, stage);
   }
 
   hasBustChain(): boolean | null {
@@ -1603,8 +1607,8 @@ class GenericAvatar implements Avatar {
     this.planter.clearLean();
   }
 
-  applyChestBounce(pitch: number): void {
-    this.chestBounce.apply(this.inner, pitch);
+  applyChestBounce(pitch: number, stage?: StageLabel | null): void {
+    this.chestBounce.apply(this.inner, pitch, null, stage);
   }
 
   hasBustChain(): boolean | null {

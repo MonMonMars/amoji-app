@@ -64,10 +64,12 @@ It was not dead — it was too small to see. Measured on a real bust chain, the 
 - [ ] Poke a **female** character's **breast / upper chest** (the soft path, e.g. Shibu or Shino). Does she bounce **bigger still**, and does it read as a quick **jiggle** (a few fast lobes) rather than one slow shove?
 - [ ] Time it by eye: is it **over within about two seconds**, and does it come to rest instead of wobbling on?
 - [ ] Watch a full bounce closely — does it **ever swing backwards** (inward / into her body) or stop parked backward at any point?
-- [ ] Pick **AmanoEririn (badge 88)** and poke her chest. Does she get the **big** bounce, the same as a female character?
-- [ ] Report: `ROW: bust-bounce DEVICE: <model>` + one of `all-good` / `still-too-small` / `too-slow` / `too-long` / `swings-backward` / `stutters`
+- [ ] Pick **AmanoEririn (badge 88)** and poke her chest. Does she get **no** bounce now? (The owner ruled on 2026-12-13: 「no breast bounce for the male characters」. Badge 88 is rostered male, so the rule is `hasBustBones() === true && !male` — her body is excluded.)
+- [ ] Pick a clearly **male** character (e.g. badge 92 ManV2, or 88) and poke the chest. Is there **no breast bounce**, while the rest of the poke (body recoil, sound, voice) still happens?
+- [ ] Pick **badge 166 (large bust)** and poke her breast. Does she bounce **noticeably more** than a normal-bust character (measured 1.51× / 12.02 % of frame vs 7.96 %)? This is the third report on this row: if it still reads as too small, the next lever is **camera distance**, not more amplitude — rotation is already saturated.
+- [ ] Report: `ROW: bust-bounce DEVICE: <model>` + one of `all-good` / `still-too-small` / `too-slow` / `too-long` / `swings-backward` / `stutters` / `male-bounces`
 
-`ROW: bust-bounce DEVICE: <model>` + one of `all-good` / `still-too-small` / `too-slow` / `too-long` / `swings-backward` / `stutters`
+`ROW: bust-bounce DEVICE: <model>` + one of `all-good` / `still-too-small` / `too-slow` / `too-long` / `swings-backward` / `stutters` / `male-bounces`
 
 
 ## J-108 the owner's cast batch, both genders — 88 cards (`r2026-12-13.430`)
