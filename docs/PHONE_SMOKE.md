@@ -1291,7 +1291,7 @@ can only push outward and return to rest, and it is imperceptible after about 0.
 
 ---
 
-## J-135 right poke rail pruned to 1…11, no `VXX` column (`r2026-12-13.443`)
+## J-135 right poke rail pruned to 1…11, no `VXX` column (`r2026-12-13.446`)
 
 The right poke rail on `/chat` now shows exactly the voices he kept (old 2/4/5/7/9/11/12)
 renumbered **1…11 with no gaps**, plus four library voices appended at 8–11. Old 3/6/8/10
