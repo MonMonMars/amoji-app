@@ -13,7 +13,8 @@ chat room. And show them with number. So I can select which one to stay."
 
 | On screen | Means | Shipped by |
 |---|---|---|
-| bare `1…27` (left) | the idle rail | `ChatIdlePokeRails` (J-031/J-039) |
+| bare `1, 2, 7, 10, 19` (left) | the five kept poses | `ChatIdlePokeRails` (J-131) |
+| bare `1…27` (old, no longer drawn) | the pre-J-131 idle rail; 22 numbers deleted, only 1, 2, 7, 10, 19 kept | — (J-131 pruned it) |
 | bare `2…12` (right) | the poke rail | `ChatIdlePokeRails` (J-046) |
 | `P1…P146` (inboard left) | the pose library (the `姿` panel) | `ChatRailDenseColumns` (J-052) |
 | `V1…V16` (inboard right) | the poke-voice library (the `声` panel) | `ChatRailDenseColumns` (J-052) |

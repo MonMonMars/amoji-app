@@ -25,9 +25,13 @@ import {
   chatRailLayout,
   rectsIntersect,
 } from '../lib/chat-rails-geometry';
-import { posePickerGroups, posePickerOptions } from '../lib/pose-picker';
+import { posePickerGroups, posePickerOptions, visiblePosePickerGroups, visiblePosePickerOptions } from '../lib/pose-picker';
 import { POKE_VOICE_OPTIONS } from '../lib/poke-voice-picker';
-import { poseLibraryNumbering, voiceLibraryForGender } from '../lib/rail-numbering';
+import {
+  poseLibraryNumbering,
+  visiblePoseLibraryNumbering,
+  voiceLibraryForGender,
+} from '../lib/rail-numbering';
 import { t } from '../lib/prefs';
 
 const web = join(__dirname, '..');
@@ -45,14 +49,20 @@ function markup(gender: 'female' | 'male' = 'female', selectedPose: string | nul
 }
 
 describe('every library row is outside, once, with its number', () => {
-  it('renders one chip per posePickerOptions() row — the real count, none dropped', () => {
+  it('renders one chip per visible pose-library row — the real count, none dropped', () => {
     const html = markup();
     const chips = [...html.matchAll(/data-pose-lib-key="(P\d+)"/g)].map((m) => m[1]);
-    expect(chips).toHaveLength(posePickerOptions().length);
-    expect(chips.length).toBe(poseLibraryNumbering().length);
+    // J-131: the 22 rail clips the owner deleted are absent from every pose
+    // surface, while their P-number slots stay reserved (gaps, never renumber).
+    expect(chips).toHaveLength(visiblePosePickerOptions().length);
+    expect(chips.length).toBe(visiblePoseLibraryNumbering().length);
+    expect(chips.length).toBeLessThan(posePickerOptions().length);
     expect(new Set(chips).size).toBe(chips.length);
-    // Order = the numbering order, so P1 really is the first chip.
-    expect(chips).toEqual(poseLibraryNumbering().map((r) => r.key));
+    // Order = the numbering order, so the first visible key is first on screen.
+    expect(chips).toEqual(visiblePoseLibraryNumbering().map((r) => r.key));
+    for (const deleted of ['P1', 'P6']) {
+      expect(chips, `${deleted} is a deleted rail pose`).not.toContain(deleted);
+    }
   });
 
   it('renders one chip per voice row the stage gender can play', () => {
@@ -64,23 +74,30 @@ describe('every library row is outside, once, with its number', () => {
     }
   });
 
-  it('carries the number, the accessible name and the clip for every chip', () => {
+  it('carries the number, the accessible name and the clip for every visible chip', () => {
     const html = markup();
-    for (const row of poseLibraryNumbering()) {
+    for (const row of visiblePoseLibraryNumbering()) {
       expect(html, row.key).toContain(`data-pose-lib-number="${row.n}"`);
       expect(html, row.key).toContain(`data-pose-clip="${row.clipId}"`);
       const name = `${row.key} ${row.label} ${row.name}`;
       expect(html, row.key).toContain(t('en', 'posePickerAria', { name }));
     }
+    // A deleted rail pose is absent — not hidden, not greyed.
+    expect(html).not.toContain('data-pose-clip="lib_C112"');
+    expect(html).not.toContain('data-pose-clip="lib_C121"');
   });
 
-  it('separates the groups with a hairline instead of a label row', () => {
+  it('separates the visible groups with a hairline instead of a label row', () => {
     const html = markup();
-    const groups = posePickerGroups().map((g) => g.id);
-    expect(groups).toEqual(['owner', 'dance', 'martial', 'other']);
-    for (const id of ['dance', 'martial', 'other']) {
+    // J-131: both martial clips (C120, C121) are among the 22 deleted rail
+    // poses, so the visible picker has no martial group left to separate.
+    expect(posePickerGroups().map((g) => g.id)).toEqual(['owner', 'dance', 'martial', 'other']);
+    const groups = visiblePosePickerGroups().map((g) => g.id);
+    expect(groups).toEqual(['owner', 'dance', 'other']);
+    for (const id of ['dance', 'other']) {
       expect(html).toContain(`data-pose-lib-separator="${id}"`);
     }
+    expect(html).not.toContain('data-pose-lib-separator="martial"');
     // No group heading text: labels would eat the density.
     expect(html).not.toContain(t('en', 'posePickerGroupDances'));
     // No animate-* class on the strips (reduced motion has nothing to disable).
@@ -128,7 +145,7 @@ describe('a tap applies that numbered clip on the existing path', () => {
 
   it('the chip clip id is the real clip the picker would apply', () => {
     const html = markup();
-    const row = poseLibraryNumbering()[11]!;
+    const row = visiblePoseLibraryNumbering()[11]!;
     expect(html).toContain(`data-testid="chat-dense-pose-${row.key}"`);
     expect(html).toContain(`data-pose-clip="${row.clipId}"`);
     expect(posePickerOptions().some((o) => o.clipId === row.clipId)).toBe(true);

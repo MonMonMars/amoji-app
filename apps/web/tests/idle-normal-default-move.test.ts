@@ -67,22 +67,25 @@ describe('one-time normal-default move (J-095)', () => {
     forgetIdlePickCache();
     forgetPosePreviewCache();
     saveIdlePick('a01-shino', 'IdleInnersceneSam');
-    savePosePreview('b02-ren', 'lib_C112');
+    savePosePreview('b02-ren', 'lib_C118');
 
     expect(applyIdleNormalDefaultMove()).toBe(true);
 
     expect(idlePickFor('a01-shino')).toBe('IdleInnersceneSam');
-    expect(posePreviewFor('b02-ren')).toBe('lib_C112');
+    expect(posePreviewFor('b02-ren')).toBe('lib_C118');
   });
 
-  it('drops a stored preview at the OLD default too', () => {
-    mockStorage();
+  it('never surfaces a stored preview at the OLD default', () => {
+    // J-131 deleted rail 26 from the pose UI, so `savePosePreview` refuses it.
+    // Seed the raw store to model an old device, and assert the user-visible
+    // outcome: the deleted preview is scrubbed on hydrate, before/without the
+    // J-095 migration ever running.
+    const store = mockStorage();
+    store.set('amoji.posePreview.v1', JSON.stringify({ 'a01-shino': PREVIOUS_NORMAL_IDLE_CLIP_ID }));
     forgetPosePreviewCache();
-    savePosePreview('a01-shino', PREVIOUS_NORMAL_IDLE_CLIP_ID);
-    expect(posePreviewFor('a01-shino')).toBe(PREVIOUS_NORMAL_IDLE_CLIP_ID);
+    expect(posePreviewFor('a01-shino')).toBeNull();
 
     expect(applyIdleNormalDefaultMove()).toBe(true);
-
     expect(posePreviewFor('a01-shino')).toBeNull();
   });
 

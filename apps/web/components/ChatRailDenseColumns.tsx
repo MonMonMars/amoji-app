@@ -15,7 +15,9 @@
 // second 44 px columns): the pose LIBRARY on the left, the poke-voice LIBRARY on
 // the right. Number only — the panels keep the full names.
 //
-//   `P1…P146`  pose library   (`poseLibraryNumbering()`, picker order)
+//   `P1…P146`  pose library   (`visiblePoseLibraryNumbering()`, picker order;
+//                             J-131 removes the 22 deleted rail clips, numbers
+//                             preserved with gaps — never renumbered)
 //   `V1…V19`   voice library  (`voiceLibraryForGender()`, numbers are global)
 //
 // The prefix is deliberate. A bare number on the left already means a rail chip
@@ -55,7 +57,7 @@ import {
   type PokeVoiceGender,
 } from '../lib/poke-voice-picker';
 import {
-  poseLibraryNumbering,
+  visiblePoseLibraryNumbering,
   voiceLibraryForGender,
   type PoseLibraryNumber,
   type VoiceLibraryNumber,
@@ -166,7 +168,7 @@ export default function ChatRailDenseColumns({
   /** Page `pickPose` — the existing `idleClip` application path. */
   onPickPose: (clipId: string) => void;
 }) {
-  const poses = poseLibraryNumbering();
+  const poses = visiblePoseLibraryNumbering();
   const voices = voiceLibraryForGender(gender);
 
   // Same read/persist pair as the `声` panel: one stored CMA code, shared.

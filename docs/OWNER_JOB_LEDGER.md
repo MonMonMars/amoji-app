@@ -5124,14 +5124,80 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
 - **Remains:** J-130 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-130.
 
-### J-131 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-131 — The left rail is his five poses, the surviving C/L library sits in the same one scroll, and poses 1 and 2 float in procedural water
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-131 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
-- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
-- **Remains:** J-131 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-131.
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (2026-12-13), one message covering pose 10's fingers/head (already shipped as J-112) and the rest of this row:
+  > 「1. idle 1 and 2 is floating under water idle pose. Please make few underwater background and add water bubble and fishes swimming around and use these swimming idle pose. 2. keep idle 7, use this one when the character talking happily. 3. use idle 10, but adjust the finger, use relax fingers, and adjust the head move… 4. keep idle 19 as a super relax, hands down pose. 5. 1 to 27 in the left, only keep the above selected idle pose, and please delete all other.」
+
+  On the drawer that hid the library:
+  > 「the chat room, left side has a button, and you have hided many poses inside that button, those are CXX and LXX number and poses. please explose them out and list at the left, allow me to scroll them up and down and select like the existing idle pose button」
+
+  Asked how the chat-room buttons should be shaped, he answered:
+  > 「all buttons at the chat room, all use one long scrollable list, one list for pose, one list for voice.」
+
+  Then, looking at the live rail after the first commit was written but never pushed — these are the two messages this ship answers, verbatim:
+
+  > 「the C and L poses didn't deploy yet in the chat room left side, please show in one scrollable roll.」
+
+  > 「those pose I asked to delete still here, please delete the one i asked to delete」
+  > 「those pose I asked to delete still here, please delete the one i asked to delete」
+
+  And, asked what the single column should contain:
+  > 「The five, plus the full C/L library in the same scroll」
+
+  He chose **procedural** water over shipped images. Item 3 is **not** re-opened here — J-112 (`e63aad20`, `.432`) already gave rail 10 `RELAXED_CURL` hands and the one 8.8 s breath; this row only keeps the chip.
+
+  **The earlier "hide, do not destroy" instruction was SUPERSEDED BY THE OWNER on 2026-12-13.** "Hide" was the agent's reading, not his instruction: the message above says *delete*, and it is the second time he has said it. From this ship the 22 pruned poses are **absent from every pose surface in the chat-room UI** — not a hidden row, not a "show more", not a drawer, not a long-press, not a greyed row. Nothing is destroyed in DATA: every clip stays in `IDLE_LIBRARY` with its VRMA on disk and no rail number is reused (the J-122 contract); but no surface offers them.
+
+  **Why it shipped late:** the first commit (`d11b6942`, rebased to `75f9bba8`) was written, never pushed, never opened as a PR and never merged — the worktree sat 1 ahead / 1 behind `origin/main`. That is why he still saw the old rail and said both messages above. This row reached `main` only after the rebase onto `f3d2114f` + push + PR + squash-merge described below.
+- **His 1…27, resolved before anything was removed.** "1 to 27 in the left" is the committed 27-chip rail in `lib/idle-rail-ship-set.ts` (`OWNER_IDLE_RAIL_CLIP_IDS`, unchanged since J-039), not a library number and not a C-code — `listIdlePickerRows()` still resolves exactly 27 rows numbered 1…27, so his numbering and the live rail agree and **no discrepancy had to be reported**. It maps, row for row:
+
+  | # | clip id | pose | J-131 |
+  |---|---|---|---|
+  | 1 | `lib_C113` | RokokoDancingMedium | **kept** — the floating/swimming idle, water on |
+  | 2 | `lib_C114` | RokokoDancingParty | **kept** — the floating/swimming idle, water on |
+  | 3 | `lib_C111` | RokokoDoTheRobot | deleted |
+  | 4 | `ThumbsUp` | StandingThumbsUp | deleted |
+  | 5 | `Cheer` | VictoryIdle | deleted |
+  | 6 | `YesCheer` | YesCheer | deleted |
+  | 7 | `TaDa` | TaDa | **kept** — happy talking |
+  | 8 | `lib_C158` | ShapeweldUprock / Street step | deleted — the later explicit delete supersedes the J-031 pin |
+  | 9 | `lib_C159` | ShapeweldBreakdance / Show-off | deleted — same supersession |
+  | 10 | `IdleRpmFStanding001` | Relaxed standing | **kept** — the J-112 rested idle |
+  | 11 | `IdleInnersceneSam` | Settled | deleted |
+  | 12 | `lib_C120` | RokokoMartialArtsKata | deleted (see the role note below) |
+  | 13 | `lib_C121` | RokokoThaiChiTake | deleted |
+  | 14 | `lib_C122` | RokokoSamuraiDrawSword | deleted |
+  | 15 | `lib_C123` | RokokoBattleTauntsSword | deleted |
+  | 16 | `lib_C146` | UALPunchJab | deleted |
+  | 17 | `StompAngry` | StompAngry | deleted |
+  | 18 | `PlayPunch` | PlayPunch | deleted |
+  | 19 | `Bow` | Bow | **kept** — super relaxed, hands down |
+  | 20 | `lib_C112` | RokokoGentleSway | deleted |
+  | 21 | `lib_C25` | Bored | deleted |
+  | 22 | `Thinking` | Thinking | deleted |
+  | 23 | `lib_C42` | RokokoLookingAround02 | deleted |
+  | 24 | `Relax` | Relax | deleted |
+  | 25 | `IdleMixamoArmStretch` | MixamoArmStretch | deleted |
+  | 26 | `IdleQuaterniusHuman` | Quaternius idle | deleted |
+  | 27 | `lib_C04` | KayKitIdle | deleted |
+
+  **The five chips are 1 `lib_C113`, 2 `lib_C114`, 7 `TaDa`, 10 `IdleRpmFStanding001`, 19 `Bow`, printed on the numbers he speaks.** The other **22 numbers are deleted from every pose UI**, 8 and 9 included: no chip, no library row, no `姿` row, no stored preview resurrecting one.
+- **8/9: the newer explicit instruction wins.** J-031 (2026-12-05) said 「Keep the existing 8 and 9 as it is」, so the first J-131 ship kept them. He then looked at chips 8 and 9 and said 「please delete the one i asked to delete」, and the final content decision names exactly five. The later, explicit instruction supersedes the pin: `lib/idle-rail-prune.ts` owns the five keeps and `deletedIdleRailNumbers()` the other 22. The J-031 pin comment in `lib/idle-rail-poses.ts` remains as history; it no longer decides a chip.
+- **Deleted from the UI, never destroyed in the data.** Every one of the 22 clips stays in `IDLE_LIBRARY` as a non-retired, playable row with its VRMA on disk (`tests/idle-rail-prune.test.ts` asserts each one). The ship set is untouched, so every rail number keeps its clip and no number is reused (J-122 contract). The `P` numbers keep gaps — `P1`/`P2`/`P3`/`P6` are deleted clips, the survivors start at `P4` — so a later "keep P12" still names the same pose.
+- **Changed:** `r2026-12-13.443` (all three stamps together: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.443`). Branch `cursor/j131-idle-rail-0340-0eac`, worktree `D:/amoji-wt-j131`, rebased onto `origin/main` `f3d2114f` (J-122, `.442`) after J-136 had taken `.441`; `.439` was J-121 and `.440` was J-134. Both revision notes are kept and this claims the next free stamp. PR [#825](https://github.com/MonMonMars/amoji-app/pull/825).
+  **New pure modules (no React, no DOM, every rule testable):** `lib/idle-rail-prune.ts` — the five keeps, the deleted partition, `visibleIdleRailNumbers()` / `deletedIdleRailNumbers()` / `visibleIdleRailClipIds()` / `deletedIdleRailClipIds()` / `isDeletedIdleRailClip()` / `idleRailPositionFor()`; `lib/chat-pose-column.ts` — the ONE ordered list the column renders (`listChatPoseColumnRows()`: five chips first, then every surviving pose-library row minus any clip already a chip), plus `chatPoseColumnRowFor()` and `isClipInChatPoseColumn()`; `lib/column-momentum.ts` — `applyWheelNotch()`, `momentumFrame()`, `gestureWasDrag()`.
+  **Rail data:** `lib/idle-chat-picker.ts` `IdlePickerRow` exposes `railNum` from the resolution position before any filter (`i + 1` over `resolveIdleRail().poses`), which is what keeps 19 `Bow` on 19, and `isDrawableIdlePin()` rejects a deleted clip so a stale rail pin is dropped at open. The ship set itself was **not touched** — 27 rows still resolve, so every number keeps its clip and no number is ever reused.
+  **Chat room:** `components/ChatIdlePokeRails.tsx` renders both row kinds in the one left column: a chip prints its **bare number** (22 px chip, 44 px tap target, unchanged geometry), a library row prints its **C/L code** (`C118`, `L90`) in a 22 px tall / ≤34 px wide chip and carries `P<n>` in its accessible name and tooltip. Wheel notches land instantly and then glide (`applyWheelNotch` + `momentumFrame`, rAF stopped at rest); a pointer drag past 8 px is a scroll and never fires `onPick` (capture-phase `pointerdown`/`pointermove` + `gestureWasDrag`), so **tap selects, drag scrolls**. Touch inertia stays the browser's own. **The right poke-voice column and its code path are untouched** (`pokeVoiceChipsFor(gender)`, `handleColumnWheel`, same chips, same numbers).
+  **Same deletion filter on every pose surface:** `pose-picker.ts` exposes `visiblePosePickerOptions()` / `visiblePosePickerGroups()`, and `poseRowFor()` rejects a deleted clip so a stale stored preview is scrubbed on hydrate; `rail-numbering.ts` exposes `visiblePoseLibraryNumbering()` (canonical `P` numbers preserved) and `PosePicker.tsx` / `ChatRailDenseColumns.tsx` paint the visible set. The `chat/page.tsx` opening path drops a stale pin (`isDrawableIdlePin`) and refuses a content-driven auto idle that lands on a deleted pose.
+  **Water:** `lib/underwater.ts` (scene data + `stepUnderwater()` + `drawUnderwater()` + `underwaterRunMode()` + `underwaterFade()`) and `components/UnderwaterScene.tsx`, mounted in `app/chat/page.tsx` between `SceneBackdrop` and the companion. Rail **1 → `reef`** (bright shallow, warm fish) and rail **2 → `abyss`** (cold deep, matching the painted `bgAbyss` palette), gated by clip id through the ship set, so the water follows the number he reads.
+- **Role-layer note (unchanged, on purpose).** `OWNER_UNDERSEA_IDLE_RAIL_NUMBER = 12` still points the under-sea rotation at rail 12 `lib_C120`; deleting the *chip* does not disable a *role*, so that behaviour is exactly as it was. He did not name 12 as a keep, so it is not a chip — if he wants it tappable again it is one entry in `OWNER_KEPT_IDLE_RAIL_NUMBERS`.
+- **Evidence:** `npx tsc --noEmit` clean (exit 0). The focused J-131 and adjacent guard suite — **14 files / 206 tests, all passed**: the new `tests/j131-deleted-poses-absent.test.tsx` **13**, `underwater-scene.test.ts` **14**, `chat-rails.test.tsx` **40**, `chat-rail-dense-columns.test.tsx` **21**, `pose-picker.test.tsx` **18**, `chat-pose-column.test.ts` **7**, `idle-rail-prune.test.ts` **10**, `column-momentum.test.ts` **11**, `chat-rail-column-wheel.test.ts` **8**, `idle-normal-default-move.test.ts` **6**, `idle-picker-c-numbers.test.ts` **21**, `chat-rails-release.test.tsx` **9**, `chat-auto-idle.test.ts` **16**, `owner-job-ledger.test.ts` **12**. `docs/RAIL_NUMBERS.md` regenerated (`node scripts/gen-rail-numbers.mjs`). Full suite on the rebased tree: **590 files / 5133 passed / 1 failed / 12 skipped (5146 tests)**. The single failure is the documented 5 s timeout in `tests/repo-hygiene.test.ts` (`passes on a clean temp checkout`); the file passes **4/4 in isolation (9.9 s)** and `node scripts/check-repo-hygiene.mjs` exits **0**. No product test failed, and no test was deleted, skipped or loosened.
+- **Tests:** new `tests/j131-deleted-poses-absent.test.tsx` (the explicit 1…27 partition, the five chips painted on the numbers he speaks, every deleted clip absent from the column, the dense strip and the `姿` panel, stale rail pin + stale pose preview both unable to resurrect one, and the deleted clips still present as library data/assets), `tests/idle-rail-prune.test.ts` (the five keeps by clip id, the 22-clip delete set, 8/9 deleted but still playable data with VRMAs, no clip offered twice), `tests/chat-pose-column.test.ts` (one list, five chips first, C/L codes never bare numbers, `P` numbering preserved with gaps, 124 rows, every row selectable), `tests/underwater-scene.test.ts` (activation strictly rail 1/2, 57 shapes, 600 frames with the same array and object identities, resize repositions instead of reallocating, pause when hidden/inactive, static frame under reduced motion, 900 ms fade both ways) and `tests/column-momentum.test.ts` (notch landing, carry + cap, end hand-back, decay to rest, `v/k` travel bound, finite-safe clamp, 8 px tap slop). `tests/chat-rails.test.tsx`, `tests/chat-rails-release.test.tsx`, `tests/chat-rail-dense-columns.test.tsx`, `tests/pose-picker.test.tsx`, `tests/idle-normal-default-move.test.ts`, `tests/idle-picker-c-numbers.test.ts` and `tests/chat-rail-column-wheel.test.ts` were updated to the final spec — **no test was deleted or weakened**, and J-112's `tests/idle-head-breath.test.ts` is untouched and green.
+- **Not proven:** **no device run.** Whether five chips feel right, whether the glide is the right amount of momentum on a real thumb, and whether the water reads as "underwater" rather than "blue fog" behind her are his calls. Frame cost was budgeted, not measured on his handset: 57 shapes a frame on a 2D canvas at capped DPR (1.6), no WebGL, no shader, no per-frame allocation.
+- **Remains:** the phone verdict is his. What he must see in `docs/PHONE_SMOKE.md` before this can leave `shipped, awaiting phone`: (1) the left column shows exactly **1, 2, 7, 10, 19** as bare numbers and no other chip; (2) scrolling down reaches the surviving C/L rows and each one still selects; (3) the deleted C/L poses — including `C112`, `C121`, `C158`, `C159` and the other 18 — appear **nowhere** in the column, the `姿` panel or the dense strip; (4) the list keeps moving for a beat after a flick instead of stopping dead; (5) dragging the list never selects a pose; (6) poses 1 and 2 show rising bubbles, fish and light shafts, and every other pose shows no water at all. Restoring a number is one entry in `OWNER_KEPT_IDLE_RAIL_NUMBERS`; nothing is lost by that decision because the ship set and the clips are untouched.
 
 ### J-132 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
 
