@@ -129,6 +129,16 @@ import {
   resolveReplyMode,
 } from './reply-mode';
 import { mustStayOneTopic, stripOffTopicAbilityTacks } from './topic-mixture';
+import {
+  asksForAnother,
+  asksSameQuestionAgain,
+  isAdditiveRepeat,
+  isRepeatReply,
+  priorAssistantReplies,
+  repeatRefusalLine,
+  stripRepeatedFromReply,
+  variationSystemBlock,
+} from './reply-variation';
 
 export interface ClientChatResult {
   reply: string;
@@ -1514,12 +1524,14 @@ export interface ChatSystemParts {
   martialBlock?: string;
   /** reply-mode chart block (length + emotion + channel) */
   modeBlock?: string;
+  /** anti-repetition addendum (same question again / ask for another) */
+  variationBlock?: string;
 }
 
 export function buildChatSystemPrompt(parts: ChatSystemParts = {}): string {
   return `${BASE_SYSTEM}${parts.oneTopicAppendix ?? ''}${parts.continuationBlock ?? ''}${parts.martialBlock ?? ''}
 Reply in speakable sentences only. NEVER show chain-of-thought, plans, analysis, markdown, code, or emotion labels in the prose. No "the user wants". Never type hehe/haha/hey-hey. The only machine tag is the final [emotion:{...}] line — weight real feelings 0.7–1.0 when strong so voice can carry them.
-${languageBlock(parts.language)}${parts.modeBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}`;
+${languageBlock(parts.language)}${parts.modeBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}`;
 }
 
 /** A cook-along / long companion turn legitimately needs more room than a chat turn. */
@@ -1589,6 +1601,23 @@ export async function clientChat(
   const martialBlock = martialKind
     ? `\n${martialLlmSystemAppendix(martialKind, martialArmed, opts?.language === 'yue')}`
     : '';
+  // J-136 — the conversation's own replies are the anti-repeat memory. Live
+  // facts, story/content continuation and the martial/demo fact chips keep
+  // their existing deterministic or freshness contracts; ordinary chat varies.
+  const earlierReplies = priorAssistantReplies(messages).filter(
+    (line) => line !== brainFailureLine(opts?.language) && line !== newsSummaryFailedLine(opts?.language),
+  );
+  const anotherAsk = asksForAnother(lastUser);
+  const repeatedAsk = asksSameQuestionAgain(messages, lastUser);
+  const variationEligible = earlierReplies.length > 0
+    && !opts?.worldSpoken?.trim()
+    && !story
+    && !contentContinuing
+    && !martialKind
+    && !['weather', 'news', 'aiNews', 'time'].includes(opts?.demoPhaseId ?? '');
+  const variationBlock = variationEligible && (anotherAsk || repeatedAsk)
+    ? `\n${variationSystemBlock(opts?.language, earlierReplies, { another: anotherAsk, repeatedAsk })}`
+    : '';
   const system = buildChatSystemPrompt({
     language: opts?.language,
     persona: opts?.persona,
@@ -1598,6 +1627,7 @@ export async function clientChat(
     continuationBlock,
     martialBlock,
     modeBlock,
+    variationBlock,
   });
   const maxTokens = maxTokensForReplyMode(
     replyMode,
@@ -1739,12 +1769,53 @@ export async function clientChat(
     }
   };
 
-  const out = await attemptTurn();
+  /**
+   * J-136 — one anti-repetition pass over the finished reply.
+   *
+   * A free model can return the sentence it already gave, and an "another"
+   * ask can come back as "previous answer + 另外 + tail". The guard retries
+   * ONCE with the exact earlier replies quoted and an explicit instruction;
+   * if the retry still repeats, it keeps only the genuinely new part; if
+   * nothing new survives, it says the honest "already told you" line rather
+   * than emitting the same text again. Never runs on a failed reply, a live
+   * fact line, a story/continuation, or a short confirmation.
+   */
+  const ensureFreshReply = async (out: ClientChatResult): Promise<ClientChatResult> => {
+    if (!variationEligible || out.failed || !out.reply.trim()) return out;
+    const repeats = (reply: string) =>
+      isRepeatReply(reply, earlierReplies) || (anotherAsk && isAdditiveRepeat(reply, earlierReplies));
+    if (!repeats(out.reply)) return out;
+    const forceBlock = `\n${variationSystemBlock(opts?.language, earlierReplies, {
+      another: anotherAsk,
+      repeatedAsk,
+      force: true,
+    })}`;
+    try {
+      const retry = await streamModelReply(
+        first.spec,
+        first.key,
+        `${system}${forceBlock}`,
+        recent,
+        undefined,
+        maxTokens,
+        raceOpts,
+      );
+      rejectCreditBody(first.spec.id, retry);
+      const retryOut = finalize(retry);
+      if (!repeats(retryOut.reply)) return retryOut;
+      const repaired = stripRepeatedFromReply(retryOut.reply, earlierReplies);
+      if (repaired) return { ...retryOut, reply: repaired };
+    } catch { /* fall through to the repair / honest line */ }
+    const repaired = stripRepeatedFromReply(out.reply, earlierReplies);
+    if (repaired) return { ...out, reply: repaired };
+    return { ...out, reply: repeatRefusalLine(opts?.language) };
+  };
+
   // Owner 2026-12-09: the news was fetched, but one upstream hiccup (an empty
   // 200, a 429 on the only free lane) printed "I found today's news but I
   // can't summarise it". The story is already in hand, so a news turn is worth
   // ONE more attempt — never a loop, and never when the budget cannot afford it.
-  return retryLostNewsSummary(out, async () => {
+  const out = await retryLostNewsSummary(await attemptTurn(), async () => {
     if (!newsTurn || !opts?.worldSpoken?.trim()) return null;
     if (isBrainDead(first.spec.id)) return null;
     if (!raceOpts?.deadline || raceOpts.deadline - Date.now() < NEWS_SUMMARY_RETRY_MIN_MS) return null;
@@ -1756,6 +1827,7 @@ export async function clientChat(
       return null;
     }
   }, opts?.language);
+  return ensureFreshReply(out);
 }
 
 /** True when the reply is the news read's honest failure, not a summary. */
