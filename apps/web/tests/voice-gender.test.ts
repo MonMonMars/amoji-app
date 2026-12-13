@@ -8,13 +8,56 @@ describe('characterVoiceGender', () => {
     expect(males).toEqual([
       'a03-fumiriya',
       'a105-serizawa-aoi',
+      'a224-boy-gratiaxjuan',
+      'a229-rikuya',
+      'a230-hayato-vest',
+      'a235-isekaisummonboy',
+      'a236-oratsukiotsukao',
       'a24-hairsample-male',
-      // J-106 (2026-12-13): the 11 males the owner added, badges 88–98.
+      'a241-saegusa-maleidol',
+      'a242-shinya-malemono',
+      'a246-malemodel-sajiro',
+      'a247-centerpart-male',
+      'a248-houraikun',
+      'a253-terao',
+      'a259-ryutoku',
+      'a265-rein41-salopette',
+      'a269-hoodieboy',
+      'a272-vrc02male',
+      'a275-kurachiyosuke',
+      'a277-casualmale',
+      'a281-boy-piyachato',
+      'a287-originalavatar0006uniform',
+      'a288-inamorikeisuke',
+      'a289-mobstudentglasses',
+      'a290-draymale',
+      'a295-roauniform',
+      'a302-suitver',
+      'a303-brown',
+      'a314-oujiboy',
+      'a323-shorthair',
+      'a339-yuiboy',
+      'a347-mobumale01',
+      'a350-casualrockperson',
+      'a358-coolboyken',
+      'a361-m58',
+      'a367-joushi',
+      'a369-kireinaabon',
+      'a376-actor3casual',
+      'a377-pinkoniisan',
+      'a383-shunin',
+      'a385-kengosakamoto',
+      'a386-keikatsuragi',
+      'a387-tokurahiromasa',
+      'a391-ayrcomm',
+      'a394-hypeventure',
       'a396-swagrazor',
       'a401-rkunshirt',
       'a407-salzyouth',
       'a412-ftest2',
       'a413-basicboy',
+      'a415-natsumikun',
+      'a416-tatsuoparka',
       'a417-iliya',
       'a419-manv2',
       'a432-chilldark',
@@ -24,9 +67,10 @@ describe('characterVoiceGender', () => {
       'a77-sasha',
       'a93-edokko',
     ]);
-    // 77 female + 16 male after J-106 retired a98/a107 and added 11 males
-    // (was 77 + 7).
-    expect(CHARACTERS.filter((c) => c.gender === 'female').length).toBe(77);
+    // 121 female + 60 male after J-108 (2026-12-13) added 44 males and 44
+    // females on top of J-106's 77 + 16.
+    expect(CHARACTERS.filter((c) => c.gender === 'female').length).toBe(121);
+    expect(CHARACTERS.filter((c) => c.gender === 'male').length).toBe(60);
     for (const c of CHARACTERS) {
       expect(characterVoiceGender(c.id)).toBe(c.gender);
     }
