@@ -41,8 +41,20 @@ import {
   type VadEvent,
   type VadState,
 } from './voice-activity';
+import { createDefaultAudioContext } from './audio-output';
 
 export type AlwaysOnPhase = 'off' | 'opening' | 'armed' | 'failed';
+
+/**
+ * WHY A SESSION ENDED (J-138). Reported exactly once per started session, on
+ * every terminal path, so the owner of the capture LEASE can release it without
+ * hunting for the paths. The old engine could end in `failed` while its stream
+ * was never stopped and its lease was never given back: on iOS that held the
+ * one audio session for the rest of the load, which made every later capture
+ * `busy` — the owner's 「sometimes works」 was whether the hiccup happened at
+ * all, and his only recovery was a reload.
+ */
+export type AlwaysOnCloseCause = 'stop' | 'track-ended' | 'failed';
 
 export interface AlwaysOnSegment {
   blob: Blob;
@@ -130,6 +142,13 @@ export interface AlwaysOnOptions {
   partialMaxPerSegment?: number;
   /** Diagnostics only. */
   onLevel?: (rms: number, event: VadEvent, threshold: number) => void;
+  /**
+   * THE SESSION ENDED — exactly once per started session, for every terminal
+   * path: `stop()`, the platform ending the track, or a capture that was
+   * refused. The holder of the capture lease releases it here and nowhere
+   * else, so a held stream can never leak the device.
+   */
+  onClosed?: (cause: AlwaysOnCloseCause) => void;
   now?: () => number;
   setIntervalFn?: (fn: () => void, ms: number) => unknown;
   clearIntervalFn?: (handle: unknown) => void;
@@ -162,8 +181,13 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
 
   let phase: AlwaysOnPhase = 'off';
   let stream: MediaStream | null = null;
-  let analyser: { read: () => number } | null = null;
-  let context: { close?: () => unknown } | null = null;
+  let analyser: { read: () => number; running?: () => boolean } | null = null;
+  /**
+   * The node that feeds the analyser. It is DISCONNECTED on stop, never closed:
+   * the analyser lives on the app's one shared, gesture-unlocked AudioContext
+   * (`lib/audio-output.ts`), and closing that would silence all voice.
+   */
+  let analyserSource: { disconnect?: () => void } | null = null;
   let vad: VadState = createVad();
   let timer: unknown = null;
   let recorder: MediaRecorder | null = null;
@@ -171,7 +195,19 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
   let segmentStartedAt = 0;
   let segmentOpen = false;
   let routeLabel = '';
-  let starting = false;
+  /**
+   * SESSION IDENTITY (J-138). `sessionSeq` is bumped by every `start()` and
+   * every `stop()`; `sessionId` is the session this engine believes it owns
+   * (0 = none). A continuation that resumes from `getUserMedia` compares its
+   * id against `sessionSeq` and — if it lost — gives the granted stream
+   * straight back instead of arming a capture nobody owns. That is the whole
+   * fix: without an id, `stop()` could only clear what already existed, and the
+   * late grant resurrected the session.
+   */
+  let sessionSeq = 0;
+  let sessionId = 0;
+  /** The session whose ending was already reported — never report it twice. */
+  let closedId = 0;
   /** A guard beat after her audio starts, so the session switch is not speech. */
   let echoGuardUntil = 0;
   let wasCompanionSpeaking = false;
@@ -217,20 +253,39 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     opts.onPhase?.(next, note);
   };
 
-  function buildAnalyser(granted: MediaStream): { read: () => number } | null {
+  /**
+   * THE METER MUST LIVE ON THE ONE GRAPH THE APP ALREADY UNLOCKED (J-138).
+   *
+   * This used to build its own `AudioContext` inside the `start()` promise
+   * continuation. On iOS a context created outside a user gesture is born
+   * `suspended`, and a suspended graph returns zeroes for ever: the orb said
+   * `armed`, the VAD never opened a segment, no error was raised, and the
+   * owner heard silence. His 「sometimes works」 was the times the start
+   * happened to run inside a tap.
+   *
+   * `lib/mic-session.ts` had already learned this ("a context created in a
+   * promise continuation is `suspended`"); the always-on meter was the one
+   * place that still created its own. The shared context is created and
+   * resumed by the room-entry press (`primeAudioForChatEnter`), so this only
+   * asks it to resume, and `start()` refuses to arm when it does not reach
+   * `running` — reported as `graph-suspended`, so the caller can fall back to
+   * the press-per-turn path instead of leaving a lit, deaf orb.
+   */
+  function buildAnalyser(granted: MediaStream): { read: () => number; running: () => boolean } | null {
     try {
-      const Ctor = (typeof window !== 'undefined'
-        ? (window as unknown as { AudioContext?: typeof AudioContext }).AudioContext
-        : undefined);
-      if (!Ctor) return null;
-      const ctx = new Ctor();
-      context = ctx as unknown as { close?: () => unknown };
+      const ctx = createDefaultAudioContext();
+      if (!ctx) return null;
+      if (ctx.state === 'suspended') {
+        try { void ctx.resume(); } catch { /* decided below, on the real state */ }
+      }
       const source = ctx.createMediaStreamSource(granted);
+      analyserSource = source;
       const node = ctx.createAnalyser();
       node.fftSize = 1024;
       source.connect(node);
       const buf = new Float32Array(node.fftSize);
       return {
+        running: () => ctx.state === 'running',
         read: () => {
           try {
             node.getFloatTimeDomainData(buf);
@@ -339,6 +394,48 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     }
   }
 
+  /**
+   * END THE SESSION, ONCE (J-138). Every exit path funnels here, so there is
+   * exactly one place that stops the tracks, disconnects the analyser, disarms
+   * the tick, and reports the closure to the lease holder.
+   *
+   * Idempotent: the id is retired before anything is torn down, so a re-entrant
+   * call (a `stop()` from inside an `onPhase('failed')` handler, a second tap)
+   * cannot stop the device twice or report the ending twice.
+   */
+  function closeSession(cause: AlwaysOnCloseCause) {
+    const id = sessionId;
+    if (id === 0 || closedId === id) return;
+    closedId = id;
+    sessionId = 0;
+    if (timer !== null) {
+      clearTimer(timer);
+      timer = null;
+    }
+    if (onTrackEnded) {
+      try { liveTrack?.removeEventListener?.('ended', onTrackEnded); } catch { /* ignore */ }
+    }
+    onTrackEnded = null;
+    if (segmentOpen) endSegment('stop');
+    recorder = null;
+    // `chunks` is cleared by the recorder's own `onstop`, which may be
+    // asynchronous on WebKit; clearing it here would drop the last segment.
+    // The device itself: nothing may keep capturing after the session is over.
+    try { stream?.getTracks?.().forEach((t) => t.stop()); } catch { /* ignore */ }
+    // Disconnect ONLY our own branch of the shared graph: closing the app's
+    // one AudioContext would silence every reply after the mic ends.
+    try { analyserSource?.disconnect?.(); } catch { /* ignore */ }
+    stream = null;
+    analyser = null;
+    analyserSource = null;
+    liveTrack = null;
+    vad = createVad();
+    // A `stop` is an OFF. A failure keeps its `failed` phase: that is the fact
+    // the caller reads (and the existing contract for a refused capture).
+    if (cause === 'stop' && phase !== 'off') emitPhase('off');
+    try { opts.onClosed?.(cause); } catch { /* never break the caller */ }
+  }
+
   function tick() {
     if (phase !== 'armed') return;
     // Belt and braces: some WebKit builds end the track without the event.
@@ -440,70 +537,91 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
 
   return {
     async start() {
-      if (phase === 'armed' || starting) return phase === 'armed';
-      starting = true;
+      // The session id IS the "starting or armed" truth (J-138): there is no
+      // separate flag that can disagree with it.
+      if (sessionId !== 0) return phase === 'armed';
+      const id = ++sessionSeq;
+      sessionId = id;
       emitPhase('opening');
+
+      let granted: MediaStream;
       try {
-        stream = await opts.getStream();
-        const track = stream.getAudioTracks?.()[0];
-        routeLabel = typeof (track as { label?: unknown } | undefined)?.label === 'string'
-          ? ((track as { label: string }).label).trim()
-          : '';
-        if (routeLabel) opts.onRoute?.(routeLabel);
-        if (!track || (track as { readyState?: string }).readyState === 'ended') {
-          emitPhase('failed', 'no-track');
-          starting = false;
-          return false;
-        }
-        // A HELD STREAM CAN STILL DIE (J-101). Without this the level simply
-        // reads 0 forever: the room looks armed and hears nothing, which is the
-        // owner's 「zero response」. Report it, so the caller can say so and fall
-        // back to a tap.
-        liveTrack = track as typeof liveTrack;
-        onTrackEnded = () => {
-          if (phase !== 'armed') return;
-          emitPhase('failed', 'track-ended');
-          if (timer !== null) {
-            clearTimer(timer);
-            timer = null;
-          }
-          if (segmentOpen) endSegment('stop');
-        };
-        try { liveTrack?.addEventListener?.('ended', onTrackEnded); } catch { /* older iOS */ }
-        analyser = opts.readLevel ? null : buildAnalyser(stream);
-        vad = createVad();
-        emitPhase('armed');
-        timer = setTimer(tick, frameMs);
-        starting = false;
-        return true;
+        granted = await opts.getStream();
       } catch (err) {
         const name = (err as { name?: string } | null)?.name ?? 'error';
-        stream = null;
+        // A stop() during the wait already closed this session; a rejection
+        // for a session nobody owns is not a failure to report.
+        if (sessionId !== id) return false;
         emitPhase('failed', name);
-        starting = false;
+        closeSession('failed');
         return false;
       }
+
+      // SUPERSEDED WHILE THE PHONE WAS ANSWERING (J-138). `stop()` (a tap-off,
+      // `endVoiceMode()` on a page-hide, a newer start) bumped the sequence
+      // while `getUserMedia` was in flight. The grant belongs to nobody now, so
+      // it is given straight back — never armed, never left holding the one
+      // iOS audio session.
+      if (sessionId !== id) {
+        try { granted.getTracks?.().forEach((t) => t.stop()); } catch { /* ignore */ }
+        return false;
+      }
+
+      const track = granted.getAudioTracks?.()[0];
+      routeLabel = typeof (track as { label?: unknown } | undefined)?.label === 'string'
+        ? ((track as { label: string }).label).trim()
+        : '';
+      if (routeLabel) opts.onRoute?.(routeLabel);
+      if (!track || (track as { readyState?: string }).readyState === 'ended') {
+        try { granted.getTracks?.().forEach((t) => t.stop()); } catch { /* ignore */ }
+        emitPhase('failed', 'no-track');
+        closeSession('failed');
+        return false;
+      }
+      // A HELD STREAM CAN STILL DIE (J-101). Without this the level simply
+      // reads 0 forever: the room looks armed and hears nothing, which is the
+      // owner's 「zero response」. Report it, and CLOSE the session (J-138) so
+      // the device and the capture lease are both given back.
+      stream = granted;
+      liveTrack = track as typeof liveTrack;
+      onTrackEnded = () => {
+        if (phase !== 'armed') return;
+        emitPhase('failed', 'track-ended');
+        closeSession('track-ended');
+      };
+      try { liveTrack?.addEventListener?.('ended', onTrackEnded); } catch { /* older iOS */ }
+      analyser = opts.readLevel ? null : buildAnalyser(stream);
+      /**
+       * NEVER ARM A DEAF METER (J-138). A graphed session that cannot measure
+       * is worse than no session: it says `armed`, hears nothing, and the
+       * owner's only clue is silence. iOS resumes a gesture-primed context a
+       * beat after `resume()`, so give it that beat before deciding.
+       */
+      if (analyser && !analyser.running?.()) {
+        for (let i = 0; i < 6; i += 1) {
+          if (sessionId !== id) return false; // stopped during the wait
+          if (analyser.running?.()) break;
+          await new Promise((resolve) => { setTimeout(resolve, 50); });
+        }
+      }
+      if (!opts.readLevel && (!analyser || !analyser.running?.())) {
+        // No graph at all, or one the platform will not run before a gesture:
+        // the press-per-turn path DOES run on a gesture, so hand over to it.
+        emitPhase('failed', analyser ? 'graph-suspended' : 'no-analyser');
+        closeSession('failed');
+        return false;
+      }
+      vad = createVad();
+      emitPhase('armed');
+      timer = setTimer(tick, frameMs);
+      return true;
     },
     stop() {
-      starting = false;
-      if (timer !== null) {
-        clearTimer(timer);
-        timer = null;
-      }
-      if (onTrackEnded) {
-        try { liveTrack?.removeEventListener?.('ended', onTrackEnded); } catch { /* ignore */ }
-      }
-      onTrackEnded = null;
-      liveTrack = null;
-      if (segmentOpen) endSegment('stop');
-      try { stream?.getTracks?.().forEach((t) => t.stop()); } catch { /* ignore */ }
-      try { context?.close?.(); } catch { /* ignore */ }
-      stream = null;
-      analyser = null;
-      context = null;
-      segmentOpen = false;
-      vad = createVad();
-      emitPhase('off');
+      // Retire every in-flight start first: a `getUserMedia` that answers after
+      // this line must not be able to arm anything.
+      sessionSeq += 1;
+      closeSession('stop');
+      if (phase !== 'off') emitPhase('off');
     },
     isOn() {
       return phase === 'armed' || phase === 'opening';
