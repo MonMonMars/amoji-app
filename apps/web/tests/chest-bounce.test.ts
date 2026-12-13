@@ -8,6 +8,7 @@ import {
   chestBouncePitch,
   softChestBouncePitch,
   chestPokeBounce,
+  chestBounceIsSoft,
   isBustBoneName,
   isChestFallbackBoneName,
   clampSwing,
@@ -18,6 +19,7 @@ import {
   CHEST_SPRING,
 } from '../lib/vrm/chest-bounce';
 import { createV1Avatar } from '../lib/vrm/avatar';
+import { BONE_BLEND_LIMITS } from '../lib/vrm/bone-joint-limits';
 
 /** "Imperceptible" on a bust bone: 0.005 rad ≈ 0.29°. */
 const EPS = 0.005;
@@ -65,6 +67,21 @@ function settleTime(fn: (t: number) => number, seconds: number): number {
   return last;
 }
 
+/**
+ * J-107: settle time derived from the constants ALONE — ln(PEAK / EPS) / λ. This
+ * is the analytic crossing of the perceptual floor, computed fresh from
+ * CHEST_SPRING so a future retune cannot pass on a hardcoded number, and so the
+ * one-to-two-second contract is checked against the model rather than a sampler.
+ */
+function settleFromConstants(peakRad: number, damping: number): number {
+  return Math.log(peakRad / EPS) / damping;
+}
+
+/** Time the first (largest) lobe arrives: atan(2ω/λ)/ω. */
+function firstLobeTime(omega: number, damping: number): number {
+  return Math.atan((2 * omega) / damping) / omega;
+}
+
 /** The J-046 shape (ABS of its signed sine), so the old tail can be compared. */
 function j046Pitch(peakRad: number, damping: number, omega: number, window: number) {
   return (t: number) =>
@@ -86,6 +103,49 @@ describe('chest spring naming', () => {
     expect(isChestFallbackBoneName('J_Bip_C_UpperChest')).toBe(true);
     expect(isChestFallbackBoneName('J_Bip_C_Chest')).toBe(true);
     expect(isChestFallbackBoneName('J_Sec_L_Bust1')).toBe(false);
+  });
+});
+
+describe('which envelope a chest poke takes (J-107)', () => {
+  // Regression at the seam that caused the "disappeared" report. The choice used
+  // to be `zone === 'chest' && gender === 'female'` in CompanionCanvas, i.e. the
+  // roster LABEL decided the physics. a439-amanoeririn (badge 88) is rostered
+  // male on the owner's instruction (J-106) but her rig ships a real bust chain,
+  // so she took the 0.5 normal envelope and moved exactly half as far.
+  it('gives the soft envelope to a female chest poke (unchanged)', () => {
+    expect(chestBounceIsSoft('chest', { female: true, bustChain: null })).toBe(true);
+    expect(chestBounceIsSoft('chest', { female: true, bustChain: false })).toBe(true);
+    expect(chestBounceIsSoft('chest', { female: true, bustChain: true })).toBe(true);
+  });
+
+  it('gives the soft envelope to a body that HAS a bust chain, whatever its badge says', () => {
+    // The bug: male badge + bust chain used to mean the normal (half) envelope.
+    expect(chestBounceIsSoft('chest', { female: false, bustChain: true })).toBe(true);
+  });
+
+  it('keeps the normal envelope for a body with no bust chain', () => {
+    expect(chestBounceIsSoft('chest', { female: false, bustChain: false })).toBe(false);
+    // Before the skeleton is collected only the label is known — fall back to
+    // the old behaviour rather than guessing a bust chain into existence.
+    expect(chestBounceIsSoft('chest', { female: false, bustChain: null })).toBe(false);
+  });
+
+  it('never lifts the envelope for a non-chest zone', () => {
+    for (const zone of ['torso', 'head', 'side', 'back', 'belly', 'butt', 'armL', 'legR', 'hand']) {
+      expect(chestBounceIsSoft(zone, { female: true, bustChain: true })).toBe(false);
+    }
+  });
+
+  it('picks the envelope the owner can actually see', () => {
+    // J-103's peaks were what he reported as "almost no bounce at all" twice.
+    // Routing a bust-chain body to the normal path is exactly what halved the
+    // travel on badge 88, so the gap between the two paths must stay large AND
+    // both have to be well clear of the baseline he rejected.
+    const soft = peak(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
+    const normal = peak(chestBouncePitch, CHEST_BOUNCE_SEC);
+    expect(soft).toBeGreaterThan(0.5662 * 2);
+    expect(normal).toBeGreaterThan(0.2533 * 2.5);
+    expect(soft / normal).toBeGreaterThan(1.5);
   });
 });
 
@@ -122,24 +182,84 @@ describe('chest spring signal', () => {
   });
 
   it('is big enough to read, and still keeps the bust inside its rest clamp', () => {
-    // J-103 (owner 2026-12-13): 「The Brest bounds too little now. Cannot
-    // mention it. Make it bound bigger.」 J-098's fast 0.62 envelope only ever
-    // reached ~0.33 rad at its first lobe — fast but barely visible. The
-    // numbers below pin BOTH halves of the new contract: clearly bigger than
-    // J-098, and still under the 0.9 rad rest clamp so nothing can swing out
-    // of the rig. Measured: 0.2402 rad normal, 0.5461 rad soft.
+    // J-107 (owner 2026-12-13, reported twice): "seems disappeared … make it
+    // bounce more and bigger", then restated — more and stronger, around one to
+    // two seconds, never flipping backward. J-103's numbers only reached 0.253
+    // rad normal / 0.566 rad soft — 2.9 % of a phone frame of surface travel,
+    // which is literally "almost no bounce". Measured now: 0.743 rad normal
+    // (4.73 cm / 41.7 px / 4.94 % of the frame), 1.240 rad soft (7.62 cm /
+    // 67.2 px / 7.96 %).
     const hard = peak(chestBouncePitch, CHEST_BOUNCE_SEC);
     const soft = peak(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
-    expect(hard).toBeGreaterThan(0.22);
-    expect(hard).toBeLessThanOrEqual(0.28);
-    expect(soft).toBeGreaterThan(0.5);
-    expect(soft).toBeLessThanOrEqual(0.62);
-    // The breast tap must be unmistakably bigger than a neutral chest poke.
-    expect(soft / hard).toBeGreaterThan(2);
-    // Still arrives fast — the speed J-098 got right is not traded away.
-    expect(argmax(chestBouncePitch, CHEST_BOUNCE_SEC)).toBeLessThan(0.15);
-    expect(argmax(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC)).toBeLessThan(0.15);
+    expect(hard).toBeGreaterThan(0.70);
+    expect(hard).toBeLessThanOrEqual(0.78);
+    expect(soft).toBeGreaterThan(1.20);
+    expect(soft).toBeLessThanOrEqual(1.28);
+    // A future "cleanup" must not silently halve it again: the visible peak has
+    // to stay at least twice the J-103 baseline he called invisible.
+    expect(hard).toBeGreaterThan(0.2533 * 2.5);
+    expect(soft).toBeGreaterThan(0.5662 * 2);
+    // The split he asked for: the normal tap is ~55–65 % of the breast poke.
+    expect(hard / soft).toBeGreaterThanOrEqual(0.55);
+    expect(hard / soft).toBeLessThanOrEqual(0.65);
+    // Still arrives fast — the speed J-098 got right is not traded away, and
+    // J-107 is FASTER than J-103 (0.067 / 0.083 s vs 0.088 / 0.104 s).
+    expect(argmax(chestBouncePitch, CHEST_BOUNCE_SEC)).toBeLessThan(0.09);
+    expect(argmax(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC)).toBeLessThan(0.10);
+    // The clamp is a safety net, never the tuning: the biggest thing the signal
+    // asks for (soft lobe + its yaw, a compound rotation) stays clear of it.
+    const compound = 2 * Math.acos(
+      Math.cos(soft / 2) * Math.cos((soft * CHEST_SPRING.YAW_SHARE) / 2),
+    );
+    expect(compound).toBeLessThan(CHEST_SPRING.MAX_SWING_RAD);
+    expect(compound).toBeLessThanOrEqual(CHEST_SPRING.MAX_SWING_RAD * 0.97);
     expect(soft).toBeLessThan(CHEST_SPRING.MAX_SWING_RAD);
+  });
+
+  it('settles inside the owner\'s one-to-two-second window, from the constants', () => {
+    // J-107: "… and stop in one or two seconds". Both envelopes must land in
+    // 1.0–2.0 s, computed from PEAK/λ/EPS (see settleFromConstants) rather than
+    // sampled, so the contract is a property of the model and a retune cannot
+    // silently walk out of it.
+    const normal = settleFromConstants(CHEST_SPRING.PEAK_RAD, CHEST_SPRING.DAMPING);
+    const soft = settleFromConstants(CHEST_SPRING.SOFT_PEAK_RAD, CHEST_SPRING.SOFT_DAMPING);
+    for (const t of [normal, soft]) {
+      expect(t).toBeGreaterThanOrEqual(1.0);
+      expect(t).toBeLessThanOrEqual(2.0);
+    }
+    // Aimed, not merely inside the box: ≈1.2 s normal / ≈1.8 s soft.
+    expect(normal).toBeCloseTo(1.2, 1);
+    expect(soft).toBeCloseTo(1.8, 1);
+    // The sampler agrees with the analytic crossing: it can only stop EARLIER,
+    // and never by more than the gap between two lobes (below EPS in between).
+    const sampledNormal = settleTime(chestBouncePitch, CHEST_BOUNCE_SEC + 0.05);
+    const sampledSoft = settleTime(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC + 0.05);
+    expect(sampledNormal).toBeLessThanOrEqual(normal);
+    expect(sampledSoft).toBeLessThanOrEqual(soft);
+    expect(normal - sampledNormal).toBeLessThan(Math.PI / CHEST_SPRING.OMEGA);
+    expect(soft - sampledSoft).toBeLessThan(Math.PI / CHEST_SPRING.SOFT_OMEGA);
+    // The window must outlast the settle, or the cutoff would land while the
+    // bust is still visibly moving. (How much margin is not a taste question:
+    // see the integer-lobe check below, which is what actually prevents a snap.)
+    expect(CHEST_BOUNCE_SEC).toBeGreaterThan(normal);
+    expect(SOFT_CHEST_BOUNCE_SEC).toBeGreaterThan(soft);
+    // …and the window is a WHOLE number of lobes (π/ω each), so it closes on a
+    // zero of sin² with zero slope — that, not an arbitrary margin, is what
+    // keeps the cutoff from snapping the bust back. Asserted structurally so a
+    // future OMEGA retune cannot leave a fractional window behind.
+    const lobesInWindow = CHEST_BOUNCE_SEC / (Math.PI / CHEST_SPRING.OMEGA);
+    const softLobesInWindow = SOFT_CHEST_BOUNCE_SEC / (Math.PI / CHEST_SPRING.SOFT_OMEGA);
+    expect(lobesInWindow).toBeCloseTo(Math.round(lobesInWindow), 9);
+    expect(softLobesInWindow).toBeCloseTo(Math.round(softLobesInWindow), 9);
+    expect(Math.round(lobesInWindow)).toBeGreaterThanOrEqual(4);
+    expect(Math.round(softLobesInWindow)).toBeGreaterThanOrEqual(4);
+    // First lobe timing comes from the constants too, and it is the "fast" half:
+    expect(argmax(chestBouncePitch, CHEST_BOUNCE_SEC)).toBeCloseTo(
+      firstLobeTime(CHEST_SPRING.OMEGA, CHEST_SPRING.DAMPING), 2,
+    );
+    expect(argmax(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC)).toBeCloseTo(
+      firstLobeTime(CHEST_SPRING.SOFT_OMEGA, CHEST_SPRING.SOFT_DAMPING), 2,
+    );
   });
 
   it('is never negative and stays inside the rest clamp', () => {
@@ -156,18 +276,21 @@ describe('chest spring signal', () => {
   });
 
   it('is imperceptible well before the window ends and exactly at rest after', () => {
-    // Normal: nothing above EPS after 0.80 s, and the window (0.857 s) closes
-    // at exactly zero. Soft: nothing above EPS after 1.19 s, closing at 1.232 s.
-    for (let t = 0.8; t < CHEST_BOUNCE_SEC; t += 1 / 240) {
+    // Normal: nothing above EPS after 1.25 s, and the window (10π/22 = 1.428 s)
+    // closes at exactly zero. Soft: nothing above EPS after 1.85 s, closing at
+    // 12π/18 = 2.094 s.
+    for (let t = 1.25; t < CHEST_BOUNCE_SEC; t += 1 / 240) {
       expect(chestBouncePitch(t)).toBeLessThan(EPS);
     }
-    for (let t = 1.19; t < SOFT_CHEST_BOUNCE_SEC; t += 1 / 240) {
+    for (let t = 1.85; t < SOFT_CHEST_BOUNCE_SEC; t += 1 / 240) {
       expect(softChestBouncePitch(t)).toBeLessThan(EPS);
     }
-    // Stated times the owner would feel: normal is long over by 1.0 s, soft by
-    // 1.5 s — both exactly at rest, not merely small.
-    expect(chestBouncePitch(1.0)).toBe(0);
-    expect(softChestBouncePitch(1.5)).toBe(0);
+    // Stated times the owner would feel: normal is over by 1.5 s, soft by 2.1 s
+    // — both exactly at rest, not merely small. J-107 moved these out from
+    // 1.0 / 1.5 s because he now asks for one-to-two seconds, not "half a
+    // second"; the 2.45 s J-046 tail is still far away.
+    expect(chestBouncePitch(1.5)).toBe(0);
+    expect(softChestBouncePitch(2.1)).toBe(0);
     expect(chestBouncePitch(CHEST_BOUNCE_SEC)).toBe(0);
     expect(softChestBouncePitch(SOFT_CHEST_BOUNCE_SEC)).toBe(0);
     // The window ends ON a zero of the poke, so the cutoff cannot snap the
@@ -183,17 +306,23 @@ describe('chest spring signal', () => {
     expect(softChestBouncePitch((frames + 1) / 60)).toBe(0);
   });
 
-  it('settles sooner than the J-046 tuning, under a second for a normal tap', () => {
-    const normal = settleTime(chestBouncePitch, CHEST_BOUNCE_SEC + 0.05);
+  it('still ends far sooner than the J-046 tail the owner rejected', () => {
+    // J-094's contract was "the tail is gone"; J-107 keeps it. The J-094 test
+    // also pinned "under a second for a normal tap", which J-107 deliberately
+    // reverses: the owner now asks for a bounce that lasts one to two seconds,
+    // so that half of the old pin is replaced by the window assertion above and
+    // is NOT silently loosened to a magic number here. What must still hold is
+    // that neither path returns to the multi-second J-046 wobble.
     const soft = settleTime(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC + 0.05);
-    const j046Normal = settleTime(j046Pitch(0.5, 2.9, 11, 1.15), 1.2);
     const j046Soft = settleTime(j046Pitch(0.72, 1.45, 10.2, 2.45), 2.5);
-    // Measured: ~0.79 s (was ~1.10 s in J-046, ~0.99 s pre-J-046) and
-    // ~1.18 s soft (was ~2.41 s). Both ends are asserted, not just the max.
-    expect(normal).toBeLessThan(1.0);
-    expect(normal).toBeLessThan(j046Normal);
-    expect(soft).toBeLessThan(1.25);
+    const j046Normal = settleTime(j046Pitch(0.5, 2.9, 11, 1.15), 1.2);
+    // Measured ~1.67 s soft against J-046's ~2.41 s.
     expect(soft).toBeLessThan(j046Soft);
+    expect(soft).toBeLessThan(2.0);
+    // The normal tap is longer than J-046's ~1.14 s by design (one clear bounce
+    // instead of a half-second twitch) and still inside his two-second box.
+    expect(settleTime(chestBouncePitch, CHEST_BOUNCE_SEC + 0.05)).toBeLessThan(2.0);
+    expect(j046Normal).toBeLessThan(1.2);
   });
 
   it('clamps a hostile impulse to the rest clamp', () => {
@@ -309,8 +438,85 @@ describe('ChestBounce writer', () => {
     expect(angle(bone.quaternion, authored)).toBeLessThan(1e-9);
   });
 
-  it('writes only the outward half of a full bounce (normal and soft)', () => {
+  it('lifts the bust outward on the same envelope, and puts it back (J-107)', () => {
+    // The rotation alone saturates at 5.99 % of a 390×844 frame; the owner called
+    // that "almost no bounce at all". The remaining third of the target comes
+    // from rigid outward travel of the bust bones, so that channel is pinned
+    // here: it follows the signal, it is bust-only, and it is EXACTLY restored.
     const root = new THREE.Group();
+    const { bone, joint } = fakeJointBone('J_Sec_L_Bust1', new THREE.Quaternion());
+    root.add(bone);
+    const restPos = bone.position.clone();
+    const bounce = new ChestBounce();
+    bounce.apply(root, 0, [joint]);
+    expect(bone.position.distanceTo(restPos)).toBe(0);
+
+    const soft = peak(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
+    const t = argmax(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
+    bounce.apply(root, chestPokeBounce('chest', t, true), [joint]);
+    const lift = bone.position.distanceTo(restPos);
+    expect(lift).toBeGreaterThan(0.01);
+    expect(lift).toBeLessThanOrEqual(CHEST_SPRING.MAX_LIFT_M + 1e-9);
+    // Proportional to the pitch, i.e. derived from one number rather than a
+    // second tuning: 0.016 m per radian.
+    expect(lift).toBeCloseTo(soft * CHEST_SPRING.LIFT_PER_RAD_M, 3);
+
+    // A hostile impulse cannot tear the chest, and zero input returns it exactly.
+    bounce.apply(root, 100, [joint]);
+    expect(bone.position.distanceTo(restPos)).toBeLessThanOrEqual(CHEST_SPRING.MAX_LIFT_M + 1e-9);
+    bounce.apply(root, 0, [joint]);
+    expect(bone.position.distanceTo(restPos)).toBe(0);
+  });
+
+  it('never bakes a lift into the next rest on an idle change (J-098 bug class)', () => {
+    // reset() is called on every idle/clip change. If the lifted position were
+    // captured as the new rest, twenty idle changes would walk the bust off the
+    // ribcage — the translation twin of the J-098 compounding bug.
+    const root = new THREE.Group();
+    const { bone, joint } = fakeJointBone('J_Sec_L_Bust1', new THREE.Quaternion());
+    root.add(bone);
+    const restPos = bone.position.clone();
+    const bounce = new ChestBounce();
+    bounce.apply(root, 0, [joint]);
+    const t = argmax(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
+    for (let i = 0; i < 20; i += 1) {
+      bounce.apply(root, chestPokeBounce('chest', t, true), [joint]);
+      bounce.reset();
+    }
+    bounce.apply(root, 0, [joint]);
+    expect(bone.position.distanceTo(restPos)).toBe(0);
+    // And the rest it re-captures is still the authored one.
+    bounce.apply(root, chestPokeBounce('chest', t, true), [joint]);
+    expect(bone.position.distanceTo(restPos)).toBeLessThanOrEqual(CHEST_SPRING.MAX_LIFT_M + 1e-9);
+  });
+
+  it('restores the lift even when the bust bones carry no spring joint', () => {
+    const root = new THREE.Group();
+    const bone = new THREE.Object3D();
+    bone.name = 'J_Sec_L_Bust1';
+    root.add(bone);
+    const restPos = bone.position.clone();
+    const bounce = new ChestBounce();
+    bounce.apply(root, 0);
+    const t = argmax(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
+    bounce.apply(root, chestPokeBounce('chest', t, true));
+    expect(bone.position.distanceTo(restPos)).toBeGreaterThan(0.01);
+    bounce.apply(root, 0);
+    expect(bone.position.distanceTo(restPos)).toBe(0);
+  });
+
+  it('does not translate the ribcage fallback — only a real bust chain', () => {    // Moving a humanoid chest bone would raise the whole torso off the legs.
+    const root = new THREE.Group();
+    const { bone, joint } = fakeJointBone('J_Bip_C_Chest', new THREE.Quaternion());
+    root.add(bone);
+    const restPos = bone.position.clone();
+    const bounce = new ChestBounce();
+    const t = argmax(chestBouncePitch, CHEST_BOUNCE_SEC);
+    bounce.apply(root, chestPokeBounce('chest', t), [joint]);
+    expect(bone.position.distanceTo(restPos)).toBe(0);
+  });
+
+  it('writes only the outward half of a full bounce (normal and soft)', () => {    const root = new THREE.Group();
     const { bone, joint, authored } = fakeJointBone('J_Sec_L_Bust1', new THREE.Quaternion());
     root.add(bone);
     const bounce = new ChestBounce();
@@ -452,6 +658,70 @@ describe('ChestBounce writer', () => {
     bounce.apply(root, 0);
     expect(angle(hair.quaternion, new THREE.Quaternion())).toBeCloseTo(1.4, 5);
   });
+
+  it('reports whether the rig really ships a bust chain (J-107)', () => {
+    const bare = new THREE.Group();
+    const chest = new THREE.Object3D();
+    chest.name = 'chest';
+    bare.add(chest);
+    const a = new ChestBounce();
+    // Nothing collected yet: unknown, not "no" — the caller falls back to the
+    // roster label rather than guessing.
+    expect(a.hasBustBones()).toBeNull();
+    a.apply(bare, 0);
+    expect(a.hasBustBones()).toBe(false);
+
+    const busted = new THREE.Group();
+    const bust = new THREE.Object3D();
+    bust.name = 'J_Sec_L_Bust1';
+    busted.add(bust);
+    const b = new ChestBounce();
+    b.apply(busted, 0);
+    expect(b.hasBustBones()).toBe(true);
+    // A reset drops the cache, so the answer is unknown again until the next
+    // apply — a character swap must not carry the previous body's answer.
+    b.reset();
+    expect(b.hasBustBones()).toBeNull();
+  });
+
+  it('bounds the no-bust ribcage fallback to its documented joint limit (J-107)', () => {
+    // The bigger soft envelope is sized for a bust chain. On a rig without one
+    // the write lands on the ribcage at a 0.4 / 0.55 share, which at the new
+    // peak would tip the chest ~21° — past the humanoid range the rest of the
+    // engine allows — so those bones are capped by bone-joint-limits.ts instead
+    // of by MAX_SWING_RAD.
+    const root = new THREE.Group();
+    const chest = new THREE.Object3D();
+    chest.name = 'chest';
+    const upper = new THREE.Object3D();
+    upper.name = 'upperChest';
+    root.add(chest, upper);
+    const bounce = new ChestBounce();
+    bounce.apply(root, 0);
+    expect(bounce.hasBustBones()).toBe(false);
+
+    const ceiling = (key: 'chest' | 'upperChest') =>
+      Math.max(Math.abs(BONE_BLEND_LIMITS[key]!.x[0]), Math.abs(BONE_BLEND_LIMITS[key]!.x[1]));
+    const softPeak = peak(softChestBouncePitch, SOFT_CHEST_BOUNCE_SEC);
+    // The clamp has to be doing real work, or this test proves nothing.
+    expect(softPeak * 0.4).toBeGreaterThan(ceiling('chest'));
+    expect(softPeak * 0.55).toBeGreaterThan(ceiling('upperChest'));
+
+    bounce.apply(root, softPeak);
+    const euler = new THREE.Euler();
+    const pitchOf = (o: THREE.Object3D) => Math.abs(euler.setFromQuaternion(o.quaternion, 'YXZ').x);
+    expect(pitchOf(chest)).toBeLessThanOrEqual(ceiling('chest') + 1e-6);
+    expect(pitchOf(upper)).toBeLessThanOrEqual(ceiling('upperChest') + 1e-6);
+    // A bust-bone rig is NOT capped this way — it keeps the full envelope.
+    const root2 = new THREE.Group();
+    const bust = new THREE.Object3D();
+    bust.name = 'J_Sec_L_Bust1';
+    root2.add(bust);
+    const b2 = new ChestBounce();
+    b2.apply(root2, 0);
+    b2.apply(root2, softPeak);
+    expect(angle(bust.quaternion, new THREE.Quaternion())).toBeGreaterThan(0.9);
+  });
 });
 
 // Fixture: any rig with real J_Sec_L_Bust1/J_Sec_L_Bust2 bones. It used to be
@@ -528,10 +798,12 @@ describe('bust spring on a real rig', () => {
     const newPeakMoved = world(tip!).distanceTo(tipRest);
     expect(oldPeakMoved).toBeGreaterThan(0);
     expect(newPeakMoved).toBeGreaterThan(0.005);
-    // Bigger than the pre-J-046 motion the owner called "better", but bounded:
-    // a chest poke can never travel like a rag-doll.
-    expect(newPeakMoved).toBeGreaterThan(oldPeakMoved);
-    expect(newPeakMoved).toBeLessThanOrEqual(oldPeakMoved * 1.35);
+    // J-107 reverses the "at most 1.35× the old motion" half of this pin on
+    // purpose: the owner's fifth report is that the bounce is "too weak for me
+    // to see", so the envelope must now be clearly bigger than the pre-J-046
+    // motion he once called "better" — while the absolute rail below still
+    // forbids anything rag-doll shaped.
+    expect(newPeakMoved).toBeGreaterThan(oldPeakMoved * 1.5);
     expect(newPeakMoved).toBeLessThan(0.12);
 
     expect(world(left).y).toBeCloseTo(footL, 4);

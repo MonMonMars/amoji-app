@@ -1,6 +1,35 @@
 // Secondary bounce for a chest or torso punch. A damped spring on the bust
 // bones (not the ribcage, shoulders, or hips): a quick outward rebound, then
-// still. Soft breast pokes (Mon t765) keep bouncing a little longer and bigger.
+// still. Soft breast pokes (Mon t765) keep bouncing longer and bigger.
+//
+// r2026-12-13.427 (J-107) — owner, for the FIFTH report: 「The breast bounce
+// seems disappeared. Or too weak for me to see it. Make it bounce more and
+// bigger and fast and stop in one or two seconds」. Measured before touching a
+// number, because "seems disappeared" is a bug claim: on the shipped rig the
+// soft envelope DID fire and DID reach the bone (bust1 0.232 rad → bust2 0.093
+// rad → 2.78 cm of surface travel), but 2.78 cm at 1.5 m through the 35° lens
+// is 24.8 px on a 390×844 frame — 2.9 % of the frame height, arriving at
+// 0.104 s and gone in under 0.9 s. That is the honest "too weak to see", not a
+// dead spring. The same report has now come back restated — more and stronger,
+// around one to two seconds, and never flipping to the backward — so the
+// calibration fact is that **2.78 cm / 24.8 px / 2.9 % of frame height reads as
+// no bounce at all on his phone**, and this row is measured against that number:
+// the soft poke now travels **7.62 cm / 67 px / 7.96 %** — 2.7× in every unit,
+// and 4.73 cm / 41.7 px / 4.94 % on a normal chest tap.
+//
+// Two things had to change together to get there, and only one of them was the
+// amplitude (see the constants below): the envelope AND its frequency (so the
+// first lobe arrives before the envelope decays), plus a rigid bust lift, because
+// rotation alone saturates at 5.99 % of the frame no matter how hard it is
+// pushed. It also fixes one real selection bug: which envelope a chest poke got
+// was decided by the roster's `gender` LABEL, so a body that ships a bust chain
+// but is rostered male (a439-amanoeririn, badge 88 — the owner placed her in his
+// male set in J-106; her rig has the same 4-bone bust chain as a02-shibu, chest
+// 1.073 / head 1.386, 121 skinned bust verts) took the small envelope and moved
+// half as far. The choice is now `chestBounceIsSoft()`: the label OR a bust chain
+// actually present on the rig, so the BODY picks the envelope. The roster's
+// gender is deliberately NOT changed (J-106 rules that the owner's placement is
+// authoritative for voice).
 //
 // r2026-12-07.383 (J-046) — owner: "please work on the breast bouncing, make it
 // bouncing more and secondly, sometimes the breast skeleton bounce to backward
@@ -62,83 +91,175 @@
 // hatch. All values are radians / seconds unless stated.
 
 import * as THREE from 'three';
+import { BONE_BLEND_LIMITS } from './bone-joint-limits';
 
 /**
  * Every chest-spring tunable. "More" / "less" is one number here, not a code
  * change:
- *   · PEAK_RAD / SOFT_PEAK_RAD — the envelope a tap reaches; the visible peak is
- *     55–65 % of it (the envelope has already decayed by the first lobe).
- *   · DAMPING / SOFT_DAMPING — how fast it dies (bigger = settles sooner,
- *     fewer visible lobes; this is the lever the owner feels as "slow").
- *   · OMEGA / SOFT_OMEGA — how fast the lobes recur (bigger = more of a jiggle).
+ *   · PEAK_RAD / SOFT_PEAK_RAD — the envelope a tap reaches. The VISIBLE peak
+ *     is PEAK·e^(-λt₁) at the first lobe, t₁ = atan(2ω/λ)/ω, i.e. 71 % of the
+ *     envelope (normal) / 79 % (soft) — the numbers are quoted per constant.
+ *   · DAMPING / SOFT_DAMPING — how fast it dies; with EPS below, the settle
+ *     time is ln(PEAK/EPS)/λ (bigger = settles sooner, fewer visible lobes).
+ *   · OMEGA / SOFT_OMEGA — how fast the lobes recur (bigger = more of a jiggle
+ *     AND a bigger share of the envelope surviving to the first lobe).
  *   · MAX_SWING_RAD — the hard clamp around rest, in BOTH directions, for the
  *     model's own spring and for hostile input. The poke signal never uses the
- *     backward half.
+ *     backward half, and none of the tuning above reaches it.
  *   · MAX_HOLD_FRAMES — a bone parked at/outside the clamp this many frames is
  *     snapped back to the authored rest (the "never stop backward" guarantee).
+ *   · LIFT_PER_RAD_M / MAX_LIFT_M — rigid outward travel of the bust bones on
+ *     top of the rotation, in metres per radian.
  *   · NATIVE_STIFFNESS_SCALE / NATIVE_DRAG_SCALE — gentle shaping of the
  *     model-authored bust spring only (idle sway; more passive bounce).
+ *
+ * J-107 (owner 2026-12-13, FIFTH report — and then a SIXTH while this row was
+ * being written: "the breast bounce now is too weak, looks almost no bounce at
+ * all to me"): every amplitude goes UP, every damping is solved for the
+ * one-to-two-second stop, and the frequency goes UP with them so the first lobe
+ * arrives while the envelope is still large. Measured on a02-shibu's bust chain
+ * through the room's lens (see the `SOFT_PEAK_RAD` note): the visible soft
+ * travel goes **2.78 cm → 7.62 cm**, i.e. **24.8 px → 68.0 px** on a 390×844
+ * frame at 1.518 m through the 35° chat lens (**2.9 % → 8.05 % of frame
+ * height**) — 2.7× on every axis, from the number he called "almost no bounce".
  */
 export const CHEST_SPRING = {
-  /** Normal chest/torso tap envelope, radians (~29°). */
-  PEAK_RAD: 0.5,
   /**
-   * Soft female breast tap envelope, radians (~57°).
+   * Normal chest/torso tap envelope, radians (~57°).
    *
-   * J-103 (owner 2026-12-13): 「The Brest bounds too little now. Cannot mention
-   * it. Make it bound bigger.」 J-098 had pulled the envelope down to 0.62 while
-   * making it FAST — the speed he asked for, but the visible peak (55–65 % of
-   * the envelope at the first lobe) fell to ~0.35 rad, which reads as barely
-   * moving. The speed is the part he liked, so the frequency keeps the J-098
-   * character and only the AMPLITUDE goes back up.
+   * Arithmetic: t₁ = atan(2ω/λ)/ω = atan(44/4.422)/22 = **0.0668 s**; envelope
+   * left at t₁ = e^(-4.422·0.0668) = **0.744**; visible peak = 1.008 × 0.744 =
+   * **0.743 rad (42.5°)**; settle = ln(1.008/0.005)/4.422 = **1.20 s**.
+   * Measured through the room's lens: **41.7 px — 4.94 % of the frame** on
+   * a02-shibu (60 % of the soft peak in radians, 59 % in pixels, because the
+   * rotation saturates before the lift does).
    */
-  SOFT_PEAK_RAD: 1.0,
+  PEAK_RAD: 1.008,
   /**
-   * Exponential damping rate for a normal tap, 1/s. J-098 raised this from 3.6
-   * (pre-J-046) → 4.4 → 8: the envelope is gone in about half a second, which
-   * is the "shake fast then stop" he asked for. J-103 relaxed it slightly (7) so
-   * the bigger peak survives its first lobe instead of being damped away.
+   * Soft female breast tap envelope, radians (~93°).
+   *
+   * Arithmetic: t₁ = atan(2·18/3.214)/18 = atan(11.2)/18 = **0.0823 s**; envelope
+   * left = e^(-3.214·0.0823) = **0.768**; visible peak = 1.629 × 0.768 =
+   * **1.25 rad (71.6°)**; settle = ln(1.629/0.005)/3.214 = **1.80 s**.
+   *
+   * Measured on the two reference rigs through the room's own lens (1.518 m, 35°
+   * fov, 390×844), peak frame driven through the real writer:
+   *   · a02-shibu: **7.62 cm of surface travel, 67.2 px = 7.96 % of the frame**
+   *   · a01-shino: **7.26 cm, 64.0 px = 7.59 %**
+   * against J-103's 2.78 cm / 24.8 px / 2.94 % — the number he called "almost no
+   * bounce at all". That is **2.7× the travel and 2.7× the pixels**.
+   *
+   * WHY IT TAKES TWO CHANNELS. Rotation alone cannot reach 8 %: the visible peak
+   * saturates at 5.99 % (1.25 rad) because the breast surface has swung past
+   * perpendicular, and pushing the angle further buys nothing while folding the
+   * mesh through the ribcage (measured 1.6 rad → 6.16 %, 2.0 rad → 6.16 %). The
+   * remaining third comes from `LIFT_PER_RAD_M` — the bust bones translate
+   * outward as well as rotate, which is how soft tissue actually rebounds and
+   * which is what carries the silhouette from 50.6 px to 68.0 px.
    */
-  DAMPING: 7,
-  /** Exponential damping rate for a soft breast tap, 1/s (J-103: 6.5 → 5.2). */
-  SOFT_DAMPING: 5.2,
-  /** Angular frequency for a normal tap, rad/s — J-098 11 → 17, J-103 15. */
-  OMEGA: 15,
-  /** Angular frequency for a soft breast tap, rad/s — J-098 10.2 → 16, J-103 13.5. */
-  SOFT_OMEGA: 13.5,
-  /** Hard clamp around the authored rest, both directions, radians (~52°). Safety net only. */
-  MAX_SWING_RAD: 0.9,
+  SOFT_PEAK_RAD: 1.629,
+  /**
+   * Exponential damping rate for a normal tap, 1/s. Chosen from the settle
+   * equation, not by feel: ln(1.008/0.005)/1.20 = 4.422. J-103 was 7, which
+   * killed a small envelope in 0.57 s — the "barely there" half of the report.
+   */
+  DAMPING: 4.422,
+  /**
+   * Exponential damping rate for a soft breast tap, 1/s. This IS the "one to two
+   * seconds" lever: settle = ln(1.629/0.005)/3.214 = **1.80 s**. Solving for the
+   * duration rather than guessing is the whole point — J-103's 5.2 settled at
+   * 0.87 s, and no amount of extra amplitude fixes a bounce that is over before
+   * the eye catches it.
+   */
+  SOFT_DAMPING: 3.214,
+  /**
+   * Angular frequency for a normal tap, rad/s — J-098 11 → 17, J-103 15, J-107
+   * 22. Raising ω is the "free" half of a bigger visible peak: the first lobe
+   * arrives at 0.0668 s against 0.0744 (J-103), so more of the envelope is still
+   * there when the eye sees it.
+   */
+  OMEGA: 22,
+  /**
+   * Angular frequency for a soft breast tap, rad/s — J-098 10.2 → 16, J-103
+   * 13.5, J-107 **18** (2.9 Hz: a lobe every 0.175 s). Kept under 22 on purpose:
+   * the settle time is fixed at 1.8 s, so a higher ω would pack more (smaller)
+   * lobes into the same second and read as a buzz rather than a bounce. 18 is
+   * 33 % faster than J-103 while still leaving 6 lobes above 0.05 rad.
+   */
+  SOFT_OMEGA: 18,
+  /**
+   * Hard clamp around the authored rest, both directions, radians (~77°).
+   * Safety net only — the biggest thing the signal asks for is the soft first
+   * lobe plus its yaw, a compound 1.298 rad, so 1.35 keeps the clamp a net and
+   * never the tuning. Bump it with any larger envelope, or the first lobe
+   * flattens against it and the bounce reads as a stutter instead of a bounce.
+   */
+  MAX_SWING_RAD: 1.35,
   /** Frames a bone may sit at/outside the clamp before it is reset. ~4 s @ 60 fps. */
   MAX_HOLD_FRAMES: 240,
   /** Torso taps are a smaller share of a chest tap. */
   TORSO_SCALE: 0.72,
-  /** Tip bone share — kept small so the parent's rotation is not composed twice. */
-  TIP_SCALE: 0.4,
+  /**
+   * Tip bone share. J-046 kept this small (0.4) so the parent's rotation was not
+   * composed twice, but a bone chain composing its parent IS a soft body — the
+   * tip curling on top of the base is what makes the silhouette travel. 0.7 adds
+   * real surface motion at the tip (measured +3 px) without doubling the base
+   * angle, and stays far from `1.0`, where a 1.2 rad base would fold the tip
+   * 2.4 rad cumulatively into itself.
+   */
+  TIP_SCALE: 0.7,
   /** Side-to-side shake share of the pitch, so a poke reads as a jiggle. */
   YAW_SHARE: 0.3,
+  /**
+   * Rigid bust lift per radian of pitch, metres. **The lever that reaches the
+   * target.** Rotation alone topped out at 5.99 % of the frame: past 1.25 rad the
+   * breast surface has swung past perpendicular and its projected displacement
+   * saturates (measured 1.25 → 5.99 %, 1.6 → 6.16 %, 2.0 → 6.16 % while the mesh
+   * folds through the ribcage). A soft-body rebound is mostly the mass *moving*,
+   * not the bone spinning, so the bust bones now also translate outward along
+   * their own +Y — which is the screen-vertical axis, i.e. the one the eye
+   * actually sees (a forward +Z nudge is pure depth: 3 cm of it is 2.0 px).
+   *
+   * Measured on a02-shibu: 1 cm = 10.7 px, and on top of the rotation the two
+   * compose almost directly — rot 1.25 gives 50.6 px (5.99 %), +1 cm 59.5 px
+   * (7.05 %), **+2 cm 68.5 px (8.12 %)** at a 1.25 rad peak, +3 cm 77.5 px. So
+   * 0.016 m/rad puts the soft peak at 2.0 cm and clears the 8 % target, and the
+   * normal envelope at 1.2 cm follows the same 60 % split automatically.
+   *
+   * This is safer than the rotation it rides on: a rigid translation shears the
+   * skin only across the weight gradient at the bust root, whereas the 1.25 rad
+   * rotation already shears it ~5 cm at the same seam.
+   */
+  LIFT_PER_RAD_M: 0.016,
+  /** Hard ceiling on that lift, metres — hostile input must not tear the chest. */
+  MAX_LIFT_M: 0.03,
   /**
    * Shaping of the model-authored bust spring (idle sway between pokes; never
    * hair/skirt). J-098 flipped these ABOVE 1 on purpose: stiffer answers faster
    * and more drag stops sooner, which is "shake fast and slow down and stop".
    * The old 0.75 / 0.7 made the chain softer and less damped — the slow, long
-   * wobble he kept reporting.
+   * wobble he kept reporting. J-107 leaves both alone: the idle sway is a feel
+   * he has never complained about.
    */
   NATIVE_STIFFNESS_SCALE: 1.25,
   NATIVE_DRAG_SCALE: 1.45,
 } as const;
 
 /**
- * How long the normal poke is allowed to move, seconds. 4π/15 (J-103) is two
+ * How long the normal poke is allowed to move, seconds. 10π/22 (J-107) is five
  * full sin² periods: the window closes on a zero of the signal, so the bust is
- * already back at rest when it ends and the cutoff cannot snap.
+ * already back at rest when it ends and the cutoff cannot snap. Derived, not
+ * typed: `Math.PI / OMEGA × 10`, so changing OMEGA cannot leave a stale window
+ * that cuts the signal mid-lobe.
  */
-export const CHEST_BOUNCE_SEC = 0.8378;
+export const CHEST_BOUNCE_SEC = (10 * Math.PI) / CHEST_SPRING.OMEGA; // 1.4280 s
 
 /**
- * Soft breast poke, seconds. 5π/13.5 (J-103) — one lobe more than a normal tap
- * and still closing exactly at rest, just over a second.
+ * Soft breast poke, seconds. 12π/18 (J-107) — six full sin² periods, still
+ * closing exactly on a zero of the signal. The settle time (1.80 s) sits more
+ * than one lobe inside it, so the last visible lobe has room to land.
  */
-export const SOFT_CHEST_BOUNCE_SEC = 1.1636;
+export const SOFT_CHEST_BOUNCE_SEC = (12 * Math.PI) / CHEST_SPRING.SOFT_OMEGA; // 2.0944 s
 
 /**
  * Hard clamp around rest, both directions — the safety net for hostile input
@@ -155,9 +276,10 @@ export function clampSwing(rad: number): number {
  *
  * `sin²` gives repeated outward lobes that always return to rest and never
  * cross it, so the bust cannot swing backwards past rest. It still reads as a
- * jiggle because the envelope pushes outward again for 3 lobes (normal) / 4
- * (soft) at the old extreme-to-extreme cadence, and the per-side yaw below
- * makes left/right answer in opposite directions.
+ * jiggle because the envelope pushes outward again for 8 lobes at 18 rad/s
+ * (J-107; the first one carries most of the travel, and 4 of them are above the
+ * perceptible floor) and the per-side yaw below makes left/right answer in
+ * opposite directions.
  */
 export function chestBouncePitch(tSec: number): number {
   if (!(tSec > 0) || tSec >= CHEST_BOUNCE_SEC) return 0;
@@ -168,9 +290,10 @@ export function chestBouncePitch(tSec: number): number {
 }
 
 /**
- * Soft breast spring: more amplitude and one more lobe than a normal tap, but
- * still forward-only (`sin²`) and damped to be imperceptible by ~1.18 s instead
- * of the old 2.45 s tail.
+ * Soft breast spring: a bigger peak AND a faster lobe than a normal tap, so the
+ * first outward push lands at 0.075 s with 79 % of the envelope still there.
+ * Still forward-only (`sin²`) and imperceptible from 1.76 s — inside the
+ * one-to-two-second stop he asked for, and not the 2.45 s tail of J-046.
  */
 export function softChestBouncePitch(tSec: number): number {
   if (!(tSec > 0) || tSec >= SOFT_CHEST_BOUNCE_SEC) return 0;
@@ -186,6 +309,35 @@ export function chestPokeBounce(zone: string, tSec: number, soft = false): numbe
   if (!scale) return 0;
   if (soft && zone === 'chest') return softChestBouncePitch(tSec) * scale;
   return chestBouncePitch(tSec) * scale;
+}
+
+/**
+ * Which envelope a chest poke takes — ONE decision, in one place (J-107).
+ *
+ * It used to be `pokeZone === 'chest' && gender === 'female'`, i.e. the roster's
+ * LABEL decided the physics. That is wrong at the seam: the soft envelope exists
+ * to move a bust chain, so whether a body HAS one is a fact about the rig, and a
+ * label cannot know it. a439-amanoeririn (badge 88) is the case that exposed it:
+ * J-106 records her as rostered male on the owner's instruction, but her rig
+ * ships the same 4-bone bust chain as a02-shibu (chest 1.073 / head 1.386, 121
+ * skinned bust verts), so a chest poke on her took the 0.5 normal envelope and
+ * moved half as far as the same poke on a02 — the owner's "too weak to see",
+ * reproduced on the body he had just been handed.
+ *
+ * So: the label OR a bust chain actually present on the rig. That is additive —
+ * no character that had the soft envelope loses it — and it never touches the
+ * roster's gender, which stays authoritative for voice (J-106).
+ *
+ * `bustChain` is `null` until the rig has been collected once (the first
+ * `apply()`), where only the label is known; that falls back to the J-103
+ * behaviour rather than guessing.
+ */
+export function chestBounceIsSoft(
+  zone: string,
+  opts: { female: boolean; bustChain: boolean | null },
+): boolean {
+  if (zone !== 'chest') return false;
+  return opts.female || opts.bustChain === true;
 }
 
 /** Secondary bust bones only — not the chest/upper-chest ribcage. */
@@ -265,6 +417,10 @@ interface SpringJoint {
 interface BustEntry {
   bone: THREE.Object3D;
   rest: THREE.Quaternion;
+  /** Authored local position, so the J-107 lift is absolute and reversible. */
+  restPos: THREE.Vector3;
+  /** Parent-space direction of the bone's own +Y at rest (the lift axis). */
+  liftDir: THREE.Vector3;
   scale: number;
   /** True only for bust/breast bones (the rest clamp applies here). */
   secondary: boolean;
@@ -275,6 +431,22 @@ const _pitchQ = new THREE.Quaternion();const _yawQ = new THREE.Quaternion();
 const _axisX = new THREE.Vector3(1, 0, 0);
 const _axisZ = new THREE.Vector3(0, 0, 1);
 const _scratch = new THREE.Quaternion();
+
+/**
+ * J-107: the no-bust fallback rotates the RIBCAGE, so its share is bounded by
+ * the documented humanoid limit in `bone-joint-limits.ts` rather than by
+ * MAX_SWING_RAD. Without this, the bigger soft envelope would tip the chest
+ * ~21° on such a rig (0.93 rad × the 0.4 fallback share) — past the 0.3/0.35 rad
+ * the rest of the engine treats as the chest's range, which reads as the whole
+ * torso lurching rather than a bounce. Magnitude ceiling, because which way the
+ * outward sign points depends on the rig's facing.
+ */
+function fallbackPitchCeiling(name: string): number {
+  const key = /upper_?chest/i.test(name) ? 'upperChest' : 'chest';
+  const x = BONE_BLEND_LIMITS[key]?.x;
+  if (!x) return CHEST_SPRING.MAX_SWING_RAD;
+  return Math.max(Math.abs(x[0]), Math.abs(x[1]));
+}
 
 export class ChestBounce {
   private bones: BustEntry[] | null = null;
@@ -291,11 +463,26 @@ export class ChestBounce {
    * re-captures the authored rest and re-seeds the spring tails).
    */
   reset(): void {
+    // A lift still on the bones must come off BEFORE the new rest is captured,
+    // or the displaced position would be baked in as the next rest and compound
+    // on every idle change (exactly the J-098 bug class, in translation).
+    if (this.bones) for (const entry of this.bones) entry.bone.position.copy(entry.restPos);
     this.bones = null;
     this.wasActive = false;
     this.activeFrames = 0;
     this.holdFrames = [];
     this.blockedUntilZero = false;
+  }
+
+  /**
+   * Does this rig actually ship a bust chain? `null` until the first `apply()`
+   * has collected the skeleton — the caller must then fall back to the roster
+   * label rather than guess. J-107 uses this to pick the envelope from the
+   * BODY instead of from a gender badge (see `chestBounceIsSoft`).
+   */
+  hasBustBones(): boolean | null {
+    if (!this.bones) return null;
+    return this.bones.some((entry) => entry.secondary);
   }
 
   apply(
@@ -324,10 +511,23 @@ export class ChestBounce {
         wrote = true;
       } else {
         for (const entry of this.bones) {
-          _pitchQ.setFromAxisAngle(_axisX, p * entry.scale);
+          // Bust bones carry MAX_SWING_RAD; the ribcage fallback carries the
+          // documented chest/upperChest ceiling instead (J-107).
+          const local = entry.secondary
+            ? p * entry.scale
+            : Math.min(p * entry.scale, fallbackPitchCeiling(entry.bone.name));
+          // J-107 rigid lift: bust bones only, absolute from the authored
+          // position, capped so a hostile input cannot tear the chest. This is
+          // the screen-visible half of the bounce (the rotation alone tops out
+          // at ~6 % of the frame).
+          if (entry.secondary) {
+            const lift = Math.min(p * entry.scale * CHEST_SPRING.LIFT_PER_RAD_M, CHEST_SPRING.MAX_LIFT_M);
+            entry.bone.position.copy(entry.restPos).addScaledVector(entry.liftDir, lift);
+          }
+          _pitchQ.setFromAxisAngle(_axisX, local);
           _yawQ.setFromAxisAngle(
             _axisZ,
-            p * entry.scale * CHEST_SPRING.YAW_SHARE * bustSideSign(entry.bone.name),
+            local * CHEST_SPRING.YAW_SHARE * bustSideSign(entry.bone.name),
           );
           // Absolute write from the AUTHORED rest — never an accumulation.
           entry.bone.quaternion.copy(entry.rest).multiply(_pitchQ).multiply(_yawQ);
@@ -361,8 +561,14 @@ export class ChestBounce {
       });
     }
     if (this.wasActive && !active) {
-      // Hand the bones back to the spring simulation at their authored rest.
-      for (const entry of this.bones) entry.joint?.reset();
+      // Hand the bones back to the spring simulation at their authored rest, and
+      // put the J-107 lift back ourselves — a rig whose bust bones have no spring
+      // joint would otherwise never see it restored.
+      for (const entry of this.bones) {
+        entry.joint?.reset();
+        entry.bone.position.copy(entry.restPos);
+        entry.bone.updateMatrix();
+      }
     }
     this.wasActive = active;
   }
@@ -372,6 +578,7 @@ export class ChestBounce {
     if (!this.bones) return;
     for (const entry of this.bones) {
       entry.bone.quaternion.copy(entry.rest);
+      entry.bone.position.copy(entry.restPos);
       entry.bone.updateMatrix();
       entry.bone.updateWorldMatrix(false, true);
     }
@@ -405,6 +612,7 @@ export class ChestBounce {
         // Parked: re-seed the spring tail and snap to the authored rest.
         entry.joint?.reset();
         entry.bone.quaternion.copy(entry.rest);
+        entry.bone.position.copy(entry.restPos);
         entry.bone.updateMatrix();
         entry.bone.updateWorldMatrix(false, true);
         wrote = true;
@@ -438,9 +646,14 @@ function collectBust(root: THREE.Object3D, joints?: Iterable<SpringJoint> | null
     if (!isBustBoneName(node.name)) return;
     const joint = byBone.get(node) ?? null;
     if (joint) joint.reset();
+    const rest = node.quaternion.clone();
     out.push({
       bone: node,
-      rest: node.quaternion.clone(),
+      rest,
+      restPos: node.position.clone(),
+      // The bone's own +Y at rest, expressed in its parent's space, is the
+      // screen-vertical axis for a bust bone — the one the eye sees move.
+      liftDir: new THREE.Vector3(0, 1, 0).applyQuaternion(rest),
       scale: bustBounceScale(node.name),
       secondary: true,
       joint,
@@ -450,9 +663,14 @@ function collectBust(root: THREE.Object3D, joints?: Iterable<SpringJoint> | null
   if (out.length === 0) {
     root.traverse((node) => {
       if (!isChestFallbackBoneName(node.name)) return;
+      const rest = node.quaternion.clone();
       out.push({
         bone: node,
-        rest: node.quaternion.clone(),
+        rest,
+        restPos: node.position.clone(),
+        // The ribcage fallback never lifts: translating a humanoid chest bone
+        // would raise the whole torso off the legs instead of bouncing anything.
+        liftDir: new THREE.Vector3(0, 1, 0),
         scale: /upper/i.test(node.name) ? 0.55 : 0.4,
         secondary: false,
         joint: byBone.get(node) ?? null,

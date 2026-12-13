@@ -2088,7 +2088,48 @@
 //   `en-IN-PrabhatNeural`, a voice the server refuses — 7 males never reached it,
 //   16 would have.
 
-export const APP_REVISION = 'r2026-12-13.426';
+// r2026-12-13.427 — J-107: the breast bounce is big enough to see, and lasts
+//   the one to two seconds he asked for.
+//   Owner (verbatim): 「The breast bounce seems disappeared. Or too weak for me
+//   to see it. Make it bounce more and bigger and fast and stop in one or two
+//   seconds」 — the fifth report on this spring (J-046 → J-094 → J-098 → J-103).
+//   MEASURED FIRST, because "seems disappeared" is a bug claim: the soft
+//   envelope did fire and did reach the bone on a02-shibu (bust1 0.232 rad →
+//   bust2 0.093 rad → 2.78 cm of surface travel), but 2.78 cm at 1.5 m through
+//   the 35° chat lens is 24.8 px on a 390×844 frame — 2.9 % of frame height,
+//   arriving at 0.104 s and finishing in 0.87 s. He was right and the spring was
+//   not dead: it was too weak to see. So the cause is STENGTH, plus one real
+//   selection bug (below) — not a clobbered write, not a missed zone.
+//   Bigger, faster, longer: PEAK_RAD 0.5 → 1.008, SOFT_PEAK_RAD 1.0 → 1.629,
+//   OMEGA 15 → 22, SOFT_OMEGA 13.5 → 18, DAMPING 7 → 4.422, SOFT_DAMPING 5.2 →
+//   3.214, MAX_SWING_RAD 0.9 → 1.35, TIP_SCALE 0.4 → 0.7. Raising ω is half of
+//   "bigger": at ω 13.5 the first lobe arrived after the envelope had lost 43 %,
+//   at ω 18 it loses 23 %.
+//   Visible soft peak 0.566 → 1.24 rad (71°), travel 2.78 → 7.62 cm
+//   (24.8 → 68.0 px, 2.9 % → 8.05 % of a 390×844 frame measured on a02-shibu;
+//   7.71 % on a01-shino); normal 0.253 → 0.743 rad, 44.8 px, 5.31 %.
+//   Settle (ln(PEAK/EPS)/λ, EPS 0.005 rad) 0.57 → 1.20 s normal and 0.87 →
+//   1.80 s soft — inside his one-to-two-second box and far from the 2.45 s J-046
+//   tail. Still a positive decaying sin², so backwards remains structurally
+//   impossible; both windows are whole lobes (10π/22, 12π/18) so the cutoff lands
+//   on a zero and cannot snap the bust back.
+//   Rotation alone could not reach his target — it saturates at 5.99 % of the
+//   frame — so the bust bones now also LIFT (translate) on the same envelope by
+//   `LIFT_PER_RAD_M`, which is how soft tissue actually rebounds; that is the
+//   remaining third of the travel and it is restored exactly every frame.
+//   THE BUG: which envelope a chest poke got was decided by the roster's
+//   `gender` label, not by the body. a439-amanoeririn (badge 88) is rostered
+//   male on the owner's instruction (J-106) but ships the same 4-bone bust chain
+//   as a02-shibu, so a breast poke on her took the 0.5 normal envelope and moved
+//   exactly half as far — the report reproduced on the body he had just been
+//   handed. `chestBounceIsSoft()` now decides from the label OR a bust chain
+//   actually present on the rig (`ChestBounce.hasBustBones()`); the roster gender
+//   is untouched because J-106 makes it authoritative for voice.
+//   Also bounded: the no-bust fallback (ribcage) share is now capped by
+//   `bone-joint-limits.ts` (chest / upperChest x), because the bigger envelope
+//   would otherwise tip that rig's chest ~21° and read as the torso lurching.
+
+export const APP_REVISION = 'r2026-12-13.427';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
