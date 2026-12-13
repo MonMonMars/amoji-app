@@ -4851,14 +4851,14 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Remains:** he picks a number (1–30). The swap is one line: `DEFAULT_SHY_OPENING_ID = 'shy-NN'`. Then the row can move to `done` after `ROW: opening-lines` on `docs/PHONE_SMOKE.md`.
 - **Shipped:** PR [#803](https://github.com/MonMonMars/amoji-app/pull/803), squash-merged as **`3182dab1`** (6 files, +500 / −20 — the 30-option table, the shipped `shy-01` default, the new test, three revision stamps and this row). CI **`build` pass**. Pages deployed and **`verify:live` = `r2026-12-13.429`** at https://monmonmars.github.io/amoji-app on 2026-12-13 15:41 HKT. **No phone has run this, and no number has been picked** — the row stays open until he names one.
 
-### J-110 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-110 — [PLACEHOLDER — owned by the parallel lane #809] the owner's Japanese display names
 
 - **Opened:** 2026-12-13
 - **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-112 because the ledger guard rejects a gap and J-110 is reserved for a parallel job (revision `r2026-12-13.430` per the J-112 brief) that had **no open PR** at 2026-12-13 15:30 HKT. Its agent owns this job and must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-112. Written only so the ledger has no gap between J-109 and J-111.
-- **Evidence:** `gh pr list --state open` on 2026-12-13: #807, #806, #803, #20 — no J-110 branch.
-- **Remains:** J-110 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-110.
+- **Owner:** No owner message is available in this checkout. This row is a numbering placeholder written by J-119 because the append-only ledger guard rejects a gap; J-110 is running on `cursor/j110-japanese-names-0340-0eac` (#809 in flight). The owning lane must replace this text rather than append a second J-110.
+- **Changed:** Nothing recorded here; the owning lane ships under its own revision stamp.
+- **Evidence:** `git ls-remote --heads origin` lists `cursor/j110-japanese-names-0340-0eac`; #809 is open (checked 2026-12-13).
+- **Remains:** The owning lane replaces this placeholder before it merges.
 
 ### J-111 — The finished reply keeps the caption's lines, instead of collapsing into one paragraph
 
@@ -4955,14 +4955,38 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
 - **Remains:** J-118 must replace this text with its own record before merging. The guard fails on duplicate ids, so it must edit this row, not append a second J-118.
 
-### J-119 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+### J-119 — The owner prunes the J-108 batch by number: six badges retired (89, 127, 132, 184, 187, 188)
 
 - **Opened:** 2026-12-13
 - **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
-- **Changed:** Nothing committed in this checkout.
-- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
-- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+- **Owner:** An **ongoing delete-by-number pruning session** on the J-108 batch (badges 101–188), not a one-off deletion. Five deletion requests in a row, verbatim where recorded:
+  > 「delete 89」
+  > 「delete character 187」
+  > 「delete character 188」
+  > 「delete character 184」
+  > 「delete character 132 and 127」
+
+  **Current state of the retirement list (six badges, authoritative): `89`, `127`, `132`, `184`, `187`, `188`.** None is renumbered and **no replacement card was added**. **Expect the list to keep growing** — he is walking the 101–188 batch and deleting by number, so the next agent should treat `RETIRED_CAST_NO` as an **append-only column**, not a finished set. **Next free badge number: 189** (the J-108 batch ends at 188; 189 was already left free). Retired numbers **4, 5, 27, 31, 37, 89, 127, 132, 184, 187, 188 may never be reused**, and 189 must not be handed to a card that used to hold one of them.
+- **Changed:** `r2026-12-13.438` (all three stamps together: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.438`). Branch `cursor/j119-retire-badges-0340-0eac`. `.437` stamped the first four badges; `.438` adds 127 and 132 in the same session. The branch is rebased onto the latest `origin/main` at the time of shipping — `6d64584c` (J-112, live `.432`) superseded the original `ce501a98` (J-108, live `.430`) base; both sides were kept where they touched the revision chain and the ledger.
+  **OUT — six characters, retired not deleted and not renumbered.** `a438-shinojisan` (ShinOjisan, **89**, male), `a281-boy-piyachato` (Boy Piyachato, **127**, male), `a265-rein41-salopette` (Rein41 Salopette, **132**, male), `a141-azusa-komiko` (Azusa Ko Miko, **184**, female), `a134-fuyutsuki-casual-dress` (Fuyutsuki Casual Dress, **187**, female) and `a111-showa-yukiko` (Showa Yukiko, **188**, female) are no longer pickable. All six stay as catalog rows in `want-roster.json` flagged `retired: true` with a `retiredReason`; the generator's `RETIRED_CAST_NO` — a clean **append-only column, one line per badge** — carries all six, and the regenerated `lib/castNo.ts` lists them in `RETIRED_CAST_IDS` while keeping their numbers in `CAST_NO`. `RETIRED_CAST_IDS` is derived from that one column, so a future deletion is a **one-line edit** plus a regenerate. **No surviving card moved:** every other badge keeps exactly what it shipped with. **No replacement card was added** — the owner did not ask for one.
+  **prefs migration — every badge, and six distinct survivors.** `lib/prefs.ts` `retiredReplacement()` maps each retired id to a **surviving same-gender** card, and the six targets are deliberately **distinct**:
+  | Retired | Badge | Replacement | Badge | Gender |
+  |---|---|---|---|---|
+  | `a438-shinojisan` | 89 | `a93-edokko` | 26 | male |
+  | `a281-boy-piyachato` | 127 | `a277-casualmale` | 128 | male |
+  | `a265-rein41-salopette` | 132 | `a269-hoodieboy` | 131 | male |
+  | `a141-azusa-komiko` | 184 | `a140-shoujoa` | 185 | female |
+  | `a134-fuyutsuki-casual-dress` | 187 | `a137-koede-sumire-chef` | 186 | female |
+  | `a111-showa-yukiko` | 188 | `a142-salty-prototype` | 183 | female |
+
+  127 takes its immediate upper neighbour and 132 its immediate lower, so the two males deleted together do **not** collapse onto one card and neither reuses 89's `a93-edokko`. 187 takes its immediate lower neighbour; 184 its immediate upper; 188 walks down past the retired 187 and the two taken neighbours to 183. **Distinctness check result: six retired badges → six distinct live targets (26, 128, 131, 185, 186, 183).** `tests/prefs-migration.test.ts` pins **each badge individually** (retired id → exact target → the target still ships → its gender), asserts the six targets are **distinct**, and asserts no target is itself retired. The three pre-J-119 male retirements (`a94-rita` 27, `a98-ethan` 31, `a107-dm-office-casual` 37) still share `a93-edokko` — that mapping predates this session, is documented as intended (nearest still-shipping male), and is *not* part of the six-badge pruning group. `MALE_CAST_IDS` in `lib/cast-adjust.ts` lost `a438-shinojisan`, `a281-boy-piyachato` and `a265-rein41-salopette`; the other three are female and were never in it.
+  **J-110 note:** its Japanese display-name table (`lib/cast-japanese-names.ts`, on the unmerged `cursor/j110-japanese-names-0340-0eac` branch) is keyed by character id. This retirement removes the characters from the generated cast, not the table: unused `a134`/`a141`/`a111`/`a438`/`a281`/`a265` name rows are harmless, `displayNameFor()` is never reached for a retired id, and **no table row was touched or deleted here**. If J-110 merges after this, rebase and keep both sides.
+  **J-108 face guard — re-verified, not weakened.** The two hand-maintained 2D faces stay at **190/191** (`ROBOT_FACE_BADGE` / `SOFT_FACE_BADGE`). The highest **live** cast badge is **186** (127 and 132 are far below it; the surviving tail is 183/185/186); `tests/face-badges-above-cast.test.ts` still asserts `max(castNo) < 190`, no duplicate badge across `ALL_CHARACTERS`, and that `selectionBadge()` reads the constants. It passes unchanged.
+  **Counts, before → after (pickable, excluding the two 2D faces):** total **181 → 175**; female **121 → 118**; male **60 → 57**. `want-roster.json` `count` **181 → 175** (184 catalog rows, 9 retired). Highest live badge **186**.
+- **Evidence:** typecheck clean. Targeted suite (11 files) and the full suite results are recorded in the PR. `tests/prefs-migration.test.ts` gained a real persisted-preference case for **each** of the six badges, an exact per-badge target pin, a six-way distinctness assertion for the pruning group, and a "no target is retired" assertion; the existing retired-id loops enumerate all six. `assets`/`credits` stay green because a retired id may still be credited while its VRM is served.
+- **Not proven:** **no device run** — the phone verdict is his. `ROW: retire-cast-prune` in `docs/PHONE_SMOKE.md` (89/127/132/184/187/188 absent; a saved pick of any of them lands on a real same-gender companion; no "unknown character").
+- **Remains:** the phone verdict, and **the list itself**: he is pruning the J-108 batch by number, so more badges are expected. The next deletion is one line in `RETIRED_CAST_NO`, one line in `retiredReplacement()`, one line in the per-badge test, and a regenerate — never a renumber and never a replacement card unless he asks. A parallel J-118 branch independently retires 89 as part of its framing/poke-voice work; whichever PR merges first, the other rebases and keeps both sides, and the merge commit must not lose either retirement.
+
 ### J-120 — Shy opening default is #9, and the menu grows from 30 to 60
 
 - **Opened:** 2026-12-13

@@ -23,7 +23,9 @@ const HIDDEN = new Set(HIDDEN_CAST_IDS);
  * models that used to be tagged male. a05 was removed from the roster for
  * licensing (2026-11-08) and a94-rita on 2026-11-25 (no expressions/visemes);
  * a98-ethan (31) and a107-dm-office-casual (37) left on the owner's instruction
- * 2026-12-13 (J-106), so none of them appears here.
+ * 2026-12-13 (J-106); a438-shinojisan (89), a281-boy-piyachato (127) and
+ * a265-rein41-salopette (132) left in his same-day delete-by-number pruning of
+ * the J-108 batch (J-119), so none of them appears here.
  *
  * This list is load-bearing, not a label: `rosterGender()` drives the poke-rail
  * voice family in the chat room, so a male missing from here would borrow a
@@ -37,7 +39,6 @@ export const MALE_CAST_IDS: readonly string[] = [
   'a105-serizawa-aoi', // 35
   // 2026-12-13 (J-106): the 11 males the owner added, badges 88–98.
   'a439-amanoeririn', // 88
-  'a438-shinojisan', // 89
   'a433-sokkurisan', // 90
   'a432-chilldark', // 91
   'a419-manv2', // 92
@@ -74,12 +75,10 @@ export const MALE_CAST_IDS: readonly string[] = [
   'a289-mobstudentglasses', // 124
   'a288-inamorikeisuke', // 125
   'a287-originalavatar0006uniform', // 126
-  'a281-boy-piyachato', // 127
   'a277-casualmale', // 128
   'a275-kurachiyosuke', // 129
   'a272-vrc02male', // 130
   'a269-hoodieboy', // 131
-  'a265-rein41-salopette', // 132
   'a259-ryutoku', // 133
   'a253-terao', // 134
   'a248-houraikun', // 135

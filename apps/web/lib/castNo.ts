@@ -2,9 +2,9 @@
 // AUTO-GENERATED from want-roster.json — keep in sync with CHARACTERS order in prefs.ts
 // releaseTag: free-library-want-2026-10-12
 //
-// Badge numbers are STABLE and deliberately not renumbered: a04 (4), a05 (5),
-// a94 (27), a98 (31) and a107 (37) were removed from the live roster, so their
-// numbers are retired. Everything after them keeps the number it already shipped with.
+// Badge numbers are STABLE and deliberately not renumbered. Retired ids keep
+// their numbers (the RETIRED_CAST_NO column in scripts/generate-want-cast.mjs
+// lists every one) and everything after them keeps the number it shipped with.
 // Retired ids still resolve, so a saved prefs/localStorage value cannot come
 // back as "unknown character".
 export const CAST_NO = {
@@ -91,7 +91,6 @@ export const CAST_NO = {
   'a291-whiteswimsuit': 86,
   'a284-largecompetitiveswimsuit': 87,
   'a439-amanoeririn': 88,
-  'a438-shinojisan': 89,
   'a433-sokkurisan': 90,
   'a432-chilldark': 91,
   'a419-manv2': 92,
@@ -127,12 +126,10 @@ export const CAST_NO = {
   'a289-mobstudentglasses': 124,
   'a288-inamorikeisuke': 125,
   'a287-originalavatar0006uniform': 126,
-  'a281-boy-piyachato': 127,
   'a277-casualmale': 128,
   'a275-kurachiyosuke': 129,
   'a272-vrc02male': 130,
   'a269-hoodieboy': 131,
-  'a265-rein41-salopette': 132,
   'a259-ryutoku': 133,
   'a253-terao': 134,
   'a248-houraikun': 135,
@@ -184,20 +181,23 @@ export const CAST_NO = {
   'a151-yukochan-sweater': 181,
   'a146-akiya-kasumi-casual': 182,
   'a142-salty-prototype': 183,
-  'a141-azusa-komiko': 184,
   'a140-shoujoa': 185,
   'a137-koede-sumire-chef': 186,
-  'a134-fuyutsuki-casual-dress': 187,
-  'a111-showa-yukiko': 188,
   'a04-avatarsample-a': 4, // retired — removed from the live roster
   'a05-avatarsample-c': 5, // retired — removed from the live roster
   'a94-rita': 27, // retired — removed from the live roster
   'a98-ethan': 31, // retired — removed from the live roster
   'a107-dm-office-casual': 37, // retired — removed from the live roster
+  'a438-shinojisan': 89, // retired — removed from the live roster
+  'a281-boy-piyachato': 127, // retired — removed from the live roster
+  'a265-rein41-salopette': 132, // retired — removed from the live roster
+  'a134-fuyutsuki-casual-dress': 187, // retired — removed from the live roster
+  'a111-showa-yukiko': 188, // retired — removed from the live roster
+  'a141-azusa-komiko': 184, // retired — removed from the live roster
 } as const;
 
 /** Ids that shipped, then left the live roster. `prefs` migrates them. */
-export const RETIRED_CAST_IDS: readonly string[] = ['a04-avatarsample-a', 'a05-avatarsample-c', 'a94-rita', 'a98-ethan', 'a107-dm-office-casual'];
+export const RETIRED_CAST_IDS: readonly string[] = ['a04-avatarsample-a', 'a05-avatarsample-c', 'a94-rita', 'a98-ethan', 'a107-dm-office-casual', 'a438-shinojisan', 'a281-boy-piyachato', 'a265-rein41-salopette', 'a134-fuyutsuki-casual-dress', 'a111-showa-yukiko', 'a141-azusa-komiko'];
 
 export type CastId = keyof typeof CAST_NO;
 

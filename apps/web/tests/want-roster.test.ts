@@ -87,7 +87,7 @@ describe('want roster model sources', () => {
     }
     const badges = live.filter((c) => c.castNo !== undefined).map((c) => c.castNo!);
     expect(new Set(badges).size).toBe(badges.length);
-    expect(Math.max(...badges)).toBe(188);
+    expect(Math.max(...badges)).toBe(186);
     expect(badges).not.toContain(99);
     expect(badges).not.toContain(100);
 

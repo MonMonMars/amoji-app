@@ -2223,7 +2223,57 @@
 //   (31–60) add a physical habit, a confession, a small offer, dry stubbornness,
 //   `{noun}` as a bridge, and a different shyness texture. Same three rules.
 
-export const APP_REVISION = 'r2026-12-13.435';
+// r2026-12-13.437 — J-119: the owner is pruning the J-108 batch by number;
+//   characters 89, 187, 188 and 184 are retired and every saved pick migrates
+//   to a real, distinct, same-gender companion.
+//   Owner (verbatim, 2026-12-13): 「delete 89」, 「delete character 187」,
+//   「delete character 188」, 「delete character 184」 — one ongoing
+//   delete-by-number pass over the 101–188 batch.
+//   OUT — retired, not deleted and not renumbered: a438-shinojisan (ShinOjisan,
+//   badge 89, male), a134-fuyutsuki-casual-dress (Fuyutsuki Casual Dress, 187,
+//   female), a111-showa-yukiko (Showa Yukiko, 188, female) and a141-azusa-komiko
+//   (Azusa Ko Miko, 184, female). All four stay as catalog rows flagged
+//   `retired: true` with their numbers in the generator's `RETIRED_CAST_NO`
+//   (the append-only column) and in the regenerated `castNo.ts` (`CAST_NO` keeps
+//   all four; `RETIRED_CAST_IDS` gains all four). Their `.vrm` files and bighead
+//   cards stay on the CDN. No replacement card was added — he did not ask.
+//   prefs: `retiredReplacement()` maps each to a SURVIVING same-gender card and
+//   no two pruning targets may collapse onto one survivor:
+//     89  → a93-edokko (26, male)
+//     187 → a137-koede-sumire-chef (186)
+//     188 → a142-salty-prototype (183) — walks past retired 187 and taken 186/185
+//     184 → a140-shoujoa (185)
+//   `tests/prefs-migration.test.ts` pins each mapping by badge and asserts the
+//   four targets are distinct and none is retired.
+//   Counts, before → after (pickable, excluding the two 2D faces): total
+//   181 → 177; female 121 → 118; male 60 → 59. `want-roster.json` `count`
+//   181 → 177 (186 catalog rows, 7 retired). Highest live badge is now 186.
+//   The hand-maintained 2D faces stay at 190/191, still above the cast, so
+//   `tests/face-badges-above-cast.test.ts` passes untouched and unweakened.
+//   NOT proven: no device run; the phone verdict is the owner's.
+
+// r2026-12-13.438 — J-119 (same pruning session): characters 127 and 132 join
+//   the retirement list, which is now SIX badges.
+//   Owner (verbatim, 2026-12-13): 「delete character 132 and 127」 — the fifth
+//   deletion request in a row on the J-108 batch. The full retired list is
+//   89, 127, 132, 184, 187, 188; none renumbered, no replacement card added.
+//   OUT — a281-boy-piyachato (Boy Piyachato, badge 127, male) and
+//   a265-rein41-salopette (Rein41 Salopette, 132, male). Both stay as catalog
+//   rows flagged `retired: true`; `RETIRED_CAST_NO` gains two one-line rows and
+//   `castNo.ts` is regenerated from it.
+//   prefs: 127 → a277-casualmale (128) and 132 → a269-hoodieboy (131) — two
+//   DIFFERENT surviving males, so the two neighbouring deletions do not collapse
+//   onto one card and neither reuses 89's a93-edokko (26). All six J-119 targets
+//   (26, 128, 131, 185, 186, 183) are distinct; `prefs-migration.test.ts` pins
+//   each by badge and asserts six distinct survivors.
+//   Counts, before → after: total 177 → 175; female 118 → 118; male 59 → 57.
+//   `want-roster.json` `count` 177 → 175 (184 catalog rows, 9 retired). Highest
+//   live badge is still 186; badge 189 remains free for the next batch.
+//   `tests/face-badges-above-cast.test.ts` still passes: the faces stay at
+//   190/191 and the max live cast badge is 186 (127/132 are well below it).
+//   NOT proven: no device run; the phone verdict is the owner's.
+
+export const APP_REVISION = 'r2026-12-13.438';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
