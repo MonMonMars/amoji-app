@@ -37,7 +37,10 @@ import {
   poseRowFor,
   resetPosePreviews,
   savePosePreview,
+  visiblePosePickerGroups,
+  visiblePosePickerOptions,
 } from '../lib/pose-picker';
+import { isDeletedIdleRailClip } from '../lib/idle-rail-prune';
 import { LANGS, t, type Lang } from '../lib/prefs';
 import { clipDrivesDanceLegs, clipFreesFeet, isMartialFlowClip } from '../lib/vrm/plant-feet';
 
@@ -75,17 +78,26 @@ function markup(lang: Lang, selected: string | null = null, open = true) {
 }
 
 describe('the owner’s nine are first and real', () => {
-  it('opens on the owner pick group, in his order', () => {
-    const groups = posePickerGroups();
-    expect(groups[0]!.id).toBe('owner');
-    expect(groups[0]!.rows.map((r) => r.clipId)).toEqual([...OWNER_POSE_PICK_IDS]);
-    // Nine, and every one still ships in the library as a playable clip.
+  it('opens on the owner pick group, in his order, minus the poses he deleted', () => {
+    // Canonical numbering keeps all nine (P numbers must not move)…
+    const canonical = posePickerGroups();
+    expect(canonical[0]!.id).toBe('owner');
+    expect(canonical[0]!.rows.map((r) => r.clipId)).toEqual([...OWNER_POSE_PICK_IDS]);
     expect(OWNER_POSE_PICK_IDS).toHaveLength(9);
-    for (const clipId of OWNER_POSE_PICK_IDS) {
-      const row = poseRowFor(clipId);
-      expect(row, clipId).toBeTruthy();
-      expect(row!.ownerPick).toBe(true);
-      expect(row!.label).toMatch(/^C\d+$/);
+
+    // …but the UI group offers only the seven he has not deleted (J-131).
+    const groups = visiblePosePickerGroups();
+    expect(groups[0]!.id).toBe('owner');
+    const deleted = new Set(OWNER_POSE_PICK_IDS.filter((id) => !poseRowFor(id)));
+    expect(groups[0]!.rows.map((r) => r.clipId)).toEqual(
+      OWNER_POSE_PICK_IDS.filter((id) => !deleted.has(id)),
+    );
+    expect(deleted).toEqual(new Set(['lib_C112', 'lib_C121']));
+    for (const row of groups[0]!.rows) {
+      expect(row.ownerPick).toBe(true);
+      expect(row.label).toMatch(/^(C\d+|L\d+)$/);
+      expect(row.clipId).not.toBe('lib_C112');
+      expect(row.clipId).not.toBe('lib_C121');
     }
   });
 
@@ -114,9 +126,13 @@ describe('the owner’s nine are first and real', () => {
 
 describe('groups are honest — C121 is a martial form, not a dance', () => {
   it('tags the tai chi clip as martial and keeps it out of the dance group', () => {
-    const row = poseRowFor('lib_C121')!;
+    // C121 is a deleted rail pose (J-131), so assert on the canonical row: the
+    // library data keeps its honest tag even though no UI lists it.
+    const row = posePickerOptions().find((r) => r.clipId === 'lib_C121')!;
     expect(row.kind).toBe('martial');
     expect(isMartialFlowClip('lib_C121')).toBe(true);
+    expect(isDeletedIdleRailClip('lib_C121')).toBe(true);
+    expect(poseRowFor('lib_C121')).toBeUndefined();
 
     const dance = posePickerGroups().find((g) => g.id === 'dance')!;
     expect(dance.rows.some((r) => r.clipId === 'lib_C121')).toBe(false);
@@ -156,8 +172,9 @@ describe('feet are decided by plant-feet, not duplicated here', () => {
   });
 
   it('dances and martial forms free the legs; a planted pose does not', () => {
-    expect(poseRowFor('lib_C121')!.freesFeet).toBe(true); // martial
-    expect(poseRowFor('lib_C112')!.freesFeet).toBe(true); // dance
+    const canonical = (clipId: string) => posePickerOptions().find((r) => r.clipId === clipId)!;
+    expect(canonical('lib_C121').freesFeet).toBe(true); // martial
+    expect(canonical('lib_C112').freesFeet).toBe(true); // dance
     expect(poseRowFor('lib_C197')!.freesFeet).toBe(true); // dance
     expect(poseRowFor('lib_C165')!.freesFeet).toBe(false); // standing pose → planted
   });
@@ -165,14 +182,14 @@ describe('feet are decided by plant-feet, not duplicated here', () => {
 
 describe('the preview persists per character', () => {
   it('round-trips through localStorage and survives a cache reload', () => {
-    expect(savePosePreview('char-a', 'lib_C121')).toBe('lib_C121');
-    expect(posePreviewFor('char-a')).toBe('lib_C121');
+    expect(savePosePreview('char-a', 'lib_C118')).toBe('lib_C118');
+    expect(posePreviewFor('char-a')).toBe('lib_C118');
     // The key is separate from the curated rail pin.
     expect(POSE_PREVIEW_KEY).not.toBe('amoji.idlePick.v6');
     expect(storage.getItem('amoji.idlePick.v6')).toBeNull();
 
     forgetPosePreviewCache();
-    expect(posePreviewFor('char-a')).toBe('lib_C121');
+    expect(posePreviewFor('char-a')).toBe('lib_C118');
 
     clearPosePreview('char-a');
     forgetPosePreviewCache();
@@ -187,11 +204,13 @@ describe('the preview persists per character', () => {
     expect(posePreviewFor('char-b')).toBe('lib_C165');
   });
 
-  it('refuses an unplayable / unknown clip and keeps the old pick', () => {
-    savePosePreview('char-a', 'lib_C112');
-    expect(savePosePreview('char-a', 'not-a-clip')).toBe('lib_C112');
-    expect(savePosePreview('char-a', 'IdleHug')).toBe('lib_C112');
-    expect(posePreviewFor('char-a')).toBe('lib_C112');
+  it('refuses an unplayable / unknown / deleted clip and keeps the old pick', () => {
+    savePosePreview('char-a', 'lib_C118');
+    expect(savePosePreview('char-a', 'not-a-clip')).toBe('lib_C118');
+    expect(savePosePreview('char-a', 'IdleHug')).toBe('lib_C118');
+    // A pose the owner deleted cannot be resurrected by a stored pick.
+    expect(savePosePreview('char-a', 'lib_C121')).toBe('lib_C118');
+    expect(posePreviewFor('char-a')).toBe('lib_C118');
   });
 
   it('drops corrupt stored values instead of rendering a dead pin', () => {
@@ -199,9 +218,9 @@ describe('the preview persists per character', () => {
     forgetPosePreviewCache();
     expect(posePreviewFor('char-a')).toBeNull();
 
-    storage.setItem(POSE_PREVIEW_KEY, JSON.stringify({ 'char-a': 'lib_C112', 'char-b': 'nope' }));
+    storage.setItem(POSE_PREVIEW_KEY, JSON.stringify({ 'char-a': 'lib_C118', 'char-b': 'nope' }));
     forgetPosePreviewCache();
-    expect(posePreviewFor('char-a')).toBe('lib_C112');
+    expect(posePreviewFor('char-a')).toBe('lib_C118');
     expect(posePreviewFor('char-b')).toBeNull();
   });
 });
@@ -214,7 +233,9 @@ describe('page wiring reuses the existing application path', () => {
     expect(chat).toContain('savePosePreview(character.id, clipId)');
     expect(chat).toContain('setIdleClip(saved)');
     expect(chat).toContain('posePreviewFor(character.id)');
-    expect(chat).toContain('setIdleClip(preview ?? pin ?? resolveChatAutoIdle(');
+    expect(chat).toContain('setIdleClip(preview ?? pin ??');
+    // J-131: the opening idle can never land on a pose the owner deleted.
+    expect(chat).toContain('isDeletedIdleRailClip(autoIdle) ? firstKeptIdleClipId() : autoIdle');
     // Auto restores the rail pin (or rotation), it does not create a new pin.
     expect(chat).toContain('setIdleClip(pinnedIdleRef.current ?? null)');
 
@@ -254,17 +275,26 @@ describe('button markup', () => {
     expect(html).toContain(`aria-label="${t('en', 'posePickerGroupDances')}"`);
 
     const rows = [...html.matchAll(/data-pose-clip="([^"]+)"/g)].map((m) => m[1]);
-    expect(rows).toHaveLength(posePickerOptions().length);
+    // J-131: the panel paints the library minus the 22 rail poses he deleted.
+    expect(rows).toHaveLength(visiblePosePickerOptions().length);
+    expect(rows.length).toBeLessThan(posePickerOptions().length);
     expect(new Set(rows).size).toBe(rows.length);
-    expect(html).toContain('data-pose-kind="martial"');
+    for (const gone of ['lib_C112', 'lib_C121', 'lib_C158', 'lib_C159']) {
+      expect(rows, gone).not.toContain(gone);
+    }
+    // Every remaining martial form was on the deleted rail, so the heading is
+    // empty and omitted rather than left as a dead section.
+    expect(visiblePosePickerGroups().some((g) => g.id === 'martial')).toBe(false);
+    expect(html).not.toContain('data-pose-kind="martial"');
     expect(html).not.toMatch(/animate-(bounce|pulse|spin|ping)/);
   });
 
   it('marks the stored preview as selected and names it on the trigger', () => {
-    const html = markup('en', 'lib_C121', true);
-    const row = html.slice(html.indexOf('data-testid="pose-option-lib_C121"'));
+    const lib = idleByClipId('lib_C118')!;
+    const html = markup('en', 'lib_C118', true);
+    const row = html.slice(html.indexOf('data-testid="pose-option-lib_C118"'));
     expect(row.slice(0, 600)).toContain('aria-pressed="true"');
-    expect(html).toContain(`${t('en', 'posePickerTitle')} — C121 RokokoThaiChiTake`);
+    expect(html).toContain(`${t('en', 'posePickerTitle')} — ${lib.cId} ${lib.name}`);
   });
 
   it('is genuinely translated for yue / zh / ja', () => {
@@ -274,6 +304,9 @@ describe('button markup', () => {
       expect(html, lang).not.toContain('Your picks');
       expect(html, lang).not.toContain('Martial form');
     }
-    expect(markup('yue')).toContain('武術套路');
+    // The martial heading is gone (all its clips were deleted), but the dance
+    // heading is still translated, not an English fallback.
+    expect(markup('yue')).toContain(t('yue', 'posePickerGroupDances'));
+    expect(t('yue', 'posePickerGroupDances')).not.toBe('Dances');
   });
 });

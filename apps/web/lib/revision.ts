@@ -2316,12 +2316,53 @@
 //   and the message list into `components/ChatHistoryRows.tsx`, so both can be
 //   rendered directly in tests; `visibleChatTurns()` in `lib/chat-turn-log.ts`
 //   is the one authority that keeps the provisional '…' row out of the log.
+// r2026-12-13.443 — J-131: the left idle rail is his five keeps, the surviving
+//   C/L pose library is exposed in the same one long scrollable list, the 22
+//   poses he deleted are absent from every pose surface, and the two swimming
+//   poses get a procedural underwater scene.
+//   Owner (verbatim, 2026-12-13): 「1. idle 1 and 2 is floating under water idle
+//   pose. Please make few underwater background and add water bubble and fishes
+//   swimming around and use these swimming idle pose. 2. keep idle 7, use this
+//   one when the character talking happily. 3. use idle 10 … 4. keep idle 19 as
+//   a super relax, hands down pose. 5. 1 to 27 in the left, only keep the above
+//   selected idle pose, and please delete all other.」 plus, on the hidden
+//   drawer: 「… those are CXX and LXX number and poses. please explose them out
+//   and list at the left, allow me to scroll them up and down and select like
+//   the existing idle pose button」 and 「all buttons at the chat room, all use
+//   one long scrollable list, one list for pose, one list for voice.」
+//   After the first commit was written but never pushed, he looked at the live
+//   rail and said: 「the C and L poses didn't deploy yet in the chat room left
+//   side, please show in one scrollable roll.」 and 「those pose I asked to
+//   delete still here, please delete the one i asked to delete」 — so the
+//   earlier "hide, do not destroy" reading was SUPERSEDED BY THE OWNER on
+//   2026-12-13, and the C/L rows must be in ONE roll. Also on the contents:
+//   「The five, plus the full C/L library in the same scroll」.
+//   His 1…27 is the committed 27-chip rail: 1 lib_C113, 2 lib_C114, 7 TaDa,
+//   10 IdleRpmFStanding001, 19 Bow are the ONLY chips. The other 22 numbers —
+//   including J-031's pinned 8 lib_C158 and 9 lib_C159 — are DELETED from every
+//   pose UI (no chip, no library row, no 姿 row, no stored preview). Their
+//   clips stay in `IDLE_LIBRARY` as playable data with their VRMAs, no number is
+//   reused, and the `P` numbers keep gaps. The column is the five chips then the
+//   119 surviving C/L rows, one scroll.
+//   `lib/idle-rail-prune.ts` (the keeps, the deletions), `lib/chat-pose-column.ts`
+//   (the one list) and `lib/column-momentum.ts` (notch + glide, drag ≠ tap) are
+//   new; the rail renders both row kinds.
+//   Water: `lib/underwater.ts` + `components/UnderwaterScene.tsx`, procedural
+//   2D canvas only — 22 bubbles, 6 fish, 26 motes, 3 light shafts = 57 shapes a
+//   frame, arrays allocated once, gradients cached, rAF stopped when the pose is
+//   not 1/2 or the tab is hidden, one static frame under reduced motion, 900 ms
+//   fade. Visual only: it never touches the rig, pose or camera.
 //   NOT proven: no device run; the phone verdict is the owner's.
 
 // r2026-12-13.442 (J-122) — the J-119 correction that the squash merge dropped:
 // badge 111 (a369-kireinaabon) is female by the owner's word, with a female
 // voice hint, tagline and persona. Her badge, name, card and .vrm are untouched.
-export const APP_REVISION = 'r2026-12-13.443';
+// r2026-12-13.443 — J-131: main took .442 with J-122, so this rebase claimed the
+// next free stamp; both revision notes are kept.
+// r2026-12-13.444 — J-136 follow-up: main took .443 with J-131 while this PR was
+// in CI, so the branch was rebased and re-stamped one past it. Never a stale
+// number: ask the same question twice and the second answer is not the first.
+export const APP_REVISION = 'r2026-12-13.444';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

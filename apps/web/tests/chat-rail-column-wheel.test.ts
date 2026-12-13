@@ -90,12 +90,13 @@ describe('chat rail columns: vertical wheel scrolls them', () => {
     expect(columnWheelResult(column(200), 0).consumed).toBe(false);
   });
 
-  it('both chat columns are bound to the shared policy, non-passively', () => {
+  it('both chat columns are bound non-passively to the shared wheel rules', () => {
     const src = read('components/ChatIdlePokeRails.tsx');
-    expect(src).toContain('handleColumnWheel');
-    expect(src).toContain('{ passive: false }');
-    // Two columns, one effect.
-    expect((src.match(/addEventListener\('wheel'/g) ?? [])).toHaveLength(1);
+    // Two columns, two effects, both non-passive so preventDefault works.
+    expect(src).toContain('handleColumnWheel'); // poke rail
+    expect(src).toContain('applyWheelNotch'); // pose rail (J-131 momentum)
+    expect((src.match(/addEventListener\('wheel'/g) ?? [])).toHaveLength(2);
+    expect((src.match(/\{ passive: false \}/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(src).toContain("removeEventListener('wheel'");
   });
 });

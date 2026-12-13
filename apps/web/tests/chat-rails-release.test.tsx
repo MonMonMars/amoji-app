@@ -20,6 +20,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ChatIdlePokeRails from '../components/ChatIdlePokeRails';
 import { chatRailLayout, rectsIntersect } from '../lib/chat-rails-geometry';
 import { listIdlePickerRows } from '../lib/idle-chat-picker';
+import { deletedIdleRailNumbers, visibleIdleRailNumbers } from '../lib/idle-rail-prune';
 import { pokeVoiceChipsFor } from '../lib/poke-speech';
 import { t, type Lang } from '../lib/prefs';
 
@@ -57,19 +58,27 @@ describe('both rails are released — never behind a button', () => {
     expect(src).not.toMatch(/Expand|Collapse/);
   });
 
-  it('keeps every one of the 27 idle chips, numbered and labelled', () => {
+  it('keeps his five idle chips, numbered and labelled, and deletes the rest', () => {
     const rows = listIdlePickerRows();
+    // The committed 27-row ship set is untouched data…
     expect(rows).toHaveLength(27);
     const html = markup('en');
-    for (let n = 1; n <= 27; n++) {
+    // …but the owner deleted every pose except 1, 2, 7, 10 and 19 (J-131).
+    const kept = visibleIdleRailNumbers();
+    expect(kept).toEqual([1, 2, 7, 10, 19]);
+    for (const n of kept) {
       expect(html, `chip ${n}`).toContain(`data-testid="chat-rail-idle-${n}"`);
       expect(html, `chip ${n} badge`).toContain(`data-idle-rail-chip="${n}"`);
+      const row = rows[n - 1]!;
       const label = t('en', 'chatRailsIdleAria', {
         n: String(n),
-        name: t('en', rows[n - 1]!.nameKey),
-        purpose: t('en', rows[n - 1]!.purposeKey),
+        name: t('en', row.nameKey),
+        purpose: t('en', row.purposeKey),
       });
       expect(html, `chip ${n} aria`).toContain(label);
+    }
+    for (const n of deletedIdleRailNumbers()) {
+      expect(html, `deleted chip ${n}`).not.toContain(`data-testid="chat-rail-idle-${n}"`);
     }
   });
 

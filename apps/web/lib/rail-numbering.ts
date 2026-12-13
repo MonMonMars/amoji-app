@@ -14,7 +14,8 @@
 // exactly the confusion he reported. Hence a prefix per LIBRARY and bare numbers
 // keep their shipped meaning:
 //
-//   bare `1…27`  → the left idle rail       (`ChatIdlePokeRails`, J-031/J-039)
+//   bare `1, 2, 7, 10, 19` → the five kept left idle chips (J-131; the other
+//                              22 numbers of the old 1…27 rail are deleted)
 //   bare `2…12`  → the right poke rail      (`chat-rail-poke-*`, J-046)
 //   `P1…PN`      → the POSE LIBRARY         (this module, `posePickerGroups()`)
 //   `V1…VM`      → the POKE-VOICE LIBRARY   (this module, `POKE_VOICE_OPTIONS`)
@@ -46,6 +47,7 @@ import {
   type PoseGroupId,
   type PoseKind,
 } from './pose-picker';
+import { isDeletedIdleRailClip } from './idle-rail-prune';
 import {
   POKE_VOICE_OPTIONS,
   type PokeVoiceGender,
@@ -131,6 +133,17 @@ export function poseLibraryNumbering(): PoseLibraryNumber[] {
   });
 }
 
+/**
+ * J-131 — what a pose UI may paint: the numbered library minus the rail clips
+ * the owner deleted. The NUMBERS ARE PRESERVED (gaps, never renumber), so a
+ * survivor keeps the `P` number he may have spoken; the deleted rows simply do
+ * not appear. `poseLibraryNumbering()` stays canonical so numbering and
+ * `docs/RAIL_NUMBERS.md` cannot drift.
+ */
+export function visiblePoseLibraryNumbering(): PoseLibraryNumber[] {
+  return poseLibraryNumbering().filter((row) => !isDeletedIdleRailClip(row.clipId));
+}
+
 /** `P12` → its row, or undefined. Numbers are the only lookup key he uses. */
 export function poseLibraryRowForNumber(n: number): PoseLibraryNumber | undefined {
   return poseLibraryNumbering().find((row) => row.n === n);
@@ -214,7 +227,8 @@ export function renderRailNumbersDoc(): string {
     '',
     '| On screen | Means | Shipped by |',
     '|---|---|---|',
-    '| bare `1…27` (left) | the idle rail | `ChatIdlePokeRails` (J-031/J-039) |',
+    '| bare `1, 2, 7, 10, 19` (left) | the five kept poses | `ChatIdlePokeRails` (J-131) |',
+    '| bare `1…27` (old, no longer drawn) | the pre-J-131 idle rail; 22 numbers deleted, only 1, 2, 7, 10, 19 kept | — (J-131 pruned it) |',
     '| bare `2…12` (right) | the poke rail | `ChatIdlePokeRails` (J-046) |',
     `| \`${POSE_LIBRARY_PREFIX}1…${POSE_LIBRARY_PREFIX}${poses.length}\` (inboard left) | the pose library (the \`姿\` panel) | \`ChatRailDenseColumns\` (J-052) |`,
     `| \`${VOICE_LIBRARY_PREFIX}1…${VOICE_LIBRARY_PREFIX}${voices.length}\` (inboard right) | the poke-voice library (the \`声\` panel) | \`ChatRailDenseColumns\` (J-052) |`,
