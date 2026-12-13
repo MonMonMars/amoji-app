@@ -1346,3 +1346,19 @@ a mute/absent poke clip does not.
 
       `ROW: mouth-sync DEVICE: <model>` + one of:
       `mouth-only-with-voice` / `still-flaps-silent` / `parks-open` / `poke-no-mouth`
+
+## J-117 the cast rail keeps scrolling, slows down and stops (r2026-12-13.451)
+
+Owner 2026-12-13: *"for the character selection page, for all the cards, it stop right away
+when I scrolling, please make it keep scrolling and slow down and stop ... and you can
+scrool again."* The rail now coasts after the finger lifts, eases out and snaps to one card;
+touching it mid-glide catches it without a jump; a tap still selects and greets.
+
+- [ ] On `/select`, flick the character rail hard. Does it **keep moving after your finger
+      lifts**, slow down and stop on one card?
+- [ ] While it is coasting, put your finger down again. Does it **catch** (no jump, no
+      double-speed scoot), and can you flick it again from there?
+- [ ] Tap a card without dragging. Does it select and greet as before?
+
+      `ROW: cast-scroll DEVICE: <model>` + one of:
+      `glides-and-stops` / `still-stops-dead` / `jumps-on-grab` / `tap-broken`

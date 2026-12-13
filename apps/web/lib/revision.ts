@@ -2453,7 +2453,27 @@
 //   in CI — so this row takes `.450`, one past main, rather than merge a
 //   duplicate. Both sides kept; `.438` never reached main.
 
-export const APP_REVISION = 'r2026-12-13.450';
+// r2026-12-13.436 — J-117: the cast rail keeps scrolling after the finger lifts.
+//   Owner (verbatim): 「for the character selection page, for all the cards, it
+//   stop right away when I scrolling, please make it keep scrolling and slow
+//   down and stop the charater selection scrollling scince it is too long and
+//   too many character cards, better make it slow down and stop and you can
+//   scrool again.」
+//   Cause: the rail is a transform pager (`components/ArcFan.tsx`), not a native
+//   scroll container. A drag stepped one card per 42 px and simply stopped on
+//   pointerup, and every step called onSelect → setPrefs → a synchronous
+//   localStorage write and a whole-board re-render. There was no inertia at
+//   all, and the per-step commit made the gesture feel stickier still.
+//   Route: hand-rolled momentum (`lib/fan-momentum.ts`) because the container
+//   cannot be native — fractional centre index, exponential decay (τ 320 ms),
+//   rest below ~0.8 card/s, 1.6 s backstop, 140 ms eased snap, hard clamp at
+//   both ends. A touch mid-glide freezes the position and drops the carried
+//   velocity; selection commits once at rest, never per frame. Tap still
+//   selects (≤10 px), drag never does. The board stays one native vertical
+//   scroller (`touch-pan-y` untouched, no preventDefault).
+//   NOT proven: no device run. Phone check in `docs/OWNER_JOB_LEDGER.md` J-117.
+
+export const APP_REVISION = 'r2026-12-13.451';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
