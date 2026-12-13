@@ -4708,7 +4708,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-103 — Poked hands rise together, the subtitle lands with the voice, and a sentence stops costing an audio rebuild
 
 - **Opened:** 2026-12-13
-- **Status:** in PR, awaiting phone
+- **Status:** in progress
 - **Owner:** Verbatim (2026-12-13):
   > 「The Brest bounds too little now. Cannot mention it. Make it bound bigger. The poke has delay. Seems loading problem. Previously has no loading problem. Now has loading problem. Seems too many programs or voice delay the loading. Please make it slim. So do the normal talking response, the voice come after the caption for one or two seconds, which is a huge delay, and previous didn't has this delay. Must be some kind of heavy programming created the delay on voice and moves.」
   > 「Oh. Sometimes the whole screen stopped and stay still. Even the background Sakura stat still with the character together every single sentence voice out.」
