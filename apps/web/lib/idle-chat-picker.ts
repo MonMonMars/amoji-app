@@ -21,6 +21,13 @@ import type { ExpressionState } from './robot-face';
 import type { StrKey } from './prefs';
 
 export interface IdlePickerRow {
+  /**
+   * The number printed on the rail chip (1…27) — a POSITION in the resolution,
+   * not a library row. J-131 prunes which of these are drawn (`lib/idle-rail-prune.ts`)
+   * and a hidden chip keeps its number, so this value must never be recomputed
+   * from the surviving rows.
+   */
+  railNum: number;
   clipId: string;
   /** Prominent button text: C14 / C156, or L90 when the library row has no cId. */
   label: string;
@@ -45,11 +52,12 @@ export interface IdlePickerRow {
   plantedAlternative: boolean;
 }
 
-function toRow(pose: IdleRailPose): IdlePickerRow | null {
+function toRow(pose: IdleRailPose, railNum: number): IdlePickerRow | null {
   if (isRetiredIdleClip(pose.clipId) || !isHonorableIdleClip(pose.clipId)) return null;
   const lib = idleByClipId(pose.clipId);
   if (!lib || lib.retired) return null;
   return {
+    railNum,
     clipId: pose.clipId,
     label: lib.cId ?? `L${lib.num}`,
     cId: lib.cId,
@@ -76,8 +84,11 @@ function toRow(pose: IdleRailPose): IdlePickerRow | null {
  */
 export function listIdlePickerRows(): IdlePickerRow[] {
   const rows: IdlePickerRow[] = [];
-  for (const pose of resolveIdleRail().poses) {
-    const row = toRow(pose);
+  const poses = resolveIdleRail().poses;
+  for (let i = 0; i < poses.length; i += 1) {
+    // The number is the RESOLUTION POSITION, assigned before any pruning filter
+    // can shift it — J-131 relies on that to keep 8/9/10/19 where he reads them.
+    const row = toRow(poses[i]!, i + 1);
     if (!row) continue;
     rows.push(row);
   }
