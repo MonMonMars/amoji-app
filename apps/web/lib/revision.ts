@@ -2129,7 +2129,18 @@
 //   `bone-joint-limits.ts` (chest / upperChest x), because the bigger envelope
 //   would otherwise tip that rig's chest ~21° and read as the torso lurching.
 
-// r2026-12-13.428 — J-108: the owner's cast batch, both genders (88 cards).
+// r2026-12-13.429 — J-109: the shy self-introduction is 30 owner-selectable openings.
+//   Owner (verbatim): 「sound very weird … can keep I am shy … after but is a
+//   opposite … delete 你嚟咗就好，唔使趕 … please make 30 demo opening for me」
+//   — three rules: keep the shyness; `不過` only with a real contrast (never the
+//   hobby noun); no trailing filler. `SHY_OPENING_OPTIONS` in
+//   `lib/personality-voice.ts` holds all 30 (en/yue/zh/ja); option 1 ships as a
+//   flagged default only until he picks. No device run yet — his pick is open.
+
+// r2026-12-13.430 — J-108: the owner's cast batch, both genders (88 cards).
+//   Reserved as `.428` when J-107 held `.427`; J-109 landed `.429` while this
+//   was in review, so the batch ships one stamp later. Nothing in `.428` ever
+//   reached main — it is not a rollback, just a renumber.
 //   Owner (verbatim): 「Please add all the following characters to the app , both
 //   male and female here:」 + 122 pasted companion-PNG paths from the character
 //   library. 117 of them were unique folders; 28 were already shipping, 89 were
@@ -2166,7 +2177,7 @@
 //   length is a real UX question for the owner; and the new portraits are the
 //   library's companion PNGs, not the illustrated 47–87 card set.
 
-export const APP_REVISION = 'r2026-12-13.428';
+export const APP_REVISION = 'r2026-12-13.430';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
