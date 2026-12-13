@@ -17,6 +17,7 @@ import { sampleSpeech } from '../lib/speech';
 import type { ChatStatus } from '../lib/status';
 import type { MoveKind } from '../lib/moves';
 import { characterById } from '../lib/prefs';
+import { displayNameFor } from '../lib/cast-japanese-names';
 import { faceHintsFromEmotion } from '../lib/face-emotion';
 import {
   advanceSoftFace,
@@ -76,7 +77,7 @@ export default function SoftFaceCompanion({
   moveFaceRef.current = moveFace;
   poseRef.current = poseExpression;
 
-  const name = characterById(seedKey).name;
+  const name = displayNameFor(characterById(seedKey));
 
   useEffect(() => {
     const canvas = canvasRef.current;

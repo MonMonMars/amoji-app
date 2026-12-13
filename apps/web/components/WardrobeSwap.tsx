@@ -21,6 +21,7 @@ import {
   useModularView,
 } from '../lib/modular/storage';
 import { characterById, type Lang } from '../lib/prefs';
+import { displayNameFor } from '../lib/cast-japanese-names';
 import { useFocusTrap } from '../lib/use-focus-trap';
 
 const COPY: Record<Lang, {
@@ -95,7 +96,7 @@ function FrontStill({ characterId, mark }: { characterId: string; mark: string }
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={assetUrl(image)}
-      alt={characterById(characterId).name}
+      alt={displayNameFor(characterById(characterId))}
       draggable={false}
       onError={() => setOk(false)}
       className="h-full w-full object-cover object-top"

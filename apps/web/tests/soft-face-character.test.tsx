@@ -18,6 +18,7 @@ import {
   vrmCandidatesForCharacter,
 } from '../lib/robot-character';
 import { SOFT_FACE_CHARACTER, SOFT_FACE_BADGE, SOFT_FACE_ID } from '../lib/soft-character';
+import { displayNameFor } from '../lib/cast-japanese-names';
 import { selectionBadge } from '../lib/cast-adjust';
 import { ledFrame, paramsForEmotion } from '../lib/robot-face';
 
@@ -37,7 +38,10 @@ describe('face renderer selection', () => {
     const html = renderFace(ROBOT_FACE_ID);
     expect(html).toContain('data-render="face2d"');
     expect(html).toContain('role="img"');
-    expect(html).toContain('aria-label="Pixel"');
+    // J-110: the accessible name is the display accessor (a Japanese name now),
+    // never the archived app nickname.
+    expect(html).toContain(`aria-label="${displayNameFor(ROBOT_FACE_CHARACTER)}"`);
+    expect(html).not.toContain('aria-label="Pixel"');
     expect(html).not.toContain('data-render="soft-face"');
   });
 
@@ -47,7 +51,8 @@ describe('face renderer selection', () => {
     const html = renderFace(SOFT_FACE_ID);
     expect(html).toContain('data-render="soft-face"');
     expect(html).toContain('role="img"');
-    expect(html).toContain('aria-label="Mira"');
+    expect(html).toContain(`aria-label="${displayNameFor(SOFT_FACE_CHARACTER)}"`);
+    expect(html).not.toContain('aria-label="Mira"');
     expect(html).not.toContain('data-render="face2d"');
   });
 

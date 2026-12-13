@@ -6,6 +6,7 @@
 // speaks the format) and the companion comes back exactly as she was.
 import type { EmotionConfig } from '@amoji/emotion-core';
 import { loadPrefs, savePrefs, characterById, ALL_CHARACTERS, DEFAULT_PREFS, type Prefs, type Lang } from './prefs';
+import { displayNameFor, personaFor } from './cast-japanese-names';
 import { loadHistory, saveHistory, loadConfig, type StoredMessage } from './companion-store';
 import { loadMemory, clearMemory, type Memory } from './memory';
 import { loadProfile, saveProfile, type Profile } from './profile';
@@ -55,9 +56,9 @@ export function buildCompanionFile(revision: string): CompanionFile {
     app: `Amoji ${revision}`,
     identity: {
       characterId: character.id,
-      name: character.name,
+      name: displayNameFor(character),
       gender: character.gender,
-      persona: character.persona,
+      persona: personaFor(character),
       catchphrase: [],
     },
     appearance: {

@@ -4,6 +4,8 @@ import { assetUrl } from '../lib/asset';
 import { ALL_CHARACTERS, BACKGROUNDS, LANGS, t, type CharacterDef, type Lang, type LangDef, type Prefs } from '../lib/prefs';
 import { selectionCast } from '../lib/cast-adjust';
 import ModelThumb from './ModelThumb';
+// J-110: the roster `name` is an archived asset-pack label; display only.
+import { displayNameFor, taglineFor } from '../lib/cast-japanese-names';
 
 export function CharacterGrid({ lang, value, onChange }: { lang: Lang; value: string; onChange: (id: string) => void }) {
   return (
@@ -14,7 +16,7 @@ export function CharacterGrid({ lang, value, onChange }: { lang: Lang; value: st
           <button
             type="button"
             key={c.id}
-            aria-label={c.name}
+            aria-label={displayNameFor(c)}
             aria-pressed={active}
             onClick={() => onChange(c.id)}
             className={`group flex flex-col items-center gap-2 rounded-2xl border p-4 transition-all ${
@@ -26,13 +28,13 @@ export function CharacterGrid({ lang, value, onChange }: { lang: Lang; value: st
               className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full text-2xl font-bold text-black/70"
               style={{ background: `radial-gradient(circle at 35% 30%, #ffffffcc, ${c.accent})` }}
             >
-              <ModelThumb url={c.model} accent={c.accent} name={c.name} image={c.image} />
+              <ModelThumb url={c.model} accent={c.accent} name={displayNameFor(c)} image={c.image} />
             </span>
             <span className="text-base font-semibold text-white">
-              {c.name}
+              {displayNameFor(c)}
               <span className="ml-1.5 text-xs font-normal text-white/50">{c.gender === 'female' ? '♀' : '♂'}</span>
             </span>
-            <span className="text-xs text-white/60">{c.tagline[lang] ?? c.tagline.en}</span>
+            <span className="text-xs text-white/60">{taglineFor(c, lang)}</span>
           </button>
         );
       })}

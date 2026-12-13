@@ -28,6 +28,7 @@ import type { ChatStatus } from '../lib/status';
 import type { ExpressionState } from '../lib/robot-face';
 import type { MoveKind } from '../lib/moves';
 import { characterById } from '../lib/prefs';
+import { displayNameFor } from '../lib/cast-japanese-names';
 import { ROBOT_FACE_ID, faceStyleOf } from '../lib/robot-character';
 import { faceHintsFromEmotion } from '../lib/face-emotion';
 import SoftFaceCompanion from './SoftFaceCompanion';
@@ -110,7 +111,7 @@ function RobotFaceCompanion({
   onPokeRef.current = onPoke;
   poseRef.current = poseExpression;
 
-  const name = characterById(seedKey).name;
+  const name = displayNameFor(characterById(seedKey));
 
   useEffect(() => {
     const host = hostRef.current;

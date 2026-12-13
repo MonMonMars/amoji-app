@@ -8,7 +8,8 @@ describe('WardrobeSwap FrontStill alt a11y', () => {
   it('names front-still portraits from character identity', () => {
     expect(src).toContain('function FrontStill');
     expect(src).toContain('src={assetUrl(image)}');
-    expect(src).toContain('alt={characterById(characterId).name}');
+    expect(src).toContain('alt={displayNameFor(characterById(characterId))}');
+    expect(src).not.toContain('alt={characterById(characterId).name}');
     expect(src).not.toMatch(/src=\{assetUrl\(image\)\}[\s\S]{0,60}alt=""/);
   });
 

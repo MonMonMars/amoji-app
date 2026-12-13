@@ -9,7 +9,7 @@ describe('chat page main a11y', () => {
     expect(src).toContain('aria-labelledby="amoji-chat-title"');
     expect(src).toContain('id="amoji-chat-title"');
     expect(src).toContain('className="sr-only"');
-    expect(src).toContain('{character.name}');
+    expect(src).toContain('{shownName}');
   });
 
   it('keeps boot busy state on main', () => {

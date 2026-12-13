@@ -159,7 +159,8 @@ describe('face2d never enters the VRM fallback', () => {
     const face = read('components/FaceCompanion.tsx');
     expect(face).toContain('role="img"');
     expect(face).toContain('aria-label={name}');
-    expect(face).toContain('characterById(seedKey).name');
+    expect(face).toContain('displayNameFor(characterById(seedKey))');
+    expect(face).not.toContain('characterById(seedKey).name');
   });
 });
 

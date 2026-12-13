@@ -136,7 +136,7 @@ describe('(i) scrolling, focus and visibility never greet', () => {
     const fan = read('../components/ArcFan.tsx');
     expect(fan).toContain('aria-pressed={active}');
     // …and the tap handler applies it too, so Enter/Space never skips prefs.
-    const confirm = board.slice(board.indexOf('onConfirm={(id) =>'), board.indexOf('label={(c) => c.name}'));
+    const confirm = board.slice(board.indexOf('onConfirm={(id) =>'), board.indexOf('label={(c) => displayNameFor(c)}'));
     expect(confirm).toContain('pick({ character: id })');
     expect(confirm).toContain('playVoiceGreeting(');
   });

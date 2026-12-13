@@ -2495,7 +2495,19 @@
 //   scroller (`touch-pan-y` untouched, no preventDefault).
 //   NOT proven: no device run. Phone check in `docs/OWNER_JOB_LEDGER.md` J-117.
 
-export const APP_REVISION = 'r2026-12-13.453';
+
+
+// r2026-12-13.436 — J-110: every cast member shows one ordinary Japanese name.
+//   Owner (verbatim): 「please give each character a new name, keep the existing
+//   name in the backend system for future reference only, for front end, please
+//   make each person a new japanese name … no famous artist or singer or
+//   celebrites names, no political sensitive names.」 190 characters named in
+//   `lib/cast-japanese-names.ts` (id-keyed, libraryId + numeric-stem fallbacks
+//   so the parallel J-108 roster merge cannot drop a name); one accessor
+//   `displayNameFor()`, `NAME_FORMAT` defaults to 'kanji-full'; speech uses the
+//   exact kana. The roster's asset names stay verbatim as the archived source.
+
+export const APP_REVISION = 'r2026-12-13.454';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

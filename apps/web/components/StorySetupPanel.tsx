@@ -16,6 +16,8 @@ import { STORY_SCENES, rollStory, type StoryScene } from '../lib/stories';
 import { saveStorySession } from '../lib/story-session';
 import { beginMicPreflightFromGesture, primeChatStartGesture } from '../lib/chat-start-gesture';
 import { primeLocationForChatEnter } from '../lib/live-tools';
+// J-110: display names only; `character.name` is the archived asset name.
+import { displayNameFor } from '../lib/cast-japanese-names';
 
 const LABEL: Record<
   'mode' | 'reroll' | 'start' | 'scene' | 'packs' | 'surprise' | 'castAgain' | 'withYou',
@@ -197,12 +199,12 @@ export default function StorySetupPanel() {
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={assetUrl(character.image)}
-              alt={character.name}
+              alt={displayNameFor(character)}
               className="absolute inset-0 h-full w-full object-cover object-[center_18%]"
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center bg-white/10 text-5xl font-bold">
-              {character.name.slice(0, 1)}
+              {displayNameFor(character).slice(0, 1)}
             </div>
           )}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/10" />
@@ -233,7 +235,7 @@ export default function StorySetupPanel() {
             <h1 id="amoji-story-setup-title" className="text-xl font-bold leading-tight drop-shadow sm:text-2xl">
               {scene.title[lang]}
             </h1>
-            <p className="mt-1 text-sm font-semibold text-white drop-shadow">{character.name}</p>
+            <p className="mt-1 text-sm font-semibold text-white drop-shadow">{displayNameFor(character)}</p>
             <p className="mt-1.5 text-sm leading-snug text-white/80">{scene.blurb[lang]}</p>
           </div>
         </div>
