@@ -5019,6 +5019,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `npx tsc --noEmit` clean after the rebase. `tests/important-buttons.test.ts` pins the shared component at all seven sites, the icon and accessible name, the `:active` transform/inset shadow, and the reduced-motion branch. Existing tests updated by name, none deleted or weakened: `tests/selection-layout.test.ts` (three `.fx-start` assertions moved to the shared `ImportantButton` / confirm testid) and `tests/select-single-scroll.test.ts` (same `.fx-start` pin). Suite numbers are in PR [#841](https://github.com/MonMonMars/amoji-app/pull/841).
 - **Not proven:** **no device run — the phone verdict is his.**
 - **Remains:** `ROW: important-buttons` in `docs/PHONE_SMOKE.md`: confirm Back, START and every popup Close look like the same coloured button and visibly press down.
+- **Shipped (all three rows):** PR [#841](https://github.com/MonMonMars/amoji-app/pull/841), squash-merged as **`3e70cb44`**, branch `cursor/j140-chat-chrome-0340-0eac` kept. Live checked 2026-12-13: `npm run verify:live` → `OK r2026-12-13.455 @ https://monmonmars.github.io/amoji-app`. **Merged ≠ done — the phone rows above are still open.**
 
 ### J-117 — The cast rail keeps scrolling, slows down, and stops (and can be grabbed again)
 
