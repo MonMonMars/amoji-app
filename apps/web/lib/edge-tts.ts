@@ -41,7 +41,7 @@ import {
 import { applyPlaybackVolume } from './playback-volume';
 import { acquireTtsAudioElement, notePlayRejected } from './audio-unlock';
 import { characterVoiceGender } from './voice-gender';
-import { edgeVoiceId, isFemaleNeuralVoice, isMaleNeuralVoice, isShippingEdgeVoice, ssmlLangForEdgeId } from './voice-catalog';
+import { edgeVoiceId, isFemaleNeuralVoice, isHeldBackEdgeVoice, isMaleNeuralVoice, isShippingEdgeVoice, ssmlLangForEdgeId } from './voice-catalog';
 import { edgeCastVoice } from './edge-cast';
 import { clampLeadProsody, cleanForSpeech, isSpeakableText, stripVoicedSymbols } from './speak-text';
 import { emotionIntensityScale } from './emotion-prosody';
@@ -265,6 +265,23 @@ export function resolveEdgeVoice(opts: EdgeVoiceOpts): ResolvedEdgeVoice {
     ssmlLang = v.ssmlLang;
     pitch = 0;
     rate = 0;
+  }
+  // A HELD-BACK voice never becomes the DEFAULT speaker (owner 2026-12-13,
+  // J-127: Cantonese female 2 "sound too old … keep it in library. we only use
+  // cantonese female voice 1 for now"). `edge-cast.ts` still names HiuGaai for
+  // alternating characters because the pool needs two timbres to give every
+  // woman a unique pitch/pace signature; only the SPEAKER is substituted here,
+  // and the personal pitch/rate are deliberately kept so two characters still
+  // do not sound identical. Voice 1 is the only Cantonese female heard by
+  // default.
+  //
+  // Deliberately scoped to the no-explicit-id path: an explicit `opts.voiceId`
+  // is an audition or a Settings pin (the library row TTS-003, `lib/voice.ts`
+  // chat/bubble/greeting picks), and it must play the voice it names rather
+  // than a second label over HiuMaan.
+  if (!opts.voiceId && isHeldBackEdgeVoice(name)) {
+    name = edgeVoiceId(opts.lang, gender);
+    ssmlLang = v.ssmlLang;
   }
   const restStyle = personal && opts.character ? restStyleFor(name, opts.character) : undefined;
   return { name, ssmlLang, pitch, rate, restStyle };

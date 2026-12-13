@@ -39,8 +39,12 @@ export const VOICE_CATALOG: readonly VoiceOption[] = [
   // real voice. No other zh-HK Edge voice may be added here; paid APIs were
   // declined. The `speech` rows below are the OS fallback tier, not Edge
   // voices.
-  { locale: 'yue', engine: 'edge', gender: 'female', id: 'zh-HK-HiuMaanNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese female — calmer register.' },
-  { locale: 'yue', engine: 'edge', gender: 'female', id: 'zh-HK-HiuGaaiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese female — brighter register; a different Edge speaker from HiuMaan.' },
+  //
+  // 2026-12-13 (J-127) — HiuGaai is HELD BACK, not removed: the owner heard her
+  // as too old and asked to keep her in the library while only voice 1 speaks.
+  // See `HELD_BACK_EDGE_VOICE_IDS` below.
+  { locale: 'yue', engine: 'edge', gender: 'female', id: 'zh-HK-HiuMaanNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese female voice 1 — calmer register. The only Cantonese female used by default (owner 2026-12-13).' },
+  { locale: 'yue', engine: 'edge', gender: 'female', id: 'zh-HK-HiuGaaiNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese female voice 2 — brighter register; a different Edge speaker from HiuMaan. HELD BACK by the owner 2026-12-13 (sounds too old): kept in the library, not used by default; only HiuMaan speaks.' },
   { locale: 'yue', engine: 'edge', gender: 'male', id: 'zh-HK-WanLungNeural', shipping: true, license: 'Microsoft neural (read-aloud, no key)', latency: 'low', notes: 'Cantonese male — the only Cantonese male (owner pool).' },
   { locale: 'yue', engine: 'speech', gender: 'female', id: 'HiuMaan', shipping: true, license: 'browser', latency: 'low', notes: 'Prefer Microsoft HiuMaan when installed.' },
   { locale: 'yue', engine: 'speech', gender: 'female', id: 'HiuGaai', shipping: true, license: 'browser', latency: 'low', notes: 'Installed OS voice name (not a picker button); kept for device fallback.' },
@@ -261,6 +265,38 @@ export function edgeSampleText(locale: string): string {
 
 export function isShippingEdgeVoice(id: string): boolean {
   return VOICE_CATALOG.some((v) => v.shipping && v.engine === 'edge' && v.id === id);
+}
+
+/**
+ * HELD BACK — kept in the library, not used (owner 2026-12-13, J-127).
+ *
+ *   「I find out cantonese female voice 2 is sound too old, better not use it.
+ *     keep it in library. we only use cantonese female voice 1 for now.」
+ *
+ * So the second Cantonese female (`zh-HK-HiuGaaiNeural`, the brighter
+ * register) is NOT deleted and NOT renumbered: her `VOICE_CATALOG` row, her
+ * library row TTS-003 and her picker id all stay exactly where they were.
+ * What stops is DEFAULT USE: she is never the Cantonese chat speaker, never
+ * the cast default, and a stored pin on her is dropped instead of spoken
+ * (`lib/voice-picks.ts`) unless the owner selects her in Settings *after*
+ * this decision, which is an explicit act and is honoured.
+ *
+ * WHY A LIST AND NOT `shipping: false`: `shipping: false` in this catalogue
+ * means "the endpoint refuses this id" (Aoi/Mayu, YunJhe, Prabhat). HiuGaai is
+ * a real, servable Edge speaker that the owner has ruled out on taste, not on
+ * reachability. Marking her unservable would be a lie; deleting her is what
+ * caused the #561 "all female voices sound the same" regression. The taste
+ * decision lives here, separate from capability — re-enabling her is deleting
+ * one string.
+ *
+ * Voice 1 (`zh-HK-HiuMaanNeural`) is the Cantonese female heard by default.
+ * Mandarin is deliberately untouched: the owner named Cantonese only.
+ */
+export const HELD_BACK_EDGE_VOICE_IDS: readonly string[] = ['zh-HK-HiuGaaiNeural'];
+
+/** True when the owner keeps this Edge speaker in the library but rules it out of default use. */
+export function isHeldBackEdgeVoice(id: string | null | undefined): boolean {
+  return !!id && HELD_BACK_EDGE_VOICE_IDS.includes(id);
 }
 
 /** xml:lang for an Edge short name. Multilingual en-US voices stay en-US. */

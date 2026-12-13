@@ -19,6 +19,7 @@ import { ownerListenStreamPool, ownerSongClipIds } from './owner-perf-picks';
 import { isPlayablePerformanceClip } from './music-allowlist-config';
 import { curatedTracksForStyle } from './music-stream-bed';
 import type { MusicTrack } from './music-stream-providers';
+import { pickCharacterSong, pickSong, type SongLang } from './songs';
 
 export type MusicAskMode = 'random' | 'select' | 'none';
 export type MusicAskKind = 'music' | 'song' | 'dance';
@@ -54,6 +55,37 @@ const SELECT_RE =
 
 const SING_RE =
   /(唱歌|唱首歌|唱首歌仔|唱隻歌|唱只歌|唱支歌|唱一首|唱番首|唱番隻|唱k|一齊唱|一齐唱|唱吓|唱吓歌|唱啊|唱啦|唱個|唱个|\bsing(?:ing)?\b|\bkaraoke\b|カラオケ|歌を歌|うたって)/i;
+
+/**
+ * "Sing ANOTHER one" / "sing the SECOND song" — the owner's J-133 line.
+ *
+ * He asked 「首歌可唔可以唱第二首歌」 and she answered
+ * 「唔好意思，我只能夠用文字同你傾偈，冇能力唱歌。」 The request never reached
+ * the player: `SING_RE` needs 唱首歌 / 唱一首 / 唱歌, and 唱第二首歌 matched
+ * none of them, so the turn fell through to the model and she denied a
+ * capability the app has had for months ("we already have the play song or
+ * music functions, for long time lready"). These forms are requests for the
+ * NEXT song, and they must route to the existing player in every shipped
+ * language.
+ */
+const SONG_MORE_RE = new RegExp(
+  [
+    // Cantonese / Mandarin: 唱第二首 / 唱多一首 / 唱多首歌 / 唱另一首 / 再唱一首
+    String.raw`唱\s*第\s*[一二三四五六七八九十\d]+\s*[首隻只支]`,
+    String.raw`唱\s*多\s*(?:[一兩两几幾\d]+\s*)?[首隻只支]`,
+    String.raw`再\s*唱\s*(?:[一兩两几幾\d]+\s*)?[首隻只支]?`,
+    String.raw`唱\s*(?:另|另一|其他|下一|別|别)\s*(?:[一1]\s*)?[首隻只支]`,
+    String.raw`[換换]\s*[首隻只支]\s*歌`,
+    String.raw`唱\s*[一1]\s*首\s*(?:唔同|不同|其他)`,
+    // English: "sing a second song" / "sing another one" / "one more song"
+    String.raw`\b(?:sing|perform)\s+(?:me\s+)?(?:a\s+|the\s+|one\s+)?(?:second|another|different|new|next)\s+(?:song|tune|one)\b`,
+    String.raw`\b(?:another|second|different|one\s+more)\s+(?:song|tune)\b`,
+    String.raw`\bsing\s+(?:me\s+)?(?:one\s+)?more\b`,
+    // Japanese: もう一曲 / 別の歌 / 2曲目
+    String.raw`(?:もう\s*(?:一|1)\s*曲|別の歌|他の歌|違う歌|ちがう歌|[2２二]曲目)`,
+  ].join('|'),
+  'i',
+);
 
 /**
  * Owner 2026-12-07: 聽歌 / 播歌 is LISTENING, not singing. It used to fall
@@ -105,8 +137,8 @@ export function resolveMusicAsk(text: string): MusicAskIntent {
 
   const style = detectMusicStyle(t);
   const wantsSelect = SELECT_RE.test(t);
-  const wantsListenSong = LISTEN_SONG_RE.test(t) && !SING_RE.test(t);
-  const wantsSing = SING_RE.test(t);
+  const wantsListenSong = LISTEN_SONG_RE.test(t) && !SING_RE.test(t) && !SONG_MORE_RE.test(t);
+  const wantsSing = SING_RE.test(t) || SONG_MORE_RE.test(t);
   const wantsDance = DANCE_RE.test(t);
   const wantsMusic = MUSIC_RE.test(t);
   // "play jazz" / "put on lofi" — play verb + named genre, even when the
@@ -332,6 +364,172 @@ export function musicSelectOfferLine(lang: string, options: MusicPickOption[]): 
 /** Fresh rotation seed for random autoplay (not laugh-counter lockstep). */
 export function randomMusicSeed(): number {
   return Math.floor(Math.random() * 10_000) + Date.now();
+}
+
+// ---------------------------------------------------------------------------
+// Consecutive asks must not replay the same track (owner 2026-12-13, J-133).
+// ---------------------------------------------------------------------------
+// 「首歌可唔可以唱第二首歌」 is a request for the NEXT song. A random seed per
+// ask can land on the index that just played, which reads as "she ignored me"
+// — the same refusal he reported, in a quieter form.
+
+/** Last seed used per ask kind; `null` until the first ask of this session. */
+const askRotation: Record<'song' | 'music' | 'dance', number | null> = {
+  song: null,
+  music: null,
+  dance: null,
+};
+
+/**
+ * Seed for the next ask of this kind.
+ *
+ * The FIRST ask of a session starts at a random seed (so two sessions do not
+ * open on the same track); every later ask advances by one. Because the pick
+ * is `pool[n % pool.length]`, an increment can never resolve to the same track
+ * unless the pool holds a single entry — and then no rotation could help.
+ */
+export function nextMusicAskSeed(kind: MusicAskKind, start: number = randomMusicSeed()): number {
+  const key: 'song' | 'music' | 'dance' =
+    kind === 'song' ? 'song' : kind === 'dance' ? 'dance' : 'music';
+  const prev = askRotation[key];
+  const next = prev === null ? Math.abs(Math.trunc(start)) : prev + 1;
+  askRotation[key] = next;
+  return next;
+}
+
+/** Test isolation only — forget the session rotation. */
+export function resetMusicAskRotation(): void {
+  askRotation.song = null;
+  askRotation.music = null;
+  askRotation.dance = null;
+}
+
+/**
+ * The next SONG to sing, excluding the one that just played.
+ *
+ * The owner's pinned ship-set has ONE Cantonese-capable female song, so the
+ * gender-filtered owner pool resolves to the same clip for every seed — a
+ * second 唱首歌 would replay it. This walks the same ordered list the select
+ * sheet shows (owner picks first, then the rest of the library, same gender
+ * speaker) and returns the first row that is not `previousId`. The voice
+ * gender is never widened to fill the gap: a female companion is never given
+ * a male-voiced clip (Bible rules 3 and 24).
+ */
+export function nextSongPick(opts: {
+  gender?: SingVoice;
+  previousId?: string | null;
+  seed?: number;
+  count?: number;
+}): MusicPickOption | null {
+  const previous = opts.previousId ?? null;
+  const options = listMusicPickOptions({
+    kind: 'song',
+    gender: opts.gender,
+    seed: opts.seed ?? 0,
+    count: opts.count ?? 5,
+  });
+  return options.find((o) => o.clipId && o.clipId !== previous) ?? options[0] ?? null;
+}
+
+/**
+ * Is the whole playable song pool for this voice already used up?
+ *
+ * True when every playable clip of `gender` IS the one that just played, i.e.
+ * `nextSongPick` can only hand back the same recording. The owner's approved
+ * ship-set is `["sing-m-happy-birthday", "sing-m-shenandoah",
+ * "sing-f-soave-long"]` (data/owner-music-allowlist.json): a male companion
+ * rotates to a second song, a female companion has exactly one.
+ */
+export function songRotationExhausted(opts: {
+  gender?: SingVoice;
+  previousId?: string | null;
+}): boolean {
+  const previous = opts.previousId ?? null;
+  if (!previous) return false;
+  const pick = nextSongPick({ gender: opts.gender, previousId: previous, seed: 0 });
+  return !pick?.clipId || pick.clipId === previous;
+}
+
+// ---------------------------------------------------------------------------
+// The second song, when the library holds only one for her voice (J-133).
+// ---------------------------------------------------------------------------
+// 唱第二首歌 from a female companion has no second RECORDING to rotate to, so
+// three wrong answers are ruled out up front:
+//   a) refuse ("冇能力唱歌") — the bug the owner reported;
+//   b) replay the same clip and call it "the second song";
+//   c) borrow a male-voiced clip — never relabel one voice as another (Bible
+//      rule 3, owner report R10).
+// What is left is the path the duet has always used: she sings a different
+// original ditty live, in her own TTS voice, over the composed house band
+// (lib/songs.ts bank + lib/voice.ts sing()). Every consecutive ask advances the
+// ditty index, so two asks never hand back the same couplet.
+
+/** Honest intro — what changed, never a claim that she cannot sing. */
+const SECOND_SONG_LINE: Record<SongLang, string> = {
+  en: 'That one I just sang — let me make up a different one for you right now.',
+  yue: '呢首我啱啱先唱過——不如我即場作多一首唔同嘅畀你聽？',
+  zh: '这首我刚唱过了——我现场作一首不一样的给你听，好不好？',
+  ja: 'この曲はさっき歌ったから——今、違うのを作って歌うね。',
+};
+
+export interface SingDittyAsk {
+  /** Spoken before the number — names the change, never an inability. */
+  line: string;
+  /** Clause-broken lyrics: one clause per SONG_MELODY note. */
+  lyrics: string[];
+  /** Rotation index, 0 for the first second-song ask of this session. */
+  index: number;
+}
+
+const dittyRotation = new Map<string, number>();
+
+function dittyOffset(key: string): number {
+  let sum = 0;
+  for (let i = 0; i < key.length; i += 1) sum = (sum + key.charCodeAt(i) * (i + 1)) % 997;
+  return sum;
+}
+
+/**
+ * Next ditty for a companion who has run out of recorded songs for her voice.
+ *
+ * First call gives her OWN signature song (CHARACTER_SONGS, else the shared
+ * bank); later calls walk the shared bank, offset per character so two
+ * companions do not open on the same couplet and consecutive asks always
+ * change. Deterministic — no randomness to re-roll onto the same entry.
+ */
+export function nextSingDitty(characterId: string, lang: string): SingDittyAsk {
+  const L: SongLang = lang === 'yue' || lang === 'zh' || lang === 'ja' ? lang : 'en';
+  const key = `${characterId}:${L}`;
+  const index = dittyRotation.get(key) ?? 0;
+  dittyRotation.set(key, index + 1);
+  const lyrics = index === 0
+    ? pickCharacterSong(characterId, L, 0)
+    : pickSong(L, index + dittyOffset(key));
+  return { line: SECOND_SONG_LINE[L], lyrics, index };
+}
+
+/** Test isolation only — forget the ditty rotation. */
+export function resetSingDittyRotation(): void {
+  dittyRotation.clear();
+}
+
+/**
+ * Honest line for "the player really could not start that".
+ *
+ * Rule 34 / owner 2026-12-13: she never claims she cannot sing or play music.
+ * A failure names the PLAYER, and a track that failed to start is something
+ * the app says out loud instead of substituting or going quiet (rule 24).
+ */
+const CANNOT_PLAY: Record<'en' | 'yue' | 'zh' | 'ja', string> = {
+  en: 'I tried to start that one, but the player would not begin — nothing is playing. Ask me for another song and I will put a different one on.',
+  yue: '我試過播，但播放器開唔到——而家冇嘢響緊。你再叫我唱多一首，我就換第二首畀你。',
+  zh: '我试着放了，但播放器起不来——现在没有在播。你再点一首，我换另一首给你。',
+  ja: '再生を試したけど、プレーヤーが起動できませんでした — 今は何も鳴っていません。別の曲を頼んでくれたら、違う曲をかけます。',
+};
+
+export function musicAskCannotPlayLine(lang: string): string {
+  const L = lang === 'yue' || lang === 'zh' || lang === 'ja' ? lang : 'en';
+  return CANNOT_PLAY[L];
 }
 
 /** Map ask kind → beginShow performance kind. */

@@ -1547,3 +1547,32 @@ The lens material is now opacity 0 + no depth write; the frames keep their shadi
 - [ ] If any dark/black patch remains over the eyes, say whether it appears **only when
       the head turns** (z-fight) or **all the time** (texture/material), and include a
       screenshot if possible.
+
+---
+
+## J-127 Cantonese female voice 1 only, and J-133 a song ask plays a different song (`r2026-12-13.458`)
+
+He ruled Cantonese female voice 2 out of default use — 「cantonese female voice 2 is sound too
+old, better not use it. keep it in library. we only use cantonese female voice 1 for now.」 —
+and he asked a character for 「第二首歌」 and was told she cannot sing. Both are fixed:
+Cantonese women now speak **voice 1** (voice 2 stays in Settings if he ever wants her), and a
+song ask in Cantonese / Mandarin / English / Japanese goes to the player, with a **different**
+song on the second ask.
+
+- [ ] **Open a Cantonese female character and let her talk.** Does she sound the **calmer** of the
+      two Cantonese women (voice 1, HiuMaan) — never the brighter/older-sounding one? Then open
+      Settings → voices → Cantonese: is **voice 2 still listed** there (kept in the library, not
+      deleted)?
+
+      `ROW: canto-female-one DEVICE: <model>` + one of:
+      `voice1-and-voice2-still-listed` / `still-hear-voice2` / `voice2-missing-from-settings` / `broken`
+- [ ] **Ask for a song, then ask for a second one.** Say 「唱首歌」 and then 「首歌可唔可以唱第二首歌」.
+      Did the second request play **something different** (a different song / a different number),
+      and was she **never** told she cannot sing or can only chat?
+
+      `ROW: sing-request DEVICE: <model>` + one of:
+      `second-was-different` / `same-song-again` / `still-refused` / `nothing-played`
+- [ ] Same test in Mandarin / English / Japanese if that is the language he is using
+      (`唱多首歌`, `sing another song`, `もう一曲`). Any refusal wording, copy it exactly.
+
+      `ROW: sing-request` + `yue-ok` / `zh-ok` / `en-ok` / `ja-ok` / `refused:<the words>`
