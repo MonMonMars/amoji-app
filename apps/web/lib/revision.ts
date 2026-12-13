@@ -2223,7 +2223,18 @@
 //   (31–60) add a physical habit, a confession, a small offer, dry stubbornness,
 //   `{noun}` as a bridge, and a different shyness texture. Same three rules.
 
-export const APP_REVISION = 'r2026-12-13.435';
+// r2026-12-13.438 — J-128: the voice library the picker had been hiding.
+//   Owner (verbatim): 「yes, I would Like more choices, please try to use the
+//   voices in our library first, we found alot in our library」. `VOICE_CATALOG`
+//   held 57 shipping Edge neural ids; the picker offered 17 and capped each
+//   gender at three. The other 40 (zh 3F + 1M, en 19F + 17M) were relay-proven
+//   and already in the repo — now named in `lib/voice-library.ts` and appended
+//   to the rail after every existing number. Nothing renumbered, nothing
+//   deleted, no new engine, no artifact voice. yue and ja have no hidden
+//   headroom: the free pool serves exactly two Cantonese women and one
+//   Japanese woman, which is the honest ceiling, not an omission.
+
+export const APP_REVISION = 'r2026-12-13.438';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

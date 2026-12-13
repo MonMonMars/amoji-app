@@ -77,10 +77,11 @@ describe('the Mandarin female picker has no duplicate button', () => {
     expect(voiceChoiceById('gtts:zh-HK:f:mid')).toBeUndefined();
   });
 
-  it('tells the truth in the free-tier note: three females, three males', () => {
-    // Two Google Mandarin women (zh-CN, zh-TW) + Xiaoyi on the relay = 3F from
-    // 2026-12-07, so the borderline note is no longer shown.
-    expect(freeTierCeiling('zh')).toMatchObject({ female: 3, male: 3 });
+  it('tells the truth in the free-tier note: six females, four males', () => {
+    // Two Google Mandarin women (zh-CN, zh-TW) + Xiaoyi on the relay since
+    // 2026-12-07, and three library women + one library male since J-128
+    // (2026-12-13) — so the borderline note is not shown.
+    expect(freeTierCeiling('zh')).toMatchObject({ female: 6, male: 4 });
     expect(showsFreeTierLimitNote('zh')).toBe(false);
   });
 });
