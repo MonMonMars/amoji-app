@@ -12,6 +12,7 @@ import { APP_REVISION } from '../lib/revision';
 import { REPORT_REASONS, MAX_REPLY_CHARS, addReport, downloadReports, reportCount, submitReportRemote, type ReportReason } from '../lib/reports';
 import { t, type Lang, type StrKey } from '../lib/prefs';
 import { useFocusTrap } from '../lib/use-focus-trap';
+import ImportantButton from './ImportantButton';
 
 const REASON_LABEL: Record<ReportReason, StrKey> = {
   offensive: 'reportReasonOffensive',
@@ -114,15 +115,15 @@ export default function ReportDialog({ reply, lang, accent = '#f9a8d4', characte
       >
         <div className="mb-3 flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-base font-semibold">{t(lang, 'reportTitle')}</h2>
-          <button
+          <ImportantButton
             ref={closeRef}
             type="button"
+            variant="close"
+            icon="close"
             onClick={onClose}
             aria-label={t(lang, 'reportCancel')}
-            className="ui-btn shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/70 hover:bg-white/20"
-          >
-            ✕
-          </button>
+            className="shrink-0"
+          />
         </div>
 
         {outcome === null ? (
@@ -197,16 +198,18 @@ export default function ReportDialog({ reply, lang, accent = '#f9a8d4', characte
               >
                 {t(lang, 'reportCancel')}
               </button>
-              <button
+              <ImportantButton
                 type="button"
+                variant="primary"
+                icon="check"
                 onClick={submit}
                 disabled={!reason}
                 data-testid="report-submit"
-                className="ui-btn rounded-full px-3.5 py-1.5 text-xs font-semibold text-black disabled:opacity-40"
-                style={{ backgroundColor: accent }}
+                accent={accent}
+                className="px-3.5 text-xs"
               >
                 {t(lang, 'reportSubmit')}
-              </button>
+              </ImportantButton>
             </div>
           </>
         ) : (
@@ -271,14 +274,16 @@ export default function ReportDialog({ reply, lang, accent = '#f9a8d4', characte
             </p>
 
             <div className="mt-4 flex justify-end">
-              <button
+              <ImportantButton
                 type="button"
+                variant="primary"
+                icon="check"
                 onClick={onClose}
-                className="ui-btn rounded-full px-4 py-1.5 text-xs font-semibold text-black"
-                style={{ backgroundColor: accent }}
+                accent={accent}
+                className="px-4 text-xs"
               >
                 {t(lang, 'reportDone')}
-              </button>
+              </ImportantButton>
             </div>
           </>
         )}

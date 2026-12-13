@@ -239,7 +239,7 @@ export type StrKey =
   | 'statusIdle' | 'statusThinking' | 'statusSpeaking' | 'statusListening' | 'statusPreparing'
   | 'moodJoy' | 'moodAngry' | 'moodSad' | 'moodSurprised' | 'moodRelaxed' | 'moodNeutral'
   | 'voiceReplies' | 'neuralVoice' | 'muteAll' | 'unmuteAll' | 'muteAllHint' | 'voicePickerTitle' | 'voiceReplies'
-  | 'herVoiceMute' | 'herVoiceOn' | 'voicePickerHint'
+  | 'voicePickerHint'
   | 'memoryTitle' | 'forgetBtn' | 'tutorBtn' | 'micTitle' | 'micOff' | 'micOpening' | 'sendBtn' | 'scrollLeft' | 'scrollRight'
   | 'close' | 'setupProgress' | 'next' | 'setupStepOf'
   | 'idleRailAria' | 'idleEnabled' | 'idleDisabled'
@@ -850,11 +850,6 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   voiceReplies: { en: 'Voice replies', yue: '語音回覆', zh: '语音回复', ja: '音声返答' },
 
   muteAll: { en: 'Mute all', yue: '全部靜音', zh: '全部静音', ja: 'すべてミュート' },
-  // J-103: her voice only — the room's one-tap true zero. iPhone cannot take
-  // its hardware volume to 0 while the room is capturing (call-like route), so
-  // this is the control that really silences her without touching anything else.
-  herVoiceMute: { en: 'Mute her voice', yue: '她靜音', zh: '她静音', ja: '声を消す' },
-  herVoiceOn: { en: 'Hear her voice', yue: '開她的聲音', zh: '开她的声音', ja: '声を出す' },
   unmuteAll: { en: 'Unmute all', yue: '取消全部靜音', zh: '取消全部静音', ja: 'すべて解除' },
   muteAllHint: {
     en: 'Turn off all sound, voice, and effects. Mic stays separate.',

@@ -190,7 +190,7 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, voiceEnabled, setVoiceEnabled, type SpeechUtterance } from '../lib/voice';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, type SpeechUtterance } from '../lib/voice';
 import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
@@ -868,28 +868,13 @@ export default function ChatPanel({
   const [userSpeaking, setUserSpeaking] = useState(false);
   // r119 — the no-audio watchdog armed a replay: show the tap-to-replay chip
   const [replayHint, setReplayHint] = useState(false);
-  /**
-   * J-103 — her voice only, one tap to a TRUE zero.
-   *
-   * Owner 2026-12-13: 「Seems the app overrides the iPhone volume control and it
-   * cannot turn the volume down to zero.」 The diagnosis was the hardware route,
-   * not a hidden gain: the room declares `play-and-record` for as long as
-   * anything captures (J-101's always-on mic), an active capture is a call-like
-   * route on iOS, and that route's volume has no zero — the HUD snaps back. So
-   * the reliable zero has to live in the room. This is the SAME switch as
-   * Settings → Voice replies (`setVoiceEnabled`), not a second volume model: it
-   * stops the line that is playing and refuses every later one (captions and
-   * text stay), while the mic, barge-in, SFX and everything else are untouched —
-   * that is what makes it different from Mute All.
-   */
-  const [herVoiceOff, setHerVoiceOff] = useState(false);
-  useEffect(() => { setHerVoiceOff(!voiceEnabled()); }, []);
-  const toggleHerVoice = () => {
-    const next = !herVoiceOff;
-    setHerVoiceOff(next);
-    // Off: this also cuts the line that is audible right now.
-    setVoiceEnabled(!next);
-  };
+  // J-114 — the room's second speaker button is gone. Owner 2026-12-13:
+  // 「the speaker icon on the top right is already a mute button, why add a extra
+  // one on the bottom right? I prefer use the one on the top right is good
+  // enough」 That top-right control is `MuteButton` (lib/master-mute), which
+  // stops speech outright (stopSpeaking + pause every media element), so the
+  // room still has a true zero with the mic still capturing — the J-103 need.
+  // Speech-only on/off stays where it belongs: Settings → Voice replies.
   // premade sing/dance clip currently on stage — the name is the visible pick
   const [nowPlaying, setNowPlaying] = useState<string | null>(null);
   /** Numbered music-rail row currently chosen (owner 2026-12-07). */
@@ -4774,37 +4759,11 @@ export default function ChatPanel({
         >
           ➤
         </button>
-        {/* J-103 — the room's own zero for HER VOICE. iPhone cannot take its
-            hardware volume to 0 while the room is capturing (call-like route:
-            the HUD snaps back), so this is the control that really silences her
-            and stops the line that is already playing. It does not touch the
-            mic, barge-in or the sound effects — that is Mute All's job. */}
-        <button
-          type="button"
-          onClick={toggleHerVoice}
-          data-testid="her-voice-toggle"
-          data-voice-off={herVoiceOff ? '1' : undefined}
-          aria-pressed={herVoiceOff}
-          aria-label={herVoiceOff ? t(lang, 'herVoiceOn') : t(lang, 'herVoiceMute')}
-          title={herVoiceOff ? t(lang, 'herVoiceOn') : t(lang, 'herVoiceMute')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/30 text-[17px] text-white/85 transition active:scale-95"
-          style={herVoiceOff ? { borderColor: 'rgba(252,211,77,0.55)', color: 'rgba(252,211,77,0.95)' } : undefined}
-        >
-          <svg viewBox="0 0 24 24" className="pointer-events-none h-5 w-5" fill="none" aria-hidden>
-            <path
-              d="M4.6 9.4h3.1L12 5.9v12.2L7.7 14.6H4.6a1 1 0 0 1-1-1V10.4a1 1 0 0 1 1-1Z"
-              fill="currentColor"
-            />
-            {herVoiceOff ? (
-              <path d="M16 9.2l5 5.6M21 9.2l-5 5.6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-            ) : (
-              <>
-                <path d="M15.6 9.1a4.2 4.2 0 0 1 0 5.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                <path d="M18.4 6.7a8 8 0 0 1 0 10.6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </>
-            )}
-          </svg>
-        </button>
+        {/* J-114 — no second speaker button here. The top-right MuteButton is
+            the room's one mute control (owner: "the speaker icon on the top
+            right is already a mute button … I prefer use the one on the top
+            right is good enough"). Her-voice-only on/off lives in Settings →
+            Voice replies. */}
       </div>
       </div>
       {crisisPopup && (

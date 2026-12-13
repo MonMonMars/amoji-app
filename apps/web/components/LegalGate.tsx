@@ -17,6 +17,7 @@ import { privacySummary, termsSummary } from '../lib/legal-copy';
 import { usePrefs, t, type Lang } from '../lib/prefs';
 import { useFocusTrap } from '../lib/use-focus-trap';
 import { useScrollReachedEnd } from '../lib/scroll-unlock';
+import ImportantButton from './ImportantButton';
 
 // /safety belongs here too: the gate itself points at it, so it must be
 // readable without first accepting the terms. /credits is here for the same
@@ -170,10 +171,12 @@ export default function LegalGate() {
               {t(lang, 'legalScrollHint')}
             </p>
           )}
-          <button
+          <ImportantButton
             ref={acceptRef}
-            type="button"
             data-testid="legal-accept"
+            type="button"
+            variant="primary"
+            icon="check"
             aria-label={COPY.accept[lang]}
             aria-disabled={!readToEnd}
             disabled={!readToEnd}
@@ -181,10 +184,10 @@ export default function LegalGate() {
               if (!readToEnd) return;
               acceptCurrentLegal();
             }}
-            className="ui-btn ui-btn-primary h-12 w-full rounded-full bg-white text-base font-semibold text-black shadow-[0_10px_40px_-12px_rgba(255,255,255,0.45)] disabled:pointer-events-none disabled:opacity-40"
+            className="h-12 w-full text-base"
           >
             {COPY.accept[lang]}
-          </button>
+          </ImportantButton>
         </div>
       </div>
     </div>

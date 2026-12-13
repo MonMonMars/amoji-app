@@ -28,8 +28,8 @@
 import { useEffect, useState } from 'react';
 import { getLatestFrame, dominantMood, type MoodId } from '../lib/companion';
 import { getLoadProgress, onLoadProgress, type LoadProgress } from '../lib/load-progress';
-import { assetUrl } from '../lib/asset';
 import { t, type Lang, type StrKey } from '../lib/prefs';
+import CardFaceThumb from './CardFaceThumb';
 import type { ChatStatus } from '../lib/status';
 import {
   DAILY_QUOTA_EVENT,
@@ -48,29 +48,27 @@ const STATUS_LABEL: Record<ChatStatus, StrKey> = {
 };
 
 export default function StatusPlate({
+  characterId,
   name,
   accent,
   portrait,
+  faceStyle,
   lang,
   status,
   memCount,
   onOpenSelect,
 }: {
+  characterId: string;
   name: string;
   accent: string;
+  /** Cast photo fallback (CDN card art). The card-art chip picks its own primary. */
   portrait?: string;
+  faceStyle?: 'led' | 'soft';
   lang: Lang;
   status: ChatStatus;
   memCount: number;
   onOpenSelect: () => void;
 }) {
-  const [faceOk, setFaceOk] = useState(true);
-  const [portraitKey, setPortraitKey] = useState(portrait);
-  if (portrait !== portraitKey) {
-    setPortraitKey(portrait);
-    setFaceOk(true);
-  }
-
   const [mood, setMood] = useState<MoodId>('neutral');
   useEffect(() => {
     const id = setInterval(() => setMood(dominantMood(getLatestFrame())), 250);
@@ -138,23 +136,10 @@ export default function StatusPlate({
         title={t(lang, 'openSelect')}
         className="ui-btn flex max-w-[46vw] items-center gap-2 rounded-full border border-white/10 bg-black/55 py-1 pl-1 pr-3 shadow-lg shadow-black/30 backdrop-blur-md transition hover:bg-black/70"
       >
-        <span
-          className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-black/70"
-          style={{ background: portrait ? '#0b0b12' : `radial-gradient(circle at 35% 30%, #ffffffcc, ${accent})` }}
-        >
-          {portrait && faceOk ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={assetUrl(portrait)}
-              alt={name}
-              draggable={false}
-              onError={() => setFaceOk(false)}
-              className="h-full w-full object-cover object-top"
-            />
-          ) : (
-            name[0]
-          )}
-        </span>
+        {/* J-114 — the avatar is a FACE CROP of this character's own card art
+            (measured box per id), not the live 3D render still. The card's
+            asset source and the 2D-face handling live in CardFaceThumb. */}
+        <CardFaceThumb id={characterId} name={name} accent={accent} image={portrait} faceStyle={faceStyle} className="h-7 w-7" />
         <span className="min-w-0 text-left leading-tight">
           <span className="flex items-center gap-1.5 text-[13px] font-semibold text-white">
             <span className="max-w-[18vw] truncate">{name}</span>

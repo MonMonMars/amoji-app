@@ -18,6 +18,7 @@ import { beginMicPreflightFromGesture, primeChatStartGesture } from '../lib/chat
 import { primeLocationForChatEnter } from '../lib/live-tools';
 // J-110: display names only; `character.name` is the archived asset name.
 import { displayNameFor } from '../lib/cast-japanese-names';
+import ImportantButton from './ImportantButton';
 
 const LABEL: Record<
   'mode' | 'reroll' | 'start' | 'scene' | 'packs' | 'surprise' | 'castAgain' | 'withYou',
@@ -250,15 +251,17 @@ export default function StorySetupPanel() {
           >
             {packLocked ? LABEL.castAgain[lang] : LABEL.reroll[lang]}
           </button>
-          <button
+          <ImportantButton
             type="button"
+            variant="primary"
+            icon="check"
             data-testid="story-start"
             aria-label={LABEL.start[lang]}
             onClick={enter}
-            className="fx-start min-h-12 flex-[1.4] rounded-full bg-white px-4 py-3 text-sm font-bold tracking-wide text-black"
+            className="min-h-12 flex-[1.4] px-4 py-3 text-sm tracking-wide"
           >
             {LABEL.start[lang]}
-          </button>
+          </ImportantButton>
         </div>
       </div>
     </main>

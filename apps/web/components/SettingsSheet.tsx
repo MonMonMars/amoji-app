@@ -71,6 +71,7 @@ import { notifySpeaking } from '../lib/speech';
 import { loadProfile, saveProfile, type Gender } from '../lib/profile';
 import { saveHistory } from '../lib/companion-store';
 import LiveRevisionBadge from './LiveRevisionBadge';
+import ImportantButton from './ImportantButton';
 import { APP_REVISION } from '../lib/revision';
 import { downloadCompanionFile, parseCompanionFile, applyCompanionFile } from '../lib/companion-file';
 import {
@@ -571,7 +572,14 @@ export default function SettingsSheet({
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 id="amoji-settings-title" className="text-lg font-semibold text-white">{t(lang, 'settings')}</h2>
-          <button ref={settingsCloseRef} type="button" onClick={onClose} aria-label={t(lang, 'close')} className="ui-btn rounded-full bg-white/10 px-3 py-1 text-sm text-white/70 hover:bg-white/20">✕</button>
+          <ImportantButton
+            ref={settingsCloseRef}
+            type="button"
+            variant="close"
+            icon="close"
+            onClick={onClose}
+            aria-label={t(lang, 'close')}
+          />
         </div>
 
         <div className="space-y-6">

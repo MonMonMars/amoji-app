@@ -12,6 +12,7 @@ import SceneBackdrop from './SceneBackdrop';
 import ModelThumb from './ModelThumb';
 import EmotionClipRow from './EmotionClipRow';
 import MuteButton from './MuteButton';
+import ImportantButton from './ImportantButton';
 import EarlyAudioWarm from './EarlyAudioWarm';
 import EarlyAudioUnlock from './EarlyAudioUnlock';
 import TtsVoiceRow from './TtsVoiceRow';
@@ -286,15 +287,17 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
       <EarlyAudioWarm />
       <EarlyAudioUnlock />
       {prefsReady && (
-        <button
+        <ImportantButton
           type="button"
+          variant="back"
+          icon="back"
           data-testid="select-back"
           aria-label={t(lang, 'back')}
           onClick={() => router.push(mode === 'change' ? '/chat' : resolveSelectReturnPath())}
-          className="ui-btn pointer-events-auto absolute left-3 top-3 z-40 rounded-full border border-white/15 bg-black/35 px-3.5 py-2 text-sm text-white/85 backdrop-blur-md safe-t"
+          className="pointer-events-auto absolute left-3 top-3 z-40 text-sm safe-t"
         >
-          ← {t(lang, 'back')}
-        </button>
+          {t(lang, 'back')}
+        </ImportantButton>
       )}
       {/* Chat select keeps the full scene hero; Story Mode uses its own cast-led card. */}
       {prefsReady && boardMode !== 'story' && (
@@ -526,20 +529,23 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
           data-testid="selection-confirm"
           className="pointer-events-auto z-30 flex w-full shrink-0 justify-center bg-gradient-to-t from-black/85 via-black/60 to-transparent px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
         >
-          <button
+          <ImportantButton
             type="button"
+            variant="primary"
+            icon="check"
+            accent={character.accent}
             onClick={confirm}
             disabled={!prefsReady || leaving}
             data-dev="T1"
             data-testid="selection-confirm-cta"
             aria-label={mode === 'start' ? t(lang, 'confirmCta') : t(lang, 'changeCta')}
             aria-busy={!prefsReady}
-            className={`fx-press fx-start ui-btn ui-btn-primary relative min-h-12 shrink-0 rounded-full px-10 text-sm disabled:opacity-60 ${
+            className={`relative min-h-12 shrink-0 px-10 text-sm ${
               mode === 'start' ? 'min-w-40 tracking-[0.28em]' : 'min-w-32'
             }`}
           >
             {mode === 'start' ? t(lang, 'confirmCta') : t(lang, 'changeCta')}
-          </button>
+          </ImportantButton>
         </div>
       </div>
     </main>

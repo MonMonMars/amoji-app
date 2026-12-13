@@ -32,6 +32,7 @@ import { companionPlaybackSession } from '../lib/voice-chat-focus';
 import { primeLocationForChatEnter } from '../lib/live-tools';
 import EarlyAudioUnlock from './EarlyAudioUnlock';
 import LiveRevisionBadge from './LiveRevisionBadge';
+import ImportantButton from './ImportantButton';
 import { LangChips } from './selectors';
 
 export type LocationGateUi = 'idle' | 'asked' | 'ready' | 'denied' | 'unsupported';
@@ -721,15 +722,17 @@ export default function PreChatAudioGate({
     >
       <EarlyAudioUnlock />
       {showBack && (
-        <button
+        <ImportantButton
           type="button"
+          variant="back"
+          icon="back"
           data-testid="pre-chat-audio-back"
           onClick={() => router.push('/setup')}
-          className="ui-btn absolute left-4"
+          className="absolute left-4"
           style={{ top: 'max(1rem, env(safe-area-inset-top, 0px))' }}
         >
-          ← {t(lang, 'back')}
-        </button>
+          {t(lang, 'back')}
+        </ImportantButton>
       )}
       <div className="w-full max-w-lg rounded-3xl border border-white/12 bg-white/[0.04] p-5">
         <h1 className="text-2xl font-bold">{t(lang, 'preChatGateTitle')}</h1>
@@ -1036,14 +1039,16 @@ export default function PreChatAudioGate({
         </div>
 
         {/* Next always stays enabled — soft gate never traps the user. */}
-        <button
+        <ImportantButton
           type="button"
+          variant="primary"
+          icon="check"
           data-testid="pre-chat-enter-chat"
           onClick={enter}
-          className="ui-btn mt-6 h-12 w-full rounded-full bg-emerald-400/90 font-semibold text-neutral-950"
+          className="mt-6 h-12 w-full text-base"
         >
           {continueLabel}
-        </button>
+        </ImportantButton>
       </div>
     </main>
   );
