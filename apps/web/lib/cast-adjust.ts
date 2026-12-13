@@ -59,7 +59,10 @@ export const MALE_CAST_IDS: readonly string[] = [
   'a383-shunin', // 108
   'a377-pinkoniisan', // 109
   'a376-actor3casual', // 110
-  'a369-kireinaabon', // 111
+  // 111 (a369-kireinaabon) is NOT here: the owner corrected her to female on
+  // 2026-12-13 (「character 111 is female」), overriding her own README's
+  // `Gender: male`. Removing her here is what gives her the female poke-rail
+  // voice family — this list, not the badge, drives the rail.
   'a367-joushi', // 112
   'a361-m58', // 113
   'a358-coolboyken', // 114
