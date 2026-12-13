@@ -5025,14 +5025,31 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Not proven:** **no device run.** Whether 12.02 % of frame height finally reads as "bigger, not too little" on his phone is his call, and `ROW: bust-bounce` stays open in `docs/PHONE_SMOKE.md`. This is the **third** attempt on that row; if it still does not read, amplitude is exhausted and the next lever is camera distance (a measured number, deliberately not changed here because a parallel job owns home framing), not another `PEAK_RAD`.
 - **Remains:** the retirements and gender corrections this branch was originally cut for are on the separate J-119 branch (`b2816a44`) and are **not** in this commit.
 
-### J-122 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-122 — Badge 111 is female: the J-119 correction the squash merge dropped
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-122 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
-- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
-- **Remains:** J-122 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-122.
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (2026-12-13), recorded in J-119:
+  > 「character 111 is female」
+
+  The owner corrected **badge 111 (Kireina Abon, library A369)** to female. Her own library README says `Gender: male`; his word overrides the scraped README, exactly as it overrides badge 88's README in the other direction. J-119's squash merge ([#816](https://github.com/MonMonMars/amoji-app/pull/816), `8fb07328`) shipped the six retirements but **not** this correction, so `main` still carried her male. Branch `cursor/j119-retire-badges-0340-0eac` held it at `b2816a44`; J-121's row records it as left behind. This row lands it cleanly on top of `main` instead of replaying the already-merged J-119 commits.
+- **Changed:** `r2026-12-13.442` (all three stamps together: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.442`). Branch `cursor/j119-111-female-0340-0eac`, worktree `D:/amoji-wt-j119-111`, rebased onto `origin/main` `438c1fa8` (J-136, `.441`); `.439` was J-121 and `.440` was J-134. **The stamp moved twice to stay unique:** before the first commit `main` was `.439` and the in-flight J-134 tree already held `.440`, so this took `.441`; J-134 then merged as `.440`, and J-136 (#823) merged as `.441` while this PR was in CI. Rather than merge a duplicate, the branch was rebased onto `438c1fa8` and **re-stamped `.442`** (three stamps together, re-fetched from `origin/main` immediately before the amend). If `main` moves again before merge, re-fetch, re-stamp and re-run `verify:live` — a stale number is never merged.
+  **Every field that decides how she reads, speaks, pokes and bounces moved together** — a label-only flip would leave a "female" character speaking and poking male:
+  | Consequence | Before | After | Where |
+  |---|---|---|---|
+  | roster gender | `male` | **`female`** | `lib/want-roster.json` (source), `lib/characters-want.ts` (**regenerated**, not hand-edited, by `node scripts/generate-want-cast.mjs`) |
+  | TTS voice hint | `zh-HK-WanLungNeural` / `en-US-RogerNeural` | **`zh-HK-HiuMaanNeural` / `en-HK-YanNeural`** | `want-roster.json` (WanLung is the cast's only male Cantonese neural, so the old hint was a male voice) |
+  | tagline + persona | "warm friend, always listening" / "speak calmly … dry humor" | **female copy** ("gentle company, always listening" / 溫柔陪住你 / "speak warmly and expressively") | `want-roster.json` → regenerated |
+  | poke-rail voice family | male takes | **female takes** | `lib/cast-adjust.ts` `MALE_CAST_IDS` lost her — that hand list, not the label, drives `rosterGender()` |
+  | gallery card | `male` | **`female`** | `data/cast-library.json` (A369) + `public/cast-library/MANIFEST.md` |
+  | model manifest | `male` | **`female`** | `public/models/ASSET_MANIFEST.md` |
+  | counts | 118 F / 57 M | **119 F / 56 M** | total unchanged at 175 |
+
+  **Chest bounce, by consequence rather than a second edit.** J-121's `bustBounceAllowed()` is `hasBustBones() === true && !male`; her roster row is now female, so a chest poke takes the soft breast envelope on her rig's own bust chain. Nothing in `lib/vrm/chest-bounce.ts` was touched here — this row only corrects the label the gate reads. **Poke motion** does not vary by gender (`lib/poke-motion.ts`), so there was nothing to flip.
+  **Not reverted:** J-121's male gate and the J-120 opening menu stay exactly as `main` shipped them. This change is the 111 correction only; the four J-121 files (`chest-bounce.ts`, `avatar.ts`, `CompanionCanvas.tsx`, `chest-bounce.test.ts`) are byte-identical to `origin/main`.
+- **Evidence:** `npx tsc --noEmit` **exit 0**. Targeted suite (7 files / **76 tests**) passed on the rebased tree. Full suite after rebasing onto `438c1fa8` **587/587 files, 5109 passed, 12 skipped, 0 failed** (`node scripts/check-repo-hygiene.mjs` ok: 45 tracked package paths present, no risky junctions). The correction is **pinned by tests, not just edited into data**: `tests/cast.test.ts` (male list without her, **119 F / 56 M**, and a case asserting she is female with a female neural hint), `tests/voice-gender.test.ts` (TTS gender follows the roster), `tests/cast-adjust.test.ts` (roster males must equal `MALE_CAST_IDS` exactly — a label-only flip fails), `tests/want-roster.test.ts` (101–144 male **except** the pinned exception 111) and `tests/cast-library.test.ts` (gallery 44 female / 45 male). Nothing was deleted, skipped or loosened.
+- **Not proven:** **no device run** — the phone verdict is his. `ROW: character-111-female` in `docs/PHONE_SMOKE.md` asks whether she speaks with a female Cantonese voice, reads female, takes the soft chest bounce and plays a female poke reaction.
+- **Remains:** the phone verdict. If `main` moves past `.442` before merge, the stamp moves with it; the number is not the deliverable, the live bundle is.
 
 ### J-123 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
 

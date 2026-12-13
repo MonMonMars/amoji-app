@@ -79,9 +79,14 @@ describe('want roster model sources', () => {
     // J-108 (2026-12-13): the owner's batch is males first (101–144) then
     // females (145–188). 99/100 belong to the hand-maintained 2D faces and are
     // deliberately absent from the roster, so the batch starts after them.
-    for (const c of live.filter((x) => x.castNo !== undefined && x.castNo >= 101 && x.castNo <= 144)) {
+    // J-119 (2026-12-13): the owner corrected character 111 (a369-kireinaabon)
+    // to female — 「character 111 is female」 — so the "males first" half of the
+    // batch has exactly one documented exception. It is pinned, not skipped:
+    // 111 must be female and every other card in 101–144 must stay male.
+    for (const c of live.filter((x) => x.castNo !== undefined && x.castNo >= 101 && x.castNo <= 144 && x.castNo !== 111)) {
       expect(c.gender, c.id).toBe('male');
     }
+    expect(live.find((c) => c.castNo === 111)?.gender, 'badge 111').toBe('female');
     for (const c of live.filter((x) => x.castNo !== undefined && x.castNo >= 145 && x.castNo <= 188)) {
       expect(c.gender, c.id).toBe('female');
     }

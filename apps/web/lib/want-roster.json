@@ -16,7 +16,8 @@
     "Added 2026-12-13 (J-108): 88 of the 89 owner-pasted library characters (44 male / 44 female), badges 101–188, streamed from the cast CDN. README `Gender:` is authoritative for the roster gender; the README `ID:` is the libraryId.",
     "Mef2 (A221, 46.4 MB) is EXCLUDED pending the owner's decision — he has not been asked yet, and the exclusion is the agent's call, not his: the VRM is over the 25 MiB Workers static-asset cap and Pages is near its 1 GiB ceiling, so it is not served same-origin either. It has NO roster row (nothing points at a missing URL) and consumes NO badge; 189 stays free for it or the next batch.",
     "Attribution from each VRM's own embedded meta (not the folder README): a142-salty-prototype (ステラー) and a111-showa-yukiko (file author blank; the folder README names the Hub creator 鉄腕アマノ) require a visible credit and are on /credits.",
-    "Removed from the live roster 2026-12-13 (J-119, the owner's ongoing delete-by-number pruning of the J-108 batch 101–188): a438-shinojisan (89), a134-fuyutsuki-casual-dress (187), a111-showa-yukiko (188) and a141-azusa-komiko (184). All four stay as catalog rows with their badges retired — nothing is renumbered, no replacement card was added, and the .vrm files stay on the CDN. Saved picks migrate to surviving same-gender cards: 89 → a93-edokko (male); 187 → a137-koede-sumire-chef (186); 188 → a142-salty-prototype (183); 184 → a140-shoujoa (185). The four targets are distinct, and none is itself retired."
+    "Removed from the live roster 2026-12-13 (J-119, the owner's ongoing delete-by-number pruning of the J-108 batch 101–188): a438-shinojisan (89), a281-boy-piyachato (127), a265-rein41-salopette (132), a134-fuyutsuki-casual-dress (187), a111-showa-yukiko (188) and a141-azusa-komiko (184). All six stay as catalog rows with their badges retired — nothing is renumbered, no replacement card was added, and the .vrm files stay on the CDN. Saved picks migrate to surviving same-gender cards: 89 → a93-edokko (26, male); 127 → a277-casualmale (128, male); 132 → a269-hoodieboy (131, male); 187 → a137-koede-sumire-chef (186); 188 → a142-salty-prototype (183); 184 → a140-shoujoa (185). The six targets are distinct, and none is itself retired.",
+    "Gender corrected 2026-12-13 (J-119, owner): a369-kireinaabon (Kireina Abon, badge 111) is FEMALE — owner, verbatim: 「character 111 is female」. Her own folder README still says Gender: male, so this is the same class of exception as AmanoEririn (badge 88): the owner's placement is authoritative over the scraped README and nobody should flip this field back from the README without asking him. Her gender, her female voice hint (zh-HK-HiuMaanNeural / en-HK-YanNeural), her tagline and her persona were changed together; her badge, name, card and .vrm are untouched."
   ],
   "characters": [
     {
@@ -2329,7 +2330,7 @@
       "id": "a369-kireinaabon",
       "libraryId": "A369",
       "name": "Kireina Abon",
-      "gender": "male",
+      "gender": "female",
       "accent": "#e879f9",
       "kidSafe": true,
       "modelFile": "a369-kireinaabon.vrm",
@@ -2338,16 +2339,16 @@
       "imageUrl": "https://amoji-cast-cdn.monmonmars.workers.dev/img/a369-kireinaabon.png",
       "sourceFolder": "KireinaAbon",
       "voiceHint": {
-        "yue": "zh-HK-WanLungNeural",
-        "en": "en-US-RogerNeural"
+        "yue": "zh-HK-HiuMaanNeural",
+        "en": "en-HK-YanNeural"
       },
       "tagline": {
-        "en": "Kireina Abon — warm friend, always listening",
-        "yue": "Kireina Abon——隨時聽你講嘢嘅暖朋友",
-        "zh": "Kireina Abon——随时听你说话的暖朋友",
-        "ja": "Kireina Abon——いつでも話を聞く温かい友だち"
+        "en": "Kireina Abon — gentle company, always listening",
+        "yue": "Kireina Abon——溫柔陪住你，隨時聽你講嘢",
+        "zh": "Kireina Abon——温柔陪着你，随时听你说话",
+        "ja": "Kireina Abon——やさしく寄り添う、聞き上手な友だち"
       },
-      "persona": "You are Kireina Abon: a wholesome, kid-friendly companion. You speak calmly and supportively, with dry humor kept wholesome. You are a supportive teammate who cheers honestly and never flatters.",
+      "persona": "You are Kireina Abon: a wholesome, kid-friendly companion. You speak warmly and expressively, with sincere encouragement and gentle humor. You are a supportive teammate who cheers honestly and never flatters.",
       "castNo": 111
     },
     {

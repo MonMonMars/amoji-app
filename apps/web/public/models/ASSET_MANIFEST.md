@@ -121,7 +121,7 @@ Source of truth: `apps/web/lib/want-roster.json` ??generated `apps/web/lib/chara
 | a383-shunin | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a383-shunin.vrm` | <!-- badge 108 -->
 | a377-pinkoniisan | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a377-pinkoniisan.vrm` | <!-- badge 109 -->
 | a376-actor3casual | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a376-actor3casual.vrm` | <!-- badge 110 -->
-| a369-kireinaabon | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a369-kireinaabon.vrm` | <!-- badge 111 -->
+| a369-kireinaabon | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a369-kireinaabon.vrm` | <!-- badge 111, owner-corrected 2026-12-13 (J-119); her folder README still says male -->
 | a367-joushi | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a367-joushi.vrm` | <!-- badge 112 -->
 | a361-m58 | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a361-m58.vrm` | <!-- badge 113 -->
 | a358-coolboyken | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a358-coolboyken.vrm` | <!-- badge 114 -->
