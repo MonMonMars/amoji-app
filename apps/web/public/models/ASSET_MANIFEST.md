@@ -2,7 +2,7 @@
 
 Every binary in this directory (top level or under `cast/`) must have an entry. CI fails on unmanifested files.
 
-Live companion cast (**93 characters**) streams from GitHub Releases; binaries are **not** committed to git (`models/want/` stays `.gitkeep`). Pages downloads each relative roster `modelUrl` at build time; absolute CDN URLs stream at runtime.
+Live companion cast (**181 characters**) streams from GitHub Releases; binaries are **not** committed to git (`models/want/` stays `.gitkeep`). Pages downloads each relative roster `modelUrl` at build time; absolute CDN URLs stream at runtime.
 
 - **`free-library-want-2026-10-12`** ??the want-list release ([release](https://github.com/MonMonMars/amoji-app/releases/tag/free-library-want-2026-10-12)). It carries 46 assets; the app ships 43. `a04-avatarsample-a` and `a05-avatarsample-c` left the roster on 2026-11-08 (licensing); `a94-rita` left on 2026-11-25 (no expressions/visemes). See "Removed from the roster" below.
 
@@ -12,7 +12,7 @@ Live companion cast (**93 characters**) streams from GitHub Releases; binaries a
 |---|---|---|---|
 | seed-san.vrm | VRM Public License 1.0 (https://vrm.dev/en/licenses/1.0/index) ??"Seed-san" model by VirtualCast, Inc.; credit notation required | Official VRM 1.0 conformance sample: https://github.com/vrm-c/vrm-specification/tree/master/samples/Seed-san | Licensed fallback avatar for open-source and GitHub Pages builds. Also the universal fallback whenever a cast file is missing or fails to load. Credit: Seed-san model by VirtualCast, Inc. |
 
-## Live cast — free-library WANT list (93 characters)
+## Live cast — free-library WANT list (181 characters)
 
 Source of truth: `apps/web/lib/want-roster.json` ??generated `apps/web/lib/characters-want.ts` (`node scripts/generate-want-cast.mjs`).
 
@@ -112,6 +112,96 @@ Source of truth: `apps/web/lib/want-roster.json` ??generated `apps/web/lib/chara
 | a407-salzyouth | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a407-salzyouth.vrm` | <!-- badge 96 -->
 | a401-rkunshirt | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a401-rkunshirt.vrm` | <!-- badge 97 -->
 | a396-swagrazor | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a396-swagrazor.vrm` | <!-- badge 98 -->
+| a416-tatsuoparka | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a416-tatsuoparka.vrm` | <!-- badge 101 -->
+| a415-natsumikun | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a415-natsumikun.vrm` | <!-- badge 102 -->
+| a394-hypeventure | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a394-hypeventure.vrm` | <!-- badge 103 -->
+| a391-ayrcomm | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a391-ayrcomm.vrm` | <!-- badge 104 -->
+| a387-tokurahiromasa | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a387-tokurahiromasa.vrm` | <!-- badge 105 -->
+| a386-keikatsuragi | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a386-keikatsuragi.vrm` | <!-- badge 106 -->
+| a385-kengosakamoto | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a385-kengosakamoto.vrm` | <!-- badge 107 -->
+| a383-shunin | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a383-shunin.vrm` | <!-- badge 108 -->
+| a377-pinkoniisan | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a377-pinkoniisan.vrm` | <!-- badge 109 -->
+| a376-actor3casual | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a376-actor3casual.vrm` | <!-- badge 110 -->
+| a369-kireinaabon | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a369-kireinaabon.vrm` | <!-- badge 111 -->
+| a367-joushi | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a367-joushi.vrm` | <!-- badge 112 -->
+| a361-m58 | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a361-m58.vrm` | <!-- badge 113 -->
+| a358-coolboyken | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a358-coolboyken.vrm` | <!-- badge 114 -->
+| a350-casualrockperson | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a350-casualrockperson.vrm` | <!-- badge 115 -->
+| a347-mobumale01 | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a347-mobumale01.vrm` | <!-- badge 116 -->
+| a339-yuiboy | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a339-yuiboy.vrm` | <!-- badge 117 -->
+| a323-shorthair | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a323-shorthair.vrm` | <!-- badge 118 -->
+| a314-oujiboy | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a314-oujiboy.vrm` | <!-- badge 119 -->
+| a303-brown | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a303-brown.vrm` | <!-- badge 120 -->
+| a302-suitver | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a302-suitver.vrm` | <!-- badge 121 -->
+| a295-roauniform | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a295-roauniform.vrm` | <!-- badge 122 -->
+| a290-draymale | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a290-draymale.vrm` | <!-- badge 123 -->
+| a289-mobstudentglasses | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a289-mobstudentglasses.vrm` | <!-- badge 124 -->
+| a288-inamorikeisuke | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a288-inamorikeisuke.vrm` | <!-- badge 125 -->
+| a287-originalavatar0006uniform | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a287-originalavatar0006uniform.vrm` | <!-- badge 126 -->
+| a281-boy-piyachato | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a281-boy-piyachato.vrm` | <!-- badge 127 -->
+| a277-casualmale | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a277-casualmale.vrm` | <!-- badge 128 -->
+| a275-kurachiyosuke | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a275-kurachiyosuke.vrm` | <!-- badge 129 -->
+| a272-vrc02male | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a272-vrc02male.vrm` | <!-- badge 130 -->
+| a269-hoodieboy | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a269-hoodieboy.vrm` | <!-- badge 131 -->
+| a265-rein41-salopette | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a265-rein41-salopette.vrm` | <!-- badge 132 -->
+| a259-ryutoku | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a259-ryutoku.vrm` | <!-- badge 133 -->
+| a253-terao | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a253-terao.vrm` | <!-- badge 134 -->
+| a248-houraikun | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a248-houraikun.vrm` | <!-- badge 135 -->
+| a247-centerpart-male | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a247-centerpart-male.vrm` | <!-- badge 136 -->
+| a246-malemodel-sajiro | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a246-malemodel-sajiro.vrm` | <!-- badge 137 -->
+| a242-shinya-malemono | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a242-shinya-malemono.vrm` | <!-- badge 138 -->
+| a241-saegusa-maleidol | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a241-saegusa-maleidol.vrm` | <!-- badge 139 -->
+| a236-oratsukiotsukao | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a236-oratsukiotsukao.vrm` | <!-- badge 140 -->
+| a235-isekaisummonboy | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a235-isekaisummonboy.vrm` | <!-- badge 141 -->
+| a230-hayato-vest | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a230-hayato-vest.vrm` | <!-- badge 142 -->
+| a229-rikuya | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a229-rikuya.vrm` | <!-- badge 143 -->
+| a224-boy-gratiaxjuan | male | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a224-boy-gratiaxjuan.vrm` | <!-- badge 144 -->
+| a420-maimommyshiranui | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a420-maimommyshiranui.vrm` | <!-- badge 145 -->
+| a409-fembase56 | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a409-fembase56.vrm` | <!-- badge 146 -->
+| a399-takedaemi | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a399-takedaemi.vrm` | <!-- badge 147 -->
+| a397-nano | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a397-nano.vrm` | <!-- badge 148 -->
+| a373-konon | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a373-konon.vrm` | <!-- badge 149 -->
+| a365-nona | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a365-nona.vrm` | <!-- badge 150 -->
+| a337-tsumiko | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a337-tsumiko.vrm` | <!-- badge 151 -->
+| a319-mobua-summer | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a319-mobua-summer.vrm` | <!-- badge 152 -->
+| a283-leatherminiskirt | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a283-leatherminiskirt.vrm` | <!-- badge 153 -->
+| a279-towadapahotlimit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a279-towadapahotlimit.vrm` | <!-- badge 154 -->
+| a278-beachsidewear | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a278-beachsidewear.vrm` | <!-- badge 155 -->
+| a274-maidswimsuitcosplay | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a274-maidswimsuitcosplay.vrm` | <!-- badge 156 -->
+| a256-mobua1-swimwear2025 | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a256-mobua1-swimwear2025.vrm` | <!-- badge 157 -->
+| a251-denise-swimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a251-denise-swimsuit.vrm` | <!-- badge 158 -->
+| a250-floralbikini | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a250-floralbikini.vrm` | <!-- badge 159 -->
+| a227-akeno-purpleswimsuit | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a227-akeno-purpleswimsuit.vrm` | <!-- badge 160 -->
+| a214-anivroid | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a214-anivroid.vrm` | <!-- badge 161 -->
+| a213-innercolorgirl | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a213-innercolorgirl.vrm` | <!-- badge 162 -->
+| a210-chika | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a210-chika.vrm` | <!-- badge 163 -->
+| a205-bowwieremake | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a205-bowwieremake.vrm` | <!-- badge 164 -->
+| a201-schoolgirl-goldenfox | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a201-schoolgirl-goldenfox.vrm` | <!-- badge 165 -->
+| a197-watanuki-alice | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a197-watanuki-alice.vrm` | <!-- badge 166 -->
+| a193-daisydress | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a193-daisydress.vrm` | <!-- badge 167 -->
+| a188-satomi-tanktopskirt | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a188-satomi-tanktopskirt.vrm` | <!-- badge 168 -->
+| a187-rei-cardigan | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a187-rei-cardigan.vrm` | <!-- badge 169 -->
+| a184-zip-pee-overalls | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a184-zip-pee-overalls.vrm` | <!-- badge 170 -->
+| a182-rinna-ol | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a182-rinna-ol.vrm` | <!-- badge 171 -->
+| a181-hinase-ol | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a181-hinase-ol.vrm` | <!-- badge 172 -->
+| a180-miyuka-ol | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a180-miyuka-ol.vrm` | <!-- badge 173 -->
+| a179-rizu-ol | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a179-rizu-ol.vrm` | <!-- badge 174 -->
+| a178-moyu-ol | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a178-moyu-ol.vrm` | <!-- badge 175 -->
+| a174-pocky-eater | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a174-pocky-eater.vrm` | <!-- badge 176 -->
+| a171-chinatsu-shifuku | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a171-chinatsu-shifuku.vrm` | <!-- badge 177 -->
+| a165-momoji | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a165-momoji.vrm` | <!-- badge 178 -->
+| a160-hana-casual | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a160-hana-casual.vrm` | <!-- badge 179 -->
+| a159-schooluniformgirl-summer-d | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a159-schooluniformgirl-summer-d.vrm` | <!-- badge 180 -->
+| a151-yukochan-sweater | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a151-yukochan-sweater.vrm` | <!-- badge 181 -->
+| a146-akiya-kasumi-casual | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a146-akiya-kasumi-casual.vrm` | <!-- badge 182 -->
+| a142-salty-prototype | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a142-salty-prototype.vrm` | <!-- badge 183 -->
+| a141-azusa-komiko | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a141-azusa-komiko.vrm` | <!-- badge 184 -->
+| a140-shoujoa | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a140-shoujoa.vrm` | <!-- badge 185 -->
+| a137-koede-sumire-chef | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a137-koede-sumire-chef.vrm` | <!-- badge 186 -->
+| a134-fuyutsuki-casual-dress | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a134-fuyutsuki-casual-dress.vrm` | <!-- badge 187 -->
+| a111-showa-yukiko | female | `https://amoji-cast-cdn.monmonmars.workers.dev/vrm/a111-showa-yukiko.vrm` | <!-- badge 188 -->
+
+Added 2026-12-13 (J-108): 88 owner-pasted library characters, badges 101–188, streamed from the cast CDN (`/vrm/<id>.vrm`, `/img/<id>.png`). `Mef2` (A221) is excluded pending the owner's decision — 46.4 MB, over the 25 MiB Workers static-asset cap, and Pages is near its 1 GiB ceiling — so it has no file and no row (badge 189 stays free).
 
 ### CDN-hosted cast (added 2026-12-05)
 

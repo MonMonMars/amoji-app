@@ -1,8 +1,8 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.427` (verified 2026-12-13 14:45 HKT by `verify:live`) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **J-103 → J-107 at `r2026-12-13.427`** (rows **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-13.428` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **J-107 → J-108 at `r2026-12-13.428`** (rows **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
@@ -24,6 +24,26 @@ It was not dead — it was too small to see. Measured on a real bust chain, the 
 
 `ROW: bust-bounce DEVICE: <model>` + one of `all-good` / `still-too-small` / `too-slow` / `too-long` / `swings-backward` / `stutters`
 
+
+## J-108 the owner's cast batch, both genders — 88 cards (`r2026-12-13.428`)
+
+Owner 2026-12-13, verbatim:
+
+> “Please add all the following characters to the app , both male and female here:”
+
+122 pasted companion-PNG paths → **117 unique folders**; 28 were already in the app and were skipped. Of the 89 genuinely new ones, **`Mef2` (A221) is skipped by his own decision** — told it is 46.4 MB, over the 25 MiB Workers static-asset cap, he chose to exclude it permanently; there is no roster row for it — so **88 characters are new**: **44 male (badges 101–144)** then **44 female (145–188)**. The cast is now **181 pickable (121 female + 60 male)**, up from 93.
+
+The two app-only 2D faces had to move again, to **Pixel 190 / Mira 191**, because the generated cast now runs past 100. A new test fails the moment any generated badge reaches or passes those two, so a third silent collision is not possible.
+
+- [ ] Open the select board. Are the **new cards after badge 100** — 101–144 male, then 145–188 female? `missing-card` / `wrong-face` / `blank-card` are valid answers, as is `too-long` if the fan is now unusable.
+- [ ] Are **Pixel (190)** and **Mira (191)** still at the very end of the fan, past every numbered companion?
+- [ ] Pick **two new males** and **two new females** and enter the room. Do they load and stand there (no black screen, no seed-san fallback, no stuck spinner)?
+- [ ] Poke one new male and one new female. Does each use its **own gender's** reaction voice — never the other one's?
+- [ ] Did an existing character you had selected stay selected, with the **same badge number** as before this build?
+- [ ] The new portraits are the library's own companion PNGs (384×512), so they are softer than the illustrated 47–87 cards — say if that reads as broken rather than soft.
+- [ ] Report: `ROW: cast-batch-b DEVICE: <model>` + one of `all-good` / `missing-card` / `wrong-face` / `wont-load` / `female-voice` / `too-long`
+
+`ROW: cast-batch-b DEVICE: <model>` + one of `all-good` / `missing-card` / `wrong-face` / `wont-load` / `female-voice` / `too-long`
 
 ## J-106 the male cast swap — two deleted, eleven added (`r2026-12-13.426`)
 

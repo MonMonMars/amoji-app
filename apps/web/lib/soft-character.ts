@@ -24,13 +24,14 @@ import type { CharacterDef } from './prefs';
 export const SOFT_FACE_ID = 'mira-face';
 
 /**
- * Hand-maintained select badge. Next free number after Pixel (99); badge
- * numbers never renumber, so this value must never be reused.
+ * Hand-maintained select badge. Must stay STRICTLY ABOVE the generated cast
+ * (and above Pixel); badge numbers never renumber, so this value must never be
+ * reused.
  */
 // See ROBOT_FACE_BADGE: the hand-maintained faces must stay past the highest
-// generated cast number (now 98, a396-swagrazor, J-106 2026-12-13), otherwise
-// two cards share one badge.
-export const SOFT_FACE_BADGE = 100;
+// generated cast number (now 188 after J-108, 2026-12-13), otherwise two cards
+// share one badge. `tests/face-badges-above-cast.test.ts` enforces it.
+export const SOFT_FACE_BADGE = 191;
 
 export const SOFT_FACE_CHARACTER: CharacterDef = {
   id: SOFT_FACE_ID,

@@ -48,8 +48,15 @@ const liveRoster = roster.characters.filter((c) => !c.retired);
 const retiredRoster = roster.characters.filter((c) => c.retired);
 const castIds = CHARACTERS.map((c) => c.id);
 
-/** Cantonese voice ceiling the cast is provisioned for: 2 voices × 10 pitches × 5 rates. */
-const VOICE_CAPACITY = 100;
+/**
+ * Cantonese voice ceiling the cast is provisioned for.
+ *
+ * 2026-12-13 (J-108): 2 voices × 12 pitches × 8 paces = 192, raised from
+ * 2 × 10 × 5 = 100 when the owner's batch took the female cast to 121. The
+ * ladders live in `lib/edge-cast.ts`; this constant must move with them, or the
+ * guard below stops noticing the cast outgrowing the pool.
+ */
+const VOICE_CAPACITY = 192;
 
 describe('want-roster ↔ characters-want relationship', () => {
   it('every live roster character is a pickable character, by id (both directions)', () => {

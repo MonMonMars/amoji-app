@@ -3,6 +3,7 @@ import {
   BACKGROUNDS, CHARACTERS, characterById, backgroundById, backgroundLetter, DEFAULT_PREFS, KID_CHARACTER, WANT_CAST_RELEASE, type Lang,
 } from '../lib/prefs';
 import { CAST_NO, RETIRED_CAST_IDS, castNo } from '../lib/castNo';
+import { isFemaleNeuralVoice, isMaleNeuralVoice } from '../lib/voice-catalog';
 
 const WANT_RELEASE =
   'https://github.com/MonMonMars/amoji-app/releases/download/free-library-want-2026-10-12/';
@@ -18,7 +19,7 @@ const DROPPED_REALISTIC_IDS = [
 const REMOVED_LICENSING_IDS = ['a04-avatarsample-a', 'a05-avatarsample-c'];
 
 describe('cast roster', () => {
-  it('has 93 want-list characters with taglines in every language', () => {
+  it('has 181 want-list characters with taglines in every language', () => {
     // 46 from the original release minus a04-avatarsample-a and
     // a05-avatarsample-c (removed 2026-11-08: VRoidPreset originals whose pixiv
     // terms forbid redistributing the sample VRM file in exchange for a fee)
@@ -27,7 +28,11 @@ describe('cast roster', () => {
     // the CDN in want-roster.json.
     // J-106 (2026-12-13): the owner deleted ETHAN (31) and DM Office Casual (37)
     // and added 11 male library characters as badges 88–98 → 84 − 2 + 11 = 93.
-    expect(CHARACTERS.length).toBe(93);
+    // J-108 (2026-12-13): the owner pasted 117 library folders; 28 were already
+    // in the roster and one (Mef2, 46.4 MB) is skipped for size, so 88 new
+    // characters were added (44 male / 45 female reduced to 44 female by that
+    // skip) at badges 101–188 → 93 + 88 = 181.
+    expect(CHARACTERS.length).toBe(181);
     expect(WANT_CAST_RELEASE).toBe('free-library-want-2026-10-12');
     expect(CHARACTERS.map((c) => c.id)).not.toEqual(expect.arrayContaining(DROPPED_REALISTIC_IDS));
     expect(CHARACTERS.map((c) => c.id)).not.toEqual(expect.arrayContaining(REMOVED_LICENSING_IDS));
@@ -72,17 +77,67 @@ describe('cast roster', () => {
     }
   });
 
-  it('male voice hints differ from female (5 original males + the 11 J-106 males)', () => {
+  it('gives every male a male voice hint and every female a female one — never borrowed', () => {
+    // J-108 (2026-12-13): the owner's batch took the cast to 60 males / 121
+    // females. The new entries no longer all point at one pair of voices — they
+    // are spread across the shipped pools — so the pin is no longer a single id
+    // per gender. It is the rule that actually matters (Bible rule 3): a male
+    // hint is a male neural and a female hint a female neural, never the
+    // reverse, plus a real spread rather than two labels over two voices.
     const male = CHARACTERS.filter((c) => c.gender === 'male');
     expect(male.map((c) => c.id).sort()).toEqual([
       'a03-fumiriya',
       'a105-serizawa-aoi',
+      'a224-boy-gratiaxjuan',
+      'a229-rikuya',
+      'a230-hayato-vest',
+      'a235-isekaisummonboy',
+      'a236-oratsukiotsukao',
       'a24-hairsample-male',
+      'a241-saegusa-maleidol',
+      'a242-shinya-malemono',
+      'a246-malemodel-sajiro',
+      'a247-centerpart-male',
+      'a248-houraikun',
+      'a253-terao',
+      'a259-ryutoku',
+      'a265-rein41-salopette',
+      'a269-hoodieboy',
+      'a272-vrc02male',
+      'a275-kurachiyosuke',
+      'a277-casualmale',
+      'a281-boy-piyachato',
+      'a287-originalavatar0006uniform',
+      'a288-inamorikeisuke',
+      'a289-mobstudentglasses',
+      'a290-draymale',
+      'a295-roauniform',
+      'a302-suitver',
+      'a303-brown',
+      'a314-oujiboy',
+      'a323-shorthair',
+      'a339-yuiboy',
+      'a347-mobumale01',
+      'a350-casualrockperson',
+      'a358-coolboyken',
+      'a361-m58',
+      'a367-joushi',
+      'a369-kireinaabon',
+      'a376-actor3casual',
+      'a377-pinkoniisan',
+      'a383-shunin',
+      'a385-kengosakamoto',
+      'a386-keikatsuragi',
+      'a387-tokurahiromasa',
+      'a391-ayrcomm',
+      'a394-hypeventure',
       'a396-swagrazor',
       'a401-rkunshirt',
       'a407-salzyouth',
       'a412-ftest2',
       'a413-basicboy',
+      'a415-natsumikun',
+      'a416-tatsuoparka',
       'a417-iliya',
       'a419-manv2',
       'a432-chilldark',
@@ -92,14 +147,31 @@ describe('cast roster', () => {
       'a77-sasha',
       'a93-edokko',
     ].sort());
+    expect(male).toHaveLength(60);
     for (const c of male) {
-      expect(c.voiceHint?.en).toBe('en-HK-SamNeural');
+      expect(isMaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(true);
+      expect(isFemaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(false);
+      // Cantonese has exactly ONE male neural: WanLung.
       expect(c.voiceHint?.yue).toBe('zh-HK-WanLungNeural');
     }
-    for (const c of CHARACTERS.filter((x) => x.gender === 'female')) {
-      expect(c.voiceHint?.en).toBe('en-HK-YanNeural');
-      expect(c.voiceHint?.yue).toBe('zh-HK-HiuMaanNeural');
+    const female = CHARACTERS.filter((c) => c.gender === 'female');
+    expect(female).toHaveLength(121);
+    for (const c of female) {
+      expect(isFemaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(true);
+      expect(isMaleNeuralVoice(c.voiceHint!.en!), `${c.id} ${c.voiceHint?.en}`).toBe(false);
+      expect(c.voiceHint?.yue, c.id).toMatch(/^zh-HK-/);
     }
+    // Spread, not two labels over two voices: the J-108 batch alone uses at
+    // least ten English voices per gender and both Cantonese women.
+    const batch = CHARACTERS.filter((c) => castNo(c.id) >= 101);
+    expect(batch).toHaveLength(88);
+    const newMales = batch.filter((c) => c.gender === 'male');
+    const newFemales = batch.filter((c) => c.gender === 'female');
+    expect(new Set(newMales.map((c) => c.voiceHint!.en)).size).toBeGreaterThanOrEqual(10);
+    expect(new Set(newFemales.map((c) => c.voiceHint!.en)).size).toBeGreaterThanOrEqual(10);
+    expect(new Set(newFemales.map((c) => c.voiceHint!.yue))).toEqual(
+      new Set(['zh-HK-HiuGaaiNeural', 'zh-HK-HiuMaanNeural']),
+    );
     expect(CHARACTERS.find((c) => c.id === 'a75-sorano')?.gender).toBe('female');
     expect(CHARACTERS.find((c) => c.id === 'a77-sasha')?.gender).toBe('male');
     // J-106: AmanoEririn reads `Gender: female` in its own library README but the
@@ -108,11 +180,11 @@ describe('cast roster', () => {
     expect(CHARACTERS.find((c) => c.id === 'a439-amanoeririn')?.gender).toBe('male');
   });
 
-  it('every character has a stable number — unique, 1..98, with 4, 5, 27, 31 and 37 retired', () => {
+  it('every character has a stable number — unique, 1..188, with 4, 5, 27, 31 and 37 retired', () => {
     const numbers = CHARACTERS.map((c) => castNo(c.id));
     for (const n of numbers) {
       expect(n).toBeGreaterThanOrEqual(1);
-      expect(n).toBeLessThanOrEqual(98);
+      expect(n).toBeLessThanOrEqual(188);
     }
     expect(castNo('a122-shiratori-hikari-shifuku')).toBe(46);
     // 47+ are the owner-selected female cast added 2026-12-05 (CDN-hosted).
@@ -124,9 +196,16 @@ describe('cast roster', () => {
     // J-106 (2026-12-13): retired, not renumbered — the retired ids keep 31/37.
     expect(castNo('a98-ethan')).toBe(31);
     expect(castNo('a107-dm-office-casual')).toBe(37);
-    // 88–98 are the 11 males the owner added; 99 is deliberately still free.
+    // 88–98 are the 11 males J-106 added.
     expect(castNo('a439-amanoeririn')).toBe(88);
     expect(castNo('a396-swagrazor')).toBe(98);
+    // J-108 (2026-12-13): 88 new library characters, males first (badges
+    // 101–144) then females (145–188), each group newest library id first.
+    expect(castNo('a416-tatsuoparka')).toBe(101);
+    expect(castNo('a224-boy-gratiaxjuan')).toBe(144);
+    expect(castNo('a420-maimommyshiranui')).toBe(145);
+    expect(castNo('a111-showa-yukiko')).toBe(188);
+    expect(numbers).toEqual(expect.arrayContaining([101, 144, 145, 188]));
     expect(castNo('a459-chinesewarriormonk')).toBe(0);
     expect(castNo('a468-eric')).toBe(0);
     expect(new Set(numbers).size).toBe(CHARACTERS.length);
@@ -139,8 +218,15 @@ describe('cast roster', () => {
     expect(numbers).not.toContain(27);
     expect(numbers).not.toContain(31);
     expect(numbers).not.toContain(37);
-    // 99 must stay free for the next batch the owner sends.
+    // 99 and 100 are the two hand-maintained 2D faces (Pixel, Mira); the
+    // generated cast must never take them, and 189 is left free for the next
+    // batch so the faces at 190/191 stay the highest numbers on the fan.
+    // tests/face-badges-above-cast.test.ts enforces the ordering.
     expect(numbers).not.toContain(99);
+    expect(numbers).not.toContain(100);
+    expect(numbers).not.toContain(189);
+    expect(numbers).not.toContain(190);
+    expect(numbers).not.toContain(191);
     expect(castNo('a04-avatarsample-a')).toBe(4);
     expect(castNo('a05-avatarsample-c')).toBe(5);
     expect(Object.keys(CAST_NO).sort()).toEqual(

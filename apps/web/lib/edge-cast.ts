@@ -134,8 +134,16 @@ function voice(id: string): PoolVoice {
 // Pitch stays on the character's side of neutral. A positive lift on a male
 // neural (WanLung especially) reads as female; a deep drop on a female neural
 // reads as male. Pace still separates people who share one voice.
-const FEMALE_PITCH = [0, 0.04, 0.08, 0.06, 0.1, 0.12, 0.02, 0.14, 0.16, 0.18];
-const FEMALE_RATE = [0, 0.04, -0.04, 0.08, -0.06];
+//
+// CAPACITY (2026-12-13, J-108): the owner's 88-character batch took the cast to
+// 121 females, and Cantonese has exactly TWO reachable female neurals
+// (HiuGaai + HiuMaan). 2 voices x 10 pitch x 5 pace = 100 slots could no longer
+// give every woman a distinct voice/pitch/pace signature, so the pitch and pace
+// ladders were extended instead of letting the cast wrap (a wrap = two
+// companions who sound identical). 12 x 8 x 2 = 192 slots. Every value stays on
+// the female side of neutral; nothing below 0 is used for a female.
+const FEMALE_PITCH = [0, 0.04, 0.08, 0.06, 0.1, 0.12, 0.02, 0.14, 0.16, 0.18, 0.2, 0.22];
+const FEMALE_RATE = [0, 0.04, -0.04, 0.08, -0.06, 0.02, 0.06, -0.02];
 const MALE_PITCH = [0, -0.04, -0.08, -0.06, -0.1, -0.12, -0.02, -0.14];
 const MALE_RATE = [0, -0.04, 0.04, -0.06, 0.06];
 
@@ -232,10 +240,16 @@ const MALE_IDS = CHARACTERS.filter((c) => c.gender === 'male').map((c) => c.id).
 
 // WanLung is the only male Cantonese neural. Positive pitch lifts him into
 // a female range, so male slots stay at or below his natural pitch.
-const YUE_MALE_PITCH = [0, -0.06, -0.1, -0.14, -0.04, -0.12];
+//
+// CAPACITY (2026-12-13, J-108): the roster now holds 60 males and one male
+// Cantonese voice, so 6 pitch x 6 pace = 36 signatures could not cover them —
+// two men would have shared a sound. 8 x 9 = 72 keeps every male distinct while
+// staying inside the shipped range: no pitch below -0.14 (the deepest value
+// that ever shipped) and no pace below +0.02 (the J-106 conversational floor).
+const YUE_MALE_PITCH = [0, -0.02, -0.04, -0.06, -0.08, -0.1, -0.12, -0.14];
 // WanLung is naturally unhurried; negative SSML rate deltas made male 廣東話
 // feel sluggish vs female HiuMaan. Keep spread for cast separation.
-const YUE_MALE_RATE = [0.06, 0.02, 0.1, 0.04, 0.12, 0.08];
+const YUE_MALE_RATE = [0.06, 0.02, 0.1, 0.04, 0.12, 0.08, 0.14, 0.16, 0.18];
 
 function assignTuned(
   ids: readonly string[],

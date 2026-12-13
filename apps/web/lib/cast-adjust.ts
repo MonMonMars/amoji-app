@@ -47,6 +47,51 @@ export const MALE_CAST_IDS: readonly string[] = [
   'a407-salzyouth', // 96
   'a401-rkunshirt', // 97
   'a396-swagrazor', // 98
+  // 2026-12-13 (J-108): the owner's batch, males first, badges 101–144.
+  'a416-tatsuoparka', // 101
+  'a415-natsumikun', // 102
+  'a394-hypeventure', // 103
+  'a391-ayrcomm', // 104
+  'a387-tokurahiromasa', // 105
+  'a386-keikatsuragi', // 106
+  'a385-kengosakamoto', // 107
+  'a383-shunin', // 108
+  'a377-pinkoniisan', // 109
+  'a376-actor3casual', // 110
+  'a369-kireinaabon', // 111
+  'a367-joushi', // 112
+  'a361-m58', // 113
+  'a358-coolboyken', // 114
+  'a350-casualrockperson', // 115
+  'a347-mobumale01', // 116
+  'a339-yuiboy', // 117
+  'a323-shorthair', // 118
+  'a314-oujiboy', // 119
+  'a303-brown', // 120
+  'a302-suitver', // 121
+  'a295-roauniform', // 122
+  'a290-draymale', // 123
+  'a289-mobstudentglasses', // 124
+  'a288-inamorikeisuke', // 125
+  'a287-originalavatar0006uniform', // 126
+  'a281-boy-piyachato', // 127
+  'a277-casualmale', // 128
+  'a275-kurachiyosuke', // 129
+  'a272-vrc02male', // 130
+  'a269-hoodieboy', // 131
+  'a265-rein41-salopette', // 132
+  'a259-ryutoku', // 133
+  'a253-terao', // 134
+  'a248-houraikun', // 135
+  'a247-centerpart-male', // 136
+  'a246-malemodel-sajiro', // 137
+  'a242-shinya-malemono', // 138
+  'a241-saegusa-maleidol', // 139
+  'a236-oratsukiotsukao', // 140
+  'a235-isekaisummonboy', // 141
+  'a230-hayato-vest', // 142
+  'a229-rikuya', // 143
+  'a224-boy-gratiaxjuan', // 144
 ];
 
 /** Neck/head yaw + roll leveled. 13 is the severe case; same full correction. */

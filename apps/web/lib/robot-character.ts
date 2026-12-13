@@ -21,14 +21,18 @@ import type { CharacterDef } from './prefs';
 export const ROBOT_FACE_ID = 'pixel-face';
 
 /**
- * Hand-maintained select badge. Next free number after the want cast
- * (a396-swagrazor = 98 since J-106 on 2026-12-13); 4, 5, 27, 31 and 37 stay
- * retired. Badge numbers never renumber, so this value must never be reused.
+ * Hand-maintained select badge. Must stay STRICTLY ABOVE the highest badge in
+ * the generated cast (a139-takedaemi = 188 after J-108 on 2026-12-13); 4, 5,
+ * 27, 31 and 37 stay retired. Badge numbers never renumber, so this value must
+ * never be reused.
  */
-// Kept after the generated roster: castNo.ts now reaches 98 with the CDN cast,
-// so 47/48 collided with a158 (47) / a156 (48), and 88/89 collided with
-// a439 (88) / a438 (89) once the owner added his 11 males on 2026-12-13.
-export const ROBOT_FACE_BADGE = 99;
+// Moved 47/48 → 99/100 on 2026-12-13 (J-106) when the CDN cast reached 98, and
+// 99/100 → 190/191 on 2026-12-13 (J-108) when the owner's batch took the
+// generated cast past 100. `tests/face-badges-above-cast.test.ts` fails the
+// moment a generated badge reaches or passes these two, so a hand-maintained
+// number cannot silently collide with a real card again. 189 stays free: the
+// next roster batch continues there.
+export const ROBOT_FACE_BADGE = 190;
 
 /** Local still rendered from the face itself (glowing eyes + smile). */
 export const ROBOT_FACE_PORTRAIT = '/portraits/pixel-face.svg';

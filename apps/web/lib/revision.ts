@@ -2129,7 +2129,44 @@
 //   `bone-joint-limits.ts` (chest / upperChest x), because the bigger envelope
 //   would otherwise tip that rig's chest ~21° and read as the torso lurching.
 
-export const APP_REVISION = 'r2026-12-13.427';
+// r2026-12-13.428 — J-108: the owner's cast batch, both genders (88 cards).
+//   Owner (verbatim): 「Please add all the following characters to the app , both
+//   male and female here:」 + 122 pasted companion-PNG paths from the character
+//   library. 117 of them were unique folders; 28 were already shipping, 89 were
+//   new. One of the 89 — `Mef2` (A221, 46.4 MB) — is over the 25 MiB Workers
+//   static-asset cap, and the owner has chosen to **skip it permanently**: no
+//   upload, no roster row, no badge — nothing points at a missing URL. That is
+//   88 shipped here, not 89.
+//   IN: the remaining **88** — 44 male (badges **101–144**) then 44 female
+//   (badges **145–188**), each group newest library id first, mirroring J-106.
+//   Cast after: **181 pickable** (was 93) — 121 female + 60 male. VRM + companion
+//   PNG for each were copied to the cast CDN and probed (HEAD 200 +
+//   Content-Length + Accept-Ranges, Range → 206); `vrm-manifest.json` records the
+//   exact deployed byte sizes. Two uploads require credit inside their own VRM
+//   meta (`credit=necessary`): a142-salty-prototype (ステラー) and
+//   a111-showa-yukiko (file author blank; Hub creator 鉄腕アマノ) — both are on
+//   `/credits`.
+//   Because the generated cast passed 100, the two app-only 2D faces had to move
+//   again: ROBOT_FACE_BADGE 99 → **190**, SOFT_FACE_BADGE 100 → **191**, and
+//   `tests/face-badges-above-cast.test.ts` now fails the moment any generated
+//   badge reaches or passes them (the collision that bit 47/48 and 88/89 cannot
+//   happen silently a third time). 189 is left free for the next batch.
+//   Voices: the new entries are spread across the shipped neural pools instead of
+//   one voice per gender — 20 English male / 21 English female, and both
+//   Cantonese women (22/22) with WanLung for every male. That took the female
+//   count past the old pitch×pace ladder (2 Cantonese voices × 10 × 5 = 100
+//   signatures for 121 women), so `lib/edge-cast.ts` extends the ladders to
+//   12 × 8 for females and 8 × 9 male Cantonese paces — no companion wraps onto
+//   another's voice because the cast grew. All still gender-correct.
+//   Taglines/personas in en/yue/zh/ja are stored per entry in want-roster.json
+//   (seeded from 10 tagline archetypes × 12 personas, each carrying the
+//   character's own name, so no two read the same); the generator uses the
+//   stored copy, so regenerating does not rewrite them.
+//   NOT proven: no device run. The select fan now holds 181 cards, so scroll
+//   length is a real UX question for the owner; and the new portraits are the
+//   library's companion PNGs, not the illustrated 47–87 card set.
+
+export const APP_REVISION = 'r2026-12-13.428';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
