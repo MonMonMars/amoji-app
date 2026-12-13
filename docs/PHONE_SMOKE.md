@@ -2,7 +2,7 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** `r2026-12-13.438` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#438 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), with **J-108 at `r2026-12-13.430`** still open (rows **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Purpose:** Human-only checks after #419–#438 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`**, **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **shy-openings**, **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.
@@ -33,8 +33,6 @@ Owner 2026-12-13, an **ongoing delete-by-number pruning session** on the J-108 b
 - [ ] If you had Fuyutsuki Casual Dress selected, does the room land on a real female (Koede Sumire Chef, 186)?
 - [ ] If you had Showa Yukiko selected, does the room land on a real female (Salty Prototype, 183)?
 - [ ] Report: `ROW: retire-cast-prune DEVICE: <model>` + one of `all-good` / `89-present` / `127-present` / `132-present` / `184-present` / `187-present` / `188-present` / `unknown-character` / `wrong-gender`
-
-`ROW: retire-cast-prune DEVICE: <model>` + one of `all-good` / `89-present` / `127-present` / `132-present` / `184-present` / `187-present` / `188-present` / `unknown-character` / `wrong-gender`
 
 ## J-111 the finished reply keeps its caption lines (`r2026-12-13.433`)
 
