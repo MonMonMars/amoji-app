@@ -39,7 +39,9 @@ export const TAP_SLOP_PX = 8;
 export const MOMENTUM_MAX_DT_MS = 50;
 
 export function clampVelocity(v: number): number {
-  if (!Number.isFinite(v)) return 0;
+  // NaN has no direction, so it contributes nothing. An infinite velocity is a
+  // direction with no magnitude — clamp it to the finite cap rather than drop it.
+  if (Number.isNaN(v)) return 0;
   return Math.min(COLUMN_MAX_VELOCITY, Math.max(-COLUMN_MAX_VELOCITY, v));
 }
 

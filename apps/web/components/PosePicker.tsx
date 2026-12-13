@@ -28,7 +28,7 @@
 import { useEffect, useState } from 'react';
 
 import { CHAT_RAIL_BAND_BOTTOM_CSS, CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
-import { posePickerGroups, poseRowFor, type PoseKind } from '../lib/pose-picker';
+import { poseRowFor, visiblePosePickerGroups, type PoseKind } from '../lib/pose-picker';
 import { t, type Lang, type StrKey } from '../lib/prefs';
 
 /** Mirrors `railHitPx` / `railChipPx` in chat-rails-geometry.ts. */
@@ -78,7 +78,7 @@ export default function PosePicker({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [open]);
 
-  const groups = posePickerGroups();
+  const groups = visiblePosePickerGroups();
   const current = poseRowFor(selected);
   const triggerLabel = current
     ? `${t(lang, 'posePickerTitle')} — ${current.label} ${current.name}`

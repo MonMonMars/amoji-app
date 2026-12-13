@@ -19,11 +19,15 @@
 //   「… those are CXX and LXX number and poses. please explose them out and list
 //    at the left, allow me to scroll them up and down and select like the
 //    existing idle pose button」
-// The left column is no longer 27 chips: it is the surviving rail chips (1, 2,
-// 7, 8, 9, 10, 19 — see `lib/idle-rail-prune.ts`) followed by every pose-library
-// row, which used to be reachable only through the `姿` button. A rail chip
-// prints its bare number; a library row prints its C/L code, so `C14` can never
-// be mistaken for rail chip 14. `lib/chat-pose-column.ts` builds the ONE list.
+// THE FINAL SPEC (owner 2026-12-13, verbatim):
+//   「The five, plus the full C/L library in the same scroll」
+// The left column is no longer 27 chips: it is his five kept poses — numbered
+// 1, 2, 7, 10, 19 (`lib/idle-rail-prune.ts`) — followed by the full remaining
+// pose library (every C/L row the `姿` panel offers) in this same scroll, not
+// behind a button. The 22 poses he deleted, 8/9 included, are absent entirely:
+// no chip, no library row, no greyed row. A kept chip prints a number; a
+// library row prints its C/L code, so `C14` can never be mistaken for chip 14.
+// `lib/chat-pose-column.ts` builds the ONE list.
 //
 // The column scrolls with real momentum (`lib/column-momentum.ts`): a wheel
 // notch lands where the pointer expects and then glides to rest instead of
