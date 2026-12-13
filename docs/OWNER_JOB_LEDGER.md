@@ -4,9 +4,9 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-07 (Asia/Hong_Kong)  
-**Live at last check:** `r2026-12-07.378` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-07 (the batch is not deployed yet).  
-**Repo state at last check:** `main` tip `e9f40e1d`; the batch work lives on `cursor/owner-batch-0340-0eac`. Those edits are recorded below as `in progress`, **not** as shipped.
+**Last entry:** 2026-12-13 (Asia/Hong_Kong)  
+**Live at last check:** `r2026-12-13.450` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-13 and compared against `origin/main:apps/web/public/revision.txt` (they match).  
+**Repo state at last check:** `main` tip `5df52ee8`. The index below is rebuilt through **J-139**; the rows J-098 → J-137 that are merged are live and **none of them is `done`** — each still needs his `ROW: … DEVICE: …` line in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).
 
 ---
 
@@ -40,49 +40,116 @@ actually changed, what is proven, and what is still open.
 
 ---
 
-## Open at a glance
+## Open at a glance — every job J-098 → J-139
 
-This table is a regenerated index, not the record. The numbered rows below are permanent.
+**Rebuilt 2026-12-13 (J-139).** The previous table stopped at **J-075** and had not been maintained
+since. When the owner asked 「many of my request still outstanding, please update the to do list,
+show which are done and which outstanding」, the index he reads answered with a list that ended in
+the middle of the month's work. This table is a regenerated index, not the record: the numbered rows
+below are permanent, and each row's own `**Status:**` line is the authority. Where a row's status
+word has gone stale (J-119 still says `in progress` after it merged; J-135's `.446` history still
+says `1…11` after J-137 restored the numbering), this index states what is actually on `main` and
+says so in the notes below.
 
-| ID | Title | Status |
-|----|-------|--------|
-| `J-001` | 89-character cast list on `/cast` — **playable** per owner | shipped, awaiting phone |
-| `J-002` | Restore the 12 illustrated cards | shipped, awaiting phone |
-| `J-003` | Cards 30–42 use the bighead renders — **owner was right** | open |
-| `J-004` | Nine owner-chosen poses/dances | shipped, awaiting phone |
-| `J-005` | Duplicate voice buttons — owner chose **delete** | shipped, awaiting phone |
-| `J-006` | Playable 3D cast via CDN | shipped, awaiting phone |
-| `J-007` | One-finger orbit / two-finger pan | shipped, awaiting phone |
-| `J-008` | Mic stuck off — **treated as our code regression** | open |
-| `J-009` | News: summarise first, never dump — length 3→4-5 | in progress |
-| `J-010` | Revision bump `.364`+ and deploy | done |
-| `J-011` | Create this ledger and amend the bible | done |
-| `J-012` | Demo link for an iPhone | done |
-| `J-013` | Idle left rail + poke voice right rail | shipped, awaiting phone |
-| `J-014` | Poke side/lean + poke speech | shipped, awaiting phone |
-| `J-015` | Star screen + closer startup framing | shipped, awaiting phone |
-| `J-016` | BGM too loud / female voices flat | open |
-| `J-017` | Handoff pack | done |
-| `J-018` | r282 full-screen idle picker | superseded by J-013 |
-| `J-019` | Idle planted vs floating (R11) | shipped, awaiting phone |
-| `J-020` | Unify cast lighting (R12) | shipped, awaiting phone |
-| `J-021` | Owner's chosen songs disappeared | shipped, awaiting phone |
-| `J-022` | Stream music instead of pre-downloading | blocked |
-| `J-023` | Chat history words stick to background | shipped, awaiting phone |
-| `J-024` | Poke voice button + TTS audit — **no 2nd JA female voice exists** | in progress, hidden |
-| `J-025` | Pose button in the chat room for previewing | shipped, awaiting phone |
-| `J-026` | BGM much quieter | shipped, awaiting phone |
-| `J-027` | Protect `main` from direct pushes | done |
-| `J-028` | Pre-chat pop-up turning on voice + mic | in progress |
-| `J-029` | Hide poke voice until the mic is confirmed | open |
-| `J-030` | Chat opens silent — audio gate skipped | in progress |
-| `J-031` | Idle rail: keep 8–9 (Street/ShowOff), replace 1–7 | shipped, awaiting phone |
-| `J-032` | Frozen revision marker — stale service-worker bundles | done |
-| `J-035` | Right poke rail: keep 2/6/7, delete 1/3/4/5, add new voices | shipped, awaiting phone |
-| `J-037` | Pages red — reconcile #712/#713 so the site deploys again | done |
-| `J-038` | Right poke rail round 2: delete 9, fix silent 10/11, add 12–15 | shipped, awaiting phone |
-| `J-039` | Poke voice 2 late against the poke move — preload, not a long recording | shipped, awaiting phone |
-| `J-075` | Mic rewritten as ONE explicit machine — not patched again | shipped, awaiting phone |
+**Nothing in this table is `done`.** By the owner's own rule (`AGENTS.md`: *Merged ≠ Done until
+`docs/PHONE_SMOKE.md` on a real phone*) a product job is finished only when he reports its row on a
+handset. A merge is evidence that code shipped, not that he accepted it.
+
+Live revision at this rebuild: **`r2026-12-13.450`**, fetched from
+`https://monmonmars.github.io/amoji-app/revision.txt` and compared against
+`origin/main:apps/web/public/revision.txt` on 2026-12-13. It moved from `.445` to `.450` while this
+docs-only change was in review (J-135 `.446`/`.448`, J-137 `.449`, J-126 `.450`), which is why the
+revision is re-read and written last rather than copied from a brief.
+
+Only four status words are used here, and each one means exactly this:
+
+| Status | Means |
+|--------|-------|
+| `live, awaiting phone` | Merged and on the live site. He has not confirmed it on a phone. **Not done.** |
+| `in flight — PR #NNN (conflicting)` | An open pull request that cannot merge as it stands. |
+| `never started` | No pull request — only a ledger placeholder, or a branch that was never opened as a PR. Nothing of it can reach him. |
+| `blocked on owner` | Waiting on his decision or his words. |
+
+| ID | His request, in a few words | Status | Revision |
+|----|------------------------------|--------|----------|
+| `J-098` | Her fingers relax in every idle; the bust bounce is quick again | live, awaiting phone | `r2026-12-12.418` |
+| `J-099` | The wait is a bar, not a paragraph of words that vanish | live, awaiting phone | `r2026-12-12.419` |
+| `J-100` | The "sound not confirmed" alarm must be earned | live, awaiting phone | `r2026-12-12.420` |
+| `J-101` | The room listens by itself; the words appear while he is still talking | live, awaiting phone | `r2026-12-12.421` |
+| `J-102` | No mic-not-working popups for things that are not failures | live, awaiting phone | `r2026-12-12.422` |
+| `J-103` | Poked hands rise together; the subtitle lands with the voice; no per-sentence audio rebuild | live, awaiting phone | `r2026-12-13.423` |
+| `J-104` | Her voice gets a real zero | live, awaiting phone | `r2026-12-13.424` |
+| `J-105` | The camera drag reaches her head | live, awaiting phone | `r2026-12-13.425` |
+| `J-106` | Two characters deleted, eleven males added | live, awaiting phone | `r2026-12-13.426` |
+| `J-107` | Breast bounce big enough to see, stops in one to two seconds | live, awaiting phone | `r2026-12-13.427` |
+| `J-108` | The cast batch, both genders — 88 cards, badges 101–188 | live, awaiting phone | `r2026-12-13.430` |
+| `J-109` | Shy self-introduction: 30 openings he can pick (→ 60 at J-120) | live, awaiting phone | `r2026-12-13.429` |
+| `J-110` | Japanese display names for every character (no owner words in this checkout) | in flight — PR #809 (conflicting) | — |
+| `J-111` | The finished reply keeps the caption's sentence lines | live, awaiting phone | `r2026-12-13.433` |
+| `J-112` | Pose 10, relaxed fingers, a head that only breathes — blinks kept | live, awaiting phone | `r2026-12-13.432` |
+| `J-113` | No owner request recorded — placeholder only | never started | — |
+| `J-114` | No owner request recorded — placeholder only | never started | — |
+| `J-115` | No owner request recorded — placeholder only | never started | — |
+| `J-116` | No owner request recorded — placeholder only | never started | — |
+| `J-117` | The cast rail coasts, slows down and stops, and can be grabbed again | in flight — PR #815 (conflicting) | — |
+| `J-118` | One standard face anchor for every rig; badge 89 retired; male poke voice | in flight — PR #811 (conflicting) | — |
+| `J-119` | Prune the cast by number — 89/127/132/184/187/188 retired; 111 is female | live, awaiting phone | `r2026-12-13.438` |
+| `J-120` | Shy opening default is #9, and the menu grows 30 → 60 | live, awaiting phone | `r2026-12-13.435` |
+| `J-121` | No breast bounce on a male body; a big bust bounces more than a small one | live, awaiting phone | `r2026-12-13.439` |
+| `J-122` | Badge 111 is female — the correction J-119's squash dropped | live, awaiting phone | `r2026-12-13.442` |
+| `J-123` | No owner request recorded — placeholder only | never started | — |
+| `J-124` | No owner request recorded — placeholder only | never started | — |
+| `J-125` | No owner request recorded — placeholder only (a branch exists, no PR) | never started | — |
+| `J-126` | Her mouth moves only while she is actually talking | live, awaiting phone | `r2026-12-13.450` |
+| `J-127` | No owner request recorded — placeholder only | never started | — |
+| `J-128` | No owner request recorded — placeholder only (a branch exists, no PR) | never started | — |
+| `J-129` | No owner request recorded — placeholder only | never started | — |
+| `J-130` | No owner request recorded — placeholder only | never started | — |
+| `J-131` | His five poses, the C/L library in one scroll, water on poses 1 and 2 | live, awaiting phone | `r2026-12-13.443` |
+| `J-132` | No owner request recorded — placeholder only | never started | — |
+| `J-133` | No owner request recorded — placeholder only | never started | — |
+| `J-134` | The wait is the bar, then her reply — never loading words | live, awaiting phone | `r2026-12-13.440` |
+| `J-135` | Right poke rail pruned of 3/6/8/10 and every `VXX` row — **numbering reverted by J-137** | live, awaiting phone | `r2026-12-13.446` → `r2026-12-13.448` |
+| `J-136` | The same question twice gets a different answer, and 「講多個」 never re-tells | live, awaiting phone | `r2026-12-13.445` |
+| `J-137` | Right poke rail keeps HIS numbers 2/4/5/7/9/11/12, plus 13–16 | live, awaiting phone | `r2026-12-13.449` |
+| `J-138` | iPhone mic kept stable (a local lane, nothing pushed as a PR) | never started | — |
+| `J-139` | This index rebuilt and four missing phone rows added (docs only) | live, awaiting phone | docs only |
+
+**Notes on individual rows — read these before acting on a status.**
+
+- **J-109 / J-120 are one feature reported twice.** 30 shy openings shipped at `.429`; J-120 made
+  #9 the default and grew the menu to 60 at `.435`. He has still never named a final number, so the
+  default stays #9 and nothing is `done`.
+- **J-119's own row still says `in progress`.** It squash-merged as `8fb07328` (PR #816) and is live
+  at `.438`; the stale word is in the row, not in the site.
+- **J-135's `.446` history says 1…11, and that is history.** The owner asked for his own numbers
+  back and **J-137 restored the numbering only** at `.449`; J-135's own lane then rewrote its row
+  (#834) to his numbers and added the correction block quoting him verbatim (#836). For what the
+  right poke rail shows today read **J-137**. A short note under the J-135 phone row points there,
+  and this table's J-135 line says `numbering reverted by J-137` so the stale `1…11` cannot be
+  mistaken for today's rail.
+- **`never started` describes the route to `main`, not "no file was written".** J-125 and J-128 have
+  a pushed branch and no pull request, so nothing of theirs can reach him; the placeholder rows
+  (J-113/114/115/116/123/124/127/129/130/132/133) have no owner words at all and exist only because
+  the ledger guard rejects a gap in the permanent record.
+- **`J-139` is docs only.** There is nothing to test on a phone; the "awaiting phone" is him reading
+  this table and saying whether it now answers his question.
+
+### Still open from before J-098 (not re-audited by this rebuild)
+
+These rows predate the table above and their own status is still not `done`. Several were overtaken
+by later rewrites — the mic most of all (J-065 → J-066 → J-075) — so **read the row before treating
+it as a live request**. They are listed here only so that starting the table at J-098 hides nothing.
+
+- `J-003` — illustrated renders for cards 30–42 (`open`; the art is on disk, the cards do not use it)
+- `J-008` — mic turns off and cannot be turned back on (`open`; the mic has been rewritten since)
+- `J-009` — news summarised, never dumped (`in progress`; later news rows carry the shipped behaviour)
+- `J-016` — BGM too loud / female voices flat (`open`; J-026 and J-048 shipped parts of it)
+- `J-022` — stream music instead of pre-downloading (`blocked`)
+- `J-024` — poke voice button + TTS audit, hidden (`in progress, hidden`)
+- `J-028` — pre-chat pop-up turning on voice + mic (`in progress`)
+- `J-029` — hide poke voice until the mic is confirmed (`open`)
+- `J-030` — chat opens silent, audio gate skipped (`in progress`)
 
 ---
 
@@ -5349,4 +5416,27 @@ This table is a regenerated index, not the record. The numbered rows below are p
   **#831's test is covered, not ported.** PR #831 squash-merged first (`877bdd17`, `.448`) and brought `apps/web/tests/j135-no-deleted-voice-surface.test.tsx` onto `main`; the rebase onto `.448` kept it unchanged and it is green against this branch's restored numbering — its assertions (no card / Play / Want / Skip for a deleted take on `/sfx-gallery` and in `EmotionClipRow`, deleted counts excluded, survivor numbers kept as gaps) pass without edits. So this row does **not** re-implement the surface filter; it inherits it and adds the explicit rail numbers plus the `RECORDED_POKE_ZONE` fix.
 - **Not proven:** **no device run — the phone verdict is his.** The markup and source prove the painted numbers and the removed codes; whether his handset shows the amber **Refresh** and then his seven numbers is his check.
 - **Remains:** owner phone check — open `/chat`, look at the right poke rail: it must read **2, 4, 5, 7, 9, 11, 12, 13, 14, 15** (female) with **no 1/3/6/8/10 placeholder and no `V` column**, and tapping a chip must audition only a kept take. Then check the `声` panel, the select board and `/sfx-gallery` for any of `CMA00496/00498/00469/00645/00623/00566/00350`; none may appear. Add a `ROW: J-137 … DEVICE: …` line to `docs/PHONE_SMOKE.md`; **merged is not done** until that line exists.
+
+### J-138 — [PLACEHOLDER — the iPhone mic stability lane; nothing pushed, no PR]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a numbering placeholder written by J-139 because the append-only ledger guard rejects a gap in the permanent record; the lane is local only (`cursor/j138-iphone-mic-stable-0340-0eac` in `D:/amoji-wt-j138`).
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** `git ls-remote --heads origin` lists no `j138` branch and `gh pr list --state open` shows no PR for it (checked 2026-12-13); the local branch points at `origin/main` `56aa3aed` with no commits.
+- **Remains:** The owning lane must replace this text with the owner's verbatim request and the real work before merging. The guard fails on duplicate ids, so it must **edit** this row, not append a second J-138.
+
+### J-139 — The owner's to-do list rebuilt through J-137, and four shipped jobs finally get a phone row
+
+- **Opened:** 2026-12-13
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (2026-12-13):
+  > 「many of my request still outstanding, please update the to do list, show which are done and which outstanding」
+
+  His list was not missing rows. The **index** above them had stopped at **J-075** and had not been maintained since, so the thing he reads to see what is outstanding ended in the middle of the month's work — and four shipped jobs (**J-109/J-120**, **J-112**, **J-131**, **J-137**) had no `PHONE_SMOKE.md` row at all, so there was nowhere to report them even if he tested them. **Docs only: no code, no test, no `revision.ts`, no `revision.txt`, no `sw.js`, no version bump.**
+- **Changed:** `docs/OWNER_JOB_LEDGER.md` — the "Open at a glance" table was **rebuilt** from J-075 to **J-098 → J-139 (42 rows: id, his request in a few words, status, revision)**, using only four honest status words (`live, awaiting phone` / `in flight — PR #NNN (conflicting)` / `never started` / `blocked on owner`) and marking **nothing** `done`; the header tip was refreshed from `.378` / `main` `e9f40e1d` to the verified **`r2026-12-13.450`**; a note records that J-135's `.446` numbering is superseded by J-137 and that J-119's row still says `in progress` after merging; a short list keeps the pre-J-098 rows the record still calls open visible (J-003, J-008, J-009, J-016, J-022, J-024, J-028, J-029, J-030) without re-auditing them; the J-135 row keeps the **correction its own lanes merged for it** (numbering only — his 「Stable: #2 stays #2, deleted slots left empty」 quoted beside 「keep the voice number I selected, delete the one I say delete, and no need gap」, the pointer to J-137, the `.446` paint proof and the `1…11` retirement intact) and is **not** rewritten here; J-138 placeholder and this row appended.
+  `docs/PHONE_SMOKE.md` — **four new rows** in the file's existing style, each with its checkboxes, an enumerated outcome vocabulary and an explicit `ROW: <name> DEVICE: <model>` line: **`shy-openings`** (J-109/J-120, 60 openings, #9 default), **`pose10-idle`** (J-112, pose 10 / relaxed fingers / breathing head / blinks), **`pose-column-water`** (J-131, five chips 1/2/7/10/19 + the C/L library in one scroll + water on 1 and 2), **`poke-rail-numbers`** (J-137, 2/4/5/7/9/11/12 + 13–16, 1/3/6/8/10 retired). J-135's row in that file was already rewritten by its lane in #834 to his numbers; this row **appended** a short note under its heading (his 「Stable: #2 stays #2, deleted slots left empty」, that the renumber was reverted at his request, and that the number check now lives in the J-137 row) and deleted none of its sentences. The file's tip line was moved from `.445` to the verified `.450` and names the new rows. (The J-135 correction in that file, and in this ledger, was merged by J-135's own lane in #834 and its follow-up #836 while this docs change was in review; this row adopts their wording rather than duplicating it.)
+- **Evidence:** the four new `ROW:` names were re-read against the shipped code and the merged rows (J-109 `.429`/J-120 `.435`, J-112 `.432`, J-131 `.443`, J-137 `.449`), not invented. Live revision verified before writing it: `(Invoke-WebRequest 'https://monmonmars.github.io/amoji-app/revision.txt').Content.Trim()` = **`r2026-12-13.450`**, identical to `origin/main:apps/web/public/revision.txt`. Ledger structure re-checked with the guard's own rules (`owner-job-ledger.test.ts`): **139 rows, J-001 → J-139, no gaps, no duplicate ids, every row still carries Opened / Owner / Status / Changed / Evidence / Remains, every status word legal**. `git diff --name-only` for the branch is exactly the two docs files.
+- **Remains:** he reads the rebuilt table and four new rows on his phone and says whether it now answers 「which are done and which outstanding」. Each of the four new rows rejects or accepts on its own `ROW: … DEVICE: …` line; this row's own status moves only when he says the list reads right.
+
 
