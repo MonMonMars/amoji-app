@@ -179,7 +179,7 @@ library voices were appended after the biggest kept number.
 | P145 | `Bow` | Bow | pose |
 | P146 | `StompAngry` | StompAngry | pose |
 
-## Poke-voice library — 14 rows (RETIRED from the stage, J-137)
+## Poke-voice library — 14 rows (RETIRED from the stage, J-135; numbers re-confirmed J-137)
 
 | # | clip id | label | gender | rail # |
 |---|---|---|---|---|

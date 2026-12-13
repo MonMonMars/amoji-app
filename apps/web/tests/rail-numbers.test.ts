@@ -11,7 +11,8 @@
  *      (owner's nine first, in his order);
  *   2. the voice library is numbered V1…VM over `POKE_VOICE_OPTIONS` and is
  *      gender-independent, so `V7` means one recording on every companion;
- *   3. the rail numbers are untouched — 1…27 idle, 2…12 poke, no 13;
+ *   3. the rail numbers are untouched — 1…27 idle, and the poke rail keeps
+ *      the owner's 2 / 4 / 5 / 7 / 9 / 11 / 12 then 13…16 (1/3/6/8/10 retired);
  *   4. a tap / a reload cannot renumber anything (nothing reads play state);
  *   5. the documented removal rule is gaps, never renumber.
  */
