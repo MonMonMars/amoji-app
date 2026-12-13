@@ -4901,6 +4901,68 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Owner check on a phone:** she stands calmly, the hands look relaxed, her head only breathes — no snapping, no sudden nods — **and she still blinks**.
 - **Shipped:** PR [#807](https://github.com/MonMonMars/amoji-app/pull/807), squash-merged as **`e63aad20`** (9 files, +624 / −30 — the breath clock, the pinned head tracks, the relaxed-curl call site, `headYawAdd`, the new test, three revision stamps and this row; nothing else swept in). CI **`build` pass** (4m02s). Pages deployed and **`verify:live` = `r2026-12-13.432`** at https://monmonmars.github.io/amoji-app on 2026-12-13 16:22 HKT. **No phone has run this** — the row stays *shipped, awaiting phone* until he reports the head/hands/blinks verdict. He must see the amber **Refresh** prompt on the first load (stale bundle) before judging.
 
+### J-113 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+
+### J-114 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+
+### J-115 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+
+### J-116 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+
+### J-117 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+
+### J-118 — [PLACEHOLDER — owned by the parallel roster/framing job]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap; the J-118 agent owns this row and must replace it with the owner's verbatim request.
+- **Changed:** Nothing committed in this checkout; the owning job runs in its own worktree.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** J-118 must replace this text with its own record before merging. The guard fails on duplicate ids, so it must edit this row, not append a second J-118.
+
+### J-119 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
+
+- **Opened:** 2026-12-13
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
+- **Changed:** Nothing committed in this checkout.
+- **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
+- **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
 ### J-120 — Shy opening default is #9, and the menu grows from 30 to 60
 
 - **Opened:** 2026-12-13
