@@ -4726,7 +4726,7 @@ This table is a regenerated index, not the record. The numbered rows below are p
 ### J-104 — Her voice gets a real zero, because the iPhone's own one cannot reach it
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (2026-12-13):
   > 「Seems the app overrides the iPhone volume control and it cannot turn the volume down to zero.」
 - **Changed:** `r2026-12-13.424` (three stamps together). **Diagnosed, not patched blind.** He was asked which control and what actually happens; his answers were **hardware buttons** and **the HUD snaps back** instead of stopping at 0 — the signature of a call-like route, not of a hidden gain. The room declares `play-and-record` for as long as anything captures (J-101's always-on mic, the barge-in he asked for three times), an active capture is a call route on iOS, and **that route's volume has no zero**. So the hardware rocker cannot express what he wants while the mic stays open, and no app-side number can change that.
@@ -4735,11 +4735,12 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Evidence:** `npx tsc --noEmit` clean. New `tests/her-voice-toggle.test.ts` **4**: the room renders the switch and routes it through `setVoiceEnabled` (one owner, no second volume model); it reports state (`aria-pressed`, `data-voice-off`, mount-time read) instead of being a decorative button; it calls neither `mic()` nor `setMicState` and never `setMasterMuted` (so it cannot be confused with the mic or with Mute All); and both strings exist in en/yue/zh/ja. `string-table-hygiene` **3** stays green. Full suite: **585 files / 5024 passed / 3 skipped**.
 - **Not proven:** no device run. Whether one tap really silences her on his iPhone, and whether the subtitles stay while she is silent, are his calls on the phone — `ROW: her-voice-zero` in `docs/PHONE_SMOKE.md`.
 - **Remains:** the phone verdict is his. The hardware rocker still rebounds in the room by design (that is iOS's call route); if he would rather have normal hardware volume than barge-in, that is a separate decision and a separate row (it means pausing capture while she speaks).
+- **Shipped:** [#796](https://github.com/MonMonMars/amoji-app/pull/796) squash-merged as `be30f30a`; CI `build` **pass** (3m56s). Shipped in the same live bundle as J-105 — **verified live:** `revision.txt` = **`r2026-12-13.425`**, `sw.js` `CACHE` = **`amoji-r2026-12-13.425`** (`npm run verify:live` OK against `https://monmonmars.github.io/amoji-app`, previously `.423`). He must see the amber **Refresh** prompt on the first load (stale bundle) before judging.
 
 ### J-105 — The camera drag reaches her head
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (2026-12-13):
   > 「I can see you have cameras drag limits. Please allow me to drag the character lower which means the camera higher to see more of her head.」
 - **Changed:** `r2026-12-13.425` (three stamps together). **Measured, not guessed.** “Drag limits” turned out to be two clamps, and the one he was actually hitting was not the obvious one. **1. The overhead stop.** `PHI_MIN` ended 0.25 rad from straight up — 14° of the shot that a downward drag could never reach. It is now 0.10 rad (5.7°), a genuine top-down look at her crown. The 0.2 rad “clearance” the old pin enforced was really `sin(phi)` in disguise — a proxy that forbade any real overhead shot — so the test now measures the thing that breaks at a pole: **screen roll** (screen-right must stay horizontal and screen-up must stay unit length at both stops) instead of a magic number.
@@ -4754,3 +4755,4 @@ This table is a regenerated index, not the record. The numbered rows below are p
 - **Evidence:** `npx tsc --noEmit` clean. `tests/orbit-limits.test.ts` **6** (2 new): the old stop is beaten, the new polar stop is inside 6° of vertical and still off the pole, roll is measured as **zero** at both stops (`|screen right .y| < 1e-9`, screen-up unit length), and the pan window reaches the crown while staying under 1.9 m so the room cannot be dragged into empty air. `tests/starview-framing.test.ts` **35** and `tests/camera-gesture.test.ts` **10** stay green; the framing harness now takes the aim ceiling as a parameter, so the historic “never cropped worse than before” comparison stays pinned to the HOME ceiling rather than the wider drag window.
 - **Not proven:** no device run. Whether 5.7° off vertical reads as “above her head” on the phone, and whether the extra pan travel feels like freedom instead of a new wall, are his calls — `ROW: camera-drag-reach` in `docs/PHONE_SMOKE.md`.
 - **Remains:** the phone verdict is his. If the slow drag still feels like it stalls, the next lever is the long-press threshold (`PAN_HOLD_MS` 320 ms) — a slow deliberate drag being swallowed by the pan is a gesture question, not a clamp, and belongs in its own row.
+- **Shipped:** [#797](https://github.com/MonMonMars/amoji-app/pull/797) squash-merged as `7675cea0`; CI `build` **pass** (2m38s). **Verified live:** `revision.txt` = **`r2026-12-13.425`** and `sw.js` `CACHE` = **`amoji-r2026-12-13.425`** (`npm run verify:live` OK against `https://monmonmars.github.io/amoji-app`, previously `.423`). He must see the amber **Refresh** prompt on the first load (stale bundle) before judging.
