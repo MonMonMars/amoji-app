@@ -1,7 +1,7 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.427` (verified 2026-12-13 14:01 HKT by `verify:live`) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Tip on main:** `r2026-12-13.426` (verified 2026-12-13 13:37 HKT by `verify:live`) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
 **Purpose:** Human-only checks after #419–#437 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest round is **J-103 → J-107 at `r2026-12-13.427`** (rows **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
@@ -13,7 +13,7 @@ Owner 2026-12-13, verbatim:
 
 > “The breast bounce seems disappeared. Or too weak for me to see it. Make it bounce more and bigger and fast and stop in one or two seconds”
 
-It was not dead — it was too small to see. Measured on a real bust chain, the old bounce moved **2.78 cm** of her chest, which is **24.8 px** on a 390×844 phone frame (2.9 % of the height) and was over in under a second. It now moves **7.62 cm (67 px, 7.96 %)** — 2.7× in every unit — arriving in **0.067 s** and settling in **1.80 s** on a breast poke (**1.20 s** on a normal chest tap), the one-to-two seconds he asked for. It took two changes, not one: the envelope got bigger and faster, *and* the bust bones now also move outward, because rotation alone saturated near 6 % of the frame no matter how hard it was pushed. A real bug was fixed too: her body, not her gender badge, now decides whether a chest poke gets the big breast bounce, so the newest character (AmanoEririn, badge 88 — recorded male, but the body has a bust chain) no longer gets exactly half the bounce.
+It was not dead — it was too small to see. Measured on a real bust chain, the old bounce moved **2.78 cm** of her chest, which is **24.8 px** on a 390×844 phone frame (2.9 % of the height) and was over in under a second. It now moves **7.62 cm (68 px, 8.05 %)** — 2.7× in every unit, and the 8 % of frame height he needs to register it at all — arriving in **0.067 s** and settling in **1.80 s** on a breast poke (**1.20 s** on a normal chest tap), the one-to-two seconds he asked for. It took two changes, not one: the envelope got bigger and faster, *and* the bust bones now also move outward, because rotation alone saturated at 6 % of the frame no matter how hard it was pushed. A real bug was fixed too: her body, not her gender badge, now decides whether a chest poke gets the big breast bounce, so the newest character (AmanoEririn, badge 88 — recorded male, but the body has a bust chain) no longer gets exactly half the bounce.
 
 - [ ] Poke her **chest** (a normal centre poke). Does it bounce **outward once, clearly**, and look **bigger than before** — not a twitch?
 - [ ] Poke a **female** character's **breast / upper chest** (the soft path, e.g. Shibu or Shino). Does she bounce **bigger still**, and does it read as a quick **jiggle** (a few fast lobes) rather than one slow shove?
