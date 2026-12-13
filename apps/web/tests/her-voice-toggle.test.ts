@@ -1,22 +1,23 @@
 /**
- * J-103 — the room needs its OWN zero for her voice.
+ * J-114 — the chat room has exactly ONE audio-off control, and it is the
+ * top-right speaker/Mute button.
  *
- * Owner 2026-12-13: 「Seems the app overrides the iPhone volume control and it
- * cannot turn the volume down to zero.」
+ * Owner 2026-12-13, verbatim:
+ *   「the speaker icon on the top right is already a mute button, why add a
+ *   extra one on the bottom right? I prefer use the one on the top right is
+ *   good enough」
  *
- * Diagnosis (his answers: hardware buttons, and the HUD SNAPS BACK): the room
- * declares `play-and-record` for as long as anything captures (J-101's always-on
- * mic, the barge-in he asked for three times), and an active capture is a
- * call-like route on iOS — that route's volume has no zero, so the rocker
- * rebounds. Nothing in the app was secretly raising a gain.
- *
- * The fix therefore cannot be "make the hardware rocker behave": it has to give
- * him a control that really reaches zero while he keeps the mic. That control is
- * the SAME switch as Settings → Voice replies (`setVoiceEnabled`), not a second
- * volume model — it stops the audible line at once and refuses later ones, while
- * the mic, barge-in, captions and the sound effects are untouched (Mute All owns
- * those). Pinned here: the switch exists in the room, it is honest about its
- * state, and it can never be confused with the mic button.
+ * What existed: two controls.
+ *   • `components/MuteButton.tsx` in the chat header (top right) — the MASTER
+ *     mute (`setMasterMuted`): TTS, SFX, poke, music, ambient, clips.
+ *   • J-103's `her-voice-toggle` beside the composer (bottom right) — the
+ *     persisted Settings → Voice replies switch (`setVoiceEnabled`), which
+ *     only silences her spoken lines and leaves SFX/mic untouched.
+ * They were genuinely different behaviours. The owner asked for the top-right
+ * one only; it silences her voice too (silenceAllOutputs stops speech and
+ * suspends the shared audio context), and the narrower voice switch still
+ * lives in Settings → Voice replies. J-103's separate surface is what this
+ * test retires — not the capability.
  */
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
@@ -27,45 +28,48 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 const panel = read('components/ChatPanel.tsx');
-const voice = read('lib/voice.ts');
-const prefs = read('lib/prefs.ts');
+const page = read('app/chat/page.tsx');
+const muteButton = read('components/MuteButton.tsx');
+const masterMute = read('lib/master-mute.ts');
+const settings = read('components/SettingsSheet.tsx');
 
-describe('her-voice switch — a true zero that does not cost the mic', () => {
-  it('the room renders the switch and wires it to the ONE voice switch', () => {
-    expect(panel).toContain('data-testid="her-voice-toggle"');
-    // One owner: Settings → Voice replies. No second volume model.
-    expect(panel).toMatch(/const toggleHerVoice = \(\) => \{[\s\S]{0,220}?setVoiceEnabled\(!next\)/);
-    expect(voice).toMatch(/export function setVoiceEnabled\(on: boolean\): void \{[\s\S]{0,220}?if \(!on\) stopSpeaking\(\)/);
+describe('J-114 — one audio-off control in the chat room', () => {
+  it('renders the master MuteButton exactly once, in the top bar', () => {
+    expect(page.match(/<MuteButton\b/g) ?? []).toHaveLength(1);
+    expect(page).toContain('<MuteButton lang={prefs.lang} compact />');
+    // The one button is in the top-right chrome block: after the status plate
+    // and before the settings gear.
+    const top = page.indexOf('absolute inset-x-0 top-0');
+    const mute = page.indexOf('<MuteButton');
+    const gear = page.indexOf("data-dev=\"S1\"");
+    expect(top).toBeGreaterThan(-1);
+    expect(mute).toBeGreaterThan(top);
+    expect(gear).toBeGreaterThan(mute);
   });
 
-  it('it reports its state instead of being a silent button', () => {
-    expect(panel).toContain('aria-pressed={herVoiceOff}');
-    expect(panel).toContain("data-voice-off={herVoiceOff ? '1' : undefined}");
-    expect(panel).toContain("herVoiceOff ? t(lang, 'herVoiceOn') : t(lang, 'herVoiceMute')");
-    // The state is read from the persisted switch on mount, so a reload does not
-    // lie about whether she is audible.
-    expect(panel).toMatch(/useEffect\(\(\) => \{ setHerVoiceOff\(!voiceEnabled\(\)\); \}, \[\]\);/);
+  it('does not render the bottom-right her-voice toggle any more', () => {
+    expect(panel).not.toContain('her-voice-toggle');
+    expect(panel).not.toContain('herVoiceOff');
+    expect(panel).not.toContain('toggleHerVoice');
+    expect(panel).not.toContain('setVoiceEnabled');
+    // The composer's only trailing controls are send (and the mic lives above).
+    expect(panel).not.toContain('data-voice-off');
   });
 
-  it('it is not the mic button and not Mute All', () => {
-    const toggle = panel.slice(panel.indexOf('data-testid="her-voice-toggle"'));
-    const block = toggle.slice(0, toggle.indexOf('</button>'));
-    // The mic seam is untouched: no mic() call, no mic state writes.
-    expect(block).not.toContain('mic()');
-    expect(block).not.toContain('setMicState');
-    expect(block).not.toContain('micDismissed');
-    // Master mute stays its own surface.
-    expect(block).not.toContain('setMasterMuted');
+  it('the surviving button still actually mutes — it routes to setMasterMuted', () => {
+    expect(muteButton).toContain('data-testid="master-mute"');
+    expect(muteButton).toContain('setMasterMuted(next)');
+    expect(muteButton).toContain("mutedOn ? t(lang, 'unmuteAll') : t(lang, 'muteAll')");
+    // Master mute silences her spoken voice as well, which is why one surface
+    // is enough: the silence pass stops speech, music, SFX and suspends audio.
+    expect(masterMute).toContain('stopSpeaking()');
+    expect(masterMute).toContain('suspendSharedAudioOutput()');
   });
 
-  it('both strings exist in every language the room speaks', () => {
-    for (const key of ['herVoiceMute', 'herVoiceOn'] as const) {
-      const at = prefs.indexOf(`${key}: {`);
-      expect(at, key).toBeGreaterThan(-1);
-      const line = prefs.slice(at, prefs.indexOf('\n', at));
-      for (const locale of ['en:', 'yue:', 'zh:', 'ja:']) {
-        expect(line, `${key} ${locale}`).toContain(locale);
-      }
-    }
+  it('keeps the narrower voice-only switch where it always lived — Settings', () => {
+    // J-103's capability is not deleted; it is the Settings → Voice replies
+    // switch, and it is still wired to setVoiceEnabled.
+    expect(settings).toContain('setVoiceEnabled(next)');
+    expect(settings).toContain("voiceReplies");
   });
 });

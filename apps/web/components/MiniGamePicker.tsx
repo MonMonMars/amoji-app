@@ -10,6 +10,7 @@ import { uiCopy } from '../lib/minigames/lines';
 import type { ActionGame } from '../lib/minigames/types';
 import type { Lang } from '../lib/prefs';
 import { useFocusTrap } from '../lib/use-focus-trap';
+import ImportantButton from './ImportantButton';
 
 export function MiniGameMenuButton({
   lang,
@@ -94,15 +95,15 @@ export default function MiniGamePicker({
           <h2 id="amoji-minigame-picker-title" className="text-lg font-semibold tracking-wide">{ui.menu}</h2>
           <p id="amoji-minigame-picker-hint" className="text-xs text-white/70">{ui.menuHint}</p>
         </div>
-        <button
+        <ImportantButton
           ref={pickerCloseRef}
-          type="button"
+          icon="close"
+          variant="close"
+          size="sm"
           onClick={onClose}
           aria-label={ui.close}
-          className="ui-btn rounded-full border border-white/15 bg-black/45 px-3 py-2 text-xs backdrop-blur-md"
-        >
-          {ui.close}
-        </button>
+          title={ui.close}
+        />
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 items-center overflow-x-hidden px-3 sm:px-4" onClick={(e) => e.stopPropagation()}>

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
 
 const src = readFileSync(join(__dirname, '../components/SettingsSheet.tsx'), 'utf8');
+const importantButton = readFileSync(join(__dirname, '../components/ImportantButton.tsx'), 'utf8');
 
 describe('SettingsSheet type=button sweep', () => {
   it('every <button> opening tag declares type=button', () => {
@@ -16,6 +17,12 @@ describe('SettingsSheet type=button sweep', () => {
 
   it('Toggle and close controls are typed buttons', () => {
     expect(src).toMatch(/role="switch"[\s\S]{0,80}type="button"|type="button"[\s\S]{0,80}role="switch"/);
-    expect(src).toMatch(/type="button"[\s\S]{0,120}onClick=\{onClose\}|onClick=\{onClose\}[\s\S]{0,80}type="button"/);
+    // J-116 replaced the hand-rolled close pill with the shared
+    // `ImportantButton`; the literal `type="button"` now lives in that one
+    // component, so the close site is asserted through it instead of by a
+    // source-string match that no longer exists here.
+    expect(src).toMatch(/<ImportantButton[\s\S]{0,260}onClick=\{onClose\}/);
+    expect(importantButton).toMatch(/<button[\s\S]{0,200}type=\{type\}/);
+    expect(importantButton).toMatch(/type = 'button'/);
   });
 });

@@ -12,6 +12,7 @@ import { APP_REVISION } from '../lib/revision';
 import { REPORT_REASONS, MAX_REPLY_CHARS, addReport, downloadReports, reportCount, submitReportRemote, type ReportReason } from '../lib/reports';
 import { t, type Lang, type StrKey } from '../lib/prefs';
 import { useFocusTrap } from '../lib/use-focus-trap';
+import ImportantButton from './ImportantButton';
 
 const REASON_LABEL: Record<ReportReason, StrKey> = {
   offensive: 'reportReasonOffensive',
@@ -114,15 +115,16 @@ export default function ReportDialog({ reply, lang, accent = '#f9a8d4', characte
       >
         <div className="mb-3 flex items-start justify-between gap-3">
           <h2 id={titleId} className="text-base font-semibold">{t(lang, 'reportTitle')}</h2>
-          <button
+          <ImportantButton
             ref={closeRef}
-            type="button"
+            icon="close"
+            variant="close"
+            size="sm"
             onClick={onClose}
             aria-label={t(lang, 'reportCancel')}
-            className="ui-btn shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/70 hover:bg-white/20"
-          >
-            ✕
-          </button>
+            title={t(lang, 'reportCancel')}
+            className="shrink-0"
+          />
         </div>
 
         {outcome === null ? (

@@ -1472,3 +1472,36 @@ touching it mid-glide catches it without a jump; a tap still selects and greets.
 
       `ROW: cast-scroll DEVICE: <model>` + one of:
       `glides-and-stops` / `still-stops-dead` / `jumps-on-grab` / `tap-broken`
+
+## J-114 / J-115 / J-116 — chat chrome (`r2026-12-13.455`)
+
+Owner 2026-12-13, verbatim:
+
+> J-114: 「the speaker icon on the top right is already a mute button, why add a extra one on the bottom right? I prefer use the one on the top right is good enough」
+>
+> J-115: 「the top left corner of chat room, there is a thumnail of the character, please update teh thumnail using the character card, crop the big face area of each character card image. exisiting is 3D model which looks bad.」
+>
+> J-116: 「the character selection page, the back on top and confirm button on bottom, both are very important buttons, please unify the style of these important button, use a more detail graphic designed button and in colored button with shading and proper icon. and add press down effect when press on it. so do all important confirm button, exist button , close pop up button. etc.」
+
+### ROW: one-mute-button
+
+- [ ] Open `/chat`. There is **one** audio-off control: the speaker/Mute button at the **top right**. The old bottom-right speaker beside the composer is gone.
+- [ ] Tap the top-right Mute. Her voice stops (captions/text stay), and SFX/music/ambient are silent.
+- [ ] Tap it again. Her next line is audible again.
+- [ ] Settings → **Voice replies** still turns only her voice off/on, independent of Mute.
+- [ ] Report: `ROW: one-mute-button DEVICE: <model>` + one of `all-good` / `bottom-control-still-there` / `top-right-does-not-mute` / `voice-still-audible`
+
+### ROW: card-face-thumbnail
+
+- [ ] Open `/chat` with your current character. The **top-left name plate** shows a cropped **card-art face** — not a 3D head, not just hair, not a black box.
+- [ ] Pick a tall card (e.g. Mob Student Glasses) and a square/older card. Both read as a face crop, not a stretched or empty circle.
+- [ ] If an image fails to load, the plate shows the character's initial, never a broken-image box.
+- [ ] Report: `ROW: card-face-thumbnail DEVICE: <model>` + one of `all-good` / `still-3d-looking` / `face-cropped` / `no-image-box`
+
+### ROW: important-buttons
+
+- [ ] `Back` (top-left of the select board), `START` / `Change` (bottom), and every popup Close (Settings, Report, Mini-game picker, crisis popup, Wardrobe) look like the **same** coloured button: icon + shading.
+- [ ] Press and hold Back, START and a popup Close. Each visibly **presses down** (sinks, inset shadow) — not only a colour change.
+- [ ] Keyboard focus shows a visible ring on those buttons.
+- [ ] With reduced motion enabled on the phone, the press is still visible but does not animate.
+- [ ] Report: `ROW: important-buttons DEVICE: <model>` + one of `all-good` / `back-not-styled` / `confirm-not-styled` / `popup-close-not-styled` / `no-press-effect`
