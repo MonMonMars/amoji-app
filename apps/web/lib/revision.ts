@@ -2439,6 +2439,28 @@
 //   Version note: `.448` was taken by the J-135 second-pass squash merge while
 //   this PR was in CI, so this row re-stamped `.449` rather than duplicate it.
 //   NOT proven: no device run; the phone verdict is the owner's.
+//
+// r2026-12-13.453 (J-130) — pressing the top-left name plate no longer blends
+//   her body aside. Owner, verbatim: 「something funny, when I press the top left
+//   button, enter the character selection page. the character will suddenly
+//   blended to her left side, a sudden big body blend」.
+//   The leave path (`app/chat/page.tsx`, the `leaving` effect) requested the
+//   farewell wave AS AN IDLE: `resolveChatAutoIdle({ sessionFarewell: true })`
+//   → `HelloWave`. That clip is farewell-only, so `resolveIdleClipId()` remapped
+//   it to `IdleQuaterniusHuman` — a different author rig from the stance she was
+//   holding (rail 10 `IdleRpmFStanding001`, family `rpm` vs `quaternius`). The
+//   mixer may not crossfade across families, so it used
+//   `IDLE_INCOMPAT_CROSSFADE_S` (0.32 s) instead of the 0.85 s pin glide: a
+//   rig-sized whole-body swing on the same frame as the route fade. Layout and
+//   camera were both ruled out (the geometry module is pure and centre-anchored;
+//   the leave path changes no camera state). The fix removes the request
+//   entirely — the board is 2D only, the room routes at 340 ms, and a real
+//   goodbye LINE still waves through `MOVE_CLIP.goodbye` (`playPerf`). No
+//   transition was added: there is no longer a stance change to animate.
+//   Guard: `tests/select-no-blend.test.ts`. NOT proven: no device run.
+//   Version note: written when main was `.449`; main then took `.450` (J-126,
+//   block below) and `.451` (J-117, block below), and `.452` is held by a
+//   parallel job, so this row takes `.453` rather than reuse a number.
 
 // r2026-12-13.450 — J-126: the mouth is gated on SOUND, not on reply text.
 //   Owner (verbatim): 「the mouth move should sync with the caption and voice
@@ -2473,7 +2495,7 @@
 //   scroller (`touch-pan-y` untouched, no preventDefault).
 //   NOT proven: no device run. Phone check in `docs/OWNER_JOB_LEDGER.md` J-117.
 
-export const APP_REVISION = 'r2026-12-13.451';
+export const APP_REVISION = 'r2026-12-13.453';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

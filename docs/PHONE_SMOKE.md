@@ -94,6 +94,19 @@ Every female character now speaks **option #9** when the room opens: it keeps th
 - [ ] Open a **second** female character. Does she speak the **same** line (#9 is one shared default, not per character)?
 - [ ] If you want a different one, name the number. Anything **1–60** can become the default in one line.
 - [ ] Report: `ROW: shy-openings DEVICE: <model>` + one of `all-good` / `still-ends-with-nusrush` / `but-not-a-turn` / `too-long` / `different-per-character` / `want-number-N` (replace N with 1–60)
+## J-130 entering the character board never blends her aside (`r2026-12-13.453`)
+
+Owner 2026-12-13, verbatim:
+
+> 「something funny, when I press the top left button, enter the character selection page. the character will suddenly blended to her left side, a sudden big body blend」
+
+The leave path used to request the farewell wave **as an idle**. `HelloWave` is farewell-only, so it was remapped to a different author rig's stand (`IdleQuaterniusHuman`, family `quaternius`) while she was holding rail 10 (`IdleRpmFStanding001`, family `rpm`). Different families get the short **0.32 s** cut, not the 0.85 s glide — a rig-sized body swing on the same frame the room began fading. The fix holds the stance already on stage: no idle request on leave at all. A real goodbye **line** still waves (one-shot performance), and the selection board is 2D cards only, so there is no second body to hand her over to.
+
+- [ ] From the chat room, tap the **top-left name plate** to open the character board. Does she stay **exactly where she was** — no sideways slide, no blend, no body pop — while the room fades?
+- [ ] Do it **5 times in a row**, from different poses (tap any left-rail idle first). Is the leave smooth every time, never a one-off?
+- [ ] Tap the board's **← Back** to /chat. Does the room open with one continuous entry (model loads, one stance), with no sideways lurch?
+- [ ] Do **not** judge the fade speed or the board's 2D cards here — only whether the body moves aside.
+- [ ] Report: `ROW: select-no-blend DEVICE: <model>` + `smooth` / `still-blends` / `worse`
 
 ## J-136 the same question twice gets a different answer, and 「講多個」 never re-tells (`r2026-12-13.445`)
 
