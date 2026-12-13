@@ -92,6 +92,60 @@ export const POKE_LINES: Record<Lang, readonly string[]> = {
 };
 
 /**
+ * The 7 live poke voices for MALE cast (J-118: owner 2026-12-13 「change the
+ * poke voice of male characters」).
+ *
+ * Before this bank existed, male and female companions spoke the SAME seven
+ * lines, and three of the seven read as a girl ("Hehe, that tickles",
+ * 「嘻嘻，好痕呀」, 「ふふ、くすぐったい」) — the male characters were voiced by a
+ * man and written as a girl, which is exactly the kind of thing the owner
+ * hears as "88 is female". The female bank stays byte-identical (it is the
+ * owner-approved set); this one is the male counterpart, same seven slots,
+ * same rules: complete utterances, no body-part nouns, no continuity filler,
+ * kid-safe, and Cantonese written the way a Hong Kong speaker actually reacts
+ * out loud. A language missing here is a bug — every `Lang` must be present and
+ * non-empty.
+ */
+export const POKE_LINES_MALE: Record<Lang, readonly string[]> = {
+  yue: [
+    '啊，俾你捉到。',
+    '喂，偷襲唔係咁好喎。',
+    '喂，好痕呀，停手先。',
+    '你成日拮我，想點呀？',
+    '下次叫我一聲先。',
+    '我知你喺度，唔使咁大力。',
+    '突然出手，真係會嚇到我。',
+  ],
+  zh: [
+    '啊，被你发现了。',
+    '喂，偷袭不太好吧。',
+    '喂，好痒，先停手。',
+    '你老戳我，想干嘛？',
+    '下次先叫我一声。',
+    '我知道你在，不用那么用力。',
+    '突然来一下，真会吓到人。',
+  ],
+  ja: [
+    'あ、やられた。',
+    'おい、不意打ちはよくないよ。',
+    'くすぐったい、ちょっと待って。',
+    '何度もつつかないでくれ。',
+    '次は先に声をかけてくれ。',
+    'そこにいるのは分かってる。',
+    '急にやられると驚くんだ。',
+  ],
+  en: [
+    'Ah, you got me.',
+    'Hey, no sneak attacks.',
+    'Whoa, that tickles. Hold on.',
+    'What are you poking me for?',
+    'Just say my name next time.',
+    "I know you're there. Easy.",
+    'A hit like that really gets me.',
+  ],
+};
+
+/**
  * Extra authored candidates for a future owner picker. Deliberately NOT wired:
  * `POKE_VOICE_CHIPS` (and therefore the right rail) never reads this pool.
  * Same quality bar as `POKE_LINES`: complete utterances, no body-part nouns,
@@ -164,17 +218,30 @@ export function pokeSpeechZone(zone: string | undefined): PokeSpeechZone {
   }
 }
 
+/** Which bank a poke speaks from. Matches the TTS gender of the character. */
+export type PokeSpeechGender = 'female' | 'male';
+
 /**
  * Deterministic pick: same lang + index always yields the same line, so a test
  * can assert the exact string (no Math.random, no time seed). The zone is
  * accepted for call-site compatibility but does NOT select a different bank.
+ *
+ * `gender` selects the bank: `male` companions speak `POKE_LINES_MALE`, so the
+ * words match the voice the owner hears (J-118). Default `female` keeps every
+ * pre-J-118 caller byte-identical.
  */
-export function pokeSpeechLine(zone: string | undefined, lang: Lang, n = 0): string {
+export function pokeSpeechLine(
+  zone: string | undefined,
+  lang: Lang,
+  n = 0,
+  gender: PokeSpeechGender = 'female',
+): string {
   // `zone` is intentionally unused for the bank: the owner asked for the same
   // 7 voices at every body location. Keep the parameter so playPokeBurst's
   // existing signature (and its recorded SFX zone) stays unchanged.
   void zone;
-  const bank = POKE_LINES[lang] ?? POKE_LINES.en;
+  const table = gender === 'male' ? POKE_LINES_MALE : POKE_LINES;
+  const bank = table[lang] ?? table.en;
   const i = Math.abs(Math.trunc(n)) % bank.length;
   return bank[i]!;
 }

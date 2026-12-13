@@ -44,7 +44,28 @@ export const PHI_HOME = 1.53;
  * into empty air with no character in it.
  */
 export const LOOK_Y_MIN = 0.12;
+/**
+ * Aim ceiling for the 1.6 m default cast. Rigs of other heights need their own
+ * ceiling — use `lookCeilingFor(crownY)`; this stays the floor of that rule so
+ * the owner-approved J-105 window never shrinks on the default cast.
+ */
 export const LOOK_Y_MAX = 1.62;
+/**
+ * Air above the measured crown that the pan may still aim into, metres (J-118).
+ * Same 4 cm the 1.62 m ceiling gives the 1.58 m crown of the default cast.
+ */
+export const LOOK_Y_AIR_ABOVE_CROWN = 0.04;
+/**
+ * This rig's pan ceiling: the higher of the 1.6 m-cast constant and just above
+ * ITS OWN crown. J-118: a 3.2 m rig's face centre sits at 2.97 m, so a fixed
+ * 1.62 m ceiling clamped the camera back onto its chest and put the head back
+ * off the top of the frame — the exact bug the owner reported. Capped at the
+ * lens' sanity limit so a corrupt rig cannot aim into the void.
+ */
+export function lookCeilingFor(crownY: number | null | undefined): number {
+  if (crownY == null || !Number.isFinite(crownY)) return LOOK_Y_MAX;
+  return Math.min(3.6, Math.max(LOOK_Y_MAX, crownY + LOOK_Y_AIR_ABOVE_CROWN));
+}
 /** Lateral aim clamp (unchanged; she must not be panned off the side). */
 export const LOOK_X_LIMIT = 0.9;
 /** Pinch-zoom distance window (unchanged). */

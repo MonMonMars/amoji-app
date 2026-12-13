@@ -18,6 +18,15 @@ export interface BoneY {
   hipsX?: number;
   /** World X of chest/spine; blended with hipsX when both present. */
   chestX?: number;
+  /** World X of the head bone — the face is centred on THIS (J-118). */
+  headX?: number;
+  /**
+   * World Y of the topmost point of the rig (hair included), measured from the
+   * loaded model (J-118). Absent ⇒ the historic `HEAD_TOP_FROM_BONE_M` guess.
+   * This is what lets a 3.2 m rig and a 1.1 m rig land their head on the SAME
+   * screen point instead of a per-model constant.
+   */
+  crownY?: number;
 }
 
 export interface CameraHome {
@@ -78,22 +87,67 @@ export const CHAT_CAMERA_FOV = 35;
 /** span → lens distance for the resting portrait (upperBodyHome used 3.25). */
 export const CHAT_HOME_SPAN_FACTOR = 2.83;
 /**
- * Never closer than this (a degenerate / very short rig). Deliberately BELOW
- * the old 2.15 m floor: the crop guard below is the real closeness limit, so
- * this only catches rigs whose bones are nonsense.
+ * Never closer than this — the shortest shipped rig (a70, 1.14 m) would sit at
+ * 1.11 m under the head-share rule and read as a speck-free head anyway; this
+ * floor keeps the chibi's shoulders in shot. Deliberately BELOW the old 2.15 m
+ * floor: the head-share rule is the real closeness limit now.
  */
 export const CHAT_HOME_DIST_MIN = 1.4;
-/** Never further than this (tall rigs / odd root scales). */
-export const CHAT_HOME_DIST_MAX = 2.15;
 /**
- * Aim ceiling for the RESTING chat framing (the `chatHome` portrait).
+ * Never further than this (odd root scales). Raised from 2.15 by J-118: the
+ * distance is now derived from the MEASURED head, and the extremest rig on the
+ * shipped CDN (a396-swagrazor, 3.21 m) needs 3.0 m to put its head on the same
+ * screen point as everyone else. This is a sanity clamp, not the framing.
+ */
+export const CHAT_HOME_DIST_MAX = 3.2;
+/**
+ * THE ONE standard on-screen location of the face in the chat room.
  *
- * `CompanionCanvas.applyCamera` clamps the live look target to
- * [LOOK_Y_MIN, LOOK_Y_MAX] from `lib/orbit-limits.ts` — that window reaches her
- * CROWN (1.62 m) since J-105, so a downward drag of the character can move her
- * low in the frame. This constant is narrower on purpose: it is the aim the
- * room RESETS to, and the resting shot must keep the whole head with air above
- * it, not start aimed at the top of her skull.
+ * NDC y, +1 = top edge, 0 = vertical middle. Every character's resting camera
+ * is solved so the CENTRE of its measured head lands exactly here, whatever
+ * the rig's height. Owner 2026-12-13 (J-118, verbatim):
+ *   「some characters are too tall, and their head always out of the screen.
+ *     please make all character start up at the chart room, face and head
+ *     center and middle in the standard location, make a head face location
+ *     standard location in the chat room and every character face start at
+ *     this location spot.」
+ *
+ * 0.30 = the face centre 35 % of the way down the frame: just above the middle,
+ * with real air above the hair. The height of the head on screen stays the
+ * same share (`CHAT_HEAD_FRAME_SHARE`), so a 1.14 m chibi and a 3.21 m rig are
+ * framed as the same person looking at the same camera.
+ */
+export const HOME_FACE_ANCHOR_NDC_Y = 0.3;
+/**
+ * How much of the frame's HEIGHT one head occupies, measured head → crown.
+ * 0.26 reproduces the shipped portrait (seed-san: 0.248 / 0.957 = 0.259), so
+ * the default cast's head size does not change while the AIM is normalised.
+ */
+export const CHAT_HEAD_FRAME_SHARE = 0.26;
+/** Where the face centre sits inside the measured head box (0 = bone, 1 = crown). */
+export const HEAD_CENTRE_IN_HEAD = 0.5;
+/**
+ * Sanity floor for the hips in the resting shot (NDC y). The head-share rule
+ * decides the distance; this only catches a rig whose torso is so long that the
+ * shot would become a floating head. Real rigs land their hips at −0.95…−1.05,
+ * well inside it, so it never shapes the normal cast.
+ */
+export const CHAT_HIPS_NDC_FLOOR = -1.35;
+/**
+ * Lateral aim clamp for the resting shot. The face is centred, so this only
+ * guards a rig whose root is genuinely off to the side (metres).
+ */
+export const CHAT_HOME_LOOK_X_LIMIT = 0.35;
+/**
+ * Aim ceiling for the RESTING chat framing — LEGACY, no longer applied.
+ *
+ * Before J-118 this capped the home aim at 1.28 m. That absolute cap (plus the
+ * 2.15 m distance ceiling) is exactly why a tall rig's head left the frame: the
+ * camera kept aiming at a 1.28 m chest while the head sat at 1.8–2.7 m. The
+ * aim now comes from `HOME_FACE_ANCHOR_NDC_Y` and the measured head, and the
+ * live drag window is `LOOK_Y_MAX` / `lookCeilingFor()` in `lib/orbit-limits.ts`.
+ * Kept as the number the pre-J-118 framing used, so tests can still state what
+ * changed instead of silently forgetting it.
  */
 export const CHAT_HOME_LOOK_Y_MAX = 1.28;
 /** Clear air wanted above the crown, metres (crop guard, pinned by tests). */
@@ -140,37 +194,119 @@ export function cropSafeChatDist(lookY: number, topY: number): number {
 }
 
 /**
- * The resting chat framing (the "startup" shot). Aim and X are taken straight
- * from `upperBodyHome` so those can never drift apart; only the lens distance
- * (and the aim ceiling above the pan clamp) are tightened.
+ * The measured height of the head (head bone → top of the hair), metres.
+ * `crownY` comes from the loaded model; without it the historic skull estimate
+ * is used so every caller predating J-118 still gets a sane number.
+ */
+export function headHeightFrom(bones: BoneY): number {
+  const crown = Number.isFinite(bones.crownY as number)
+    ? (bones.crownY as number)
+    : bones.headY + HEAD_TOP_FROM_BONE_M;
+  // Sanity window: a real head (hair included) is 0.12–0.55 m even on the
+  // 3.2 m giant rig, so a rig carrying a prop above the hair cannot inflate the
+  // measurement and shrink the character.
+  return clamp(crown - bones.headY, 0.12, 0.55);
+}
+
+/** Where the face centre is, in world Y — half a measured head above the bone. */
+export function faceCentreY(bones: BoneY): number {
+  return bones.headY + headHeightFrom(bones) * HEAD_CENTRE_IN_HEAD;
+}
+
+/**
+ * How far BELOW a point the aim must sit, as a fraction of the lens distance,
+ * to land that point on NDC y = `anchor`.
+ *
+ * Exact orbit solve (`camera.lookAt` with world up, distance `d`, home tilt
+ * `PHI_HOME`): a point `h` above the aim projects to
+ *   ndc = (h·sinφ) / ((d − h·cosφ)·tanH)
+ * and solving ndc = anchor for h/d gives this fraction. It depends only on the
+ * anchor — not on the rig, the distance or the aspect.
+ */
+export function anchorAimFraction(anchor: number): number {
+  const tanH = Math.tan(CHAT_HALF_FOV_RAD);
+  const sinP = Math.sin(PHI_HOME);
+  const cosP = Math.cos(PHI_HOME);
+  return (anchor * tanH) / (sinP + anchor * tanH * cosP);
+}
+
+/** Aim (`.y`) that puts a point at `pointY` exactly on `anchor` NDC y. */
+export function faceAnchorLookY(pointY: number, dist: number, anchor = HOME_FACE_ANCHOR_NDC_Y): number {
+  return pointY - anchorAimFraction(anchor) * dist;
+}
+
+/**
+ * The lens distance the head-share rule wants: one measured head occupies
+ * `CHAT_HEAD_FRAME_SHARE` of the frame's height.
+ */
+export function headShareDist(bones: BoneY): number {
+  return headHeightFrom(bones) / (CHAT_HEAD_FRAME_SHARE * 2 * Math.tan(CHAT_HALF_FOV_RAD));
+}
+
+/**
+ * The distance at which a point BELOW the face centre (`pointDelta` metres
+ * below it) sits on NDC y = `anchor` (negative = toward the bottom edge).
+ * Anchored to the same orbit solve as `anchorAimFraction`.
+ */
+function distForBelowPoint(pointDelta: number, anchor: number): number {
+  if (!(pointDelta > 0)) return 0;
+  const tanH = Math.tan(CHAT_HALF_FOV_RAD);
+  const sinP = Math.sin(PHI_HOME);
+  const cosP = Math.cos(PHI_HOME);
+  // t = point − aim = H·d − below, and dd = anchor ⇒ t = d·M(anchor):
+  const H = anchorAimFraction(HOME_FACE_ANCHOR_NDC_Y);
+  const M = (anchor * tanH) / (sinP + anchor * tanH * cosP);
+  return pointDelta / (H - M);
+}
+
+/**
+ * The lens distance at which the hips sit on the frame's bottom guard line
+ * (`CHAT_HIPS_NDC_FLOOR`). Not a framing rule of its own — a sanity guard so a
+ * broken/hyper-long torso cannot turn the standard shot into a floating head.
+ */
+export function hipsFloorDist(bones: BoneY): number {
+  const below = faceCentreY(bones) - bones.hipsY;
+  return distForBelowPoint(below, CHAT_HIPS_NDC_FLOOR);
+}
+
+/**
+ * The resting chat framing (the "startup" shot) — ONE standard face location
+ * for every rig (owner J-118, see `HOME_FACE_ANCHOR_NDC_Y`).
  *
  * This is THE default the owner sees on entering chat and the pose the camera
  * must return to after a star scene, a minigame or a double-tap reset. The
  * star-stage QUIT button should call `defaultChatFraming(bones)` (below).
  *
- * CROP GUARD (owner constraint: "no bad cropping"): the tighter portrait is
- * only allowed while the whole head still fits with real air above it. The
- * guard is exact for the vertical axis, and because the chat lens is a
- * VERTICAL-FOV camera the answer is the same on a phone (0.46) and on a wide
- * desktop window — the horizontal axis is never the binding one here.
+ * The camera is a PURE FUNCTION of the measured rig:
+ *   1. measure the head (head bone → crown; `crownY` comes from the model),
+ *   2. `dist` so one head is `CHAT_HEAD_FRAME_SHARE` of the frame's height
+ *      (a hips sanity guard, a floor and a ceiling are the only clamps),
+ *   3. solve the aim so the face CENTRE lands exactly on `HOME_FACE_ANCHOR_NDC_Y`
+ *      (and centre the face horizontally on the head bone).
  *
- * NEVER FURTHER THAN TODAY: the result is capped at `upperBodyHome`'s distance,
- * so a rig whose crown needs the whole old frame keeps the old shot instead of
- * being pushed back by the guard. "Closer" can therefore never become "further".
+ * Why this replaces the old rule: the old aim was `min(torso aim, 1.28 m)` and
+ * the distance was capped at 2.15 m, so a head at 1.8–2.7 m was aimed at a
+ * 1.28 m chest and projected clean off the top of the frame. Nothing here is a
+ * per-model constant — a 1.14 m chibi and a 3.21 m rig are solved separately
+ * and land on the same screen point.
+ *
+ * Because the chat lens is a VERTICAL-FOV camera the vertical answer is the
+ * same on a phone and on a wide window; the horizontal axis is never binding.
  */
 export function chatHome(bones: BoneY): CameraHome {
-  const base = upperBodyHome(bones);
-  const span = Math.max(0.35, bones.headY - bones.hipsY);
-  const lookY = Math.min(base.lookY, CHAT_HOME_LOOK_Y_MAX);
-  const portrait = clamp(span * CHAT_HOME_SPAN_FACTOR, CHAT_HOME_DIST_MIN, CHAT_HOME_DIST_MAX);
-  const guard = clamp(
-    cropSafeChatDist(lookY, bones.headY + HEAD_TOP_FROM_BONE_M),
-    0,
-    CHAT_HOME_DIST_GUARD_MAX,
+  const dist = clamp(
+    Math.max(headShareDist(bones), hipsFloorDist(bones)),
+    CHAT_HOME_DIST_MIN,
+    CHAT_HOME_DIST_MAX,
   );
-  const ceiling = Math.min(base.dist, CHAT_HOME_DIST_GUARD_MAX);
-  const dist = clamp(Math.max(portrait, guard), 0, ceiling);
-  return { lookX: base.lookX, lookY, dist };
+  const lookY = faceAnchorLookY(faceCentreY(bones), dist);
+  const hx = Number.isFinite(bones.headX as number)
+    ? (bones.headX as number)
+    : Number.isFinite(bones.chestX as number) && Number.isFinite(bones.hipsX as number)
+      ? (bones.chestX as number) * 0.45 + (bones.hipsX as number) * 0.55
+      : 0;
+  const lookX = clamp(hx, -CHAT_HOME_LOOK_X_LIMIT, CHAT_HOME_LOOK_X_LIMIT);
+  return { lookX, lookY, dist };
 }
 
 /**

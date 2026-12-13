@@ -19,6 +19,7 @@ import { pokeStyleFor, poseIdsFor, lookFor } from '../lib/persona';
 import {
   CHAT_CAMERA_FOV,
   DEFAULT_CAMERA_HOME,
+  HEAD_TOP_FROM_BONE_M,
   STARVIEW_EASE_MS,
   blendFraming,
   chatHome,
@@ -144,7 +145,7 @@ import { WARDROBE_ENABLED, modularGlbUrl, vrmCandidatesForOutfit } from '../lib/
 import { assembleModular, replaceBodyMeshes, type ModularAssembly } from '../lib/modular/assemble';
 import { loadModularGltf } from '../lib/modular/load';
 import { publishModularView } from '../lib/modular/storage';
-import { PHI_HOME, PHI_MAX, PHI_MIN, LOOK_X_LIMIT, LOOK_Y_MAX, LOOK_Y_MIN, ORBIT_DIST_MAX, ORBIT_DIST_MIN } from '../lib/orbit-limits';
+import { PHI_HOME, PHI_MAX, PHI_MIN, LOOK_X_LIMIT, LOOK_Y_MAX, LOOK_Y_MIN, ORBIT_DIST_MAX, ORBIT_DIST_MIN, lookCeilingFor } from '../lib/orbit-limits';
 import { pointerMayArmPcPan, resolveCameraGesture } from '../lib/camera-gesture';
 import { shouldShyHandDrag, SHY_HAND_DRAG_HOLD_MS } from '../lib/shy-hand-drag';
 import { CAM_LERP, getMiniGameView, miniGameModelCandidates, registerGroundPick, resolveGameClip, type GameAnim } from '../lib/minigames';
@@ -564,6 +565,10 @@ export default function CompanionCanvas({
     // reset / double-tap / star-scene exit must all reuse it
     // (HOME.dist stays the pre-mount default 2.6).
     let homeDist = HOME.dist;
+    // J-118: the pan ceiling follows THIS rig's crown (see `lookCeilingFor`),
+    // so a tall rig can aim at its own face instead of being clamped to the
+    // 1.6 m-cast constant. `unifyFraming` raises it once the model is measured.
+    let aimCeiling = LOOK_Y_MAX;
     let framed = false;
 
     // r334 stargazing (owner: "big head side view watching upward, right next
@@ -611,7 +616,10 @@ export default function CompanionCanvas({
       // 2026-12-13: 「allow me to drag the character lower … to see more of her
       // head」). Aiming at the crown centres her head and drops her body, which
       // is the gesture read as "camera higher".
-      target.y = clamp(target.y, LOOK_Y_MIN, LOOK_Y_MAX);
+      // J-118: the ceiling is now per-rig (`lookCeilingFor`) because the resting
+      // aim IS the face (a 3.2 m rig aims at 2.3 m); the default cast keeps the
+      // identical 1.62 m window J-105 shipped.
+      target.y = clamp(target.y, LOOK_Y_MIN, aimCeiling);
       camera.position.set(
         target.x + orbit.dist * Math.sin(orbit.phi) * Math.sin(orbit.theta),
         target.y + orbit.dist * Math.cos(orbit.phi),
@@ -689,16 +697,27 @@ export default function CompanionCanvas({
         const hp = head.getWorldPosition(new THREE.Vector3());
         const ip = hips.getWorldPosition(new THREE.Vector3());
         const cp = chest ? chest.getWorldPosition(new THREE.Vector3()) : ip.clone().lerp(hp, 0.55);
+        // J-118: measure the rig instead of trusting a per-model constant. The
+        // crown is the top of the loaded model (hair/hat included) — that is
+        // what must stay inside the frame — and the head bone's X is the face
+        // centre for the horizontal solve. One Box3 on mount; no per-frame cost.
+        const rigBox = new THREE.Box3().setFromObject(a.root);
+        const crownY = rigBox.isEmpty() ? hp.y + HEAD_TOP_FROM_BONE_M : rigBox.max.y;
         const home = chatHome({
                   hipsY: ip.y,
-                  chestY: cp.y,
-                  headY: hp.y,
-                  hipsX: ip.x,
-                  chestX: cp.x,
-                });
+          chestY: cp.y,
+          headY: hp.y,
+          hipsX: ip.x,
+          chestX: cp.x,
+          headX: hp.x,
+          crownY,
+        });
         homeTarget.set(home.lookX, home.lookY, 0);
         homeDist = home.dist;
         orbit.dist = homeDist;
+        // The pan ceiling follows the same measured crown, so the resting aim
+        // of a tall rig is not clamped back down onto its chest (J-118).
+        aimCeiling = lookCeilingFor(crownY);
         // r334: the stargazing close-up is anchored to this cast's real head
         // height. Re-measure on every mount/re-frame so a stargaze that began
         // before the model landed still frames the actual head.
