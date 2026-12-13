@@ -443,7 +443,10 @@ export type PokeReactionFamily =
   | 'giggle'
   | 'ha'
   | 'um'
-  | 'wow';
+  | 'wow'
+  // J-135 (2026-12-13): a reaction family the library already carried and the
+  // rail had never offered (male CMA00495).
+  | 'hey';
 
 export type PokeReactionGender = 'female' | 'male';
 
@@ -454,9 +457,19 @@ export interface PokeReactionTake {
 }
 
 export interface PokeReactionSfx {
-  /** Stable 1-based number the owner uses to name the chip ("keep 2, 6, 7"). */
+  /**
+   * Owner-facing number, DERIVED from the seed order (1…N, no gaps). The owner
+   * names chips by this number ("delete 3"), so it is never hand-edited: the
+   * two seed lists in this file are the only input.
+   */
   n: number;
   family: PokeReactionFamily;
+  /**
+   * Short take name when a family owns more than one chip on the rail, so the
+   * picker can tell `Gasp` from `Gasp · Woven`. Two chips sharing a family must
+   * never share a recording.
+   */
+  take?: string;
   /**
    * Recorded takes per character gender. A gender with no key is SILENT — the
    * owner decided on 2026-12-05 that a character must never borrow the other
@@ -467,150 +480,171 @@ export interface PokeReactionSfx {
 }
 
 /**
- * The right-rail poke voices.
+ * The right-rail poke voices, built from an EXPLICIT OWNER KEEP LIST.
  *
- * Owner 2026-12-05: "the poke sound on the right, keep 2 , 6, 7, and use either
- * 2 or 7 for the poke voice. and delete others, and move in new poke voice for
- * me to select."
+ * Owner 2026-12-13 (J-135), verbatim, after the earlier prune list was never
+ * shipped:
  *
- * Owner 2026-12-06 (round 2): "Poke voice button on the right. 2, 6,7,8 sound
- * good. Keep them. 9 sound bad. Delete 9. 10,11 have no sound. Please add
- * another round". 9 (`grunt`) is gone; 10/11 gained genuine female takes; a
- * new round of distinct families followed.
+ *   「the poke voice in the right, you still didn't delet yet」
  *
- * Owner 2026-12-07 (round 4, this table): "for the poke voice on the right,
- * delete 13, keep all others. please add number to the voices in side the Poke
- * voice button on the right, so I can tell you which one to keep".
- *  - chip 13 (`smile`, CMA00354) is GONE — not re-used, not re-filled;
- *  - every other chip is kept, in the same visual order;
- *  - the remaining chips are numbered with NO GAPS. The first live number stays
- *    `2` because chip 2 is the body-poke default the owner names ("all poke
- *    voice use number 2 for now"). Starting the column at 1 would silently move
- *    his anchor from `2` to `1`, so slot 1 stays retired with the original
- *    chip 1 he deleted on 2026-12-05; numbers run 2…12 here and every chip is
- *    exactly one more than the row above it.
+ * The instruction he is referring to, verbatim:
  *
- * Each chip is ONE recorded family, never the same performance twice. The
- * catalog burst label is not authoritative: CMA00469 is the "Arggh! take3
- * argh" performance (catalogued as `arrr`) and CMA00500 is the "ow voice 1"
- * performance (catalogued as `ouch`). Both are female, so using them as the
- * female argh/ow is honest, not a gender-borrowed file.
+ *   「Following are more comments on the right side in chat room, poke voice,
+ *    but you can do them later... 1. keep 2, delete 3, keep 4, keep 5, delete
+ *    6, keep 7, delete 8, keep 9, delete 10, keep 11, keep 12. 2. all the VXX
+ *    are the same voices, please delete all VXX. 3. add more voice in here and
+ *    allow scrolling, I will select」
  *
- *  - `oh`     female CMA00480 (shipped since 2026-12-01) + male CMA00560
- *  - `huh`    female CMA00496 (shipped) + male CMA00498
- *  - `gasp`   female CMA00483 (shipped); no male gasp recording → silent male
- *  - `ah`     female CMA00557 (the 0.44 s take; CMA00621 is the same family
- *             and is catalogued but not a second chip)
- *  - `argh`   female CMA00469 + male CMA00645 (both genders sound)
- *  - `ow`     female CMA00500 + male CMA00561 (both genders sound)
- *  - `ouch`   female CMA00623 + male CMA00566 (round 2, both genders)
- *  - `giggle` female CMA00364; no male giggle recording → female-only
- *  - `ha`     female CMA00350; no male ha recording → female-only
- *  - `um`     female CMA00363; no male um recording → female-only
- *  - `wow`    female CMA00366; no male wow recording → female-only
+ * And, asked how numbering should behave, verbatim:
  *
- * A male character therefore sees only 2/3/6/7/8 (the chips with a male take);
- * the female-only chips are not rendered for him at all (see
- * `pokeReactionSfxForGender` and `pokeVoiceChipsFor`). That is the structural
- * fix for "tap a chip, hear nothing": availability, not a silent fallback.
+ *   「keep the voice number I selected, delete the one I say delete, and no
+ *    need gap. add new ones follow the biggest number」
+ *
+ * WHY THIS TABLE IS BUILT FROM TWO SEED LISTS
+ * -------------------------------------------
+ * His keep list is spoken in NUMBERS, and numbers are exactly what move when a
+ * rail is trimmed. So the lists below name the SURVIVORS BY IDENTITY — the
+ * family plus the exact CMA recording per gender — and the number is DERIVED
+ * from list position (1…N, no gaps). Reordering the input cannot change which
+ * speakers are kept; deleting one cannot silently promote another; and putting
+ * a deleted take back requires editing the constant, which a test rejects.
+ *
+ * OLD NUMBER → SPEAKER → NEW NUMBER (2026-12-13, the shop's audit trail)
+ *
+ *   old #2  `oh`     CMA00480 / CMA00560  → #1  (body-poke default; the default
+ *                                               is keyed by FAMILY `oh`, so the
+ *                                               sound is unchanged by the move)
+ *   old #4  `gasp`   CMA00483             → #2
+ *   old #5  `ah`     CMA00557             → #3
+ *   old #7  `ow`     CMA00500 / CMA00561  → #4
+ *   old #9  `giggle` CMA00364             → #5
+ *   old #11 `um`     CMA00363             → #6
+ *   old #12 `wow`    CMA00366             → #7
+ *   new     `gasp` · Woven    CMA00360    → #8
+ *   new     `giggle` · Light  CMA00353    → #9
+ *   new     `what`  CMA00490 / CMA00550   → #10
+ *   new     `hey`   CMA00495 (male only)  → #11
+ *
+ * Deleted on the same instruction, and NOT to be re-added: old #3 `huh`
+ * (CMA00496/CMA00498), old #6 `argh` (CMA00469/CMA00645), old #8 `ouch`
+ * (CMA00623/CMA00566), old #10 `ha` (CMA00350). Their rows stay in the
+ * catalogue and their binaries stay on disk (no binary deletions); they just
+ * have no rail seed.
+ *
+ * The earlier deletions are still binding: CMA00449 (old #1), CMA00489 (old
+ * #3 `what`), CMA00536 (old #5), CMA00541 (old #4 `yelp`) from 2026-12-05,
+ * plus `grunt` CMA00624 (2026-12-06) and `smile` CMA00354 (2026-12-07).
+ * `tests/j135-poke-voice-rail.test.tsx` pins both the deleted and the kept
+ * identities.
+ *
+ * One chip = one recorded performance. Two chips may share a FAMILY only when
+ * their recordings differ and the second carries a take name (`Gasp`,
+ * `Gasp · Woven`); no two chips may ever play the same bytes. The catalogue's
+ * burst label is not authoritative: CMA00469 is the "Arggh! take3 argh"
+ * performance (catalogued as `arrr`) and CMA00500 is the "ow voice 1"
+ * performance (catalogued as `ouch`).
+ *
+ * A gender with no recording is SILENT and its chip is not rendered for that
+ * character (see `pokeReactionSfxForGender` / `pokeVoiceChipsFor`). Today only
+ * #11 `hey` is male-only.
  *
  * These are one-shot SFX: never route them through the speech queue or speak
  * them as sentences. The spoken poke lines remain `POKE_LINES` for body-hit
  * pokes; they are not this rail.
  */
-export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = [
-  {
-    n: 2,
-    family: 'oh',
-    takes: {
-      female: { code: 'CMA00480', file: 'CMA00480_universal_female_oh.mp3' },
-      male: { code: 'CMA00560', file: 'CMA00560_universal_male_oh.mp3' },
-    },
-  },
-  {
-    n: 3,
-    family: 'huh',
-    takes: {
-      female: { code: 'CMA00496', file: 'CMA00496_universal_female_huh.mp3' },
-      male: { code: 'CMA00498', file: 'CMA00498_universal_male_huh.mp3' },
-    },
-  },
-  {
-    n: 4,
-    family: 'gasp',
-    takes: {
-      female: { code: 'CMA00483', file: 'CMA00483_universal_female_gasp.mp3' },
-    },
-  },
-  {
-    n: 5,
-    family: 'ah',
-    takes: {
-      female: { code: 'CMA00557', file: 'CMA00557_universal_female_ah.mp3' },
-    },
-  },
-  {
-    n: 6,
-    family: 'argh',
-    takes: {
-      female: { code: 'CMA00469', file: 'CMA00469_universal_female_arrr.mp3' },
-      male: { code: 'CMA00645', file: 'CMA00645_universal_male_argh.mp3' },
-    },
-  },
-  {
-    n: 7,
-    family: 'ow',
-    takes: {
-      female: { code: 'CMA00500', file: 'CMA00500_universal_female_ouch.mp3' },
-      male: { code: 'CMA00561', file: 'CMA00561_universal_male_ow.mp3' },
-    },
-  },
-  {
-    n: 8,
-    family: 'ouch',
-    takes: {
-      female: { code: 'CMA00623', file: 'CMA00623_universal_female_ouch.mp3' },
-      male: { code: 'CMA00566', file: 'CMA00566_universal_male_ouch.mp3' },
-    },
-  },
-  {
-    n: 9,
-    family: 'giggle',
-    takes: {
-      female: { code: 'CMA00364', file: 'CMA00364_universal_female_ouch_giggle_full.mp3' },
-    },
-  },
-  {
-    n: 10,
-    family: 'ha',
-    takes: {
-      female: { code: 'CMA00350', file: 'CMA00350_universal_female_ouch_ha.mp3' },
-    },
-  },
-  {
-    n: 11,
-    family: 'um',
-    takes: {
-      female: { code: 'CMA00363', file: 'CMA00363_universal_female_ouch_um.mp3' },
-    },
-  },
-  {
-    n: 12,
-    family: 'wow',
-    takes: {
-      female: { code: 'CMA00366', file: 'CMA00366_universal_female_ouch_wow.mp3' },
-    },
-  },
+
+/** One survivor of an owner keep/delete pass. Identity, never an index. */
+export interface PokeRailSeed {
+  family: PokeReactionFamily;
+  /** Short take name when a family owns more than one chip (e.g. "Woven"). */
+  take?: string;
+  /** CMA code of the female recording, when that gender has one. */
+  female?: string;
+  /** CMA code of the male recording, when that gender has one. */
+  male?: string;
+}
+
+/**
+ * Kept on 2026-12-13 — his numbers 2 / 4 / 5 / 7 / 9 / 11 / 12, by identity.
+ * Order here IS the new order (1…7).
+ */
+export const POKE_RAIL_KEEP_TAKES: readonly PokeRailSeed[] = [
+  { family: 'oh', female: 'CMA00480', male: 'CMA00560' },
+  { family: 'gasp', female: 'CMA00483' },
+  { family: 'ah', female: 'CMA00557' },
+  { family: 'ow', female: 'CMA00500', male: 'CMA00561' },
+  { family: 'giggle', female: 'CMA00364' },
+  { family: 'um', female: 'CMA00363' },
+  { family: 'wow', female: 'CMA00366' },
 ];
 
 /**
- * The owner-facing numbers on the right rail, top to bottom. Kept as a derived
- * value so a test can prove the column has no gaps and that chip 2 is still the
- * body-poke anchor. Slot 1 is retired with the original chip 1 (2026-12-05).
+ * Appended AFTER the highest kept number, per 「add new ones follow the biggest
+ * number」, and drawn from the library this repo already ships — no new engine,
+ * no paid voice, no relay change.
+ */
+export const POKE_RAIL_ADDED_TAKES: readonly PokeRailSeed[] = [
+  { family: 'gasp', take: 'Woven', female: 'CMA00360' },
+  { family: 'giggle', take: 'Light', female: 'CMA00353' },
+  { family: 'what', female: 'CMA00490', male: 'CMA00550' },
+  { family: 'hey', male: 'CMA00495' },
+];
+
+/**
+ * Every take the owner has deleted from this rail, in order of the instruction
+ * that removed it. No seed may name one of these codes — the guard test fails
+ * if a future agent tries to "restore" a voice he pruned.
+ */
+export const POKE_RAIL_DELETED_TAKES: readonly string[] = [
+  'CMA00496', 'CMA00498', // 2026-12-13 — old #3 `huh`
+  'CMA00469', 'CMA00645', // 2026-12-13 — old #6 `argh`
+  'CMA00623', 'CMA00566', // 2026-12-13 — old #8 `ouch`
+  'CMA00350', // 2026-12-13 — old #10 `ha`
+  'CMA00449', // 2026-12-05 — old #1
+  'CMA00489', // 2026-12-05 — old #3 `what` (its sibling take CMA00490 is new)
+  'CMA00536', // 2026-12-05 — old #5
+  'CMA00541', // 2026-12-05 — old #4 `yelp`
+  'CMA00624', // 2026-12-06 — old #9 `grunt`
+  'CMA00354', // 2026-12-07 — old #13 `smile`
+] as const;
+
+/** Resolve a catalogue code to its shipped file. Throws if the row is gone. */
+function railTake(code: string): PokeReactionTake {
+  const row = cmaReactionByCode(code);
+  if (!row) throw new Error(`poke rail seed ${code} is not in CMA_REACTION_GALLERY`);
+  return { code: row.code, file: row.file };
+}
+
+/**
+ * Number a seed list contiguously from 1. Exported so a test can feed a
+ * REORDERED copy of the keep list and prove the kept SPEAKERS are unchanged —
+ * the numbers follow position, the identities never do.
+ */
+export function buildPokeRail(seeds: readonly PokeRailSeed[]): PokeReactionSfx[] {
+  return seeds.map((seed, i) => ({
+    n: i + 1,
+    family: seed.family,
+    ...(seed.take ? { take: seed.take } : {}),
+    takes: {
+      ...(seed.female ? { female: railTake(seed.female) } : {}),
+      ...(seed.male ? { male: railTake(seed.male) } : {}),
+    },
+  }));
+}
+
+/** Keep list first (1…7), then the appended library voices (8…11). */
+export const POKE_REACTION_SFX: readonly PokeReactionSfx[] = buildPokeRail([
+  ...POKE_RAIL_KEEP_TAKES,
+  ...POKE_RAIL_ADDED_TAKES,
+]);
+
+/**
+ * The owner-facing numbers on the right rail, top to bottom. Derived from the
+ * seed lists, so the column cannot have a gap and a test can prove it.
  */
 export const POKE_REACTION_NUMBERS: readonly number[] = POKE_REACTION_SFX.map((s) => s.n);
 
-/** The chip the owner means by "number 2" — the body-poke default. */
+/** The chip the owner means by "the body-poke voice" — `oh`, now #1. */
 export const POKE_REACTION_DEFAULT_CHIP: PokeReactionSfx = POKE_REACTION_SFX[0]!;
 
 /**

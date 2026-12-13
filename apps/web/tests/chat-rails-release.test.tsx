@@ -82,9 +82,10 @@ describe('both rails are released — never behind a button', () => {
     }
   });
 
-  it('keeps the poke rail at numbers 2…12 with no 13 and no gap', () => {
+  it('keeps the poke rail contiguous 1…11 with no 13 and no gap', () => {
     const chips = pokeVoiceChipsFor('female');
-    expect(chips.map((c) => c.n)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    // J-135: the owner's keep list, compressed (「no need gap」).
+    expect(chips.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     const html = markup();
     for (const chip of chips) {
       expect(html).toContain(`data-testid="chat-rail-poke-${chip.n}"`);
@@ -94,6 +95,7 @@ describe('both rails are released — never behind a button', () => {
     }
     expect(html).not.toContain('data-testid="chat-rail-poke-13"');
     expect(html).not.toContain('data-poke-number="13"');
+    expect(html).not.toContain('data-poke-number="12"');
   });
 
   it('scrolls each column with the shared vertical wheel policy', () => {

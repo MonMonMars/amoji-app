@@ -200,55 +200,57 @@ describe('numbered chips: idle left, poke voice right', () => {
     expect(html).toContain('data-pose-lib="P4"');
   });
 
-  it('deletes chip 13 and numbers the remaining rail with no gaps (2…12)', () => {
-    // Owner 2026-12-07: "for the poke voice on the right, delete 13, keep all
-    // others. please add number to the voices inside the Poke voice button".
-    // Chip 13 (`smile`) is gone; the other chips keep their visual order and are
-    // numbered with no gaps. Numbering starts at 2 on purpose: the owner's
-    // "number 2" is the body-poke default and must not move to 1.
-    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  it('paints the 2026-12-13 keep list, contiguous 1…11 (J-135)', () => {
+    // Owner 2026-12-13 (verbatim): 「keep 2, delete 3, keep 4, keep 5, delete 6,
+    // keep 7, delete 8, keep 9, delete 10, keep 11, keep 12」 + 「no need gap.
+    // add new ones follow the biggest number」. The survivors are identified by
+    // take (not by index), so the numbers below follow the seed list.
+    expect(POKE_VOICE_CHIPS.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(POKE_VOICE_CHIPS.map((c) => c.variant)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(POKE_VOICE_CHIPS.map((c) => c.family)).toEqual([
-      'oh', 'huh', 'gasp', 'ah', 'argh', 'ow', 'ouch', 'giggle', 'ha', 'um', 'wow',
+      'oh', 'gasp', 'ah', 'ow', 'giggle', 'um', 'wow', 'gasp', 'giggle', 'what', 'hey',
     ]);
-    // The old families the owner deleted (2026-12-05), chip 9 (`grunt`) and
-    // chip 13 (`smile`) are all absent from the rail.
-    for (const gone of ['what', 'yelp', 'arrr', 'grunt', 'smile']) {
+    // Deleted in earlier rounds AND on 2026-12-13: `huh` (#3), `argh` (#6),
+    // `ouch` (#8), `ha` (#10), plus `grunt` / `smile` / `arrr` / `yelp`.
+    for (const gone of ['huh', 'argh', 'ouch', 'ha', 'yelp', 'arrr', 'grunt', 'smile']) {
       expect(POKE_VOICE_CHIPS.map((c) => c.family), gone).not.toContain(gone);
     }
-    // `ouch` is back ONLY as chip 8, with different takes from old chip 1;
-    // the deleted CMA00449 performance is never reused.
-    expect(POKE_VOICE_CHIPS.filter((c) => c.family === 'ouch').map((c) => c.n)).toEqual([8]);
-    expect(POKE_VOICE_CHIPS.find((c) => c.family === 'ouch')?.takes.female?.code).toBe('CMA00623');
+    // A repeated family must be a DIFFERENT recording with a take label.
+    const secondGasp = POKE_VOICE_CHIPS.find((c) => c.family === 'gasp' && c.take);
+    expect(secondGasp?.takes.female?.code).toBe('CMA00360');
+    expect(secondGasp?.take).toBe('Woven');
+    // The default "poke voice" is still `oh`, same clip as before; only its
+    // number moved (2 → 1) because the column compressed.
+    expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
     // Owner 2026-12-01: the same sounds answer a poke anywhere, so a chip must
     // not carry a body zone at all.
     expect(POKE_VOICE_CHIPS.some((c) => 'zone' in c)).toBe(false);
-    // The default "poke voice" is still chip 2 (`oh`), same clip as before.
-    expect(POKE_VOICE_DEFAULT_FAMILY).toBe('oh');
-    expect(POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY)?.n).toBe(2);
+    expect(POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY)?.n).toBe(1);
     expect(POKE_VOICE_CHIPS.find((c) => c.family === POKE_VOICE_DEFAULT_FAMILY)?.takes.female?.code).toBe(
       'CMA00480',
     );
 
-    // The owner tests on a female character: all eleven chips must render, each
-    // with its number on the chip face and in the accessible name.
+    // The owner tests on a female character: all ten female chips must render,
+    // each with its number on the chip face and in the accessible name.
     const female = markup('en', null, 'female');
-    for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       expect(female, `female poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
       expect(female, `female chip ${n} number badge`).toContain(`data-poke-number-badge="${n}"`);
       expect(female, `female chip ${n} aria`).toContain(`>${n}</span>`);
     }
-    for (const n of [1, 13]) {
-      expect(female, `deleted poke chip ${n}`).not.toContain(`data-testid="chat-rail-poke-${n}"`);
+    for (const n of [11, 12, 13]) {
+      expect(female, `poke chip ${n} must not paint`).not.toContain(
+        `data-testid="chat-rail-poke-${n}"`,
+      );
     }
 
     // A male character renders only chips with a male take — never a silent
-    // chip, and never another gender's recording.
+    // chip, and never another gender's recording. `hey` is male-only.
     const male = markup('en', null, 'male');
-    for (const n of [2, 3, 6, 7, 8]) {
+    for (const n of [1, 4, 10, 11]) {
       expect(male, `male poke chip ${n}`).toContain(`data-testid="chat-rail-poke-${n}"`);
     }
-    for (const n of [4, 5, 9, 10, 11, 12]) {
+    for (const n of [2, 3, 5, 6, 7, 8, 9]) {
       expect(male, `male must not render silent chip ${n}`).not.toContain(
         `data-testid="chat-rail-poke-${n}"`,
       );
@@ -257,21 +259,33 @@ describe('numbered chips: idle left, poke voice right', () => {
   });
 
   it('one chip = one distinct recorded performance, never one sound twice', () => {
-    // Bible rule 3: no enabled button may share a speaker with another one.
-    const families = POKE_VOICE_CHIPS.map((c) => c.family);
-    expect(new Set(families).size).toBe(families.length);
+    // Bible rule 3: no enabled button may share a RECORDING with another one.
+    // A family may repeat since J-135 (Gasp / Gasp · Woven), but only with a
+    // different take and a take label.
     const takes = POKE_VOICE_CHIPS.flatMap((c) =>
       [c.takes.female, c.takes.male].filter((x): x is NonNullable<typeof x> => Boolean(x)),
     );
     expect(new Set(takes.map((x) => x.code)).size).toBe(takes.length);
     expect(new Set(takes.map((x) => x.file)).size).toBe(takes.length);
+    const byFamily = new Map<string, string[]>();
+    for (const chip of POKE_VOICE_CHIPS) {
+      const list = byFamily.get(chip.family) ?? [];
+      list.push(chip.take ?? '');
+      byFamily.set(chip.family, list);
+    }
+    for (const [family, labels] of byFamily) {
+      if (labels.length === 1) continue;
+      expect(new Set(labels).size, `${family} repeats without a take label`).toBe(labels.length);
+      expect(labels.filter(Boolean)).toHaveLength(labels.length - 1);
+    }
   });
 
-  it('scrolls ten female poke chips without dropping or shrinking a target', () => {
-    // The right rail was a non-scrolling 7-chip grid. The owner's "another
-    // round" makes it ten for a female character, which cannot fit the 360 px
-    // band on a 320×568 phone (10 × 40 px = 400 px), so it now scrolls with
-    // the same 44 px targets and the same bottom fade as the 27-chip left rail.
+  it('scrolls the female poke chips without dropping or shrinking a target', () => {
+    // The right rail was a non-scrolling 7-chip grid. The owner's keep list plus
+    // the appended library voices make it ten for a female character, which
+    // cannot fit the 360 px band on a 320×568 phone (10 × 40 px = 400 px), so
+    // it scrolls with the same 44 px targets and the same bottom fade as the
+    // 27-chip left rail.
     const src = read('components/ChatIdlePokeRails.tsx');
     const pokeGroup = src.slice(src.indexOf('data-testid="chat-rails-poke"'));
     expect(pokeGroup.length).toBeGreaterThan(0);
@@ -281,9 +295,8 @@ describe('numbered chips: idle left, poke voice right', () => {
     // the character on stage is never in the DOM.
     expect(src).toContain('const pokeChips = pokeVoiceChipsFor(gender);');
     expect(pokeGroup).toContain('pokeChips.map');
-    // Eleven chips are really there for the gender the owner tests on (chip 13
-    // was deleted on 2026-12-07).
-    expect(pokeVoiceChipsFor('female')).toHaveLength(11);
+    // Ten female chips, eleven chips in the catalogue (J-135).
+    expect(pokeVoiceChipsFor('female')).toHaveLength(10);
     expect(POKE_VOICE_CHIPS).toHaveLength(11);
     for (const [width, height] of [
       [320, 568],
@@ -393,7 +406,11 @@ describe('numbered chips: idle left, poke voice right', () => {
 
   it('plays nothing for a gender with no recorded take (never the other gender)', () => {
     const player = read('lib/poke-rail-sfx.ts');
-    expect(player).toContain('pokeReactionTake');
+    // J-135: the chip OWNS its takes (`chip.takes[gender]`), so two chips of one
+    // family can never both resolve to the first recording, and a missing
+    // gender resolves to null rather than borrowing the other take.
+    expect(player).toContain('chip.takes[gender]');
+    expect(player).not.toContain('pokeReactionTake(');
     expect(player).toContain('if (path) playPokeSfxPriority(path)');
   });
 

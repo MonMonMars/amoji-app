@@ -131,9 +131,10 @@ describe('poke voice list is real, distinct and short', () => {
     // 2026-12-07 (J-052): catalog-only extras (CMA00621 / CMA00565 / CMA00642)
     // are no longer pickable body voices — a body voice is a NUMBERED rail
     // take, so `recordedPokeClip` can never resolve outside POKE_REACTION_SFX.
+    // 2026-12-13 (J-135): CMA00566 and CMA00623 left with the deleted `ouch`
+    // chip (#8) and CMA00645 with the deleted `argh` chip (#6).
     expect(NEW_BATCH.map((o) => o.code).sort()).toEqual(
-      ['CMA00557', 'CMA00560', 'CMA00561', 'CMA00566',
-        'CMA00623', 'CMA00645'].sort(),
+      ['CMA00557', 'CMA00560', 'CMA00561'].sort(),
     );
     for (const o of NEW_BATCH) {
       const n = Number(o.code.replace('CMA', ''));
@@ -141,12 +142,13 @@ describe('poke voice list is real, distinct and short', () => {
       expect(n).toBeLessThanOrEqual(652);
     }
     // The 88 clips that were not copied must not be advertised.
-    // 2026-12-07: chip 13 (`smile`) was deleted, so one rail take is gone too.
-    expect(POKE_VOICE_OPTIONS.length).toBe(16);
-    // The rail now carries 11 female / 5 male takes; the picker adds nothing
+    // 2026-12-07: chip 13 (`smile`) was deleted. 2026-12-13: four more chips
+    // (#3/#6/#8/#10) were pruned and four library voices appended.
+    expect(POKE_VOICE_OPTIONS.length).toBe(14);
+    // 10 female / 4 male takes (`hey` is male-only); the picker adds nothing
     // outside the numbered rail (J-052).
-    expect(pokeVoiceOptionsFor('female').length).toBe(11);
-    expect(pokeVoiceOptionsFor('male').length).toBe(5);
+    expect(pokeVoiceOptionsFor('female').length).toBe(10);
+    expect(pokeVoiceOptionsFor('male').length).toBe(4);
     // A male list never advertises a female recording.
     for (const o of pokeVoiceOptionsFor('male')) expect(o.file).toContain('_male_');
     for (const o of pokeVoiceOptionsFor('female')) expect(o.file).toContain('_female_');
@@ -160,9 +162,9 @@ describe('chip 13 is deleted and every row carries its rail number', () => {
     expect(POKE_VOICE_OPTIONS.some((o) => o.family === ('smile' as never))).toBe(false);
   });
 
-  it('stamps rail numbers 2…12 on the panel rows and their accessible names', () => {
+  it('stamps rail numbers 1…10 on the panel rows and their accessible names', () => {
     const html = markup('en', 'female', true);
-    for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       expect(html, `panel number ${n}`).toContain(`data-poke-voice-number="${n}"`);
       expect(html, `panel badge ${n}`).toContain(`data-poke-voice-number-badge="${n}"`);
       expect(html, `panel aria ${n}`).toMatch(new RegExp(`aria-label="#${n} `));
@@ -170,8 +172,9 @@ describe('chip 13 is deleted and every row carries its rail number', () => {
     // Every option is a numbered rail chip; there is no unnumbered take the
     // panel could show without a number the owner can name (J-052).
     expect(pokeVoiceOptionsFor('female').every((o) => typeof o.n === 'number')).toBe(true);
-    for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
-      expect(html).toContain(`data-poke-voice-number="${n}"`);
+    // No deleted chip's number is painted anywhere.
+    for (const n of [11, 12, 13]) {
+      expect(html).not.toContain(`data-poke-voice-number="${n}"`);
     }
   });
 
@@ -187,10 +190,12 @@ describe('chip 13 is deleted and every row carries its rail number', () => {
 
 describe('the pick persists and really answers pokes', () => {
   it('round-trips through localStorage and is gender-scoped', () => {
-    expect(savePokeVoiceCode('CMA00645')).toBe('CMA00645');
-    expect(loadPokeVoiceCode('male')).toBe('CMA00645');
+    // J-135: CMA00645 (`argh` male) is gone, so the live male take used here is
+    // `what` (CMA00550).
+    expect(savePokeVoiceCode('CMA00550')).toBe('CMA00550');
+    expect(loadPokeVoiceCode('male')).toBe('CMA00550');
     expect(hasOwnerPokeVoice('male')).toBe(true);
-    expect(ownerPokeVoicePath('male')).toBe(pokeVoicePath('CMA00645'));
+    expect(ownerPokeVoicePath('male')).toBe(pokeVoicePath('CMA00550'));
     // A female character must not inherit a male pick.
     expect(loadPokeVoiceCode('female')).toBeNull();
   });
@@ -219,15 +224,16 @@ describe('the pick persists and really answers pokes', () => {
     // Resolution 2026-12-06 (merge with the build repair): main restored the
     // `ownerPokeVoicePath` branch in `recordedPokeClip` that #713 had dropped,
     // so a pinned take answers a body poke for its own gender. That repair is
-    // authoritative; round 2 only changes which chips exist and which takes
+    // authoritative; later rounds only change which chips exist and which takes
     // they carry, never whether a pin is honoured.
-    savePokeVoiceCode('CMA00496');
-    expect(loadPokeVoiceCode('female')).toBe('CMA00496');
-    expect(ownerPokeVoicePath('female')).toBe(pokeVoicePath('CMA00496'));
+    // J-135: `huh` (CMA00496) was deleted, so pin the kept `gasp` (#2) instead.
+    savePokeVoiceCode('CMA00483');
+    expect(loadPokeVoiceCode('female')).toBe('CMA00483');
+    expect(ownerPokeVoicePath('female')).toBe(pokeVoicePath('CMA00483'));
     for (const zone of ['head', 'torso', 'chest', 'belly', 'side', 'back', 'arm', 'leg', 'default', 'nonsense']) {
-      expect(recordedPokeClip('female', zone), zone).toContain('CMA00496_universal_female_huh.mp3');
+      expect(recordedPokeClip('female', zone), zone).toContain('CMA00483_universal_female_gasp.mp3');
     }
-    // Auto clears the pin; the body falls back to chip 2 (`oh`).
+    // Auto clears the pin; the body falls back to the `oh` default.
     savePokeVoiceCode(null);
     expect(loadPokeVoiceCode('female')).toBeNull();
     expect(ownerPokeVoicePath('female')).toBeNull();
@@ -289,11 +295,12 @@ describe('J-029 quarantine superseded — the rail is the in-room surface', () =
     expect(lib).toContain('J-035');
   });
 
-  it('the enabled picker renders every option — nothing was deleted', () => {
+  it('the enabled picker renders every option — nothing else was deleted', () => {
     const open = markup('en', 'female', true);
     expect(open).toContain('data-testid="poke-voice-trigger"');
     expect(open).toContain('data-testid="poke-voice-panel"');
-    // Every option still resolves to a shipped clip.
-    expect(POKE_VOICE_OPTIONS.length).toBe(16);
+    // Every option still resolves to a shipped clip: 14 takes over 11 chips
+    // after the 2026-12-13 prune (J-135).
+    expect(POKE_VOICE_OPTIONS.length).toBe(14);
   });
 });

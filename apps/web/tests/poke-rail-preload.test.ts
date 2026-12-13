@@ -21,7 +21,7 @@ import {
   warmPokeRailSfx,
 } from '../lib/poke-rail-sfx';
 import { resetVoiceClipWarmForTests, stopVoiceClipOverlay } from '../lib/play-voice-clip';
-import { POKE_VOICE_DEFAULT_VARIANT } from '../lib/poke-speech';
+import { POKE_VOICE_DEFAULT_VARIANT, pokeVoiceChipsFor } from '../lib/poke-speech';
 import { assetUrl } from '../lib/asset';
 
 const here = __dirname;
@@ -80,7 +80,9 @@ afterEach(() => {
 describe('poke rail preload (owner J-037)', () => {
   it('warms exactly the on-stage gender takes, silently', () => {
     const femalePaths = pokeRailSfxPaths('female');
-    expect(femalePaths.length).toBe(11);
+    // J-135: ten female takes over the eleven chips (`hey` is male-only).
+    expect(femalePaths.length).toBe(10);
+    expect(femalePaths.length).toBe(pokeVoiceChipsFor('female').length);
     warmPokeRailSfx('female');
     expect(FakeAudio.instances.length).toBe(femalePaths.length);
     expect(FakeAudio.instances.map((a) => a.src)).toEqual(femalePaths.map(assetUrl));
@@ -93,10 +95,11 @@ describe('poke rail preload (owner J-037)', () => {
     }
   });
 
-  it('never warms the other gender\'s takes (male rail is 5 chips)', () => {
+  it('never warms the other gender\'s takes (male rail is 4 chips)', () => {
     warmPokeRailSfx('male');
     const malePaths = pokeRailSfxPaths('male');
-    expect(malePaths.length).toBe(5);
+    expect(malePaths.length).toBe(4);
+    expect(malePaths.length).toBe(pokeVoiceChipsFor('male').length);
     expect(FakeAudio.instances.map((a) => a.src)).toEqual(malePaths.map(assetUrl));
     for (const path of FakeAudio.instances.map((a) => a.src)) {
       expect(path).toMatch(/_male_/);

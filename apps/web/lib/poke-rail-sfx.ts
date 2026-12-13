@@ -33,7 +33,6 @@ import {
 import {
   cmaReactionPath,
   pokeReactionSfxForGender,
-  pokeReactionTake,
   type PokeReactionGender,
   type PokeReactionTake,
 } from './cma-reaction-gallery';
@@ -57,7 +56,9 @@ export function pokeRailSfxPath(
     POKE_VOICE_CHIPS.find((c) => c.variant === variant) ??
     POKE_VOICE_CHIPS[POKE_VOICE_DEFAULT_VARIANT];
   if (!chip) return null;
-  const take = pokeReactionTake(chip.family, gender);
+  // Identity, not family: a chip OWNS its takes, so two chips of one family
+  // (Gasp / Gasp · Woven) can never both resolve to the first recording.
+  const take = chip.takes[gender];
   return take ? cmaReactionPath(take.file) : null;
 }
 
