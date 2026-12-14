@@ -42,6 +42,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   distinctHostedButtons,
   selectRelayFemaleButtons,
+  selectRelayLibraryButtons,
   selectRelayVoiceButtons,
   type RelayVoiceButton,
   type TtsButtonVoice,
@@ -108,19 +109,23 @@ export default function TtsVoiceRow({
   // device cannot give its own speaker to. The duplicate is absent, not
   // annotated.
   const relayUp = edgeRelayAvailable();
+  const library = selectRelayLibraryButtons(lang);
   const omitted = new Set(planRenderedRow({
     locale: lang,
     relayAvailable: relayUp,
     hosted: distinctHostedButtons(lang, relayUp),
     male: selectRelayVoiceButtons(lang),
+    library,
     voices: deviceVoices ?? [],
     platform,
   }).omitted);
   const buttons: Array<TtsButtonVoice | RelayVoiceButton> = [
     ...distinctHostedButtons(lang, relayUp),
-    // Relay female (Xiaoyi) sits with the female voices; relay males after it.
+    // Relay female (Xiaoyi) sits with the female voices; relay males after it,
+    // then the J-128 library speakers (append-only: no existing number moves).
     ...selectRelayFemaleButtons(lang),
     ...selectRelayVoiceButtons(lang),
+    ...library,
   ].filter((button) => !omitted.has(button.id));
   // Contiguous 1..N numbers over exactly the buttons above (`lib/voice-rail`).
   const entries = voiceRailEntries(buttons, lang);
@@ -146,6 +151,8 @@ export default function TtsVoiceRow({
   const ceiling = freeTierCeiling(lang);
   const limitNote = showsFreeTierLimitNote(lang);
   const canAdd = voiceAddRemaining(lang) > 0;
+  // Male-specific wording, so a blocked library/relay female chip is simply
+  // rendered disabled (like Xiaoyi) rather than borrowing the male note.
   const unplayable = buttons.some(
     (b) => b.engine === 'edge' && b.deliveryGender === 'male' && b.unavailableReason,
   );

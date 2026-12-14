@@ -415,6 +415,8 @@ describe('nothing unwired can be reached from an audition', () => {
     }
   });
 
+  // J-128 appends ~40 library chips; two full locale sweeps need more than the
+  // default 5s (≈57 buttons × 2 passes). Timeout only — the assertion is unchanged.
   it('sweeping every rendered button starts only shipping Edge ids and shipped tl codes', async () => {
     const locales = ['yue', 'zh', 'ja', 'en'] as const;
     const shippedTls = new Set(capabilityMod.VOICE_CHOICES.map((c) => c.tl));
@@ -422,6 +424,8 @@ describe('nothing unwired can be reached from an audition', () => {
       ...registryMod.selectTtsButtons(locale),
       ...registryMod.selectRelayFemaleButtons(locale),
       ...registryMod.selectRelayVoiceButtons(locale),
+      // J-128 library speakers audition through the same one-speaker chain.
+      ...registryMod.selectRelayLibraryButtons(locale),
     ];
 
     // Relay up: every button must speak its own SHIPPING Edge id, nothing else.
@@ -464,7 +468,7 @@ describe('nothing unwired can be reached from an audition', () => {
     for (const [, name] of UNWIRED) {
       expect(used, `${name} must never speak`).not.toContain(name.toLowerCase());
     }
-  });
+  }, 30_000);
 
   it('an unknown catalogue id falls to a shipping Edge speaker, not an unwired engine', async () => {
     const calls = await preview('yue', 'TTS-009');
