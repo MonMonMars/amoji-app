@@ -4,9 +4,9 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-15 (Asia/Hong_Kong)  
-**Live at last check:** `r2026-12-13.465` — J-128 ships as `.465` on this merge; `verify:live` is read again after deploy and this line is corrected if the number differs.  
-**Repo state at last check:** `main` tip was `5dc76d51` (docs J-148 / #863) at `r2026-12-13.464` before this merge; the index below is rebuilt through **J-148** with **J-128** now shipping. Rows that are merged are live and **none of them is `done`** — each still needs his `ROW: … DEVICE: …` line in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). **The iPhone mic is not fixed** — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-149 docs catch-up after #862  
+**Live at last check:** `r2026-12-13.464` — `npm run verify:live` = OK (Pages lag). **`main` carries `r2026-12-13.465`** (J-128 / #862). Do not claim live is `.465` until verify:live says so.  
+**Repo state at last check:** `main` tip `43a3fc44` (J-128 squash-merge). Index through **J-148**; **J-128** is `shipped, awaiting phone` at `.465`. Rows that are merged are **none of them `done`** — each still needs his `ROW: … DEVICE: …` line in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). **The iPhone mic is not fixed** — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -5340,7 +5340,7 @@ it as a live request**. They are listed here only so that starting the table at 
   | `voice-zh-xiaoyi-picker` | "declined candidates stay out" | "they are offered, exactly once each"; ceiling `6F/4M`; Xiaoyi's own id/number assertions kept (`#3`, own id, own tier) | **intent inverted by the owner's request, guards kept** |
 - **Not proven:** **no device run.** `ROW: voice-library` in `docs/PHONE_SMOKE.md` is the verdict: he must open Settings on a handset, scroll the library block in Mandarin and English, tap one, and hear a *different* woman than `#1`.
 - **Remains:** his phone verdict. Also honest: 40 new chips make the Settings row long on a phone; if he says it is too many to scan, the next change is grouping/collapse, not deletion.
-- **Shipped:** PR [#862](https://github.com/MonMonMars/amoji-app/pull/862) (branch `cursor/j153-j128-voice-library-0340-0eac`), rebased onto `main` tip `5dc76d51` (docs #863) and re-stamped **`r2026-12-13.465`** — one past live `.464` (J-147). **The merge sha is not written here before it exists** (M-19). A follow-up docs pass records it after `gh pr view 862` shows `MERGED`. **Merged is not done:** the row stays `shipped, awaiting phone` until his `ROW: voice-library` line exists.
+- **Shipped:** PR [#862](https://github.com/MonMonMars/amoji-app/pull/862) (branch `cursor/j153-j128-voice-library-0340-0eac`), rebased onto `main` tip `5dc76d51` (docs #863) and re-stamped **`r2026-12-13.465`** — one past live `.464` (J-147). **Squash-merged as `43a3fc44`** on 2026-12-14T17:43:09Z (`gh pr view 862` → `MERGED`). **Merged is not done:** the row stays `shipped, awaiting phone` until his `ROW: voice-library` line exists. At the J-149 docs pass, `verify:live` still read **`OK r2026-12-13.464`** (Pages deploy lag) — quote that number to him until the canary moves.
 
 ### J-129 — Badge 124's glasses lenses are fully transparent so his eyes read
 
@@ -5783,3 +5783,14 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Not proven:** nothing product-facing is claimed. The one thing this row **cannot** do is make the mic work: recording the truth moves the problem from the record into a work item, and he still cannot use voice. It also does not resolve J-128 — the PR is still `CONFLICTING` and he still has 17 speakers where 57 exist.
 - **Remains:** the mic is the whole of it — To do #1, four defects, and no phone verdict may be requested until a build exists whose trace shows a healthy `peak:`.
 - **Shipped:** branch `cursor/j158-docs-truth-0340-0eac`. **The merge sha is not written here, because this row cannot know it before it exists** — the same trap M-19 records (a row claiming a merge that had not happened). It is recorded in the follow-up docs pass that reads `gh pr view` for this PR, together with the `verify:live` reading from the deployed revision. **No revision is stamped by this row:** the three stamp files are byte-identical to `origin/main`, so the live revision must still read `r2026-12-13.464` after the merge. This row is `done` on the docs-only rule — its files and guard test exist and pass, and it changes nothing a phone can test.
+
+### J-149 — Bible / ledger catch-up: J-128 is shipped awaiting phone, and the mic research is on the record
+
+- **Opened:** 2026-12-15
+- **Status:** done
+- **Owner:** Coordination follow-up after agent 144bc19f confirmed #862 squash-merged as `43a3fc44` at `r2026-12-13.465`. No new owner words this turn — the work is correcting the documents that still said J-128 was `CONFLICTING` / not shipped after the merge already landed. Owner quote that still governs the mic (unchanged, from J-148):
+  > 「I am trying , version is 464, the mic sometimes work, but most of the time not working, no response at all most of the time. it only recognize my two sentense when I talked for hundred sentense. and it will change my words in to simplified chinese or same sound in no meaning english」
+- **Changed:** **Docs only — no product code, no `revision.ts`, no `revision.txt`, no `sw.js`, no version bump.** (1) `docs/USER_PRODUCT_BIBLE.md` — header to `main` tip `43a3fc44` / `.465` on main while `verify:live` still reads `.464`; **Not merged — J-128 is NOT shipped** replaced by **Merged 2026-12-15 (`.465`)**; To-do item 2 (blocked PR) removed and renumbered; `voice-library` added under Outstanding phone checks; change-log entry. (2) `docs/OWNER_JOB_LEDGER.md` — header live/repo lines; J-128 **Shipped** line gains squash-merge sha `43a3fc44` and the honest Pages-lag note; this row. (3) `docs/MIC_BEST_PRACTICE_RESEARCH.md` — committed (~96KB): ChatGPT/Grok voice UX vs this app's cascade, iOS Safari capture limits, Cantonese Whisper evidence, ranked copy list. `PHONE_SMOKE.md` already carried `ROW: voice-library` from #862 — untouched.
+- **Evidence:** `gh pr view 862` → `MERGED` / mergeCommit `43a3fc44`; `git show origin/main:apps/web/public/revision.txt` = `r2026-12-13.465`; `npm run verify:live` = `OK r2026-12-13.464`; `npx vitest run tests/owner-job-ledger.test.ts` in `apps/web` → pass (J-001 → J-149 contiguous). `git diff` vs stamps empty.
+- **Remains:** nothing for this docs row. Product remains: To do #1 (iPhone mic) and `ROW: voice-library` phone check once Pages serves `.465`.
+- **Shipped:** branch `cursor/j149-j128-docs-status-0340-0eac`. Docs-only; `done` when the PR merges and the ledger guard stays green.

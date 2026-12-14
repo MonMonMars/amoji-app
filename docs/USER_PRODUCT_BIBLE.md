@@ -4,8 +4,9 @@
 
 **Last reviewed:** 2026-12-15 (Asia/Hong_Kong)  
 **Demo:** https://monmonmars.github.io/amoji-app/  
-**Live at last check:** `r2026-12-13.464` — `npm run verify:live` in `apps/web` = OK, matched against `public/revision.txt`  
-**Repo state at last check:** `main` tip `a256090d` · **`APP_REVISION` `r2026-12-13.464`**   
+**Live at last check:** `r2026-12-13.464` — `npm run verify:live` in `apps/web` = OK (Pages deploy lag; do **not** claim live is `.465` until verify:live says so)  
+**Repo state at last check:** `main` tip `43a3fc44` · **`APP_REVISION` on main `r2026-12-13.465`** (J-128 / #862). Live Pages may still serve `.464` until the deploy catches up.   
+
 **Current handoff pack:** [`HANDOFF_2026-11-21/`](./HANDOFF_2026-11-21/README.md) (state + binding constraints; 2026-11-19 folder is frozen history)
 **Request log:** [`../OWNER_REQUEST_LOG.md`](../OWNER_REQUEST_LOG.md) + `/cursor/stores/self/OWNER_REQUEST_LOG.md` — every owner ask, same turn.  
 **Resource library:** [`OWNER_RESOURCE_LIBRARY.md`](./OWNER_RESOURCE_LIBRARY.md) + `apps/web/lib/owner-resource-manifest.ts` + [`AGENT_MISTAKES.md`](./AGENT_MISTAKES.md) + [`DATA_ORGANIZATION.md`](./DATA_ORGANIZATION.md). (`MISTAKE_LIBRARY.md` is **superseded** — see its header and rule 27; read `AGENT_MISTAKES.md` instead.)  
@@ -982,20 +983,15 @@ revision is proof that code reached Pages, **never** that he accepted it.
 | Interrupt her mid-answer and 「繼續」 resumes a little **before** the cut; a stopped song resumes at its own offset (not 0, not the cut) | J-147 / #860 | `r2026-12-13.464` |
 | That `.464` record written into the ledger (docs only, no stamp) | — / #861 | `r2026-12-13.464` |
 
-### **Not merged — J-128 is NOT shipped**
+### Merged 2026-12-15 (`.465`) — on `main`, **awaiting phone** (and possibly still awaiting Pages)
 
-| Item | State | PR |
-|------|-------|----|
-| Every servable Edge speaker (40 the `3 per gender` trim hid) in one browsable library, appended after every existing number | **OPEN and `CONFLICTING`.** It has never been on `main`; nothing of it is on the live site. It is stamped `.465` on its own branch, which is a **claim about a future merge, not a revision anyone is running**. | [#862](https://github.com/MonMonMars/amoji-app/pull/862) |
+| Item | Merged as | Live at |
+|------|-----------|---------|
+| Every servable Edge speaker (40 the `3 per gender` trim hid) in one browsable library, appended after every existing number | J-128 / [#862](https://github.com/MonMonMars/amoji-app/pull/862) squash-merged as `43a3fc44` | `r2026-12-13.465` on `main`; **Pages may still show `.464` until deploy catches up** — quote `verify:live`, never assume |
 
-This table exists because the honest failure mode here is a status word. **Until 2026-12-15 the ledger
-index called J-128 `never started` — wrong in the other direction, because a real, tested branch with a
-real open pull request existed.** And **on that branch its own row already says `shipped, awaiting
-phone` at `r2026-12-13.465`**, which is the worse error: a revision that has never existed on `main`.
-Both are corrected in the ledger as of this pass; the truth is `in flight — PR #862 (conflicting)` and
-nothing else. The two facts to keep are: work exists (branch
-`cursor/j153-j128-voice-library-0340-0eac`, commit `3630d3c3`, 40 speakers wired, 138 voice tests green
-on that tree), and nothing of it can reach him until the conflicts are resolved and it merges.
+**Merged ≠ Done.** Phone row: `ROW: voice-library` in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). Until that line exists the status is `shipped, awaiting phone`, never `done`.
+
+**Correction (2026-12-15, J-149):** earlier on this page this section said J-128 was **OPEN and `CONFLICTING`** and "NOT shipped". That was true when J-148 wrote it; it is false after #862 merged. The To-do list below no longer lists J-128 as owed product work — it moved to Outstanding.
 
 ---
 
@@ -1048,16 +1044,7 @@ M-1 to M-4, M-8 and **M-14** (appended 2026-12-15). Before writing code: ask **w
 and bisect that range. He volunteered 「it used to work very well before」 only after weeks — that
 sentence is the most valuable data in this row.
 
-### 2. J-128 — the browsable voice library is blocked in review, not shipped
-
-PR [#862](https://github.com/MonMonMars/amoji-app/pull/862) is **`CONFLICTING`**. The work is real
-(40 relay-proven Edge speakers the `VOICE_PICKER_PER_GENDER = 3` trim hid; 138 voice tests green on
-its tree) and cannot merge as it stands. Two honest outcomes, and only two: **rebase it onto `main`,
-re-verify, re-stamp one past the live revision and merge** — or **close it and say so**, and record
-that he still has 17 speakers where the library holds 57. What may not happen again is the row saying
-`shipped` at a revision nobody is running.
-
-### 3. J-132 — the five-chip idle rail was never started
+### 2. J-132 — the five-chip idle rail was never started
 
 The owner asked for five poses, and `cursor/j132-idle-five-0340-0eac` holds an **uncommitted 3,900-line
 dirty worktree** (`D:/amoji-wt-j132-idle5`) that was never committed, never pushed and never opened as
@@ -1073,7 +1060,7 @@ his five kept chips (1, 2, 7, 10, 19) followed by the full remaining pose librar
 part of J-132 that is still owed is narrower than the branch name suggests: work out what is genuinely
 undone before re-implementing what already shipped — do **not** build a second pose column.
 
-### 4. J-110 — he has never approved the Japanese names
+### 3. J-110 — he has never approved the Japanese names
 
 190 characters were named (`.454`) and the table is in `docs/CAST_JAPANESE_NAMES.md`, but **he has
 never signed off the table and has never chosen a display format**. `NAME_FORMAT` is still the
@@ -1107,7 +1094,7 @@ rewrites.
 | Talk repeats / double-speak residual | #399 / #386 — **phone** |
 | Phone smoke on live demo | **Human** — [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). Match footer to [`revision.txt`](https://monmonmars.github.io/amoji-app/revision.txt); tap amber **Refresh** if shown. **Not Done** until owner ticks. |
 | SFX #1–23 Want/archive/delete (R1/R2) | Map documented in [`SFX_WANT_LIST.md`](./SFX_WANT_LIST.md) — no new deletes without owner map |
-| Stale “nothing fixed” on phone | Delivery #458–#462 + r271–r284 on `main` — owner must refresh once to **`r2026-12-13.464`** before judging any of the merged rows above. **This line named `.462` until 2026-12-15, after `.463` and `.464` had both shipped** — a stale target is the same failure M-9 records, so the number is now read from `revision.txt` rather than carried forward. |
+| Stale “nothing fixed” on phone | Delivery #458–#462 + r271–r284 on `main` — owner must refresh once to the **current** `revision.txt` (`.465` on `main`; Pages may still show `.464`) before judging any of the merged rows above. **This line named `.462` until 2026-12-15, after `.463` and `.464` had both shipped** — a stale target is the same failure M-9 records, so the number is now read from `verify:live` / `revision.txt` rather than carried forward. |
 
 ### Phone checks outstanding for the `.450` → `.462` round (2026-12-14)
 
@@ -1149,6 +1136,12 @@ Two new checks. Same rule: merged and live is not a verdict.
 | `interrupt-resume` | Cut her off mid-answer, ask something else, say 「繼續」 — she resumes slightly **before** where she stopped, never from the exact syllable. Cut a song and confirm it resumes at its own offset, not the top and not 0. | J-147 |
 | `male-poke-voice-v2` | A male character's poke line is at natural pitch (not the +0.2126 lift), and the 8 men on the voice rail are each auditionable by tap. | J-125 |
 
+### Phone checks outstanding for the `.465` round (2026-12-15)
+
+| Phone row | What he must answer | Row |
+|---|---|---|
+| `voice-library` | Open Settings → Voice: Mandarin / English library chips appear after the primary numbers; tap one and hear a **different** speaker than `#1`; pin survives reload. Cantonese default must still be voice 1 (J-127). Refresh only after `verify:live` shows `.465`. | J-128 |
+
 **The iPhone mic row is deliberately not in this table.** `iphone-mic-stable` (J-138) is still an
 outstanding *phone* row and is listed above with the `.450` → `.462` round, but the truth about it is
 in **To do #1**: it is not merely unconfirmed, it is failing, and it is the only item on either list
@@ -1189,6 +1182,7 @@ exact failure M-9 records; the row is created when the build it tests ships.
 
 | Date (HKT) | Change |
 |------------|--------|
+| 2026-12-15 | **J-128 status corrected after #862 merged** (docs only, no revision bump — J-149). `main` tip `43a3fc44` / `APP_REVISION` `.465`; `verify:live` still **`OK r2026-12-13.464`** (Pages lag). The **Not merged — J-128 is NOT shipped** table is replaced by **Merged 2026-12-15 (`.465`)**; To-do item 2 (blocked PR) removed; `voice-library` added under Outstanding phone checks. Merged ≠ Done until `ROW: voice-library`. Also commits `docs/MIC_BEST_PRACTICE_RESEARCH.md` (ChatGPT/Grok UX + iOS Safari mic, read-only). |
 | 2026-12-15 | **Bible refreshed to `r2026-12-13.464` / `main` `a256090d`; a separate To-do list added; rules 37 and 38 appended** (docs only, no revision bump). The owner asked: 「update bible and record, and to do list and outstanding list. update the mistakes list as well, do not do the same type of mistakes again.」 **The page had no To-do list at all** — `Outstanding` was doing both jobs, which is why work that did not exist yet (the mic gain, J-128's blocked PR, J-132, J-110's unapproved names) looked like work waiting for a verdict. A new **`## To do — what we owe him and have not done`** section now sits immediately above `Outstanding` and says in its first paragraph that the two lists must never be merged: *to do* = does not exist on `main`; *outstanding* = shipped and waiting on his handset. Its first item is the **iPhone mic**, recorded as **not fixed and regressing for weeks**, with the four defects separated out of a single trace line (`peak:0.012` ≈ −38 dBFS ⇒ ~20× too quiet; no Cantonese hint reaching the model — `worker.js:231` omits `language` for `yue` and falls back to `auto` silently; a rejected capture in the **tap** path surfaces no notice, only the always-on path does; and no evidence it survives many turns). `Done` gained a **Merged 2026-12-14 (`.463` → `.464`)** table (J-125, J-147) and a **Not merged — J-128 is NOT shipped** table, because the ledger index still calls it `never started` while its own branch row claims `shipped, awaiting phone` at a revision that never existed on `main`. `Outstanding` gained **male-poke-voice-v2** and **interrupt-resume** rows, a note that `iphone-mic-r3`/`r4`/`r5` and `male-poke-voices-expanded` **do not exist** as row names (their branches were never pushed and have no PR), and the stale "refresh to `.462`" line corrected to `.464`. **Rule 37** — a capture fix is proven by a phone trace with a healthy `peak:`, never by a green suite — is the direct record of calling J-138 fixed at `.459` and being told at `.464` that it is worse. **Rule 38** — a regression is diagnosed by when it last worked, not by what to add — records that five rounds each added a defensible guard and that his 「it used to work very well before」 arrived only after weeks. No existing rule was edited, deleted or reordered; rule 23's dated amendment stands untouched. |
 | 2026-12-14 | **Bible refreshed to `r2026-12-13.462` / `main` `342490aa`; rules 35 and 36 added** (docs only, no revision bump). Header now reads the live revision and tip verified this session (`verify:live` = OK, matched against `public/revision.txt`) instead of the five-day-old `.294`. A **Merged 2026-12-13 → 2026-12-14 (`.450` → `.462`)** table was added under `Done` with the fifteen jobs that landed (J-110, 114, 115, 116, 117, 118, 122, 123, 126, 127, 129, 130, 133, 138, 145) and their exact revisions, each row stating plainly that **merged and live is not a phone verdict**. `Outstanding` now carries the phone checks for this round by their real row names (`iphone-mic-stable`, `whisper-silence-honest`, `eyes-open-smile`, `glasses-124-clear`, `select-no-blend`, `character-head-anchor`, `male-poke-voice`, `one-mute-button`, `card-face-thumbnail`, `important-buttons-all`, `chip-face-match`, `cast-scroll`, `mouth-sync`, `live-caption`, `poke-rail-numbers`) plus the older ones still open, and J-110's **name sign-off** is recorded as genuinely unsought. The stale "refresh once to `r2026-11-19.284`" line was corrected in place to `.462`. **Rule 35** records that "committed" is not "pushed" and "pushed" is not "shipped", because work sat committed-but-unpushed three separate times in this period (the pose rail, the eyes/glasses work, J-144) and he saw old code and said "didn't deploy yet". **Rule 36** is a rule-33 addition: silence must be refused *before* the model call, because a model asked to transcribe silence invents text (Whisper's 「字幕志愿者」/「感谢观看」 family) and the app then presented it as his words. No existing rule was edited, deleted or reordered. |
 | 2026-12-09 | **Owner standing rules 28–32 recorded — who owns the turn, and whose fault a failure is** (docs only, no revision bump). Five rules appended after rule 27 in the file's own numbering: the microphone is open whenever he wants to speak; she yields to him and then either resumes the same conversation or answers the new question; music and song are never interrupted by speech; news and stories are finished before a new question is answered; a failure that appears on one platform and repeats identically on every retry is our code firing unconditionally, never his settings. The rewrite preference he repeated was checked first and is already carried by rule 16, so it was **not** duplicated. Owner quotes are verbatim, with the typos inside the quotation marks untouched and every clarification placed outside them. No existing rule was edited, deleted or reordered. |
