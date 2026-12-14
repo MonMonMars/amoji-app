@@ -41,6 +41,7 @@ import type { VoiceLocale } from './voice-catalog';
 import { CHAT_RAIL_METRICS } from './chat-rails-geometry';
 import {
   distinctHostedButtons,
+  selectRelayLibraryButtons,
   selectRelayVoiceButtons,
   ttsButtonKey,
   ttsButtonSpeaker,
@@ -81,12 +82,16 @@ export interface VoiceRailEntry {
 
 /**
  * Every button the rail may show for one language, in reading order:
- * hosted Google buttons first, then the relay male voices. Identical to the
- * set the old grid rendered — this module changes the container, never the
- * speaker set.
+ * hosted Google buttons first, then the relay male voices, then the J-128
+ * library speakers (every remaining servable Edge voice in the catalog).
+ * Existing numbers never move: the library block only appends.
  */
 export function voiceRailButtons(locale: VoiceLocale, relayUp: boolean): VoiceRailButton[] {
-  return [...distinctHostedButtons(locale, relayUp), ...selectRelayVoiceButtons(locale)];
+  return [
+    ...distinctHostedButtons(locale, relayUp),
+    ...selectRelayVoiceButtons(locale),
+    ...selectRelayLibraryButtons(locale),
+  ];
 }
 
 /**
@@ -119,6 +124,11 @@ export function voiceRailEntries(
   return buttons.map((button, i) => {
     const index = i + 1;
     const region = t(lang, button.labelKey);
+    // A library speaker's own name is what tells it apart from the region's
+    // other speakers, so the chip shows the name and the region moves into the
+    // full label. Primary buttons have no name and keep the region chip.
+    const name = button.label?.trim();
+    const chipLabel = name || region;
     const genderLabel = button.deliveryGender === 'male' ? t(lang, 'voiceFreeMale') : t(lang, 'voiceFreeFemale');
     const pitchLabel = t(lang, pitchTierLabelKey(button.pitchTier));
     const gender = button.deliveryGender === 'male' ? 'male' : 'female';
@@ -129,8 +139,10 @@ export function voiceRailEntries(
       key: ttsButtonKey(button),
       button,
       badge: `#${index}`,
-      short: shortVoiceLabel(region, gender),
-      full: `#${index} ${region} · ${genderLabel} · ${pitchLabel}`,
+      short: shortVoiceLabel(chipLabel, gender),
+      full: name
+        ? `#${index} ${name} · ${region} · ${genderLabel} · ${pitchLabel}`
+        : `#${index} ${region} · ${genderLabel} · ${pitchLabel}`,
       speaker: ttsButtonSpeaker(button),
       blocked,
     };

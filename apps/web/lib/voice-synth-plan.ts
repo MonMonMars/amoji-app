@@ -224,6 +224,11 @@ export interface RowPlanInput {
   hosted: readonly RowButtonLike[];
   /** Relay male buttons (empty when no relay is configured). */
   male: readonly RowButtonLike[];
+  /**
+   * J-128 library buttons — every remaining servable Edge speaker. Empty when
+   * no relay is configured, so they never reach a device-voice fallback.
+   */
+  library?: readonly RowButtonLike[];
   /** Raw `speechSynthesis.getVoices()`. Empty means "not known", not "none". */
   voices: readonly RawVoice[];
   platform?: DevicePlatform;
@@ -259,7 +264,7 @@ export interface RowPlan {
  * the buttons really are two women on the tier that plays first.
  */
 export function planRenderedRow(input: RowPlanInput): RowPlan {
-  const buttons = [...input.hosted, ...input.male];
+  const buttons = [...input.hosted, ...input.male, ...(input.library ?? [])];
   const builtFor: Partial<Record<SynthGender, number>> = { ...input.builtFor };
   const assignments = new Map<string, SynthFallbackAssignment>();
   const result: RowPlan = {

@@ -377,13 +377,15 @@ describe('tl mapping', () => {
   });
 
   it('drops a pin whose speaker was trimmed away and keeps a real default', () => {
-    // en-IN, Yunxia and Sam were real buttons before the 2026-12-01 trim; a
-    // Cantonese male gTTS id never existed at all. A saved pin must degrade to
-    // the language default, never to silence.
+    // en-IN (gTTS) was a real button before the 2026-12-01 trim, the Cantonese
+    // male gTTS id never existed at all, and YunJhe / Prabhat are refused by
+    // the free pool (502). A saved pin must degrade to the language default,
+    // never to silence. (Since J-128 Yunxia and Sam ARE buttons, so their pins
+    // are kept — the next test pins that.)
     const stored = {
       yue: { male: 'gtts:yue-HK:m:mid' },
-      zh: { male: 'edge:zh-CN-YunxiaNeural' },
-      en: { female: 'gtts:en-IN:f:mid', male: 'edge:en-HK-SamNeural' },
+      zh: { male: 'edge:zh-TW-YunJheNeural' },
+      en: { female: 'gtts:en-IN:f:mid', male: 'edge:en-IN-PrabhatNeural' },
     };
     withStorage({ 'amoji.voiceChoices.v2': JSON.stringify(stored) });
     resetVoicePicks(true);
@@ -397,6 +399,23 @@ describe('tl mapping', () => {
     // The dead ids are gone from the loaded map too, so a later save writes a
     // clean payload instead of reviving them.
     expect(loadVoicePicks()).toEqual({});
+  });
+
+  it('keeps a pin on a J-128 library speaker, even across a relay cooldown', () => {
+    // Owner, 2026-12-13: "please try to use the voices in our library first".
+    // A library speaker is a real id, so a pin on it must survive a cleared
+    // relay or an Edge breaker cooldown instead of being silently dropped
+    // (`lib/voice-picks.ts` pinTarget names the library seeds for exactly this).
+    withStorage({
+      'amoji.voiceChoices.v2': JSON.stringify({
+        zh: { male: 'edge:zh-CN-YunxiaNeural' },
+        en: { male: 'edge:en-HK-SamNeural', female: 'edge:en-GB-MaisieNeural' },
+      }),
+    });
+    resetVoicePicks(true);
+    expect(voicePickFor('zh', 'male')).toBe('edge:zh-CN-YunxiaNeural');
+    expect(voicePickFor('en', 'male')).toBe('edge:en-HK-SamNeural');
+    expect(voicePickFor('en', 'female')).toBe('edge:en-GB-MaisieNeural');
   });
 
   it('keeps a still-valid pin from the same payload', () => {

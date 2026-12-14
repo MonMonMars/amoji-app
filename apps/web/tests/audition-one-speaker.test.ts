@@ -422,6 +422,8 @@ describe('nothing unwired can be reached from an audition', () => {
       ...registryMod.selectTtsButtons(locale),
       ...registryMod.selectRelayFemaleButtons(locale),
       ...registryMod.selectRelayVoiceButtons(locale),
+      // J-128 library speakers audition through the same one-speaker chain.
+      ...registryMod.selectRelayLibraryButtons(locale),
     ];
 
     // Relay up: every button must speak its own SHIPPING Edge id, nothing else.
