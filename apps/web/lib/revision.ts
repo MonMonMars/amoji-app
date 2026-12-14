@@ -2688,7 +2688,21 @@
 //   X-Amoji-Audio-Peak/Rms and records them on the mic trace; calm inline miss
 //   instead of a fabricated line. iPhone stays on clause-level provisional /stt
 //   cuts (Safari will not run continuous SpeechRecognition interim captions).
-export const APP_REVISION = 'r2026-12-13.462';
+// r2026-12-13.463 (J-125 recovered): the male poke voice stops being pitched up.
+//   `playPokeBurst` spoke BOTH genders with the female `{ surprise: 0.62 }` at
+//   intensity 1.05, which on a man's neural computes +0.2126 pitch (~3.4
+//   semitones) and +0.0992 rate — the strained register the owner rejected as
+//   "super ugly". `lib/male-poke-voice.ts` now owns that decision:
+//   `pokeProsodyFor(gender)` keeps the female reaction byte-identical and gives
+//   a man neutral pitch plus a 6% pace lift. A second, subtler hole is closed
+//   too — `speak()` merges the LINE'S OWN words into the prosody hints, so the
+//   English male line "Whoa, that tickles. Hold on." still lifted itself
+//   +0.2025 and the Japanese line +0.1210; the new `neutralPitch` option forces
+//   a zero contour for the whole line whatever it says. J-118's `POKE_LINES_MALE`
+//   words are kept (that is what is SAID; this is how it SOUNDS). The eight
+//   auditionable men are exactly `RELAY_MALE_SEEDS`, already numbered chips on
+//   the voice rail — no second picker was added.
+export const APP_REVISION = 'r2026-12-13.463';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
