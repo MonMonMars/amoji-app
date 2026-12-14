@@ -35,6 +35,65 @@ const POPUPS = [
   { file: 'components/WardrobeSwap.tsx', label: 'copy.collapse' },
 ] as const;
 
+/**
+ * J-144 — the owner said "so do all important confirm button, exist button,
+ * close pop up button. etc." These seven controls were still bespoke when
+ * #841 merged. Each one keeps its exact data-testid and its exact accessible
+ * name; only the renderer changes.
+ */
+const CONVERTED = [
+  {
+    file: 'components/LegalGate.tsx',
+    marker: 'data-testid="legal-accept"',
+    icon: 'confirm',
+    variant: 'confirm',
+    name: 'aria-label={COPY.accept[lang]}',
+  },
+  {
+    file: 'components/PreChatAudioGate.tsx',
+    marker: 'data-testid="pre-chat-audio-back"',
+    icon: 'back',
+    variant: 'back',
+    name: "aria-label={t(lang, 'back')}",
+  },
+  {
+    file: 'components/PreChatAudioGate.tsx',
+    marker: 'data-testid="pre-chat-enter-chat"',
+    icon: 'confirm',
+    variant: 'confirm',
+    name: 'aria-label={continueLabel}',
+  },
+  {
+    file: 'components/QuickSetup.tsx',
+    marker: 'data-testid={backTestId}',
+    icon: 'back',
+    variant: 'back',
+    name: "aria-label={t(lang, 'back')}",
+  },
+  {
+    file: 'components/QuickSetup.tsx',
+    marker: 'data-testid="setup-start"',
+    icon: 'confirm',
+    variant: 'confirm',
+    name: "aria-label={t(lang, 'splashStart')}",
+  },
+  {
+    file: 'components/StorySetupPanel.tsx',
+    marker: 'data-testid="story-start"',
+    icon: 'confirm',
+    variant: 'confirm',
+    name: 'aria-label={LABEL.start[lang]}',
+  },
+  {
+    file: 'app/page.tsx',
+    marker: 'data-testid="splash-start"',
+    icon: 'confirm',
+    variant: 'confirm',
+    name: 'aria-label={startLabel}',
+  },
+] as const;
+
+
 describe('J-116 — one designed important button', () => {
   it('is one real, accessible component with an icon and a shared class', () => {
     expect(component).toContain('<button');
@@ -101,5 +160,37 @@ describe('J-116 — one designed important button', () => {
     expect(css).toContain('.important-btn--md');
     expect(css).toContain('.important-btn--lg');
     expect(component).toContain('<svg');
+  });
+
+  it('covers the rest of the owner’s list: every gate/enter/back START and accept', () => {
+    for (const site of CONVERTED) {
+      const src = read(site.file);
+      expect(src, `${site.file}: imports the shared button`).toMatch(
+        /from '(\.\/|\.\.\/components\/)ImportantButton'/,
+      );
+      const at = src.indexOf(site.marker);
+      expect(at, `${site.file}: contains ${site.marker}`).toBeGreaterThan(-1);
+      // The opening tag that owns this action must be the shared component.
+      const open = src.lastIndexOf('<', at);
+      expect(src.slice(open, open + 18), `${site.file}: ${site.marker}`).toContain('<ImportantButton');
+      // No hand-rolled <button> may still own that action.
+      expect(src, `${site.file}: ${site.marker} is not a bespoke button`).not.toMatch(
+        new RegExp(`<button[^>]{0,240}${site.marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+      );
+      const element = src.slice(open, open + 400);
+      expect(element, `${site.file}: ${site.marker} icon`).toContain(`icon="${site.icon}"`);
+      expect(element, `${site.file}: ${site.marker} variant`).toContain(`variant="${site.variant}"`);
+      // The accessible name the a11y suites pin is preserved verbatim.
+      expect(element, `${site.file}: ${site.marker} name`).toContain(site.name);
+    }
+  });
+
+  it('keeps the hero STARTs’ pulse from swallowing the new press transform', () => {
+    // `splash-start-pulse` is an infinite transform animation; an animation
+    // beats a normal `:active` declaration, so keeping it would silently delete
+    // the press-down effect the owner asked for.
+    for (const file of ['app/page.tsx', 'components/QuickSetup.tsx']) {
+      expect(read(file), file).not.toContain('splash-start-pulse');
+    }
   });
 });

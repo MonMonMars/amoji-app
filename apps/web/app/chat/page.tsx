@@ -29,6 +29,7 @@ import { isStarSceneActive, quitStarScene, setStarSceneActive } from '../../lib/
 import SettingsSheet from '../../components/SettingsSheet';
 import MuteButton from '../../components/MuteButton';
 import StatusPlate from '../../components/StatusPlate';
+import { bigheadPath } from '../../lib/bighead';
 import RequireEntryGate from '../../components/RequireEntryGate';
 import RequireChatAudio from '../../components/RequireChatAudio';
 import { restorePriorMasterMuteAfterChat } from '../../lib/pre-chat-audio';
@@ -376,7 +377,12 @@ function ChatRoom() {
             <StatusPlate
               name={shownName}
               accent={character.accent}
-              portrait={character.image}
+              characterId={character.id}
+              /* J-144: the same resolver the selection board's card uses
+                 (ModelThumb `bighead={bigheadPath(c.id)}`), so tapping a card
+                 cannot show a different face in the chat corner. The CDN
+                 release still is only the fallback when no bighead exists. */
+              portrait={bigheadPath(character.id) ?? character.image}
               lang={prefs.lang}
               status={status}
               memCount={memCount}

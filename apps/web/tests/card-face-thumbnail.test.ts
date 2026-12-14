@@ -25,6 +25,8 @@ import {
   cardFaceCropStyle,
   type CardFaceCrop,
 } from '../lib/card-face-crop';
+import { MEASURED_FACE_CROP_IDS, measuredFaceCrop } from '../lib/character-face-crops';
+import { BIGHEAD_IDS, bigheadPath } from '../lib/bighead';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -59,9 +61,13 @@ const SAMPLE = [
 
 describe('J-115 — card-face thumbnail', () => {
   it('uses the character card image URL, not a 3D canvas', () => {
-    expect(chatPage).toContain('portrait={character.image}');
+    // J-144: bighead-first, exactly like the selection board's ModelThumb.
+    expect(chatPage).toContain('bigheadPath(character.id) ?? character.image');
+    expect(chatPage).toMatch(/import \{ bigheadPath \} from '\.\.\/\.\.\/lib\/bighead'/);
+    expect(chatPage).toMatch(/<StatusPlate[\s\S]{0,400}?characterId=\{character\.id\}/);
     expect(statusPlate).toContain('<CardFacePortrait');
     expect(statusPlate).toContain('src={portrait}');
+    expect(statusPlate).toContain('id={characterId}');
     // No canvas / VRM frame may be painted inside the status plate.
     expect(statusPlate).not.toContain('<canvas');
     expect(statusPlate).not.toContain('<CompanionCanvas');
@@ -123,4 +129,45 @@ describe('J-115 — card-face thumbnail', () => {
     expect(statusPlate).toContain('portrait && faceOk');
     expect(statusPlate).toContain('name[0]');
   });
+});
+
+/**
+ * J-144 — the chip prefers the local bighead art, so the crop table must be
+ * keyed by character id and must actually cover that pack. The boxes in
+ * `lib/character-face-crops.ts` were measured on the primary art the chip
+ * paints: all 84 local bigheads (382x512 busts) plus the CDN card-art ids.
+ */
+describe('J-144 — per-id face crop, bighead-first', () => {
+  const measured = (id?: string) => measuredFaceCrop(id);
+
+  it('keys the measured table by character id and leaves unknown ids to the aspect table', () => {
+    expect(MEASURED_FACE_CROP_IDS.length).toBe(183);
+    expect(measured('a01-shino')).toEqual([0.5964, 0.5419, 0.8072]);
+    expect(measured('a104-simplebrownsailorjk')).toEqual([0.5052, 0.4241, 0.6545]);
+    // A future card has no box, so the chip falls back to the measured aspect
+    // rect instead of a guessed zoom.
+    expect(measured('a-future-card')).toBeUndefined();
+    expect(measured('')).toBeUndefined();
+    expect(measured(undefined)).toBeUndefined();
+    expect(portrait).toContain('const measured = measuredFaceCrop(id)');
+    expect(portrait).toContain('data-crop={measured ?');
+  });
+
+  it('the table covers every local bighead the chip now prefers', () => {
+    expect(BIGHEAD_IDS.length).toBe(84);
+    expect(BIGHEAD_IDS.filter((id) => !MEASURED_FACE_CROP_IDS.includes(id))).toEqual([]);
+  });
+
+  it('each local bighead is the 382x512 bust art the boxes were measured on', () => {
+    let checked = 0;
+    for (const id of BIGHEAD_IDS) {
+      const p = bigheadPath(id);
+      expect(p, id).toBeTruthy();
+      const buf = fs.readFileSync(path.join(ROOT, 'public', p as string));
+      // PNG IHDR: width at 16..20, height at 20..24, big endian.
+      expect([buf.readUInt32BE(16), buf.readUInt32BE(20)], id).toEqual([382, 512]);
+      checked += 1;
+    }
+    expect(checked).toBe(84);
+  }, 20_000);
 });
