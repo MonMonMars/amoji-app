@@ -118,7 +118,7 @@ distance, 0.48 m standing arm span).
 2. Refresh `docs/USER_PRODUCT_BIBLE.md` Done/Outstanding when ship status changes.
 3. Merged ≠ Done until `docs/PHONE_SMOKE.md` on device.
 4. Do not mark R10–R13 / card / news Done without owner OK.
-5. **Consult before swapping defaults:** `docs/OWNER_RESOURCE_LIBRARY.md`, `docs/owner-resource-manifest.json`, `apps/web/lib/owner-resource-manifest.ts`, `docs/SFX_WANT_LIST.md`, `docs/MISTAKE_LIBRARY.md`, `docs/DATA_ORGANIZATION.md`.
+5. **Consult before swapping defaults:** `docs/OWNER_RESOURCE_LIBRARY.md`, `docs/owner-resource-manifest.json`, `apps/web/lib/owner-resource-manifest.ts`, `docs/SFX_WANT_LIST.md`, `docs/AGENT_MISTAKES.md`, `docs/DATA_ORGANIZATION.md`. (`docs/MISTAKE_LIBRARY.md` was the register until 2026-12-15; it is **superseded** and frozen — read `AGENT_MISTAKES.md`, which carries M-1 … M-21.)
 6. No insurance robot card clips; no OS synth primary for card greet.
 7. No new SFX deletes without owner map; no `amoji.idle*.v7` without owner OK.
 8. **Frozen fix order** (owner 2026-11-16): execute `/opt/cursor/artifacts/FIX_ORDER_FROZEN.md` — stabilize before audio/idle **redesign**; one conflict-prone PR at a time; update `/opt/cursor/artifacts/tasks-list.md` after each merge.

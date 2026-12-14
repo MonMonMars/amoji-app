@@ -14,4 +14,4 @@ See artifact copy for CompanionAudioPolicy, IdleController, GreetArbitrator, New
 
 ## Libraries
 
-`docs/OWNER_RESOURCE_LIBRARY.md` · `docs/MISTAKE_LIBRARY.md` · `docs/DATA_ORGANIZATION.md`
+`docs/OWNER_RESOURCE_LIBRARY.md` · `docs/AGENT_MISTAKES.md` · `docs/DATA_ORGANIZATION.md`

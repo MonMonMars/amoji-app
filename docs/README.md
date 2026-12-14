@@ -20,7 +20,7 @@ Technical notes for assets, models, robot face, chat UX, audio, and merge proces
 **Owner free-resource library (consult before swapping idle/SFX/voice/music defaults):**
 
 - [`OWNER_RESOURCE_LIBRARY.md`](./OWNER_RESOURCE_LIBRARY.md) · `apps/web/lib/owner-resource-manifest.ts` · JSON [`owner-resource-manifest.json`](./owner-resource-manifest.json)
-- [`MISTAKE_LIBRARY.md`](./MISTAKE_LIBRARY.md) · [`DATA_ORGANIZATION.md`](./DATA_ORGANIZATION.md)
+- [`MISTAKE_LIBRARY.md`](./MISTAKE_LIBRARY.md) · [`AGENT_MISTAKES.md`](./AGENT_MISTAKES.md) · [`DATA_ORGANIZATION.md`](./DATA_ORGANIZATION.md) — the live mistake register is **`AGENT_MISTAKES.md`**; `MISTAKE_LIBRARY.md` was superseded on 2026-12-15.
 - [`RESOURCE_LIBRARY_INDEX.md`](./RESOURCE_LIBRARY_INDEX.md) — agent map of where motion / voice / music / SFX live, with counts measured at `r285`
 - [`../OWNER_REQUEST_LOG.md`](../OWNER_REQUEST_LOG.md) — standing rules (full log in agent store)
 

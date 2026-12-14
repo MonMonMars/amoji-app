@@ -75,4 +75,4 @@ Dynamic prefixes: `amoji.thumb.*`, `amoji.brain.key.*` — see `CLIENT_STORAGE_P
 1. [`OWNER_RESOURCE_LIBRARY.md`](./OWNER_RESOURCE_LIBRARY.md)
 2. [`docs/owner-resource-manifest.json`](./owner-resource-manifest.json)
 3. [`SFX_WANT_LIST.md`](./SFX_WANT_LIST.md)
-4. [`MISTAKE_LIBRARY.md`](./MISTAKE_LIBRARY.md)
+4. [`AGENT_MISTAKES.md`](./AGENT_MISTAKES.md) — the live register (`MISTAKE_LIBRARY.md` was superseded 2026-12-15)

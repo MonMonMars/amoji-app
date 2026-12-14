@@ -1,48 +1,67 @@
-# Mistake library (regressions — honest)
+# Mistake library — **SUPERSEDED** (frozen 2026-12-15)
 
-**Purpose:** Owner-reported breakages, root cause, fix PR, churn notes. **Merged ≠ fixed** until phone-smoke OK.
+> **This file is no longer a mistake register. Do not append to it.**
+>
+> The live register is [`AGENT_MISTAKES.md`](./AGENT_MISTAKES.md) — **M-1 … M-21**, each with what
+> happened, the cost, the evidence re-read from git, why it happened, and a testable rule, plus a
+> closing checklist that binds every mic or phone claim. Bible rule 27 requires it.
+>
+> This file was declared superseded on **2026-12-15** by the owner's instruction
+> 「update the mistakes list as well, do not do the same type of mistakes again」. The decision was
+> **supersede, not update**, for one reason: two registers both looking current is worse than one
+> register and one gravestone. A reader who finds two lists of mistakes cannot tell which one the last
+> agent read, and a rule that lives in two places is enforced in neither.
 
-**Living log:** `/cursor/stores/self/OWNER_REQUEST_LOG.md`  
-**Artifacts:** `/opt/cursor/artifacts/mistake-library.md`
+## Why it was not merely "updated"
 
----
+The file had been **stale for three weeks**. Its newest row was 2026-11-23 and its last change was
+`ba786834` (2026-11-23); every row it holds references PRs **#424–#448**, from 2026-11-16 to
+2026-11-24. In that time the product shipped revisions `.284` → `.464`, and the mistakes made in that
+window — the seven-round mic rewrite, the green suite that could not see the failing path, the
+diagnostic constant that became the product's limit, the "committed is not shipped" family, the
+invented ledger rows — are **not in this file at all**.
 
-## Active owner pain
+Updating it would have meant either duplicating a month of M-entries into a second format, or leaving
+a file that looks maintained and answers "what went wrong?" with a list that ends before the worst of
+it began. Neither is honest. So the content that is still true was **carried across** into
+`AGENT_MISTAKES.md` (see the mapping below), and this page became what it is.
 
-| Symptom | Root cause | Fix / PR | Status |
-|---------|------------|----------|--------|
-| Card greet silent | Edge `onPlaying` halted in-flight gTTS; early `onEdgeFail`; failed `play()` retry | **#440** + **`07dd76e3`** (claim-then-die salvage) | Merged — needs phone |
-| Card robot double | Insurance + stacked fallbacks | Remove insurance **#440** | Outstanding |
-| Non–Yue-F mute / wrong sink | Split audio policy | **#424–#448** | Outstanding — R10 |
-| Idle bad blend | Toxic clips, yaw spin | **#441** v6 Quaternius | Outstanding — R11 |
-| Picks wiped on refresh | Idle key churn | **#432 #442** v6 freeze | Outstanding |
-| Poke lean wrong | Coord mismatch | **#443** | Outstanding — R13 |
-| **Poke front/back inverted (again)** | Axial lean reused the punch direction: a front poke (`fallZ = -1`) produced a backward recoil. Fixed by `AXIAL_TOWARD_POKE` in `lib/poke-hit.ts`; numeric pinned test so it cannot flip silently. This is a **repeat** of R13 — never re-derive the sign from `fallZ` alone. | **r290** | Merged — needs phone |
-| **Chat voice intermittent (“sometimes has voice, but mostly no voice”)** | A reply whose TTS tier neither started audio nor rejected kept `LineQueue.playing` latched on the strictly serial speaker, so every later reply queued behind a dead line until reload. Proof of sound was a **timestamp**, so a start callback from the same millisecond made a silent line look audible. Now a 12 s no-start watchdog cuts the line, proven by a monotonic audio-START **counter**; backgrounded `<audio>` resumes on tab show; shared AudioContext resumes before playback. | **r290** | Merged — needs phone |
-| News repeat/short | Cache + prompt | **#444 #452** | Outstanding |
-| Fixes on main but phone unchanged | Stale SW / old JS bundle | **#458–#462** delivery + `verify:live` | Merged — owner must refresh to **r167** |
+## What happened to each row here
 
----
+Every row below was checked against the live register. Nothing was dropped silently: where the lesson
+survives, it names the M-entry that now owns it; where the row is a **product status** rather than an
+agent mistake, it belongs in the ledger and not in a mistake register at all.
 
-## Churn (do not repeat)
+| Row in this file | Where it lives now |
+|---|---|
+| Card greet silent (Edge `onPlaying` halted in-flight gTTS; **#440**, `07dd76e3`) | `AGENT_MISTAKES.md` M-11 names `07dd76e3` as a salvage commit. The **product** state lives in the bible's `Outstanding` (card greet — no sound / robot) and is still a phone row, not a closed mistake. |
+| Card robot double (insurance + stacked fallbacks) | Product status → bible `Outstanding`. The reasoning error (an "insurance" fallback that could double-speak) is the same class as M-17's layers-added mistake, which now owns it. |
+| Non–Yue-F mute / wrong sink (**#424–#448**) | Product status → bible `Outstanding` (R10 voice pitch/male/sink). Not an agent mistake; it was an unfixed bug. |
+| Idle bad blend (**#441** v6 Quaternius) | Product status → bible `Outstanding` (R11 idle pose). |
+| Picks wiped on refresh (**#432 #442**) | Product status → bible `Outstanding`. |
+| Poke lean wrong (**#443**), and the **repeat** of R13 | Product status → bible `Outstanding` (R13). The **repeat** is a genuine mistake and is owned by M-1's principle (re-deriving a value instead of measuring the layer) and by the "one lane per worktree / re-read the diff" family in M-20/M-21. |
+| Chat voice intermittent — `LineQueue.playing` latched, timestamp-as-proof-of-sound | **Carried across in substance.** Proving "she spoke" with `Date.now()` is the same error as proving a mic fix with a green suite: a proxy substituted for the real signal. Owned by **M-14** (a proxy number is not the device) and **M-4** (a suite that cannot see the failing path). |
+| News repeat/short (**#444 #452**) | Product status → bible `Outstanding`. |
+| Fixes on `main` but phone unchanged — stale SW / old bundle | **Owned by bible rule 35 and `AGENT_MISTAKES.md` M-18.** This row was the ancestor of that rule; the rule now has evidence M-18 verified. |
+| Churn table: "Done on CI only" | **Owned by M-3 and M-4**, and by the closing checklist in `AGENT_MISTAKES.md`. |
+| Churn table: "More SW bumps without owner smoke" | Owned by bible rule 35 / M-18. |
+| Churn table: "Inventing SFX deletes" | Owned by bible rule 7 (*never silently drop owner-supplied assets*) and rule 3. Still true, still enforced there. |
+| Churn table: idle `amoji.idle*.v6` migration | Product implementation note, not a mistake register row. |
+| Churn table: gTTS/Edge after gesture, `haltBrowserSynth` | Product implementation note; the reasoning is M-17 (a fallback that duplicates a path). |
 
-| Mistake | Correct approach |
-|---------|-------------------|
-| Insurance robot card greet | gTTS/Edge after gesture; no OS synth primary |
-| `haltSynthQueue` on Edge playing | `haltBrowserSynth` + deferred stop (**`07dd76e3`**) |
-| Idle v7+ without migration | Stay on `amoji.idle*.v6` |
-| Inventing SFX deletes | Only `SFX_WANT_LIST.md` map |
-| Done on CI only | `PHONE_SMOKE.md` + owner OK |
-| More SW bumps without owner smoke | Delivery done; Phase B per `PHASE_B_MAP.md` |
-| Deriving poke lean from `fallZ` alone | Axial lean uses `AXIAL_TOWARD_POKE`; lateral stays `-fallX`. Numeric pinned test in `poke-hit.test.ts` |
-| Proving "she spoke" with `Date.now()` | Compare the monotonic audio-START counter (`voiceStartSeq`); equal-millisecond callbacks made a silent line look audible |
-| Assuming one utterance proves chat voice | Intermittent silence only shows on the 2nd/3rd line — `voice-sequence-sink.test.ts` drives five replies + tab resume + a dead line |
+## The one thing worth keeping verbatim
 
----
+The line at the top of the old file was right, and it is still right:
+
+> **Merged ≠ fixed** until phone-smoke OK.
+
+It is now `AGENTS.md`'s opening rule, bible rule 5, and step 9 of the checklist in
+`AGENT_MISTAKES.md`. A reader who arrived here looking for it should go there.
 
 ## Change log
 
 | Date (UTC) | Change |
 |------------|--------|
-| 2026-11-16 | Initial mistake library |
-| 2026-11-23 | r290: poke front/back lean flipped back toward the poked side; chat voice serial queue now releases a line with no audio-START (12 s counter watchdog) and resumes backgrounded audio |
+| 2026-11-16 | Initial mistake library. |
+| 2026-11-23 | r290: poke front/back lean flipped back toward the poked side; chat voice serial queue now releases a line with no audio-START (12 s counter watchdog) and resumes backgrounded audio. **Last content change.** |
+| 2026-12-15 | **Declared superseded**, not updated. Live register is `AGENT_MISTAKES.md` (M-1 … M-21). Every row above mapped to the entry or document that now owns it, so no lesson is lost and no second "current" register exists. Two references were corrected in the same pass: bible standing rule 5 and the bible's resource-library header now name `AGENT_MISTAKES.md`. |
