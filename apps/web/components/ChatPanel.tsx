@@ -3453,8 +3453,13 @@ export default function ChatPanel({
           // path is judged on the maintained artifact set and repetition.
           const verdict = assessTranscript({ text: result.text, recent: sttRecentRef.current });
           if (!verdict.accept) {
+            // J-150 / Bible defect (c): the always-on path already paints a calm
+            // miss hint on rejection; the tap path used to trace + turn-off and
+            // return with no UI — which he reported as "no response at all"
+            // when Whisper emitted `lalala` (rule:stt:rejected-degenerate-repetition).
             setLiveText('');
             sttRejectedTrace(verdict.reason, verdict.detail);
+            setMissHint(micMissHint(lang));
             dispatchMic({ type: 'turn-off' });
             lastActivityRef.current = Date.now();
             touchIdle();

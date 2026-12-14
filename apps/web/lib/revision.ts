@@ -2725,7 +2725,13 @@
 //   nor hides a Cantonese button.
 //   NOT proven: no device run. The phone row is `voice-library` in
 //   docs/PHONE_SMOKE.md — he must browse and pick on a handset.
-export const APP_REVISION = 'r2026-12-13.465';
+// r2026-12-13.466 (J-150): tap-path STT rejection is no longer silent. Owner on
+//   live `.464` (verbatim): "no response at all most of the time" with trace
+//   `rule:stt:rejected-degenerate-repetition · unit:lalala · peak:0.012`. The
+//   always-on path already called `setMissHint(micMissHint(lang))` on reject;
+//   the tap `onResult` path traced + `turn-off` and returned with no UI. One
+//   line closes Bible defect (c) only — peak/gain and language hint are separate.
+export const APP_REVISION = 'r2026-12-13.466';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

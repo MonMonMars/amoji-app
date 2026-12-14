@@ -4,9 +4,9 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-149 docs catch-up after #862  
-**Live at last check:** `r2026-12-13.464` — `npm run verify:live` = OK (Pages lag). **`main` carries `r2026-12-13.465`** (J-128 / #862). Do not claim live is `.465` until verify:live says so.  
-**Repo state at last check:** `main` tip `43a3fc44` (J-128 squash-merge). Index through **J-148**; **J-128** is `shipped, awaiting phone` at `.465`. Rows that are merged are **none of them `done`** — each still needs his `ROW: … DEVICE: …` line in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). **The iPhone mic is not fixed** — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-150 tap-path miss hint (`.466`)  
+**Live at last check:** `r2026-12-13.464` — `npm run verify:live` = OK (Pages lag). **`main` carries `r2026-12-13.465`** (J-128 / #862). This branch stamps **`.466`** for J-150 — do not claim live is `.465`/`.466` until verify:live says so.  
+**Repo state at last check:** `main` tip `43a3fc44` (J-128). Index through **J-148** on main; this branch adds **J-149** (docs) + **J-150** (tap miss hint). **J-128** is `shipped, awaiting phone` at `.465`. **The iPhone mic is not fixed** — J-150 only surfaces a rejection; peak/language remain — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -5794,3 +5794,17 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `gh pr view 862` → `MERGED` / mergeCommit `43a3fc44`; `git show origin/main:apps/web/public/revision.txt` = `r2026-12-13.465`; `npm run verify:live` = `OK r2026-12-13.464`; `npx vitest run tests/owner-job-ledger.test.ts` in `apps/web` → pass (J-001 → J-149 contiguous). `git diff` vs stamps empty.
 - **Remains:** nothing for this docs row. Product remains: To do #1 (iPhone mic) and `ROW: voice-library` phone check once Pages serves `.465`.
 - **Shipped:** branch `cursor/j149-j128-docs-status-0340-0eac`. Docs-only; `done` when the PR merges and the ledger guard stays green.
+
+### J-150 — Tap-path STT rejection paints the calm miss hint (Bible defect c)
+
+- **Opened:** 2026-12-15
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim on live `.464` (same report as J-148 / To do #1):
+  > 「I am trying , version is 464, the mic sometimes work, but most of the time not working, no response at all most of the time. it only recognize my two sentense when I talked for hundred sentense. and it will change my words in to simplified chinese or same sound in no meaning english」
+
+  Trace: `rule:stt:rejected-degenerate-repetition · unit:lalala · peak:0.012 · voiced:6/13`.
+- **Changed:** `r2026-12-13.466` (all three stamps: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.466`). Branch `cursor/j150-mic-miss-hint-0340-0eac`, worktree `D:/amoji-wt-j150-mic`. **One surgical UX fix only:** `ChatPanel.tsx` tap `onResult` reject path now calls `setMissHint(micMissHint(lang))` before `dispatchMic({ type: 'turn-off' })`, matching the always-on path. Untouched on purpose: capture gain / peak (defect a), worker `yue` language omit (defect b), multi-turn survival (defect d).
+- **Evidence:** `npx vitest run tests/speech-to-text-silence.test.ts` → **6/6** (new J-150 case locks the tap reject block contains `setMissHint` before `turn-off`). No junctioned `node_modules` (fsutil reparsepoint → Error 4390).
+- **Not proven:** **does not fix recognition.** Peak remains ~0.012 on his phone until a capture-level fix lands. This only stops "nothing happened" when the guard correctly refuses `lalala`.
+- **Remains:** `ROW: whisper-silence-honest` (and To do #1 a/b/d). Do not claim the mic fixed.
+- **Shipped:** branch `cursor/j150-mic-miss-hint-0340-0eac` — merge sha recorded after PR merges.
