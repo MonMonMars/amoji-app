@@ -2661,7 +2661,28 @@
 //   cast/prefs/poke/orbit/ledger suites green. NOT proven: no device run — the
 //   phone verdict on the anchor and the male lines is the owner's.
 
-export const APP_REVISION = 'r2026-12-13.460';
+// r2026-12-13.461 — J-144: finish the two gaps #841 left behind.
+//   J-116 (buttons): the owner said 「so do all important confirm button, exist
+//   button, close pop up button. etc.」 Seven consequential controls were still
+//   hand-rolled after #841 — Legal Gate Accept, the pre-chat back and enter,
+//   the setup back and START, Story Mode's ENTER STORY and the splash START.
+//   All now render `components/ImportantButton.tsx` (role back/confirm) with
+//   the shared coloured face, SVG icon and real press-down state; every
+//   data-testid and accessible name is unchanged. The hero STARTs drop the
+//   infinite `splash-start-pulse` transform animation, which would have
+//   overridden `:active` and silently deleted the press effect.
+//   J-115 (chip source): the chat chip now resolves its art with the same rule
+//   as the selection board — `bigheadPath(id) ?? character.image` — so tapping
+//   a card can no longer show a different face in the corner. The crop is the
+//   per-id table measured on both shipped packs (183 ids, including all 84
+//   local bigheads at 382x512), with the measured aspect boxes as the fallback
+//   for any id the table misses.
+//   Version note: written at `.460`, but #811 (J-118, the face anchor) landed
+//   `r2026-12-13.460` on main while this PR was in git, so this row re-stamps
+//   `.461` — one past main — rather than merge a duplicate stamp.
+//   NOT proven: no device run; new rows are in docs/PHONE_SMOKE.md.
+
+export const APP_REVISION = 'r2026-12-13.461';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

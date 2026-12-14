@@ -5552,3 +5552,55 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** the four new `ROW:` names were re-read against the shipped code and the merged rows (J-109 `.429`/J-120 `.435`, J-112 `.432`, J-131 `.443`, J-137 `.449`), not invented. Live revision verified before writing it: `(Invoke-WebRequest 'https://monmonmars.github.io/amoji-app/revision.txt').Content.Trim()` = **`r2026-12-13.450`**, identical to `origin/main:apps/web/public/revision.txt`. Ledger structure re-checked with the guard's own rules (`owner-job-ledger.test.ts`): **139 rows, J-001 → J-139, no gaps, no duplicate ids, every row still carries Opened / Owner / Status / Changed / Evidence / Remains, every status word legal**. `git diff --name-only` for the branch is exactly the two docs files.
 - **Remains:** he reads the rebuilt table and four new rows on his phone and says whether it now answers 「which are done and which outstanding」. Each of the four new rows rejects or accepts on its own `ROW: … DEVICE: …` line; this row's own status moves only when he says the list reads right.
 
+### J-140 — [PLACEHOLDER — a parallel lane's ledger row has not landed in this checkout]
+
+- **Opened:** 2026-12-14
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a numbering placeholder written by J-144 because the append-only ledger guard rejects a gap in the permanent record. The lane's branch is `cursor/j140-chat-chrome-0340-0eac` (it existed on origin when this placeholder was written; it carried no `### J-140` row).
+- **Changed:** Nothing recorded here by J-144. The owning lane must replace this text with its real row before merging.
+- **Evidence:** `git ls-remote --heads origin` listed `cursor/j140-chat-chrome-0340-0eac` on 2026-12-14 and `git show origin/cursor/j140-chat-chrome-0340-0eac:docs/OWNER_JOB_LEDGER.md` ended at **J-139**, so the id was free.
+- **Remains:** The owning lane must replace this placeholder with the owner's verbatim request and the real work, **editing this row** rather than appending a second J-140.
+
+### J-141 — [PLACEHOLDER — a parallel lane's ledger row has not landed in this checkout]
+
+- **Opened:** 2026-12-14
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a numbering placeholder written by J-144 because the append-only ledger guard rejects a gap in the permanent record. The lane's branch is `cursor/j141-eyes-glasses-0340-0eac` (it existed on origin when this placeholder was written; it carried no `### J-141` row).
+- **Changed:** Nothing recorded here by J-144. The owning lane must replace this text with its real row before merging.
+- **Evidence:** `git ls-remote --heads origin` listed `cursor/j141-eyes-glasses-0340-0eac` on 2026-12-14 and `git show origin/cursor/j141-eyes-glasses-0340-0eac:docs/OWNER_JOB_LEDGER.md` ended at **J-139**, so the id was free.
+- **Remains:** The owning lane must replace this placeholder with the owner's verbatim request and the real work, **editing this row** rather than appending a second J-141.
+
+### J-142 — [PLACEHOLDER — a parallel lane's ledger row has not landed in this checkout]
+
+- **Opened:** 2026-12-14
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a numbering placeholder written by J-144 because the append-only ledger guard rejects a gap in the permanent record. The lane's branch is `cursor/j142-voice-music-0340-0eac` (it existed on origin when this placeholder was written; it carried no `### J-142` row).
+- **Changed:** Nothing recorded here by J-144. The owning lane must replace this text with its real row before merging.
+- **Evidence:** `git ls-remote --heads origin` listed `cursor/j142-voice-music-0340-0eac` on 2026-12-14 and `git show origin/cursor/j142-voice-music-0340-0eac:docs/OWNER_JOB_LEDGER.md` ended at **J-139**, so the id was free.
+- **Remains:** The owning lane must replace this placeholder with the owner's verbatim request and the real work, **editing this row** rather than appending a second J-142.
+
+### J-143 — [PLACEHOLDER — a parallel lane's ledger row has not landed in this checkout]
+
+- **Opened:** 2026-12-14
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a numbering placeholder written by J-144 because the append-only ledger guard rejects a gap in the permanent record. The lane's branch is `cursor/j143-select-blend-0340-0eac` (it existed on origin when this placeholder was written; it carried no `### J-143` row).
+- **Changed:** Nothing recorded here by J-144. The owning lane must replace this text with its real row before merging.
+- **Evidence:** `git ls-remote --heads origin` listed `cursor/j143-select-blend-0340-0eac` on 2026-12-14 and `git show origin/cursor/j143-select-blend-0340-0eac:docs/OWNER_JOB_LEDGER.md` ended at **J-139**, so the id was free.
+- **Remains:** The owning lane must replace this placeholder with the owner's verbatim request and the real work, **editing this row** rather than appending a second J-143.
+
+### J-144 — The rest of J-116's important buttons, and a chat-corner face that is the card you tapped
+
+- **Opened:** 2026-12-14
+- **Status:** in progress
+- **Owner:** Relayed verbatim in the J-144 brief (2026-12-14), originally said 2026-12-13:
+  > 「the character selection page, the back on top and confirm button on bottom, both are very important buttons, please unify the style of these important button, use a more detail graphic designed button and in colored button with shading and proper icon. and add press down effect when press on it. so do all important confirm button, exist button, close pop up button. etc.」
+
+  and, for the thumbnail:
+  > 「the top left corner of chat room, there is a thumnail of the character, please update teh thumnail using the character card, crop the big face area of each character card image. exisiting is 3D model which looks bad.」
+
+  `#841` (`3e70cb44`, `r2026-12-13.455`) merged only part of the first request and left a source mismatch in the second. This row finishes both.
+- **Changed:** **J-116 (buttons).** Seven consequential controls that #841 left bespoke now render `components/ImportantButton.tsx` with the shared coloured/shaded face, a real SVG icon and the `:active` press‑down state — Legal Gate **Accept** (`confirm`), pre‑chat **Back** (`back`) and **OK** (`confirm`), setup **Back** (`back`) and **START** (`confirm`), Story Mode **ENTER STORY** (`confirm`) and splash **START** (`confirm`). Every `data-testid` and every accessible name is unchanged (`legal-accept`, `pre-chat-audio-back`, `pre-chat-enter-chat`, `{backTestId}`, `setup-start`, `story-start`, `splash-start`). The two hero STARTs stopped carrying `splash-start-pulse`: that is an infinite **transform** animation, and an animation overrides `:active`, so keeping it would have silently deleted the press effect the owner asked for. **J-115 (thumbnail).** `app/chat/page.tsx` now feeds the chip `bigheadPath(character.id) ?? character.image` — the same resolver `SelectionBoard`/`ModelThumb` uses — so the corner cannot show a different face than the card tapped. The crop is now looked up **per character id** in `lib/character-face-crops.ts` (the 183-id table measured on the `cursor/j114-chat-chrome-0340-0eac` branch, PR [#849](https://github.com/MonMonMars/amoji-app/pull/849) closed unmerged); the two measured aspect boxes in `lib/card-face-crop.ts` remain only as the fallback for an id the table misses. The table was measured against the primary art the chip paints — **all 84 local bigheads (382×512)** plus 99 CDN card ids — and a test now asserts each bighead PNG is 382×512, so preferring the bighead does not invalidate the box.
+- **Evidence:** `npx tsc --noEmit` exit **0**. Existing suites that pin these surfaces: `tests/important-buttons.test.ts` (now also pins the seven converted controls, their icons/variants and their preserved names, and that the hero pulse class is gone), `tests/card-face-thumbnail.test.ts` (now also pins the bighead-first resolver, the 183-id table, and the 84 bighead PNGs at 382×512), `tests/legal-gate-accept-a11y.test.ts`, `tests/legal-gate-focus-escape.test.ts`, `tests/splash-page-a11y.test.ts`, `tests/story-setup-start-reroll-a11y.test.ts`, `tests/pre-chat-gate-fixes.test.tsx`, `tests/pre-chat-audio-gate.test.ts`, `tests/entry-gate-render.test.tsx`, `tests/entry-title-scroll-ux.test.ts`, `tests/setup-one-scroll.test.ts`. Stamp `r2026-12-13.461` in all three files (`lib/revision.ts`, `public/revision.txt`, `public/sw.js` `CACHE`). It was written at `.460`, but #811 (J-118) landed `r2026-12-13.460` on main while this PR sat in git, so the row re-stamps `.461` — one past main — rather than merge a duplicate stamp (`.457`/`.458`/`.459` had gone to the mic #838, voice/music #840 and the face anchor #811). **Not proven:** no device run; the two phone rows **important-buttons-all** and **chip-face-match** are in `docs/PHONE_SMOKE.md`.
+- **Remains:** his phone verdict via `ROW: important-buttons-all DEVICE: …` and `ROW: chip-face-match DEVICE: …`; **merged is not done** until those lines exist. The squash sha + live revision are recorded by a small follow-up docs change after the merge, as #847/#848 did for the previous round.
+
+

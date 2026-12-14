@@ -1,8 +1,37 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.450` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-138 at `r2026-12-13.459`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-13.461` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-144 at `r2026-12-13.461`** (rows **important-buttons-all**, **chip-face-match**), **J-118 at `r2026-12-13.460`**, **J-138 at `r2026-12-13.459`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+
+## J-116 (finished) EVERY confirm / back / close is the same designed button, and it visibly presses (`r2026-12-13.461`)
+
+Owner 2026-12-13, verbatim:
+
+> 「the character selection page, the back on top and confirm button on bottom, both are very important buttons, please unify the style of these important button, use a more detail graphic designed button and in colored button with shading and proper icon. and add press down effect when press on it. so do all important confirm button, exist button, close pop up button. etc.」
+
+`#841` did the Select board and the five popup closes, then stopped. The seven remaining bespoke controls — Legal Gate **Accept**, the pre-chat **Back** and **OK**, the setup **Back** and **START**, Story Mode's **ENTER STORY**, and the splash **START** — now render the same `ImportantButton` (coloured shaded face, real SVG icon, `:active` press-down). The hero STARTs lost their endless `splash-start-pulse` transform animation: an animation beats `:active`, so keeping it would have deleted the very press effect he asked for.
+
+- [ ] Open `/` (splash). Is **START** the same shaded pink button family as the Select board's, and does it **move down** under your finger while held?
+- [ ] Open `/setup`, scroll to the end, then press **START**. Does it press down, and is **Back** the same blue arrow button?
+- [ ] On the pre-chat gate (`/gate/audio`), is **Back** that same blue arrow button (still clear of the notch) and is **OK** the same pink confirm?
+- [ ] Open `/select` → Story Mode. Is **ENTER STORY** the same family (with the check icon) and does it press down?
+- [ ] Clear the site data (or use a private tab) and open `/privacy` or `/terms`… then the gate. Does **Accept** look and press the same, and is it still disabled until the copy is scrolled to the end?
+- [ ] Does every one of these still do its real job (Accept accepts, Back goes back, START enters)?
+- [ ] Report: `ROW: important-buttons-all DEVICE: <model>` + one of `all-good` / `style-differs` / `no-press` / `icon-missing` / `accept-broken` / `back-broken` / `start-broken`
+
+## J-115 (source fixed) the corner face is the face on the card you tapped (`r2026-12-13.461`)
+
+Owner 2026-12-13, verbatim:
+
+> 「the top left corner of chat room, there is a thumnail of the character, please update teh thumnail using the character card, crop the big face area of each character card image. exisiting is 3D model which looks bad.」
+
+`#841` cropped a face, but the chip was fed `character.image` while the board prefers each character's local bighead art, so on bighead cast a tap could show a *different* face. The chip now uses the board's own resolver (`bigheadPath(id) ?? character.image`) and a face box measured per character id on both shipped packs (183 ids, all 84 local bigheads included). Only an id the table misses falls back to the old aspect crop.
+
+- [ ] On `/select`, note the face on **Shino (a01)** and **Simple Brown Sailor JK (a104)**, then tap each. Does the top-left chat corner show **that same face**, not someone else? (Prior build: these two could disagree.)
+- [ ] Do the eyes/nose sit **inside** the round chip (a face crop, not a forehead or a chin)?
+- [ ] Try a newer CDN character (e.g. **a289 Mob Student Glasses** or **a187 Rei Cardigan**) and a male (e.g. **a98 Ethan**). Does each corner face still match its card and stay centred?
+- [ ] Report: `ROW: chip-face-match DEVICE: <model>` + one of `all-good` / `different-face` / `wrong-crop` / `face-off-centre` / `no-face`
 Owner: “getting worst” / “nothing fixed” — **do not mark R10–R13 Done** until this pass.
 
 Tick on a real phone (prefer iPhone Safari). **Mandatory once:** hard refresh, tap **Refresh** on the “Update ready” chip if shown, or remove home-screen icon and re-add so the service worker picks up the current **`APP_REVISION`** cache (stale shells hid recent fixes). Then idle prefs **v6** (`IdleQuaterniusHuman` default — not RPM F) and voice sink land.

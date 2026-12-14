@@ -50,6 +50,7 @@ const STATUS_LABEL: Record<ChatStatus, StrKey> = {
 export default function StatusPlate({
   name,
   accent,
+  characterId,
   portrait,
   lang,
   status,
@@ -58,6 +59,8 @@ export default function StatusPlate({
 }: {
   name: string;
   accent: string;
+  /** Character id — the crop table + card resolver key. */
+  characterId?: string;
   portrait?: string;
   lang: Lang;
   status: ChatStatus;
@@ -146,6 +149,7 @@ export default function StatusPlate({
             <CardFacePortrait
               src={portrait}
               name={name}
+              id={characterId}
               onFail={() => setFaceOk(false)}
             />
           ) : (
