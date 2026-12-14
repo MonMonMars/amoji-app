@@ -102,6 +102,12 @@ describe('chat VRM pan window (the other half of the drag)', () => {
     expect(lookCeilingFor(Number.NaN)).toBe(LOOK_Y_MAX);
     // A rig no taller than the default cast keeps exactly the J-105 window.
     expect(lookCeilingFor(1.55)).toBe(LOOK_Y_MAX);
+    // THE exact guard for the shipped seed cast (its measured hair top is
+    // 1.580 m, `measureVrmHead`): on that crown the ceiling must be the
+    // constant BIT FOR BIT, not merely "at least" it. This is the line that
+    // fails first if a later face-anchor change lowers LOOK_Y_MAX or lets the
+    // per-rig rule shave the owner-approved J-105 window on the 1.6 m cast.
+    expect(lookCeilingFor(1.58)).toBe(LOOK_Y_MAX);
     expect(lookCeilingFor(LOOK_Y_MAX - LOOK_Y_AIR_ABOVE_CROWN)).toBe(LOOK_Y_MAX);
     // A tall rig's ceiling clears its own face, with the same 4 cm of air.
     expect(lookCeilingFor(2.032)).toBeCloseTo(2.072, 6);
@@ -109,6 +115,7 @@ describe('chat VRM pan window (the other half of the drag)', () => {
     // …and a corrupt crown cannot open an unbounded pan into empty air.
     expect(lookCeilingFor(99)).toBe(3.6);
     // The constant itself never shrank: J-105's approved range is intact.
+    expect(LOOK_Y_MAX).toBe(1.62);
     expect(LOOK_Y_AIR_ABOVE_CROWN).toBe(0.04);
   });
 });
