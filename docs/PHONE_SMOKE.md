@@ -2,7 +2,7 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** `r2026-12-13.462` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-144 at `r2026-12-13.461`** (rows **important-buttons-all**, **chip-face-match**), **J-118 at `r2026-12-13.460`**, **J-138 at `r2026-12-13.459`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-125 at `r2026-12-13.463`** (row **male-poke-voice-v2**), **J-144 at `r2026-12-13.461`** (rows **important-buttons-all**, **chip-face-match**), **J-118 at `r2026-12-13.460`**, **J-138 at `r2026-12-13.459`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 
 ## J-116 (finished) EVERY confirm / back / close is the same designed button, and it visibly presses (`r2026-12-13.461`)
 
@@ -1691,4 +1691,17 @@ The room now measures each rig on load (crown, head bone, height) and solves the
 - [ ] Poke a **female** character. Is her line unchanged (the fix must not have swapped the banks)?
 - [ ] Are the **recorded** poke clips still the ones for that character's gender (not just the words)?
 - [ ] Report: `ROW: male-poke-voice DEVICE: <model>` + one of `male-line-and-clip` / `still-giggles` / `female-changed` / `wrong-clip` / `no-poke-line`
+
+### ROW: male-poke-voice-v2
+
+`r2026-12-13.463` — J-125 recovered. The words were fixed at J-118; this row is about **how the man sounds**. Two asks in his own words: 「the male poke voice is now super ugly, please find me new ones and let me select」.
+
+What changed: a man's poke is now spoken with **no pitch lift at all** (it used to be +0.2126, ~3.4 semitones up, which is what `edge-cast.ts` says "reads as female" on WanLung). The fix also covers the line's **own** words — "Whoa, that tickles. Hold on." previously lifted itself +0.2025 even with no emotion hint, because `speak()` reads the words; that is now suppressed for a male poke line.
+
+- [ ] Poke a **male** character several times (badge **88 AmanoEririn**, **98 Ethan**, or any male) and listen. Does he sound like a **man speaking naturally** — no strained, bright, "pinched" register, no chipmunk lift?
+- [ ] Poke him **enough times to hear every line** (there are 7 per language, so ~8 pokes). **One specific bad one to listen for:** the English line starting **"Whoa, that tickles."** — that line used to lift itself +0.20 pitch even after the first fix. Does it now sound level with the others?
+- [ ] Poke a **female** character. Is she **unchanged** (she keeps the surprised reaction on purpose)?
+- [ ] **To pick a different man:** open **Settings → her voice** and tap the **male** chips — each one pins *and* speaks that speaker in one tap. On Cantonese that is **#3 WanLung** (the only free male Cantonese speaker there is). Mandarin #4–#6, Japanese #2, English #4–#6 are also available and are real men, but they will **mispronounce a Cantonese line**, so only judge them in their own language.
+- [ ] Do you want a different number kept? Name it (`keep #3`, `use MP6`) — the change is one line.
+- [ ] Report: `ROW: male-poke-voice-v2 DEVICE: <model>` + one of `natural-now` / `still-pinched` / `one-line-still-bright` / `female-changed` / `keep-<number>` / `want-paid-canto-male`
 

@@ -106,7 +106,7 @@ Only four status words are used here, and each one means exactly this:
 | `J-122` | Badge 111 is female — the correction J-119's squash dropped | live, awaiting phone | `r2026-12-13.442` |
 | `J-123` | Eyes open at rest and while smiling; squint only for a real big laugh, blinks kept | live, awaiting phone | `r2026-12-13.456` |
 | `J-124` | No owner request recorded — placeholder only | never started | — |
-| `J-125` | No owner request recorded — placeholder only (a branch exists, no PR) | never started | — |
+| `J-125` | The male poke voice: the rejected +0.2126 pitch contour is gone (natural pitch), and the 8 men he can pick between | shipped, awaiting phone | `r2026-12-13.463` |
 | `J-126` | Her mouth moves only while she is actually talking | live, awaiting phone | `r2026-12-13.450` |
 | `J-127` | Cantonese female voice 2 kept in the library but never the default — voice 1 speaks | live, awaiting phone | `r2026-12-13.458` |
 | `J-128` | No owner request recorded — placeholder only (a branch exists, no PR) | never started | — |
@@ -142,11 +142,15 @@ Only four status words are used here, and each one means exactly this:
   right poke rail shows today read **J-137**. A short note under the J-135 phone row points there,
   and this table's J-135 line says `numbering reverted by J-137` so the stale `1…11` cannot be
   mistaken for today's rail.
-- **`never started` describes the route to `main`, not "no file was written".** J-125 and J-128 have
-  a pushed branch and no pull request, so nothing of theirs can reach him; the rows still marked
-  placeholder-only (J-113/124/125/128/132) have no owner words at all and exist only because
+- **`never started` describes the route to `main`, not "no file was written".** J-125 and J-128 had
+  a pushed branch and no pull request, so nothing of theirs could reach him; the rows still marked
+  placeholder-only (J-113/124/128/132) have no owner words at all and exist only because
   the ledger guard rejects a gap in the permanent record. J-123/127/129/130 are **no longer
   placeholders** — those four are real, shipped jobs and their rows carry the owner's words.
+  **J-125 joined them on 2026-12-14:** its work sat as one unpushed-PR commit on
+  `cursor/j125-male-poke-voice-0340-0eac` plus an uncommitted worktree ledger edit, was recovered
+  and re-applied on a fresh branch, and shipped as `r2026-12-13.463`. Its row is real now and this
+  sentence is kept so the "no owner words" list is not read as still containing it.
 - **`J-139` is docs only.** There is nothing to test on a phone; the "awaiting phone" is him reading
   this table and saying whether it now answers his question.
 - **J-140 / J-141 / J-142 / J-143 are lane labels, not jobs** (resolved 2026-12-14). A previous agent
@@ -5225,14 +5229,36 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
 - **Remains:** J-124 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-124.
 
-### J-125 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-125 — The male poke voice: the contour that made it ugly is gone, and the men he can choose between
 
-- **Opened:** 2026-12-13
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-125 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
-- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
-- **Remains:** J-125 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-125.
+- **Opened:** 2026-12-13 · **Recovered:** 2026-12-14
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (2026-12-13), recorded in worktree `D:/amoji-wt-j125b`:
+  > 「the male poke voice is now super ugly, please find me new ones and let me select」
+
+  He is rejecting the sound he hears **and** asking for a selection rather than another tuned number. A later message repeats the first half — 「the male poke voice is now super ugly」 — which is him saying the replacement had not reached him yet, not a second, different defect.
+- **Why this row was a placeholder until today.** The work existed only as commit `111331e2` on `origin/cursor/j125-male-poke-voice-0340-0eac`, **no PR was ever opened**, so nothing of it could reach him. The worktree `D:/amoji-wt-j125b` still had an **uncommitted** ledger edit (the row below was never committed) and nothing else dirty. Recovered by reading that commit and re-applying it on a fresh branch from `origin/main` `ced1db3e`; nothing was committed inside the worktree and nothing was deleted from it.
+- **It does NOT duplicate J-118, and it is not the recorded SFX clip either.** Checked explicitly, because three different things are called "the poke voice" in this repo:
+  | mechanism | what it decides | owner of it |
+  |---|---|---|
+  | `recordedPokeClip(gender, zone)` | which **recorded clip file** plays on impact | pre-existing (J-014), **untouched** |
+  | `POKE_LINES_MALE` / `pokeSpeechLine(…, gender)` | **which words** a man says (the line bank) | **J-118**, shipped `.460` — **kept** |
+  | `pokeProsodyFor(gender)` | **how those words are spoken** (pitch / pace contour) | **this row** |
+
+  J-118 changed the words and left `speak(line, …, { surprise: 0.62 }, undefined, 1.05, …)` in place for everyone. This row changes the contour only. Both are needed and neither competes with the other: a man now reads the male bank **at natural pitch**.
+- **Measured cause — the poke's own contour, on a real male neural.** Male Cantonese is `zh-HK-WanLungNeural` (a real male neural; `male-voice-route.ts` drops a line rather than borrow a woman). `playPokeBurst` spoke **every** line with the female reaction `{ surprise: 0.62 }` at intensity 1.05, which on the Edge tier computes `emotionProsody('surprise', 0.62).pitch = 0.30 × 0.69125 = +0.2074`, `amp = 1.025`, `exprScale = 1.0` → **pitchDelta +0.2126** (≈ +3.4 semitones) and **rateDelta +0.0992**. A relay male is always `pitchTier: 'mid'`, so that lift is the whole lift. `lib/edge-cast.ts` says it plainly: "A positive lift on a male neural (WanLung especially) reads as female." **The rejected number stays on the record, not deleted:** `REJECTED_MALE_SURPRISE_WEIGHT = 0.62`, and a test asserts it computes above the band.
+- **A real hole the first version of this work had — found and fixed here.** The original module shipped `MALE_POKE_PROSODY` with **no `emotionHints`** and recorded that "the lexicon was checked: none of the 7 lines … matches an analyzeText mood". **That check was wrong**, and an empty hint bag is *not* the same instruction as "no contour", because `speak()` merges `analyzeText()` of the line into the hints before it picks the dominant emotion. Measured on the authored banks:
+  | line | derives | pitchDelta |
+  |---|---|---|
+  | en 「Whoa, that tickles. Hold on.」 | `surprise 0.6` | **+0.2025** |
+  | ja 「急にやられると驚くんだ。」 | `fear 0.7` | **+0.1210** |
+
+  +0.2025 is the rejected +0.2126 lift almost exactly — on the one line an English male would hear most. So the fix is now a **separate, explicit instruction**: `PokeProsodyPlan.neutralPitch` → `SpeakOptions.neutralPitch` → `SpeechJob.neutralPitch` → `performSpeak(…, neutralPitch)`, which forces `emotion: 'neutral'` (pitch **exactly 0**) for the whole line whatever its words imply. The face still gets the word-derived mood (`applyContentMood` runs before the override), so the reaction still shows on her face — only the spoken contour is flat. `pokeLineLexiconPitch()` is exported so the test measures the real number instead of trusting a hand check, and `lastSpeak` carries the flag so a gesture-gated **replay** cannot come back lifted.
+- **His selection list — and it is the rail he already has, not a second picker.** `MALE_POKE_VOICE_OPTIONS` names **8** real free Edge male speakers, each at pitch 0 inside `MALE_POKE_PITCH_BAND` **[−0.14, +0.10]**: `MP1` WanLung (Cantonese, rail **#3** — the shipped default), `MP2` Yunjian, `MP3` Yunxi, `MP4` Yunyang (Mandarin #4–#6), `MP5` Keita (Japanese #2), `MP6` Guy, `MP7` Ryan, `MP8` William (English #4–#6). The list is **exactly `RELAY_MALE_SEEDS`** (a test pins the two together, so it cannot drift). **They are already tap-to-audition chips on the TTS voice rail** — `selectAndAuditionVoice()` pins and speaks in one gesture — so no new UI was invented and **no second male-voice mechanism ships**; what this row adds is the prosody decision plus the drift guard, and the module header now says so explicitly so a later agent does not build a competing picker. `MP2`–`MP8` are flagged `weak` for a **Cantonese** poke line because they mispronounce it; there is exactly **one** free male zh-HK neural, so there is no second Cantonese timbre to offer and that is said plainly rather than padded.
+- **Changed:** `r2026-12-13.463` (all three stamps together: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.463`; read against `origin/main`'s `.462` immediately before merging). Branch `cursor/j147-j125-male-poke-voice-0340-0eac`. Files: `apps/web/lib/male-poke-voice.ts` (new — options, band, the two prosody plans, `neutralPitch`, `pokePlanPitch`, `pokeLineLexiconPitch`), `apps/web/lib/voice.ts` (`SpeakOptions.neutralPitch` + `NEUTRAL_HINT_FLOOR`, the override in `performSpeak`, the flag on `SpeechJob` and `lastSpeak`, and `playPokeBurst` calling `pokeProsodyFor(gender)`), the three stamps, `apps/web/tests/male-poke-voice.test.ts` (new), `apps/web/tests/voice-rail-audition.test.ts` (+1), `docs/PHONE_SMOKE.md`, this row. Nothing on the recorded-clip path, the roster, `chest-bounce.ts`, the pose rails or the voice library was touched.
+- **Evidence:** `npx tsc --noEmit` **clean (exit 0)** on the rebased tree. `tests/male-poke-voice.test.ts` **14/14** — options numbered 1–8 with unique ids; every option a real male neural inside the band; the list equals `RELAY_MALE_SEEDS` exactly; every `railNumber` equals the live `allRelayMaleChoices().n`; a default exists (`MP1`/WanLung) and each language has its own default man; the female plan is byte-identical and carries no `neutralPitch`; the rejected contour computes **+0.2126 > band max** while the shipped male plan computes exactly **0**; the male bank **does** lift itself on its own words (**+0.2025** en / **+0.1210** ja, pinned) and the shipped plan suppresses it; `playPokeBurst`'s executable code contains `pokeProsodyFor` + `neutralPitch` and no longer contains `surprise: 0.62`. `tests/voice-rail-audition.test.ts` **3/3** (was 2 — auditions all 8 male options through the same tap path; nothing weakened). `poke-speech-idle-gate` **13**, `voice-gender` **2**, `speech-mouth-gate` **14** — **5 files / 46 tests passed**, nothing deleted or loosened.
+- **Not proven:** **no device run.** Whether WanLung at natural pitch now sounds acceptable to him, and whether he prefers one of the other seven, are his calls. Only ONE free male Cantonese neural exists, so if natural-pitch WanLung is still not acceptable there is no better free Cantonese male — the honest next step is a paid voice, not another free number.
+- **Remains:** he picks a number (the swap is one line: `DEFAULT_MALE_POKE_VOICE_ID`, though the rail tap already pins per language). `ROW: male-poke-voice-v2` in `docs/PHONE_SMOKE.md`. **J-122/J-135 sequencing:** the male speakers above must not be pruned with the female `VXX` library — they ARE his audition list.
 
 ### J-126 — Her mouth moves only while she is actually talking (`r2026-12-13.450`)
 
