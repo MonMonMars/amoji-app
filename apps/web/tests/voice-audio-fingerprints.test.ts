@@ -34,6 +34,7 @@ import {
   gttsSpeakerKey,
   gttsSpeakerOwnerId,
   selectRelayFemaleButtons,
+  selectRelayLibraryButtons,
   selectRelayVoiceButtons,
   selectTtsButtons,
   type RelayVoiceButton,
@@ -85,6 +86,9 @@ function buttonsFor(locale: VoiceLocale): Button[] {
     ...selectTtsButtons(locale),
     ...selectRelayFemaleButtons(locale),
     ...selectRelayVoiceButtons(locale),
+    // J-128: every new library speaker must be a different SOUND, not just a
+    // different id. The fixture already has a render for each of them.
+    ...selectRelayLibraryButtons(locale),
   ];
 }
 

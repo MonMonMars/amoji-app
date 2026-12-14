@@ -50,6 +50,7 @@ import {
 import {
   pickerEdgeVoiceIds,
   selectRelayFemaleButtons,
+  selectRelayLibraryButtons,
   selectRelayVoiceButtons,
   selectTtsButtons,
 } from '../lib/tts-button-registry';
@@ -113,6 +114,15 @@ function tapButtons(locale: VoiceLocale): TapButton[] {
     edgeVoiceId: b.edgeVoiceId,
     surface: 'relay' as const,
   }));
+  // J-128 library speakers: every remaining servable Edge row is a picker
+  // button, so the duplicate guard must include them or a second label could
+  // hide among them.
+  const library = selectRelayLibraryButtons(locale).map((b) => ({
+    id: `library:${b.id}`,
+    gender: b.deliveryGender,
+    edgeVoiceId: b.edgeVoiceId,
+    surface: 'picker' as const,
+  }));
   const offered = pickerEdgeVoiceIds(locale);
   const catalogue = ttsAppPicksForLocale(locale)
     .filter((row) => ttsAppPickHasAudition(row, offered))
@@ -122,7 +132,7 @@ function tapButtons(locale: VoiceLocale): TapButton[] {
       edgeVoiceId: row.edgeVoiceId!,
       surface: 'catalogue' as const,
     }));
-  return [...picker, ...relay, ...relayFemale, ...catalogue];
+  return [...picker, ...relay, ...relayFemale, ...library, ...catalogue];
 }
 
 function resolved(locale: VoiceLocale, button: TapButton): string {
@@ -260,10 +270,23 @@ describe('no two tap-able buttons in one locale share a voice', () => {
     }
   });
 
-  it('keeps a catalogue audition when the picker does not offer that voice', () => {
-    // De-dupe must not empty the catalogue: TTS-143 (Maisie) is unique.
-    const row = ttsAppPickById('TTS-143')!;
-    expect(ttsAppPickHasAudition(row, pickerEdgeVoiceIds('en'))).toBe(true);
+  it('withholds every catalogue audition the picker already offers', () => {
+    // J-128: the picker now offers every servable Edge speaker, so the
+    // keep/delete row keeps its verdict but never a second button for the same
+    // sound. The specific pairs the owner named are still pinned above.
+    for (const locale of LOCALES) {
+      for (const pick of ttsAppPicksForLocale(locale)) {
+        if (pick.kind !== 'edge') continue;
+        const id = pick.edgeVoiceId;
+        if (!id || !isShippingEdgeVoice(id)) continue;
+        expect(
+          ttsAppPickHasAudition(pick, pickerEdgeVoiceIds(locale)),
+          `${locale} ${pick.id} (${id}) must not be a second button`,
+        ).toBe(false);
+      }
+    }
+    // The row itself is never removed: Maisie (TTS-143) is still a catalogue row.
+    expect(ttsAppPickById('TTS-143')?.edgeVoiceId).toBe('en-GB-MaisieNeural');
   });
 });
 

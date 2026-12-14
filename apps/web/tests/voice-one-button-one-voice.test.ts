@@ -35,7 +35,11 @@ import {
   relayMaleChoicesFor,
   voiceChoicesFor,
 } from '../lib/voice-capability';
-import { selectRelayVoiceButtons, selectTtsButtons } from '../lib/tts-button-registry';
+import {
+  selectRelayLibraryButtons,
+  selectRelayVoiceButtons,
+  selectTtsButtons,
+} from '../lib/tts-button-registry';
 import { buildEdgeSsml, resolveEdgeVoice } from '../lib/edge-tts';
 import { DEFAULT_TTS_PROXY, setTtsProxy } from '../lib/edge-tts';
 import { edgeCastVoice } from '../lib/edge-cast';
@@ -49,7 +53,12 @@ type Locale = (typeof LOCALES)[number];
 
 /** The buttons a user can actually tap in one language. */
 function visibleButtons(locale: Locale) {
-  return [...selectTtsButtons(locale), ...selectRelayVoiceButtons(locale)];
+  return [
+    ...selectTtsButtons(locale),
+    ...selectRelayVoiceButtons(locale),
+    // J-128 library speakers: same one-button-one-voice guarantee.
+    ...selectRelayLibraryButtons(locale),
+  ];
 }
 
 beforeEach(() => {
