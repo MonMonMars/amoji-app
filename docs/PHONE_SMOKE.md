@@ -1,8 +1,8 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.462` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-125 at `r2026-12-13.463`** (row **male-poke-voice-v2**), **J-144 at `r2026-12-13.461`** (rows **important-buttons-all**, **chip-face-match**), **J-118 at `r2026-12-13.460`**, **J-138 at `r2026-12-13.459`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-13.464` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-147 at `r2026-12-13.464`** (row **interrupt-resume**), **J-125 at `r2026-12-13.463`** (row **male-poke-voice-v2**), **J-144 at `r2026-12-13.461`** (rows **important-buttons-all**, **chip-face-match**), **J-118 at `r2026-12-13.460`**, **J-138 at `r2026-12-13.459`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 
 ## J-116 (finished) EVERY confirm / back / close is the same designed button, and it visibly presses (`r2026-12-13.461`)
 
@@ -1705,3 +1705,14 @@ What changed: a man's poke is now spoken with **no pitch lift at all** (it used 
 - [ ] Do you want a different number kept? Name it (`keep #3`, `use MP6`) — the change is one line.
 - [ ] Report: `ROW: male-poke-voice-v2 DEVICE: <model>` + one of `natural-now` / `still-pinched` / `one-line-still-bright` / `female-changed` / `keep-<number>` / `want-paid-canto-male`
 
+
+### J-147 — Interrupt her, then say 「繼續」
+
+- [ ] Let her answer something long. While she is **talking**, start speaking — she should stop **at once**, not finish her sentence.
+- [ ] Ask her something else entirely. Answer it. Nothing odd should happen.
+- [ ] Now say **「繼續」** / 「繼續講」 / 「講返落去」 (or `continue`). She should carry on with the **stopped** answer, starting a moment **before** where she was cut — you should hear the beginning of the sentence she was in the middle of, not a fragment.
+- [ ] Confirm it resumes **once only** — say 「繼續」 a second time and nothing should replay.
+- [ ] Start a song, interrupt it partway, then say **「繼續播」** / 「唱返落去」. It must resume at roughly the **same point** (a couple of seconds earlier at most), **not** from the top.
+- [ ] There should be a small **continue chip** on the message she was interrupted on — tapping it does the same thing without speaking.
+- [ ] Report: `ROW: interrupt-resume DEVICE: <model>` + one of: `stops-instantly` / `keeps-talking-too-long` / `resumes-before-cut` / `resumes-too-early` / `resumes-from-start` / `song-resumes-in-place` / `song-restarts` / `continues-twice` / `chip-works` / `no-chip` / `resumes-wrong-character`
+- [ ] Tell me if **2.5 seconds** of music rewind is right, or if the phrase needs longer (`rewind-1s` / `rewind-5s`). It is one constant.

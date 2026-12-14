@@ -2702,7 +2702,7 @@
 //   words are kept (that is what is SAID; this is how it SOUNDS). The eight
 //   auditionable men are exactly `RELAY_MALE_SEEDS`, already numbered chips on
 //   the voice rail — no second picker was added.
-export const APP_REVISION = 'r2026-12-13.463';
+export const APP_REVISION = 'r2026-12-13.464';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
