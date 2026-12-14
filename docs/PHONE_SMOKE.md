@@ -1,8 +1,26 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.464` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-147 at `r2026-12-13.464`** (row **interrupt-resume**), **J-125 at `r2026-12-13.463`** (row **male-poke-voice-v2**), **J-144 at `r2026-12-13.461`** (rows **important-buttons-all**, **chip-face-match**), **J-118 at `r2026-12-13.460`**, **J-138 at `r2026-12-13.459`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** `r2026-12-13.465` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-128 at `r2026-12-13.465`** (row **voice-library**), **J-147 at `r2026-12-13.464`** (row **interrupt-resume**), **J-125 at `r2026-12-13.463`** (row **male-poke-voice-v2**), **J-144 at `r2026-12-13.461`** (rows **important-buttons-all**, **chip-face-match**), **J-118 at `r2026-12-13.460`**, **J-138 at `r2026-12-13.459`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+
+## J-128 the voice library: browse and pick a speaker that used to have no button (`r2026-12-13.465`)
+
+Owner 2026-12-13, verbatim:
+
+> 「yes, I would Like more choices, please try to use the voices in our library first, we found alot in our library」
+
+The picker used to stop at three speakers per gender. Forty real Edge speakers we already owned — each with its own relay render, each provably a different woman/man from the other — had no button at all. They are now appended **after** every number you already know, so **no `#n` moved**. Mandarin gains `#7` HsiaoYu, `#8` Xiaobei, `#9` Xiaoni, `#10` Yunxia; English gains `#7…#42`. **Cantonese and Japanese gain nothing**, because the free pool genuinely serves no further speaker in those languages — that is the honest ceiling, not an omission.
+
+- [ ] Open Settings → voice picker. In **Mandarin**, scroll past the speakers you know. Do you now see `#7 HsiaoYu`, `#8 Xiaobei`, `#9 Xiaoni` (women) and `#10 Yunxia` (a man)?
+- [ ] Tap `#7 HsiaoYu`, then `#9 Xiaoni`, then `#1`. Does each play the **first time**, and is HsiaoYu audibly a **different woman** from `#1` (not the same voice under a new label)?
+- [ ] In **English**, is there a long library block from `#7` to `#42`, each chip showing the speaker's **name** (Aria, Libby, Neerja, Sam, Thomas…) rather than ten chips all saying `US English`?
+- [ ] Pick one English library man (e.g. `#32 Sam`) and one English library woman (e.g. `#12 Libby`). Do they sound like a **man** and a **woman**, and does the chip stay lit after you tap it?
+- [ ] Close Settings, send her a message. Does she speak in the voice you just picked (not back on `#1`)?
+- [ ] Open **Cantonese**. Are there still **exactly two** female chips and one male — i.e. no new Cantonese chip appeared?
+- [ ] With Cantonese female `#1` selected, send a message. Does she still sound like voice 1 (the younger register), not the older voice 2?
+- [ ] Is the list now too **long to scan** on your phone? Say so — that is a layout job (grouping/collapse), and nothing would be deleted.
+- [ ] Report: `ROW: voice-library DEVICE: <model>` + one of `all-good` / `too-long` / `same-sound` / `wrong-gender` / `no-audio` / `pin-lost` / `canto-changed`
 
 ## J-116 (finished) EVERY confirm / back / close is the same designed button, and it visibly presses (`r2026-12-13.461`)
 

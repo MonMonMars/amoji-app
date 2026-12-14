@@ -2702,7 +2702,30 @@
 //   words are kept (that is what is SAID; this is how it SOUNDS). The eight
 //   auditionable men are exactly `RELAY_MALE_SEEDS`, already numbered chips on
 //   the voice rail — no second picker was added.
-export const APP_REVISION = 'r2026-12-13.464';
+// r2026-12-13.465 (J-128): the voice picker stops being a 3+3 trim and becomes the
+//   library the owner already owned. Owner, 2026-12-13 (verbatim):
+//     "yes, I would Like more choices, please try to use the voices in our library
+//      first, we found alot in our library"
+//   `lib/voice-library.ts` names the 40 real Edge speakers that were in
+//   `VOICE_CATALOG` with a committed relay render and no button — every one is
+//   pairwise-distinct from every other render at the audit's 0.12 threshold, so
+//   an appended button can never be "another name for the same woman".
+//   `relayLibrarySeeds()` / `selectRelayLibraryButtons()` append them after each
+//   language's EXISTING numbers (no shipped `#n` moved: zh #7..#10, en #7..#42,
+//   yue and ja none), the rail and the Settings picker both render them with the
+//   speaker's own name, a pin on one survives a relay cooldown, and the whole
+//   block is absent — not disabled — when no relay is configured.
+//   NOT a relaxation of the duplicate rule: every de-duplication guard now
+//   SWEEPS the library too (`pickerEdgeVoiceIds` includes it, so the 40 voices
+//   also stop being duplicate audition buttons in the Settings catalogue).
+//   J-127 HOLDS: Cantonese has no library row at all, `voice-library.ts` declares
+//   no `yue` default, HiuGaai stays held back (never a default, stale pins still
+//   dropped), and `tests/canto-female-one.test.ts` passes unmodified. She is
+//   reachable as a picker chip exactly as she was on `.463` — J-128 neither adds
+//   nor hides a Cantonese button.
+//   NOT proven: no device run. The phone row is `voice-library` in
+//   docs/PHONE_SMOKE.md — he must browse and pick on a handset.
+export const APP_REVISION = 'r2026-12-13.465';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

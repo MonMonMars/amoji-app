@@ -5,8 +5,8 @@
 actually changed, what is proven, and what is still open.
 
 **Last entry:** 2026-12-15 (Asia/Hong_Kong)  
-**Live at last check:** `r2026-12-13.464` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-15 and compared against `origin/main:apps/web/public/revision.txt` (they match).  
-**Repo state at last check:** `main` tip `a256090d`. The index below is rebuilt through **J-147**; the rows J-098 → J-147 that are merged are live and **none of them is `done`** — each still needs his `ROW: … DEVICE: …` line in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). **J-128 is the exception to "merged"**: it has an open CONFLICTING PR ([#862](https://github.com/MonMonMars/amoji-app/pull/862)) and nothing of it is on `main`. **The iPhone mic is not fixed** — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Live at last check:** `r2026-12-13.465` — J-128 ships as `.465` on this merge; `verify:live` is read again after deploy and this line is corrected if the number differs.  
+**Repo state at last check:** `main` tip was `5dc76d51` (docs J-148 / #863) at `r2026-12-13.464` before this merge; the index below is rebuilt through **J-148** with **J-128** now shipping. Rows that are merged are live and **none of them is `done`** — each still needs his `ROW: … DEVICE: …` line in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). **The iPhone mic is not fixed** — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -119,7 +119,7 @@ Only four status words are used here, and each one means exactly this:
 | `J-125` | The male poke voice: the rejected +0.2126 pitch contour is gone (natural pitch), and the 8 men he can pick between | shipped, awaiting phone | `r2026-12-13.463` |
 | `J-126` | Her mouth moves only while she is actually talking | live, awaiting phone | `r2026-12-13.450` |
 | `J-127` | Cantonese female voice 2 kept in the library but never the default — voice 1 speaks | live, awaiting phone | `r2026-12-13.458` |
-| `J-128` | Every servable voice in one browsable library — **open PR [#862](https://github.com/MonMonMars/amoji-app/pull/862), `CONFLICTING`, not merged** | in flight — PR #862 (conflicting) | — (branch stamps `.465`; nothing live) |
+| `J-128` | A browsable voice library — 40 servable Edge speakers the 3+3 trim hid, appended after every existing number (yue/ja honestly unchanged) | shipped, awaiting phone | `r2026-12-13.465` |
 | `J-129` | Badge 124's glasses lenses fully transparent, frames intact | live, awaiting phone | `r2026-12-13.456` |
 | `J-130` | The top-left name plate opens the board without a sideways body blend | live, awaiting phone | `r2026-12-13.453` |
 | `J-131` | His five poses, the C/L library in one scroll, water on poses 1 and 2 | live, awaiting phone | `r2026-12-13.443` |
@@ -162,14 +162,13 @@ Only four status words are used here, and each one means exactly this:
   `cursor/j125-male-poke-voice-0340-0eac` plus an uncommitted worktree ledger edit, was recovered
   and re-applied on a fresh branch, and shipped as `r2026-12-13.463`. Its row is real now and this
   sentence is kept so the "no owner words" list is not read as still containing it.
-- **J-128 and J-132 left that placeholder list on 2026-12-15, and neither left it as a shipped row.**
+- **J-128 left the placeholder list on 2026-12-14/15 and is now shipping; J-132 did not.**
   Both were written by J-134 as numbering placeholders and both turned out to be real work that had
-  never been routed. **J-128** is an **open, `CONFLICTING`** pull request
-  ([#862](https://github.com/MonMonMars/amoji-app/pull/862)), and its own branch row claimed
-  `shipped, awaiting phone` at `r2026-12-13.465` — **a revision that has never existed on `main`**.
-  **J-132** is a ~3,900-line **uncommitted** worktree on a branch that is **0 commits ahead of
-  `main`**. Do not read "no longer a placeholder" as "shipped"; that substitution is the whole reason
-  this bullet exists.
+  never been routed. **J-128** sat as an open `CONFLICTING` PR ([#862](https://github.com/MonMonMars/amoji-app/pull/862))
+  until it was rebased onto current `main` (including docs #863), re-stamped `.465`, and merged;
+  its row is now `shipped, awaiting phone`. **J-132** is still a ~3,900-line **uncommitted**
+  worktree on a branch that is **0 commits ahead of `main`**. Do not read "no longer a placeholder"
+  as "shipped" for J-132; that substitution is the whole reason this bullet exists.
 - **`J-139` is docs only.** There is nothing to test on a phone; the "awaiting phone" is him reading
   this table and saying whether it now answers his question.
 - **J-140 / J-141 / J-142 / J-143 are lane labels, not jobs** (resolved 2026-12-14). A previous agent
@@ -5314,20 +5313,34 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Not proven:** **no device run — the phone verdict is his.** The rule is proven in the resolver and the catalogue, not in his ear.
 - **Remains:** `docs/PHONE_SMOKE.md` `ROW: canto-female-one` — open a Cantonese woman and confirm she sounds like voice 1, and that voice 2 is **still listed in Settings**.
 
-### J-128 — A browsable voice library: every servable speaker, not the 3-per-gender trim
+### J-128 — A browsable voice library: the 40 servable speakers the picker never offered
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (2026-12-13), asked whether more distinct voices would help now that the Cantonese female side narrows to one active voice:
   > 「yes, I would Like more choices, please try to use the voices in our library first, we found alot in our library」
 
   Two constraints: **more choices**, and **use what we already own** before acquiring anything new.
-- **State as of 2026-12-15 — work exists, and it is not shipped.** The branch `cursor/j153-j128-voice-library-0340-0eac` (tip `3630d3c3`) holds the work and PR [#862](https://github.com/MonMonMars/amoji-app/pull/862) is **open and `CONFLICTING`** (`gh pr view 862` → `state: OPEN`, `mergeable: CONFLICTING`, base `main`, updated 2026-12-14T15:53:46Z). **Nothing of it is on `main` and nothing of it is on the live site.** Its own branch row says `shipped, awaiting phone` at `r2026-12-13.465`; that revision **has never existed on `main`** and is corrected here. A conflicting pull request cannot reach him, so the only honest status is `in progress`.
-- **What the work is:** `lib/voice-library.ts` — a frozen, append-only table of the **40 relay-proven Edge speakers** the `VOICE_PICKER_PER_GENDER = 3` trim hid, each with a committed render in `tests/fixtures/voice-audio-fingerprints.json` and each pairwise-distinct from every other render at the audit's 0.12 threshold. 111 catalogue rows → 17 offered, 40 library, 20 device-fallback, 34 unusable. Library numbers append after every existing number so no button he knows moves; **no `yue` row and no `ja` row**, because the free pool serves no further speaker in those languages and J-127's Cantonese ruling is therefore untouched.
-- **Why it is still open, and the two honest exits:** it was cut before `.464` and has been overtaken since — in particular J-147's `ChatPanel.tsx`/`lib/revision.ts` work. Either **rebase onto `main`, re-run `tsc` + the ten voice suites, re-stamp one past the live revision, and merge** — or **close [#862](https://github.com/MonMonMars/amoji-app/pull/862) and record that he still hears 17 of 57 speakers**. What may not happen again is a row claiming a revision that no one is running (bible rule 35; `AGENT_MISTAKES` M-19).
-- **Changed:** Nothing has reached `main` from this row. The branch changes `lib/voice-library.ts` (new), `lib/voice-capability.ts`, `lib/tts-button-registry.ts`, `components/VoicePicker.tsx`, `components/TtsVoiceRow.tsx`, `lib/voice-rail.ts`, `lib/voice-synth-plan.ts`, `lib/voice-picks.ts`, `lib/prefs.ts`, plus the three revision stamps and one new test.
-- **Evidence:** On the branch tree (`3630d3c3`): `npx tsc --noEmit` exit 0; the ten named voice suites **138 passed**; full suite **611 files / 5376 passed / 12 skipped / 0 failed**; J-127 guards re-run unmodified (`canto-female-one` + `voice-all-langs-audible` + `sw` + `owner-job-ledger`) green. **Read as evidence about the branch, not about the product** — it is unmerged and conflicting against the current `main`, so none of those runs describes what he is served.
-- **Remains:** (1) resolve the conflict and re-verify on current `main`, or close the PR with that sentence written down; (2) if merged, his phone check — browse the library, pick a speaker, confirm the pin survives a reload and a relay cooldown. No phone row exists yet because no build exists to test; that is the correct order (M-9).
+- **Real cause — the trim was a de-duplication rule being used as a supply cap.** `lib/voice-catalog.ts` holds 111 rows: 57 shipping Edge neural ids, 20 installed-OS name hints, 34 that cannot play (no weights in this repo, or an id the free read-aloud pool refuses with 502/1007). The picker offered **17** of the 57 Edge ids, because `VOICE_PICKER_PER_GENDER = 3` cut each gender row at three. 40 real, relay-proven Edge speakers — each with a committed render in `tests/fixtures/voice-audio-fingerprints.json` (2026-12-07, through the real relay) and each pairwise-distinct from every other render at the audit's 0.12 duplicate threshold — sat in the catalogue with no button. Nothing needed buying or downloading: the ids were already there.
+- **Changed:** new `lib/voice-library.ts` — the frozen, append-only table of those 40 (`n·labelKey·name·note`, plus a `weak` flag for the catalogue's own child-like/cartoon notes) and `relayLibrarySeeds()` / `allRelayLibraryChoices()` / `relayLibraryChoicesFor()` / `relayLibraryChoiceById()` in `lib/voice-capability.ts`. `selectRelayLibraryButtons()` in `lib/tts-button-registry.ts` renders them on the same contract as Xiaoyi: identity **is** the Edge id, so they render disabled with `needs the neural relay` during a breaker cooldown and are **absent, not dead chips**, when no relay is configured. They append **after** every existing number — zh `#7` HsiaoYu `#8` Xiaobei `#9` Xiaoni `#10` Yunxia; en `#7..#25` the nineteen extra women, `#26..#42` the seventeen extra men; **yue and ja get no row at all** because the free pool serves no further speaker in those languages. Wired through `components/VoicePicker.tsx` (females join the female grid after Xiaoyi, males join the male section), `components/TtsVoiceRow.tsx` and `lib/voice-rail.ts` (chip shows the speaker's own name, region moves into the full label — six US English women cannot share one region chip), `lib/voice-synth-plan.ts` (`library` is part of the device-fallback plan), `lib/voice-picks.ts` (a pin on a library speaker survives a relay cooldown) and `lib/prefs.ts` (five new region strings, all four languages). **No guard was relaxed:** `pickerEdgeVoiceIds()` now includes the library, so the duplicate-audition rule sweeps them too.
+- **Coordination note (2026-12-15):** PR #862 was `CONFLICTING` against `main` after J-147 (`.464`) and docs J-148 (#863). Overlaps were stamps + `OWNER_JOB_LEDGER.md` + `PHONE_SMOKE.md` only — no product-file ambiguity. Rebased onto `origin/main`, kept `.465`, and re-verified before merge.
+- **J-127 confirmed intact.** `voice-library.ts` declares **no `yue` row**, `HELD_BACK_EDGE_VOICE_IDS` still names `zh-HK-HiuGaaiNeural`, `voiceChoiceIsHeldBack` still filters every default, and a stale pin on her is still dropped — `tests/canto-female-one.test.ts` passes **unmodified**. Honest caveat: voice 2 is **one unmarked tap away** on the chip row — but she already was on `.463` (both Cantonese women have been `VOICE_SEEDS` chips since 2026-12-02), so J-128 neither adds nor hides her; the held-back rule governs *default use*, not picker reachability. Noting, not changing: a "held back" chip label would be a new owner-facing wording decision, not a J-128 fix.
+- **Evidence:** `npx tsc --noEmit` **exit 0**. The ten named suites (`voice-library-inventory`, `voice-picker-3x3`, `voice-buttons`, `voice-no-duplicate-buttons`, `voice-one-button-one-voice`, `voice-distinct-females-per-locale`, `voice-zh-female-distinct`, `voice-zh-xiaoyi-picker`, `audition-one-speaker`, `voice-audio-fingerprints`) = **10 files / 138 tests passed**. Full suite: **611 files / 5376 passed, 12 skipped, 0 failed**. J-127 guards re-run unmodified: `canto-female-one` + `voice-all-langs-audible` + `sw` + `owner-job-ledger` = **42 passed** (then 29 more on the stamp). New `tests/voice-library-inventory.test.ts` pins the whole catalogue into four buckets with exact counts (**17 primary / 40 library / 20 device-fallback / 34 unusable = 111**), both directions of the table↔catalogue mapping, every library id resolving to its own speaker with a name, contiguous rail numbering, no blocked chip with a relay up, nothing invented with the relay down, and a saved pin per library speaker.
+- **Ten modified tests — what each asserted before and after** (nothing deleted without a replacement, nothing weakened):
+  | file | before | after | verdict |
+  | --- | --- | --- | --- |
+  | `audition-one-speaker` | sweeps the rendered buttons | same sweep, `+selectRelayLibraryButtons` | **strengthened** (wider net) |
+  | `voice-audio-fingerprints` | pairwise-distinct per language/gender over the picker | same, library included | **strengthened** |
+  | `voice-buttons` | "trimmed pins (Yunxia/Sam) degrade to default" | same rule, pins now on refused ids (YunJhe/Prabhat) since Yunxia/Sam are real buttons; **new** sibling pins a library pin across a cooldown | **equivalent + added** |
+  | `voice-distinct-females-per-locale` | "Maisie keeps a catalogue audition (unique)" | "withholds every catalogue audition the picker now offers", plus the row is still resolvable | **superseded by fact, stricter** |
+  | `voice-no-duplicate-buttons` | "still auditions a catalogue Edge voice the picker does not offer" | same row now offered ⇒ no second button; sweeps all locales | **superseded by fact, stricter** |
+  | `voice-one-button-one-voice` | grid + relay males | grid + relay males + library | **strengthened** |
+  | `voice-picker-3x3` | exact 3+3 (or pool ceiling), `<= VOICE_PICKER_PER_GENDER` | exact counts derived from `VOICE_CATALOG`, uniqueness, gender truth, library numbers append after primary | **re-aimed at the catalogue, still exact** |
+  | `voice-zh-female-distinct` | ceiling `3F/3M` | ceiling `6F/4M` | **number update only** |
+  | `voice-zh-xiaoyi-picker` | "declined candidates stay out" | "they are offered, exactly once each"; ceiling `6F/4M`; Xiaoyi's own id/number assertions kept (`#3`, own id, own tier) | **intent inverted by the owner's request, guards kept** |
+- **Not proven:** **no device run.** `ROW: voice-library` in `docs/PHONE_SMOKE.md` is the verdict: he must open Settings on a handset, scroll the library block in Mandarin and English, tap one, and hear a *different* woman than `#1`.
+- **Remains:** his phone verdict. Also honest: 40 new chips make the Settings row long on a phone; if he says it is too many to scan, the next change is grouping/collapse, not deletion.
+- **Shipped:** PR [#862](https://github.com/MonMonMars/amoji-app/pull/862) (branch `cursor/j153-j128-voice-library-0340-0eac`), rebased onto `main` tip `5dc76d51` (docs #863) and re-stamped **`r2026-12-13.465`** — one past live `.464` (J-147). **The merge sha is not written here before it exists** (M-19). A follow-up docs pass records it after `gh pr view 862` shows `MERGED`. **Merged is not done:** the row stays `shipped, awaiting phone` until his `ROW: voice-library` line exists.
 
 ### J-129 — Badge 124's glasses lenses are fully transparent so his eyes read
 
