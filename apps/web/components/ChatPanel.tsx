@@ -433,6 +433,20 @@ import {
 } from '../lib/watching-stars';
 import { subscribeStarSceneExit } from '../lib/star-scene';
 
+/** J-145 — calm inline miss when `/stt` returns silence or filtered credits. */
+function micMissHint(lang: Lang): string {
+  switch (lang) {
+    case 'yue':
+      return '聽唔到你講咩 — 再講一次？';
+    case 'zh':
+      return '没听清 — 再说一次？';
+    case 'ja':
+      return '聞き取れませんでした — もう一度？';
+    default:
+      return "I didn't catch that — say it again?";
+  }
+}
+
 interface Msg extends ChatTurn {
   role: 'user' | 'assistant';
   content: string;
@@ -876,6 +890,13 @@ export default function ChatPanel({
   // an italic user bubble; cleared the moment the utterance finalizes and
   // the committed message takes its place in the history
   const [liveText, setLiveText] = useState('');
+  /**
+   * J-145 — calm inline miss, never a fabricated Whisper line. Shown when
+   * `/stt` returns empty / filtered silence boilerplate so he knows the turn
+   * was refused, not that the room ignored him. Cleared on the next speech
+   * start or a real transcript.
+   */
+  const [missHint, setMissHint] = useState<string | null>(null);
   // r87 — the VAD currently hears YOU talking: the mic orb swells white-hot
   // so the button shows who holds the floor (and barge-in fires earlier)
   const [userSpeaking, setUserSpeaking] = useState(false);
@@ -3594,6 +3615,7 @@ export default function ChatPanel({
         segmentDuringCompanionRef.current = duringCompanion;
         partialGenRef.current += 1;
         setLiveText('');
+        setMissHint(null);
         markMicTrace('segment:start', duringCompanion ? 'during:companion' : 'during:silence');
         lastActivityRef.current = Date.now();
         touchIdle();
@@ -3608,25 +3630,41 @@ export default function ChatPanel({
       // dimmed line PC's recogniser already uses). It is display only: the
       // final `onSegment` transcript is the one that becomes a chat turn, and a
       // late partial is dropped by its generation.
+      //
+      // Honest iOS note (J-145): true word-by-word captions need the browser
+      // SpeechRecognition interim stream. Safari will not run that for a
+      // continuous chat session, so iPhone gets clause-level provisional cuts
+      // from MediaRecorder → `/stt` instead — maximise those cuts, never invent
+      // a word stream that is not there.
       onPartial: (partial) => {
         const gen = partialGenRef.current;
         if (!partial.blob.size) return;
         // One request at a time; the newest words arrive in the next cut.
         if (partialBusyRef.current) return;
         partialBusyRef.current = true;
-        void transcribeAudio(partial.blob, { lang, timeoutMs: 12_000 })
+        void transcribeAudio(partial.blob, {
+          lang,
+          timeoutMs: 12_000,
+          peak: partial.peak,
+        })
           .then((result) => {
             if (gen !== partialGenRef.current) return;
+            // Honest UI: a silent/filtered partial paints nothing. Never keep
+            // a fabricated credit line in the live slot.
             if (!result.ok || !result.text.trim()) return;
             const heard = result.text.trim();
             if (isCompanionEcho(heard, companionLinesForEcho())) return;
+            setMissHint(null);
             setLiveText(heard);
             setUserSpeaking(true);
             lastActivityRef.current = Date.now();
             touchIdle();
             reengageStageRef.current = 0;
             followLiveChatScroll();
-            recordMicTrace('partial:spoke', `ms:${partial.ms} · seq:${partial.seq}`);
+            recordMicTrace(
+              'partial:spoke',
+              `ms:${partial.ms} · seq:${partial.seq} · peak:${(result.peak ?? partial.peak).toFixed(4)}`,
+            );
           })
           .catch(() => { /* provisional: never surfaces a failure */ })
           .finally(() => { partialBusyRef.current = false; });
@@ -3650,13 +3688,19 @@ export default function ChatPanel({
           // room to spare — so it is HER playback and must not leave the
           // device. `isCompanionEcho` below stays the second line of defence
           // for the part a local level cannot prove.
-          recordMicTrace('segment:echo-local', `ms:${segment.ms}${duringCompanion ? ' · during:companion' : ''}`);
+          recordMicTrace(
+            'segment:echo-local',
+            `ms:${segment.ms} · peak:${segment.peak.toFixed(3)}${duringCompanion ? ' · during:companion' : ''}`,
+          );
           const token = speechHoldTokenRef.current;
           speechHoldTokenRef.current = null;
           if (token !== null) resumeSpeechAfterOverlay(token);
           return;
         }
-        void transcribeAudio(segment.blob, { lang })
+        // J-145 evidence: peak rides on the upload AND the mic trace so the
+        // next phone check answers "was there audio?" without guessing.
+        const peakNote = `ms:${segment.ms} · peak:${segment.peak.toFixed(3)} · voiced:${segment.voicedFrames}/${segment.totalFrames}`;
+        void transcribeAudio(segment.blob, { lang, peak: segment.peak })
           .then((result) => {
             if (result.ok && result.text.trim()) {
               const heard = result.text.trim();
@@ -3666,52 +3710,59 @@ export default function ChatPanel({
               // out to be her own line must never become a chat turn — the
               // room would answer itself.
               if (isCompanionEcho(heard, companionLinesForEcho())) {
-                recordMicTrace('segment:echo', `ms:${segment.ms}${duringCompanion ? ' · during:companion' : ''}`);
+                recordMicTrace('segment:echo', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
                 const token = speechHoldTokenRef.current;
                 speechHoldTokenRef.current = null;
                 if (token !== null) resumeSpeechAfterOverlay(token);
                 return;
               }
-              // THE FABRICATION GATE (J-080). Local evidence and a maintained
-              // artifact set decide whether this is really a turn — never the
-              // recogniser alone. `voiced:0/N` cannot be turned into a chat
-              // turn by any transcript, and the canonical Whisper silence
-              // artifacts (「字幕志愿者 李宗盛」, 「请不吝点赞 订阅 转发 打赏支持
-              // 明镜与点点栏目」) are dropped WHOLE. Silence is the correct
-              // behaviour: she must not answer a sentence nobody said.
+              // THE FABRICATION GATE (J-080 / J-145). Local evidence and a
+              // maintained artifact set decide whether this is really a turn —
+              // never the recogniser alone. `voiced:0/N` cannot be turned into
+              // a chat turn by any transcript, and the canonical Whisper
+              // silence artifacts (「字幕志愿者 杨茜茜」, 「感谢观看」) are
+              // dropped WHOLE. Silence is the correct behaviour: she must not
+              // answer a sentence nobody said.
               const verdict = assessTranscript({
                 text: heard,
                 evidence: { voicedFrames: segment.voicedFrames, totalFrames: segment.totalFrames },
                 recent: sttRecentRef.current,
               });
               if (!verdict.accept) {
-                sttRejectedTrace(verdict.reason, verdict.detail);
+                // Honest UI: never paint the filtered fabrication. Always-on
+                // stays live — a `fail` would kill the room's capture for a
+                // quiet/ghost segment (J-102: heard-nothing is transient).
+                // Calm inline miss instead of a fabricated credit line.
+                sttRejectedTrace(verdict.reason, `${verdict.detail} · ${peakNote}`);
+                setLiveText('');
+                setMissHint(micMissHint(lang));
                 const token = speechHoldTokenRef.current;
                 speechHoldTokenRef.current = null;
                 if (token !== null) resumeSpeechAfterOverlay(token);
                 return;
               }
               sttRecentRef.current = rememberTranscript(sttRecentRef.current, verdict.normalised);
-              recordMicTrace('segment:spoke', `ms:${segment.ms}${duringCompanion ? ' · during:companion' : ''}`);
+              setMissHint(null);
+              recordMicTrace('segment:spoke', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
               applyInterruption(heard, cls);
               return;
             }
-            if (result.ok) {
-              // He spoke, the service heard nothing usable: named, not silent.
-              recordMicTrace('segment:empty', `ms:${segment.ms}`);
-              // She is still on hold from the barge-in; an unheard line must
-              // not leave her silent — continue the reply.
-              const token = speechHoldTokenRef.current;
-              speechHoldTokenRef.current = null;
-              if (token !== null) resumeSpeechAfterOverlay(token);
-              return;
-            }
-            recordMicTrace(`segment:fail`, `stt:${result.error}`);
+            // Empty / no-speech from the Worker (silence peak or filtered
+            // credits). Peak is in the trace so the phone check can answer
+            // "was there audio?" without guessing. Always-on stays live.
+            recordMicTrace(
+              result.ok === false && result.error !== 'empty' ? 'segment:fail' : 'segment:empty',
+              `${peakNote}${result.ok === false ? ` · stt:${result.error}` : ''}${result.rms != null ? ` · rms:${result.rms.toFixed(4)}` : ''}`,
+            );
+            setLiveText('');
+            setMissHint(micMissHint(lang));
+            // She is still on hold from the barge-in; an unheard line must
+            // not leave her silent — continue the reply.
             const token = speechHoldTokenRef.current;
             speechHoldTokenRef.current = null;
             if (token !== null) resumeSpeechAfterOverlay(token);
           })
-          .catch(() => recordMicTrace('segment:threw'));
+          .catch(() => recordMicTrace('segment:threw', peakNote));
       },
     });
     engine = built;
@@ -4331,6 +4382,12 @@ export default function ChatPanel({
             <p className="italic opacity-75" style={{ color: accent }}>{liveText}</p>
           </div>
         )}
+        {/* J-145 — calm miss only. Never a fabricated Whisper credit line. */}
+        {!liveText.trim() && missHint ? (
+          <div className="text-right" data-testid="mic-miss-hint">
+            <p className="italic opacity-60 text-white/70">{missHint}</p>
+          </div>
+        ) : null}
         {busy && !speechCaption.trim() && captionLadder.length === 0 && (
           /* J-134 (owner 2026-12-13): the box shows the wait BAR only. The
              long-wait phase line is no longer painted here — he reported the

@@ -310,20 +310,20 @@ const COPY: Record<CopyKey, Record<Lang, { title: string; body: string }>> = {
   },
   'heard-nothing': {
     en: {
-      title: 'We did not hear any words',
-      body: 'The recording arrived silent. Hold the phone closer, speak after the orb starts glowing, then tap again. Typing works too.',
+      title: "I didn't catch that",
+      body: 'Nothing usable came through — hold the phone closer, speak after the orb glows, then try again. Typing works too.',
     },
     yue: {
-      title: '聽唔到有字',
-      body: '段錄音係靜音嘅。部電話攞近啲，等個光球亮起先講，再撳一次。打字一樣得。',
+      title: '聽唔到你講咩',
+      body: '呢段冇收到可用嘅字。部電話攞近啲，等個光球亮起先講，再試一次。打字一樣得。',
     },
     zh: {
-      title: '没有听到说话',
-      body: '这段录音是静音的。把手机拿近一点，等光球亮起再说话，然后重按一次。打字也一样。',
+      title: '没听清',
+      body: '这段没有收到可用的字。把手机拿近一点，等光球亮起再说话，然后重试。打字也一样。',
     },
     ja: {
-      title: 'ことばが聞こえませんでした',
-      body: '録音が無音でした。スマホを近づけ、オーブが光ってから話して、もう一度押してください。入力も使えます。',
+      title: '聞き取れませんでした',
+      body: '使えることばが届きませんでした。スマホを近づけ、オーブが光ってから話して、もう一度試してください。入力も使えます。',
     },
   },
   'silent-route': {

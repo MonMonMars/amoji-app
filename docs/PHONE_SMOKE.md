@@ -1635,3 +1635,11 @@ nothing). What is left to prove is WebKit's behaviour on his handset.
 - [ ] If it still fails, send the room's mic trace line (`always-on:track-ended`,
       `always-on:restart`, `always-on:closed`, `graph-suspended`) so the cause is named
       rather than guessed.
+
+### ROW: whisper-silence-honest
+**Job:** J-145 · Whisper silence / live captions (`r2026-12-13.462`)
+- [ ] Sit quiet for 3 s with the mic live — does a fabricated 「字幕志愿者 / 感谢观看 / 有說話嗎?」 line appear? It must not; a calm "I didn't catch that" (or nothing) is fine.
+- [ ] Speak one clear sentence — do the words appear, and does the mic trace show a non-zero `peak:`?
+- [ ] Long-press / screenshot the mic trace after a quiet turn — does it carry `peak:` (and preferably `voiced:`) so you can tell silent vs hallucinated without guessing?
+- [ ] Report: `ROW: whisper-silence-honest DEVICE: <model>` + one of `all-good` / `fake-credits-shown` / `miss-missing` / `peak-zero-when-spoke` / `peak-missing` / `still-word-by-word-impossible`
+

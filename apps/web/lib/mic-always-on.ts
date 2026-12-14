@@ -78,6 +78,13 @@ export interface AlwaysOnSegment {
    */
   voicedFrames: number;
   totalFrames: number;
+  /**
+   * Loudest analyser frame of this segment (0…1 RMS). Sent to `/stt` as
+   * `X-Amoji-Audio-Peak` so the Worker can refuse silence BEFORE Whisper
+   * invents YouTube credits (J-145). Also lands in the mic trace so the next
+   * phone check answers "was there audio?" without guessing.
+   */
+  peak: number;
 }
 
 /**
@@ -101,6 +108,8 @@ export interface AlwaysOnPartial {
   ms: number;
   /** 1-based index of this partial within the open segment. */
   seq: number;
+  /** Loudest analyser frame so far (same units as `AlwaysOnSegment.peak`). */
+  peak: number;
 }
 
 
@@ -329,6 +338,7 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       fromPlayback: attributableToPlayback(ev),
       voicedFrames: ev.voicedFrames ?? 0,
       totalFrames: ev.totalFrames ?? 0,
+      peak: ev.peak ?? 0,
     });
   }
 
@@ -528,6 +538,7 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
             blob: new Blob(chunks, { type: recorder.mimeType || 'audio/mp4' }),
             ms: Math.max(0, Math.round(now - segmentStartedAt)),
             seq: partialsThisSegment,
+            peak: segPeak,
           });
         } catch { /* a provisional read must never break the capture */ }
       }

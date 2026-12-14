@@ -61,13 +61,35 @@ const OPENAI_TRANSCRIPTIONS = `${OPENAI_UPSTREAM}/v1/audio/transcriptions`;
 const STT_MODELS = ['@cf/openai/whisper-large-v3-turbo', '@cf/openai/whisper'];
 /** Matches STT_MAX_BYTES in apps/web/lib/speech-to-text.ts. */
 const STT_MAX_BYTES = 4 * 1024 * 1024;
+/**
+ * NO TRANSCRIBER PROMPT — on purpose (owner report, 2026-12-13).
+ *
+ * 「Actually it is Llm illusion : 有說話嗎? 字幕志愿者 杨茜茜 感谢观看」
+ *
+ * An earlier revision biased Whisper with a Cantonese prompt. A prompt is a
+ * strong output bias: handed a clip with no speech in it, the model will fill
+ * the shape of the prompt rather than answer "nothing". Whisper is asked one
+ * neutral question here (`language` only) and its answer is then audited by
+ * `cleanTranscript`. Do not add `initial_prompt` / `prompt` back.
+ */
+
+/**
+ * A clip quieter than this is silence, whatever the recogniser claims. The
+ * app decodes the recorded blob and sends its peak in `X-Amoji-Audio-Peak`
+ * (a Worker cannot decode AAC/Opus). For `audio/wav` the peak is measured from
+ * the PCM here instead. Worst case (no header, compressed audio) Whisper is
+ * still asked, and the text audit in `cleanTranscript` is the backstop.
+ */
+const STT_SILENCE_PEAK = 0.006;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Headers':
+    'Content-Type, Authorization, X-Amoji-Audio-Peak, X-Amoji-Audio-Rms',
   // Lets the app (and curl) see whether the relay had to repair the body.
-  'Access-Control-Expose-Headers': 'X-Amoji-Ssml-Repaired, X-Amoji-Attempts, X-Amoji-Stt-Model',
+  'Access-Control-Expose-Headers':
+    'X-Amoji-Ssml-Repaired, X-Amoji-Attempts, X-Amoji-Stt-Model, X-Amoji-Stt-Language, X-Amoji-Stt-Silent, X-Amoji-Stt-Filtered',
 };
 
 export default {
@@ -141,24 +163,57 @@ async function transcribe(request, env) {
   if (!bytes.byteLength) return json({ error: 'empty-audio' }, 400);
   if (bytes.byteLength > STT_MAX_BYTES) return json({ error: 'audio-too-large' }, 413);
 
+  // 0) NEVER ASK WHISPER ABOUT SILENCE. Whisper has no "nothing" answer: given
+  //    an empty/near-empty clip it invent-boilerplate from YouTube credits.
+  //    The client decodes the blob and declares its peak; a WAV can be read
+  //    here. Below the floor the answer is `no-speech` WITHOUT a model call.
+  const declaredPeak = headerUnit(request, 'X-Amoji-Audio-Peak');
+  const measuredPeak = declaredPeak ?? pcmPeakOfWav(bytes, type);
+  if (measuredPeak !== null && measuredPeak < STT_SILENCE_PEAK) {
+    return json({ error: 'no-speech', text: '' }, 200, {
+      'X-Amoji-Stt-Silent': '1',
+      'X-Amoji-Audio-Peak': String(measuredPeak),
+    });
+  }
+
   // 1) Workers AI Whisper — keyless, free tier, the path the owner gets.
   if (env?.AI && typeof env.AI.run === 'function') {
-    // Whisper ships no Cantonese model; yue speech transcribes as Chinese.
-    const aiLang = lang === 'yue' ? 'zh' : lang;
     const audio = toBase64(bytes);
     for (const model of STT_MODELS) {
-      try {
-        const input = aiLang ? { audio, language: aiLang } : { audio };
-        const out = await env.AI.run(model, input);
-        const text = cleanTranscript(out);
-        if (text) return json({ text, model }, 200, { 'X-Amoji-Stt-Model': model });
-        // Heard nothing; do not ask a weaker model the same question.
-        return json({ error: 'no-speech', text: '' }, 200, { 'X-Amoji-Stt-Model': model });
-      } catch (err) {
-        console.error('stt model failed', model, String(err?.message ?? err));
-        if (model === STT_MODELS[STT_MODELS.length - 1]) {
-          return json({ error: 'stt-failed', detail: String(err?.message ?? err) }, 502);
+      let lastError = null;
+      for (const attempt of sttAttempts(audio, lang)) {
+        try {
+          const out = await env.AI.run(model, attempt.input);
+          const raw = rawTranscript(out);
+          const text = cleanTranscript(out);
+          if (text) {
+            return json({ text, model }, 200, {
+              'X-Amoji-Stt-Model': model,
+              'X-Amoji-Stt-Language': attempt.mode,
+            });
+          }
+          // A refusal object is not silence: try the next input shape rather
+          // than telling the room it heard nothing.
+          if (raw === null) {
+            lastError = new Error(String(out?.error ?? 'model rejected the input'));
+            console.error('stt attempt rejected', model, attempt.mode, lastError.message);
+            continue;
+          }
+          // Heard nothing — or heard a known Whisper artifact, which is the
+          // SAME fact. Do not ask a weaker model (or another input shape) the
+          // same question: it will invent another credit line.
+          return json({ error: 'no-speech', text: '' }, 200, {
+            'X-Amoji-Stt-Model': model,
+            'X-Amoji-Stt-Language': attempt.mode,
+            ...(raw ? { 'X-Amoji-Stt-Filtered': '1' } : {}),
+          });
+        } catch (err) {
+          lastError = err;
+          console.error('stt attempt failed', model, attempt.mode, String(err?.message ?? err));
         }
+      }
+      if (model === STT_MODELS[STT_MODELS.length - 1]) {
+        return json({ error: 'stt-failed', detail: String(lastError?.message ?? lastError) }, 502);
       }
     }
   }
@@ -170,6 +225,9 @@ async function transcribe(request, env) {
     const form = new FormData();
     form.append('file', new File([bytes], `speech.${ext}`, { type }));
     form.append('model', 'whisper-1');
+    // NO `prompt` here either. whisper-1 has no Cantonese code in this relay,
+    // so `yue` is auto-detected; adding a Cantonese prompt made silence come
+    // back as invented Cantonese/Mandarin text (the owner's report).
     if (lang && lang !== 'yue') form.append('language', lang);
     form.append('response_format', 'json');
     try {
@@ -182,13 +240,19 @@ async function transcribe(request, env) {
       if (!upstream.ok) {
         return json({ error: 'stt-upstream', status: upstream.status, detail: body.slice(0, 400) }, 502);
       }
-      let text = '';
+      let raw = '';
       try {
-        text = String(JSON.parse(body)?.text ?? '').trim();
+        raw = String(JSON.parse(body)?.text ?? '').trim();
       } catch {
-        text = body.trim();
+        raw = body.trim();
       }
-      if (!text) return json({ error: 'no-speech', text: '' }, 200);
+      const text = cleanTranscript(raw);
+      if (!text) {
+        return json({ error: 'no-speech', text: '' }, 200, {
+          'X-Amoji-Stt-Model': 'whisper-1',
+          ...(raw ? { 'X-Amoji-Stt-Filtered': '1' } : {}),
+        });
+      }
       return json({ text, model: 'whisper-1' }, 200, { 'X-Amoji-Stt-Model': 'whisper-1' });
     } catch (err) {
       return json({ error: 'stt-upstream', detail: String(err?.message ?? err) }, 502);
@@ -206,6 +270,25 @@ async function transcribe(request, env) {
   );
 }
 
+/**
+ * Input shapes for one model, best first.
+ *
+ * `yue` is asked for by name first. If the runtime rejects that language
+ * token, the SAME model is retried on bare auto-detect. NEITHER attempt
+ * carries a prompt: a prompt is a strong output bias and a known
+ * hallucination trigger on silence (see the note at the top of this route).
+ */
+function sttAttempts(audio, lang) {
+  if (lang === 'yue') {
+    return [
+      { input: { audio, language: 'yue' }, mode: 'yue' },
+      { input: { audio }, mode: 'auto' },
+    ];
+  }
+  if (lang) return [{ input: { audio, language: lang }, mode: lang }];
+  return [{ input: { audio }, mode: 'auto' }];
+}
+
 function json(body, status, extra = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -213,12 +296,203 @@ function json(body, status, extra = {}) {
   });
 }
 
-/** `{text}` in every shape Workers AI has answered with. */
-function cleanTranscript(out) {
-  if (!out) return '';
+/* ------------------------------------------------------------------ *
+ * The transcript audit — Whisper's silence artifacts are not speech
+ * ------------------------------------------------------------------ */
+
+/**
+ * Boilerplate scraping from YouTube subtitles in Whisper's training data. His
+ * 2026-12-13 report is the exact family:
+ *
+ *   有說話嗎? 字幕志愿者 杨茜茜 感谢观看
+ *
+ * Any of these inside one returned line is a silence artifact. Units are
+ * stored in the SIMPLIFIED skeleton form; `toSimplified` maps the traditional
+ * characters the owner's phone returns (感謝觀看 → 感谢观看) before matching.
+ */
+const STT_CREDIT_UNITS = Object.freeze([
+  // Subtitle / volunteer credits.
+  '中文字幕志愿者', '字幕志愿者', '中文字幕', '字幕制作', '字幕by',
+  '杨茜茜', '李宗盛', '明镜与点点栏目', '点点栏目',
+  // The YouTube "like / subscribe / reward" credit block.
+  '请不吝点赞订阅转发打赏支持明镜与点点栏目',
+  '请不吝点赞订阅转发打赏', '订阅转发打赏', '点赞订阅转发打赏', '请不吝点赞',
+  // The thanks-for-watching family, both scripts.
+  '感谢观看', '感谢收看', '谢谢观看', '多谢观看',
+  // English / Japanese boilerplate.
+  'thanksforwatchingpleasesubscribe', 'thankyouforwatching', 'thanksforwatching',
+  'pleasesubscribe', 'likeandsubscribe',
+  'ご視聴いただきありがとうございました', 'ご視聴ありがとうございました',
+  '下集再见',
+].sort((a, b) => b.length - a.length));
+
+/**
+ * Whole-line-only artifacts. These are NEVER trimmed out of a longer line: a
+ * genuine 「有說話嗎？我想買奶茶」 must survive, while a line that is ONLY one
+ * of these (or a mix of these + credit units) is silence.
+ */
+const STT_WHOLE_LINE_UNITS = Object.freeze([
+  '有说话吗', '你有说话吗', 'didyousaysomething',
+  'subscribe', 'pleasesubscribe', 'thanksforwatching', 'thankyouforwatching',
+  'thanksforwatchingpleasesubscribe', 'likeandsubscribe',
+  '字幕', '点赞', '转发', '打赏', '打赏支持', '明镜', '点点',
+  'blankaudio', 'blanksaudio',
+  'ご視聴いただきありがとうございました', 'ご視聴ありがとうございました',
+]);
+/** Whitespace, punctuation and symbols. Same shape as the app's stt-guard. */
+const STT_STRIP = /[\s\u3000.,!?;:'"“”‘’`~～\-—_…·、，。！？；：（）()\[\]{}<>《》「」『』【】]/g;
+
+/**
+ * Traditional → simplified map for the CJK characters these artifacts use.
+ * Intentionally omits 視: Japanese 「ご視聴…」 must keep 視, and the Chinese
+ * credit units never need that rewrite (they already store 观/视 forms).
+ */
+const STT_TRADITIONAL = Object.freeze({
+  請: '请', 贊: '赞', 讚: '赞', 訂: '订', 閱: '阅', 轉: '转', 發: '发',
+  賞: '赏', 鏡: '镜', 與: '与', 點: '点', 欄: '栏', 願: '愿', 誌: '志',
+  謝: '谢', 觀: '观', 頻: '频', 楊: '杨', 說: '说', 話: '话', 這: '这',
+  個: '个', 製: '制', 見: '见', 嗎: '吗', 麼: '么',
+});
+
+/** Simplified, case-folded copy. Length is preserved so indices address `text`. */
+function toSimplified(text) {
+  return Array.from(String(text ?? ''), (ch) => STT_TRADITIONAL[ch] ?? ch).join('').toLowerCase();
+}
+
+/** The matching skeleton of one utterance (punctuation/space removed). */
+function skeleton(text) {
+  return toSimplified(text).replace(STT_STRIP, '');
+}
+
+/**
+ * Match sets live on the SKELETON form so:
+ *   - English "Thanks for watching" ≡ `thanksforwatching`
+ *   - Japanese 「ご視聴…」 survives the traditional map
+ *   - Traditional/Simplified Chinese collapse to one key
+ */
+const STT_CREDIT_SET = new Set(STT_CREDIT_UNITS.map((u) => skeleton(u)));
+const STT_WHOLE_LINE_SET = new Set(STT_WHOLE_LINE_UNITS.map((u) => skeleton(u)));
+
+/**
+ * Remove every credit unit from the line — anywhere, repeatedly. This is what
+ * turns `hello 字幕志愿者 杨茜茜 感谢观看` into `hello`, and what makes the
+ * all-credit line empty. Matching uses the SIMPLIFIED copy; removals cut the
+ * ORIGINAL by index (the map is 1:1), so genuine text keeps its script.
+ *
+ * Latin credits are stored spaceless (`thanksforwatching`) while Whisper
+ * returns spaced English — those are caught by the skeleton equality check in
+ * `cleanTranscript`, not by this index strip.
+ */
+function stripCreditUnits(text) {
+  const simplified = toSimplified(text);
+  const ranges = [];
+  for (const unit of STT_CREDIT_UNITS) {
+    const needle = toSimplified(unit);
+    if (!needle) continue;
+    let from = 0;
+    for (;;) {
+      const at = simplified.indexOf(needle, from);
+      if (at < 0) break;
+      ranges.push([at, at + needle.length]);
+      from = at + needle.length;
+    }
+  }
+  if (ranges.length === 0) return text;
+  ranges.sort((a, b) => a[0] - b[0]);
+  let out = '';
+  let cursor = 0;
+  for (const [start, end] of ranges) {
+    if (end <= cursor) continue;
+    if (start > cursor) out += text.slice(cursor, start);
+    cursor = end;
+  }
+  out += text.slice(cursor);
+  return out
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s.,!?;:，。！？；：、…·\-—]+|[\s.,!?;:，。！？；：、…·\-—]+$/g, '')
+    .trim();
+}
+
+/** The model's text, or `null` when the object is a refusal (not silence). */
+function rawTranscript(out) {
+  if (out === null || out === undefined) return '';
   if (typeof out === 'string') return out.trim();
+  if (typeof out !== 'object') return String(out ?? '').trim();
+  if (out.error || out.success === false) return null;
   const text = out.text ?? out.transcription ?? out.result?.text ?? '';
   return String(text ?? '').trim();
+}
+
+/** `{text}` in every shape Workers AI has answered with, audited. */
+function cleanTranscript(out) {
+  const raw = rawTranscript(out);
+  if (!raw) return '';
+  // Whole-utterance skeleton match FIRST — catches spaced English credits and
+  // Japanese thank-you lines that the index strip cannot see.
+  const compactRaw = skeleton(raw);
+  if (!compactRaw) return '';
+  if (STT_CREDIT_SET.has(compactRaw) || STT_WHOLE_LINE_SET.has(compactRaw)) return '';
+
+  const trimmed = stripCreditUnits(raw);
+  const compact = skeleton(trimmed);
+  if (!compact) return '';
+  if (STT_CREDIT_SET.has(compact) || STT_WHOLE_LINE_SET.has(compact)) return '';
+  // A line composed ONLY of artifact fragments. The split is on the same
+  // punctuation/space the skeleton drops, so `有說話嗎? 字幕志愿者 杨茜茜
+  // 感谢观看` is four fragments and therefore silence; a real sentence with
+  // one artifact word in it is not.
+  const parts = trimmed.split(STT_STRIP).map((part) => skeleton(part)).filter(Boolean);
+  if (parts.length >= 1 && parts.every((part) => STT_WHOLE_LINE_SET.has(part) || STT_CREDIT_SET.has(part))) {
+    return '';
+  }
+  return trimmed;
+}
+
+/** A 0…1 unit value from a request header, or null when absent/unusable. */
+function headerUnit(request, name) {
+  const raw = request.headers.get(name);
+  if (raw === null || raw === '') return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 && value <= 1 ? value : null;
+}
+
+/**
+ * Peak sample of a 16-bit PCM WAV. Only used when the caller sent no measured
+ * peak; AAC/Opus cannot be decoded here, which is why the app measures the
+ * blob it just recorded and declares the result.
+ */
+function pcmPeakOfWav(bytes, type) {
+  if (!type.includes('wav') && !type.includes('wave')) return null;
+  if (bytes.length < 44) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tag = (offset) => String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
+  let offset = 12;
+  let fmt = null;
+  let data = null;
+  while (offset + 8 <= bytes.length) {
+    const id = tag(offset);
+    const size = view.getUint32(offset + 4, true);
+    const body = offset + 8;
+    if (id === 'fmt ' && body + 16 <= bytes.length) {
+      fmt = {
+        audioFormat: view.getUint16(body, true),
+        bits: view.getUint16(body + 14, true),
+      };
+    } else if (id === 'data') {
+      data = { start: body, length: Math.min(size, bytes.length - body) };
+      break;
+    }
+    offset = body + size + (size % 2);
+  }
+  if (!fmt || !data || fmt.audioFormat !== 1 || fmt.bits !== 16) return null;
+  let peak = 0;
+  const end = data.start + data.length - (data.length % 2);
+  for (let i = data.start; i < end; i += 2) {
+    const abs = Math.abs(view.getInt16(i, true) / 32768);
+    if (abs > peak) peak = abs;
+  }
+  return peak;
 }
 
 function toBase64(bytes) {
