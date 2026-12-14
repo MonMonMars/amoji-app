@@ -4,9 +4,9 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-13 (Asia/Hong_Kong)  
-**Live at last check:** `r2026-12-13.450` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-13 and compared against `origin/main:apps/web/public/revision.txt` (they match).  
-**Repo state at last check:** `main` tip `5df52ee8`. The index below is rebuilt through **J-139**; the rows J-098 → J-137 that are merged are live and **none of them is `done`** — each still needs his `ROW: … DEVICE: …` line in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).
+**Last entry:** 2026-12-14 (Asia/Hong_Kong)  
+**Live at last check:** `r2026-12-13.462` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-14 and compared against `origin/main:apps/web/public/revision.txt` (they match).  
+**Repo state at last check:** `main` tip `342490aa`. The index below is rebuilt through **J-146**; the rows J-098 → J-145 that are merged are live and **none of them is `done`** — each still needs his `ROW: … DEVICE: …` line in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).
 
 ---
 
@@ -40,7 +40,7 @@ actually changed, what is proven, and what is still open.
 
 ---
 
-## Open at a glance — every job J-098 → J-139
+## Open at a glance — every job J-098 → J-146
 
 **Rebuilt 2026-12-13 (J-139).** The previous table stopped at **J-075** and had not been maintained
 since. When the owner asked 「many of my request still outstanding, please update the to do list,
@@ -60,6 +60,13 @@ Live revision at this rebuild: **`r2026-12-13.450`**, fetched from
 `origin/main:apps/web/public/revision.txt` on 2026-12-13. It moved from `.445` to `.450` while this
 docs-only change was in review (J-135 `.446`/`.448`, J-137 `.449`, J-126 `.450`), which is why the
 revision is re-read and written last rather than copied from a brief.
+
+**Refreshed 2026-12-14 (J-146).** The table now runs to **J-146**, and `.450` → `.462` shipped after
+the rebuild above: J-117 `.451`, J-130 `.453`, J-110 `.454`, J-114/115/116 `.455`, J-123/J-129
+`.456`, J-127/J-133 `.458`, J-138 `.459`, J-118 `.460`, J-144 `.461`, J-145 `.462`. Live at the
+refresh: **`r2026-12-13.462`** on `main` `342490aa`, read from `revision.txt` and matched against the
+repo. The four `J-140…J-143` placeholder rows were replaced in place with the honest answer — lane
+labels, not jobs (see the notes below the table).
 
 Only four status words are used here, and each one means exactly this:
 
@@ -84,7 +91,7 @@ Only four status words are used here, and each one means exactly this:
 | `J-107` | Breast bounce big enough to see, stops in one to two seconds | live, awaiting phone | `r2026-12-13.427` |
 | `J-108` | The cast batch, both genders — 88 cards, badges 101–188 | live, awaiting phone | `r2026-12-13.430` |
 | `J-109` | Shy self-introduction: 30 openings he can pick (→ 60 at J-120) | live, awaiting phone | `r2026-12-13.429` |
-| `J-110` | Japanese display names for every character (no owner words in this checkout) | in flight — PR #809 (conflicting) | — |
+| `J-110` | Japanese display names for every character | live, awaiting phone | `r2026-12-13.454` |
 | `J-111` | The finished reply keeps the caption's sentence lines | live, awaiting phone | `r2026-12-13.433` |
 | `J-112` | Pose 10, relaxed fingers, a head that only breathes — blinks kept | live, awaiting phone | `r2026-12-13.432` |
 | `J-113` | No owner request recorded — placeholder only | never started | — |
@@ -97,14 +104,14 @@ Only four status words are used here, and each one means exactly this:
 | `J-120` | Shy opening default is #9, and the menu grows 30 → 60 | live, awaiting phone | `r2026-12-13.435` |
 | `J-121` | No breast bounce on a male body; a big bust bounces more than a small one | live, awaiting phone | `r2026-12-13.439` |
 | `J-122` | Badge 111 is female — the correction J-119's squash dropped | live, awaiting phone | `r2026-12-13.442` |
-| `J-123` | No owner request recorded — placeholder only | never started | — |
+| `J-123` | Eyes open at rest and while smiling; squint only for a real big laugh, blinks kept | live, awaiting phone | `r2026-12-13.456` |
 | `J-124` | No owner request recorded — placeholder only | never started | — |
 | `J-125` | No owner request recorded — placeholder only (a branch exists, no PR) | never started | — |
 | `J-126` | Her mouth moves only while she is actually talking | live, awaiting phone | `r2026-12-13.450` |
 | `J-127` | Cantonese female voice 2 kept in the library but never the default — voice 1 speaks | live, awaiting phone | `r2026-12-13.458` |
 | `J-128` | No owner request recorded — placeholder only (a branch exists, no PR) | never started | — |
-| `J-129` | No owner request recorded — placeholder only | never started | — |
-| `J-130` | No owner request recorded — placeholder only | never started | — |
+| `J-129` | Badge 124's glasses lenses fully transparent, frames intact | live, awaiting phone | `r2026-12-13.456` |
+| `J-130` | The top-left name plate opens the board without a sideways body blend | live, awaiting phone | `r2026-12-13.453` |
 | `J-131` | His five poses, the C/L library in one scroll, water on poses 1 and 2 | live, awaiting phone | `r2026-12-13.443` |
 | `J-132` | No owner request recorded — placeholder only | never started | — |
 | `J-133` | A song ask goes to the player — 「唱第二首歌」 plays a different track, never "I cannot sing" | live, awaiting phone | `r2026-12-13.458` |
@@ -114,12 +121,13 @@ Only four status words are used here, and each one means exactly this:
 | `J-137` | Right poke rail keeps HIS numbers 2/4/5/7/9/11/12, plus 13–16 | live, awaiting phone | `r2026-12-13.449` |
 | `J-138` | iPhone mic: the held capture has one owner, the lease always returns, and it never arms a deaf meter ([#838](https://github.com/MonMonMars/amoji-app/pull/838)) | shipped, awaiting phone | `r2026-12-13.459` |
 | `J-139` | This index rebuilt and four missing phone rows added (docs only) | live, awaiting phone | docs only |
-| `J-140` | No owner request recorded — placeholder only (a branch exists) | never started | — |
-| `J-141` | No owner request recorded — placeholder only (a branch exists) | never started | — |
-| `J-142` | No owner request recorded — placeholder only (a branch exists) | never started | — |
-| `J-143` | No owner request recorded — placeholder only (a branch exists) | never started | — |
+| `J-140` | **Lane label, not a job** — carried J-114 / J-115 / J-116 (chat chrome, `#841`); its two `j140-*` follow-ups were docs-only, and the row is `superseded by J-114` | live, awaiting phone | `r2026-12-13.455` |
+| `J-141` | **Lane label, not a job** — carried J-123 / J-129 (eyes + badge 124 glasses, `#846`); its `j141-*` follow-up was docs-only, and the row is `superseded by J-123` | live, awaiting phone | `r2026-12-13.456` |
+| `J-142` | **Lane label, not a job** — carried J-127 / J-133 (Cantonese voice 1 only + a song ask plays a different song, `#840`), and the row is `superseded by J-127` | live, awaiting phone | `r2026-12-13.458` |
+| `J-143` | **Lane label with no unique product change** — it shipped J-130's fix (`#842`) and a one-line merge note (`#844`); the row is `superseded by J-130` | live, awaiting phone | `r2026-12-13.453` |
 | `J-144` | Finish J-116's important buttons + chat chip uses the same bighead as the select board | shipped, awaiting phone | `r2026-12-13.461` |
-| `J-145` | Whisper silence: refuse fake YouTube credits; peak/RMS in mic trace; calm miss, never fabricate | in progress | `r2026-12-13.462` |
+| `J-145` | Whisper silence: refuse fake YouTube credits; peak/RMS in mic trace; calm miss, never fabricate | shipped, awaiting phone | `r2026-12-13.462` |
+| `J-146` | This bible/index catch-up to `.462`, and the four `J-140…J-143` placeholder rows replaced with their real provenance (docs only) | done | docs only |
 
 **Notes on individual rows — read these before acting on a status.**
 
@@ -135,11 +143,25 @@ Only four status words are used here, and each one means exactly this:
   and this table's J-135 line says `numbering reverted by J-137` so the stale `1…11` cannot be
   mistaken for today's rail.
 - **`never started` describes the route to `main`, not "no file was written".** J-125 and J-128 have
-  a pushed branch and no pull request, so nothing of theirs can reach him; the placeholder rows
-  (J-113/123/124/127/129/130/132/133) have no owner words at all and exist only because
-  the ledger guard rejects a gap in the permanent record.
+  a pushed branch and no pull request, so nothing of theirs can reach him; the rows still marked
+  placeholder-only (J-113/124/125/128/132) have no owner words at all and exist only because
+  the ledger guard rejects a gap in the permanent record. J-123/127/129/130 are **no longer
+  placeholders** — those four are real, shipped jobs and their rows carry the owner's words.
 - **`J-139` is docs only.** There is nothing to test on a phone; the "awaiting phone" is him reading
   this table and saying whether it now answers his question.
+- **J-140 / J-141 / J-142 / J-143 are lane labels, not jobs** (resolved 2026-12-14). A previous agent
+  wrote four placeholder rows for them to satisfy the guard, guessing from branch names. The branches
+  are real, and each one shipped work that **already had its own row**: `j140-chat-chrome` →
+  J-114 / J-115 / J-116 (`3e70cb44`, `.455`), `j141-eyes-glasses` → J-123 / J-129 (`4b293594`,
+  `.456`), `j142-voice-music` → J-127 / J-133 (`b3e4b3f5`, `.458`), and `j143-select-blend` → J-130
+  (`eb82e33b`, `.453`) while `j143-merge-note` was a **one-line docs record** with no product change.
+  No commit ever claimed a J-140…J-143 job (`git log --all --grep=J-14[0-3]` returns only the
+  placeholder commits themselves). The four rows now say exactly that and point at the rows that own
+  the work; none of them invents a fifth job. **J-143 is the honest "no unique product change" case.**
+- **A branch name is not a job.** `cursor/j<NNN>-<topic>-…` is the naming convention from
+  `AGENTS.md`, and several lanes are cut for one row (J-138 alone produced `j138-iphone-mic-stable`,
+  `j138-mic-stable`, `j138-rb460`, `j138-ship-record`, `j138-shipped-record`). Never infer a job id
+  from a branch name; read the PR body and the row that owns the work.
 
 ### Still open from before J-098 (not re-audited by this rebuild)
 
@@ -5558,46 +5580,59 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** the four new `ROW:` names were re-read against the shipped code and the merged rows (J-109 `.429`/J-120 `.435`, J-112 `.432`, J-131 `.443`, J-137 `.449`), not invented. Live revision verified before writing it: `(Invoke-WebRequest 'https://monmonmars.github.io/amoji-app/revision.txt').Content.Trim()` = **`r2026-12-13.450`**, identical to `origin/main:apps/web/public/revision.txt`. Ledger structure re-checked with the guard's own rules (`owner-job-ledger.test.ts`): **139 rows, J-001 → J-139, no gaps, no duplicate ids, every row still carries Opened / Owner / Status / Changed / Evidence / Remains, every status word legal**. `git diff --name-only` for the branch is exactly the two docs files.
 - **Remains:** he reads the rebuilt table and four new rows on his phone and says whether it now answers 「which are done and which outstanding」. Each of the four new rows rejects or accepts on its own `ROW: … DEVICE: …` line; this row's own status moves only when he says the list reads right.
 
-### J-140 — [PLACEHOLDER — a parallel lane's ledger row has not landed in this checkout]
+### J-140 — A lane label, not a job: it carried the chat-chrome work that J-114 / J-115 / J-116 own
 
-- **Opened:** 2026-12-14
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a numbering placeholder written by J-144 because the append-only ledger guard rejects a gap in the permanent record. The lane's branch is `cursor/j140-chat-chrome-0340-0eac` (it existed on origin when this placeholder was written; it carried no `### J-140` row).
-- **Changed:** Nothing recorded here by J-144. The owning lane must replace this text with its real row before merging.
-- **Evidence:** `git ls-remote --heads origin` listed `cursor/j140-chat-chrome-0340-0eac` on 2026-12-14 and `git show origin/cursor/j140-chat-chrome-0340-0eac:docs/OWNER_JOB_LEDGER.md` ended at **J-139**, so the id was free.
-- **Remains:** The owning lane must replace this placeholder with the owner's verbatim request and the real work, **editing this row** rather than appending a second J-140.
+- **Opened:** 2026-12-13
+- **Status:** superseded by J-114
+- **Owner:** No owner quote recorded for this id, because this id was never an owner request. It is the **lane name** `cursor/j140-chat-chrome-0340-0eac`, and the owner message it implemented is recorded, verbatim, in **J-114**:
+  > 「the speaker icon on the top right is already a mute button, why add a extra one on the bottom right? I prefer use the one on the top right is good enough」
 
-### J-141 — [PLACEHOLDER — a parallel lane's ledger row has not landed in this checkout]
+  Its other two products are recorded in **J-115** (the card-face thumbnail) and **J-116** (one designed important button) with his own words for each. Read those three rows for the real job; **nothing here is a fourth job**.
+- **Changed:** Nothing unique to this id. `cursor/j140-chat-chrome-0340-0eac` squash-merged as PR [#841](https://github.com/MonMonMars/amoji-app/pull/841) → **`3e70cb44`**, `r2026-12-13.455`, and its three product requests were written up once, as J-114 / J-115 / J-116. The same lane then produced two **docs-only** follow-ups after that merge: [#848](https://github.com/MonMonMars/amoji-app/pull/848) (`7cef7e70`, `cursor/j140-ledger-fix-0340-0eac` — record the merge sha and live revision) and [#851](https://github.com/MonMonMars/amoji-app/pull/851) (`507eddbd`, `cursor/j140-ledger-consolidate-0340-0eac` — state that `.454` is one past `.453` and `.452` was skipped). Neither touched product code; both are recorded in the rows they corrected (J-114/J-115/J-116 and J-110).
+- **Evidence:** `gh pr view 841` → head `cursor/j140-chat-chrome-0340-0eac`, merge commit `3e70cb44`, 23 files (10 product components/libs, 6 tests, the three revision stamps, `docs/OWNER_JOB_LEDGER.md`, `docs/PHONE_SMOKE.md`). `git log --all --oneline --grep=J-140` on 2026-12-14 returns only the J-144 placeholder commits (`acc17c02`, `8fb981a0`) and the two stash entries `ee68dec8` / `39514580` — i.e. **no commit ever claimed a J-140 job**. The rows that own the work each carry their own shipped sha, live revision and phone rows.
+- **Remains:** Nothing for this id. The phone verdict lives with the work: `ROW: one-mute-button`, `ROW: card-face-thumbnail` and `ROW: important-buttons-all` / `ROW: chip-face-match` in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). If a future agent is asked to "finish J-140", the answer is J-114 / J-115 / J-116 (and J-144 for the seven controls #841 left behind).
 
-- **Opened:** 2026-12-14
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a numbering placeholder written by J-144 because the append-only ledger guard rejects a gap in the permanent record. The lane's branch is `cursor/j141-eyes-glasses-0340-0eac` (it existed on origin when this placeholder was written; it carried no `### J-141` row).
-- **Changed:** Nothing recorded here by J-144. The owning lane must replace this text with its real row before merging.
-- **Evidence:** `git ls-remote --heads origin` listed `cursor/j141-eyes-glasses-0340-0eac` on 2026-12-14 and `git show origin/cursor/j141-eyes-glasses-0340-0eac:docs/OWNER_JOB_LEDGER.md` ended at **J-139**, so the id was free.
-- **Remains:** The owning lane must replace this placeholder with the owner's verbatim request and the real work, **editing this row** rather than appending a second J-141.
+### J-141 — A lane label, not a job: it carried the eyes-and-glasses work that J-123 / J-129 own
 
-### J-142 — [PLACEHOLDER — a parallel lane's ledger row has not landed in this checkout]
+- **Opened:** 2026-12-13
+- **Status:** superseded by J-123
+- **Owner:** No owner quote recorded for this id. It is the **lane name** `cursor/j141-eyes-glasses-0340-0eac`, and the owner messages it implemented are recorded, verbatim, in **J-123** and **J-129**:
+  > J-123: 「oh, seems most of the time you have make all the character eyes half open, please try to make their eyes open normally. half open only when big big laughing, which is seldomlly big laugh, smile can open eye wide.」
 
-- **Opened:** 2026-12-14
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a numbering placeholder written by J-144 because the append-only ledger guard rejects a gap in the permanent record. The lane's branch is `cursor/j142-voice-music-0340-0eac` (it existed on origin when this placeholder was written; it carried no `### J-142` row).
-- **Changed:** Nothing recorded here by J-144. The owning lane must replace this text with its real row before merging.
-- **Evidence:** `git ls-remote --heads origin` listed `cursor/j142-voice-music-0340-0eac` on 2026-12-14 and `git show origin/cursor/j142-voice-music-0340-0eac:docs/OWNER_JOB_LEDGER.md` ended at **J-139**, so the id was free.
-- **Remains:** The owning lane must replace this placeholder with the owner's verbatim request and the real work, **editing this row** rather than appending a second J-142.
+  > J-129: 「please make the glasses of character 124 into transparent, totally transparent, so we can see his eyes.」
 
-### J-143 — [PLACEHOLDER — a parallel lane's ledger row has not landed in this checkout]
+  Read those two rows for the real work; **nothing here is a third job**.
+- **Changed:** Nothing unique to this id. `cursor/j141-eyes-glasses-0340-0eac` squash-merged as PR [#846](https://github.com/MonMonMars/amoji-app/pull/846) → **`4b293594`**, `r2026-12-13.456`, deliberately **one PR for two jobs** because they are the same face-material seam: `lib/vrm/smile-eyes.ts` (new) plus `lib/vrm/avatar.ts` / `components/CompanionCanvas.tsx` hold every authored smile preset at 0 and rebuild the smile from the rig's own mouth/brow morphs, and `lib/vrm/cast-materials.ts` forces badge 124's lens material to `opacity 0`. The same lane's docs-only follow-up was [#850](https://github.com/MonMonMars/amoji-app/pull/850) (`5e440703`, `cursor/j141-ledger-record-0340-0eac` — record the merge sha and live revision), which changed `docs/OWNER_JOB_LEDGER.md` and nothing else.
+- **Evidence:** `gh pr view 846` → head `cursor/j141-eyes-glasses-0340-0eac`, merge commit `4b293594`, 11 files: two VRM libs changed, three new/changed tests (`smile-eyes.test.ts`, `glasses-124.test.ts`), the three revision stamps, `docs/OWNER_JOB_LEDGER.md`, `docs/PHONE_SMOKE.md`. `git log --all --oneline --grep=J-141` returns nothing, so no commit ever claimed a J-141 job. Both owning rows carry their own shipped sha, live revision and phone rows.
+- **Remains:** Nothing for this id. The phone verdict lives with the work: `ROW: eyes-open-smile` and `ROW: glasses-124-clear` in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).
 
-- **Opened:** 2026-12-14
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a numbering placeholder written by J-144 because the append-only ledger guard rejects a gap in the permanent record. The lane's branch is `cursor/j143-select-blend-0340-0eac` (it existed on origin when this placeholder was written; it carried no `### J-143` row).
-- **Changed:** Nothing recorded here by J-144. The owning lane must replace this text with its real row before merging.
-- **Evidence:** `git ls-remote --heads origin` listed `cursor/j143-select-blend-0340-0eac` on 2026-12-14 and `git show origin/cursor/j143-select-blend-0340-0eac:docs/OWNER_JOB_LEDGER.md` ended at **J-139**, so the id was free.
-- **Remains:** The owning lane must replace this placeholder with the owner's verbatim request and the real work, **editing this row** rather than appending a second J-143.
+### J-142 — A lane label, not a job: it carried the voice-and-song work that J-127 / J-133 own
+
+- **Opened:** 2026-12-13
+- **Status:** superseded by J-127
+- **Owner:** No owner quote recorded for this id. It is the **lane name** `cursor/j142-voice-music-0340-0eac`, and the owner messages it implemented are recorded, verbatim, in **J-127** and **J-133**:
+  > J-127: 「I find out cantonese female voice 2 is sound too old, better not use it. keep it in library. we only use cantonese female voice 1 for now.」
+
+  > J-133, asking for a second song: 「首歌可唔可以唱第二首歌」 — and the refusal he got instead: 「唔好意思，我只能夠用文字同你傾偈，冇能力唱歌。」
+
+  Read those two rows for the real work; **nothing here is a third job**.
+- **Changed:** Nothing unique to this id. `cursor/j142-voice-music-0340-0eac` squash-merged as PR [#840](https://github.com/MonMonMars/amoji-app/pull/840) → **`b3e4b3f5`**, `r2026-12-13.458` — **one PR for two jobs**, because both answer the same question: what her Cantonese voice is allowed to be, and what she is allowed to claim she cannot do. It changed `lib/voice-picks.ts` / `lib/edge-tts.ts` / `lib/voice-catalog.ts` / `lib/voice-capability.ts` (voice 2 kept, never a default) and `lib/music-ask.ts` / `lib/self-modality.ts` / `components/ChatPanel.tsx` (a song ask routes to the player; the second ask is a different track; she no longer denies singing). Rebasing this lane was expensive and is recorded in J-127's own `Changed` line — five rebases, five re-stamps, none of them a duplicate.
+- **Evidence:** `gh pr view 840` → head `cursor/j142-voice-music-0340-0eac`, merge commit `b3e4b3f5`, 15 files including two new suites (`canto-female-one.test.ts` 186 lines, `sing-request.test.ts` 238 lines), the three revision stamps and both docs. `git log --all --oneline --grep=J-142` returns nothing, so no commit ever claimed a J-142 job. Both owning rows carry their own shipped sha, live revision and phone rows.
+- **Remains:** Nothing for this id. The phone verdict lives with the work: `ROW: canto-female-one` and `ROW: sing-request` in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).
+
+### J-143 — A lane label with no unique product change: it shipped J-130's fix and its record
+
+- **Opened:** 2026-12-13
+- **Status:** superseded by J-130
+- **Owner:** No owner quote recorded for this id, because this id was never an owner request. Two branches carried it and their owner words are already recorded: `cursor/j143-select-blend-0340-0eac` implemented **J-130**, whose row quotes him verbatim — 「something funny, when I press the top left button, enter the character selection page. the character will suddenly blended to her left side, a sudden big body blend」 — and `cursor/j143-merge-note-0340-0eac` was docs-only and had no owner request at all.
+- **Changed:** **Nothing unique to this id — and that is stated plainly, not glossed.** The product work of this lane is J-130's: `cursor/j143-select-blend-0340-0eac` squash-merged as PR [#842](https://github.com/MonMonMars/amoji-app/pull/842) → **`eb82e33b`**, `r2026-12-13.453`, removing the leave-time idle request from `app/chat/page.tsx` so the stance already on stage is held through the route fade. That change is owned and recorded by **J-130**, with its diagnosis, its `select-no-blend.test.ts` and its phone row. The lane's second branch, `cursor/j143-merge-note-0340-0eac`, was a **merge note** — PR [#844](https://github.com/MonMonMars/amoji-app/pull/844) → **`b3bee1b3`**, one added line in `docs/OWNER_JOB_LEDGER.md` recording J-130's squash sha and live revision. A one-line docs record of a merge is not a product job, and no revision was stamped for it.
+- **Evidence:** `gh pr view 842` → head `cursor/j143-select-blend-0340-0eac`, merge `eb82e33b`; `gh pr view 844` → head `cursor/j143-merge-note-0340-0eac`, merge `b3bee1b3`, files = `docs/OWNER_JOB_LEDGER.md` only (+1 line, 0 product files). `git log --all --oneline --grep=J-143` returns nothing. J-130's own row carries `eb82e33b`, `r2026-12-13.453` and `verify:live` OK, so the shipped truth is not lost by this row being a label.
+- **Remains:** Nothing for this id. The phone verdict belongs to J-130: `ROW: select-no-blend` in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). The next agent looking for "J-143's fix" should read **J-130**.
 
 ### J-144 — The rest of J-116's important buttons, and a chat-corner face that is the card you tapped
 
 - **Opened:** 2026-12-14
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Relayed verbatim in the J-144 brief (2026-12-14), originally said 2026-12-13:
   > 「the character selection page, the back on top and confirm button on bottom, both are very important buttons, please unify the style of these important button, use a more detail graphic designed button and in colored button with shading and proper icon. and add press down effect when press on it. so do all important confirm button, exist button, close pop up button. etc.」
 
@@ -5607,7 +5642,8 @@ it as a live request**. They are listed here only so that starting the table at 
   `#841` (`3e70cb44`, `r2026-12-13.455`) merged only part of the first request and left a source mismatch in the second. This row finishes both.
 - **Changed:** **J-116 (buttons).** Seven consequential controls that #841 left bespoke now render `components/ImportantButton.tsx` with the shared coloured/shaded face, a real SVG icon and the `:active` press‑down state — Legal Gate **Accept** (`confirm`), pre‑chat **Back** (`back`) and **OK** (`confirm`), setup **Back** (`back`) and **START** (`confirm`), Story Mode **ENTER STORY** (`confirm`) and splash **START** (`confirm`). Every `data-testid` and every accessible name is unchanged (`legal-accept`, `pre-chat-audio-back`, `pre-chat-enter-chat`, `{backTestId}`, `setup-start`, `story-start`, `splash-start`). The two hero STARTs stopped carrying `splash-start-pulse`: that is an infinite **transform** animation, and an animation overrides `:active`, so keeping it would have silently deleted the press effect the owner asked for. **J-115 (thumbnail).** `app/chat/page.tsx` now feeds the chip `bigheadPath(character.id) ?? character.image` — the same resolver `SelectionBoard`/`ModelThumb` uses — so the corner cannot show a different face than the card tapped. The crop is now looked up **per character id** in `lib/character-face-crops.ts` (the 183-id table measured on the `cursor/j114-chat-chrome-0340-0eac` branch, PR [#849](https://github.com/MonMonMars/amoji-app/pull/849) closed unmerged); the two measured aspect boxes in `lib/card-face-crop.ts` remain only as the fallback for an id the table misses. The table was measured against the primary art the chip paints — **all 84 local bigheads (382×512)** plus 99 CDN card ids — and a test now asserts each bighead PNG is 382×512, so preferring the bighead does not invalidate the box.
 - **Evidence:** `npx tsc --noEmit` exit **0**. Existing suites that pin these surfaces: `tests/important-buttons.test.ts` (now also pins the seven converted controls, their icons/variants and their preserved names, and that the hero pulse class is gone), `tests/card-face-thumbnail.test.ts` (now also pins the bighead-first resolver, the 183-id table, and the 84 bighead PNGs at 382×512), `tests/legal-gate-accept-a11y.test.ts`, `tests/legal-gate-focus-escape.test.ts`, `tests/splash-page-a11y.test.ts`, `tests/story-setup-start-reroll-a11y.test.ts`, `tests/pre-chat-gate-fixes.test.tsx`, `tests/pre-chat-audio-gate.test.ts`, `tests/entry-gate-render.test.tsx`, `tests/entry-title-scroll-ux.test.ts`, `tests/setup-one-scroll.test.ts`. Stamp `r2026-12-13.461` in all three files (`lib/revision.ts`, `public/revision.txt`, `public/sw.js` `CACHE`). It was written at `.460`, but #811 (J-118) landed `r2026-12-13.460` on main while this PR sat in git, so the row re-stamps `.461` — one past main — rather than merge a duplicate stamp (`.457`/`.458`/`.459` had gone to the mic #838, voice/music #840 and the face anchor #811). **Not proven:** no device run; the two phone rows **important-buttons-all** and **chip-face-match** are in `docs/PHONE_SMOKE.md`.
-- **Remains:** his phone verdict via `ROW: important-buttons-all DEVICE: …` and `ROW: chip-face-match DEVICE: …`; **merged is not done** until those lines exist. The squash sha + live revision are recorded by a small follow-up docs change after the merge, as #847/#848 did for the previous round.
+- **Remains:** his phone verdict via `ROW: important-buttons-all DEVICE: …` and `ROW: chip-face-match DEVICE: …`; **merged is not done** until those lines exist.
+- **Shipped:** PR [#855](https://github.com/MonMonMars/amoji-app/pull/855), squash-merged as **`8fb981a0`** (branch `cursor/j144-chrome-gaps-0340-0eac` kept), at **`r2026-12-13.461`**; `verify:live` read `OK r2026-12-13.461` after that deploy, and the next merge (J-145) took `.462`. This line records the merge and the revision; the phone rows above are still what closes the row.
 
 ### J-145 — Whisper silence: refuse the fake YouTube credits, prove whether there was audio
 
@@ -5617,4 +5653,15 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** **Silence rejection first.** `server/amoji-proxy/worker.js` returns `{ error: 'no-speech', text: '' }` when (1) `X-Amoji-Audio-Peak` (or a WAV peak measured in-Worker) is below `STT_SILENCE_PEAK` **without calling Whisper**, and (2) Whisper's text matches the YouTube-credit deny list (「字幕志愿者」「杨茜茜」「感谢观看」「有說話嗎?」 and the maintained English/Japanese family) — audited by `cleanTranscript` / `stripCreditUnits`. No STT prompt (a prompt is itself a hallucination trigger). **Evidence on the phone:** `apps/web/lib/mic-always-on.ts` exposes the segment's analyser `peak`; `lib/speech-to-text.ts` sends `X-Amoji-Audio-Peak` / `X-Amoji-Audio-Rms` (and can decode the blob when the live peak is missing); `ChatPanel` writes `peak:` / `rms:` / `voiced:` onto the mic trace so the next `ROW:` answers "was there audio?" without guessing. **Honest UI:** filtered / empty results set a calm inline miss (`data-testid="mic-miss-hint"` — "I didn't catch that") and never paint credits as his words; always-on capture stays live. **Live captions:** iPhone cannot run continuous SpeechRecognition interim streams for a chat session — provisional clause-level `/stt` cuts (J-101) remain the maximum; PC Chrome still gets interim recognition. Stamp `r2026-12-13.462` in all three files. Branch `cursor/j145-live-captions-0340-0eac`, worktree `D:/amoji-wt-j145`.
 - **Evidence:** Worker suite `server/amoji-proxy/stt.test.mjs` **31/31 pass** — every owner hallucination string → `no-speech`, silence-header short-circuit (no model call), silent WAV peak, credit-tail trim keeping real words, and "no prompt". App: `npx tsc --noEmit` exit 0; `speech-to-text-silence` + `mic-live-words` + `stt-guard` + `mic-always-on` **61/61 pass**. Worker redeployed from `server/amoji-proxy` as **`https://amoji-voice.monmonmars.workers.dev`** (Version ID `2445ce51-885a-4e77-a3b4-58c8089e9a9d`, account `mars2350@gmail.com`).
 - **Remains:** his phone verdict via `ROW: whisper-silence-honest DEVICE: …`; **merged is not done** until that line exists. True word-by-word live captions on iOS remain impossible without a continuous recogniser Safari will not grant this room.
+- **Shipped:** PR [#856](https://github.com/MonMonMars/amoji-app/pull/856), squash-merged as **`342490aa`** (branch `cursor/j145-live-captions-0340-0eac` kept), at **`r2026-12-13.462`** — the merge that closed the `.450` → `.462` round. Live verified after the merge: `npm run verify:live` → `OK r2026-12-13.462 @ https://monmonmars.github.io/amoji-app`. **Merged is not done:** the row stays `shipped, awaiting phone` until his `ROW: whisper-silence-honest` line exists.
+
+### J-146 — The bible catches up to `.462`, and the four placeholder rows become the truth
+
+- **Opened:** 2026-12-14
+- **Status:** done
+- **Owner:** No new owner request — this row is the documentation debt of the period, and it quotes only what he already said. It answers his standing instruction 「many of my request still outstanding, please update the to do list, show which are done and which outstanding」 (J-139) and the `AGENTS.md` rule that **merged ≠ done** until a `ROW: … DEVICE: …` line exists. **No owner words are invented anywhere in it**: the four rows it rewrites carry `No owner quote recorded` where no quote exists, and the two new rules quote him verbatim where he spoke.
+- **Changed:** **Docs only — no code, no test, no `revision.ts`, no `revision.txt`, no `sw.js`, no version bump.** (1) `docs/OWNER_JOB_LEDGER.md`: the four placeholder rows **J-140 … J-143 were replaced in place** with their honest provenance — each is a **lane label, not a job**, because its work already had a row. `j140-chat-chrome` → J-114 / J-115 / J-116 (`3e70cb44`, `.455`); `j141-eyes-glasses` → J-123 / J-129 (`4b293594`, `.456`); `j142-voice-music` → J-127 / J-133 (`b3e4b3f5`, `.458`); `j143-select-blend` → J-130 (`eb82e33b`, `.453`), while `j143-merge-note` was a **one-line docs record** (`b3bee1b3`, `#844`) with **no unique product change — stated plainly in the row**. The index table, the stale `J-110 in flight` and `J-145 in progress` statuses and the placeholder-only note were corrected; J-145 gained its `Shipped` line (`342490aa`, `.462`); the header now reads live `.462` on `main` `342490aa`. (2) `docs/USER_PRODUCT_BIBLE.md`: header refreshed from the five-day-old `.294` to live **`.462`** / `342490aa`; a **Merged `.450` → `.462`** table added under `Done` with the fifteen shipped jobs and their revisions, each stating that merged-and-live is not a phone verdict; `Outstanding` gained the **`.450` → `.462` phone-check table** by real row name; the stale `refresh to r2026-11-19.284` line was corrected in place to `.462`; **rule 23's contiguity bullet was struck with a dated amendment** (his 「Stable: #2 stays #2, deleted slots left empty」 supersedes it for the poke rail — J-137), not deleted; **rule 35** ("committed" is not "pushed", "pushed" is not "shipped") and **rule 36** (a rule-33 addition: silence is refused *before* the model call) were appended; the change log got its dated entry. (3) `docs/PHONE_SMOKE.md`: tip line `.461` → `.462`, plus four rows that were genuinely missing — **`cast-japanese-names`** (J-110), **`character-head-anchor`** and **`male-poke-voice`** (J-118) and **`live-caption`** (J-145). Nothing was removed from that file.
+- **Evidence:** `npx vitest run tests/owner-job-ledger.test.ts` in `apps/web` → **12/12 passed** (the guard's "no gaps", "no duplicate ids", "every row carries Opened / Owner / Status / Changed / Evidence / Remains" and "only agreed status words" all hold with J-001 → J-146 contiguous). `git diff --name-only origin/main` = exactly `docs/OWNER_JOB_LEDGER.md`, `docs/USER_PRODUCT_BIBLE.md`, `docs/PHONE_SMOKE.md`; `git diff origin/main -- apps/web/lib/revision.ts apps/web/public/revision.txt apps/web/public/sw.js` is **empty** (`APP_REVISION` on the tree is `r2026-12-13.462`, identical to `main`). Live read before and after the merge: `npm run verify:live` → `OK r2026-12-13.462 @ https://monmonmars.github.io/amoji-app`. The provenance in J-140 … J-143 was read from the pull requests themselves (`gh pr view 841/842/844/846/840` for `headRefName` + `mergeCommit`), not inferred from branch names, and `git log --all --grep=J-14[0-3]` was run to prove **no commit ever claimed a J-140 … J-143 job**.
+- **Not proven:** nothing product-facing is claimed here. The one thing this row **cannot** do is prove the merges it writes down were accepted: every row it refreshed still says `shipped, awaiting phone`, and the bible's new Outstanding table exists precisely so that is visible rather than implied. J-143's row is the honest "no unique product change" case and says so; if a later reader expects a fourth product job there, the correct answer is that there never was one.
+- **Remains:** he reads the phone-check table and reports rows on a handset; those verdicts move individual rows, never this one. **This row is `done` on the docs-only rule** (its files and guard test exist and pass, and it changes nothing a phone can test) — not by the product rule.
 
