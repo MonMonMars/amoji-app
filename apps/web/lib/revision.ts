@@ -2682,7 +2682,13 @@
 //   `.461` — one past main — rather than merge a duplicate stamp.
 //   NOT proven: no device run; new rows are in docs/PHONE_SMOKE.md.
 
-export const APP_REVISION = 'r2026-12-13.461';
+
+// r2026-12-13.462 (J-145): Whisper silence refusal — Worker returns no-speech for
+//   near-silent clips and known YouTube-credit hallucinations; the app sends
+//   X-Amoji-Audio-Peak/Rms and records them on the mic trace; calm inline miss
+//   instead of a fabricated line. iPhone stays on clause-level provisional /stt
+//   cuts (Safari will not run continuous SpeechRecognition interim captions).
+export const APP_REVISION = 'r2026-12-13.462';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
