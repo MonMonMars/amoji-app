@@ -2,9 +2,10 @@
 
 **Purpose:** Living checklist of product rules from the product owner. Agents must read this before chat/voice/pose/permission work and update it when rules change.
 
-**Last reviewed:** 2026-11-22 (Asia/Hong_Kong)  
+**Last reviewed:** 2026-12-14 (Asia/Hong_Kong)  
 **Demo:** https://monmonmars.github.io/amoji-app/  
-**`main` tip:** `r2026-11-19.294` · **`APP_REVISION` `r2026-11-19.294`** · `npm run verify:live` in `apps/web` = OK  
+**Live at last check:** `r2026-12-13.462` — `npm run verify:live` in `apps/web` = OK, matched against `public/revision.txt`  
+**Repo state at last check:** `main` tip `342490aa` · **`APP_REVISION` `r2026-12-13.462`**   
 **Current handoff pack:** [`HANDOFF_2026-11-21/`](./HANDOFF_2026-11-21/README.md) (state + binding constraints; 2026-11-19 folder is frozen history)
 **Request log:** [`../OWNER_REQUEST_LOG.md`](../OWNER_REQUEST_LOG.md) + `/cursor/stores/self/OWNER_REQUEST_LOG.md` — every owner ask, same turn.  
 **Resource library:** [`OWNER_RESOURCE_LIBRARY.md`](./OWNER_RESOURCE_LIBRARY.md) + `apps/web/lib/owner-resource-manifest.ts` + [`MISTAKE_LIBRARY.md`](./MISTAKE_LIBRARY.md) + [`DATA_ORGANIZATION.md`](./DATA_ORGANIZATION.md).  
@@ -446,6 +447,19 @@ not the test, is the authority (rules 5 and 13).
 - When a rail is trimmed under rule 3, re-derive the numbers contiguously and regenerate the docs;
   a gap where a deleted chip used to be is not a numbering scheme.
 
+**~~Amendment (2026-12-14): struck — the last bullet above is superseded.~~** The owner ruled the
+other way on 2026-12-13, and the shipped rail follows him:
+
+> 「Stable: #2 stays #2, deleted slots left empty」
+
+So on the **poke-voice** rail the survivors keep **his** numbers and a deleted slot is left **empty**
+— not filled by moving the others. J-135 compacted the survivors to `1…11` and he read the column as
+wrong; **J-137** restored `2 / 4 / 5 / 7 / 9 / 11 / 12` (+ `13–16` appended above the biggest kept
+number) at `r2026-12-13.449`, and `POKE_RAIL_RETIRED_NUMBERS = [1, 3, 6, 8, 10]` records the holes
+so a later agent cannot silently compact them again. The rest of rule 23 stands unchanged: exposed,
+numbered, scrollable, one numbering authority, a test pinning number → item. The contiguity bullet
+remains as history and still applies where the owner has not asked for stable numbers.
+
 ### 24. A media button must make the sound it promises (2026-12-08)
 
 > "the music button, I saw them , but no music or song playing after pressed on these button"
@@ -723,6 +737,76 @@ Standing consequences:
 - Grounding beats assertion where the product can know live state (mic live, voice on). A static,
   accurate statement is acceptable and preferred over a fragile dependency on the critical path.
 
+### 35. "Committed" is not "pushed", and "pushed" is not "shipped" (2026-12-14)
+
+No single owner sentence created this rule; it is the 2026-12-13/14 record of the same failure
+happening **three separate times in one period**. It sits beside rules 12 and 26 because it is the
+step *before* either of them can apply — you cannot fetch a live revision for a branch that never
+left the machine.
+
+**Record, verified from git, not from agent reports:**
+
+- **The pose rail.** The first J-131 commit (`d11b6942`, rebased to `75f9bba8`) was written, never
+  pushed, never opened as a PR, and the worktree sat 1 ahead / 1 behind `origin/main`. He looked at
+  the live site, saw the old rail, and said 「the C and L poses didn't deploy yet in the chat room
+  left side」 and 「those pose I asked to delete still here」.
+- **The eyes and glasses work.** J-123 was recorded as shipped in `e63aad20`; that commit is J-112
+  (pose 10) and `lib/vrm/smile-eyes.ts` never existed on `main`. The `D:/amoji-wt-j123` worktree was
+  sitting on J-112's head. The row had to be corrected in public.
+- **J-144.** The work was committed on `acc17c02` and sat on the local `cursor/j144-chrome-gaps`
+  branch; `origin` did not have it until it was pushed. A third time, the row and the owner were told
+  the work existed while `main` had none of it.
+
+**Rule:** A completion report may not use the word "shipped" on the strength of a commit. Before any
+claim reaches the ledger, the PR, or the owner, prove **all three**: the branch is **pushed** to
+`origin`, a **pull request exists** against `main`, and the merge is followed by a live read.
+**Comply:**
+- The check is three commands, run in this order, and their output — not a memory of them — is what
+  the ledger row cites: `git status -sb` (is there an upstream, am I ahead of it?), `git ls-remote
+  origin <branch>` (does origin actually have the tip?), `gh pr view <n>` (does a PR exist, is it
+  open, is CI green?).
+- "Committed", "written", "done in the worktree", and "1 ahead" are all **not shipped**, and must be
+  written as such. Say which of the three proofs is missing rather than letting the row imply the
+  others.
+- A worktree is not a delivery target. If the work is in a worktree, the first line of the next
+  report is whether it is pushed.
+- This is a verification rule, not a new permission: pushing, PRs and merges stay owner-authorised
+  under rule 11, and the branch/PR discipline is in `AGENTS.md`.
+
+### 36. Rule 33 addition — silence is refused before the model is called (2026-12-14)
+
+Rule 33 already says a transcript becomes a turn only when **local** evidence says a person spoke,
+and its words are not repeated here. This addition records the mechanism that made it fail again, and
+the one operational consequence rule 33 left implicit.
+
+> 「Actually it is Llm illusion」
+>
+> — owner, 2026-12-13/14, on a chat that answered 「有說話嗎? 字幕志愿者 杨茜茜 感谢观看」
+
+**Record:** the clip was quiet or near-quiet. Whisper returned the family it learned from YouTube
+caption data, the app treated those lines as his words, and she answered a conversation that did not
+happen. He could not tell whether the mic had heard him or the product had invented him.
+
+**Rule:** A model that is asked to transcribe silence will **invent text**, confidently. So the
+decision belongs **before** the call: measure the audio, refuse silence locally, and never present a
+fabricated line as the owner's words.
+
+**Comply:**
+- No voiced frame / peak below threshold ⇒ **no model call at all** — not a cheaper call, not a
+  filtered result, no call. Rule 33's gate moves one step earlier, to where the audio is measured.
+- The manufactured families are refused as a maintained set, matched on the **whole utterance**
+  (「字幕志愿者」「杨茜茜」「感谢观看」「有說話嗎?」 and the English/Japanese family). A real sentence
+  containing 「訂閱」 is speech and must survive.
+- **Never add an STT prompt to "help" the model.** A prompt is itself a hallucination trigger; the
+  one that existed was removed, not tuned, and the removal is part of the fix.
+- The honest miss is the **success** state: a calm "I didn't catch that", or nothing. Answering a
+  ghost is a failure he cannot distinguish from a broken mic.
+- Prove it on the reporting device: the mic trace carries `peak:` / `rms:` / `voiced:`, so "was there
+  audio?" is answerable from a report instead of guessed.
+- This is **product integrity, not a backend detail** — the app made his own record say words he
+  never said. It ships, with its guard, in the same release as any change that captures more audio
+  (rule 33's last bullet, `M-13`).
+
 ---
 
 ## Done (on `main` — verify on Pages)
@@ -809,6 +893,30 @@ Standing consequences:
 | Phrase rail above the text box scrolls with the PC wheel (code) | `87b07d50` / **r2026-12-07.379** (J-050) — **Outstanding phone** |
 | One spoken poke response per five pokes, resets after 20 s (code) | `87b07d50` / **r2026-12-07.379** (J-051) — **Outstanding phone** |
 
+### Merged 2026-12-13 → 2026-12-14 (`.450` → `.462`) — on `main` and live, **no phone verdict yet**
+
+Read column 2 (`Merged as`) as the only honest state: every line below is **merged and served by
+Pages**, and **not one has his `ROW: … DEVICE: …` line**. Under rule 5 that is `shipped, awaiting
+phone`, never `done`. The ledger rows carry the diagnosis, the tests and the exact sha for each.
+
+| Item | Merged as | Live at |
+|------|-----------|---------|
+| One ordinary Japanese name per character — display only, roster `name` untouched | J-110 / #809 | `r2026-12-13.454` |
+| One master mute; the bottom-right voice toggle removed (Settings → Voice replies kept) | J-114 / #841 | `r2026-12-13.455` |
+| Chat-corner thumbnail is the character's card face, cropped | J-115 / #841 → fixed J-144 / #855 | `r2026-12-13.455` → `.461` |
+| One shared `ImportantButton` — Back, START, every popup Close, with a real press-down | J-116 / #841 → finished J-144 / #855 | `r2026-12-13.455` → `.461` |
+| Cast rail coasts, slows and stops; can be re-grabbed mid-glide | J-117 / #815 | `r2026-12-13.451` |
+| One standard face anchor for every rig (`HOME_FACE_ANCHOR_NDC_Y = 0.3`), male poke lines | J-118 / #811 | `r2026-12-13.460` |
+| Badge 111 is female — re-shipped after the squash merge dropped it | J-122 / #822 | `r2026-12-13.442` |
+| Eyes open at rest and through smiles; squint only above laugh 0.55; blinks kept | J-123 / #846 | `r2026-12-13.456` |
+| Her mouth moves only while audio actually plays | J-126 / #818 | `r2026-12-13.450` |
+| Cantonese female voice 1 only by default; voice 2 kept in the library | J-127 / #840 | `r2026-12-13.458` |
+| Badge 124's glasses lenses fully transparent, frames intact | J-129 / #846 | `r2026-12-13.456` |
+| Top-left name plate opens the board without a sideways body blend | J-130 / #842 | `r2026-12-13.453` |
+| A song ask (「唱第二首歌」) goes to the player; the next track is always different | J-133 / #840 | `r2026-12-13.458` |
+| iPhone held mic: one owner, the lease always returns, never arms a deaf graph | J-138 / #838 | `r2026-12-13.459` |
+| Whisper silence refused before the model call; peak/RMS on the mic trace | J-145 / #856 | `r2026-12-13.462` |
+
 ---
 
 ## Outstanding
@@ -827,7 +935,38 @@ Standing consequences:
 | Talk repeats / double-speak residual | #399 / #386 — **phone** |
 | Phone smoke on live demo | **Human** — [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). Match footer to [`revision.txt`](https://monmonmars.github.io/amoji-app/revision.txt); tap amber **Refresh** if shown. **Not Done** until owner ticks. |
 | SFX #1–23 Want/archive/delete (R1/R2) | Map documented in [`SFX_WANT_LIST.md`](./SFX_WANT_LIST.md) — no new deletes without owner map |
-| Stale “nothing fixed” on phone | Delivery #458–#462 + r271–r284 on `main` — owner must refresh once to **`r2026-11-19.284`** before judging card/voice/poke/idle code. |
+| Stale “nothing fixed” on phone | Delivery #458–#462 + r271–r284 on `main` — owner must refresh once to **`r2026-12-13.462`** before judging any of the merged rows above. |
+
+### Phone checks outstanding for the `.450` → `.462` round (2026-12-14)
+
+Everything in this table is merged, live and **unconfirmed by him**. Each is one `ROW:` line in
+[`PHONE_SMOKE.md`](./PHONE_SMOKE.md); none is `done` until that line exists. Two of these are the
+same request reported twice (the button system and the corner face), so their rows are named twice.
+
+| Phone row | What he must answer | Row |
+|---|---|---|
+| `iphone-mic-stable` | On iOS 26.2.1: enter a chat with **no tap**, five sentences in a row, survive her replies, mic off/on still recovers | J-138 |
+| `whisper-silence-honest` | Sit quiet 3 s — no 「字幕志愿者 / 感谢观看」 line; the trace shows `peak:`; a quiet turn says "I didn't catch that" | J-145 |
+| `eyes-open-smile` | Eyes fully open at rest and through a smile; squint only for a real laugh; blinks still happen | J-123 |
+| `glasses-124-clear` | Character 124's eyes visible through the lenses, frames still there, no dark film | J-129 |
+| `select-no-blend` | Tapping the top-left plate leaves her exactly where she was — no sideways body blend | J-130 |
+| `character-head-anchor` | Every rig opens with face and head centred in the same standard spot (incl. the 3.21 m giant) | J-118 |
+| `male-poke-voice` | A male character answers a poke in a male voice, never a giggle/tickle line | J-118 |
+| `one-mute-button` | One audio-off control, top-right; the bottom-right one is gone; it silences her voice too | J-114 |
+| `card-face-thumbnail` | The top-left chip is the **same** card face he tapped, cropped to the face | J-115 / J-144 |
+| `important-buttons-all` | Accept / Back / START / ENTER STORY / every popup Close look like one button and visibly press down | J-116 / J-144 |
+| `chip-face-match` | The chip's face matches the card for the ids that used to disagree (a01, a104, a289, a98) | J-144 |
+| `cast-scroll` | The character rail keeps coasting after his finger lifts, catches cleanly when grabbed again, tap still selects | J-117 |
+| `mouth-sync` | Mouth shut in silence; moves only while he hears her; agrees with the caption; poke voice moves it, muted poke does not | J-126 |
+| `live-caption` | Whether provisional clause-level words are enough, or he still expects word-by-word on iOS — and what the trace says | J-145 |
+| `poke-rail-numbers` | The right rail reads 2/4/5/7/9/11/12 + 13–16 with 1/3/6/8/10 retired and no `V` column | J-137 |
+| `cast-japanese-names` | Every card shows a Japanese name (never an asset name), the same name on every surface, **and he signs off the table / chooses a format** | J-110 |
+
+Also still open from this period, and equally unconfirmed: `canto-female-one` and `sing-request`
+(J-127 / J-133), `retire-cast-prune`, `character-111-female`, `pose-column-water`, `pose10-idle`,
+`shy-openings`, `no-repeated-answers`, `wait-bar-no-words-repeat`, `caption-lines-after-voice`,
+`bust-bounce`, `cast-batch-b`, `male-cast-swap`, `camera-drag-reach`, `her-voice-zero`,
+`poke-hands-voice-sync`, `notices-earned`, `mic-no-tap-live-words`.
 
 ### Hold
 
@@ -856,6 +995,7 @@ Standing consequences:
 
 | Date (HKT) | Change |
 |------------|--------|
+| 2026-12-14 | **Bible refreshed to `r2026-12-13.462` / `main` `342490aa`; rules 35 and 36 added** (docs only, no revision bump). Header now reads the live revision and tip verified this session (`verify:live` = OK, matched against `public/revision.txt`) instead of the five-day-old `.294`. A **Merged 2026-12-13 → 2026-12-14 (`.450` → `.462`)** table was added under `Done` with the fifteen jobs that landed (J-110, 114, 115, 116, 117, 118, 122, 123, 126, 127, 129, 130, 133, 138, 145) and their exact revisions, each row stating plainly that **merged and live is not a phone verdict**. `Outstanding` now carries the phone checks for this round by their real row names (`iphone-mic-stable`, `whisper-silence-honest`, `eyes-open-smile`, `glasses-124-clear`, `select-no-blend`, `character-head-anchor`, `male-poke-voice`, `one-mute-button`, `card-face-thumbnail`, `important-buttons-all`, `chip-face-match`, `cast-scroll`, `mouth-sync`, `live-caption`, `poke-rail-numbers`) plus the older ones still open, and J-110's **name sign-off** is recorded as genuinely unsought. The stale "refresh once to `r2026-11-19.284`" line was corrected in place to `.462`. **Rule 35** records that "committed" is not "pushed" and "pushed" is not "shipped", because work sat committed-but-unpushed three separate times in this period (the pose rail, the eyes/glasses work, J-144) and he saw old code and said "didn't deploy yet". **Rule 36** is a rule-33 addition: silence must be refused *before* the model call, because a model asked to transcribe silence invents text (Whisper's 「字幕志愿者」/「感谢观看」 family) and the app then presented it as his words. No existing rule was edited, deleted or reordered. |
 | 2026-12-09 | **Owner standing rules 28–32 recorded — who owns the turn, and whose fault a failure is** (docs only, no revision bump). Five rules appended after rule 27 in the file's own numbering: the microphone is open whenever he wants to speak; she yields to him and then either resumes the same conversation or answers the new question; music and song are never interrupted by speech; news and stories are finished before a new question is answered; a failure that appears on one platform and repeats identically on every retry is our code firing unconditionally, never his settings. The rewrite preference he repeated was checked first and is already carried by rule 16, so it was **not** duplicated. Owner quotes are verbatim, with the typos inside the quotation marks untouched and every clarification placed outside them. No existing rule was edited, deleted or reordered. |
 | 2026-12-09 | **Rule 27 added — record every agent mistake** (docs only, no revision bump). New file `docs/AGENT_MISTAKES.md`: a register of twelve agent mistakes from the mic / phone / docs rounds, each with what happened, the cost, evidence verified from git, the reasoning error and a testable rule, plus a closing checklist that binds any mic or phone claim. Nine claims in the brief that created it were corrected against git and are listed at the top of that file. Appended after rule 26; no existing rule was edited, deleted or reordered. |
 | 2026-12-08 | **Owner standing rules 17–26 recorded** (docs-only; no revision bump). Ten additions to the "Owner operating rules" section, inserted after rule 16 in the file's own numbering: rewrite only the proven layer (rule 16 addition); a dead control is input plumbing, not the feature; a phone nobody reconfigured is not the suspect; the 2026-12-08 raw-read failing case for rules 2/14; a canned comfort line is not an answer; the third same-voice report with distinct-or-delete-one (rule 3 addition); rails exposed, numbered and scrollable; a media button must make its sound; poke cadence and no overlap; report only what was observed (rules 5/12/13 addition). No existing rule was edited, deleted or reordered. |

@@ -1,7 +1,7 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.461` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Tip on main:** `r2026-12-13.462` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
 **Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-144 at `r2026-12-13.461`** (rows **important-buttons-all**, **chip-face-match**), **J-118 at `r2026-12-13.460`**, **J-138 at `r2026-12-13.459`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
 
 ## J-116 (finished) EVERY confirm / back / close is the same designed button, and it visibly presses (`r2026-12-13.461`)
@@ -1642,4 +1642,53 @@ nothing). What is left to prove is WebKit's behaviour on his handset.
 - [ ] Speak one clear sentence — do the words appear, and does the mic trace show a non-zero `peak:`?
 - [ ] Long-press / screenshot the mic trace after a quiet turn — does it carry `peak:` (and preferably `voiced:`) so you can tell silent vs hallucinated without guessing?
 - [ ] Report: `ROW: whisper-silence-honest DEVICE: <model>` + one of `all-good` / `fake-credits-shown` / `miss-missing` / `peak-zero-when-spoke` / `peak-missing` / `still-word-by-word-impossible`
+
+### ROW: live-caption
+
+**Job:** J-145 · what live words are actually possible on his handset (`r2026-12-13.462`)
+
+The honest limit, said before he tests it: **iOS cannot run a continuous speech recogniser for a chat session** — Safari will not grant interim `SpeechRecognition` to this room. What ships is the J-101 provisional **clause-level** cut (words arrive in pieces while he speaks), which is the maximum that survives on iOS. PC Chrome still gets true interim recognition. This row finds out whether pieces are enough for him, or whether he is still expecting the PC behaviour on the phone.
+
+- [ ] On the iPhone, speak a sentence of about 8–10 words **without pressing the mic**. Do words appear **while you are still speaking**, or only after you stop?
+- [ ] Is the arrival fast enough to read, or does it lag far enough behind that it feels broken?
+- [ ] Does a provisional line ever get **replaced** by a different sentence once it settles — and does that matter to him?
+- [ ] On PC Chrome (same build), do the words stream continuously while speaking?
+- [ ] Report: `ROW: live-caption DEVICE: <model>` + one of `pieces-are-enough` / `pieces-too-late` / `only-after-i-stop` / `wrong-then-corrected` / `pc-streams-phone-does-not` / `need-word-by-word-anyway`
+
+## J-110 every character has one ordinary Japanese name (`r2026-12-13.454`)
+
+Owner 2026-12-13, verbatim:
+
+> 「please give each character a new name, keep the existing name in the backend system for future reference only, for front end, please make each person a new japanese name. each person one new japanese name. typical general japanese name. no famous artist or singer or celebrites names, no political sensitive names.」
+
+190 characters have a name now (124 female, 66 male), from a table keyed by character **id**, so the roster's own `name` field is untouched and still there for reference. **He has approved neither the table nor the display format**, so this row is a sign-off as much as a smoke check. The full list he can read is `docs/CAST_JAPANESE_NAMES.md` (badge · id · gender · old name · kanji · kana · romaji).
+
+- [ ] Open `/select` and scroll the cards. Does every card show a **Japanese name** — no `AmamiV05` / `ShinOjisan` / `a107-…` asset names anywhere?
+- [ ] Open one character in `/chat`. Do the top-left plate, the spoken self-introduction and the `/cast` gallery use **the same name** for that character?
+- [ ] Two different cards must never share a name (no surname appears more than twice in the whole cast; no given name is reused).
+- [ ] Any name he does **not** want: report the badge number — a name is a one-line table edit.
+- [ ] Format: does he want the full name (佐藤 春香), given only (春香), or romaji (Haruka Sato)? One line changes all of them.
+- [ ] Report: `ROW: cast-japanese-names DEVICE: <model>` + one of `names-read-right` / `still-asset-name` / `two-same-name` / `not-japanese` / `change-badge-<n>-to-<name>` / `want-given-only` / `want-romaji`
+
+## J-118 every rig opens with the face and head in the same standard spot (`r2026-12-13.460`)
+
+Owner 2026-12-13, verbatim:
+
+> 「characters update: 1. 88 is a male, not female. 2. delete 89. 3. some characters are too tall, and their head always out of the screen. please make all character start up at the chart room, face and head center and middle in the standard location, make a head face location standard location in the chat room and every character face start at this location spot. 4. change the poke voice of male characters.」
+
+Items 1 and 2 shipped before this row (badge 88 was already male in the roster; **J-119** retired badge 89 on `main` with the same mechanism, so this lane dropped its copy of that hunk). Items **3** (framing) and **4** (the male poke voice) are what this row owns.
+
+The room now measures each rig on load (crown, head bone, height) and solves the camera so the **face centre lands at the same screen fraction for every character** — `HOME_FACE_ANCHOR_NDC_Y = 0.3`. Measured head share: 20.6 %–26.0 % of frame height, from the shortest rig (1.14 m) to the giant (3.21 m).
+
+- [ ] Open `/chat` with the **default character** and note where her face sits. Then **Change** to the **shortest** card, then the **tallest**, then the **giant** (a396 SwagRazor, 3.21 m). Does the face sit in the **same place** every time — never above the top edge, never a distant speck?
+- [ ] Is there air above the crown (no clipping at the top of the screen)?
+- [ ] Drag to look up. Does the camera still reach its ceiling — did the new home position break the pan limit (J-105)?
+- [ ] Report: `ROW: character-head-anchor DEVICE: <model>` + one of `same-spot-every-rig` / `giant-still-off-screen` / `short-too-low` / `head-clipped` / `pan-capped-early`
+
+### ROW: male-poke-voice
+
+- [ ] Open a **male** character (e.g. **88 AmanoEririn** or **98 Ethan**) and poke him. Does he answer in a **male** line — never 「嘻嘻，好痕呀」 / 「ふふ、くすぐったい」 / "Hehe, that tickles."?
+- [ ] Poke a **female** character. Is her line unchanged (the fix must not have swapped the banks)?
+- [ ] Are the **recorded** poke clips still the ones for that character's gender (not just the words)?
+- [ ] Report: `ROW: male-poke-voice DEVICE: <model>` + one of `male-line-and-clip` / `still-giggles` / `female-changed` / `wrong-clip` / `no-poke-line`
 
