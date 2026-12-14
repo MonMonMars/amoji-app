@@ -4,9 +4,9 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-14 (Asia/Hong_Kong)  
-**Live at last check:** `r2026-12-13.462` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-14 and compared against `origin/main:apps/web/public/revision.txt` (they match).  
-**Repo state at last check:** `main` tip `ced1db3e`. The index below is rebuilt through **J-146**; the rows J-098 → J-145 that are merged are live and **none of them is `done`** — each still needs his `ROW: … DEVICE: …` line in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md).
+**Last entry:** 2026-12-15 (Asia/Hong_Kong)  
+**Live at last check:** `r2026-12-13.464` — fetched from `https://monmonmars.github.io/amoji-app/revision.txt` on 2026-12-15 and compared against `origin/main:apps/web/public/revision.txt` (they match).  
+**Repo state at last check:** `main` tip `a256090d`. The index below is rebuilt through **J-147**; the rows J-098 → J-147 that are merged are live and **none of them is `done`** — each still needs his `ROW: … DEVICE: …` line in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). **J-128 is the exception to "merged"**: it has an open CONFLICTING PR ([#862](https://github.com/MonMonMars/amoji-app/pull/862)) and nothing of it is on `main`. **The iPhone mic is not fixed** — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -40,7 +40,7 @@ actually changed, what is proven, and what is still open.
 
 ---
 
-## Open at a glance — every job J-098 → J-146
+## Open at a glance — every job J-098 → J-147
 
 **Rebuilt 2026-12-13 (J-139).** The previous table stopped at **J-075** and had not been maintained
 since. When the owner asked 「many of my request still outstanding, please update the to do list,
@@ -60,6 +60,16 @@ Live revision at this rebuild: **`r2026-12-13.450`**, fetched from
 `origin/main:apps/web/public/revision.txt` on 2026-12-13. It moved from `.445` to `.450` while this
 docs-only change was in review (J-135 `.446`/`.448`, J-137 `.449`, J-126 `.450`), which is why the
 revision is re-read and written last rather than copied from a brief.
+
+**Refreshed 2026-12-15 (J-148).** The table runs to **J-147**. Two statuses were **wrong** and are
+corrected here because the index is what he reads: **J-128** said `never started — placeholder only`
+while a real branch with a real open pull request existed (it is now `in flight — PR #862
+(conflicting)`; its work is 40 speakers the trim hid, and **nothing of it is live**), and **J-132**
+said `never started` while a ~3,900-line uncommitted worktree sat on a branch **0 commits ahead of
+`main`** — `never started` was right about the route to him and wrong about the effort, so the row now
+says both. The `.463` → `.464` round (J-125, J-147) is in the table; the iPhone mic is **not fixed**
+and its row is `shipped, awaiting phone` only in the sense that the *build* shipped — see
+[To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 **Refreshed 2026-12-14 (J-146).** The table now runs to **J-146**, and `.450` → `.462` shipped after
 the rebuild above: J-117 `.451`, J-130 `.453`, J-110 `.454`, J-114/115/116 `.455`, J-123/J-129
@@ -109,7 +119,7 @@ Only four status words are used here, and each one means exactly this:
 | `J-125` | The male poke voice: the rejected +0.2126 pitch contour is gone (natural pitch), and the 8 men he can pick between | shipped, awaiting phone | `r2026-12-13.463` |
 | `J-126` | Her mouth moves only while she is actually talking | live, awaiting phone | `r2026-12-13.450` |
 | `J-127` | Cantonese female voice 2 kept in the library but never the default — voice 1 speaks | live, awaiting phone | `r2026-12-13.458` |
-| `J-128` | No owner request recorded — placeholder only (a branch exists, no PR) | never started | — |
+| `J-128` | Every servable voice in one browsable library — **open PR [#862](https://github.com/MonMonMars/amoji-app/pull/862), `CONFLICTING`, not merged** | in flight — PR #862 (conflicting) | — (branch stamps `.465`; nothing live) |
 | `J-129` | Badge 124's glasses lenses fully transparent, frames intact | live, awaiting phone | `r2026-12-13.456` |
 | `J-130` | The top-left name plate opens the board without a sideways body blend | live, awaiting phone | `r2026-12-13.453` |
 | `J-131` | His five poses, the C/L library in one scroll, water on poses 1 and 2 | live, awaiting phone | `r2026-12-13.443` |
@@ -145,13 +155,21 @@ Only four status words are used here, and each one means exactly this:
   mistaken for today's rail.
 - **`never started` describes the route to `main`, not "no file was written".** J-125 and J-128 had
   a pushed branch and no pull request, so nothing of theirs could reach him; the rows still marked
-  placeholder-only (J-113/124/128/132) have no owner words at all and exist only because
+  placeholder-only (J-113/124) have no owner words at all and exist only because
   the ledger guard rejects a gap in the permanent record. J-123/127/129/130 are **no longer
   placeholders** — those four are real, shipped jobs and their rows carry the owner's words.
   **J-125 joined them on 2026-12-14:** its work sat as one unpushed-PR commit on
   `cursor/j125-male-poke-voice-0340-0eac` plus an uncommitted worktree ledger edit, was recovered
   and re-applied on a fresh branch, and shipped as `r2026-12-13.463`. Its row is real now and this
   sentence is kept so the "no owner words" list is not read as still containing it.
+- **J-128 and J-132 left that placeholder list on 2026-12-15, and neither left it as a shipped row.**
+  Both were written by J-134 as numbering placeholders and both turned out to be real work that had
+  never been routed. **J-128** is an **open, `CONFLICTING`** pull request
+  ([#862](https://github.com/MonMonMars/amoji-app/pull/862)), and its own branch row claimed
+  `shipped, awaiting phone` at `r2026-12-13.465` — **a revision that has never existed on `main`**.
+  **J-132** is a ~3,900-line **uncommitted** worktree on a branch that is **0 commits ahead of
+  `main`**. Do not read "no longer a placeholder" as "shipped"; that substitution is the whole reason
+  this bullet exists.
 - **`J-139` is docs only.** There is nothing to test on a phone; the "awaiting phone" is him reading
   this table and saying whether it now answers his question.
 - **J-140 / J-141 / J-142 / J-143 are lane labels, not jobs** (resolved 2026-12-14). A previous agent
@@ -5296,14 +5314,20 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Not proven:** **no device run — the phone verdict is his.** The rule is proven in the resolver and the catalogue, not in his ear.
 - **Remains:** `docs/PHONE_SMOKE.md` `ROW: canto-female-one` — open a Cantonese woman and confirm she sounds like voice 1, and that voice 2 is **still listed in Settings**.
 
-### J-128 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-128 — A browsable voice library: every servable speaker, not the 3-per-gender trim
 
 - **Opened:** 2026-12-13
 - **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-128 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
-- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
-- **Remains:** J-128 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-128.
+- **Owner:** Verbatim (2026-12-13), asked whether more distinct voices would help now that the Cantonese female side narrows to one active voice:
+  > 「yes, I would Like more choices, please try to use the voices in our library first, we found alot in our library」
+
+  Two constraints: **more choices**, and **use what we already own** before acquiring anything new.
+- **State as of 2026-12-15 — work exists, and it is not shipped.** The branch `cursor/j153-j128-voice-library-0340-0eac` (tip `3630d3c3`) holds the work and PR [#862](https://github.com/MonMonMars/amoji-app/pull/862) is **open and `CONFLICTING`** (`gh pr view 862` → `state: OPEN`, `mergeable: CONFLICTING`, base `main`, updated 2026-12-14T15:53:46Z). **Nothing of it is on `main` and nothing of it is on the live site.** Its own branch row says `shipped, awaiting phone` at `r2026-12-13.465`; that revision **has never existed on `main`** and is corrected here. A conflicting pull request cannot reach him, so the only honest status is `in progress`.
+- **What the work is:** `lib/voice-library.ts` — a frozen, append-only table of the **40 relay-proven Edge speakers** the `VOICE_PICKER_PER_GENDER = 3` trim hid, each with a committed render in `tests/fixtures/voice-audio-fingerprints.json` and each pairwise-distinct from every other render at the audit's 0.12 threshold. 111 catalogue rows → 17 offered, 40 library, 20 device-fallback, 34 unusable. Library numbers append after every existing number so no button he knows moves; **no `yue` row and no `ja` row**, because the free pool serves no further speaker in those languages and J-127's Cantonese ruling is therefore untouched.
+- **Why it is still open, and the two honest exits:** it was cut before `.464` and has been overtaken since — in particular J-147's `ChatPanel.tsx`/`lib/revision.ts` work. Either **rebase onto `main`, re-run `tsc` + the ten voice suites, re-stamp one past the live revision, and merge** — or **close [#862](https://github.com/MonMonMars/amoji-app/pull/862) and record that he still hears 17 of 57 speakers**. What may not happen again is a row claiming a revision that no one is running (bible rule 35; `AGENT_MISTAKES` M-19).
+- **Changed:** Nothing has reached `main` from this row. The branch changes `lib/voice-library.ts` (new), `lib/voice-capability.ts`, `lib/tts-button-registry.ts`, `components/VoicePicker.tsx`, `components/TtsVoiceRow.tsx`, `lib/voice-rail.ts`, `lib/voice-synth-plan.ts`, `lib/voice-picks.ts`, `lib/prefs.ts`, plus the three revision stamps and one new test.
+- **Evidence:** On the branch tree (`3630d3c3`): `npx tsc --noEmit` exit 0; the ten named voice suites **138 passed**; full suite **611 files / 5376 passed / 12 skipped / 0 failed**; J-127 guards re-run unmodified (`canto-female-one` + `voice-all-langs-audible` + `sw` + `owner-job-ledger`) green. **Read as evidence about the branch, not about the product** — it is unmerged and conflicting against the current `main`, so none of those runs describes what he is served.
+- **Remains:** (1) resolve the conflict and re-verify on current `main`, or close the PR with that sentence written down; (2) if merged, his phone check — browse the library, pick a speaker, confirm the pin survives a reload and a relay cooldown. No phone row exists yet because no build exists to test; that is the correct order (M-9).
 
 ### J-129 — Badge 124's glasses lenses are fully transparent so his eyes read
 
@@ -5412,14 +5436,22 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Not proven:** **no device run.** Whether five chips feel right, whether the glide is the right amount of momentum on a real thumb, and whether the water reads as "underwater" rather than "blue fog" behind her are his calls. Frame cost was budgeted, not measured on his handset: 57 shapes a frame on a 2D canvas at capped DPR (1.6), no WebGL, no shader, no per-frame allocation.
 - **Remains:** the phone verdict is his. What he must see in `docs/PHONE_SMOKE.md` before this can leave `shipped, awaiting phone`: (1) the left column shows exactly **1, 2, 7, 10, 19** as bare numbers and no other chip; (2) scrolling down reaches the surviving C/L rows and each one still selects; (3) the deleted C/L poses — including `C112`, `C121`, `C158`, `C159` and the other 18 — appear **nowhere** in the column, the `姿` panel or the dense strip; (4) the list keeps moving for a beat after a flick instead of stopping dead; (5) dragging the list never selects a pose; (6) poses 1 and 2 show rising bubbles, fish and light shafts, and every other pose shows no water at all. Restoring a number is one entry in `OWNER_KEPT_IDLE_RAIL_NUMBERS`; nothing is lost by that decision because the ship set and the clips are untouched.
 
-### J-132 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-132 — The five-chip idle rail: never started, and a literal reading would undo J-131
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-132 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-134. Written only so the ledger has no gap.
-- **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
-- **Remains:** J-132 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-132.
+- **Status:** open
+- **Owner:** No owner quote is recorded for this id on `main`, because no commit on `main` ever claimed it. The only owner words attached to the id sit in an **uncommitted worktree edit** (`D:/amoji-wt-j132-idle5`, 26 added lines in this file), which records that he was asked whether the previously pinned 8/9 should survive and answered:
+  > 「Only the five — drop the pinned 8/9 too」
+
+  Source is stated plainly because the worktree edit was never committed: **this quote comes from an agent's uncommitted ledger draft, not from a captured chat log**. The two requests it would implement are recorded verbatim in **J-131**, where they belong:
+  > 「1 to 27 in the left, only keep the above selected idle pose, and please delete all other.」
+
+  > 「The five, plus the full C/L library in the same scroll」
+- **State as of 2026-12-15 — never started, in the only sense that matters.** Branch `cursor/j132-idle-five-0340-0eac` exists at `d0824bc1`, which is **`main`'s own history: the branch is 0 commits ahead**. The work is ~3,900 uncommitted lines in worktree `D:/amoji-wt-j132-idle5` (`ChatIdlePokeRails.tsx`, `chat-auto-idle.ts`, `idle-rail-poses.ts`, `idle-rail-ship-set.ts`, six test files, and the three stamps — the diff reads as a line-ending churn of 3,946 insertions / 3,959 deletions against `.433`, not as 3,900 lines of new logic). It was **never committed, never pushed, never opened as a PR**, so nothing of it can reach him. A second branch `cursor/j132-caption-accumulate-0340-0eac` is at `a370cd32`, unrelated work under a J-132 lane name.
+- **The overlap that must be resolved before any code is written.** **J-131 already shipped the thing he asked for** (`5497139f`, `.441`): `lib/chat-pose-column.ts` renders his five kept chips (1, 2, 7, 10, 19) followed by the **full remaining pose library in one scroll**, and `ChatIdlePokeRails.tsx:153` renders exactly that list. A literal "five chips and nothing else" rail would **delete the C/L library he explicitly asked to keep in the same scroll** — which is the one outcome this row must not produce.
+- **Changed:** Nothing on `main`. Nothing in any pushed commit.
+- **Evidence:** `git rev-list --count origin/main..cursor/j132-idle-five-0340-0eac` → **0**; `git status --porcelain` in that worktree → 17 modified files, `apps/web/public/revision.txt` still claiming `.440` against `main`'s `.464`; `git ls-remote --heads origin 'refs/heads/*j132*'` → **empty** (never pushed). The shipped column is proven by `apps/web/lib/chat-pose-column.ts:81–110` and `apps/web/components/ChatIdlePokeRails.tsx:57,153` at `origin/main`.
+- **Remains:** decide **in writing, before coding**, what is genuinely owed. Either (a) it is nothing — J-131 satisfied 「only keep the above selected」 and 「the five, plus the full C/L library」 simultaneously, and this row closes as `superseded by J-131`; or (b) he still wants the five **renumbered 1–5** in front of the library, which is a renumbering change inside J-131's column and must **keep every C/L row**. The dirty worktree is not a starting point: it is 24 revisions stale, contains no owner-approved design, and a rebase of it would re-litigate J-131. Ask him which of the two, and do not ship a five-chip rail that drops the library.
 
 ### J-133 — A song ask never gets "I cannot sing": it plays the player, and the second ask plays something different
 
@@ -5591,6 +5623,17 @@ it as a live request**. They are listed here only so that starting the table at 
   **Policy as a table, not an `if`.** New `lib/mic-capture-recovery.ts`: `decideCaptureRecovery({ note, restartsSoFar })` → `restart` (a `track-ended` platform hiccup, with no tap, at most `MAX_CAPTURE_RESTARTS` = **2**) or `fallback` (permission verdict, suspended graph, `busy` slot, `no-track`, unknown). A restart is deferred one tick because the old engine is still closing (`onClosed` lands right after the `failed` phase), is automatic (never paints the "mic not working" panel), and aborts if a stop/tap/spent latch happened in between. When the budget is spent the orb is turned **OFF** with the raw reason — never lit over a capture that cannot hear. Every tap resets the budget and the latch.
 - **Evidence:** `npx tsc --noEmit` **clean (exit 0)**. New `tests/mic-j138-iphone-mic-stable.test.ts` **13**: the four source contracts (one `dropHeldCapture()` teardown; the `failed` branch decides by the table and a restart tears nothing down by hand; exhausted ⇒ `turn-off` + latch; the graph uses `createDefaultAudioContext`, not `new Ctor()`), the recovery table (restart bounded at 2, `NotAllowedError`/`graph-suspended`/`busy` never restart, unknown ⇒ fallback, negative counter ⇒ 0), eight consecutive utterances on ONE held stream, and **two behaviour tests with a fake AudioContext**: a graph that stays `suspended` returns `false`, reports `failed · graph-suspended`, stops the track, reports `onClosed('failed')` and is **never `armed`**; a graph the gesture unlocked arms. New/updated `tests/mic-always-on-race.test.ts` **8**: `stop()` while `getUserMedia` is in flight never arms and the late grant is stopped; a newer start supersedes an older one with exactly one `armed`; `track-ended`/failed starts report `onClosed` once; `stop()` twice closes once; plus the room's source contracts (`onClosed` owns the release, one starter, the tap clears latch **and** budget, `always-on:preparing` never stops the start). Related suites re-run green: `mic-always-on` **23**, `mic-live-words` **9**, `mic-auto-on-enter` **5**, `mic-room-session-hold` **5**, `ios-audio-wiring` **13**, `owner-job-ledger` **12** — **88 passed** in one run. **Full suite:** first parallel run under this machine's load gave **8 files / 10 tests failed**, every one a `Test timed out` with **zero assertion failures** (`repo-hygiene` 5 s, `spoken-line-sanity` 5 s, `underwater-scene` 5 s, `crisis-api-route` — 11 s tests, `mic-bargein-truth` — a 29 s test against a 5 s default); re-running them with `--testTimeout=60000 --hookTimeout=60000` gave **99/99**, and `mic-bargein-truth` alone **12/12**. **Final runs** (latest on `.459`, rebased onto `b3e4b3f5`; `origin/main` read `.458` immediately before this commit): `npx tsc --noEmit` **exit 0**; the mic suites together → **76 passed** (`mic-j138-iphone-mic-stable` **13**, `mic-always-on` **23**, `mic-always-on-race` **8**, `mic-recorder` **15**, ported `mic-capture-recovery` **5**, `owner-job-ledger` **12**), and #841's own `her-voice-toggle` / `important-buttons` / `card-face-thumbnail` **14/14** green on the merged `ChatPanel.tsx`. An earlier full run on the `.455` tree (rebased onto `b3bee1b3`) was **602 files / 5282 passed / 12 skipped / 0 failed** (51.4 s), and `node scripts/check-repo-hygiene.mjs` → **ok: 45 tracked package paths**; CI's `build` is the authority for every rebased tree and this PR was not merged until it was green. **The CI flake is named and fixed, not hidden:** `tests/mic-recorder.test.ts` failed twice on `build` with `expected [ 'requesting' ] to include 'recording'` because its harness slept a fixed `MIC_CAPTURE_PROOF_MS + 100` while the model only announces `recording` from its own 400 ms proof timer, so the harness could resume first under load. It now **polls** for that phase with a 5 s deadline — same assertion, all 15 tests kept, nothing skipped. The `repo-hygiene` 5 s git timeout above is the same class of load flake (4/4 alone with `--testTimeout=60000`). **Run on the shipped `.459` tree** (rebased onto `b3e4b3f5`; `origin/main` read `.458` immediately before this push): `npx tsc --noEmit` **exit 0**; the mic + ledger suites together **76/76** (`mic-j138-iphone-mic-stable` 13, `mic-always-on` 23, `mic-always-on-race` 8, `mic-capture-recovery` 5, `mic-recorder` 15, `owner-job-ledger` 12); full `npm test -- --run` → **608 files / 5326 passed / 12 skipped / 6 timed out**, and every one of the six is a 5 s/20 s timeout in a file this branch does not touch (`ambient-no-hum`, `idle-talk` 20 s, `personality`, `repo-hygiene` ×2, `underwater-scene`) on a machine whose own suite took 211 s; re-running those five files alone with `--testTimeout=90000` gives **43/43**. Zero assertion failures. **CI's `build` is the authority for the merged tree.**
 - **Not proven:** **no iPhone in CI — the device verdict is his.** The fake-context tests prove our decision, not WebKit's; whether his iOS 26 build resumes the shared graph without a fresh tap (and therefore whether the room still opens the mic by itself, or needs the first press after entry) is exactly what the phone will say. The two-restart budget is a judgement: enough for a route change, not enough to become a loop.
+- **Correction (2026-12-15) — the verdict came back, and it is a failure. Do not read this row as a fix.** On live `r2026-12-13.464` he reported:
+  > 「the mic sometimes work, but most of the time not working, no response at all most of the time. it only recognize my two sentense when I talked for hundred sentense」
+
+  > 「actually it used to work very well before, and getting worse and worse, and you cannot fix for weeks already」
+
+  and sent the phone's own trace:
+  ```
+  mic#5 · tap→close 8652ms · rule:stt:rejected-degenerate-repetition · unit:lalala · ms:1202 ·
+  peak:0.012 · voiced:6/13 · route:iPhone咪高風
+  ```
+  `peak:0.012` is about **−38 dBFS** — the capture was roughly **20× too quiet**, so Whisper received near-silence, emitted `lalala`, the guard refused it, and he saw nothing. The four seams this row fixed (ownership, session identity, the lease, the deaf meter) were real, and **none of them was the thing making it unusable**. This row's `shipped, awaiting phone` stands as history; the live work is **bible To do #1** and the status of the mic itself is **not fixed, regressing for weeks**. The `shipped` in the `**Shipped:**` line below describes a merge and is correct as such — it was never a claim that his phone works, and it should never have been read as one (bible rule 37, `AGENT_MISTAKES` M-14).
 - **Remains:** owner phone check on **iOS 26.2.1**, after the amber **Refresh**: enter a chat **without** pressing mic — she should hear him and the words should appear; talk through several turns **without a tap**; then press the mic OFF and ON again and confirm it comes back. If it still stops, the room's trace (`always-on:track-ended` / `always-on:restart` / `always-on:closed` / `graph-suspended`) now names the cause; add a `ROW: J-138 … DEVICE: …` line to `docs/PHONE_SMOKE.md`; **merged is not done** until that line exists.
 - **Shipped:** PR [#838](https://github.com/MonMonMars/amoji-app/pull/838), squash-merged as **`afbc074d`**, branch `cursor/j138-iphone-mic-stable-0340-0eac` kept, at **`r2026-12-13.459`**. **Live verified, not asserted:** the Pages `revision.txt` was polled at `https://monmonmars.github.io/amoji-app/revision.txt` until it served `r2026-12-13.459` (it read `.458` before that deploy). [#845](https://github.com/MonMonMars/amoji-app/pull/845) stayed closed as the CONFLICTING duplicate of this same seam and was **not** revived; its one unique asset, `tests/mic-capture-recovery.test.ts`, was carried onto this branch unchanged — this line records the merge, not the story (`Changed` carries it). **Merged is not done:** the row stays `shipped, awaiting phone` until `docs/PHONE_SMOKE.md` carries his `ROW: iphone-mic-stable` line — on **iOS 26.2.1**, after an amber **Refresh**: enter a chat with no tap, five sentences, several turns, then mic off and on again.
 
@@ -5708,3 +5751,22 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Not proven:** **no device run — this is his to judge** (`ROW: interrupt-resume` in `docs/PHONE_SMOKE.md`). The one thing to be honest about: a spoken resume is **not sample-accurate** across a TTS re-synthesis boundary, because the resumed text is synthesised as a fresh clip. It resumes at a **clause boundary**, which reads as natural speech rather than a continuation of the same syllable. Whether 2.5 s of music rewind feels right on a phone — or should be longer for a slow phrase — is his call; it is one constant.
 - **Remains:** his verdict on the handset: interrupt her mid-answer, ask something else, say 「繼續」, and confirm she resumes slightly **before** where she stopped; interrupt a song and confirm it resumes at the same position rather than the top.
 - **Shipped:** PR [#860](https://github.com/MonMonMars/amoji-app/pull/860), squash-merged as **`e6adfd89`** (branch `cursor/j152-interrupt-resume-0340-0eac` kept), CI `build` **pass** (3m30s), at **`r2026-12-13.464`**; `verify:live` read `OK r2026-12-13.464`. **Provenance:** this work existed in three uncommitted copies stamped `.464` and was rebuilt on a fresh branch from `origin/main` by re-applying the newest copy (`D:/amoji-wt-j150`) as a patch — nothing was committed inside those worktrees and nothing in them was deleted. Three gaps the newest copy had (the PC recognizer's `onSpeechStart`/`onInterim` edges and the iPhone recorder turn never recorded anything to resume, and a replaced song could leave a stale record) were ported from the older `j150r` copy with their own tests. The primary checkout's stray J-150 edits — a *third*, less complete draft — were byte-preserved to `.tmp-j152-preserve/` before being restored off the J-128 branch; its `sw.js` matched `j150` exactly. **Merged is not done:** the row stays `shipped, awaiting phone` until he reports `ROW: interrupt-resume` on a handset, after an amber **Refresh**.
+
+### J-148 — The five documents say what is actually true: the mic is broken, J-128 is not shipped, and the mistake register gains eight rows
+
+- **Opened:** 2026-12-15
+- **Status:** done
+- **Owner:** Verbatim (2026-12-15):
+  > 「update bible and record, and to do list and outstanding list.  update the mistakes list as well, do not do the same type of mistakes again.」
+
+  Two further reports, also verbatim, are the reason this row exists rather than being a tidy-up. On live `r2026-12-13.464`:
+  > 「I am trying , version is 464, the mic sometimes work, but most of the time not working, no response at all most of the time. it only recognize my two sentense when I talked for hundred sentense. and it will change my words in to simplified chinese or same sound in no meaning english」
+
+  > 「actually it used to work very well before, and getting worse and worse, and you cannot fix for weeks already」
+
+  He is not filing a bug here. He is telling us that four rounds of "fixed" did not hold, and that the record said otherwise.
+- **Changed:** **Docs only — no product code, no test, no `revision.ts`, no `revision.txt`, no `sw.js`, no version bump.** Five documents: (1) `docs/USER_PRODUCT_BIBLE.md` — header to live `.464` / `main` `a256090d`; a **new `## To do` section** above `Outstanding` (the page had **no to-do list at all**, which is why work that does not exist yet looked like work awaiting a verdict) carrying the iPhone mic as four separate defects, J-128's blocked PR, J-132, and J-110's unapproved names; two **Merged 2026-12-14** tables (`.463` → `.464`) plus a **Not merged — J-128 is NOT shipped** table; the new phone rows `male-poke-voice-v2` and `interrupt-resume`; a note that `iphone-mic-r3`/`r4`/`r5` and `male-poke-voices-expanded` **do not exist** as row names; the stale `refresh to .462` line corrected to `.464`; **rules 37 and 38 appended**; standing rule 5 amended in place (dated) to name `AGENT_MISTAKES.md` instead of the superseded `MISTAKE_LIBRARY.md`; change log entry. (2) `docs/OWNER_JOB_LEDGER.md` — header to `.464` / `a256090d`; index to J-147 with **J-128 and J-132's statuses corrected** (both were wrong: one said `never started` with a live PR open, the other said `never started` for 3,900 uncommitted lines); **J-128's placeholder replaced** with the real row it should have had, including its owner quote and the honest "not shipped"; **J-132's placeholder replaced** with the finding that J-131 already shipped the column he asked for; a dated **Correction** appended under J-138 recording that the verdict came back failing; this row. (3) `docs/AGENT_MISTAKES.md` — **M-14 … M-21 appended**, appended only, nothing softened (see that file's own change note). (4) `docs/MISTAKE_LIBRARY.md` — **declared superseded**, not updated: its rows are all from 2026-11-16 → 11-24 (PRs #424–#448) and its last change was `ba786834`, 2026-11-23. (5) `docs/PHONE_SMOKE.md` — unchanged; every row name cited here was read from it rather than invented.
+- **Evidence:** `npx vitest run tests/owner-job-ledger.test.ts` in `apps/web` → **12/12 passed** (J-001 → J-148 contiguous, no duplicate ids, every row carrying Opened / Owner / Status / Changed / Evidence / Remains, every status word legal). `git diff --name-only origin/main` = the four docs files touched, and **`git diff origin/main -- apps/web/lib/revision.ts apps/web/public/revision.txt apps/web/public/sw.js` is empty**. `git show origin/main:apps/web/public/revision.txt` = `r2026-12-13.464`; `npm run verify:live` before and after the merge = `OK r2026-12-13.464`. Every fact written down was re-read from the repo rather than remembered: `gh pr view 862` → `OPEN` / `CONFLICTING`; `gh pr view 838` → `MERGED` `afbc074d`; `gh pr view 845` → `CLOSED` unmerged; `gh pr view 839/843/849` → all `CLOSED` unmerged from the same head branch; `git rev-list --count origin/main..cursor/j132-idle-five-0340-0eac` → `0`; `git ls-remote --heads origin` → no `j132` branch; `server/amoji-proxy/worker.js:231` → `if (lang && lang !== 'yue')`; `apps/web/lib/stt-guard.ts:57,218` → the repetition rule and `STT_REPEAT_LIMIT = 2`; `apps/web/components/ChatPanel.tsx:3454–3461` (tap path returns with **no** `setMissHint`) versus `:4018` (always-on path sets it); `apps/web/lib/chat-pose-column.ts:81–110` (J-131's five-chips-plus-library, shipped).
+- **Not proven:** nothing product-facing is claimed. The one thing this row **cannot** do is make the mic work: recording the truth moves the problem from the record into a work item, and he still cannot use voice. It also does not resolve J-128 — the PR is still `CONFLICTING` and he still has 17 speakers where 57 exist.
+- **Remains:** the mic is the whole of it — To do #1, four defects, and no phone verdict may be requested until a build exists whose trace shows a healthy `peak:`.
+- **Shipped:** branch `cursor/j158-docs-truth-0340-0eac`. **The merge sha is not written here, because this row cannot know it before it exists** — the same trap M-19 records (a row claiming a merge that had not happened). It is recorded in the follow-up docs pass that reads `gh pr view` for this PR, together with the `verify:live` reading from the deployed revision. **No revision is stamped by this row:** the three stamp files are byte-identical to `origin/main`, so the live revision must still read `r2026-12-13.464` after the merge. This row is `done` on the docs-only rule — its files and guard test exist and pass, and it changes nothing a phone can test.

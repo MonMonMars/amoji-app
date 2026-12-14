@@ -67,7 +67,7 @@ Frozen copies of this document under `docs/HANDOFF_2026-11-19/` and `docs/HANDOF
 | [`MUSIC_STREAMING.md`](./MUSIC_STREAMING.md) | Mixkit + CC0/PD only — no scraped streaming |
 | [`SING_DANCE_PIPELINE.md`](./SING_DANCE_PIPELINE.md) | Performance chip to audio + VRMA |
 | [`ASSETS.md`](./ASSETS.md) / [`MODELS.md`](./MODELS.md) | License pipeline · Want cast shortlist |
-| [`MISTAKE_LIBRARY.md`](./MISTAKE_LIBRARY.md) | Churn patterns agents must not repeat |
+| [`AGENT_MISTAKES.md`](./AGENT_MISTAKES.md) | The agent's own mistake register (M-1 … M-21): what happened, the cost, the evidence, why, and the rule. Read before any mic/phone claim. |
 | [`VOICE_SOUND_INVENTORY.md`](./VOICE_SOUND_INVENTORY.md) | Voice / sound inventory |
 | `apps/web/docs/idle-library-numbers.md` | Rail # to `clipId` map |
 | `apps/web/public/models/anims/IDLE_NUMBERED_MAP.md` | Numbered idle map on disk |

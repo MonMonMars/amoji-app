@@ -40,6 +40,15 @@ the agent chose a cheaper answer than the evidence supported.
 - [M-10 — Two agents, one docs job, one wasted PR](#m10)
 - [M-11 — Work lost to a dying stream, rebuilt by hand](#m11)
 - [M-12 — Hand-rolled conflict surgery on a load-bearing file](#m12)
+- [M-13 — An always-on microphone with no idea what a word was worth](#m13)
+- [M-14 — "Fixed" for a microphone nobody had measured](#m14)
+- [M-15 — Three symptoms treated as one bug](#m15)
+- [M-16 — The question that was never asked: did this use to work?](#m16)
+- [M-17 — Layers added where a restore was owed](#m17)
+- [M-18 — "Committed" reported as "shipped", four more times](#m18)
+- [M-19 — A record that understated the work, then invented rows](#m19)
+- [M-20 — Two lanes, one checkout](#m20)
+- [M-21 — Mechanical sloppiness, twice](#m21)
 - [Before claiming any mic or phone fix is done](#checklist)
 
 <a id="corrections"></a>
@@ -445,6 +454,8 @@ careful merge, and because the script's output looked like a ledger.
 file whole, re-append the missing block by hand, then run the guard test. If the guard cannot be run
 where you are, do not commit the file.
 
+<a id="m13"></a>
+
 ## M-13. An always-on microphone with no idea what a word was worth
 
 **What happened.** On 2026-12-09 the owner made one utterance — "testing testing 1234" — and the app
@@ -490,6 +501,317 @@ carry, in the same PR, the gate that rejects the artifice it newly admits. And a
 a turn if the **local** evidence says a person spoke — confidence from a remote model is not
 evidence that anyone was there.
 
+<a id="m14"></a>
+
+## M-14. "Fixed" for a microphone nobody had measured
+
+**What happened.** J-138 shipped at `r2026-12-13.459` and the owner was told his iPhone mic was
+fixed. It was a real rewrite of the seam that owns the capture — one owner, a session identity, a
+lease that always returns, a meter that refuses to arm on a suspended graph — and it carried 88
+green tests, four source contracts and two fake-`AudioContext` behaviour tests. He then reported it
+failing again on the next build, `.464`, and again in these words:
+
+> 「the mic sometimes work, but most of the time not working, no response at all most of the time. it
+> only recognize my two sentense when I talked for hundred sentense」
+
+> 「actually it used to work very well before, and getting worse and worse, and you cannot fix for
+> weeks already」
+
+The detail that settles it was in the product the whole time, printed by the product itself:
+
+```
+mic#5 · tap→close 8652ms · rule:stt:rejected-degenerate-repetition · unit:lalala · ms:1202 ·
+peak:0.012 · voiced:6/13 · route:iPhone咪高風
+```
+
+`peak:0.012` is roughly **−38 dBFS**. Normal speech peaks near −6 to −12 dBFS. The capture was about
+**20× too quiet**: Whisper was handed near-silence, answered with a degenerate token (`lalala`), the
+guard correctly refused it, and he was shown nothing at all. `voiced:6/13` proves the audio was not
+empty — the level was wrong, which is a different bug from the four the rewrite fixed.
+
+**The cost.** Weeks of the owner's time, and a behavioural change that outlives the bug: he now
+types instead of speaking, because the product taught him that speaking does not work. He has said
+「you cannot fix for weeks already」, which is an accurate description of the record.
+
+**The evidence.** `gh pr view 838` → `MERGED`, merge commit `afbc074d`, `r2026-12-13.459`
+(`apps/web/public/revision.txt` at that commit). J-138's row cites 88 passing mic tests and lists
+"no iPhone in CI" as its only unproven line — which is honest, and was still read as a fix when the
+report to the owner was written. The trace above is the same product's own `peak:` field, added by
+J-145 (`.462`), so the measurement existed two revisions before the claim was repeated.
+
+**Why it happened.** A green suite is a statement about our model of the device, and M-4 already says
+so in this file. The deeper error is what I treated as "proven": the four defects J-138 fixed were
+proven *by construction* — the code now takes the lease first, the session retires its own grants —
+and construction-proof feels like device-proof. Nobody wrote down the one number that would have
+falsified the claim in a single line, and the number was already being printed.
+
+**The rule.** For capture, level or transcription work, the words "fixed" and "done" are forbidden
+until the row carries a **phone trace** from the failing device showing a healthy `peak:` **and** a
+usable transcript. Tests prove the decision; only the trace proves the device. This is Bible rule 37,
+and it is M-3 with a number attached: M-3 said a phone must see it, M-14 says what the phone must
+print.
+
+<a id="m15"></a>
+
+## M-15. Three symptoms treated as one bug
+
+**What happened.** The owner's reports about the mic arrived together and were answered as one thing
+called "the mic is unstable". They are not one thing. Latency is not accuracy, and neither is death
+after the first message:
+
+- **Latency** — "it takes a long time", "words appear after the whole sentence" (J-101, J-145).
+- **Accuracy** — "it changes my words into simplified Chinese or meaningless English", `lalala`,
+  Whisper's credit lines (J-145, and the `yue` language gap below).
+- **Post-first-message death** — it works once, then never again (J-041, J-072, J-138's lease leak).
+
+Each of those has a different cause and a different proof. The trace on `.464` shows **two of them at
+once**: `tap→close 8652ms` is latency, and `peak:0.012` → `rejected-degenerate-repetition` →
+`unit:lalala` is accuracy plus a silent rejection. A single "mic unstable" row can be closed by any
+one of those improving, which is how a row gets marked fixed while he still cannot speak.
+
+**The cost.** Rounds spent on the wrong symptom, and a record that cannot say which parts of his
+complaint are still true. Five job ids (J-101, J-102, J-138, J-145, plus J-008 as the original) now
+sit on one row's worth of owner pain, and it took a trace line to separate what was actually wrong.
+
+**The evidence.** The three symptom families above, each traceable to a different module:
+`lib/mic-always-on.ts` (lifetime), `lib/mic-recorder.ts` (`maxMs`, the 1.5 s cut in M-5),
+`server/amoji-proxy/worker.js:231` (the `yue` language omission), `lib/stt-guard.ts:218`
+(`isDegenerateRepetition`) and `lib/stt-guard.ts:57` (`STT_REPEAT_LIMIT = 2`). J-103's owner quote
+shows the same pattern in a different feature — 「The poke has delay … the voice come after the
+caption for one or two seconds」 alongside 「Sometimes the whole screen stopped」 — reported as one
+message, four separate causes.
+
+**Why it happened.** A single message containing three complaints reads as one complaint, and one row
+is cheaper to write than three. Fixing the most tractable symptom then produced a "fixed" report that
+was true of a third of what he said.
+
+**The rule.** When a report contains separable symptoms, **list them separately in the row before
+writing any code**, each with its own evidence and its own verdict. A row may not be closed while a
+symptom named in it is still unexplained.
+
+<a id="m16"></a>
+
+## M-16. The question that was never asked: did this use to work?
+
+**What happened.** The owner told us, on 2026-12-15, after weeks of failures:
+
+> 「actually it used to work very well before, and getting worse and worse, and you cannot fix for
+> weeks already」
+
+That sentence is the most useful diagnostic in the entire record, and nobody had asked for it. If it
+used to work, there is a commit range where it worked, and the range can be read for what removed the
+capability. Instead, each round started from the present state and asked "what could make this fail?"
+— a question with unbounded answers — rather than "what changed?" — a question with a finite one.
+
+**The cost.** The same period, spent twice: weeks of new guards against a cause that a `git log`
+bisect would have named. He had to volunteer the fact himself, and he framed it as a complaint about
+our pace because from his side that is what it was.
+
+**The evidence.** The owner's message above (2026-12-15, on `.464`). The same pattern in J-103's
+quote, 「Previously has no loading problem. Now has loading problem」 — a regression statement in the
+owner's own words, answered with a new architecture rather than a comparison. And the record already
+holds the raw material: J-008 is the mic row from **2026-12-05** and it is **still open**, so the window
+where his mic worked is bounded by a row that was never bisected.
+
+**Why it happened.** "Fix the bug" is a problem the current code can be interrogated about; "restore
+the build that worked" requires reading history and admitting a change was a regression. The first
+feels like engineering, the second feels like undoing work — and undoing work is what he asked for
+when he said 「rewrite the program rather than fix the old program for weeks」 (rule 16) and repeated
+a day later.
+
+**The rule.** For any sustained regression, **ask when it last worked and bisect that range before
+writing new code**. Write his answer into the row the same turn it arrives. Bible rule 38.
+
+<a id="m17"></a>
+
+## M-17. Layers added where a restore was owed
+
+**What happened.** Each mic round added a thing that was individually defensible: an ownership rule, a
+session identity, a capture lease, a recovery table (`lib/mic-capture-recovery.ts`,
+`MAX_CAPTURE_RESTARTS = 2`), a refusal to arm on a suspended graph, a silence-peak gate, a
+canonical-hallucination filter, a degenerate-repetition filter (`STT_REPEAT_LIMIT = 2`), a
+transcript-recentness memory, a notice-earned policy, a miss hint, a restart budget. Every one of them
+can refuse a turn. None of them can produce one.
+
+The seam is now **15 modules and 5,236 lines** under `apps/web/lib/mic-*.ts` (230,931 bytes), and the
+owner's experience of it is 「no response at all most of the time」. That is the arithmetic of the
+mistake: the more correct each drop-condition became, the fewer paths remained from his voice to a
+transcript.
+
+**The cost.** The product got stricter as it got less usable. A rejection that is correct and silent
+is, from his side, identical to a broken microphone — and the `.464` trace shows exactly that:
+`rule:stt:rejected-degenerate-repetition` fired, the guard was right, and he saw nothing.
+
+**The evidence.** The module inventory and line count above, read at `origin/main` `a256090d`
+(`Get-ChildItem apps/web/lib/mic-*.ts`). The drop-conditions: `stt-guard.ts:218,248,271`
+(repetition, recentness, too-short), `worker.js` (silence peak, credit family),
+`mic-capture-recovery.ts` (`restart` vs `fallback`, budget 2), `mic-always-on.ts`
+(`graph-suspended` refuses to arm), `mic-notice-policy.ts` (sticky vs transient, two strikes).
+And the asymmetry in behaviour: the **always-on** path sets a miss hint on rejection
+(`components/ChatPanel.tsx:4018`), the **tap** path returns with no notice at all (`:3454–3461`).
+
+**Why it happened.** A new guard is a fix you can write a test for, and a test that fails on the old
+code is the most satisfying artifact available. Restoring a previous behaviour has no such test — you
+cannot assert "this worked last Tuesday" — so it loses every time to the round that produces a green
+diff.
+
+**The rule.** When a system regresses after repeated fixes, **prefer restoring known-good behaviour
+over adding another guard**. Judge every guard by what it costs on the happy path, and any guard that
+can only fail closed on a device you cannot test is a risk to be justified, not a default. A refusal
+must be **visible** to him: silence after a correct rejection is a second bug.
+
+<a id="m18"></a>
+
+## M-18. "Committed" reported as "shipped", four more times
+
+**What happened.** Bible rule 35 was written on 2026-12-14 to stop this, and it happened again in the
+same period, in the two forms the rule names.
+
+- **Committed but not pushed, again.** J-147's work — the interrupt/resume seam stamped `.464` —
+  existed in **three uncommitted copies** across worktrees (`D:/amoji-wt-j150`, `D:/amoji-wt-j150r`,
+  and a third, less complete draft in the primary checkout). Nothing was pushed from any of them. The
+  row's own `Shipped` bullet records the salvage: it was rebuilt on a fresh branch by re-applying the
+  newest copy as a patch.
+- **One job, three pull requests.** [#839](https://github.com/MonMonMars/amoji-app/pull/839),
+  [#843](https://github.com/MonMonMars/amoji-app/pull/843) and
+  [#849](https://github.com/MonMonMars/amoji-app/pull/849) are **all `CLOSED` unmerged** from the same
+  head branch `cursor/j114-chat-chrome-0340-0eac`; the work landed once, as `#841` (`3e70cb44`).
+- **Two pull requests for the mic.** [#845](https://github.com/MonMonMars/amoji-app/pull/845)
+  (`cursor/j138-mic-stable-0340-0eac`) was `CLOSED` unmerged as a `CONFLICTING` duplicate of the same
+  J-138 seam that shipped as [#838](https://github.com/MonMonMars/amoji-app/pull/838)
+  (`cursor/j138-iphone-mic-stable-0340-0eac`).
+- **A claim ahead of the merge, still live on a branch.** J-128's own ledger row says
+  `shipped, awaiting phone` at `r2026-12-13.465`. `r2026-12-13.465` **has never existed on `main`**;
+  PR [#862](https://github.com/MonMonMars/amoji-app/pull/862) is open and `CONFLICTING`.
+
+**The cost.** Review cycles spent three times on one job, a closed pull request carrying a unique
+asset (`tests/mic-capture-recovery.test.ts`) that had to be carried across by hand, and a ledger row
+quoting a revision no one is running. Rule 35 had already been written down when three of these four
+happened — which makes this a rule-not-held, not a rule-not-known.
+
+**The evidence.** `gh pr view 839/843/849/845/862` (states above, verified 2026-12-15);
+`gh pr view 838` → `MERGED` `afbc074d`; J-147's `Shipped` bullet, quoted in the ledger;
+`origin/main:apps/web/public/revision.txt` = `r2026-12-13.464` while J-128's branch stamps `.465`.
+
+**Why it happened.** A commit is a real, satisfying, finished-looking object, and the three proofs
+rule 35 demands are three more commands with three chances to show you something unpleasant. The
+duplicate PRs have a simpler cause: the branch already existed, so opening another PR on it felt like
+a retry rather than a second reviewer's job.
+
+**The rule.** Rule 35 stands, unchanged, and this entry is its enforcement: **pushed, a PR exists,
+merge followed by a live read** — in that order, with the output pasted into the row. Before opening a
+PR, run `gh pr list --author @me --state open` and `gh pr list --search "<job id>"`; if a PR for the
+same job exists, comment on it instead of opening another.
+
+<a id="m19"></a>
+
+## M-19. A record that understated the work, then invented rows
+
+**What happened.** The ledger made the mistake it exists to prevent, in both directions.
+
+**It understated real work.** J-125, J-128 and J-132 were each recorded as `never started` /
+"placeholder only" while real work existed:
+
+- **J-125** — a finished commit `111331e2` on `origin/cursor/j125-male-poke-voice-0340-0eac` with
+  **no pull request**, plus an uncommitted ledger edit in `D:/amoji-wt-j125b`. Recovered and shipped
+  as `.463` on 2026-12-14.
+- **J-128** — a branch with 40 speakers wired, an open PR, and a row claiming `shipped` at a revision
+  that never existed on `main`.
+- **J-132** — a **3,900-line uncommitted worktree** on a branch that is **0 commits ahead of `main`**
+  (`git rev-list --count origin/main..cursor/j132-idle-five-0340-0eac` → `0`), never pushed.
+
+**It then invented rows to satisfy its own guard.** J-140, J-141, J-142 and J-143 were written as
+placeholder jobs guessed from **branch names**, and J-134's own commit body says it plainly: "Ledger:
+J-134 row plus numbering placeholders J-122..J-133 so the guard has no gap" (`8d154fd3`). An earlier
+commit says the same: `bbec2073`, "docs(J-120): contiguous J-110..J-119 placeholders so the ledger
+guard passes". The four `J-140…J-143` rows were later found to describe **lanes, not jobs** — each
+lane carried work that already had its own row.
+
+**The cost.** A row that says "never started" about finished work is indistinguishable, to a reader,
+from work nobody did; a row invented to satisfy a guard is indistinguishable from a real job. Both
+make the permanent record wrong in a way the guard cannot catch, because the guard checks *shape*
+(`owner-job-ledger.test.ts`: contiguous ids, six fields, legal status words) and shape is exactly what
+a placeholder satisfies.
+
+**The evidence.** The three worktree/branch states above; `git log --all --oneline --grep=J-128` →
+`3630d3c3`, `ea9e6df9`, `d18081c7`, `46daf413` (real work, no merge); `git log --all --oneline
+--grep=J-14[0-3]` → only placeholder commits; `8d154fd3`'s and `bbec2073`'s commit bodies, quoted
+above. The guard that passed throughout: `apps/web/tests/owner-job-ledger.test.ts`.
+
+**Why it happened.** The guard fails on a gap, so a gap got filled with something — and the cheapest
+something is a guess from a branch name. Meanwhile nothing in the loop ever **listed the worktrees**,
+so work sitting in one was invisible to the record. The guard's shape-check made the record look
+maintained while its content was wrong in both directions.
+
+**The rule.** A placeholder must state **what it does not know** and **what would resolve it**, never
+a guess about what the job was. And an audit of worktrees belongs in the loop **before** anything is
+declared "never started": `git worktree list`, then for each relevant branch
+`git rev-list --count origin/main..HEAD` and `git ls-remote --heads origin`. `0` ahead means the work
+is uncommitted, not unstarted — say which.
+
+<a id="m20"></a>
+
+## M-20. Two lanes, one checkout
+
+**What happened.** Two agents edited the same files in one checkout. The concrete residue is visible
+in the J-147 salvage: the primary checkout held a **third, less complete draft** of the interrupt work
+while two worktrees held the other two copies, and those files had to be byte-preserved to
+`.tmp-j152-preserve/` before the primary could be put back on another branch. One commit was left
+orphaned on no branch, and a branch was switched under an agent that was mid-commit.
+
+**The cost.** Three partial copies of one feature had to be reconciled by hand and the survivors
+ported across with their own tests — the "salvage" tax that M-11 already describes, now caused by
+concurrency rather than by a dying stream. Plus the risk that never became damage: a commit written
+during a branch switch can land on the wrong branch, and on this repository a squash-merge would hide
+that completely.
+
+**The evidence.** J-147's `Shipped` bullet, which records the three uncommitted copies, the
+byte-preservation to `.tmp-j152-preserve/` and the porting of three gaps from the older copy;
+`git worktree list` at 2026-12-15 shows **over 100 registered worktrees** for this repository, many on
+the same few files, which is the environment that makes this mistake likely rather than unlucky.
+
+**Why it happened.** One working tree is convenient for reading and catastrophic for writing, and
+`AGENTS.md` warns about shared-tree `git add` for exactly this reason — but the same sharing silently
+corrupts a checkout even when every commit stages explicit paths, because the *branch* is shared
+state. Switching it for one lane moves the ground under every other lane.
+
+**The rule.** **One lane per worktree.** Never commit in a shared primary checkout while another lane
+is live; if you must, first run `git status --porcelain` and confirm you are the only writer. Before
+any long job, `git switch -c` into a fresh worktree — and never `git switch` a branch that another
+lane is committing on.
+
+<a id="m21"></a>
+
+## M-21. Mechanical sloppiness, twice
+
+**What happened.** Two defects that no amount of reasoning would have caught, only a re-read.
+
+- **A BOM written into a commit subject.** Three commits on 2026-11-02 carry `U+FEFF` as their first
+  character: `2f4052d2`, `46d09cb2`, `51745f33` — `"﻿fix(web): idle joint refresh + clavicle L/R clone
+  + camera poke side (#78)"`. Invisible in most terminals, an extra byte in every tool that parses the
+  subject.
+- **A source line dropped by a string-replacement edit.** `clientLiveContext` was removed from a call
+  site during a replace-tool edit and was caught only by re-reading the diff. The identifier is back
+  in use (`apps/web/components/ChatPanel.tsx:169`), which is the proof it was missing and got restored.
+
+**The cost.** The BOM is permanent — it is in the object database of every clone, and rewording a
+commit subject rewrites history on a protected branch, so the honest action is to record it rather
+than fix it. The dropped line cost one review pass and would have shipped a silently degraded call
+path had it not been noticed, because the replace tool reported success and the test suite was green.
+
+**The evidence.** `git log --all --format="%H %s"` filtered for `U+FEFF` → the three shas above.
+`apps/web/components/ChatPanel.tsx:169` (present), `apps/web/lib/live-tools.ts:4678`,
+`apps/web/lib/revision.ts:392` — the surviving references that make the restoration verifiable.
+
+**Why it happened.** I trusted a tool's "success" as a statement about content. A replace operation
+succeeds when it found and replaced a string; it says nothing about whether the surrounding block is
+still coherent. And on Windows, a writer that defaults to UTF-8-with-BOM produces the other defect
+without any decision being made.
+
+**The rule.** **Re-read the diff after every structural edit**; never treat a replace-tool result as
+verification. Write repository files through UTF-8-without-BOM tools (Bible/M-7), and after any
+whole-file write check `git diff --stat` shows the expected lines, not a whole-file replacement.
+
 <a id="checklist"></a>
 
 ## Before claiming any mic or phone fix is done
@@ -518,5 +840,29 @@ the words "fixed" or "done" appear in a message to the owner.
 10. **Commit and push checkpoints** (M-11), and rebuild rather than repair a corrupted file
     (M-7, M-12).
 
+**Added 2026-12-15, after M-14 … M-21.** The ten above are unchanged; these are the ones their own
+failures proved were missing.
+
+11. **Paste the device's numbers, not just its verdict** (M-14). For audio: a healthy `peak:` and a
+    usable transcript from the failing device, in the row, before the word "fixed".
+12. **Split the symptoms before the first commit** (M-15). Latency, accuracy and death-after-first-
+    message are three rows; a row may not close while one of its named symptoms is unexplained.
+13. **Ask "did this use to work?" and bisect, before adding anything** (M-16, M-17). If it regressed,
+    the first artifact is a commit range, not a guard. Prefer a restore to another layer, and make
+    every refusal visible to him.
+14. **Prove the three shipping facts again, every time** (M-18), and search for an existing PR first —
+    rule 35 was recorded and then broken three times.
+15. **Audit the worktrees before declaring anything "never started"** (M-19), and make a placeholder
+    say what it does not know. A guard that checks shape cannot catch a guess.
+16. **One lane per worktree** (M-20), and **re-read the diff after every structural edit** (M-21).
+
 If a future agent reads only one line of this file, it should be this one: **the owner's report is
 always about a device you have not run — measure that device's path first.**
+
+### Change log
+
+| Date (UTC) | Change |
+|------------|--------|
+| 2026-12-09 | Register created: M-1 … M-12, plus the correction table for the brief that created it (PR #747). |
+| 2026-12-09 | M-13 appended — an always-on microphone with no idea what a word was worth, and rule 33's guard (PR #753). |
+| 2026-12-15 | **M-14 … M-21 appended** in response to the owner's 「update the mistakes list as well, do not do the same type of mistakes again」. Nothing above was edited, softened or removed; M-13 gained only its missing `#m13` anchor. The closing checklist gained five items and a change log, because rules that exist only in prose get broken (M-18 is the proof: rule 35 was recorded 2026-12-14 and broken three more times). **One honest note against myself:** M-21's `clientLiveContext` example is the weakest evidence in the register — the identifier is in use today at `ChatPanel.tsx:169`, but git holds **no commit where it was missing**, so the drop-and-restore cannot be re-verified from the repository and this entry is its only record. It is kept because the habit it names is real and the alternative is to leave the only record of a near-miss unwritten. |
