@@ -28,6 +28,16 @@
  * answer is `no-speech` with no model call. Those numbers also land in the
  * mic trace so the next phone check answers "was there audio?" without him
  * guessing.
+ *
+ * J-151 — PEAK-NORMALISE QUIET CAPTURE BEFORE UPLOAD
+ * -------------------------------------------------
+ * Owner trace on live `.464`/`.465`: `peak:0.012` (~−38 dBFS) with
+ * `voiced:6/13` → Whisper hears near-silence → `lalala` → reject. Research
+ * (`docs/MIC_BEST_PRACTICE_RESEARCH.md` Rank 5 / §6.3): linear peak gain only
+ * when the true peak is above the silence floor but quieter than −12 dBFS,
+ * landing at −3 dBFS. Does **not** raise `MIC_SILENCE_RMS`. Does **not** claim
+ * the mic is fixed — capture may still be quiet on the analyser; this only
+ * restores a usable level on the bytes Whisper receives.
  */
 
 import { DEFAULT_TTS_PROXY, getTtsProxy } from './edge-tts';
@@ -44,6 +54,29 @@ export const STT_MAX_BYTES = 4 * 1024 * 1024;
  * app already measured the peak.
  */
 export const STT_SILENCE_PEAK = 0.006;
+
+/**
+ * Apply linear peak gain only when quieter than −12 dBFS (≈0.251).
+ * Louder clips are left alone — they already clear the silence floor cleanly.
+ */
+export const STT_GAIN_APPLY_BELOW = 10 ** (-12 / 20);
+
+/** Target true peak after gain: −3 dBFS (≈0.708). SoX practice is −1; −3 leaves AAC headroom. */
+export const STT_GAIN_TARGET_PEAK = 10 ** (-3 / 20);
+
+/**
+ * Pure gain decision for tests and callers. Returns the linear multiplier, or
+ * `null` when no gain should run (true silence, already loud enough, or bad peak).
+ */
+export function sttPeakGainFactor(peak: number): number | null {
+  if (!Number.isFinite(peak) || peak <= 0) return null;
+  // Never amplify a clip the silence gate already treats as empty.
+  if (peak < STT_SILENCE_PEAK) return null;
+  if (peak >= STT_GAIN_APPLY_BELOW) return null;
+  const factor = STT_GAIN_TARGET_PEAK / peak;
+  if (!Number.isFinite(factor) || factor <= 1) return null;
+  return factor;
+}
 
 export type SttError =
   /** the worker has no `/stt` route (not deployed with speech) — actionable */
@@ -197,6 +230,128 @@ function levelsOf(peak: number | null, rms: number | null): SttLevels {
   return { peak, rms };
 }
 
+/** Encode mono float samples as 16-bit PCM WAV. Worker accepts `audio/wav`. */
+export function encodeMonoPcm16Wav(samples: Float32Array, sampleRate: number): Blob {
+  const sr = Math.max(1, Math.floor(sampleRate) || 16_000);
+  const frames = samples.length;
+  const dataBytes = frames * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const v = new DataView(buf);
+  const wstr = (o: number, s: string) => {
+    for (let i = 0; i < s.length; i += 1) v.setUint8(o + i, s.charCodeAt(i));
+  };
+  wstr(0, 'RIFF');
+  v.setUint32(4, 36 + dataBytes, true);
+  wstr(8, 'WAVE');
+  wstr(12, 'fmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, 1, true); // mono
+  v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  wstr(36, 'data');
+  v.setUint32(40, dataBytes, true);
+  let o = 44;
+  for (let i = 0; i < frames; i += 1) {
+    const x = Math.max(-1, Math.min(1, samples[i]!));
+    v.setInt16(o, x < 0 ? Math.round(x * 0x8000) : Math.round(x * 0x7fff), true);
+    o += 2;
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+export type PeakNormalizeResult = {
+  blob: Blob;
+  peak: number;
+  rms: number;
+  /** Linear gain applied (≥ 1). */
+  gain: number;
+  /** Peak before gain (what the analyser / raw decode saw). */
+  rawPeak: number;
+};
+
+/**
+ * Decode → linear peak gain → re-encode as WAV when the clip is quiet-but-real.
+ * Fail-open: any decode/encode miss returns `null` and the caller uploads the
+ * original blob unchanged. Never compresses or denoises.
+ */
+export async function peakNormalizeBlob(
+  blob: Blob,
+  declaredPeak?: number | null,
+): Promise<PeakNormalizeResult | null> {
+  if (!blob || blob.size === 0) return null;
+  const hint = unitOrNull(declaredPeak);
+  // Skip the decode when the declared peak already says "loud enough" or
+  // "true silence" — both are common and the decode is the expensive bit.
+  if (hint !== null) {
+    const factorHint = sttPeakGainFactor(hint);
+    if (factorHint === null) return null;
+  }
+
+  const g = globalThis as unknown as {
+    AudioContext?: typeof AudioContext;
+    webkitAudioContext?: typeof AudioContext;
+  };
+  const AC = typeof AudioContext !== 'undefined' ? AudioContext : g.webkitAudioContext ?? null;
+  if (!AC) return null;
+
+  let ctx: AudioContext | null = null;
+  try {
+    ctx = new AC();
+    const buffer = await blob.arrayBuffer();
+    const audio = await new Promise<AudioBuffer>((resolve, reject) => {
+      const ok = (decoded: AudioBuffer) => resolve(decoded);
+      const fail = (err: unknown) => reject(err);
+      try {
+        const p = ctx!.decodeAudioData(buffer.slice(0), ok, fail) as Promise<AudioBuffer> | void;
+        if (p && typeof (p as Promise<AudioBuffer>).then === 'function') {
+          (p as Promise<AudioBuffer>).then(resolve, reject);
+        }
+      } catch (err) {
+        reject(err);
+      }
+    });
+
+    // Downmix to mono by averaging channels (Safari mp4 is usually mono already).
+    const frames = audio.length;
+    const channels = Math.max(1, audio.numberOfChannels);
+    const mono = new Float32Array(frames);
+    for (let c = 0; c < channels; c += 1) {
+      const data = audio.getChannelData(c);
+      for (let i = 0; i < frames; i += 1) mono[i]! += data[i]! / channels;
+    }
+
+    let rawPeak = 0;
+    let sumSq = 0;
+    for (let i = 0; i < frames; i += 1) {
+      const abs = Math.abs(mono[i]!);
+      if (abs > rawPeak) rawPeak = abs;
+      sumSq += abs * abs;
+    }
+    const rawRms = frames ? Math.sqrt(sumSq / frames) : 0;
+    const factor = sttPeakGainFactor(rawPeak);
+    if (factor === null) return null;
+
+    for (let i = 0; i < frames; i += 1) {
+      mono[i] = Math.max(-1, Math.min(1, mono[i]! * factor));
+    }
+    const peak = Math.min(1, rawPeak * factor);
+    const rms = Math.min(1, rawRms * factor);
+    const out = encodeMonoPcm16Wav(mono, audio.sampleRate);
+    return { blob: out, peak, rms, gain: factor, rawPeak };
+  } catch {
+    return null;
+  } finally {
+    try {
+      await ctx?.close();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 /**
  * Send one recording and return its transcript. Never throws: every failure is
  * a typed `error` so the caller can say something true.
@@ -221,6 +376,16 @@ export async function transcribeAudio(
     return { ok: false, error: 'empty', ...levelsOf(peak, rms) };
   }
 
+  // J-151: quiet-but-voiced capture (owner peak ≈ 0.012) → peak-normalise the
+  // upload. Fail-open keeps the original mime + bytes when decode is unavailable.
+  let upload = blob;
+  const boosted = await peakNormalizeBlob(blob, peak);
+  if (boosted) {
+    upload = boosted.blob;
+    peak = boosted.peak;
+    rms = boosted.rms;
+  }
+
   const doFetch = opts.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
   if (!doFetch) return { ok: false, error: 'network', ...levelsOf(peak, rms) };
 
@@ -242,9 +407,9 @@ export async function transcribeAudio(
       }, timeoutMs);
     }
     const headers: Record<string, string> = {
-      // The recorded mime is the true one (audio/mp4 on Safari, webm on
-      // Chrome); a hard-coded type makes the worker's Whisper decoder fail.
-      'Content-Type': blob.type || 'audio/mp4',
+      // Prefer the (possibly re-encoded) upload mime; fall back to the original
+      // recorded type so Whisper still sees mp4/webm when gain did not run.
+      'Content-Type': upload.type || blob.type || 'audio/mp4',
       Accept: 'application/json',
     };
     if (peak !== null) headers['X-Amoji-Audio-Peak'] = String(peak);
@@ -253,7 +418,7 @@ export async function transcribeAudio(
     const res = await doFetch(url, {
       method: 'POST',
       headers,
-      body: blob,
+      body: upload,
       signal: controller?.signal,
     });
     if (!res.ok) {

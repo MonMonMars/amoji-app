@@ -2731,7 +2731,13 @@
 //   always-on path already called `setMissHint(micMissHint(lang))` on reject;
 //   the tap `onResult` path traced + `turn-off` and returned with no UI. One
 //   line closes Bible defect (c) only — peak/gain and language hint are separate.
-export const APP_REVISION = 'r2026-12-13.466';
+// r2026-12-13.467 (J-151): peak-normalise quiet STT uploads (Bible defect a,
+//   capture level). Owner on live `.465`: "the mic still not working" — `.465`
+//   was voice-library only. Trace peak:0.012 ≈ MIC_SILENCE_RMS; Whisper gets
+//   near-silence → lalala. Linear gain to −3 dBFS when peak is above silence
+//   and below −12 dBFS (`speech-to-text.ts`). Does NOT raise MIC_SILENCE_RMS.
+//   NOT proven on phone — Merged ≠ Done.
+export const APP_REVISION = 'r2026-12-13.467';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

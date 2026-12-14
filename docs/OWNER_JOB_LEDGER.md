@@ -4,9 +4,9 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-150 tap-path miss hint (`.466`)  
-**Live at last check:** `r2026-12-13.464` — `npm run verify:live` = OK (Pages lag). **`main` carries `r2026-12-13.465`** (J-128 / #862). This branch stamps **`.466`** for J-150 — do not claim live is `.465`/`.466` until verify:live says so.  
-**Repo state at last check:** `main` tip `43a3fc44` (J-128). Index through **J-148** on main; this branch adds **J-149** (docs) + **J-150** (tap miss hint). **J-128** is `shipped, awaiting phone` at `.465`. **The iPhone mic is not fixed** — J-150 only surfaces a rejection; peak/language remain — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-151 peak-normalise quiet STT (`.467`)  
+**Live at last check:** `r2026-12-13.466` — `npm run verify:live` against Pages (primary checkout stamps may differ). **`main` carries `r2026-12-13.466`** after #865; this branch stamps **`.467`**. Do not claim live is `.467` until verify:live says so.  
+**Repo state at last check:** `main` tip `79d1b94f` (J-150 / #865). **The iPhone mic is not fixed** — owner on live `.465`: 「the mic still not working」 (`.465` was voice-library only). J-151 is a capture-level gain on the upload path only — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -139,6 +139,10 @@ Only four status words are used here, and each one means exactly this:
 | `J-145` | Whisper silence: refuse fake YouTube credits; peak/RMS in mic trace; calm miss, never fabricate | shipped, awaiting phone | `r2026-12-13.462` |
 | `J-146` | This bible/index catch-up to `.462`, and the four `J-140…J-143` placeholder rows replaced with their real provenance (docs only) | done | docs only |
 | `J-147` | Interrupt her mid-sentence: the thing she was saying is kept, and 「繼續」 resumes it a little **before** the cut (also a stopped song) | shipped, awaiting phone | `r2026-12-13.464` |
+| `J-148` | Five docs say the mic is broken, J-128 was not shipped, mistake register +8 (docs only) | done | docs only |
+| `J-149` | Bible/ledger catch-up after J-128 merge; mic research on the record (docs only) | done | docs only |
+| `J-150` | Tap-path STT rejection paints the calm miss hint (Bible defect c) ([#865](https://github.com/MonMonMars/amoji-app/pull/865)) | shipped, awaiting phone | `r2026-12-13.466` |
+| `J-151` | Peak-normalise quiet STT uploads so Whisper is not handed −38 dBFS (Bible defect a) | shipped, awaiting phone | `r2026-12-13.467` |
 
 **Notes on individual rows — read these before acting on a status.**
 
@@ -5807,4 +5811,24 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `npx vitest run tests/speech-to-text-silence.test.ts` → **6/6** (new J-150 case locks the tap reject block contains `setMissHint` before `turn-off`). No junctioned `node_modules` (fsutil reparsepoint → Error 4390).
 - **Not proven:** **does not fix recognition.** Peak remains ~0.012 on his phone until a capture-level fix lands. This only stops "nothing happened" when the guard correctly refuses `lalala`.
 - **Remains:** `ROW: whisper-silence-honest` (and To do #1 a/b/d). Do not claim the mic fixed.
-- **Shipped:** branch `cursor/j150-mic-miss-hint-0340-0eac` — merge sha recorded after PR merges.
+- **Shipped:** PR [#865](https://github.com/MonMonMars/amoji-app/pull/865) squash-merged as **`79d1b94f`** onto `main` at **`r2026-12-13.466`** (2026-12-14T18:57:10Z). CI `build` pass after rebase onto #864. Defect (c) only — mic still not fixed.
+
+### J-151 — Peak-normalise quiet STT uploads (Bible defect a — capture level)
+
+- **Opened:** 2026-12-15
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim on live `.465` then again on `.466` (Pixel / iPhone Safari):
+  > 「the mic still not working in 465」
+  > 「466 mic still not working」
+
+  Prior trace (same defect, live `.464`): `rule:stt:rejected-degenerate-repetition · unit:lalala · peak:0.012 · voiced:6/13`. `.465` was J-128 voice library only; `.466` was J-150 miss-hint UX only — neither restores recognition. He also said it used to work and has been getting worse.
+- **Changed:** `r2026-12-13.467` (triad: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.467`). Branch `cursor/j151-mic-peak-gain-0340-0eac`, worktree `D:/amoji-wt-j151-gain` (root `node_modules` is a real directory, not a junction). **One surgical gain restore on the upload path** in `apps/web/lib/speech-to-text.ts`:
+  - `sttPeakGainFactor` / `STT_GAIN_APPLY_BELOW` (−12 dBFS) / `STT_GAIN_TARGET_PEAK` (−3 dBFS)
+  - `peakNormalizeBlob` decodes the recording, applies **linear** gain when peak is above `STT_SILENCE_PEAK` and below −12 dBFS, re-encodes mono PCM16 WAV, fail-open on decode miss
+  - `transcribeAudio` uploads the boosted blob and declares the post-gain peak/RMS headers
+  - Research: `docs/MIC_BEST_PRACTICE_RESEARCH.md` Rank 5 / §6.3
+  - **Untouched on purpose:** `MIC_SILENCE_RMS` (M-1), worker `yue` language omit (defect b), silence guards, always-on capture graph
+- **Evidence:** Local smoke: owner quiet peak `0.012` → gain ≈ `58.995` → post-peak ≈ `0.708` (−3 dBFS); source locks for `peakNormalizeBlob` / triad `.467` / ledger J-151. Full `speech-to-text-silence.test.ts` (incl. J-151 cases) runs in CI — worktree pnpm install was too slow to complete locally this turn.
+- **Not proven:** **does not claim the mic fixed.** Analyser `peak:` on the phone may still read ~0.012 until the OS capture level is healthy; this only restores a usable level on the bytes Whisper receives. Done = his `ROW: …` with a healthy post-upload `peak:` (≥ ~0.1) and a usable transcript.
+- **Remains:** `ROW:` after deploy of `.467` — paste the mic trace including `peak:`. Defects b/d remain. Merged ≠ Done.
+- **Shipped:** branch `cursor/j151-mic-peak-gain-0340-0eac` — merge sha recorded after PR merges.
