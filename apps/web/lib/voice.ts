@@ -1511,6 +1511,39 @@ interface HeldSpeech {
   epoch: number;
   /** WHAT resumed, recorded when the snippet is requeued (test-readable). */
   trace: SpeechResumeTrace;
+  /**
+   * The reply that was cut, for `lib/interrupted-turn.ts` (the resume the owner
+   * asked for: 「continue the previous stopped talk」). Captured at the cut,
+   * because `stopSpeaking()` drops the hold when a new question supersedes it.
+   */
+  cut: SpeechHoldSnapshot | null;
+  /**
+   * The sentence that was audible when the cut landed, kept ONLY so a rewound
+   * resume can replay it (owner: 「resume a little bit earlier of the stopped
+   * point」). It stays out of `jobs`, so the poke path still never repeats what
+   * he already heard; `resumeSpeechWithRewind()` is the one caller that puts it
+   * back, in front.
+   */
+  cutJob: SpeechJob | null;
+}
+
+/** The reply that a barge-in cut — the raw material of a resumed answer. */
+export interface SpeechHoldSnapshot {
+  /** The whole reply text, so a resume never splices a fragment. */
+  text: string;
+  characterId: string;
+  lang: Lang;
+  /** Sentences in that reply. */
+  sentenceCount: number;
+  /** 0-based index of the sentence that was playing (or next up). */
+  cutIndex: number;
+  /** True when that sentence's audio had already started (cut mid-clause). */
+  cutMidClause: boolean;
+  /**
+   * A loading filler / wait cue is a stall, not content — 「繼續」 must never
+   * bring back an 「um……」 beat.
+   */
+  filler: boolean;
 }
 
 /** Machine-readable record of one poke cut/resume, 1-based sentence numbers. */
@@ -1522,6 +1555,13 @@ export interface SpeechResumeTrace {
   /** Sentence count of the reply that was cut (0 when it was not a reply). */
   sentences: number;
   status: 'resumed' | 'idle' | 'dropped';
+  /**
+   * True when the resume backed up (owner 2026-12-14: 「resume a little bit
+   * earlier of the stopped point」): the clause that was audible is replayed
+   * from its start instead of being skipped. Absent on the poke path, which
+   * must never repeat a word the owner already heard.
+   */
+  rewound?: boolean;
 }
 
 let heldSpeech: HeldSpeech | null = null;
@@ -1540,11 +1580,38 @@ export function lastSpeechResumeTrace(): SpeechResumeTrace | null {
   return lastSpeechResume ? { ...lastSpeechResume } : null;
 }
 
+/**
+ * The reply the CURRENT hold cut, or null when nothing is held.
+ *
+ * Read by `ChatPanel` at the barge-in, before the transcript decides what
+ * happens: a backchannel resumes the hold (existing path), while a new question
+ * retires it — but the reply must survive that as `InterruptedTurn` so 「繼續」
+ * can bring it back (owner 2026-12-14). This is the only place that snapshot is
+ * visible outside this module.
+ */
+export function interruptedSpeechSnapshot(): SpeechHoldSnapshot | null {
+  return heldSpeech?.cut ? { ...heldSpeech.cut } : null;
+}
+
+/**
+ * Retire the hold WITHOUT resuming it.
+ *
+ * `stopSpeaking()` already clears `heldSpeech`, but only as a side effect of a
+ * much wider teardown; a caller that wants "drop this hold, keep talking" (the
+ * new-question row) needs a named seam, so the intent is readable at the call
+ * site and cannot silently change when the teardown is refactored.
+ */
+export function dropSpeechHold(): void {
+  heldSpeech = null;
+  clearHeldSpeechTimer();
+}
+
 function recordSpeechResume(trace: SpeechResumeTrace): void {
   lastSpeechResume = { ...trace };
   const from = trace.interrupted ?? '—';
   const to = trace.resumed ?? 'idle';
-  const line = `[amoji speech] poke resume · sentence ${from} → ${to} · ${trace.status} · ${trace.sentences} sentences`;
+  const rewind = trace.rewound ? ' · rewound' : '';
+  const line = `[amoji speech] poke resume · sentence ${from} → ${to} · ${trace.status} · ${trace.sentences} sentences${rewind}`;
   try { console.info(line); } catch { /* ignore */ }
   if (typeof window !== 'undefined') {
     try {
@@ -2079,6 +2146,34 @@ export function pauseSpeechForOverlay(): number {
   const firstKept = jobs.find((job) => job.kind === 'speak');
   const resumed = firstKept ? (firstKept.sentenceIndex ?? 0) + 1 : null;
   const sentences = active?.sentenceCount ?? firstKept?.sentenceCount ?? 0;
+  /**
+   * THE REPLY THAT WAS CUT, in the shape a later 「繼續」 needs (owner
+   * 2026-12-14). `sentenceCount`/`sentenceIndex` ride on every job `speak()`
+   * queued, so the cut sentence is known without re-splitting text here.
+   * `cutMidClause` is the SAME audibility proof the drop rule uses above: a
+   * sentence whose audio started was heard in part, so a resume must replay it
+   * from its own beginning rather than skip it.
+   *
+   * A waiting line and a loading filler are stalls, not content, so neither is
+   * ever kept for a resume (`resumableAfterOverlay` agrees for the poke path).
+   */
+  const cut: SpeechHoldSnapshot | null = active
+    && active.kind === 'speak'
+    && active.replyText
+    && typeof active.waitingLine !== 'number'
+    ? {
+      text: active.replyText,
+      characterId: active.characterId,
+      lang: active.lang,
+      sentenceCount: Math.max(1, active.sentenceCount ?? sentences),
+      cutIndex: Math.max(0, active.sentenceIndex ?? 0),
+      cutMidClause: activeStarted,
+      filler: !!active.filler,
+    }
+    : null;
+  // The audible sentence itself, kept aside for a REWOUND resume only. It is
+  // not in `jobs`, so the poke path still drops it exactly as before.
+  const cutJob = cut && active && resumableAfterOverlay(active) ? active : null;
   // stopSpeaking() would drop these; the show bed waiting on this reply still
   // belongs to it, so carry the waiters across the poke.
   const waiters = idleWaiters.splice(0, idleWaiters.length);
@@ -2089,6 +2184,8 @@ export function pauseSpeechForOverlay(): number {
     deferred: [],
     waiters,
     epoch: lineQueue.epochNow(),
+    cut,
+    cutJob,
     trace: {
       interrupted,
       resumed,
@@ -2127,6 +2224,61 @@ export function resumeSpeechAfterOverlay(token: number): void {
     return;
   }
   recordSpeechResume(held.trace);
+  for (const job of held.jobs) lineQueue.enqueue(job);
+  for (const job of held.deferred) lineQueue.enqueue(job);
+  idleWaiters.push(...held.waiters);
+  drainSpeech();
+}
+
+/**
+ * Continue the talk after a BARGE-IN, backing up to the start of the cut clause.
+ *
+ * Owner 2026-12-14: 「we can resume a little bit earlier of the stopped point」.
+ * The poke path (`resumeSpeechAfterOverlay`) deliberately drops the sentence
+ * that was audible, because a poke must never make him hear what he just heard.
+ * A resume of a CUT conversation is the opposite request: he wants the lead-in
+ * to the sentence that was cut, so when that sentence had started it is put back
+ * at the FRONT and replayed from its own beginning — never from a fragment in
+ * the middle of it — followed by everything that was still queued.
+ *
+ * WHAT THIS CAN AND CANNOT BACK UP, stated plainly:
+ *   · cut MID-clause → the clause he was hearing is replayed from its start.
+ *     That IS one boundary earlier than the audio position, which is the whole
+ *     reason he asked for it.
+ *   · cut at a clause START (the previous clause ended, the next had not begun)
+ *     → the hold resumes at that clause. The clause before it was heard in
+ *     full, so replaying it would be the "she repeats the talk" defect J-111
+ *     pins; nothing was lost, so there is no fragment to fix. This is the same
+ *     call `pauseSpeechForOverlay` makes for `interrupted === resumed`.
+ *
+ * The STORED resume (「繼續」 after a new question) has the whole reply text and
+ * therefore applies the full one-clause rewind — `rewindAnswerIndex()` in
+ * `lib/interrupted-turn.ts` — including the not-audible case.
+ */
+export function resumeSpeechWithRewind(token: number): void {
+  const held = heldSpeech;
+  if (!held || held.token !== token) return;
+  heldSpeech = null;
+  clearHeldSpeechTimer();
+  if (!chatSpeechGateOpen() || !voiceOutputAllowed()) {
+    recordSpeechResume({ ...held.trace, status: 'dropped' });
+    return;
+  }
+  if (lineQueue.epochNow() !== held.epoch) {
+    recordSpeechResume({ ...held.trace, status: 'dropped' });
+    return;
+  }
+  const rewoundFrom = held.cutJob && held.cutJob.kind === 'speak'
+    ? (held.cutJob.sentenceIndex ?? 0) + 1
+    : null;
+  recordSpeechResume({
+    ...held.trace,
+    // The clause that was audible is replayed, so the FIRST sentence after the
+    // resume is that one — not the next unplayed one.
+    resumed: rewoundFrom ?? held.trace.resumed,
+    rewound: rewoundFrom !== null,
+  });
+  if (held.cutJob) lineQueue.enqueue(held.cutJob);
   for (const job of held.jobs) lineQueue.enqueue(job);
   for (const job of held.deferred) lineQueue.enqueue(job);
   idleWaiters.push(...held.waiters);
