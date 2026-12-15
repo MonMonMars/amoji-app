@@ -39,9 +39,10 @@
  * the mic is fixed — capture may still be quiet on the analyser; this only
  * restores a usable level on the bytes Whisper receives.
  *
- * J-154 — Live GainNode into MediaRecorder (`lib/mic-capture-gain.ts`) is the
- * primary fix on iOS: Safari often cannot `decodeAudioData` MediaRecorder AAC,
- * so this post-hoc path fail-opens. Keep this as the desktop / decode-ok belt.
+ * J-155 — Gained PCM → WAV (`lib/mic-capture-gain.ts` takeWav) is the
+ * primary iPhone STT path after J-154's MediaStreamDestination→MediaRecorder
+ * failed on device. Keep this post-hoc path as the desktop / decode-ok belt:
+ * Safari often cannot `decodeAudioData` MediaRecorder AAC and fail-opens.
  */
 
 import { DEFAULT_TTS_PROXY, getTtsProxy } from './edge-tts';

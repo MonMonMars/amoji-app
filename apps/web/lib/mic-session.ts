@@ -400,7 +400,24 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
   const issueStop = () => {
     if (finished || cancelled) return;
     const rec = recorder;
+    // J-155: PCM-only path — no MediaRecorder; finish from the WAV buffer.
     if (!rec) {
+      if (state.phase === 'stopping' && recordTap) {
+        const cause = micStopCause(state);
+        const wav = recordTap.takeWav();
+        const route = `route:${routeLabel || 'unknown'}`;
+        if (!wav || wav.blob.size === 0) {
+          fail('empty', `empty-blob · ${cause} · ${route}`);
+          return;
+        }
+        if (opts.intent === 'turn' && measuredFrames && voicedFrames < MIC_SPEECH_FRAMES) {
+          fail('silent-route', `voiced:${voicedFrames}/${liveFrames} · ${cause} · ${route}`);
+          return;
+        }
+        apply({ type: 'blob' });
+        runTranscribe(wav.blob, wav.peak);
+        return;
+      }
       if (state.phase === 'stopping') {
         const label = streamAudioState(stream);
         fail('inactive-no-data', `recorder:no-recorder · track:${label.label}`);
@@ -477,6 +494,19 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
       if (!state.captured && elapsed >= MIC_CAPTURE_PROOF_MS) {
         apply({ type: 'proven' });
       }
+      return;
+    }
+    // J-155: PCM tap alone is enough proof when MediaRecorder was refused.
+    if (!recorder && recordTap) {
+      if (!state.captured && elapsed >= MIC_CAPTURE_PROOF_MS && recordTap.pcmFrames() > 0) {
+        apply({ type: 'proven' });
+      }
+      if (!state.captured && elapsed < MIC_CAPTURE_PROOF_MS) return;
+      if (state.captured || recordTap.pcmFrames() > 0) return;
+      fail(
+        'inactive-no-data',
+        `recorder:pcm-tap · track:${label.label} · after:${elapsed}ms`,
+      );
       return;
     }
     // Not recording. Give a slow phone its proof window, then say exactly what
@@ -726,15 +756,19 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
     watchTrack(granted);
     apply({ type: 'stream-open' });
 
-    // J-154: MediaRecorder records the GAINED destination when available.
+    // J-155: PCM tap for STT (WAV + measured peak). MediaRecorder watches the
+    // RAW mic for capture proof only — never a MediaStreamDestination.
     // Analyser / endpointer stay on `granted` (raw). Seed a quiet-iPhone boost
-    // immediately so the first syllables are not encoded near silence; speech
+    // so the first syllables in the PCM buffer are not near silence; speech
     // arming may refine the gain from a measured frame.
     try { recordTap?.disconnect(); } catch { /* ignore */ }
     recordTap = createGainedRecordTap(granted);
     recordGainArmed = false;
-    if (recordTap) recordTap.setGainFromPeak(0.012);
-    const recordStream = recordTap?.stream ?? granted;
+    if (recordTap) {
+      recordTap.setGainFromPeak(0.012);
+      recordTap.clearPcm();
+    }
+    const recordStream = granted;
 
     const recorderOptions: MediaRecorderOptions | undefined = mime ? { mimeType: mime } : undefined;
     try {
@@ -749,74 +783,98 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
         recorder = new RecorderCtor(recordStream);
         mime = recorder.mimeType || mime;
       } catch {
-        fail('no-recorder', captureEvidence(refusal, streamAudioState(granted).label));
-        return;
+        // PCM-only still uploads when MediaRecorder refuses.
+        if (!recordTap) {
+          fail('no-recorder', captureEvidence(refusal, streamAudioState(granted).label));
+          return;
+        }
+        recorder = null;
       }
     }
 
     const chunks: Blob[] = [];
-    recorder.ondataavailable = (event: BlobEvent) => {
-      if (event.data && event.data.size > 0) chunks.push(event.data);
-    };
-    recorder.onerror = (event: Event) => {
-      const raw = errorName((event as { error?: unknown }).error) || 'MediaRecorderError';
-      fail('recorder-error', captureEvidence(raw, streamAudioState(stream).label));
-    };
-    recorder.onstop = () => {
-      if (finished || cancelled) { cleanup(); return; }
-      // A recorder that stopped on its own is still an upload; the orb must not
-      // be left claiming to record.
-      if (state.phase === 'live') apply({ type: 'stop', because: 'recorder-ended' });
-      if (state.phase !== 'stopping') return;
-      const cause = micStopCause(state);
-      const type = mime || chunks[0]?.type || 'audio/mp4';
-      const blob = new Blob(chunks, { type });
-      const route = `route:${routeLabel || 'unknown'}`;
-      if (blob.size === 0) {
-        // NAMED: an empty recording after a silence-end is "he stopped
-        // talking", not "the microphone is broken".
-        fail('empty', `empty-blob · ${cause} · ${route}`);
-        return;
-      }
-      // WE NEVER UPLOAD A RECORDING THE ROUTE PUT NO VOICE INTO.
-      //
-      // The owner's 2026-12-09 measurement: a Bluetooth ear ring recorded a
-      // full 6 s clip that the service answered with 「字幕志愿者 李宗盛」 —
-      // an invented line. Sending that to the chat as HIS words is worse than
-      // saying the input route was silent. `measuredFrames` is false when the
-      // analyser could not run (no AudioContext / suspended graph): then we
-      // honestly cannot judge, so the blob is uploaded as before.
-      //
-      // TURN ONLY: for a probe, a quiet room is a PASS (device + permission +
-      // relay all worked), which is the gate's existing contract.
-      if (opts.intent === 'turn' && measuredFrames && voicedFrames < MIC_SPEECH_FRAMES) {
-        fail('silent-route', `voiced:${voicedFrames}/${liveFrames} · ${cause} · ${route}`);
-        return;
-      }
-      apply({ type: 'blob' });
-      runTranscribe(blob);
-    };
+    if (recorder) {
+      recorder.ondataavailable = (event: BlobEvent) => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
+      };
+      recorder.onerror = (event: Event) => {
+        const raw = errorName((event as { error?: unknown }).error) || 'MediaRecorderError';
+        fail('recorder-error', captureEvidence(raw, streamAudioState(stream).label));
+      };
+      recorder.onstop = () => {
+        if (finished || cancelled) { cleanup(); return; }
+        // A recorder that stopped on its own is still an upload; the orb must not
+        // be left claiming to record.
+        if (state.phase === 'live') apply({ type: 'stop', because: 'recorder-ended' });
+        if (state.phase !== 'stopping') return;
+        const cause = micStopCause(state);
+        // J-155: prefer gained PCM WAV with a measured peak. AAC is fallback.
+        const wav = recordTap?.takeWav();
+        const type = wav ? 'audio/wav' : (mime || chunks[0]?.type || 'audio/mp4');
+        const blob = wav?.blob ?? new Blob(chunks, { type });
+        const measuredPeak = wav?.peak;
+        const route = `route:${routeLabel || 'unknown'}`;
+        if (blob.size === 0) {
+          // NAMED: an empty recording after a silence-end is "he stopped
+          // talking", not "the microphone is broken".
+          fail('empty', `empty-blob · ${cause} · ${route}`);
+          return;
+        }
+        // WE NEVER UPLOAD A RECORDING THE ROUTE PUT NO VOICE INTO.
+        //
+        // The owner's 2026-12-09 measurement: a Bluetooth ear ring recorded a
+        // full 6 s clip that the service answered with 「字幕志愿者 李宗盛」 —
+        // an invented line. Sending that to the chat as HIS words is worse than
+        // saying the input route was silent. `measuredFrames` is false when the
+        // analyser could not run (no AudioContext / suspended graph): then we
+        // honestly cannot judge, so the blob is uploaded as before.
+        //
+        // TURN ONLY: for a probe, a quiet room is a PASS (device + permission +
+        // relay all worked), which is the gate's existing contract.
+        if (opts.intent === 'turn' && measuredFrames && voicedFrames < MIC_SPEECH_FRAMES) {
+          fail('silent-route', `voiced:${voicedFrames}/${liveFrames} · ${cause} · ${route}`);
+          return;
+        }
+        apply({ type: 'blob' });
+        runTranscribe(blob, measuredPeak);
+      };
+    }
 
-    try {
-      // A TIMESLICE, not a bare start: WebKit otherwise buffers the whole turn
-      // and a track that dies mid-recording takes every byte with it.
-      recorder.start(MIC_TIMESLICE_MS);
-    } catch {
+    if (recorder) {
       try {
-        recorder.start();
-      } catch (thrown) {
-        fail(
-          'no-recorder',
-          captureEvidence(errorName(thrown) || 'MediaRecorder.start', streamAudioState(granted).label),
-        );
-        return;
+        // A TIMESLICE, not a bare start: WebKit otherwise buffers the whole turn
+        // and a track that dies mid-recording takes every byte with it.
+        recorder.start(MIC_TIMESLICE_MS);
+      } catch {
+        try {
+          recorder.start();
+        } catch (thrown) {
+          if (!recordTap) {
+            fail(
+              'no-recorder',
+              captureEvidence(errorName(thrown) || 'MediaRecorder.start', streamAudioState(granted).label),
+            );
+            return;
+          }
+          recorder = null;
+        }
       }
     }
+    if (!recorder && !recordTap) {
+      fail('no-recorder', captureEvidence('no-recorder', streamAudioState(granted).label));
+      return;
+    }
+    // PCM-only: treat the tap as "recording" for the state machine / heartbeat.
     apply({ type: 'recorder-start' });
+    if (!recorder && recordTap) {
+      // Heartbeat proof needs something that looks live — mark proven after the
+      // usual window once PCM has frames (see heartbeat).
+    }
   };
 
-  const runTranscribe = (blob: Blob) => {
-    const run = opts.transcribe ?? ((b: Blob, l: string) => transcribeAudio(b, { lang: l }));
+  const runTranscribe = (blob: Blob, measuredPeak?: number) => {
+    const run = opts.transcribe
+      ?? ((b: Blob, l: string) => transcribeAudio(b, { lang: l, peak: measuredPeak }));
     void run(blob, opts.lang)
       .then((result) => {
         if (finished || cancelled) { cleanup(); return; }
