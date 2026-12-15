@@ -25,6 +25,8 @@
 
 import { useEffect, useRef } from 'react';
 
+import { isChatRoomSlim } from '../lib/chat-room-slim';
+import { readDeviceProfile } from '../lib/render-budget';
 import {
   createUnderwaterScene,
   drawUnderwater,
@@ -97,6 +99,8 @@ export default function UnderwaterScene({ clipId }: { clipId: string | null | un
     let h = 1;
     // Read once, then kept current by the media-query listener below.
     let reduced = prefersReducedMotion();
+    // J-157: phone-class freezes fish/bubbles (still frame only).
+    let slim = isChatRoomSlim(readDeviceProfile(), { reducedMotion: reduced });
 
     const measure = () => {
       const rect = canvas.getBoundingClientRect();
@@ -123,6 +127,7 @@ export default function UnderwaterScene({ clipId }: { clipId: string | null | un
         active: activeRef.current,
         hidden: typeof document !== 'undefined' && document.hidden,
         reducedMotion: reduced,
+        slim,
       });
       const target: 0 | 1 = mode === 'off' ? 0 : 1;
       // Reduced motion does not glide: the layer is there or it is not.
@@ -173,6 +178,7 @@ export default function UnderwaterScene({ clipId }: { clipId: string | null | un
     document.addEventListener('visibilitychange', onVisibility);
     const unwatchMotion = watchReducedMotion(() => {
       reduced = prefersReducedMotion();
+      slim = isChatRoomSlim(readDeviceProfile(), { reducedMotion: reduced });
       kick();
     });
 

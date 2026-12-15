@@ -2754,15 +2754,17 @@
 // fractional glide made `arcPose(offset===0)` almost never true, so every
 // card lost the centre scale mid-drag ("zoom out of control") and each rAF
 // `setPos` janked the board. Discrete 42px steps + fanDragIntent are back;
-// lib/fan-momentum.ts is gone. (.471 held by open J-157 slim PR.) Phone:
-// amber Refresh after deploy.
+// lib/fan-momentum.ts is gone. Phone: amber Refresh after deploy.
 // r2026-12-13.473 (J-155): .470 failed on iPhone — inflated peak×gain disabled
 //   J-151 skip-guard; MediaStreamDestination→MediaRecorder is not a reliable
 //   STT seam on Safari. STT now prefers gained PCM→WAV (ScriptProcessor) with
 //   measured peak; MediaRecorder stays on RAW for proof only. Honest peak:.
-//   Does NOT raise MIC_SILENCE_RMS. Mic NOT phone-proven. (.471 claimed by
-//   open J-157; .472 is J-158 — this ship is one above live tip.)
-export const APP_REVISION = 'r2026-12-13.473';
+//   Does NOT raise MIC_SILENCE_RMS. Mic NOT phone-proven.
+// r2026-12-13.474 (J-157): chat-room slim on phone-class — sakura/SceneFX off,
+//   Ken-Burns off, underwater still; SceneFX cancels rAF while hidden. iPhone
+//   chat TTS awaits AudioContext resume + canplay (head-word crop). Startup
+//   talk shortened to one short beat (no name-hello stack). Mic untouched.
+export const APP_REVISION = 'r2026-12-13.474';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

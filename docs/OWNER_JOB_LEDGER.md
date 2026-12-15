@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-155 shipped record (`09a90c66`, `.473`)  
-**Live at last check:** merge **`09a90c66`** stamps **`r2026-12-13.473`** — poll Pages `revision.txt` until it matches before phone test. **The iPhone mic is not fixed.** Owner: 「Mic still not working in iPhone safari」 after J-154 GainNode→MediaRecorder went live — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-157 chat-room slim + TTS head-crop + short startup (`.474`)  
+**Live at last check:** merge **`09a90c66`** stamps **`r2026-12-13.473`** (J-155) on main; this branch stamps **`.474`**. **The iPhone mic is not fixed.** J-157 is chat jam / sakura / voice-out crop / short open — not mic gain — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -147,7 +147,7 @@ Only four status words are used here, and each one means exactly this:
 | `J-154` | Live GainNode → MediaRecorder so quiet iPhone peak≈0.012 reaches Whisper (J-151 decode fail-open) | superseded by J-155 | `r2026-12-13.470` |
 | `J-155` | PCM WAV STT seam: honest peak + ScriptProcessor gain (J-154 MediaStreamDestination failed on iPhone) ([#871](https://github.com/MonMonMars/amoji-app/pull/871)) | shipped, awaiting phone | `r2026-12-13.473` |
 | `J-156` | iPhone mic follow-up lane (r3) — placeholder while parallel agents work | in progress | — |
-| `J-157` | Chat-room slim + iPhone TTS head-word crop ([#870](https://github.com/MonMonMars/amoji-app/pull/870)) | in progress | `r2026-12-13.471` (claimed) |
+| `J-157` | Chat-room slim + TTS head-crop + short startup talk ([#870](https://github.com/MonMonMars/amoji-app/pull/870)) | in progress | `r2026-12-13.474` |
 | `J-158` | Character card scroll: restore pre-J-117 ArcFan (runaway zoom / rAF jank) | shipped, awaiting phone | `r2026-12-13.472` |
 
 **Notes on individual rows — read these before acting on a status.**
@@ -5921,14 +5921,28 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** worktree / branch name only; no product diff claimed here.
 - **Remains:** owning agent fills the real row or retires it (J-155 owns the current mic seam rewrite).
 
-### J-157 — Chat-room slim + iPhone TTS head-word crop
+### J-157 — Chat-room slim + iPhone TTS head-word crop + short startup talk
 
 - **Opened:** 2026-12-15
 - **Status:** in progress
-- **Owner:** Parallel slim/lag agent — open PR [#870](https://github.com/MonMonMars/amoji-app/pull/870) claims `r2026-12-13.471`. Placeholder so this ledger stays contiguous; that PR owns the product text.
-- **Changed:** claimed on PR #870 (not merged at J-158 open): chat-room slim + TTS head-word crop. **Revision `.471` reserved by that PR** — J-158 took `.472`; J-155 took `.473`.
-- **Evidence:** `gh pr view 870` OPEN at J-158 write time.
-- **Remains:** merge #870 and replace this placeholder with the PR's full Changed / Evidence, or edit in place on squash. Re-stamp if `.471` collides after rebase onto tip.
+- **Owner:** Verbatim (Pixel, Designer, iPhone) — task brief + follow-ups:
+  > 「Super jam super lag at the chat room. The back ground Sakura delay. The character voice delay. The response delay. The voice out delay. Etc.」
+  > 「I believe need a slim up」
+  > 「Now. Almost all sentences by the character The First few words voice was cropped and no voice out due to the too jam and too lag.」
+  > 「the start up talk of the character still too long」
+  Source: owner task brief to agent (2026-12-15). Separate from mic-gain / card-scroll lanes. J-158 took `.472`; J-155 took `.473`; this ships as `.474`.
+- **Root cause (file:line):**
+  1. **Decorative jam:** `SceneFX.tsx` (~L90–186) ran a full-screen particle RAF (sakura = 46 ellipse draws/frame) concurrent with VRM + mic + TTS; `SceneBackdrop.tsx` also ran Ken-Burns CSS. Tab-hidden only skipped the draw — RAF kept scheduling.
+  2. **Voice head crop:** `audio-output.ts` `htmlAudioStartMode` forced **every** Apple path to `gesture-safe` play-first, including chat replies. Combined with `acquireTtsAudioElement` (`audio-unlock.ts`) reusing the pooled `<audio>` without a buffer-ready wait, play started before WebKit had samples — under jam the first words were cropped or silent.
+  3. **Startup talk:** `buildOpenCheerLine` (`open-phase.ts`) stacked name-hello + full persona intro; `OPENING` / default `shy-09` were multi-clause.
+- **Changed:** `r2026-12-13.474` (triad). Branch `cursor/j157-mobile-slim-0340-0eac`, worktree `D:/amoji-wt-j157-slim` (no `node_modules` junction). PR [#870](https://github.com/MonMonMars/amoji-app/pull/870).
+  - `lib/chat-room-slim.ts` + `SceneBackdrop` / `SceneFX` / underwater slim on phone-class.
+  - `audio-output.ts` + `audio-unlock.ts`: iPhone chat awaits resume + canplay; `currentTime = 0` + `load()`.
+  - `open-phase.ts` + `personality-voice.ts`: one short open beat (no name-hello stack; short `shy-09` / `OPENING`).
+  - **Mic path untouched.** Do not claim mic fixed.
+- **Evidence:** vitest slim/audio/open suites green on land.
+- **Not proven:** phone `ROW:` after hard-refresh to `.474`.
+- **Remains:** `ROW: chat-room-slim DEVICE: iPhone` after amber Refresh on `.474`.
 
 ### J-158 — Character card scroll: restore the pre-J-117 ArcFan (no runaway zoom)
 
@@ -5939,13 +5953,7 @@ it as a live request**. They are listed here only so that starting the table at 
 
   He explicitly allowed restore of the last good scroll over inventing a new scroller. Device: iPhone. Live at start: ~`.470`.
 - **Root cause (file:line):** J-117 (`5841d8c1`, `#815`) replaced discrete 42 px steps with a fractional centre (`pos`) + `lib/fan-momentum.ts` coast. `apps/web/components/ArcFan.tsx` `arcPose` (~L91–93) gates the centre pop with `offset === 0`. During drag/coast `offset` is almost never exactly `0`, so **every** card takes the neighbour scale path (`1 - distance * 0.11`) — the focused card shrinks ("zoom out of control"). Each `requestAnimationFrame` also `setPos` → full React repaint of the fan → delay/jank on iPhone.
-- **Changed:** **RESTORE (B), not a new scroller.** `r2026-12-13.472` (triad: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.472`; `.471` left for open J-157 / #870). Branch `cursor/j158-card-scroll-restore-0340-0eac`, worktree `D:/amoji-wt-j158-cardscroll` (no `node_modules` junction).
-  - `components/ArcFan.tsx` → pre-J-117 discrete `fanDragIntent` / `go(±1)` stepper (integer index only; centre scale stable).
-  - `lib/arc-fan-input.ts` → drop `fanDragClaim` / `fanWasDrag` (J-117-only).
-  - **Delete** `lib/fan-momentum.ts` and `tests/fan-momentum.test.ts`.
-  - `tests/card-greet-tap-only.test.ts` pins the restored `go(…intent…)` step again; keep `displayNameFor` board anchor.
-  - `tests/fan-window.test.tsx` kept (window cull predates momentum).
-  - J-117 status → `superseded by J-158`.
-- **Evidence:** focused vitest on fan/greet/window/ledger (see PR). `npx tsc --noEmit` in `apps/web` when green. No native scroll-jacking / no `preventDefault` on the fan path (unchanged `touch-pan-y`).
-- **Not proven:** **no device run — his iPhone is the verdict.** Done = `ROW: cast-scroll` (or equivalent) after amber Refresh on `.472`: cards keep centre scale while swiping, steps feel discrete and snappy, no runaway shrink.
-- **Remains:** phone `ROW:` on `.472`. Hard-refresh / amber Refresh required (SW cache bump). Do not re-add fractional glide without fixing the `offset === 0` centre-scale gate first.
+- **Changed:** **RESTORE (B), not a new scroller.** `r2026-12-13.472` (triad). Branch `cursor/j158-card-scroll-restore-0340-0eac`. Discrete `fanDragIntent` / `go(±1)` stepper restored; `lib/fan-momentum.ts` deleted. J-117 → `superseded by J-158`.
+- **Evidence:** focused vitest on fan/greet/window/ledger (see PR #872).
+- **Not proven:** **no device run — his iPhone is the verdict.** Done = `ROW: cast-scroll` after amber Refresh on `.472`.
+- **Remains:** phone `ROW:` on `.472`. Do not re-add fractional glide without fixing the `offset === 0` centre-scale gate first.

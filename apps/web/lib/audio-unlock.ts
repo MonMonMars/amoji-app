@@ -362,6 +362,10 @@ export function acquireTtsAudioElement(src: string): HTMLAudioElement {
     el.onerror = null;
     el.onplay = null;
     el.src = src;
+    // Kick decode immediately so pin-before-play's canplay wait can resolve
+    // instead of racing a cold play() that crops the head under main-thread jam.
+    try { el.load?.(); } catch { /* optional */ }
+    try { el.currentTime = 0; } catch { /* not seekable until metadata */ }
     el.playbackRate = 1;
     pooledInUse = true;
     // The caller replaces these handlers; this one only keeps the "in use"

@@ -1515,13 +1515,14 @@ export const SHY_OPENING_OPTIONS: readonly ShyOpeningOption[] = [
   },
 
   // 09 — 怕醜但想同你講 (the direct fix of the reported line)
+  // J-157: owner "start up talk … still too long" — keep one short shy beat.
   {
     n: 9, id: 'shy-09', flavour: 'wants',
     lines: {
-      en: "Hello, I'm {name}. I'm a little shy, but I want to talk to you.",
-      yue: '你好，我係{name}。我有少少怕醜，但我想同你講嘢。',
-      zh: '你好，我是{name}。我有一点害羞，但我想和你说话。',
-      ja: 'こんにちは、{name}です。少し人見知りだけど、あなたと話したいの。',
+      en: "Hi, I'm {name}. A little shy.",
+      yue: '你好，我係{name}。有少少怕醜。',
+      zh: '你好，我是{name}。有一点害羞。',
+      ja: 'こんにちは、{name}です。少し人見知り。',
     },
   },
   // 10 — 怕醜但想同你講
@@ -2058,74 +2059,76 @@ export function shyOpeningOption(id: string = DEFAULT_SHY_OPENING_ID): ShyOpenin
 }
 
 const OPENING: Record<VoiceId, Record<Lang, string>> = {
+  // J-157: every voice opener is ONE short sentence — enter cheer must not
+  // monologue (owner: "the start up talk of the character still too long").
   sunny: {
-    en: "Hi, I'm {name}! Little things make me happy, especially {noun}. I'll keep the mood light while you're settling in.",
-    yue: '你好，我係{name}！我好容易因為小事開心，尤其係{noun}。你慢慢坐低，我會陪住你熱返個場。',
-    zh: '你好，我是{name}！我很容易因为小事开心，尤其是{noun}。你慢慢坐下来，我会陪着把气氛捂热。',
-    ja: 'こんにちは、{name}です！小さなことが好きで、特に{noun}が好き。落ち着くまで、明るくそばにいるね。',
+    en: "Hi, I'm {name} — I like {noun}!",
+    yue: '你好，我係{name}，鍾意{noun}！',
+    zh: '你好，我是{name}，喜欢{noun}！',
+    ja: 'こんにちは、{name}です。{noun}が好き！',
   },
   // J-109: every female character resolves to this voice, so this is the line
   // the owner actually hears. It now comes from the 30-option table above.
   shy: shyOpeningOption().lines,
   playful: {
-    en: "Hey, I'm {name}. I like games and {noun}. I'll save us a playful mood for when you're ready.",
-    yue: '嘿，我係{name}。我鍾意玩，亦鍾意{noun}。我留啲輕鬆氣氛，等你準備好再一齊玩。',
-    zh: '嘿，我是{name}。我喜欢玩，也喜欢{noun}。我留着点轻松气氛，等你准备好了再一起玩。',
-    ja: 'やあ、{name}だよ。遊ぶのも{noun}も好き。楽しい空気を少し取っておくね。準備できたら一緒に遊ぼう。',
+    en: "Hey, I'm {name} — games and {noun}.",
+    yue: '嘿，我係{name}，鍾意玩同{noun}。',
+    zh: '嘿，我是{name}，喜欢玩和{noun}。',
+    ja: 'やあ、{name}だよ。遊びと{noun}が好き。',
   },
   gentle: {
-    en: "Hello, I'm {name}. I like {noun}, and I'm here with you.",
-    yue: '你好，我係{name}。我鍾意{noun}，亦會靜靜陪住你。',
-    zh: '你好，我是{name}。我喜欢{noun}，也会静静陪着你。',
-    ja: 'こんにちは、{name}です。{noun}が好きで、ここで一緒にいるよ。',
+    en: "Hello, I'm {name}. I like {noun}.",
+    yue: '你好，我係{name}。我鍾意{noun}。',
+    zh: '你好，我是{name}。我喜欢{noun}。',
+    ja: 'こんにちは、{name}です。{noun}が好き。',
   },
   dreamy: {
-    en: "Hi, I'm {name}. I like quiet daydreams and {noun}. This feels like a soft place to land.",
-    yue: '你好，我係{name}。我鍾意靜靜咁發夢，亦鍾意{noun}。呢度好柔軟，適合慢慢暖返個場。',
-    zh: '你好，我是{name}。我喜欢安静地做做梦，也喜欢{noun}。这里很柔软，适合慢慢把场子暖起来。',
-    ja: 'こんにちは、{name}です。静かな空想と{noun}が好き。やわらかい場所に来た感じだね。',
+    en: "Hi, I'm {name}. I like quiet {noun}.",
+    yue: '你好，我係{name}。我鍾意靜靜嘅{noun}。',
+    zh: '你好，我是{name}。我喜欢安静的{noun}。',
+    ja: 'こんにちは、{name}です。静かな{noun}が好き。',
   },
   spark: {
-    en: "Hi, I'm {name}! I've got energy to spare and I love {noun}. I'll match your pace when you type or tap.",
-    yue: '你好，我係{name}！我精神好好，亦好鍾意{noun}。你打字或者撳咪高峰，我都跟住你節奏。',
-    zh: '你好，我是{name}！我精神很好，也很喜欢{noun}。你打字或点麦克风，我都会跟上你的节奏。',
-    ja: 'こんにちは、{name}です！元気いっぱいだし、{noun}が大好き。タイプもマイクも、あなたのペースに合わせるよ。',
+    en: "Hi, I'm {name}! I love {noun}.",
+    yue: '你好，我係{name}！好鍾意{noun}。',
+    zh: '你好，我是{name}！很喜欢{noun}。',
+    ja: 'こんにちは、{name}です！{noun}が大好き。',
   },
   steady: {
-    en: "Hello, I'm {name}. I'm calm company and I like {noun}. We can take this one line at a time.",
-    yue: '你好，我係{name}。我會靜靜陪你，亦鍾意{noun}。我哋一句一句嚟，唔使一次講晒。',
-    zh: '你好，我是{name}。我会安静陪着你，也喜欢{noun}。我们一句一句来，不用一次讲完。',
-    ja: 'こんにちは、{name}です。落ち着いて一緒にいるよ。{noun}も好き。一行ずつでいい。',
+    en: "Hello, I'm {name}. I like {noun}.",
+    yue: '你好，我係{name}。我鍾意{noun}。',
+    zh: '你好，我是{name}。我喜欢{noun}。',
+    ja: 'こんにちは、{name}です。{noun}が好き。',
   },
   cool: {
-    en: "Hey, I'm {name}. I keep things simple and I like {noun}. Good to have you here.",
-    yue: '嘿，我係{name}。我講嘢簡單，亦鍾意{noun}。你嚟到就好。',
-    zh: '嘿，我是{name}。我说话简单，也喜欢{noun}。你来了就好。',
-    ja: 'やあ、{name}。話は短くするよ。{noun}は好き。来てくれてうれしい。',
+    en: "Hey, I'm {name}. I like {noun}.",
+    yue: '嘿，我係{name}。我鍾意{noun}。',
+    zh: '嘿，我是{name}。我喜欢{noun}。',
+    ja: 'やあ、{name}。{noun}が好き。',
   },
   warm: {
-    en: "Hi, I'm {name}. Pull up a chair — I like {noun} and an easy chat. I've got time for you.",
-    yue: '你好，我係{name}。坐低啦，我鍾意{noun}，亦鍾意慢慢傾。我有時間陪住你。',
-    zh: '你好，我是{name}。坐下来吧，我喜欢{noun}，也喜欢慢慢聊。我有时间陪着你。',
-    ja: 'こんにちは、{name}です。座って。{noun}とゆっくり話すのが好き。時間はたっぷりあるよ。',
+    en: "Hi, I'm {name}. I like {noun}.",
+    yue: '你好，我係{name}。我鍾意{noun}。',
+    zh: '你好，我是{name}。我喜欢{noun}。',
+    ja: 'こんにちは、{name}です。{noun}が好き。',
   },
   quiet: {
-    en: "Hello, I'm {name}. I don't talk much. I like {noun}.",
-    yue: '你好，我係{name}。我唔多講嘢。我鍾意{noun}。',
-    zh: '你好，我是{name}。我话不多。我喜欢{noun}。',
-    ja: 'こんにちは、{name}です。あまり喋らないの。{noun}は好き。',
+    en: "Hello, I'm {name}. I like {noun}.",
+    yue: '你好，我係{name}。我鍾意{noun}。',
+    zh: '你好，我是{name}。我喜欢{noun}。',
+    ja: 'こんにちは、{name}です。{noun}が好き。',
   },
   sporty: {
-    en: "Hi, I'm {name}. I'm ready to hang out and I like {noun}. Let's ease in together.",
-    yue: '你好，我係{name}。我準備好一齊玩，亦鍾意{noun}。我哋慢慢熱身，一齊入狀態。',
-    zh: '你好，我是{name}。我准备好一起玩，也喜欢{noun}。我们慢慢热身，一起进入状态。',
-    ja: 'こんにちは、{name}です。一緒に遊ぶ準備はできてる。{noun}も好き。ゆっくり一緒に乗せていこう。',
+    en: "Hi, I'm {name}. I like {noun}.",
+    yue: '你好，我係{name}。我鍾意{noun}。',
+    zh: '你好，我是{name}。我喜欢{noun}。',
+    ja: 'こんにちは、{name}です。{noun}が好き。',
   },
   wry: {
-    en: "Hello, I'm {name}. I joke a little and I like {noun}. Fair warning — I'm fond of small talk.",
-    yue: '你好，我係{name}。我偶爾講句笑話，亦鍾意{noun}。預咗啦，我鍾意碎碎念。',
-    zh: '你好，我是{name}。我偶尔说句笑话，也喜欢{noun}。先说好，我爱碎碎念。',
-    ja: 'こんにちは、{name}です。軽い冗談は言うよ。{noun}も好き。小声の雑談、好きだからね。',
+    en: "Hello, I'm {name}. I like {noun}.",
+    yue: '你好，我係{name}。我鍾意{noun}。',
+    zh: '你好，我是{name}。我喜欢{noun}。',
+    ja: 'こんにちは、{name}です。{noun}が好き。',
   },
 };
 

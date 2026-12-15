@@ -231,10 +231,11 @@ describe('source banks never emit known nonsense', () => {
   });
 
   it('steady openings are statement-only presence lines', () => {
+    // J-157: OPENING banks are one short beat (owner: startup talk still too long).
     const open = voiceOpening('steady', 'maps', 0, 'en', 'Ada');
     expect(open.toLowerCase()).not.toMatch(/on your mind|what are you thinking|quiet thought/);
     expect(open).not.toMatch(/\?/);
-    expect(open.toLowerCase()).toMatch(/calm|company|one line/);
+    expect(open.toLowerCase()).toMatch(/ada|maps|like/);
   });
 
   it('persona idle banks no longer ask thinking interrogations', () => {

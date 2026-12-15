@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  awaitHtmlAudioReady,
   ensureCompanionPlaybackRoute,
   getDefaultSinkId,
   htmlAudioStartMode,
@@ -203,15 +204,54 @@ describe('default audio output', () => {
   });
 
 
-  it('iPhone keeps play-first even with mic latch or explicit pin', () => {
+  it('iPhone chat (explicit pin / mic latch) waits before play; taps stay play-first', () => {
     vi.stubGlobal('navigator', {
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
       maxTouchPoints: 5,
     });
+    // J-157: queued chat TTS must not force play-first (head-word crop).
+    expect(htmlAudioStartMode(true)).toBe('pin-before-play');
     markMicCommsRoutingLatch(true);
-    expect(htmlAudioStartMode(false)).toBe('gesture-safe');
-    expect(htmlAudioStartMode(true)).toBe('gesture-safe');
+    expect(htmlAudioStartMode(false)).toBe('pin-before-play');
+    // Real card/select taps keep the gesture window.
+    expect(htmlAudioStartMode(true, true)).toBe('gesture-safe');
+    expect(htmlAudioStartMode(false, true)).toBe('gesture-safe');
     markMicCommsRoutingLatch(false);
+  });
+
+  it('pin-before-play waits for canplay before the first play (head-word crop)', async () => {
+    const order: string[] = [];
+    const listeners = new Map<string, () => void>();
+    const audio = {
+      readyState: 0,
+      currentTime: 1.5,
+      setSinkId(id: string) {
+        order.push(`sink:${id}`);
+        return Promise.resolve();
+      },
+      play() {
+        order.push('play');
+        return Promise.resolve();
+      },
+      addEventListener(type: string, fn: () => void) {
+        listeners.set(type, fn);
+        order.push(`listen:${type}`);
+        // Resolve buffer readiness after the waiter is armed.
+        if (type === 'canplay') void Promise.resolve().then(() => fn());
+      },
+      removeEventListener(type: string) {
+        listeners.delete(type);
+      },
+    } as unknown as HTMLAudioElement;
+    await startHtmlAudioOnDefaultSpeakers(audio, 'pin-before-play');
+    expect(order.indexOf('listen:canplay')).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf('listen:canplay')).toBeLessThan(order.indexOf('play'));
+    expect(audio.currentTime).toBe(0);
+  });
+
+  it('awaitHtmlAudioReady returns already when samples are buffered', async () => {
+    const audio = { readyState: 2 } as unknown as HTMLAudioElement;
+    expect(await awaitHtmlAudioReady(audio, 50)).toBe('already');
   });
 
   it('htmlAudioStartMode upgrades gesture paths after mic play-and-record', () => {

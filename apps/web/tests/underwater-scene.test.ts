@@ -160,6 +160,17 @@ describe('J-131 — pausing, reduced motion and the fade', () => {
     expect(underwaterRunMode({ active: true, hidden: false, reducedMotion: true })).toBe('still');
   });
 
+  it('J-157 slim freezes motion the same way reduced-motion does', () => {
+    expect(
+      underwaterRunMode({
+        active: true,
+        hidden: false,
+        reducedMotion: false,
+        slim: true,
+      }),
+    ).toBe('still');
+  });
+
   it('fades in over ~0.9 s and out again, never popping', () => {
     expect(UNDERWATER_FADE_MS).toBe(900);
     let a = 0;

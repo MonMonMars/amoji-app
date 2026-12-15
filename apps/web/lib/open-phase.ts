@@ -218,21 +218,38 @@ function dedupeOpenHello(lang: string, nameHello?: string, personaIntro?: string
   return intro;
 }
 
-/** Enter-chat TTS: optional name hello + statement persona intro (no interview). */
+/**
+ * Enter cheer must stay short (owner 2026-12-15: "the start up talk of the
+ * character still too long"). A short two-beat intro ("你好，我係X。有少少怕醜。")
+ * is fine; a long monologue is cut to the first sentence.
+ */
+export const OPEN_CHEER_MAX_CHARS = 50;
+
+export function slimOpenCheerSpoken(text: string): string {
+  const raw = text.replace(/\s+/g, ' ').trim();
+  if (!raw) return '';
+  const parts = raw.split(/(?<=[.。!！?？])\s+/u).filter(Boolean);
+  if (parts.length <= 1) return raw;
+  if (raw.length <= OPEN_CHEER_MAX_CHARS) return raw;
+  return parts[0]!.trim();
+}
+
+/** Enter-chat TTS: one short welcome — persona intro, else name hello. No stack. */
 export function buildOpenCheerLine(
   lang: string,
   opts: { nameHello?: string; personaIntro: string; topicAsk?: string },
 ): string {
   const L = ['yue', 'zh', 'ja', 'en'].includes(lang) ? lang : 'en';
-  void L;
   const intro = stripQuestionSentences(
     dedupeOpenHello(L, opts.nameHello, opts.personaIntro) ?? opts.personaIntro.trim(),
   );
   const named = opts.nameHello?.trim();
   // topicAsk is ignored on enter cheer — never bolt a second interview ask.
   void opts.topicAsk;
-  const base = summarizeOpenPhaseSpoken(named, intro);
-  return stripQuestionSentences(base || '');
+  // J-157: do NOT stack name-hello + full intro (was two greetings in a row).
+  // Prefer the character's one-line intro; fall back to the name hello alone.
+  const primary = (intro && intro.length > 0) ? intro : (named ?? '');
+  return stripQuestionSentences(slimOpenCheerSpoken(primary));
 }
 
 /** Join spoken snippets for TTS; strip hashtags/symbols via cleanForSpeech. */
