@@ -38,6 +38,10 @@
  * landing at −3 dBFS. Does **not** raise `MIC_SILENCE_RMS`. Does **not** claim
  * the mic is fixed — capture may still be quiet on the analyser; this only
  * restores a usable level on the bytes Whisper receives.
+ *
+ * J-154 — Live GainNode into MediaRecorder (`lib/mic-capture-gain.ts`) is the
+ * primary fix on iOS: Safari often cannot `decodeAudioData` MediaRecorder AAC,
+ * so this post-hoc path fail-opens. Keep this as the desktop / decode-ok belt.
  */
 
 import { DEFAULT_TTS_PROXY, getTtsProxy } from './edge-tts';
@@ -294,12 +298,28 @@ export async function peakNormalizeBlob(
     AudioContext?: typeof AudioContext;
     webkitAudioContext?: typeof AudioContext;
   };
-  const AC = typeof AudioContext !== 'undefined' ? AudioContext : g.webkitAudioContext ?? null;
-  if (!AC) return null;
-
+  // Prefer the shared, gesture-unlocked context (J-154). A fresh `new
+  // AudioContext()` on iOS is often born suspended and pairs poorly with
+  // MediaRecorder AAC decode — which is exactly when this helper used to
+  // fail-open and leave Whisper on peak≈0.012.
   let ctx: AudioContext | null = null;
+  let owned = false;
   try {
-    ctx = new AC();
+    try {
+      const { createDefaultAudioContext } = await import('./audio-output');
+      ctx = createDefaultAudioContext();
+      if (ctx?.state === 'suspended') {
+        try { await ctx.resume(); } catch { /* continue; decode may still work */ }
+      }
+    } catch {
+      ctx = null;
+    }
+    if (!ctx) {
+      const AC = typeof AudioContext !== 'undefined' ? AudioContext : g.webkitAudioContext ?? null;
+      if (!AC) return null;
+      ctx = new AC();
+      owned = true;
+    }
     const buffer = await blob.arrayBuffer();
     const audio = await new Promise<AudioBuffer>((resolve, reject) => {
       const ok = (decoded: AudioBuffer) => resolve(decoded);
@@ -344,10 +364,12 @@ export async function peakNormalizeBlob(
   } catch {
     return null;
   } finally {
-    try {
-      await ctx?.close();
-    } catch {
-      /* ignore */
+    if (owned && ctx) {
+      try {
+        await ctx.close();
+      } catch {
+        /* ignore */
+      }
     }
   }
 }

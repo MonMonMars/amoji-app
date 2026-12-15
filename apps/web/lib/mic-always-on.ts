@@ -42,6 +42,7 @@ import {
   type VadState,
 } from './voice-activity';
 import { createDefaultAudioContext } from './audio-output';
+import { createGainedRecordTap, type GainedRecordTap } from './mic-capture-gain';
 
 export type AlwaysOnPhase = 'off' | 'opening' | 'armed' | 'failed';
 
@@ -197,6 +198,12 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
    * (`lib/audio-output.ts`), and closing that would silence all voice.
    */
   let analyserSource: { disconnect?: () => void } | null = null;
+  /**
+   * J-154 — GainNode → MediaStreamDestination feeding MediaRecorder. VAD stays
+   * on the raw stream; only the upload bytes are boosted. Null when Web Audio
+   * cannot build the tap (desktop still has J-151 post-hoc normalise).
+   */
+  let recordTap: GainedRecordTap | null = null;
   let vad: VadState = createVad();
   let timer: unknown = null;
   let recorder: MediaRecorder | null = null;
@@ -338,7 +345,9 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       fromPlayback: attributableToPlayback(ev),
       voicedFrames: ev.voicedFrames ?? 0,
       totalFrames: ev.totalFrames ?? 0,
-      peak: ev.peak ?? 0,
+      // Report the effective (post-gain) peak so the mic trace / STT header
+      // match what Whisper actually receives — not the quiet analyser reading.
+      peak: Math.min(1, (ev.peak ?? 0) * (recordTap?.gain() ?? 1)),
     });
   }
 
@@ -346,11 +355,18 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     if (!stream || segmentOpen) return;
     lastPartialAt = now;
     partialsThisSegment = 0;
+    // J-154: set live gain from the speech-onset level BEFORE MediaRecorder
+    // starts, so the encoded blob itself is loud enough for Whisper. Post-hoc
+    // decode of iOS AAC (J-151) commonly fails open and never applied gain.
+    if (recordTap) recordTap.setGainFromPeak(segPeak > 0 ? segPeak : 0.012);
+    const recordStream = recordTap?.stream ?? stream;
     try {
       const mime = typeof MediaRecorder !== 'undefined'
         && typeof MediaRecorder.isTypeSupported === 'function'
         && MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '';
-      recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      recorder = mime
+        ? new MediaRecorder(recordStream, { mimeType: mime })
+        : new MediaRecorder(recordStream);
     } catch {
       recorder = null;
       return;
@@ -435,6 +451,8 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     // Disconnect ONLY our own branch of the shared graph: closing the app's
     // one AudioContext would silence every reply after the mic ends.
     try { analyserSource?.disconnect?.(); } catch { /* ignore */ }
+    try { recordTap?.disconnect(); } catch { /* ignore */ }
+    recordTap = null;
     stream = null;
     analyser = null;
     analyserSource = null;
@@ -538,7 +556,7 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
             blob: new Blob(chunks, { type: recorder.mimeType || 'audio/mp4' }),
             ms: Math.max(0, Math.round(now - segmentStartedAt)),
             seq: partialsThisSegment,
-            peak: segPeak,
+            peak: Math.min(1, segPeak * (recordTap?.gain() ?? 1)),
           });
         } catch { /* a provisional read must never break the capture */ }
       }
@@ -602,6 +620,10 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       };
       try { liveTrack?.addEventListener?.('ended', onTrackEnded); } catch { /* older iOS */ }
       analyser = opts.readLevel ? null : buildAnalyser(stream);
+      // J-154: build the gained record tap on the same shared graph. Failure is
+      // non-fatal — MediaRecorder falls back to the raw stream + J-151.
+      try { recordTap?.disconnect(); } catch { /* ignore */ }
+      recordTap = createGainedRecordTap(stream);
       /**
        * NEVER ARM A DEAF METER (J-138). A graphed session that cannot measure
        * is worse than no session: it says `armed`, hears nothing, and the

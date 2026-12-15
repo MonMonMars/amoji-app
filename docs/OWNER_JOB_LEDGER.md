@@ -4,9 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-153 mic UX from ChatGPT/Grok research (`.469`)  
-**Live at last check:** `r2026-12-13.467` on Pages at land time; `main` holds **`.468`** (J-152 / #867). This branch stamps **`.469`**. Do not claim live is `.469` until `verify:live` says so.  
-**Repo state at last check:** `main` tip `8ce7f78b` (J-152). Index through **J-153**. **The iPhone mic is not fixed.** J-153 is research-driven Whisper/`zh` + relative floor + escalating miss — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-154 live capture gain into MediaRecorder (`.470`)  
+**Live at last check:** Pages served **`r2026-12-13.469`** (`verify:live` mismatch vs this branch's `.470`). **The iPhone mic is not fixed.** J-154 puts GainNode gain into MediaRecorder because J-151 post-hoc decode fail-opens on Safari AAC — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -145,6 +144,7 @@ Only four status words are used here, and each one means exactly this:
 | `J-151` | Peak-normalise quiet STT uploads so Whisper is not handed −38 dBFS (Bible defect a) | shipped, awaiting phone | `r2026-12-13.467` |
 | `J-152` | Continue is spoken only — remove the resume chip; talk/song resume from the cut via 「繼續」 | shipped, awaiting phone | `r2026-12-13.468` |
 | `J-153` | Mic UX from ChatGPT/Grok research: Whisper `zh` not `yue`, relative floor + 800 ms silence, escalating miss | shipped, awaiting phone | `r2026-12-13.469` |
+| `J-154` | Live GainNode → MediaRecorder so quiet iPhone peak≈0.012 reaches Whisper (J-151 decode fail-open) | in progress | `r2026-12-13.470` |
 
 **Notes on individual rows — read these before acting on a status.**
 
@@ -5864,3 +5864,25 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Not proven:** **mic is not fixed.** Relative floor + shorter silence + `zh` are theory-backed; Done = his phone `ROW:` with usable peak/voiced and a real Cantonese transcript.
 - **Remains:** `ROW:` after `.469` deploys — paste mic trace (`peak:` / `rms:` / `voiced:`). Redeploy worker so `zh` STT is live. Do not claim mic fixed.
 - **Shipped:** PR [#868](https://github.com/MonMonMars/amoji-app/pull/868) — merge sha after squash-merge.
+
+### J-154 — Live capture gain into MediaRecorder (J-151 never reached the bytes on iOS)
+
+- **Opened:** 2026-12-15
+- **Status:** in progress
+- **Owner:** Verbatim (standing To do #1 / Pixel):
+  > 「fix the mic problem in mobile phone brower」
+
+  Prior phone evidence (still the governing trace):
+  ```
+  peak:0.012 · voiced:6/13 · unit:lalala · route:iPhone咪高風
+  ```
+  Live at start of this row: **`r2026-12-13.469`** (J-151 peak-norm + J-153 zh/relative/miss). Mic still not phone-proven. Owner: used to work; getting worse.
+- **Root cause (file:line):** `apps/web/lib/speech-to-text.ts` `peakNormalizeBlob` (~L280) decodes the MediaRecorder blob then applies gain. On iOS Safari, `decodeAudioData` commonly rejects MediaRecorder AAC/mp4 (fragmented container) → helper **fail-opens** → quiet blob uploaded unchanged → Whisper invents `lalala` → `stt-guard` rejects. Analyser `peak:0.012` was truth; gain never reached MediaRecorder. Brief: *if client gain never reaches MediaRecorder, fix THAT.*
+- **Changed:** `r2026-12-13.470` (triad: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.470`). Branch `cursor/j154-iphone-mic-0340-0eac`, worktree `D:/AI app development/amoji-app-wt-j154-mic` (no `node_modules` junction).
+  - New `lib/mic-capture-gain.ts`: `captureGainForPeak` / `createGainedRecordTap` — GainNode → `MediaStreamDestination` on the shared gesture-unlocked AudioContext.
+  - `lib/mic-always-on.ts`: MediaRecorder records the gained tap; VAD/analyser stay on the **raw** stream; segment/partial `peak` reports post-gain for STT headers/trace.
+  - `lib/mic-session.ts`: tap path same — recorder on gained stream; gain refined when speech arms.
+  - `peakNormalizeBlob` prefers shared AudioContext (belt for desktop decode-ok). **`MIC_SILENCE_RMS` untouched** (M-1).
+- **Evidence:** `tests/mic-capture-gain.test.ts` (gain math + source locks that MediaRecorder uses `recordStream` / gained tap). Related mic suites re-run on land.
+- **Not proven:** **mic is not fixed.** Done = his `ROW:` with healthy post-gain `peak:` (≳0.1) and a usable Cantonese transcript on a real iPhone after amber Refresh.
+- **Remains:** phone `ROW:` on `.470`. Do not claim fixed without that peak.

@@ -75,6 +75,7 @@ import {
   requestCaptureStream,
   type CaptureLease,
 } from './voice-session';
+import { createGainedRecordTap, type GainedRecordTap } from './mic-capture-gain';
 import {
   findPreferredInputId,
   inputDeviceIdOf,
@@ -201,6 +202,9 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
   let source: MediaStreamAudioSourceNode | null = null;
   let levels: Float32Array<ArrayBuffer> | null = null;
   let watchedTrack: MediaStreamTrack | null = null;
+  /** J-154 — GainNode tap feeding MediaRecorder (VAD stays on raw `stream`). */
+  let recordTap: GainedRecordTap | null = null;
+  let recordGainArmed = false;
   let capturedNotified = false;
   let finished = false;
   let cancelled = false;
@@ -346,6 +350,9 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
     try { source?.disconnect(); } catch { /* already gone */ }
     source = null;
     analyser = null;
+    try { recordTap?.disconnect(); } catch { /* ignore */ }
+    recordTap = null;
+    recordGainArmed = false;
     // Detach BEFORE stopping our own tracks: our `track.stop()` must never look
     // like the platform ending the turn.
     detachTrackWatch();
@@ -569,7 +576,15 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
           // ONE click or the tail of her own voice is not speech. Only
           // sustained audio arms the endpointer, so a stray sample cannot turn
           // the next silence window into "he finished his sentence".
-          if (speechFrames >= MIC_SPEECH_FRAMES) sawSpeech = true;
+          if (speechFrames >= MIC_SPEECH_FRAMES) {
+            sawSpeech = true;
+            // J-154: arm live capture gain once speech is real, from the level
+            // that cleared the bar — MediaRecorder already running on the tap.
+            if (!recordGainArmed && recordTap) {
+              recordTap.setGainFromPeak(level);
+              recordGainArmed = true;
+            }
+          }
           silenceSince = null;
           return;
         }
@@ -711,17 +726,27 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
     watchTrack(granted);
     apply({ type: 'stream-open' });
 
+    // J-154: MediaRecorder records the GAINED destination when available.
+    // Analyser / endpointer stay on `granted` (raw). Seed a quiet-iPhone boost
+    // immediately so the first syllables are not encoded near silence; speech
+    // arming may refine the gain from a measured frame.
+    try { recordTap?.disconnect(); } catch { /* ignore */ }
+    recordTap = createGainedRecordTap(granted);
+    recordGainArmed = false;
+    if (recordTap) recordTap.setGainFromPeak(0.012);
+    const recordStream = recordTap?.stream ?? granted;
+
     const recorderOptions: MediaRecorderOptions | undefined = mime ? { mimeType: mime } : undefined;
     try {
       recorder = recorderOptions
-        ? new RecorderCtor(granted, recorderOptions)
-        : new RecorderCtor(granted);
+        ? new RecorderCtor(recordStream, recorderOptions)
+        : new RecorderCtor(recordStream);
     } catch (thrown) {
       // The chosen mime was refused even though isTypeSupported said yes. Retry
       // once with the browser default rather than failing the whole turn.
       const refusal = errorName(thrown) || 'NotSupportedError';
       try {
-        recorder = new RecorderCtor(granted);
+        recorder = new RecorderCtor(recordStream);
         mime = recorder.mimeType || mime;
       } catch {
         fail('no-recorder', captureEvidence(refusal, streamAudioState(granted).label));
