@@ -92,11 +92,12 @@ describe('probe and turn are two named budgets, not one knob', () => {
     expect(MIC_TURN_MS + 15_000).toBeLessThanOrEqual(MIC_TURN_TIMEOUT_MS);
   });
 
-  it('the silence window is long enough for a mid-sentence breath', () => {
-    expect(MIC_SILENCE_MS).toBe(2_400);
-    expect(MIC_SILENCE_MS).toBeGreaterThan(1_600);
-    // …and short enough that the orb still feels responsive after a sentence.
-    expect(MIC_SILENCE_MS).toBeLessThan(3_000);
+  it('the silence window sits in the ChatGPT/Gemini conversational band', () => {
+    // J-154: was 2 400 ms (walkie-talkie lag before upload); research Rank 2
+    // targets OpenAI's 500 ms default / Gemini's 500–800 ms recommendation.
+    expect(MIC_SILENCE_MS).toBe(800);
+    expect(MIC_SILENCE_MS).toBeGreaterThanOrEqual(500);
+    expect(MIC_SILENCE_MS).toBeLessThanOrEqual(1_000);
     // One stray sample may not arm the endpointer.
     expect(MIC_SPEECH_FRAMES).toBeGreaterThanOrEqual(2);
   });

@@ -71,11 +71,11 @@ describe('J-145 — ChatPanel wires peak + calm miss', () => {
     const panel = fs.readFileSync(path.join(root, 'components/ChatPanel.tsx'), 'utf8');
     expect(panel).toContain('peak: partial.peak');
     expect(panel).toContain('peak: segment.peak');
-    expect(panel).toContain('setMissHint(micMissHint(lang))');
+    expect(panel).toContain('paintMissHint()');
     expect(panel).toContain('data-testid="mic-miss-hint"');
-    expect(panel).toContain("I didn't catch that");
+    expect(panel).toContain("from '../lib/mic-miss-hint'");
     // Always-on stays live — a fail would kill capture for a quiet segment.
-    expect(panel).not.toMatch(/setMissHint[\s\S]{0,80}dispatchMic\(\{\s*type:\s*'fail'/);
+    expect(panel).not.toMatch(/paintMissHint[\s\S]{0,80}dispatchMic\(\{\s*type:\s*'fail'/);
   });
 });
 
@@ -91,10 +91,10 @@ describe('J-150 — tap-path STT rejection is not silent', () => {
       /assessTranscript\(\{\s*text:\s*result\.text,\s*recent:\s*sttRecentRef\.current\s*\}\);[\s\S]*?if\s*\(!verdict\.accept\)\s*\{([\s\S]*?)return;/,
     );
     expect(tapReject, 'tap-path reject block').toBeTruthy();
-    expect(tapReject![1]).toContain('setMissHint(micMissHint(lang))');
+    expect(tapReject![1]).toContain('paintMissHint()');
     expect(tapReject![1]).toContain("dispatchMic({ type: 'turn-off' })");
     // Regression lock: the pre-J-150 silent path traced then turned off with no hint.
-    expect(tapReject![1]).toMatch(/sttRejectedTrace[\s\S]*setMissHint\(micMissHint\(lang\)\)/);
+    expect(tapReject![1]).toMatch(/sttRejectedTrace[\s\S]*paintMissHint\(\)/);
   });
 });
 

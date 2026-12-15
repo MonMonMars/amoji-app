@@ -116,8 +116,22 @@ export const MIC_MUTE_GRACE_MS = 600;
 export const MIC_TIMESLICE_MS = 1_000;
 /** The recorder's own ceiling for one utterance. */
 export const MIC_MAX_TURN_MS = MIC_TURN_MS;
-/** Silence endpointer tuning — one breath must not end the turn. */
-export const MIC_SILENCE_MS = 2_400;
+/**
+ * Silence endpointer window after speech has been armed.
+ *
+ * J-154 / research: ChatGPT `server_vad` defaults to 500 ms, Gemini recommends
+ * 500–800 ms, Grok's LiveKit plugin ships 200 ms. Our old 2 400 ms alone burned
+ * the whole conversational latency budget before upload. 800 ms sits at the
+ * top of Gemini's recommended band — responsive without mid-sentence cuts when
+ * the turn path uses the relative floor (see `lib/mic-session.ts`).
+ */
+export const MIC_SILENCE_MS = 800;
+/**
+ * Legacy absolute RMS reference (−38.4 dBFS). The turn endpointer no longer
+ * gates on this alone — it uses the relative floor from `lib/voice-activity.ts`
+ * (M-1: do not raise this on a guess). Kept exported so older diagnostics and
+ * comments that name the constant still resolve.
+ */
 export const MIC_SILENCE_RMS = 0.012;
 /**
  * HOW LONG A TURN MAY BE COMPLETELY SILENT BEFORE IT IS NAMED.
@@ -129,7 +143,7 @@ export const MIC_SILENCE_RMS = 0.012;
  * soon」 and 「the mic not working well」.
  *
  * Four seconds of a live, measured, untouched-open microphone with not one
- * frame at/above `MIC_SILENCE_RMS` is conclusive enough to name the route, and
+ * voiced frame (relative-floor VAD) is conclusive enough to name the route, and
  * long enough that a person who taps and then thinks before speaking is not
  * cut off. A turn that DOES contain speech never uses this: it keeps the
  * normal `MIC_SILENCE_MS` ending after he stops talking.
