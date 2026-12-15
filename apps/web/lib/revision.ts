@@ -2745,7 +2745,12 @@
 //   uses relative VAD floor + 800 ms silence (was absolute 0.012 / 2400 ms),
 //   (3) escalating miss hints (3-attempt). Does NOT raise MIC_SILENCE_RMS.
 //   Mic NOT phone-proven.
-export const APP_REVISION = 'r2026-12-13.469';
+// r2026-12-13.470 (J-154): live GainNode → MediaStreamDestination feeds
+//   MediaRecorder so quiet iPhone capture (peak≈0.012) is boosted BEFORE encode.
+//   J-151 post-hoc peakNormalize often fail-opens on Safari AAC decode, so gain
+//   never reached the bytes Whisper saw → lalala. Does NOT raise MIC_SILENCE_RMS.
+//   Mic NOT phone-proven — Merged ≠ Done until PHONE_SMOKE peak.
+export const APP_REVISION = 'r2026-12-13.470';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
