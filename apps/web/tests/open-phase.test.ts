@@ -106,26 +106,38 @@ describe('openPhase asks + spoken summary', () => {
     }
   });
 
-  it('buildOpenCheerLine stacks hello + intro without topic ask or interview', () => {
+  it('buildOpenCheerLine prefers one short intro — no name-hello stack, no interview', () => {
+    // J-157: stacking name hello + persona intro made startup talk too long.
     const line = buildOpenCheerLine('yue', {
       nameHello: '夜安，阿明',
       personaIntro: '你好，我係Shino！我鍾意茶。今日想傾咩呀？',
       topicAsk: openPhaseTopicAsk('yue'),
     });
-    expect(line).toContain('阿明');
+    expect(line).not.toContain('阿明');
     expect(line).toContain('Shino');
     expect(line).not.toMatch(/傾咩/);
     expect(line).not.toMatch(/[?？]/);
+    // Long monologue is cut — first sentence only once past the short cap.
+    expect(line).toMatch(/Shino/);
   });
 
-  it('buildOpenCheerLine drops stacked 你好 when name hello already greets', () => {
+  it('buildOpenCheerLine drops a leading 你好 when name hello already greets', () => {
     const line = buildOpenCheerLine('yue', {
       nameHello: '你好，阿琪！',
-      personaIntro: '你好，我係Saori。我有少少怕醜，不過我鍾意花。',
+      personaIntro: '你好，我係Saori。有少少怕醜。',
     });
-    expect(line).toMatch(/^你好，阿琪/);
+    // Persona intro wins; dedupe strips the second 你好 lead.
     expect(line).toContain('Saori');
-    expect(line).not.toMatch(/你好，我係/);
+    expect(line).not.toMatch(/阿琪/);
+    expect(line).toMatch(/怕醜/);
+  });
+
+  it('buildOpenCheerLine falls back to name hello when intro is empty', () => {
+    const line = buildOpenCheerLine('yue', {
+      nameHello: '夜安，阿明！',
+      personaIntro: '',
+    });
+    expect(line).toContain('阿明');
   });
 });
 

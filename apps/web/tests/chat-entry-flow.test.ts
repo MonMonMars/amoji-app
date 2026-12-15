@@ -10,13 +10,14 @@ const web = join(__dirname, '..');
 const read = (rel: string) => readFileSync(join(web, rel), 'utf8');
 
 describe('chat entry open order', () => {
-  it('composes name hello + statement persona intro (no topic ask)', () => {
+  it('composes one short persona intro (no name stack, no topic ask)', () => {
+    // J-157: enter cheer is the intro alone — stacking made startup too long.
     const line = buildOpenCheerLine('en', {
       nameHello: 'Good evening, Alex',
-      personaIntro: "Hi, I'm Nova! I like stars — I'll keep you company while you settle in.",
+      personaIntro: "Hi, I'm Nova! I like stars.",
       topicAsk: openPhaseTopicAsk('en'),
     });
-    expect(line.toLowerCase()).toContain('alex');
+    expect(line.toLowerCase()).not.toContain('alex');
     expect(line).toMatch(/nova|stars/i);
     expect(line).not.toMatch(/\?/);
     expect(line.toLowerCase()).not.toMatch(/talk about/);
