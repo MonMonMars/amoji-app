@@ -237,7 +237,7 @@ describe('default audio output', () => {
         listeners.set(type, fn);
         order.push(`listen:${type}`);
         // Resolve buffer readiness after the waiter is armed.
-        if (type === 'canplay') queuePromise.resolve().then(() => fn());
+        if (type === 'canplay') void Promise.resolve().then(() => fn());
       },
       removeEventListener(type: string) {
         listeners.delete(type);
