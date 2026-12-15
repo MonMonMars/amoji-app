@@ -213,12 +213,10 @@ import {
   noteUnrelatedTurn,
   recordInterruptedAnswer,
   recordInterruptedSong,
-  resumeChipLabel,
   resumeContextFragment,
   resumeTargetOf,
   takeInterruptedTurn,
   type InterruptedAnswerTurn,
-  type InterruptedTurn,
 } from '../lib/interrupted-turn';
 import { clipTitle, performanceIntroLine } from '../lib/performance-intro';
 import {
@@ -916,14 +914,6 @@ export default function ChatPanel({
   const [userSpeaking, setUserSpeaking] = useState(false);
   // r119 — the no-audio watchdog armed a replay: show the tap-to-replay chip
   const [replayHint, setReplayHint] = useState(false);
-  /**
-   * 「繼續」 — the interrupted thing he may resume (owner 2026-12-14).
-   *
-   * A VOICE affordance is not enough: the mic is exactly what just misbehaved
-   * (echo, a dropped segment, a phone that refused capture), so the same resume
-   * is also one tappable chip reachable by keyboard.
-   */
-  const [resumeChip, setResumeChip] = useState<{ label: string; context: string; kind: InterruptedTurn['kind'] } | null>(null);
   // J-114 — the room has exactly ONE audio-off control, the top-right master
   // MuteButton (app/chat/page.tsx). J-103's second bottom-right switch was the
   // same Saved switch as Settings → Voice replies; the owner asked for the
@@ -1040,35 +1030,6 @@ export default function ChatPanel({
     window.addEventListener('amoji:voice-replay-hint', onHint);
     return () => window.removeEventListener('amoji:voice-replay-hint', onHint);
   }, []);
-  /**
-   * The resume chip follows the stored record, not a local boolean.
-   *
-   * Every write (a barge-in cut, a supersede, a single-use consume, the TTL
-   * expiring) dispatches `amoji:interrupted-turn`, and this re-reads the one
-   * module that owns the truth. A timer is still needed for the TTL, because an
-   * expiry is not an event — it is the absence of one.
-   */
-  useEffect(() => {
-    const sync = () => {
-      const turn = loadInterruptedTurn();
-      if (!turn) {
-        setResumeChip(null);
-        return;
-      }
-      const context = resumeContextFragment(turn);
-      const label = turn.kind === 'song'
-        ? `${resumeChipLabel(lang)} · ${turn.title?.trim() || '♪'}`
-        : resumeChipLabel(lang);
-      setResumeChip({ label, context, kind: turn.kind });
-    };
-    sync();
-    window.addEventListener('amoji:interrupted-turn', sync);
-    const id = setInterval(sync, 5_000);
-    return () => {
-      window.removeEventListener('amoji:interrupted-turn', sync);
-      clearInterval(id);
-    };
-  }, [lang]);
   useEffect(() => {
     /**
      * J-111 — attach the spoken clause lines to the reply they belong to.
@@ -1590,7 +1551,6 @@ export default function ChatPanel({
     const pending = loadInterruptedTurn();
     if (pending?.kind === 'song' && pending.characterId === characterId) {
       clearInterruptedTurn();
-      setResumeChip(null);
     }
     endPerformanceMusic();
     const query = {
@@ -3683,9 +3643,11 @@ export default function ChatPanel({
    *
    *   answer → speak the reply again from one boundary BEFORE the cut, and put
    *            that in the log as her line;
-   *   song   → seek the SAME clip to `resumeSec` and keep playing;
-   *   text   → the chip on the interrupted bubble shows the trailing fragment
-   *            of what she had said, so the continuation has context.
+   *   song   → seek the SAME clip to `resumeSec` and keep playing.
+   *
+   * Owner correction (2026-12-15): continue is VOICE-ONLY — 「繼續」 / keep going
+   * / resume the song spoken to her. There is no continue button or chip; the
+   * spoken intent is the primary (and only) path.
    *
    * Returns false when there is nothing to resume, so the caller can treat the
    * word as an ordinary turn instead.
@@ -3708,7 +3670,6 @@ export default function ChatPanel({
     const userTurn = appendUserTurn(historyRef.current, said) as Msg[];
     historyRef.current = userTurn;
     setHistory(userTurn);
-    setResumeChip(null);
     /**
      * His explicit resume supersedes whatever she is saying at this moment, with
      * the same authority any new turn has — but it is NOT recorded as an
@@ -5078,37 +5039,9 @@ export default function ChatPanel({
       <ChatSoundOffNoticeSlot />
       </div>
       <div className="relative flex w-full items-center gap-2.5">
-        {/* 「繼續」 — the interrupted thing, one tap (owner 2026-12-14).
-            A real button, not a floating hint: it is reachable by keyboard and
-            announces itself, because the mic is the thing that just failed. */}
-        {resumeChip && (
-          <div className="pointer-events-auto absolute -top-12 left-0 z-30 flex max-w-full items-center gap-1.5 rounded-full border border-white/20 bg-black/80 px-2 py-1 text-xs text-white shadow-[0_8px_30px_-8px_rgba(0,0,0,0.9)] backdrop-blur-md">
-            <button
-              type="button"
-              data-testid="resume-chip"
-              data-resume-kind={resumeChip.kind}
-              onClick={() => {
-                const turn = loadInterruptedTurn();
-                const said = turn?.kind === 'song'
-                  ? (lang === 'yue' ? '繼續播' : lang === 'zh' ? '继续播' : lang === 'ja' ? '続きを歌って' : 'continue the music')
-                  : (lang === 'yue' ? '繼續講' : lang === 'zh' ? '继续讲' : lang === 'ja' ? '話の続き' : 'continue talking');
-                resumeInterrupted(said);
-              }}
-              className="ui-btn shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-black"
-            >
-              ▶ {resumeChip.label}
-            </button>
-            {resumeChip.context ? (
-              <span
-                data-testid="resume-chip-context"
-                className="max-w-[9rem] truncate text-[10px] text-white/60"
-                title={resumeChip.context}
-              >
-                {resumeChip.context}
-              </span>
-            ) : null}
-          </div>
-        )}
+        {/* J-152 — no resume/continue chip. Owner 2026-12-15: continue is
+            triggered by speaking 「繼續」 / keep going / resume the song to the
+            LLM, not by a button. `resumeInterrupted(text)` in `send` owns it. */}
         {/* r119: the voice watchdog armed a replay — a silent line is waiting
             for ANY tap to be re-spoken. Floating chip above the mic;
             pointer-events-none so the tap falls straight through to the

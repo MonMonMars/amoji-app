@@ -4,9 +4,9 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-151 peak-normalise quiet STT (`.467`)  
-**Live at last check:** `r2026-12-13.466` — `npm run verify:live` against Pages (primary checkout stamps may differ). **`main` carries `r2026-12-13.466`** after #865; this branch stamps **`.467`**. Do not claim live is `.467` until verify:live says so.  
-**Repo state at last check:** `main` tip `79d1b94f` (J-150 / #865). **The iPhone mic is not fixed** — owner on live `.465`: 「the mic still not working」 (`.465` was voice-library only). J-151 is a capture-level gain on the upload path only — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-152 voice-only continue (`.468`)  
+**Live at last check:** `r2026-12-13.467` (J-151 / #866 on Pages). This branch stamps **`.468`**. Do not claim live is `.468` until `verify:live` says so.  
+**Repo state at last check:** `main` tip `c17d7dce` (J-151). Index through **J-152**. **J-151** peak-normalise is shipped awaiting phone — **the iPhone mic is not fixed** by this row (no capture change) — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -143,6 +143,7 @@ Only four status words are used here, and each one means exactly this:
 | `J-149` | Bible/ledger catch-up after J-128 merge; mic research on the record (docs only) | done | docs only |
 | `J-150` | Tap-path STT rejection paints the calm miss hint (Bible defect c) ([#865](https://github.com/MonMonMars/amoji-app/pull/865)) | shipped, awaiting phone | `r2026-12-13.466` |
 | `J-151` | Peak-normalise quiet STT uploads so Whisper is not handed −38 dBFS (Bible defect a) | shipped, awaiting phone | `r2026-12-13.467` |
+| `J-152` | Continue is spoken only — remove the resume chip; talk/song resume from the cut via 「繼續」 | shipped, awaiting phone | `r2026-12-13.468` |
 
 **Notes on individual rows — read these before acting on a status.**
 
@@ -5831,4 +5832,16 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** Local smoke: owner quiet peak `0.012` → gain ≈ `58.995` → post-peak ≈ `0.708` (−3 dBFS); source locks for `peakNormalizeBlob` / triad `.467` / ledger J-151. Full `speech-to-text-silence.test.ts` (incl. J-151 cases) runs in CI — worktree pnpm install was too slow to complete locally this turn.
 - **Not proven:** **does not claim the mic fixed.** Analyser `peak:` on the phone may still read ~0.012 until the OS capture level is healthy; this only restores a usable level on the bytes Whisper receives. Done = his `ROW: …` with a healthy post-upload `peak:` (≥ ~0.1) and a usable transcript.
 - **Remains:** `ROW:` after deploy of `.467` — paste the mic trace including `peak:`. Defects b/d remain. Merged ≠ Done.
-- **Shipped:** PR [#866](https://github.com/MonMonMars/amoji-app/pull/866), branch `cursor/j151-mic-peak-gain-0340-0eac` — merge sha recorded after PR merges. **Mic is not fixed** — awaiting phone after `.467` deploys.
+- **Shipped:** PR [#866](https://github.com/MonMonMars/amoji-app/pull/866), squash-merged as **`c17d7dce`** onto `main` at **`r2026-12-13.467`**. **Mic is not fixed** — awaiting phone. Pages live at `.467`.
+
+### J-152 — Continue is spoken, not a button: remove the resume chip
+
+- **Opened:** 2026-12-15
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim product correction (2026-12-15):
+  > 「I saw you have added a speech continue button, actually the speech continue should trigger by the talking of the user, not by button. it trigger when the user ask LLM to continue the talk or the music or the song. start at where it ends」
+- **Changed:** `r2026-12-13.468` (all three stamps: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.468`). Branch `cursor/j152-voice-continue-0340-0eac`, worktree `D:/amoji-wt-j152-voice-continue`. Rebased onto `origin/main` after J-151 `.467`. **Removed the J-147 resume/continue chip** from `ChatPanel.tsx` (state, sync effect, and the `data-testid="resume-chip"` button). **Voice continue is the only path:** `send` still calls `resumeInterrupted(text)` before any model work; `resumeTargetOf` matches bare / answer / song forms in en/yue/zh/ja; `takeInterruptedTurn` + `RESUME_REWIND_CLAUSES` / `RESUME_REWIND_SECONDS` still start a little before the cut for talk and song/music. `docs/PHONE_SMOKE.md` interrupt-resume row updated: no chip checkbox; report tags use `voice-continue-ok` / `chip-still-visible`. Untouched on purpose: J-151 mic gain path, capture lease.
+- **Evidence:** focused suites `interrupted-turn` + `interrupted-turn-wiring` + `owner-job-ledger` (chip absent; spoken continue resumes answer + song from rewound cut).
+- **Not proven:** **no device run** — `ROW: interrupt-resume` still required. Does **not** fix the mic.
+- **Remains:** his handset: interrupt talk and song, say 「繼續」 / 「繼續播」, confirm rewind; confirm **no** continue chip.
+- **Shipped:** branch `cursor/j152-voice-continue-0340-0eac` — merge sha after PR merges.

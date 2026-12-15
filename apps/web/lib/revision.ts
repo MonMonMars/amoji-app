@@ -2737,7 +2737,10 @@
 //   near-silence → lalala. Linear gain to −3 dBFS when peak is above silence
 //   and below −12 dBFS (`speech-to-text.ts`). Does NOT raise MIC_SILENCE_RMS.
 //   NOT proven on phone — Merged ≠ Done.
-export const APP_REVISION = 'r2026-12-13.467';
+// r2026-12-13.468 (J-152): remove resume/continue chip — continue is spoken
+//   only (「繼續」 / keep going / resume the song). InterruptedTurn rewind
+//   unchanged. Does NOT touch mic gain.
+export const APP_REVISION = 'r2026-12-13.468';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -302,10 +302,47 @@ describe('intent routing — four languages', () => {
     expect(resumeTargetOf('')).toBeNull();
   });
 
-  it('the chip label is in his language', () => {
+  it('the four-language continue wording stays available for diagnostics (no chip UI)', () => {
+    // J-152 removed the continue chip; the helper remains for wording parity tests.
     expect(resumeChipLabel('yue')).toBe('繼續');
     expect(resumeChipLabel('zh')).toBe('继续');
     expect(resumeChipLabel('ja')).toBe('続ける');
     expect(resumeChipLabel('en')).toBe('Continue');
+  });
+
+  it('spoken continue + takeInterruptedTurn resumes answer and song from the rewound cut', () => {
+    // Talk: cut mid-clause on sentence 2 → resume that clause from its start.
+    recordInterruptedAnswer({
+      text: REPLY,
+      cutIndex: 1,
+      cutMidClause: true,
+      characterId: 'shino',
+      lang: 'en',
+    });
+    expect(resumeTargetOf('continue talking')).toBe('answer');
+    expect(resumeTargetOf('keep going')).toBe('any');
+    const answer = takeInterruptedTurn({ characterId: 'shino', target: 'answer' });
+    expect(answer?.kind).toBe('answer');
+    if (answer?.kind === 'answer') {
+      expect(answer.resumeIndex).toBe(1);
+      expect(answerRemainder(answer)).toMatch(/^Two is the second/);
+    }
+
+    // Song/music: cut at 12.0 s → resume at 9.5 s (RESUME_REWIND_SECONDS).
+    recordInterruptedSong({
+      clipId: 'clip-demo',
+      offsetSec: 12,
+      characterId: 'shino',
+      lang: 'yue',
+    });
+    expect(resumeTargetOf('繼續播')).toBe('song');
+    expect(resumeTargetOf('resume the music')).toBe('song');
+    const song = takeInterruptedTurn({ characterId: 'shino', target: 'song' });
+    expect(song?.kind).toBe('song');
+    if (song?.kind === 'song') {
+      expect(song.resumeSec).toBe(9.5);
+      expect(song.resumeSec).not.toBe(0);
+      expect(song.resumeSec).not.toBe(12);
+    }
   });
 });

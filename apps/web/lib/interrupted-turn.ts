@@ -270,7 +270,13 @@ export function resumeTargetOf(utterance: string): 'answer' | 'song' | 'any' | n
   return null;
 }
 
-/** The chip's own label, in his language (no i18n catalogue round trip). */
+/**
+ * Label a UI would use for "continue" in his language.
+ *
+ * J-152 (owner 2026-12-15): there is NO continue chip/button — resume is
+ * voice-only via {@link resumeTargetOf}. Kept as a pure helper for tests /
+ * diagnostics that need the same four-language wording the speech forms use.
+ */
 export function resumeChipLabel(lang: Lang): string {
   if (lang === 'yue') return '繼續';
   if (lang === 'zh') return '继续';
@@ -507,9 +513,10 @@ export function remainderForCut(cut: {
 }
 
 /**
- * The trailing fragment of the interrupted line, for the chip (and any resumed
- * bubble) to re-show as context: "…the sentence he last heard". Empty when the
- * resume starts at sentence 0 — there is no earlier text to recall.
+ * The trailing fragment of the interrupted line, for a resumed chat bubble to
+ * re-show as context: "…the sentence he last heard". Empty when the resume
+ * starts at sentence 0 — there is no earlier text to recall. (Not a tap target:
+ * continue is spoken, J-152.)
  */
 export function resumeContextFragment(turn: InterruptedTurn): string {
   if (turn.kind !== 'answer') return '';
@@ -517,6 +524,6 @@ export function resumeContextFragment(turn: InterruptedTurn): string {
   const before = turn.resumeIndex - 1;
   if (before < 0 || before >= sentences.length) return '';
   const line = sentences[before]!.trim();
-  // Keep the chip one line: the tail of a long sentence is enough to recall it.
+  // Keep the bubble cue one line: the tail of a long sentence is enough.
   return line.length > 48 ? `…${line.slice(-48)}` : line;
 }
