@@ -5831,4 +5831,4 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** Local smoke: owner quiet peak `0.012` → gain ≈ `58.995` → post-peak ≈ `0.708` (−3 dBFS); source locks for `peakNormalizeBlob` / triad `.467` / ledger J-151. Full `speech-to-text-silence.test.ts` (incl. J-151 cases) runs in CI — worktree pnpm install was too slow to complete locally this turn.
 - **Not proven:** **does not claim the mic fixed.** Analyser `peak:` on the phone may still read ~0.012 until the OS capture level is healthy; this only restores a usable level on the bytes Whisper receives. Done = his `ROW: …` with a healthy post-upload `peak:` (≥ ~0.1) and a usable transcript.
 - **Remains:** `ROW:` after deploy of `.467` — paste the mic trace including `peak:`. Defects b/d remain. Merged ≠ Done.
-- **Shipped:** branch `cursor/j151-mic-peak-gain-0340-0eac` — merge sha recorded after PR merges.
+- **Shipped:** PR [#866](https://github.com/MonMonMars/amoji-app/pull/866), branch `cursor/j151-mic-peak-gain-0340-0eac` — merge sha recorded after PR merges. **Mic is not fixed** — awaiting phone after `.467` deploys.
