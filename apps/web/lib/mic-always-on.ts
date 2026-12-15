@@ -199,9 +199,9 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
    */
   let analyserSource: { disconnect?: () => void } | null = null;
   /**
-   * J-154 — GainNode → MediaStreamDestination feeding MediaRecorder. VAD stays
-   * on the raw stream; only the upload bytes are boosted. Null when Web Audio
-   * cannot build the tap (desktop still has J-151 post-hoc normalise).
+   * J-155 — GainNode → ScriptProcessor PCM buffer for STT (WAV). VAD stays on
+   * the raw stream. MediaRecorder watches raw for proof only. Null when Web
+   * Audio cannot build the tap (desktop still has J-151 post-hoc normalise).
    */
   let recordTap: GainedRecordTap | null = null;
   let vad: VadState = createVad();
@@ -337,7 +337,12 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     return ev;
   }
 
-  function emitSegment(blob: Blob, cause: 'speech-end' | 'segment-max' | 'stop', ev: SegmentEvidence) {
+  function emitSegment(
+    blob: Blob,
+    cause: 'speech-end' | 'segment-max' | 'stop',
+    ev: SegmentEvidence,
+    measuredPeak?: number,
+  ) {
     opts.onSegment({
       blob,
       ms: Math.max(0, Math.round(clock() - segmentStartedAt)),
@@ -345,9 +350,10 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       fromPlayback: attributableToPlayback(ev),
       voicedFrames: ev.voicedFrames ?? 0,
       totalFrames: ev.totalFrames ?? 0,
-      // Report the effective (post-gain) peak so the mic trace / STT header
-      // match what Whisper actually receives — not the quiet analyser reading.
-      peak: Math.min(1, (ev.peak ?? 0) * (recordTap?.gain() ?? 1)),
+      // J-155: NEVER multiply analyser peak by theoretical GainNode gain.
+      // That lie (.470) disabled J-151's peakNormalizeBlob skip-guard and
+      // hid quiet AAC. Prefer measured PCM peak; else raw analyser peak.
+      peak: measuredPeak ?? ev.peak ?? 0,
     });
   }
 
@@ -355,11 +361,13 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     if (!stream || segmentOpen) return;
     lastPartialAt = now;
     partialsThisSegment = 0;
-    // J-154: set live gain from the speech-onset level BEFORE MediaRecorder
-    // starts, so the encoded blob itself is loud enough for Whisper. Post-hoc
-    // decode of iOS AAC (J-151) commonly fails open and never applied gain.
-    if (recordTap) recordTap.setGainFromPeak(segPeak > 0 ? segPeak : 0.012);
-    const recordStream = recordTap?.stream ?? stream;
+    // J-155: arm live gain + clear PCM buffer BEFORE the segment runs.
+    // MediaRecorder watches the RAW mic for proof only; Whisper gets WAV.
+    if (recordTap) {
+      recordTap.setGainFromPeak(segPeak > 0 ? segPeak : 0.012);
+      recordTap.clearPcm();
+    }
+    const recordStream = stream;
     try {
       const mime = typeof MediaRecorder !== 'undefined'
         && typeof MediaRecorder.isTypeSupported === 'function'
@@ -368,37 +376,43 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
         ? new MediaRecorder(recordStream, { mimeType: mime })
         : new MediaRecorder(recordStream);
     } catch {
+      // PCM-only still works when MediaRecorder refuses — STT prefers WAV.
       recorder = null;
-      return;
+      if (!recordTap) return;
     }
     chunks = [];
     segmentStartedAt = now;
     segmentOpen = true;
-    recorder.ondataavailable = (event: BlobEvent) => {
-      if (event.data && event.data.size > 0) chunks.push(event.data);
-    };
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: recorder?.mimeType ?? 'audio/mp4' });
-      chunks = [];
-      recorder = null;
-      segmentOpen = false;
-      const ev = takeEvidence();
-      if (blob.size > 0) emitSegment(blob, 'speech-end', ev);
-    };
-    try {
-      recorder.start(400);
-    } catch {
-      recorder = null;
+    if (recorder) {
+      recorder.ondataavailable = (event: BlobEvent) => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
+      };
+      recorder.onstop = () => {
+        // Prefer PCM WAV (J-155). MediaRecorder AAC is fallback only.
+        const wav = recordTap?.takeWav();
+        const blob = wav?.blob
+          ?? new Blob(chunks, { type: recorder?.mimeType ?? 'audio/mp4' });
+        const measured = wav?.peak;
+        chunks = [];
+        recorder = null;
+        segmentOpen = false;
+        const ev = takeEvidence();
+        if (blob.size > 0) emitSegment(blob, 'speech-end', ev, measured);
+      };
+      try {
+        recorder.start(400);
+      } catch {
+        recorder = null;
+        // Keep segmentOpen so endSegment can still takeWav.
+      }
+    }
+    if (!recorder && !recordTap) {
       segmentOpen = false;
     }
   }
 
   function endSegment(cause: 'speech-end' | 'segment-max' | 'stop') {
-    if (!recorder) {
-      segmentOpen = false;
-      takeEvidence();
-      return;
-    }
+    if (!segmentOpen) return;
     const active = recorder;
     // Evidence is captured NOW: `segmentOpen = false` below lets the next
     // segment begin before this recorder's `onstop` arrives, and it must not
@@ -406,12 +420,32 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     const ev = takeEvidence();
     recorder = null;
     segmentOpen = false;
+
+    const finishWith = (blob: Blob, measured?: number) => {
+      if (blob.size > 0) emitSegment(blob, cause, ev, measured);
+    };
+
+    // J-155: prefer PCM WAV immediately — do not wait on MediaRecorder AAC.
+    const wav = recordTap?.takeWav();
+    if (wav && wav.blob.size > 0) {
+      try {
+        if (active && active.state !== 'inactive') {
+          active.ondataavailable = null;
+          active.onstop = null;
+          active.stop();
+        }
+      } catch { /* ignore */ }
+      chunks = [];
+      finishWith(wav.blob, wav.peak);
+      return;
+    }
+
+    if (!active) return;
     try {
-      // Tag the cause for the onstop handler before it fires.
       active.onstop = () => {
         const blob = new Blob(chunks, { type: active.mimeType || 'audio/mp4' });
         chunks = [];
-        if (blob.size > 0) emitSegment(blob, cause, ev);
+        if (blob.size > 0) finishWith(blob);
       };
       if (active.state !== 'inactive') active.stop();
       else active.onstop?.(new Event('stop') as unknown as Event);
@@ -538,7 +572,7 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     // seconds the utterance and its end-of-speech silence take. Never for a
     // segment that is her own echo, never more than `partialMax` times, and
     // never faster than `partialEveryMs`.
-    if (segmentOpen && opts.onPartial && recorder && chunks.length > 0
+    if (segmentOpen && opts.onPartial
       && partialsThisSegment < partialMax
       && now - segmentStartedAt >= partialMinMs
       && (partialsThisSegment === 0 || now - lastPartialAt >= partialEveryMs)) {
@@ -549,16 +583,24 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
         startedInEchoGuard: segStartedInGuard,
       });
       if (!echo) {
-        lastPartialAt = now;
-        partialsThisSegment += 1;
-        try {
-          opts.onPartial({
-            blob: new Blob(chunks, { type: recorder.mimeType || 'audio/mp4' }),
-            ms: Math.max(0, Math.round(now - segmentStartedAt)),
-            seq: partialsThisSegment,
-            peak: Math.min(1, segPeak * (recordTap?.gain() ?? 1)),
-          });
-        } catch { /* a provisional read must never break the capture */ }
+        const wav = recordTap?.peekWav();
+        const blob = wav?.blob
+          ?? (recorder && chunks.length > 0
+            ? new Blob(chunks, { type: recorder.mimeType || 'audio/mp4' })
+            : null);
+        if (blob && blob.size > 0) {
+          lastPartialAt = now;
+          partialsThisSegment += 1;
+          try {
+            opts.onPartial({
+              blob,
+              ms: Math.max(0, Math.round(now - segmentStartedAt)),
+              seq: partialsThisSegment,
+              // Honest peak: measured PCM, else raw analyser — never gain×RMS.
+              peak: wav?.peak ?? segPeak,
+            });
+          } catch { /* a provisional read must never break the capture */ }
+        }
       }
     }
     if (closesSegment(step.event)) endSegment(step.event as 'speech-end' | 'segment-max');
@@ -620,10 +662,6 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       };
       try { liveTrack?.addEventListener?.('ended', onTrackEnded); } catch { /* older iOS */ }
       analyser = opts.readLevel ? null : buildAnalyser(stream);
-      // J-154: build the gained record tap on the same shared graph. Failure is
-      // non-fatal — MediaRecorder falls back to the raw stream + J-151.
-      try { recordTap?.disconnect(); } catch { /* ignore */ }
-      recordTap = createGainedRecordTap(stream);
       /**
        * NEVER ARM A DEAF METER (J-138). A graphed session that cannot measure
        * is worse than no session: it says `armed`, hears nothing, and the
@@ -644,6 +682,11 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
         closeSession('failed');
         return false;
       }
+      // J-155: build the PCM tap ONLY after the shared graph is running.
+      // Creating it while suspended was the .470 hole (silent destination /
+      // no ScriptProcessor callbacks under an inflated peak header).
+      try { recordTap?.disconnect(); } catch { /* ignore */ }
+      recordTap = createGainedRecordTap(stream);
       vad = createVad();
       emitPhase('armed');
       timer = setTimer(tick, frameMs);
