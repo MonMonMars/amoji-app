@@ -127,7 +127,9 @@ describe('speech is played from a gesture-unlocked element', () => {
 describe('the transcription hop', () => {
   it('posts the recorded mime to the worker /stt route', () => {
     expect(stt).toContain("export const STT_PATH = '/stt'");
-    expect(stt).toContain("'Content-Type': blob.type");
+    // J-151 may re-encode quiet clips as WAV; Content-Type follows the upload
+    // blob (boosted or original), never a hard-coded mime.
+    expect(stt).toContain("'Content-Type': upload.type || blob.type || 'audio/mp4'");
     expect(stt).toContain('STT_MAX_BYTES');
   });
 
