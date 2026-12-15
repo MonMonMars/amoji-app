@@ -1,8 +1,8 @@
 /**
- * J-117 perf guard: the rail is ~96 characters today and ~189 after J-108, but
- * a glide must never pay for the whole roster. ArcFan culls to the cards near
- * the painted centre, so a coast repaints ~11 nodes — not 189. That is the
- * reason the momentum is cheap enough to run per frame.
+ * Perf guard: the rail is long (J-108 roster), but ArcFan culls to the cards
+ * near the painted centre (~11 nodes), so paint cost does not scale with
+ * roster length. Kept after J-158 restored discrete stepping (J-117 momentum
+ * removed); the window cull itself predates momentum.
  *
  * Measured 2026-12-13: 11 cards mounted for a 189-item roster at rest.
  */
@@ -28,13 +28,13 @@ function mount(count: number, selectedIndex: number): string {
 
 const mounted = (html: string) => (html.match(/data-row-item=/g) ?? []).length;
 
-describe('the fan paints a window, not the whole roster (J-117)', () => {
+describe('the fan paints a window, not the whole roster', () => {
   it('keeps ~11 cards mounted however long the roster is', () => {
     expect(mounted(mount(96, 40))).toBe(11);
     expect(mounted(mount(189, 94))).toBe(11);
   });
 
-  it('never mounts the roster, so gliding cannot scale with card count', () => {
+  it('never mounts the roster, so scrolling cannot scale with card count', () => {
     expect(mounted(mount(189, 0))).toBeLessThanOrEqual(11);
     expect(mounted(mount(189, 188))).toBeLessThanOrEqual(11);
   });
