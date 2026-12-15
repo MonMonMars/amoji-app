@@ -202,6 +202,7 @@ import {
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
 import { assessTranscript, rememberTranscript, type SttRejectionReason } from '../lib/stt-guard';
+import { micMissHint, nextMicMissAttempt } from '../lib/mic-miss-hint';
 import { productionChat } from '../lib/backend-client';
 import { stopThinkingSound } from '../lib/thinking-sound';
 import { pickDuet } from '../lib/songs';
@@ -444,20 +445,6 @@ import {
   watchingStarsIntroLine,
 } from '../lib/watching-stars';
 import { subscribeStarSceneExit } from '../lib/star-scene';
-
-/** J-145 — calm inline miss when `/stt` returns silence or filtered credits. */
-function micMissHint(lang: Lang): string {
-  switch (lang) {
-    case 'yue':
-      return '聽唔到你講咩 — 再講一次？';
-    case 'zh':
-      return '没听清 — 再说一次？';
-    case 'ja':
-      return '聞き取れませんでした — もう一度？';
-    default:
-      return "I didn't catch that — say it again?";
-  }
-}
 
 interface Msg extends ChatTurn {
   role: 'user' | 'assistant';
@@ -909,6 +896,17 @@ export default function ChatPanel({
    * start or a real transcript.
    */
   const [missHint, setMissHint] = useState<string | null>(null);
+  /** J-154 — escalation counter for miss hints; resets on a heard turn. */
+  const missAttemptRef = useRef(0);
+  const paintMissHint = () => {
+    const next = nextMicMissAttempt(missAttemptRef.current);
+    missAttemptRef.current = next;
+    setMissHint(micMissHint(lang, next));
+  };
+  const clearMissHint = () => {
+    missAttemptRef.current = 0;
+    setMissHint(null);
+  };
   // r87 — the VAD currently hears YOU talking: the mic orb swells white-hot
   // so the button shows who holds the floor (and barge-in fires earlier)
   const [userSpeaking, setUserSpeaking] = useState(false);
@@ -3419,13 +3417,14 @@ export default function ChatPanel({
             // when Whisper emitted `lalala` (rule:stt:rejected-degenerate-repetition).
             setLiveText('');
             sttRejectedTrace(verdict.reason, verdict.detail);
-            setMissHint(micMissHint(lang));
+            paintMissHint();
             dispatchMic({ type: 'turn-off' });
             lastActivityRef.current = Date.now();
             touchIdle();
             return;
           }
           sttRecentRef.current = rememberTranscript(sttRecentRef.current, verdict.normalised);
+          clearMissHint();
           recordMicTrace(`result:${result.cause ?? 'tap'}`);
           setMicRoute(null);
           dispatchMic({ type: 'turn-off' });
@@ -3983,14 +3982,14 @@ export default function ChatPanel({
                 // Calm inline miss instead of a fabricated credit line.
                 sttRejectedTrace(verdict.reason, `${verdict.detail} · ${peakNote}`);
                 setLiveText('');
-                setMissHint(micMissHint(lang));
+                paintMissHint();
                 const token = speechHoldTokenRef.current;
                 speechHoldTokenRef.current = null;
                 if (token !== null) resumeSpeechAfterOverlay(token);
                 return;
               }
               sttRecentRef.current = rememberTranscript(sttRecentRef.current, verdict.normalised);
-              setMissHint(null);
+              clearMissHint();
               recordMicTrace('segment:spoke', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
               applyInterruption(heard, cls);
               return;
@@ -4003,7 +4002,7 @@ export default function ChatPanel({
               `${peakNote}${result.ok === false ? ` · stt:${result.error}` : ''}${result.rms != null ? ` · rms:${result.rms.toFixed(4)}` : ''}`,
             );
             setLiveText('');
-            setMissHint(micMissHint(lang));
+            paintMissHint();
             // She is still on hold from the barge-in; an unheard line must
             // not leave her silent — continue the reply.
             const token = speechHoldTokenRef.current;

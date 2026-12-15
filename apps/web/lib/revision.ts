@@ -2737,10 +2737,15 @@
 //   near-silence → lalala. Linear gain to −3 dBFS when peak is above silence
 //   and below −12 dBFS (`speech-to-text.ts`). Does NOT raise MIC_SILENCE_RMS.
 //   NOT proven on phone — Merged ≠ Done.
-// r2026-12-13.468 (J-152): remove resume/continue chip — continue is spoken
-//   only (「繼續」 / keep going / resume the song). InterruptedTurn rewind
-//   unchanged. Does NOT touch mic gain.
-export const APP_REVISION = 'r2026-12-13.468';
+// r2026-12-13.468 (J-152 / #867): remove resume/continue chip — continue is
+//   spoken only (「繼續」 / keep going / resume the song). InterruptedTurn
+//   rewind unchanged. Does NOT touch mic gain.
+// r2026-12-13.469 (J-153): mic UX from MIC_BEST_PRACTICE_RESEARCH — (1) Whisper
+//   Cantonese asks `zh` not `yue` (decoder-collapse path), (2) turn endpointer
+//   uses relative VAD floor + 800 ms silence (was absolute 0.012 / 2400 ms),
+//   (3) escalating miss hints (3-attempt). Does NOT raise MIC_SILENCE_RMS.
+//   Mic NOT phone-proven.
+export const APP_REVISION = 'r2026-12-13.469';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

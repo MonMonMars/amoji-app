@@ -38,7 +38,6 @@ import {
   MIC_CAPTURE_PROOF_MS,
   MIC_MUTE_GRACE_MS,
   MIC_SILENCE_MS,
-  MIC_SILENCE_RMS,
   MIC_SESSION_OFF,
   MIC_SILENT_ROUTE_MS,
   MIC_SPEECH_FRAMES,
@@ -63,6 +62,13 @@ import {
   type MicSessionState,
   type MicStopCause,
 } from './mic-state';
+import {
+  VAD_FLOOR_EASE,
+  VAD_FLOOR_MAX,
+  VAD_FLOOR_MIN,
+  VAD_FLOOR_RATIO,
+  vadThreshold,
+} from './voice-activity';
 import {
   MIC_PLAIN_CONSTRAINTS,
   beginCapture,
@@ -211,13 +217,20 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
    * WHAT THE ROUTE ACTUALLY DELIVERED. `measuredFrames` stays false when the
    * analyser could not run (no AudioContext, suspended graph) — in that case
    * the runtime must never claim "no speech", because it could not look.
-   * `voicedFrames` counts frames at/above `MIC_SILENCE_RMS`, the exact same
-   * evidence the endpointer uses to arm `sawSpeech`.
+   * `voicedFrames` counts frames at/above the relative VAD threshold — the
+   * same evidence the endpointer uses to arm `sawSpeech` (J-154: absolute
+   * `MIC_SILENCE_RMS = 0.012` sat on the owner's reported −38 dBFS capture).
    */
   let measuredFrames = false;
   let liveFrames = 0;
   let voicedFrames = 0;
   let firstLiveFrameAt = 0;
+  /**
+   * Relative noise floor for the turn path — same model as always-on
+   * (`lib/voice-activity.ts`). Seeded so the first threshold is
+   * `VAD_FLOOR_MIN` (permissive), then eases up if the room is loud.
+   */
+  let noiseFloor = VAD_FLOOR_MIN / VAD_FLOOR_RATIO;
   /** The device the turn is really recording from (`iPhone咪高風`, …). */
   let routeLabel = '';
 
@@ -547,18 +560,23 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
         measuredFrames = true;
         liveFrames += 1;
         if (firstLiveFrameAt === 0) firstLiveFrameAt = now;
-        if (level >= MIC_SILENCE_RMS) {
+        // Relative floor: only ease on quiet frames while speech is not open,
+        // so his voice (or hers) never raises the bar against itself.
+        const speechBar = vadThreshold(noiseFloor);
+        if (level >= speechBar) {
           voicedFrames += 1;
           speechFrames += 1;
           // ONE click or the tail of her own voice is not speech. Only
           // sustained audio arms the endpointer, so a stray sample cannot turn
-          // the next 2.4 s of quiet into "he finished his sentence".
+          // the next silence window into "he finished his sentence".
           if (speechFrames >= MIC_SPEECH_FRAMES) sawSpeech = true;
           silenceSince = null;
           return;
         }
         speechFrames = 0;
         if (!sawSpeech) {
+          const eased = noiseFloor + (level - noiseFloor) * VAD_FLOOR_EASE;
+          noiseFloor = Math.min(VAD_FLOOR_MAX, Math.max(0.0005, eased));
           // A ROUTE THAT NEVER DELIVERS ONE FRAME OF VOICE IS NOT "STILL
           // THINKING". The owner's Bluetooth ear ring recorded six silent
           // seconds and the service answered with invented words. Four
@@ -604,6 +622,7 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
     sawSpeech = false;
     speechFrames = 0;
     silenceSince = null;
+    noiseFloor = VAD_FLOOR_MIN / VAD_FLOOR_RATIO;
   };
 
   /* ---- the stream ------------------------------------------------ */

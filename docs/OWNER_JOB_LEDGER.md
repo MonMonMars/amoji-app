@@ -4,9 +4,9 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-152 voice-only continue (`.468`)  
-**Live at last check:** `r2026-12-13.467` (J-151 / #866 on Pages). This branch stamps **`.468`**. Do not claim live is `.468` until `verify:live` says so.  
-**Repo state at last check:** `main` tip `c17d7dce` (J-151). Index through **J-152**. **J-151** peak-normalise is shipped awaiting phone — **the iPhone mic is not fixed** by this row (no capture change) — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-153 mic UX from ChatGPT/Grok research (`.469`)  
+**Live at last check:** `r2026-12-13.467` on Pages at land time; `main` holds **`.468`** (J-152 / #867). This branch stamps **`.469`**. Do not claim live is `.469` until `verify:live` says so.  
+**Repo state at last check:** `main` tip `8ce7f78b` (J-152). Index through **J-153**. **The iPhone mic is not fixed.** J-153 is research-driven Whisper/`zh` + relative floor + escalating miss — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -144,6 +144,7 @@ Only four status words are used here, and each one means exactly this:
 | `J-150` | Tap-path STT rejection paints the calm miss hint (Bible defect c) ([#865](https://github.com/MonMonMars/amoji-app/pull/865)) | shipped, awaiting phone | `r2026-12-13.466` |
 | `J-151` | Peak-normalise quiet STT uploads so Whisper is not handed −38 dBFS (Bible defect a) | shipped, awaiting phone | `r2026-12-13.467` |
 | `J-152` | Continue is spoken only — remove the resume chip; talk/song resume from the cut via 「繼續」 | shipped, awaiting phone | `r2026-12-13.468` |
+| `J-153` | Mic UX from ChatGPT/Grok research: Whisper `zh` not `yue`, relative floor + 800 ms silence, escalating miss | shipped, awaiting phone | `r2026-12-13.469` |
 
 **Notes on individual rows — read these before acting on a status.**
 
@@ -5844,4 +5845,22 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** focused suites `interrupted-turn` + `interrupted-turn-wiring` + `owner-job-ledger` (chip absent; spoken continue resumes answer + song from rewound cut).
 - **Not proven:** **no device run** — `ROW: interrupt-resume` still required. Does **not** fix the mic.
 - **Remains:** his handset: interrupt talk and song, say 「繼續」 / 「繼續播」, confirm rewind; confirm **no** continue chip.
-- **Shipped:** branch `cursor/j152-voice-continue-0340-0eac` — merge sha after PR merges.
+- **Shipped:** PR [#867](https://github.com/MonMonMars/amoji-app/pull/867), squash-merged as **`8ce7f78b`** onto `main` at **`r2026-12-13.468`**.
+
+### J-153 — Mic UX from ChatGPT/Grok research (Whisper zh, relative floor, escalating miss)
+
+- **Opened:** 2026-12-15
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim task brief (Pixel, 2026-12-15):
+  > 「improve our mic system and user experience by Grok bot and Chat GPT research」
+
+  Standing context (same brief): live was/is `.467` = J-151 peak-norm — **NOT phone-proven**; never claim mic fixed. Research already committed as `docs/MIC_BEST_PRACTICE_RESEARCH.md`. Continue-by-voice is a separate ask (J-152 / #867, merged as `8ce7f78b` / `.468`) — do not fight it. Merged ≠ Done until PHONE_SMOKE.
+- **Changed:** `r2026-12-13.469` (triad: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.469`). Branch `cursor/j154-mic-ux-research-0340-0eac`, worktree `D:/amoji-wt-j154-mic-ux` (no junctioned `node_modules`). Rebased onto `origin/main` after J-152 `.468`. Top research ranks that were **not** already shipped:
+  1. **Rank 4 — Whisper Cantonese asks `zh`, not `yue`:** `server/amoji-proxy/worker.js` `sttAttempts('yue')` → `{ language: 'zh' }` then auto; OpenAI fallback also sends `zh`. Documented decoder-collapse path when forcing `yue`.
+  2. **Rank 1 + 2 — turn endpointer:** `lib/mic-session.ts` uses the relative floor from `lib/voice-activity.ts` (`vadThreshold` / ease) instead of absolute `MIC_SILENCE_RMS`; `MIC_SILENCE_MS` **2400 → 800** (Gemini/OpenAI conversational band). **`MIC_SILENCE_RMS` left at 0.012** (M-1).
+  3. **Rank 7 — escalating miss copy:** new `lib/mic-miss-hint.ts` (3 attempts; tip on 2; hold/type on 3); `ChatPanel` `paintMissHint` / `clearMissHint` resets on a heard turn.
+  - **Skipped on purpose:** Rank 5 peak-norm (J-151 `.467`); Rank 6 held stream (J-138); Rank 8 captions; Rank 9 realtime transport rewrite; Rank 3 semantic connector extension; continue-by-voice chip (J-152 / #867).
+- **Evidence:** focused vitest + worker `stt.test.mjs` (see PR). Hygiene: `node scripts/check-repo-hygiene.mjs` ok.
+- **Not proven:** **mic is not fixed.** Relative floor + shorter silence + `zh` are theory-backed; Done = his phone `ROW:` with usable peak/voiced and a real Cantonese transcript.
+- **Remains:** `ROW:` after `.469` deploys — paste mic trace (`peak:` / `rms:` / `voiced:`). Redeploy worker so `zh` STT is live. Do not claim mic fixed.
+- **Shipped:** PR [#868](https://github.com/MonMonMars/amoji-app/pull/868) — merge sha after squash-merge.

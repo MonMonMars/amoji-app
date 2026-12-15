@@ -226,9 +226,11 @@ async function transcribe(request, env) {
     form.append('file', new File([bytes], `speech.${ext}`, { type }));
     form.append('model', 'whisper-1');
     // NO `prompt` here either. whisper-1 has no Cantonese code in this relay,
-    // so `yue` is auto-detected; adding a Cantonese prompt made silence come
-    // back as invented Cantonese/Mandarin text (the owner's report).
-    if (lang && lang !== 'yue') form.append('language', lang);
+    // J-154 / research: forcing Whisper `language: "yue"` collapses the
+    // decoder (garbage / English / loops). Ask for `zh` on Cantonese turns —
+    // never a Cantonese prompt (that made silence invent credits).
+    if (lang === 'yue') form.append('language', 'zh');
+    else if (lang) form.append('language', lang);
     form.append('response_format', 'json');
     try {
       const upstream = await fetch(OPENAI_TRANSCRIPTIONS, {
@@ -273,15 +275,16 @@ async function transcribe(request, env) {
 /**
  * Input shapes for one model, best first.
  *
- * `yue` is asked for by name first. If the runtime rejects that language
- * token, the SAME model is retried on bare auto-detect. NEITHER attempt
- * carries a prompt: a prompt is a strong output bias and a known
- * hallucination trigger on silence (see the note at the top of this route).
+ * Cantonese (`?lang=yue`) asks Whisper for `zh` first — forcing `yue` is a
+ * documented decoder-collapse path (MIC_BEST_PRACTICE_RESEARCH.md Rank 4).
+ * If that shape is rejected, the SAME model is retried on bare auto-detect.
+ * NEITHER attempt carries a prompt: a prompt is a strong output bias and a
+ * known hallucination trigger on silence (see the note at the top of this route).
  */
 function sttAttempts(audio, lang) {
   if (lang === 'yue') {
     return [
-      { input: { audio, language: 'yue' }, mode: 'yue' },
+      { input: { audio, language: 'zh' }, mode: 'zh' },
       { input: { audio }, mode: 'auto' },
     ];
   }
