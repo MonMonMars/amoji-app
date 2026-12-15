@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-155 PCM WAV STT seam after J-154 `.470` phone failure (`.473`)  
-**Live at last check:** Pages tip **`r2026-12-13.472`** (J-158) when J-155 rebased; branch stamps **`.473`**. **The iPhone mic is not fixed.** Owner: 「Mic still not working in iPhone safari」 after J-154 GainNode→MediaRecorder went live — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-155 shipped record (`09a90c66`, `.473`)  
+**Live at last check:** merge **`09a90c66`** stamps **`r2026-12-13.473`** — poll Pages `revision.txt` until it matches before phone test. **The iPhone mic is not fixed.** Owner: 「Mic still not working in iPhone safari」 after J-154 GainNode→MediaRecorder went live — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -145,7 +145,7 @@ Only four status words are used here, and each one means exactly this:
 | `J-152` | Continue is spoken only — remove the resume chip; talk/song resume from the cut via 「繼續」 | shipped, awaiting phone | `r2026-12-13.468` |
 | `J-153` | Mic UX from ChatGPT/Grok research: Whisper `zh` not `yue`, relative floor + 800 ms silence, escalating miss | shipped, awaiting phone | `r2026-12-13.469` |
 | `J-154` | Live GainNode → MediaRecorder so quiet iPhone peak≈0.012 reaches Whisper (J-151 decode fail-open) | superseded by J-155 | `r2026-12-13.470` |
-| `J-155` | PCM WAV STT seam: honest peak + ScriptProcessor gain (J-154 MediaStreamDestination failed on iPhone) | in progress | `r2026-12-13.473` |
+| `J-155` | PCM WAV STT seam: honest peak + ScriptProcessor gain (J-154 MediaStreamDestination failed on iPhone) ([#871](https://github.com/MonMonMars/amoji-app/pull/871)) | shipped, awaiting phone | `r2026-12-13.473` |
 | `J-156` | iPhone mic follow-up lane (r3) — placeholder while parallel agents work | in progress | — |
 | `J-157` | Chat-room slim + iPhone TTS head-word crop ([#870](https://github.com/MonMonMars/amoji-app/pull/870)) | in progress | `r2026-12-13.471` (claimed) |
 | `J-158` | Character card scroll: restore pre-J-117 ArcFan (runaway zoom / rAF jank) | shipped, awaiting phone | `r2026-12-13.472` |
@@ -5897,7 +5897,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-155 — PCM WAV STT seam after J-154 phone failure (honest peak)
 
 - **Opened:** 2026-12-15
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, after `.470` live):
   > 「Mic still not working in iPhone safari」
 - **Why .470 failed (file:line on `cdb0aa59`):**
@@ -5908,6 +5908,7 @@ it as a live request**. They are listed here only so that starting the table at 
   - `lib/mic-always-on.ts` + `lib/mic-session.ts`: STT prefers gained WAV with **measured** peak; MediaRecorder on raw for proof only; never multiply peak by theoretical gain; always-on builds tap only after graph running.
   - **`MIC_SILENCE_RMS` untouched** (M-1).
 - **Evidence:** `tests/mic-capture-gain.test.ts` (gain math + source locks for PCM/honest peak / no destination) + related mic suites 74/74.
+- **Shipped:** PR [#871](https://github.com/MonMonMars/amoji-app/pull/871), squash-merged as **`09a90c66`** onto `main` at **`r2026-12-13.473`**.
 - **Not proven:** **mic is not fixed.** Done = his `ROW:` with healthy measured `peak:` (≳0.1) and a usable Cantonese transcript on a real iPhone after amber Refresh to `.473`.
 - **Remains:** phone `ROW:` on `.473`. Do not claim fixed without that peak.
 
