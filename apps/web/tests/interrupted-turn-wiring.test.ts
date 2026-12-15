@@ -91,10 +91,15 @@ describe('the resume acts on the record, not on a boolean', () => {
     expect(resume).toContain('speakAnswerResume(turn, true)');
   });
 
-  it('offers the same resume as one keyboard-reachable chip', () => {
-    expect(panel).toContain('data-testid="resume-chip"');
-    expect(panel).toMatch(/<button[\s\S]{0,400}data-testid="resume-chip"/);
-    expect(panel).toContain('resumeChipLabel(lang)');
+  it('has NO continue chip — resume is spoken only (owner 2026-12-15)', () => {
+    // J-152 product correction: continue fires when he says 「繼續」 / keep going
+    // / resume the song to the LLM, not when he taps a button.
+    expect(panel).not.toContain('data-testid="resume-chip"');
+    expect(panel).not.toContain('resumeChipLabel(');
+    expect(panel).not.toMatch(/setResumeChip/);
+    // The spoken path is still the one that owns the cut: send → resumeInterrupted.
+    expect(panel).toContain('resumeInterrupted(text)');
+    expect(panel).toContain('resumeTargetOf(said)');
   });
 });
 

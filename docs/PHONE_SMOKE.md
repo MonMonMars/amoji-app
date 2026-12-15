@@ -1724,13 +1724,15 @@ What changed: a man's poke is now spoken with **no pitch lift at all** (it used 
 - [ ] Report: `ROW: male-poke-voice-v2 DEVICE: <model>` + one of `natural-now` / `still-pinched` / `one-line-still-bright` / `female-changed` / `keep-<number>` / `want-paid-canto-male`
 
 
-### J-147 — Interrupt her, then say 「繼續」
+### J-147 / J-152 — Interrupt her, then say 「繼續」 (voice only — no continue button)
+
+Owner correction 2026-12-15: continue must fire when **you speak** 「繼續」 / keep going / resume the song to her — **not** by a continue chip/button. The chip shipped in J-147 was removed in J-152.
 
 - [ ] Let her answer something long. While she is **talking**, start speaking — she should stop **at once**, not finish her sentence.
 - [ ] Ask her something else entirely. Answer it. Nothing odd should happen.
-- [ ] Now say **「繼續」** / 「繼續講」 / 「講返落去」 (or `continue`). She should carry on with the **stopped** answer, starting a moment **before** where she was cut — you should hear the beginning of the sentence she was in the middle of, not a fragment.
+- [ ] Now say **「繼續」** / 「繼續講」 / 「講返落去」 (or `continue` / `keep going`). She should carry on with the **stopped** answer, starting a moment **before** where she was cut — you should hear the beginning of the sentence she was in the middle of, not a fragment.
 - [ ] Confirm it resumes **once only** — say 「繼續」 a second time and nothing should replay.
-- [ ] Start a song, interrupt it partway, then say **「繼續播」** / 「唱返落去」. It must resume at roughly the **same point** (a couple of seconds earlier at most), **not** from the top.
-- [ ] There should be a small **continue chip** on the message she was interrupted on — tapping it does the same thing without speaking.
-- [ ] Report: `ROW: interrupt-resume DEVICE: <model>` + one of: `stops-instantly` / `keeps-talking-too-long` / `resumes-before-cut` / `resumes-too-early` / `resumes-from-start` / `song-resumes-in-place` / `song-restarts` / `continues-twice` / `chip-works` / `no-chip` / `resumes-wrong-character`
+- [ ] Start a song, interrupt it partway, then say **「繼續播」** / 「唱返落去」 / `resume the music`. It must resume at roughly the **same point** (a couple of seconds earlier at most), **not** from the top.
+- [ ] Confirm there is **no continue chip/button** above the mic or on the interrupted message — voice is the only continue path.
+- [ ] Report: `ROW: interrupt-resume DEVICE: <model>` + one of: `stops-instantly` / `keeps-talking-too-long` / `resumes-before-cut` / `resumes-too-early` / `resumes-from-start` / `song-resumes-in-place` / `song-restarts` / `continues-twice` / `chip-still-visible` / `voice-continue-ok` / `resumes-wrong-character`
 - [ ] Tell me if **2.5 seconds** of music rewind is right, or if the phrase needs longer (`rewind-1s` / `rewind-5s`). It is one constant.
