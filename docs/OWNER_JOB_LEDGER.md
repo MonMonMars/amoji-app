@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-154 live capture gain into MediaRecorder (`.470`)  
-**Live at last check:** Pages served **`r2026-12-13.469`** (`verify:live` mismatch vs this branch's `.470`). **The iPhone mic is not fixed.** J-154 puts GainNode gain into MediaRecorder because J-151 post-hoc decode fail-opens on Safari AAC — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-15 (Asia/Hong_Kong) — J-158 restore pre-J-117 character-card fan scroll (`.472`)  
+**Live at last check:** Pages served **`r2026-12-13.470`**. Character-card zoom/jank from J-117 momentum → restore in J-158. **The iPhone mic is not fixed** — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -107,7 +107,7 @@ Only four status words are used here, and each one means exactly this:
 | `J-114` | One audio-off control in the chat room — the top-right Mute, and it mutes everything | shipped, awaiting phone | `r2026-12-13.455` |
 | `J-115` | The chat thumbnail is the character's card face, cropped | shipped, awaiting phone | `r2026-12-13.455` |
 | `J-116` | One designed important button for Back, START and every popup Close | shipped, awaiting phone | `r2026-12-13.455` |
-| `J-117` | The cast rail coasts, slows down and stops, and can be grabbed again | live, awaiting phone | `r2026-12-13.451` |
+| `J-117` | The cast rail coasts, slows down and stops — **momentum reverted by J-158** (zoom/jank on phone) | superseded by J-158 | `r2026-12-13.451` → `.472` |
 | `J-118` | One standard face anchor for every rig (the badge-89 retirement was dropped — J-119 already did it); male poke voice | live, awaiting phone | `r2026-12-13.460` |
 | `J-119` | Prune the cast by number — 89/127/132/184/187/188 retired; 111 is female | live, awaiting phone | `r2026-12-13.438` |
 | `J-120` | Shy opening default is #9, and the menu grows 30 → 60 | live, awaiting phone | `r2026-12-13.435` |
@@ -145,6 +145,10 @@ Only four status words are used here, and each one means exactly this:
 | `J-152` | Continue is spoken only — remove the resume chip; talk/song resume from the cut via 「繼續」 | shipped, awaiting phone | `r2026-12-13.468` |
 | `J-153` | Mic UX from ChatGPT/Grok research: Whisper `zh` not `yue`, relative floor + 800 ms silence, escalating miss | shipped, awaiting phone | `r2026-12-13.469` |
 | `J-154` | Live GainNode → MediaRecorder so quiet iPhone peak≈0.012 reaches Whisper (J-151 decode fail-open) | in progress | `r2026-12-13.470` |
+| `J-155` | iPhone mic follow-up lane (r2) — placeholder while parallel agents work | in progress | — |
+| `J-156` | iPhone mic follow-up lane (r3) — placeholder while parallel agents work | in progress | — |
+| `J-157` | Chat-room slim + iPhone TTS head-word crop ([#870](https://github.com/MonMonMars/amoji-app/pull/870)) | in progress | `r2026-12-13.471` (claimed) |
+| `J-158` | Character card scroll: restore pre-J-117 ArcFan (runaway zoom / rAF jank) | shipped, awaiting phone | `r2026-12-13.472` |
 
 **Notes on individual rows — read these before acting on a status.**
 
@@ -5080,9 +5084,11 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-117 — The cast rail keeps scrolling, slows down, and stops (and can be grabbed again)
 
 - **Opened:** 2026-12-13
-- **Status:** shipped, awaiting phone
+- **Status:** superseded by J-158
 - **Owner:** Verbatim (2026-12-13):
   > 「for the character selection page, for all the cards, it stop right away when I scrolling, please make it keep scrolling and slow down and stop the charater selection scrollling scince it is too long and too many character cards, better make it slow down and stop and you can scrool again.」
+
+  **Superseded 2026-12-15 by J-158.** Owner on iPhone: cards zoom out of control, scroll not smooth, delayed. Fractional glide + `arcPose(offset === 0)` centre-scale gate caused runaway shrink; he allowed restore of the previous discrete stepper. Momentum code removed in J-158 (`.472`).
 
   The roster is **181 pickable cards today** (J-108: 121 female + 60 male), so a rail that dies the instant his finger lifts is a real usability defect, not polish.
 - **Root cause — no inertia at all, plus a per-step re-render.** The character rail is `components/ArcFan.tsx`, a **transform pager**, not a native scroll container: the cards are absolutely positioned and moved with `translateX(calc(-50% + …px))`. There is no native inertia to inherit and no `overflow-x` scroller to enable (it cannot be made native without rebuilding the fan), so hand-rolled physics is the only honest route. Before this row:
@@ -5886,3 +5892,50 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/mic-capture-gain.test.ts` (gain math + source locks that MediaRecorder uses `recordStream` / gained tap). Related mic suites re-run on land.
 - **Not proven:** **mic is not fixed.** Done = his `ROW:` with healthy post-gain `peak:` (≳0.1) and a usable Cantonese transcript on a real iPhone after amber Refresh.
 - **Remains:** phone `ROW:` on `.470`. Do not claim fixed without that peak.
+
+### J-155 — iPhone mic follow-up lane (r2) — placeholder
+
+- **Opened:** 2026-12-15
+- **Status:** in progress
+- **Owner:** Standing To do #1 / Pixel: 「fix the mic problem in mobile phone brower」 — parallel mic agent lane (`cursor/j155-iphone-mic-r2-0340-0eac`). This placeholder keeps ledger IDs contiguous while that agent owns the product change.
+- **Changed:** none on this row yet — placeholder only so J-158 can append without a gap.
+- **Evidence:** worktree / branch name only; no product diff claimed here.
+- **Remains:** owning agent replaces this placeholder with the real Changed / Evidence / revision, or marks parked/abandoned.
+
+### J-156 — iPhone mic follow-up lane (r3) — placeholder
+
+- **Opened:** 2026-12-15
+- **Status:** in progress
+- **Owner:** Standing To do #1 / Pixel: 「fix the mic problem in mobile phone brower」 — parallel mic agent lane (`cursor/j156-iphone-mic-r3-0340-0eac`). Placeholder for contiguous IDs.
+- **Changed:** none on this row yet — placeholder only.
+- **Evidence:** worktree / branch name only; no product diff claimed here.
+- **Remains:** owning agent fills the real row or retires it.
+
+### J-157 — Chat-room slim + iPhone TTS head-word crop
+
+- **Opened:** 2026-12-15
+- **Status:** in progress
+- **Owner:** Parallel slim/lag agent — open PR [#870](https://github.com/MonMonMars/amoji-app/pull/870) claims `r2026-12-13.471`. Placeholder so this ledger stays contiguous; that PR owns the product text.
+- **Changed:** claimed on PR #870 (not merged at J-158 open): chat-room slim + TTS head-word crop. **Revision `.471` reserved by that PR** — J-158 took `.472`.
+- **Evidence:** `gh pr view 870` OPEN at J-158 write time.
+- **Remains:** merge #870 and replace this placeholder with the PR's full Changed / Evidence, or edit in place on squash.
+
+### J-158 — Character card scroll: restore the pre-J-117 ArcFan (no runaway zoom)
+
+- **Opened:** 2026-12-15
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, 2026-12-15 task brief):
+  > 「The character card scrolling very very bad. It totally getting worse. The cards zoom out and out of control and the move not smooth and delay on the process. Use the previous one if it is too hard for you to do」
+
+  He explicitly allowed restore of the last good scroll over inventing a new scroller. Device: iPhone. Live at start: ~`.470`.
+- **Root cause (file:line):** J-117 (`5841d8c1`, `#815`) replaced discrete 42 px steps with a fractional centre (`pos`) + `lib/fan-momentum.ts` coast. `apps/web/components/ArcFan.tsx` `arcPose` (~L91–93) gates the centre pop with `offset === 0`. During drag/coast `offset` is almost never exactly `0`, so **every** card takes the neighbour scale path (`1 - distance * 0.11`) — the focused card shrinks ("zoom out of control"). Each `requestAnimationFrame` also `setPos` → full React repaint of the fan → delay/jank on iPhone.
+- **Changed:** **RESTORE (B), not a new scroller.** `r2026-12-13.472` (triad: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.472`; `.471` left for open J-157 / #870). Branch `cursor/j158-card-scroll-restore-0340-0eac`, worktree `D:/amoji-wt-j158-cardscroll` (no `node_modules` junction).
+  - `components/ArcFan.tsx` → pre-J-117 discrete `fanDragIntent` / `go(±1)` stepper (integer index only; centre scale stable).
+  - `lib/arc-fan-input.ts` → drop `fanDragClaim` / `fanWasDrag` (J-117-only).
+  - **Delete** `lib/fan-momentum.ts` and `tests/fan-momentum.test.ts`.
+  - `tests/card-greet-tap-only.test.ts` pins the restored `go(…intent…)` step again; keep `displayNameFor` board anchor.
+  - `tests/fan-window.test.tsx` kept (window cull predates momentum).
+  - J-117 status → `superseded by J-158`.
+- **Evidence:** focused vitest on fan/greet/window/ledger (see PR). `npx tsc --noEmit` in `apps/web` when green. No native scroll-jacking / no `preventDefault` on the fan path (unchanged `touch-pan-y`).
+- **Not proven:** **no device run — his iPhone is the verdict.** Done = `ROW: cast-scroll` (or equivalent) after amber Refresh on `.472`: cards keep centre scale while swiping, steps feel discrete and snappy, no runaway shrink.
+- **Remains:** phone `ROW:` on `.472`. Hard-refresh / amber Refresh required (SW cache bump). Do not re-add fractional glide without fixing the `offset === 0` centre-scale gate first.

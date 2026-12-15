@@ -118,13 +118,9 @@ describe('(i) scrolling, focus and visibility never greet', () => {
     // Exactly one call site, so no other path can synthesise a tap.
     expect((fan.match(/onConfirm\(/g) ?? []).length).toBe(1);
 
-    // J-117: the drag path is a continuous pan now, so there is no
-    // per-threshold `go` step left to re-fire. It still cannot speak: the
-    // pointer path commits once, at rest, through onSelect — never onConfirm.
-    const move = fan.slice(fan.indexOf('const onPointerMove'), fan.indexOf('const onPointerUp'));
-    expect(move).toContain('fanDragClaim');
-    expect(move).not.toContain('onConfirm');
-    expect(move).not.toContain('playVoice');
+    // The drag origin advances: a swipe steps once per threshold instead of
+    // re-firing the same step on every pointermove (the old burst).
+    expect(fan).toContain('go(indexRef.current + (intent === \'next\' ? 1 : -1))');
   });
 
   it('SelectionBoard keeps selection + a11y while the voice is tap-only', () => {

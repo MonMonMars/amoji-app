@@ -2750,7 +2750,13 @@
 //   J-151 post-hoc peakNormalize often fail-opens on Safari AAC decode, so gain
 //   never reached the bytes Whisper saw → lalala. Does NOT raise MIC_SILENCE_RMS.
 //   Mic NOT phone-proven — Merged ≠ Done until PHONE_SMOKE peak.
-export const APP_REVISION = 'r2026-12-13.470';
+// r2026-12-13.472 (J-158): restore the pre-J-117 character-card fan. The
+// fractional glide made `arcPose(offset===0)` almost never true, so every
+// card lost the centre scale mid-drag ("zoom out of control") and each rAF
+// `setPos` janked the board. Discrete 42px steps + fanDragIntent are back;
+// lib/fan-momentum.ts is gone. (.471 held by open J-157 slim PR.) Phone:
+// amber Refresh after deploy.
+export const APP_REVISION = 'r2026-12-13.472';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
