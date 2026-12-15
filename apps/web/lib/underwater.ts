@@ -420,9 +420,11 @@ export function underwaterRunMode(input: {
   active: boolean;
   hidden: boolean;
   reducedMotion: boolean;
+  /** J-157 chat-room slim: freeze fish/bubbles on phone-class devices. */
+  slim?: boolean;
 }): UnderwaterRunMode {
   if (!input.active || input.hidden) return 'off';
-  return input.reducedMotion ? 'still' : 'animate';
+  return input.reducedMotion || input.slim ? 'still' : 'animate';
 }
 
 /** Move the layer's opacity one frame toward `target` (0 or 1). */

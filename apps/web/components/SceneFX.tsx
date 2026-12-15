@@ -87,11 +87,30 @@ export default function SceneFX({ fx, className }: { fx?: FxKind; className?: st
     let last = performance.now();
     let shoot = { t: 0, x: 0, y: 0, vx: 0, vy: 0, life: 0 };
 
+    // J-157: do not keep scheduling frames while the tab is hidden — the old
+    // path only skipped the draw, so sakura still burned a rAF every 16 ms
+    // behind Safari's frozen page and woke up jammed.
+    const arm = () => {
+      if (raf || document.hidden) return;
+      last = performance.now();
+      raf = requestAnimationFrame(step);
+    };
+    const disarm = () => {
+      if (!raf) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    const onVis = () => {
+      if (document.hidden) disarm();
+      else arm();
+    };
+
     const step = (now: number) => {
+      raf = 0;
+      if (document.hidden) return;
       raf = requestAnimationFrame(step);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (document.hidden) return;
       ctx.clearRect(0, 0, w, h);
 
       if (fx === 'shimmer') {
@@ -183,8 +202,13 @@ export default function SceneFX({ fx, className }: { fx?: FxKind; className?: st
       }
       ctx.globalAlpha = 1;
     };
-    raf = requestAnimationFrame(step);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+    document.addEventListener('visibilitychange', onVis);
+    arm();
+    return () => {
+      disarm();
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('resize', resize);
+    };
   }, [fx]);
 
   if (!fx) return null;

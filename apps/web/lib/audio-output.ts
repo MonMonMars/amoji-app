@@ -55,17 +55,66 @@ export function micCommsRoutingLatchActive(): boolean {
  * Chat beginTts sets pinSinkBeforePlay; card greet/preview omit it (gesture-safe).
  * Also pin-before-play when mic comms latch is active — unless `gestureTap` forces
  * play-first on a select-board user tap (await pin before play loses the gesture).
+ *
+ * J-157 (owner iPhone): chat replies used to force play-first on Apple even
+ * with `pinSinkBeforePlay`. That started the pooled `<audio>` before WebKit
+ * had buffered samples; under sakura/VRM main-thread jam the first words of
+ * almost every sentence were cropped or silent. Card taps stay play-first
+ * (`gestureTap`); queued chat TTS may await resume + buffer-ready.
  */
 export function htmlAudioStartMode(
   explicitPin?: boolean,
   gestureTap?: boolean,
 ): 'gesture-safe' | 'pin-before-play' {
-  // iPhone: awaiting setSinkId before play() drops the tap window, and
-  // play-and-record routing is an earpiece/Windows problem, not an iOS one.
-  if (isAppleTouchDevice()) return 'gesture-safe';
+  // Real taps must play in the same turn as the gesture (iOS window).
   if (gestureTap) return 'gesture-safe';
+  if (isAppleTouchDevice()) {
+    // setSinkId is a no-op/earpiece non-issue on iOS; the await buys buffer
+    // readiness + AudioContext resume so the head of the sentence is heard.
+    if (explicitPin || micCommsRoutingLatch) return 'pin-before-play';
+    return 'gesture-safe';
+  }
   if (explicitPin || micCommsRoutingLatch) return 'pin-before-play';
   return 'gesture-safe';
+}
+
+/** Max wait for the first decodable samples before chat TTS play (ms). */
+export const HTML_AUDIO_READY_MS = 450;
+
+/**
+ * Wait until the element has current data, or the budget runs out.
+ * Used on the chat (pin-before-play) path so iOS does not start mid-underrun.
+ */
+export async function awaitHtmlAudioReady(
+  audio: HTMLAudioElement,
+  budgetMs: number = HTML_AUDIO_READY_MS,
+): Promise<'ready' | 'timeout' | 'already'> {
+  const HAVE_CURRENT_DATA = 2;
+  try {
+    if ((audio.readyState ?? 0) >= HAVE_CURRENT_DATA) return 'already';
+  } catch {
+    /* stubs */
+  }
+  if (!(budgetMs > 0)) return 'timeout';
+  return await new Promise<'ready' | 'timeout'>((resolve) => {
+    let settled = false;
+    const finish = (why: 'ready' | 'timeout') => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { audio.removeEventListener('canplay', onReady); } catch { /* ignore */ }
+      try { audio.removeEventListener('loadeddata', onReady); } catch { /* ignore */ }
+      resolve(why);
+    };
+    const onReady = () => finish('ready');
+    const timer = setTimeout(() => finish('timeout'), budgetMs);
+    try {
+      audio.addEventListener('canplay', onReady, { once: true });
+      audio.addEventListener('loadeddata', onReady, { once: true });
+    } catch {
+      finish('timeout');
+    }
+  });
 }
 
 /** Resolved default sink for tests and diagnostics. */
@@ -203,6 +252,19 @@ export function resumeSharedAudioOutput(): void {
   if (!sharedCtx || sharedCtx.state === 'closed') return;
   try {
     void sharedCtx.resume();
+  } catch { /* ignore */ }
+  if (sharedMasterGain) {
+    try {
+      sharedMasterGain.gain.value = MASTER_OUTPUT_CAP;
+    } catch { /* ignore */ }
+  }
+}
+
+/** Await resume so chat TTS does not start while the shared context is suspended. */
+export async function resumeSharedAudioOutputAsync(): Promise<void> {
+  if (!sharedCtx || sharedCtx.state === 'closed') return;
+  try {
+    if (sharedCtx.state === 'suspended') await sharedCtx.resume();
   } catch { /* ignore */ }
   if (sharedMasterGain) {
     try {
@@ -362,14 +424,24 @@ export async function startHtmlAudioOnDefaultSpeakers(
     }
   };
   if (mode === 'pin-before-play') {
+    // J-157: resume the shared context AND wait for buffered samples before
+    // play. Starting while suspended / underrunning crops the first words on
+    // a jammed iPhone (owner: "Almost all sentences … First few words voice
+    // was cropped and no voice out").
+    await resumeSharedAudioOutputAsync();
+    try { audio.currentTime = 0; } catch { /* not seekable yet */ }
+    await awaitHtmlAudioReady(audio);
+    if (retired()) throw new Error('canceled');
     try {
       await pinDefaultOutputAsync(audio);
     } catch {
       /* still attempt play */
     }
+    if (retired()) throw new Error('canceled');
     await playOrPinRetry();
     return;
   }
   kickDefaultOutputPinBeforeGesturePlay(audio);
+  try { audio.currentTime = 0; } catch { /* not seekable yet */ }
   await playOrPinRetry();
 }
