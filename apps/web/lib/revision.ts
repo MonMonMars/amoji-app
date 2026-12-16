@@ -2764,7 +2764,11 @@
 //   Ken-Burns off, underwater still; SceneFX cancels rAF while hidden. iPhone
 //   chat TTS awaits AudioContext resume + canplay (head-word crop). Startup
 //   talk shortened to one short beat (no name-hello stack). Mic untouched.
-export const APP_REVISION = 'r2026-12-13.474';
+// r2026-12-13.475 (J-156): .473 PCM tap holes — WebKit mute=0 skipped
+//   ScriptProcessor; tap path void-resume then refused non-running context.
+//   Keep-alive gain + JS multiply + awaitSharedAudioRunning before tap.
+//   Does NOT raise MIC_SILENCE_RMS. Mic NOT phone-proven.
+export const APP_REVISION = 'r2026-12-13.475';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -75,7 +75,7 @@ import {
   requestCaptureStream,
   type CaptureLease,
 } from './voice-session';
-import { createGainedRecordTap, type GainedRecordTap } from './mic-capture-gain';
+import { createGainedRecordTapWhenReady, type GainedRecordTap } from './mic-capture-gain';
 import {
   findPreferredInputId,
   inputDeviceIdOf,
@@ -751,18 +751,24 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
     });
   };
 
-  const onStream = (granted: MediaStream) => {
+  const onStream = async (granted: MediaStream) => {
     stream = granted;
     watchTrack(granted);
     apply({ type: 'stream-open' });
 
-    // J-155: PCM tap for STT (WAV + measured peak). MediaRecorder watches the
-    // RAW mic for capture proof only — never a MediaStreamDestination.
-    // Analyser / endpointer stay on `granted` (raw). Seed a quiet-iPhone boost
-    // so the first syllables in the PCM buffer are not near silence; speech
-    // arming may refine the gain from a measured frame.
+    // J-155/J-156: PCM tap for STT (WAV + measured peak). MediaRecorder watches
+    // the RAW mic for proof only — never a MediaStreamDestination.
+    // Analyser / endpointer stay on `granted` (raw). Await resume first: the
+    // sync create after getUserMedia used to refuse a still-suspended context
+    // (void resume ≠ running) and fall back to quiet AAC.
     try { recordTap?.disconnect(); } catch { /* ignore */ }
-    recordTap = createGainedRecordTap(granted);
+    recordTap = await createGainedRecordTapWhenReady(granted);
+    if (finished || cancelled) {
+      try { recordTap?.disconnect(); } catch { /* ignore */ }
+      recordTap = null;
+      cleanup();
+      return;
+    }
     recordGainArmed = false;
     if (recordTap) {
       recordTap.setGainFromPeak(0.012);
@@ -921,7 +927,7 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
   // `apply` announces `requesting` and arms the phase's deadline; the request
   // itself is issued in this task, which is what WebKit requires.
   apply({ type: 'request', strategy });
-  void acquireStream().then(onStream, onStreamError);
+  void acquireStream().then(onStream).catch(onStreamError);
 
   return {
     stop: () => requestStop('tap'),

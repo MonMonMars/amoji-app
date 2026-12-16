@@ -1,6 +1,6 @@
 'use client';
 /**
- * J-154 / J-155 — LINEAR GAIN INTO THE BYTES WHISPER RECEIVES.
+ * J-154 / J-155 / J-156 — LINEAR GAIN INTO THE BYTES WHISPER RECEIVES.
  *
  * J-154 put a GainNode → MediaStreamDestination in front of MediaRecorder.
  * That failed on the owner's iPhone Safari after `.470` went live:
@@ -13,10 +13,20 @@
  *      iOS Safari (AAC still opaque; destination may be silent while the
  *      analyser on the raw mic still moves). Theory gain ≠ encoded bytes.
  *
- * J-155 (this file): the STT owner is PCM. A ScriptProcessor on the shared,
- * gesture-unlocked graph buffers gained samples; callers upload WAV with a
- * measured peak. MediaRecorder may still watch the RAW mic for capture proof.
- * VAD / analyser stay on the raw stream.
+ * J-155: STT owner is PCM via ScriptProcessor → WAV with a measured peak.
+ * MediaRecorder watches the RAW mic for proof only.
+ *
+ * J-156 (this file, after `.473` still unproven on phone): two remaining holes
+ * that both collapse to the quiet AAC fallback (`peak:0.012`):
+ *
+ *   1. `mute.gain = 0` → WebKit can skip a fully-silent ScriptProcessor graph,
+ *      so `onaudioprocess` never fires → `takeWav()` empty → AAC.
+ *   2. `void ctx.resume()` then immediate `state !== 'running'` refuse — resume
+ *      is async on iOS; tap path (`mic-session`) never waited, so the tap was
+ *      often null outside the always-on's analyser wait.
+ *
+ * Fix: keep-alive gain (not zero), multiply gain in JS when buffering, and
+ * `createGainedRecordTapWhenReady` awaits resume + short poll before building.
  *
  * Does NOT raise `MIC_SILENCE_RMS` (M-1). Does NOT claim the mic is fixed.
  */
@@ -29,6 +39,16 @@ import { encodeMonoPcm16Wav, sttPeakGainFactor } from './speech-to-text';
  * — enough for Whisper without slamming a slightly-louder onset into full scale.
  */
 export const MIC_CAPTURE_GAIN_MAX = 48;
+
+/**
+ * Non-zero keep-alive into `AudioContext.destination` so WebKit still schedules
+ * ScriptProcessor callbacks. Near silence to the speakers; not a volume control.
+ */
+export const MIC_PCM_KEEPALIVE_GAIN = 1e-4;
+
+/** Tries / delay for awaiting a gesture-unlocked shared context. */
+export const MIC_PCM_RESUME_TRIES = 6;
+export const MIC_PCM_RESUME_MS = 50;
 
 /** Linear gain for a measured (analyser) peak, or 1 when no boost is needed. */
 export function captureGainForPeak(peak: number): number {
@@ -108,23 +128,61 @@ function encodeFromChunks(
   };
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+/**
+ * Resume the shared default context and wait a short beat for `running`.
+ * Mirrors the always-on analyser wait (J-138): iOS flips state a tick after
+ * `resume()` resolves.
+ */
+export async function awaitSharedAudioRunning(
+  tries: number = MIC_PCM_RESUME_TRIES,
+  ms: number = MIC_PCM_RESUME_MS,
+): Promise<AudioContext | null> {
+  const ctx = createDefaultAudioContext();
+  if (!ctx) return null;
+  if (ctx.state === 'suspended') {
+    try {
+      await ctx.resume();
+    } catch {
+      /* decided by state poll */
+    }
+  }
+  for (let i = 0; i < tries; i += 1) {
+    if (ctx.state === 'running') return ctx;
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch {
+        /* keep polling */
+      }
+    }
+    await sleep(ms);
+  }
+  return ctx.state === 'running' ? ctx : null;
+}
+
 /**
  * Tap a raw getUserMedia stream into a gained PCM buffer for STT.
  * Returns null when Web Audio / ScriptProcessor is unavailable — callers keep
  * MediaRecorder on the raw stream and rely on J-151 post-hoc normalise
  * (desktop decode-ok).
+ *
+ * Prefer `createGainedRecordTapWhenReady` from async call sites: this sync
+ * form still refuses a non-running context (no fake tap).
  */
 export function createGainedRecordTap(raw: MediaStream): GainedRecordTap | null {
   if (!raw) return null;
   try {
     const ctx = createDefaultAudioContext();
     if (!ctx) return null;
-    if (ctx.state === 'suspended') {
-      try { void ctx.resume(); } catch { /* decided below */ }
-    }
-    // A suspended graph yields a live MediaStreamDestination with silence and
-    // a ScriptProcessor that never fires — refuse rather than ship quiet bytes
-    // under a fake post-gain peak (the .470 failure mode).
+    // Do NOT void-resume-and-hope: callers that need resume must use
+    // `createGainedRecordTapWhenReady`. A suspended graph yields a ScriptProcessor
+    // that never fires — refuse rather than ship quiet AAC under a null WAV.
     if (ctx.state !== 'running') return null;
 
     const createProc = (
@@ -135,16 +193,15 @@ export function createGainedRecordTap(raw: MediaStream): GainedRecordTap | null 
     if (typeof createProc !== 'function') return null;
 
     const source = ctx.createMediaStreamSource(raw);
-    const gainNode = ctx.createGain();
-    gainNode.gain.value = 1;
+    // Gain is applied in JS when buffering (honest measured peak). The Web
+    // Audio GainNode only keeps the graph schedulable into destination.
     const processor = createProc.call(ctx, 4096, 1, 1);
-    const mute = ctx.createGain();
-    mute.gain.value = 0;
+    const keepAlive = ctx.createGain();
+    keepAlive.gain.value = MIC_PCM_KEEPALIVE_GAIN;
 
-    source.connect(gainNode);
-    gainNode.connect(processor);
-    processor.connect(mute);
-    mute.connect(ctx.destination);
+    source.connect(processor);
+    processor.connect(keepAlive);
+    keepAlive.connect(ctx.destination);
 
     let current = 1;
     let dead = false;
@@ -155,7 +212,16 @@ export function createGainedRecordTap(raw: MediaStream): GainedRecordTap | null 
       if (dead || !capturing) return;
       try {
         const input = ev.inputBuffer.getChannelData(0);
-        chunks.push(new Float32Array(input));
+        const g = current;
+        if (g === 1) {
+          chunks.push(new Float32Array(input));
+          return;
+        }
+        const out = new Float32Array(input.length);
+        for (let i = 0; i < input.length; i += 1) {
+          out[i] = input[i]! * g;
+        }
+        chunks.push(out);
       } catch { /* ignore one bad block */ }
     };
 
@@ -164,10 +230,8 @@ export function createGainedRecordTap(raw: MediaStream): GainedRecordTap | null 
       gain: () => current,
       setGainFromPeak(peak: number) {
         if (dead) return current;
-        const next = captureGainForPeak(peak);
-        current = next;
-        try { gainNode.gain.value = next; } catch { /* ignore */ }
-        return next;
+        current = captureGainForPeak(peak);
+        return current;
       },
       clearPcm() {
         chunks.length = 0;
@@ -195,14 +259,25 @@ export function createGainedRecordTap(raw: MediaStream): GainedRecordTap | null 
         capturing = false;
         chunks.length = 0;
         try { processor.onaudioprocess = null; } catch { /* ignore */ }
-        try { gainNode.gain.value = 1; } catch { /* ignore */ }
         try { source.disconnect(); } catch { /* ignore */ }
-        try { gainNode.disconnect(); } catch { /* ignore */ }
         try { processor.disconnect(); } catch { /* ignore */ }
-        try { mute.disconnect(); } catch { /* ignore */ }
+        try { keepAlive.disconnect(); } catch { /* ignore */ }
       },
     };
   } catch {
     return null;
   }
+}
+
+/**
+ * Await a running shared AudioContext, then build the PCM tap.
+ * Use from always-on `start` and mic-session `onStream` (post-getUserMedia).
+ */
+export async function createGainedRecordTapWhenReady(
+  raw: MediaStream,
+): Promise<GainedRecordTap | null> {
+  if (!raw) return null;
+  const ctx = await awaitSharedAudioRunning();
+  if (!ctx) return null;
+  return createGainedRecordTap(raw);
 }

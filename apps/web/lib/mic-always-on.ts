@@ -42,7 +42,7 @@ import {
   type VadState,
 } from './voice-activity';
 import { createDefaultAudioContext } from './audio-output';
-import { createGainedRecordTap, type GainedRecordTap } from './mic-capture-gain';
+import { createGainedRecordTapWhenReady, type GainedRecordTap } from './mic-capture-gain';
 
 export type AlwaysOnPhase = 'off' | 'opening' | 'armed' | 'failed';
 
@@ -199,9 +199,9 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
    */
   let analyserSource: { disconnect?: () => void } | null = null;
   /**
-   * J-155 — GainNode → ScriptProcessor PCM buffer for STT (WAV). VAD stays on
-   * the raw stream. MediaRecorder watches raw for proof only. Null when Web
-   * Audio cannot build the tap (desktop still has J-151 post-hoc normalise).
+   * J-155/J-156 — ScriptProcessor PCM buffer for STT (WAV), software gain.
+   * VAD stays on the raw stream. MediaRecorder watches raw for proof only.
+   * Null when Web Audio cannot build the tap (desktop still has J-151).
    */
   let recordTap: GainedRecordTap | null = null;
   let vad: VadState = createVad();
@@ -682,11 +682,11 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
         closeSession('failed');
         return false;
       }
-      // J-155: build the PCM tap ONLY after the shared graph is running.
-      // Creating it while suspended was the .470 hole (silent destination /
-      // no ScriptProcessor callbacks under an inflated peak header).
+      // J-155/J-156: build the PCM tap ONLY after the shared graph is running.
+      // Creating it while suspended was the .470 hole; J-156 also awaits
+      // resume (tap path used to void-resume and immediately refuse).
       try { recordTap?.disconnect(); } catch { /* ignore */ }
-      recordTap = createGainedRecordTap(stream);
+      recordTap = await createGainedRecordTapWhenReady(stream);
       vad = createVad();
       emitPhase('armed');
       timer = setTimer(tick, frameMs);
