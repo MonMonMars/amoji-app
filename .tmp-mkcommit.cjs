@@ -1,0 +1,11 @@
+﻿const { execFileSync } = require('node:child_process');
+const msg = 'feat(J-125): the male poke voice stops being pitched up, and the rejection is now enforced (r2026-12-13.463)\n\n'
++ 'Recovers the J-125 work that existed only as commit 111331e2 on cursor/j125-male-poke-voice-0340-0eac with no PR, re-applied on a fresh branch from origin/main ced1db3e. Nothing was committed inside the worktree.\n\n'
++ 'playPokeBurst spoke BOTH genders with the female { surprise: 0.62 } at intensity 1.05. On a man\'s neural that computes pitchDelta +0.2126 (~3.4 semitones) and rateDelta +0.0992 -- edge-cast.ts already said "a positive lift on a male neural (WanLung especially) reads as female". lib/male-poke-voice.ts now owns that decision: pokeProsodyFor(gender) keeps the female reaction byte-identical and gives a man neutral pitch plus a 6% pace lift.\n\n'
++ 'A second hole in the recovered work is closed here. speak() merges analyzeText() of the line into the prosody hints before choosing the dominant emotion, so an empty hint bag is NOT "no contour": the shipped English male line "Whoa, that tickles. Hold on." derived surprise 0.6 and still produced +0.2025 pitch (the rejected lift almost exactly), and the Japanese line +0.1210. New SpeakOptions.neutralPitch -> SpeechJob -> performSpeak forces emotion neutral (pitch exactly 0) for the whole line whatever its words imply; the face still receives the word-derived mood. lastSpeak carries the flag so a gesture-gated replay cannot come back lifted.\n\n'
++ 'J-118\'s POKE_LINES_MALE is kept -- that is what is SAID, and this is how it SOUNDS. The recorded SFX clip path is untouched. The 8 auditionable men are exactly RELAY_MALE_SEEDS, already numbered tap-to-audition chips on the voice rail, so no second picker ships.\n\n'
++ 'Co-authored-by: Cursor Agent <cursor-agent@users.noreply.github.com>\n';
+const c = execFileSync('git', ['commit-tree', 'bd04f639', '-p', 'ced1db3e'], { input: msg, encoding: 'utf8' }).trim();
+console.log('commit=' + c);
+execFileSync('git', ['update-ref', 'refs/heads/cursor/j147-j125-male-poke-voice-0340-0eac', c]);
+console.log(execFileSync('git', ['log', '--oneline', '-2', 'cursor/j147-j125-male-poke-voice-0340-0eac'], { encoding: 'utf8' }));

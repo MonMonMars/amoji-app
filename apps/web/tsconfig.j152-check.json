@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": ["node_modules", ".next", "tests/j128-j127-voice-interaction.test.ts"]
+}

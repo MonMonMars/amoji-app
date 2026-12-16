@@ -1,0 +1,706 @@
+﻿[
+    {
+        "leaf":  "amoji-app",
+        "branch":  "cursor/j119-retire-badges-0340-0eac",
+        "ahead":  3,
+        "worktreeDiffersFromMain":  0,
+        "committedDiffersFromMain":  0,
+        "sample":  ""
+    },
+    {
+        "leaf":  "amoji-app-buildfix-wt",
+        "branch":  "cursor/buildfix-proof-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  497,
+        "committedDiffersFromMain":  497,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-app-cast-credit-wt",
+        "branch":  "tmp-cards7",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  539,
+        "committedDiffersFromMain":  539,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-app-castdoc-wt",
+        "branch":  "cursor/cast-library-doc-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  574,
+        "committedDiffersFromMain":  574,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-app-mic",
+        "branch":  "cursor/mic-machine-0340-0eac",
+        "ahead":  0,
+        "worktreeDiffersFromMain":  484,
+        "committedDiffersFromMain":  484,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-j079",
+        "branch":  "cursor/j079-bargein-truth-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  291,
+        "committedDiffersFromMain":  291,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx"
+    },
+    {
+        "leaf":  "amoji-ship-mic",
+        "branch":  "cursor/mic-ship-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  499,
+        "committedDiffersFromMain":  499,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-j080-stt",
+        "branch":  "cursor/j080-stt-fabrication-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  288,
+        "committedDiffersFromMain":  288,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx"
+    },
+    {
+        "leaf":  "amoji-j081-pose",
+        "branch":  "cursor/j081-pose-stable-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  279,
+        "committedDiffersFromMain":  279,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx"
+    },
+    {
+        "leaf":  "amoji-j082-layout",
+        "branch":  "cursor/j082-control-overlap-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  282,
+        "committedDiffersFromMain":  282,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-bgmrestore",
+        "branch":  "cursor/bgm-restore-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  360,
+        "committedDiffersFromMain":  360,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-wt-bible-rules",
+        "branch":  "cursor/bible-owner-rules-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  323,
+        "committedDiffersFromMain":  323,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-camera",
+        "branch":  "cursor/pc-middle-drag-camera-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  854,
+        "committedDiffersFromMain":  854,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-cdnwant",
+        "branch":  "cursor/j088-ledger-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  266,
+        "committedDiffersFromMain":  266,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx, apps/web/app/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-chatmic",
+        "branch":  "cursor/chatmic-turn-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  294,
+        "committedDiffersFromMain":  294,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-deadmic",
+        "branch":  "cursor/mic-button-dead-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  329,
+        "committedDiffersFromMain":  329,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-wt-gate-fix",
+        "branch":  "cursor/gate-ledger-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  481,
+        "committedDiffersFromMain":  481,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-gate2",
+        "branch":  "cursor/gate-fix2-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  476,
+        "committedDiffersFromMain":  476,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-handofffinish",
+        "branch":  "cursor/handoff-prompt-sync2-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  684,
+        "committedDiffersFromMain":  684,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-idle10",
+        "branch":  "cursor/idle-10-default-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  255,
+        "committedDiffersFromMain":  255,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx, apps/web/app/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-iosaudio",
+        "branch":  "cursor/mic-ios-audio-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  349,
+        "committedDiffersFromMain":  349,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-wt-iosmem",
+        "branch":  "cursor/ios-memory-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  332,
+        "committedDiffersFromMain":  332,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-wt-j109",
+        "branch":  "cursor/j109-live-record-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  180,
+        "committedDiffersFromMain":  180,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j111",
+        "branch":  "cursor/j111-live-sha-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  160,
+        "committedDiffersFromMain":  159,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j111b",
+        "branch":  "cursor/j132-caption-accumulate-0340-0eac",
+        "ahead":  0,
+        "worktreeDiffersFromMain":  205,
+        "committedDiffersFromMain":  159,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j112",
+        "branch":  "cursor/j112-idle-pose10-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  168,
+        "committedDiffersFromMain":  168,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j114",
+        "branch":  "cursor/j114-chat-chrome-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  68,
+        "committedDiffersFromMain":  68,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/CardFaceThumb.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j116",
+        "branch":  "cursor/j116-important-buttons-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  172,
+        "committedDiffersFromMain":  172,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j118",
+        "branch":  "cursor/j118-cast-framing-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  24,
+        "committedDiffersFromMain":  24,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/ChatPanel.tsx, apps/web/components/LegalGate.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j118-rb2",
+        "branch":  "cursor/j118-ceiling-guard-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  23,
+        "committedDiffersFromMain":  23,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/ChatPanel.tsx, apps/web/components/LegalGate.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j118-record",
+        "branch":  "cursor/j118-record-460-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  24,
+        "committedDiffersFromMain":  24,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/ChatPanel.tsx, apps/web/components/LegalGate.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j119",
+        "branch":  "HEAD",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  159,
+        "committedDiffersFromMain":  159,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j119b",
+        "branch":  "cursor/j119-ledger-record-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  159,
+        "committedDiffersFromMain":  159,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j119r",
+        "branch":  "cursor/j119r-retire-89-187-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  162,
+        "committedDiffersFromMain":  162,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j120",
+        "branch":  "cursor/j120-opening-menu-0340-0eac",
+        "ahead":  4,
+        "worktreeDiffersFromMain":  162,
+        "committedDiffersFromMain":  162,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j120ship",
+        "branch":  "cursor/j120-male-no-bounce-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  157,
+        "committedDiffersFromMain":  157,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j121",
+        "branch":  "cursor/j121-bounce-more-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  173,
+        "committedDiffersFromMain":  173,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j121-ship",
+        "branch":  "HEAD",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  161,
+        "committedDiffersFromMain":  161,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j123",
+        "branch":  "cursor/j123-eyes-open-0340-0eac",
+        "ahead":  0,
+        "worktreeDiffersFromMain":  171,
+        "committedDiffersFromMain":  168,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j125",
+        "branch":  "cursor/j125-male-poke-voice-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  166,
+        "committedDiffersFromMain":  166,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j125b",
+        "branch":  "HEAD",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  171,
+        "committedDiffersFromMain":  171,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j127",
+        "branch":  "cursor/j127-canto-female-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  173,
+        "committedDiffersFromMain":  173,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j128",
+        "branch":  "cursor/j128-voice-library-0340-0eac",
+        "ahead":  3,
+        "worktreeDiffersFromMain":  174,
+        "committedDiffersFromMain":  177,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j129",
+        "branch":  "cursor/j129-glasses-124-0340-0eac",
+        "ahead":  0,
+        "worktreeDiffersFromMain":  168,
+        "committedDiffersFromMain":  168,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j130",
+        "branch":  "cursor/j130-select-blend-0340-0eac",
+        "ahead":  0,
+        "worktreeDiffersFromMain":  168,
+        "committedDiffersFromMain":  168,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j131",
+        "branch":  "cursor/j131-ledger-quote-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  117,
+        "committedDiffersFromMain":  117,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j132-idle5",
+        "branch":  "cursor/j132-idle-five-0340-0eac",
+        "ahead":  0,
+        "worktreeDiffersFromMain":  172,
+        "committedDiffersFromMain":  164,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j133",
+        "branch":  "cursor/j133-sing-capability-0340-0eac",
+        "ahead":  0,
+        "worktreeDiffersFromMain":  318,
+        "committedDiffersFromMain":  159,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j134",
+        "branch":  "cursor/j134-no-loading-words-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  150,
+        "committedDiffersFromMain":  150,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j135",
+        "branch":  "cursor/j135-voice-rail-delete-0340-0eac",
+        "ahead":  4,
+        "worktreeDiffersFromMain":  113,
+        "committedDiffersFromMain":  113,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j136",
+        "branch":  "cursor/j136-no-repeated-answers-0340-0eac",
+        "ahead":  10,
+        "worktreeDiffersFromMain":  117,
+        "committedDiffersFromMain":  117,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/app/sfx-gallery/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j137",
+        "branch":  "cursor/j137-ledger-ruling-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  96,
+        "committedDiffersFromMain":  96,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/components/ArcFan.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j137-rec",
+        "branch":  "cursor/j137-stable-record-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  93,
+        "committedDiffersFromMain":  93,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/components/ArcFan.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j138-rb460",
+        "branch":  "cursor/j138-rb460",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  31,
+        "committedDiffersFromMain":  31,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/ChatPanel.tsx, apps/web/components/CompanionCanvas.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j138-rec",
+        "branch":  "cursor/j138-shipped-record-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  24,
+        "committedDiffersFromMain":  24,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/ChatPanel.tsx, apps/web/components/LegalGate.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j138b",
+        "branch":  "cursor/j138-mic-stable-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  49,
+        "committedDiffersFromMain":  49,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/ChatPanel.tsx, apps/web/components/CompanionCanvas.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j138ship",
+        "branch":  "cursor/j138-ship-record-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  24,
+        "committedDiffersFromMain":  24,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/ChatPanel.tsx, apps/web/components/LegalGate.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j139",
+        "branch":  "cursor/j139-owner-todo-list-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  88,
+        "committedDiffersFromMain":  88,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/components/ArcFan.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j140",
+        "branch":  "cursor/j140-ledger-fix-0340-0eac",
+        "ahead":  2,
+        "worktreeDiffersFromMain":  50,
+        "committedDiffersFromMain":  50,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/ChatPanel.tsx, apps/web/components/CompanionCanvas.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j140c",
+        "branch":  "cursor/j140-ledger-consolidate-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  45,
+        "committedDiffersFromMain":  45,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/ChatPanel.tsx, apps/web/components/CompanionCanvas.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j141",
+        "branch":  "cursor/j141-eyes-glasses-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  45,
+        "committedDiffersFromMain":  45,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/ChatPanel.tsx, apps/web/components/CompanionCanvas.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j142",
+        "branch":  "cursor/j142-voice-music-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  36,
+        "committedDiffersFromMain":  36,
+        "sample":  "apps/web/app/chat/page.tsx, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx, apps/web/components/ChatPanel.tsx, apps/web/components/CompanionCanvas.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j143",
+        "branch":  "cursor/j143-merge-note-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  82,
+        "committedDiffersFromMain":  82,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/components/CardFacePortrait.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-j144",
+        "branch":  "cursor/j144-chrome-gaps-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  12,
+        "committedDiffersFromMain":  12,
+        "sample":  "apps/web/components/ChatPanel.tsx, apps/web/lib/mic-always-on.ts, apps/web/lib/mic-recovery.ts, apps/web/lib/revision.ts, apps/web/lib/speech-to-text.ts"
+    },
+    {
+        "leaf":  "amoji-wt-j145",
+        "branch":  "cursor/j145-live-captions-0340-0eac",
+        "ahead":  2,
+        "worktreeDiffersFromMain":  0,
+        "committedDiffersFromMain":  0,
+        "sample":  ""
+    },
+    {
+        "leaf":  "amoji-wt-joke",
+        "branch":  "cursor/joke-fallback-0340-0eac",
+        "ahead":  4,
+        "worktreeDiffersFromMain":  342,
+        "committedDiffersFromMain":  342,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-wt-merge-675",
+        "branch":  "tmp-rb-675",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  674,
+        "committedDiffersFromMain":  674,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-merge-677",
+        "branch":  "tmp-rb-677",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  658,
+        "committedDiffersFromMain":  658,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-merge-678",
+        "branch":  "tmp-rb-678",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  575,
+        "committedDiffersFromMain":  575,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-miccheck2",
+        "branch":  "cursor/mic-check-v2-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  319,
+        "committedDiffersFromMain":  319,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-micengine",
+        "branch":  "cursor/mic-engine-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  370,
+        "committedDiffersFromMain":  370,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-wt-micsession",
+        "branch":  "cursor/mic-session-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  378,
+        "committedDiffersFromMain":  378,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-wt-news387",
+        "branch":  "cursor/j-news-summary-0340-0eac",
+        "ahead":  2,
+        "worktreeDiffersFromMain":  272,
+        "committedDiffersFromMain":  272,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-pagesize",
+        "branch":  "cursor/j-pages-closed-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  270,
+        "committedDiffersFromMain":  270,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx, apps/web/app/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-poke-cadence",
+        "branch":  "cursor/poke-cadence-0340-0eac",
+        "ahead":  0,
+        "worktreeDiffersFromMain":  474,
+        "committedDiffersFromMain":  479,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-poke-round2",
+        "branch":  "cursor/poke-round2-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  495,
+        "committedDiffersFromMain":  495,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-poke-ship",
+        "branch":  "cursor/poke-ledger-live-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  495,
+        "committedDiffersFromMain":  495,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-poke-voice",
+        "branch":  "cursor/poke-voice-resume-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  447,
+        "committedDiffersFromMain":  447,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-wt-recstate",
+        "branch":  "cursor/mic-recorder-state-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  329,
+        "committedDiffersFromMain":  329,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-wt-replyquality",
+        "branch":  "cursor/reply-quality-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  323,
+        "committedDiffersFromMain":  323,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-search",
+        "branch":  "cursor/web-search-summary-0340-0eac",
+        "ahead":  3,
+        "worktreeDiffersFromMain":  965,
+        "committedDiffersFromMain":  933,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, OWNER_REQUEST_LOG.md, README.md, apps/web/app/api/chat/route.ts"
+    },
+    {
+        "leaf":  "amoji-wt-ship",
+        "branch":  "cursor/ship-round-0340-0eac",
+        "ahead":  0,
+        "worktreeDiffersFromMain":  398,
+        "committedDiffersFromMain":  398,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-wt-status",
+        "branch":  "cursor/owner-status-384-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  358,
+        "committedDiffersFromMain":  358,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-wt-stubgate",
+        "branch":  "cursor/j-stubgate-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  269,
+        "committedDiffersFromMain":  269,
+        "sample":  "apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx, apps/web/app/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-voicededupe",
+        "branch":  "cursor/voice-trim-3x3-0340-0eac",
+        "ahead":  4,
+        "worktreeDiffersFromMain":  906,
+        "committedDiffersFromMain":  906,
+        "sample":  ".github/workflows/pages.yml, AGENTS.md, README.md, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-waitphase",
+        "branch":  "cursor/j-waiting-phase-0340-0eac",
+        "ahead":  2,
+        "worktreeDiffersFromMain":  274,
+        "committedDiffersFromMain":  274,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css, apps/web/app/layout.tsx"
+    },
+    {
+        "leaf":  "amoji-wt-zhvoice",
+        "branch":  "cursor/zh-voice-xiaoyi-0340-0eac",
+        "ahead":  1,
+        "worktreeDiffersFromMain":  440,
+        "committedDiffersFromMain":  440,
+        "sample":  ".github/workflows/pages.yml, apps/web/app/api/chat/route.ts, apps/web/app/cast/page.tsx, apps/web/app/chat/page.tsx, apps/web/app/globals.css"
+    },
+    {
+        "leaf":  "amoji-yue-probe",
+        "branch":  "cursor/yue-stt-probe-0340-0eac",
+        "ahead":  0,
+        "worktreeDiffersFromMain":  2454,
+        "committedDiffersFromMain":  23,
+        "sample":  ".env.example, .github/workflows/ci.yml, .github/workflows/pages.yml, .github/workflows/publish.yml, .gitignore"
+    }
+]

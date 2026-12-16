@@ -1,0 +1,229 @@
+diff --git a/apps/web/lib/music.ts b/apps/web/lib/music.ts
+index 0abe71ba..e6bc87fc 100644
+--- a/apps/web/lib/music.ts
++++ b/apps/web/lib/music.ts
+@@ -894,6 +894,8 @@ function playClipElement(
+   token: number,
+   characterId: string,
+   playback?: ElementPlayback,
++  /** Seconds to start inside the track (a resume rewind). 0 / undefined = top. */
++  startAtSec = 0,
+ ): boolean {
+   if (typeof Audio === 'undefined') return false;
+   try {
+@@ -905,6 +907,23 @@ function playClipElement(
+       try { audio.crossOrigin = playback.crossOrigin; } catch { /* stub */ }
+     }
+     audio.src = url;
++    // A resume starts INSIDE the phrase, never at the top. `currentTime` can
++    // only be set once the media knows its duration, so arm it on metadata
++    // (and once more on the first `playing`, for engines that ignore a pre-play
++    // seek). A seek past the end is clamped by the element itself.
++    if (startAtSec > 0) {
++      const seek = () => {
++        try {
++          if (audio.duration && Number.isFinite(audio.duration)) {
++            audio.currentTime = Math.min(startAtSec, Math.max(0, audio.duration - 0.25));
++          } else {
++            audio.currentTime = startAtSec;
++          }
++        } catch { /* element not seekable yet */ }
++      };
++      audio.addEventListener('loadedmetadata', seek);
++      audio.addEventListener('canplay', seek, { once: true });
++    }
+     // Own this element so duckExternalAudioForCompanion / pauseForeignPageMedia
+     // never pause the song/dance bed when companion TTS starts (Pixel: no volume dip).
+     try { audio.dataset.amojiAudio = '1'; } catch { /* non-DOM Audio stubs */ }
+@@ -950,7 +969,7 @@ function playClipElement(
+           crossOrigin: null,
+           analysable: false,
+           noUntappedRetry: true,
+-        });
++        }, startAtSec);
+         if (untapped) return;
+       }
+       audio.pause();
+@@ -967,13 +986,18 @@ function playClipElement(
+   }
+ }
+ 
+-async function playClip(clip: PerformanceClip, token: number, characterId: string): Promise<void> {
++async function playClip(
++  clip: PerformanceClip,
++  token: number,
++  characterId: string,
++  startAtSec = 0,
++): Promise<void> {
+   const url = assetUrl(clip.file);
+   primeLibraryBedPlayback();
+   const ac = createDefaultAudioContext();
+   if (!ac) {
+     if (token !== loadToken) return;
+-    if (!playClipElement(url, token, characterId)) startRealBedFallback(characterId, { url });
++    if (!playClipElement(url, token, characterId, undefined, startAtSec)) startRealBedFallback(characterId, { url });
+     return;
+   }
+   try {
+@@ -981,7 +1005,7 @@ async function playClip(clip: PerformanceClip, token: number, characterId: strin
+     // Suspended context → HTMLAudioElement (gesture-unlocked media path).
+     if (ac.state !== 'running') {
+       if (token !== loadToken) return;
+-      if (!playClipElement(url, token, characterId)) startRealBedFallback(characterId, { url });
++      if (!playClipElement(url, token, characterId, undefined, startAtSec)) startRealBedFallback(characterId, { url });
+       return;
+     }
+     const res = await fetch(url);
+@@ -1009,7 +1033,16 @@ async function playClip(clip: PerformanceClip, token: number, characterId: strin
+     // Mouth follows the same gate: never flap before audible samples.
+     clipBedAnchorCtxSec = ac.currentTime;
+     markBedPlaybackAnchor(ac.currentTime);
+-    src.start();
++    /**
++     * A resume starts INSIDE the phrase. `start(0, offset)` skips into the
++     * buffer; the anchor stays the moment of `start()`, so the offset the room
++     * reports afterwards is the time SINCE the resume, which is what the next
++     * interruption needs. The offset is wrapped by the clip's own duration (a
++     * looped bed can legitimately be resumed past its end).
++     */
++    const dur = buffer.duration || 0;
++    const from = startAtSec > 0 && dur > 0 ? startAtSec % dur : 0;
++    src.start(0, from);
+     clipSrc = src;
+     attachLiveAnalyser(an);
+     setKnownTempo(estimateBpm(clip.style));
+@@ -1233,6 +1266,134 @@ export function startLibraryPerformance(
+   return clip;
+ }
+ 
++/**
++ * THE SONG HE STOPPED — captured at the cut, replayed a little earlier.
++ *
++ * Owner (2026-12-14, verbatim): 「keep in storage that allow the user to say
++ * continue the previous … stopped song or music, continue the music in the
++ * stopped point」 and then 「we can resume a little bit earlier of the stopped
++ * point」.
++ *
++ * `haltClip()` destroys the element and clears `clipId`, so the position was
++ * unrecoverable before this: a stopped song could only ever be started again
++ * from the top. This snapshot is taken BEFORE the cut, and
++ * {@link resumeLibraryBedAt} replays the SAME clip from the rewound offset.
++ */
++export interface BedResumePoint {
++  clipId: string;
++  clipKind: 'song' | 'dance';
++  style?: string;
++  listenFocus?: boolean;
++  /** Character the bed belonged to (resume must keep the same themed stage). */
++  characterId: string;
++}
++
++export interface BedSnapshot extends BedResumePoint {
++  /** Playback position at the cut, seconds (0 when nothing was audible). */
++  offsetSec: number;
++  /** The resolved clip at the moment of the cut (diagnostics / title). */
++  clip: PerformanceClip;
++}
++
++/**
++ * Re-resolve the exact clip a snapshot names. A streamed provider bed is
++ * rebuilt from the catalogue; a library clip is looked up by id.
++ *
++ * Returns null when the id no longer resolves: `pickPerformanceClip` FALLS
++ * BACK to a rotated pick for an unknown id (`pickPerformanceClip` → the whole
++ * bank), so its answer is verified against the requested id. A pruned take must
++ * never be silently replaced by a different song under 「繼續」.
++ */
++export function resolveResumableBed(point: BedResumePoint): PerformanceClip | null {
++  return resolveBedClip(point.clipId, point.clipKind);
++}
++
++function resolveBedClip(clipId: string, clipKind: 'song' | 'dance'): PerformanceClip | null {
++  try {
++    if (clipId.startsWith('stream:')) {
++      const id = clipId.slice('stream:'.length);
++      const stream = streamTrackById(id);
++      if (stream) return streamDanceClip(stream);
++      const curated = curatedMusicTrackById(id);
++      return curated ? curatedMusicBed(curated) : null;
++    }
++    const clip = pickPerformanceClip({ kind: clipKind, clipId });
++    // The picker rotates when the id is unknown; only an id-preserving answer
++    // is the clip that was playing.
++    return clip && clip.id === clipId ? clip : null;
++  } catch {
++    return null;
++  }
++}
++
++/**
++ * What is on stage right now, or null. Reads live playback only — the same
++ * facts `libraryBedPlaybackSec()` already reports, so a snapshot can never
++ * describe a bed that is not sounding.
++ */
++export function snapshotPlayingBed(): BedSnapshot | null {
++  if (typeof window === 'undefined' || !clipAudible || !clipId || !clipKind) return null;
++  const offsetSec = libraryBedPlaybackSec();
++  const listenFocus = clipVolumeKey === 'voiceVol';
++  const clip = resolveBedClip(clipId, clipKind);
++  if (!clip) return null;
++  return {
++    clipId,
++    clipKind,
++    offsetSec,
++    style: clipStyle || undefined,
++    listenFocus,
++    characterId: clipCharacter,
++    clip,
++  };
++}
++
++/**
++ * Play the stopped bed again from `startSec` — the SAME clip, seeked into the
++ * track, never a fresh pick (owner: "continue the music in the stopped point").
++ *
++ * Takes the PERSISTABLE point (ids only, no object graph): the clip is
++ * re-resolved from `lib/interrupted-turn.ts`'s stored record, which may have
++ * survived a reload through `sessionStorage`. A clip that no longer resolves
++ * returns false rather than substituting a different song.
++ *
++ * The hold is armed from the resume moment so the bed can outlive the ordinary
++ * chat cleanup exactly as a first play does.
++ */
++export function resumeLibraryBedAt(point: BedResumePoint, startSec: number): boolean {
++  if (typeof window === 'undefined') return false;
++  if (isMasterMuted()) return false;
++  const clip = resolveBedClip(point.clipId, point.clipKind);
++  if (!clip?.file) return false;
++  haltPerformanceAudioOnly({ fadeOutSec: 0 });
++  primeLibraryBedPlayback();
++  perfPreserve = true;
++  armBgmDuck();
++  clipId = clip.id;
++  clipKind = clip.kind === 'song' ? 'song' : 'dance';
++  clipStyle = point.style ?? clip.style;
++  clipVolumeKey = point.listenFocus ? 'voiceVol' : clip.volume;
++  clipBase = point.listenFocus ? CLIP_BASE_GAIN.song : CLIP_BASE_GAIN[clip.kind];
++  clipCharacter = point.characterId || clipCharacter || 'default';
++  // The resume restarts inside the phrase, so the hold only has to cover what
++  // is LEFT of the track from `startSec` — the ordinary arm/expiry machinery
++  // stays identical to a first play.
++  const remainingMs = Math.max(1_000, (clip.durationMs || 0) - Math.max(0, startSec) * 1000);
++  armPerformance(remainingMs + 600);
++  const token = ++loadToken;
++  const url = assetUrl(clip.file);
++  // Streamed provider beds are HTMLAudioElement-only (never a buffer path).
++  if (clip.id.startsWith('stream:')) {
++    if (!playClipElement(url, token, clipCharacter, playbackForClip(clip), startSec)) {
++      startRealBedFallback(clipCharacter, { url });
++      return false;
++    }
++    return true;
++  }
++  void playClip(clip, token, clipCharacter, startSec);
++  return true;
++}
++
+ /**
+  * Speech-start hook (called from lib/voice.ts just before a line is spoken).
+  *

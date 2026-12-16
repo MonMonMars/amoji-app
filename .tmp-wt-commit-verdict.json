@@ -1,0 +1,146 @@
+﻿[
+    {
+        "wt":  "amoji-app-buildfix-wt",
+        "sha":  "800dcfbf",
+        "files":  1,
+        "contentOnMain":  0,
+        "novelFiles":  1,
+        "novel":  "docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "wt":  "amoji-app-castdoc-wt",
+        "sha":  "833ff4b4",
+        "files":  1,
+        "contentOnMain":  1,
+        "novelFiles":  0,
+        "novel":  ""
+    },
+    {
+        "wt":  "amoji-ship-mic",
+        "sha":  "14e5a3c4",
+        "files":  23,
+        "contentOnMain":  18,
+        "novelFiles":  5,
+        "novel":  "apps/web/lib/prefs.ts, apps/web/lib/revision.ts, apps/web/tests/mic-blocked-copy.test.ts, apps/web/tests/mic-gesture-order.test.ts, docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "wt":  "amoji-wt-gate-fix",
+        "sha":  "dc6d170a",
+        "files":  0,
+        "contentOnMain":  0,
+        "novelFiles":  0,
+        "novel":  ""
+    },
+    {
+        "wt":  "amoji-wt-idle10",
+        "sha":  "5bb27322",
+        "files":  0,
+        "contentOnMain":  0,
+        "novelFiles":  0,
+        "novel":  ""
+    },
+    {
+        "wt":  "amoji-wt-j111",
+        "sha":  "7bdd2621",
+        "files":  0,
+        "contentOnMain":  0,
+        "novelFiles":  0,
+        "novel":  ""
+    },
+    {
+        "wt":  "amoji-wt-j116",
+        "sha":  "dd44eacb",
+        "files":  0,
+        "contentOnMain":  0,
+        "novelFiles":  0,
+        "novel":  ""
+    },
+    {
+        "wt":  "amoji-wt-j118-record",
+        "sha":  "d8c3b1d2",
+        "files":  0,
+        "contentOnMain":  0,
+        "novelFiles":  0,
+        "novel":  ""
+    },
+    {
+        "wt":  "amoji-wt-j119",
+        "sha":  "f07bda7b",
+        "files":  16,
+        "contentOnMain":  11,
+        "novelFiles":  5,
+        "novel":  "apps/web/lib/revision.ts, apps/web/public/revision.txt, apps/web/public/sw.js, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md"
+    },
+    {
+        "wt":  "amoji-wt-j119b",
+        "sha":  "9006c1d0",
+        "files":  1,
+        "contentOnMain":  0,
+        "novelFiles":  1,
+        "novel":  "docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "wt":  "amoji-wt-j121-ship",
+        "sha":  "6890a4fe",
+        "files":  10,
+        "contentOnMain":  2,
+        "novelFiles":  8,
+        "novel":  "apps/web/components/CompanionCanvas.tsx, apps/web/lib/poke-hit.ts, apps/web/lib/revision.ts, apps/web/lib/vrm/chest-bounce.ts, apps/web/tests/chest-bounce.test.ts, apps/web/tests/poke-hit.test.ts, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md"
+    },
+    {
+        "wt":  "amoji-wt-j125",
+        "sha":  "9a191a90",
+        "files":  15,
+        "contentOnMain":  2,
+        "novelFiles":  13,
+        "novel":  "apps/web/docs/cma-reaction-sfx-gallery.md, apps/web/lib/cma-reaction-gallery.ts, apps/web/lib/poke-speech.ts, apps/web/lib/poke-voice-picker.ts, apps/web/lib/revision.ts, apps/web/lib/voice.ts, apps/web/tests/poke-body-default.test.ts, apps/web/tests/poke-male-voice.test.ts, apps/web/tests/poke-rail-chip2-guard.test.tsx, apps/web/tests/poke-voice-picker.test.tsx, apps/web/tests/poke-voice-stale-pin.test.ts, apps/web/tests/talk-history.test.ts, docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "wt":  "amoji-wt-j127",
+        "sha":  "8820f2fe",
+        "files":  19,
+        "contentOnMain":  0,
+        "novelFiles":  19,
+        "novel":  "apps/web/data/tts-app-voice-picks.json, apps/web/lib/edge-tts.ts, apps/web/lib/revision.ts, apps/web/lib/tts-button-registry.ts, apps/web/lib/voice-capability.ts, apps/web/lib/voice-catalog.ts, apps/web/lib/voice-picks.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/tts-voice-rail.test.tsx, apps/web/tests/voice-audio-fingerprints.test.ts, apps/web/tests/voice-buttons.test.ts, apps/web/tests/voice-cantonese-female-distinct.test.ts, apps/web/tests/voice-clips.test.ts, apps/web/tests/voice-distinct-females-per-locale.test.ts, apps/web/tests/voice-no-duplicate-buttons.test.ts, apps/web/tests/voice-picker-3x3.test.ts, apps/web/tests/voice-relay-male-seeds.test.ts, apps/web/tests/yue-female-two-speakers-distinct.test.ts"
+    },
+    {
+        "wt":  "amoji-wt-j128",
+        "sha":  "d18081c7",
+        "files":  1,
+        "contentOnMain":  0,
+        "novelFiles":  1,
+        "novel":  "apps/web/tests/voice-buttons.test.ts"
+    },
+    {
+        "wt":  "amoji-wt-j138-rb460",
+        "sha":  "c1cb7e30",
+        "files":  12,
+        "contentOnMain":  9,
+        "novelFiles":  3,
+        "novel":  "apps/web/lib/revision.ts, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md"
+    },
+    {
+        "wt":  "amoji-wt-j138ship",
+        "sha":  "deab7f18",
+        "files":  1,
+        "contentOnMain":  0,
+        "novelFiles":  1,
+        "novel":  "docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "wt":  "amoji-wt-miccheck2",
+        "sha":  "14917084",
+        "files":  5,
+        "contentOnMain":  0,
+        "novelFiles":  5,
+        "novel":  "apps/web/lib/revision.ts, apps/web/public/mic-check.html, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/mic-check-page.test.ts"
+    },
+    {
+        "wt":  "amoji-wt-poke-ship",
+        "sha":  "b47f424d",
+        "files":  1,
+        "contentOnMain":  0,
+        "novelFiles":  1,
+        "novel":  "docs/OWNER_JOB_LEDGER.md"
+    }
+]

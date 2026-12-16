@@ -1,0 +1,876 @@
+﻿diff --git a/D:/amoji-wt-j150/apps/web/lib/interrupted-turn.ts b/D:/amoji-wt-j150r/apps/web/lib/interrupted-turn.ts
+index 4d06cd74..3b35082b 100644
+--- a/D:/amoji-wt-j150/apps/web/lib/interrupted-turn.ts
++++ b/D:/amoji-wt-j150r/apps/web/lib/interrupted-turn.ts
+@@ -1,522 +1,506 @@
++'use client';
+ /**
+- * THE THING HE CUT — one record, one place to tune the rewind.
++ * THE ONE INTERRUPTED THING (J-150, owner 2026-12-14).
+  *
+- * Owner (2026-12-14, verbatim):
+- *   「add a functions while chating … if the user suddenly interrube … we should
+- *    stop and answer for the new question, but we should keep in storage that
+- *    allow the user to say continue the previous stopped talk, or stopped song
+- *    or music, continue the music in the stopped point, continue the chat at
+- *    the stopped point.」
++ * 「add a functions while chating, when the LLM the character is talking, if the
++ *  user suddenly interrube … I think we should stop and answer for the new
++ *  question, but we should keep in storage that allow the user to say continue
++ *  the previous stopped talk, or stopped song or music, continue the music in
++ *  the stopped point, continue the chat at the stopped point.」
++ *
++ * and, for where the resume starts:
+  *
+- * Owner (2026-12-14, second half, verbatim):
+  * 「we can resume a little bit earlier of the stopped point」
+  *
+- * So a resume is never "from exactly where the audio died": that drops him into
+- * the middle of a thought. Every resume backs up first —
++ * WHY THIS FILE EXISTS (Bible rule 16)
++ * -----------------------------------
++ * The STOP half of barge-in already shipped: `lib/mic-interruption.ts` is the
++ * policy table, `pauseSpeechForOverlay()` holds the unplayed sentences, and
++ * `stopSpeakingForInterrupt()` cuts her. What never existed is a *record* of
++ * what was cut, so 「繼續」 had nothing to resume. The tempting shape — a
++ * `wasInterruptedRef` boolean per caller — is exactly what rule 16 forbids:
++ * two refs that disagree is how the barge-in row went wrong in J-079.
+  *
+- *   · a SPOKEN ANSWER backs up one sentence/clause boundary, and when the cut
+- *     landed mid-clause it replays that clause from its own start, so he always
+- *     hears the lead-in instead of a fragment that begins mid-thought;
+- *   · a SONG rewinds a couple of seconds, enough to re-establish the musical
+- *     phrase without sounding like a restart.
++ * So there is exactly ONE record, one store, one expiry rule:
+  *
+- * WHY ONE MODULE (Bible rule 16): the resume half was drifting into
+- * `wasInterruptedRef` booleans in the component. The interrupted thing is one
+- * record with one lifecycle — recorded at the cut, superseded by a new
+- * question, consumed once by a resume, expired by age — and it lives here.
++ *   kind      'answer' (a spoken reply that was cut) | 'music' (a song/bed)
++ *   identity  the reply + the sentence to resume at, or the clip id + position
++ *   scope     one character + one language, this session only
++ *   life      10 minutes and at most 2 later user turns; consumed by the first
++ *             resume; replaced by a newer interruption
+  *
+- * WHAT IS DELIBERATELY NOT HERE: nothing in this file speaks, plays or reads a
+- * component. `recordInterruptedAnswer()` / `recordInterruptedSong()` describe
+- * what happened; `ChatPanel` performs it (`speak()` the remainder,
+- * `resumeLibraryBedAt()` the bed). That is what makes the rewind testable
+- * without a phone or a DOM.
+- */
+-import type { Lang } from './prefs';
+-import { splitSpeechSentences } from './speech-sentences';
+-
+-/* ------------------------------------------------------------------ *
+- * THE NUMBERS — tunable on one line each, by his words
+- * ------------------------------------------------------------------ */
+-
+-/**
+- * How many clause boundaries a resumed answer backs up.
++ * WHERE A RESUME STARTS (stated honestly)
++ * --------------------------------------
++ * TTS is re-synthesised per sentence, so a resume is "start at a sentence
++ * boundary", never a splice inside a sentence that was playing. Claiming
++ * sample-accurate mid-sentence resume would be a lie.
+  *
+- * Owner's words (verbatim, 2026-12-14): 「we can resume a little bit earlier of
+- * the stopped point」
++ * Because a resume must not drop him into the middle of a thought, it backs up
++ * first:
+  *
+- * ONE, not two: a clause is the unit he hears and the unit the speech queue
+- * already resumes on (`splitSpeechSentences`), so one boundary is exactly "the
+- * clause before the one that was cut" — enough lead-in to re-establish the
+- * thought, short enough that it does not replay a paragraph he just heard.
+- * A cut that landed mid-clause replays that clause from its start instead (see
+- * {@link rewindAnswerIndex}), which is always "one clause early" already.
+- */
+-export const RESUME_REWIND_CLAUSES = 1;
+-
+-/**
+- * How many seconds a resumed song rewinds.
++ *   · ANSWER — resumes at the START of the sentence that was playing when the
++ *     cut landed (one clause earlier than the stopped point) and continues to
++ *     the end of the reply. If the cut landed between sentences, that sentence
++ *     had not been heard at all, so the resume is exact. A cut on sentence 1
++ *     therefore resumes at the top — there is no earlier clause to replay.
++ *   · MUSIC — rewinds {@link RESUME_REWIND_SECONDS} so the musical phrase is
++ *     re-established, clamped at 0 (a track cut in its first seconds restarts,
++ *     which is the honest lead-in, not a bug).
+  *
+- * Owner's words (verbatim, 2026-12-14): 「we can resume a little bit earlier of
+- * the stopped point」
++ * INVALIDATION (the rule, stated once)
++ * -----------------------------------
++ * A resumed answer must never be a ghost from ten messages ago:
+  *
+- * TWO AND A HALF: long enough to re-enter the phrase before the bar he was on
+- * (a verse/phrase in the shipped beds is ~4–8 s, so 2.5 s lands inside the
+- * previous phrase rather than one whole phrase back), short enough that the
+- * track never feels like it restarted, and well under a third of every clip in
+- * the library (`PERFORMANCE_CLIPS` shortest demo is 8 s). It is also audible as
+- * "slightly before" rather than as a jump, which is what he asked for.
+- */
+-export const RESUME_REWIND_SECONDS = 2.5;
+-
+-/**
+- * How long an interrupted thing stays resumable. Ten minutes is one sitting:
+- * long enough to interrupt, ask two other things and come back; short enough
+- * that 「繼續」 tomorrow cannot resurrect yesterday's answer. (Also stored in
+- * `sessionStorage`, so a closed tab ends it regardless.)
++ *   • 10 minutes since the interruption                     → drop
++ *   • more than {@link RESUME_MAX_INTERVENING_TURNS} LATER user turns → drop
++ *   • a different character or language                      → drop
++ *   • a newer interruption                                   → the newer one wins
++ *   • after it has been resumed                              → consumed (single use)
++ *
++ * THE INTERRUPTION'S OWN TURN IS FREE. The cut is caused by the question he
++ * asked INSTEAD, so that first turn must not spend one of the two follow-ups —
++ * otherwise his own scenario (cut → ask → 「繼續」) would expire the record
++ * before he ever asked to continue.
++ *
++ * NOTHING HERE PLAYS OR SPEAKS. `recordInterruptedAnswer` /
++ * `recordInterruptedSong` describe what happened; `ChatPanel` performs it.
+  */
+-export const INTERRUPTED_TURN_TTL_MS = 10 * 60_000;
++import { splitSpeechSentences } from './speech-sentences';
+ 
+-const STORAGE_KEY = 'amoji.interruptedTurn.v1';
++/** What was cut. */
++export type InterruptedKind = 'answer' | 'music';
+ 
+-/* ------------------------------------------------------------------ *
+- * The record
+- * ------------------------------------------------------------------ */
++/** What he is asking to continue, from his own words. */
++export type ResumeTarget = 'answer' | 'music' | 'any';
+ 
+ /**
+- * How many unrelated turns the record survives (see {@link noteUnrelatedTurn}).
+- *
+- * ONE, because that is exactly the flow he described: interrupt her → ask the
+- * new question → 「繼續」 brings the old answer back. A second unrelated turn
+- * means the conversation really has moved on, and resurrecting a reply from
+- * three exchanges ago would be worse than losing it.
++ * The part both kinds share. `ownTurnPending` is the interruption's own question
++ * (the turn that CAUSED the cut): it is free, so it cannot spend one of the
++ * follow-up turns before he ever asks to continue.
+  */
+-export const INTERRUPTED_TURN_SURVIVES_TURNS = 1;
++interface InterruptedBase {
++  /** Wall clock at the cut; the expiry rule reads this. */
++  at: number;
++  /** LATER user turns since the interruption (0 until the free one is used). */
++  intervening: number;
++  /** True until the interruption's own question has been counted. */
++  ownTurnPending: boolean;
++  characterId: string;
++  lang: string;
++}
+ 
+-export interface InterruptedAnswerTurn {
++export interface InterruptedAnswer extends InterruptedBase {
+   kind: 'answer';
+-  /** Wall clock when the cut landed. */
+-  at: number;
+-  /** Unrelated user turns since the cut (dropped past the survival budget). */
+-  unrelatedSince?: number;
+-  /** The whole reply that was being spoken (never a fragment of it). */
++  /** The whole reply as it was queued — never a fragment of it. */
+   text: string;
+-  /** Sentence count of `text` at the cut. */
++  /** Sentences of `text` at the cut. */
+   sentenceCount: number;
+-  /** 0-based index of the sentence that was playing (or next up). */
++  /** 0-based index of the sentence that was playing when the cut landed. */
+   cutIndex: number;
+-  /** True when that sentence's audio had already started (cut mid-clause). */
+-  cutMidClause: boolean;
+-  /** 0-based index the resume actually speaks from (rewound + clamped). */
++  /** 0-based index the resume speaks from. */
+   resumeIndex: number;
+-  characterId: string;
+-  lang: Lang;
+ }
+ 
+-export interface InterruptedSongTurn {
+-  kind: 'song';
+-  at: number;
+-  /** Unrelated user turns since the cut (dropped past the survival budget). */
+-  unrelatedSince?: number;
++export interface InterruptedMusic extends InterruptedBase {
++  kind: 'music';
++  /** Catalogue id (`dance-…`, `bed-…`, `stream:…`) — the exact track. */
+   clipId: string;
+-  /** 'song' or 'dance' bed — needed to re-resolve the same clip. */
+-  clipKind: 'song' | 'dance';
+-  style?: string;
+-  title?: string;
+-  listenFocus?: boolean;
+-  /** Playback position when the cut landed, in seconds. */
++  /** The track's audible position in seconds when it stopped. */
+   offsetSec: number;
+-  /** Position the resume starts at (rewound + clamped), in seconds. */
++  /** Position the resume starts at (rewound, clamped at 0). */
+   resumeSec: number;
+-  characterId: string;
+-  lang: Lang;
++  /** Title for the chip / trace (from the clip itself, never invented). */
++  title?: string;
+ }
+ 
+-export type InterruptedTurn = InterruptedAnswerTurn | InterruptedSongTurn;
++export type InterruptedTurn = InterruptedAnswer | InterruptedMusic;
+ 
+ /* ------------------------------------------------------------------ *
+- * The rewind arithmetic (pure, and the reason this file exists)
++ * THE NUMBERS — one line each, by his words
+  * ------------------------------------------------------------------ */
+ 
+ /**
+- * Where a resumed answer starts, 0-based.
+- *
+- *   cut mid-clause  → the START of that clause (he heard half of it; replaying
+- *                     it whole is the lead-in, and it is never a fragment);
+- *   cut at a clause start → back one clause ({@link RESUME_REWIND_CLAUSES}).
++ * How many seconds a resumed song rewinds (「a little bit earlier」).
+  *
+- * Never before 0. A one-sentence reply therefore always resumes at its start —
+- * which is correct: replaying the whole answer is the only honest lead-in.
++ * 2.5 s: enough to re-enter the phrase before the bar he was on, short enough
++ * that the track never sounds restarted, and well under the shortest demo clip
++ * in the library (8 s). A stop at 12.0 s resumes at 9.5 s — never at 0.
+  */
+-export function rewindAnswerIndex(
+-  cutIndex: number,
+-  sentenceCount: number,
+-  cutMidClause: boolean,
+-  rewind = RESUME_REWIND_CLAUSES,
+-): number {
+-  if (!Number.isFinite(cutIndex) || sentenceCount <= 0) return 0;
+-  const last = Math.max(0, sentenceCount - 1);
+-  const cut = Math.min(last, Math.max(0, Math.floor(cutIndex)));
+-  const back = cutMidClause ? 0 : Math.max(0, Math.floor(rewind));
+-  return Math.max(0, cut - back);
+-}
+-
+-/**
+- * Where a resumed song starts, in seconds.
+- *
+- * Never negative. The only way this lands on 0 is a track interrupted inside
+- * its first {@link RESUME_REWIND_SECONDS} — where the top of the track IS the
+- * start of the phrase, so playing from 0 is the correct lead-in rather than a
+- * "restart"; a track cut at 12.0 s resumes at 9.5 s, never at 0.
+- */
+-export function songResumeSec(offsetSec: number, rewind = RESUME_REWIND_SECONDS): number {
+-  if (!Number.isFinite(offsetSec) || offsetSec <= 0) return 0;
+-  const back = Number.isFinite(rewind) ? Math.max(0, rewind) : 0;
+-  return Math.max(0, offsetSec - back);
+-}
++export const RESUME_REWIND_SECONDS = 2.5;
+ 
+-/* ------------------------------------------------------------------ *
+- * Intent — his words, four languages
+- * ------------------------------------------------------------------ */
++/** One sitting: long enough to ask twice more, short enough not to be stale. */
++export const RESUME_TTL_MS = 10 * 60 * 1000;
+ 
+ /**
+- * THE FOUR-LANGUAGE INTENT TABLES, split by TARGET.
+- *
+- * One table would blur a real difference: 「繼續」/"continue" resume *whatever*
+- * was cut, while 「繼續講」/"continue the answer" and 「繼續播」/"resume the
+- * music" NAME the target. An explicit target that the stored record cannot
+- * satisfy is not consumed (`takeInterruptedTurn`), so he never loses his song
+- * because he said the word for "answer".
++ * LATER user turns allowed before the record is dropped. His own scenario is
++ * one follow-up question (cut → ask → 「繼續」); 2 leaves room for one more
++ * without ever resurrecting something he abandoned long ago.
+  */
+-const BARE_RESUME_FORMS: readonly string[] = [
+-  // en
+-  'continue', 'continue please', 'carry on', 'go on', 'go ahead', 'keep going', 'resume',
+-  // yue
+-  '繼續', '繼續啦', '繼續喇',
+-  // zh
+-  '继续', '继续啦', '继续吧',
+-  // ja
+-  '続けて', '続きを', '続き', 'そのまま',
+-];
++export const RESUME_MAX_INTERVENING_TURNS = 2;
+ 
+-const ANSWER_RESUME_FORMS: readonly string[] = [
+-  // en
+-  'keep talking', 'continue talking', 'continue the answer', 'finish your answer',
+-  'finish what you were saying', 'where were you', 'what were you saying',
+-  // yue — 「講返落去」「接住講」 are the owner's own phrasings
+-  '繼續講', '繼續說', '講返落去', '接住講', '講落去', '講返頭先', '繼續頭先',
+-  // zh
+-  '继续讲', '继续说', '接着说', '接下去', '讲下去', '继续刚才的',
+-  // ja
+-  '続きを話して', '話の続き', '続きを聞かせて',
+-];
++/** Longest utterance that can still be a plain "continue". */
++export const RESUME_MAX_CHARS = 24;
+ 
+-const SONG_RESUME_FORMS: readonly string[] = [
+-  // en
+-  'continue the music', 'continue the song', 'resume the music', 'resume the song',
+-  'play the song again', 'keep playing the music',
+-  // yue
+-  '繼續播', '繼續唱', '播返首歌', '唱返落去', '播返落去',
+-  // zh
+-  '继续播', '继续唱', '继续听', '接着放',
+-  // ja
+-  '続きを歌って', '歌の続き', '音楽の続き', '曲の続き',
+-];
+-
+-/** Politeness / filler tails that do not change the intent. */
+-const POLITE_TAIL = /(啦|呀|啊|吧|吖|呢|please|pls|thanks|thankyou|唔該|唔该)$/u;
+-
+-/**
+- * Normalise for matching: lower-case, no spaces, no punctuation, no repeated
+- * Cantonese sentence-final particles. Mirrors `normalise` in
+- * `lib/mic-interruption.ts` on purpose — the two tables must agree about what
+- * "the same short utterance" is, and a divergent copy is how a stop word and a
+- * resume word start fighting.
+- */
+-function normalise(text: string): string {
+-  return text
+-    .toLowerCase()
+-    .replace(/[\s\u3000]+/g, '')
+-    .replace(/[.!?,;:!?…、，。；：'"「」『』()（）\-—_~～*]+/g, '')
+-    .replace(/([啊呀啦囉喎嘅嘞]){2,}/g, '$1')
+-    .replace(POLITE_TAIL, '');
+-}
++const STORAGE_KEY = 'amoji.interruptedTurn.v1';
+ 
+-/** Longest utterance that can still be a plain "continue" (after normalising). */
+-export const RESUME_MAX_CHARS = 18;
++/* ------------------------------------------------------------------ *
++ * The rewind arithmetic (pure — the reason this file is testable)
++ * ------------------------------------------------------------------ */
+ 
+ /**
+- * What kind of resume he asked for, or null.
++ * Which sentence a resumed answer starts at, 0-based.
+  *
+- * A question that merely CONTAINS one of these words is not a resume: the
+- * normalised utterance must EQUAL a form, and cannot be longer than
+- * {@link RESUME_MAX_CHARS}. "can you continue explaining photosynthesis to me"
+- * stays an ordinary question.
++ * The sentence that was playing is the resume point: he heard part of it, so
++ * replaying it whole IS the "a little bit earlier" lead-in and is never a
++ * fragment. A cut between sentences resumes at the sentence nobody heard yet.
++ * `sentenceCount` only clamps; it never makes the index negative.
+  */
+-export function resumeTargetOf(utterance: string): 'answer' | 'song' | 'any' | null {
+-  const raw = (utterance ?? '').trim();
+-  if (!raw) return null;
+-  const text = normalise(raw);
+-  if (!text || text.length > RESUME_MAX_CHARS) return null;
+-
+-  const hit = (forms: readonly string[]): boolean =>
+-    forms.some((form) => {
+-      const key = normalise(form);
+-      return !!key && key === text;
+-    });
+-
+-  if (hit(SONG_RESUME_FORMS)) return 'song';
+-  if (hit(ANSWER_RESUME_FORMS)) return 'answer';
+-  if (hit(BARE_RESUME_FORMS)) return 'any';
+-  return null;
++export function answerResumeIndex(cutIndex: number, sentenceCount: number): number {
++  if (!Number.isFinite(cutIndex) || sentenceCount <= 0) return 0;
++  const last = Math.max(0, Math.floor(sentenceCount) - 1);
++  return Math.min(last, Math.max(0, Math.floor(cutIndex)));
+ }
+ 
+-/** The chip's own label, in his language (no i18n catalogue round trip). */
+-export function resumeChipLabel(lang: Lang): string {
+-  if (lang === 'yue') return '繼續';
+-  if (lang === 'zh') return '继续';
+-  if (lang === 'ja') return '続ける';
+-  return 'Continue';
++/** Where a resumed song starts, in seconds. Clamped at 0, never NaN. */
++export function songResumeSec(offsetSec: number, rewind = RESUME_REWIND_SECONDS): number {
++  if (!Number.isFinite(offsetSec) || offsetSec <= 0) return 0;
++  const back = Number.isFinite(rewind) ? Math.max(0, rewind) : 0;
++  return Math.max(0, offsetSec - back);
+ }
+ 
+ /* ------------------------------------------------------------------ *
+- * Storage — in memory + sessionStorage, one record, consumed once
++ * Storage — memory + sessionStorage, one record
+  * ------------------------------------------------------------------ */
+ 
+-let current: InterruptedTurn | null = null;
++let memory: InterruptedTurn | null = null;
+ 
+-function alive(turn: InterruptedTurn | null, now = Date.now()): turn is InterruptedTurn {
+-  return !!turn && Number.isFinite(turn.at) && now - turn.at < INTERRUPTED_TURN_TTL_MS;
++function canStore(): boolean {
++  return typeof sessionStorage !== 'undefined';
+ }
+ 
+-function readStored(): InterruptedTurn | null {
+-  if (typeof window === 'undefined') return null;
++function readStore(): InterruptedTurn | null {
++  if (!canStore()) return memory;
+   try {
+-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+-    if (!raw) return null;
++    const raw = sessionStorage.getItem(STORAGE_KEY);
++    if (!raw) return memory;
+     const parsed = JSON.parse(raw) as InterruptedTurn;
+-    if (!parsed || (parsed.kind !== 'answer' && parsed.kind !== 'song')) return null;
++    if (!parsed || (parsed.kind !== 'answer' && parsed.kind !== 'music')) return memory;
++    if (typeof parsed.at !== 'number') return memory;
++    memory = parsed;
+     return parsed;
+   } catch {
+-    return null;
++    return memory;
+   }
+ }
+ 
+-function write(turn: InterruptedTurn | null): void {
+-  current = turn;
+-  if (typeof window === 'undefined') return;
++function writeStore(next: InterruptedTurn | null): void {
++  memory = next;
++  if (canStore()) {
+     try {
+-    if (turn) window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(turn));
+-    else window.sessionStorage.removeItem(STORAGE_KEY);
++      if (next) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
++      else sessionStorage.removeItem(STORAGE_KEY);
+     } catch {
+-    /* private mode / quota — the in-memory copy is still the truth this tab */
++      /* private mode: the in-memory copy is still this tab's truth */
+     }
+-  // Test/diagnostics hook, same shape as `amoji:speech-resume`.
++  }
++  // Same observability shape as `amoji:speech-resume`.
++  if (typeof window !== 'undefined') {
+     try {
+-    window.dispatchEvent(new CustomEvent('amoji:interrupted-turn', { detail: { kind: turn?.kind ?? null } }));
++      window.dispatchEvent(new CustomEvent('amoji:interrupted-turn', { detail: { kind: next?.kind ?? null } }));
+     } catch {
+       /* non-DOM test stubs */
+     }
+   }
++}
++
++function alive(turn: InterruptedTurn | null, now = Date.now()): turn is InterruptedTurn {
++  if (!turn) return false;
++  if (!Number.isFinite(turn.at)) return false;
++  if (now - turn.at > RESUME_TTL_MS) return false;
++  return (turn.intervening ?? 0) <= RESUME_MAX_INTERVENING_TURNS;
++}
+ 
+-/** Record the answer he cut. Returns the stored turn (null when nothing was cut). */
++/* ------------------------------------------------------------------ *
++ * Recording
++ * ------------------------------------------------------------------ */
++
++/** Remember the answer he cut. Null when there is nothing to resume. */
+ export function recordInterruptedAnswer(input: {
+   text: string;
+-  sentenceCount?: number;
++  sentenceCount: number;
+   cutIndex: number;
+-  cutMidClause: boolean;
+   characterId: string;
+-  lang: Lang;
++  lang: string;
+   at?: number;
+-  /** A loading/waiting stall is not content — never offer it back. */
+-  filler?: boolean;
+-}): InterruptedAnswerTurn | null {
++}): InterruptedAnswer | null {
+   const text = (input.text ?? '').trim();
+-  if (!text || input.filler) return null;
+-  const sentences = splitSpeechSentences(text);
+-  const sentenceCount = Math.max(1, input.sentenceCount ?? sentences.length);
+-  const turn: InterruptedAnswerTurn = {
++  if (!text) return null;
++  const sentenceCount = Math.max(1, Math.floor(input.sentenceCount) || 1);
++  const cutIndex = answerResumeIndex(input.cutIndex, sentenceCount);
++  const turn: InterruptedAnswer = {
+     kind: 'answer',
+     at: input.at ?? Date.now(),
++    intervening: 0,
++    ownTurnPending: true,
+     text,
+     sentenceCount,
+-    cutIndex: Math.max(0, Math.min(sentenceCount - 1, Math.floor(input.cutIndex) || 0)),
+-    cutMidClause: !!input.cutMidClause,
+-    resumeIndex: 0,
++    cutIndex,
++    resumeIndex: cutIndex,
+     characterId: input.characterId,
+     lang: input.lang,
+   };
+-  turn.resumeIndex = rewindAnswerIndex(turn.cutIndex, sentenceCount, turn.cutMidClause);
+-  write(turn);
++  writeStore(turn);
+   return turn;
+ }
+ 
+-/** Record the song/bed he stopped. Returns the stored turn (null when idle). */
++/** Remember the song/bed he stopped, at its real playback position. */
+ export function recordInterruptedSong(input: {
+   clipId: string;
+   offsetSec: number;
+-  clipKind?: 'song' | 'dance';
+-  style?: string;
+   title?: string;
+-  listenFocus?: boolean;
+   characterId: string;
+-  lang: Lang;
++  lang: string;
+   at?: number;
+-}): InterruptedSongTurn | null {
++}): InterruptedMusic | null {
+   const clipId = (input.clipId ?? '').trim();
+   if (!clipId) return null;
+-  const turn: InterruptedSongTurn = {
+-    kind: 'song',
++  const offsetSec = Math.max(0, Number.isFinite(input.offsetSec) ? input.offsetSec : 0);
++  const turn: InterruptedMusic = {
++    kind: 'music',
+     at: input.at ?? Date.now(),
++    intervening: 0,
++    ownTurnPending: true,
+     clipId,
+-    clipKind: input.clipKind === 'dance' ? 'dance' : 'song',
+-    style: input.style,
++    offsetSec,
++    resumeSec: songResumeSec(offsetSec),
+     title: input.title,
+-    listenFocus: input.listenFocus,
+-    offsetSec: Math.max(0, Number.isFinite(input.offsetSec) ? input.offsetSec : 0),
+-    resumeSec: 0,
+     characterId: input.characterId,
+     lang: input.lang,
+   };
+-  turn.resumeSec = songResumeSec(turn.offsetSec);
+-  write(turn);
++  writeStore(turn);
+   return turn;
+ }
+ 
+-/**
+- * The record still inside its TTL and survival budget (read — does not consume).
+- */
+-export function loadInterruptedTurn(now = Date.now()): InterruptedTurn | null {
+-  const turn = current ?? readStored();
+-  const spent = !!turn && (turn.unrelatedSince ?? 0) > INTERRUPTED_TURN_SURVIVES_TURNS;
+-  if (!alive(turn, now) || spent) {
+-    if (current || readStored()) write(null);
++/* ------------------------------------------------------------------ *
++ * Reading / consuming
++ * ------------------------------------------------------------------ */
++
++/** The record if it is still valid — read, never consumes. */
++export function peekInterruptedTurn(now = Date.now()): InterruptedTurn | null {
++  const turn = readStore();
++  if (!alive(turn, now)) {
++    if (turn) writeStore(null);
+     return null;
+   }
+-  current = turn;
+   return { ...turn };
+ }
+ 
+-/** True when a resume has something to act on for this character. */
+-export function hasInterruptedTurn(characterId?: string, now = Date.now()): boolean {
+-  const turn = loadInterruptedTurn(now);
+-  if (!turn) return false;
+-  return !characterId || turn.characterId === characterId;
++/**
++ * The record only when it belongs to THIS room. A resumed answer in another
++ * character's voice, or a song from another character's session, would be
++ * worse than losing it — so it is reported absent, not resumed.
++ */
++export function peekInterruptedTurnFor(
++  characterId: string,
++  lang: string,
++  now = Date.now(),
++): InterruptedTurn | null {
++  const turn = peekInterruptedTurn(now);
++  if (!turn) return null;
++  if (turn.characterId !== characterId || turn.lang !== lang) return null;
++  return turn;
+ }
+ 
+ /**
+- * Consume the record — ONE resume only. A second 「繼續」 finds nothing, which is
+- * the whole point: a resumable answer is not a replay button.
+- *
+- * The record is also dropped, not resumed, when the room changed underneath it:
+- * a different character must never continue another character's answer in the
+- * wrong voice (`takeInterruptedTurn` returns null and clears).
++ * Take the record — the single-use rule. A second 「繼續」 finds nothing, and an
++ * explicit target the record cannot satisfy leaves it in place (he asked for
++ * his song back; a stored answer must not be spent on that).
+  */
+-export function takeInterruptedTurn(opts?: {
++export function consumeInterruptedTurn(opts?: {
+   characterId?: string;
+-  target?: 'answer' | 'song' | 'any';
++  lang?: string;
++  target?: ResumeTarget;
+   now?: number;
+ }): InterruptedTurn | null {
+-  const turn = loadInterruptedTurn(opts?.now);
+-  const target = opts?.target ?? 'any';
++  const turn = peekInterruptedTurn(opts?.now);
+   if (!turn) return null;
+-  // The wrong room is worse than no resume: drop it rather than speak it here.
+   if (opts?.characterId && turn.characterId !== opts.characterId) {
+-    write(null);
++    writeStore(null);
++    return null;
++  }
++  if (opts?.lang && turn.lang !== opts.lang) {
++    writeStore(null);
+     return null;
+   }
+-  // An explicit target that this record cannot satisfy is NOT consumed — he
+-  // asked for his song back; a stored answer must not be spent on it.
+-  if (target === 'song' && turn.kind !== 'song') return null;
++  const target = opts?.target ?? 'any';
+   if (target === 'answer' && turn.kind !== 'answer') return null;
+-  write(null);
+-  return { ...turn };
++  if (target === 'music' && turn.kind !== 'music') return null;
++  writeStore(null);
++  return turn;
+ }
+ 
+ /**
+- * A new, unrelated turn was sent. The FIRST one after a cut is the question he
+- * interrupted her for — the record must survive exactly that (「繼續」 comes
+- * after it). The one after that supersedes it for good.
++ * One more user turn happened. The FIRST after a cut is the interruption's own
++ * question and is free; every later one ages the record.
+  */
+-export function noteUnrelatedTurn(now = Date.now()): void {
+-  const turn = loadInterruptedTurn(now);
+-  if (!turn) return;
+-  const next: InterruptedTurn = { ...turn, unrelatedSince: (turn.unrelatedSince ?? 0) + 1 };
+-  if (next.unrelatedSince! > INTERRUPTED_TURN_SURVIVES_TURNS) {
+-    write(null);
+-    return;
++export function noteTurnSinceInterruption(now = Date.now()): InterruptedTurn | null {
++  const turn = peekInterruptedTurn(now);
++  if (!turn) return null;
++  // The turn that CAUSED the cut is free; every later one ages the record.
++  if (turn.ownTurnPending) {
++    const next: InterruptedTurn = { ...turn, ownTurnPending: false };
++    writeStore(next);
++    return next;
+   }
+-  write(next);
++  const next: InterruptedTurn = { ...turn, intervening: turn.intervening + 1 };
++  if (next.intervening > RESUME_MAX_INTERVENING_TURNS) {
++    writeStore(null);
++    return null;
+   }
+-
+-/** A new, unrelated turn supersedes the interrupted thing (latest wins). */
+-export function supersedeInterruptedTurn(): void {
+-  if (current || readStored()) write(null);
++  writeStore(next);
++  return next;
+ }
+ 
+-/** Drop it outright (stop that must not resume, leaving the room, mute). */
++/** A newer interruption / a new song / a leave supersedes the old one. */
+ export function clearInterruptedTurn(): void {
+-  if (current || readStored()) write(null);
++  if (memory || readStore()) writeStore(null);
+ }
+ 
+-/** Test helper — the module has no other mutable state. */
++/** Test helper — this module has no other mutable state. */
+ export function resetInterruptedTurnForTests(): void {
+-  current = null;
++  memory = null;
++  if (canStore()) {
++    try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
++  }
++}
++
++/** Diagnostics (mic trace + tests). */
++export function interruptedTurnSnapshot(now = Date.now()): InterruptedTurn | null {
++  return peekInterruptedTurn(now);
+ }
+ 
+ /* ------------------------------------------------------------------ *
+- * What the resume actually says / shows
++ * INTENT — his words, four languages
+  * ------------------------------------------------------------------ */
+ 
++/** Normalise: lower-case, no spaces/punctuation, no repeated final particles. */
++function norm(text: string): string {
++  return (text ?? '')
++    .toLowerCase()
++    .replace(/[\s\u3000]+/g, '')
++    .replace(/[.!?,;:!?…、，。；：'"「」『』()（）\-—_~～*]+/g, '')
++    .replace(/([啊呀啦囉喎嘅嘞]){2,}/g, '$1')
++    .replace(/(please|pls|thanks|thankyou|唔該|唔该)$/u, '');
++}
++
++/** Bare "continue" in every language — resumes whatever is stored. */
++const ANY_FORMS: readonly string[] = [
++  // Cantonese
++  '繼續', '繼續啦', '繼續呀', '繼續落去', '繼續下', '接住落', '接住', '講返落去',
++  // Mandarin
++  '继续', '继续吧', '接下去', '接着来', '接着',
++  // English
++  'continue', 'carryon', 'goon', 'goahead', 'resume', 'keepgoing',
++  // Japanese
++  '続けて', 'つづけて', '続き', 'そのまま', 'このまま',
++];
++
++/** Forms that name the SPOKEN ANSWER. */
++const ANSWER_FORMS: readonly string[] = [
++  '繼續講', '繼續說', '繼續講落去', '繼續講返', '講返頭先', '繼續頭先', '講落去',
++  '继续讲', '继续说', '继续刚才的', '讲下去',
++  'continuetalking', 'continuethetalk', 'keeptalking', 'finishwhatyouweresaying', 'wherewereyou',
++  '続きを話して', '話し続けて', '話の続き',
++];
++
++/** Forms that name the SONG / MUSIC. */
++const MUSIC_FORMS: readonly string[] = [
++  '繼續播', '繼續播放', '繼續唱', '唱返落去', '播返落去', '播返首歌', '繼續聽',
++  '继续播', '继续播放', '继续唱', '继续听',
++  'continuethemusic', 'continuethesong', 'resumethemusic', 'resumethesong', 'keepplaying',
++  '続きを歌って', '歌い続けて', '歌の続き', '音楽の続き',
++];
++
++/** A polite lead-in is still the same request: 「好呀，繼續講」. */
++const LEAD_IN = /^(?:好呀|好啊|好的|好|嗯|係呀|係|唔該|please|ok|okay|yeah|yes)+/iu;
++
++function matches(list: readonly string[], text: string): boolean {
++  const body = norm(text).replace(LEAD_IN, '');
++  if (!body) return false;
++  return list.some((form) => norm(form) === body);
++}
++
+ /**
+- * The text a resumed answer speaks: the reply from the rewound sentence to its
+- * end, sliced from the ORIGINAL string so its own punctuation and spacing
+- * survive (joining split sentences with spaces would insert gaps between CJK
+- * sentences that her TTS then reads as pauses).
++ * What is he asking to continue? `null` = an ordinary turn.
++ *
++ * A WHOLE-utterance match only: a question that merely contains 「繼續」 is not
++ * a resume, which is the same discipline `isStopWord` uses on the other side.
+  */
+-export function answerRemainder(turn: Pick<InterruptedAnswerTurn, 'text' | 'resumeIndex'>): string {
++export function resumeIntentFor(utterance: string): ResumeTarget | null {
++  const raw = (utterance ?? '').trim();
++  if (!raw) return null;
++  if (raw.length > RESUME_MAX_CHARS) return null;
++  if (!norm(raw)) return null;
++  if (matches(MUSIC_FORMS, raw)) return 'music';
++  if (matches(ANSWER_FORMS, raw)) return 'answer';
++  if (matches(ANY_FORMS, raw)) return 'any';
++  return null;
++}
++
++/** Does this record satisfy that intent? */
++export function recordMatchesIntent(turn: InterruptedTurn | null, target: ResumeTarget | null): boolean {
++  if (!turn || !target) return false;
++  if (target === 'any') return true;
++  return turn.kind === target;
++}
++
++/** The text a resumed answer speaks, sliced from the original string. */
++export function answerRemainder(turn: InterruptedAnswer): string {
+   const text = (turn.text ?? '').trim();
+   if (!text) return '';
+-  const sentences = splitSpeechSentences(text);
+-  if (!sentences.length) return text;
+-  const index = Math.max(0, Math.min(sentences.length - 1, turn.resumeIndex));
+-  // Locate sentences in order so a repeated sentence cannot resolve backwards.
++  const parts = splitSpeechSentences(text);
++  if (!parts.length) return text;
++  const index = Math.max(0, Math.min(parts.length - 1, turn.resumeIndex));
++  // Locate sentences in order, so a repeated sentence cannot resolve backwards.
+   let cursor = 0;
+   let start = 0;
+   for (let i = 0; i <= index; i += 1) {
+-    const found = text.indexOf(sentences[i]!, cursor);
++    const found = text.indexOf(parts[i]!, cursor);
+     start = found < 0 ? cursor : found;
+-    cursor = start + (sentences[i]!.length || 0);
++    cursor = start + (parts[i]!.length || 0);
+   }
+   return text.slice(start).trim();
+ }
+ 
+-/**
+- * The remainder for a CUT that was just recorded — same rewind arithmetic, used
+- * by the immediate backchannel resume (she was cut, he said 「嗯」, she goes on).
+- */
+-export function remainderForCut(cut: {
+-  text: string;
+-  sentenceCount?: number;
+-  cutIndex: number;
+-  cutMidClause: boolean;
+-}): string {
+-  const sentences = splitSpeechSentences((cut.text ?? '').trim());
+-  const count = Math.max(1, cut.sentenceCount ?? sentences.length);
+-  const resumeIndex = rewindAnswerIndex(cut.cutIndex, count, cut.cutMidClause);
+-  return answerRemainder({ text: cut.text, resumeIndex });
++/* ------------------------------------------------------------------ *
++ * Chip label (kept here so the model and the words cannot disagree)
++ * ------------------------------------------------------------------ */
++
++export function resumeChipLabel(kind: InterruptedKind, lang: string): string {
++  if (kind === 'music') {
++    if (lang === 'yue') return '繼續播';
++    if (lang === 'zh') return '继续播放';
++    if (lang === 'ja') return '続きを再生';
++    return 'Continue music';
++  }
++  if (lang === 'yue') return '繼續講';
++  if (lang === 'zh') return '继续讲';
++  if (lang === 'ja') return '続きを話す';
++  return 'Continue';
+ }
+ 
+-/**
+- * The trailing fragment of the interrupted line, for the chip (and any resumed
+- * bubble) to re-show as context: "…the sentence he last heard". Empty when the
+- * resume starts at sentence 0 — there is no earlier text to recall.
+- */
+-export function resumeContextFragment(turn: InterruptedTurn): string {
+-  if (turn.kind !== 'answer') return '';
+-  const sentences = splitSpeechSentences((turn.text ?? '').trim());
+-  const before = turn.resumeIndex - 1;
+-  if (before < 0 || before >= sentences.length) return '';
+-  const line = sentences[before]!.trim();
+-  // Keep the chip one line: the tail of a long sentence is enough to recall it.
+-  return line.length > 48 ? `…${line.slice(-48)}` : line;
++/** Accessible name: says WHAT it continues, never a bare symbol. */
++export function resumeChipAria(kind: InterruptedKind, lang: string, title?: string): string {
++  const named = title?.trim();
++  if (kind === 'music') {
++    const what = named || (lang === 'yue' ? '首歌' : lang === 'zh' ? '这首歌' : lang === 'ja' ? '曲' : 'the song');
++    if (lang === 'yue') return `由停低少少之前嘅位置繼續播${what}`;
++    if (lang === 'zh') return `从停止的位置稍微往前继续播放${what}`;
++    if (lang === 'ja') return `${what}を止めた少し前から続けて再生`;
++    return `Continue ${what} from slightly before where it stopped`;
++  }
++  if (lang === 'yue') return '繼續頭先未講完嘅說話';
++  if (lang === 'zh') return '继续刚才没说完的话';
++  if (lang === 'ja') return 'さっき言い終わらなかった続きを話す';
++  return 'Continue the reply that was interrupted';
+ }

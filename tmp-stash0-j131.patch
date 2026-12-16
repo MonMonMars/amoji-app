@@ -1,0 +1,1556 @@
+diff --git a/apps/web/app/chat/page.tsx b/apps/web/app/chat/page.tsx
+index ac096e80..3b1a5202 100644
+--- a/apps/web/app/chat/page.tsx
++++ b/apps/web/app/chat/page.tsx
+@@ -9,8 +9,9 @@ import { resolveChatAutoIdle } from '../../lib/chat-auto-idle';
+ import { FAREWELL_WAVE_CLIP_ID } from '../../lib/idle-farewell';
+ import { clearIdlePick, idlePickFor, saveIdlePick } from '../../lib/idle-pick';
+ import { applyIdleNormalDefaultMove } from '../../lib/idle-normal-default';
+-import { idlePickerRowFor } from '../../lib/idle-chat-picker';
++import { isDrawableIdlePin } from '../../lib/idle-chat-picker';
+ import { idleRailPoseFor } from '../../lib/idle-rail-poses';
++import { firstKeptIdleClipId, isDeletedIdleRailClip } from '../../lib/idle-rail-prune';
+ import ChatIdlePokeRails from '../../components/ChatIdlePokeRails';
+ import ChatRailDenseColumns from '../../components/ChatRailDenseColumns';
+ import PokeVoicePicker from '../../components/PokeVoicePicker';
+@@ -176,22 +177,31 @@ function ChatRoom() {
+     // a pin saved in `amoji.idlePick.v6` can point at a clip that no longer has
+     // a chip. That must degrade to Auto rotation ¡X not a stuck pose with no
+     // selected chip. The pin is dropped so the next visit starts clean.
++    //
++    // J-131 (2026-12-13): the rail is now his five keeps. A device that held a
++    // pin on any of the 22 deleted poses (8/9 included) must NOT resurrect that
++    // row: `isDrawableIdlePin` fails, the stored pin is cleared, and the opening
++    // idle falls back to a kept pose (never a deleted one).
+     const saved = idlePickFor(character.id);
+-    const pin = saved && idlePickerRowFor(saved) ? saved : null;
++    const pin = saved && isDrawableIdlePin(saved) ? saved : null;
+     if (saved && !pin) clearIdlePick(character.id);
+     // J-025 ¡X a stored pose preview is the owner's last look at a clip and
+     // outranks the rail pin on reload. It is NOT a rail decision: picking an
+     // idle chip or Auto clears it (pickIdle / resumeAutoIdle / resumePose).
++    // A preview pointing at a deleted pose is scrubbed by `posePreviewFor`.
+     const preview = posePreviewFor(character.id);
+     previewPoseRef.current = preview;
+     setPreviewPose(preview);
+     pinnedIdleRef.current = pin;
+     setPinnedIdle(pin);
+-    setIdleClip(preview ?? pin ?? resolveChatAutoIdle({
++    const autoIdle = resolveChatAutoIdle({
+       assistantText: '',
+       openGreet: true,
+       characterId: character.id,
+-    }));
++    });
++    // Never open on a pose he deleted: if the content-driven pick lands on one,
++    // use a kept pose instead of starting the room with a pruned animation.
++    setIdleClip(preview ?? pin ?? (isDeletedIdleRailClip(autoIdle) ? firstKeptIdleClipId() : autoIdle));
+   }, [character.id]);
+ 
+   /** Pin one idle from the picker ¡X live swap now, persisted for reload. */
+diff --git a/apps/web/components/ChatIdlePokeRails.tsx b/apps/web/components/ChatIdlePokeRails.tsx
+index f2cb2e33..effabb18 100644
+--- a/apps/web/components/ChatIdlePokeRails.tsx
++++ b/apps/web/components/ChatIdlePokeRails.tsx
+@@ -19,11 +19,15 @@
+ //   ¡u¡K those are CXX and LXX number and poses. please explose them out and list
+ //    at the left, allow me to scroll them up and down and select like the
+ //    existing idle pose button¡v
+-// The left column is no longer 27 chips: it is the surviving rail chips (1, 2,
+-// 7, 8, 9, 10, 19 ¡X see `lib/idle-rail-prune.ts`) followed by every pose-library
+-// row, which used to be reachable only through the `«º` button. A rail chip
+-// prints its bare number; a library row prints its C/L code, so `C14` can never
+-// be mistaken for rail chip 14. `lib/chat-pose-column.ts` builds the ONE list.
++// THE FINAL SPEC (owner 2026-12-13, verbatim):
++//   ¡uThe five, plus the full C/L library in the same scroll¡v
++// The left column is no longer 27 chips: it is his five kept poses ¡X numbered
++// 1, 2, 7, 10, 19 (`lib/idle-rail-prune.ts`) ¡X followed by the full remaining
++// pose library (every C/L row the `«º` panel offers) in this same scroll, not
++// behind a button. The 22 poses he deleted, 8/9 included, are absent entirely:
++// no chip, no library row, no greyed row. A kept chip prints a number; a
++// library row prints its C/L code, so `C14` can never be mistaken for chip 14.
++// `lib/chat-pose-column.ts` builds the ONE list.
+ //
+ // The column scrolls with real momentum (`lib/column-momentum.ts`): a wheel
+ // notch lands where the pointer expects and then glides to rest instead of
+diff --git a/apps/web/components/ChatRailDenseColumns.tsx b/apps/web/components/ChatRailDenseColumns.tsx
+index cc8271d7..2d5e7294 100644
+--- a/apps/web/components/ChatRailDenseColumns.tsx
++++ b/apps/web/components/ChatRailDenseColumns.tsx
+@@ -15,7 +15,9 @@
+ // second 44 px columns): the pose LIBRARY on the left, the poke-voice LIBRARY on
+ // the right. Number only ¡X the panels keep the full names.
+ //
+-//   `P1¡KP146`  pose library   (`poseLibraryNumbering()`, picker order)
++//   `P1¡KP146`  pose library   (`visiblePoseLibraryNumbering()`, picker order;
++//                             J-131 removes the 22 deleted rail clips, numbers
++//                             preserved with gaps ¡X never renumbered)
+ //   `V1¡KV19`   voice library  (`voiceLibraryForGender()`, numbers are global)
+ //
+ // The prefix is deliberate. A bare number on the left already means a rail chip
+@@ -55,7 +57,7 @@ import {
+   type PokeVoiceGender,
+ } from '../lib/poke-voice-picker';
+ import {
+-  poseLibraryNumbering,
++  visiblePoseLibraryNumbering,
+   voiceLibraryForGender,
+   type PoseLibraryNumber,
+   type VoiceLibraryNumber,
+@@ -166,7 +168,7 @@ export default function ChatRailDenseColumns({
+   /** Page `pickPose` ¡X the existing `idleClip` application path. */
+   onPickPose: (clipId: string) => void;
+ }) {
+-  const poses = poseLibraryNumbering();
++  const poses = visiblePoseLibraryNumbering();
+   const voices = voiceLibraryForGender(gender);
+ 
+   // Same read/persist pair as the `?` panel: one stored CMA code, shared.
+diff --git a/apps/web/components/PosePicker.tsx b/apps/web/components/PosePicker.tsx
+index bb9f171e..5a12fd9b 100644
+--- a/apps/web/components/PosePicker.tsx
++++ b/apps/web/components/PosePicker.tsx
+@@ -28,7 +28,7 @@
+ import { useEffect, useState } from 'react';
+ 
+ import { CHAT_RAIL_BAND_BOTTOM_CSS, CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
+-import { posePickerGroups, poseRowFor, type PoseKind } from '../lib/pose-picker';
++import { poseRowFor, visiblePosePickerGroups, type PoseKind } from '../lib/pose-picker';
+ import { t, type Lang, type StrKey } from '../lib/prefs';
+ 
+ /** Mirrors `railHitPx` / `railChipPx` in chat-rails-geometry.ts. */
+@@ -78,7 +78,7 @@ export default function PosePicker({
+     return () => window.removeEventListener('keydown', onKey, true);
+   }, [open]);
+ 
+-  const groups = posePickerGroups();
++  const groups = visiblePosePickerGroups();
+   const current = poseRowFor(selected);
+   const triggerLabel = current
+     ? `${t(lang, 'posePickerTitle')} ¡X ${current.label} ${current.name}`
+diff --git a/apps/web/lib/chat-pose-column.ts b/apps/web/lib/chat-pose-column.ts
+index 72260ed1..f945a7b8 100644
+--- a/apps/web/lib/chat-pose-column.ts
++++ b/apps/web/lib/chat-pose-column.ts
+@@ -10,39 +10,47 @@
+ //    them out and list at the left, allow me to scroll them up and down and
+ //    select like the existing idle pose button¡v
+ //
++// and, looking at the first pruned ship, the final content decision:
++//   ¡uthose pose I asked to delete still here, please delete the one i asked to
++//    delete¡v
++//   ¡uThe five, plus the full C/L library in the same scroll¡v
++//
+ // WHAT THIS IS
+-// The single ordered list the left column renders: the surviving RAIL chips
+-// first (J-131's five keeps + the pinned 8/9), then every remaining pose in the
+-// pose LIBRARY ¡X the same rows the `«º` panel lists, so no clip is reachable only
+-// through a popup any more.
++// The single ordered list the left column renders:
++//   1. his five kept poses ¡X 1, 2, 7, 10, 19 ¡X in that order;
++//   2. then the full C/L library in this same scroll, not a second list and not
++//      behind a button.
++// The 22 old rail poses he deleted are absent from the UI entirely ¡X no chip,
++// no library row, no `«º` panel row (`isDeletedIdleRailClip`). Their clips remain
++// in the library data/assets; nothing is destroyed and no number is reused.
+ //
+ // NUMBERING DISCIPLINE (lib/rail-numbering.ts, docs/RAIL_NUMBERS.md)
+-//   ¡E a rail chip prints its BARE rail number (1, 2, 7, 8, 9, 10, 19) ¡X those are
+-//     positions on the shipped 27-chip rail and pruning moved none of them;
++//   ¡E a kept chip prints its BARE rail number (1, 2, 7, 10, 19) ¡X the number he
++//     named and still speaks;
+ //   ¡E a library row prints its C/L CODE (`C112`, `L90`) and keeps its `P` number
+ //     in the accessible name and tooltip. It never becomes a bare number, so a
+ //     tap cannot be confused with a rail chip and he can still say "delete C14".
+ //
+ // NO DUPLICATE POSE IN THE LIST
+-// A clip that is already a rail chip is not repeated as a library row. The
+-// library number keeps its slot regardless (gaps, never renumber) ¡X 7 of the 146
+-// rows are simply drawn as their rail chip instead, in the chat room only.
++// A clip that is already a kept chip is not repeated as a library row: the chip
++// IS that library row, promoted. The library number keeps its slot regardless,
++// so every remaining (not deleted) library clip appears exactly once.
+ 
+ import { listIdlePickerRows } from './idle-chat-picker';
+-import { isIdleRailNumberVisible } from './idle-rail-prune';
+-import { poseLibraryNumbering } from './rail-numbering';
++import { isDeletedIdleRailClip, isIdleRailNumberVisible } from './idle-rail-prune';
++import { visiblePoseLibraryNumbering } from './rail-numbering';
+ import type { PoseGroupId, PoseKind } from './pose-picker';
+ import type { ExpressionState } from './robot-face';
+ import type { StrKey } from './prefs';
+ 
+-/** A surviving rail chip: bare number, his keeps in rail order. */
++/** A kept rail chip: the bare number he named, his five in rail order. */
+ export interface ChatPoseRailRow {
+   kind: 'rail';
+-  /** The bare number printed on the chip ¡X a rail position, never renumbered. */
++  /** The bare rail number printed on the chip (1, 2, 7, 10, 19). */
+   railNum: number;
+   clipId: string;
+-  /** C-code, or `L<libNum>` when the library row has none. */
+-  code: string | null;
++  /** C-code, or `L<libNum>` when the library row has none. Always present. */
++  code: string;
+   libNum: number;
+   name: string;
+   nameKey: StrKey;
+@@ -79,8 +87,9 @@ export function chatPoseColumnRailNumbers(): number[] {
+ /**
+  * The one list the left column renders. Pure over its two sources, so the
+  * component cannot drift from the rail or from the library:
+- *   1. surviving rail chips, in shipped rail order;
+- *   2. pose-library rows in canonical `P` order, minus any clip already a chip.
++ *   1. his five kept chips, in shipped rail order;
++ *   2. the full remaining pose library in canonical `P` order, minus the five
++ *      clips already drawn as chips and minus every clip he deleted.
+  */
+ export function listChatPoseColumnRows(): ChatPoseColumnRow[] {
+   const rail: ChatPoseRailRow[] = [];
+@@ -90,7 +99,7 @@ export function listChatPoseColumnRows(): ChatPoseColumnRow[] {
+       kind: 'rail',
+       railNum: row.railNum,
+       clipId: row.clipId,
+-      code: row.cId,
++      code: row.label,
+       libNum: row.libNum,
+       name: row.name,
+       nameKey: row.nameKey,
+@@ -102,8 +111,9 @@ export function listChatPoseColumnRows(): ChatPoseColumnRow[] {
+ 
+   const onRail = new Set(rail.map((row) => row.clipId));
+   const library: ChatPoseLibraryRow[] = [];
+-  for (const row of poseLibraryNumbering()) {
++  for (const row of visiblePoseLibraryNumbering()) {
+     if (onRail.has(row.clipId)) continue;
++    if (isDeletedIdleRailClip(row.clipId)) continue;
+     library.push({
+       kind: 'library',
+       libKey: row.key,
+@@ -127,8 +137,9 @@ export function chatPoseColumnRowFor(clipId: string | null | undefined): ChatPos
+ }
+ 
+ /**
+- * Is this clip still reachable from the left column ¡X as a rail chip or as a
+- * library row? Used by the retention guard: a hidden rail pose must answer true.
++ * Is this clip still reachable from the left column ¡X as a kept chip or as a
++ * visible library row? A deleted rail pose answers false: it is gone from the
++ * UI, not hidden behind a scroll.
+  */
+ export function isClipInChatPoseColumn(clipId: string): boolean {
+   return Boolean(chatPoseColumnRowFor(clipId));
+diff --git a/apps/web/lib/column-momentum.ts b/apps/web/lib/column-momentum.ts
+index 35bf1be4..6c438dcc 100644
+--- a/apps/web/lib/column-momentum.ts
++++ b/apps/web/lib/column-momentum.ts
+@@ -39,7 +39,9 @@ export const TAP_SLOP_PX = 8;
+ export const MOMENTUM_MAX_DT_MS = 50;
+ 
+ export function clampVelocity(v: number): number {
+-  if (!Number.isFinite(v)) return 0;
++  // NaN has no direction, so it contributes nothing. An infinite velocity is a
++  // direction with no magnitude ¡X clamp it to the finite cap rather than drop it.
++  if (Number.isNaN(v)) return 0;
+   return Math.min(COLUMN_MAX_VELOCITY, Math.max(-COLUMN_MAX_VELOCITY, v));
+ }
+ 
+diff --git a/apps/web/lib/idle-chat-picker.ts b/apps/web/lib/idle-chat-picker.ts
+index 722594ce..ff32b513 100644
+--- a/apps/web/lib/idle-chat-picker.ts
++++ b/apps/web/lib/idle-chat-picker.ts
+@@ -15,6 +15,7 @@
+ 
+ import { isRetiredIdleClip } from './idle-retired';
+ import { isHonorableIdleClip } from './idle-owner-migrate';
++import { isIdleRailNumberVisible } from './idle-rail-prune';
+ import { idleByClipId } from './idle-library';
+ import { resolveIdleRail, type IdleRailPose } from './idle-rail-poses';
+ import type { ExpressionState } from './robot-face';
+@@ -99,3 +100,14 @@ export function idlePickerRowFor(clipId: string | null | undefined): IdlePickerR
+   if (!clipId) return undefined;
+   return listIdlePickerRows().find((row) => row.clipId === clipId);
+ }
++
++/**
++ * J-131 ¡X can a stored idle pin be drawn on the rail? Only when it is one of
++ * the kept chips. A device that pinned a deleted pose (with 8/9 included) gets
++ * `false`, so the page drops the pin and falls back instead of painting a chip
++ * that no longer exists ¡X or worse, resurrecting the row the owner deleted.
++ */
++export function isDrawableIdlePin(clipId: string | null | undefined): boolean {
++  const row = idlePickerRowFor(clipId);
++  return Boolean(row && isIdleRailNumberVisible(row.railNum));
++}
+diff --git a/apps/web/lib/idle-rail-prune.ts b/apps/web/lib/idle-rail-prune.ts
+index 88b5ee05..6a042247 100644
+--- a/apps/web/lib/idle-rail-prune.ts
++++ b/apps/web/lib/idle-rail-prune.ts
+@@ -1,7 +1,8 @@
+-// J-131 (owner 2026-12-13) ¡X the chat room's LEFT idle rail is pruned to the
+-// poses he keeps.
++// J-131 (owner 2026-12-13) ¡X the chat room's LEFT idle rail offers ONLY the
++// poses he keeps. Everything else is DELETED from every pose surface.
+ //
+-// Owner, verbatim (2026-12-13):
++// THE OWNER SAID IT TWICE, AND THE SECOND ONE SUPERSEDES "HIDE".
++// First message (2026-12-13), verbatim:
+ //   ¡u1. idle 1 and 2 is floating under water idle pose. Please make few
+ //     underwater background and add water bubble and fishes swimming around and
+ //     use these swimming idle pose.
+@@ -11,6 +12,14 @@
+ //     4. keep idle 19 as a super relax, hands down pose.
+ //     5. 1 to 27 in the left, only keep the above selected idle pose, and please
+ //     delete all other.¡v
++// After the first ship, he looked at the rail and said, verbatim:
++//   ¡uthose pose I asked to delete still here, please delete the one i asked to
++//    delete¡v
++// The earlier "hide, do not destroy" plan was therefore SUPERSEDED BY THE OWNER
++// on 2026-12-13. A pruned pose must not be reachable from any UI: not a chip,
++// not a library row, not the `«º` panel, not the dense columns, not a stored
++// selection resurrecting it. The CLIPS stay in the library as data/assets ¡X
++// nothing is destroyed, no number is reused ¡X but no surface offers them.
+ //
+ // THE NUMBERS ARE RAIL POSITIONS, NOT LIBRARY NUMBERS. `1 to 27` is exactly the
+ // committed 27-chip rail in `lib/idle-rail-ship-set.ts` ¡X the same list the chat
+@@ -18,23 +27,16 @@
+ // `OWNER_IDLE_RAIL_CLIP_IDS[0]`, `19` means `[18]`, and nothing here reads a
+ // P-number or a C-code.
+ //
+-// HIDE, NEVER DELETE (J-122 contract). Two things must stay true forever:
++// 8 AND 9 ARE DELETED TOO. J-031 (2026-12-05) said "Keep the existing 8 and 9 as
++// it is", so the first ship kept them. He has since listed the keeps as exactly
++// 1, 2, 7, 10, 19 and ¡X looking straight at chips 8 and 9 ¡X repeated the delete.
++// The later, explicit instruction wins: 8 `lib_C158` and 9 `lib_C159` are
++// deleted from the rail like the rest. Their clips stay in the library data.
++//
++// HIDE, NEVER DESTROY still holds for the DATA (J-122 contract):
+ //   ¡E every rail NUMBER keeps its clip ¡X the ship set is untouched, so `10` is
+ //     still `IdleRpmFStanding001` and no number is ever reused for a new pose;
+-//   ¡E every hidden clip stays in the library, playable, and is still listed in
+-//     the left column as a library row (`P`-numbered, C/L-coded). He has asked
+-//     repeatedly for library retention; "delete" on the rail means "not a chip",
+-//     not "gone".
+-//
+-// PINNED 8/9 ¡X reconciled, not guessed. In J-031 (2026-12-05) the owner said
+-// "Keep the existing 8 and 9 as it is", and `lib/idle-rail-poses.ts` records the
+-// pair as pinned ("do not move them"). J-131's "delete all other" would drop
+-// them. Two owner instructions disagree, so this module honours the STANDING
+-// one (the pin) and drops only the poses a later message never re-approved:
+-// 8 `lib_C158` Street and 9 `lib_C159` ShowOff stay as chips 8 and 9, in their
+-// positions, exactly where he told us to leave them. Nothing else survives.
+-// Delete the two ids from `PINNED_IDLE_RAIL_NUMBERS` to honour "delete all
+-// other" literally ¡X that is the only edit needed, and the tests move with it.
++//   ¡E every deleted clip stays a playable library asset with its VRMA on disk.
+ 
+ import { idleRailClipIdAt, OWNER_IDLE_RAIL_CLIP_IDS } from './idle-rail-ship-set';
+ 
+@@ -44,38 +46,40 @@ import { idleRailClipIdAt, OWNER_IDLE_RAIL_CLIP_IDS } from './idle-rail-ship-set
+  * underwater scene ¡X see `lib/underwater.ts`), 7 is the happy talking idle,
+  * 10 rests with relaxed hands and a breathing head (J-112), 19 is the super
+  * relaxed hands-down pose.
++ *
++ * This is the ONLY list a pose surface may print as a rail chip. 8 and 9 are
++ * deliberately absent ¡X see the header.
+  */
+ export const OWNER_KEPT_IDLE_RAIL_NUMBERS: readonly number[] = [1, 2, 7, 10, 19] as const;
+ 
+-/**
+- * 8 and 9 ¡X pinned by the owner in J-031 ("Keep the existing 8 and 9 as it is").
+- * A standing pin outlives a later blanket "delete all other", so they are kept
+- * and reported, not silently deleted and not silently moved.
+- */
+-export const PINNED_IDLE_RAIL_NUMBERS: readonly number[] = [8, 9] as const;
+-
+-/** One sentence the ledger and the docs quote, so the decision is auditable. */
+-export const PINNED_IDLE_RAIL_REASON =
+-  'J-031 (2026-12-05), owner verbatim: "Keep the existing 8 and 9 as it is." ' +
+-  'idle-rail-poses.ts marks them pinned ("do not move them"). J-131 kept them.';
++/** One sentence the ledger and the docs quote, so the supersession is auditable. */
++export const OWNER_PRUNE_SUPERSEDED_NOTE =
++  '2026-12-13: the earlier "hide, do not destroy" instruction was superseded by ' +
++  'the owner ¡X ¡uthose pose I asked to delete still here, please delete the one ' +
++  'i asked to delete¡v ¡X so the pruned poses are gone from every pose surface, ' +
++  'while their clips stay in the library as data.';
+ 
+ /** The numbers the left column still prints, ascending ¡X his keeps, in rail order. */
+ export function visibleIdleRailNumbers(): number[] {
+-  return [...OWNER_KEPT_IDLE_RAIL_NUMBERS, ...PINNED_IDLE_RAIL_NUMBERS].sort((a, b) => a - b);
++  return [...OWNER_KEPT_IDLE_RAIL_NUMBERS].sort((a, b) => a - b);
+ }
+ 
+-/** The numbers that are no longer chips. They keep their clip in the ship set. */
+-export function hiddenIdleRailNumbers(): number[] {
+-  const shown = new Set(visibleIdleRailNumbers());
++/**
++ * Every rail number that is no longer offered, ascending (1¡K27 minus the keeps).
++ * Their clips keep their numbers and stay in the library ¡X but no surface lists
++ * them. 8 and 9 are here on purpose (see the header).
++ */
++export function deletedIdleRailNumbers(): number[] {
++  const kept = new Set(OWNER_KEPT_IDLE_RAIL_NUMBERS);
+   const out: number[] = [];
+   for (let n = 1; n <= OWNER_IDLE_RAIL_CLIP_IDS.length; n += 1) {
+-    if (!shown.has(n)) out.push(n);
++    if (!kept.has(n)) out.push(n);
+   }
+   return out;
+ }
+ 
+ export function isIdleRailNumberVisible(num: number): boolean {
+-  return visibleIdleRailNumbers().includes(num);
++  return OWNER_KEPT_IDLE_RAIL_NUMBERS.includes(num);
+ }
+ 
+ /** Clip ids still printed as numbered chips. Order follows the rail, not this list. */
+@@ -86,18 +90,45 @@ export function visibleIdleRailClipIds(): string[] {
+ }
+ 
+ /**
+- * Clip ids hidden from the rail. Every one of them must still be a playable
+- * library row ¡X that is the guard against a future agent destroying his library.
++ * Clip ids deleted from the rail. Every one of them must still be a playable
++ * library asset with its VRMA on disk ¡X that is the guard against a future agent
++ * destroying his library while pruning the UI.
+  */
+-export function hiddenIdleRailClipIds(): string[] {
+-  return hiddenIdleRailNumbers()
++export function deletedIdleRailClipIds(): string[] {
++  return deletedIdleRailNumbers()
+     .map((n) => idleRailClipIdAt(n))
+     .filter((id): id is string => Boolean(id));
+ }
+ 
+-/** 27 ? 7 = 20 chips hidden. Quoted in the ledger. */
+-export function hiddenIdleRailChipCount(): number {
+-  return hiddenIdleRailNumbers().length;
++/** 27 ? 5 = 22 clips no longer offered by any pose surface. */
++export function deletedIdleRailChipCount(): number {
++  return deletedIdleRailNumbers().length;
++}
++
++/** Built once; every pose surface asks this instead of rebuilding a Set. */
++const DELETED_CLIP_SET: ReadonlySet<string> = new Set(deletedIdleRailClipIds());
++
++/**
++ * THE filter every pose surface consults. True ¡÷ this clip must not be listed,
++ * painted, selected or offered anywhere in the chat room UI.
++ */
++export function isDeletedIdleRailClip(clipId: string | null | undefined): boolean {
++  if (!clipId) return false;
++  return DELETED_CLIP_SET.has(clipId);
++}
++
++/** True only for a clip that is one of the five kept rail chips. */
++export function isKeptIdleRailClip(clipId: string | null | undefined): boolean {
++  const pos = idleRailPositionFor(clipId);
++  return pos !== null && isIdleRailNumberVisible(pos);
++}
++
++/**
++ * A guaranteed kept pose for fallback paths (a stale pin, an unknown result).
++ * Never a deleted clip, so a fallback can never resurrect a pruned row.
++ */
++export function firstKeptIdleClipId(): string {
++  return visibleIdleRailClipIds()[0] ?? 'lib_C113';
+ }
+ 
+ /**
+diff --git a/apps/web/lib/pose-picker.ts b/apps/web/lib/pose-picker.ts
+index 94cd4760..970cda9f 100644
+--- a/apps/web/lib/pose-picker.ts
++++ b/apps/web/lib/pose-picker.ts
+@@ -28,6 +28,7 @@
+ // filed under the dance heading. `clipDrivesDanceLegs()` decides "dance".
+ 
+ import { idleByClipId, playableIdles } from './idle-library';
++import { isDeletedIdleRailClip } from './idle-rail-prune';
+ import { isHonorableIdleClip } from './idle-owner-migrate';
+ import { isRetiredIdleClip } from './idle-retired';
+ import { clipDrivesDanceLegs, clipFreesFeet, isMartialFlowClip } from './vrm/plant-feet';
+@@ -136,9 +137,17 @@ export function posePickerOptions(): PosePickerRow[] {
+  *   3. martial     (isMartialFlowClip ¡X kata / tai chi)
+  *   4. everything else (standing idles, poses, locomotion, reactions)
+  * Empty groups are omitted. Owner-picked rows are not duplicated in groups 2¡V4.
++ *
++ * J-131 (2026-12-13): this is the CANONICAL, unfiltered order ¡X `rail-numbering`
++ * numbers the library over it, so the `P` numbers never move. UI surfaces must
++ * use `visiblePosePickerGroups()` below, which drops the rail clips the owner
++ * deleted.
+  */
+ export function posePickerGroups(): PosePickerGroup[] {
+-  const options = posePickerOptions();
++  return groupsFor(posePickerOptions());
++}
++
++function groupsFor(options: PosePickerRow[]): PosePickerGroup[] {
+   const ownerIds = new Set<string>(OWNER_POSE_PICK_IDS);
+   const byId = new Map(options.map((row) => [row.clipId, row]));
+ 
+@@ -164,10 +173,30 @@ export function posePickerGroups(): PosePickerGroup[] {
+   return groups.filter((g) => g.rows.length > 0);
+ }
+ 
+-/** Resolve one clip to its preview row (undefined ¡÷ not previewable). */
++/**
++ * J-131 ¡X what any POSE UI may offer: the library minus the rail clips the
++ * owner deleted (22 of the 27). This is the one place the deletion filter is
++ * applied before rows reach a surface, so the `«º` panel, a picker sheet and any
++ * future list all agree. The clips themselves stay in `posePickerOptions()` as
++ * data (the numbering and the VRMAs are untouched).
++ */
++export function visiblePosePickerOptions(): PosePickerRow[] {
++  return posePickerOptions().filter((row) => !isDeletedIdleRailClip(row.clipId));
++}
++
++/** The picker groups a UI may paint ¡X canonical order, deleted clips removed. */
++export function visiblePosePickerGroups(): PosePickerGroup[] {
++  return groupsFor(visiblePosePickerOptions());
++}
++
++/**
++ * Resolve one clip to its preview row (undefined ¡÷ not previewable). A deleted
++ * rail clip is NOT previewable: a stale stored preview is therefore rejected on
++ * hydrate and cannot resurrect a row the owner deleted.
++ */
+ export function poseRowFor(clipId: string | null | undefined): PosePickerRow | undefined {
+   if (!clipId) return undefined;
+-  return posePickerOptions().find((row) => row.clipId === clipId);
++  return visiblePosePickerOptions().find((row) => row.clipId === clipId);
+ }
+ 
+ // ---- persisted preview pin ------------------------------------------------
+diff --git a/apps/web/lib/rail-numbering.ts b/apps/web/lib/rail-numbering.ts
+index 1f8f4eb4..6fbe5fab 100644
+--- a/apps/web/lib/rail-numbering.ts
++++ b/apps/web/lib/rail-numbering.ts
+@@ -14,7 +14,8 @@
+ // exactly the confusion he reported. Hence a prefix per LIBRARY and bare numbers
+ // keep their shipped meaning:
+ //
+-//   bare `1¡K27`  ¡÷ the left idle rail       (`ChatIdlePokeRails`, J-031/J-039)
++//   bare `1, 2, 7, 10, 19` ¡÷ the five kept left idle chips (J-131; the other
++//                              22 numbers of the old 1¡K27 rail are deleted)
+ //   bare `2¡K12`  ¡÷ the right poke rail      (`chat-rail-poke-*`, J-046)
+ //   `P1¡KPN`      ¡÷ the POSE LIBRARY         (this module, `posePickerGroups()`)
+ //   `V1¡KVM`      ¡÷ the POKE-VOICE LIBRARY   (this module, `POKE_VOICE_OPTIONS`)
+@@ -46,6 +47,7 @@ import {
+   type PoseGroupId,
+   type PoseKind,
+ } from './pose-picker';
++import { isDeletedIdleRailClip } from './idle-rail-prune';
+ import {
+   POKE_VOICE_OPTIONS,
+   type PokeVoiceGender,
+@@ -131,6 +133,17 @@ export function poseLibraryNumbering(): PoseLibraryNumber[] {
+   });
+ }
+ 
++/**
++ * J-131 ¡X what a pose UI may paint: the numbered library minus the rail clips
++ * the owner deleted. The NUMBERS ARE PRESERVED (gaps, never renumber), so a
++ * survivor keeps the `P` number he may have spoken; the deleted rows simply do
++ * not appear. `poseLibraryNumbering()` stays canonical so numbering and
++ * `docs/RAIL_NUMBERS.md` cannot drift.
++ */
++export function visiblePoseLibraryNumbering(): PoseLibraryNumber[] {
++  return poseLibraryNumbering().filter((row) => !isDeletedIdleRailClip(row.clipId));
++}
++
+ /** `P12` ¡÷ its row, or undefined. Numbers are the only lookup key he uses. */
+ export function poseLibraryRowForNumber(n: number): PoseLibraryNumber | undefined {
+   return poseLibraryNumbering().find((row) => row.n === n);
+@@ -214,7 +227,8 @@ export function renderRailNumbersDoc(): string {
+     '',
+     '| On screen | Means | Shipped by |',
+     '|---|---|---|',
+-    '| bare `1¡K27` (left) | the idle rail | `ChatIdlePokeRails` (J-031/J-039) |',
++    '| bare `1, 2, 7, 10, 19` (left) | the five kept poses | `ChatIdlePokeRails` (J-131) |',
++    '| bare `1¡K27` (old, no longer drawn) | the pre-J-131 idle rail; 22 numbers deleted, only 1, 2, 7, 10, 19 kept | ¡X (J-131 pruned it) |',
+     '| bare `2¡K12` (right) | the poke rail | `ChatIdlePokeRails` (J-046) |',
+     `| \`${POSE_LIBRARY_PREFIX}1¡K${POSE_LIBRARY_PREFIX}${poses.length}\` (inboard left) | the pose library (the \`«º\` panel) | \`ChatRailDenseColumns\` (J-052) |`,
+     `| \`${VOICE_LIBRARY_PREFIX}1¡K${VOICE_LIBRARY_PREFIX}${voices.length}\` (inboard right) | the poke-voice library (the \`?\` panel) | \`ChatRailDenseColumns\` (J-052) |`,
+diff --git a/apps/web/tests/chat-pose-column.test.ts b/apps/web/tests/chat-pose-column.test.ts
+index b7d254fe..0790ec07 100644
+--- a/apps/web/tests/chat-pose-column.test.ts
++++ b/apps/web/tests/chat-pose-column.test.ts
+@@ -8,10 +8,14 @@
+  *    like the existing idle pose button¡v
+  *   ¡uall buttons at the chat room, all use one long scrollable list, one list
+  *    for pose, one list for voice.¡v
++ *   ¡uThe five, plus the full C/L library in the same scroll¡v
++ *   ¡uthose pose I asked to delete still here, please delete the one i asked to
++ *    delete¡v
+  *
+- * The numbering discipline is the thing that must not rot: a bare number is a
+- * rail chip; a library row keeps its C/L code and its `P` number, so "delete
+- * C14" can never hit rail chip 14.
++ * Two invariants:
++ *   1. the five kept chips come first, then the full remaining C/L library;
++ *   2. the 22 deleted rail poses are absent from the column entirely ¡X while
++ *      still existing as library data/assets (the prune test owns that half).
+  */
+ import { describe, expect, it } from 'vitest';
+ 
+@@ -20,78 +24,95 @@ import {
+   chatPoseColumnRowFor,
+   listChatPoseColumnRows,
+ } from '../lib/chat-pose-column';
+-import { poseLibraryNumbering } from '../lib/rail-numbering';
++import { poseLibraryNumbering, visiblePoseLibraryNumbering } from '../lib/rail-numbering';
+ import { posePickerOptions } from '../lib/pose-picker';
+ import { idleByClipId } from '../lib/idle-library';
+-import { visibleIdleRailClipIds } from '../lib/idle-rail-prune';
++import {
++  deletedIdleRailClipIds,
++  visibleIdleRailClipIds,
++  visibleIdleRailNumbers,
++} from '../lib/idle-rail-prune';
+ 
+ describe('J-131 ¡X the one pose list', () => {
+   const rows = listChatPoseColumnRows();
+   const rail = rows.filter((row) => row.kind === 'rail');
+   const library = rows.filter((row) => row.kind === 'library');
+ 
+-  it('starts with the surviving rail chips, then the whole pose library', () => {
+-    expect(chatPoseColumnRailNumbers()).toEqual([1, 2, 7, 8, 9, 10, 19]);
++  it('starts with his five kept chips, then the full remaining C/L library', () => {
++    expect(chatPoseColumnRailNumbers()).toEqual([1, 2, 7, 10, 19]);
++    expect(visibleIdleRailNumbers()).toEqual([1, 2, 7, 10, 19]);
+     expect(rail.map((row) => (row.kind === 'rail' ? row.clipId : ''))).toEqual(
+       visibleIdleRailClipIds(),
+     );
+-    // Everything the `«º` panel lists is now in the column as well, minus the
+-    // seven clips already drawn as rail chips.
+-    expect(library.length).toBe(poseLibraryNumbering().length - rail.length);
++    // Everything the `«º` panel still offers is in the column, minus the five
++    // clips already drawn as kept chips above.
++    expect(library.length).toBe(visiblePoseLibraryNumbering().length - rail.length);
+     expect(rows.length).toBe(rail.length + library.length);
+-    expect(rows.length).toBeGreaterThan(140);
+-    // The rail chips come first, so his keeps are the first things he scrolls to.
++    expect(rows.length).toBe(visiblePoseLibraryNumbering().length);
++    // The chips come first, so his keeps are the first things he scrolls to.
+     expect(rows.slice(0, rail.length).every((row) => row.kind === 'rail')).toBe(true);
+   });
+ 
++  it('deletes the 22 pruned poses from the column entirely', () => {
++    const deleted = deletedIdleRailClipIds();
++    expect(deleted).toHaveLength(22);
++    for (const clipId of deleted) {
++      expect(chatPoseColumnRowFor(clipId), `${clipId} is absent`).toBeUndefined();
++    }
++    // ¡Kand no library row is a deleted rail clip.
++    for (const row of library) {
++      if (row.kind !== 'library') continue;
++      expect(deleted, row.clipId).not.toContain(row.clipId);
++    }
++  });
++
++  it('represents every surviving library clip exactly once', () => {
++    const expected = visiblePoseLibraryNumbering().map((row) => row.clipId);
++    const column = rows.map((row) => row.clipId);
++    expect(new Set(column).size).toBe(column.length);
++    expect([...column].sort()).toEqual([...expected].sort());
++    expect(column).toHaveLength(expected.length);
++    // The canonical P numbers are preserved; deleted rows leave gaps, never
++    // renumber the survivors.
++    const canonical = new Map(poseLibraryNumbering().map((row) => [row.clipId, row]));
++    for (const row of library) {
++      if (row.kind !== 'library') continue;
++      const source = canonical.get(row.clipId);
++      expect(source, row.clipId).toBeTruthy();
++      expect(row.libKey, row.clipId).toBe(source!.key);
++      expect(row.libNum, row.clipId).toBe(source!.n);
++      expect(row.code, row.clipId).toBe(source!.label);
++    }
++  });
++
+   it('keeps a library row identifiable as its C/L code, never a bare rail number', () => {
+     for (const row of library) {
+       if (row.kind !== 'library') continue;
+       expect(row.code, row.clipId).toMatch(/^(C\d+|L\d+)$/);
+       expect(row.libKey, row.clipId).toMatch(/^P\d+$/);
+-      // A code is never a bare number, and never a rail chip face.
+       expect(row.code).not.toMatch(/^\d+$/);
+     }
+-    // ¡Kand a rail chip never borrows a C-code as its face.
++    // A kept chip prints one of the five rail numbers and still carries its code.
+     for (const row of rail) {
+       if (row.kind !== 'rail') continue;
+-      expect(typeof row.railNum).toBe('number');
+-      expect(row.railNum).toBeGreaterThanOrEqual(1);
+-      expect(row.railNum).toBeLessThanOrEqual(27);
++      expect(visibleIdleRailNumbers()).toContain(row.railNum);
++      expect(row.code).toMatch(/^(C\d+|L\d+)$/);
+     }
+   });
+ 
+   it('exposes the C/L rows he named, with their P numbers intact', () => {
+-    // C112 is the first row of the library and he has spoken about it by code.
+-    const c112 = chatPoseColumnRowFor('lib_C112');
+-    expect(c112?.kind).toBe('library');
+-    if (c112?.kind === 'library') {
+-      expect(c112.code).toBe('C112');
+-      expect(c112.libKey).toBe('P1');
+-      expect(c112.libNum).toBe(1);
+-    }
+-    // Every library row maps back to its own P row ¡X the numbering is positional
+-    // over the picker's canonical order, so no tap or reload can move it.
+-    const numbering = new Map(poseLibraryNumbering().map((row) => [row.clipId, row]));
+-    for (const row of library) {
+-      if (row.kind !== 'library') continue;
+-      const canonical = numbering.get(row.clipId);
+-      expect(canonical, row.clipId).toBeTruthy();
+-      expect(row.libKey, row.clipId).toBe(canonical!.key);
+-      expect(row.libNum, row.clipId).toBe(canonical!.n);
+-      expect(row.code, row.clipId).toBe(canonical!.label);
++    // C118 is a library row that is not a rail chip; C112 (old rail 20) is one
++    // of the 22 deleted poses and must NOT resolve.
++    const c118 = chatPoseColumnRowFor('lib_C118');
++    expect(c118?.kind).toBe('library');
++    if (c118?.kind === 'library') {
++      expect(c118.code).toBe('C118');
++      expect(c118.libKey).toBe('P4');
++      expect(c118.libNum).toBe(4);
+     }
+-  });
+-
+-  it('leaves the library numbering unchanged (gaps, never renumber)', () => {
+-    // Excluding the seven on-rail clips from the CHAT COLUMN must not touch the
+-    // library itself: the `«º` panel still has all 146 rows in the same order.
+-    const libraryRows = poseLibraryNumbering();
+-    expect(libraryRows).toHaveLength(146);
+-    expect(libraryRows.map((row) => row.n)).toEqual(Array.from({ length: 146 }, (_, i) => i + 1));
+-    const onRail = new Set(visibleIdleRailClipIds());
+-    const stillListed = libraryRows.filter((row) => onRail.has(row.clipId));
+-    expect(stillListed).toHaveLength(7);
++    // A deleted rail pose does not resolve at all ¡X not even as a library row.
++    expect(chatPoseColumnRowFor('lib_C158')).toBeUndefined();
++    expect(chatPoseColumnRowFor('lib_C159')).toBeUndefined();
+   });
+ 
+   it('every row is selectable: a real, playable clip with a VRMA', () => {
+@@ -106,13 +127,13 @@ describe('J-131 ¡X the one pose list', () => {
+     }
+   });
+ 
+-  it('resolves a pinned clip to its row (the pressed chip)', () => {
++  it('resolves a pinned kept clip to its chip (the pressed row)', () => {
+     expect(chatPoseColumnRowFor('lib_C113')?.kind).toBe('rail');
+     expect(chatPoseColumnRowFor('IdleRpmFStanding001')?.kind).toBe('rail');
+     expect(chatPoseColumnRowFor('nope-not-a-clip')).toBeUndefined();
+     expect(chatPoseColumnRowFor(null)).toBeUndefined();
+-    // A hidden rail pose resolves as a LIBRARY row, not as a chip.
+-    const bored = chatPoseColumnRowFor('lib_C25');
+-    expect(bored?.kind).toBe('library');
++    // A pose that was never on the rail resolves as a LIBRARY row.
++    const gentle = chatPoseColumnRowFor('lib_C118');
++    expect(gentle?.kind).toBe('library');
+   });
+ });
+diff --git a/apps/web/tests/chat-rail-column-wheel.test.ts b/apps/web/tests/chat-rail-column-wheel.test.ts
+index 6106085c..e134672a 100644
+--- a/apps/web/tests/chat-rail-column-wheel.test.ts
++++ b/apps/web/tests/chat-rail-column-wheel.test.ts
+@@ -90,12 +90,13 @@ describe('chat rail columns: vertical wheel scrolls them', () => {
+     expect(columnWheelResult(column(200), 0).consumed).toBe(false);
+   });
+ 
+-  it('both chat columns are bound to the shared policy, non-passively', () => {
++  it('both chat columns are bound non-passively to the shared wheel rules', () => {
+     const src = read('components/ChatIdlePokeRails.tsx');
+-    expect(src).toContain('handleColumnWheel');
+-    expect(src).toContain('{ passive: false }');
+-    // Two columns, one effect.
+-    expect((src.match(/addEventListener\('wheel'/g) ?? [])).toHaveLength(1);
++    // Two columns, two effects, both non-passive so preventDefault works.
++    expect(src).toContain('handleColumnWheel'); // poke rail
++    expect(src).toContain('applyWheelNotch'); // pose rail (J-131 momentum)
++    expect((src.match(/addEventListener\('wheel'/g) ?? [])).toHaveLength(2);
++    expect((src.match(/\{ passive: false \}/g) ?? []).length).toBeGreaterThanOrEqual(2);
+     expect(src).toContain("removeEventListener('wheel'");
+   });
+ });
+diff --git a/apps/web/tests/chat-rail-dense-columns.test.tsx b/apps/web/tests/chat-rail-dense-columns.test.tsx
+index 2b6a6f26..bb7f9500 100644
+--- a/apps/web/tests/chat-rail-dense-columns.test.tsx
++++ b/apps/web/tests/chat-rail-dense-columns.test.tsx
+@@ -25,9 +25,13 @@ import {
+   chatRailLayout,
+   rectsIntersect,
+ } from '../lib/chat-rails-geometry';
+-import { posePickerGroups, posePickerOptions } from '../lib/pose-picker';
++import { posePickerGroups, posePickerOptions, visiblePosePickerGroups, visiblePosePickerOptions } from '../lib/pose-picker';
+ import { POKE_VOICE_OPTIONS } from '../lib/poke-voice-picker';
+-import { poseLibraryNumbering, voiceLibraryForGender } from '../lib/rail-numbering';
++import {
++  poseLibraryNumbering,
++  visiblePoseLibraryNumbering,
++  voiceLibraryForGender,
++} from '../lib/rail-numbering';
+ import { t } from '../lib/prefs';
+ 
+ const web = join(__dirname, '..');
+@@ -45,14 +49,20 @@ function markup(gender: 'female' | 'male' = 'female', selectedPose: string | nul
+ }
+ 
+ describe('every library row is outside, once, with its number', () => {
+-  it('renders one chip per posePickerOptions() row ¡X the real count, none dropped', () => {
++  it('renders one chip per visible pose-library row ¡X the real count, none dropped', () => {
+     const html = markup();
+     const chips = [...html.matchAll(/data-pose-lib-key="(P\d+)"/g)].map((m) => m[1]);
+-    expect(chips).toHaveLength(posePickerOptions().length);
+-    expect(chips.length).toBe(poseLibraryNumbering().length);
++    // J-131: the 22 rail clips the owner deleted are absent from every pose
++    // surface, while their P-number slots stay reserved (gaps, never renumber).
++    expect(chips).toHaveLength(visiblePosePickerOptions().length);
++    expect(chips.length).toBe(visiblePoseLibraryNumbering().length);
++    expect(chips.length).toBeLessThan(posePickerOptions().length);
+     expect(new Set(chips).size).toBe(chips.length);
+-    // Order = the numbering order, so P1 really is the first chip.
+-    expect(chips).toEqual(poseLibraryNumbering().map((r) => r.key));
++    // Order = the numbering order, so the first visible key is first on screen.
++    expect(chips).toEqual(visiblePoseLibraryNumbering().map((r) => r.key));
++    for (const deleted of ['P1', 'P6']) {
++      expect(chips, `${deleted} is a deleted rail pose`).not.toContain(deleted);
++    }
+   });
+ 
+   it('renders one chip per voice row the stage gender can play', () => {
+@@ -64,23 +74,30 @@ describe('every library row is outside, once, with its number', () => {
+     }
+   });
+ 
+-  it('carries the number, the accessible name and the clip for every chip', () => {
++  it('carries the number, the accessible name and the clip for every visible chip', () => {
+     const html = markup();
+-    for (const row of poseLibraryNumbering()) {
++    for (const row of visiblePoseLibraryNumbering()) {
+       expect(html, row.key).toContain(`data-pose-lib-number="${row.n}"`);
+       expect(html, row.key).toContain(`data-pose-clip="${row.clipId}"`);
+       const name = `${row.key} ${row.label} ${row.name}`;
+       expect(html, row.key).toContain(t('en', 'posePickerAria', { name }));
+     }
++    // A deleted rail pose is absent ¡X not hidden, not greyed.
++    expect(html).not.toContain('data-pose-clip="lib_C112"');
++    expect(html).not.toContain('data-pose-clip="lib_C121"');
+   });
+ 
+-  it('separates the groups with a hairline instead of a label row', () => {
++  it('separates the visible groups with a hairline instead of a label row', () => {
+     const html = markup();
+-    const groups = posePickerGroups().map((g) => g.id);
+-    expect(groups).toEqual(['owner', 'dance', 'martial', 'other']);
+-    for (const id of ['dance', 'martial', 'other']) {
++    // J-131: both martial clips (C120, C121) are among the 22 deleted rail
++    // poses, so the visible picker has no martial group left to separate.
++    expect(posePickerGroups().map((g) => g.id)).toEqual(['owner', 'dance', 'martial', 'other']);
++    const groups = visiblePosePickerGroups().map((g) => g.id);
++    expect(groups).toEqual(['owner', 'dance', 'other']);
++    for (const id of ['dance', 'other']) {
+       expect(html).toContain(`data-pose-lib-separator="${id}"`);
+     }
++    expect(html).not.toContain('data-pose-lib-separator="martial"');
+     // No group heading text: labels would eat the density.
+     expect(html).not.toContain(t('en', 'posePickerGroupDances'));
+     // No animate-* class on the strips (reduced motion has nothing to disable).
+@@ -128,7 +145,7 @@ describe('a tap applies that numbered clip on the existing path', () => {
+ 
+   it('the chip clip id is the real clip the picker would apply', () => {
+     const html = markup();
+-    const row = poseLibraryNumbering()[11]!;
++    const row = visiblePoseLibraryNumbering()[11]!;
+     expect(html).toContain(`data-testid="chat-dense-pose-${row.key}"`);
+     expect(html).toContain(`data-pose-clip="${row.clipId}"`);
+     expect(posePickerOptions().some((o) => o.clipId === row.clipId)).toBe(true);
+diff --git a/apps/web/tests/chat-rails-release.test.tsx b/apps/web/tests/chat-rails-release.test.tsx
+index eddfcaa7..32730741 100644
+--- a/apps/web/tests/chat-rails-release.test.tsx
++++ b/apps/web/tests/chat-rails-release.test.tsx
+@@ -20,6 +20,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
+ import ChatIdlePokeRails from '../components/ChatIdlePokeRails';
+ import { chatRailLayout, rectsIntersect } from '../lib/chat-rails-geometry';
+ import { listIdlePickerRows } from '../lib/idle-chat-picker';
++import { deletedIdleRailNumbers, visibleIdleRailNumbers } from '../lib/idle-rail-prune';
+ import { pokeVoiceChipsFor } from '../lib/poke-speech';
+ import { t, type Lang } from '../lib/prefs';
+ 
+@@ -57,20 +58,28 @@ describe('both rails are released ¡X never behind a button', () => {
+     expect(src).not.toMatch(/Expand|Collapse/);
+   });
+ 
+-  it('keeps every one of the 27 idle chips, numbered and labelled', () => {
++  it('keeps his five idle chips, numbered and labelled, and deletes the rest', () => {
+     const rows = listIdlePickerRows();
++    // The committed 27-row ship set is untouched data¡K
+     expect(rows).toHaveLength(27);
+     const html = markup('en');
+-    for (let n = 1; n <= 27; n++) {
++    // ¡Kbut the owner deleted every pose except 1, 2, 7, 10 and 19 (J-131).
++    const kept = visibleIdleRailNumbers();
++    expect(kept).toEqual([1, 2, 7, 10, 19]);
++    for (const n of kept) {
+       expect(html, `chip ${n}`).toContain(`data-testid="chat-rail-idle-${n}"`);
+       expect(html, `chip ${n} badge`).toContain(`data-idle-rail-chip="${n}"`);
++      const row = rows[n - 1]!;
+       const label = t('en', 'chatRailsIdleAria', {
+         n: String(n),
+-        name: t('en', rows[n - 1]!.nameKey),
+-        purpose: t('en', rows[n - 1]!.purposeKey),
++        name: t('en', row.nameKey),
++        purpose: t('en', row.purposeKey),
+       });
+       expect(html, `chip ${n} aria`).toContain(label);
+     }
++    for (const n of deletedIdleRailNumbers()) {
++      expect(html, `deleted chip ${n}`).not.toContain(`data-testid="chat-rail-idle-${n}"`);
++    }
+   });
+ 
+   it('keeps the poke rail at numbers 2¡K12 with no 13 and no gap', () => {
+diff --git a/apps/web/tests/chat-rails.test.tsx b/apps/web/tests/chat-rails.test.tsx
+index 8cd8d3d0..3f36db11 100644
+--- a/apps/web/tests/chat-rails.test.tsx
++++ b/apps/web/tests/chat-rails.test.tsx
+@@ -28,6 +28,11 @@ import {
+ } from '../lib/chat-rails-geometry';
+ import { listIdlePickerRows } from '../lib/idle-chat-picker';
+ import { chatPoseColumnRailNumbers, listChatPoseColumnRows } from '../lib/chat-pose-column';
++import {
++  deletedIdleRailClipIds,
++  isIdleRailNumberVisible,
++} from '../lib/idle-rail-prune';
++import { visiblePoseLibraryNumbering } from '../lib/rail-numbering';
+ import {
+   IDLE_RAIL_MAX,
+   IDLE_RAIL_MIN,
+@@ -175,23 +180,24 @@ describe('2D faces (Pixel / Mira) get the rails without covering the face', () =
+ });
+ 
+ describe('numbered chips: idle left, poke voice right', () => {
+-  it('numbers the surviving idle chips with their shipped rail numbers', () => {
+-    // J-131 (owner 2026-12-13: "1 to 27 in the left, only keep the above
+-    // selected idle pose"). The column is pruned to his five keeps plus the
+-    // pinned 8/9, and the face is the POSITION on the shipped rail ¡X never
+-    // renumbered to 1..7, so "10" is still the resting idle J-112 fixed.
++  it('prints his five keeps as 1/2/7/10/19, then the full C/L library, nothing else', () => {
++    // Owner, final spec (2026-12-13): "The five, plus the full C/L library in the
++    // same scroll". The five keep the numbers he speaks; every other chip is gone.
+     const html = markup('en');
+-    for (const n of [1, 2, 7, 8, 9, 10, 19]) {
+-      expect(html, `idle chip ${n}`).toContain(`data-testid="chat-rail-idle-${n}"`);
++    for (const n of [1, 2, 7, 10, 19]) {
++      expect(html, `kept chip ${n}`).toContain(`data-testid="chat-rail-idle-${n}"`);
+       expect(html, `chip face ${n}`).toContain(`>${n}</span>`);
+     }
+-    for (const n of [3, 4, 5, 6, 11, 12, 17, 20, 24, 27]) {
+-      expect(html, `hidden chip ${n}`).not.toContain(`data-testid="chat-rail-idle-${n}"`);
++    // Every other old chip number is absent, including the dropped pins 8/9.
++    for (const n of [3, 4, 5, 6, 8, 9, 11, 12, 17, 20, 24, 27]) {
++      expect(html, `deleted chip ${n}`).not.toContain(`data-testid="chat-rail-idle-${n}"`);
+     }
+     expect(html).toContain('data-testid="chat-rail-idle-auto"');
+-    // The same column carries every library row, prefixed P, never bare.
+-    expect(html).toContain('data-testid="chat-rail-pose-P1"');
+-    expect(html).toContain('data-pose-lib="P1"');
++    // The same column carries every remaining library row, prefixed P, never bare.
++    // P1/P2 (`lib_C112`, `lib_C113`) are a deleted rail pose and a kept chip, so
++    // the first surviving library row is P4 `lib_C118`.
++    expect(html).toContain('data-testid="chat-rail-pose-P4"');
++    expect(html).toContain('data-pose-lib="P4"');
+   });
+ 
+   it('deletes chip 13 and numbers the remaining rail with no gaps (2¡K12)', () => {
+@@ -302,11 +308,9 @@ describe('numbered chips: idle left, poke voice right', () => {
+     }
+   });
+ 
+-  it('keeps 8/9 pinned where he told us, keeps 10, and hides 11 without losing it', () => {
+-    // J-039: the owner asked for his old rail 9 and 10 back, and they landed at
+-    // 10 (Relaxed standing) and 11 (Settled) because 9 is ShowOff, which he kept.
+-    // J-131 (2026-12-13): he keeps 10 and says "delete all other"; 11 is no
+-    // longer a chip but is NOT deleted ¡X it is a library row in the same column.
++  it('deletes 8 and 9 entirely, and keeps 10 as one of the five chips', () => {
++    // The ship set is untouched, so the old numbers still resolve as data ¡X but
++    // 8/9 are absent from every pose surface (the owner dropped the J-031 pin).
+     const rows = listIdlePickerRows();
+     expect(rows[7]!.railNum).toBe(8);
+     expect(rows[7]!.clipId).toBe('lib_C158');
+@@ -314,25 +318,28 @@ describe('numbered chips: idle left, poke voice right', () => {
+     expect(rows[8]!.clipId).toBe('lib_C159');
+     expect(rows[9]!.railNum).toBe(10);
+     expect(rows[9]!.clipId).toBe('IdleRpmFStanding001');
+-    expect(rows[10]!.railNum).toBe(11);
+-    expect(rows[10]!.clipId).toBe('IdleInnersceneSam');
+ 
+     const html = markup('en');
+-    expect(html).toContain('data-testid="chat-rail-idle-8"');
+-    expect(html).toContain('data-testid="chat-rail-idle-9"');
+-    expect(html).toContain('data-testid="chat-rail-idle-10"');
+-    expect(html).not.toContain('data-testid="chat-rail-idle-11"');
+-    // Chip 11's pose is still reachable: it is drawn as its library row (P137).
+-    expect(html).toContain('data-pose-lib="P137"');
+-    // The chip names the pose, not the raw clip id.
+-    expect(html).not.toContain('IdleRpmFStanding001</span>');
+-    expect(html).not.toContain('IdleInnersceneSam</span>');
++    for (const n of [8, 9, 11]) {
++      expect(html, `old chip ${n} must not render`).not.toContain(
++        `data-testid="chat-rail-idle-${n}"`,
++      );
++    }
++    // Deleted, not hidden: 8/9 have no library row either.
++    for (const clipId of ['lib_C158', 'lib_C159']) {
++      expect(html, `${clipId} is absent`).not.toContain(`data-c-id="${clipId}"`);
++      expect(listChatPoseColumnRows().some((row) => row.clipId === clipId)).toBe(false);
++    }
++    // Old 10 is still a chip, printed on the number he speaks, and names the pose.
+     const label10 = t('en', 'chatRailsIdleAria', {
+       n: '10',
+       name: t('en', 'idlePoseRelaxed'),
+       purpose: t('en', 'idlePurposeRelaxed'),
+     });
+     expect(html).toContain(label10);
++    // The chip names the pose, not the raw clip id.
++    expect(html).not.toContain('IdleRpmFStanding001</span>');
++    expect(html).not.toContain('IdleInnersceneSam</span>');
+   });
+ 
+   it('scrolls the whole pose list at 44px instead of shrinking or clipping it', () => {
+@@ -350,7 +357,8 @@ describe('numbered chips: idle left, poke voice right', () => {
+     // the rail contract), but the column draws the survivors + the library.
+     expect(listIdlePickerRows()).toHaveLength(27);
+     const columnRows = listChatPoseColumnRows();
+-    expect(columnRows.length).toBeGreaterThan(140);
++    // 5 kept chips + the 119 C/L rows he did not delete.
++    expect(columnRows.length).toBeGreaterThan(100);
+ 
+     for (const [width, height] of [
+       [375, 667],
+@@ -449,14 +457,22 @@ describe('numbered chips: idle left, poke voice right', () => {
+ 
+     const html = markup('en');
+     const visible = chatPoseColumnRailNumbers();
+-    expect(visible).toEqual([1, 2, 7, 8, 9, 10, 19]);
++    expect(visible).toEqual([1, 2, 7, 10, 19]);
+     for (const n of visible) {
+-      expect(html, `idle chip ${n}`).toContain(`data-testid="chat-rail-idle-${n}"`);
++      expect(html, `kept chip ${n}`).toContain(`data-testid="chat-rail-idle-${n}"`);
++    }
++    // The rebuilt five-chip rail: every other number must not exist.
++    for (const n of [3, 4, 5, 6, 8, 9, 28]) {
++      expect(html, `deleted chip ${n}`).not.toContain(`data-testid="chat-rail-idle-${n}"`);
+     }
+-    // A 27-chip rail: the 28th number must not exist.
+-    expect(html).not.toContain('data-testid="chat-rail-idle-28"');
+-    // The column reports the pruned rail numbers it drew.
+-    expect(html).toContain('data-pose-rail-numbers="1,2,7,8,9,10,19"');
++    // The column reports the rail numbers it drew.
++    expect(html).toContain('data-pose-rail-numbers="1,2,7,10,19"');
++    // The column's library section is the full remaining pose library minus the
++    // five clips already drawn as chips. The 22 deleted clips are absent.
++    expect(listChatPoseColumnRows().filter((row) => row.kind === 'library')).toHaveLength(
++      visiblePoseLibraryNumbering().length - 5,
++    );
++    expect(deletedIdleRailClipIds().length).toBe(22);
+   });
+ 
+   it('the resolver actually reads its owner input (not a fixed array)', () => {
+@@ -496,10 +512,10 @@ describe('rail accessibility and localisation', () => {
+       2 + 1 + listChatPoseColumnRows().length + pokeVoiceChipsFor('female').length,
+     );
+     for (const label of labels) expect(label?.trim().length).toBeGreaterThan(0);
+-    // Each rail chip names its number, its pose and its situation; each library
+-    // row names its C/L code, its P number and the clip.
++    // Each kept chip names its rail number, its pose and its situation; each
++    // library row names its C/L code, its P number and the clip.
+     for (const row of listIdlePickerRows()) {
+-      if (!chatPoseColumnRailNumbers().includes(row.railNum)) continue;
++      if (!isIdleRailNumberVisible(row.railNum)) continue;
+       expect(en).toContain(t('en', 'chatRailsIdleAria', {
+         n: String(row.railNum),
+         name: t('en', row.nameKey),
+@@ -537,8 +553,8 @@ describe('rail accessibility and localisation', () => {
+     expect(auto.slice(0, 400)).toContain('aria-pressed="false"');
+     expect(markup('en', null)).toMatch(/data-testid="chat-rail-idle-auto"[\s\S]{0,200}aria-pressed="true"/);
+     // A library row is pressable too, so a pinned library pose shows selected.
+-    const libPinned = markup('en', 'lib_C112');
+-    const lib = libPinned.slice(libPinned.indexOf('data-testid="chat-rail-pose-P1"'));
++    const libPinned = markup('en', 'lib_C118');
++    const lib = libPinned.slice(libPinned.indexOf('data-testid="chat-rail-pose-P4"'));
+     expect(lib.slice(0, 400)).toContain('aria-pressed="true"');
+   });
+ 
+diff --git a/apps/web/tests/idle-normal-default-move.test.ts b/apps/web/tests/idle-normal-default-move.test.ts
+index 3c25a02e..0c390f17 100644
+--- a/apps/web/tests/idle-normal-default-move.test.ts
++++ b/apps/web/tests/idle-normal-default-move.test.ts
+@@ -67,22 +67,25 @@ describe('one-time normal-default move (J-095)', () => {
+     forgetIdlePickCache();
+     forgetPosePreviewCache();
+     saveIdlePick('a01-shino', 'IdleInnersceneSam');
+-    savePosePreview('b02-ren', 'lib_C112');
++    savePosePreview('b02-ren', 'lib_C118');
+ 
+     expect(applyIdleNormalDefaultMove()).toBe(true);
+ 
+     expect(idlePickFor('a01-shino')).toBe('IdleInnersceneSam');
+-    expect(posePreviewFor('b02-ren')).toBe('lib_C112');
++    expect(posePreviewFor('b02-ren')).toBe('lib_C118');
+   });
+ 
+-  it('drops a stored preview at the OLD default too', () => {
+-    mockStorage();
++  it('never surfaces a stored preview at the OLD default', () => {
++    // J-131 deleted rail 26 from the pose UI, so `savePosePreview` refuses it.
++    // Seed the raw store to model an old device, and assert the user-visible
++    // outcome: the deleted preview is scrubbed on hydrate, before/without the
++    // J-095 migration ever running.
++    const store = mockStorage();
++    store.set('amoji.posePreview.v1', JSON.stringify({ 'a01-shino': PREVIOUS_NORMAL_IDLE_CLIP_ID }));
+     forgetPosePreviewCache();
+-    savePosePreview('a01-shino', PREVIOUS_NORMAL_IDLE_CLIP_ID);
+-    expect(posePreviewFor('a01-shino')).toBe(PREVIOUS_NORMAL_IDLE_CLIP_ID);
++    expect(posePreviewFor('a01-shino')).toBeNull();
+ 
+     expect(applyIdleNormalDefaultMove()).toBe(true);
+-
+     expect(posePreviewFor('a01-shino')).toBeNull();
+   });
+ 
+diff --git a/apps/web/tests/idle-picker-c-numbers.test.ts b/apps/web/tests/idle-picker-c-numbers.test.ts
+index 20c66b6a..a89c0a53 100644
+--- a/apps/web/tests/idle-picker-c-numbers.test.ts
++++ b/apps/web/tests/idle-picker-c-numbers.test.ts
+@@ -133,7 +133,9 @@ describe('in-chat idle picker rows (r282)', () => {
+     expect(chat).toContain('idlePickFor(character.id)');
+     // J-025: a stored pose preview outranks the rail pin; with no preview the
+     // pin still outranks content-driven rotation (the ordering is explicit).
+-    expect(chat).toContain('setIdleClip(preview ?? pin ?? resolveChatAutoIdle(');
++    // J-131: the third fallback guards the opening idle against a deleted pose.
++    expect(chat).toContain('setIdleClip(preview ?? pin ??');
++    expect(chat).toContain('isDeletedIdleRailClip(autoIdle) ? firstKeptIdleClipId() : autoIdle');
+     expect(chat).toMatch(/if \(pinnedIdleRef\.current\) return;/);
+     expect(chat).toContain('saveIdlePick(character.id, clipId)');
+     // The trigger lives in the room itself ¡X two rails, never a sheet over her.
+diff --git a/apps/web/tests/idle-rail-prune.test.ts b/apps/web/tests/idle-rail-prune.test.ts
+index 38033ec5..2b5e56d5 100644
+--- a/apps/web/tests/idle-rail-prune.test.ts
++++ b/apps/web/tests/idle-rail-prune.test.ts
+@@ -1,5 +1,5 @@
+ /**
+- * J-131 (owner 2026-12-13) ¡X the left idle rail is pruned to the poses he keeps.
++ * J-131 (owner 2026-12-13) ¡X the left idle rail offers ONLY the poses he keeps.
+  *
+  * Owner, verbatim:
+  *   ¡u1. idle 1 and 2 is floating under water idle pose ¡K
+@@ -9,11 +9,16 @@
+  *     4. keep idle 19 as a super relax, hands down pose.
+  *     5. 1 to 27 in the left, only keep the above selected idle pose, and please
+  *     delete all other.¡v
++ *   ¡uthose pose I asked to delete still here, please delete the one i asked to
++ *    delete¡v
+  *
+- * The guard this file exists for: HIDE, NEVER DELETE. A future agent must not be
+- * able to satisfy the rail by destroying his library, so every hidden chip is
+- * asserted to still be a playable library row AND still reachable in the left
+- * column as a library row.
++ * And the final content decision, when asked how the five sit with the hidden
++ * C/L rows:
++ *   ¡uThe five, plus the full C/L library in the same scroll¡v
++ *
++ * The second delete message is the one that matters now: a pruned pose must be
++ * ABSENT, not hidden. The guard this file exists for is the other half of that
++ * contract ¡X deleting from the UI must never destroy the library data.
+  */
+ import { existsSync } from 'node:fs';
+ import { join } from 'node:path';
+@@ -21,14 +26,15 @@ import { describe, expect, it } from 'vitest';
+ 
+ import { listIdlePickerRows } from '../lib/idle-chat-picker';
+ import {
++  deletedIdleRailChipCount,
++  deletedIdleRailClipIds,
++  deletedIdleRailNumbers,
++  firstKeptIdleClipId,
++  isDeletedIdleRailClip,
+   isIdleRailNumberVisible,
+-  idleRailPositionFor,
+-  hiddenIdleRailChipCount,
+-  hiddenIdleRailClipIds,
+-  hiddenIdleRailNumbers,
++  isKeptIdleRailClip,
+   OWNER_KEPT_IDLE_RAIL_NUMBERS,
+-  PINNED_IDLE_RAIL_NUMBERS,
+-  PINNED_IDLE_RAIL_REASON,
++  OWNER_PRUNE_SUPERSEDED_NOTE,
+   visibleIdleRailClipIds,
+   visibleIdleRailNumbers,
+ } from '../lib/idle-rail-prune';
+@@ -47,17 +53,9 @@ const KEEPS: ReadonlyArray<{ n: number; clipId: string }> = [
+   { n: 19, clipId: 'Bow' },
+ ];
+ 
+-/** The J-031 pin: "Keep the existing 8 and 9 as it is." */
+-const PINNED: ReadonlyArray<{ n: number; clipId: string }> = [
+-  { n: 8, clipId: 'lib_C158' },
+-  { n: 9, clipId: 'lib_C159' },
+-];
+-
+-describe('J-131 ¡X the owner\'s 1¡K27 resolves to the shipped rail, unchanged', () => {
++describe("J-131 ¡X the owner's 1¡K27 resolves to the shipped rail, unchanged", () => {
+   it('is still the committed 27-chip ship set (nothing was renumbered)', () => {
+     expect(OWNER_IDLE_RAIL_CLIP_IDS).toHaveLength(27);
+-    // The resolution is untouched: the rail still resolves 27 rows, which is why
+-    // a hidden chip keeps its number retired-but-known (J-122 contract).
+     expect(listIdlePickerRows()).toHaveLength(27);
+     expect(listIdlePickerRows().map((r) => r.railNum)).toEqual(
+       Array.from({ length: 27 }, (_, i) => i + 1),
+@@ -68,78 +66,79 @@ describe('J-131 ¡X the owner\'s 1¡K27 resolves to the shipped rail, unchanged'
+     expect(OWNER_KEPT_IDLE_RAIL_NUMBERS).toEqual([1, 2, 7, 10, 19]);
+     for (const { n, clipId } of KEEPS) {
+       expect(idleRailClipIdAt(n), `rail ${n}`).toBe(clipId);
+-      expect(idleRailPositionFor(clipId), `${clipId} position`).toBe(n);
++      expect(isIdleRailNumberVisible(n), `rail ${n} is a chip`).toBe(true);
++      expect(isKeptIdleRailClip(clipId), clipId).toBe(true);
+     }
+   });
+ 
+-  it('keeps the pinned 8/9 where he told us to leave them, and says why', () => {
+-    expect(PINNED_IDLE_RAIL_NUMBERS).toEqual([8, 9]);
+-    for (const { n, clipId } of PINNED) {
+-      expect(idleRailClipIdAt(n), `rail ${n}`).toBe(clipId);
++  it('deletes 8/9 from the UI too, and records that it supersedes the pin', () => {
++    // J-031 pinned 8/9. The owner looked at the shipped rail and said the
++    // deleted poses were still there ¡X the newer, explicit instruction wins.
++    for (const n of [8, 9]) {
++      const clipId = idleRailClipIdAt(n)!;
++      expect(isIdleRailNumberVisible(n), `old rail ${n}`).toBe(false);
++      expect(isDeletedIdleRailClip(clipId), clipId).toBe(true);
++      expect(isClipInChatPoseColumn(clipId), `${clipId} is absent from the column`).toBe(false);
+     }
+-    // The reconciliation is recorded, not implied: the ledger quotes this.
+-    expect(PINNED_IDLE_RAIL_REASON).toContain('Keep the existing 8 and 9 as it is');
++    expect(OWNER_PRUNE_SUPERSEDED_NOTE).toContain('please delete the one i asked to delete');
+   });
+ });
+ 
+ describe('J-131 ¡X what the left column prints', () => {
+-  it('is his five keeps plus the pinned pair, in rail order', () => {
+-    expect(visibleIdleRailNumbers()).toEqual([1, 2, 7, 8, 9, 10, 19]);
++  it('is his five keeps in rail order, then the full remaining C/L library', () => {
++    expect(visibleIdleRailNumbers()).toEqual([1, 2, 7, 10, 19]);
+     expect(visibleIdleRailClipIds()).toEqual([
+       'lib_C113',
+       'lib_C114',
+       'TaDa',
+-      'lib_C158',
+-      'lib_C159',
+       'IdleRpmFStanding001',
+       'Bow',
+     ]);
+     const rows = listChatPoseColumnRows();
+     const rail = rows.filter((row) => row.kind === 'rail');
+     expect(rail.map((row) => (row.kind === 'rail' ? row.railNum : -1))).toEqual([
+-      1, 2, 7, 8, 9, 10, 19,
++      1, 2, 7, 10, 19,
+     ]);
++    expect(rows.slice(0, 5).every((row) => row.kind === 'rail')).toBe(true);
++    expect(rows.length).toBeGreaterThan(100);
+   });
+ 
+-  it('hides the other 20 numbers without dropping any clip', () => {
+-    const hidden = hiddenIdleRailNumbers();
+-    expect(hidden).toHaveLength(20);
+-    expect(hiddenIdleRailChipCount()).toBe(20);
++  it('deletes the other 22 numbers from the rail, without inventing a number', () => {
++    const deleted = deletedIdleRailNumbers();
++    expect(deleted).toHaveLength(22);
++    expect(deletedIdleRailChipCount()).toBe(22);
+     // A real partition of 1¡K27 ¡X nothing lost, nothing invented.
+-    expect([...visibleIdleRailNumbers(), ...hidden].sort((a, b) => a - b)).toEqual(
++    expect([...visibleIdleRailNumbers(), ...deleted].sort((a, b) => a - b)).toEqual(
+       Array.from({ length: 27 }, (_, i) => i + 1),
+     );
+-    for (const n of hidden) expect(isIdleRailNumberVisible(n)).toBe(false);
+-    expect(hidden).not.toContain(1);
+-    expect(hidden).not.toContain(2);
+-    expect(hidden).not.toContain(7);
+-    expect(hidden).not.toContain(8);
+-    expect(hidden).not.toContain(9);
+-    expect(hidden).not.toContain(10);
+-    expect(hidden).not.toContain(19);
++    for (const n of deleted) expect(isIdleRailNumberVisible(n)).toBe(false);
++    for (const n of [3, 4, 5, 6, 8, 9, 11, 12, 17, 20, 24, 27]) {
++      expect(deleted, `old rail ${n} is deleted`).toContain(n);
++    }
+   });
+ 
+-  it('never renumbers a survivor and never reuses a number', () => {
++  it('keeps the five chips on the numbers he speaks, with no reused number', () => {
+     const numbers = visibleIdleRailNumbers();
+     expect(new Set(numbers).size).toBe(numbers.length);
+-    // Each survivor is still at the position the owner reads, so "10" is still
+-    // the resting idle he asked J-112 to fix.
+-    for (const n of numbers) expect(idleRailPositionFor(idleRailClipIdAt(n))).toBe(n);
+-    // The column cannot mint a new rail number: every chip it draws is one of
+-    // the survivors, and library rows use P keys instead of bare numbers.
+-    const rows = listChatPoseColumnRows();
+-    for (const row of rows) {
++    for (const n of numbers) {
++      expect(isIdleRailNumberVisible(n)).toBe(true);
++      expect(isDeletedIdleRailClip(idleRailClipIdAt(n))).toBe(false);
++    }
++    // Every chip the column draws is one of the five; library rows use P keys.
++    for (const row of listChatPoseColumnRows()) {
+       if (row.kind === 'rail') expect(numbers).toContain(row.railNum);
+       else expect(row.libKey).toMatch(/^P\d+$/);
+     }
++    // A fallback can never land on a deleted pose.
++    expect(isDeletedIdleRailClip(firstKeptIdleClipId())).toBe(false);
+   });
+ });
+ 
+-describe('J-131 ¡X hidden is not deleted (the library-retention guard)', () => {
+-  it('keeps every hidden clip in the library, playable, with its VRMA on disk', () => {
+-    const hidden = hiddenIdleRailClipIds();
+-    expect(hidden).toHaveLength(20);
+-    for (const clipId of hidden) {
++describe('J-131 ¡X deleted from the UI, never destroyed in the library', () => {
++  it('keeps every deleted clip as a playable library asset with its VRMA on disk', () => {
++    const deleted = deletedIdleRailClipIds();
++    expect(deleted).toHaveLength(22);
++    for (const clipId of deleted) {
+       const lib = idleByClipId(clipId);
+       expect(lib, clipId).toBeTruthy();
+       expect(lib!.retired, clipId).not.toBe(true);
+@@ -149,15 +148,28 @@ describe('J-131 ¡X hidden is not deleted (the library-retention guard)', () =>
+     }
+   });
+ 
+-  it('keeps every hidden clip selectable in the same left column', () => {
+-    // The whole point of exposing the pose library: a pose he pruned off the
+-    // rail is still one scroll away, not deleted.
+-    for (const clipId of hiddenIdleRailClipIds()) {
+-      expect(isClipInChatPoseColumn(clipId), clipId).toBe(true);
++  it('offers no deleted clip anywhere in the left column', () => {
++    // "Please delete the one I asked to delete" ¡X not hidden, not greyed, gone.
++    const rows = listChatPoseColumnRows();
++    for (const clipId of deletedIdleRailClipIds()) {
++      expect(rows.some((row) => row.clipId === clipId), clipId).toBe(false);
++      expect(isClipInChatPoseColumn(clipId), clipId).toBe(false);
++    }
++  });
++
++  it('still shows the five chips and the rest of the C/L library', () => {
++    const rows = listChatPoseColumnRows();
++    for (const clipId of visibleIdleRailClipIds()) {
++      expect(rows.some((row) => row.clipId === clipId), clipId).toBe(true);
+     }
++    // A pose that was never on the rail is still one scroll away (C118 is a
++    // dance that was never a numbered chip; C112 was old rail 20 and is gone).
++    expect(isClipInChatPoseColumn('lib_C118')).toBe(true);
++    expect(isClipInChatPoseColumn('lib_C112')).toBe(false);
++    expect(rows.filter((row) => row.kind === 'library').length).toBeGreaterThan(100);
+   });
+ 
+-  it('draws each clip exactly once in the column (no double number for one pose)', () => {
++  it('draws each clip exactly once in the column (no duplicate C/L row)', () => {
+     const ids = listChatPoseColumnRows().map((row) => row.clipId);
+     expect(new Set(ids).size).toBe(ids.length);
+   });
+diff --git a/apps/web/tests/pose-picker.test.tsx b/apps/web/tests/pose-picker.test.tsx
+index 183e6706..74fa8b04 100644
+--- a/apps/web/tests/pose-picker.test.tsx
++++ b/apps/web/tests/pose-picker.test.tsx
+@@ -37,7 +37,10 @@ import {
+   poseRowFor,
+   resetPosePreviews,
+   savePosePreview,
++  visiblePosePickerGroups,
++  visiblePosePickerOptions,
+ } from '../lib/pose-picker';
++import { isDeletedIdleRailClip } from '../lib/idle-rail-prune';
+ import { LANGS, t, type Lang } from '../lib/prefs';
+ import { clipDrivesDanceLegs, clipFreesFeet, isMartialFlowClip } from '../lib/vrm/plant-feet';
+ 
+@@ -75,17 +78,26 @@ function markup(lang: Lang, selected: string | null = null, open = true) {
+ }
+ 
+ describe('the owner¡¦s nine are first and real', () => {
+-  it('opens on the owner pick group, in his order', () => {
+-    const groups = posePickerGroups();
+-    expect(groups[0]!.id).toBe('owner');
+-    expect(groups[0]!.rows.map((r) => r.clipId)).toEqual([...OWNER_POSE_PICK_IDS]);
+-    // Nine, and every one still ships in the library as a playable clip.
++  it('opens on the owner pick group, in his order, minus the poses he deleted', () => {
++    // Canonical numbering keeps all nine (P numbers must not move)¡K
++    const canonical = posePickerGroups();
++    expect(canonical[0]!.id).toBe('owner');
++    expect(canonical[0]!.rows.map((r) => r.clipId)).toEqual([...OWNER_POSE_PICK_IDS]);
+     expect(OWNER_POSE_PICK_IDS).toHaveLength(9);
+-    for (const clipId of OWNER_POSE_PICK_IDS) {
+-      const row = poseRowFor(clipId);
+-      expect(row, clipId).toBeTruthy();
+-      expect(row!.ownerPick).toBe(true);
+-      expect(row!.label).toMatch(/^C\d+$/);
++
++    // ¡Kbut the UI group offers only the seven he has not deleted (J-131).
++    const groups = visiblePosePickerGroups();
++    expect(groups[0]!.id).toBe('owner');
++    const deleted = new Set(OWNER_POSE_PICK_IDS.filter((id) => !poseRowFor(id)));
++    expect(groups[0]!.rows.map((r) => r.clipId)).toEqual(
++      OWNER_POSE_PICK_IDS.filter((id) => !deleted.has(id)),
++    );
++    expect(deleted).toEqual(new Set(['lib_C112', 'lib_C121']));
++    for (const row of groups[0]!.rows) {
++      expect(row.ownerPick).toBe(true);
++      expect(row.label).toMatch(/^(C\d+|L\d+)$/);
++      expect(row.clipId).not.toBe('lib_C112');
++      expect(row.clipId).not.toBe('lib_C121');
+     }
+   });
+ 
+@@ -114,9 +126,13 @@ describe('the owner¡¦s nine are first and real', () => {
+ 
+ describe('groups are honest ¡X C121 is a martial form, not a dance', () => {
+   it('tags the tai chi clip as martial and keeps it out of the dance group', () => {
+-    const row = poseRowFor('lib_C121')!;
++    // C121 is a deleted rail pose (J-131), so assert on the canonical row: the
++    // library data keeps its honest tag even though no UI lists it.
++    const row = posePickerOptions().find((r) => r.clipId === 'lib_C121')!;
+     expect(row.kind).toBe('martial');
+     expect(isMartialFlowClip('lib_C121')).toBe(true);
++    expect(isDeletedIdleRailClip('lib_C121')).toBe(true);
++    expect(poseRowFor('lib_C121')).toBeUndefined();
+ 
+     const dance = posePickerGroups().find((g) => g.id === 'dance')!;
+     expect(dance.rows.some((r) => r.clipId === 'lib_C121')).toBe(false);
+@@ -156,8 +172,9 @@ describe('feet are decided by plant-feet, not duplicated here', () => {
+   });
+ 
+   it('dances and martial forms free the legs; a planted pose does not', () => {
+-    expect(poseRowFor('lib_C121')!.freesFeet).toBe(true); // martial
+-    expect(poseRowFor('lib_C112')!.freesFeet).toBe(true); // dance
++    const canonical = (clipId: string) => posePickerOptions().find((r) => r.clipId === clipId)!;
++    expect(canonical('lib_C121').freesFeet).toBe(true); // martial
++    expect(canonical('lib_C112').freesFeet).toBe(true); // dance
+     expect(poseRowFor('lib_C197')!.freesFeet).toBe(true); // dance
+     expect(poseRowFor('lib_C165')!.freesFeet).toBe(false); // standing pose ¡÷ planted
+   });
+@@ -165,14 +182,14 @@ describe('feet are decided by plant-feet, not duplicated here', () => {
+ 
+ describe('the preview persists per character', () => {
+   it('round-trips through localStorage and survives a cache reload', () => {
+-    expect(savePosePreview('char-a', 'lib_C121')).toBe('lib_C121');
+-    expect(posePreviewFor('char-a')).toBe('lib_C121');
++    expect(savePosePreview('char-a', 'lib_C118')).toBe('lib_C118');
++    expect(posePreviewFor('char-a')).toBe('lib_C118');
+     // The key is separate from the curated rail pin.
+     expect(POSE_PREVIEW_KEY).not.toBe('amoji.idlePick.v6');
+     expect(storage.getItem('amoji.idlePick.v6')).toBeNull();
+ 
+     forgetPosePreviewCache();
+-    expect(posePreviewFor('char-a')).toBe('lib_C121');
++    expect(posePreviewFor('char-a')).toBe('lib_C118');
+ 
+     clearPosePreview('char-a');
+     forgetPosePreviewCache();
+@@ -187,11 +204,13 @@ describe('the preview persists per character', () => {
+     expect(posePreviewFor('char-b')).toBe('lib_C165');
+   });
+ 
+-  it('refuses an unplayable / unknown clip and keeps the old pick', () => {
+-    savePosePreview('char-a', 'lib_C112');
+-    expect(savePosePreview('char-a', 'not-a-clip')).toBe('lib_C112');
+-    expect(savePosePreview('char-a', 'IdleHug')).toBe('lib_C112');
+-    expect(posePreviewFor('char-a')).toBe('lib_C112');
++  it('refuses an unplayable / unknown / deleted clip and keeps the old pick', () => {
++    savePosePreview('char-a', 'lib_C118');
++    expect(savePosePreview('char-a', 'not-a-clip')).toBe('lib_C118');
++    expect(savePosePreview('char-a', 'IdleHug')).toBe('lib_C118');
++    // A pose the owner deleted cannot be resurrected by a stored pick.
++    expect(savePosePreview('char-a', 'lib_C121')).toBe('lib_C118');
++    expect(posePreviewFor('char-a')).toBe('lib_C118');
+   });
+ 
+   it('drops corrupt stored values instead of rendering a dead pin', () => {
+@@ -199,9 +218,9 @@ describe('the preview persists per character', () => {
+     forgetPosePreviewCache();
+     expect(posePreviewFor('char-a')).toBeNull();
+ 
+-    storage.setItem(POSE_PREVIEW_KEY, JSON.stringify({ 'char-a': 'lib_C112', 'char-b': 'nope' }));
++    storage.setItem(POSE_PREVIEW_KEY, JSON.stringify({ 'char-a': 'lib_C118', 'char-b': 'nope' }));
+     forgetPosePreviewCache();
+-    expect(posePreviewFor('char-a')).toBe('lib_C112');
++    expect(posePreviewFor('char-a')).toBe('lib_C118');
+     expect(posePreviewFor('char-b')).toBeNull();
+   });
+ });
+@@ -214,7 +233,9 @@ describe('page wiring reuses the existing application path', () => {
+     expect(chat).toContain('savePosePreview(character.id, clipId)');
+     expect(chat).toContain('setIdleClip(saved)');
+     expect(chat).toContain('posePreviewFor(character.id)');
+-    expect(chat).toContain('setIdleClip(preview ?? pin ?? resolveChatAutoIdle(');
++    expect(chat).toContain('setIdleClip(preview ?? pin ??');
++    // J-131: the opening idle can never land on a pose the owner deleted.
++    expect(chat).toContain('isDeletedIdleRailClip(autoIdle) ? firstKeptIdleClipId() : autoIdle');
+     // Auto restores the rail pin (or rotation), it does not create a new pin.
+     expect(chat).toContain('setIdleClip(pinnedIdleRef.current ?? null)');
+ 
+@@ -254,17 +275,26 @@ describe('button markup', () => {
+     expect(html).toContain(`aria-label="${t('en', 'posePickerGroupDances')}"`);
+ 
+     const rows = [...html.matchAll(/data-pose-clip="([^"]+)"/g)].map((m) => m[1]);
+-    expect(rows).toHaveLength(posePickerOptions().length);
++    // J-131: the panel paints the library minus the 22 rail poses he deleted.
++    expect(rows).toHaveLength(visiblePosePickerOptions().length);
++    expect(rows.length).toBeLessThan(posePickerOptions().length);
+     expect(new Set(rows).size).toBe(rows.length);
+-    expect(html).toContain('data-pose-kind="martial"');
++    for (const gone of ['lib_C112', 'lib_C121', 'lib_C158', 'lib_C159']) {
++      expect(rows, gone).not.toContain(gone);
++    }
++    // Every remaining martial form was on the deleted rail, so the heading is
++    // empty and omitted rather than left as a dead section.
++    expect(visiblePosePickerGroups().some((g) => g.id === 'martial')).toBe(false);
++    expect(html).not.toContain('data-pose-kind="martial"');
+     expect(html).not.toMatch(/animate-(bounce|pulse|spin|ping)/);
+   });
+ 
+   it('marks the stored preview as selected and names it on the trigger', () => {
+-    const html = markup('en', 'lib_C121', true);
+-    const row = html.slice(html.indexOf('data-testid="pose-option-lib_C121"'));
++    const lib = idleByClipId('lib_C118')!;
++    const html = markup('en', 'lib_C118', true);
++    const row = html.slice(html.indexOf('data-testid="pose-option-lib_C118"'));
+     expect(row.slice(0, 600)).toContain('aria-pressed="true"');
+-    expect(html).toContain(`${t('en', 'posePickerTitle')} ¡X C121 RokokoThaiChiTake`);
++    expect(html).toContain(`${t('en', 'posePickerTitle')} ¡X ${lib.cId} ${lib.name}`);
+   });
+ 
+   it('is genuinely translated for yue / zh / ja', () => {
+@@ -274,6 +304,9 @@ describe('button markup', () => {
+       expect(html, lang).not.toContain('Your picks');
+       expect(html, lang).not.toContain('Martial form');
+     }
+-    expect(markup('yue')).toContain('ªZ³N®M¸ô');
++    // The martial heading is gone (all its clips were deleted), but the dance
++    // heading is still translated, not an English fallback.
++    expect(markup('yue')).toContain(t('yue', 'posePickerGroupDances'));
++    expect(t('yue', 'posePickerGroupDances')).not.toBe('Dances');
+   });
+ });
+diff --git a/docs/RAIL_NUMBERS.md b/docs/RAIL_NUMBERS.md
+index 420a9d4d..df1a035a 100644
+--- a/docs/RAIL_NUMBERS.md
++++ b/docs/RAIL_NUMBERS.md
+@@ -13,7 +13,8 @@ chat room. And show them with number. So I can select which one to stay."
+ 
+ | On screen | Means | Shipped by |
+ |---|---|---|
+-| bare `1¡K27` (left) | the idle rail | `ChatIdlePokeRails` (J-031/J-039) |
++| bare `1, 2, 7, 10, 19` (left) | the five kept poses | `ChatIdlePokeRails` (J-131) |
++| bare `1¡K27` (old, no longer drawn) | the pre-J-131 idle rail; 22 numbers deleted, only 1, 2, 7, 10, 19 kept | ¡X (J-131 pruned it) |
+ | bare `2¡K12` (right) | the poke rail | `ChatIdlePokeRails` (J-046) |
+ | `P1¡KP146` (inboard left) | the pose library (the `«º` panel) | `ChatRailDenseColumns` (J-052) |
+ | `V1¡KV16` (inboard right) | the poke-voice library (the `?` panel) | `ChatRailDenseColumns` (J-052) |

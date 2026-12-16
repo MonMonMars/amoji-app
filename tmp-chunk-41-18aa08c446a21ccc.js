@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[41],{40041:(s,a,e)=>{e.d(a,{C3:()=>o,FC:()=>u,mK:()=>n});let n="r2026-12-13.427",o="Amoji",u="An emotional AI companion who laughs, sulks, and stays with you."}}]);

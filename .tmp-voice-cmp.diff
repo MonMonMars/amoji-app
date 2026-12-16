@@ -1,0 +1,427 @@
+﻿diff --git a/D:/amoji-wt-j150/apps/web/lib/voice.ts b/D:/amoji-wt-j150r/apps/web/lib/voice.ts
+index b99c9546..2c7d89dd 100644
+--- a/D:/amoji-wt-j150/apps/web/lib/voice.ts
++++ b/D:/amoji-wt-j150r/apps/web/lib/voice.ts
+@@ -134,6 +134,7 @@ import {
+   voiceChoiceById,
+ } from './voice-capability';
+ import { createAuditionClaim } from './audition-claim';
++import { pokeProsodyFor } from './male-poke-voice';
+ import { cantoNanoAvailable, speakCantoNano } from './canto-nano';
+ import { auditionRoute } from './voice-audition';
+ import { formatVoiceChain, freeVoiceHops } from './tts-chain';
+@@ -212,6 +213,8 @@ let lastSpeak: {
+   intensity: number;
+   /** Story / fairy-tale only — slightly slower pace. Casual talk stays 0. */
+   rateBias: number;
++  /** Recovery 2026-12-14: replay must stay contour-free too, or a male poke replays lifted. */
++  neutralPitch?: boolean;
+   /** Voice of the utterance this line belongs to (replay must not re-pick). */
+   voicePin: string | null;
+   at: number;
+@@ -291,7 +294,12 @@ if (typeof window !== 'undefined') {
+       lastSpeak.leadOverride,
+       lastSpeak.intensity,
+       lastSpeak.rateBias,
+-      { utterance: speechUtteranceFor(lastSpeak.lang, lastSpeak.voicePin) },
++      {
++        utterance: speechUtteranceFor(lastSpeak.lang, lastSpeak.voicePin),
++        // Recovery 2026-12-14: the replay is the same line, so it must not gain the contour
++        // the original deliberately suppressed.
++        ...(lastSpeak.neutralPitch ? { neutralPitch: true } : {}),
++      },
+     );
+   }, { passive: true });
+ }
+@@ -1177,6 +1185,14 @@ const EMOTION_PROSODY: Record<string, { pitch: number; rate: number; vol: number
+  */
+ // NEURAL_PROSODY lives in emotion-prosody.ts (intensity-scaled via emotionProsody).
+ 
++/**
++ * The hint value used for a `neutralPitch` line (recovery, 2026-12-14). `dominant()` treats
++ * anything ≤ 0.35 as neutral, and `emotionProsody('neutral', …)` is exactly
++ * zero on pitch, rate and volume — so this is the value that means "no
++ * contour", as opposed to "no hints" (which still lets the words decide).
++ */
++const NEUTRAL_HINT_FLOOR = 0.35;
++
+ /**
+  * Per-character vocal expressiveness — how strongly the pitch contour and
+  * emotion deltas swing. Bubbly characters warble more, calm ones stay level.
+@@ -1417,6 +1433,11 @@ interface SpeechJob {
+   intensity: number;
+   /** Story / fairy-tale only — slightly slower pace. Casual talk stays 0. */
+   rateBias?: number;
++  /**
++   * Recovery 2026-12-14: speak with a zero pitch contour regardless of what the line's own
++   * words imply. Set from `SpeakOptions.neutralPitch` (the male poke reaction).
++   */
++  neutralPitch?: boolean;
+   /** Premade file for kind 'clip'. Played to the end before the next line. */
+   clipFile?: string;
+   /** Emotion burst or preview. A missing file must not fall through to live TTS. */
+@@ -1490,39 +1511,6 @@ interface HeldSpeech {
+   epoch: number;
+   /** WHAT resumed, recorded when the snippet is requeued (test-readable). */
+   trace: SpeechResumeTrace;
+-  /**
+-   * The reply that was cut, for `lib/interrupted-turn.ts` (the resume the owner
+-   * asked for: 「continue the previous stopped talk」). Captured at the cut,
+-   * because `stopSpeaking()` drops the hold when a new question supersedes it.
+-   */
+-  cut: SpeechHoldSnapshot | null;
+-  /**
+-   * The sentence that was audible when the cut landed, kept ONLY so a rewound
+-   * resume can replay it (owner: 「resume a little bit earlier of the stopped
+-   * point」). It stays out of `jobs`, so the poke path still never repeats what
+-   * he already heard; `resumeSpeechWithRewind()` is the one caller that puts it
+-   * back, in front.
+-   */
+-  cutJob: SpeechJob | null;
+-}
+-
+-/** The reply that a barge-in cut — the raw material of a resumed answer. */
+-export interface SpeechHoldSnapshot {
+-  /** The whole reply text, so a resume never splices a fragment. */
+-  text: string;
+-  characterId: string;
+-  lang: Lang;
+-  /** Sentences in that reply. */
+-  sentenceCount: number;
+-  /** 0-based index of the sentence that was playing (or next up). */
+-  cutIndex: number;
+-  /** True when that sentence's audio had already started (cut mid-clause). */
+-  cutMidClause: boolean;
+-  /**
+-   * A loading filler / wait cue is a stall, not content — 「繼續」 must never
+-   * bring back an 「um……」 beat.
+-   */
+-  filler: boolean;
+ }
+ 
+ /** Machine-readable record of one poke cut/resume, 1-based sentence numbers. */
+@@ -1534,13 +1522,6 @@ export interface SpeechResumeTrace {
+   /** Sentence count of the reply that was cut (0 when it was not a reply). */
+   sentences: number;
+   status: 'resumed' | 'idle' | 'dropped';
+-  /**
+-   * True when the resume backed up (owner 2026-12-14: 「resume a little bit
+-   * earlier of the stopped point」): the clause that was audible is replayed
+-   * from its start instead of being skipped. Absent on the poke path, which
+-   * must never repeat a word the owner already heard.
+-   */
+-  rewound?: boolean;
+ }
+ 
+ let heldSpeech: HeldSpeech | null = null;
+@@ -1559,38 +1540,11 @@ export function lastSpeechResumeTrace(): SpeechResumeTrace | null {
+   return lastSpeechResume ? { ...lastSpeechResume } : null;
+ }
+ 
+-/**
+- * The reply the CURRENT hold cut, or null when nothing is held.
+- *
+- * Read by `ChatPanel` at the barge-in, before the transcript decides what
+- * happens: a backchannel resumes the hold (existing path), while a new question
+- * retires it — but the reply must survive that as `InterruptedTurn` so 「繼續」
+- * can bring it back (owner 2026-12-14). This is the only place that snapshot is
+- * visible outside this module.
+- */
+-export function interruptedSpeechSnapshot(): SpeechHoldSnapshot | null {
+-  return heldSpeech?.cut ? { ...heldSpeech.cut } : null;
+-}
+-
+-/**
+- * Retire the hold WITHOUT resuming it.
+- *
+- * `stopSpeaking()` already clears `heldSpeech`, but only as a side effect of a
+- * much wider teardown; a caller that wants "drop this hold, keep talking" (the
+- * new-question row) needs a named seam, so the intent is readable at the call
+- * site and cannot silently change when the teardown is refactored.
+- */
+-export function dropSpeechHold(): void {
+-  heldSpeech = null;
+-  clearHeldSpeechTimer();
+-}
+-
+ function recordSpeechResume(trace: SpeechResumeTrace): void {
+   lastSpeechResume = { ...trace };
+   const from = trace.interrupted ?? '—';
+   const to = trace.resumed ?? 'idle';
+-  const rewind = trace.rewound ? ' · rewound' : '';
+-  const line = `[amoji speech] poke resume · sentence ${from} → ${to} · ${trace.status} · ${trace.sentences} sentences${rewind}`;
++  const line = `[amoji speech] poke resume · sentence ${from} → ${to} · ${trace.status} · ${trace.sentences} sentences`;
+   try { console.info(line); } catch { /* ignore */ }
+   if (typeof window !== 'undefined') {
+     try {
+@@ -1900,6 +1854,9 @@ function drainSpeech(): void {
+         // Likewise, a cut waiting line must not release the foley hold that
+         // the answer has already taken; its own `cutWaitingLine` released it.
+         !isWaitingJob(job),
++        // Recovery 2026-12-14: the line-level "no pitch contour" instruction survives the
++        // queue, so a queued male poke line speaks as the caller asked.
++        job.neutralPitch === true,
+       );
+   void run.finally(release);
+ }
+@@ -2122,34 +2079,6 @@ export function pauseSpeechForOverlay(): number {
+   const firstKept = jobs.find((job) => job.kind === 'speak');
+   const resumed = firstKept ? (firstKept.sentenceIndex ?? 0) + 1 : null;
+   const sentences = active?.sentenceCount ?? firstKept?.sentenceCount ?? 0;
+-  /**
+-   * THE REPLY THAT WAS CUT, in the shape a later 「繼續」 needs (owner
+-   * 2026-12-14). `sentenceCount`/`sentenceIndex` ride on every job `speak()`
+-   * queued, so the cut sentence is known without re-splitting text here.
+-   * `cutMidClause` is the SAME audibility proof the drop rule uses above: a
+-   * sentence whose audio started was heard in part, so a resume must replay it
+-   * from its own beginning rather than skip it.
+-   *
+-   * A waiting line and a loading filler are stalls, not content, so neither is
+-   * ever kept for a resume (`resumableAfterOverlay` agrees for the poke path).
+-   */
+-  const cut: SpeechHoldSnapshot | null = active
+-    && active.kind === 'speak'
+-    && active.replyText
+-    && typeof active.waitingLine !== 'number'
+-    ? {
+-      text: active.replyText,
+-      characterId: active.characterId,
+-      lang: active.lang,
+-      sentenceCount: Math.max(1, active.sentenceCount ?? sentences),
+-      cutIndex: Math.max(0, active.sentenceIndex ?? 0),
+-      cutMidClause: activeStarted,
+-      filler: !!active.filler,
+-    }
+-    : null;
+-  // The audible sentence itself, kept aside for a REWOUND resume only. It is
+-  // not in `jobs`, so the poke path still drops it exactly as before.
+-  const cutJob = cut && active && resumableAfterOverlay(active) ? active : null;
+   // stopSpeaking() would drop these; the show bed waiting on this reply still
+   // belongs to it, so carry the waiters across the poke.
+   const waiters = idleWaiters.splice(0, idleWaiters.length);
+@@ -2160,8 +2089,6 @@ export function pauseSpeechForOverlay(): number {
+     deferred: [],
+     waiters,
+     epoch: lineQueue.epochNow(),
+-    cut,
+-    cutJob,
+     trace: {
+       interrupted,
+       resumed,
+@@ -2207,58 +2134,76 @@ export function resumeSpeechAfterOverlay(token: number): void {
+ }
+ 
+ /**
+- * Continue the talk after a BARGE-IN, backing up to the start of the cut clause.
++ * WHAT SHE HAD NOT SAID YET (J-150) — the resume half of barge-in.
+  *
+- * Owner 2026-12-14: 「we can resume a little bit earlier of the stopped point」.
+- * The poke path (`resumeSpeechAfterOverlay`) deliberately drops the sentence
+- * that was audible, because a poke must never make him hear what he just heard.
+- * A resume of a CUT conversation is the opposite request: he wants the lead-in
+- * to the sentence that was cut, so when that sentence had started it is put back
+- * at the FRONT and replayed from its own beginning — never from a fragment in
+- * the middle of it — followed by everything that was still queued.
++ * Owner 2026-12-14: 「keep in storage that allow the user to say continue the
++ * previous stopped talk … continue the chat at the stopped point」.
+  *
+- * WHAT THIS CAN AND CANNOT BACK UP, stated plainly:
+- *   · cut MID-clause → the clause he was hearing is replayed from its start.
+- *     That IS one boundary earlier than the audio position, which is the whole
+- *     reason he asked for it.
+- *   · cut at a clause START (the previous clause ended, the next had not begun)
+- *     → the hold resumes at that clause. The clause before it was heard in
+- *     full, so replaying it would be the "she repeats the talk" defect J-111
+- *     pins; nothing was lost, so there is no fragment to fix. This is the same
+- *     call `pauseSpeechForOverlay` makes for `interrupted === resumed`.
++ * The unit is the SENTENCE, because that is the unit `speak()` queues and the
++ * unit a TTS tier can restart at (`lib/speech-sentences.ts`). A resume is
++ * therefore "a sentence boundary", never a splice inside the sentence that was
++ * audible — claiming a sample-accurate mid-sentence resume across a fresh
++ * synthesis would be a lie.
+  *
+- * The STORED resume (「繼續」 after a new question) has the whole reply text and
+- * therefore applies the full one-clause rewind — `rewindAnswerIndex()` in
+- * `lib/interrupted-turn.ts` — including the not-audible case.
++ * The record needs only the whole reply and WHICH sentence was playing; the
++ * rewind policy lives in `lib/interrupted-turn.ts`.
+  */
+-export function resumeSpeechWithRewind(token: number): void {
+-  const held = heldSpeech;
+-  if (!held || held.token !== token) return;
+-  heldSpeech = null;
+-  clearHeldSpeechTimer();
+-  if (!chatSpeechGateOpen() || !voiceOutputAllowed()) {
+-    recordSpeechResume({ ...held.trace, status: 'dropped' });
+-    return;
++export interface SpokenRemainder {
++  /** The whole reply as it was queued (cleaned text — the bubble's own). */
++  fullText: string;
++  /** 0-based index of the sentence that was playing (or next up). */
++  cutIndex: number;
++  /** Sentences in `fullText` at the cut. */
++  sentenceCount: number;
+ }
+-  if (lineQueue.epochNow() !== held.epoch) {
+-    recordSpeechResume({ ...held.trace, status: 'dropped' });
+-    return;
++
++function remainderFromJobs(
++  active: SpeechJob | null,
++  queued: readonly SpeechJob[],
++): SpokenRemainder | null {
++  const anchor = (active && active.kind === 'speak' ? active : null)
++    ?? queued.find((job) => job.kind === 'speak')
++    ?? null;
++  if (!anchor) return null;
++  const reply = (anchor.replyText ?? anchor.text).trim();
++  if (!reply) return null;
++  return {
++    fullText: reply,
++    cutIndex: Math.max(0, anchor.sentenceIndex ?? 0),
++    sentenceCount: Math.max(1, anchor.sentenceCount ?? 1),
++  };
+ }
+-  const rewoundFrom = held.cutJob && held.cutJob.kind === 'speak'
+-    ? (held.cutJob.sentenceIndex ?? 0) + 1
+-    : null;
+-  recordSpeechResume({
+-    ...held.trace,
+-    // The clause that was audible is replayed, so the FIRST sentence after the
+-    // resume is that one — not the next unplayed one.
+-    resumed: rewoundFrom ?? held.trace.resumed,
+-    rewound: rewoundFrom !== null,
+-  });
+-  if (held.cutJob) lineQueue.enqueue(held.cutJob);
+-  for (const job of held.jobs) lineQueue.enqueue(job);
+-  for (const job of held.deferred) lineQueue.enqueue(job);
+-  idleWaiters.push(...held.waiters);
+-  drainSpeech();
++
++/**
++ * Snapshot the reply that is about to be cut, BEFORE `stopSpeaking()` empties
++ * the queue. Null when she was not in the middle of a spoken reply.
++ */
++export function captureSpokenRemainder(): SpokenRemainder | null {
++  const active = lineQueue.activeItem();
++  const queued = lineQueue.queuedItems();
++  if (!active && queued.length === 0) return null;
++  return remainderFromJobs(active, queued);
++}
++
++/**
++ * The same snapshot while a barge-in hold owns the unplayed sentences
++ * (`pauseSpeechForOverlay`). The hold keeps only sentences she had NOT reached,
++ * so the sentence that was audible is the one before the first kept index —
++ * that is the cut point, and it is exactly the "a little bit earlier" resume.
++ */
++export function heldSpokenRemainder(): SpokenRemainder | null {
++  const held = heldSpeech;
++  if (!held) return null;
++  const first = held.jobs.find((job) => job.kind === 'speak');
++  if (!first) return null;
++  const reply = (first.replyText ?? first.text).trim();
++  if (!reply) return null;
++  const keptIndex = first.sentenceIndex ?? 0;
++  return {
++    fullText: reply,
++    cutIndex: Math.max(0, keptIndex - 1),
++    sentenceCount: Math.max(keptIndex + 1, first.sentenceCount ?? 1),
++  };
+ }
+ 
+ export function stopSpeaking(): void {
+@@ -2437,6 +2382,20 @@ export interface SpeakOptions {
+    * swallowed.
+    */
+   mustBeHeard?: boolean;
++  /**
++   * Speak this line with a pitch contour of exactly ZERO, whatever emotion the
++   * words imply. Volume and (unless it is also neutral) the mild emotion floor
++   * are neutralised too; `rateBias` still applies, so a caller can ask for
++   * "no lift, slightly quicker" (the male poke reaction).
++   *
++   * Why this exists (2026-12-14 recovery): `speak()` merges `analyzeText()` of the line into
++   * the caller's hints before it picks the dominant emotion, so a caller that
++   * passes an empty hint bag still gets a lift from its own words — the shipped
++   * English male poke line "Whoa, that tickles. Hold on." derived surprise 0.6
++   * and produced +0.2025 pitch. "No hints" and "no pitch contour" are different
++   * instructions, and only the second one is true for a man's poke.
++   */
++  neutralPitch?: boolean;
+   /** One reply = one speaker; see {@link SpeechUtterance}. */
+   utterance?: SpeechUtterance;
+ }
+@@ -2561,6 +2520,9 @@ export function speak(
+     leadOverride,
+     intensity,
+     rateBias,
++    // Recovery 2026-12-14: applies to EVERY sentence of the line (the poke bank has lines
++    // like "Whoa, that tickles. Hold on." which split), so it sits on the base.
++    ...(opts?.neutralPitch ? { neutralPitch: true } : {}),
+     replyText: cleaned,
+     sentenceCount,
+     // Capture the reply's voice ONCE, here. Every sentence of the utterance
+@@ -2606,6 +2568,11 @@ function performSpeak(
+    * that the answer (which pre-empted it) has already taken.
+    */
+   releaseSfxOnSettle = true,
++  /**
++   * Recovery 2026-12-14: speak with a zero pitch contour whatever the line's own words
++   * imply. Threaded from `SpeakOptions.neutralPitch` / `SpeechJob.neutralPitch`.
++   */
++  neutralPitch = false,
+ ): Promise<void> {
+   return new Promise((resolve) => {
+   let settled = false;
+@@ -2659,6 +2626,7 @@ function performSpeak(
+       leadOverride,
+       intensity,
+       rateBias,
++      neutralPitch,
+       at: attemptAt,
+       // The replay is the SAME utterance that never got heard, so it repeats
+       // in the voice it was queued with — not in a later pick.
+@@ -2751,7 +2719,15 @@ function performSpeak(
+   if (Object.keys(lex).length) {
+     try { applyContentMood(mergedHints); } catch { /* face engine is best-effort */ }
+   }
+-  const { emotion, value } = dominant(mergedHints);
++  // Recovery 2026-12-14: an explicit "no pitch contour" instruction outranks whatever the
++  // LINE'S OWN WORDS imply. `mergedHints` above deliberately still feeds the
++  // FACE (the reaction should still show); only the spoken contour is flattened.
++  // Measured reason: without this, the shipped English male poke line
++  // "Whoa, that tickles. Hold on." derived `surprise 0.6` from the lexicon and
++  // spoke at +0.2025 pitch — the very lift the owner called "super ugly".
++  const { emotion, value } = neutralPitch
++    ? { emotion: 'neutral', value: NEUTRAL_HINT_FLOOR }
++    : dominant(mergedHints);
+   const expr = EXPRESSIVENESS[characterId] ?? 1;
+   const exprScale = 0.8 + 0.2 * expr; // expressive characters feel emotions harder
+   // amplified feelings push pitch/energy further (intensity 1.5 → +25% swing);
+@@ -3828,8 +3804,24 @@ export function playPokeBurst(
+   // J-118: the words follow the voice. Male companions speak the male bank, so
+   // a man's TTS is not reading "Hehe, that tickles" (owner: 「change the poke
+   // voice of male characters」).
++  //
++  // J-125: the male and female poke used to share `{ surprise: 0.62 }` at
++  // intensity 1.05. On a man that contour lifts WanLung by +0.2126 pitch — the
++  // "super ugly" male poke (edge-cast.ts: a positive lift on a male neural
++  // reads as female). `pokeProsodyFor()` keeps the owner-approved female
++  // reaction byte-identical and drops the pitch contour for a man (neutral
++  // pitch + a small pace lift). The words from J-118 stay: the words should
++  // match the voice, but the pitch contour must never come back for a man.
+   const line = pokeSpeechLine(z, lang, pokeN, gender);
+-  speak(line, characterId, lang, { surprise: 0.62 }, undefined, 1.05, 0, { mustBeHeard: true });
++  const prosody = pokeProsodyFor(gender);
++  speak(line, characterId, lang, prosody.emotionHints, undefined, prosody.intensity, prosody.rateBias, {
++    mustBeHeard: true,
++    // Recovery 2026-12-14: `neutralPitch` is a separate instruction from "no hints". Without
++    // it, `speak()` merges the line's OWN words into the hints and two of the
++    // seven authored male lines lift themselves (+0.2025 en, +0.1210 ja) — the
++    // rejected contour, from the words rather than the caller.
++    ...(prosody.neutralPitch ? { neutralPitch: true } : {}),
++  });
+ }
+ /** Funny-path laugh: queue a CLIP_LIBRARY laugh/giggle/smile before the reply TTS. Never speaks hehe. */
+ export function playLaughBurst(characterId: string, lang: Lang): void {

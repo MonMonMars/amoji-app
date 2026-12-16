@@ -1,0 +1,1001 @@
+﻿[
+    {
+        "path":  "D:/AI app development/amoji-app",
+        "branch":  "cursor/j119-retire-badges-0340-0eac",
+        "head":  "b2816a44",
+        "dirtyCount":  0,
+        "ahead":  3,
+        "behind":  37,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/AI app development/amoji-app-buildfix-wt",
+        "branch":  "cursor/buildfix-proof-0340-0eac",
+        "head":  "800dcfbf",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  202,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/AI app development/amoji-app-cast-credit-wt",
+        "branch":  "tmp-cards7",
+        "head":  "03064e1f",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  283,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/AI app development/amoji-app-castdoc-wt",
+        "branch":  "cursor/cast-library-doc-0340-0eac",
+        "head":  "833ff4b4",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  285,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/AI app development/amoji-app-mic",
+        "branch":  "cursor/mic-machine-0340-0eac",
+        "head":  "5f907127",
+        "dirtyCount":  12,
+        "ahead":  0,
+        "behind":  190,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/AI app development/amoji-j079",
+        "branch":  "cursor/j079-bargein-truth-0340-0eac",
+        "head":  "ff51a090",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  99,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/AI app development/amoji-ship-mic",
+        "branch":  "cursor/mic-ship-0340-0eac",
+        "head":  "14e5a3c4",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  210,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-j080-stt",
+        "branch":  "cursor/j080-stt-fabrication-0340-0eac",
+        "head":  "8be98016",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  98,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-j081-pose",
+        "branch":  "cursor/j081-pose-stable-0340-0eac",
+        "head":  "9bd5130b",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  94,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-j082-layout",
+        "branch":  "cursor/j082-control-overlap-0340-0eac",
+        "head":  "f874e2a1",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  96,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-mic-truth-wt",
+        "branch":  "HEAD",
+        "head":  "1bf297f5",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  218,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-bgmrestore",
+        "branch":  "cursor/bgm-restore-0340-0eac",
+        "head":  "c22f1056",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  118,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-bible-rules",
+        "branch":  "cursor/bible-owner-rules-0340-0eac",
+        "head":  "1e218dfd",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  109,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-camera",
+        "branch":  "cursor/pc-middle-drag-camera-0340-0eac",
+        "head":  "d123bfd2",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  312,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-cdnwant",
+        "branch":  "cursor/j088-ledger-0340-0eac",
+        "head":  "dce13c5a",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  80,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-chatmic",
+        "branch":  "cursor/chatmic-turn-0340-0eac",
+        "head":  "5f60afca",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  101,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-deadmic",
+        "branch":  "cursor/mic-button-dead-0340-0eac",
+        "head":  "e03a37b8",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  112,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-gate-fix",
+        "branch":  "cursor/gate-ledger-0340-0eac",
+        "head":  "dc6d170a",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  179,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-gate2",
+        "branch":  "cursor/gate-fix2-0340-0eac",
+        "head":  "87031ca7",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  175,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-handofffinish",
+        "branch":  "cursor/handoff-prompt-sync2-0340-0eac",
+        "head":  "fef81fbd",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  293,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-idle10",
+        "branch":  "cursor/idle-10-default-0340-0eac",
+        "head":  "5bb27322",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  66,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-iosaudio",
+        "branch":  "cursor/mic-ios-audio-0340-0eac",
+        "head":  "b67b16b7",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  115,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-iosmem",
+        "branch":  "cursor/ios-memory-0340-0eac",
+        "head":  "c733e908",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  113,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j109",
+        "branch":  "cursor/j109-live-record-0340-0eac",
+        "head":  "19d2e4d2",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  44,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j110",
+        "branch":  "HEAD",
+        "head":  "6ff364e0",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  14,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j111",
+        "branch":  "cursor/j111-live-sha-0340-0eac",
+        "head":  "7bdd2621",
+        "dirtyCount":  1,
+        "ahead":  1,
+        "behind":  36,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j111b",
+        "branch":  "cursor/j132-caption-accumulate-0340-0eac",
+        "head":  "a370cd32",
+        "dirtyCount":  46,
+        "ahead":  0,
+        "behind":  35,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j112",
+        "branch":  "cursor/j112-idle-pose10-0340-0eac",
+        "head":  "2e5a5ef9",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  41,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j114",
+        "branch":  "cursor/j114-chat-chrome-0340-0eac",
+        "head":  "f924e820",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  13,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j116",
+        "branch":  "cursor/j116-important-buttons-0340-0eac",
+        "head":  "dd44eacb",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  41,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j117",
+        "branch":  "HEAD",
+        "head":  "5841d8c1",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  16,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j118",
+        "branch":  "cursor/j118-cast-framing-0340-0eac",
+        "head":  "a4339cfb",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  5,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j118-rb2",
+        "branch":  "cursor/j118-ceiling-guard-0340-0eac",
+        "head":  "aad0f1c4",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  4,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j118-record",
+        "branch":  "cursor/j118-record-460-0340-0eac",
+        "head":  "d8c3b1d2",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  4,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j118-verify",
+        "branch":  "HEAD",
+        "head":  "eb37521d",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  4,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j119",
+        "branch":  "HEAD",
+        "head":  "f07bda7b",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  37,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j119b",
+        "branch":  "cursor/j119-ledger-record-0340-0eac",
+        "head":  "9006c1d0",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  36,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j119r",
+        "branch":  "cursor/j119r-retire-89-187-0340-0eac",
+        "head":  "4282c728",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  37,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j119x",
+        "branch":  "HEAD",
+        "head":  "a370cd32",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  35,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j120",
+        "branch":  "cursor/j120-opening-menu-0340-0eac",
+        "head":  "3137fbfb",
+        "dirtyCount":  0,
+        "ahead":  4,
+        "behind":  38,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j120ship",
+        "branch":  "cursor/j120-male-no-bounce-0340-0eac",
+        "head":  "94957015",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  35,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j121",
+        "branch":  "cursor/j121-bounce-more-0340-0eac",
+        "head":  "1a53caf2",
+        "dirtyCount":  4,
+        "ahead":  1,
+        "behind":  42,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j121-ship",
+        "branch":  "HEAD",
+        "head":  "6890a4fe",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  36,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j123",
+        "branch":  "cursor/j123-eyes-open-0340-0eac",
+        "head":  "e63aad20",
+        "dirtyCount":  9,
+        "ahead":  0,
+        "behind":  40,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j125",
+        "branch":  "cursor/j125-male-poke-voice-0340-0eac",
+        "head":  "9a191a90",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  37,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j125b",
+        "branch":  "HEAD",
+        "head":  "111331e2",
+        "dirtyCount":  1,
+        "ahead":  1,
+        "behind":  39,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j126",
+        "branch":  "HEAD",
+        "head":  "a13d2e7b",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  9,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j127",
+        "branch":  "cursor/j127-canto-female-0340-0eac",
+        "head":  "8820f2fe",
+        "dirtyCount":  3,
+        "ahead":  1,
+        "behind":  37,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j128",
+        "branch":  "cursor/j128-voice-library-0340-0eac",
+        "head":  "d18081c7",
+        "dirtyCount":  16,
+        "ahead":  3,
+        "behind":  37,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j129",
+        "branch":  "cursor/j129-glasses-124-0340-0eac",
+        "head":  "6d64584c",
+        "dirtyCount":  4,
+        "ahead":  0,
+        "behind":  39,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j130",
+        "branch":  "cursor/j130-select-blend-0340-0eac",
+        "head":  "6d64584c",
+        "dirtyCount":  5,
+        "ahead":  0,
+        "behind":  39,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j131",
+        "branch":  "cursor/j131-ledger-quote-0340-0eac",
+        "head":  "31643010",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  28,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j132-idle5",
+        "branch":  "cursor/j132-idle-five-0340-0eac",
+        "head":  "d0824bc1",
+        "dirtyCount":  17,
+        "ahead":  0,
+        "behind":  38,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j133",
+        "branch":  "cursor/j133-sing-capability-0340-0eac",
+        "head":  "a370cd32",
+        "dirtyCount":  161,
+        "ahead":  0,
+        "behind":  35,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j134",
+        "branch":  "cursor/j134-no-loading-words-0340-0eac",
+        "head":  "8d154fd3",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  34,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j135",
+        "branch":  "cursor/j135-voice-rail-delete-0340-0eac",
+        "head":  "543b442d",
+        "dirtyCount":  0,
+        "ahead":  4,
+        "behind":  28,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j135b",
+        "branch":  "cursor/j135-live-449-0340-0eac",
+        "head":  "d722fa7b",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  20,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j136",
+        "branch":  "cursor/j136-no-repeated-answers-0340-0eac",
+        "head":  "a218217e",
+        "dirtyCount":  0,
+        "ahead":  10,
+        "behind":  29,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j137",
+        "branch":  "cursor/j137-ledger-ruling-0340-0eac",
+        "head":  "82c6a31f",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  22,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j137-rec",
+        "branch":  "cursor/j137-stable-record-0340-0eac",
+        "head":  "8e3e240e",
+        "dirtyCount":  6,
+        "ahead":  1,
+        "behind":  20,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j138",
+        "branch":  "cursor/j138-iphone-mic-stable-0340-0eac",
+        "head":  "afbc074d",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  5,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j138-rb460",
+        "branch":  "cursor/j138-rb460",
+        "head":  "c1cb7e30",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  6,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j138-rec",
+        "branch":  "cursor/j138-shipped-record-0340-0eac",
+        "head":  "1ed3614e",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  4,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j138b",
+        "branch":  "cursor/j138-mic-stable-0340-0eac",
+        "head":  "da926741",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  12,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j138ship",
+        "branch":  "cursor/j138-ship-record-0340-0eac",
+        "head":  "deab7f18",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  4,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-j139",
+        "branch":  "cursor/j139-owner-todo-list-0340-0eac",
+        "head":  "d3eeca86",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  18,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j140",
+        "branch":  "cursor/j140-ledger-fix-0340-0eac",
+        "head":  "4982eaf2",
+        "dirtyCount":  0,
+        "ahead":  2,
+        "behind":  12,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j140c",
+        "branch":  "cursor/j140-ledger-consolidate-0340-0eac",
+        "head":  "cf677bc0",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  9,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j141",
+        "branch":  "cursor/j141-eyes-glasses-0340-0eac",
+        "head":  "3ce3c0e0",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  12,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j142",
+        "branch":  "cursor/j142-voice-music-0340-0eac",
+        "head":  "d73782db",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  8,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j143",
+        "branch":  "cursor/j143-merge-note-0340-0eac",
+        "head":  "8b486364",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  15,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j144",
+        "branch":  "cursor/j144-chrome-gaps-0340-0eac",
+        "head":  "acc17c02",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  2,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j145",
+        "branch":  "cursor/j145-live-captions-0340-0eac",
+        "head":  "fef82d0d",
+        "dirtyCount":  0,
+        "ahead":  2,
+        "behind":  1,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-j146-micproof",
+        "branch":  "cursor/j146-mic-clip-proof-0340-0eac",
+        "head":  "0e23c60e",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  2,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-joke",
+        "branch":  "cursor/joke-fallback-0340-0eac",
+        "head":  "4510015b",
+        "dirtyCount":  0,
+        "ahead":  4,
+        "behind":  114,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-llm",
+        "branch":  "HEAD",
+        "head":  "96fc9177",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  89,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-merge-675",
+        "branch":  "tmp-rb-675",
+        "head":  "b8c3aad8",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  288,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-merge-677",
+        "branch":  "tmp-rb-677",
+        "head":  "07b84d10",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  287,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-merge-678",
+        "branch":  "tmp-rb-678",
+        "head":  "2df21980",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  286,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-miccheck2",
+        "branch":  "cursor/mic-check-v2-0340-0eac",
+        "head":  "14917084",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  103,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-micengine",
+        "branch":  "cursor/mic-engine-0340-0eac",
+        "head":  "dad80473",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  119,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-micsession",
+        "branch":  "cursor/mic-session-0340-0eac",
+        "head":  "d3239442",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  120,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-musicfix",
+        "branch":  "cursor/music-rail-audio-0340-0eac",
+        "head":  "f24329b6",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  148,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-news387",
+        "branch":  "cursor/j-news-summary-0340-0eac",
+        "head":  "2a746af6",
+        "dirtyCount":  0,
+        "ahead":  2,
+        "behind":  87,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-pagesize",
+        "branch":  "cursor/j-pages-closed-0340-0eac",
+        "head":  "c2911df9",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  85,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-physics",
+        "branch":  "cursor/chest-spring-0340-0eac",
+        "head":  "2b852cd1",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  173,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-poke-cadence",
+        "branch":  "cursor/poke-cadence-0340-0eac",
+        "head":  "63fd4634",
+        "dirtyCount":  11,
+        "ahead":  0,
+        "behind":  178,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-poke-rail2",
+        "branch":  "cursor/poke-rail-0340-0eac",
+        "head":  "bd300d48",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  173,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-poke-round2",
+        "branch":  "cursor/poke-round2-0340-0eac",
+        "head":  "e4e32354",
+        "dirtyCount":  16,
+        "ahead":  1,
+        "behind":  204,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-poke-round3",
+        "branch":  "cursor/poke-round3-0340-0eac",
+        "head":  "c36ad7a3",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  186,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-poke-ship",
+        "branch":  "cursor/poke-ledger-live-0340-0eac",
+        "head":  "b47f424d",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  198,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-poke-voice",
+        "branch":  "cursor/poke-voice-resume-0340-0eac",
+        "head":  "bc791b2b",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  149,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-poke-vs-talk",
+        "branch":  "cursor/poke-vs-talk-0340-0eac",
+        "head":  "57421924",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  183,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-prefs",
+        "branch":  "cursor/stale-prefs-0340-0eac",
+        "head":  "22538398",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  148,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-preload",
+        "branch":  "cursor/j-preload-entry-0340-0eac",
+        "head":  "dfc62691",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  96,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-recstate",
+        "branch":  "cursor/mic-recorder-state-0340-0eac",
+        "head":  "cd31a1bb",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  111,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-replyquality",
+        "branch":  "cursor/reply-quality-0340-0eac",
+        "head":  "3e45aec4",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  110,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-rule16",
+        "branch":  "cursor/rule16-rewrite-0340-0eac",
+        "head":  "974dbcc5",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  174,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-search",
+        "branch":  "cursor/web-search-summary-0340-0eac",
+        "head":  "01b22dcd",
+        "dirtyCount":  77,
+        "ahead":  3,
+        "behind":  327,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-ship",
+        "branch":  "cursor/ship-round-0340-0eac",
+        "head":  "2f8ad737",
+        "dirtyCount":  1,
+        "ahead":  0,
+        "behind":  122,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-shy",
+        "branch":  "cursor/shy-hand-drag-0340-0eac",
+        "head":  "88480c5b",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  148,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-status",
+        "branch":  "cursor/owner-status-384-0340-0eac",
+        "head":  "ef2522c0",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  116,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-stubgate",
+        "branch":  "cursor/j-stubgate-0340-0eac",
+        "head":  "b3e14222",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  84,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-summarize-speak",
+        "branch":  "cursor/summarize-rev-368-0340-0eac",
+        "head":  "3f8f777f",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  223,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-tts-audit",
+        "branch":  "cursor/tts-audit-0340-0eac",
+        "head":  "62d38673",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  185,
+        "pushed":  false
+    },
+    {
+        "path":  "D:/amoji-wt-voice-dedupe",
+        "branch":  "cursor/voice-dedupe-0340-0eac",
+        "head":  "7b4c1dc9",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  147,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-voicededupe",
+        "branch":  "cursor/voice-trim-3x3-0340-0eac",
+        "head":  "0e3cea6d",
+        "dirtyCount":  0,
+        "ahead":  4,
+        "behind":  317,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-waitphase",
+        "branch":  "cursor/j-waiting-phase-0340-0eac",
+        "head":  "75649277",
+        "dirtyCount":  4,
+        "ahead":  2,
+        "behind":  90,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-yue-voices",
+        "branch":  "cursor/yue-voices-dedupe-0340-0eac",
+        "head":  "115492c3",
+        "dirtyCount":  0,
+        "ahead":  0,
+        "behind":  172,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-wt-zhvoice",
+        "branch":  "cursor/zh-voice-xiaoyi-0340-0eac",
+        "head":  "16a9b34f",
+        "dirtyCount":  0,
+        "ahead":  1,
+        "behind":  147,
+        "pushed":  true
+    },
+    {
+        "path":  "D:/amoji-yue-probe",
+        "branch":  "cursor/yue-stt-probe-0340-0eac",
+        "head":  "0e23c60e",
+        "dirtyCount":  2452,
+        "ahead":  0,
+        "behind":  2,
+        "pushed":  false
+    }
+]

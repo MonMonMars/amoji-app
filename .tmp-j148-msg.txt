@@ -1,0 +1,56 @@
+docs(J-148): the five documents say what is actually true — the mic is broken, J-128 is not shipped
+
+Owner (2026-12-15): 「update bible and record, and to do list and outstanding list. update the
+mistakes list as well, do not do the same type of mistakes again.」
+
+Docs only. No revision stamp is bumped: APP_REVISION, public/revision.txt and public/sw.js are
+byte-identical to origin/main, so the live revision must still read r2026-12-13.464 after this merge.
+
+BIBLE (USER_PRODUCT_BIBLE.md)
+- Header to live .464 / main a256090d, verified with verify:live and origin/main:revision.txt.
+- A To-do list did not exist. Outstanding was doing both jobs, which is why work that does not exist
+  yet looked like work awaiting a verdict. New "## To do" section above Outstanding, and its first
+  paragraph says the two lists must never be merged: to do = not on main; outstanding = shipped and
+  unconfirmed.
+- To do #1 is the iPhone mic, recorded as NOT FIXED and regressing for weeks, with the four defects
+  separated out of one trace line: peak:0.012 (~-38 dBFS, ~20x too quiet); no Cantonese language hint
+  reaching the model (worker.js:231 omits language for yue and silently falls back to auto); a
+  rejected capture in the TAP path surfaces no notice (ChatPanel.tsx:3454-3461 returns without
+  setMissHint, only the always-on path sets it at :4018); and no evidence it survives many turns.
+- Also on To do: J-128 (PR #862 CONFLICTING), J-132 (never started; must not drop the C/L poses),
+  J-110 (names never approved).
+- Done: Merged .463 -> .464 table (J-125, J-147) and a separate "Not merged - J-128 is NOT shipped"
+  table, because a "shipped" status on an unmerged PR is a revision nobody is running.
+- Outstanding: male-poke-voice-v2 and interrupt-resume rows; a note that iphone-mic-r3/r4/r5 and
+  male-poke-voices-expanded do not exist as row names; stale "refresh to .462" corrected to .464.
+- Rules 37 and 38 appended. Standing rule 5 amended in place (dated) to name AGENT_MISTAKES.md.
+
+LEDGER (OWNER_JOB_LEDGER.md)
+- Header to .464 / a256090d, index to J-147.
+- J-128's placeholder replaced with the real row: owner quote, branch 3630d3c3, PR #862 OPEN and
+  CONFLICTING, status in progress. Its branch row claimed .465, a revision that has never existed
+  on main.
+- J-132's placeholder replaced with the finding: branch 0 commits ahead of main, ~3,900 uncommitted
+  lines, never pushed, and J-131 ALREADY shipped the five-chips-plus-C/L-column he asked for.
+- Dated Correction appended under J-138: the verdict came back, and it is a failure.
+- New row J-148.
+
+MISTAKES (AGENT_MISTAKES.md) - appended only, nothing softened or removed
+- M-14 claimed the mic was fixed when it was not
+- M-15 three symptoms treated as one bug
+- M-16 the question that was never asked: did this use to work?
+- M-17 layers added where a restore was owed
+- M-18 "committed" reported as "shipped", four more times
+- M-19 a record that understated the work, then invented rows
+- M-20 two lanes, one checkout
+- M-21 mechanical sloppiness, twice
+Plus five checklist items (11-16) and a change log.
+
+MISTAKE_LIBRARY.md - DECLARED SUPERSEDED, not updated. Stale since 2026-11-23 (last change ba786834),
+every row PRs #424-#448, and none of the month's real mistakes are in it. Two registers both looking
+current is worse than one register and one gravestone. Every row mapped to the M-entry or document
+that now owns it, so no lesson is lost. Pointer references corrected in docs/README.md,
+RESOURCE_LIBRARY_INDEX.md, PROGRAMMING_PLAN.md, DATA_ORGANIZATION.md and OWNER_REQUEST_LOG.md.
+
+Guard: npx vitest run tests/owner-job-ledger.test.ts -> 12/12 passed (J-001 -> J-148 contiguous,
+no duplicate ids, six fields per row).

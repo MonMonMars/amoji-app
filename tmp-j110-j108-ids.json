@@ -1,0 +1,536 @@
+[
+ {
+  "id": "a227-akeno-purpleswimsuit",
+  "libraryId": "A227",
+  "gender": "female",
+  "folder": "Akeno_PurpleSwimsuit"
+ },
+ {
+  "id": "a146-akiya-kasumi-casual",
+  "libraryId": "A146",
+  "gender": "female",
+  "folder": "Akiya_Kasumi_Casual"
+ },
+ {
+  "id": "a214-anivroid",
+  "libraryId": "A214",
+  "gender": "female",
+  "folder": "AniVRoid"
+ },
+ {
+  "id": "a141-azusa-komiko",
+  "libraryId": "A141",
+  "gender": "female",
+  "folder": "Azusa_KoMiko"
+ },
+ {
+  "id": "a278-beachsidewear",
+  "libraryId": "A278",
+  "gender": "female",
+  "folder": "BeachSideWear"
+ },
+ {
+  "id": "a205-bowwieremake",
+  "libraryId": "A205",
+  "gender": "female",
+  "folder": "BowwieRemake"
+ },
+ {
+  "id": "a210-chika",
+  "libraryId": "A210",
+  "gender": "female",
+  "folder": "Chika"
+ },
+ {
+  "id": "a171-chinatsu-shifuku",
+  "libraryId": "A171",
+  "gender": "female",
+  "folder": "Chinatsu_Shifuku"
+ },
+ {
+  "id": "a193-daisydress",
+  "libraryId": "A193",
+  "gender": "female",
+  "folder": "DaisyDress"
+ },
+ {
+  "id": "a251-denise-swimsuit",
+  "libraryId": "A251",
+  "gender": "female",
+  "folder": "Denise_Swimsuit"
+ },
+ {
+  "id": "a409-fembase56",
+  "libraryId": "A409",
+  "gender": "female",
+  "folder": "FemBase56"
+ },
+ {
+  "id": "a250-floralbikini",
+  "libraryId": "A250",
+  "gender": "female",
+  "folder": "FloralBikini"
+ },
+ {
+  "id": "a134-fuyutsuki-casual-dress",
+  "libraryId": "A134",
+  "gender": "female",
+  "folder": "Fuyutsuki_Casual_Dress"
+ },
+ {
+  "id": "a160-hana-casual",
+  "libraryId": "A160",
+  "gender": "female",
+  "folder": "Hana_Casual"
+ },
+ {
+  "id": "a181-hinase-ol",
+  "libraryId": "A181",
+  "gender": "female",
+  "folder": "Hinase_OL"
+ },
+ {
+  "id": "a213-innercolorgirl",
+  "libraryId": "A213",
+  "gender": "female",
+  "folder": "InnerColorGirl"
+ },
+ {
+  "id": "a137-koede-sumire-chef",
+  "libraryId": "A137",
+  "gender": "female",
+  "folder": "Koede_Sumire_Chef"
+ },
+ {
+  "id": "a373-konon",
+  "libraryId": "A373",
+  "gender": "female",
+  "folder": "Konon"
+ },
+ {
+  "id": "a283-leatherminiskirt",
+  "libraryId": "A283",
+  "gender": "female",
+  "folder": "LeatherMiniSkirt"
+ },
+ {
+  "id": "a274-maidswimsuitcosplay",
+  "libraryId": "A274",
+  "gender": "female",
+  "folder": "MaidSwimsuitCosplay"
+ },
+ {
+  "id": "a420-maimommyshiranui",
+  "libraryId": "A420",
+  "gender": "female",
+  "folder": "MaiMommyShiranui"
+ },
+ {
+  "id": "a221-mef2",
+  "libraryId": "A221",
+  "gender": "female",
+  "folder": "Mef2"
+ },
+ {
+  "id": "a180-miyuka-ol",
+  "libraryId": "A180",
+  "gender": "female",
+  "folder": "Miyuka_OL"
+ },
+ {
+  "id": "a319-mobua-summer",
+  "libraryId": "A319",
+  "gender": "female",
+  "folder": "MobuA_Summer"
+ },
+ {
+  "id": "a256-mobua1-swimwear2025",
+  "libraryId": "A256",
+  "gender": "female",
+  "folder": "MobuA1_Swimwear2025"
+ },
+ {
+  "id": "a165-momoji",
+  "libraryId": "A165",
+  "gender": "female",
+  "folder": "Momoji"
+ },
+ {
+  "id": "a178-moyu-ol",
+  "libraryId": "A178",
+  "gender": "female",
+  "folder": "Moyu_OL"
+ },
+ {
+  "id": "a397-nano",
+  "libraryId": "A397",
+  "gender": "female",
+  "folder": "Nano"
+ },
+ {
+  "id": "a365-nona",
+  "libraryId": "A365",
+  "gender": "female",
+  "folder": "Nona"
+ },
+ {
+  "id": "a174-pocky-eater",
+  "libraryId": "A174",
+  "gender": "female",
+  "folder": "POCKY_EATER"
+ },
+ {
+  "id": "a187-rei-cardigan",
+  "libraryId": "A187",
+  "gender": "female",
+  "folder": "Rei_Cardigan"
+ },
+ {
+  "id": "a182-rinna-ol",
+  "libraryId": "A182",
+  "gender": "female",
+  "folder": "Rinna_OL"
+ },
+ {
+  "id": "a179-rizu-ol",
+  "libraryId": "A179",
+  "gender": "female",
+  "folder": "Rizu_OL"
+ },
+ {
+  "id": "a142-salty-prototype",
+  "libraryId": "A142",
+  "gender": "female",
+  "folder": "Salty_Prototype"
+ },
+ {
+  "id": "a188-satomi-tanktopskirt",
+  "libraryId": "A188",
+  "gender": "female",
+  "folder": "Satomi_TankTopSkirt"
+ },
+ {
+  "id": "a201-schoolgirl-goldenfox",
+  "libraryId": "A201",
+  "gender": "female",
+  "folder": "SchoolGirl_GoldenFox"
+ },
+ {
+  "id": "a159-schooluniformgirl-summer-d",
+  "libraryId": "A159",
+  "gender": "female",
+  "folder": "SchoolUniformGirl_Summer_D"
+ },
+ {
+  "id": "a140-shoujoa",
+  "libraryId": "A140",
+  "gender": "female",
+  "folder": "ShoujoA"
+ },
+ {
+  "id": "a111-showa-yukiko",
+  "libraryId": "A111",
+  "gender": "female",
+  "folder": "Showa_Yukiko"
+ },
+ {
+  "id": "a399-takedaemi",
+  "libraryId": "A399",
+  "gender": "female",
+  "folder": "TakedaEmi"
+ },
+ {
+  "id": "a279-towadapahotlimit",
+  "libraryId": "A279",
+  "gender": "female",
+  "folder": "TowadapaHotLimit"
+ },
+ {
+  "id": "a337-tsumiko",
+  "libraryId": "A337",
+  "gender": "female",
+  "folder": "Tsumiko"
+ },
+ {
+  "id": "a197-watanuki-alice",
+  "libraryId": "A197",
+  "gender": "female",
+  "folder": "Watanuki_Alice"
+ },
+ {
+  "id": "a151-yukochan-sweater",
+  "libraryId": "A151",
+  "gender": "female",
+  "folder": "Yukochan_Sweater"
+ },
+ {
+  "id": "a184-zip-pee-overalls",
+  "libraryId": "A184",
+  "gender": "female",
+  "folder": "Zip_Pee_Overalls"
+ },
+ {
+  "id": "a376-actor3casual",
+  "libraryId": "A376",
+  "gender": "male",
+  "folder": "Actor3Casual"
+ },
+ {
+  "id": "a391-ayrcomm",
+  "libraryId": "A391",
+  "gender": "male",
+  "folder": "AyrComm"
+ },
+ {
+  "id": "a224-boy-gratiaxjuan",
+  "libraryId": "A224",
+  "gender": "male",
+  "folder": "Boy_GratiaXJuan"
+ },
+ {
+  "id": "a281-boy-piyachato",
+  "libraryId": "A281",
+  "gender": "male",
+  "folder": "Boy_Piyachato"
+ },
+ {
+  "id": "a303-brown",
+  "libraryId": "A303",
+  "gender": "male",
+  "folder": "Brown"
+ },
+ {
+  "id": "a277-casualmale",
+  "libraryId": "A277",
+  "gender": "male",
+  "folder": "CasualMale"
+ },
+ {
+  "id": "a350-casualrockperson",
+  "libraryId": "A350",
+  "gender": "male",
+  "folder": "CasualRockPerson"
+ },
+ {
+  "id": "a247-centerpart-male",
+  "libraryId": "A247",
+  "gender": "male",
+  "folder": "CenterPart_Male"
+ },
+ {
+  "id": "a358-coolboyken",
+  "libraryId": "A358",
+  "gender": "male",
+  "folder": "CoolBoyKen"
+ },
+ {
+  "id": "a290-draymale",
+  "libraryId": "A290",
+  "gender": "male",
+  "folder": "DrayMale"
+ },
+ {
+  "id": "a230-hayato-vest",
+  "libraryId": "A230",
+  "gender": "male",
+  "folder": "Hayato_Vest"
+ },
+ {
+  "id": "a269-hoodieboy",
+  "libraryId": "A269",
+  "gender": "male",
+  "folder": "HoodieBoy"
+ },
+ {
+  "id": "a248-houraikun",
+  "libraryId": "A248",
+  "gender": "male",
+  "folder": "HouraiKun"
+ },
+ {
+  "id": "a394-hypeventure",
+  "libraryId": "A394",
+  "gender": "male",
+  "folder": "Hypeventure"
+ },
+ {
+  "id": "a288-inamorikeisuke",
+  "libraryId": "A288",
+  "gender": "male",
+  "folder": "InamoriKeisuke"
+ },
+ {
+  "id": "a235-isekaisummonboy",
+  "libraryId": "A235",
+  "gender": "male",
+  "folder": "IsekaiSummonBoy"
+ },
+ {
+  "id": "a367-joushi",
+  "libraryId": "A367",
+  "gender": "male",
+  "folder": "Joushi"
+ },
+ {
+  "id": "a386-keikatsuragi",
+  "libraryId": "A386",
+  "gender": "male",
+  "folder": "KeiKatsuragi"
+ },
+ {
+  "id": "a385-kengosakamoto",
+  "libraryId": "A385",
+  "gender": "male",
+  "folder": "KengoSakamoto"
+ },
+ {
+  "id": "a369-kireinaabon",
+  "libraryId": "A369",
+  "gender": "male",
+  "folder": "KireinaAbon"
+ },
+ {
+  "id": "a275-kurachiyosuke",
+  "libraryId": "A275",
+  "gender": "male",
+  "folder": "KurachiYosuke"
+ },
+ {
+  "id": "a361-m58",
+  "libraryId": "A361",
+  "gender": "male",
+  "folder": "M58"
+ },
+ {
+  "id": "a246-malemodel-sajiro",
+  "libraryId": "A246",
+  "gender": "male",
+  "folder": "MaleModel_Sajiro"
+ },
+ {
+  "id": "a289-mobstudentglasses",
+  "libraryId": "A289",
+  "gender": "male",
+  "folder": "MobStudentGlasses"
+ },
+ {
+  "id": "a347-mobumale01",
+  "libraryId": "A347",
+  "gender": "male",
+  "folder": "MobuMale01"
+ },
+ {
+  "id": "a415-natsumikun",
+  "libraryId": "A415",
+  "gender": "male",
+  "folder": "NatsumiKun"
+ },
+ {
+  "id": "a236-oratsukiotsukao",
+  "libraryId": "A236",
+  "gender": "male",
+  "folder": "OratsukiOtsukao"
+ },
+ {
+  "id": "a287-originalavatar0006uniform",
+  "libraryId": "A287",
+  "gender": "male",
+  "folder": "OriginalAvatar0006Uniform"
+ },
+ {
+  "id": "a314-oujiboy",
+  "libraryId": "A314",
+  "gender": "male",
+  "folder": "OujiBoy"
+ },
+ {
+  "id": "a377-pinkoniisan",
+  "libraryId": "A377",
+  "gender": "male",
+  "folder": "PinkOniisan"
+ },
+ {
+  "id": "a265-rein41-salopette",
+  "libraryId": "A265",
+  "gender": "male",
+  "folder": "Rein41_Salopette"
+ },
+ {
+  "id": "a229-rikuya",
+  "libraryId": "A229",
+  "gender": "male",
+  "folder": "Rikuya"
+ },
+ {
+  "id": "a295-roauniform",
+  "libraryId": "A295",
+  "gender": "male",
+  "folder": "RoaUniform"
+ },
+ {
+  "id": "a259-ryutoku",
+  "libraryId": "A259",
+  "gender": "male",
+  "folder": "Ryutoku"
+ },
+ {
+  "id": "a241-saegusa-maleidol",
+  "libraryId": "A241",
+  "gender": "male",
+  "folder": "Saegusa_MaleIdol"
+ },
+ {
+  "id": "a242-shinya-malemono",
+  "libraryId": "A242",
+  "gender": "male",
+  "folder": "Shinya_MaleMono"
+ },
+ {
+  "id": "a323-shorthair",
+  "libraryId": "A323",
+  "gender": "male",
+  "folder": "ShortHair"
+ },
+ {
+  "id": "a383-shunin",
+  "libraryId": "A383",
+  "gender": "male",
+  "folder": "Shunin"
+ },
+ {
+  "id": "a302-suitver",
+  "libraryId": "A302",
+  "gender": "male",
+  "folder": "SuitVer"
+ },
+ {
+  "id": "a416-tatsuoparka",
+  "libraryId": "A416",
+  "gender": "male",
+  "folder": "TatsuoParka"
+ },
+ {
+  "id": "a253-terao",
+  "libraryId": "A253",
+  "gender": "male",
+  "folder": "Terao"
+ },
+ {
+  "id": "a387-tokurahiromasa",
+  "libraryId": "A387",
+  "gender": "male",
+  "folder": "TokuraHiromasa"
+ },
+ {
+  "id": "a272-vrc02male",
+  "libraryId": "A272",
+  "gender": "male",
+  "folder": "VRC02Male"
+ },
+ {
+  "id": "a339-yuiboy",
+  "libraryId": "A339",
+  "gender": "male",
+  "folder": "YuiBoy"
+ }
+]

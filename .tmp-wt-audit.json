@@ -1,0 +1,1112 @@
+﻿[
+    {
+        "path":  "D:/AI app development/amoji-app",
+        "exists":  true,
+        "branch":  "cursor/j119-retire-badges-0340-0eac",
+        "head":  "b2816a44",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  3,
+        "aheadList":  "b2816a44 J-119: retire cast badges 89, 127, 132, 184, 187, 188 and fix genders for 88, 111 ;; 2463dabe docs(J-119): ledger status uses the agreed word (guard) ;; 0eb30c33 feat(J-119): retire cast badges 89, 127, 132, 184, 187, 188; saved picks migrate (r2026-12-13.438)"
+    },
+    {
+        "path":  "D:/AI app development/amoji-app-buildfix-wt",
+        "exists":  true,
+        "branch":  "cursor/buildfix-proof-0340-0eac",
+        "head":  "800dcfbf",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "800dcfbf docs(ledger): J-037 live proof - .370 deployed, Pages green"
+    },
+    {
+        "path":  "D:/AI app development/amoji-app-cast-credit-wt",
+        "exists":  true,
+        "branch":  "tmp-cards7",
+        "head":  "03064e1f",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "03064e1f feat(cast): add 7 more cards with creator credit lines (r2026-12-02.356)"
+    },
+    {
+        "path":  "D:/AI app development/amoji-app-castdoc-wt",
+        "exists":  true,
+        "branch":  "cursor/cast-library-doc-0340-0eac",
+        "head":  "833ff4b4",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "833ff4b4 docs(resources): record the 81-card cast library and its per-model licence"
+    },
+    {
+        "path":  "D:/AI app development/amoji-app-mic",
+        "exists":  true,
+        "branch":  "cursor/mic-machine-0340-0eac",
+        "head":  "5f907127",
+        "dirtyCount":  12,
+        "dirty":  " M apps/web/components/ChatPanel.tsx |  M apps/web/components/PreChatAudioGate.tsx |  M apps/web/components/RequireChatAudio.tsx |  M apps/web/lib/listen.ts |  M apps/web/lib/mic-preflight.ts |  M apps/web/lib/mic-recovery.ts |  M apps/web/lib/pre-chat-audio.ts |  M apps/web/lib/prefs.ts |  M apps/web/lib/vad.ts |  M apps/web/tests/mic-auto-on-enter.test.ts |  M apps/web/tests/pre-chat-audio-gate.test.ts |  M apps/web/tests/pre-chat-mic-gate.test.ts",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/AI app development/amoji-j079",
+        "exists":  true,
+        "branch":  "cursor/j079-bargein-truth-0340-0eac",
+        "head":  "ff51a090",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "ff51a090 fix(chat): barge-in row from live playback, her echo blocked before /stt (r2026-12-09.394)"
+    },
+    {
+        "path":  "D:/AI app development/amoji-ship-mic",
+        "exists":  true,
+        "branch":  "cursor/mic-ship-0340-0eac",
+        "head":  "14e5a3c4",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "14e5a3c4 fix(mic): release capture before the probe; honest mic truth (r2026-12-05.371)"
+    },
+    {
+        "path":  "D:/amoji-j080-stt",
+        "exists":  true,
+        "branch":  "cursor/j080-stt-fabrication-0340-0eac",
+        "head":  "8be98016",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "8be98016 fix(stt): a transcript with no local speech is never a turn (r2026-12-09.395)"
+    },
+    {
+        "path":  "D:/amoji-j081-pose",
+        "exists":  true,
+        "branch":  "cursor/j081-pose-stable-0340-0eac",
+        "head":  "9bd5130b",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "9bd5130b fix(pose): one stance per reply while her line is voiced (r2026-12-09.400, J-082)"
+    },
+    {
+        "path":  "D:/amoji-j082-layout",
+        "exists":  true,
+        "branch":  "cursor/j082-control-overlap-0340-0eac",
+        "head":  "f874e2a1",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "f874e2a1 fix(chat): the room\u0027s controls stop stacking on a phone - one measured dock clearance (r2026-12-09.399)"
+    },
+    {
+        "path":  "D:/amoji-mic-truth-wt",
+        "exists":  true,
+        "branch":  "HEAD",
+        "head":  "1bf297f5",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-bgmrestore",
+        "exists":  true,
+        "branch":  "cursor/bgm-restore-0340-0eac",
+        "head":  "c22f1056",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "c22f1056 fix(audio): restore the scene bed on unmute and let \u0027Background music\u0027 own it (r2026-12-08.384)"
+    },
+    {
+        "path":  "D:/amoji-wt-bible-rules",
+        "exists":  true,
+        "branch":  "cursor/bible-owner-rules-0340-0eac",
+        "head":  "1e218dfd",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "1e218dfd docs(bible): record the owner\u0027s standing rules 17-26 (docs only, no revision bump)"
+    },
+    {
+        "path":  "D:/amoji-wt-camera",
+        "exists":  true,
+        "branch":  "cursor/pc-middle-drag-camera-0340-0eac",
+        "head":  "d123bfd2",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "d123bfd2 wip(camera): desktop middle-button drag orbit [preservation snapshot]"
+    },
+    {
+        "path":  "D:/amoji-wt-cdnwant",
+        "exists":  true,
+        "branch":  "cursor/j088-ledger-0340-0eac",
+        "head":  "dce13c5a",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "dce13c5a docs(ledger): J-088 is live at .408 with a 251.0 MB artifact that synced in 21s"
+    },
+    {
+        "path":  "D:/amoji-wt-chatmic",
+        "exists":  true,
+        "branch":  "cursor/chatmic-turn-0340-0eac",
+        "head":  "5f60afca",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "5f60afca fix(mic): the chat room holds one session — always-on capture and the barge-in table (r2026-12-09.393)"
+    },
+    {
+        "path":  "D:/amoji-wt-deadmic",
+        "exists":  true,
+        "branch":  "cursor/mic-button-dead-0340-0eac",
+        "head":  "e03a37b8",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "e03a37b8 fix(chat): the hero mic can no longer latch dead — one tap decision table"
+    },
+    {
+        "path":  "D:/amoji-wt-gate-fix",
+        "exists":  true,
+        "branch":  "cursor/gate-ledger-0340-0eac",
+        "head":  "dc6d170a",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "dc6d170a docs(ledger): record J-044 (gate answers armed from the tap, un-clipped top, final button OK)"
+    },
+    {
+        "path":  "D:/amoji-wt-gate2",
+        "exists":  true,
+        "branch":  "cursor/gate-fix2-0340-0eac",
+        "head":  "87031ca7",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "87031ca7 docs(ledger): record J-052 for the gate defects already fixed in #725"
+    },
+    {
+        "path":  "D:/amoji-wt-handofffinish",
+        "exists":  true,
+        "branch":  "cursor/handoff-prompt-sync2-0340-0eac",
+        "head":  "fef81fbd",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "fef81fbd docs(handoff): re-sync the pack copy of HANDOFF_PROMPT.md"
+    },
+    {
+        "path":  "D:/amoji-wt-idle10",
+        "exists":  true,
+        "branch":  "cursor/idle-10-default-0340-0eac",
+        "head":  "5bb27322",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "5bb27322 fix(idle): the normal idle is his rail 10, and a returning device lands on it (J-093, r2026-12-11.413)"
+    },
+    {
+        "path":  "D:/amoji-wt-iosaudio",
+        "exists":  true,
+        "branch":  "cursor/mic-ios-audio-0340-0eac",
+        "head":  "b67b16b7",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "b67b16b7 fix(mic): hand the iOS audio session to capture before getUserMedia (r2026-12-08.385)"
+    },
+    {
+        "path":  "D:/amoji-wt-iosmem",
+        "exists":  true,
+        "branch":  "cursor/ios-memory-0340-0eac",
+        "head":  "c733e908",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "c733e908 fix(stage): cap phone drawing buffer, free VRM memory on switch, recover a lost context (r2026-12-08.387)"
+    },
+    {
+        "path":  "D:/amoji-wt-j109",
+        "exists":  true,
+        "branch":  "cursor/j109-live-record-0340-0eac",
+        "head":  "19d2e4d2",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "19d2e4d2 docs(J-109): record the merged sha 3182dab1 and live r2026-12-13.429"
+    },
+    {
+        "path":  "D:/amoji-wt-j110",
+        "exists":  true,
+        "branch":  "HEAD",
+        "head":  "6ff364e0",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j111",
+        "exists":  true,
+        "branch":  "cursor/j111-live-sha-0340-0eac",
+        "head":  "7bdd2621",
+        "dirtyCount":  1,
+        "dirty":  " M scripts/generate-want-cast.mjs",
+        "ahead":  1,
+        "aheadList":  "7bdd2621 docs(J-111): record the merge sha d0824bc1, live r2026-12-13.433 and the CI numbers (#808)"
+    },
+    {
+        "path":  "D:/amoji-wt-j111b",
+        "exists":  true,
+        "branch":  "cursor/j132-caption-accumulate-0340-0eac",
+        "head":  "a370cd32",
+        "dirtyCount":  46,
+        "dirty":  " M server/backend/src/charging-rules.ts |  M server/backend/src/chat.ts |  M server/backend/src/db.ts |  M server/backend/src/email.ts |  M server/backend/src/http.ts |  M server/backend/src/index.ts |  M server/backend/src/live.ts |  M server/backend/src/llm.ts |  M server/backend/src/rate-limit-sqlite.ts |  M server/backend/src/rate-limit.ts |  M server/backend/src/security-rules.ts |  M server/backend/src/security.ts |  M server/backend/src/sqlite.d.ts |  M server/backend/src/state.ts |  M server/backend/src/storage-wipe.ts |  M server/backend/src/tts.ts |  M server/backend/tests/admin.test.ts |  M server/backend/tests/api.test.ts |  M server/backend/tests/live.test.ts |  M server/backend/tests/rate-limit.test.ts |  M server/backend/tests/search-route.test.ts |  M server/backend/tests/systems.test.ts |  M server/backend/tsconfig.json |  M tools/chatterbox-turbo-sidecar/README.md |  M tools/chatterbox-turbo-sidecar/requirements.txt |  M tools/chatterbox-turbo-sidecar/setup-venv.ps1 |  M tools/chatterbox-turbo-sidecar/smoke_chatterbox_turbo.py |  M tools/en-sfx-gateway/README.md |  M tools/en-sfx-gateway/gateway.py |  M tools/en-sfx-gateway/run-gateway.ps1 |  M tools/lure-tts-sidecar/README.md |  M tools/lure-tts-sidecar/requirements.txt |  M tools/lure-tts-sidecar/setup-venv.ps1 |  M tools/lure-tts-sidecar/smoke_lure_tts.py |  M tools/poll-bake.mjs |  M tools/run-thumb-bake.mjs |  M tools/silencio2-sidecar/README.md |  M tools/silencio2-sidecar/requirements.txt |  M tools/silencio2-sidecar/setup-venv.ps1 |  M tools/silencio2-sidecar/smoke_silencio2.py |  M tools/thumb-save-server.mjs |  M tools/vui-nano-sidecar/README.md |  M tools/vui-nano-sidecar/requirements.txt |  M tools/vui-nano-sidecar/setup-venv.ps1 |  M tools/vui-nano-sidecar/smoke_vui_nano.py |  M tsconfig.base.json",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j112",
+        "exists":  true,
+        "branch":  "cursor/j112-idle-pose10-0340-0eac",
+        "head":  "2e5a5ef9",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "2e5a5ef9 J-112: pose 10 rests with relaxed hands and a head that only breathes"
+    },
+    {
+        "path":  "D:/amoji-wt-j114",
+        "exists":  true,
+        "branch":  "cursor/j114-chat-chrome-0340-0eac",
+        "head":  "f924e820",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "f924e820 J-114/115/116: one mute control, card-art face chip, and one important-button system (r2026-12-13.456)"
+    },
+    {
+        "path":  "D:/amoji-wt-j116",
+        "exists":  true,
+        "branch":  "cursor/j116-important-buttons-0340-0eac",
+        "head":  "dd44eacb",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "dd44eacb J-116: one important-action button system (WIP)"
+    },
+    {
+        "path":  "D:/amoji-wt-j117",
+        "exists":  true,
+        "branch":  "HEAD",
+        "head":  "5841d8c1",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j118",
+        "exists":  true,
+        "branch":  "cursor/j118-cast-framing-0340-0eac",
+        "head":  "a4339cfb",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "a4339cfb feat(J-118): one standard face anchor for every rig; male poke voice (r2026-12-13.460)"
+    },
+    {
+        "path":  "D:/amoji-wt-j118-rb2",
+        "exists":  true,
+        "branch":  "cursor/j118-ceiling-guard-0340-0eac",
+        "head":  "aad0f1c4",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "aad0f1c4 test(J-118): pin lookCeilingFor(1.58) === LOOK_Y_MAX and record the merge"
+    },
+    {
+        "path":  "D:/amoji-wt-j118-record",
+        "exists":  true,
+        "branch":  "cursor/j118-record-460-0340-0eac",
+        "head":  "d8c3b1d2",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "d8c3b1d2 docs(J-118): record the squash sha eb37521d and live r2026-12-13.460"
+    },
+    {
+        "path":  "D:/amoji-wt-j118-verify",
+        "exists":  true,
+        "branch":  "HEAD",
+        "head":  "eb37521d",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j119",
+        "exists":  true,
+        "branch":  "HEAD",
+        "head":  "f07bda7b",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "f07bda7b feat(J-119): retire cast badges 89, 127, 132, 184, 187, 188; saved picks migrate (r2026-12-13.438)"
+    },
+    {
+        "path":  "D:/amoji-wt-j119b",
+        "exists":  true,
+        "branch":  "cursor/j119-ledger-record-0340-0eac",
+        "head":  "9006c1d0",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "9006c1d0 docs(J-119): record squash merge 8fb07328 and live r2026-12-13.438"
+    },
+    {
+        "path":  "D:/amoji-wt-j119r",
+        "exists":  true,
+        "branch":  "cursor/j119r-retire-89-187-0340-0eac",
+        "head":  "4282c728",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "4282c728 J-121: retire cast 89 and 187, never renumbered - r2026-12-13.436"
+    },
+    {
+        "path":  "D:/amoji-wt-j119x",
+        "exists":  true,
+        "branch":  "HEAD",
+        "head":  "a370cd32",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j120",
+        "exists":  true,
+        "branch":  "cursor/j120-opening-menu-0340-0eac",
+        "head":  "3137fbfb",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  4,
+        "aheadList":  "3137fbfb docs(J-120): name the latest base sha after the J-111 rebase ;; bbec2073 docs(J-120): contiguous J-110..J-119 placeholders so the ledger guard passes ;; 62a6ce16 docs(J-120): record the #9 default, the 30 new options, and the test evidence ;; e89ba052 J-120: shy opening default is #9, and the menu grows to 60"
+    },
+    {
+        "path":  "D:/amoji-wt-j120ship",
+        "exists":  true,
+        "branch":  "cursor/j120-male-no-bounce-0340-0eac",
+        "head":  "94957015",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "94957015 J-121: male bodies get no breast bounce, and a big bust bounces more (r2026-12-13.439)"
+    },
+    {
+        "path":  "D:/amoji-wt-j121",
+        "exists":  true,
+        "branch":  "cursor/j121-bounce-more-0340-0eac",
+        "head":  "1a53caf2",
+        "dirtyCount":  4,
+        "dirty":  " M apps/web/lib/vrm/chest-bounce.ts |  M apps/web/tests/chest-bounce.test.ts |  M docs/OWNER_JOB_LEDGER.md |  M docs/PHONE_SMOKE.md",
+        "ahead":  1,
+        "aheadList":  "1a53caf2 fix(J-121): bust bounce 8.05% -\u003e 11.39% of frame via measured lift ceiling, and stop dropping 58% of chest pokes"
+    },
+    {
+        "path":  "D:/amoji-wt-j121-ship",
+        "exists":  true,
+        "branch":  "HEAD",
+        "head":  "6890a4fe",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "6890a4fe fix(J-121): bust bounce 8.05% -\u003e 11.39% of frame via measured lift ceiling, and stop dropping 58% of chest pokes"
+    },
+    {
+        "path":  "D:/amoji-wt-j123",
+        "exists":  true,
+        "branch":  "cursor/j123-eyes-open-0340-0eac",
+        "head":  "e63aad20",
+        "dirtyCount":  9,
+        "dirty":  " M apps/web/components/CompanionCanvas.tsx |  M apps/web/lib/laugh.ts |  M apps/web/lib/revision.ts |  M apps/web/lib/vrm/avatar.ts |  M apps/web/lib/vrm/eyes.ts |  M apps/web/public/revision.txt |  M apps/web/public/sw.js | A  apps/web/tests/j123-blink-rest.test.ts |  M docs/OWNER_JOB_LEDGER.md",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j125",
+        "exists":  true,
+        "branch":  "cursor/j125-male-poke-voice-0340-0eac",
+        "head":  "9a191a90",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "9a191a90 fix(J-125): natural male poke oh + poke-only prosody"
+    },
+    {
+        "path":  "D:/amoji-wt-j125b",
+        "exists":  true,
+        "branch":  "HEAD",
+        "head":  "111331e2",
+        "dirtyCount":  1,
+        "dirty":  " M docs/OWNER_JOB_LEDGER.md",
+        "ahead":  1,
+        "aheadList":  "111331e2 feat(J-125): the male poke voice stops being pitched up, and the owner gets 8 male speakers to pick from - r2026-12-13.438"
+    },
+    {
+        "path":  "D:/amoji-wt-j126",
+        "exists":  true,
+        "branch":  "HEAD",
+        "head":  "a13d2e7b",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j127",
+        "exists":  true,
+        "branch":  "cursor/j127-canto-female-0340-0eac",
+        "head":  "8820f2fe",
+        "dirtyCount":  3,
+        "dirty":  " M apps/web/tests/voice-audio-fingerprints.test.ts |  M docs/OWNER_JOB_LEDGER.md |  M docs/PHONE_SMOKE.md",
+        "ahead":  1,
+        "aheadList":  "8820f2fe J-127: Cantonese female 2 kept in the library, not used (r2026-12-13.437)"
+    },
+    {
+        "path":  "D:/amoji-wt-j128",
+        "exists":  true,
+        "branch":  "cursor/j128-voice-library-0340-0eac",
+        "head":  "d18081c7",
+        "dirtyCount":  16,
+        "dirty":  "M  apps/web/lib/cast-adjust.ts | M  apps/web/lib/castNo.ts | M  apps/web/lib/characters-want.ts | M  apps/web/lib/prefs.ts | UU apps/web/lib/revision.ts | M  apps/web/lib/want-roster.json | M  apps/web/public/models/ASSET_MANIFEST.md |  M apps/web/public/revision.txt |  M apps/web/public/sw.js | M  apps/web/tests/cast.test.ts | M  apps/web/tests/prefs-migration.test.ts | M  apps/web/tests/voice-gender.test.ts | M  apps/web/tests/want-roster.test.ts | MM docs/OWNER_JOB_LEDGER.md | MM docs/PHONE_SMOKE.md | M  scripts/generate-want-cast.mjs",
+        "ahead":  3,
+        "aheadList":  "d18081c7 test(J-128): a pin on a library speaker survives; dead pins still drop ;; eae344cc docs(J-128): record the widen-voices row, revision r2026-12-13.438 ;; 46daf413 feat(J-128): offer the 40 Edge speakers the library already held"
+    },
+    {
+        "path":  "D:/amoji-wt-j129",
+        "exists":  true,
+        "branch":  "cursor/j129-glasses-124-0340-0eac",
+        "head":  "6d64584c",
+        "dirtyCount":  4,
+        "dirty":  " M apps/web/lib/revision.ts |  M apps/web/lib/vrm/cast-materials.ts |  M apps/web/public/revision.txt |  M apps/web/public/sw.js",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j130",
+        "exists":  true,
+        "branch":  "cursor/j130-select-blend-0340-0eac",
+        "head":  "6d64584c",
+        "dirtyCount":  5,
+        "dirty":  " M apps/web/app/chat/page.tsx |  M apps/web/lib/revision.ts |  M apps/web/public/revision.txt |  M apps/web/public/sw.js |  M docs/OWNER_JOB_LEDGER.md",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j131",
+        "exists":  true,
+        "branch":  "cursor/j131-ledger-quote-0340-0eac",
+        "head":  "31643010",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "31643010 docs(J-131): remove the duplicated owner quote from the merged ledger row"
+    },
+    {
+        "path":  "D:/amoji-wt-j132-idle5",
+        "exists":  true,
+        "branch":  "cursor/j132-idle-five-0340-0eac",
+        "head":  "d0824bc1",
+        "dirtyCount":  17,
+        "dirty":  " M apps/web/components/ChatIdlePokeRails.tsx |  M apps/web/lib/chat-auto-idle.ts |  M apps/web/lib/idle-chat-picker.ts |  M apps/web/lib/idle-head-breath.ts |  M apps/web/lib/idle-rail-poses.ts |  M apps/web/lib/idle-rail-ship-set.ts |  M apps/web/lib/revision.ts |  M apps/web/public/revision.txt |  M apps/web/public/sw.js |  M apps/web/tests/chat-rails-release.test.tsx |  M apps/web/tests/chat-rails.test.tsx |  M apps/web/tests/idle-head-breath.test.ts |  M apps/web/tests/idle-owner-roles.test.ts |  M apps/web/tests/idle-picker-c-numbers.test.ts |  M apps/web/tests/idle-pose-hold.test.ts |  D apps/web/tests/idle-rail-27.test.ts |  M docs/OWNER_JOB_LEDGER.md",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j133",
+        "exists":  true,
+        "branch":  "cursor/j133-sing-capability-0340-0eac",
+        "head":  "a370cd32",
+        "dirtyCount":  161,
+        "dirty":  " M docs/SETUP_ONBOARDING.md |  M docs/SFX_WANT_LIST.md |  M docs/SING_DANCE_PIPELINE.md |  M docs/SKY_CATALOGUE.md |  M docs/SYSTEMS.md |  M docs/TTS_ENGINE_WATCH.md |  M docs/TTS_PIPELINE.md |  M docs/USER_PRODUCT_BIBLE.md |  M docs/VOICE_CHAT_LIFECYCLE.md |  M docs/VOICE_CHIRP_HD_TAIL_PLAN.md |  M docs/VOICE_ONE_TIME_BAKE_PLAN.md |  M docs/VOICE_SOUND_INVENTORY.md |  M docs/VRM_EXPRESSION_AUTHORING.md |  M docs/WORKTREE_SAFETY.md |  M docs/owner-idle-poses.html |  M docs/owner-music-picker.html |  M docs/owner-poke-reactions.html |  M docs/owner-resource-manifest.json |  M docs/owner-resources.html |  M docs/project-status.html |  M docs/samples/owner-picker-notes-export-sample.json |  M package.json |  M packages/README.md |  M packages/emotion-core/README.md |  M packages/emotion-core/package.json |  M packages/emotion-core/src/catalog.ts |  M packages/emotion-core/src/config.ts |  M packages/emotion-core/src/engine.ts |  M packages/emotion-core/src/index.ts |  M packages/emotion-core/src/lexicon.ts |  M packages/emotion-core/src/rng.ts |  M packages/emotion-core/src/saccade.ts |  M packages/emotion-core/src/schema.ts |  M packages/emotion-core/tests/catalog.test.ts |  M packages/emotion-core/tests/config.test.ts |  M packages/emotion-core/tests/engine.property.test.ts |  M packages/emotion-core/tests/engine.test.ts |  M packages/emotion-core/tests/index.test.ts |  M packages/emotion-core/tests/lexicon.test.ts |  M packages/emotion-core/tests/saccade.test.ts |  M packages/emotion-core/tsconfig.build.json |  M packages/emotion-core/tsconfig.json |  M packages/engine/README.md |  M packages/engine/package.json |  M packages/engine/src/aigf.ts |  M packages/engine/src/amoji.ts |  M packages/engine/src/characters.ts |  M packages/engine/src/drivers.ts |  M packages/engine/src/index.ts |  M packages/engine/tsconfig.build.json |  M packages/engine/tsconfig.json |  M packages/robot-face/README.md |  M packages/robot-face/package.json |  M packages/robot-face/src/index.ts |  M packages/robot-face/tsconfig.build.json |  M packages/robot-face/tsconfig.json |  M packages/vrm-renderer/README.md |  M packages/vrm-renderer/package.json |  M packages/vrm-renderer/src/frame-mapper.ts |  M packages/vrm-renderer/src/idle-poses.ts |  M packages/vrm-renderer/src/index.ts |  M packages/vrm-renderer/tests/extra-channels.test.ts |  M packages/vrm-renderer/tests/frame-mapper.test.ts |  M packages/vrm-renderer/tests/idle-poses-persona.test.ts |  M packages/vrm-renderer/tests/idle-poses.test.ts |  M packages/vrm-renderer/tsconfig.build.json |  M packages/vrm-renderer/tsconfig.json |  M pnpm-lock.yaml |  M pnpm-workspace.yaml |  M scripts/check-repo-hygiene.mjs |  M scripts/check-store-bundle.mjs |  M scripts/check-vrm.mjs |  M scripts/estimate-audio-bpm.py |  M scripts/export-idle-gif-preview.mjs |  M scripts/fetch-anims.mjs |  M scripts/fetch-want-vrms.mjs |  M scripts/gen-rail-numbers.mjs |  M scripts/generate-owner-picker-html.mjs |  M scripts/generate-owner-picker-move-previews.mjs |  M scripts/generate-owner-resource-manifest.mjs |  M scripts/generate-want-cast.mjs |  M scripts/import-cast.mjs |  M scripts/import-owner-picker-selection.mjs |  M scripts/lib/model-source.d.mts |  M scripts/lib/model-source.mjs |  M scripts/owner-picker-html-writer.ts |  M scripts/patch-owner-picker-media.py |  M scripts/patch-vrm-morphs.cjs |  M scripts/scan-hooks.cjs |  M server/amoji-cast-cdn/README.md |  M server/amoji-cast-cdn/worker.js |  M server/amoji-cast-cdn/worker.test.mjs |  M server/amoji-cast-cdn/wrangler.jsonc |  M server/amoji-proxy/.gitignore |  M server/amoji-proxy/README.md |  M server/amoji-proxy/edge-gec.d.ts |  M server/amoji-proxy/edge-gec.js |  M server/amoji-proxy/edge-gec.test.mjs |  M server/amoji-proxy/edge-ssml.js |  M server/amoji-proxy/edge-ssml.test.mjs |  M server/amoji-proxy/stt.test.mjs |  M server/amoji-proxy/worker.js |  M server/amoji-proxy/wrangler.toml |  M server/amoji-search-proxy/README.md |  M server/amoji-search-proxy/worker.js |  M server/amoji-search-proxy/wrangler.toml |  M server/backend/package.json |  M server/backend/scripts/run.mjs |  M server/backend/scripts/start.mjs |  M server/backend/src/admin-limits.ts |  M server/backend/src/admin.ts |  M server/backend/src/auth.ts |  M server/backend/src/auto-reply.ts |  M server/backend/src/billing.ts |  M server/backend/src/catalog.ts |  M server/backend/src/charging-rules.ts |  M server/backend/src/chat.ts |  M server/backend/src/db.ts |  M server/backend/src/email.ts |  M server/backend/src/http.ts |  M server/backend/src/index.ts |  M server/backend/src/live.ts |  M server/backend/src/llm.ts |  M server/backend/src/rate-limit-sqlite.ts |  M server/backend/src/rate-limit.ts |  M server/backend/src/security-rules.ts |  M server/backend/src/security.ts |  M server/backend/src/sqlite.d.ts |  M server/backend/src/state.ts |  M server/backend/src/storage-wipe.ts |  M server/backend/src/tts.ts |  M server/backend/tests/admin.test.ts |  M server/backend/tests/api.test.ts |  M server/backend/tests/live.test.ts |  M server/backend/tests/rate-limit.test.ts |  M server/backend/tests/search-route.test.ts |  M server/backend/tests/systems.test.ts |  M server/backend/tsconfig.json |  M tools/chatterbox-turbo-sidecar/README.md |  M tools/chatterbox-turbo-sidecar/requirements.txt |  M tools/chatterbox-turbo-sidecar/setup-venv.ps1 |  M tools/chatterbox-turbo-sidecar/smoke_chatterbox_turbo.py |  M tools/en-sfx-gateway/README.md |  M tools/en-sfx-gateway/gateway.py |  M tools/en-sfx-gateway/run-gateway.ps1 |  M tools/lure-tts-sidecar/README.md |  M tools/lure-tts-sidecar/requirements.txt |  M tools/lure-tts-sidecar/setup-venv.ps1 |  M tools/lure-tts-sidecar/smoke_lure_tts.py |  M tools/poll-bake.mjs |  M tools/run-thumb-bake.mjs |  M tools/silencio2-sidecar/README.md |  M tools/silencio2-sidecar/requirements.txt |  M tools/silencio2-sidecar/setup-venv.ps1 |  M tools/silencio2-sidecar/smoke_silencio2.py |  M tools/thumb-save-server.mjs |  M tools/vui-nano-sidecar/README.md |  M tools/vui-nano-sidecar/requirements.txt |  M tools/vui-nano-sidecar/setup-venv.ps1 |  M tools/vui-nano-sidecar/smoke_vui_nano.py |  M tsconfig.base.json",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j134",
+        "exists":  true,
+        "branch":  "cursor/j134-no-loading-words-0340-0eac",
+        "head":  "8d154fd3",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "8d154fd3 fix(J-134): the chat history box shows the wait bar, never loading words (r2026-12-13.440)"
+    },
+    {
+        "path":  "D:/amoji-wt-j135",
+        "exists":  true,
+        "branch":  "cursor/j135-voice-rail-delete-0340-0eac",
+        "head":  "543b442d",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  4,
+        "aheadList":  "543b442d docs(J-135): ship .446 after J-136 took .445 - .443 and .444 were never merged stale ;; 28a3dead docs(J-135): phone-smoke heading names the shipped stamp r2026-12-13.443 ;; 89af2d61 docs(J-135): record the full-suite numbers from the shipped (rebased) tree ;; 37e9f6fe feat(J-135): prune the right poke-voice rail to the owner\u0027s keep list; delete every V row (r2026-12-13.442)"
+    },
+    {
+        "path":  "D:/amoji-wt-j135b",
+        "exists":  true,
+        "branch":  "cursor/j135-live-449-0340-0eac",
+        "head":  "d722fa7b",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j136",
+        "exists":  true,
+        "branch":  "cursor/j136-no-repeated-answers-0340-0eac",
+        "head":  "a218217e",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  10,
+        "aheadList":  "a218217e chore(J-136): take .445 - .444 is J-135\u0027s; three stamps together ;; 71fc9687 docs(J-136): note the owner-assigned .443 and the .444 re-stamp ;; b8ea44d7 Merge origin/main (J-131 .443) into J-136 follow-up; re-stamp .444 ;; 7fa47d0d Merge origin/main (J-131 .443) into J-136 follow-up; stamp .444 ;; ff4d1759 docs(J-136): record the owner-assigned .443 (J-131 .441, J-135 .442) ;; a99fbc46 Merge origin/main (J-122 .442) into J-136 follow-up; stamp .443 ;; 71fc5127 Merge remote-tracking branch \u0027origin/main\u0027 into cursor/j136-no-repeated-answers-0340-0eac ;; 8d789e2f fix(J-136): additive re-say is a repeat on any turn; stamp r2026-12-13.443 + phone row ;; 66039553 chore(J-136): stamp r2026-12-13.441 + ledger row ;; 8e0a5855 fix(J-136): a repeated question gets a different answer, and \u0027another\u0027 never re-tells"
+    },
+    {
+        "path":  "D:/amoji-wt-j137",
+        "exists":  true,
+        "branch":  "cursor/j137-ledger-ruling-0340-0eac",
+        "head":  "82c6a31f",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "82c6a31f docs(J-137): record merge sha 4dcaa4b7 and live r2026-12-13.449"
+    },
+    {
+        "path":  "D:/amoji-wt-j137-rec",
+        "exists":  true,
+        "branch":  "cursor/j137-stable-record-0340-0eac",
+        "head":  "8e3e240e",
+        "dirtyCount":  6,
+        "dirty":  " M apps/web/lib/music.ts |  M apps/web/lib/play-voice-clip.ts |  M apps/web/lib/speech.ts |  M apps/web/lib/voice.ts |  M apps/web/public/revision.txt |  M apps/web/tests/speech-lipsync.test.ts",
+        "ahead":  1,
+        "aheadList":  "8e3e240e docs(J-137): record the owner\u0027s stable-numbering ruling and regenerate the rail doc"
+    },
+    {
+        "path":  "D:/amoji-wt-j138",
+        "exists":  true,
+        "branch":  "cursor/j138-iphone-mic-stable-0340-0eac",
+        "head":  "afbc074d",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j138-rb460",
+        "exists":  true,
+        "branch":  "cursor/j138-rb460",
+        "head":  "c1cb7e30",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "c1cb7e30 fix(mic): the iPhone held capture has one owner, gives the device back, and refuses to arm deaf (J-138, r2026-12-13.460)"
+    },
+    {
+        "path":  "D:/amoji-wt-j138-rec",
+        "exists":  true,
+        "branch":  "cursor/j138-shipped-record-0340-0eac",
+        "head":  "1ed3614e",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "1ed3614e docs(J-138): record the shipped merge sha and live revision"
+    },
+    {
+        "path":  "D:/amoji-wt-j138b",
+        "exists":  true,
+        "branch":  "cursor/j138-mic-stable-0340-0eac",
+        "head":  "da926741",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "da926741 fix(mic): the session owns the microphone, so a late grant cannot strand it (J-138)"
+    },
+    {
+        "path":  "D:/amoji-wt-j138ship",
+        "exists":  true,
+        "branch":  "cursor/j138-ship-record-0340-0eac",
+        "head":  "deab7f18",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "deab7f18 docs(J-138): record squash sha afbc074d and live r2026-12-13.459"
+    },
+    {
+        "path":  "D:/amoji-wt-j139",
+        "exists":  true,
+        "branch":  "cursor/j139-owner-todo-list-0340-0eac",
+        "head":  "d3eeca86",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "d3eeca86 docs(J-139): rebuild the owner\u0027s to-do index through J-137 and add four missing phone rows"
+    },
+    {
+        "path":  "D:/amoji-wt-j140",
+        "exists":  true,
+        "branch":  "cursor/j140-ledger-fix-0340-0eac",
+        "head":  "4982eaf2",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  2,
+        "aheadList":  "4982eaf2 docs(J-114/J-115/J-116): record the merge sha and the live revision ;; 9e648aaa docs(J-114/J-115/J-116): record squash merge 3e70cb44 and live r2026-12-13.455"
+    },
+    {
+        "path":  "D:/amoji-wt-j140c",
+        "exists":  true,
+        "branch":  "cursor/j140-ledger-consolidate-0340-0eac",
+        "head":  "cf677bc0",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "cf677bc0 docs(J-110): the .454 stamp is one past .453, not .451"
+    },
+    {
+        "path":  "D:/amoji-wt-j141",
+        "exists":  true,
+        "branch":  "cursor/j141-eyes-glasses-0340-0eac",
+        "head":  "3ce3c0e0",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "3ce3c0e0 fix(J-123,J-129): eyes open through smiles; badge 124 glasses lenses clear"
+    },
+    {
+        "path":  "D:/amoji-wt-j142",
+        "exists":  true,
+        "branch":  "cursor/j142-voice-music-0340-0eac",
+        "head":  "d73782db",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "d73782db J-127+J-133: Cantonese female 1 only by default, and a song ask plays a different song (r2026-12-13.458)"
+    },
+    {
+        "path":  "D:/amoji-wt-j143",
+        "exists":  true,
+        "branch":  "cursor/j143-merge-note-0340-0eac",
+        "head":  "8b486364",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "8b486364 docs(J-130): record merge sha eb82e33b and live r2026-12-13.453"
+    },
+    {
+        "path":  "D:/amoji-wt-j144",
+        "exists":  true,
+        "branch":  "cursor/j144-chrome-gaps-0340-0eac",
+        "head":  "acc17c02",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "acc17c02 feat(J-144): finish J-116\u0027s important buttons and fix the J-115 chip source (r2026-12-13.461)"
+    },
+    {
+        "path":  "D:/amoji-wt-j145",
+        "exists":  true,
+        "branch":  "cursor/j145-live-captions-0340-0eac",
+        "head":  "fef82d0d",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  2,
+        "aheadList":  "fef82d0d docs(J-145): record the live Worker version that returned no-speech on silence ;; 3da0f230 fix(J-145): refuse Whisper silence credits; peak/RMS on mic trace (r2026-12-13.462)"
+    },
+    {
+        "path":  "D:/amoji-wt-j146-micproof",
+        "exists":  true,
+        "branch":  "cursor/j146-mic-clip-proof-0340-0eac",
+        "head":  "0e23c60e",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-joke",
+        "exists":  true,
+        "branch":  "cursor/joke-fallback-0340-0eac",
+        "head":  "4510015b",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  4,
+        "aheadList":  "4510015b chore(jokes): rebase J-069 onto 23e7cd54 and take r2026-12-08.386 ;; ea98f0ea docs(ledger): record the second rebase of J-068 onto b69d4573 / r2026-12-08.384 ;; 2abe2fa8 feat(chat): 50 jokes per language served from a no-repeat deck ;; 0e28f2cd fix(chat): classify fallback asks so a joke never answers with presence"
+    },
+    {
+        "path":  "D:/amoji-wt-llm",
+        "exists":  true,
+        "branch":  "HEAD",
+        "head":  "96fc9177",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-merge-675",
+        "exists":  true,
+        "branch":  "tmp-rb-675",
+        "head":  "b8c3aad8",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "b8c3aad8 feat(idle): route the five Shapeweld clips nothing could reach (r2026-12-02.355)"
+    },
+    {
+        "path":  "D:/amoji-wt-merge-677",
+        "exists":  true,
+        "branch":  "tmp-rb-677",
+        "head":  "07b84d10",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "07b84d10 feat(anims): ship 16 free-library motion clips as VRMA (r2026-12-01.354)"
+    },
+    {
+        "path":  "D:/amoji-wt-merge-678",
+        "exists":  true,
+        "branch":  "tmp-rb-678",
+        "head":  "2df21980",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "2df21980 feat(cast): 81 owner-selected anime cards as a non-playable gallery (r2026-12-02.354)"
+    },
+    {
+        "path":  "D:/amoji-wt-miccheck2",
+        "exists":  true,
+        "branch":  "cursor/mic-check-v2-0340-0eac",
+        "head":  "14917084",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "14917084 feat(mic): mic-check v2 — dBFS level meter + built-in mic comparison (r2026-12-09.392)"
+    },
+    {
+        "path":  "D:/amoji-wt-micengine",
+        "exists":  true,
+        "branch":  "cursor/mic-engine-0340-0eac",
+        "head":  "dad80473",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "dad80473 fix(mic): rewrite the input path as one capture-strategy ladder (r2026-12-08.383)"
+    },
+    {
+        "path":  "D:/amoji-wt-micsession",
+        "exists":  true,
+        "branch":  "cursor/mic-session-0340-0eac",
+        "head":  "d3239442",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "d3239442 fix(mic): rewrite the voice session layer so ONE capture client owns the phone"
+    },
+    {
+        "path":  "D:/amoji-wt-musicfix",
+        "exists":  true,
+        "branch":  "cursor/music-rail-audio-0340-0eac",
+        "head":  "f24329b6",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-news387",
+        "exists":  true,
+        "branch":  "cursor/j-news-summary-0340-0eac",
+        "head":  "2a746af6",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  2,
+        "aheadList":  "2a746af6 docs(news): J-084 ledger row and revision r2026-12-09.404 ;; dbdc2cbc fix(news): a correct summary is not lost to its wording, and one hiccup no longer ends the read"
+    },
+    {
+        "path":  "D:/amoji-wt-pagesize",
+        "exists":  true,
+        "branch":  "cursor/j-pages-closed-0340-0eac",
+        "head":  "c2911df9",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "c2911df9 docs(ledger): J-084 closed - live is back in step with main at r2026-12-09.406"
+    },
+    {
+        "path":  "D:/amoji-wt-physics",
+        "exists":  true,
+        "branch":  "cursor/chest-spring-0340-0eac",
+        "head":  "2b852cd1",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-poke-cadence",
+        "exists":  true,
+        "branch":  "cursor/poke-cadence-0340-0eac",
+        "head":  "63fd4634",
+        "dirtyCount":  11,
+        "dirty":  "M  apps/web/lib/live-tools.ts | A  apps/web/lib/news-freshness.ts | UU apps/web/lib/revision.ts | UU apps/web/public/revision.txt | UU apps/web/public/sw.js | M  apps/web/tests/live-tools.test.ts | M  apps/web/tests/news-chrome-series.test.ts | M  apps/web/tests/news-freshness-topic.test.ts | M  apps/web/tests/news-summary.test.ts | A  apps/web/tests/news-today-only.test.ts | M  docs/OWNER_JOB_LEDGER.md",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-poke-rail2",
+        "exists":  true,
+        "branch":  "cursor/poke-rail-0340-0eac",
+        "head":  "bd300d48",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-poke-round2",
+        "exists":  true,
+        "branch":  "cursor/poke-round2-0340-0eac",
+        "head":  "e4e32354",
+        "dirtyCount":  16,
+        "dirty":  "M  apps/web/app/chat/page.tsx |  M apps/web/components/ChatIdlePokeRails.tsx |  M apps/web/components/PokeVoicePicker.tsx | M  apps/web/components/PreChatAudioGate.tsx |  M apps/web/lib/cma-reaction-gallery.ts |  M apps/web/lib/poke-speech.ts | UU apps/web/lib/poke-voice-picker.ts | MM apps/web/lib/prefs.ts | M  apps/web/lib/voice-clips.ts |  M apps/web/tests/chat-rails.test.tsx |  M apps/web/tests/poke-body-default.test.ts | UU apps/web/tests/poke-rail-j035.test.ts |  M apps/web/tests/poke-rail-select.test.ts |  M apps/web/tests/poke-speech-idle-gate.test.ts | UU apps/web/tests/poke-voice-picker.test.tsx | UU docs/OWNER_JOB_LEDGER.md",
+        "ahead":  1,
+        "aheadList":  "e4e32354 fix(poke): rail round 2 — delete 9, fix silent 10/11, add 12-15"
+    },
+    {
+        "path":  "D:/amoji-wt-poke-round3",
+        "exists":  true,
+        "branch":  "cursor/poke-round3-0340-0eac",
+        "head":  "c36ad7a3",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-poke-ship",
+        "exists":  true,
+        "branch":  "cursor/poke-ledger-live-0340-0eac",
+        "head":  "b47f424d",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "b47f424d docs(ledger): J-038 live proof - r2026-12-05.371 deployed"
+    },
+    {
+        "path":  "D:/amoji-wt-poke-voice",
+        "exists":  true,
+        "branch":  "cursor/poke-voice-resume-0340-0eac",
+        "head":  "bc791b2b",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "bc791b2b fix(poke): purge stale poke-voice pins; resume at next unspoken sentence"
+    },
+    {
+        "path":  "D:/amoji-wt-poke-vs-talk",
+        "exists":  true,
+        "branch":  "cursor/poke-vs-talk-0340-0eac",
+        "head":  "57421924",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-prefs",
+        "exists":  true,
+        "branch":  "cursor/stale-prefs-0340-0eac",
+        "head":  "22538398",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-preload",
+        "exists":  true,
+        "branch":  "cursor/j-preload-entry-0340-0eac",
+        "head":  "dfc62691",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-recstate",
+        "exists":  true,
+        "branch":  "cursor/mic-recorder-state-0340-0eac",
+        "head":  "cd31a1bb",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "cd31a1bb fix(mic): make the recorder prove it is recording, and always settle (r2026-12-08.386)"
+    },
+    {
+        "path":  "D:/amoji-wt-replyquality",
+        "exists":  true,
+        "branch":  "cursor/reply-quality-0340-0eac",
+        "head":  "3e45aec4",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "3e45aec4 fix(chat): answer the question, or say the model failed (r2026-12-08.390)"
+    },
+    {
+        "path":  "D:/amoji-wt-rule16",
+        "exists":  true,
+        "branch":  "cursor/rule16-rewrite-0340-0eac",
+        "head":  "974dbcc5",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-search",
+        "exists":  true,
+        "branch":  "cursor/web-search-summary-0340-0eac",
+        "head":  "01b22dcd",
+        "dirtyCount":  77,
+        "dirty":  "M  README.md | M  apps/web/components/ChatPanel.tsx | M  apps/web/components/CompanionCanvas.tsx | M  apps/web/components/SettingsSheet.tsx | M  apps/web/components/TtsAppPicksPanel.tsx | M  apps/web/lib/audio-levels.ts | D  apps/web/lib/bgm-duck.ts | D  apps/web/lib/bgm-mix.ts | M  apps/web/lib/edge-cast.ts | M  apps/web/lib/gtts.ts | M  apps/web/lib/interaction-lines.ts | M  apps/web/lib/live-tools.ts | M  apps/web/lib/music.ts | M  apps/web/lib/owner-news-catalog.ts | M  apps/web/lib/performance-clips.ts | M  apps/web/lib/play-voice-clip.ts | M  apps/web/lib/playback-volume.ts | M  apps/web/lib/poke-hit.ts | D  apps/web/lib/poke-motion.ts | A  apps/web/lib/poke-resume.ts | D  apps/web/lib/poke-speech.ts | M  apps/web/lib/poke-zones.ts | M  apps/web/lib/prefs.ts | M  apps/web/lib/revision.ts | M  apps/web/lib/sfx.ts | M  apps/web/lib/tts-button-registry.ts | M  apps/web/lib/voice-capability.ts | M  apps/web/lib/voice-catalog.ts | M  apps/web/lib/voice-extras.ts | M  apps/web/lib/voice.ts | M  apps/web/lib/vrm/avatar.ts | D  apps/web/lib/vrm/frame-axes.ts | M  apps/web/lib/vrm/plant-feet.ts | M  apps/web/lib/web-search.ts | M  apps/web/public/revision.txt | M  apps/web/public/sw.js | D  apps/web/tests/audio-levels.test.ts | D  apps/web/tests/bgm-duck-balance.test.ts | M  apps/web/tests/clear-move-performance.test.ts | D  apps/web/tests/fixtures/hk01-ai-series-bing.xml | D  apps/web/tests/fixtures/hk01-site-feed-chrome.xml | M  apps/web/tests/live-tools.test.ts | M  apps/web/tests/music-instant-play.test.ts | M  apps/web/tests/mute-background-sound.test.ts | D  apps/web/tests/news-chrome-series.test.ts | D  apps/web/tests/news-freshness-topic.test.ts | M  apps/web/tests/news-tell.test.ts | M  apps/web/tests/performance-clips.test.ts | M  apps/web/tests/performance-silence.test.ts | M  apps/web/tests/poke-front-back-convention.test.ts | M  apps/web/tests/poke-motif-lead-tts.test.ts | D  apps/web/tests/poke-motion-screen-space.test.ts | M  apps/web/tests/poke-reaction-sound.test.ts | A  apps/web/tests/poke-resume-talk.test.ts | M  apps/web/tests/poke-sfx-no-tts.test.ts | M  apps/web/tests/poke-side-geometry.test.ts | M  apps/web/tests/poke-side-lean.test.ts | A  apps/web/tests/poke-sound-must-hear.test.ts | D  apps/web/tests/poke-speech-idle-gate.test.ts | M  apps/web/tests/poke-voice-motion-sync.test.ts | M  apps/web/tests/poke-zones.test.ts | D  apps/web/tests/search-worker.test.ts | D  apps/web/tests/settings-volume-slider-a11y.test.ts | A  apps/web/tests/settings-volume-steps-a11y.test.ts | M  apps/web/tests/thinking-filler-voice.test.ts | M  apps/web/tests/voice-add-button.test.ts | M  apps/web/tests/voice-male-never-silent.test.ts | M  apps/web/tests/voice-mute-defaults.test.ts | D  apps/web/tests/voice-one-button-one-voice.test.ts | M  apps/web/tests/voice-one-utterance-one-voice.test.ts | M  apps/web/tests/voice-r10-real-male.test.ts | M  apps/web/tests/voice-relay-male-seeds.test.ts | M  apps/web/tests/voice-repeat-and-sink.test.ts | M  apps/web/tests/voice-sequence-sink.test.ts | M  apps/web/tests/web-search.test.ts | M  docs/PHONE_SMOKE.md | M  server/amoji-search-proxy/worker.js",
+        "ahead":  3,
+        "aheadList":  "01b22dcd fix(search): bound the lookup, fix the Worker GET lane, ship r2026-11-29.320 ;; f0dd7a4a Merge remote-tracking branch \u0027origin/main\u0027 into cursor/web-search-summary-0340-0eac ;; f6a3be76 feat(search): give the companion real live web search + spoken summaries"
+    },
+    {
+        "path":  "D:/amoji-wt-ship",
+        "exists":  true,
+        "branch":  "cursor/ship-round-0340-0eac",
+        "head":  "2f8ad737",
+        "dirtyCount":  1,
+        "dirty":  " M apps/web/components/ChatPanel.tsx",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-shy",
+        "exists":  true,
+        "branch":  "cursor/shy-hand-drag-0340-0eac",
+        "head":  "88480c5b",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-status",
+        "exists":  true,
+        "branch":  "cursor/owner-status-384-0340-0eac",
+        "head":  "ef2522c0",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "ef2522c0 docs(status): point the owner status page at 4846f837 / r2026-12-08.384"
+    },
+    {
+        "path":  "D:/amoji-wt-stubgate",
+        "exists":  true,
+        "branch":  "cursor/j-stubgate-0340-0eac",
+        "head":  "b3e14222",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "b3e14222 fix(voice): the wait-cue gate threw away real replies, not just bare stubs (r2026-12-09.407, J-087)"
+    },
+    {
+        "path":  "D:/amoji-wt-summarize-speak",
+        "exists":  true,
+        "branch":  "cursor/summarize-rev-368-0340-0eac",
+        "head":  "3f8f777f",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-tts-audit",
+        "exists":  true,
+        "branch":  "cursor/tts-audit-0340-0eac",
+        "head":  "62d38673",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-voice-dedupe",
+        "exists":  true,
+        "branch":  "cursor/voice-dedupe-0340-0eac",
+        "head":  "7b4c1dc9",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-voicededupe",
+        "exists":  true,
+        "branch":  "cursor/voice-trim-3x3-0340-0eac",
+        "head":  "0e3cea6d",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  4,
+        "aheadList":  "0e3cea6d Merge remote-tracking branch \u0027origin/main\u0027 into cursor/voice-trim-3x3-0340-0eac ;; f96773c3 Merge main into cursor/voice-trim-3x3-0340-0eac ;; 24c99f4f Trim the voice picker to 3F + 3M where the free pool allows ;; a2e1964e docs(phone): voice-dedupe smoke row for r2026-11-30.327"
+    },
+    {
+        "path":  "D:/amoji-wt-waitphase",
+        "exists":  true,
+        "branch":  "cursor/j-waiting-phase-0340-0eac",
+        "head":  "75649277",
+        "dirtyCount":  4,
+        "dirty":  " M apps/web/components/ChatPanel.tsx |  M apps/web/lib/voice.ts |  M apps/web/lib/waiting-phase.ts |  M apps/web/tests/waiting-phase.test.ts",
+        "ahead":  2,
+        "aheadList":  "75649277 feat(waiting): two banks, search vs think - the words name the real action ;; 73b9c158 feat(waiting): a new queued waiting phase the answer cuts (J-085)"
+    },
+    {
+        "path":  "D:/amoji-wt-yue-voices",
+        "exists":  true,
+        "branch":  "cursor/yue-voices-dedupe-0340-0eac",
+        "head":  "115492c3",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  0,
+        "aheadList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-zhvoice",
+        "exists":  true,
+        "branch":  "cursor/zh-voice-xiaoyi-0340-0eac",
+        "head":  "16a9b34f",
+        "dirtyCount":  0,
+        "dirty":  "",
+        "ahead":  1,
+        "aheadList":  "16a9b34f feat(voice): one Mandarin female - Xiaoyi on her own relay speaker, Prabhat stops shipping"
+    },
+    {
+        "path":  "D:/amoji-yue-probe",
+        "exists":  true,
+        "branch":  "cursor/yue-stt-probe-0340-0eac",
+        "head":  "0e23c60e",
+        "dirtyCount":  2452,
+        "dirty":  "D  .env.example | D  .github/workflows/ci.yml | D  .github/workflows/pages.yml | D  .github/workflows/publish.yml | D  .gitignore | D  AGENTS.md | D  AMOJI_JOB_CHECKLIST.md | D  OWNER_REQUEST_LOG.md | D  README.md | D  ROBOTICS.md | D  apps/web/.env.example | D  apps/web/.gitignore | D  apps/web/AGENTS.md | D  apps/web/CLAUDE.md | D  apps/web/README.md | D  apps/web/app/api/chat/route.ts | D  apps/web/app/cast/page.tsx | D  apps/web/app/change/page.tsx | D  apps/web/app/chat/page.tsx | D  apps/web/app/cookies/page.tsx | D  apps/web/app/credits/page.tsx | D  apps/web/app/dialogue-review/page.tsx | D  apps/web/app/en-sfx-ab/page.tsx | D  apps/web/app/face/page.tsx | D  apps/web/app/favicon.ico | D  apps/web/app/fonts.ts | D  apps/web/app/fonts/cormorant-garamond-latin-600-normal.woff2 | D  apps/web/app/fonts/cormorant-garamond-latin-700-normal.woff2 | D  apps/web/app/fonts/geist-latin-400-normal.woff2 | D  apps/web/app/fonts/geist-latin-500-normal.woff2 | D  apps/web/app/fonts/geist-mono-latin-400-normal.woff2 | D  apps/web/app/gate/audio/page.tsx | D  apps/web/app/gate/page.tsx | D  apps/web/app/globals.css | D  apps/web/app/icon.svg | D  apps/web/app/layout.tsx | D  apps/web/app/login/page.tsx | D  apps/web/app/manifest.ts | D  apps/web/app/mode/page.tsx | D  apps/web/app/page.tsx | D  apps/web/app/play/page.tsx | D  apps/web/app/privacy/page.tsx | D  apps/web/app/robot-demo/page.tsx | D  apps/web/app/robots.ts | D  apps/web/app/rules/page.tsx | D  apps/web/app/safety/page.tsx | D  apps/web/app/select/page.tsx | D  apps/web/app/selftest/page.tsx | D  apps/web/app/setup/page.tsx | D  apps/web/app/sfx-gallery/page.tsx | D  apps/web/app/sitemap.ts | D  apps/web/app/story/page.tsx | D  apps/web/app/systems/page.tsx | D  apps/web/app/terms/page.tsx | D  apps/web/app/thumb-bake/page.tsx | D  apps/web/components/AppleMeta.tsx | D  apps/web/components/ArcFan.tsx | D  apps/web/components/BrainAdvanced.tsx | D  apps/web/components/CardFacePortrait.tsx | D  apps/web/components/ChatHistoryRows.tsx | D  apps/web/components/ChatIdlePokeRails.tsx | D  apps/web/components/ChatMessage.tsx | D  apps/web/components/ChatMusicRail.tsx | D  apps/web/components/ChatPanel.tsx | D  apps/web/components/ChatRailDenseColumns.tsx | D  apps/web/components/ChatWaitStatus.tsx | D  apps/web/components/CompanionCanvas.tsx | D  apps/web/components/CrisisHelplineDialog.tsx | D  apps/web/components/DemoPhaseRail.tsx | D  apps/web/components/DevModeGate.tsx | D  apps/web/components/DevPanel.tsx | D  apps/web/components/EarlyAudioUnlock.tsx | D  apps/web/components/EarlyAudioWarm.tsx | D  apps/web/components/EmotionClipRow.tsx | D  apps/web/components/EmotionOrb.tsx | D  apps/web/components/EntryGate.tsx | D  apps/web/components/FaceCompanion.tsx | D  apps/web/components/FallbackNotice.tsx | D  apps/web/components/HScrollRow.tsx | D  apps/web/components/HelplineList.tsx | D  apps/web/components/IdlePickRails.tsx | D  apps/web/components/ImportantButton.tsx | D  apps/web/components/JsonLd.tsx | D  apps/web/components/LegalGate.tsx | D  apps/web/components/LiveRevisionBadge.tsx | D  apps/web/components/MiniGameOverlay.tsx | D  apps/web/components/MiniGamePicker.tsx | D  apps/web/components/ModelPreview.tsx | D  apps/web/components/ModelThumb.tsx | D  apps/web/components/MuteButton.tsx | D  apps/web/components/OneClickBootstrap.tsx | D  apps/web/components/OsVoiceDiagnostics.tsx | D  apps/web/components/OsVoiceRow.tsx | D  apps/web/components/PaymentReturnHandler.tsx | D  apps/web/components/PokeVoicePicker.tsx | D  apps/web/components/PosePicker.tsx | D  apps/web/components/PreChatAudioGate.tsx | D  apps/web/components/QuickSetup.tsx | D  apps/web/components/ReportDialog.tsx | D  apps/web/components/RequireChatAudio.tsx | D  apps/web/components/RequireEntryGate.tsx | D  apps/web/components/SceneBackdrop.tsx | D  apps/web/components/SceneFX.tsx | D  apps/web/components/SelectTopBars.tsx | D  apps/web/components/SelectionBoard.tsx | D  apps/web/components/ServiceWorkerRegistrar.tsx | D  apps/web/components/SettingsSheet.tsx | D  apps/web/components/SetupFlow.tsx | D  apps/web/components/SoftFaceCompanion.tsx | D  apps/web/components/SoftFaceThumb.tsx | D  apps/web/components/SoftLandChat.tsx | D  apps/web/components/SoftLandSelect.tsx | D  apps/web/components/StaleChunkBanner.tsx | D  apps/web/components/StarStage.tsx | D  apps/web/components/StatusPlate.tsx | D  apps/web/components/StoredAudioRepair.tsx | D  apps/web/components/StorySetupPanel.tsx | D  apps/web/components/TtsAppPicksPanel.tsx | D  apps/web/components/TtsLabPanel.tsx | D  apps/web/components/TtsVoiceRow.tsx | D  apps/web/components/UiClickSound.tsx | D  apps/web/components/UnderwaterScene.tsx | D  apps/web/components/VoicePicker.tsx | D  apps/web/components/WardrobeSwap.tsx | D  apps/web/components/WatchingStarsBackdrop.tsx | D  apps/web/components/minigameStage.ts | D  apps/web/components/selectors.tsx | D  apps/web/components/setup-one-shared.tsx | D  apps/web/data/cast-library.json | D  apps/web/data/owner-music-allowlist.json | D  apps/web/data/owner-perf-selection.json | D  apps/web/data/owner-picker-selection.json | D  apps/web/data/performance-music-metadata.json | D  apps/web/data/tts-app-voice-picks.json | D  apps/web/dev-pages/catalog.html | D  apps/web/dev-pages/decisions.html | D  apps/web/dev-pages/gallery.html | D  apps/web/dev-pages/voice-debug.html | D  apps/web/docs/chat-entry-flow.md | D  apps/web/docs/cma-reaction-sfx-gallery.md | D  apps/web/docs/en-sfx-sidecar-ab.md | D  apps/web/docs/idle-library-numbers.md | D  apps/web/docs/idle-pixel-review.md | D  apps/web/docs/idle-v2-manual-test.md | D  apps/web/docs/silencio-2-spike.md | D  apps/web/eslint.config.mjs | D  apps/web/lib/activities.ts | D  apps/web/lib/adaptive.ts | D  apps/web/lib/apple-touch.ts | D  apps/web/lib/arc-fan-input.ts | D  apps/web/lib/asset.ts | D  apps/web/lib/audio-attention.ts | D  apps/web/lib/audio-capability.ts | D  apps/web/lib/audio-levels.ts | D  apps/web/lib/audio-output.ts | D  apps/web/lib/audio-session.ts | D  apps/web/lib/audio-settle.ts | D  apps/web/lib/audio-silence.ts | D  apps/web/lib/audio-state-repair.ts | D  apps/web/lib/audio-tab-visibility.ts | D  apps/web/lib/audio-unlock.ts | D  apps/web/lib/audition-claim.ts | D  apps/web/lib/auto-reply.ts | D  apps/web/lib/backend-client.ts | D  apps/web/lib/background-sound.ts | D  apps/web/lib/beat-detect.ts | D  apps/web/lib/bgm-duck.ts | D  apps/web/lib/bgm-mix.ts | D  apps/web/lib/bighead.ts | D  apps/web/lib/billing.ts | D  apps/web/lib/brain.ts | D  apps/web/lib/browser-voices.ts | D  apps/web/lib/camera-frame.ts | D  apps/web/lib/camera-gesture.ts | D  apps/web/lib/cant-hear.ts | D  apps/web/lib/canto-nano.ts | D  apps/web/lib/cantonese-quality.ts | D  apps/web/lib/card-face-crop.ts | D  apps/web/lib/card-greet.ts | D  apps/web/lib/cast-adjust.ts | D  apps/web/lib/cast-japanese-names.ts | D  apps/web/lib/cast-library.ts | D  apps/web/lib/castNo.ts | D  apps/web/lib/character-intro.ts | D  apps/web/lib/characters-want.ts | D  apps/web/lib/charging-rules.ts | D  apps/web/lib/chat-auto-idle.ts | D  apps/web/lib/chat-interrupt.ts | D  apps/web/lib/chat-pose-column.ts | D  apps/web/lib/chat-rails-geometry.ts | D  apps/web/lib/chat-scroll-follow.ts | D  apps/web/lib/chat-speech-gate.ts | D  apps/web/lib/chat-start-gesture.ts | D  apps/web/lib/chat-turn-log.ts | D  apps/web/lib/chatter.ts | D  apps/web/lib/classic-fairy-tales-vault.ts | D  apps/web/lib/classic-fairy-tales-warm.ts | D  apps/web/lib/classic-fairy-tales.ts | D  apps/web/lib/client-chat.ts | D  apps/web/lib/client-storage.ts | D  apps/web/lib/clip-duration.ts | D  apps/web/lib/cma-poke-batch.ts | D  apps/web/lib/cma-reaction-gallery.ts | D  apps/web/lib/column-momentum.ts | D  apps/web/lib/companion-echo.ts | D  apps/web/lib/companion-file.ts | D  apps/web/lib/companion-store.ts | D  apps/web/lib/companion.ts | D  apps/web/lib/content-continuation-session.ts | D  apps/web/lib/content-continuation.ts | D  apps/web/lib/content-motion.ts | D  apps/web/lib/credits.ts | D  apps/web/lib/crisis-location.ts | D  apps/web/lib/crisis.ts | D  apps/web/lib/daily-quota.ts | D  apps/web/lib/dance-audio-gate.ts | D  apps/web/lib/dance-clip-sources.ts | D  apps/web/lib/dance-reply.ts | D  apps/web/lib/demo-phase.ts | D  apps/web/lib/dev-mode.ts | D  apps/web/lib/early-audio-preload.ts | D  apps/web/lib/edge-cast.ts | D  apps/web/lib/edge-tts.ts | D  apps/web/lib/emotion-clip-picks.ts | D  apps/web/lib/emotion-orb-colors.ts | D  apps/web/lib/emotion-presentation.ts | D  apps/web/lib/emotion-prosody.ts | D  apps/web/lib/en-sfx-sidecar.ts | D  apps/web/lib/entry-gate-flow.ts | D  apps/web/lib/entry-gate.ts | D  apps/web/lib/exercises.ts | D  apps/web/lib/face-emotion.ts | D  apps/web/lib/fact-turn-quiet.ts | D  apps/web/lib/fallback-intent.ts | D  apps/web/lib/fallback-lines.ts | D  apps/web/lib/fan-momentum.ts | D  apps/web/lib/fillers.ts | D  apps/web/lib/follow-up.ts | D  apps/web/lib/frontImage.ts | D  apps/web/lib/games.ts | D  apps/web/lib/gtts-timbre.ts | D  apps/web/lib/gtts.ts | D  apps/web/lib/idle-amplitude.ts | D  apps/web/lib/idle-cadence.ts | D  apps/web/lib/idle-catalog-review.ts | D  apps/web/lib/idle-chat-picker.ts | D  apps/web/lib/idle-clip-family.ts | D  apps/web/lib/idle-clips.ts | D  apps/web/lib/idle-crossfade.ts | D  apps/web/lib/idle-curated-rail.ts | D  apps/web/lib/idle-enabled.ts | D  apps/web/lib/idle-farewell.ts | D  apps/web/lib/idle-head-breath.ts | D  apps/web/lib/idle-library.ts | D  apps/web/lib/idle-motion-cadence.ts | D  apps/web/lib/idle-normal-default.ts | D  apps/web/lib/idle-owner-code.ts | D  apps/web/lib/idle-owner-migrate.ts | D  apps/web/lib/idle-owner-offrail.ts | D  apps/web/lib/idle-owner-pick.ts | D  apps/web/lib/idle-owner-ref-catalog.ts | D  apps/web/lib/idle-passive-loop.ts | D  apps/web/lib/idle-pick.ts | D  apps/web/lib/idle-pose-hold.ts | D  apps/web/lib/idle-prefs-scrub.ts | D  apps/web/lib/idle-rail-poses.ts | D  apps/web/lib/idle-rail-prune.ts | D  apps/web/lib/idle-rail-ship-set.ts | D  apps/web/lib/idle-refresh.ts | D  apps/web/lib/idle-retired.ts | D  apps/web/lib/idle-stance-soften.ts | D  apps/web/lib/idle-talk.ts | D  apps/web/lib/idle-v2-visible.ts | D  apps/web/lib/interaction-lines.ts | D  apps/web/lib/joke-bank.ts | D  apps/web/lib/joke-deck.ts | D  apps/web/lib/laugh.ts | D  apps/web/lib/legal-accept.ts | D  apps/web/lib/legal-copy.ts | D  apps/web/lib/legal-rules.ts | D  apps/web/lib/listen.ts | D  apps/web/lib/live-beat.ts | D  apps/web/lib/live-lifestyle.ts | D  apps/web/lib/live-revision.ts | D  apps/web/lib/live-tools.ts | D  apps/web/lib/llm.ts | D  apps/web/lib/load-pool.ts | D  apps/web/lib/load-progress.ts | D  apps/web/lib/long-talk.ts | D  apps/web/lib/male-voice-route.ts | D  apps/web/lib/martial-clip-sources.ts | D  apps/web/lib/martial-speak-guard.ts | D  apps/web/lib/master-mute.ts | D  apps/web/lib/measured-bpm.ts | D  apps/web/lib/memory.ts | D  apps/web/lib/mic-always-on.ts | D  apps/web/lib/mic-capture-recovery.ts | D  apps/web/lib/mic-diag.ts | D  apps/web/lib/mic-engine.ts | D  apps/web/lib/mic-interruption.ts | D  apps/web/lib/mic-lifecycle.ts | D  apps/web/lib/mic-machine.ts | D  apps/web/lib/mic-notice-policy.ts | D  apps/web/lib/mic-preflight.ts | D  apps/web/lib/mic-recorder.ts | D  apps/web/lib/mic-recovery.ts | D  apps/web/lib/mic-route.ts | D  apps/web/lib/mic-session.ts | D  apps/web/lib/mic-state.ts | D  apps/web/lib/mic-tap.ts | D  apps/web/lib/minigames/anim.ts | D  apps/web/lib/minigames/camera.ts | D  apps/web/lib/minigames/catalog.ts | D  apps/web/lib/minigames/companion.ts | D  apps/web/lib/minigames/constants.ts | D  apps/web/lib/minigames/detect.ts | D  apps/web/lib/minigames/index.ts | D  apps/web/lib/minigames/lane.ts | D  apps/web/lib/minigames/lines.ts | D  apps/web/lib/minigames/platform.ts | D  apps/web/lib/minigames/rng.ts | D  apps/web/lib/minigames/session.ts | D  apps/web/lib/minigames/tag.ts | D  apps/web/lib/minigames/types.ts | D  apps/web/lib/minigames/view.ts | D  apps/web/lib/model-prefetch.ts | D  apps/web/lib/modelThumb.ts | D  apps/web/lib/modular/assemble.ts | D  apps/web/lib/modular/catalog.ts | D  apps/web/lib/modular/load.ts | D  apps/web/lib/modular/storage.ts | D  apps/web/lib/mood-chatter.ts | D  apps/web/lib/moves.ts | D  apps/web/lib/music-allowlist-config.ts | D  apps/web/lib/music-ask.ts | D  apps/web/lib/music-catalog.ts | D  apps/web/lib/music-jpop-vault-v2.ts | D  apps/web/lib/music-jpop-vault.ts | D  apps/web/lib/music-mv-registry.ts | D  apps/web/lib/music-playback-plan.ts | D  apps/web/lib/music-rail-catalog.ts | D  apps/web/lib/music-rail-text.ts | D  apps/web/lib/music-stream-bed.ts | D  apps/web/lib/music-stream-catalog.ts | D  apps/web/lib/music-stream-providers.ts | D  apps/web/lib/music-stream-registry.ts | D  apps/web/lib/music-stream.ts | D  apps/web/lib/music-us-pop-vault.ts | D  apps/web/lib/music-vault-util.ts | D  apps/web/lib/music-world-vault.ts | D  apps/web/lib/music.ts | D  apps/web/lib/nav-return.ts | D  apps/web/lib/news-freshness.ts | D  apps/web/lib/one-click-setup.ts | D  apps/web/lib/open-phase.ts | D  apps/web/lib/openai-tts.ts | D  apps/web/lib/orbit-limits.ts | D  apps/web/lib/os-voice-picks.ts | D  apps/web/lib/os-voice-resolve.ts | D  apps/web/lib/ouch.ts | D  apps/web/lib/owner-catalog-registry.ts | D  apps/web/lib/owner-dance-picks.ts | D  apps/web/lib/owner-news-catalog.ts | D  apps/web/lib/owner-perf-body.ts | D  apps/web/lib/owner-perf-picks.ts | D  apps/web/lib/owner-perf-ship-set.ts | D  apps/web/lib/owner-picker-decisions.ts | D  apps/web/lib/owner-picker-html-media.ts | D  apps/web/lib/owner-picker-media.mjs | D  apps/web/lib/owner-picker-media.ts | D  apps/web/lib/owner-picker-notes.ts | D  apps/web/lib/owner-picker-pages-nav.mjs | D  apps/web/lib/owner-picker-ship-set.ts | D  apps/web/lib/owner-resource-manifest.ts | D  apps/web/lib/payment-rules.ts | D  apps/web/lib/perf-tempo-lock.ts | D  apps/web/lib/performance-clip-owner.ts | D  apps/web/lib/performance-clips.ts | D  apps/web/lib/performance-intro.ts | D  apps/web/lib/performance-motion.ts | D  apps/web/lib/performance-music-allowlist.ts | D  apps/web/lib/performance-music-metadata.ts | D  apps/web/lib/performance-session.ts | D  apps/web/lib/persona-chatter.ts | D  apps/web/lib/persona.ts | D  apps/web/lib/personality-voice.ts | D  apps/web/lib/personality.ts | D  apps/web/lib/play-voice-clip.ts | D  apps/web/lib/playback-volume.ts | D  apps/web/lib/poke-hit.ts | D  apps/web/lib/poke-motion.ts | D  apps/web/lib/poke-rail-sfx.ts | D  apps/web/lib/poke-response-cadence.ts | D  apps/web/lib/poke-speech.ts | D  apps/web/lib/poke-voice-picker.ts | D  apps/web/lib/poke-zones.ts | D  apps/web/lib/pose-picker.ts | D  apps/web/lib/pre-chat-audio.ts | D  apps/web/lib/prefs.ts | D  apps/web/lib/privacy-recall.ts | D  apps/web/lib/profile.ts | D  apps/web/lib/props.ts | D  apps/web/lib/rail-numbering.ts | D  apps/web/lib/recipe-reply.ts | D  apps/web/lib/render-budget.ts | D  apps/web/lib/reply-failure.ts | D  apps/web/lib/reply-mode.ts | D  apps/web/lib/reply-sanity.ts | D  apps/web/lib/reply-shape.ts | D  apps/web/lib/reply-variation.ts | D  apps/web/lib/reports.ts | D  apps/web/lib/revision.ts | D  apps/web/lib/robot-character.ts | D  apps/web/lib/robot-face.ts | D  apps/web/lib/scroll-unlock.ts | D  apps/web/lib/search-budget.ts | D  apps/web/lib/search-gate.ts | D  apps/web/lib/security-policy.ts | D  apps/web/lib/security-rules.ts | D  apps/web/lib/select-return.ts | D  apps/web/lib/self-modality.ts | D  apps/web/lib/selftest-scrub.ts | D  apps/web/lib/selftest-subset.ts | D  apps/web/lib/sfx.ts | D  apps/web/lib/showcase.ts | D  apps/web/lib/shy-hand-drag.ts | D  apps/web/lib/silencio2-flag.ts | D  apps/web/lib/site.ts | D  apps/web/lib/skill-offer-guard.ts | D  apps/web/lib/sky-catalogue.ts | D  apps/web/lib/sky-observer.ts | D  apps/web/lib/sky-orientation.ts | D  apps/web/lib/sky-projection.ts | D  apps/web/lib/sky-render.ts | D  apps/web/lib/sky-view.ts | D  apps/web/lib/sky/stars.json | D  apps/web/lib/soft-character.ts | D  apps/web/lib/soft-face/index.ts | D  apps/web/lib/soft-face/layout.ts | D  apps/web/lib/soft-face/motion.ts | D  apps/web/lib/soft-face/painter.ts | D  apps/web/lib/soft-face/params.ts | D  apps/web/lib/songs.ts | D  apps/web/lib/speak-text.ts | D  apps/web/lib/speech-caption.ts | D  apps/web/lib/speech-finals.ts | D  apps/web/lib/speech-queue.ts | D  apps/web/lib/speech-sentences.ts | D  apps/web/lib/speech-to-text.ts | D  apps/web/lib/speech.ts | D  apps/web/lib/spoken-line-sanity.ts | D  apps/web/lib/stage-health.ts | D  apps/web/lib/stage-recovery-copy.ts | D  apps/web/lib/star-scene.ts | D  apps/web/lib/status.ts | D  apps/web/lib/storage-api.ts | D  apps/web/lib/stories.ts | D  apps/web/lib/story-catalog.ts | D  apps/web/lib/story-reply.ts | D  apps/web/lib/story-session.ts | D  apps/web/lib/stt-guard.ts | D  apps/web/lib/support.ts | D  apps/web/lib/systems-catalog.ts | D  apps/web/lib/talk-history.ts | D  apps/web/lib/think-phrases.ts | D  apps/web/lib/thinking-lines.ts | D  apps/web/lib/thinking-sound.ts | D  apps/web/lib/topic-mixture.ts | D  apps/web/lib/topic-suggestions.ts | D  apps/web/lib/tts-app-picks.ts | D  apps/web/lib/tts-button-registry.ts | D  apps/web/lib/tts-chain.ts | D  apps/web/lib/tts-lab-audition.ts | D  apps/web/lib/tts-lab.ts | D  apps/web/lib/ui-sound.ts | D  apps/web/lib/underwater.ts | D  apps/web/lib/use-focus-trap.ts | D  apps/web/lib/vad.ts | D  apps/web/lib/vocal-envelope.ts | D  apps/web/lib/voice-activity.ts | D  apps/web/lib/voice-audition.ts | D  apps/web/lib/voice-capability.ts | D  apps/web/lib/voice-catalog.ts | D  apps/web/lib/voice-chat-focus.ts | D  apps/web/lib/voice-clips.ts | D  apps/web/lib/voice-extras.ts | D  apps/web/lib/voice-gender.ts | D  apps/web/lib/voice-picker-policy.ts | D  apps/web/lib/voice-picks.ts | D  apps/web/lib/voice-rail.ts | D  apps/web/lib/voice-session.ts | D  apps/web/lib/voice-speaker-prosody.ts | D  apps/web/lib/voice-synth-plan.ts | D  apps/web/lib/voice.ts | D  apps/web/lib/vrm/avatar.ts | D  apps/web/lib/vrm/blink.ts | D  apps/web/lib/vrm/bone-joint-limits.ts | D  apps/web/lib/vrm/cast-eye-profile.ts | D  apps/web/lib/vrm/cast-lighting-profile.ts | D  apps/web/lib/vrm/cast-lighting.ts | D  apps/web/lib/vrm/cast-materials.ts | D  apps/web/lib/vrm/cast-pose.ts | D  apps/web/lib/vrm/chest-bounce.ts | D  apps/web/lib/vrm/dispose-tree.ts | D  apps/web/lib/vrm/expression-names.ts | D  apps/web/lib/vrm/eyes.ts | D  apps/web/lib/vrm/frame-axes.ts | D  apps/web/lib/vrm/plant-feet.ts | D  apps/web/lib/vrm/quat-blend.ts | D  apps/web/lib/vrm/smile-eyes.ts | D  apps/web/lib/vrm/story-room.ts | D  apps/web/lib/vrm/vrma-hips-scale.ts | D  apps/web/lib/waiting-phase.ts | D  apps/web/lib/want-roster.json | D  apps/web/lib/warmup.ts | D  apps/web/lib/watching-stars.ts | D  apps/web/lib/web-extract.ts | D  apps/web/lib/web-search.ts | D  apps/web/lib/web-summary.ts | D  apps/web/lib/wheel-nav.ts | D  apps/web/lib/world-clock.ts | D  apps/web/next.config.ts | D  apps/web/package.json | D  apps/web/postcss.config.mjs | D  apps/web/public/animations/owner-picker-previews/Dance.gif | D  apps/web/public/animations/owner-picker-previews/IdleBreathCalm.gif | D  apps/web/public/animations/owner-picker-previews/IdleInnersceneSam.gif | D  apps/web/public/animations/owner-picker-previews/IdleMixamoArmStretch.gif | D  apps/web/public/animations/owner-picker-previews/IdleMixamoBreathing.gif | D  apps/web/public/animations/owner-picker-previews/IdleMixamoHappy.gif | D  apps/web/public/animations/owner-picker-previews/IdleNeutral.gif | D  apps/web/public/animations/owner-picker-previews/IdleQuaterniusHuman.gif | D  apps/web/public/animations/owner-picker-previews/IdleRpmFStanding001.gif | D  apps/web/public/animations/owner-picker-previews/IdleRpmFVar001.gif | D  apps/web/public/animations/owner-picker-previews/IdleRpmFVar003.gif | D  apps/web/public/animations/owner-picker-previews/IdleRpmFVar004.gif | D  apps/web/public/animations/owner-picker-previews/IdleRpmMStanding001.gif | D  apps/web/public/animations/owner-picker-previews/IdleRpmMVar001.gif | D  apps/web/public/animations/owner-picker-previews/IdleRpmMVar002.gif | D  apps/web/public/animations/owner-picker-previews/IdleSassy.gif | D  apps/web/public/animations/owner-picker-previews/LookAround.gif | D  apps/web/public/animations/owner-picker-previews/Relax.gif | D  apps/web/public/animations/owner-picker-previews/Sing.gif | D  apps/web/public/animations/owner-picker-previews/StandardIdle.gif | D  apps/web/public/animations/owner-picker-previews/Thinking.gif | D  apps/web/public/animations/owner-picker-previews/lib_C03.gif | D  apps/web/public/animations/owner-picker-previews/lib_C04.gif | D  apps/web/public/animations/owner-picker-previews/lib_C110.gif | D  apps/web/public/animations/owner-picker-previews/lib_C112.gif | D  apps/web/public/animations/owner-picker-previews/lib_C120.gif | D  apps/web/public/animations/owner-picker-previews/lib_C121.gif | D  apps/web/public/animations/owner-picker-previews/lib_C125.gif | D  apps/web/public/animations/owner-picker-previews/lib_C25.gif | D  apps/web/public/animations/owner-picker-previews/lib_C42.gif | D  apps/web/public/animations/owner-picker-previews/lib_C61.gif | D  apps/web/public/animations/owner-picker-previews/lib_C62.gif | D  apps/web/public/animations/owner-picker-previews/lib_C85.gif | D  apps/web/public/animations/owner-picker-previews/lib_C87.gif | D  apps/web/public/animations/owner-picker-previews/lib_C90.gif | D  apps/web/public/animations/owner-picker-previews/lib_C92.gif | D  apps/web/public/animations/owner-picker-previews/lib_C95.gif | D  apps/web/public/audio/LIBRARY.md | D  apps/web/public/audio/LONG-SONGS-LICENSE.txt | D  apps/web/public/audio/bpm-map.json | D  apps/web/public/audio/dance/dance-8bit-disco.mp3 | D  apps/web/public/audio/dance/dance-boss-battle.mp3 | D  apps/web/public/audio/dance/dance-cant-resist.mp3 | D  apps/web/public/audio/dance/dance-celebrity.mp3 | D  apps/web/public/audio/dance/dance-field.mp3 | D  apps/web/public/audio/dance/dance-happy-loop.mp3 | D  apps/web/public/audio/dance/dance-minstrel.mp3 | D  apps/web/public/audio/dance/dance-silent-dance-floor.mp3 | D  apps/web/public/audio/dance/dance-twin-layers.mp3 | D  apps/web/public/audio/sing-female/sing-f-adele-long.mp3 | D  apps/web/public/audio/sing-female/sing-f-adele.mp3 | D  apps/web/public/audio/sing-female/sing-f-choir.mp3 | D  apps/web/public/audio/sing-female/sing-f-citation.mp3 | D  apps/web/public/audio/sing-female/sing-f-joy.mp3 | D  apps/web/public/audio/sing-female/sing-f-la-mamma-morta.mp3 | D  apps/web/public/audio/sing-female/sing-f-long-set1.mp3 | D  apps/web/public/audio/sing-female/sing-f-long-set2.mp3 | D  apps/web/public/audio/sing-female/sing-f-silent-night.mp3 | D  apps/web/public/audio/sing-female/sing-f-soave-long.mp3 | D  apps/web/public/audio/sing-female/sing-f-soave.mp3 | D  apps/web/public/audio/sing-female/sing-f-sono-giunta.mp3 | D  apps/web/public/audio/sing-female/sing-f-twinkle.mp3 | D  apps/web/public/audio/sing-female/sing-f-una-voce-long.mp3 | D  apps/web/public/audio/sing-female/sing-f-una-voce.mp3 | D  apps/web/public/audio/sing-male/sing-m-brindisi-long.mp3 | D  apps/web/public/audio/sing-male/sing-m-brindisi.mp3 | D  apps/web/public/audio/sing-male/sing-m-buddham.mp3 | D  apps/web/public/audio/sing-male/sing-m-celeste-aida.mp3 | D  apps/web/public/audio/sing-male/sing-m-happy-birthday.mp3 | D  apps/web/public/audio/sing-male/sing-m-long-set1.mp3 | D  apps/web/public/audio/sing-male/sing-m-long-set2.mp3 | D  apps/web/public/audio/sing-male/sing-m-mass-amen.mp3 | D  apps/web/public/audio/sing-male/sing-m-mass.mp3 | D  apps/web/public/audio/sing-male/sing-m-no-pagliaccio.mp3 | D  apps/web/public/audio/sing-male/sing-m-overtone-a.mp3 | D  apps/web/public/audio/sing-male/sing-m-overtone-c.mp3 | D  apps/web/public/audio/sing-male/sing-m-overtone-e.mp3 | D  apps/web/public/audio/sing-male/sing-m-quando.mp3 | D  apps/web/public/audio/sing-male/sing-m-shenandoah-long.mp3 | D  apps/web/public/audio/sing-male/sing-m-shenandoah.mp3 | D  apps/web/public/audio/sing-male/sing-m-tuvan.mp3 | D  apps/web/public/audio/sing-male/sing-m-votre-toast-long.mp3 | D  apps/web/public/audio/sing-male/sing-m-votre-toast.mp3 | D  apps/web/public/audio/song-bed/bed-8bit-bossa.mp3 | D  apps/web/public/audio/song-bed/bed-adventure-time.mp3 | D  apps/web/public/audio/song-bed/bed-banana.mp3 | D  apps/web/public/audio/song-bed/bed-beepbox.mp3 | D  apps/web/public/audio/song-bed/bed-bit-forest.mp3 | D  apps/web/public/audio/song-bed/bed-breathing.mp3 | D  apps/web/public/audio/song-bed/bed-breves.mp3 | D  apps/web/public/audio/song-bed/bed-caketown.mp3 | D  apps/web/public/audio/song-bed/bed-calm.mp3 | D  apps/web/public/audio/song-bed/bed-cate.mp3 | D  apps/web/public/audio/song-bed/bed-chill-fever.mp3 | D  apps/web/public/audio/song-bed/bed-chill-lofi.mp3 | D  apps/web/public/audio/song-bed/bed-chill-loop.mp3 | D  apps/web/public/audio/song-bed/bed-chill-menu.mp3 | D  apps/web/public/audio/song-bed/bed-deadship.mp3 | D  apps/web/public/audio/song-bed/bed-flowerbed.mp3 | D  apps/web/public/audio/song-bed/bed-forest-pop.mp3 | D  apps/web/public/audio/song-bed/bed-happy-adventure.mp3 | D  apps/web/public/audio/song-bed/bed-happy-vibes.mp3 | D  apps/web/public/audio/song-bed/bed-jay-pop.mp3 | D  apps/web/public/audio/song-bed/bed-jump.mp3 | D  apps/web/public/audio/song-bed/bed-lay-low.mp3 | D  apps/web/public/audio/song-bed/bed-lifewave-2k.mp3 | D  apps/web/public/audio/song-bed/bed-lifewave.mp3 | D  apps/web/public/audio/song-bed/bed-lofi.mp3 | D  apps/web/public/audio/song-bed/bed-lullaby.mp3 | D  apps/web/public/audio/song-bed/bed-menu.mp3 | D  apps/web/public/audio/song-bed/bed-montage.mp3 | D  apps/web/public/audio/song-bed/bed-musicbox-tune.mp3 | D  apps/web/public/audio/song-bed/bed-musicbox-waltz.mp3 | D  apps/web/public/audio/song-bed/bed-napping.mp3 | D  apps/web/public/audio/song-bed/bed-observing-star.mp3 | D  apps/web/public/audio/song-bed/bed-shenandoah.mp3 | D  apps/web/public/audio/song-bed/bed-space.mp3 | D  apps/web/public/audio/song-bed/bed-synthwave-15k-ii.mp3 | D  apps/web/public/audio/song-bed/bed-synthwave-15k.mp3 | D  apps/web/public/audio/song-bed/bed-synthwave-421.mp3 | D  apps/web/public/audio/song-bed/bed-synthwave-city.mp3 | D  apps/web/public/audio/song-bed/bed-town.mp3 | D  apps/web/public/backgrounds/abyss.jpg | D  apps/web/public/backgrounds/aurora.jpg | D  apps/web/public/backgrounds/beach.jpg | D  apps/web/public/backgrounds/beachcove.jpg | D  apps/web/public/backgrounds/beachresort.jpg | D  apps/web/public/backgrounds/carousel.jpg | D  apps/web/public/backgrounds/cloudsea.jpg | D  apps/web/public/backgrounds/coaster.jpg | D  apps/web/public/backgrounds/cruise.jpg | D  apps/web/public/backgrounds/dock.jpg | D  apps/web/public/backgrounds/ember.jpg | D  apps/web/public/backgrounds/forest.jpg | D  apps/web/public/backgrounds/fuji.jpg | D  apps/web/public/backgrounds/galaxy.jpg | D  apps/web/public/backgrounds/hotel.jpg | D  apps/web/public/backgrounds/infinity.jpg | D  apps/web/public/backgrounds/japangarden.jpg | D  apps/web/public/backgrounds/lagoon.jpg | D  apps/web/public/backgrounds/lakeside.jpg | D  apps/web/public/backgrounds/meadow.jpg | D  apps/web/public/backgrounds/neon.jpg | D  apps/web/public/backgrounds/parkcastle.jpg | D  apps/web/public/backgrounds/parkentrance.jpg | D  apps/web/public/backgrounds/playground.jpg | D  apps/web/public/backgrounds/plaza.jpg | D  apps/web/public/backgrounds/pool.jpg | D  apps/web/public/backgrounds/rain.jpg | D  apps/web/public/backgrounds/resort.jpg | D  apps/web/public/backgrounds/sakura.jpg | D  apps/web/public/backgrounds/sakurabridge.jpg | D  apps/web/public/backgrounds/sakurabusstop.jpg | D  apps/web/public/backgrounds/sakurapark.jpg | D  apps/web/public/backgrounds/sakuraschool.jpg | D  apps/web/public/backgrounds/sakurashrine.jpg | D  apps/web/public/backgrounds/sakurastreet.jpg | D  apps/web/public/backgrounds/school.jpg | D  apps/web/public/backgrounds/ship.jpg | D  apps/web/public/backgrounds/snowmoon.jpg | D  apps/web/public/backgrounds/sunflower.jpg | D  apps/web/public/backgrounds/sunset.jpg | D  apps/web/public/backgrounds/void.jpg | D  apps/web/public/backgrounds/waterride.jpg | D  apps/web/public/backgrounds/yard.jpg | D  apps/web/public/backgrounds/zengarden.jpg | D  apps/web/public/cast-cutout/aera.png | D  apps/web/public/cast-cutout/alicia.png | D  apps/web/public/cast-cutout/dhahlia.png | D  apps/web/public/cast-cutout/ember.png | D  apps/web/public/cast-cutout/kasumi.png | D  apps/web/public/cast-cutout/kitagawa.png | D  apps/web/public/cast-cutout/kizuna.png | D  apps/web/public/cast-cutout/marin.png | D  apps/web/public/cast-cutout/nova.png | D  apps/web/public/cast-cutout/onyx.png | D  apps/web/public/cast-library/MANIFEST.md | D  apps/web/public/cast-library/actor3casual.png | D  apps/web/public/cast-library/amamiv05.png | D  apps/web/public/cast-library/anna-bean.png | D  apps/web/public/cast-library/aoi-blackbikini.png | D  apps/web/public/cast-library/aoi-competitiveswimsuit.png | D  apps/web/public/cast-library/ayrcomm.png | D  apps/web/public/cast-library/basicblackhoodie.png | D  apps/web/public/cast-library/basicboy.png | D  apps/web/public/cast-library/blackbikini.png | D  apps/web/public/cast-library/boy-gratiaxjuan.png | D  apps/web/public/cast-library/boy-piyachato.png | D  apps/web/public/cast-library/brown.png | D  apps/web/public/cast-library/casualrockperson.png | D  apps/web/public/cast-library/centerpart-male.png | D  apps/web/public/cast-library/chilldark.png | D  apps/web/public/cast-library/cocktailberry.png | D  apps/web/public/cast-library/cozygirly.png | D  apps/web/public/cast-library/cutegirl-st4rzy.png | D  apps/web/public/cast-library/draymale.png | D  apps/web/public/cast-library/fashionswimsuit2.png | D  apps/web/public/cast-library/ftest2.png | D  apps/web/public/cast-library/genericgirla.png | D  apps/web/public/cast-library/halterneck-bikini.png | D  apps/web/public/cast-library/himekawa-mayu-shifuku.png | D  apps/web/public/cast-library/hoodieboy.png | D  apps/web/public/cast-library/houraikun.png | D  apps/web/public/cast-library/hypeventure.png | D  apps/web/public/cast-library/iinchou-jk.png | D  apps/web/public/cast-library/inamorikeisuke.png | D  apps/web/public/cast-library/isekaisummonboy.png | D  apps/web/public/cast-library/kaishain.png | D  apps/web/public/cast-library/kanon-blazer.png | D  apps/web/public/cast-library/keikatsuragi.png | D  apps/web/public/cast-library/kengosakamoto.png | D  apps/web/public/cast-library/kimurasakura.png | D  apps/web/public/cast-library/kira.png | D  apps/web/public/cast-library/kireinaabon.png | D  apps/web/public/cast-library/kurachiyosuke.png | D  apps/web/public/cast-library/kurobikini.png | D  apps/web/public/cast-library/largecompetitiveswimsuit.png | D  apps/web/public/cast-library/leopardswimsuit.png | D  apps/web/public/cast-library/lillithswimsuit.png | D  apps/web/public/cast-library/lily-lily-animeit.png | D  apps/web/public/cast-library/m58.png | D  apps/web/public/cast-library/malemodel-sajiro.png | D  apps/web/public/cast-library/mamika.png | D  apps/web/public/cast-library/manv2.png | D  apps/web/public/cast-library/masugakiseifuku.png | D  apps/web/public/cast-library/mayu.png | D  apps/web/public/cast-library/mef2.png | D  apps/web/public/cast-library/miho-shirtjeans.png | D  apps/web/public/cast-library/mire-swimsuit.png | D  apps/web/public/cast-library/mobstudentglasses.png | D  apps/web/public/cast-library/mobumale01.png | D  apps/web/public/cast-library/msmiami.png | D  apps/web/public/cast-library/nankikyoka.png | D  apps/web/public/cast-library/oratsukiotsukao.png | D  apps/web/public/cast-library/originalavatar0006uniform.png | D  apps/web/public/cast-library/oujiboy.png | D  apps/web/public/cast-library/pink-swimsuit.png | D  apps/web/public/cast-library/pinkoniisan.png | D  apps/web/public/cast-library/poolsidewear.png | D  apps/web/public/cast-library/riana.png | D  apps/web/public/cast-library/rkunshirt.png | D  apps/web/public/cast-library/roauniform.png | D  apps/web/public/cast-library/salzyouth.png | D  apps/web/public/cast-library/schooluniformgirl-summer-a.png | D  apps/web/public/cast-library/seisoonepiece.png | D  apps/web/public/cast-library/sendagayashibu-daywear.png | D  apps/web/public/cast-library/shinojisan.png | D  apps/web/public/cast-library/shinya-malemono.png | D  apps/web/public/cast-library/shiranui-hakuchou.png | D  apps/web/public/cast-library/shorthair.png | D  apps/web/public/cast-library/shunin.png | D  apps/web/public/cast-library/sidetailswim.png | D  apps/web/public/cast-library/sokkurisan.png | D  apps/web/public/cast-library/suitver.png | D  apps/web/public/cast-library/swagrazor.png | D  apps/web/public/cast-library/swimwear3.png | D  apps/web/public/cast-library/tatsuoparka.png | D  apps/web/public/cast-library/tokurahiromasa.png | D  apps/web/public/cast-library/towadapa-simpleswimsuit.png | D  apps/web/public/cast-library/towadapacuteswimsuit.png | D  apps/web/public/cast-library/towadapamelonswimsuit.png | D  apps/web/public/cast-library/tsumi-summeruniform.png | D  apps/web/public/cast-library/ukimatsuaoisamurai.png | D  apps/web/public/cast-library/vrc02male.png | D  apps/web/public/cast-library/whiteswimsuit.png | D  apps/web/public/cast-library/yuiboy.png | D  apps/web/public/cast-thumbs/aera.jpg | D  apps/web/public/cast-thumbs/alan.jpg | D  apps/web/public/cast-thumbs/alicia.jpg | D  apps/web/public/cast-thumbs/anchor.jpg | D  apps/web/public/cast-thumbs/atlas.jpg | D  apps/web/public/cast-thumbs/ayane.jpg | D  apps/web/public/cast-thumbs/blaze.jpg | D  apps/web/public/cast-thumbs/cloud.jpg | D  apps/web/public/cast-thumbs/dhahlia.jpg | D  apps/web/public/cast-thumbs/ember.jpg | D  apps/web/public/cast-thumbs/hina.jpg | D  apps/web/public/cast-thumbs/hitomi.jpg | D  apps/web/public/cast-thumbs/juno.jpg | D  apps/web/public/cast-thumbs/kai.jpg | D  apps/web/public/cast-thumbs/kasumi.jpg | D  apps/web/public/cast-thumbs/kitagawa.jpg | D  apps/web/public/cast-thumbs/kizuna.jpg | D  apps/web/public/cast-thumbs/luna.jpg | D  apps/web/public/cast-thumbs/lydia.jpg | D  apps/web/public/cast-thumbs/marin.jpg | D  apps/web/public/cast-thumbs/mei.jpg | D  apps/web/public/cast-thumbs/mika.jpg | D  apps/web/public/cast-thumbs/mio.jpg | D  apps/web/public/cast-thumbs/mochi.jpg | D  apps/web/public/cast-thumbs/nova.jpg | D  apps/web/public/cast-thumbs/onyx.jpg | D  apps/web/public/cast-thumbs/ren.jpg | D  apps/web/public/cast-thumbs/rin.jpg | D  apps/web/public/cast-thumbs/robbie.jpg | D  apps/web/public/cast-thumbs/ruby.jpg | D  apps/web/public/cast-thumbs/sky.jpg | D  apps/web/public/cast-thumbs/snowy.jpg | D  apps/web/public/cast-thumbs/velara.jpg | D  apps/web/public/cast-thumbs/yuki.jpg | D  apps/web/public/docs/admin.html | D  apps/web/public/doctor/index.html | D  apps/web/public/file.svg | D  apps/web/public/globe.svg | D  apps/web/public/mic-check.html | D  apps/web/public/minigames/howto-lane-dodge.jpg | D  apps/web/public/minigames/howto-tag.jpg | D  apps/web/public/models/ASSET_MANIFEST.md | D  apps/web/public/models/anims-fbx/README.txt | D  apps/web/public/models/anims/Angry.vrma | D  apps/web/public/models/anims/Bashful.vrma | D  apps/web/public/models/anims/Blush.vrma | D  apps/web/public/models/anims/Bounce.vrma | D  apps/web/public/models/anims/Bow.vrma | D  apps/web/public/models/anims/Cheer.vrma | D  apps/web/public/models/anims/Clapping.vrma | D  apps/web/public/models/anims/Cry.vrma | D  apps/web/public/models/anims/Curtsy.vrma | D  apps/web/public/models/anims/DEFERRED_DANCE_VRMA.md | D  apps/web/public/models/anims/Dance.vrma | D  apps/web/public/models/anims/Disdain.vrma | D  apps/web/public/models/anims/Facepalm.vrma | D  apps/web/public/models/anims/Goodbye.vrma | D  apps/web/public/models/anims/HeartHands.vrma | D  apps/web/public/models/anims/HelloWave.vrma | D  apps/web/public/models/anims/IDLE_NUMBERED_MAP.md | D  apps/web/public/models/anims/Idea.vrma | D  apps/web/public/models/anims/IdleBreathCalm.LICENSE.txt | D  apps/web/public/models/anims/IdleBreathCalm.vrma | D  apps/web/public/models/anims/IdleChinHand.vrma | D  apps/web/public/models/anims/IdleGodotTPSPlayer.LICENSE.txt | D  apps/web/public/models/anims/IdleGodotTPSPlayer.vrma | D  apps/web/public/models/anims/IdleHug.vrma | D  apps/web/public/models/anims/IdleInnersceneHarper.LICENSE.txt | D  apps/web/public/models/anims/IdleInnersceneHarper.vrma | D  apps/web/public/models/anims/IdleInnersceneMaya.LICENSE.txt | D  apps/web/public/models/anims/IdleInnersceneMaya.vrma | D  apps/web/public/models/anims/IdleInnersceneSam.LICENSE.txt | D  apps/web/public/models/anims/IdleInnersceneSam.vrma | D  apps/web/public/models/anims/IdleKaykitA.vrma | D  apps/web/public/models/anims/IdleKaykitB.vrma | D  apps/web/public/models/anims/IdleKenneyStand.vrma | D  apps/web/public/models/anims/IdleMixamoAgreeing.vrma | D  apps/web/public/models/anims/IdleMixamoArmStretch.vrma | D  apps/web/public/models/anims/IdleMixamoBreathing.vrma | D  apps/web/public/models/anims/IdleMixamoExcited.vrma | D  apps/web/public/models/anims/IdleMixamoHappy.vrma | D  apps/web/public/models/anims/IdleMixamoIdle.vrma | D  apps/web/public/models/anims/IdleMixamoSad.vrma | D  apps/web/public/models/anims/IdleMixamoStanding.vrma | D  apps/web/public/models/anims/IdleNeutral.vrma | D  apps/web/public/models/anims/IdleQuaterniusHuman.vrma | D  apps/web/public/models/anims/IdleRpmFStanding001.LICENSE.md | D  apps/web/public/models/anims/IdleRpmFStanding001.vrma | D  apps/web/public/models/anims/IdleRpmFVar001.vrma | D  apps/web/public/models/anims/IdleRpmFVar002.vrma | D  apps/web/public/models/anims/IdleRpmFVar003.vrma | D  apps/web/public/models/anims/IdleRpmFVar004.vrma | D  apps/web/public/models/anims/IdleRpmMStanding001.LICENSE.md | D  apps/web/public/models/anims/IdleRpmMStanding001.vrma | D  apps/web/public/models/anims/IdleRpmMStanding002.LICENSE.md | D  apps/web/public/models/anims/IdleRpmMStanding002.vrma | D  apps/web/public/models/anims/IdleRpmMVar001.LICENSE.md | D  apps/web/public/models/anims/IdleRpmMVar001.vrma | D  apps/web/public/models/anims/IdleRpmMVar002.LICENSE.md | D  apps/web/public/models/anims/IdleRpmMVar002.vrma | D  apps/web/public/models/anims/IdleSassy.vrma | D  apps/web/public/models/anims/IdleThreeJsSoldier.vrma | D  apps/web/public/models/anims/IdleUAL2Phone.LICENSE.txt | D  apps/web/public/models/anims/IdleUAL2Phone.vrma | D  apps/web/public/models/anims/Impatient.vrma | D  apps/web/public/models/anims/Jump.vrma | D  apps/web/public/models/anims/LICENSE-SOURCE-Microsoft-Rocketbox.txt | D  apps/web/public/models/anims/LICENSE-SOURCE-Shapeweld-dance.txt | D  apps/web/public/models/anims/LICENSE-SOURCE-Shapeweld-idle.txt | D  apps/web/public/models/anims/LookAround.vrma | D  apps/web/public/models/anims/Nod.vrma | D  apps/web/public/models/anims/Peace.vrma | D  apps/web/public/models/anims/PlayPunch.vrma | D  apps/web/public/models/anims/Relax.vrma | D  apps/web/public/models/anims/Resolve.vrma | D  apps/web/public/models/anims/Sad.vrma | D  apps/web/public/models/anims/Scared.vrma | D  apps/web/public/models/anims/Shrug.vrma | D  apps/web/public/models/anims/Shush.vrma | D  apps/web/public/models/anims/Sing.vrma | D  apps/web/public/models/anims/Sleepy.vrma | D  apps/web/public/models/anims/Spin.vrma | D  apps/web/public/models/anims/StandardIdle.vrma | D  apps/web/public/models/anims/StompAngry.vrma | D  apps/web/public/models/anims/Surprised.vrma | D  apps/web/public/models/anims/SurprisedNod.vrma | D  apps/web/public/models/anims/TaDa.vrma | D  apps/web/public/models/anims/ThanksBow.vrma | D  apps/web/public/models/anims/Thinking.vrma | D  apps/web/public/models/anims/ThumbsUp.vrma | D  apps/web/public/models/anims/Worried.vrma | D  apps/web/public/models/anims/YesCheer.vrma | D  apps/web/public/models/anims/lib_C02.vrma | D  apps/web/public/models/anims/lib_C03.LICENSE.txt | D  apps/web/public/models/anims/lib_C03.vrma | D  apps/web/public/models/anims/lib_C04.vrma | D  apps/web/public/models/anims/lib_C05.LICENSE.txt | D  apps/web/public/models/anims/lib_C05.vrma | D  apps/web/public/models/anims/lib_C06.LICENSE.txt | D  apps/web/public/models/anims/lib_C06.vrma | D  apps/web/public/models/anims/lib_C07.LICENSE.txt | D  apps/web/public/models/anims/lib_C07.vrma | D  apps/web/public/models/anims/lib_C08.LICENSE.txt | D  apps/web/public/models/anims/lib_C08.vrma | D  apps/web/public/models/anims/lib_C09.vrma | D  apps/web/public/models/anims/lib_C11.vrma | D  apps/web/public/models/anims/lib_C110.LICENSE.txt | D  apps/web/public/models/anims/lib_C110.vrma | D  apps/web/public/models/anims/lib_C111.vrma | D  apps/web/public/models/anims/lib_C112.vrma | D  apps/web/public/models/anims/lib_C113.vrma | D  apps/web/public/models/anims/lib_C114.vrma | D  apps/web/public/models/anims/lib_C115.vrma | D  apps/web/public/models/anims/lib_C116.LICENSE.txt | D  apps/web/public/models/anims/lib_C116.vrma | D  apps/web/public/models/anims/lib_C117.LICENSE.txt | D  apps/web/public/models/anims/lib_C117.vrma | D  apps/web/public/models/anims/lib_C118.vrma | D  apps/web/public/models/anims/lib_C119.vrma | D  apps/web/public/models/anims/lib_C12.LICENSE.txt | D  apps/web/public/models/anims/lib_C12.vrma | D  apps/web/public/models/anims/lib_C120.vrma | D  apps/web/public/models/anims/lib_C121.vrma | D  apps/web/public/models/anims/lib_C122.vrma | D  apps/web/public/models/anims/lib_C123.vrma | D  apps/web/public/models/anims/lib_C124.vrma | D  apps/web/public/models/anims/lib_C125.LICENSE.txt | D  apps/web/public/models/anims/lib_C125.vrma | D  apps/web/public/models/anims/lib_C126.LICENSE.txt | D  apps/web/public/models/anims/lib_C126.vrma | D  apps/web/public/models/anims/lib_C127.LICENSE.txt | D  apps/web/public/models/anims/lib_C127.vrma | D  apps/web/public/models/anims/lib_C128.LICENSE.txt | D  apps/web/public/models/anims/lib_C128.vrma | D  apps/web/public/models/anims/lib_C129.vrma | D  apps/web/public/models/anims/lib_C13.LICENSE.txt | D  apps/web/public/models/anims/lib_C13.vrma | D  apps/web/public/models/anims/lib_C130.vrma | D  apps/web/public/models/anims/lib_C131.vrma | D  apps/web/public/models/anims/lib_C132.vrma | D  apps/web/public/models/anims/lib_C133.vrma | D  apps/web/public/models/anims/lib_C134.vrma | D  apps/web/public/models/anims/lib_C135.vrma | D  apps/web/public/models/anims/lib_C136.vrma | D  apps/web/public/models/anims/lib_C137.vrma | D  apps/web/public/models/anims/lib_C138.vrma | D  apps/web/public/models/anims/lib_C139.vrma | D  apps/web/public/models/anims/lib_C140.vrma | D  apps/web/public/models/anims/lib_C141.vrma | D  apps/web/public/models/anims/lib_C142.vrma | D  apps/web/public/models/anims/lib_C143.vrma | D  apps/web/public/models/anims/lib_C144.vrma | D  apps/web/public/models/anims/lib_C145.vrma | D  apps/web/public/models/anims/lib_C146.vrma | D  apps/web/public/models/anims/lib_C147.vrma | D  apps/web/public/models/anims/lib_C156.vrma | D  apps/web/public/models/anims/lib_C157.vrma | D  apps/web/public/models/anims/lib_C158.vrma | D  apps/web/public/models/anims/lib_C159.vrma | D  apps/web/public/models/anims/lib_C160.vrma | D  apps/web/public/models/anims/lib_C162.vrma | D  apps/web/public/models/anims/lib_C163.vrma | D  apps/web/public/models/anims/lib_C164.vrma | D  apps/web/public/models/anims/lib_C165.vrma | D  apps/web/public/models/anims/lib_C170.vrma | D  apps/web/public/models/anims/lib_C171.vrma | D  apps/web/public/models/anims/lib_C172.vrma | D  apps/web/public/models/anims/lib_C173.vrma | D  apps/web/public/models/anims/lib_C174.vrma | D  apps/web/public/models/anims/lib_C175.vrma | D  apps/web/public/models/anims/lib_C176.vrma | D  apps/web/public/models/anims/lib_C177.vrma | D  apps/web/public/models/anims/lib_C178.vrma | D  apps/web/public/models/anims/lib_C179.vrma | D  apps/web/public/models/anims/lib_C180.vrma | D  apps/web/public/models/anims/lib_C181.vrma | D  apps/web/public/models/anims/lib_C182.vrma | D  apps/web/public/models/anims/lib_C183.vrma | D  apps/web/public/models/anims/lib_C184.vrma | D  apps/web/public/models/anims/lib_C185.vrma | D  apps/web/public/models/anims/lib_C186.vrma | D  apps/web/public/models/anims/lib_C187.vrma | D  apps/web/public/models/anims/lib_C188.vrma | D  apps/web/public/models/anims/lib_C189.vrma | D  apps/web/public/models/anims/lib_C190.vrma | D  apps/web/public/models/anims/lib_C191.vrma | D  apps/web/public/models/anims/lib_C192.vrma | D  apps/web/public/models/anims/lib_C193.vrma | D  apps/web/public/models/anims/lib_C196.vrma | D  apps/web/public/models/anims/lib_C197.vrma | D  apps/web/public/models/anims/lib_C198.vrma | D  apps/web/public/models/anims/lib_C25.vrma | D  apps/web/public/models/anims/lib_C36.vrma | D  apps/web/public/models/anims/lib_C37.vrma | D  apps/web/public/models/anims/lib_C38.vrma | D  apps/web/public/models/anims/lib_C39.vrma | D  apps/web/public/models/anims/lib_C40.vrma | D  apps/web/public/models/anims/lib_C41.vrma | D  apps/web/public/models/anims/lib_C42.LICENSE.txt | D  apps/web/public/models/anims/lib_C42.vrma | D  apps/web/public/models/anims/lib_C43.vrma | D  apps/web/public/models/anims/lib_C44.vrma | D  apps/web/public/models/anims/lib_C45.LICENSE.txt | D  apps/web/public/models/anims/lib_C45.vrma | D  apps/web/public/models/anims/lib_C46.LICENSE.txt | D  apps/web/public/models/anims/lib_C46.vrma | D  apps/web/public/models/anims/lib_C47.LICENSE.txt | D  apps/web/public/models/anims/lib_C47.vrma | D  apps/web/public/models/anims/lib_C48.LICENSE.txt | D  apps/web/public/models/anims/lib_C48.vrma | D  apps/web/public/models/anims/lib_C49.LICENSE.txt | D  apps/web/public/models/anims/lib_C49.vrma | D  apps/web/public/models/anims/lib_C50.LICENSE.txt | D  apps/web/public/models/anims/lib_C50.vrma | D  apps/web/public/models/anims/lib_C51.LICENSE.txt | D  apps/web/public/models/anims/lib_C51.vrma | D  apps/web/public/models/anims/lib_C52.LICENSE.txt | D  apps/web/public/models/anims/lib_C52.vrma | D  apps/web/public/models/anims/lib_C57.vrma | D  apps/web/public/models/anims/lib_C60.vrma | D  apps/web/public/models/anims/lib_C61.LICENSE.txt | D  apps/web/public/models/anims/lib_C61.vrma | D  apps/web/public/models/anims/lib_C62.LICENSE.txt | D  apps/web/public/models/anims/lib_C62.vrma | D  apps/web/public/models/anims/lib_C64.vrma | D  apps/web/public/models/anims/lib_C65.vrma | D  apps/web/public/models/anims/lib_C66.LICENSE.txt | D  apps/web/public/models/anims/lib_C66.vrma | D  apps/web/public/models/anims/lib_C67.LICENSE.txt | D  apps/web/public/models/anims/lib_C67.vrma | D  apps/web/public/models/anims/lib_C68.LICENSE.txt | D  apps/web/public/models/anims/lib_C68.vrma | D  apps/web/public/models/anims/lib_C69.LICENSE.txt | D  apps/web/public/models/anims/lib_C69.vrma | D  apps/web/public/models/anims/lib_C70.LICENSE.txt | D  apps/web/public/models/anims/lib_C70.vrma | D  apps/web/public/models/anims/lib_C71.LICENSE.txt | D  apps/web/public/models/anims/lib_C71.vrma | D  apps/web/public/models/anims/lib_C72.LICENSE.txt | D  apps/web/public/models/anims/lib_C72.vrma | D  apps/web/public/models/anims/lib_C73.LICENSE.txt | D  apps/web/public/models/anims/lib_C73.vrma | D  apps/web/public/models/anims/lib_C74.LICENSE.txt | D  apps/web/public/models/anims/lib_C74.vrma | D  apps/web/public/models/anims/lib_C75.vrma | D  apps/web/public/models/anims/lib_C76.LICENSE.txt | D  apps/web/public/models/anims/lib_C76.vrma | D  apps/web/public/models/anims/lib_C77.LICENSE.txt | D  apps/web/public/models/anims/lib_C77.vrma | D  apps/web/public/models/anims/lib_C78.LICENSE.txt | D  apps/web/public/models/anims/lib_C78.vrma | D  apps/web/public/models/anims/lib_C79.LICENSE.txt | D  apps/web/public/models/anims/lib_C79.vrma | D  apps/web/public/models/anims/lib_C80.LICENSE.txt | D  apps/web/public/models/anims/lib_C80.vrma | D  apps/web/public/models/anims/lib_C81.LICENSE.txt | D  apps/web/public/models/anims/lib_C81.vrma | D  apps/web/public/models/anims/lib_C82.LICENSE.txt | D  apps/web/public/models/anims/lib_C82.vrma | D  apps/web/public/models/anims/lib_C83.LICENSE.txt | D  apps/web/public/models/anims/lib_C83.vrma | D  apps/web/public/models/cast/README.md | D  apps/web/public/models/cast/cyrus.vrm | D  apps/web/public/models/cast/fumiriya.vrm | D  apps/web/public/models/cast/hina.vrm | D  apps/web/public/models/cast/juno.vrm | D  apps/web/public/models/cast/kael.vrm | D  apps/web/public/models/cast/luna.vrm | D  apps/web/public/models/cast/lydia.vrm | D  apps/web/public/models/cast/mikel.vrm | D  apps/web/public/models/cast/mimi.vrm | D  apps/web/public/models/cast/mio.vrm | D  apps/web/public/models/cast/olivia.vrm | D  apps/web/public/models/cast/rin.vrm | D  apps/web/public/models/cast/sumire.vrm | D  apps/web/public/models/cast/yuki.vrm | D  apps/web/public/models/modular/A02/.gitkeep | D  apps/web/public/models/modular/A10/.gitkeep | D  apps/web/public/models/modular/A106/.gitkeep | D  apps/web/public/models/modular/A119/.gitkeep | D  apps/web/public/models/modular/A120/.gitkeep | D  apps/web/public/models/modular/README.md | D  apps/web/public/models/scenes/README.md | D  apps/web/public/models/scenes/apartment-building/LICENSE.txt | D  apps/web/public/models/scenes/apartment-building/apartment-building.glb | D  apps/web/public/models/scenes/balcony/LICENSE.txt | D  apps/web/public/models/scenes/balcony/balcony.glb | D  apps/web/public/models/scenes/beach-house/LICENSE.txt | D  apps/web/public/models/scenes/beach-house/beach-house.glb | D  apps/web/public/models/scenes/bookstore-interior/LICENSE.txt | D  apps/web/public/models/scenes/bookstore-interior/bookstore-interior.glb | D  apps/web/public/models/scenes/cafe-exterior/LICENSE.txt | D  apps/web/public/models/scenes/cafe-exterior/cafe-exterior.glb | D  apps/web/public/models/scenes/cafe-interior/LICENSE.txt | D  apps/web/public/models/scenes/cafe-interior/cafe-interior.glb | D  apps/web/public/models/scenes/japanese-house/LICENSE.txt | D  apps/web/public/models/scenes/japanese-house/japanese-house.glb | D  apps/web/public/models/scenes/library-room/LICENSE.txt | D  apps/web/public/models/scenes/library-room/library-room.glb | D  apps/web/public/models/scenes/luxury-beach-house/LICENSE.txt | D  apps/web/public/models/scenes/luxury-beach-house/luxury-beach-house.glb | D  apps/web/public/models/scenes/subway-car/LICENSE.txt | D  apps/web/public/models/scenes/subway-car/subway-car.glb | D  apps/web/public/models/scenes/subway-train/LICENSE.txt | D  apps/web/public/models/scenes/subway-train/subway-train.glb | D  apps/web/public/models/scenes/wooden-pier/LICENSE.txt | D  apps/web/public/models/scenes/wooden-pier/wooden-pier.glb | D  apps/web/public/models/seed-san.vrm | D  apps/web/public/models/want/.gitkeep | D  apps/web/public/next.svg | D  apps/web/public/portraits/aerith.jpg | D  apps/web/public/portraits/alan.png | D  apps/web/public/portraits/alicia.png | D  apps/web/public/portraits/anchor.png | D  apps/web/public/portraits/atlas.png | D  apps/web/public/portraits/ayane.jpg | D  apps/web/public/portraits/blaze.jpg | D  apps/web/public/portraits/cloud.jpg | D  apps/web/public/portraits/cloud.png | D  apps/web/public/portraits/ember.png | D  apps/web/public/portraits/hina.png | D  apps/web/public/portraits/hitomi.jpg | D  apps/web/public/portraits/juno.jpg | D  apps/web/public/portraits/kai.jpg | D  apps/web/public/portraits/kasumi.jpg | D  apps/web/public/portraits/kizuna.png | D  apps/web/public/portraits/luna.jpg | D  apps/web/public/portraits/lydia.png | D  apps/web/public/portraits/marin.jpg | D  apps/web/public/portraits/mei.png | D  apps/web/public/portraits/mika.png | D  apps/web/public/portraits/mio.png | D  apps/web/public/portraits/mochi.jpg | D  apps/web/public/portraits/nova.jpg | D  apps/web/public/portraits/nova.png | D  apps/web/public/portraits/pixel-face.svg | D  apps/web/public/portraits/ren.jpg | D  apps/web/public/portraits/rin.jpg | D  apps/web/public/portraits/robbie.png | D  apps/web/public/portraits/ruby.png | D  apps/web/public/portraits/sky.png | D  apps/web/public/portraits/snowy.png | D  apps/web/public/portraits/tifa.jpg | D  apps/web/public/portraits/yuki.png | D  apps/web/public/revision.txt | D  apps/web/public/stories/classic-fairy-tales.json | D  apps/web/public/sw.js | D  apps/web/public/thumbs/bighead/a01-shino_bighead.png | D  apps/web/public/thumbs/bighead/a02-shibu_bighead.png | D  apps/web/public/thumbs/bighead/a03-fumiriya_bighead.png | D  apps/web/public/thumbs/bighead/a10-agahomei-normal_bighead.png | D  apps/web/public/thumbs/bighead/a103-rockredgradientjk_bighead.png | D  apps/web/public/thumbs/bighead/a104-simplebrownsailorjk_bighead.png | D  apps/web/public/thumbs/bighead/a105-serizawa-aoi_bighead.png | D  apps/web/public/thumbs/bighead/a106-auroragradhairjk_bighead.png | D  apps/web/public/thumbs/bighead/a107-dm-office-casual_bighead.png | D  apps/web/public/thumbs/bighead/a109-riona_bighead.png | D  apps/web/public/thumbs/bighead/a112-mahochan-jk_bighead.png | D  apps/web/public/thumbs/bighead/a114-sailor-cardigan-girl_bighead.png | D  apps/web/public/thumbs/bighead/a116-haru-uniform_bighead.png | D  apps/web/public/thumbs/bighead/a117-erigawa-risa_bighead.png | D  apps/web/public/thumbs/bighead/a119-kanami-uniform_bighead.png | D  apps/web/public/thumbs/bighead/a120-morikawa-yuki-summer-uniform_bighead.png | D  apps/web/public/thumbs/bighead/a121-nagano-mami-uniform_bighead.png | D  apps/web/public/thumbs/bighead/a122-shiratori-hikari-shifuku_bighead.png | D  apps/web/public/thumbs/bighead/a124-himekawa-mayu-shifuku_bighead.png | D  apps/web/public/thumbs/bighead/a135-mamika_bighead.png | D  apps/web/public/thumbs/bighead/a14-vivi_bighead.png | D  apps/web/public/thumbs/bighead/a148-iinchou-jk_bighead.png | D  apps/web/public/thumbs/bighead/a152-cozygirly_bighead.png | D  apps/web/public/thumbs/bighead/a154-mayu_bighead.png | D  apps/web/public/thumbs/bighead/a156-tsumi-summeruniform_bighead.png | D  apps/web/public/thumbs/bighead/a158-schooluniformgirl-summer-a_bighead.png | D  apps/web/public/thumbs/bighead/a16-vita_bighead.png | D  apps/web/public/thumbs/bighead/a166-shiranui-hakuchou_bighead.png | D  apps/web/public/thumbs/bighead/a17-victoria-rubin_bighead.png | D  apps/web/public/thumbs/bighead/a190-basicblackhoodie_bighead.png | D  apps/web/public/thumbs/bighead/a191-kanon-blazer_bighead.png | D  apps/web/public/thumbs/bighead/a198-miho-shirtjeans_bighead.png | D  apps/web/public/thumbs/bighead/a202-cutegirl-st4rzy_bighead.png | D  apps/web/public/thumbs/bighead/a206-genericgirla_bighead.png | D  apps/web/public/thumbs/bighead/a212-anna-bean_bighead.png | D  apps/web/public/thumbs/bighead/a215-riana_bighead.png | D  apps/web/public/thumbs/bighead/a220-halterneck-bikini_bighead.png | D  apps/web/public/thumbs/bighead/a23-hairsample-female_bighead.png | D  apps/web/public/thumbs/bighead/a238-mire-swimsuit_bighead.png | D  apps/web/public/thumbs/bighead/a239-towadapa-simpleswimsuit_bighead.png | D  apps/web/public/thumbs/bighead/a24-hairsample-male_bighead.png | D  apps/web/public/thumbs/bighead/a243-aoi-competitiveswimsuit_bighead.png | D  apps/web/public/thumbs/bighead/a244-aoi-blackbikini_bighead.png | D  apps/web/public/thumbs/bighead/a249-pink-swimsuit_bighead.png | D  apps/web/public/thumbs/bighead/a260-towadapacuteswimsuit_bighead.png | D  apps/web/public/thumbs/bighead/a262-sendagayashibu-daywear_bighead.png | D  apps/web/public/thumbs/bighead/a266-towadapamelonswimsuit_bighead.png | D  apps/web/public/thumbs/bighead/a282-fashionswimsuit2_bighead.png | D  apps/web/public/thumbs/bighead/a284-largecompetitiveswimsuit_bighead.png | D  apps/web/public/thumbs/bighead/a291-whiteswimsuit_bighead.png | D  apps/web/public/thumbs/bighead/a292-poolsidewear_bighead.png | D  apps/web/public/thumbs/bighead/a294-leopardswimsuit_bighead.png | D  apps/web/public/thumbs/bighead/a299-blackbikini_bighead.png | D  apps/web/public/thumbs/bighead/a306-sidetailswim_bighead.png | D  apps/web/public/thumbs/bighead/a317-swimwear3_bighead.png | D  apps/web/public/thumbs/bighead/a325-lillithswimsuit_bighead.png | D  apps/web/public/thumbs/bighead/a335-kira_bighead.png | D  apps/web/public/thumbs/bighead/a343-msmiami_bighead.png | D  apps/web/public/thumbs/bighead/a352-cocktailberry_bighead.png | D  apps/web/public/thumbs/bighead/a362-kurobikini_bighead.png | D  apps/web/public/thumbs/bighead/a372-nankikyoka_bighead.png | D  apps/web/public/thumbs/bighead/a374-seisoonepiece_bighead.png | D  apps/web/public/thumbs/bighead/a421-kimurasakura_bighead.png | D  apps/web/public/thumbs/bighead/a443-masugakiseifuku_bighead.png | D  apps/web/public/thumbs/bighead/a61-saori-kamiya-llunne_bighead.png | D  apps/web/public/thumbs/bighead/a63-hinoame-satuki-mei-sirayuki_bighead.png | D  apps/web/public/thumbs/bighead/a64-lily-lily-animeit_bighead.png | D  apps/web/public/thumbs/bighead/a70-vtuber-aihina-sample_bighead.png | D  apps/web/public/thumbs/bighead/a71-mary-sweety_bighead.png | D  apps/web/public/thumbs/bighead/a74-mizuka_bighead.png | D  apps/web/public/thumbs/bighead/a75-sorano_bighead.png | D  apps/web/public/thumbs/bighead/a77-sasha_bighead.png | D  apps/web/public/thumbs/bighead/a79-amami-karasu_bighead.png | D  apps/web/public/thumbs/bighead/a81-cinna_bighead.png | D  apps/web/public/thumbs/bighead/a82-renel-bonnie_bighead.png | D  apps/web/public/thumbs/bighead/a83-ao-witch_bighead.png | D  apps/web/public/thumbs/bighead/a85-kara_bighead.png | D  apps/web/public/thumbs/bighead/a89-rurina_bighead.png | D  apps/web/public/thumbs/bighead/a93-edokko_bighead.png | D  apps/web/public/thumbs/bighead/a95-mizu_bighead.png | D  apps/web/public/thumbs/bighead/a96-pee-aruako_bighead.png | D  apps/web/public/thumbs/bighead/a97-pee-saaya_bighead.png | D  apps/web/public/thumbs/bighead/a98-ethan_bighead.png | D  apps/web/public/thumbs/bighead/a99-miyora_bighead.png | D  apps/web/public/vercel.svg | D  apps/web/public/voice-clips/ATTRIBUTION.md | D  apps/web/public/voice-clips/ATTRIBUTION.txt | D  apps/web/public/voice-clips/CREDITS.md | D  apps/web/public/voice-clips/cma-reaction/ATTRIBUTION.md | D  apps/web/public/voice-clips/cma-reaction/CMA00318_universal_male_effort.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00320_universal_female_giggle.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00335_universal_female_ouch_ah.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00350_universal_female_ouch_ha.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00351_universal_female_ouch_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00353_universal_female_ouch_giggle.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00354_universal_female_ouch_smile.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00359_universal_female_gasp_reitanna.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00360_universal_female_gasp_woven.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00363_universal_female_ouch_um.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00364_universal_female_ouch_giggle_full.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00365_universal_female_ouch_ha_full.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00366_universal_female_ouch_wow.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00448_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00449_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00450_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00451_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00452_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00453_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00454_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00455_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00456_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00457_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00458_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00459_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00460_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00461_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00462_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00463_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00464_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00465_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00466_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00467_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00468_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00469_universal_female_arrr.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00470_universal_male_arrr.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00471_universal_male_arrr.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00472_universal_male_yelp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00473_universal_male_yelp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00474_universal_male_yelp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00475_universal_male_yelp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00476_universal_male_yelp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00477_universal_male_yelp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00478_universal_female_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00479_universal_female_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00480_universal_female_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00481_universal_female_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00482_universal_female_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00483_universal_female_gasp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00484_universal_female_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00485_universal_female_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00486_universal_male_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00487_universal_male_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00488_universal_male_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00489_universal_female_what.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00490_universal_female_what.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00491_universal_male_what.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00492_universal_male_what.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00493_universal_male_what.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00494_universal_male_hey.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00495_universal_male_hey.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00496_universal_female_huh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00497_universal_female_huh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00498_universal_male_huh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00499_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00500_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00501_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00502_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00503_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00504_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00505_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00506_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00507_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00508_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00509_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00510_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00511_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00512_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00513_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00514_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00515_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00516_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00517_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00518_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00519_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00520_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00521_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00522_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00523_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00524_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00525_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00526_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00527_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00528_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00529_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00530_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00531_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00532_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00533_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00534_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00535_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00536_universal_female_arrr.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00537_universal_male_arrr.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00538_universal_male_arrr.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00539_universal_male_arrr.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00540_universal_male_arrr.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00541_universal_female_yelp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00542_universal_male_yelp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00543_universal_male_yelp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00544_universal_male_yelp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00545_universal_female_gasp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00546_universal_female_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00547_universal_male_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00548_universal_male_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00549_universal_male_what.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00550_universal_male_what.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00551_universal_male_what.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00552_universal_male_what.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00553_universal_male_what.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00554_universal_male_huh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00555_universal_male_huh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00557_universal_female_ah.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00560_universal_male_oh.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00561_universal_male_ow.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00565_universal_male_yelp.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00566_universal_male_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00621_universal_female_ah.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00623_universal_female_ouch.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00624_universal_female_grunt.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00642_universal_male_arrr.mp3 | D  apps/web/public/voice-clips/cma-reaction/CMA00645_universal_male_argh.mp3 | D  apps/web/public/voice-clips/en/female/giggle.mp3 | D  apps/web/public/voice-clips/en/female/ha.mp3 | D  apps/web/public/voice-clips/en/female/hello.mp3 | D  apps/web/public/voice-clips/en/female/hihi.mp3 | D  apps/web/public/voice-clips/en/female/laugh.mp3 | D  apps/web/public/voice-clips/en/female/laugh_oga.mp3 | D  apps/web/public/voice-clips/en/female/laugh_reitanna.mp3 | D  apps/web/public/voice-clips/en/female/nice.mp3 | D  apps/web/public/voice-clips/en/female/oh.mp3 | D  apps/web/public/voice-clips/en/female/pleasure.mp3 | D  apps/web/public/voice-clips/en/female/search.mp3 | D  apps/web/public/voice-clips/en/female/smile.mp3 | D  apps/web/public/voice-clips/en/female/think.mp3 | D  apps/web/public/voice-clips/en/female/um.mp3 | D  apps/web/public/voice-clips/en/female/um_long.mp3 | D  apps/web/public/voice-clips/en/female/um_long_b.mp3 | D  apps/web/public/voice-clips/en/female/um_long_c.mp3 | D  apps/web/public/voice-clips/en/female/um_long_d.mp3 | D  apps/web/public/voice-clips/en/female/um_long_e.mp3 | D  apps/web/public/voice-clips/en/female/um_long_f.mp3 | D  apps/web/public/voice-clips/en/female/wow.mp3 | D  apps/web/public/voice-clips/en/female/wow_alt.mp3 | D  apps/web/public/voice-clips/en/female/wow_mixkit.mp3 | D  apps/web/public/voice-clips/en/male/giggle.mp3 | D  apps/web/public/voice-clips/en/male/ha.mp3 | D  apps/web/public/voice-clips/en/male/ha_effort.mp3 | D  apps/web/public/voice-clips/en/male/hello.mp3 | D  apps/web/public/voice-clips/en/male/hihi.mp3 | D  apps/web/public/voice-clips/en/male/laugh.mp3 | D  apps/web/public/voice-clips/en/male/nice.mp3 | D  apps/web/public/voice-clips/en/male/oh.mp3 | D  apps/web/public/voice-clips/en/male/oh_tts.mp3 | D  apps/web/public/voice-clips/en/male/pleasure.mp3 | D  apps/web/public/voice-clips/en/male/search.mp3 | D  apps/web/public/voice-clips/en/male/sigh.mp3 | D  apps/web/public/voice-clips/en/male/smile.mp3 | D  apps/web/public/voice-clips/en/male/think.mp3 | D  apps/web/public/voice-clips/en/male/um.mp3 | D  apps/web/public/voice-clips/en/male/um_long.mp3 | D  apps/web/public/voice-clips/en/male/um_long_b.mp3 | D  apps/web/public/voice-clips/en/male/um_long_c.mp3 | D  apps/web/public/voice-clips/en/male/um_long_d.mp3 | D  apps/web/public/voice-clips/en/male/um_long_e.mp3 | D  apps/web/public/voice-clips/en/male/um_long_f.mp3 | D  apps/web/public/voice-clips/en/male/um_long_g.mp3 | D  apps/web/public/voice-clips/en/male/um_tts.mp3 | D  apps/web/public/voice-clips/en/male/wow.mp3 | D  apps/web/public/voice-clips/en/male/wow_tts.mp3 | D  apps/web/public/voice-clips/en/male/wow_woven.mp3 | D  apps/web/public/voice-clips/ja/female/giggle.mp3 | D  apps/web/public/voice-clips/ja/female/giggle_anime1.mp3 | D  apps/web/public/voice-clips/ja/female/ha.mp3 | D  apps/web/public/voice-clips/ja/female/ha_anime.mp3 | D  apps/web/public/voice-clips/ja/female/hello.mp3 | D  apps/web/public/voice-clips/ja/female/hihi.mp3 | D  apps/web/public/voice-clips/ja/female/laugh.mp3 | D  apps/web/public/voice-clips/ja/female/laugh_anime1.mp3 | D  apps/web/public/voice-clips/ja/female/laugh_anime2.mp3 | D  apps/web/public/voice-clips/ja/female/laugh_tts.mp3 | D  apps/web/public/voice-clips/ja/female/nice.mp3 | D  apps/web/public/voice-clips/ja/female/oh.mp3 | D  apps/web/public/voice-clips/ja/female/oh_anime.mp3 | D  apps/web/public/voice-clips/ja/female/oh_rpg.mp3 | D  apps/web/public/voice-clips/ja/female/pleasure.mp3 | D  apps/web/public/voice-clips/ja/female/search.mp3 | D  apps/web/public/voice-clips/ja/female/sigh.mp3 | D  apps/web/public/voice-clips/ja/female/smile.mp3 | D  apps/web/public/voice-clips/ja/female/think.mp3 | D  apps/web/public/voice-clips/ja/female/um.mp3 | D  apps/web/public/voice-clips/ja/female/um_long.mp3 | D  apps/web/public/voice-clips/ja/female/um_long_b.mp3 | D  apps/web/public/voice-clips/ja/female/um_long_c.mp3 | D  apps/web/public/voice-clips/ja/female/um_tts.mp3 | D  apps/web/public/voice-clips/ja/female/wow.mp3 | D  apps/web/public/voice-clips/ja/female/wow_tts.mp3 | D  apps/web/public/voice-clips/ja/male/giggle.mp3 | D  apps/web/public/voice-clips/ja/male/ha.mp3 | D  apps/web/public/voice-clips/ja/male/hello.mp3 | D  apps/web/public/voice-clips/ja/male/hihi.mp3 | D  apps/web/public/voice-clips/ja/male/laugh.mp3 | D  apps/web/public/voice-clips/ja/male/nice.mp3 | D  apps/web/public/voice-clips/ja/male/oh.mp3 | D  apps/web/public/voice-clips/ja/male/pleasure.mp3 | D  apps/web/public/voice-clips/ja/male/search.mp3 | D  apps/web/public/voice-clips/ja/male/smile.mp3 | D  apps/web/public/voice-clips/ja/male/think.mp3 | D  apps/web/public/voice-clips/ja/male/um.mp3 | D  apps/web/public/voice-clips/ja/male/um_long.mp3 | D  apps/web/public/voice-clips/ja/male/um_long_b.mp3 | D  apps/web/public/voice-clips/ja/male/wow.mp3 | D  apps/web/public/voice-clips/universal/female/giggle.mp3 | D  apps/web/public/voice-clips/universal/female/giggle_en.mp3 | D  apps/web/public/voice-clips/universal/female/giggle_group.mp3 | D  apps/web/public/voice-clips/universal/female/ha.mp3 | D  apps/web/public/voice-clips/universal/female/ha_rpg.mp3 | D  apps/web/public/voice-clips/universal/female/haha.mp3 | D  apps/web/public/voice-clips/universal/female/hehe.mp3 | D  apps/web/public/voice-clips/universal/female/hiccup.mp3 | D  apps/web/public/voice-clips/universal/female/hmm.mp3 | D  apps/web/public/voice-clips/universal/female/huh.mp3 | D  apps/web/public/voice-clips/universal/female/laugh.mp3 | D  apps/web/public/voice-clips/universal/female/laugh_anime.mp3 | D  apps/web/public/voice-clips/universal/female/oh.mp3 | D  apps/web/public/voice-clips/universal/female/ouch.mp3 | D  apps/web/public/voice-clips/universal/female/sigh.mp3 | D  apps/web/public/voice-clips/universal/female/smile.mp3 | D  apps/web/public/voice-clips/universal/female/um.mp3 | D  apps/web/public/voice-clips/universal/female/um_long.mp3 | D  apps/web/public/voice-clips/universal/female/um_long_b.mp3 | D  apps/web/public/voice-clips/universal/female/um_long_c.mp3 | D  apps/web/public/voice-clips/universal/female/um_long_d.mp3 | D  apps/web/public/voice-clips/universal/female/um_long_e.mp3 | D  apps/web/public/voice-clips/universal/female/um_long_f.mp3 | D  apps/web/public/voice-clips/universal/female/um_long_g.mp3 | D  apps/web/public/voice-clips/universal/female/wow.mp3 | D  apps/web/public/voice-clips/universal/female/wow_mixkit.mp3 | D  apps/web/public/voice-clips/universal/female/wow_reitanna.mp3 | D  apps/web/public/voice-clips/universal/female/wow_woven.mp3 | D  apps/web/public/voice-clips/universal/female/yelp.mp3 | D  apps/web/public/voice-clips/universal/male/ha.mp3 | D  apps/web/public/voice-clips/universal/male/haha.mp3 | D  apps/web/public/voice-clips/universal/male/hmm.mp3 | D  apps/web/public/voice-clips/universal/male/laugh.mp3 | D  apps/web/public/voice-clips/universal/male/oh.mp3 | D  apps/web/public/voice-clips/universal/male/ouch.mp3 | D  apps/web/public/voice-clips/universal/male/sigh.mp3 | D  apps/web/public/voice-clips/universal/male/um.mp3 | D  apps/web/public/voice-clips/universal/male/um_long.mp3 | D  apps/web/public/voice-clips/universal/male/um_long_b.mp3 | D  apps/web/public/voice-clips/universal/male/um_long_c.mp3 | D  apps/web/public/voice-clips/universal/male/um_long_d.mp3 | D  apps/web/public/voice-clips/universal/male/um_long_e.mp3 | D  apps/web/public/voice-clips/universal/male/um_long_f.mp3 | D  apps/web/public/voice-clips/universal/male/um_long_g.mp3 | D  apps/web/public/voice-clips/universal/male/um_long_h.mp3 | D  apps/web/public/voice-clips/universal/male/wow.mp3 | D  apps/web/public/voice-clips/universal/male/yawn.mp3 | D  apps/web/public/voice-clips/universal/male/yelp.mp3 | D  apps/web/public/voice-clips/yue/female/giggle.mp3 | D  apps/web/public/voice-clips/yue/female/ha.mp3 | D  apps/web/public/voice-clips/yue/female/hello.mp3 | D  apps/web/public/voice-clips/yue/female/hihi.mp3 | D  apps/web/public/voice-clips/yue/female/laugh.mp3 | D  apps/web/public/voice-clips/yue/female/nice.mp3 | D  apps/web/public/voice-clips/yue/female/oh.mp3 | D  apps/web/public/voice-clips/yue/female/pleasure.mp3 | D  apps/web/public/voice-clips/yue/female/search.mp3 | D  apps/web/public/voice-clips/yue/female/smile.mp3 | D  apps/web/public/voice-clips/yue/female/think.mp3 | D  apps/web/public/voice-clips/yue/female/um.mp3 | D  apps/web/public/voice-clips/yue/female/um_long.mp3 | D  apps/web/public/voice-clips/yue/female/um_long_b.mp3 | D  apps/web/public/voice-clips/yue/female/wow.mp3 | D  apps/web/public/voice-clips/yue/male/giggle.mp3 | D  apps/web/public/voice-clips/yue/male/ha.mp3 | D  apps/web/public/voice-clips/yue/male/hello.mp3 | D  apps/web/public/voice-clips/yue/male/hihi.mp3 | D  apps/web/public/voice-clips/yue/male/laugh.mp3 | D  apps/web/public/voice-clips/yue/male/nice.mp3 | D  apps/web/public/voice-clips/yue/male/oh.mp3 | D  apps/web/public/voice-clips/yue/male/pleasure.mp3 | D  apps/web/public/voice-clips/yue/male/search.mp3 | D  apps/web/public/voice-clips/yue/male/smile.mp3 | D  apps/web/public/voice-clips/yue/male/think.mp3 | D  apps/web/public/voice-clips/yue/male/um.mp3 | D  apps/web/public/voice-clips/yue/male/um_long.mp3 | D  apps/web/public/voice-clips/yue/male/um_long_b.mp3 | D  apps/web/public/voice-clips/yue/male/um_long_c.mp3 | D  apps/web/public/voice-clips/yue/male/wow.mp3 | D  apps/web/public/voice-clips/zh/female/giggle.mp3 | D  apps/web/public/voice-clips/zh/female/giggle_craig.mp3 | D  apps/web/public/voice-clips/zh/female/ha.mp3 | D  apps/web/public/voice-clips/zh/female/hello.mp3 | D  apps/web/public/voice-clips/zh/female/hihi.mp3 | D  apps/web/public/voice-clips/zh/female/laugh.mp3 | D  apps/web/public/voice-clips/zh/female/nice.mp3 | D  apps/web/public/voice-clips/zh/female/oh.mp3 | D  apps/web/public/voice-clips/zh/female/pleasure.mp3 | D  apps/web/public/voice-clips/zh/female/search.mp3 | D  apps/web/public/voice-clips/zh/female/smile.mp3 | D  apps/web/public/voice-clips/zh/female/think.mp3 | D  apps/web/public/voice-clips/zh/female/um.mp3 | D  apps/web/public/voice-clips/zh/female/um_long.mp3 | D  apps/web/public/voice-clips/zh/female/um_long_b.mp3 | D  apps/web/public/voice-clips/zh/female/wow.mp3 | D  apps/web/public/voice-clips/zh/male/giggle.mp3 | D  apps/web/public/voice-clips/zh/male/ha.mp3 | D  apps/web/public/voice-clips/zh/male/hello.mp3 | D  apps/web/public/voice-clips/zh/male/hihi.mp3 | D  apps/web/public/voice-clips/zh/male/laugh.mp3 | D  apps/web/public/voice-clips/zh/male/nice.mp3 | D  apps/web/public/voice-clips/zh/male/oh.mp3 | D  apps/web/public/voice-clips/zh/male/pleasure.mp3 | D  apps/web/public/voice-clips/zh/male/search.mp3 | D  apps/web/public/voice-clips/zh/male/smile.mp3 | D  apps/web/public/voice-clips/zh/male/think.mp3 | D  apps/web/public/voice-clips/zh/male/um.mp3 | D  apps/web/public/voice-clips/zh/male/um_long.mp3 | D  apps/web/public/voice-clips/zh/male/um_long_b.mp3 | D  apps/web/public/voice-clips/zh/male/um_long_c.mp3 | D  apps/web/public/voice-clips/zh/male/um_long_d.mp3 | D  apps/web/public/voice-clips/zh/male/wow.mp3 | D  apps/web/public/window.svg | D  apps/web/scripts/agent-live-smoke.mjs | D  apps/web/scripts/assert-roster-shipped.mjs | D  apps/web/scripts/export-story-pixel-list.mjs | D  apps/web/scripts/gen-voice-clips.py | D  apps/web/scripts/generate-fairy-tale-vault.mjs | D  apps/web/scripts/local.mjs | D  apps/web/scripts/measure-gtts-rms.mjs | D  apps/web/scripts/prune-sky-catalogue.mjs | D  apps/web/scripts/serve-local.mjs | D  apps/web/scripts/store-build.mjs | D  apps/web/scripts/store-bundle.mjs | D  apps/web/scripts/sync-classic-fairy-tales-json.mjs | D  apps/web/scripts/verify-pages-live.mjs | D  apps/web/scripts/verify-recorder-real.mjs | D  apps/web/scripts/write-classic-fairy-tales-json.ts | D  apps/web/scripts/write-revision-txt.mjs | D  apps/web/tests/ability-reminder.test.ts | D  apps/web/tests/adaptive.test.ts | D  apps/web/tests/adult-only.test.ts | D  apps/web/tests/ai-content-report.test.tsx | D  apps/web/tests/ai-disclosure.test.ts | D  apps/web/tests/ambient-no-hum.test.ts | D  apps/web/tests/apple-touch.test.ts | D  apps/web/tests/arcfan-keyboard.test.ts | D  apps/web/tests/arm-outward-symmetry.test.ts | D  apps/web/tests/asset-url.test.ts | D  apps/web/tests/assets.test.ts | D  apps/web/tests/audio-attention.test.ts | D  apps/web/tests/audio-capability.test.ts | D  apps/web/tests/audio-levels.test.ts | D  apps/web/tests/audio-output.test.ts | D  apps/web/tests/audio-silence-wiring.test.ts | D  apps/web/tests/audio-silence.test.ts | D  apps/web/tests/audio-state-repair.test.ts | D  apps/web/tests/audio-tab-visibility.test.ts | D  apps/web/tests/audio-unlock.test.ts | D  apps/web/tests/audition-claim.test.ts | D  apps/web/tests/audition-one-speaker.test.ts | D  apps/web/tests/backend-client.test.ts | D  apps/web/tests/beat-detect.test.ts | D  apps/web/tests/bgm-duck-balance.test.ts | D  apps/web/tests/bgm-mute-media-resume.test.ts | D  apps/web/tests/bgm-quiet-bed.test.ts | D  apps/web/tests/bgm-restore-after-unmute.test.ts | D  apps/web/tests/bgm-settings-open-silent.test.ts | D  apps/web/tests/bgm-slider-controls-ambient.test.ts | D  apps/web/tests/brain-dead.test.ts | D  apps/web/tests/brain-hk-providers.test.ts | D  apps/web/tests/brain-optional-ui.test.tsx | D  apps/web/tests/camera-frame.test.ts | D  apps/web/tests/camera-gesture.test.ts | D  apps/web/tests/cant-hear.test.ts | D  apps/web/tests/canto-female-one.test.ts | D  apps/web/tests/cantonese-quality.test.ts | D  apps/web/tests/caption-seal-lines.test.tsx | D  apps/web/tests/caption-speech-sync.test.ts | D  apps/web/tests/card-face-thumbnail.test.ts | D  apps/web/tests/card-greet-gesture-clip.test.ts | D  apps/web/tests/card-greet-referrer.test.ts | D  apps/web/tests/card-greet-rotation.test.ts | D  apps/web/tests/card-greet-tap-only.test.ts | D  apps/web/tests/cast-adjust.test.ts | D  apps/web/tests/cast-archetypes.test.ts | D  apps/web/tests/cast-bighead-cards.test.ts | D  apps/web/tests/cast-credit-render.test.tsx | D  apps/web/tests/cast-eye-profile.test.ts | D  apps/web/tests/cast-japanese-names.test.ts | D  apps/web/tests/cast-library.test.ts | D  apps/web/tests/cast-lighting.test.ts | D  apps/web/tests/cast-pose-clavicle.test.ts | D  apps/web/tests/cast.test.ts | D  apps/web/tests/cdn-roster-inventory.test.ts | D  apps/web/tests/change-page-gate-return.test.ts | D  apps/web/tests/character-background-grid-a11y.test.ts | D  apps/web/tests/character-intro.test.ts | D  apps/web/tests/charging-rules.test.ts | D  apps/web/tests/chat-auto-idle.test.ts | D  apps/web/tests/chat-composer-aria-label.test.ts | D  apps/web/tests/chat-dock-clearance.test.tsx | D  apps/web/tests/chat-entry-flow.test.ts | D  apps/web/tests/chat-hero-mic-state.test.ts | D  apps/web/tests/chat-interrupt-wiring.test.ts | D  apps/web/tests/chat-interrupt.test.ts | D  apps/web/tests/chat-message-once.test.ts | D  apps/web/tests/chat-mic-not-covered.test.ts | D  apps/web/tests/chat-mic-voice-queue.test.ts | D  apps/web/tests/chat-motion-not-llm.test.ts | D  apps/web/tests/chat-music-rail.test.tsx | D  apps/web/tests/chat-mute-boot-gate.test.ts | D  apps/web/tests/chat-no-repeat.test.ts | D  apps/web/tests/chat-page-a11y.test.ts | D  apps/web/tests/chat-pose-column.test.ts | D  apps/web/tests/chat-rail-column-wheel.test.ts | D  apps/web/tests/chat-rail-dense-columns.test.tsx | D  apps/web/tests/chat-rails-release.test.tsx | D  apps/web/tests/chat-rails.test.tsx | D  apps/web/tests/chat-scroll-follow.test.ts | D  apps/web/tests/chat-select-aria-busy.test.ts | D  apps/web/tests/chat-settings-button.test.ts | D  apps/web/tests/chat-settings-labels-a11y.test.ts | D  apps/web/tests/chat-speech-gate.test.ts | D  apps/web/tests/chat-wait-words.test.tsx | D  apps/web/tests/chatpanel-button.test.ts | D  apps/web/tests/chatpanel-send-a11y.test.ts | D  apps/web/tests/chatter-startup.test.ts | D  apps/web/tests/chest-bounce.test.ts | D  apps/web/tests/classic-fairy-tales.test.ts | D  apps/web/tests/clear-move-performance.test.ts | D  apps/web/tests/client-chat-finish.test.ts | D  apps/web/tests/cma-reaction-gallery.test.ts | D  apps/web/tests/column-momentum.test.ts | D  apps/web/tests/companion-canvas-a11y.test.ts | D  apps/web/tests/companion-echo.test.ts | D  apps/web/tests/companion-file.test.ts | D  apps/web/tests/companion-vrm-eye-blend.test.ts | D  apps/web/tests/content-continuation.test.ts | D  apps/web/tests/content-motion.test.ts | D  apps/web/tests/credits.test.ts | D  apps/web/tests/crisis-api-route.test.ts | D  apps/web/tests/crisis-guard.test.ts | D  apps/web/tests/crisis-helpline-geo.test.ts | D  apps/web/tests/crisis-no-llm.test.ts | D  apps/web/tests/daily-quota.test.ts | D  apps/web/tests/dance-audio-gate.test.ts | D  apps/web/tests/dance-pose-picks.test.ts | D  apps/web/tests/dance-smooth-driver.test.ts | D  apps/web/tests/demo-phase-rail-wheel.test.ts | D  apps/web/tests/demo-phase-rail.test.ts | D  apps/web/tests/demo-phase.test.ts | D  apps/web/tests/dev-mode.test.ts | D  apps/web/tests/devpanel-residual-a11y.test.ts | D  apps/web/tests/devpanel-slider-a11y.test.ts | D  apps/web/tests/devpanel-tuning-a11y.test.ts | D  apps/web/tests/dialogue-review-button.test.ts | D  apps/web/tests/dialogue-review-composer-a11y.test.ts | D  apps/web/tests/dialogue-review-controls-a11y.test.ts | D  apps/web/tests/dialogue-review-copy-a11y.test.ts | D  apps/web/tests/dialogue-review-copy-search-a11y.test.ts | D  apps/web/tests/dialogue-review-residual-a11y.test.ts | D  apps/web/tests/dominant-mood-eye.test.ts | D  apps/web/tests/early-audio-preload.test.ts | D  apps/web/tests/early-audio-unlock.test.ts | D  apps/web/tests/early-audio-warm.test.ts | D  apps/web/tests/edge-cast-capacity.test.ts | D  apps/web/tests/edge-cast.test.ts | D  apps/web/tests/edge-circuit-breaker.test.ts | D  apps/web/tests/edge-gec.test.ts | D  apps/web/tests/edge-prosody-volume-units.test.ts | D  apps/web/tests/edge-ssml-voice-budget.test.ts | D  apps/web/tests/edge-ssml.test.ts | D  apps/web/tests/emotion-clip-row-group.test.ts | D  apps/web/tests/emotion-minigame-aria.test.ts | D  apps/web/tests/emotion-orb-colors.test.ts | D  apps/web/tests/emotion-presentation.test.ts | D  apps/web/tests/emotion-prosody.test.ts | D  apps/web/tests/en-sfx-sidecar.test.ts | D  apps/web/tests/engine-sdk.test.ts | D  apps/web/tests/enter-name-greeting.test.ts | D  apps/web/tests/entry-gate-render.test.tsx | D  apps/web/tests/entry-gate.test.ts | D  apps/web/tests/entry-prefs-boot.test.ts | D  apps/web/tests/entry-title-scroll-ux.test.ts | D  apps/web/tests/exercises.test.ts | D  apps/web/tests/expression-channels.test.ts | D  apps/web/tests/expression-names.test.ts | D  apps/web/tests/expressive-runtime.test.ts | D  apps/web/tests/face-badges-above-cast.test.ts | D  apps/web/tests/face-page-a11y.test.ts | D  apps/web/tests/face-page-labels-a11y.test.ts | D  apps/web/tests/face-page-residual-a11y.test.ts | D  apps/web/tests/fallback-intent.test.ts | D  apps/web/tests/fallback-notice-i18n.test.ts | D  apps/web/tests/fallback-notice-status.test.ts | D  apps/web/tests/fan-momentum.test.ts | D  apps/web/tests/fan-window.test.tsx | D  apps/web/tests/fast-brain.test.ts | D  apps/web/tests/favicon-basepath.test.ts | D  apps/web/tests/fillers.test.ts | D  apps/web/tests/fixtures/hk01-ai-series-bing.xml | D  apps/web/tests/fixtures/hk01-site-feed-chrome.xml | D  apps/web/tests/fixtures/os-voice-fixtures.ts | D  apps/web/tests/fixtures/voice-audio-fingerprints.json | D  apps/web/tests/focus-visible-baseline.test.ts | D  apps/web/tests/follow-up.test.ts | D  apps/web/tests/fonts-local.test.ts | D  apps/web/tests/free-lane-breadth.test.ts | D  apps/web/tests/free-llm-ab-winner.test.ts | D  apps/web/tests/free-tts-probe.test.ts | D  apps/web/tests/games.test.ts | D  apps/web/tests/gate-long-talk-sample.test.ts | D  apps/web/tests/gate-sound-loud.test.ts | D  apps/web/tests/glasses-124.test.ts | D  apps/web/tests/greeting-arbitration.test.ts | D  apps/web/tests/gtts-chain.test.ts | D  apps/web/tests/gtts-clause-pause.test.ts | D  apps/web/tests/gtts-runtime.test.ts | D  apps/web/tests/gtts-timbre.test.ts | D  apps/web/tests/gtts-yue-male-pace.test.ts | D  apps/web/tests/helpers/fake-ctx.ts | D  apps/web/tests/her-voice-toggle.test.ts | D  apps/web/tests/honest-dead-brain-line.test.ts | D  apps/web/tests/host-race.test.ts | D  apps/web/tests/hscroll-a11y.test.ts | D  apps/web/tests/icon-aria-label.test.ts | D  apps/web/tests/idle-amplitude.test.ts | D  apps/web/tests/idle-cadence.test.ts | D  apps/web/tests/idle-clip-family.test.ts | D  apps/web/tests/idle-curated-rail.test.ts | D  apps/web/tests/idle-exclusive-select.test.ts | D  apps/web/tests/idle-fingers-relaxed.test.ts | D  apps/web/tests/idle-head-breath.test.ts | D  apps/web/tests/idle-motion-cadence.test.ts | D  apps/web/tests/idle-normal-default-move.test.ts | D  apps/web/tests/idle-owner-code.test.ts | D  apps/web/tests/idle-owner-offrail.test.ts | D  apps/web/tests/idle-owner-roles.test.ts | D  apps/web/tests/idle-passive-loop.test.ts | D  apps/web/tests/idle-pick.test.ts | D  apps/web/tests/idle-picker-c-numbers.test.ts | D  apps/web/tests/idle-pose-hold.test.ts | D  apps/web/tests/idle-pose-smooth.test.ts | D  apps/web/tests/idle-rail-27.test.ts | D  apps/web/tests/idle-rail-prune.test.ts | D  apps/web/tests/idle-rail-toggle.test.ts | D  apps/web/tests/idle-refresh.test.ts | D  apps/web/tests/idle-stance-soften.test.ts | D  apps/web/tests/idle-talk.test.ts | D  apps/web/tests/idle-v2-visible.test.ts | D  apps/web/tests/idle-visible-motion.test.ts | D  apps/web/tests/import-owner-picker-selection.test.ts | D  apps/web/tests/important-buttons.test.ts | D  apps/web/tests/interaction-lines.test.ts | D  apps/web/tests/ios-audio-wiring.test.ts | D  apps/web/tests/j131-deleted-poses-absent.test.tsx | D  apps/web/tests/j135-no-deleted-voice-surface.test.tsx | D  apps/web/tests/j135-poke-voice-rail.test.tsx | D  apps/web/tests/ja-tic-clip-misclass.test.ts | D  apps/web/tests/joke-deck.test.ts | D  apps/web/tests/langchips-aria-label.test.ts | D  apps/web/tests/legacy-nav-softland.test.ts | D  apps/web/tests/legal-accept.test.ts | D  apps/web/tests/legal-back-home-a11y.test.ts | D  apps/web/tests/legal-copy.test.ts | D  apps/web/tests/legal-gate-accept-a11y.test.ts | D  apps/web/tests/legal-gate-focus-escape.test.ts | D  apps/web/tests/legal-pages-a11y.test.ts | D  apps/web/tests/legs-body-unblend-general.test.ts | D  apps/web/tests/legs-body-unblend.test.ts | D  apps/web/tests/live-location-worldwide.test.ts | D  apps/web/tests/live-revision-badge.test.ts | D  apps/web/tests/live-revision.test.ts | D  apps/web/tests/live-tools.test.ts | D  apps/web/tests/llm-situation.test.ts | D  apps/web/tests/llm.test.ts | D  apps/web/tests/load-pool.test.ts | D  apps/web/tests/load-progress-cleanup.test.ts | D  apps/web/tests/loading-voice-delay.test.ts | D  apps/web/tests/login-name-label.test.ts | D  apps/web/tests/login-page-a11y.test.ts | D  apps/web/tests/login-select-button.test.ts | D  apps/web/tests/long-talk.test.ts | D  apps/web/tests/longterm.test.ts | D  apps/web/tests/look.test.ts | D  apps/web/tests/manifest.test.ts | D  apps/web/tests/martial-speak-guard.test.ts | D  apps/web/tests/martial-speak-prep.test.ts | D  apps/web/tests/master-mute.test.ts | D  apps/web/tests/memory-turn-ui.test.tsx | D  apps/web/tests/memory.test.ts | D  apps/web/tests/mic-always-on-race.test.ts | D  apps/web/tests/mic-always-on.test.ts | D  apps/web/tests/mic-apple-recorder-route.test.ts | D  apps/web/tests/mic-auto-on-enter.test.ts | D  apps/web/tests/mic-bargein-truth.test.ts | D  apps/web/tests/mic-blocked-copy.test.ts | D  apps/web/tests/mic-built-in-route.test.ts | D  apps/web/tests/mic-busy-retry.test.ts | D  apps/web/tests/mic-capture-recovery.test.ts | D  apps/web/tests/mic-check-page.test.ts | D  apps/web/tests/mic-engine-constraints.test.ts | D  apps/web/tests/mic-engine-detail.test.tsx | D  apps/web/tests/mic-engine-ladder.test.ts | D  apps/web/tests/mic-exclusive-capture.test.ts | D  apps/web/tests/mic-gate-apple-no-sample-tap.test.ts | D  apps/web/tests/mic-gesture-order.test.ts | D  apps/web/tests/mic-interruption.test.ts | D  apps/web/tests/mic-ios-audio-session.test.ts | D  apps/web/tests/mic-j138-iphone-mic-stable.test.ts | D  apps/web/tests/mic-lifecycle-blip.test.ts | D  apps/web/tests/mic-live-words.test.ts | D  apps/web/tests/mic-machine.test.ts | D  apps/web/tests/mic-notice-policy.test.ts | D  apps/web/tests/mic-recorder-settle.test.ts | D  apps/web/tests/mic-recorder.test.ts | D  apps/web/tests/mic-recovery.test.ts | D  apps/web/tests/mic-room-session-hold.test.ts | D  apps/web/tests/mic-settle-webkit.test.ts | D  apps/web/tests/mic-silent-route.test.ts | D  apps/web/tests/mic-state-reducer.test.ts | D  apps/web/tests/mic-tap-dead-button.test.ts | D  apps/web/tests/mic-truth.test.ts | D  apps/web/tests/mic-turn-ceiling.test.ts | D  apps/web/tests/mic-turn-trace.test.ts | D  apps/web/tests/mic-unsupported-i18n.test.ts | D  apps/web/tests/mic-vad-echo-barge.test.ts | D  apps/web/tests/minigame-focus-restore.test.ts | D  apps/web/tests/minigame-overlay-escape-parity.test.ts | D  apps/web/tests/minigame-picker-escape-parity.test.ts | D  apps/web/tests/minigame-result-dialog.test.ts | D  apps/web/tests/minigame-result-focus-trap.test.ts | D  apps/web/tests/minigame-setup-aria.test.ts | D  apps/web/tests/minigame-wardrobe-a11y.test.ts | D  apps/web/tests/minigames.test.ts | D  apps/web/tests/modal-focus-trap.test.ts | D  apps/web/tests/model-prefetch.test.ts | D  apps/web/tests/model-thumb-alt-a11y.test.ts | D  apps/web/tests/modular.test.ts | D  apps/web/tests/mood-laugh.test.ts | D  apps/web/tests/mood-ouch.test.ts | D  apps/web/tests/mood-voice.test.ts | D  apps/web/tests/moves.test.ts | D  apps/web/tests/music-ask.test.ts | D  apps/web/tests/music-catalog.test.ts | D  apps/web/tests/music-instant-play.test.ts | D  apps/web/tests/music-intent-rail.test.ts | D  apps/web/tests/music-motion-ghost.test.ts | D  apps/web/tests/music-playback-regression.test.ts | D  apps/web/tests/music-rail-audio.test.tsx | D  apps/web/tests/music-rail-catalog.test.ts | D  apps/web/tests/music-real-bed.test.ts | D  apps/web/tests/music-shared-context.test.ts | D  apps/web/tests/music-stream-wiring.test.ts | D  apps/web/tests/music-stream.test.ts | D  apps/web/tests/music.test.ts | D  apps/web/tests/mute-background-sound.test.ts | D  apps/web/tests/news-chrome-series.test.ts | D  apps/web/tests/news-freshness-topic.test.ts | D  apps/web/tests/news-summary.test.ts | D  apps/web/tests/news-tell-full.test.ts | D  apps/web/tests/news-tell.test.ts | D  apps/web/tests/news-today-only.test.ts | D  apps/web/tests/no-double-speak.test.ts | D  apps/web/tests/no-hardcoded-english-attrs.test.ts | D  apps/web/tests/no-loading-um.test.ts | D  apps/web/tests/no-raw-internet-dump.test.ts | D  apps/web/tests/no-stale-cache.test.tsx | D  apps/web/tests/no-um-personality-wrap.test.ts | D  apps/web/tests/no-ya-every-new-chat.test.ts | D  apps/web/tests/one-click-bootstrap-route.test.ts | D  apps/web/tests/one-click-setup.test.ts | D  apps/web/tests/open-phase.test.ts | D  apps/web/tests/opening-options.test.ts | D  apps/web/tests/orbit-limits.test.ts | D  apps/web/tests/os-voice-async.test.ts | D  apps/web/tests/os-voice-gender.test.ts | D  apps/web/tests/os-voice-picks.test.ts | D  apps/web/tests/os-voice-ui.test.ts | D  apps/web/tests/owner-catalog-registry.test.ts | D  apps/web/tests/owner-job-ledger.test.ts | D  apps/web/tests/owner-motion-picks.test.ts | D  apps/web/tests/owner-perf-picks.test.ts | D  apps/web/tests/owner-picker-html-media.test.ts | D  apps/web/tests/owner-picker-html.test.ts | D  apps/web/tests/owner-picker-media.test.ts | D  apps/web/tests/owner-picks-win.test.ts | D  apps/web/tests/owner-resource-manifest.test.ts | D  apps/web/tests/owner-song-picks.test.ts | D  apps/web/tests/pages-artifact.test.ts | D  apps/web/tests/payment-rules.test.ts | D  apps/web/tests/performance-clips.test.ts | D  apps/web/tests/performance-intro.test.ts | D  apps/web/tests/performance-motion.test.ts | D  apps/web/tests/performance-music-allowlist.test.ts | D  apps/web/tests/performance-session.test.ts | D  apps/web/tests/performance-silence.test.ts | D  apps/web/tests/persona.test.ts | D  apps/web/tests/personality.test.ts | D  apps/web/tests/pinned-dance-body.test.ts | D  apps/web/tests/pixel-no-repeat.test.ts | D  apps/web/tests/plant-feet.test.ts | D  apps/web/tests/play-mode-softland-a11y.test.ts | D  apps/web/tests/play-softland.test.ts | D  apps/web/tests/playback-volume.test.ts | D  apps/web/tests/poke-8way-fullbody.test.ts | D  apps/web/tests/poke-body-default.test.ts | D  apps/web/tests/poke-body-lean.test.ts | D  apps/web/tests/poke-front-back-convention.test.ts | D  apps/web/tests/poke-hit.test.ts | D  apps/web/tests/poke-lean-direction.test.ts | D  apps/web/tests/poke-motif-lead-tts.test.ts | D  apps/web/tests/poke-motion-screen-space.test.ts | D  apps/web/tests/poke-overlay-fallback.test.ts | D  apps/web/tests/poke-rail-chip2-guard.test.tsx | D  apps/web/tests/poke-rail-j035.test.ts | D  apps/web/tests/poke-rail-preload.test.ts | D  apps/web/tests/poke-rail-select.test.ts | D  apps/web/tests/poke-reaction-sound.test.ts | D  apps/web/tests/poke-response-cadence.test.ts | D  apps/web/tests/poke-sfx-no-tts.test.ts | D  apps/web/tests/poke-side-geometry.test.ts | D  apps/web/tests/poke-side-lean.test.ts | D  apps/web/tests/poke-speech-idle-gate.test.ts | D  apps/web/tests/poke-speech-resume.test.ts | D  apps/web/tests/poke-talk-priority.test.ts | D  apps/web/tests/poke-voice-motion-sync.test.ts | D  apps/web/tests/poke-voice-picker.test.tsx | D  apps/web/tests/poke-voice-stale-pin.test.ts | D  apps/web/tests/poke-zones.test.ts | D  apps/web/tests/pose-fixes.test.ts | D  apps/web/tests/pose-picker.test.tsx | D  apps/web/tests/pre-chat-audio-gate-stop.test.tsx | D  apps/web/tests/pre-chat-audio-gate.test.ts | D  apps/web/tests/pre-chat-gate-fixes.test.tsx | D  apps/web/tests/pre-chat-mic-gate.test.ts | D  apps/web/tests/prefs-migration.test.ts | D  apps/web/tests/privacy-recall.test.ts | D  apps/web/tests/prompt-assembly.test.ts | D  apps/web/tests/props.test.ts | D  apps/web/tests/public-no-adult-content.test.ts | D  apps/web/tests/quat-blend.test.ts | D  apps/web/tests/rail-numbers-doc.test.ts | D  apps/web/tests/rail-numbers.test.ts | D  apps/web/tests/react-compiler-eslint-slice.test.ts | D  apps/web/tests/recipe-reply.test.ts | D  apps/web/tests/render-budget.test.ts | D  apps/web/tests/reply-mode.test.ts | D  apps/web/tests/reply-no-lone-particle.test.ts | D  apps/web/tests/reply-quality-2026-12-08.test.ts | D  apps/web/tests/reply-quality.test.ts | D  apps/web/tests/reply-sanity.test.ts | D  apps/web/tests/reply-shape.test.ts | D  apps/web/tests/reply-variation.test.ts | D  apps/web/tests/repo-hygiene.test.ts | D  apps/web/tests/robot-demo-a11y.test.ts | D  apps/web/tests/robot-demo-emotion-pressed-a11y.test.ts | D  apps/web/tests/robot-face-2d-states.test.ts | D  apps/web/tests/robot-face-character.test.ts | D  apps/web/tests/robot-face-palette.test.ts | D  apps/web/tests/robot-face.test.ts | D  apps/web/tests/rules-view-only.test.ts | D  apps/web/tests/scroll-chevron-a11y.test.ts | D  apps/web/tests/scroll-unlock.test.ts | D  apps/web/tests/search-budget.test.ts | D  apps/web/tests/search-gate.test.ts | D  apps/web/tests/search-worker.test.ts | D  apps/web/tests/security-legal-storage.test.ts | D  apps/web/tests/select-back-nav.test.ts | D  apps/web/tests/select-chat-lang.test.ts | D  apps/web/tests/select-no-blend.test.ts | D  apps/web/tests/select-single-scroll.test.ts | D  apps/web/tests/select-top-bars-i18n.test.ts | D  apps/web/tests/selection-board-bg-alt-a11y.test.ts | D  apps/web/tests/selection-board-cta-a11y.test.ts | D  apps/web/tests/selection-board-fan-a11y.test.ts | D  apps/web/tests/selection-board-main-a11y.test.ts | D  apps/web/tests/selection-layout.test.ts | D  apps/web/tests/selectors-button.test.ts | D  apps/web/tests/self-modality.test.ts | D  apps/web/tests/selftest-en-sfx-ab-a11y.test.ts | D  apps/web/tests/seo-metadata.test.ts | D  apps/web/tests/service-worker-registrar.test.ts | D  apps/web/tests/settings-close-a11y.test.ts | D  apps/web/tests/settings-forget-icon-a11y.test.ts | D  apps/web/tests/settings-langchips-audition.test.ts | D  apps/web/tests/settings-memory-add-label.test.ts | D  apps/web/tests/settings-memory-type-a11y.test.ts | D  apps/web/tests/settings-sheet-button.test.ts | D  apps/web/tests/settings-sheet-cta-a11y.test.ts | D  apps/web/tests/settings-sheet-dialog.test.ts | D  apps/web/tests/settings-sheet-escape-focus.test.ts | D  apps/web/tests/settings-toggle-aria-label.test.ts | D  apps/web/tests/settings-tts-field-labels.test.ts | D  apps/web/tests/settings-tutor-export-a11y.test.ts | D  apps/web/tests/settings-volume-slider-a11y.test.ts | D  apps/web/tests/settings-yourname-label.test.ts | D  apps/web/tests/settings-yourname-placeholder-i18n.test.ts | D  apps/web/tests/setup-one-scroll.test.ts | D  apps/web/tests/setup-robot-button.test.ts | D  apps/web/tests/setup-story-prefs-ready.test.ts | D  apps/web/tests/setupflow-a11y.test.ts | D  apps/web/tests/setupflow-main-a11y.test.ts | D  apps/web/tests/setupflow-progress-a11y.test.ts | D  apps/web/tests/setupflow-step-a11y.test.ts | D  apps/web/tests/sfx-gallery-a11y.test.ts | D  apps/web/tests/sfx-gallery-actions-a11y.test.ts | D  apps/web/tests/sfx-gallery-filter-tab-a11y.test.ts | D  apps/web/tests/sfx-gallery-nav-a11y.test.ts | D  apps/web/tests/sfx-gallery-toolbar-a11y.test.ts | D  apps/web/tests/shapeweld-routing.test.ts | D  apps/web/tests/showcase.test.ts | D  apps/web/tests/shy-hand-drag.test.ts | D  apps/web/tests/sing-request.test.ts | D  apps/web/tests/sing-smooth-driver.test.ts | D  apps/web/tests/skill-offer-guard.test.ts | D  apps/web/tests/sky-catalogue.test.ts | D  apps/web/tests/sky-orientation.test.ts | D  apps/web/tests/sky-projection.test.ts | D  apps/web/tests/sky-view.test.ts | D  apps/web/tests/smile-eyes.test.ts | D  apps/web/tests/soft-face-budget.test.ts | D  apps/web/tests/soft-face-character.test.tsx | D  apps/web/tests/soft-face.test.ts | D  apps/web/tests/softland-devpanel-residual-a11y.test.ts | D  apps/web/tests/softland-i18n.test.ts | D  apps/web/tests/softland-label.test.ts | D  apps/web/tests/softland-status-role.test.ts | D  apps/web/tests/songs.test.ts | D  apps/web/tests/speak-text.test.ts | D  apps/web/tests/speech-caption.test.ts | D  apps/web/tests/speech-finals-dedupe.test.ts | D  apps/web/tests/speech-lipsync.test.ts | D  apps/web/tests/speech-mouth-gate.test.ts | D  apps/web/tests/speech-queue.test.ts | D  apps/web/tests/speech-sentences.test.ts | D  apps/web/tests/splash-continue-a11y.test.ts | D  apps/web/tests/splash-describedby-a11y.test.ts | D  apps/web/tests/splash-glow-a11y.test.ts | D  apps/web/tests/splash-page-a11y.test.ts | D  apps/web/tests/spoken-line-sanity.test.ts | D  apps/web/tests/stage-recovery.test.ts | D  apps/web/tests/starview-framing.test.ts | D  apps/web/tests/starwatch-stage.test.tsx | D  apps/web/tests/statusplate-button.test.ts | D  apps/web/tests/statusplate-live-status.test.ts | D  apps/web/tests/store-bundle.test.ts | D  apps/web/tests/store-gate.test.ts | D  apps/web/tests/stories.test.ts | D  apps/web/tests/story-asseturl-basepath.test.ts | D  apps/web/tests/story-catalog.test.ts | D  apps/web/tests/story-mode-distinct.test.ts | D  apps/web/tests/story-reply.test.ts | D  apps/web/tests/story-room-lighting.test.ts | D  apps/web/tests/story-setup-main-a11y.test.ts | D  apps/web/tests/story-setup-pack-a11y.test.ts | D  apps/web/tests/story-setup-scene-alt-a11y.test.ts | D  apps/web/tests/story-setup-start-reroll-a11y.test.ts | D  apps/web/tests/string-table-hygiene.test.ts | D  apps/web/tests/stt-guard.test.ts | D  apps/web/tests/stub-gate-narrowed.test.ts | D  apps/web/tests/summarize-before-speak.test.ts | D  apps/web/tests/support-contact.test.ts | D  apps/web/tests/sw-eviction.test.ts | D  apps/web/tests/sw.test.ts | D  apps/web/tests/systems-pack.test.ts | D  apps/web/tests/taichi-martial-flow.test.ts | D  apps/web/tests/talk-history.test.ts | D  apps/web/tests/thinking-filler-voice.test.ts | D  apps/web/tests/thinking-sound.test.ts | D  apps/web/tests/thinking-status.test.ts | D  apps/web/tests/thumb-bake-a11y.test.ts | D  apps/web/tests/thumb-bake-labels-a11y.test.ts | D  apps/web/tests/thumb-bake-residual-a11y.test.ts | D  apps/web/tests/topic-mixture.test.ts | D  apps/web/tests/topic-suggestions.test.ts | D  apps/web/tests/tts-app-picks.test.ts | D  apps/web/tests/tts-chain.test.ts | D  apps/web/tests/tts-lab.test.ts | D  apps/web/tests/tts-mouth-analyser.test.ts | D  apps/web/tests/tts-voice-more-engines-a11y.test.ts | D  apps/web/tests/tts-voice-rail.test.tsx | D  apps/web/tests/tts-voice-row-group.test.ts | D  apps/web/tests/tts-yue-verified.test.ts | D  apps/web/tests/ui-click.test.ts | D  apps/web/tests/ui-sound-optin.test.ts | D  apps/web/tests/underwater-scene.test.ts | D  apps/web/tests/unified-caption-chat.test.tsx | D  apps/web/tests/vocal-envelope.test.ts | D  apps/web/tests/voice-add-button.test.ts | D  apps/web/tests/voice-all-langs-audible.test.ts | D  apps/web/tests/voice-audio-fingerprints.test.ts | D  apps/web/tests/voice-audition-deterministic.test.ts | D  apps/web/tests/voice-buttons.test.ts | D  apps/web/tests/voice-cantonese-female-distinct.test.ts | D  apps/web/tests/voice-catalog.test.ts | D  apps/web/tests/voice-clips-r282.test.ts | D  apps/web/tests/voice-clips.test.ts | D  apps/web/tests/voice-device-fallback-plan.test.ts | D  apps/web/tests/voice-distinct-females-per-locale.test.ts | D  apps/web/tests/voice-early-male-row.test.ts | D  apps/web/tests/voice-emotion-contour.test.ts | D  apps/web/tests/voice-en-speaker-routing.test.ts | D  apps/web/tests/voice-gender-default.test.ts | D  apps/web/tests/voice-gender-truth.test.ts | D  apps/web/tests/voice-gender.test.ts | D  apps/web/tests/voice-http-tier.test.ts | D  apps/web/tests/voice-male-never-silent.test.ts | D  apps/web/tests/voice-male-pitch-sink.test.ts | D  apps/web/tests/voice-mute-defaults.test.ts | D  apps/web/tests/voice-neural-only-chain.test.ts | D  apps/web/tests/voice-no-duplicate-buttons.test.ts | D  apps/web/tests/voice-one-button-one-voice.test.ts | D  apps/web/tests/voice-one-utterance-one-voice.test.ts | D  apps/web/tests/voice-picker-3x3.test.ts | D  apps/web/tests/voice-picker-male-render.test.tsx | D  apps/web/tests/voice-picker-parity.test.ts | D  apps/web/tests/voice-pitch-buttons.test.ts | D  apps/web/tests/voice-r10-real-male.test.ts | D  apps/web/tests/voice-rail-audition.test.ts | D  apps/web/tests/voice-reaction-cma-numbered.test.ts | D  apps/web/tests/voice-relay-male-seeds.test.ts | D  apps/web/tests/voice-repeat-and-sink.test.ts | D  apps/web/tests/voice-restore-iphone.test.ts | D  apps/web/tests/voice-sequence-sink.test.ts | D  apps/web/tests/voice-speaker-consistency.test.ts | D  apps/web/tests/voice-synth-clause-pause.test.ts | D  apps/web/tests/voice-unmute-all-langs.test.ts | D  apps/web/tests/voice-zh-female-distinct.test.ts | D  apps/web/tests/voice-zh-xiaoyi-picker.test.ts | D  apps/web/tests/voicepicker-group-labels.test.ts | D  apps/web/tests/vrm-dispose-tree.test.ts | D  apps/web/tests/vrma-rest-hips-scale.test.ts | D  apps/web/tests/wait-no-words.test.ts | D  apps/web/tests/waiting-phase.test.ts | D  apps/web/tests/want-roster-parity.test.ts | D  apps/web/tests/want-roster.test.ts | D  apps/web/tests/wardrobe-frontstill-alt-a11y.test.ts | D  apps/web/tests/wardrobe-hscroll-a11y.test.ts | D  apps/web/tests/wardrobe-swap-dialog.test.ts | D  apps/web/tests/wardrobe-swap-escape-focus.test.ts | D  apps/web/tests/warmup.test.ts | D  apps/web/tests/watching-stars.test.ts | D  apps/web/tests/weather-location-first.test.ts | D  apps/web/tests/web-extract.test.ts | D  apps/web/tests/web-search.test.ts | D  apps/web/tests/web-summary.test.ts | D  apps/web/tests/wheel-cards.test.ts | D  apps/web/tests/world-clock.test.ts | D  apps/web/tests/yue-female-two-speakers-distinct.test.ts | D  apps/web/tests/yue-three-voice.test.ts | D  apps/web/tsconfig.json | D  apps/web/vitest.config.ts | D  docs/ADMIN_BACKEND.md | D  docs/ADMIN_CONTROL.md | D  docs/AGENT_ARM_ROM_VERIFY_HANDOFF.md | D  docs/AGENT_FINISH_PIXEL_HANDOFF_2026-11-18.md | D  docs/AGENT_MISTAKES.md | D  docs/AGENT_SMOKE.md | D  docs/ASSETS.md | D  docs/CAST_JAPANESE_NAMES.md | D  docs/CAST_LIGHTING.md | D  docs/CHAT_ENTRY_FLOW.md | D  docs/DATA_ORGANIZATION.md | D  docs/HANDOFF_2026-11-19/AGENT_FINISH_PIXEL_HANDOFF.md | D  docs/HANDOFF_2026-11-19/AGENT_SMOKE.md | D  docs/HANDOFF_2026-11-19/LIVE_REVISION.txt | D  docs/HANDOFF_2026-11-19/OWNER_PICKER_IMPORT.md | D  docs/HANDOFF_2026-11-19/PHONE_SMOKE.md | D  docs/HANDOFF_2026-11-19/PROJECT_STATUS.md | D  docs/HANDOFF_2026-11-19/README_HANDOFF.md | D  docs/HANDOFF_2026-11-19/RESOURCE_LIBRARY_INDEX.md | D  docs/HANDOFF_2026-11-19/VOICE_SOUND_INVENTORY.md | D  docs/HANDOFF_2026-11-19/manifest.json | D  docs/HANDOFF_2026-11-19/samples/owner-picker-notes-export-sample.json | D  docs/HANDOFF_2026-11-21/PROVENANCE.md | D  docs/HANDOFF_2026-11-21/README.md | D  docs/HANDOFF_2026-11-21/STATE.md | D  docs/HANDOFF_2026-12-02/AGENT_FINISH_PIXEL_HANDOFF.md | D  docs/HANDOFF_2026-12-02/AGENT_SMOKE.md | D  docs/HANDOFF_2026-12-02/GROK_HANDOFF_CARDS_SUNNY_BG.md | D  docs/HANDOFF_2026-12-02/HANDOFF_PROMPT.md | D  docs/HANDOFF_2026-12-02/LIVE_REVISION.txt | D  docs/HANDOFF_2026-12-02/PHONE_SMOKE.md | D  docs/HANDOFF_2026-12-02/PROJECT_STATUS.md | D  docs/HANDOFF_2026-12-02/README_HANDOFF.md | D  docs/HANDOFF_2026-12-02/RESOURCE_LIBRARY_INDEX.md | D  docs/HANDOFF_2026-12-02/SKY_CATALOGUE.md | D  docs/HANDOFF_2026-12-02/VOICE_SOUND_INVENTORY.md | D  docs/HANDOFF_2026-12-02/manifest.json | D  docs/HANDOFF_2026-12-02/samples/owner-picker-notes-export-sample.json | D  docs/HANDOFF_PROMPT.md | D  docs/IDLE_LIBRARY_WATCH.md | D  docs/MEMOJI_STYLE_FACE_SPEC.md | D  docs/MERGE_CHECKLIST.md | D  docs/MISTAKE_LIBRARY.md | D  docs/MODELS.md | D  docs/MUSIC_STREAMING.md | D  docs/OSS_SCOUT.md | D  docs/OWNER_JOB_LEDGER.md | D  docs/OWNER_RESOURCE_LIBRARY.md | D  docs/OWNER_STATUS.md | D  docs/PHASE_B_MAP.md | D  docs/PHONE_SMOKE.md | D  docs/PRIVACY_MEMORY.md | D  docs/PROGRAMMING_PLAN.md | D  docs/PROJECT_STATUS.md | D  docs/RAIL_NUMBERS.md | D  docs/README.md | D  docs/RESOURCE_LIBRARY_INDEX.md | D  docs/ROBOT-FACE.md | D  docs/SETUP_ONBOARDING.md | D  docs/SFX_WANT_LIST.md | D  docs/SING_DANCE_PIPELINE.md | D  docs/SKY_CATALOGUE.md | D  docs/SYSTEMS.md | D  docs/TTS_ENGINE_WATCH.md | D  docs/TTS_PIPELINE.md | D  docs/USER_PRODUCT_BIBLE.md | D  docs/VOICE_CHAT_LIFECYCLE.md | D  docs/VOICE_CHIRP_HD_TAIL_PLAN.md | D  docs/VOICE_ONE_TIME_BAKE_PLAN.md | D  docs/VOICE_SOUND_INVENTORY.md | D  docs/VRM_EXPRESSION_AUTHORING.md | D  docs/WORKTREE_SAFETY.md | D  docs/amoji-public-serve | D  docs/owner-idle-poses.html | D  docs/owner-music-picker.html | D  docs/owner-poke-reactions.html | D  docs/owner-resource-manifest.json | D  docs/owner-resources.html | D  docs/project-status.html | D  docs/samples/owner-picker-notes-export-sample.json | D  package.json | D  packages/README.md | D  packages/emotion-core/README.md | D  packages/emotion-core/package.json | D  packages/emotion-core/src/catalog.ts | D  packages/emotion-core/src/config.ts | D  packages/emotion-core/src/engine.ts | D  packages/emotion-core/src/index.ts | D  packages/emotion-core/src/lexicon.ts | D  packages/emotion-core/src/rng.ts | D  packages/emotion-core/src/saccade.ts | D  packages/emotion-core/src/schema.ts | D  packages/emotion-core/tests/catalog.test.ts | D  packages/emotion-core/tests/config.test.ts | D  packages/emotion-core/tests/engine.property.test.ts | D  packages/emotion-core/tests/engine.test.ts | D  packages/emotion-core/tests/index.test.ts | D  packages/emotion-core/tests/lexicon.test.ts | D  packages/emotion-core/tests/saccade.test.ts | D  packages/emotion-core/tsconfig.build.json | D  packages/emotion-core/tsconfig.json | D  packages/engine/README.md | D  packages/engine/package.json | D  packages/engine/src/aigf.ts | D  packages/engine/src/amoji.ts | D  packages/engine/src/characters.ts | D  packages/engine/src/drivers.ts | D  packages/engine/src/index.ts | D  packages/engine/tsconfig.build.json | D  packages/engine/tsconfig.json | D  packages/robot-face/README.md | D  packages/robot-face/package.json | D  packages/robot-face/src/index.ts | D  packages/robot-face/tsconfig.build.json | D  packages/robot-face/tsconfig.json | D  packages/vrm-renderer/README.md | D  packages/vrm-renderer/package.json | D  packages/vrm-renderer/src/frame-mapper.ts | D  packages/vrm-renderer/src/idle-poses.ts | D  packages/vrm-renderer/src/index.ts | D  packages/vrm-renderer/tests/extra-channels.test.ts | D  packages/vrm-renderer/tests/frame-mapper.test.ts | D  packages/vrm-renderer/tests/idle-poses-persona.test.ts | D  packages/vrm-renderer/tests/idle-poses.test.ts | D  packages/vrm-renderer/tsconfig.build.json | D  packages/vrm-renderer/tsconfig.json | D  pnpm-lock.yaml | D  pnpm-workspace.yaml | D  scripts/check-repo-hygiene.mjs | D  scripts/check-store-bundle.mjs | D  scripts/check-vrm.mjs | D  scripts/estimate-audio-bpm.py | D  scripts/export-idle-gif-preview.mjs | D  scripts/fetch-anims.mjs | D  scripts/fetch-want-vrms.mjs | D  scripts/gen-rail-numbers.mjs | D  scripts/generate-owner-picker-html.mjs | D  scripts/generate-owner-picker-move-previews.mjs | D  scripts/generate-owner-resource-manifest.mjs | D  scripts/generate-want-cast.mjs | D  scripts/import-cast.mjs | D  scripts/import-owner-picker-selection.mjs | D  scripts/lib/model-source.d.mts | D  scripts/lib/model-source.mjs | D  scripts/owner-picker-html-writer.ts | D  scripts/patch-owner-picker-media.py | D  scripts/patch-vrm-morphs.cjs | D  scripts/scan-hooks.cjs | D  server/amoji-cast-cdn/README.md | D  server/amoji-cast-cdn/vrm-manifest.json | D  server/amoji-cast-cdn/worker.js | D  server/amoji-cast-cdn/worker.test.mjs | D  server/amoji-cast-cdn/wrangler.jsonc | D  server/amoji-proxy/.gitignore | D  server/amoji-proxy/README.md | D  server/amoji-proxy/edge-gec.d.ts | D  server/amoji-proxy/edge-gec.js | D  server/amoji-proxy/edge-gec.test.mjs | D  server/amoji-proxy/edge-ssml.js | D  server/amoji-proxy/edge-ssml.test.mjs | D  server/amoji-proxy/stt.test.mjs | D  server/amoji-proxy/worker.js | D  server/amoji-proxy/wrangler.toml | D  server/amoji-search-proxy/README.md | D  server/amoji-search-proxy/worker.js | D  server/amoji-search-proxy/wrangler.toml | D  server/backend/package.json | D  server/backend/scripts/run.mjs | D  server/backend/scripts/start.mjs | D  server/backend/src/admin-limits.ts | D  server/backend/src/admin.ts | D  server/backend/src/auth.ts | D  server/backend/src/auto-reply.ts | D  server/backend/src/billing.ts | D  server/backend/src/catalog.ts | D  server/backend/src/charging-rules.ts | D  server/backend/src/chat.ts | D  server/backend/src/db.ts | D  server/backend/src/email.ts | D  server/backend/src/http.ts | D  server/backend/src/index.ts | D  server/backend/src/live.ts | D  server/backend/src/llm.ts | D  server/backend/src/rate-limit-sqlite.ts | D  server/backend/src/rate-limit.ts | D  server/backend/src/security-rules.ts | D  server/backend/src/security.ts | D  server/backend/src/sqlite.d.ts | D  server/backend/src/state.ts | D  server/backend/src/storage-wipe.ts | D  server/backend/src/tts.ts | D  server/backend/tests/admin.test.ts | D  server/backend/tests/api.test.ts | D  server/backend/tests/live.test.ts | D  server/backend/tests/rate-limit.test.ts | D  server/backend/tests/search-route.test.ts | D  server/backend/tests/systems.test.ts | D  server/backend/tsconfig.json | D  tools/chatterbox-turbo-sidecar/README.md | D  tools/chatterbox-turbo-sidecar/requirements.txt | D  tools/chatterbox-turbo-sidecar/setup-venv.ps1 | D  tools/chatterbox-turbo-sidecar/smoke_chatterbox_turbo.py | D  tools/en-sfx-gateway/README.md | D  tools/en-sfx-gateway/gateway.py | D  tools/en-sfx-gateway/run-gateway.ps1 | D  tools/lure-tts-sidecar/README.md | D  tools/lure-tts-sidecar/requirements.txt | D  tools/lure-tts-sidecar/setup-venv.ps1 | D  tools/lure-tts-sidecar/smoke_lure_tts.py | D  tools/poll-bake.mjs | D  tools/run-thumb-bake.mjs | D  tools/silencio2-sidecar/README.md | D  tools/silencio2-sidecar/requirements.txt | D  tools/silencio2-sidecar/setup-venv.ps1 | D  tools/silencio2-sidecar/smoke_silencio2.py | D  tools/thumb-save-server.mjs | D  tools/vui-nano-sidecar/README.md | D  tools/vui-nano-sidecar/requirements.txt | D  tools/vui-nano-sidecar/setup-venv.ps1 | D  tools/vui-nano-sidecar/smoke_vui_nano.py | D  tsconfig.base.json",
+        "ahead":  0,
+        "aheadList":  ""
+    }
+]

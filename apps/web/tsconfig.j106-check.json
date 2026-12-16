@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "exclude": [
+    "node_modules",
+    "tests/__probe-*",
+    "tests/__tmp-*",
+    "tests/__j31-*",
+    "tests/__calc*"
+  ]
+}

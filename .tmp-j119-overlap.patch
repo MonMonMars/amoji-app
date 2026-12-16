@@ -1,0 +1,136 @@
+﻿diff --git a/apps/web/lib/revision.ts b/apps/web/lib/revision.ts
+index 1461a8af..2306d6d2 100644
+--- a/apps/web/lib/revision.ts
++++ b/apps/web/lib/revision.ts
+@@ -2252,6 +2252,40 @@
+ //   live badge is still 186; badge 189 remains free for the next batch.
+ //   `tests/face-badges-above-cast.test.ts` still passes: the faces stay at
+ //   190/191 and the max live cast badge is 186 (127/132 are well below it).
++//
++//   .438 also carries the same owner's CORRECTION, not a deletion:
++//   「character 111 is female」 → a369-kireinaabon (Kireina Abon, badge 111) is
++//   now female. She is the mirror image of badge 88 (J-106/J-107): there the
++//   README said female and the owner placed the card male; here the README says
++//   male and the owner places her female. In both cases the OWNER is
++//   authoritative, so nobody may "restore" her from the scraped README.
++//   Six fields move together, in this order — a label alone would leave her
++//   speaking and poking male:
++//     · `want-roster.json` gender male → female, then
++//       `node scripts/generate-want-cast.mjs` regenerates `characters-want.ts`
++//       (never hand-edited) — `castNo.ts` is unchanged, badge 111 stays 111;
++//     · `voiceHint` zh-HK-WanLungNeural → zh-HK-HiuMaanNeural (the only male
++//       Cantonese neural → the cast-default female) and en-US-RogerNeural →
++//       en-HK-YanNeural, so TTS and her Cantonese path resolve female;
++//     · `tagline` + `persona` rewritten to the female voice template (the male
++//       "speak calmly … dry humor" persona is gone);
++//     · `MALE_CAST_IDS` in `lib/cast-adjust.ts` loses her — that hand list, not
++//       the label, drives `rosterGender()` → the poke-rail voice family, so this
++//       is what actually gives her the female poke takes;
++//     · `ASSET_MANIFEST.md`, `data/cast-library.json` and `public/cast-library/
++//       MANIFEST.md` (gallery card A369) follow the same gender.
++//   Chest bounce needed no change and was verified, not assumed: J-107's
++//   `chestBounceIsSoft()` already picks the soft envelope from the label OR a
++//   bust chain present on the rig, so she now resolves female on both branches.
++//   Poke motion does not differ by gender (`lib/poke-motion.ts` has no gender
++//   read); personality/idle ordering follow the roster gender automatically.
++//   J-110's Japanese display-name table (unmerged) still lists her as male —
++//   fixed on that branch, because a female character must not ship a male name.
++//   Roster audit against every source folder README (184 rows): six rows differ,
++//   all DELIBERATE owner placements, not errors — 77 Sasha, 93 Edokko, 105
++//   Serizawa Aoi, 88 AmanoEririn (J-106), and retired 94 Rita / 107 DM Office
++//   Casual. No other genuine mislabel was found.
++//   Counts after the correction: female 119, male 56 (total unchanged at 175).
+ //   NOT proven: no device run; the phone verdict is the owner's.
+ 
+ export const APP_REVISION = 'r2026-12-13.438';
+diff --git a/docs/OWNER_JOB_LEDGER.md b/docs/OWNER_JOB_LEDGER.md
+index 7b59f5f5..bdb8130b 100644
+--- a/docs/OWNER_JOB_LEDGER.md
++++ b/docs/OWNER_JOB_LEDGER.md
+@@ -4947,10 +4947,10 @@ This table is a regenerated index, not the record. The numbered rows below are p
+ - **Evidence:** `git ls-remote --heads origin` lists `cursor/j118-cast-framing-0340-0eac`; #811 is open (checked 2026-12-13).
+ - **Remains:** The owning lane replaces this placeholder before it merges.
+ 
+-### J-119 — The owner prunes the J-108 batch by number: six badges retired (89, 127, 132, 184, 187, 188)
++### J-119 — The owner prunes the J-108 batch by number (six badges retired: 89, 127, 132, 184, 187, 188) and corrects character 111 to female
+ 
+ - **Opened:** 2026-12-13
+-- **Status:** in progress
++- **Status:** shipped in PR [#816](https://github.com/MonMonMars/amoji-app/pull/816), awaiting merge and phone
+ - **Owner:** An **ongoing delete-by-number pruning session** on the J-108 batch (badges 101–188), not a one-off deletion. Five deletion requests in a row, verbatim where recorded:
+   > 「delete 89」
+   > 「delete character 187」
+@@ -4958,6 +4958,9 @@ This table is a regenerated index, not the record. The numbered rows below are p
+   > 「delete character 184」
+   > 「delete character 132 and 127」
+ 
++  And, in the same session, one **correction** rather than a deletion:
++  > 「character 111 is female」
++
+   **Current state of the retirement list (six badges, authoritative): `89`, `127`, `132`, `184`, `187`, `188`.** None is renumbered and **no replacement card was added**. **Expect the list to keep growing** — he is walking the 101–188 batch and deleting by number, so the next agent should treat `RETIRED_CAST_NO` as an **append-only column**, not a finished set. **Next free badge number: 189** (the J-108 batch ends at 188; 189 was already left free). Retired numbers **4, 5, 27, 31, 37, 89, 127, 132, 184, 187, 188 may never be reused**, and 189 must not be handed to a card that used to hold one of them.
+ - **Changed:** `r2026-12-13.438` (all three stamps together: `lib/revision.ts` `APP_REVISION`, `public/revision.txt`, `public/sw.js` `CACHE` = `amoji-r2026-12-13.438`). Branch `cursor/j119-retire-badges-0340-0eac`. `.437` stamped the first four badges; `.438` adds 127 and 132 in the same session. The branch is rebased onto the latest `origin/main` at the time of shipping — `6d64584c` (J-112, live `.432`) superseded the original `ce501a98` (J-108, live `.430`) base; both sides were kept where they touched the revision chain and the ledger.
+   **OUT — six characters, retired not deleted and not renumbered.** `a438-shinojisan` (ShinOjisan, **89**, male), `a281-boy-piyachato` (Boy Piyachato, **127**, male), `a265-rein41-salopette` (Rein41 Salopette, **132**, male), `a141-azusa-komiko` (Azusa Ko Miko, **184**, female), `a134-fuyutsuki-casual-dress` (Fuyutsuki Casual Dress, **187**, female) and `a111-showa-yukiko` (Showa Yukiko, **188**, female) are no longer pickable. All six stay as catalog rows in `want-roster.json` flagged `retired: true` with a `retiredReason`; the generator's `RETIRED_CAST_NO` — a clean **append-only column, one line per badge** — carries all six, and the regenerated `lib/castNo.ts` lists them in `RETIRED_CAST_IDS` while keeping their numbers in `CAST_NO`. `RETIRED_CAST_IDS` is derived from that one column, so a future deletion is a **one-line edit** plus a regenerate. **No surviving card moved:** every other badge keeps exactly what it shipped with. **No replacement card was added** — the owner did not ask for one.
+@@ -4972,9 +4975,22 @@ This table is a regenerated index, not the record. The numbered rows below are p
+   | `a111-showa-yukiko` | 188 | `a142-salty-prototype` | 183 | female |
+ 
+   127 takes its immediate upper neighbour and 132 its immediate lower, so the two males deleted together do **not** collapse onto one card and neither reuses 89's `a93-edokko`. 187 takes its immediate lower neighbour; 184 its immediate upper; 188 walks down past the retired 187 and the two taken neighbours to 183. **Distinctness check result: six retired badges → six distinct live targets (26, 128, 131, 185, 186, 183).** `tests/prefs-migration.test.ts` pins **each badge individually** (retired id → exact target → the target still ships → its gender), asserts the six targets are **distinct**, and asserts no target is itself retired. The three pre-J-119 male retirements (`a94-rita` 27, `a98-ethan` 31, `a107-dm-office-casual` 37) still share `a93-edokko` — that mapping predates this session, is documented as intended (nearest still-shipping male), and is *not* part of the six-badge pruning group. `MALE_CAST_IDS` in `lib/cast-adjust.ts` lost `a438-shinojisan`, `a281-boy-piyachato` and `a265-rein41-salopette`; the other three are female and were never in it.
+-  **J-110 note:** its Japanese display-name table (`lib/cast-japanese-names.ts`, on the unmerged `cursor/j110-japanese-names-0340-0eac` branch) is keyed by character id. This retirement removes the characters from the generated cast, not the table: unused `a134`/`a141`/`a111`/`a438`/`a281`/`a265` name rows are harmless, `displayNameFor()` is never reached for a retired id, and **no table row was touched or deleted here**. If J-110 merges after this, rebase and keep both sides.
++  **Character 111 corrected to female — the same class of bug as badge 88, in the opposite direction.** `a369-kireinaabon` (Kireina Abon, library `A369`, badge **111**) is now **female**. Her own folder README says `Gender: male`; the owner's word overrides the scraped README exactly as it does for badge 88 (where the README said female and he placed the card male). The badge stays **111**, the name, card and `.vrm` are untouched. **Every field that decides how she reads, speaks, pokes and bounces moved together** — a label-only flip would have left her speaking and poking male:
++  | Consequence | Before | After | Where |
++  |---|---|---|---|
++  | roster gender | `male` | **`female`** | `lib/want-roster.json` (source), `lib/characters-want.ts` (**regenerated**, not hand-edited, by `node scripts/generate-want-cast.mjs`) |
++  | TTS voice hint | `zh-HK-WanLungNeural` / `en-US-RogerNeural` | **`zh-HK-HiuMaanNeural` / `en-HK-YanNeural`** | `want-roster.json` (WanLung is the cast's only male Cantonese neural, so the old hint was a male voice) |
++  | tagline + persona | "warm friend, always listening" / "speak calmly … dry humor" | **female copy** ("gentle company, always listening" / 溫柔陪住你 / "speak warmly and expressively") | `want-roster.json` → regenerated |
++  | poke-rail voice family | male takes | **female takes** | `lib/cast-adjust.ts` `MALE_CAST_IDS` lost her — that hand list, not the label, drives `rosterGender()` |
++  | gallery card | `male` | **`female`** | `data/cast-library.json` (A369) + `public/cast-library/MANIFEST.md` |
++  | model manifest | `male` | **`female`** | `public/models/ASSET_MANIFEST.md` |
++  | counts | 118 F / 57 M | **119 F / 56 M** | total unchanged at 175 |
++
++  **Chest bounce — verified, not changed.** J-107's `chestBounceIsSoft()` already decides from the rig (`hasBustBones()`) OR the label, so a female label resolves the soft breast envelope on both branches; nothing in `lib/vrm/chest-bounce.ts` was touched for this correction. **Poke motion** does not vary by gender (`lib/poke-motion.ts` has no gender read at all), so there was nothing to flip. Personality, idle ordering, catchphrases and the canned opener follow the roster gender automatically and now read female.
++  **Roster audit for other mislabels — 184 rows checked against every source folder's `README.txt` `Gender:` line.** Six rows differ from the README, and **all six are deliberate, documented owner placements, not errors** — **77 Sasha, 93 Edokko, 105 Serizawa Aoi, 88 AmanoEririn (J-106's explicit male set), and retired 94 Rita / 107 DM Office Casual**. **Zero genuine mislabels found.** They are flagged here rather than flipped: if the owner wants any of them changed he must say so, because in each case his placement is already the recorded authority. No card was silently flipped on the basis of a scraped README.
++  **J-110 note:** its Japanese display-name table (`lib/cast-japanese-names.ts`, on the unmerged `cursor/j110-japanese-names-0340-0eac` branch, PR [#809](https://github.com/MonMonMars/amoji-app/pull/809)) is keyed by character id, and it had badge 111 as **`gender: 'm'`, 高田 航 / Wataru Takada — a male given name**. Because that table has **not** merged, the correction was made **on that branch** (one row in `lib/cast-japanese-names.ts` and the same row in `docs/CAST_JAPANESE_NAMES.md`: `gender: 'f'`, **高田 早紀 / たかだ さき / Saki Takada**), so whichever PR merges first the roster and the name table agree — J-110's own test asserts `name.gender === roster.gender`, so a male row would have failed the moment it rebased on this. This retirement also removes six characters from the generated cast, not the table: unused `a134`/`a141`/`a111`/`a438`/`a281`/`a265` name rows are harmless, `displayNameFor()` is never reached for a retired id, and **no table row was deleted here**.
+   **J-108 face guard — re-verified, not weakened.** The two hand-maintained 2D faces stay at **190/191** (`ROBOT_FACE_BADGE` / `SOFT_FACE_BADGE`). The highest **live** cast badge is **186** (127 and 132 are far below it; the surviving tail is 183/185/186); `tests/face-badges-above-cast.test.ts` still asserts `max(castNo) < 190`, no duplicate badge across `ALL_CHARACTERS`, and that `selectionBadge()` reads the constants. It passes unchanged.
+-  **Counts, before → after (pickable, excluding the two 2D faces):** total **181 → 175**; female **121 → 118**; male **60 → 57**. `want-roster.json` `count` **181 → 175** (184 catalog rows, 9 retired). Highest live badge **186**.
+-- **Evidence:** typecheck clean. Targeted suite (11 files) and the full suite results are recorded in the PR. `tests/prefs-migration.test.ts` gained a real persisted-preference case for **each** of the six badges, an exact per-badge target pin, a six-way distinctness assertion for the pruning group, and a "no target is retired" assertion; the existing retired-id loops enumerate all six. `assets`/`credits` stay green because a retired id may still be credited while its VRM is served.
+-- **Not proven:** **no device run** — the phone verdict is his. `ROW: retire-cast-prune` in `docs/PHONE_SMOKE.md` (89/127/132/184/187/188 absent; a saved pick of any of them lands on a real same-gender companion; no "unknown character").
++  **Counts, before → after (pickable, excluding the two 2D faces):** total **181 → 175**; female **121 → 119**; male **60 → 56** — six retirements take both columns down, and badge 111 moves one card from male to female without changing the total. `want-roster.json` `count` **181 → 175** (184 catalog rows, 9 retired). Highest live badge **186**.
++- **Evidence:** typecheck clean. Targeted suite (11 files) and the full suite results are recorded in the PR. `tests/prefs-migration.test.ts` gained a real persisted-preference case for **each** of the six badges, an exact per-badge target pin, a six-way distinctness assertion for the pruning group, and a "no target is retired" assertion; the existing retired-id loops enumerate all six. `assets`/`credits` stay green because a retired id may still be credited while its VRM is served. The 111 correction is **pinned by tests, not just edited into data**: `tests/cast.test.ts` (male list without her, 119/56 counts, and a case asserting she is female with a female neural hint), `tests/voice-gender.test.ts` (TTS gender follows the roster), `tests/cast-adjust.test.ts` (roster males must equal `MALE_CAST_IDS` exactly — so a label-only flip fails), `tests/want-roster.test.ts` (101–144 must be male **except** the pinned exception 111) and `tests/cast-library.test.ts` (gallery 44 female / 45 male). Nothing was deleted or weakened.
++- **Not proven:** **no device run** — the phone verdict is his. `ROW: retire-cast-prune` in `docs/PHONE_SMOKE.md` (89/127/132/184/187/188 absent; a saved pick of any of them lands on a real same-gender companion; no "unknown character") and `ROW: character-111-female` (badge 111 speaks with a female Cantonese voice, reads female, takes the soft chest bounce and plays a female poke reaction).
+ - **Remains:** the phone verdict, and **the list itself**: he is pruning the J-108 batch by number, so more badges are expected. The next deletion is one line in `RETIRED_CAST_NO`, one line in `retiredReplacement()`, one line in the per-badge test, and a regenerate — never a renumber and never a replacement card unless he asks. A parallel J-118 branch independently retires 89 as part of its framing/poke-voice work; whichever PR merges first, the other rebases and keeps both sides, and the merge commit must not lose either retirement.
+\ No newline at end of file
+diff --git a/docs/PHONE_SMOKE.md b/docs/PHONE_SMOKE.md
+index c7dc0068..23e99dfc 100644
+--- a/docs/PHONE_SMOKE.md
++++ b/docs/PHONE_SMOKE.md
+@@ -23,7 +23,7 @@ Owner 2026-12-13, an **ongoing delete-by-number pruning session** on the J-108 b
+ 
+ **The retirement list is now six badges and is expected to keep growing.**
+ 
+-**Characters 89 (ShinOjisan), 127 (Boy Piyachato), 132 (Rein41 Salopette), 184 (Azusa Ko Miko), 187 (Fuyutsuki Casual Dress) and 188 (Showa Yukiko) are gone from the select board.** Their numbers are retired forever — no other card took any of them, and nothing on the fan was renumbered. No replacement card was added (he did not ask for one). The cast is now **175 pickable (118 female + 57 male)**, down from 181. If you had any of them selected before this build, you land on a real surviving companion of the same gender — 89 → Edokko (26, male), 127 → Casual Male (128, male), 132 → Hoodie Boy (131, male), 184 → Shoujo A (185, female), 187 → Koede Sumire Chef (186, female), 188 → Salty Prototype (183, female) — not on "unknown character" and not on a blank room. All six targets are different cards.
++**Characters 89 (ShinOjisan), 127 (Boy Piyachato), 132 (Rein41 Salopette), 184 (Azusa Ko Miko), 187 (Fuyutsuki Casual Dress) and 188 (Showa Yukiko) are gone from the select board.** Their numbers are retired forever — no other card took any of them, and nothing on the fan was renumbered. No replacement card was added (he did not ask for one). The cast is now **175 pickable (119 female + 56 male)**, down from 181 — character 111 also moved from the male column to the female one in the same build (see the next section). If you had any of them selected before this build, you land on a real surviving companion of the same gender — 89 → Edokko (26, male), 127 → Casual Male (128, male), 132 → Hoodie Boy (131, male), 184 → Shoujo A (185, female), 187 → Koede Sumire Chef (186, female), 188 → Salty Prototype (183, female) — not on "unknown character" and not on a blank room. All six targets are different cards.
+ 
+ - [ ] Open the select board. Are **badges 89, 127, 132, 184, 187 and 188** gone? (Everything else keeps its number — 88 is still AmanoEririn, 126 is still OriginalAvatar0006Uniform, 128 is still Casual Male, 131 is still Hoodie Boy, 133 is still Ryutoku, 183/185/186 are still Salty Prototype / Shoujo A / Koede Sumire Chef.)
+ - [ ] If you had ShinOjisan selected before the update, does the room land on a real male (Edokko, 26) instead of "unknown character"?
+@@ -36,6 +36,22 @@ Owner 2026-12-13, an **ongoing delete-by-number pruning session** on the J-108 b
+ 
+ `ROW: retire-cast-prune DEVICE: <model>` + one of `all-good` / `89-present` / `127-present` / `132-present` / `184-present` / `187-present` / `188-present` / `unknown-character` / `wrong-gender`
+ 
++## J-119 character 111 is female (`r2026-12-13.438`)
++
++Owner 2026-12-13, verbatim:
++
++> 「character 111 is female」
++
++**Badge 111 (Kireina Abon, library A369) is female now.** She was recorded male because her own library folder README says `Gender: male` — the owner's correction overrides the scraped README, the same way his word overrides it for badge 88 in the other direction. Her badge (111), her name, her card and her `.vrm` did not change; her **voice, tagline and persona did**, because a character flipped to female but still speaking with a male voice is not fixed.
++
++- [ ] Pick badge **111 (Kireina Abon)**. Does she **speak with a female Cantonese voice** (the cast-default woman's voice, not the male WanLung one), in chat and in her card greeting?
++- [ ] Does her **written line** under the card read like a woman's ("gentle company, always listening" / 溫柔陪住你) rather than the old male line?
++- [ ] Poke her **chest**. Does she take the **big soft bounce** (the female envelope, around two seconds) rather than the small torso tap?
++- [ ] Poke her anywhere and let her **poke reaction sound** play. Is it a **female** take, not a male grunt?
++- [ ] Report: `ROW: character-111-female DEVICE: <model>` + one of `all-good` / `male-voice` / `male-line` / `no-bounce` / `male-poke-voice`
++
++`ROW: character-111-female DEVICE: <model>` + one of `all-good` / `male-voice` / `male-line` / `no-bounce` / `male-poke-voice`
++
+ ## J-107 the breast bounce is big enough to see (`r2026-12-13.427`)
+ 
+ Owner 2026-12-13, verbatim:

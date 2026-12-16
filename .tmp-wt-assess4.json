@@ -1,0 +1,173 @@
+﻿[
+    {
+        "path":  "D:/AI app development/amoji-app-mic",
+        "branch":  "cursor/mic-machine-0340-0eac",
+        "dirtyFiles":  12,
+        "unique":  12,
+        "alreadyShipped":  0,
+        "uniqueList":  "apps/web/components/ChatPanel.tsx, apps/web/components/PreChatAudioGate.tsx, apps/web/components/RequireChatAudio.tsx, apps/web/lib/listen.ts, apps/web/lib/mic-preflight.ts, apps/web/lib/mic-recovery.ts, apps/web/lib/pre-chat-audio.ts, apps/web/lib/prefs.ts, apps/web/lib/vad.ts, apps/web/tests/mic-auto-on-enter.test.ts, apps/web/tests/pre-chat-audio-gate.test.ts, apps/web/tests/pre-chat-mic-gate.test.ts",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j111",
+        "branch":  "cursor/j111-live-sha-0340-0eac",
+        "dirtyFiles":  1,
+        "unique":  1,
+        "alreadyShipped":  0,
+        "uniqueList":  "scripts/generate-want-cast.mjs",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j111b",
+        "branch":  "cursor/j132-caption-accumulate-0340-0eac",
+        "dirtyFiles":  46,
+        "unique":  46,
+        "alreadyShipped":  0,
+        "uniqueList":  "server/backend/src/charging-rules.ts, server/backend/src/chat.ts, server/backend/src/db.ts, server/backend/src/email.ts, server/backend/src/http.ts, server/backend/src/index.ts, server/backend/src/live.ts, server/backend/src/llm.ts, server/backend/src/rate-limit-sqlite.ts, server/backend/src/rate-limit.ts, server/backend/src/security-rules.ts, server/backend/src/security.ts",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j121",
+        "branch":  "cursor/j121-bounce-more-0340-0eac",
+        "dirtyFiles":  4,
+        "unique":  4,
+        "alreadyShipped":  0,
+        "uniqueList":  "apps/web/lib/vrm/chest-bounce.ts, apps/web/tests/chest-bounce.test.ts, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j123",
+        "branch":  "cursor/j123-eyes-open-0340-0eac",
+        "dirtyFiles":  9,
+        "unique":  9,
+        "alreadyShipped":  0,
+        "uniqueList":  "apps/web/components/CompanionCanvas.tsx, apps/web/lib/laugh.ts, apps/web/lib/revision.ts, apps/web/lib/vrm/avatar.ts, apps/web/lib/vrm/eyes.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/j123-blink-rest.test.ts, docs/OWNER_JOB_LEDGER.md",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j125b",
+        "branch":  "HEAD",
+        "dirtyFiles":  1,
+        "unique":  1,
+        "alreadyShipped":  0,
+        "uniqueList":  "docs/OWNER_JOB_LEDGER.md",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j127",
+        "branch":  "cursor/j127-canto-female-0340-0eac",
+        "dirtyFiles":  3,
+        "unique":  3,
+        "alreadyShipped":  0,
+        "uniqueList":  "apps/web/tests/voice-audio-fingerprints.test.ts, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j128",
+        "branch":  "cursor/j128-voice-library-0340-0eac",
+        "dirtyFiles":  16,
+        "unique":  13,
+        "alreadyShipped":  3,
+        "uniqueList":  "apps/web/lib/cast-adjust.ts, apps/web/lib/characters-want.ts, apps/web/lib/prefs.ts, apps/web/lib/revision.ts, apps/web/lib/want-roster.json, apps/web/public/models/ASSET_MANIFEST.md, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/cast.test.ts, apps/web/tests/voice-gender.test.ts, apps/web/tests/want-roster.test.ts, docs/OWNER_JOB_LEDGER.md",
+        "alreadyList":  "apps/web/lib/castNo.ts, apps/web/tests/prefs-migration.test.ts, scripts/generate-want-cast.mjs"
+    },
+    {
+        "path":  "D:/amoji-wt-j129",
+        "branch":  "cursor/j129-glasses-124-0340-0eac",
+        "dirtyFiles":  4,
+        "unique":  4,
+        "alreadyShipped":  0,
+        "uniqueList":  "apps/web/lib/revision.ts, apps/web/lib/vrm/cast-materials.ts, apps/web/public/revision.txt, apps/web/public/sw.js",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j130",
+        "branch":  "cursor/j130-select-blend-0340-0eac",
+        "dirtyFiles":  5,
+        "unique":  5,
+        "alreadyShipped":  0,
+        "uniqueList":  "apps/web/app/chat/page.tsx, apps/web/lib/revision.ts, apps/web/public/revision.txt, apps/web/public/sw.js, docs/OWNER_JOB_LEDGER.md",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j132-idle5",
+        "branch":  "cursor/j132-idle-five-0340-0eac",
+        "dirtyFiles":  16,
+        "unique":  16,
+        "alreadyShipped":  0,
+        "uniqueList":  "apps/web/components/ChatIdlePokeRails.tsx, apps/web/lib/chat-auto-idle.ts, apps/web/lib/idle-chat-picker.ts, apps/web/lib/idle-head-breath.ts, apps/web/lib/idle-rail-poses.ts, apps/web/lib/idle-rail-ship-set.ts, apps/web/lib/revision.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/chat-rails-release.test.tsx, apps/web/tests/chat-rails.test.tsx, apps/web/tests/idle-head-breath.test.ts",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j133",
+        "branch":  "cursor/j133-sing-capability-0340-0eac",
+        "dirtyFiles":  161,
+        "unique":  161,
+        "alreadyShipped":  0,
+        "uniqueList":  "docs/SETUP_ONBOARDING.md, docs/SFX_WANT_LIST.md, docs/SING_DANCE_PIPELINE.md, docs/SKY_CATALOGUE.md, docs/SYSTEMS.md, docs/TTS_ENGINE_WATCH.md, docs/TTS_PIPELINE.md, docs/USER_PRODUCT_BIBLE.md, docs/VOICE_CHAT_LIFECYCLE.md, docs/VOICE_CHIRP_HD_TAIL_PLAN.md, docs/VOICE_ONE_TIME_BAKE_PLAN.md, docs/VOICE_SOUND_INVENTORY.md",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-j137-rec",
+        "branch":  "cursor/j137-stable-record-0340-0eac",
+        "dirtyFiles":  6,
+        "unique":  6,
+        "alreadyShipped":  0,
+        "uniqueList":  "apps/web/lib/music.ts, apps/web/lib/play-voice-clip.ts, apps/web/lib/speech.ts, apps/web/lib/voice.ts, apps/web/public/revision.txt, apps/web/tests/speech-lipsync.test.ts",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-poke-cadence",
+        "branch":  "cursor/poke-cadence-0340-0eac",
+        "dirtyFiles":  11,
+        "unique":  6,
+        "alreadyShipped":  5,
+        "uniqueList":  "apps/web/lib/live-tools.ts, apps/web/lib/revision.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/live-tools.test.ts, docs/OWNER_JOB_LEDGER.md",
+        "alreadyList":  "apps/web/lib/news-freshness.ts, apps/web/tests/news-chrome-series.test.ts, apps/web/tests/news-freshness-topic.test.ts, apps/web/tests/news-summary.test.ts, apps/web/tests/news-today-only.test.ts"
+    },
+    {
+        "path":  "D:/amoji-wt-poke-round2",
+        "branch":  "cursor/poke-round2-0340-0eac",
+        "dirtyFiles":  16,
+        "unique":  16,
+        "alreadyShipped":  0,
+        "uniqueList":  "apps/web/app/chat/page.tsx, apps/web/components/ChatIdlePokeRails.tsx, apps/web/components/PokeVoicePicker.tsx, apps/web/components/PreChatAudioGate.tsx, apps/web/lib/cma-reaction-gallery.ts, apps/web/lib/poke-speech.ts, apps/web/lib/poke-voice-picker.ts, apps/web/lib/prefs.ts, apps/web/lib/voice-clips.ts, apps/web/tests/chat-rails.test.tsx, apps/web/tests/poke-body-default.test.ts, apps/web/tests/poke-rail-j035.test.ts",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-search",
+        "branch":  "cursor/web-search-summary-0340-0eac",
+        "dirtyFiles":  61,
+        "unique":  61,
+        "alreadyShipped":  0,
+        "uniqueList":  "README.md, apps/web/components/ChatPanel.tsx, apps/web/components/CompanionCanvas.tsx, apps/web/components/SettingsSheet.tsx, apps/web/components/TtsAppPicksPanel.tsx, apps/web/lib/audio-levels.ts, apps/web/lib/edge-cast.ts, apps/web/lib/gtts.ts, apps/web/lib/interaction-lines.ts, apps/web/lib/live-tools.ts, apps/web/lib/music.ts, apps/web/lib/owner-news-catalog.ts",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-ship",
+        "branch":  "cursor/ship-round-0340-0eac",
+        "dirtyFiles":  1,
+        "unique":  1,
+        "alreadyShipped":  0,
+        "uniqueList":  "apps/web/components/ChatPanel.tsx",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-wt-waitphase",
+        "branch":  "cursor/j-waiting-phase-0340-0eac",
+        "dirtyFiles":  4,
+        "unique":  4,
+        "alreadyShipped":  0,
+        "uniqueList":  "apps/web/components/ChatPanel.tsx, apps/web/lib/voice.ts, apps/web/lib/waiting-phase.ts, apps/web/tests/waiting-phase.test.ts",
+        "alreadyList":  ""
+    },
+    {
+        "path":  "D:/amoji-yue-probe",
+        "branch":  "cursor/yue-stt-probe-0340-0eac",
+        "dirtyFiles":  0,
+        "unique":  0,
+        "alreadyShipped":  0,
+        "uniqueList":  "",
+        "alreadyList":  ""
+    }
+]

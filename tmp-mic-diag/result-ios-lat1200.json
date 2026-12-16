@@ -1,0 +1,508 @@
+{
+  "scenario": "ios",
+  "base": "https://monmonmars.github.io/amoji-app",
+  "latency": 1200,
+  "url": "https://monmonmars.github.io/amoji-app/gate/audio",
+  "consoleLines": [
+    "[console.warning] edge cast: 77 ja female characters but only 50 voice/pitch/pace slots — wrapping combinations instead of failing.",
+    "[console.error] Failed to load resource: the server responded with a status of 404 ()",
+    "[console.error] Failed to load resource: the server responded with a status of 404 ()"
+  ],
+  "pageErrors": [],
+  "baseline": {
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+    "maxTouchPoints": 1,
+    "hasSpeechRecognition": true,
+    "hasMediaRecorder": true,
+    "hasWrappedMediaRecorder": true,
+    "hasGetUserMedia": true,
+    "audioSession": "unsupported",
+    "mimeSupport": {
+      "audio/mp4": true,
+      "audio/mp4;codecs=mp4a.40.2": false,
+      "audio/webm;codecs=opus": true,
+      "audio/webm": true,
+      "audio/ogg;codecs=opus": false
+    }
+  },
+  "micButtonVisible": 1,
+  "micButtonText": "開咪高峰",
+  "clickAtPageClock": 1379,
+  "detailShownAtPageClock": 31505,
+  "ui": {
+    "micResult": {
+      "text": "咪高峰準備好。",
+      "attrs": {
+        "data-outcome": "granted",
+        "data-issue": null
+      }
+    },
+    "speechResult": {
+      "text": "咪高峰用得——佢聽到你講嘢。",
+      "attrs": {
+        "data-state": "ok",
+        "data-reason": null
+      }
+    },
+    "micDetail": null,
+    "micHint": null,
+    "storedStrategy": "recorder-plain"
+  },
+  "instrumentation": {
+    "logs": [],
+    "gum": [
+      {
+        "t": 1429,
+        "constraints": {
+          "audio": true
+        },
+        "ok": true,
+        "ms": 117,
+        "track": {
+          "label": "Fake Default Audio Input",
+          "readyState": "live",
+          "muted": false,
+          "enabled": true,
+          "settings": {
+            "autoGainControl": true,
+            "channelCount": 1,
+            "deviceId": "default",
+            "echoCancellation": true,
+            "groupId": "3bf05ca0f2acfbfa5125011143dc49f2964e4102071027cee0b5affe13af4bee",
+            "latency": 0.01,
+            "noiseSuppression": true,
+            "sampleRate": 48000,
+            "sampleSize": 16,
+            "voiceIsolation": false
+          }
+        },
+        "trackAt400": {
+          "readyState": "live",
+          "muted": false
+        }
+      }
+    ],
+    "recorders": [
+      {
+        "t": 1547,
+        "options": null,
+        "ctorMime": "",
+        "track": {
+          "label": "Fake Default Audio Input",
+          "readyState": "live",
+          "muted": false
+        },
+        "events": [
+          {
+            "dt": 0,
+            "type": "start-call",
+            "arg": 1000,
+            "state": "inactive"
+          },
+          {
+            "dt": 85,
+            "type": "start"
+          },
+          {
+            "dt": 1506,
+            "type": "stop-call",
+            "state": "recording"
+          },
+          {
+            "dt": 1507,
+            "type": "stop"
+          }
+        ],
+        "blobs": [
+          {
+            "dt": 1046,
+            "size": 15304,
+            "type": "audio/webm;codecs=opus"
+          },
+          {
+            "dt": 1507,
+            "size": 7743,
+            "type": "audio/webm;codecs=opus"
+          }
+        ],
+        "samples": [
+          {
+            "dt": 51,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 101,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 151,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 201,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 251,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 301,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 359,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 409,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 450,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 501,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 559,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 609,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 659,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 708,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 750,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 802,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 859,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 900,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 951,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1006,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1050,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1100,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1151,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1200,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1250,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1302,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1350,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1405,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1459,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1506,
+            "state": "recording",
+            "muted": false
+          },
+          {
+            "dt": 1553,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 1610,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 1659,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 1709,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 1756,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 1803,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 1851,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 1901,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 1951,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2001,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2053,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2109,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2159,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2208,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2255,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2302,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2359,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2409,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2459,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2507,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2550,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2602,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2659,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2711,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2756,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2802,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2860,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2909,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 2958,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 3004,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 3050,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 3109,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 3154,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 3207,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 3251,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 3309,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 3360,
+            "state": "inactive",
+            "muted": false
+          },
+          {
+            "dt": 3408,
+            "state": "inactive",
+            "muted": false
+          }
+        ],
+        "startArg": 1000
+      }
+    ],
+    "fetches": [
+      {
+        "t0": 3054,
+        "t1": 4336,
+        "ms": 1282,
+        "status": 200,
+        "url": "https://amoji-voice.monmonmars.workers.dev/stt?lang=yue",
+        "body": "{\"text\":\"嗚嗚\",\"model\":\"@cf/openai/whisper-large-v3-turbo\"}"
+      }
+    ],
+    "clock": 44.700000047683716
+  },
+  "sttRequests": [
+    {
+      "url": "https://amoji-voice.monmonmars.workers.dev/stt?lang=yue",
+      "method": "POST",
+      "headers": {
+        "sec-ch-ua-platform": "\"iOS\"",
+        "referer": "",
+        "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+        "accept": "application/json",
+        "sec-ch-ua": "\"HeadlessChrome\";v=\"141\", \"Not?A_Brand\";v=\"8\", \"Chromium\";v=\"141\"",
+        "content-type": "audio/webm;codecs=opus",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "bodySize": null
+    }
+  ],
+  "sttResponses": [
+    {
+      "url": "https://amoji-voice.monmonmars.workers.dev/stt?lang=yue",
+      "status": 200,
+      "body": "{\"text\":\"嗚嗚\",\"model\":\"@cf/openai/whisper-large-v3-turbo\"}"
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+﻿[
+    {
+        "path":  "D:/AI app development/amoji-app-mic",
+        "branch":  "cursor/mic-machine-0340-0eac",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  12,
+        "notInMainList":  "apps/web/components/ChatPanel.tsx, apps/web/components/PreChatAudioGate.tsx, apps/web/components/RequireChatAudio.tsx, apps/web/lib/listen.ts, apps/web/lib/mic-preflight.ts, apps/web/lib/mic-recovery.ts, apps/web/lib/pre-chat-audio.ts, apps/web/lib/prefs.ts, apps/web/lib/vad.ts, apps/web/tests/mic-auto-on-enter.test.ts, apps/web/tests/pre-chat-audio-gate.test.ts, apps/web/tests/pre-chat-mic-gate.test.ts",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-wt-j111",
+        "branch":  "cursor/j111-live-sha-0340-0eac",
+        "verdict":  "CRLF-only",
+        "notInMain":  0,
+        "notInMainList":  "",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-wt-j111b",
+        "branch":  "cursor/j132-caption-accumulate-0340-0eac",
+        "verdict":  "CRLF-only",
+        "notInMain":  0,
+        "notInMainList":  "",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-wt-j121",
+        "branch":  "cursor/j121-bounce-more-0340-0eac",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  4,
+        "notInMainList":  "apps/web/lib/vrm/chest-bounce.ts, apps/web/tests/chest-bounce.test.ts, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-wt-j123",
+        "branch":  "cursor/j123-eyes-open-0340-0eac",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  7,
+        "notInMainList":  "apps/web/components/CompanionCanvas.tsx, apps/web/lib/laugh.ts, apps/web/lib/revision.ts, apps/web/lib/vrm/avatar.ts, apps/web/lib/vrm/eyes.ts, apps/web/tests/j123-blink-rest.test.ts, docs/OWNER_JOB_LEDGER.md",
+        "inMainOld":  2
+    },
+    {
+        "path":  "D:/amoji-wt-j125b",
+        "branch":  "HEAD",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  1,
+        "notInMainList":  "docs/OWNER_JOB_LEDGER.md",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-wt-j127",
+        "branch":  "cursor/j127-canto-female-0340-0eac",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  3,
+        "notInMainList":  "apps/web/tests/voice-audio-fingerprints.test.ts, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-wt-j128",
+        "branch":  "cursor/j128-voice-library-0340-0eac",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  8,
+        "notInMainList":  "apps/web/lib/castNo.ts, apps/web/lib/characters-want.ts, apps/web/lib/prefs.ts, apps/web/lib/revision.ts, apps/web/tests/prefs-migration.test.ts, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md, scripts/generate-want-cast.mjs",
+        "inMainOld":  8
+    },
+    {
+        "path":  "D:/amoji-wt-j129",
+        "branch":  "cursor/j129-glasses-124-0340-0eac",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  2,
+        "notInMainList":  "apps/web/lib/revision.ts, apps/web/lib/vrm/cast-materials.ts",
+        "inMainOld":  2
+    },
+    {
+        "path":  "D:/amoji-wt-j130",
+        "branch":  "cursor/j130-select-blend-0340-0eac",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  3,
+        "notInMainList":  "apps/web/app/chat/page.tsx, apps/web/lib/revision.ts, docs/OWNER_JOB_LEDGER.md",
+        "inMainOld":  2
+    },
+    {
+        "path":  "D:/amoji-wt-j132-idle5",
+        "branch":  "cursor/j132-idle-five-0340-0eac",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  14,
+        "notInMainList":  "apps/web/components/ChatIdlePokeRails.tsx, apps/web/lib/chat-auto-idle.ts, apps/web/lib/idle-chat-picker.ts, apps/web/lib/idle-head-breath.ts, apps/web/lib/idle-rail-poses.ts, apps/web/lib/idle-rail-ship-set.ts, apps/web/lib/revision.ts, apps/web/tests/chat-rails-release.test.tsx, apps/web/tests/chat-rails.test.tsx, apps/web/tests/idle-head-breath.test.ts, apps/web/tests/idle-owner-roles.test.ts, apps/web/tests/idle-picker-c-numbers.test.ts, apps/web/tests/idle-pose-hold.test.ts, docs/OWNER_JOB_LEDGER.md",
+        "inMainOld":  2
+    },
+    {
+        "path":  "D:/amoji-wt-j133",
+        "branch":  "cursor/j133-sing-capability-0340-0eac",
+        "verdict":  "CRLF-only",
+        "notInMain":  0,
+        "notInMainList":  "",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-wt-j137-rec",
+        "branch":  "cursor/j137-stable-record-0340-0eac",
+        "verdict":  "CRLF-only",
+        "notInMain":  0,
+        "notInMainList":  "",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-wt-poke-cadence",
+        "branch":  "cursor/poke-cadence-0340-0eac",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  10,
+        "notInMainList":  "apps/web/lib/live-tools.ts, apps/web/lib/news-freshness.ts, apps/web/lib/revision.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/live-tools.test.ts, apps/web/tests/news-chrome-series.test.ts, apps/web/tests/news-freshness-topic.test.ts, apps/web/tests/news-summary.test.ts, apps/web/tests/news-today-only.test.ts",
+        "inMainOld":  1
+    },
+    {
+        "path":  "D:/amoji-wt-poke-round2",
+        "branch":  "cursor/poke-round2-0340-0eac",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  16,
+        "notInMainList":  "apps/web/app/chat/page.tsx, apps/web/components/ChatIdlePokeRails.tsx, apps/web/components/PokeVoicePicker.tsx, apps/web/components/PreChatAudioGate.tsx, apps/web/lib/cma-reaction-gallery.ts, apps/web/lib/poke-speech.ts, apps/web/lib/poke-voice-picker.ts, apps/web/lib/prefs.ts, apps/web/lib/voice-clips.ts, apps/web/tests/chat-rails.test.tsx, apps/web/tests/poke-body-default.test.ts, apps/web/tests/poke-rail-j035.test.ts, apps/web/tests/poke-rail-select.test.ts, apps/web/tests/poke-speech-idle-gate.test.ts, apps/web/tests/poke-voice-picker.test.tsx, docs/OWNER_JOB_LEDGER.md",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-wt-search",
+        "branch":  "cursor/web-search-summary-0340-0eac",
+        "verdict":  "CRLF-only",
+        "notInMain":  0,
+        "notInMainList":  "",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-wt-ship",
+        "branch":  "cursor/ship-round-0340-0eac",
+        "verdict":  "CONTENT NOT IN MAIN HISTORY",
+        "notInMain":  1,
+        "notInMainList":  "apps/web/components/ChatPanel.tsx",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-wt-waitphase",
+        "branch":  "cursor/j-waiting-phase-0340-0eac",
+        "verdict":  "CRLF-only",
+        "notInMain":  0,
+        "notInMainList":  "",
+        "inMainOld":  0
+    },
+    {
+        "path":  "D:/amoji-yue-probe",
+        "branch":  "cursor/yue-stt-probe-0340-0eac",
+        "verdict":  "CRLF-only",
+        "notInMain":  0,
+        "notInMainList":  "",
+        "inMainOld":  0
+    }
+]

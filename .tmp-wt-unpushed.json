@@ -1,0 +1,202 @@
+﻿[
+    {
+        "leaf":  "amoji-app-buildfix-wt",
+        "branch":  "cursor/buildfix-proof-0340-0eac",
+        "sha":  "800dcfbf",
+        "subject":  "docs(ledger): J-037 live proof - .370 deployed, Pages green",
+        "patchOnMain":  false,
+        "files":  "docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "leaf":  "amoji-app-cast-credit-wt",
+        "branch":  "tmp-cards7",
+        "sha":  "03064e1f",
+        "subject":  "feat(cast): add 7 more cards with creator credit lines (r2026-12-02.356)",
+        "patchOnMain":  true,
+        "files":  "apps/web/app/cast/page.tsx, apps/web/data/cast-library.json, apps/web/lib/cast-library.ts, apps/web/lib/prefs.ts, apps/web/lib/revision.ts, apps/web/public/cast-library/MANIFEST.md, apps/web/public/cast-library/cozygirly.png, apps/web/public/cast-library/himekawa-mayu-shifuku.png, apps/web/public/cast-library/lily-lily-animeit.png, apps/web/public/cast-library/mamika.png, apps/web/public/cast-library/mayu.png, apps/web/public/cast-library/schooluniformgirl-summer-a.png, apps/web/public/cast-library/tsumi-summeruniform.png, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/cast-credit-render.test.tsx, apps/web/tests/cast-library.test.ts"
+    },
+    {
+        "leaf":  "amoji-app-castdoc-wt",
+        "branch":  "cursor/cast-library-doc-0340-0eac",
+        "sha":  "833ff4b4",
+        "subject":  "docs(resources): record the 81-card cast library and its per-model licence",
+        "patchOnMain":  false,
+        "files":  "docs/OWNER_RESOURCE_LIBRARY.md"
+    },
+    {
+        "leaf":  "amoji-ship-mic",
+        "branch":  "cursor/mic-ship-0340-0eac",
+        "sha":  "14e5a3c4",
+        "subject":  "fix(mic): release capture before the probe; honest mic truth (r2026-12-05.371)",
+        "patchOnMain":  false,
+        "files":  "apps/web/components/ChatPanel.tsx, apps/web/components/PreChatAudioGate.tsx, apps/web/components/RequireChatAudio.tsx, apps/web/lib/listen.ts, apps/web/lib/mic-preflight.ts, apps/web/lib/mic-recovery.ts, apps/web/lib/pre-chat-audio.ts, apps/web/lib/prefs.ts, apps/web/lib/revision.ts, apps/web/lib/vad.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/chat-composer-aria-label.test.ts, apps/web/tests/mic-auto-on-enter.test.ts, apps/web/tests/mic-blocked-copy.test.ts, apps/web/tests/mic-busy-retry.test.ts, apps/web/tests/mic-gesture-order.test.ts, apps/web/tests/mic-recovery.test.ts, apps/web/tests/mic-truth.test.ts, apps/web/tests/mic-unsupported-i18n.test.ts, apps/web/tests/pre-chat-audio-gate.test.ts, apps/web/tests/pre-chat-mic-gate.test.ts, docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "leaf":  "amoji-wt-cdnwant",
+        "branch":  "cursor/j088-ledger-0340-0eac",
+        "sha":  "dce13c5a",
+        "subject":  "docs(ledger): J-088 is live at .408 with a 251.0 MB artifact that synced in 21s",
+        "patchOnMain":  true,
+        "files":  "docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "leaf":  "amoji-wt-chatmic",
+        "branch":  "cursor/chatmic-turn-0340-0eac",
+        "sha":  "5f60afca",
+        "subject":  "fix(mic): the chat room holds one session — always-on capture and the barge-in table (r2026-12-09.393)",
+        "patchOnMain":  true,
+        "files":  "apps/web/components/ChatPanel.tsx, apps/web/components/RequireChatAudio.tsx, apps/web/lib/audio-attention.ts, apps/web/lib/audio-settle.ts, apps/web/lib/idle-cadence.ts, apps/web/lib/mic-always-on.ts, apps/web/lib/mic-diag.ts, apps/web/lib/mic-engine.ts, apps/web/lib/mic-interruption.ts, apps/web/lib/mic-lifecycle.ts, apps/web/lib/mic-machine.ts, apps/web/lib/mic-recorder.ts, apps/web/lib/mic-recovery.ts, apps/web/lib/mic-route.ts, apps/web/lib/mic-session.ts, apps/web/lib/mic-state.ts, apps/web/lib/revision.ts, apps/web/lib/voice-activity.ts, apps/web/lib/voice-session.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/scripts/verify-recorder-real.mjs, apps/web/tests/audio-attention.test.ts, apps/web/tests/idle-cadence.test.ts, apps/web/tests/ios-audio-wiring.test.ts, apps/web/tests/mic-always-on.test.ts, apps/web/tests/mic-built-in-route.test.ts, apps/web/tests/mic-interruption.test.ts, apps/web/tests/mic-ios-audio-session.test.ts, apps/web/tests/mic-lifecycle-blip.test.ts, apps/web/tests/mic-recorder.test.ts, apps/web/tests/mic-recovery.test.ts, apps/web/tests/mic-room-session-hold.test.ts, apps/web/tests/mic-silent-route.test.ts, apps/web/tests/mic-turn-ceiling.test.ts, apps/web/tests/mic-turn-trace.test.ts, docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "leaf":  "amoji-wt-gate-fix",
+        "branch":  "cursor/gate-ledger-0340-0eac",
+        "sha":  "dc6d170a",
+        "subject":  "docs(ledger): record J-044 (gate answers armed from the tap, un-clipped top, final button OK)",
+        "patchOnMain":  false,
+        "files":  "docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "leaf":  "amoji-wt-handofffinish",
+        "branch":  "cursor/handoff-prompt-sync2-0340-0eac",
+        "sha":  "fef81fbd",
+        "subject":  "docs(handoff): re-sync the pack copy of HANDOFF_PROMPT.md",
+        "patchOnMain":  true,
+        "files":  "docs/HANDOFF_2026-12-02/HANDOFF_PROMPT.md"
+    },
+    {
+        "leaf":  "amoji-wt-idle10",
+        "branch":  "cursor/idle-10-default-0340-0eac",
+        "sha":  "5bb27322",
+        "subject":  "fix(idle): the normal idle is his rail 10, and a returning device lands on it (J-093, r2026-12-11.413)",
+        "patchOnMain":  false,
+        "files":  "apps/web/app/chat/page.tsx, apps/web/lib/client-storage.ts, apps/web/lib/idle-normal-default.ts, apps/web/lib/idle-pick.ts, apps/web/lib/idle-rail-poses.ts, apps/web/lib/idle-rail-ship-set.ts, apps/web/lib/pose-picker.ts, apps/web/lib/revision.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/idle-normal-default-move.test.ts, apps/web/tests/idle-owner-roles.test.ts, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md"
+    },
+    {
+        "leaf":  "amoji-wt-j111",
+        "branch":  "cursor/j111-live-sha-0340-0eac",
+        "sha":  "7bdd2621",
+        "subject":  "docs(J-111): record the merge sha d0824bc1, live r2026-12-13.433 and the CI numbers (#808)",
+        "patchOnMain":  false,
+        "files":  "docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "leaf":  "amoji-wt-j116",
+        "branch":  "cursor/j116-important-buttons-0340-0eac",
+        "sha":  "dd44eacb",
+        "subject":  "J-116: one important-action button system (WIP)",
+        "patchOnMain":  false,
+        "files":  "apps/web/app/globals.css, apps/web/app/page.tsx, apps/web/components/CrisisHelplineDialog.tsx, apps/web/components/ImportantButton.tsx, apps/web/components/LegalGate.tsx, apps/web/components/MiniGamePicker.tsx, apps/web/components/PreChatAudioGate.tsx, apps/web/components/QuickSetup.tsx, apps/web/components/ReportDialog.tsx, apps/web/components/SelectionBoard.tsx, apps/web/components/SettingsSheet.tsx, apps/web/components/StorySetupPanel.tsx, apps/web/lib/revision.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/important-buttons.test.tsx, apps/web/tests/select-single-scroll.test.ts, apps/web/tests/selection-layout.test.ts, docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "leaf":  "amoji-wt-j118-record",
+        "branch":  "cursor/j118-record-460-0340-0eac",
+        "sha":  "d8c3b1d2",
+        "subject":  "docs(J-118): record the squash sha eb37521d and live r2026-12-13.460",
+        "patchOnMain":  false,
+        "files":  "docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "leaf":  "amoji-wt-j119",
+        "branch":  "HEAD",
+        "sha":  "f07bda7b",
+        "subject":  "feat(J-119): retire cast badges 89, 127, 132, 184, 187, 188; saved picks migrate (r2026-12-13.438)",
+        "patchOnMain":  false,
+        "files":  "apps/web/lib/cast-adjust.ts, apps/web/lib/castNo.ts, apps/web/lib/characters-want.ts, apps/web/lib/prefs.ts, apps/web/lib/revision.ts, apps/web/lib/want-roster.json, apps/web/public/models/ASSET_MANIFEST.md, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/cast.test.ts, apps/web/tests/prefs-migration.test.ts, apps/web/tests/voice-gender.test.ts, apps/web/tests/want-roster.test.ts, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md, scripts/generate-want-cast.mjs"
+    },
+    {
+        "leaf":  "amoji-wt-j119b",
+        "branch":  "cursor/j119-ledger-record-0340-0eac",
+        "sha":  "9006c1d0",
+        "subject":  "docs(J-119): record squash merge 8fb07328 and live r2026-12-13.438",
+        "patchOnMain":  false,
+        "files":  "docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "leaf":  "amoji-wt-j121-ship",
+        "branch":  "HEAD",
+        "sha":  "6890a4fe",
+        "subject":  "fix(J-121): bust bounce 8.05% -\u003e 11.39% of frame via measured lift ceiling, and stop dropping 58% of chest pokes",
+        "patchOnMain":  false,
+        "files":  "apps/web/components/CompanionCanvas.tsx, apps/web/lib/poke-hit.ts, apps/web/lib/revision.ts, apps/web/lib/vrm/chest-bounce.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/chest-bounce.test.ts, apps/web/tests/poke-hit.test.ts, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md"
+    },
+    {
+        "leaf":  "amoji-wt-j125",
+        "branch":  "cursor/j125-male-poke-voice-0340-0eac",
+        "sha":  "9a191a90",
+        "subject":  "fix(J-125): natural male poke oh + poke-only prosody",
+        "patchOnMain":  false,
+        "files":  "apps/web/docs/cma-reaction-sfx-gallery.md, apps/web/lib/cma-reaction-gallery.ts, apps/web/lib/poke-speech.ts, apps/web/lib/poke-voice-picker.ts, apps/web/lib/revision.ts, apps/web/lib/voice.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/poke-body-default.test.ts, apps/web/tests/poke-male-voice.test.ts, apps/web/tests/poke-rail-chip2-guard.test.tsx, apps/web/tests/poke-voice-picker.test.tsx, apps/web/tests/poke-voice-stale-pin.test.ts, apps/web/tests/talk-history.test.ts, docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "leaf":  "amoji-wt-j127",
+        "branch":  "cursor/j127-canto-female-0340-0eac",
+        "sha":  "8820f2fe",
+        "subject":  "J-127: Cantonese female 2 kept in the library, not used (r2026-12-13.437)",
+        "patchOnMain":  false,
+        "files":  "apps/web/data/tts-app-voice-picks.json, apps/web/lib/edge-tts.ts, apps/web/lib/revision.ts, apps/web/lib/tts-button-registry.ts, apps/web/lib/voice-capability.ts, apps/web/lib/voice-catalog.ts, apps/web/lib/voice-picks.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/tts-voice-rail.test.tsx, apps/web/tests/voice-audio-fingerprints.test.ts, apps/web/tests/voice-buttons.test.ts, apps/web/tests/voice-cantonese-female-distinct.test.ts, apps/web/tests/voice-clips.test.ts, apps/web/tests/voice-distinct-females-per-locale.test.ts, apps/web/tests/voice-no-duplicate-buttons.test.ts, apps/web/tests/voice-picker-3x3.test.ts, apps/web/tests/voice-relay-male-seeds.test.ts, apps/web/tests/yue-female-two-speakers-distinct.test.ts"
+    },
+    {
+        "leaf":  "amoji-wt-j128",
+        "branch":  "cursor/j128-voice-library-0340-0eac",
+        "sha":  "d18081c7",
+        "subject":  "test(J-128): a pin on a library speaker survives; dead pins still drop",
+        "patchOnMain":  false,
+        "files":  "apps/web/tests/voice-buttons.test.ts"
+    },
+    {
+        "leaf":  "amoji-wt-j138-rb460",
+        "branch":  "cursor/j138-rb460",
+        "sha":  "c1cb7e30",
+        "subject":  "fix(mic): the iPhone held capture has one owner, gives the device back, and refuses to arm deaf (J-138, r2026-12-13.460)",
+        "patchOnMain":  false,
+        "files":  "apps/web/components/ChatPanel.tsx, apps/web/lib/mic-always-on.ts, apps/web/lib/mic-capture-recovery.ts, apps/web/lib/revision.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/mic-always-on-race.test.ts, apps/web/tests/mic-capture-recovery.test.ts, apps/web/tests/mic-j138-iphone-mic-stable.test.ts, apps/web/tests/mic-recorder.test.ts, docs/OWNER_JOB_LEDGER.md, docs/PHONE_SMOKE.md"
+    },
+    {
+        "leaf":  "amoji-wt-j138ship",
+        "branch":  "cursor/j138-ship-record-0340-0eac",
+        "sha":  "deab7f18",
+        "subject":  "docs(J-138): record squash sha afbc074d and live r2026-12-13.459",
+        "patchOnMain":  false,
+        "files":  "docs/OWNER_JOB_LEDGER.md"
+    },
+    {
+        "leaf":  "amoji-wt-merge-675",
+        "branch":  "tmp-rb-675",
+        "sha":  "b8c3aad8",
+        "subject":  "feat(idle): route the five Shapeweld clips nothing could reach (r2026-12-02.355)",
+        "patchOnMain":  true,
+        "files":  "apps/web/lib/chat-auto-idle.ts, apps/web/lib/performance-motion.ts, apps/web/lib/revision.ts, apps/web/lib/vrm/plant-feet.ts, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/shapeweld-routing.test.ts"
+    },
+    {
+        "leaf":  "amoji-wt-merge-677",
+        "branch":  "tmp-rb-677",
+        "sha":  "07b84d10",
+        "subject":  "feat(anims): ship 16 free-library motion clips as VRMA (r2026-12-01.354)",
+        "patchOnMain":  true,
+        "files":  "apps/web/docs/idle-library-numbers.md, apps/web/lib/idle-library.ts, apps/web/lib/revision.ts, apps/web/lib/vrm/plant-feet.ts, apps/web/public/models/anims/DEFERRED_DANCE_VRMA.md, apps/web/public/models/anims/IDLE_NUMBERED_MAP.md, apps/web/public/models/anims/lib_C130.vrma, apps/web/public/models/anims/lib_C131.vrma, apps/web/public/models/anims/lib_C132.vrma, apps/web/public/models/anims/lib_C133.vrma, apps/web/public/models/anims/lib_C134.vrma, apps/web/public/models/anims/lib_C135.vrma, apps/web/public/models/anims/lib_C136.vrma, apps/web/public/models/anims/lib_C137.vrma, apps/web/public/models/anims/lib_C138.vrma, apps/web/public/models/anims/lib_C139.vrma, apps/web/public/models/anims/lib_C140.vrma, apps/web/public/models/anims/lib_C141.vrma, apps/web/public/models/anims/lib_C142.vrma, apps/web/public/models/anims/lib_C143.vrma, apps/web/public/models/anims/lib_C162.vrma, apps/web/public/models/anims/lib_C163.vrma, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/idle-picker-c-numbers.test.ts, apps/web/tests/plant-feet.test.ts, apps/web/tests/vrma-rest-hips-scale.test.ts"
+    },
+    {
+        "leaf":  "amoji-wt-merge-678",
+        "branch":  "tmp-rb-678",
+        "sha":  "2df21980",
+        "subject":  "feat(cast): 81 owner-selected anime cards as a non-playable gallery (r2026-12-02.354)",
+        "patchOnMain":  true,
+        "files":  "apps/web/app/cast/page.tsx, apps/web/app/credits/page.tsx, apps/web/app/sitemap.ts, apps/web/data/cast-library.json, apps/web/lib/cast-library.ts, apps/web/lib/prefs.ts, apps/web/lib/revision.ts, apps/web/public/cast-library/MANIFEST.md, apps/web/public/cast-library/actor3casual.png, apps/web/public/cast-library/amamiv05.png, apps/web/public/cast-library/anna-bean.png, apps/web/public/cast-library/aoi-blackbikini.png, apps/web/public/cast-library/aoi-competitiveswimsuit.png, apps/web/public/cast-library/ayrcomm.png, apps/web/public/cast-library/basicblackhoodie.png, apps/web/public/cast-library/basicboy.png, apps/web/public/cast-library/blackbikini.png, apps/web/public/cast-library/boy-gratiaxjuan.png, apps/web/public/cast-library/boy-piyachato.png, apps/web/public/cast-library/brown.png, apps/web/public/cast-library/casualrockperson.png, apps/web/public/cast-library/centerpart-male.png, apps/web/public/cast-library/chilldark.png, apps/web/public/cast-library/cocktailberry.png, apps/web/public/cast-library/cutegirl-st4rzy.png, apps/web/public/cast-library/draymale.png, apps/web/public/cast-library/fashionswimsuit2.png, apps/web/public/cast-library/ftest2.png, apps/web/public/cast-library/genericgirla.png, apps/web/public/cast-library/halterneck-bikini.png, apps/web/public/cast-library/hoodieboy.png, apps/web/public/cast-library/houraikun.png, apps/web/public/cast-library/hypeventure.png, apps/web/public/cast-library/inamorikeisuke.png, apps/web/public/cast-library/isekaisummonboy.png, apps/web/public/cast-library/kaishain.png, apps/web/public/cast-library/kanon-blazer.png, apps/web/public/cast-library/keikatsuragi.png, apps/web/public/cast-library/kengosakamoto.png, apps/web/public/cast-library/kimurasakura.png, apps/web/public/cast-library/kira.png, apps/web/public/cast-library/kireinaabon.png, apps/web/public/cast-library/kurachiyosuke.png, apps/web/public/cast-library/kurobikini.png, apps/web/public/cast-library/largecompetitiveswimsuit.png, apps/web/public/cast-library/leopardswimsuit.png, apps/web/public/cast-library/lillithswimsuit.png, apps/web/public/cast-library/m58.png, apps/web/public/cast-library/malemodel-sajiro.png, apps/web/public/cast-library/manv2.png, apps/web/public/cast-library/masugakiseifuku.png, apps/web/public/cast-library/mef2.png, apps/web/public/cast-library/miho-shirtjeans.png, apps/web/public/cast-library/mire-swimsuit.png, apps/web/public/cast-library/mobstudentglasses.png, apps/web/public/cast-library/mobumale01.png, apps/web/public/cast-library/msmiami.png, apps/web/public/cast-library/nankikyoka.png, apps/web/public/cast-library/oratsukiotsukao.png, apps/web/public/cast-library/originalavatar0006uniform.png, apps/web/public/cast-library/oujiboy.png, apps/web/public/cast-library/pink-swimsuit.png, apps/web/public/cast-library/pinkoniisan.png, apps/web/public/cast-library/poolsidewear.png, apps/web/public/cast-library/riana.png, apps/web/public/cast-library/rkunshirt.png, apps/web/public/cast-library/roauniform.png, apps/web/public/cast-library/salzyouth.png, apps/web/public/cast-library/seisoonepiece.png, apps/web/public/cast-library/sendagayashibu-daywear.png, apps/web/public/cast-library/shinojisan.png, apps/web/public/cast-library/shinya-malemono.png, apps/web/public/cast-library/shiranui-hakuchou.png, apps/web/public/cast-library/shorthair.png, apps/web/public/cast-library/shunin.png, apps/web/public/cast-library/sidetailswim.png, apps/web/public/cast-library/sokkurisan.png, apps/web/public/cast-library/suitver.png, apps/web/public/cast-library/swagrazor.png, apps/web/public/cast-library/swimwear3.png, apps/web/public/cast-library/tatsuoparka.png, apps/web/public/cast-library/tokurahiromasa.png, apps/web/public/cast-library/towadapa-simpleswimsuit.png, apps/web/public/cast-library/towadapacuteswimsuit.png, apps/web/public/cast-library/towadapamelonswimsuit.png, apps/web/public/cast-library/ukimatsuaoisamurai.png, apps/web/public/cast-library/vrc02male.png, apps/web/public/cast-library/whiteswimsuit.png, apps/web/public/cast-library/yuiboy.png, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/cast-library.test.ts"
+    },
+    {
+        "leaf":  "amoji-wt-miccheck2",
+        "branch":  "cursor/mic-check-v2-0340-0eac",
+        "sha":  "14917084",
+        "subject":  "feat(mic): mic-check v2 — dBFS level meter + built-in mic comparison (r2026-12-09.392)",
+        "patchOnMain":  false,
+        "files":  "apps/web/lib/revision.ts, apps/web/public/mic-check.html, apps/web/public/revision.txt, apps/web/public/sw.js, apps/web/tests/mic-check-page.test.ts"
+    },
+    {
+        "leaf":  "amoji-wt-poke-ship",
+        "branch":  "cursor/poke-ledger-live-0340-0eac",
+        "sha":  "b47f424d",
+        "subject":  "docs(ledger): J-038 live proof - r2026-12-05.371 deployed",
+        "patchOnMain":  false,
+        "files":  "docs/OWNER_JOB_LEDGER.md"
+    }
+]

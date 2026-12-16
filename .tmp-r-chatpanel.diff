@@ -1,0 +1,337 @@
+diff --git a/apps/web/components/ChatPanel.tsx b/apps/web/components/ChatPanel.tsx
+index cb3cac69..89ca6204 100644
+--- a/apps/web/components/ChatPanel.tsx
++++ b/apps/web/components/ChatPanel.tsx
+@@ -190,7 +190,7 @@ import {
+   undecidedTopicReply,
+   userUndecided,
+ } from '../lib/topic-suggestions';
+-import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, type SpeechUtterance } from '../lib/voice';
++import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, captureSpokenRemainder, heldSpokenRemainder, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, type SpeechUtterance } from '../lib/voice';
+ import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
+ import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
+ import { isAppleTouchDevice } from '../lib/apple-touch';
+@@ -205,7 +205,7 @@ import { assessTranscript, rememberTranscript, type SttRejectionReason } from '.
+ import { productionChat } from '../lib/backend-client';
+ import { stopThinkingSound } from '../lib/thinking-sound';
+ import { pickDuet } from '../lib/songs';
+-import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible, musicPlaying, MUSIC_BED_UNAVAILABLE_EVENT, type MusicBedUnavailableDetail } from '../lib/music';
++import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible, musicPlaying, captureBedResumePoint, resumeLibraryBedAt, MUSIC_BED_UNAVAILABLE_EVENT, type MusicBedUnavailableDetail } from '../lib/music';
+ import { clipTitle, performanceIntroLine } from '../lib/performance-intro';
+ import {
+   activePerformanceClip,
+@@ -360,6 +360,20 @@ import {
+   type PendingAnswer,
+   type PlayingClass,
+ } from '../lib/mic-interruption';
++import {
++  answerRemainder,
++  clearInterruptedTurn,
++  consumeInterruptedTurn,
++  noteTurnSinceInterruption,
++  peekInterruptedTurnFor,
++  recordInterruptedAnswer,
++  recordInterruptedSong,
++  recordMatchesIntent,
++  resumeChipAria,
++  resumeChipLabel,
++  resumeIntentFor,
++  type InterruptedTurn,
++} from '../lib/interrupted-turn';
+ import { audioAttentionAllows, audioAttentionOwner, claimAudioAttention, releaseAudioAttention, subscribeAudioAttention } from '../lib/audio-attention';
+ import { transcribeAudio } from '../lib/speech-to-text';
+ import {
+@@ -716,6 +730,12 @@ export default function ChatPanel({
+   const newsReadLineRef = useRef('');
+   /** The row of the table that applied when he started talking (pre-cut). */
+   const bargeInClassRef = useRef<PlayingClass | null>(null);
++  /**
++   * J-150 — WHAT HE JUST INTERRUPTED, mirrored into React state so the continue
++   * chip can paint. The truth lives in `lib/interrupted-turn.ts` (one record,
++   * one expiry rule); this is only the paint of it, never a second decision.
++   */
++  const [resumeChip, setResumeChip] = useState<InterruptedTurn | null>(null);
+   /** ONE pending answer while a story/news read runs. Latest wins. */
+   const pendingAnswerRef = useRef<PendingAnswer | null>(null);
+   /**
+@@ -1018,6 +1038,15 @@ export default function ChatPanel({
+     window.addEventListener('amoji:voice-replay-hint', onHint);
+     return () => window.removeEventListener('amoji:voice-replay-hint', onHint);
+   }, []);
++  /**
++   * J-150 — the record survives a refresh (sessionStorage), so the chip is
++   * re-painted on mount instead of pretending the interruption never happened.
++   * Scoped to this character AND language: a resumed answer from another room,
++   * or in another character's voice, would be worse than losing it.
++   */
++  useEffect(() => {
++    setResumeChip(peekInterruptedTurnFor(characterId, lang));
++  }, [characterId, lang]);
+   useEffect(() => {
+     /**
+      * J-111 — attach the spoken clause lines to the reply they belong to.
+@@ -1529,6 +1558,13 @@ export default function ChatPanel({
+     // 2026-11-26 ("don't talk while singing or music time") speak() is silent
+     // while a bed is audible, so an old song left playing would swallow the
+     // announcement of the new one.
++    // J-150: a NEW song supersedes a stopped one — the record must never point
++    // at a track he has already replaced. A stored ANSWER is untouched, because
++    // talking to her and then resuming the music is his own scenario.
++    if (peekInterruptedTurnFor(characterId, lang)?.kind === 'music') {
++      clearInterruptedTurn();
++      setResumeChip(null);
++    }
+     endPerformanceMusic();
+     const query = {
+       kind,
+@@ -2203,6 +2239,29 @@ export default function ChatPanel({
+     // can re-deliver the same final result — lib/speech-finals.ts — and a
+     // queued voice final can race a typed send). See lib/chat-turn-log.ts.
+     if (hasPendingUserTurn(historyRef.current, text)) return;
++    // ---- J-150: 「繼續」 / 「continue」 continues what he interrupted ----------
++    // Checked BEFORE anything else in the turn: a resume is not a new question
++    // to the model, it is her own remaining sentences (or the song's position).
++    // `consumeInterruptedTurn` inside makes it single-use.
++    const resumeTarget = resumeIntentFor(text);
++    if (resumeTarget) {
++      const resumed = resumeInterruptedThing(resumeTarget);
++      recordMicTrace(`intent:resume-${resumeTarget}`, resumed ? 'resumed' : 'nothing-to-resume');
++      if (resumed) {
++        setInput('');
++        lastActivityRef.current = Date.now();
++        touchIdle();
++        return;
++      }
++      // Nothing matched: fall through as an ordinary turn rather than swallow
++      // his words. A record of the other kind stays valid, unspent.
++    } else {
++      // A real turn that is not a resume ages the stored record, so an
++      // abandoned answer cannot be resurrected many messages later. (The cut
++      // below counts the interruption's own turn separately.)
++      noteTurnSinceInterruption();
++      refreshResumeChip();
++    }
+     const companionTalking = isSpeaking() || speechPending();
+     if (busyRef.current && !companionTalking) return;
+     const turnGen = ++sendGenRef.current;
+@@ -2232,7 +2291,20 @@ export default function ChatPanel({
+     // Any real send cancels the open-phase ability brief.
+     userHasSpokenRef.current = true;
+     nearBottomRef.current = true;
+-    stopSpeakingForInterrupt();
++    // J-150: a typed turn that lands while she is talking cuts her exactly like
++    // a spoken barge-in. What the cut takes away is stored BEFORE the cut, and
++    // the fresh record's free turn is consumed here, because THIS turn is the
++    // question that caused the cut. (The early `noteTurnSinceInterruption()`
++    // above aged the PREVIOUS record; this one starts at zero by construction,
++    // so a turn is never counted twice.)
++    if (isSpeaking() || speechPending() || isLibraryClipAudible()) {
++      rememberWhatTheCutTakes();
++      stopSpeakingForInterrupt();
++      noteTurnSinceInterruption();
++      refreshResumeChip();
++    } else {
++      stopSpeakingForInterrupt();
++    }
+     // J-111 — a new turn owns a fresh caption seal. Any clauses still waiting
+     // here belong to a reply that was already cut off; they must never bleed
+     // into this turn's message (and the cut-off reply renders from its own
+@@ -3132,6 +3204,11 @@ export default function ChatPanel({
+         // welcome, then send it as the user, so talk never got a turn.
+         if (isSpeaking() || speechPending()) return;
+         bargeInArmed = false;
++        // J-150: what the cut takes away is stored before the cut, so 「繼續講」
++        // resumes on the PC path too (this recognizer lane has no policy table —
++        // it cuts her on the first speech of the burst, so the record is taken
++        // here rather than in `applyInterruption`).
++        rememberWhatTheCutTakes();
+         stopSpeakingForInterrupt();
+         showTrack(null);
+       },
+@@ -3154,6 +3231,7 @@ export default function ChatPanel({
+         }
+         if (bargeInArmed && (isSpeaking() || speechPending()) && partial.trim()) {
+           bargeInArmed = false;
++          rememberWhatTheCutTakes();
+           stopSpeakingForInterrupt();
+           showTrack(null);
+         }
+@@ -3234,7 +3312,12 @@ export default function ChatPanel({
+     const turnGen = ++micSessionGenRef.current;
+     // She must not talk over the user's turn.
+     const wasPlaying = isSpeaking() || speechPending() || musicPlaying() || isLibraryClipAudible();
+-    if (wasPlaying) stopSpeakingForInterrupt();
++    if (wasPlaying) {
++      // J-150 — this tap is a barge-in too (the iPhone recorder path has no
++      // hold), so what the cut takes away is stored before the cut.
++      rememberWhatTheCutTakes();
++      stopSpeakingForInterrupt();
++    }
+     setLiveText('');
+     if (wasPlaying) {
+       // THE SETTLED, NOT MERELY REQUESTED, TEARDOWN (iOS exclusive session).
+@@ -3406,6 +3489,90 @@ export default function ChatPanel({
+     enqueueVoiceTurn(text);
+   };
+ 
++  /**
++   * J-150 — store what a cut is about to take away, BEFORE the cut.
++   *
++   * Owner 2026-12-14: 「keep in storage that allow the user to say continue the
++   * previous stopped talk … continue the music in the stopped point」. The stop
++   * half already shipped; this is the record that makes a resume possible, and
++   * there is exactly ONE of it (`lib/interrupted-turn.ts`).
++   *
++   * A cut takes either the unspoken tail of a reply or a song's position — a
++   * bed and her voice never hold the speaker at once — so one call decides,
++   * and a new cut site cannot invent a third rule.
++   */
++  const rememberWhatTheCutTakes = (): InterruptedTurn | null => {
++    // A barge-in hold owns the unplayed sentences while it lasts; the live
++    // queue owns them otherwise. Both must be read before the cut empties them.
++    const bed = captureBedResumePoint();
++    if (bed) {
++      const turn = recordInterruptedSong({
++        clipId: bed.clip.id,
++        offsetSec: bed.offsetSec,
++        title: musicRailTitleForId(bed.clip.id) ?? clipLabel(bed.clip, lang),
++        characterId,
++        lang,
++      });
++      if (turn) {
++        recordMicTrace('interrupted:music', `${turn.clipId} @ ${turn.offsetSec.toFixed(1)}s → ${turn.resumeSec.toFixed(1)}s`);
++        setResumeChip(turn);
++      }
++      return turn;
++    }
++    const spoken = heldSpokenRemainder() ?? captureSpokenRemainder();
++    if (!spoken) return null;
++    const turn = recordInterruptedAnswer({
++      text: spoken.fullText,
++      cutIndex: spoken.cutIndex,
++      sentenceCount: spoken.sentenceCount,
++      characterId,
++      lang,
++    });
++    if (turn) {
++      recordMicTrace('interrupted:answer', `sentence:${turn.cutIndex + 1}/${turn.sentenceCount}`);
++      setResumeChip(turn);
++    }
++    return turn;
++  };
++
++  /**
++   * J-150 — continue the thing he interrupted, from (slightly before) where it
++   * stopped. Consumed on use, so a second 「繼續」 cannot replay it.
++   */
++  const resumeInterruptedThing = (target: 'answer' | 'music' | 'any'): boolean => {
++    const peeked = peekInterruptedTurnFor(characterId, lang);
++    if (!recordMatchesIntent(peeked, target)) return false;
++    const taken = consumeInterruptedTurn({ characterId, lang, target });
++    if (!taken) return false;
++    setResumeChip(null);
++    if (taken.kind === 'music') {
++      recordMicTrace('resume:music', `${taken.clipId} @ ${taken.resumeSec.toFixed(1)}s (stopped ${taken.offsetSec.toFixed(1)}s)`);
++      const playing = resumeLibraryBedAt(taken.clipId, taken.resumeSec);
++      if (!playing) {
++        recordMicTrace('resume:music-failed', taken.clipId);
++        return false;
++      }
++      const hold = Math.max(playing.durationMs + 600, 20_000);
++      beginPerformanceSession(playing.kind, playing, hold, false, playing.kind === 'song' ? 'sing' : 'listen');
++      showTrack(playing, hold);
++      return true;
++    }
++    const text = answerRemainder(taken);
++    if (!text) {
++      recordMicTrace('resume:answer-empty');
++      return false;
++    }
++    // Her own words continue in her own voice from the resumed sentence. The
++    // cut reply already owns its bubble, so this is speech, not a new turn.
++    recordMicTrace('resume:answer', `from:sentence ${taken.resumeIndex + 1}/${taken.sentenceCount}`);
++    notifySpeaking(text);
++    speak(text, characterId, lang, undefined, undefined, 1, 0, { resumable: true });
++    return true;
++  };
++
++  /** Re-read the record after a turn, so an expired/superseded chip goes away. */
++  const refreshResumeChip = () => setResumeChip(peekInterruptedTurnFor(characterId, lang));
++
+   /**
+    * Play the transcript through the owner's interruption table
+    * (lib/mic-interruption.ts) and act on the decision.
+@@ -3421,8 +3588,16 @@ export default function ChatPanel({
+     if (decision.action === 'stop') {
+       // Only an explicit whole-utterance stop word may cut a song or a read.
+       if (cls === 'music') {
++        // J-150: a STOPPED song keeps its position, so 「繼續」 can pick it up —
++        // that IS the owner's stopped-song case. Captured before the teardown.
++        rememberWhatTheCutTakes();
+         stopMusic();
+         endPerformanceMusic();
++      } else {
++        // An explicit stop is an instruction not to continue this talk, so the
++        // record is dropped rather than offered back as a resume.
++        clearInterruptedTurn();
++        setResumeChip(null);
+       }
+       pendingAnswerRef.current = null;
+       speechHoldTokenRef.current = null;
+@@ -3444,6 +3619,11 @@ export default function ChatPanel({
+       // Backchannel: she was cut by the barge-in, continue at the next
+       // unplayed sentence (never mid-word). If no hold exists there is
+       // nothing to resume, so his line simply stands.
++      //
++      // J-150: she is audibly continuing now, so the stored record is spent —
++      // a later 「繼續」 must not replay what this backchannel already resumed.
++      clearInterruptedTurn();
++      setResumeChip(null);
+       const token = speechHoldTokenRef.current;
+       speechHoldTokenRef.current = null;
+       if (token !== null) {
+@@ -3453,7 +3633,11 @@ export default function ChatPanel({
+       }
+       return;
+     }
+-    // interrupt-switch: drop her remaining reply and answer him.
++    // interrupt-switch: drop her remaining reply and answer him — but KEEP the
++    // part she never said, so 「繼續講」 continues at that sentence (J-150).
++    // Captured before the cut: `stopSpeakingForInterrupt()` empties the queue
++    // and the hold, and with them the only evidence of where she was.
++    rememberWhatTheCutTakes();
+     speechHoldTokenRef.current = null;
+     stopSpeakingForInterrupt();
+     enqueueVoiceTurn(text);
+@@ -4416,6 +4600,31 @@ export default function ChatPanel({
+       </div>
+       </div>
+ 
++      {/* J-150 — CONTINUE WHAT HE INTERRUPTED (owner 2026-12-14).
++          Voice works (「繼續」/「continue」/「続けて」), but the mic is exactly the
++          thing that may have just misbehaved, so there is also a real button:
++          a focusable <button> (Tab + Enter/Space), named with WHAT it continues.
++          It disappears the moment the record is consumed or expires. */}
++      {resumeChip && (
++        <button
++          type="button"
++          data-testid="resume-interrupted-chip"
++          data-resume-kind={resumeChip.kind}
++          data-resume-offset={resumeChip.kind === 'music' ? resumeChip.resumeSec.toFixed(1) : undefined}
++          aria-label={resumeChipAria(resumeChip.kind, lang, resumeChip.kind === 'music' ? resumeChip.title : undefined)}
++          onClick={() => {
++            const ok = resumeInterruptedThing(resumeChip.kind);
++            recordMicTrace('chip:resume', ok ? resumeChip.kind : 'nothing-to-resume');
++          }}
++          className="pointer-events-auto z-20 flex max-w-full items-center gap-1.5 self-start rounded-full border border-white/25 bg-black/75 px-3 py-1 text-xs font-semibold text-white/95 shadow-[0_8px_24px_-10px_rgba(0,0,0,0.9)] transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
++        >
++          <span aria-hidden>▷</span>
++          <span>{resumeChipLabel(resumeChip.kind, lang)}</span>
++          {resumeChip.kind === 'music' && resumeChip.title ? (
++            <span className="max-w-[9rem] truncate text-[10px] font-normal text-white/60">{resumeChip.title}</span>
++          ) : null}
++        </button>
++      )}
+       {/* input row — ChatGPT-style hero mic with the living emotion orb.
+           r136: z-10 — the lower-third scroll pad below is absolute + z-0 and
+           renders AFTER this row; at equal stacking level the later DOM node

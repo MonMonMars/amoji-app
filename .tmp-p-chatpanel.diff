@@ -1,0 +1,400 @@
+diff --git a/apps/web/components/ChatPanel.tsx b/apps/web/components/ChatPanel.tsx
+index cb3cac69..7b8ac67e 100644
+--- a/apps/web/components/ChatPanel.tsx
++++ b/apps/web/components/ChatPanel.tsx
+@@ -190,7 +190,7 @@ import {
+   undecidedTopicReply,
+   userUndecided,
+ } from '../lib/topic-suggestions';
+-import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, type SpeechUtterance } from '../lib/voice';
++import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, resumeSpeechWithRewind, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, type SpeechUtterance } from '../lib/voice';
+ import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
+ import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
+ import { isAppleTouchDevice } from '../lib/apple-touch';
+@@ -205,7 +205,21 @@ import { assessTranscript, rememberTranscript, type SttRejectionReason } from '.
+ import { productionChat } from '../lib/backend-client';
+ import { stopThinkingSound } from '../lib/thinking-sound';
+ import { pickDuet } from '../lib/songs';
+-import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible, musicPlaying, MUSIC_BED_UNAVAILABLE_EVENT, type MusicBedUnavailableDetail } from '../lib/music';
++import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible, musicPlaying, snapshotPlayingBed, resumeLibraryBedAt, resolveResumableBed, MUSIC_BED_UNAVAILABLE_EVENT, type MusicBedUnavailableDetail, type BedResumePoint } from '../lib/music';
++import {
++  answerRemainder,
++  clearInterruptedTurn,
++  loadInterruptedTurn,
++  noteUnrelatedTurn,
++  recordInterruptedAnswer,
++  recordInterruptedSong,
++  resumeChipLabel,
++  resumeContextFragment,
++  resumeTargetOf,
++  takeInterruptedTurn,
++  type InterruptedAnswerTurn,
++  type InterruptedTurn,
++} from '../lib/interrupted-turn';
+ import { clipTitle, performanceIntroLine } from '../lib/performance-intro';
+ import {
+   activePerformanceClip,
+@@ -902,6 +916,14 @@ export default function ChatPanel({
+   const [userSpeaking, setUserSpeaking] = useState(false);
+   // r119 — the no-audio watchdog armed a replay: show the tap-to-replay chip
+   const [replayHint, setReplayHint] = useState(false);
++  /**
++   * 「繼續」 — the interrupted thing he may resume (owner 2026-12-14).
++   *
++   * A VOICE affordance is not enough: the mic is exactly what just misbehaved
++   * (echo, a dropped segment, a phone that refused capture), so the same resume
++   * is also one tappable chip reachable by keyboard.
++   */
++  const [resumeChip, setResumeChip] = useState<{ label: string; context: string; kind: InterruptedTurn['kind'] } | null>(null);
+   // J-114 — the room has exactly ONE audio-off control, the top-right master
+   // MuteButton (app/chat/page.tsx). J-103's second bottom-right switch was the
+   // same Saved switch as Settings → Voice replies; the owner asked for the
+@@ -1018,6 +1040,35 @@ export default function ChatPanel({
+     window.addEventListener('amoji:voice-replay-hint', onHint);
+     return () => window.removeEventListener('amoji:voice-replay-hint', onHint);
+   }, []);
++  /**
++   * The resume chip follows the stored record, not a local boolean.
++   *
++   * Every write (a barge-in cut, a supersede, a single-use consume, the TTL
++   * expiring) dispatches `amoji:interrupted-turn`, and this re-reads the one
++   * module that owns the truth. A timer is still needed for the TTL, because an
++   * expiry is not an event — it is the absence of one.
++   */
++  useEffect(() => {
++    const sync = () => {
++      const turn = loadInterruptedTurn();
++      if (!turn) {
++        setResumeChip(null);
++        return;
++      }
++      const context = resumeContextFragment(turn);
++      const label = turn.kind === 'song'
++        ? `${resumeChipLabel(lang)} · ${turn.title?.trim() || '♪'}`
++        : resumeChipLabel(lang);
++      setResumeChip({ label, context, kind: turn.kind });
++    };
++    sync();
++    window.addEventListener('amoji:interrupted-turn', sync);
++    const id = setInterval(sync, 5_000);
++    return () => {
++      window.removeEventListener('amoji:interrupted-turn', sync);
++      clearInterval(id);
++    };
++  }, [lang]);
+   useEffect(() => {
+     /**
+      * J-111 — attach the spoken clause lines to the reply they belong to.
+@@ -2195,6 +2246,52 @@ export default function ChatPanel({
+     void send(t);
+   };
+ 
++  /**
++   * KEEP WHAT THE NEXT LINE IS ABOUT TO CUT (owner 2026-12-14).
++   *
++   * Every user cut in this room ends with `stopSpeakingForInterrupt()`, which
++   * interrupts the speech queue and ends the bed — both destroy the position.
++   * This snapshots them FIRST, into `lib/interrupted-turn.ts`, so 「繼續」 can
++   * bring the thing back a little earlier than the stop point.
++   *
++   * A hold that a voice barge-in already made (`onBargeIn`) is reused, not
++   * replaced: `pauseSpeechForOverlay()` is idempotent while one is held, so the
++   * cut sentence recorded here is the same one the barge-in cut.
++   */
++  const preserveCutNow = () => {
++    if (isSpeaking() || speechPending()) {
++      pauseSpeechForOverlay();
++      const cut = interruptedSpeechSnapshot();
++      if (cut) {
++        recordInterruptedAnswer({
++          text: cut.text,
++          sentenceCount: cut.sentenceCount,
++          cutIndex: cut.cutIndex,
++          cutMidClause: cut.cutMidClause,
++          characterId: cut.characterId,
++          lang: cut.lang,
++          filler: cut.filler,
++        });
++      }
++      dropSpeechHold();
++    }
++    if (isLibraryClipAudible()) {
++      const bed = snapshotPlayingBed();
++      if (bed) {
++        recordInterruptedSong({
++          clipId: bed.clipId,
++          offsetSec: bed.offsetSec,
++          clipKind: bed.clipKind,
++          style: bed.style,
++          title: bed.clip?.labels?.[lang] ?? undefined,
++          listenFocus: bed.listenFocus,
++          characterId,
++          lang,
++        });
++      }
++    }
++  };
++
+   const send = async (override?: string) => {
+     const text = (override ?? input).trim();
+     if (!text) return;
+@@ -2205,6 +2302,20 @@ export default function ChatPanel({
+     if (hasPendingUserTurn(historyRef.current, text)) return;
+     const companionTalking = isSpeaking() || speechPending();
+     if (busyRef.current && !companionTalking) return;
++    /**
++     * 「繼續」 FIRST (owner 2026-12-14): his words decide, not a button. The check
++     * runs before any LLM work so a resume never costs a model turn, and it
++     * returns early when the record was already consumed (single use) — in that
++     * case the word is just an ordinary message.
++     */
++    if (resumeInterrupted(text)) {
++      setInput('');
++      setMusicPicks(null);
++      return;
++    }
++    // A second unrelated turn retires a stale interrupted thing; the FIRST one
++    // after a cut keeps it (that is the question he interrupted her for).
++    noteUnrelatedTurn();
+     const turnGen = ++sendGenRef.current;
+     const demoPhaseId = pendingDemoPhaseRef.current;
+     pendingDemoPhaseRef.current = null;
+@@ -2232,6 +2343,15 @@ export default function ChatPanel({
+     // Any real send cancels the open-phase ability brief.
+     userHasSpokenRef.current = true;
+     nearBottomRef.current = true;
++    /**
++     * A TYPED turn cuts her too — and it must keep what it cut. A voice
++     * barge-in already snapshotted the reply (`onBargeIn` →
++     * `pauseSpeechForOverlay`); a typed message went straight to
++     * `stopSpeakingForInterrupt()`, which discards the queue with no record.
++     * `preserveCutNow()` writes the reply AND a playing bed to storage first, so
++     * 「繼續」 after a typed question brings back the thing he typed over.
++     */
++    preserveCutNow();
+     stopSpeakingForInterrupt();
+     // J-111 — a new turn owns a fresh caption seal. Any clauses still waiting
+     // here belong to a reply that was already cut off; they must never bleed
+@@ -2268,6 +2388,14 @@ export default function ChatPanel({
+     setCrisisPopup(null);
+     let contentContinuation = loadContentContinuationSession();
+     const interrupt = resolveChatInterruptOnSend(text);
++    /**
++     * A TYPED STOP IS STILL A STOP. `preserveCutNow()` above records what the
++     * cut destroyed so 「繼續」 can bring it back — but he just told her to stop,
++     * so the record is retired at once. Only the SONG keeps its position (his
++     * words: 「continue the music in the stopped point」), which
++     * `applyInterruption` owns for the voice path.
++     */
++    if (interrupt.stopped) clearInterruptedTurn();
+     if (interrupt.wipeChatHistory) {
+       setStreamDraft('');
+       transientRef.current = false;
+@@ -3419,10 +3547,22 @@ export default function ChatPanel({
+     recordMicTrace(`policy:${decision.action}`, decision.reason);
+     if (decision.action === 'ignore') return;
+     if (decision.action === 'stop') {
+-      // Only an explicit whole-utterance stop word may cut a song or a read.
++      /**
++       * AN EXPLICIT STOP WORD IS A STOP, NOT A PAUSE.
++       *
++       * The interruption table's contract (`lib/mic-interruption.ts`) is "stop,
++       * do not resume", so a stop word retires anything stored — a later
++       * 「繼續」 must not undo a deliberate silence. The ONE exception is the
++       * song: the owner's ask was literally 「continue the music in the stopped
++       * point」, and a stop word is the only way his voice can stop a song, so
++       * that position is kept.
++       */
+       if (cls === 'music') {
++        preserveCutNow();
+         stopMusic();
+         endPerformanceMusic();
++      } else {
++        clearInterruptedTurn();
+       }
+       pendingAnswerRef.current = null;
+       speechHoldTokenRef.current = null;
+@@ -3441,24 +3581,139 @@ export default function ChatPanel({
+       return;
+     }
+     if (decision.action === 'interrupt-resume') {
+-      // Backchannel: she was cut by the barge-in, continue at the next
+-      // unplayed sentence (never mid-word). If no hold exists there is
+-      // nothing to resume, so his line simply stands.
++      // Backchannel: he said 「嗯」/ "mm" — continue the SAME reply. Owner
++      // 2026-12-14: 「we can resume a little bit earlier of the stopped point」,
++      // so this resumes with the clause rewind (`resumeSpeechWithRewind`) rather
++      // than the poke path's "never repeat what he heard". If no hold exists
++      // there is nothing to resume, so his line simply stands.
+       const token = speechHoldTokenRef.current;
+       speechHoldTokenRef.current = null;
+       if (token !== null) {
+-        recordMicTrace('resume:sentences');
+-        resumeSpeechAfterOverlay(token);
++        recordMicTrace('resume:rewind');
++        resumeSpeechWithRewind(token);
+         return;
+       }
+       return;
+     }
+-    // interrupt-switch: drop her remaining reply and answer him.
++    // interrupt-switch: drop her remaining reply and answer him — but keep the
++    // reply in storage first, so 「繼續」 can bring the part he never heard back.
++    preserveCutNow();
+     speechHoldTokenRef.current = null;
++    dropSpeechHold();
+     stopSpeakingForInterrupt();
+     enqueueVoiceTurn(text);
+   };
+ 
++  /**
++   * Speak the part of a cut answer that a resume actually delivers.
++   *
++   * `addBubble` is false for the immediate backchannel resume: the whole reply
++   * is ALREADY in the log (it was committed before it was spoken sentence by
++   * sentence), so painting it again would duplicate her line. A later 「繼續」,
++   * by contrast, happens after other turns have pushed that row up the log, so
++   * it posts a fresh bubble whose first words are the fragment he had heard.
++   */
++  const speakAnswerResume = (turn: InterruptedAnswerTurn, addBubble: boolean): boolean => {
++    const spoken = answerRemainder(turn);
++    if (!spoken) return false;
++    recordMicTrace(
++      'resume:answer',
++      `cut:${turn.cutIndex + 1}/${turn.sentenceCount} → from:${turn.resumeIndex + 1} · ${turn.cutMidClause ? 'mid-clause' : 'boundary'}`,
++    );
++    if (addBubble) {
++      // The trailing fragment of the line he HAD heard, then the part that was
++      // cut — the "context" half of his ask. Only `spoken` is synthesized: the
++      // fragment was already heard, and re-speaking it is the no-repeat defect
++      // the poke suite pins.
++      const context = resumeContextFragment(turn);
++      const bubble = context ? `${context} … ${spoken}` : spoken;
++      const next = [...historyRef.current, { role: 'assistant' as const, content: bubble, id: newMessageId('assistant') }];
++      historyRef.current = next as Msg[];
++      setHistory(next as Msg[]);
++    }
++    speechSourceRef.current = spoken;
++    setSpeechSource(spoken);
++    feedUtterance(spoken);
++    speak(spoken, characterId, lang, undefined, undefined, 1);
++    lastSpokenRef.current = spoken;
++    lastActivityRef.current = Date.now();
++    touchIdle();
++    return true;
++  };
++
++  /**
++   * 「繼續」 — bring back the thing he cut (owner 2026-12-14).
++   *
++   * One record, one resume: `takeInterruptedTurn()` consumes it, so a second
++   * 「繼續」 finds nothing instead of replaying. Three kinds, all rewound a
++   * little earlier than the stop point (`lib/interrupted-turn.ts` owns the
++   * numbers):
++   *
++   *   answer → speak the reply again from one boundary BEFORE the cut, and put
++   *            that in the log as her line;
++   *   song   → seek the SAME clip to `resumeSec` and keep playing;
++   *   text   → the chip on the interrupted bubble shows the trailing fragment
++   *            of what she had said, so the continuation has context.
++   *
++   * Returns false when there is nothing to resume, so the caller can treat the
++   * word as an ordinary turn instead.
++   */
++  const resumeInterrupted = (said: string): boolean => {
++    const target = resumeTargetOf(said);
++    if (!target) return false;
++    // Resolve WHAT will happen before consuming the record, so a record can
++    // never be spent on a resume that then fails to produce anything.
++    const peek = loadInterruptedTurn();
++    if (!peek) return false;
++    if (target === 'song' && peek.kind !== 'song') return false;
++    if (target === 'answer' && peek.kind !== 'answer') return false;
++    if (peek.characterId !== characterId) return false;
++    const spoken = peek.kind === 'answer' ? answerRemainder(peek) : '';
++    if (peek.kind === 'answer' && !spoken) return false;
++    // From here the resume WILL happen: spend the record (single use).
++    const turn = takeInterruptedTurn({ characterId, target });
++    if (!turn) return false;
++    const userTurn = appendUserTurn(historyRef.current, said) as Msg[];
++    historyRef.current = userTurn;
++    setHistory(userTurn);
++    setResumeChip(null);
++    /**
++     * His explicit resume supersedes whatever she is saying at this moment, with
++     * the same authority any new turn has — but it is NOT recorded as an
++     * interrupted thing: he chose to replace that line, so a second 「繼續」must
++     * not resurrect it (the record was already consumed above).
++     */
++    stopSpeakingForInterrupt();
++    if (turn.kind === 'song') {
++      const point: BedResumePoint = {
++        clipId: turn.clipId,
++        clipKind: turn.clipKind,
++        style: turn.style,
++        listenFocus: turn.listenFocus,
++        characterId: turn.characterId,
++      };
++      const started = resumeLibraryBedAt(point, turn.resumeSec);
++      recordMicTrace(
++        'resume:song',
++        `${turn.clipId} · ${turn.offsetSec.toFixed(1)}s → ${turn.resumeSec.toFixed(1)}s · ${started ? 'playing' : 'failed'}`,
++      );
++      const clip = resolveResumableBed(point);
++      if (started && clip) {
++        showTrack(clip, Math.max(600, clip.durationMs - turn.resumeSec * 1000));
++        setClipState('starting');
++        setMusicRailNotice(null);
++      } else {
++        // Honest: a resume that could not sound is never silently dropped.
++        setMusicRailNotice(railFailedNote(lang));
++      }
++      lastActivityRef.current = Date.now();
++      touchIdle();
++      return true;
++    }
++    // `spoken` was resolved from the peeked record before it was consumed.
++    return speakAnswerResume(turn, true);
++  };
++
+   /**
+    * Wait until the companion is on stage, or the load was given up.
+    *
+@@ -4786,6 +5041,37 @@ export default function ChatPanel({
+       <ChatSoundOffNoticeSlot />
+       </div>
+       <div className="relative flex w-full items-center gap-2.5">
++        {/* 「繼續」 — the interrupted thing, one tap (owner 2026-12-14).
++            A real button, not a floating hint: it is reachable by keyboard and
++            announces itself, because the mic is the thing that just failed. */}
++        {resumeChip && (
++          <div className="pointer-events-auto absolute -top-12 left-0 z-30 flex max-w-full items-center gap-1.5 rounded-full border border-white/20 bg-black/80 px-2 py-1 text-xs text-white shadow-[0_8px_30px_-8px_rgba(0,0,0,0.9)] backdrop-blur-md">
++            <button
++              type="button"
++              data-testid="resume-chip"
++              data-resume-kind={resumeChip.kind}
++              onClick={() => {
++                const turn = loadInterruptedTurn();
++                const said = turn?.kind === 'song'
++                  ? (lang === 'yue' ? '繼續播' : lang === 'zh' ? '继续播' : lang === 'ja' ? '続きを歌って' : 'continue the music')
++                  : (lang === 'yue' ? '繼續講' : lang === 'zh' ? '继续讲' : lang === 'ja' ? '話の続き' : 'continue talking');
++                resumeInterrupted(said);
++              }}
++              className="ui-btn shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-black"
++            >
++              ▶ {resumeChip.label}
++            </button>
++            {resumeChip.context ? (
++              <span
++                data-testid="resume-chip-context"
++                className="max-w-[9rem] truncate text-[10px] text-white/60"
++                title={resumeChip.context}
++              >
++                {resumeChip.context}
++              </span>
++            ) : null}
++          </div>
++        )}
+         {/* r119: the voice watchdog armed a replay — a silent line is waiting
+             for ANY tap to be re-spoken. Floating chip above the mic;
+             pointer-events-none so the tap falls straight through to the

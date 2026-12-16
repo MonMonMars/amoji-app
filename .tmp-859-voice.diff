@@ -1,0 +1,166 @@
+﻿diff --git a/apps/web/lib/voice.ts b/apps/web/lib/voice.ts
+index 7036f716..622d4314 100644
+--- a/apps/web/lib/voice.ts
++++ b/apps/web/lib/voice.ts
+@@ -134,6 +134,7 @@ import {
+   voiceChoiceById,
+ } from './voice-capability';
+ import { createAuditionClaim } from './audition-claim';
++import { pokeProsodyFor } from './male-poke-voice';
+ import { cantoNanoAvailable, speakCantoNano } from './canto-nano';
+ import { auditionRoute } from './voice-audition';
+ import { formatVoiceChain, freeVoiceHops } from './tts-chain';
+@@ -212,6 +213,8 @@ let lastSpeak: {
+   intensity: number;
+   /** Story / fairy-tale only — slightly slower pace. Casual talk stays 0. */
+   rateBias: number;
++  /** Recovery 2026-12-14: replay must stay contour-free too, or a male poke replays lifted. */
++  neutralPitch?: boolean;
+   /** Voice of the utterance this line belongs to (replay must not re-pick). */
+   voicePin: string | null;
+   at: number;
+@@ -291,7 +294,12 @@ if (typeof window !== 'undefined') {
+       lastSpeak.leadOverride,
+       lastSpeak.intensity,
+       lastSpeak.rateBias,
+-      { utterance: speechUtteranceFor(lastSpeak.lang, lastSpeak.voicePin) },
++      {
++        utterance: speechUtteranceFor(lastSpeak.lang, lastSpeak.voicePin),
++        // Recovery 2026-12-14: the replay is the same line, so it must not gain the contour
++        // the original deliberately suppressed.
++        ...(lastSpeak.neutralPitch ? { neutralPitch: true } : {}),
++      },
+     );
+   }, { passive: true });
+ }
+@@ -1177,6 +1185,14 @@ const EMOTION_PROSODY: Record<string, { pitch: number; rate: number; vol: number
+  */
+ // NEURAL_PROSODY lives in emotion-prosody.ts (intensity-scaled via emotionProsody).
+ 
++/**
++ * The hint value used for a `neutralPitch` line (recovery, 2026-12-14). `dominant()` treats
++ * anything ≤ 0.35 as neutral, and `emotionProsody('neutral', …)` is exactly
++ * zero on pitch, rate and volume — so this is the value that means "no
++ * contour", as opposed to "no hints" (which still lets the words decide).
++ */
++const NEUTRAL_HINT_FLOOR = 0.35;
++
+ /**
+  * Per-character vocal expressiveness — how strongly the pitch contour and
+  * emotion deltas swing. Bubbly characters warble more, calm ones stay level.
+@@ -1417,6 +1433,11 @@ interface SpeechJob {
+   intensity: number;
+   /** Story / fairy-tale only — slightly slower pace. Casual talk stays 0. */
+   rateBias?: number;
++  /**
++   * Recovery 2026-12-14: speak with a zero pitch contour regardless of what the line's own
++   * words imply. Set from `SpeakOptions.neutralPitch` (the male poke reaction).
++   */
++  neutralPitch?: boolean;
+   /** Premade file for kind 'clip'. Played to the end before the next line. */
+   clipFile?: string;
+   /** Emotion burst or preview. A missing file must not fall through to live TTS. */
+@@ -1833,6 +1854,9 @@ function drainSpeech(): void {
+         // Likewise, a cut waiting line must not release the foley hold that
+         // the answer has already taken; its own `cutWaitingLine` released it.
+         !isWaitingJob(job),
++        // Recovery 2026-12-14: the line-level "no pitch contour" instruction survives the
++        // queue, so a queued male poke line speaks as the caller asked.
++        job.neutralPitch === true,
+       );
+   void run.finally(release);
+ }
+@@ -2285,6 +2309,20 @@ export interface SpeakOptions {
+    * swallowed.
+    */
+   mustBeHeard?: boolean;
++  /**
++   * Speak this line with a pitch contour of exactly ZERO, whatever emotion the
++   * words imply. Volume and (unless it is also neutral) the mild emotion floor
++   * are neutralised too; `rateBias` still applies, so a caller can ask for
++   * "no lift, slightly quicker" (the male poke reaction).
++   *
++   * Why this exists (2026-12-14 recovery): `speak()` merges `analyzeText()` of the line into
++   * the caller's hints before it picks the dominant emotion, so a caller that
++   * passes an empty hint bag still gets a lift from its own words — the shipped
++   * English male poke line "Whoa, that tickles. Hold on." derived surprise 0.6
++   * and produced +0.2025 pitch. "No hints" and "no pitch contour" are different
++   * instructions, and only the second one is true for a man's poke.
++   */
++  neutralPitch?: boolean;
+   /** One reply = one speaker; see {@link SpeechUtterance}. */
+   utterance?: SpeechUtterance;
+ }
+@@ -2409,6 +2447,9 @@ export function speak(
+     leadOverride,
+     intensity,
+     rateBias,
++    // Recovery 2026-12-14: applies to EVERY sentence of the line (the poke bank has lines
++    // like "Whoa, that tickles. Hold on." which split), so it sits on the base.
++    ...(opts?.neutralPitch ? { neutralPitch: true } : {}),
+     replyText: cleaned,
+     sentenceCount,
+     // Capture the reply's voice ONCE, here. Every sentence of the utterance
+@@ -2454,6 +2495,11 @@ function performSpeak(
+    * that the answer (which pre-empted it) has already taken.
+    */
+   releaseSfxOnSettle = true,
++  /**
++   * Recovery 2026-12-14: speak with a zero pitch contour whatever the line's own words
++   * imply. Threaded from `SpeakOptions.neutralPitch` / `SpeechJob.neutralPitch`.
++   */
++  neutralPitch = false,
+ ): Promise<void> {
+   return new Promise((resolve) => {
+   let settled = false;
+@@ -2507,6 +2553,7 @@ function performSpeak(
+       leadOverride,
+       intensity,
+       rateBias,
++      neutralPitch,
+       at: attemptAt,
+       // The replay is the SAME utterance that never got heard, so it repeats
+       // in the voice it was queued with — not in a later pick.
+@@ -2599,7 +2646,15 @@ function performSpeak(
+   if (Object.keys(lex).length) {
+     try { applyContentMood(mergedHints); } catch { /* face engine is best-effort */ }
+   }
+-  const { emotion, value } = dominant(mergedHints);
++  // Recovery 2026-12-14: an explicit "no pitch contour" instruction outranks whatever the
++  // LINE'S OWN WORDS imply. `mergedHints` above deliberately still feeds the
++  // FACE (the reaction should still show); only the spoken contour is flattened.
++  // Measured reason: without this, the shipped English male poke line
++  // "Whoa, that tickles. Hold on." derived `surprise 0.6` from the lexicon and
++  // spoke at +0.2025 pitch — the very lift the owner called "super ugly".
++  const { emotion, value } = neutralPitch
++    ? { emotion: 'neutral', value: NEUTRAL_HINT_FLOOR }
++    : dominant(mergedHints);
+   const expr = EXPRESSIVENESS[characterId] ?? 1;
+   const exprScale = 0.8 + 0.2 * expr; // expressive characters feel emotions harder
+   // amplified feelings push pitch/energy further (intensity 1.5 → +25% swing);
+@@ -3676,8 +3731,24 @@ export function playPokeBurst(
+   // J-118: the words follow the voice. Male companions speak the male bank, so
+   // a man's TTS is not reading "Hehe, that tickles" (owner: 「change the poke
+   // voice of male characters」).
++  //
++  // J-125: the male and female poke used to share `{ surprise: 0.62 }` at
++  // intensity 1.05. On a man that contour lifts WanLung by +0.2126 pitch — the
++  // "super ugly" male poke (edge-cast.ts: a positive lift on a male neural
++  // reads as female). `pokeProsodyFor()` keeps the owner-approved female
++  // reaction byte-identical and drops the pitch contour for a man (neutral
++  // pitch + a small pace lift). The words from J-118 stay: the words should
++  // match the voice, but the pitch contour must never come back for a man.
+   const line = pokeSpeechLine(z, lang, pokeN, gender);
+-  speak(line, characterId, lang, { surprise: 0.62 }, undefined, 1.05, 0, { mustBeHeard: true });
++  const prosody = pokeProsodyFor(gender);
++  speak(line, characterId, lang, prosody.emotionHints, undefined, prosody.intensity, prosody.rateBias, {
++    mustBeHeard: true,
++    // Recovery 2026-12-14: `neutralPitch` is a separate instruction from "no hints". Without
++    // it, `speak()` merges the line's OWN words into the hints and two of the
++    // seven authored male lines lift themselves (+0.2025 en, +0.1210 ja) — the
++    // rejected contour, from the words rather than the caller.
++    ...(prosody.neutralPitch ? { neutralPitch: true } : {}),
++  });
+ }
+ /** Funny-path laugh: queue a CLIP_LIBRARY laugh/giggle/smile before the reply TTS. Never speaks hehe. */
+ export function playLaughBurst(characterId: string, lang: Lang): void {
