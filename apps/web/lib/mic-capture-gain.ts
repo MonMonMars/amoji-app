@@ -1,32 +1,33 @@
 'use client';
 /**
- * J-154 / J-155 / J-156 — LINEAR GAIN INTO THE BYTES WHISPER RECEIVES.
+ * J-159 — ONE explicit PCM capture model for STT (Bible rule 16).
+ * Owner scope: mobile **Safari and Chrome** (shared gained-PCM→WAV; not a
+ * WebKit-only patch). PC Web Speech stays on its own path.
  *
- * J-154 put a GainNode → MediaStreamDestination in front of MediaRecorder.
- * That failed on the owner's iPhone Safari after `.470` went live:
+ * History on this seam (do not re-ship):
+ *   .467 peakNormalize after AAC blob (iOS decode fail-open)
+ *   .470 GainNode → MediaStreamDestination → MediaRecorder (fake peak×gain)
+ *   .473 ScriptProcessor → WAV, mute.gain=0 into destination
+ *   .475 keep-alive GainNode + await running — STILL peak:0.012 on iPhone
  *
- *   1. `mic-always-on` / partials reported `analyserPeak × theoreticalGain` as
- *      `peak:` (~0.012 × 48 ≈ 0.576). That inflated hint made
- *      `peakNormalizeBlob` skip (`sttPeakGainFactor` returns null above −12 dBFS),
- *      so J-151 could not rescue quiet AAC when the destination path was wrong.
- *   2. MediaRecorder on a MediaStreamDestination is not a reliable STT path on
- *      iOS Safari (AAC still opaque; destination may be silent while the
- *      analyser on the raw mic still moves). Theory gain ≠ encoded bytes.
+ * Why .475 still fails (file:line on c7a5e9f1):
+ *   `mic-capture-gain.ts` `onaudioprocess` only READs `inputBuffer` and never
+ *   writes `outputBuffer`. ScriptProcessor output is therefore always zeros.
+ *   `MIC_PCM_KEEPALIVE_GAIN` multiplies those zeros into `destination` — the
+ *   graph is still fully silent. WebKit can skip silent ScriptProcessor
+ *   callbacks → `takeWav()` empty → quiet MediaRecorder AAC (`peak:0.012`).
+ *   Keep-alive gain on a mute path is not a keep-alive. Chromium keeps the
+ *   same silent-graph risk if outputBuffer is never written.
  *
- * J-155: STT owner is PCM via ScriptProcessor → WAV with a measured peak.
- * MediaRecorder watches the RAW mic for proof only.
- *
- * J-156 (this file, after `.473` still unproven on phone): two remaining holes
- * that both collapse to the quiet AAC fallback (`peak:0.012`):
- *
- *   1. `mute.gain = 0` → WebKit can skip a fully-silent ScriptProcessor graph,
- *      so `onaudioprocess` never fires → `takeWav()` empty → AAC.
- *   2. `void ctx.resume()` then immediate `state !== 'running'` refuse — resume
- *      is async on iOS; tap path (`mic-session`) never waited, so the tap was
- *      often null outside the always-on's analyser wait.
- *
- * Fix: keep-alive gain (not zero), multiply gain in JS when buffering, and
- * `createGainedRecordTapWhenReady` awaits resume + short poll before building.
+ * Rewrite (this file): one model owns the STT bytes on WebKit and Chromium.
+ *   - Backend preference: AudioWorklet → ScriptProcessor fallback
+ *   - Graph sink: MediaStreamDestination (pulls quanta WITHOUT speakers /
+ *     AEC loop). Never hand that stream to MediaRecorder (the .470 failure).
+ *   - ScriptProcessor MUST write `outputBuffer` (zeros into the silent sink)
+ *     so the process callback is scheduled.
+ *   - Peak is measured from the same PCM that becomes the WAV.
+ *   - MediaRecorder (mp4 Safari / webm Chrome) is proof/fallback only.
+ *   - States: off | live | dead (unrepresentable as “armed but empty”).
  *
  * Does NOT raise `MIC_SILENCE_RMS` (M-1). Does NOT claim the mic is fixed.
  */
@@ -41,14 +42,17 @@ import { encodeMonoPcm16Wav, sttPeakGainFactor } from './speech-to-text';
 export const MIC_CAPTURE_GAIN_MAX = 48;
 
 /**
- * Non-zero keep-alive into `AudioContext.destination` so WebKit still schedules
- * ScriptProcessor callbacks. Near silence to the speakers; not a volume control.
+ * Legacy name kept for tests/callers. No longer used as a GainNode into
+ * `destination` — the keep-alive is “write outputBuffer + silent MSD sink”.
  */
 export const MIC_PCM_KEEPALIVE_GAIN = 1e-4;
 
 /** Tries / delay for awaiting a gesture-unlocked shared context. */
 export const MIC_PCM_RESUME_TRIES = 6;
 export const MIC_PCM_RESUME_MS = 50;
+
+/** Worklet processor name — must match the blob source below. */
+export const MIC_PCM_WORKLET_NAME = 'amoji-mic-pcm-capture';
 
 /** Linear gain for a measured (analyser) peak, or 1 when no boost is needed. */
 export function captureGainForPeak(peak: number): number {
@@ -68,12 +72,20 @@ export type PcmWavTake = {
   gain: number;
 };
 
+export type PcmCaptureBackend = 'worklet' | 'script';
+
+export type PcmCapturePhase = 'off' | 'live' | 'dead';
+
 export interface GainedRecordTap {
   /**
    * Stream for MediaRecorder **proof / fallback only** — the RAW mic.
    * Never a MediaStreamDestination. STT must prefer `takeWav()` / `peekWav()`.
    */
   stream: MediaStream;
+  /** Which capture backend armed. */
+  backend(): PcmCaptureBackend;
+  /** Explicit lifecycle — `live` only while callbacks can fill PCM. */
+  phase(): PcmCapturePhase;
   /** Current linear gain (≥ 1). */
   gain(): number;
   /** Recompute gain from a fresh analyser peak (speech-start / first voiced). */
@@ -92,7 +104,15 @@ export interface GainedRecordTap {
 
 type ScriptProcessorLike = AudioNode & {
   onaudioprocess: ((ev: {
-    inputBuffer: { getChannelData: (ch: number) => Float32Array; length: number };
+    inputBuffer: {
+      getChannelData: (ch: number) => Float32Array;
+      length: number;
+    };
+    outputBuffer: {
+      getChannelData: (ch: number) => Float32Array;
+      length: number;
+      numberOfChannels: number;
+    };
   }) => void) | null;
 };
 
@@ -166,111 +186,372 @@ export async function awaitSharedAudioRunning(
   return ctx.state === 'running' ? ctx : null;
 }
 
+/** Inline worklet — blob URL avoids GH Pages base-path module fetch issues. */
+const MIC_PCM_WORKLET_SOURCE = `
+class AmojiMicPcmCaptureProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this._gain = 1;
+    this._capturing = false;
+    this._dead = false;
+    this.port.onmessage = (ev) => {
+      const msg = ev.data || {};
+      if (msg.type === 'gain') this._gain = +msg.value || 1;
+      else if (msg.type === 'clear') this._capturing = true;
+      else if (msg.type === 'pause') this._capturing = false;
+      else if (msg.type === 'die') this._dead = true;
+    };
+  }
+  process(inputs, outputs) {
+    const output = outputs[0];
+    if (output) {
+      for (let c = 0; c < output.length; c++) {
+        const ch = output[c];
+        if (ch) ch.fill(0);
+      }
+    }
+    if (this._dead || !this._capturing) return true;
+    const input = inputs[0] && inputs[0][0];
+    if (!input || input.length === 0) return true;
+    const g = this._gain;
+    const copy = new Float32Array(input.length);
+    if (g === 1) {
+      copy.set(input);
+    } else {
+      for (let i = 0; i < input.length; i++) copy[i] = input[i] * g;
+    }
+    this.port.postMessage({ type: 'pcm', samples: copy }, [copy.buffer]);
+    return true;
+  }
+}
+registerProcessor('${MIC_PCM_WORKLET_NAME}', AmojiMicPcmCaptureProcessor);
+`;
+
+/** addModule is per-AudioContext — remember which ones already loaded. */
+const workletReadyCtx = new WeakSet<AudioContext>();
+const workletPending = new WeakMap<AudioContext, Promise<boolean>>();
+
+async function ensureMicPcmWorklet(ctx: AudioContext): Promise<boolean> {
+  const aw = ctx.audioWorklet;
+  if (!aw || typeof aw.addModule !== 'function') return false;
+  if (workletReadyCtx.has(ctx)) return true;
+  const pending = workletPending.get(ctx);
+  if (pending) return pending;
+  const job = (async () => {
+    const blob = new Blob([MIC_PCM_WORKLET_SOURCE], {
+      type: 'application/javascript',
+    });
+    const url = URL.createObjectURL(blob);
+    try {
+      await aw.addModule(url);
+      workletReadyCtx.add(ctx);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      workletPending.delete(ctx);
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        /* ignore */
+      }
+    }
+  })();
+  workletPending.set(ctx, job);
+  return job;
+}
+
+type TapHooks = {
+  current: number;
+  dead: boolean;
+  capturing: boolean;
+  phase: PcmCapturePhase;
+  chunks: Float32Array[];
+  sampleRate: number;
+  backend: PcmCaptureBackend;
+  onGain?: (g: number) => void;
+  onClear?: () => void;
+  onPause?: () => void;
+  onDie?: () => void;
+  disconnectGraph: () => void;
+};
+
+function buildTapApi(raw: MediaStream, h: TapHooks): GainedRecordTap {
+  return {
+    stream: raw,
+    backend: () => h.backend,
+    phase: () => h.phase,
+    gain: () => h.current,
+    setGainFromPeak(peak: number) {
+      if (h.dead) return h.current;
+      h.current = captureGainForPeak(peak);
+      try {
+        h.onGain?.(h.current);
+      } catch {
+        /* ignore */
+      }
+      return h.current;
+    },
+    clearPcm() {
+      h.chunks.length = 0;
+      h.capturing = true;
+      if (!h.dead) h.phase = 'live';
+      try {
+        h.onClear?.();
+      } catch {
+        /* ignore */
+      }
+    },
+    pcmFrames() {
+      let n = 0;
+      for (const c of h.chunks) n += c.length;
+      return n;
+    },
+    peekWav() {
+      if (h.dead) return null;
+      return encodeFromChunks(h.chunks, h.sampleRate, h.current);
+    },
+    takeWav() {
+      if (h.dead) return null;
+      const out = encodeFromChunks(h.chunks, h.sampleRate, h.current);
+      h.chunks.length = 0;
+      h.capturing = false;
+      try {
+        h.onPause?.();
+      } catch {
+        /* ignore */
+      }
+      return out;
+    },
+    disconnect() {
+      if (h.dead) return;
+      h.dead = true;
+      h.capturing = false;
+      h.phase = 'dead';
+      h.chunks.length = 0;
+      try {
+        h.onDie?.();
+      } catch {
+        /* ignore */
+      }
+      try {
+        h.disconnectGraph();
+      } catch {
+        /* ignore */
+      }
+    },
+  };
+}
+
 /**
- * Tap a raw getUserMedia stream into a gained PCM buffer for STT.
- * Returns null when Web Audio / ScriptProcessor is unavailable — callers keep
- * MediaRecorder on the raw stream and rely on J-151 post-hoc normalise
- * (desktop decode-ok).
- *
- * Prefer `createGainedRecordTapWhenReady` from async call sites: this sync
- * form still refuses a non-running context (no fake tap).
+ * ScriptProcessor path: silent MediaStreamDestination sink + MUST write
+ * outputBuffer (zeros). Never connect mic PCM to AudioContext.destination
+ * (AEC / speaker bleed). Never MediaRecorder on the destination stream.
+ */
+function createScriptPcmTap(
+  ctx: AudioContext,
+  raw: MediaStream,
+): GainedRecordTap | null {
+  const createProc = (
+    ctx as AudioContext & {
+      createScriptProcessor?: (
+        bs: number,
+        i: number,
+        o: number,
+      ) => ScriptProcessorLike;
+    }
+  ).createScriptProcessor;
+  if (typeof createProc !== 'function') return null;
+  if (typeof ctx.createMediaStreamDestination !== 'function') return null;
+
+  const source = ctx.createMediaStreamSource(raw);
+  const processor = createProc.call(ctx, 4096, 1, 1);
+  // Silent sink: keeps the graph rendering without speakers / AEC loop.
+  // .470 used this stream for MediaRecorder — we never expose it.
+  const sink = ctx.createMediaStreamDestination();
+
+  source.connect(processor);
+  processor.connect(sink);
+
+  const hooks: TapHooks = {
+    current: 1,
+    dead: false,
+    capturing: false,
+    phase: 'off',
+    chunks: [],
+    sampleRate: ctx.sampleRate || 48_000,
+    backend: 'script',
+    disconnectGraph() {
+      try {
+        processor.onaudioprocess = null;
+      } catch {
+        /* ignore */
+      }
+      try {
+        source.disconnect();
+      } catch {
+        /* ignore */
+      }
+      try {
+        processor.disconnect();
+      } catch {
+        /* ignore */
+      }
+      try {
+        sink.disconnect();
+      } catch {
+        /* ignore */
+      }
+    },
+  };
+
+  processor.onaudioprocess = (ev) => {
+    // Keep-alive that actually works: write outputBuffer so WebKit schedules
+    // the next quantum. Zeros into MSD — no speaker path.
+    try {
+      const outChans = ev.outputBuffer.numberOfChannels;
+      for (let c = 0; c < outChans; c += 1) {
+        ev.outputBuffer.getChannelData(c).fill(0);
+      }
+    } catch {
+      /* ignore */
+    }
+    if (hooks.dead || !hooks.capturing) return;
+    try {
+      const input = ev.inputBuffer.getChannelData(0);
+      const g = hooks.current;
+      if (g === 1) {
+        hooks.chunks.push(new Float32Array(input));
+        return;
+      }
+      const out = new Float32Array(input.length);
+      for (let i = 0; i < input.length; i += 1) {
+        out[i] = input[i]! * g;
+      }
+      hooks.chunks.push(out);
+    } catch {
+      /* ignore one bad block */
+    }
+  };
+
+  return buildTapApi(raw, hooks);
+}
+
+async function createWorkletPcmTap(
+  ctx: AudioContext,
+  raw: MediaStream,
+): Promise<GainedRecordTap | null> {
+  const ok = await ensureMicPcmWorklet(ctx);
+  if (!ok) return null;
+  if (typeof ctx.createMediaStreamDestination !== 'function') return null;
+
+  let node: AudioWorkletNode;
+  try {
+    node = new AudioWorkletNode(ctx, MIC_PCM_WORKLET_NAME, {
+      numberOfInputs: 1,
+      numberOfOutputs: 1,
+      outputChannelCount: [1],
+      channelCount: 1,
+    });
+  } catch {
+    return null;
+  }
+
+  const source = ctx.createMediaStreamSource(raw);
+  const sink = ctx.createMediaStreamDestination();
+  source.connect(node);
+  node.connect(sink);
+
+  const hooks: TapHooks = {
+    current: 1,
+    dead: false,
+    capturing: false,
+    phase: 'off',
+    chunks: [],
+    sampleRate: ctx.sampleRate || 48_000,
+    backend: 'worklet',
+    onGain(g) {
+      try {
+        node.port.postMessage({ type: 'gain', value: g });
+      } catch {
+        /* ignore */
+      }
+    },
+    onClear() {
+      try {
+        node.port.postMessage({ type: 'clear' });
+      } catch {
+        /* ignore */
+      }
+    },
+    onPause() {
+      try {
+        node.port.postMessage({ type: 'pause' });
+      } catch {
+        /* ignore */
+      }
+    },
+    onDie() {
+      try {
+        node.port.postMessage({ type: 'die' });
+      } catch {
+        /* ignore */
+      }
+    },
+    disconnectGraph() {
+      try {
+        node.port.onmessage = null;
+      } catch {
+        /* ignore */
+      }
+      try {
+        source.disconnect();
+      } catch {
+        /* ignore */
+      }
+      try {
+        node.disconnect();
+      } catch {
+        /* ignore */
+      }
+      try {
+        sink.disconnect();
+      } catch {
+        /* ignore */
+      }
+    },
+  };
+
+  node.port.onmessage = (ev) => {
+    if (hooks.dead || !hooks.capturing) return;
+    const msg = ev.data;
+    if (!msg || msg.type !== 'pcm' || !(msg.samples instanceof Float32Array)) {
+      return;
+    }
+    hooks.chunks.push(msg.samples);
+  };
+
+  return buildTapApi(raw, hooks);
+}
+
+/**
+ * Sync ScriptProcessor tap. Prefer `createGainedRecordTapWhenReady` — that
+ * path tries AudioWorklet first and awaits a running context.
  */
 export function createGainedRecordTap(raw: MediaStream): GainedRecordTap | null {
   if (!raw) return null;
   try {
     const ctx = createDefaultAudioContext();
     if (!ctx) return null;
-    // Do NOT void-resume-and-hope: callers that need resume must use
-    // `createGainedRecordTapWhenReady`. A suspended graph yields a ScriptProcessor
-    // that never fires — refuse rather than ship quiet AAC under a null WAV.
     if (ctx.state !== 'running') return null;
-
-    const createProc = (
-      ctx as AudioContext & {
-        createScriptProcessor?: (bs: number, i: number, o: number) => ScriptProcessorLike;
-      }
-    ).createScriptProcessor;
-    if (typeof createProc !== 'function') return null;
-
-    const source = ctx.createMediaStreamSource(raw);
-    // Gain is applied in JS when buffering (honest measured peak). The Web
-    // Audio GainNode only keeps the graph schedulable into destination.
-    const processor = createProc.call(ctx, 4096, 1, 1);
-    const keepAlive = ctx.createGain();
-    keepAlive.gain.value = MIC_PCM_KEEPALIVE_GAIN;
-
-    source.connect(processor);
-    processor.connect(keepAlive);
-    keepAlive.connect(ctx.destination);
-
-    let current = 1;
-    let dead = false;
-    let capturing = false;
-    const chunks: Float32Array[] = [];
-
-    processor.onaudioprocess = (ev) => {
-      if (dead || !capturing) return;
-      try {
-        const input = ev.inputBuffer.getChannelData(0);
-        const g = current;
-        if (g === 1) {
-          chunks.push(new Float32Array(input));
-          return;
-        }
-        const out = new Float32Array(input.length);
-        for (let i = 0; i < input.length; i += 1) {
-          out[i] = input[i]! * g;
-        }
-        chunks.push(out);
-      } catch { /* ignore one bad block */ }
-    };
-
-    return {
-      stream: raw,
-      gain: () => current,
-      setGainFromPeak(peak: number) {
-        if (dead) return current;
-        current = captureGainForPeak(peak);
-        return current;
-      },
-      clearPcm() {
-        chunks.length = 0;
-        capturing = true;
-      },
-      pcmFrames() {
-        let n = 0;
-        for (const c of chunks) n += c.length;
-        return n;
-      },
-      peekWav() {
-        if (dead) return null;
-        return encodeFromChunks(chunks, ctx.sampleRate || 48_000, current);
-      },
-      takeWav() {
-        if (dead) return null;
-        const out = encodeFromChunks(chunks, ctx.sampleRate || 48_000, current);
-        chunks.length = 0;
-        capturing = false;
-        return out;
-      },
-      disconnect() {
-        if (dead) return;
-        dead = true;
-        capturing = false;
-        chunks.length = 0;
-        try { processor.onaudioprocess = null; } catch { /* ignore */ }
-        try { source.disconnect(); } catch { /* ignore */ }
-        try { processor.disconnect(); } catch { /* ignore */ }
-        try { keepAlive.disconnect(); } catch { /* ignore */ }
-      },
-    };
+    return createScriptPcmTap(ctx, raw);
   } catch {
     return null;
   }
 }
 
 /**
- * Await a running shared AudioContext, then build the PCM tap.
+ * Await a running shared AudioContext, prefer AudioWorklet PCM, else ScriptProcessor.
  * Use from always-on `start` and mic-session `onStream` (post-getUserMedia).
  */
 export async function createGainedRecordTapWhenReady(
@@ -279,5 +560,15 @@ export async function createGainedRecordTapWhenReady(
   if (!raw) return null;
   const ctx = await awaitSharedAudioRunning();
   if (!ctx) return null;
-  return createGainedRecordTap(raw);
+  try {
+    const worklet = await createWorkletPcmTap(ctx, raw);
+    if (worklet) return worklet;
+  } catch {
+    /* fall through to ScriptProcessor */
+  }
+  try {
+    return createScriptPcmTap(ctx, raw);
+  } catch {
+    return null;
+  }
 }

@@ -2768,7 +2768,12 @@
 //   ScriptProcessor; tap path void-resume then refused non-running context.
 //   Keep-alive gain + JS multiply + awaitSharedAudioRunning before tap.
 //   Does NOT raise MIC_SILENCE_RMS. Mic NOT phone-proven.
-export const APP_REVISION = 'r2026-12-13.475';
+// r2026-12-13.476 (J-159): .475 still peak:0.012 — ScriptProcessor never wrote
+//   outputBuffer so keep-alive GainNode multiplied silence; WebKit skipped
+//   callbacks → empty WAV → quiet AAC. Rule-16 rewrite: AudioWorklet-first
+//   PCM model, silent MediaStreamDestination sink, ScriptProcessor writes
+//   outputBuffer. Does NOT raise MIC_SILENCE_RMS. Mic NOT phone-proven.
+export const APP_REVISION = 'r2026-12-13.476';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
