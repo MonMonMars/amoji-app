@@ -769,6 +769,13 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
       cleanup();
       return;
     }
+    // J-160: a turn with no live PCM tap falls straight into quiet AAC and
+    // peak:0.012. Prefer an honest failure over a silent upload (Safari +
+    // Chrome). Probe intent may still use MediaRecorder alone for the gate.
+    if (!recordTap && opts.intent === 'turn') {
+      fail('no-recorder', captureEvidence('pcm-dead', streamAudioState(granted).label));
+      return;
+    }
     recordGainArmed = false;
     if (recordTap) {
       recordTap.setGainFromPeak(0.012);
@@ -819,7 +826,8 @@ export function startMicCapture(opts: MicCaptureOptions): MicCaptureHandle | nul
         const type = wav ? 'audio/wav' : (mime || chunks[0]?.type || 'audio/mp4');
         const blob = wav?.blob ?? new Blob(chunks, { type });
         const measuredPeak = wav?.peak;
-        const route = `route:${routeLabel || 'unknown'}`;
+        const pcm = recordTap ? recordTap.backend() : 'none';
+        const route = `route:${routeLabel || 'unknown'} · pcm:${pcm}`;
         if (blob.size === 0) {
           // NAMED: an empty recording after a silence-end is "he stopped
           // talking", not "the microphone is broken".

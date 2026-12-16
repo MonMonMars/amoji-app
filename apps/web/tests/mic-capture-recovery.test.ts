@@ -34,7 +34,17 @@ describe('J-138 a dead held capture is decided once', () => {
   });
 
   it('never retries what a retry cannot cure', () => {
-    for (const note of ['NotAllowedError', 'SecurityError', 'denied', 'busy', 'no-track', 'no-recorder', '']) {
+    for (const note of [
+      'NotAllowedError',
+      'SecurityError',
+      'denied',
+      'busy',
+      'no-track',
+      'no-recorder',
+      'pcm-dead',
+      'graph-suspended',
+      '',
+    ]) {
       expect(decideCaptureRecovery({ note, restartsSoFar: 0 })).toMatchObject({ action: 'fallback' });
     }
   });
@@ -52,6 +62,8 @@ describe('J-138 a dead held capture is decided once', () => {
     expect(captureLossCause(' no-track ')).toBe('no-track');
     expect(captureLossCause('capture-busy')).toBe('busy');
     expect(captureLossCause('NotAllowedError')).toBe('denied');
+    expect(captureLossCause('pcm-dead')).toBe('pcm-dead');
+    expect(captureLossCause('pcm-silent')).toBe('pcm-dead');
     expect(captureLossCause('OverconstrainedError')).toBe('other');
   });
 

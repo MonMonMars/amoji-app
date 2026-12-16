@@ -28,6 +28,7 @@
 export type CaptureLossCause =
   | 'track-ended'
   | 'graph-suspended'
+  | 'pcm-dead'
   | 'no-track'
   | 'denied'
   | 'busy'
@@ -56,6 +57,8 @@ export function captureLossCause(note: string): CaptureLossCause {
   const raw = (note ?? '').trim();
   if (raw === 'track-ended') return 'track-ended';
   if (raw === 'graph-suspended' || raw === 'analyser-suspended') return 'graph-suspended';
+  // J-160: both PCM backends failed liveness — retry will not invent a graph.
+  if (raw === 'pcm-dead' || raw === 'pcm-silent' || raw === 'no-pcm') return 'pcm-dead';
   if (raw === 'no-track') return 'no-track';
   if (raw === 'busy' || raw === 'capture-busy') return 'busy';
   if (raw === 'NotAllowedError' || raw === 'SecurityError' || raw === 'denied') return 'denied';

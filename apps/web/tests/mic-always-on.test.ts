@@ -30,6 +30,38 @@ import {
   VAD_START_FRAMES,
 } from '../lib/voice-activity';
 import { createAlwaysOnCapture } from '../lib/mic-always-on';
+import type { GainedRecordTap } from '../lib/mic-capture-gain';
+
+/** Fake live PCM tap — production requires one; tests have no Web Audio graph. */
+function fakeRecordTap(): GainedRecordTap {
+  const chunks: Float32Array[] = [new Float32Array(128).fill(0.2)];
+  return {
+    stream: { getTracks: () => [], getAudioTracks: () => [] } as unknown as MediaStream,
+    backend: () => 'script',
+    phase: () => 'live',
+    gain: () => 1,
+    setGainFromPeak: () => 1,
+    clearPcm: () => { chunks.length = 0; chunks.push(new Float32Array(128).fill(0.2)); },
+    pcmFrames: () => chunks.reduce((n, c) => n + c.length, 0),
+    peekWav: () => ({
+      blob: new Blob([new Uint8Array([1, 2, 3])], { type: 'audio/wav' }),
+      peak: 0.4,
+      rms: 0.1,
+      frames: 128,
+      sampleRate: 48_000,
+      gain: 1,
+    }),
+    takeWav: () => ({
+      blob: new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'audio/wav' }),
+      peak: 0.4,
+      rms: 0.1,
+      frames: 128,
+      sampleRate: 48_000,
+      gain: 1,
+    }),
+    disconnect: () => {},
+  };
+}
 
 describe('the activity rule', () => {
   it('needs sustained frames over the floor, not one loud sample', () => {
@@ -147,6 +179,7 @@ function harness(opts: { speaking?: () => boolean } = {}) {
   const engine = createAlwaysOnCapture({
     getStream: async () => getUserMedia() as unknown as MediaStream,
     readLevel: () => level,
+    createRecordTap: async () => fakeRecordTap(),
     isCompanionSpeaking: opts.speaking,
     onBargeIn: () => barges.push(now),
     onSpeechStart: () => starts.push(now),

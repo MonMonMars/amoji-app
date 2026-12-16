@@ -2773,7 +2773,11 @@
 //   callbacks → empty WAV → quiet AAC. Rule-16 rewrite: AudioWorklet-first
 //   PCM model, silent MediaStreamDestination sink, ScriptProcessor writes
 //   outputBuffer. Does NOT raise MIC_SILENCE_RMS. Mic NOT phone-proven.
-export const APP_REVISION = 'r2026-12-13.476';
+// r2026-12-13.477 (J-160): .476 worklet could arm without PCM callbacks (never
+//   fell back to ScriptProcessor). Prove frames before returning a tap; no
+//   transferable worklet postMessage; pcm-dead refuses quiet AAC; trace pcm:.
+//   Does NOT raise MIC_SILENCE_RMS. Mic NOT phone-proven.
+export const APP_REVISION = 'r2026-12-13.477';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

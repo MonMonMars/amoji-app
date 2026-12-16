@@ -71,6 +71,8 @@ describe('J-145 — ChatPanel wires peak + calm miss', () => {
     const panel = fs.readFileSync(path.join(root, 'components/ChatPanel.tsx'), 'utf8');
     expect(panel).toContain('peak: partial.peak');
     expect(panel).toContain('peak: segment.peak');
+    // J-160: phone smoke must see which PCM backend owned the bytes.
+    expect(panel).toContain('pcm:${segment.pcm}');
     expect(panel).toContain('paintMissHint()');
     expect(panel).toContain('data-testid="mic-miss-hint"');
     expect(panel).toContain("from '../lib/mic-miss-hint'");
