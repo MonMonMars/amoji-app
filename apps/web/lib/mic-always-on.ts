@@ -682,9 +682,8 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
         closeSession('failed');
         return false;
       }
-      // J-155/J-156: build the PCM tap ONLY after the shared graph is running.
-      // Creating it while suspended was the .470 hole; J-156 also awaits
-      // resume (tap path used to void-resume and immediately refuse).
+      // J-155/J-156/J-159: build the PCM tap ONLY after the shared graph is
+      // running. J-159 rewrites the tap (AudioWorklet-first); surface unchanged.
       try { recordTap?.disconnect(); } catch { /* ignore */ }
       recordTap = await createGainedRecordTapWhenReady(stream);
       vad = createVad();

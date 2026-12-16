@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-16 (Asia/Hong_Kong) — J-156 iPhone mic r3: ScriptProcessor keep-alive + await running (`.475`)  
-**Live at last check:** Pages still **`r2026-12-13.473`** (J-155) when this row opened; main tip had J-157 **`.474`** (slim, mic untouched). This branch stamps **`.475`**. **The iPhone mic is not fixed** until his `peak:` — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-16 (Asia/Hong_Kong) — J-159 iPhone mic rewrite: AudioWorklet PCM model after `.475` phone failure (`.476`)  
+**Live at last check:** Pages **`r2026-12-13.475`** (J-156) when this row opened; owner phone failure of `.475` (no healthy peak). This branch stamps **`.476`**. **The iPhone mic is not fixed** until his `peak:` — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -5915,7 +5915,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-156 — iPhone mic r3: ScriptProcessor keep-alive + await running (after `.473`)
 
 - **Opened:** 2026-12-15
-- **Status:** shipped, awaiting phone
+- **Status:** superseded by J-159
 - **Owner:** Verbatim (Pixel, highest priority, still broken on live `.473`):
   > 「fix the mic problem」
   Standing To do #1 / iPhone Safari. Treat J-155 `.473` as unproven or failed on device unless contrary evidence.
@@ -5929,6 +5929,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** focused `tests/mic-capture-gain.test.ts` + related mic suites (see PR).
 - **Not proven:** **mic is not fixed.** Done = his `ROW:` with healthy measured `peak:` (≳0.1) and a usable Cantonese transcript after amber Refresh to `.475`.
 - **Remains:** phone `ROW:` on `.475`. Do not claim fixed without that peak.
+- **2026-12-16 phone failure:** Owner (task brief): treat live `.475` as phone failure — still broken on iPhone Safari despite J-156 keep-alive. **Superseded by J-159** (rule-16 rewrite of the same seam).
 
 ### J-157 — Chat-room slim + iPhone TTS head-word crop + short startup talk
 
@@ -5966,3 +5967,21 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** focused vitest on fan/greet/window/ledger (see PR #872).
 - **Not proven:** **no device run — his iPhone is the verdict.** Done = `ROW: cast-scroll` after amber Refresh on `.472`.
 - **Remains:** phone `ROW:` on `.472`. Do not re-add fractional glide without fixing the `offset === 0` centre-scale gate first.
+
+### J-159 — iPhone mic rewrite: AudioWorklet PCM model after `.475` phone failure
+
+- **Opened:** 2026-12-16
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel):
+  > 「Continue next. And fix the mic problem」
+  > 「Fix the mic function for both safari and chrome」
+  Source: owner task briefs (2026-12-16). Standing To do #1. Scope = mobile Safari **and** Chrome (shared PCM→WAV). `.467` / `.470` / `.473` / `.475` already tried — do not re-ship those patches.
+- **Failing layer (named before rewrite — Bible rules 16 + 17):** STT byte ownership in `apps/web/lib/mic-capture-gain.ts`. Not mic-machine, not Whisper language, not VAD floor.
+- **Root cause (file:line on `c7a5e9f1` / live `.475`):** `apps/web/lib/mic-capture-gain.ts:211-226` — `onaudioprocess` only reads `inputBuffer` and never writes `outputBuffer`. ScriptProcessor output stays zeros; `MIC_PCM_KEEPALIVE_GAIN` multiplies silence into `destination`. WebKit can still skip silent ScriptProcessor callbacks → `takeWav()` empty → quiet MediaRecorder AAC fallback (`peak:0.012`). Keep-alive gain on a mute path is not a keep-alive. Fourth failed gain attempt on the same seam → rewrite, not another patch.
+- **Changed:** `r2026-12-13.476` (triad: `APP_REVISION` / `revision.txt` / `sw.js CACHE`). Branch `cursor/j159-iphone-mic-rewrite-0340-0eac`, worktree `D:/amoji-wt-j159-mic` (own install, no `node_modules` junction).
+  - `lib/mic-capture-gain.ts`: one explicit PCM model (phases `off | live | dead`). Prefer AudioWorklet; ScriptProcessor fallback **writes `outputBuffer`** and sinks into a silent `MediaStreamDestination` (never speakers, never MediaRecorder on that stream). Peak measured from the same PCM that becomes the WAV.
+  - Callers (`mic-always-on` / `mic-session`) unchanged at the `GainedRecordTap` surface.
+  - **`MIC_SILENCE_RMS` untouched** (M-1).
+- **Evidence:** `tests/mic-capture-gain.test.ts` (gain math + worklet-first + outputBuffer write + MSD-as-sink-only + wiring locks).
+- **Not proven:** **mic is not fixed.** Done = his `ROW:` with healthy measured `peak:` (≳0.1) and a usable Cantonese transcript after amber Refresh to `.476`.
+- **Remains:** phone `peak:` on `.476`. Do not claim fixed without that line.
