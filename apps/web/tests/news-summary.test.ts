@@ -133,7 +133,8 @@ describe('news summary: the owner’s Stray Kids exchange cannot be read out aga
 
   it('speaks a handful of finished sentences, with no meta stack', () => {
     const line = sayRecent('yue', OWNER_LEAD, NOW);
-    expect(line).not.toContain('\n');
+    // J-162: intentional `\n\n` pause markers between gist and body — not a meta stack.
+    expect(line).not.toMatch(/[^\n]\n[^\n]/);
     const sentences = line.split(/[。！？]/u).filter((s) => s.trim());
     expect(sentences.length).toBeLessThanOrEqual(5);
     // The old output led with a separate date/metadata clause. The intro is at
@@ -162,7 +163,8 @@ describe('news summary: end-to-end 今日有咩新聞？', () => {
     expect(live.spoken).toContain('啟德主場館');
     expect(live.spoken).not.toContain('出發前記得先細閱');
     expect(live.spoken).not.toContain('一應俱全');
-    expect(live.spoken).not.toContain('\n');
+    // J-162: `\n\n` pause markers are intentional; forbid lone mid-sentence newlines.
+    expect(live.spoken).not.toMatch(/[^\n]\n[^\n]/);
     expect(live.newsKey).toBeTruthy();
     // Today-only ask: the story is dated today, so the date is spoken first.
     expect(live.spoken).toMatch(/^今日12月5號有條新聞：/u);

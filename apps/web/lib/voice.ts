@@ -118,6 +118,7 @@ export { speechLeadDiverged, speechRemainder, speechTailAfterLead };
 import { edgeCastVoice } from './edge-cast';
 import { pauseEdgeForTabHide, resumeEdgeForTabShow, speakEdge, stopEdge, getTtsProxy, resolveEdgeVoice, edgeEndpointsDead, resetEdgeHealth } from './edge-tts';
 import { pauseAfterClause, pauseGttsForTabHide, resumeGttsForTabShow, splitClauses, stopGtts, speakGtts } from './gtts';
+import { hasNewsSpeechPacing, newsInterSentencePauseMs } from './news-speech-pace';
 import { cardGreetGate } from './card-greet';
 import { chatSpeechGateOpen } from './chat-speech-gate';
 import { gttsCharacterPitchBias } from './gtts-timbre';
@@ -1426,6 +1427,11 @@ interface SpeechJob {
   sentenceIndex?: number;
   /** Number of sentences in `replyText` (speak jobs only). */
   sentenceCount?: number;
+  /**
+   * News summarize→read pacing: insert audible silence between sentence jobs
+   * of the same reply (owner 2026-12-16 — no unbroken news stream).
+   */
+  breathGaps?: boolean;
   characterId: string;
   lang: Lang;
   emotionHints?: Record<string, number>;
@@ -1877,7 +1883,17 @@ function drainSpeech(): void {
     // A waiting line releases its session promise here — normal end, cut, or
     // the silent-line watchdog all arrive exactly once.
     job.waitSettled?.();
-    if (token === lineToken && lineQueue.epochNow() === next.epoch) drainSpeech();
+    // News (and any reply marked breathGaps): pause between sentences so the
+    // summarize→read tell is not one unbroken stream. A cut bumps lineToken,
+    // so a pending gap becomes a no-op.
+    const gapMs = job.breathGaps
+      ? newsInterSentencePauseMs(job.sentenceIndex ?? 0, job.sentenceCount ?? 1)
+      : 0;
+    const continueDrain = () => {
+      if (token === lineToken && lineQueue.epochNow() === next.epoch) drainSpeech();
+    };
+    if (gapMs > 0) setTimeout(continueDrain, gapMs);
+    else continueDrain();
   };
   silentTimer = setTimeout(() => {
     silentTimer = null;
@@ -2616,6 +2632,10 @@ export function speak(
   // sentence and turn "let me think" into speech — the loading filler must
   // stay a single clip-only job, exactly as before the sentence split.
   const fillerLine = loadingFillerKind(cleaned) !== null;
+  // News tells keep their `\n\n` summary→read markers through cleanForSpeech;
+  // split on sentences so each beat is its own job, then breathGaps inserts
+  // silence between them (Edge cannot use SSML <break>).
+  const breathGaps = hasNewsSpeechPacing(cleaned);
   const sentences = fillerLine ? [cleaned] : splitSpeechSentences(cleaned);
   const parts = sentences.length ? sentences : [cleaned];
   const sentenceCount = parts.length;
@@ -2630,6 +2650,7 @@ export function speak(
     // Recovery 2026-12-14: applies to EVERY sentence of the line (the poke bank has lines
     // like "Whoa, that tickles. Hold on." which split), so it sits on the base.
     ...(opts?.neutralPitch ? { neutralPitch: true } : {}),
+    ...(breathGaps ? { breathGaps: true } : {}),
     replyText: cleaned,
     sentenceCount,
     // Capture the reply's voice ONCE, here. Every sentence of the utterance
