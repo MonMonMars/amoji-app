@@ -86,6 +86,13 @@ export interface AlwaysOnSegment {
    * phone check answers "was there audio?" without guessing.
    */
   peak: number;
+  /**
+   * Which PCM backend owned the STT bytes for this segment (`worklet` /
+   * `script`), or `none` when the tap was missing and AAC was the only path.
+   * Phone smoke reads this next to `peak:` so Safari vs Chrome backends are
+   * visible without guessing (J-160).
+   */
+  pcm: 'worklet' | 'script' | 'none';
 }
 
 /**
@@ -119,6 +126,11 @@ export interface AlwaysOnOptions {
   getStream: () => Promise<MediaStream>;
   /** Level reader for this tick (0…1). Default: analyser RMS. */
   readLevel?: () => number;
+  /**
+   * Build the PCM STT tap (J-155…J-160). Default: `createGainedRecordTapWhenReady`.
+   * Tests inject a live fake so harnesses without Web Audio still arm.
+   */
+  createRecordTap?: (stream: MediaStream) => Promise<GainedRecordTap | null>;
   /** Her voice is audible right now — the barge-in input. */
   isCompanionSpeaking?: () => boolean;
   /**
@@ -337,6 +349,15 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     return ev;
   }
 
+  function pcmBackend(): 'worklet' | 'script' | 'none' {
+    if (!recordTap) return 'none';
+    try {
+      return recordTap.backend();
+    } catch {
+      return 'none';
+    }
+  }
+
   function emitSegment(
     blob: Blob,
     cause: 'speech-end' | 'segment-max' | 'stop',
@@ -354,6 +375,7 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       // That lie (.470) disabled J-151's peakNormalizeBlob skip-guard and
       // hid quiet AAC. Prefer measured PCM peak; else raw analyser peak.
       peak: measuredPeak ?? ev.peak ?? 0,
+      pcm: pcmBackend(),
     });
   }
 
@@ -682,10 +704,18 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
         closeSession('failed');
         return false;
       }
-      // J-155/J-156/J-159: build the PCM tap ONLY after the shared graph is
-      // running. J-159 rewrites the tap (AudioWorklet-first); surface unchanged.
+      // J-155/J-156/J-159/J-160: build the PCM tap ONLY after the shared graph
+      // is running. J-160 proves PCM frames before returning a tap; a dead
+      // worklet falls back to ScriptProcessor. Never arm without a live tap —
+      // that was the quiet-AAC / peak:0.012 path on Safari and Chrome.
       try { recordTap?.disconnect(); } catch { /* ignore */ }
-      recordTap = await createGainedRecordTapWhenReady(stream);
+      const makeTap = opts.createRecordTap ?? createGainedRecordTapWhenReady;
+      recordTap = await makeTap(stream);
+      if (!recordTap) {
+        emitPhase('failed', 'pcm-dead');
+        closeSession('failed');
+        return false;
+      }
       vad = createVad();
       emitPhase('armed');
       timer = setTimer(tick, frameMs);

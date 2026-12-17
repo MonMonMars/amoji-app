@@ -137,6 +137,26 @@ function harness() {
   const engine = createAlwaysOnCapture({
     getStream: async () => getUserMedia() as unknown as MediaStream,
     readLevel: () => level,
+    // J-160: production refuses arm without a live PCM tap; tests inject one.
+    createRecordTap: async () => ({
+      stream: { getTracks: () => [], getAudioTracks: () => [] } as unknown as MediaStream,
+      backend: () => 'script' as const,
+      phase: () => 'live' as const,
+      gain: () => 1,
+      setGainFromPeak: () => 1,
+      clearPcm: () => {},
+      pcmFrames: () => 128,
+      peekWav: () => null,
+      takeWav: () => ({
+        blob: new Blob([new Uint8Array([1])], { type: 'audio/wav' }),
+        peak: 0.4,
+        rms: 0.1,
+        frames: 128,
+        sampleRate: 48_000,
+        gain: 1,
+      }),
+      disconnect: () => {},
+    }),
     onSegment: (s) => segments.push({ ms: s.ms, cause: s.cause }),
     now: () => now,
     setIntervalFn: (fn) => { ticks.push(fn); return ticks.length; },
@@ -265,6 +285,19 @@ describe('J-138 C behaviour — a silent graph is a failure, not a session', () 
       build: (create: typeof createAlwaysOnCapture) => create({
         getStream: async () => stream,
         // No `readLevel`: this is the real analyser path the phone runs.
+        // J-160: inject a live PCM tap — FakeAudioContext has no worklet/ScriptProcessor.
+        createRecordTap: async () => ({
+          stream,
+          backend: () => 'script' as const,
+          phase: () => 'live' as const,
+          gain: () => 1,
+          setGainFromPeak: () => 1,
+          clearPcm: () => {},
+          pcmFrames: () => 128,
+          peekWav: () => null,
+          takeWav: () => null,
+          disconnect: () => {},
+        }),
         onPhase: (phase, note) => { phases.push({ phase, note }); },
         onSegment: () => undefined,
         onClosed: (cause: string) => { closed.push(cause); },

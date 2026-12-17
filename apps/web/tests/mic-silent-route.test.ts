@@ -33,7 +33,9 @@ import {
   type MicSessionState,
 } from '../lib/mic-state';
 import { resetSharedAudioContextForTests } from '../lib/audio-output';
+import { __setCreateGainedRecordTapForTests } from '../lib/mic-capture-gain';
 import { __resetVoiceSessionForTests } from '../lib/voice-session';
+import { livePcmTapStub } from './helpers/live-pcm-tap';
 
 describe('the numbers', () => {
   it('a never-spoke turn is named at 4 s, long before the 25 s ceiling', () => {
@@ -220,10 +222,12 @@ beforeEach(() => {
   vi.unstubAllGlobals();
   __resetVoiceSessionForTests();
   resetSharedAudioContextForTests();
+  __setCreateGainedRecordTapForTests(async (s) => livePcmTapStub(s));
   setLevel(0);
 });
 
 afterEach(() => {
+  __setCreateGainedRecordTapForTests(null);
   __resetVoiceSessionForTests();
   resetSharedAudioContextForTests();
   vi.unstubAllGlobals();

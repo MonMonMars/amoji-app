@@ -40,7 +40,9 @@ import {
   requestCaptureStream,
 } from '../lib/voice-session';
 import { MIC_PLAIN_CONSTRAINTS } from '../lib/voice-session';
+import { __setCreateGainedRecordTapForTests } from '../lib/mic-capture-gain';
 import { RECORDER_TURN_MS, STREAM_DEAD_RETRY_MS, startRecording, streamAudioState } from '../lib/mic-recorder';
+import { livePcmTapStub } from './helpers/live-pcm-tap';
 
 interface FakeSession { type: string }
 
@@ -68,9 +70,11 @@ beforeEach(() => {
   __resetAudioSessionForTests();
   __resetVoiceSessionForTests();
   vi.unstubAllGlobals();
+  __setCreateGainedRecordTapForTests(async (s) => livePcmTapStub(s));
 });
 
 afterEach(() => {
+  __setCreateGainedRecordTapForTests(null);
   __resetAudioSessionForTests();
   __resetVoiceSessionForTests();
   vi.unstubAllGlobals();

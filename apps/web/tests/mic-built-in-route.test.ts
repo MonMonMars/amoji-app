@@ -22,8 +22,10 @@ import {
 } from '../lib/mic-route';
 import { startMicCapture } from '../lib/mic-session';
 import { resetSharedAudioContextForTests } from '../lib/audio-output';
+import { __setCreateGainedRecordTapForTests } from '../lib/mic-capture-gain';
 import { __resetVoiceSessionForTests } from '../lib/voice-session';
 import { MIC_SILENCE_MS, MIC_SILENT_ROUTE_MS, MIC_TURN_MS } from '../lib/mic-state';
+import { livePcmTapStub } from './helpers/live-pcm-tap';
 
 const OWNER_DEVICES: InputDeviceLike[] = [
   { deviceId: 'default', kind: 'audioinput', label: 'Default' },
@@ -248,9 +250,11 @@ beforeEach(() => {
   vi.unstubAllGlobals();
   __resetVoiceSessionForTests();
   resetSharedAudioContextForTests();
+  __setCreateGainedRecordTapForTests(async (s) => livePcmTapStub(s));
 });
 
 afterEach(() => {
+  __setCreateGainedRecordTapForTests(null);
   __resetVoiceSessionForTests();
   resetSharedAudioContextForTests();
   vi.unstubAllGlobals();

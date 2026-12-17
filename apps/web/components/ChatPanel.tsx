@@ -3946,7 +3946,7 @@ export default function ChatPanel({
         }
         // J-145 evidence: peak rides on the upload AND the mic trace so the
         // next phone check answers "was there audio?" without guessing.
-        const peakNote = `ms:${segment.ms} · peak:${segment.peak.toFixed(3)} · voiced:${segment.voicedFrames}/${segment.totalFrames}`;
+        const peakNote = `ms:${segment.ms} · peak:${segment.peak.toFixed(3)} · voiced:${segment.voicedFrames}/${segment.totalFrames} · pcm:${segment.pcm}`;
         void transcribeAudio(segment.blob, { lang, peak: segment.peak })
           .then((result) => {
             if (result.ok && result.text.trim()) {

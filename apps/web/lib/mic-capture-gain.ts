@@ -1,6 +1,6 @@
 'use client';
 /**
- * J-159 — ONE explicit PCM capture model for STT (Bible rule 16).
+ * J-159 / J-160 — ONE explicit PCM capture model for STT (Bible rule 16).
  * Owner scope: mobile **Safari and Chrome** (shared gained-PCM→WAV; not a
  * WebKit-only patch). PC Web Speech stays on its own path.
  *
@@ -9,6 +9,7 @@
  *   .470 GainNode → MediaStreamDestination → MediaRecorder (fake peak×gain)
  *   .473 ScriptProcessor → WAV, mute.gain=0 into destination
  *   .475 keep-alive GainNode + await running — STILL peak:0.012 on iPhone
+ *   .476 AudioWorklet-first + ScriptProcessor writes outputBuffer
  *
  * Why .475 still fails (file:line on c7a5e9f1):
  *   `mic-capture-gain.ts` `onaudioprocess` only READs `inputBuffer` and never
@@ -19,8 +20,17 @@
  *   Keep-alive gain on a mute path is not a keep-alive. Chromium keeps the
  *   same silent-graph risk if outputBuffer is never written.
  *
+ * Why .476 still needs a follow-up (J-160) before phone proof:
+ *   AudioWorklet `addModule` / `AudioWorkletNode` can SUCCEED while the
+ *   processor never delivers PCM (Safari transferable postMessage quirks,
+ *   empty inputs, graph not pulling). Callers then keep a dead worklet and
+ *   never reach ScriptProcessor → empty `takeWav()` → quiet AAC again.
+ *   Fix: prove frames arrive before returning a tap; on fail disconnect and
+ *   fall back. Do not transfer PCM ArrayBuffers across the worklet port.
+ *
  * Rewrite (this file): one model owns the STT bytes on WebKit and Chromium.
  *   - Backend preference: AudioWorklet → ScriptProcessor fallback
+ *   - Liveness proof before arming either backend for STT
  *   - Graph sink: MediaStreamDestination (pulls quanta WITHOUT speakers /
  *     AEC loop). Never hand that stream to MediaRecorder (the .470 failure).
  *   - ScriptProcessor MUST write `outputBuffer` (zeros into the silent sink)
@@ -50,6 +60,14 @@ export const MIC_PCM_KEEPALIVE_GAIN = 1e-4;
 /** Tries / delay for awaiting a gesture-unlocked shared context. */
 export const MIC_PCM_RESUME_TRIES = 6;
 export const MIC_PCM_RESUME_MS = 50;
+
+/**
+ * How long a freshly-armed tap may sit without delivering any PCM frames
+ * before we treat it as dead and fall back (worklet → script → null).
+ * ScriptProcessor block is 4096 @ 48 kHz ≈ 85 ms — window must clear one block.
+ */
+export const MIC_PCM_PROOF_MS = 220;
+export const MIC_PCM_PROOF_POLL_MS = 25;
 
 /** Worklet processor name — must match the blob source below. */
 export const MIC_PCM_WORKLET_NAME = 'amoji-mic-pcm-capture';
@@ -155,6 +173,25 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
+ * Test-only override for `createGainedRecordTapWhenReady`. Phone-shaped
+ * harnesses stub `AudioContext` / omit ScriptProcessor, so the real path
+ * cannot prove PCM — without this inject every turn fails `pcm-dead` in CI
+ * while the production Safari/Chrome path is unchanged.
+ */
+type CreateGainedRecordTapFactory = (
+  raw: MediaStream,
+) => Promise<GainedRecordTap | null> | GainedRecordTap | null;
+
+let createGainedRecordTapForTests: CreateGainedRecordTapFactory | null = null;
+
+/** Vitest only — production never calls this. */
+export function __setCreateGainedRecordTapForTests(
+  factory: CreateGainedRecordTapFactory | null,
+): void {
+  createGainedRecordTapForTests = factory;
+}
+
+/**
  * Resume the shared default context and wait a short beat for `running`.
  * Mirrors the always-on analyser wait (J-138): iOS flips state a tick after
  * `resume()` resolves.
@@ -220,7 +257,10 @@ class AmojiMicPcmCaptureProcessor extends AudioWorkletProcessor {
     } else {
       for (let i = 0; i < input.length; i++) copy[i] = input[i] * g;
     }
-    this.port.postMessage({ type: 'pcm', samples: copy }, [copy.buffer]);
+    // Do NOT transfer the buffer — Safari has historically delivered empty /
+    // detached samples when the worklet port uses transferables. Structured
+    // clone keeps a usable Float32Array on the main thread (Chrome + Safari).
+    this.port.postMessage({ type: 'pcm', samples: copy });
     return true;
   }
 }
@@ -551,24 +591,84 @@ export function createGainedRecordTap(raw: MediaStream): GainedRecordTap | null 
 }
 
 /**
+ * Arm capturing briefly and require at least one PCM callback.
+ * Zero-valued samples still count — we only prove the graph is pulling.
+ */
+export async function provePcmTapLive(
+  tap: GainedRecordTap,
+  proofMs: number = MIC_PCM_PROOF_MS,
+  pollMs: number = MIC_PCM_PROOF_POLL_MS,
+): Promise<boolean> {
+  if (!tap || tap.phase() === 'dead') return false;
+  try {
+    tap.clearPcm();
+  } catch {
+    return false;
+  }
+  const deadline = Date.now() + Math.max(0, proofMs);
+  while (Date.now() < deadline) {
+    if (tap.pcmFrames() > 0) {
+      try {
+        tap.clearPcm();
+      } catch {
+        /* keep the proven tap */
+      }
+      return true;
+    }
+    await sleep(Math.max(1, pollMs));
+  }
+  if (tap.pcmFrames() > 0) {
+    try {
+      tap.clearPcm();
+    } catch {
+      /* keep the proven tap */
+    }
+    return true;
+  }
+  return false;
+}
+
+/**
  * Await a running shared AudioContext, prefer AudioWorklet PCM, else ScriptProcessor.
+ * Each backend must prove PCM frames before it is returned — a node that
+ * constructed but never callbacks is treated as dead (J-160).
  * Use from always-on `start` and mic-session `onStream` (post-getUserMedia).
  */
 export async function createGainedRecordTapWhenReady(
   raw: MediaStream,
 ): Promise<GainedRecordTap | null> {
   if (!raw) return null;
+  if (createGainedRecordTapForTests) {
+    try {
+      return await createGainedRecordTapForTests(raw);
+    } catch {
+      return null;
+    }
+  }
   const ctx = await awaitSharedAudioRunning();
   if (!ctx) return null;
-  try {
-    const worklet = await createWorkletPcmTap(ctx, raw);
-    if (worklet) return worklet;
-  } catch {
-    /* fall through to ScriptProcessor */
-  }
-  try {
-    return createScriptPcmTap(ctx, raw);
-  } catch {
+
+  const tryBackend = async (
+    make: () => GainedRecordTap | null | Promise<GainedRecordTap | null>,
+  ): Promise<GainedRecordTap | null> => {
+    let tap: GainedRecordTap | null = null;
+    try {
+      tap = await make();
+    } catch {
+      return null;
+    }
+    if (!tap) return null;
+    const live = await provePcmTapLive(tap);
+    if (live) return tap;
+    try {
+      tap.disconnect();
+    } catch {
+      /* ignore */
+    }
     return null;
-  }
+  };
+
+  const worklet = await tryBackend(() => createWorkletPcmTap(ctx, raw));
+  if (worklet) return worklet;
+  return tryBackend(() => createScriptPcmTap(ctx, raw));
 }

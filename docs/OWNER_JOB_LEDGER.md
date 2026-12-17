@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-16 (Asia/Hong_Kong) — J-159 iPhone mic rewrite: AudioWorklet PCM model after `.475` phone failure (`.476`)  
-**Live at last check:** Pages **`r2026-12-13.475`** (J-156) when this row opened; owner phone failure of `.475` (no healthy peak). This branch stamps **`.476`**. **The iPhone mic is not fixed** until his `peak:` — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-16 (Asia/Hong_Kong) — J-160 PCM liveness proof after `.476` (dead worklet never fell back) (`.477`)  
+**Live at last check:** Pages **`r2026-12-13.476`** (J-159) when this row opened; owner again: fix Safari **and** Chrome — treat `.476` as unproven/failed on device. This branch stamps **`.477`**. **The mic is not fixed** until his `peak:` — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -5985,3 +5985,23 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/mic-capture-gain.test.ts` (gain math + worklet-first + outputBuffer write + MSD-as-sink-only + wiring locks).
 - **Not proven:** **mic is not fixed.** Done = his `ROW:` with healthy measured `peak:` (≳0.1) and a usable Cantonese transcript after amber Refresh to `.476`.
 - **Remains:** phone `peak:` on `.476`. Do not claim fixed without that line.
+- **2026-12-16 follow-up:** Owner again: 「Fix the mic function for both safari and chrome」 — treat live `.476` as unproven/failed on device. Hole found under **J-160** (worklet could arm without PCM callbacks → never ScriptProcessor fallback).
+
+### J-160 — PCM liveness proof: dead worklet must fall back (Safari + Chrome)
+
+- **Opened:** 2026-12-16
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, AGAIN):
+  > 「Fix the mic function for both safari and chrome」
+  Source: owner task brief (2026-12-16). Standing To do #1. J-159 / PR #876 / live **`.476`** just shipped; treat as unproven or failed on device.
+- **Root cause (file:line on `25af9b34` / live `.476`):** `apps/web/lib/mic-capture-gain.ts` `createGainedRecordTapWhenReady` returned an AudioWorklet tap as soon as `AudioWorkletNode` constructed. If the processor never delivered PCM (Safari transferable `postMessage` quirks, empty inputs, graph not pulling), callers kept a dead worklet and **never** reached ScriptProcessor → empty `takeWav()` → quiet MediaRecorder AAC (`peak:0.012`) on both WebKit and Chromium. Permissions / mime / language / VAD were not the failing layer.
+- **Changed:** `r2026-12-13.477` (triad). Branch `cursor/j160-mic-both-0340-0eac`.
+  - `lib/mic-capture-gain.ts`: `provePcmTapLive` before returning a tap; dead worklet disconnects → ScriptProcessor; no transferable ArrayBuffer on the worklet port.
+  - `lib/mic-always-on.ts`: refuse arm with `pcm-dead` when no live tap; segment carries `pcm: worklet|script|none` for the mic trace.
+  - `lib/mic-session.ts`: turn intent fails honestly on `pcm-dead` instead of quiet AAC; evidence includes `pcm:`.
+  - `lib/mic-capture-recovery.ts`: `pcm-dead` → fallback (never auto-restart).
+  - ChatPanel peak note includes `pcm:`.
+  - **`MIC_SILENCE_RMS` untouched** (M-1).
+- **Evidence:** `tests/mic-capture-gain.test.ts` (prove + no-transferable + wiring); related always-on / recovery / silence suites green on land.
+- **Not proven:** **mic is not fixed.** Done = his `ROW:` with healthy measured `peak:` (≳0.1), `pcm:worklet` or `pcm:script`, and a usable Cantonese transcript after amber Refresh to `.477`.
+- **Remains:** phone `peak:` on `.477`. Do not claim fixed without that line.

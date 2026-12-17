@@ -1,7 +1,9 @@
 /**
- * J-154…J-159 — live capture gain into STT bytes (PCM WAV, not AAC).
+ * J-154…J-160 — live capture gain into STT bytes (PCM WAV, not AAC).
  * J-159: rewrite — AudioWorklet-first + silent MSD sink; ScriptProcessor
  * must write outputBuffer (the .475 hole).
+ * J-160: prove PCM frames before arming; no transferable worklet port;
+ * dead worklet must fall back to ScriptProcessor (Safari + Chrome).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,8 +12,11 @@ import { describe, expect, it } from 'vitest';
 import {
   MIC_CAPTURE_GAIN_MAX,
   MIC_PCM_KEEPALIVE_GAIN,
+  MIC_PCM_PROOF_MS,
   MIC_PCM_WORKLET_NAME,
   captureGainForPeak,
+  provePcmTapLive,
+  type GainedRecordTap,
 } from '../lib/mic-capture-gain';
 import { STT_GAIN_TARGET_PEAK, STT_SILENCE_PEAK } from '../lib/speech-to-text';
 
@@ -85,6 +90,64 @@ describe('J-159 PCM capture model — one truth for STT bytes', () => {
     expect(scriptCall).toBeGreaterThan(-1);
     expect(workletCall).toBeLessThan(scriptCall);
   });
+
+  it('proves PCM frames before returning a tap; dead worklet falls back', () => {
+    const text = src();
+    expect(text).toContain('provePcmTapLive');
+    expect(text).toContain('MIC_PCM_PROOF_MS');
+    expect(MIC_PCM_PROOF_MS).toBeGreaterThanOrEqual(200);
+    // Worklet → proof → disconnect on fail → ScriptProcessor (not silent arm).
+    const whenReady = text.indexOf('export async function createGainedRecordTapWhenReady');
+    const body = text.slice(whenReady);
+    expect(body).toContain('provePcmTapLive');
+    expect(body).toContain('tap.disconnect()');
+    // No transferable ArrayBuffer on the worklet port (Safari empty-sample hole).
+    expect(text).not.toMatch(/postMessage\(\{\s*type:\s*'pcm'[\s\S]*?\},\s*\[\s*copy\.buffer\s*\]\)/);
+  });
+});
+
+describe('J-160 provePcmTapLive', () => {
+  it('accepts a tap that delivers frames and clears the proof buffer', async () => {
+    let frames = 0;
+    let cleared = 0;
+    const tap: GainedRecordTap = {
+      stream: {} as MediaStream,
+      backend: () => 'worklet',
+      phase: () => (frames > 0 ? 'live' : 'off'),
+      gain: () => 1,
+      setGainFromPeak: () => 1,
+      clearPcm: () => {
+        cleared += 1;
+        frames = 0;
+        // After arm, the next pcmFrames poll sees a callback.
+        setTimeout(() => {
+          frames = 128;
+        }, 5);
+      },
+      pcmFrames: () => frames,
+      peekWav: () => null,
+      takeWav: () => null,
+      disconnect: () => {},
+    };
+    await expect(provePcmTapLive(tap, 80, 10)).resolves.toBe(true);
+    expect(cleared).toBeGreaterThanOrEqual(2); // arm + drop proof samples
+  });
+
+  it('rejects a tap that never delivers frames', async () => {
+    const tap: GainedRecordTap = {
+      stream: {} as MediaStream,
+      backend: () => 'script',
+      phase: () => 'live',
+      gain: () => 1,
+      setGainFromPeak: () => 1,
+      clearPcm: () => {},
+      pcmFrames: () => 0,
+      peekWav: () => null,
+      takeWav: () => null,
+      disconnect: () => {},
+    };
+    await expect(provePcmTapLive(tap, 60, 15)).resolves.toBe(false);
+  });
 });
 
 describe('J-155/J-156 wiring — PCM WAV owns STT; peak is honest', () => {
@@ -98,10 +161,16 @@ describe('J-155/J-156 wiring — PCM WAV owns STT; peak is honest', () => {
     expect(text).not.toMatch(/segPeak\s*\*\s*\(recordTap/);
     expect(text).not.toMatch(/ev\.peak\s*\?\?\s*0\)\s*\*\s*\(recordTap/);
     expect(text).toMatch(/measuredPeak\s*\?\?\s*ev\.peak/);
-    expect(text).toMatch(/await createGainedRecordTapWhenReady\(stream\)/);
+    expect(text).toContain('createGainedRecordTapWhenReady');
+    expect(text).toMatch(/opts\.createRecordTap\s*\?\?\s*createGainedRecordTapWhenReady/);
+    expect(text).toMatch(/await makeTap\(stream\)/);
     expect(text.indexOf('analyser.running?.()')).toBeLessThan(
-      text.lastIndexOf('createGainedRecordTapWhenReady(stream)'),
+      text.lastIndexOf('await makeTap(stream)'),
     );
+    // J-160: never arm a held session without a live PCM tap.
+    expect(text).toContain("emitPhase('failed', 'pcm-dead')");
+    expect(text).toMatch(/pcm:\s*pcmBackend\(\)/);
+    expect(text).toContain('createRecordTap');
   });
 
   it('mic-session awaits PCM tap ready; MediaRecorder stays on raw granted', () => {
@@ -113,6 +182,17 @@ describe('J-155/J-156 wiring — PCM WAV owns STT; peak is honest', () => {
     expect(text).toMatch(/await createGainedRecordTapWhenReady\(granted\)/);
     expect(text).toMatch(/const recordStream = granted/);
     expect(text).toMatch(/runTranscribe\(blob,\s*measuredPeak\)/);
+    // J-160: turn intent refuses a dead PCM tap instead of quiet AAC.
+    expect(text).toContain("captureEvidence('pcm-dead'");
+    expect(text).toContain("opts.intent === 'turn'");
+    expect(text).toMatch(/pcm:\$\{pcm\}/);
+  });
+
+  it('phone-shaped harnesses can inject a live tap without a Web Audio graph', () => {
+    const root = join(__dirname, '..');
+    const text = readFileSync(join(root, 'lib/mic-capture-gain.ts'), 'utf8');
+    expect(text).toContain('__setCreateGainedRecordTapForTests');
+    expect(text).toContain('createGainedRecordTapForTests');
   });
 
   it('shared PCM→WAV path is browser-agnostic; mime forks stay on MediaRecorder only', () => {
