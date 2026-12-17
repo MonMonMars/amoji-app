@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-17 (Asia/Hong_Kong) — J-161 talking stability (`.478`) ready to ship; live still J-160 **`r2026-12-13.477`** awaiting phone `peak:`  
-**Live at last check:** Pages **`r2026-12-13.477`** (J-160) on `origin/main` `f94439cf`. **The mic is not fixed** until his `peak:` on Safari **and** Chrome — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-17 (Asia/Hong_Kong) — J-162 news summarize-first + pauses (`.479`) ready to ship; live may still be J-161 **`r2026-12-13.478`** or J-160 `.477` until Pages catches up  
+**Live at last check:** Confirm with `npm run verify:live`. **The mic is not fixed** until his `peak:` on Safari **and** Chrome — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
 
@@ -151,7 +151,8 @@ Only four status words are used here, and each one means exactly this:
 | `J-158` | Character card scroll: restore pre-J-117 ArcFan (runaway zoom / rAF jank) | shipped, awaiting phone | `r2026-12-13.472` |
 | `J-159` | iPhone mic rewrite: AudioWorklet PCM model after `.475` phone failure | shipped, awaiting phone | `r2026-12-13.476` |
 | `J-160` | PCM liveness proof: dead worklet must fall back (Safari + Chrome) | live, awaiting phone | `r2026-12-13.477` |
-| `J-161` | Character talking worse: delay, voice switch, stop/skip, false miss hint | in progress | `r2026-12-13.478` |
+| `J-161` | Character talking worse: delay, voice switch, stop/skip, false miss hint | live, awaiting phone | `r2026-12-13.478` |
+| `J-162` | News: summarize first, then read with audible pauses | in progress | `r2026-12-13.479` |
 
 **Notes on individual rows — read these before acting on a status.**
 
@@ -6031,3 +6032,20 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** vitest sticky/miss/tts-chain/audio-output/silence/stt-guard.
 - **Not proven:** phone `ROW: talking-stability` after amber Refresh to `.478`.
 - **Remains:** owner retest of delay, voice identity, stop/skip, opening words, idle miss hint.
+### J-162 — News: summarize first, then read with audible pauses
+
+- **Opened:** 2026-12-16
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel):
+  > "For the news reading. It continues to read without any pause , which is weird. And it should summarize the news before read it out. I did wrote in the bible."
+  Bible (verbatim): "The news phase button still non sense. You should summarize first and read." / "Every thing you found in internet. Please analyze and summarize the content. Never direct read the news or story or info on internet. Read your summary instead of direct read." (rules 2 + 14)
+  Source: owner report routed to the news-pause task brief (2026-12-16).
+- **Changed:** `r2026-12-13.479` (triad). Branch `cursor/j162-news-pause-0340-0eac`, worktree `D:/amoji-wt-j162-news`. Rebased onto J-161 `.478`.
+  - `lib/live-tools.ts` `buildNewsSpokenLine` / `joinSpeechBeats`: spoken tell is **summary gist first**, then body beats with paragraph markers.
+  - `lib/news-speech-pace.ts` (new): pause budgets + rate bias.
+  - `lib/voice.ts`: news pacing markers insert silence between sentences.
+  - `components/ChatPanel.tsx` `sayLocal`: news reads use `NEWS_SPEECH_RATE_BIAS`.
+  - **Mic path untouched.** Do not claim mic fixed.
+- **Evidence:** `tests/news-summarize-then-read.test.ts`.
+- **Not proven:** phone `ROW: news-summarize-pause` after amber Refresh to `.479`.
+- **Remains:** owner ask 「今日有咩新聞？」— hear gist, pause, then body breaths.

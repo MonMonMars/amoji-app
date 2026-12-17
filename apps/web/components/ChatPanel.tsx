@@ -307,6 +307,7 @@ import {
   STORY_SPEECH_RATE_BIAS,
   wantsStoryTurn,
 } from '../lib/story-reply';
+import { NEWS_SPEECH_RATE_BIAS } from '../lib/news-speech-pace';
 import {
   isTopicalContentTurn,
   shouldSuppressSkillOffer,
@@ -1404,7 +1405,9 @@ export default function ChatPanel({
     // a timer — is remembered; `playingClassNow` asks the live speech queue
     // whether it is still being spoken.
     newsReadLineRef.current = isNewsReadLine(gated, liveFacts) ? gated : '';
-    speak(gated, characterId, lang, voiced, lead, 1, opts?.rateBias ?? 0);
+    // News reads: slightly slower + paragraph breathGaps from the spoken text.
+    const newsRate = newsReadLineRef.current ? NEWS_SPEECH_RATE_BIAS : 0;
+    speak(gated, characterId, lang, voiced, lead, 1, opts?.rateBias ?? newsRate);
     // Subtitles: if her first clause has not been dispatched yet (the line is
     // queued behind another, or a tier is slow to start) the room paints this
     // text instead of an empty history.

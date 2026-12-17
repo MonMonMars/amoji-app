@@ -3662,16 +3662,22 @@ function newsBodyBeats(lead: Headline): string[] {
   return newsSpokenBodyBeats(lead);
 }
 
+/**
+ * Join body beats with paragraph markers so TTS can breathe between them.
+ * Owner 2026-12-16: news must not run as one unbroken stream. Each beat is a
+ * finished sentence; `\n\n` survives cleanForSpeech and becomes an inter-job
+ * pause in `voice.ts` (see `news-speech-pace.ts`).
+ */
 function joinSpeechBeats(lang: Lang4, beats: string[]): string {
   if (!beats.length) return '';
   if (lang === 'en' || lang === 'ja') {
     return beats
       .map((b) => (/[.!?]$/.test(b.trim()) ? b.trim() : `${b.trim()}.`))
-      .join(' ');
+      .join('\n\n');
   }
   return beats
     .map((b) => (/[。！？.!?]$/.test(b.trim()) ? b.trim() : `${b.trim()}。`))
-    .join('');
+    .join('\n\n');
 }
 
 /** True when a body beat would repeat the headline the intro already speaks. */
@@ -3825,7 +3831,15 @@ export function guardNewsTell(lang: Lang4, spoken: string, source = ''): NewsTel
   const flaws: string[] = [];
   const text = String(spoken || '').trim();
   if (!text || !isSpeakableTextSafe(text)) return { ok: false, flaws: ['empty'] };
-  if (/\n/.test(text)) flaws.push('newline-fragments');
+  // Intentional `\n\n` between finished summary/body beats is pacing (owner
+  // 2026-12-16), not a fragment dump. Only reject newlines that leave short
+  // unfinished pieces — the old feed hard-wrap shape.
+  const nlParts = text.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+  if (nlParts.length >= 2) {
+    const unfinished = nlParts.filter((p) => !/[。！？!?…]$/.test(p) && !/[.!?]$/.test(p));
+    const shortBits = nlParts.filter((p) => Array.from(p.replace(/[。！？!?….]+$/u, '')).length < 8);
+    if (unfinished.length >= 1 || shortBits.length >= 2) flaws.push('newline-fragments');
+  }
   const sentences = newsTellSentences(text);
   const finished = sentences.filter((s) => newsHasSentenceTerminal(s));
   // A title-only tell is one honest sentence; only a tell that carries a body
@@ -3895,31 +3909,48 @@ function buildNewsSpokenLine(lang: Lang4, intro: string, lead: Headline): string
   // survived scrubbing means this is page furniture, not a tell.
   if (!t || hasNewsPromoBadge(t) || isNewsFragmentSentence(t)) return sayMiss(lang, 'news');
   const beats = newsSpokenBodyBeats(lead, lang);
-  let body = joinSpeechBeats(lang, beats);
+  // Guard against the flat (no pacing markers) form so a fragment dump is
+  // still caught; pacing `\n\n` is added only after the guard passes.
+  let flatBody = '';
+  if (beats.length) {
+    flatBody = lang === 'en' || lang === 'ja'
+      ? beats.map((b) => (/[.!?]$/.test(b.trim()) ? b.trim() : `${b.trim()}.`)).join(' ')
+      : beats.map((b) => (/[。！？.!?]$/.test(b.trim()) ? b.trim() : `${b.trim()}。`)).join('');
+  }
   // Belt-and-braces (owner 2026-11-29): a collection label or the outlet's own
   // brand is page chrome. If a feed slipped one into a beat, say the headline
   // and attribution instead — never read the promo aloud.
-  if (body && (isNewsSeriesChrome(body) || NEWS_OUTLET_IN_CONTENT.test(body) || hasNewsPromoBadge(body))) body = '';
+  if (flatBody && (isNewsSeriesChrome(flatBody) || NEWS_OUTLET_IN_CONTENT.test(flatBody) || hasNewsPromoBadge(flatBody))) {
+    flatBody = '';
+  }
   // Structural guard: never hand the synthesizer a recited block or a chain of
   // fragments. Drop the body (keep the real headline + attribution) or miss.
-  if (body) {
-    const guard = guardNewsTell(lang, `${t}。${body}`, newsTellSourceText(lead));
-    if (!guard.ok) body = '';
+  if (flatBody) {
+    const guard = guardNewsTell(lang, `${t}。${flatBody}`, newsTellSourceText(lead));
+    if (!guard.ok) flatBody = '';
   }
   const spaceLang = lang === 'en' || lang === 'ja';
+  // Owner / Bible: "You should summarize first and read." Phase 1 is the
+  // summary gist (intro + headline). Phase 2 is the summarised body beats,
+  // each separated so the speech queue can pause between them.
+  const summary = tidyNewsSpacing(spaceLang ? `${intro} ${t}.` : `${intro}${t}。`);
   let line: string;
-  if (body) {
-    line = spaceLang ? `${intro} ${t}. ${body}` : `${intro}${t}。${body}`;
+  if (flatBody) {
+    const pacedBody = joinSpeechBeats(lang, beats.map((b) => tidyNewsSpacing(b)).filter(Boolean));
+    line = `${summary}\n\n${pacedBody}`;
   } else {
     // No feed body. Never invent a fact — but never leave a bare one-liner
     // either: the headline stays verbatim (a space can be part of the name,
     // e.g. "許志安翻唱 愛是懷疑") and the attribution finishes the turn.
-    line = spaceLang ? `${intro} ${t}.` : `${intro}${t}。`;
+    line = summary;
   }
-  if (!body || newsBodyBeatCharLen(lang, beats) < NEWS_SPOKEN_MIN_BODY_CHARS) {
-    line += newsSourceSentence(lang, lead.source ?? '');
+  if (!flatBody || newsBodyBeatCharLen(lang, beats) < NEWS_SPOKEN_MIN_BODY_CHARS) {
+    const attr = newsSourceSentence(lang, lead.source ?? '');
+    if (attr) line = flatBody ? `${line}\n\n${attr}` : `${line}${attr}`;
   }
-  return breakLongNewsSpeechRuns(tidyNewsSpacing(line));
+  // Tidy each piece above; do NOT run tidyNewsSpacing on the whole line or the
+  // intentional paragraph beats collapse back into a continuous stream.
+  return breakLongNewsSpeechRuns(line);
 }
 
 export function sayNews(
