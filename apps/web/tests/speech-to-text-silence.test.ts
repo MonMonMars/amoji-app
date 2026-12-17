@@ -74,10 +74,14 @@ describe('J-145 — ChatPanel wires peak + calm miss', () => {
     // J-160: phone smoke must see which PCM backend owned the bytes.
     expect(panel).toContain('pcm:${segment.pcm}');
     expect(panel).toContain('paintMissHint()');
+    expect(panel).toContain('shouldPaintMicMissHint');
     expect(panel).toContain('data-testid="mic-miss-hint"');
     expect(panel).toContain("from '../lib/mic-miss-hint'");
     // Always-on stays live — a fail would kill capture for a quiet segment.
     expect(panel).not.toMatch(/paintMissHint[\s\S]{0,80}dispatchMic\(\{\s*type:\s*'fail'/);
+    // J-161: false barge / empty segment resumes with clause rewind, not skip.
+    expect(panel).toMatch(/segment\.fromPlayback[\s\S]*?resumeSpeechWithRewind/);
+    expect(panel).toMatch(/segment:empty[\s\S]*?resumeSpeechWithRewind/);
   });
 });
 

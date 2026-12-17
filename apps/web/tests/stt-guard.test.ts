@@ -286,8 +286,8 @@ describe('the room rejects BEFORE a transcript becomes a turn', () => {
     expect(branch).toContain("if (!verdict.accept) {");
     expect(branch).toContain('return;');
     expect(branch).toContain('sttRejectedTrace');
-    // Her held reply is resumed: a ghost is not an answer.
-    expect(branch).toContain('resumeSpeechAfterOverlay');
+    // Her held reply is resumed from the cut clause (J-161 rewind, not skip).
+    expect(branch).toContain('resumeSpeechWithRewind');
   });
 
   it('the tap-per-turn /stt result is gated too, before enqueueVoiceTurn', () => {

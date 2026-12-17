@@ -82,6 +82,13 @@ export function htmlAudioStartMode(
 export const HTML_AUDIO_READY_MS = 450;
 
 /**
+ * Follow-up gTTS/Edge clauses inside the same line already have a warm
+ * AudioContext + pooled element. A full 450 ms canplay wait on every clause
+ * stacks into the owner's "always delay" / mid-reply gap (J-161).
+ */
+export const HTML_AUDIO_READY_FOLLOWUP_MS = 120;
+
+/**
  * Wait until the element has current data, or the budget runs out.
  * Used on the chat (pin-before-play) path so iOS does not start mid-underrun.
  */
@@ -388,6 +395,12 @@ export async function startHtmlAudioOnDefaultSpeakers(
    * greetings begin after their cancel (owner report 2026-11-25).
    */
   stillWanted?: () => boolean,
+  /**
+   * Override the canplay budget on pin-before-play. Follow-up clauses pass
+   * {@link HTML_AUDIO_READY_FOLLOWUP_MS}; the opening clause keeps the full
+   * {@link HTML_AUDIO_READY_MS} head-crop guard (J-157 / J-161).
+   */
+  readyBudgetMs?: number,
 ): Promise<void> {
   ensureCompanionPlaybackRoute();
   const retired = (): boolean => {
@@ -430,7 +443,10 @@ export async function startHtmlAudioOnDefaultSpeakers(
     // was cropped and no voice out").
     await resumeSharedAudioOutputAsync();
     try { audio.currentTime = 0; } catch { /* not seekable yet */ }
-    await awaitHtmlAudioReady(audio);
+    await awaitHtmlAudioReady(
+      audio,
+      readyBudgetMs !== undefined ? readyBudgetMs : HTML_AUDIO_READY_MS,
+    );
     if (retired()) throw new Error('canceled');
     try {
       await pinDefaultOutputAsync(audio);

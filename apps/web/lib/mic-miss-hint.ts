@@ -14,7 +14,40 @@ import type { Lang } from './prefs';
 
 export const MIC_MISS_MAX_ATTEMPT = 3;
 
+/**
+ * Minimum local voiced frames before an always-on empty/reject may accuse him
+ * of speaking. Ambient noise that opens a segment with `voiced:0` must stay
+ * silent in the UI (owner J-161: 「I didn’t speak anything」).
+ */
+export const MIC_MISS_MIN_VOICED_FRAMES = 2;
+
 export type MicMissAttempt = 1 | 2 | 3;
+
+/** Local evidence used to decide whether a miss hint is honest. */
+export interface MicMissEvidence {
+  voicedFrames?: number;
+  totalFrames?: number;
+  /** Loudest analyser / PCM peak for the segment (0…1). */
+  peak?: number;
+}
+
+/**
+ * True only when local evidence says he probably tried to speak.
+ * Idle ambient / echo / empty VAD opens must NOT paint "didn't hear you".
+ */
+export function shouldPaintMicMissHint(evidence?: MicMissEvidence | null): boolean {
+  if (!evidence) return true; // tap-path / unknown: keep prior calm miss
+  const voiced = evidence.voicedFrames;
+  if (typeof voiced === 'number' && Number.isFinite(voiced)) {
+    return voiced >= MIC_MISS_MIN_VOICED_FRAMES;
+  }
+  const peak = evidence.peak;
+  if (typeof peak === 'number' && Number.isFinite(peak)) {
+    // Absolute floor matches voice-activity VAD_FLOOR_MIN — below that is room tone.
+    return peak >= 0.012;
+  }
+  return true;
+}
 
 /** Clamp a raw counter into the 1…3 escalation window. */
 export function micMissAttemptOf(count: number): MicMissAttempt {
