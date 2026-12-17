@@ -183,6 +183,7 @@ describe('today-only: Rule 2 — the spoken text is a summary, not the feed body
     expect(live.spoken).not.toContain('出發前記得先細閱');
     // A summary is shorter than the raw page and keeps only finished sentences.
     expect(live.spoken.length).toBeLessThan(rawBody.length);
-    expect(live.spoken).not.toContain('\n');
+    // J-162: `\n\n` pause markers between gist/body are intentional.
+    expect(live.spoken).not.toMatch(/[^\n]\n[^\n]/);
   });
 });
