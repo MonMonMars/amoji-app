@@ -30,6 +30,7 @@ import { join } from 'node:path';
 
 import { createAlwaysOnCapture } from '../lib/mic-always-on';
 import { decideCaptureRecovery, MAX_CAPTURE_RESTARTS } from '../lib/mic-capture-recovery';
+import { VAD_END_MS } from '../lib/voice-activity';
 
 const read = (rel: string) => readFileSync(join(__dirname, '..', rel), 'utf8');
 
@@ -195,7 +196,8 @@ describe('J-138 — one held stream survives many consecutive utterances', () =>
       h.run(4);
       expect(h.engine.inSpeech(), `turn ${turn} never opened`).toBe(true);
       h.quiet();
-      h.run(10);
+      // J-164: VAD_END_MS is 1.2 s — 10×100 ms frames no longer close the turn.
+      h.run(Math.ceil(VAD_END_MS / 100) + 2);
       expect(h.engine.inSpeech(), `turn ${turn} never closed`).toBe(false);
     }
 

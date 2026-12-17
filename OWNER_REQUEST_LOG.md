@@ -2,7 +2,13 @@
 
 **Full log:** `/cursor/stores/self/OWNER_REQUEST_LOG.md` — append every owner ask the same turn.
 
-**Last updated:** 2026-12-17 (Asia/Hong_Kong)
+**Last updated:** 2026-12-18 (Asia/Hong_Kong)
+
+## 2026-12-18 — top Back too large
+
+**Owner ask (verbatim):** "The back button on the top seem too large."
+
+**Ledger:** J-165 → `r2026-12-13.481` (with J-164 on PR #881).
 
 ## 2026-12-17 — please fix the mic (.479 iPhone Safari)
 

@@ -295,11 +295,9 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
           onClick={() => router.push(mode === 'change' ? '/chat' : resolveSelectReturnPath())}
           icon="back"
           variant="back"
-          size="md"
+          size="sm"
           className="pointer-events-auto absolute left-3 top-3 z-40 safe-t"
-        >
-          {t(lang, 'back')}
-        </ImportantButton>
+        />
       )}
       {/* Chat select keeps the full scene hero; Story Mode uses its own cast-led card. */}
       {prefsReady && boardMode !== 'story' && (

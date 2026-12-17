@@ -730,15 +730,13 @@ export default function PreChatAudioGate({
           onClick={() => router.push('/setup')}
           icon="back"
           variant="back"
-          size="md"
+          size="sm"
           style={{
             position: 'absolute',
             left: '1rem',
             top: 'max(1rem, env(safe-area-inset-top, 0px))',
           }}
-        >
-          {t(lang, 'back')}
-        </ImportantButton>
+        />
       )}
       <div className="w-full max-w-lg rounded-3xl border border-white/12 bg-white/[0.04] p-5">
         <h1 className="text-2xl font-bold">{t(lang, 'preChatGateTitle')}</h1>

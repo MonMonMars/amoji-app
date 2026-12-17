@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-17 (Asia/Hong_Kong) — J-164 opened from `.479` iPhone Safari phone report (slow/partial STT, wrong script/language) → `.480`  
-**Live at last check:** Pages **`r2026-12-13.479`** until J-164 ships. **The mic is not fixed** — see J-164 / [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-165 top Back too large (`.481`); J-164 CI quiet-window / lang-regex locks  
+**Live at last check:** Pages still **`.479`** until PR #881 merges. **The mic is not fixed** — see J-164.
 
 ---
 
@@ -6075,12 +6075,26 @@ it as a live request**. They are listed here only so that starting the table at 
   1. **Early cut / small part:** always-on `lib/voice-activity.ts` `VAD_END_MS = 700` closed the segment after a short clause pause; Whisper only saw the first breath.
   2. **Simplified / English:** Worker asks Whisper `language: "zh"` (J-153); Whisper returns Simplified or English on short clips. `lib/llm.ts` `languageBlock('zh')` literally asked the model for `简体中文`. No Traditional post-pass; no wrong-language reject.
   3. **Feels slow:** `ChatPanel` cleared `liveText` the instant the segment closed, so the room went blank for the whole Whisper round-trip; partial cadence was 700/1200 ms.
-- **Changed:** `r2026-12-13.480` (triad). Branch `cursor/j164-mic-lang-caption-0340-0eac`, worktree `D:/amoji-wt-j164-mic-lang` (own install, no `node_modules` junction).
+- **Changed:** initially stamped `.480`; ships with J-165 as **`r2026-12-13.481`** on the same PR. Branch `cursor/j164-mic-lang-caption-0340-0eac`, worktree `D:/amoji-wt-j164-mic-lang`.
   - `VAD_END_MS` 700 → 1200; turn-path `MIC_SILENCE_MS` 800 → 1000 (test lock ≤1000). **`MIC_SILENCE_RMS` untouched** (M-1).
   - `lib/cjk-script.ts` + OpenCC `s2t-chars.generated.ts`: Traditionalize Whisper text for `yue`/`zh`; reject mostly-Latin as `wrong-language`.
   - `lib/llm.ts` `languageBlock('zh')` → 繁體中文; prefs zh card native `繁體中文`.
   - Faster always-on partials (500/700); keep provisional `liveText` until final STT returns.
+  - CI follow-up: `mic-j138` quiet frames use `VAD_END_MS`; tap-path `speech-to-text-silence` regex allows `lang`.
   - **Not** the J-163 rewrite. Capture/PCM path untouched beyond endpointer timing.
-- **Evidence:** `tests/cjk-script-stt-lang.test.ts` + updated silence/partial locks.
-- **Not proven:** **mic is not fixed.** Done = his `ROW: mic-lang-caption` on iPhone Safari after amber Refresh to `.480` with Traditional transcript, selected-language reply, and usable latency.
-- **Remains:** phone row on `.480`. Do not claim fixed without that line.
+- **Evidence:** `tests/cjk-script-stt-lang.test.ts` + updated silence/partial / j138 locks.
+- **Not proven:** **mic is not fixed.** Done = his `ROW: mic-lang-caption` on iPhone Safari after amber Refresh to `.481` with Traditional transcript, selected-language reply, and usable latency.
+- **Remains:** phone row on `.481`. Do not claim fixed without that line.
+
+### J-165 — Top Back button too large
+
+- **Opened:** 2026-12-18
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, 2026-12-18):
+  > The back button on the top seem too large.
+  Source: owner chat. Separate from mic lane.
+- **Changed:** `r2026-12-13.481` (triad). Same branch/PR as J-164.
+  - Top Back sites (`SelectionBoard`, `QuickSetup`, `PreChatAudioGate`): `ImportantButton` **`size="sm"`** icon-only (2.5rem circle), keep `aria-label` / `title`. Bottom START/confirm stays `md`/`lg`.
+- **Evidence:** `tests/top-back-size.test.ts`.
+- **Not proven:** phone `ROW: top-back-size` after amber Refresh to `.481`.
+- **Remains:** owner glance at select / setup top-left Back.

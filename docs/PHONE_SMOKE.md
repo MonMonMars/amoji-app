@@ -4,7 +4,17 @@
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
 **Purpose:** Human-only checks. Newest mic row is **J-164 at `r2026-12-13.480`** (row **mic-lang-caption**). **Merged ≠ Done.**
 
-## J-164 mic on iPhone Safari: full utterance, Traditional, selected-language reply (`r2026-12-13.480`)
+## J-165 top Back is a compact icon (`r2026-12-13.481`)
+
+Owner 2026-12-18, verbatim:
+
+> The back button on the top seem too large.
+
+- [ ] On `/select` (and setup / pre-chat gate), is the **top-left Back** a small round icon (~2.5rem), not a wide labeled pill?
+- [ ] Does it still go back, and is the name still spoken by VoiceOver / TalkBack?
+- [ ] Report: `ROW: top-back-size DEVICE: <model>` + `all-good` / `still-large` / `broken-nav`
+
+## J-164 mic on iPhone Safari: full utterance, Traditional, selected-language reply (`r2026-12-13.481`)
 
 Owner 2026-12-17, verbatim (on live `.479`):
 
