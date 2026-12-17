@@ -39,7 +39,9 @@ import {
 } from '../lib/mic-state';
 import { MIC_TURN_TIMEOUT_MS } from '../lib/mic-tap';
 import { resetSharedAudioContextForTests } from '../lib/audio-output';
+import { __setCreateGainedRecordTapForTests } from '../lib/mic-capture-gain';
 import { __resetVoiceSessionForTests } from '../lib/voice-session';
+import { livePcmTapStub } from './helpers/live-pcm-tap';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -387,10 +389,12 @@ beforeEach(() => {
   vi.unstubAllGlobals();
   __resetVoiceSessionForTests();
   resetSharedAudioContextForTests();
+  __setCreateGainedRecordTapForTests(async (s) => livePcmTapStub(s));
   setLevel(0);
 });
 
 afterEach(() => {
+  __setCreateGainedRecordTapForTests(null);
   __resetVoiceSessionForTests();
   resetSharedAudioContextForTests();
   vi.unstubAllGlobals();

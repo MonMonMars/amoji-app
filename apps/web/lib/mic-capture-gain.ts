@@ -173,6 +173,25 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
+ * Test-only override for `createGainedRecordTapWhenReady`. Phone-shaped
+ * harnesses stub `AudioContext` / omit ScriptProcessor, so the real path
+ * cannot prove PCM — without this inject every turn fails `pcm-dead` in CI
+ * while the production Safari/Chrome path is unchanged.
+ */
+type CreateGainedRecordTapFactory = (
+  raw: MediaStream,
+) => Promise<GainedRecordTap | null> | GainedRecordTap | null;
+
+let createGainedRecordTapForTests: CreateGainedRecordTapFactory | null = null;
+
+/** Vitest only — production never calls this. */
+export function __setCreateGainedRecordTapForTests(
+  factory: CreateGainedRecordTapFactory | null,
+): void {
+  createGainedRecordTapForTests = factory;
+}
+
+/**
  * Resume the shared default context and wait a short beat for `running`.
  * Mirrors the always-on analyser wait (J-138): iOS flips state a tick after
  * `resume()` resolves.
@@ -619,6 +638,13 @@ export async function createGainedRecordTapWhenReady(
   raw: MediaStream,
 ): Promise<GainedRecordTap | null> {
   if (!raw) return null;
+  if (createGainedRecordTapForTests) {
+    try {
+      return await createGainedRecordTapForTests(raw);
+    } catch {
+      return null;
+    }
+  }
   const ctx = await awaitSharedAudioRunning();
   if (!ctx) return null;
 

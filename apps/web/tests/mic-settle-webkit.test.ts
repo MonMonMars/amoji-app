@@ -29,7 +29,9 @@ import {
   MIC_PHASE_DEADLINES,
   MIC_SESSION_OFF,
 } from '../lib/mic-state';
+import { __setCreateGainedRecordTapForTests } from '../lib/mic-capture-gain';
 import { __resetVoiceSessionForTests } from '../lib/voice-session';
+import { livePcmTapStub } from './helpers/live-pcm-tap';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -156,9 +158,11 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.unstubAllGlobals();
   __resetVoiceSessionForTests();
+  __setCreateGainedRecordTapForTests(async (s) => livePcmTapStub(s));
 });
 
 afterEach(() => {
+  __setCreateGainedRecordTapForTests(null);
   __resetVoiceSessionForTests();
   vi.unstubAllGlobals();
   vi.useRealTimers();

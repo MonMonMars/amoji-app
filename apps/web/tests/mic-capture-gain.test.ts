@@ -188,6 +188,13 @@ describe('J-155/J-156 wiring — PCM WAV owns STT; peak is honest', () => {
     expect(text).toMatch(/pcm:\$\{pcm\}/);
   });
 
+  it('phone-shaped harnesses can inject a live tap without a Web Audio graph', () => {
+    const root = join(__dirname, '..');
+    const text = readFileSync(join(root, 'lib/mic-capture-gain.ts'), 'utf8');
+    expect(text).toContain('__setCreateGainedRecordTapForTests');
+    expect(text).toContain('createGainedRecordTapForTests');
+  });
+
   it('shared PCM→WAV path is browser-agnostic; mime forks stay on MediaRecorder only', () => {
     const root = join(__dirname, '..');
     const gain = readFileSync(join(root, 'lib/mic-capture-gain.ts'), 'utf8');

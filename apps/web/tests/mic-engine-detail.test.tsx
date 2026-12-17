@@ -24,7 +24,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { capabilityFromEnv } from '../lib/audio-capability';
 import { formatMicDetail, probeMicInput, startRecorderTurn } from '../lib/mic-engine';
+import { __setCreateGainedRecordTapForTests } from '../lib/mic-capture-gain';
 import { __resetVoiceSessionForTests } from '../lib/voice-session';
+import { livePcmTapStub } from './helpers/live-pcm-tap';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -89,9 +91,11 @@ function stubDevice(errorName: string | null) {
 
 beforeEach(() => {
   vi.unstubAllGlobals();
+  __setCreateGainedRecordTapForTests(async (s) => livePcmTapStub(s));
 });
 
 afterEach(() => {
+  __setCreateGainedRecordTapForTests(null);
   __resetVoiceSessionForTests();
   vi.unstubAllGlobals();
 });

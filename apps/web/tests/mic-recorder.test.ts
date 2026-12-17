@@ -6,7 +6,7 @@
 // silent-recording endpointer, and the honest mapping of every failure onto the
 // room's microphone vocabulary. They run against stubs: there is no phone in CI.
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   isRecorderBusy,
@@ -19,9 +19,11 @@ import {
   transitionRecorder,
   type RecorderState,
 } from '../lib/mic-recorder';
+import { __setCreateGainedRecordTapForTests } from '../lib/mic-capture-gain';
 import { MIC_CAPTURE_PROOF_MS, MIC_MIN_TURN_MS } from '../lib/mic-state';
 import { MIC_TURN_TIMEOUT_MS } from '../lib/mic-tap';
 import { __resetVoiceSessionForTests } from '../lib/voice-session';
+import { livePcmTapStub } from './helpers/live-pcm-tap';
 
 class FakeMediaRecorder {
   static isTypeSupported = (_mime: string) => true;
@@ -93,6 +95,13 @@ beforeEach(() => {
   FakeMediaRecorder.instances.length = 0;
   vi.unstubAllGlobals();
   __resetVoiceSessionForTests();
+  __setCreateGainedRecordTapForTests(async (s) => livePcmTapStub(s));
+});
+
+afterEach(() => {
+  __setCreateGainedRecordTapForTests(null);
+  __resetVoiceSessionForTests();
+  vi.unstubAllGlobals();
 });
 
 describe('transitionRecorder', () => {
