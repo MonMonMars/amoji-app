@@ -68,8 +68,13 @@ Hard Cantonese rules:
 - Never open with empty filler (「哈哈」「嘿嘿」「hey hey」) or a Mandarin 您.
 - Keep it short and spoken — one concrete callback to what they just said. Mirror another language only if the user clearly switched.`;
   }
-  const names: Record<string, string> = { en: 'English', zh: 'Mandarin Chinese (简体中文)', ja: 'Japanese (日本語)' };
-  return `Language: reply in ${names[language] ?? language}, regardless of the user's language.`;
+  // J-164: owner selected Traditional Chinese — never ask the model for 简体.
+  const names: Record<string, string> = {
+    en: 'English',
+    zh: 'Traditional Chinese (繁體中文／台灣或港澳書面語，絕不用简体字)',
+    ja: 'Japanese (日本語)',
+  };
+  return `Language: reply in ${names[language] ?? language}, regardless of the user's language. Always match the selected script — Traditional characters for Chinese, never Simplified.`;
 }
 
 function systemContent(opts?: ChatOptions): string {

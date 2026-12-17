@@ -239,7 +239,7 @@ describe('the always-on engine', () => {
     expect(h.engine.inSpeech()).toBe(true);
 
     h.setLevel(0.0005);
-    h.run(10); // he stops
+    h.run(Math.ceil(VAD_END_MS / 100) + 2); // he stops (past endpointer quiet window)
     expect(h.engine.inSpeech()).toBe(false);
     expect(h.segments).toHaveLength(1);
     expect(h.segments[0]?.size).toBeGreaterThan(0);
@@ -392,7 +392,7 @@ describe('the engine claims her echo locally', () => {
     h.setLevel(0.1); // her louder syllable clears 0.095 by 5%
     h.run(4);
     h.setLevel(0.0005);
-    h.run(10);
+    h.run(Math.ceil(VAD_END_MS / 100) + 2);
     expect(h.segments).toHaveLength(1);
     expect(h.segments[0]?.fromPlayback).toBe(true);
   });
@@ -405,7 +405,7 @@ describe('the engine claims her echo locally', () => {
     h.setLevel(0.4);
     h.run(6);
     h.setLevel(0.0005);
-    h.run(10);
+    h.run(Math.ceil(VAD_END_MS / 100) + 2);
     expect(h.segments).toHaveLength(1);
     expect(h.segments[0]?.fromPlayback).toBe(false);
   });
@@ -417,7 +417,7 @@ describe('the engine claims her echo locally', () => {
     h.setLevel(0.3);
     h.run(4);
     h.setLevel(0.0005);
-    h.run(10);
+    h.run(Math.ceil(VAD_END_MS / 100) + 2);
     expect(h.segments).toHaveLength(1);
     expect(h.segments[0]?.fromPlayback).toBe(false);
   });

@@ -208,7 +208,7 @@ export interface LangDef {
 
 export const LANGS: LangDef[] = [
   { id: 'yue', native: '廣東話', glyph: '粵', mark: '粵', accent: '#fbbf24' },
-  { id: 'zh', native: '中文', glyph: '中', mark: '中', accent: '#fb7185' },
+  { id: 'zh', native: '繁體中文', glyph: '中', mark: '中', accent: '#fb7185' },
   { id: 'ja', native: '日本語', glyph: 'あ', mark: '日', accent: '#c4b5fd' },
   { id: 'en', native: 'English', glyph: 'En', mark: 'EN', accent: '#38bdf8' },
 ];

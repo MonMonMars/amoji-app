@@ -2,7 +2,15 @@
 
 **Full log:** `/cursor/stores/self/OWNER_REQUEST_LOG.md` — append every owner ask the same turn.
 
-**Last updated:** 2026-11-30 (Asia/Hong_Kong)
+**Last updated:** 2026-12-17 (Asia/Hong_Kong)
+
+## 2026-12-17 — please fix the mic (.479 iPhone Safari)
+
+**Owner ask (verbatim, 22:20 HKT):** "please fix the mic"
+
+**Owner report (verbatim, 22:25 HKT):** "I have tested the 479 version in iphone safari, seems it take a very long time recognize my voice.  and sometimes it can recognize my voice, but not every time can, and even it can recognize my voice, it take a very long time and only very small part of my voice and it will translate to other language, sometimes english, sometimes simplified chinese, but actually I have selected traditional chinese.   the reply should based on my selected language.  and the reply should be real time and sync with caption, like Grok bot talk and chat GPT talk."
+
+**Ledger:** J-164 → `r2026-12-13.480`. **Mic is not fixed** until `ROW: mic-lang-caption`.
 
 ## 2026-11-30 — idle/poke buttons must not cover the character
 

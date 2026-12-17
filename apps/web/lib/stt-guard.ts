@@ -42,6 +42,7 @@
  * recent-transcript window and the trace. Tests live in
  * `tests/stt-guard.test.ts`.
  */
+import { isWrongLanguageForSelection } from './cjk-script';
 
 /* ------------------------------------------------------------------ *
  * Tunables
@@ -296,6 +297,11 @@ export interface SttAssessmentInput {
   evidence?: SttEvidence | null;
   /** Accepted transcripts, oldest → newest. The caller owns this window. */
   recent?: readonly string[];
+  /**
+   * UI language for this turn (`yue` / `zh` / …). When Chinese is selected,
+   * a mostly-English Whisper hallucination is rejected (J-164).
+   */
+  lang?: string | null;
 }
 
 export type SttRejectionReason =
@@ -306,7 +312,9 @@ export type SttRejectionReason =
   /** Identical-in-a-row or one token repeated N times. */
   | 'degenerate-repetition'
   /** Empty / punctuation only / a lone ASCII character. */
-  | 'too-short';
+  | 'too-short'
+  /** Selected Chinese, but Whisper returned mostly English (J-164). */
+  | 'wrong-language';
 
 export type SttAssessment =
   | { accept: true; text: string; normalised: string }
@@ -346,6 +354,10 @@ export function assessTranscript(input: SttAssessmentInput): SttAssessment {
 
   if (isCanonicalHallucination(text)) {
     return reject('hallucination', normalised, `text:${normalised.slice(0, 24)}`);
+  }
+
+  if (isWrongLanguageForSelection(text, input.lang ?? undefined)) {
+    return reject('wrong-language', normalised, `lang:${input.lang ?? '?'}·latin`);
   }
 
   if (isRepeatedTranscript(normalised, input.recent ?? [])) {
