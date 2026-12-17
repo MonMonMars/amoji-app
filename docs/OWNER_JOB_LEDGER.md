@@ -6064,7 +6064,8 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-164 — iPhone Safari `.479`: slow/partial STT + wrong language/script
 
 - **Opened:** 2026-12-17
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
+- **2026-12-18 ship:** squash-merged PR [#881](https://github.com/MonMonMars/amoji-app/pull/881) as `4fb6960b` — triad **`r2026-12-13.481`** (J-164 + J-165).
 - **Owner:** Verbatim request (Pixel, 2026-12-17 22:20 HKT):
   > please fix the mic
 
@@ -6089,11 +6090,11 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-165 — Top Back button too large
 
 - **Opened:** 2026-12-18
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, 2026-12-18):
   > The back button on the top seem too large.
   Source: owner chat. Separate from mic lane.
-- **Changed:** `r2026-12-13.481` (triad). Same branch/PR as J-164.
+- **Changed:** `r2026-12-13.481` (triad). Same PR [#881](https://github.com/MonMonMars/amoji-app/pull/881) / `4fb6960b` as J-164.
   - Top Back sites (`SelectionBoard`, `QuickSetup`, `PreChatAudioGate`): `ImportantButton` **`size="sm"`** icon-only (2.5rem circle), keep `aria-label` / `title`. Bottom START/confirm stays `md`/`lg`.
 - **Evidence:** `tests/top-back-size.test.ts`.
 - **Not proven:** phone `ROW: top-back-size` after amber Refresh to `.481`.
