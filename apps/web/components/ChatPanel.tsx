@@ -3412,7 +3412,7 @@ export default function ChatPanel({
           // tap still reaches Whisper, and Whisper answers with a credit line.
           // `lib/mic-session.ts` does not carry the frame counts out, so this
           // path is judged on the maintained artifact set and repetition.
-          const verdict = assessTranscript({ text: result.text, recent: sttRecentRef.current });
+          const verdict = assessTranscript({ text: result.text, recent: sttRecentRef.current, lang });
           if (!verdict.accept) {
             // J-150 / Bible defect (c): the always-on path already paints a calm
             // miss hint on rejection; the tap path used to trace + turn-off and
@@ -3926,11 +3926,11 @@ export default function ChatPanel({
         // is judged by.
         const duringCompanion = segmentDuringCompanionRef.current;
         const cls = segmentClassRef.current;
-        // The utterance is over: the provisional words are retired now. The
-        // final transcript below replaces them with the committed turn, and the
-        // generation bump drops any partial that is still in flight.
+        // J-164: keep the last provisional words on screen while Whisper runs.
+        // Clearing here left a blank room for seconds (owner: 「very long time」).
+        // Final transcript / reject paths clear or replace liveText below.
+        // The generation bump still drops any late partial.
         partialGenRef.current += 1;
-        setLiveText('');
         setUserSpeaking(false);
         if (segment.fromPlayback) {
           // LOCAL ATTRIBUTION, BEFORE THE UPLOAD (J-079). Her own echo cleared
@@ -3979,6 +3979,7 @@ export default function ChatPanel({
                 text: heard,
                 evidence: { voicedFrames: segment.voicedFrames, totalFrames: segment.totalFrames },
                 recent: sttRecentRef.current,
+                lang,
               });
               if (!verdict.accept) {
                 // Honest UI: never paint the filtered fabrication. Always-on
@@ -4002,6 +4003,7 @@ export default function ChatPanel({
               }
               sttRecentRef.current = rememberTranscript(sttRecentRef.current, verdict.normalised);
               clearMissHint();
+              setLiveText('');
               recordMicTrace('segment:spoke', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
               applyInterruption(heard, cls);
               return;

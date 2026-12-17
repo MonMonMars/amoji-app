@@ -1,8 +1,34 @@
 # Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
-**Tip on main:** `r2026-12-13.465` (verified by `verify:live` after merge) · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks after #419–#440 + #458 + #607–#610 + #619–#621 + the r271 to `.390` train; the newest rounds are **J-128 at `r2026-12-13.465`** (row **voice-library**), **J-147 at `r2026-12-13.464`** (row **interrupt-resume**), **J-125 at `r2026-12-13.463`** (row **male-poke-voice-v2**), **J-144 at `r2026-12-13.461`** (rows **important-buttons-all**, **chip-face-match**), **J-118 at `r2026-12-13.460`**, **J-138 at `r2026-12-13.459`** (row **iphone-mic-stable**), **J-126 at `r2026-12-13.450`** (row **mouth-sync**), **J-137 at `r2026-12-13.449`** (row **poke-rail-numbers**), **J-136 at `r2026-12-13.445`** (row **no-repeated-answers**), **J-131 at `r2026-12-13.443`** (row **pose-column-water**), **J-122 at `r2026-12-13.442`** (row **character-111-female**), **J-134 at `r2026-12-13.440`** (row **wait-bar-no-words-repeat**), **J-119 at `r2026-12-13.438`** (row **retire-cast-prune**), **J-120 at `r2026-12-13.435`** and **J-112 at `r2026-12-13.432`** (rows **shy-openings**, **pose10-idle**), **J-111 at `r2026-12-13.433`** and **J-108 at `r2026-12-13.430`** (rows **caption-lines-after-voice**, **cast-batch-b**, **bust-bounce**, **male-cast-swap**, **camera-drag-reach**, **her-voice-zero**, **J-103** below; the `.390` round is **R16–R19**, still awaiting a phone). **J-135's row is corrected in place: its 1…11 numbering was reverted by J-137.** Agent Vitest / CI green on tip. **Merged ≠ Done.**  
+**Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
+**Purpose:** Human-only checks. Newest mic row is **J-164 at `r2026-12-13.480`** (row **mic-lang-caption**). **Merged ≠ Done.**
+
+## J-165 top Back is a compact icon (`r2026-12-13.481`)
+
+Owner 2026-12-18, verbatim:
+
+> The back button on the top seem too large.
+
+- [ ] On `/select` (and setup / pre-chat gate), is the **top-left Back** a small round icon (~2.5rem), not a wide labeled pill?
+- [ ] Does it still go back, and is the name still spoken by VoiceOver / TalkBack?
+- [ ] Report: `ROW: top-back-size DEVICE: <model>` + `all-good` / `still-large` / `broken-nav`
+
+## J-164 mic on iPhone Safari: full utterance, Traditional, selected-language reply (`r2026-12-13.481`)
+
+Owner 2026-12-17, verbatim (on live `.479`):
+
+> I have tested the 479 version in iphone safari, seems it take a very long time recognize my voice.  and sometimes it can recognize my voice, but not every time can, and even it can recognize my voice, it take a very long time and only very small part of my voice and it will translate to other language, sometimes english, sometimes simplified chinese, but actually I have selected traditional chinese.   the reply should based on my selected language.  and the reply should be real time and sync with caption, like Grok bot talk and chat GPT talk.
+
+Also: 「please fix the mic」
+
+- [ ] Hard refresh to **`.480`**. Confirm splash/footer revision (amber **Refresh** if needed).
+- [ ] Select **繁體中文** or **廣東話**. Speak a full sentence with a short mid pause.
+- [ ] Do your **live words** stay on screen while it finishes recognizing (not a long blank)?
+- [ ] Is the committed transcript **Traditional** (not Simplified, not English)?
+- [ ] Does her **reply** use the language you selected, with captions landing with the voice?
+- [ ] Paste mic trace if possible (`peak:` / `voiced:` / `pcm:`).
+- [ ] Report: `ROW: mic-lang-caption DEVICE: iPhone Safari` + one of `all-good` / `still-slow` / `still-partial` / `still-english` / `still-simplified` / `wrong-reply-lang` / `caption-desync` / `peak:…`
 
 ## J-128 the voice library: browse and pick a speaker that used to have no button (`r2026-12-13.465`)
 

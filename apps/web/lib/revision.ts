@@ -2782,7 +2782,13 @@
 //   follow-up canplay budget shortened. Mic untouched. Awaiting phone.
 // r2026-12-13.479 (J-162): news summarize-first then read with audible
 //   pauses between summary gist and body beats. Mic untouched.
-export const APP_REVISION = 'r2026-12-13.479';
+// r2026-12-13.480 (J-164): .479 iPhone Safari — slow/partial STT, English or
+//   Simplified while Traditional selected. Longer VAD end, Traditional S2T,
+//   wrong-language reject, zh languageBlock 繁體, keep liveText during Whisper.
+//   Does NOT raise MIC_SILENCE_RMS. Mic NOT phone-proven.
+// r2026-12-13.481 (J-165): top Back too large — icon-only ImportantButton sm
+//   (2.5rem) on select / setup / pre-chat gate. Mic untouched.
+export const APP_REVISION = 'r2026-12-13.481';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

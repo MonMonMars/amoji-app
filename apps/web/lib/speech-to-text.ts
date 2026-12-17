@@ -45,6 +45,7 @@
  * Safari often cannot `decodeAudioData` MediaRecorder AAC and fail-opens.
  */
 
+import { preferSelectedScript } from './cjk-script';
 import { DEFAULT_TTS_PROXY, getTtsProxy } from './edge-tts';
 
 /** Path on the worker. Kept in one place; the worker source asserts the same. */
@@ -464,7 +465,9 @@ export async function transcribeAudio(
       text = raw.trim().startsWith('{') ? transcriptFromJson(safeJson(raw)) : raw.trim();
     }
     if (!text) return { ok: false, error: 'empty', ...levelsOf(peak, rms) };
-    return { ok: true, text, ...levelsOf(peak, rms) };
+    // J-164: Whisper zh → Simplified; owner selected Traditional / 廣東話.
+    const scripted = preferSelectedScript(text, opts.lang);
+    return { ok: true, text: scripted, ...levelsOf(peak, rms) };
   } catch (err) {
     const name = (err as { name?: string } | null | undefined)?.name ?? '';
     if (name === 'AbortError') return { ok: false, error: 'network', ...levelsOf(peak, rms) };

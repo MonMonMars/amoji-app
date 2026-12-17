@@ -269,8 +269,10 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
    */
   let lastPartialAt = 0;
   let partialsThisSegment = 0;
-  const partialMinMs = opts.partialMinMs ?? 700;
-  const partialEveryMs = opts.partialEveryMs ?? 1200;
+  // J-164: tighter provisional cuts so iPhone Safari paints words sooner
+  // (owner: recognition 「take a very long time」). Final segment remains authority.
+  const partialMinMs = opts.partialMinMs ?? 500;
+  const partialEveryMs = opts.partialEveryMs ?? 700;
   const partialMax = opts.partialMaxPerSegment ?? 3;
   /** The live track, so a track that ENDS can be reported instead of going quiet. */
   let liveTrack: { readyState?: string; addEventListener?: (t: string, cb: () => void) => void; removeEventListener?: (t: string, cb: () => void) => void } | null = null;

@@ -121,11 +121,13 @@ export const MIC_MAX_TURN_MS = MIC_TURN_MS;
  *
  * J-154 / research: ChatGPT `server_vad` defaults to 500 ms, Gemini recommends
  * 500–800 ms, Grok's LiveKit plugin ships 200 ms. Our old 2 400 ms alone burned
- * the whole conversational latency budget before upload. 800 ms sits at the
- * top of Gemini's recommended band — responsive without mid-sentence cuts when
- * the turn path uses the relative floor (see `lib/mic-session.ts`).
+ * the whole conversational latency budget before upload.
+ *
+ * J-164: always-on uses `VAD_END_MS` (1.2 s). The turn-path ceiling tracks the
+ * same band at 1 000 ms (test lock ≤ 1 000) so a tap-to-talk pause does not
+ * clip 「only a small part」 of the owner's sentence.
  */
-export const MIC_SILENCE_MS = 800;
+export const MIC_SILENCE_MS = 1_000;
 /**
  * Legacy absolute RMS reference (−38.4 dBFS). The turn endpointer no longer
  * gates on this alone — it uses the relative floor from `lib/voice-activity.ts`

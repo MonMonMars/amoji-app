@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-17 (Asia/Hong_Kong) — J-162 news summarize-first + pauses (`.479`) ready to ship; live may still be J-161 **`r2026-12-13.478`** or J-160 `.477` until Pages catches up  
-**Live at last check:** Confirm with `npm run verify:live`. **The mic is not fixed** until his `peak:` on Safari **and** Chrome — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
+**Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-165 top Back too large (`.481`); J-164 CI quiet-window / lang-regex locks  
+**Live at last check:** Pages still **`.479`** until PR #881 merges. **The mic is not fixed** — see J-164.
 
 ---
 
@@ -6010,6 +6010,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Not proven:** **mic is not fixed.** Done = his `ROW:` with healthy measured `peak:` (≳0.1), `pcm:worklet` or `pcm:script`, and a usable Cantonese transcript after amber Refresh to `.477` on **both** Safari and Chrome.
 - **Remains:** phone `peak:` on `.477` (Safari + Chrome). Do not claim fixed without that line.
 - **2026-12-17 follow-up:** Merged + live; sibling lanes J-161/J-162/J-163 rebased separately — do not fold into J-160. Mic still awaiting phone `peak:` on `.477`.
+- **2026-12-17 phone (on live `.479`):** Owner Pixel — recognition slow, intermittent, only a small part of speech, English or Simplified while Traditional selected. New row **J-164** (do not fold into parked J-163 rewrite). Mic still **not fixed**.
 ### J-161 — Character talking worse: delay, voice switch, stop/skip, opening silence, false miss
 
 - **Opened:** 2026-12-16
@@ -6049,3 +6050,51 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/news-summarize-then-read.test.ts`.
 - **Not proven:** phone `ROW: news-summarize-pause` after amber Refresh to `.479`.
 - **Remains:** owner ask 「今日有咩新聞？」— hear gist, pause, then body breaths.
+
+### J-163 — Mic/voice rewrite (parked)
+
+- **Opened:** 2026-12-17
+- **Status:** parked
+- **Owner:** Standing Bible rule 16 / handoff note — after repeated mic patches, a full rewrite of the mic/voice seam was staged separately and must not be folded into a surgical fix.
+- **Changed:** none on `main`. Worktree `D:/amoji-wt-j163-mic-voice`, branch `cursor/j163-mic-voice-rewrite-0340-0eac` (parked; behind `origin/main`).
+- **Evidence:** handoff `AMOJI_HANDOFF_20261217_NEW_AGENT.md` — old agent: not ready; stays parked unless something trivial comes up.
+- **Not proven:** n/a (parked).
+- **Remains:** do not fold into J-160 / J-164. Own PR only if the owner unparks it.
+
+### J-164 — iPhone Safari `.479`: slow/partial STT + wrong language/script
+
+- **Opened:** 2026-12-17
+- **Status:** in progress
+- **Owner:** Verbatim request (Pixel, 2026-12-17 22:20 HKT):
+  > please fix the mic
+
+  Verbatim phone report (Pixel, 2026-12-17 22:25 HKT, live **`.479`** iPhone Safari):
+  > I have tested the 479 version in iphone safari, seems it take a very long time recognize my voice.  and sometimes it can recognize my voice, but not every time can, and even it can recognize my voice, it take a very long time and only very small part of my voice and it will translate to other language, sometimes english, sometimes simplified chinese, but actually I have selected traditional chinese.   the reply should based on my selected language.  and the reply should be real time and sync with caption, like Grok bot talk and chat GPT talk.
+  Source: owner chat to new Grok Build agent (2026-12-17). Standing To do #1. **Do not claim mic fixed** without his phone evidence. J-163 mic/voice rewrite stays parked — this row is surgical on the phone-named layers.
+- **Root cause (file:line on `603ce835` / live `.479`):**
+  1. **Early cut / small part:** always-on `lib/voice-activity.ts` `VAD_END_MS = 700` closed the segment after a short clause pause; Whisper only saw the first breath.
+  2. **Simplified / English:** Worker asks Whisper `language: "zh"` (J-153); Whisper returns Simplified or English on short clips. `lib/llm.ts` `languageBlock('zh')` literally asked the model for `简体中文`. No Traditional post-pass; no wrong-language reject.
+  3. **Feels slow:** `ChatPanel` cleared `liveText` the instant the segment closed, so the room went blank for the whole Whisper round-trip; partial cadence was 700/1200 ms.
+- **Changed:** initially stamped `.480`; ships with J-165 as **`r2026-12-13.481`** on the same PR. Branch `cursor/j164-mic-lang-caption-0340-0eac`, worktree `D:/amoji-wt-j164-mic-lang`.
+  - `VAD_END_MS` 700 → 1200; turn-path `MIC_SILENCE_MS` 800 → 1000 (test lock ≤1000). **`MIC_SILENCE_RMS` untouched** (M-1).
+  - `lib/cjk-script.ts` + OpenCC `s2t-chars.generated.ts`: Traditionalize Whisper text for `yue`/`zh`; reject mostly-Latin as `wrong-language`.
+  - `lib/llm.ts` `languageBlock('zh')` → 繁體中文; prefs zh card native `繁體中文`.
+  - Faster always-on partials (500/700); keep provisional `liveText` until final STT returns.
+  - CI follow-up: `mic-j138` quiet frames use `VAD_END_MS`; tap-path `speech-to-text-silence` regex allows `lang`.
+  - **Not** the J-163 rewrite. Capture/PCM path untouched beyond endpointer timing.
+- **Evidence:** `tests/cjk-script-stt-lang.test.ts` + updated silence/partial / j138 locks.
+- **Not proven:** **mic is not fixed.** Done = his `ROW: mic-lang-caption` on iPhone Safari after amber Refresh to `.481` with Traditional transcript, selected-language reply, and usable latency.
+- **Remains:** phone row on `.481`. Do not claim fixed without that line.
+
+### J-165 — Top Back button too large
+
+- **Opened:** 2026-12-18
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, 2026-12-18):
+  > The back button on the top seem too large.
+  Source: owner chat. Separate from mic lane.
+- **Changed:** `r2026-12-13.481` (triad). Same branch/PR as J-164.
+  - Top Back sites (`SelectionBoard`, `QuickSetup`, `PreChatAudioGate`): `ImportantButton` **`size="sm"`** icon-only (2.5rem circle), keep `aria-label` / `title`. Bottom START/confirm stays `md`/`lg`.
+- **Evidence:** `tests/top-back-size.test.ts`.
+- **Not proven:** phone `ROW: top-back-size` after amber Refresh to `.481`.
+- **Remains:** owner glance at select / setup top-left Back.

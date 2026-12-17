@@ -108,8 +108,8 @@ function harness(partials: { min?: number; every?: number; max?: number } = {}) 
     setIntervalFn: (fn) => { ticks.push(fn); return ticks.length; },
     clearIntervalFn: () => { ticks.length = 0; },
     frameMs: 100,
-    partialMinMs: partials.min ?? 700,
-    partialEveryMs: partials.every ?? 1200,
+    partialMinMs: partials.min ?? 500,
+    partialEveryMs: partials.every ?? 700,
     partialMaxPerSegment: partials.max ?? 3,
   });
 
@@ -147,10 +147,10 @@ describe('J-101 provisional words while he is still speaking', () => {
     h.setLevel(0.3);
     h.run(4); // speech onset (segment opens ~300 ms in)
     expect(h.engine.inSpeech()).toBe(true);
-    // 700 ms of speech has not happened yet: no provisional upload.
+    // Default partialMinMs (500) has not elapsed yet after onset: no provisional.
     expect(h.seenPartials).toEqual([]);
 
-    h.run(6); // keep talking past the 700 ms floor
+    h.run(6); // keep talking past the partialMinMs floor
     expect(h.seenPartials.length).toBeGreaterThan(0);
     expect(h.seenPartials[0]?.seq).toBe(1);
     expect(h.seenPartials[0]?.size).toBeGreaterThan(0);
@@ -169,7 +169,7 @@ describe('J-101 provisional words while he is still speaking', () => {
 
     // End the utterance, then speak again: the sequence starts over.
     h.setLevel(0.0005);
-    h.run(10);
+    h.run(16); // past VAD_END_MS (1.2 s)
     expect(h.engine.inSpeech()).toBe(false);
     h.setLevel(0.3);
     h.run(20);
@@ -185,7 +185,7 @@ describe('J-101 provisional words while he is still speaking', () => {
     h.setLevel(0.3);
     h.run(20);
     h.setLevel(0.0005);
-    h.run(10);
+    h.run(16); // past VAD_END_MS (1.2 s)
     // Partials never become segments; exactly one segment closes the utterance.
     expect(h.segments).toHaveLength(1);
     expect(h.segments[0]?.cause).toBe('speech-end');
@@ -261,8 +261,10 @@ describe('J-101 the room listens on entry and paints the provisional line', () =
     expect(block).toContain('setLiveText(heard)');
     // A late partial may not paint across utterances.
     expect(block).toContain('partialGenRef');
-    // The committed turn retires the provisional line.
-    const seg = chat.slice(end, chat.indexOf('void transcribeAudio(segment.blob', end));
+    // J-164: provisional words stay until Whisper returns; retire on accept/reject/empty.
+    const seg = chat.slice(end, chat.indexOf('alwaysOnRef.current = built;', end));
+    expect(seg).not.toMatch(/partialGenRef\.current \+= 1;\s*setLiveText\(''\)/);
     expect(seg).toContain("setLiveText('')");
+    expect(seg).toContain('segment:spoke');
   });
 });

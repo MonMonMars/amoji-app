@@ -93,8 +93,9 @@ describe('J-150 — tap-path STT rejection is not silent', () => {
     const panel = fs.readFileSync(path.join(root, 'components/ChatPanel.tsx'), 'utf8');
     // Tap path: assessTranscript({ text: result.text, recent: ... }) — no evidence.
     // Always-on path passes evidence: { voicedFrames... } and already painted the hint.
+    // J-164 may pass `lang` into assessTranscript; keep the tap-path reject pin.
     const tapReject = panel.match(
-      /assessTranscript\(\{\s*text:\s*result\.text,\s*recent:\s*sttRecentRef\.current\s*\}\);[\s\S]*?if\s*\(!verdict\.accept\)\s*\{([\s\S]*?)return;/,
+      /assessTranscript\(\{\s*text:\s*result\.text,\s*recent:\s*sttRecentRef\.current(?:,\s*lang)?\s*\}\);[\s\S]*?if\s*\(!verdict\.accept\)\s*\{([\s\S]*?)return;/,
     );
     expect(tapReject, 'tap-path reject block').toBeTruthy();
     expect(tapReject![1]).toContain('paintMissHint()');

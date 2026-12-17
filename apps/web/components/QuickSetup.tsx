@@ -115,12 +115,10 @@ export default function QuickSetup({
           onClick={() => navigateNavBack(router)}
           icon="back"
           variant="back"
-          size="md"
+          size="sm"
           className="z-20"
           style={{ position: 'absolute', left: '1rem', top: 'max(1rem, env(safe-area-inset-top, 0px))' }}
-        >
-          {t(lang, 'back')}
-        </ImportantButton>
+        />
       )}
 
       <div className="mx-auto flex w-full max-w-md min-h-0 flex-1 flex-col gap-3 py-14 safe-b safe-t">

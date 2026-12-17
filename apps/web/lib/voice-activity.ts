@@ -29,8 +29,14 @@ export const VAD_FRAME_MS = 100;
 /** Consecutive frames over the threshold before a segment starts (~300 ms). */
 export const VAD_START_FRAMES = 3;
 
-/** Quiet time that closes a segment once speech has started. */
-export const VAD_END_MS = 700;
+/**
+ * Quiet time that closes a segment once speech has started.
+ *
+ * J-164 (owner on `.479` iPhone Safari): 700 ms cut the turn after a clause
+ * pause, so Whisper only saw 「a very small part」 of the utterance. 1.2 s sits
+ * above a natural mid-sentence breath without returning to the old 2.4 s lag.
+ */
+export const VAD_END_MS = 1_200;
 
 /** Never let one segment grow past this; it is uploaded and a new one opens. */
 export const VAD_SEGMENT_MAX_MS = 15_000;
