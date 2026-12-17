@@ -4,7 +4,7 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-17 (Asia/Hong_Kong) — J-160 squash-merged `#877` / `f94439cf`; Pages live **`r2026-12-13.477`** (still awaiting phone `peak:`)  
+**Last entry:** 2026-12-17 (Asia/Hong_Kong) — J-161 talking stability (`.478`) ready to ship; live still J-160 **`r2026-12-13.477`** awaiting phone `peak:`  
 **Live at last check:** Pages **`r2026-12-13.477`** (J-160) on `origin/main` `f94439cf`. **The mic is not fixed** until his `peak:` on Safari **and** Chrome — see [To do #1](./USER_PRODUCT_BIBLE.md#to-do--what-we-owe-him-and-have-not-done).
 
 ---
@@ -149,6 +149,9 @@ Only four status words are used here, and each one means exactly this:
 | `J-156` | iPhone mic r3: ScriptProcessor keep-alive + await running before PCM tap (`.473` holes) | shipped, awaiting phone | `r2026-12-13.475` |
 | `J-157` | Chat-room slim + TTS head-crop + short startup talk ([#870](https://github.com/MonMonMars/amoji-app/pull/870)) | in progress | `r2026-12-13.474` |
 | `J-158` | Character card scroll: restore pre-J-117 ArcFan (runaway zoom / rAF jank) | shipped, awaiting phone | `r2026-12-13.472` |
+| `J-159` | iPhone mic rewrite: AudioWorklet PCM model after `.475` phone failure | shipped, awaiting phone | `r2026-12-13.476` |
+| `J-160` | PCM liveness proof: dead worklet must fall back (Safari + Chrome) | live, awaiting phone | `r2026-12-13.477` |
+| `J-161` | Character talking worse: delay, voice switch, stop/skip, false miss hint | in progress | `r2026-12-13.478` |
 
 **Notes on individual rows — read these before acting on a status.**
 
@@ -6005,4 +6008,26 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/mic-capture-gain.test.ts` (prove + no-transferable + wiring); related always-on / recovery / silence suites green on land. CI harness inject: `__setCreateGainedRecordTapForTests` + `tests/helpers/live-pcm-tap.ts`.
 - **Not proven:** **mic is not fixed.** Done = his `ROW:` with healthy measured `peak:` (≳0.1), `pcm:worklet` or `pcm:script`, and a usable Cantonese transcript after amber Refresh to `.477` on **both** Safari and Chrome.
 - **Remains:** phone `peak:` on `.477` (Safari + Chrome). Do not claim fixed without that line.
-- **2026-12-17 follow-up:** Merged + live; sibling lanes J-161/J-162/J-163 remain uncommitted WIP in worktrees — rebase onto `main` after this land; do not fold into J-160.
+- **2026-12-17 follow-up:** Merged + live; sibling lanes J-161/J-162/J-163 rebased separately — do not fold into J-160. Mic still awaiting phone `peak:` on `.477`.
+### J-161 — Character talking worse: delay, voice switch, stop/skip, opening silence, false miss
+
+- **Opened:** 2026-12-16
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, Designer):
+  > 「The talking of the character is getting worse. It always delay. Change voice every few sentence. Sudden stop and sudden skip. Opening delay and no voice at beginning. And it continues say didn't hear my voice enough I didn't speak anything.」
+  Source: owner task brief (2026-12-16). Separate from mic lane. Live at start ~`.476` / `.477`. Stamps `.478` so it does not collide with mic `.477`.
+- **Root cause (file:line on `25af9b34` / live `.476`):**
+  1. **Voice identity mid-reply:** `lib/tts-chain.ts` female default was `gtts -> synth -> edge`. Each sentence re-raced in `lib/voice.ts` `runFreeChain`. A flaky gTTS hop fell to OS synth then Edge — voice changes every few sentences.
+  2. **Sudden stop/skip:** always-on false barge (`onBargeIn` -> `pauseSpeechForOverlay`) drops the audible sentence; empty/echo/reject paths in `ChatPanel.tsx` called `resumeSpeechAfterOverlay` (skip) instead of `resumeSpeechWithRewind`.
+  3. **False miss hint:** empty/reject paths always `paintMissHint()` even with `voicedFrames: 0` ambient opens.
+  4. **Delay / opening crop:** every gTTS clause awaited full `HTML_AUDIO_READY_MS` (450) in `audio-output.ts`; stacked mid-reply gaps. Opening clause keeps J-157 pin-before-play/canplay.
+- **Changed:** `r2026-12-13.478` (triad). Branch `cursor/j161-talking-stability-0340-0eac`, worktree `D:/amoji-wt-j161-talking`.
+  - `tts-chain.ts`: female hops `gtts -> edge -> synth`; `preferStickyHop`.
+  - `voice.ts`: sticky hop per pin+lang; clear on user interrupt only.
+  - `ChatPanel.tsx`: false barge / empty / echo / reject -> `resumeSpeechWithRewind`; miss hint gated by `shouldPaintMicMissHint`.
+  - `mic-miss-hint.ts`: `shouldPaintMicMissHint` (min 2 voiced frames).
+  - `audio-output.ts` + `gtts.ts`: follow-up clause ready budget 120 ms.
+  - **Mic path untouched.** Do not claim mic fixed.
+- **Evidence:** vitest sticky/miss/tts-chain/audio-output/silence/stt-guard.
+- **Not proven:** phone `ROW: talking-stability` after amber Refresh to `.478`.
+- **Remains:** owner retest of delay, voice identity, stop/skip, opening words, idle miss hint.

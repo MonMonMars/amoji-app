@@ -1,12 +1,13 @@
 'use client';
 import {
   ensureCompanionPlaybackRoute,
+  HTML_AUDIO_READY_FOLLOWUP_MS,
   htmlAudioStartMode,
   startHtmlAudioOnDefaultSpeakers,
 } from './audio-output';
 import { applyPlaybackVolume } from './playback-volume';
 import { acquireTtsAudioElement, notePlayRejected } from './audio-unlock';
-// First hop on the free wire-now chain (gtts → synth → edge; tts-chain.ts).
+// First hop on the free wire-now chain (gtts → edge → synth; tts-chain.ts).
 // Unofficial Google Translate MP3 client over plain HTTPS. Edge read-aloud is
 // dead-by-default in voice-capability, so this tier runs before synth. Paid Google
 // Cloud TTS is a different product and is not called from here.
@@ -526,10 +527,14 @@ export function speakGtts(text: string, opts: GttsOpts): Promise<void> {
       // play-and-record while routing to a mute communications device.
       // `gen === generation` is the single-flight guard: a retired card greet
       // refuses the play outright instead of overlapping the newer one.
+      // Opening clause keeps the full canplay budget (J-157 head-crop). Later
+      // clauses in the same line only need a short ready wait (J-161 delay).
+      const readyBudget = reportedPlaying ? HTML_AUDIO_READY_FOLLOWUP_MS : undefined;
       void startHtmlAudioOnDefaultSpeakers(
         audio,
         htmlAudioStartMode(opts.pinSinkBeforePlay, opts.gestureTap),
         () => gen === generation,
+        readyBudget,
       ).catch((err: unknown) => {
         // A refusal that is not a stale line means the speaker is gated: record
         // it so the room can offer one gesture instead of a silent reply.

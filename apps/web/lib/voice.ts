@@ -137,7 +137,7 @@ import { createAuditionClaim } from './audition-claim';
 import { pokeProsodyFor } from './male-poke-voice';
 import { cantoNanoAvailable, speakCantoNano } from './canto-nano';
 import { auditionRoute } from './voice-audition';
-import { formatVoiceChain, freeVoiceHops } from './tts-chain';
+import { formatVoiceChain, freeVoiceHops, preferStickyHop, type FreeVoiceHop } from './tts-chain';
 import { buttonCannotUseGtts, gttsSpeakerIsShared } from './tts-button-registry';
 import { chatMaleEdgeVoiceId, currentDeviceVoices, maleVoiceRoute } from './male-voice-route';
 import { currentPlatform, planSynthFallbackForChoice } from './voice-synth-plan';
@@ -2308,11 +2308,39 @@ export function stopSpeaking(): void {
 
 /** User interrupt — cut TTS/lip-sync queue, performance bed, and sticky body motion. */
 export function stopSpeakingForInterrupt(): void {
+  clearStickyTtsHop();
   stopSpeaking();
   setThinkingPose(false);
   endPerformanceMusic();
   clearMove();
   clearPerfMotionProfile();
+}
+
+/**
+ * Hop that already spoke for this voice pin+lang. Cleared on a user interrupt
+ * so a new question can re-race; kept across poke/false-barge holds so later
+ * sentences of the same reply do not switch speaker (J-161).
+ */
+let stickyTtsHop: { pin: string | null; lang: Lang; hop: FreeVoiceHop } | null = null;
+
+function clearStickyTtsHop(): void {
+  stickyTtsHop = null;
+}
+
+function noteStickyTtsHop(pin: string | null | undefined, lang: Lang, hop: FreeVoiceHop): void {
+  stickyTtsHop = { pin: pin ?? null, lang, hop };
+}
+
+function stickyTtsHopFor(pin: string | null | undefined, lang: Lang): FreeVoiceHop | null {
+  if (!stickyTtsHop) return null;
+  if (stickyTtsHop.lang !== lang) return null;
+  if (stickyTtsHop.pin !== (pin ?? null)) return null;
+  return stickyTtsHop.hop;
+}
+
+/** Vitest only — sticky hop must not leak across cases. */
+export function resetStickyTtsHopForTests(): void {
+  clearStickyTtsHop();
 }
 
 /**
@@ -2915,14 +2943,17 @@ function performSpeak(
       && spokenGender !== 'male'
       && isVoiceLocale(lang)
       && gttsSpeakerIsShared(lang, ttsTl);
-    const hops = freeVoiceHops(lang, {
-      cantoNano: cantoNanoAvailable(),
-      edge: edgeOn,
-      // Male: Edge neural / OS synth first — gTTS one-speaker pitch still sounds female.
-      preferMale: spokenGender === 'male',
-      preferEdge: neuralFirstChoice,
-      neuralOnly: neuralOnlyChoice,
-    });
+    const hops = preferStickyHop(
+      freeVoiceHops(lang, {
+        cantoNano: cantoNanoAvailable(),
+        edge: edgeOn,
+        // Male: Edge neural / OS synth first — gTTS one-speaker pitch still sounds female.
+        preferMale: spokenGender === 'male',
+        preferEdge: neuralFirstChoice,
+        neuralOnly: neuralOnlyChoice,
+      }),
+      stickyTtsHopFor(voicePin, lang),
+    );
     // A male line must have a real male speaker. `maleVoiceRoute` reuses the
     // same notions of availability as the picker (relay live? device male voice
     // installed?). If nothing can speak it, end the line honestly instead of
@@ -3018,7 +3049,11 @@ function performSpeak(
         // female speaker per `tl`, Referer-blocked in desktop Chrome — so a
         // male reply fetched nothing and stayed silent. Windows routes synth
         // through the default sink here; an audible male voice beats silence.
-        if (!runSynth(settle)) next();
+        if (runSynth(settle)) {
+          noteStickyTtsHop(voicePin, lang, 'synth');
+          return;
+        }
+        next();
         return;
       }
       if (hop === 'gtts') {
@@ -3051,6 +3086,7 @@ function performSpeak(
             onPlaying: () => {
               onHeard();
               markVoiceStarted();
+              noteStickyTtsHop(voicePin, lang, 'gtts');
               // J-103: paint the clause the instant it is AUDIBLE, not when the
               // job was queued. The grace timer in drainSpeech() is only the
               // fallback for a tier that is still fetching, so a healthy line
@@ -3131,6 +3167,7 @@ function performSpeak(
           onPlaying: () => {
             onHeard();
             markVoiceStarted();
+            noteStickyTtsHop(voicePin, lang, 'edge');
             try { rollCaptionsForLine(text); } catch { /* ignore */ }
             reportVoiceStatus('edge', true, 'neural voice playing');
           },

@@ -202,7 +202,7 @@ import {
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
 import { assessTranscript, rememberTranscript, type SttRejectionReason } from '../lib/stt-guard';
-import { micMissHint, nextMicMissAttempt } from '../lib/mic-miss-hint';
+import { micMissHint, nextMicMissAttempt, shouldPaintMicMissHint } from '../lib/mic-miss-hint';
 import { productionChat } from '../lib/backend-client';
 import { stopThinkingSound } from '../lib/thinking-sound';
 import { pickDuet } from '../lib/songs';
@@ -3941,7 +3941,9 @@ export default function ChatPanel({
           );
           const token = speechHoldTokenRef.current;
           speechHoldTokenRef.current = null;
-          if (token !== null) resumeSpeechAfterOverlay(token);
+          // False barge from her own echo must NOT skip the cut sentence
+          // (J-161 sudden stop/skip). Rewind like a backchannel resume.
+          if (token !== null) resumeSpeechWithRewind(token);
           return;
         }
         // J-145 evidence: peak rides on the upload AND the mic trace so the
@@ -3960,7 +3962,7 @@ export default function ChatPanel({
                 recordMicTrace('segment:echo', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
                 const token = speechHoldTokenRef.current;
                 speechHoldTokenRef.current = null;
-                if (token !== null) resumeSpeechAfterOverlay(token);
+                if (token !== null) resumeSpeechWithRewind(token);
                 return;
               }
               // THE FABRICATION GATE (J-080 / J-145). Local evidence and a
@@ -3979,13 +3981,20 @@ export default function ChatPanel({
                 // Honest UI: never paint the filtered fabrication. Always-on
                 // stays live — a `fail` would kill the room's capture for a
                 // quiet/ghost segment (J-102: heard-nothing is transient).
-                // Calm inline miss instead of a fabricated credit line.
+                // Calm inline miss only when local evidence says he tried
+                // (J-161: idle ambient must not accuse "didn't hear you").
                 sttRejectedTrace(verdict.reason, `${verdict.detail} · ${peakNote}`);
                 setLiveText('');
-                paintMissHint();
+                if (shouldPaintMicMissHint({
+                  voicedFrames: segment.voicedFrames,
+                  totalFrames: segment.totalFrames,
+                  peak: segment.peak,
+                })) {
+                  paintMissHint();
+                }
                 const token = speechHoldTokenRef.current;
                 speechHoldTokenRef.current = null;
-                if (token !== null) resumeSpeechAfterOverlay(token);
+                if (token !== null) resumeSpeechWithRewind(token);
                 return;
               }
               sttRecentRef.current = rememberTranscript(sttRecentRef.current, verdict.normalised);
@@ -4002,12 +4011,21 @@ export default function ChatPanel({
               `${peakNote}${result.ok === false ? ` · stt:${result.error}` : ''}${result.rms != null ? ` · rms:${result.rms.toFixed(4)}` : ''}`,
             );
             setLiveText('');
-            paintMissHint();
+            // J-161: ambient / idle VAD opens must not paint "didn't hear you"
+            // when he never spoke. Only escalate when local frames show voice.
+            if (shouldPaintMicMissHint({
+              voicedFrames: segment.voicedFrames,
+              totalFrames: segment.totalFrames,
+              peak: segment.peak,
+            })) {
+              paintMissHint();
+            }
             // She is still on hold from the barge-in; an unheard line must
-            // not leave her silent — continue the reply.
+            // not leave her silent — continue the reply FROM THE CUT clause
+            // (rewind), not the next sentence (that was sudden skip).
             const token = speechHoldTokenRef.current;
             speechHoldTokenRef.current = null;
-            if (token !== null) resumeSpeechAfterOverlay(token);
+            if (token !== null) resumeSpeechWithRewind(token);
           })
           .catch(() => recordMicTrace('segment:threw', peakNote));
       },

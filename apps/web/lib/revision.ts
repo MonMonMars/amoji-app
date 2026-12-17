@@ -2777,7 +2777,10 @@
 //   fell back to ScriptProcessor). Prove frames before returning a tap; no
 //   transferable worklet postMessage; pcm-dead refuses quiet AAC; trace pcm:.
 //   Does NOT raise MIC_SILENCE_RMS. Mic NOT phone-proven.
-export const APP_REVISION = 'r2026-12-13.477';
+// r2026-12-13.478 (J-161): talking worse — sticky TTS hop + edge-before-synth;
+//   false barge resumes with rewind; miss hint gated on voiced frames; gTTS
+//   follow-up canplay budget shortened. Mic untouched. Awaiting phone.
+export const APP_REVISION = 'r2026-12-13.478';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

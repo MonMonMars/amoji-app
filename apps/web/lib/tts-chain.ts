@@ -64,12 +64,27 @@ export function freeVoiceHops(
     return hops;
   }
   // Female / default: Google Translate MP3 first (Edge read-aloud often 403s).
-  // speechSynthesis after (iOS silent switch); Edge as a rare upside.
+  // Edge BEFORE speechSynthesis so a flaky gTTS hop does not jump mid-reply
+  // into a different OS speaker (owner J-161: voice changes every few sentences).
   if (opts?.gtts !== false) hops.push('gtts');
-  hops.push('synth');
-  if (locale === 'yue' && opts?.cantoNano) hops.push('canto-nano');
   if (opts?.edge !== false) hops.push('edge');
+  if (locale === 'yue' && opts?.cantoNano) hops.push('canto-nano');
+  hops.push('synth');
   return hops;
+}
+
+/**
+ * Keep the hop that already spoke this reply at the front of later sentences.
+ * Without this, sentence 1 can finish on gTTS and sentence 2 fall through to
+ * Edge/synth after a transient MP3 failure — the mid-turn voice identity switch.
+ */
+export function preferStickyHop(
+  hops: readonly FreeVoiceHop[],
+  sticky: FreeVoiceHop | null | undefined,
+): FreeVoiceHop[] {
+  if (!sticky) return [...hops];
+  if (!hops.includes(sticky)) return [...hops];
+  return [sticky, ...hops.filter((h) => h !== sticky)];
 }
 
 export function formatVoiceChain(hops: readonly string[], lead?: string | null): string {

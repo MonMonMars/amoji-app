@@ -254,6 +254,26 @@ describe('default audio output', () => {
     expect(await awaitHtmlAudioReady(audio, 50)).toBe('already');
   });
 
+  it('pin-before-play accepts a shorter follow-up ready budget (J-161)', async () => {
+    const order: string[] = [];
+    const audio = {
+      readyState: 0,
+      currentTime: 0,
+      setSinkId() { return Promise.resolve(); },
+      play() {
+        order.push('play');
+        return Promise.resolve();
+      },
+      addEventListener(type: string, fn: () => void) {
+        order.push(`listen:${type}`);
+        if (type === 'canplay') void Promise.resolve().then(() => fn());
+      },
+      removeEventListener() { /* stub */ },
+    } as unknown as HTMLAudioElement;
+    await startHtmlAudioOnDefaultSpeakers(audio, 'pin-before-play', undefined, 80);
+    expect(order.indexOf('listen:canplay')).toBeLessThan(order.indexOf('play'));
+  });
+
   it('htmlAudioStartMode upgrades gesture paths after mic play-and-record', () => {
     resetDefaultSinkCacheForTests();
     expect(htmlAudioStartMode(false)).toBe('gesture-safe');
