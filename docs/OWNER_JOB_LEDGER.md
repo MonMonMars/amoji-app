@@ -5,7 +5,7 @@
 actually changed, what is proven, and what is still open.
 
 **Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-167 session bridge (`.483`); Animates research ships 2/4  
-**Live at last check:** **`r2026-12-13.481`** (verified). Mic J-164 / Back J-165 still **awaiting phone**.
+**Live at last check:** **`r2026-12-13.486`** (`verify:live` OK). Mic J-172 awaiting phone; J-164 / J-170 rows still open until owner ROWs.
 
 ---
 
@@ -6181,3 +6181,23 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/cjk-script-stt-lang.test.ts` (+ waiting / content tests as run).
 - **Not proven:** phone after amber Refresh to `.486` — `ROW: raw-stt-caption` / `same-voice` / wait filler.
 - **Remains:** phone verdict; Cloudflare Worker redeploy for `sttAttempts` order if live worker lags repo.
+
+### J-172 — PC + iPhone mic smoke on live `.486` (platform map, no rewrite)
+
+- **Opened:** 2026-12-18
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, Designer, 2026-12-18):
+  > make sure the mic working in both PC and iphone browser
+  Source: owner chat / Cursor agent brief. J-163 mic rewrite **stays parked**. J-170 raw-STT rules **unchanged**.
+- **Platform path map (chat hero mic):**
+  - **PC Chrome / Edge (speech path):** `lib/audio-capability.ts` → `capture: speech-recognition` → `lib/mic-engine.ts` recognizer ladder (`recognizer-direct` …) → `lib/listen.ts` `listenContinuous` / `startMicSession` — **no** `/stt` on the happy path; auto-opens on chat enter (`ChatPanel` `beginVoiceMode`, `cutCompanion: false`).
+  - **iPhone Safari (recorder + always-on):** `capture: recorder` → `lib/mic-always-on.ts` held `MediaRecorder` + VAD → PCM/WAV (`lib/mic-capture-gain.ts`) or blob → `lib/speech-to-text.ts` `/stt` → `lib/stt-guard.ts` → turn. Auto-starts when `micPreflightGrantedThisSession()` after gate START.
+  - **iPhone Chrome (CriOS):** same **recorder** family as Safari (no `SpeechRecognition` in WKWebView); always-on when door granted mic; tap path uses `lib/mic-tap.ts` + `mic-engine` recorder ladder.
+  - **Shared:** one capture lease (`lib/voice-session.ts`); state (`lib/mic-machine.ts`); earned notices (`lib/mic-notice-policy.ts`, J-102).
+- **Changed:** docs-only ship + test pin — branch `cursor/mic-pc-iphone-0340-0eac`, worktree `D:/amoji-wt-j164-mic-lang`.
+  - `docs/PHONE_SMOKE.md` — **`ROW: mic-pc-chrome`**, **`ROW: mic-iphone-safari`**, **`ROW: mic-iphone-chrome`** on **`r2026-12-13.486`**.
+  - `apps/web/tests/audio-capability.test.ts` — iPhone Chrome (CriOS) recorder verdict.
+  - **No** `APP_REVISION` bump (no user-facing code delta). Live already **`.486`** (`verify:live` OK).
+- **Evidence:** `npm test -- --run audio-capability.test.ts` + mic suite (`mic-j138`, `mic-always-on`, `mic-recovery`, `cjk-script-stt-lang`, `pixel-no-repeat`) green on 2026-12-18.
+- **Not proven:** **mic is not fixed** on either device until owner files the three ROWs (or subset) on `.486`.
+- **Remains:** Pixel phone smoke; if iPhone STT still wrong-language after Refresh, confirm Cloudflare worker deployed with J-170 `sttAttempts` auto-first (`server/amoji-proxy/worker.js`).

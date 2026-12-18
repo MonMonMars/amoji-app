@@ -28,6 +28,9 @@ const CHROME_PC_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const ANDROID_CHROME_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+/** iPhone Chrome (CriOS): WKWebView — no SpeechRecognition, same recorder STT path as Safari. */
+const IPHONE_CHROME_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.103 Mobile/15E148 Safari/604.1';
 
 /** Safari's real answer set: mp4 only, no webm encoder. */
 const safariMimes = (mime: string) => mime.startsWith('audio/mp4');
@@ -105,6 +108,25 @@ describe('capabilityFromEnv — the iPhone Safari verdict', () => {
   it('reports "none" when MediaRecorder exists but rejects every audio mime', () => {
     const cap = capabilityFromEnv(env({ isTypeSupported: () => false, hasSpeechRecognition: false }));
     expect(cap.capture).toBe('none');
+  });
+});
+
+describe('capabilityFromEnv — iPhone Chrome (CriOS)', () => {
+  it('uses recorder → /stt when SpeechRecognition is absent (WKWebView)', () => {
+    const cap = capabilityFromEnv({
+      userAgent: IPHONE_CHROME_UA,
+      maxTouchPoints: 5,
+      hasSpeechRecognition: false,
+      hasMediaRecorder: true,
+      hasGetUserMedia: true,
+      hasAudioElement: true,
+      isTypeSupported: safariMimes,
+    });
+    expect(audioPlatformOf(IPHONE_CHROME_UA, 5)).toBe('ios');
+    expect(cap.platform).toBe('ios');
+    expect(cap.capture).toBe('recorder');
+    expect(cap.speechRecognition).toBe(false);
+    expect(captureNeedsTranscriber(cap)).toBe(true);
   });
 });
 
