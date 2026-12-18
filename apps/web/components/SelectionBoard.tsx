@@ -42,6 +42,7 @@ import { selectionBadge, selectionCast, selectPortraitPosition } from '../lib/ca
 // J-110: display names only. `character.name` / `c.name` is the archived
 // asset-pack name and must never be printed (see lib/cast-japanese-names.ts).
 import { displayNameFor, taglineFor } from '../lib/cast-japanese-names';
+import { profileBoardLine } from '../lib/character-profiles';
 import { clearStorySession } from '../lib/story-session';
 import { absorbSelectReturnFromSearch, resolveSelectReturnPath } from '../lib/select-return';
 
@@ -363,6 +364,17 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
                 <p className="truncate text-xs text-white/80 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)] sm:text-sm">
                   {taglineFor(character, lang)}
                 </p>
+                {(() => {
+                  const flagshipIntro = profileBoardLine(character.id, lang);
+                  return flagshipIntro ? (
+                    <p
+                      data-testid="flagship-profile-intro"
+                      className="mx-auto mt-0.5 max-w-xl text-balance px-2 text-[11px] leading-snug text-white/70 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)] sm:text-xs"
+                    >
+                      {flagshipIntro}
+                    </p>
+                  ) : null;
+                })()}
                 {mode === 'change' && (
                   <p className="mt-0.5 text-[10px] uppercase tracking-widest text-white/60">
                     {dirty ? t(lang, 'previewNew') : t(lang, 'previewCurrent')}

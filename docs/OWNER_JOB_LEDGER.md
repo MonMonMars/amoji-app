@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-165 top Back too large (`.481`); J-164 CI quiet-window / lang-regex locks  
-**Live at last check:** Pages still **`.479`** until PR #881 merges. **The mic is not fixed** — see J-164.
+**Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-166 flagship profiles (`.482`); Animates research ships 1/4  
+**Live at last check:** **`r2026-12-13.481`** (verified). Mic J-164 / Back J-165 still **awaiting phone**.
 
 ---
 
@@ -6098,3 +6098,20 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/top-back-size.test.ts`.
 - **Not proven:** phone `ROW: top-back-size` after amber Refresh to `.481`.
 - **Remains:** owner glance at select / setup top-left Back.
+
+### J-166 — Flagship profile density (Animates research ship 1/4)
+
+- **Opened:** 2026-12-18
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, 2026-12-18):
+  > We start to add or modify our app based on the research.
+
+  > Do all 1 2 3 4. One by one.
+  Source: owner chat after Animates research (profiles / session bridge / emotion-on-face / diary). **Do not** re-churn mic (J-164/J-165 awaiting phone) or unpark J-163.
+- **Changed:** `r2026-12-13.482` (triad). Branch `cursor/j166-flagship-profiles-0340-0eac`.
+  - `lib/character-profiles.ts` — hand overlay for Mira, Pixel, a01-shino, a02-shibu, a03-fumiriya (`intro` / `idealDate` / `redFlag` × 4 langs).
+  - `SelectionBoard` shows flagship intro under tagline; `introText` prefers profile when id known.
+  - Does **not** regenerate `characters-want.ts`.
+- **Evidence:** `tests/character-profiles.test.ts` (+ existing `character-intro` still green).
+- **Not proven:** phone `ROW: flagship-profiles` on select board after amber Refresh to `.482`.
+- **Remains:** ships 2–4 (J-167…J-169) on the same research program.

@@ -10,10 +10,12 @@
 //   - their gender, which picks the self-reference phrasing
 //
 // The cast only has four distinct tagline archetypes today, so the intro is
-// varied by archetype + name rather than invented per character. Anything
-// hand-written per character would be fiction we do not have data for.
+// varied by archetype + name rather than invented per character — except the
+// short flagship list in character-profiles.ts (J-166), which prefers a
+// hand-authored intro when present.
 
 import type { Lang } from './prefs';
+import { profileFor } from './character-profiles';
 
 /** The four tagline shapes currently present in the want cast. */
 export type TaglineArchetype = 'warm' | 'gentle' | 'sunny' | 'calm' | 'generic';
@@ -75,12 +77,16 @@ const INTROS: Record<TaglineArchetype, IntroSet> = {
 /**
  * The spoken introduction for one character. `tagline` is the localised line
  * shown on the card, so the archetype follows whatever language the UI is in.
+ * When `characterId` has a flagship profile, that intro wins.
  */
 export function introText(
   name: string,
   tagline: string | undefined,
   lang: Lang,
+  characterId?: string | null,
 ): string {
+  const profile = profileFor(characterId, lang);
+  if (profile?.intro?.trim()) return profile.intro.trim();
   const archetype = taglineArchetype(tagline);
   const build = INTROS[archetype][lang] ?? INTROS[archetype].en;
   return build(name.trim() || 'Amoji');

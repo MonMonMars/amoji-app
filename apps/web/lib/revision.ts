@@ -2788,7 +2788,8 @@
 //   Does NOT raise MIC_SILENCE_RMS. Mic NOT phone-proven.
 // r2026-12-13.481 (J-165): top Back too large — icon-only ImportantButton sm
 //   (2.5rem) on select / setup / pre-chat gate. Mic untouched.
-export const APP_REVISION = 'r2026-12-13.481';
+// r2026-12-13.482 (J-166): flagship profile density on select board (Animates research)
+export const APP_REVISION = 'r2026-12-13.482';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
