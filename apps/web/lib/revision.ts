@@ -2789,7 +2789,8 @@
 // r2026-12-13.481 (J-165): top Back too large — icon-only ImportantButton sm
 //   (2.5rem) on select / setup / pre-chat gate. Mic untouched.
 // r2026-12-13.482 (J-166): flagship profile density on select board (Animates research)
-export const APP_REVISION = 'r2026-12-13.482';
+// r2026-12-13.483 (J-167): per-character session bridge statement on re-enter
+export const APP_REVISION = 'r2026-12-13.483';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

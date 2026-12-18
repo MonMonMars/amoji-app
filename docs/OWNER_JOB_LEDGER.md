@@ -4,7 +4,7 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-166 flagship profiles (`.482`); Animates research ships 1/4  
+**Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-167 session bridge (`.483`); Animates research ships 2/4  
 **Live at last check:** **`r2026-12-13.481`** (verified). Mic J-164 / Back J-165 still **awaiting phone**.
 
 ---
@@ -6113,5 +6113,18 @@ it as a live request**. They are listed here only so that starting the table at 
   - `SelectionBoard` shows flagship intro under tagline; `introText` prefers profile when id known.
   - Does **not** regenerate `characters-want.ts`.
 - **Evidence:** `tests/character-profiles.test.ts` (+ existing `character-intro` still green).
-- **Not proven:** phone `ROW: flagship-profiles` on select board after amber Refresh to `.482`.
-- **Remains:** ships 2–4 (J-167…J-169) on the same research program.
+- **Not proven:** phone `ROW: flagship-profiles` on select board after amber Refresh to `.482`+ (ships stack to `.485`).
+- **Remains:** phone row; later ships on same branch.
+
+### J-167 — Session bridge on re-enter (Animates research ship 2/4)
+
+- **Opened:** 2026-12-18
+- **Status:** in progress
+- **Owner:** Same research program as J-166 (「Do all 1 2 3 4. One by one.」).
+- **Changed:** `r2026-12-13.483` (triad).
+  - `lib/session-anchor.ts` — per-character local preview; one-shot take on chat open.
+  - Statement-only bridge (never history-resume ask / `LAST_THREAD_RESUME_BANNED`).
+  - `ChatPanel` `noteTurn` saves anchor; open cheer prefers bridge as personaIntro when present.
+- **Evidence:** `tests/session-anchor.test.ts`.
+- **Not proven:** phone `ROW: session-bridge` after Refresh to `.483`+.
+- **Remains:** ships 3–4 (J-168 / J-169).

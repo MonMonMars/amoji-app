@@ -1,112 +1,112 @@
 'use client';
-// Chat room panel ‚Äî boxless fading history, hero mic with the emotion orb.
+// Chat room panel °X boxless fading history, hero mic with the emotion orb.
 // r2026-10-03.13: ChatGPT-style voice mode (mic stays open, real-speech
 // barge-in, typing still live), a clean white mic icon when idle, and
 // giggle + whole-body laugh reactions whenever something's funny.
-// r2026-10-03.17: the daily check-in wears the mood of whatever she recalls ‚Äî
-// a happy "a week ago today‚Ä¶" lands on a smiling face, a sad one softens it.
+// r2026-10-03.17: the daily check-in wears the mood of whatever she recalls °X
+// a happy "a week ago today°K" lands on a smiling face, a sad one softens it.
 // r2026-10-03.18: mid-conversation she reacts to how the USER feels the
-// instant they say it ‚Äî "I'm so tired" softens her face and orb before her
+// instant they say it °X "I'm so tired" softens her face and orb before her
 // reply is even generated; the felt mood stays as a floor under the LLM's
 // reply hints (typed path and voice path both funnel through send()).
-// r2026-10-03.20: amplified feelings land harder ‚Äî Ë∂ÖÈñãÂøÉ / ÂãÅÊî∞ / very tired
-// / „Å®„Å¶„ÇÇÂ¨â„Åó„ÅÑ scale the reaction strength; plain moods stay gentle.
-// r2026-10-03.21: amplified feelings now lift her VOICE too ‚Äî Ë∂ÖÈñãÂøÉ rings
-// brighter and quicker, ÂãÅÊî∞ slower and softer; plain moods unchanged.
-// r2026-10-03.24: the felt mood now tints her VOICE while she waits ‚Äî the
-// first "hmm‚Ä¶", every thinking-out-loud phase, and idle chatter all wear the
-// user's last felt mood (sad ‚Üí softer ÂóØ‚Ä¶‚Ä¶ÊàëÂñ∫Â∫¶Ë´ó, happy ‚Üí livelier,
-// angry ‚Üí de-escalating); the face/orb already wore it ‚Äî now the waiting does.
-// r2026-10-03.25: her LAUGH wears it too ‚Äî a joke after "I'm so tired" gets
+// r2026-10-03.20: amplified feelings land harder °X ∂W∂}§ﬂ / ´l? / very tired
+// / ???º^?? scale the reaction strength; plain moods stay gentle.
+// r2026-10-03.21: amplified feelings now lift her VOICE too °X ∂W∂}§ﬂ rings
+// brighter and quicker, ´l? slower and softer; plain moods unchanged.
+// r2026-10-03.24: the felt mood now tints her VOICE while she waits °X the
+// first "hmm°K", every thinking-out-loud phase, and idle chatter all wear the
+// user's last felt mood (sad °˜ softer ∂‚°K°Kß⁄?´◊Á‹, happy °˜ livelier,
+// angry °˜ de-escalating); the face/orb already wore it °X now the waiting does.
+// r2026-10-03.25: her LAUGH wears it too °X a joke after "I'm so tired" gets
 // a soft slow chuckle and a gentle joy, not a full burst; an angry mood gets
 // a wry chuckle that defuses, a sad one a warm "thanks, I needed that".
-// r2026-10-03.26: her POKE reaction wears it too ‚Äî poking her while you're
+// r2026-10-03.26: her POKE reaction wears it too °X poking her while you're
 // sad gets a gentle apologetic gasp and a low-surprise flinch (not
-// a full startle); a tired one a soft "oh‚Ä¶"; an angry one a wry "hey‚Äî";
+// a full startle); a tired one a soft "oh°K"; an angry one a wry "hey°X";
 // no felt mood keeps the classic personality cry and the old voice numbers.
 // r2026-10-03.27: if her LLM brain runs out of credit mid-session, client-chat
-// parks it and fires 'amoji:brain-degraded' ‚Äî we surface one small note in
+// parks it and fires 'amoji:brain-degraded' °X we surface one small note in
 // the history so the switch to the free lane is explained, not mysterious.
-// r2026-10-03.29: the hero mic is now ONLY a circle ‚Äî no hard border, no
+// r2026-10-03.29: the hero mic is now ONLY a circle °X no hard border, no
 // square edge. Soft circular glow (inset rings follow the border-radius),
 // bigger 80px button, 72px orb drawn inside its own safe margin.
-// r2026-10-03.30: long-term memory v4 ‚Äî every completed turn is stored as
+// r2026-10-03.30: long-term memory v4 °X every completed turn is stored as
 // the conversation thread (last user words + her reply), so the next session
-// opens with "last time we were talking about‚Ä¶" and her prompt always
+// opens with "last time we were talking about°K" and her prompt always
 // carries the open topic.
-// r2026-10-03.38: staged idle ‚Äî when the USER goes quiet, body keeps moving
+// r2026-10-03.38: staged idle °X when the USER goes quiet, body keeps moving
 // (passive idle / stretch) and soft topic offers may fire; never blame silence
 // ("you've gone quiet" / "are you still there" / "did you walk away"). Any real
 // user action (message, poke, spoken word, even tapping the mic off) resets.
-// r2026-10-03.39: activity dialogue sets her body off ‚Äî "sing for me",
-// "Ë∑≥‰∏Ä‰∏ã", "kung fu!", "Â§™Ê•µ", "play the piano", "Ë∑ëÊ≠•" each trigger a
+// r2026-10-03.39: activity dialogue sets her body off °X "sing for me",
+// "∏ı§@§U", "kung fu!", "§”∑•", "play the piano", "∂]®B" each trigger a
 // choreographed movement-library performance while her reply plays.
-// r2026-10-03.40: she actually SINGS ‚Äî a sing trigger now rides a real
+// r2026-10-03.40: she actually SINGS °X a sing trigger now rides a real
 // melodic contour (one note per clause): she sings the lyric-like reply
 // itself, or a little ditty from the per-language song bank, while the r.39
 // sing performance plays on for the whole song.
-// r2026-10-04.42: together-modes ‚Äî she plays mini-games (RPS / guess-the-
+// r2026-10-04.42: together-modes °X she plays mini-games (RPS / guess-the-
 // number / dice, LLM-free so they're instant and fair), sings a call-and-
 // response DUET with you (you take a line, she takes a line, last line
 // together), and shares a MEAL (your "eat with me" gets a toast as the vocal
 // lead of her reply). "Quit" ends a running game or duet gracefully.
 // r2026-10-04.45: trainer lessons (Wii Fit-style, researched from the 2007
-// original) ‚Äî "ÂÅöÁëú‰ºΩ" / "ÊâìÂ§™Ê•µ" / "ÊïôÊàëÂäüÂ§´" / "ÁÜ±Ë∫´" start a step-by-step
+// original) °X "∞µ∑Ï¶˜" / "•¥§”∑•" / "±–ß⁄•\§“" / "ºˆ®≠" start a step-by-step
 // follow-along routine: she demos each move from the movement library and
 // cues breathing/counts, one step per message, LLM-free even when the brain
 // is slow; "quit" bows out gracefully with a per-routine farewell.
-// r2026-10-04.47: warm-up dialogue ‚Äî while her reply generates, ONE transient
+// r2026-10-04.47: warm-up dialogue °X while her reply generates, ONE transient
 // placeholder bubble carries the wait: preloaded warm lines (praise, curiosity,
 // encouragement, in her own language, mood-tinted) play in it every few
 // seconds and are spoken aloud, so the load time reads as her reacting to
 // you, not a pause; the first stream token takes the bubble over and the real
 // reply commits in its place. Replaces the old thinking-out-loud interval.
-// r2026-10-04.48: performance theatre ‚Äî (a) every few turns, a slow brain
+// r2026-10-04.48: performance theatre °X (a) every few turns, a slow brain
 // becomes a SHOW: she dances to an original WebAudio theme composed for her
 // personality while the reply generates; (b) in quiet moments she offers
-// a private performance ("I just learned a new dance ‚Äî want to see?") and
-// remembers the offer until you answer ‚Äî YES starts the show instantly
+// a private performance ("I just learned a new dance °X want to see?") and
+// remembers the offer until you answer °X YES starts the show instantly
 // (her signature song sung live, or a full dance number); (c) every few idle
 // lines she teaches you something she can do (games, lessons, duets, meals,
 // voice mode, memory). Generic BGM stops the moment her real reply lands (no fade).
 // r2026-10-04.61: the history fade is POSITION-based, not age-based (Master
 // Simon: scrolled-up old lines must stay readable). Every message renders
-// fully opaque; a mask on the panel fades by on-screen HEIGHT only ‚Äî the
+// fully opaque; a mask on the panel fades by on-screen HEIGHT only °X the
 // bottom line is 100%, each line higher a step dimmer, the top melts away.
 // Scrolling an old message down into the bright zone makes it crisp again.
-// r2026-10-04.84: the mic frost went SQUARE on iOS ‚Äî WebKit renders
+// r2026-10-04.84: the mic frost went SQUARE on iOS °X WebKit renders
 // backdrop-filter over the FULL rectangular border-box no matter the
 // border-radius (r62's overflow:hidden cured some iOS versions, not all).
 // The blur is gone from the button entirely: a slightly deeper solid
 // bg-black/55 keeps the same readability with zero backdrop-filter, so
 // there is physically no rectangle left to see.
-// r2026-10-04.70: ADAPTIVE DIALOGUE ‚Äî her words now fit the world: (a) idle
+// r2026-10-04.70: ADAPTIVE DIALOGUE °X her words now fit the world: (a) idle
 // chatter first tries a line belonging to the current backdrop (new lib/
 // adaptive.ts), so sitting under the aurora sounds different from a rainy
 // night; (b) her system prompt gains a block naming the scene + calibrating
-// warmth from the pairing ‚Äî opposite-sex gets gentle affection, same-gender
+// warmth from the pairing °X opposite-sex gets gentle affection, same-gender
 // gets best-mate banter, kid mode stays friendship-only, and "secret" (the
 // default) adds nothing at all, so users who never pick keep the old voice.
-// r2026-10-04.70b: typecheck fix ‚Äî userGender state admits `undefined`
+// r2026-10-04.70b: typecheck fix °X userGender state admits `undefined`
 // (loadProfile().gender is optional; never-set profiles stay 'secret'-free).
-// r2026-10-04.81: voice mode speaks onto the screen ‚Äî the half-heard words
+// r2026-10-04.81: voice mode speaks onto the screen °X the half-heard words
 // stream into a live italic user bubble the moment they're recognized, and
 // the utterance auto-sends ~1.1s after you stop talking (endpointing lives
 // in lib/listen.ts), exactly like ChatGPT/Grok voice mode.
-// r2026-10-04.82: the world gains a voice ‚Äî the ambient bed for the current
-// backdrop (rain + distant thunder, campfire crackle, wind + birdsong‚Ä¶)
+// r2026-10-04.82: the world gains a voice °X the ambient bed for the current
+// backdrop (rain + distant thunder, campfire crackle, wind + birdsong°K)
 // runs for as long as the chat lives (lib/sfx.ts), and poking her now lands
 // with a soft boing alongside the ouch.
-// r2026-10-04.86: her performances now carry real music to the END ‚Äî the
+// r2026-10-04.86: her performances now carry real music to the END °X the
 // sung reply, the call-and-response duet and the piano move run on the
 // performance layer (startPerformanceMusic), whose preserve flag keeps the
 // chat pipeline's generic stopMusic() cleanup from cutting her song dead
 // the moment the reply commits (the long-standing gap: MOVE_SFX_SKIP said
 // "the music engine carries sing", but no engine was ever started). The
-// piano trigger starts the Karplus-Strong piano arrangement ‚Äî the theme's
-// melody in her right hand over rolling broken chords in her left ‚Äî while
+// piano trigger starts the Karplus-Strong piano arrangement °X the theme's
+// melody in her right hand over rolling broken chords in her left °X while
 // her body plays the seated keys choreography and the piano prop stands in.
-// r2026-10-04.87: a real Silero VAD rode the mic (lib/vad.ts) ‚Äî raw audio
+// r2026-10-04.87: a real Silero VAD rode the mic (lib/vad.ts) °X raw audio
 // frames, so it knew REAL speech from background noise the instant your voice
 // started, and flushed pending words ~0.7s after you stopped. It opened a
 // SECOND capture stream beside the recognizer, which is exactly what dies on a
@@ -114,22 +114,22 @@
 // recognizer is now the one capture client (lib/voice-session.ts) and its own
 // onSpeechStart / ~1.1s endpoint do barge-in and end-of-utterance.
 // r2026-10-04.87b: (historical) the VAD handle was stored as {stop()}, not a
-// bare function ‚Äî TS2322/TS2349 broke the CI+Pages build.
-// r2026-10-05.97: streamed replies speak the FIRST complete sentence live ‚Äî
+// bare function °X TS2322/TS2349 broke the CI+Pages build.
+// r2026-10-05.97: streamed replies speak the FIRST complete sentence live °X
 // she starts talking the moment a sentence closes in the stream instead of
 // waiting for the whole reply (voice starts seconds earlier on long replies);
 // if the finished reply is exactly that sentence, the final speak pass no
 // longer repeats it.
-// r2026-10-05.100: completion-gated speak guarantee ‚Äî the r97 skip checked
+// r2026-10-05.100: completion-gated speak guarantee °X the r97 skip checked
 // "did we TRY to speak the streamed first sentence", not "did sound actually
 // START". On Simon's iPhone every tier could silently fail mid-stream and
 // the final pass still skipped the re-speak: a perfect voice chain still
 // produces total silence when nothing is allowed to call it. The skip now
-// requires voiceStartedSince() ‚Äî a stamp written ONLY inside a tier's
-// audio-start callback ‚Äî so a silently-failed streaming attempt falls
+// requires voiceStartedSince() °X a stamp written ONLY inside a tier's
+// audio-start callback °X so a silently-failed streaming attempt falls
 // through to the guaranteed full-reply speak. A rare double-speak beats
 // permanent silence.
-// r2026-10-06.136: ROOT CAUSE of the dead mic/textbox ‚Äî the r120 lower-third
+// r2026-10-06.136: ROOT CAUSE of the dead mic/textbox °X the r120 lower-third
 // scroll pad is `absolute inset-x-0 bottom-0 z-0` INSIDE this panel and
 // renders AFTER the input row; at the same stacking level later DOM wins,
 // so the pad painted over and hit-tested AHEAD of the hero mic and the text
@@ -146,6 +146,7 @@ import { notifySpeaking, isSpeaking } from '../lib/speech';
 import { pickLine } from '../lib/chatter';
 import { pickIdleLine } from '../lib/persona-chatter';
 import { pickIdleCompanionLine } from '../lib/idle-talk';
+import { buildSessionBridgeLine, saveSessionAnchor, takeSessionAnchor } from '../lib/session-anchor';
 import { pickMoodIdleLine } from '../lib/mood-chatter';
 import { gateSpokenLine, safeIdleFallback, scrubCompanionSpoken, scrubHistoryResumeAsks, scrubTopicMenuAsks, restatesUserMessage } from '../lib/spoken-line-sanity';
 import { isSpeakableText, scrubLiveFactsSpoken } from '../lib/speak-text';
@@ -450,7 +451,7 @@ import { subscribeStarSceneExit } from '../lib/star-scene';
 interface Msg extends ChatTurn {
   role: 'user' | 'assistant';
   content: string;
-  /** Sealed spoken clauses ‚Äî prefer over replaying full `content` in the UI. */
+  /** Sealed spoken clauses °X prefer over replaying full `content` in the UI. */
   captionLines?: string[];
 }
 
@@ -465,19 +466,19 @@ export interface ChatPanelProps {
   lang?: Lang;
   accent?: string;
   persona?: string;
-  /** current backdrop id ‚Äî idle lines + prompt name this scene (r70) */
+  /** current backdrop id °X idle lines + prompt name this scene (r70) */
   backgroundId?: string;
-  /** the companion's own gender ‚Äî drives warm-vs-mate tone (r70) */
+  /** the companion's own gender °X drives warm-vs-mate tone (r70) */
   characterGender?: 'female' | 'male';
   /** kid mode keeps every exchange friendship-only (r70) */
   kidMode?: boolean;
-  /** increments when the user pokes the character ‚Äî triggers a poke reply */
+  /** increments when the user pokes the character °X triggers a poke reply */
   pokeCount?: number;
   /** where the latest poke landed */
   pokeZone?: string;
-  /** front | back | left | right ‚Äî the side the punch came from */
+  /** front | back | left | right °X the side the punch came from */
   pokeDirection?: string;
-  /** `poke:${tier}:${angle}` ‚Äî 24-slot voice key from canvas hit test */
+  /** `poke:${tier}:${angle}` °X 24-slot voice key from canvas hit test */
   pokeSectionId?: string;
   /** increments when the user holds a hand */
   handHoldCount?: number;
@@ -487,7 +488,7 @@ export interface ChatPanelProps {
   onMemCount?: (n: number) => number | void;
   /** Content-driven idle clip for CompanionCanvas (replaces manual rail pins). */
   onAutoIdle?: (clipId: string | null) => void;
-  /** Night overlay while the stargazing demo chip is active ‚Äî cleared on new send. */
+  /** Night overlay while the stargazing demo chip is active °X cleared on new send. */
   onWatchingStarsActive?: (active: boolean) => void;
   /**
    * True while `components/StarStage.tsx` owns the room. The chat UI is not
@@ -497,20 +498,20 @@ export interface ChatPanelProps {
   starSceneActive?: boolean;
 }
 
-// ‚îÄ‚îÄ Idle cadence (owner 2026-11-30: fewer, later unprompted lines) ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ‚îÄ
+// ¢w¢w Idle cadence (owner 2026-11-30: fewer, later unprompted lines) ¢w¢w¢w¢w¢w¢w¢w¢w¢w
 // Speech intervals live in lib/idle-cadence.ts (floor 3 min / ceiling 5 min,
 // full jitter, backoff to a 9 min cap). These two thresholds only decide
 // *which kind* of late line she says; both sit above the floor so no stage can
 // fire earlier than the floor.
 /** user silence beyond this switches idle chatter to a direct re-engagement */
 const IDLE_REENGAGE_AFTER_MS = 6 * 60_000;
-/** user silence beyond this gets the soft closer ‚Äî once, then she waits */
+/** user silence beyond this gets the soft closer °X once, then she waits */
 const IDLE_CLOSER_AFTER_MS = 12 * 60_000;
 
 /**
  * How long an always-on start may wait for the companion model to land.
  *
- * WHY (owner, 2026-12-09: „Äåthe character model jam and jam everything„Äç)
+ * WHY (owner, 2026-12-09: °uthe character model jam and jam everything°v)
  * ---------------------------------------------------------------------
  * The owner's entry jank was the microphone competing with the Three.js model
  * load. Always-on capture must begin AFTER the model is on stage, not while the
@@ -549,12 +550,12 @@ export default function ChatPanel({
   /**
    * THE BOTTOM DOCK'S OWN HEIGHT (owner 2026-12-09, J-082).
    *
-   * „ÄåAnd all the buttons are over lapping each other.„Äç The panel is rendered
+   * °uAnd all the buttons are over lapping each other.°v The panel is rendered
    * in an `absolute inset-x-0 bottom-0` band and is CONTENT-sized: history +
    * music rail + demo chips + mic row, plus (since `.393`, Apple touch only)
    * one trace line and one attention notice. It grows upward with no height
    * budget, so the fixed `bottomClearPx = 136` the side rails kept was false
-   * the moment a rail/trigger could share its band ‚Äî measured at 428√ó781 the
+   * the moment a rail/trigger could share its band °X measured at 428°—781 the
    * dock's top edge is 552 px at rest and 408 px with the mic notice, against a
    * rail band that ended at 645.
    *
@@ -563,7 +564,7 @@ export default function ChatPanel({
    * one-shot read) keeps it true while banners appear, the address bar
    * collapses or the soft keyboard opens. On a desktop the dock is centred and
    * never reaches a rail column, so the published value is removed and the
-   * shipped constant stays in force ‚Äî PC is untouched.
+   * shipped constant stays in force °X PC is untouched.
    */
   const [dockEl, setDockEl] = useState<HTMLDivElement | null>(null);
   const dockRef = useCallback((el: HTMLDivElement | null) => setDockEl(el), []);
@@ -605,7 +606,7 @@ export default function ChatPanel({
    * The microphone lifecycle is ONE state machine (lib/mic-machine.ts):
    * off | requesting | armed | listening | failed(reason).
    *
-   * `listening`, `micIssue` and `micDismissed` below are DERIVED from this ‚Äî
+   * `listening`, `micIssue` and `micDismissed` below are DERIVED from this °X
    * they are no longer independent booleans. The orb therefore cannot glow
    * while inert (`listening` is only true for armed/listening), and a failure
    * is a separate branch of the union, so it cannot coexist with a live
@@ -615,7 +616,7 @@ export default function ChatPanel({
   const [micState, setMicState] = useState<MicState>(MIC_OFF);
   const micStateRef = useRef<MicState>(MIC_OFF);
   /**
-   * J-102 ‚Äî EVIDENCE FOR THE MIC NOTICE. A failure is only worth a panel when
+   * J-102 °X EVIDENCE FOR THE MIC NOTICE. A failure is only worth a panel when
    * the owner caused it (`micUserAttemptRef`) or it is an environment fact
    * (`micEnvFactRef`). `micFailStreakRef` counts consecutive failures since the
    * last successful open, so a transient issue can be told apart from a real one.
@@ -636,35 +637,35 @@ export default function ChatPanel({
     if (isMicLive(next)) micUserAttemptRef.current = false;
     setMicState(next);
   }, []);
-  /** A session is genuinely on ‚Äî the only thing that may light the orb. */
+  /** A session is genuinely on °X the only thing that may light the orb. */
   const listening = isMicLive(micState);
   /**
    * The tap has been accepted and the capture is opening. It must be VISIBLE
    * (ring + spinner + `aria-busy`): a tap that shows nothing for a second is
-   * what the owner reported as „ÄåÊåâÈàïÂÆåÂÖ®ÊòØÊ≠ª„Äç, and it made him press again ‚Äî
+   * what the owner reported as °u´ˆ∂sßπ•˛¨O¶∫°v, and it made him press again °X
    * the very press that used to wedge the recorder handle for good.
    */
   const micOpening = isMicRequesting(micState);
   /** Why the last attempt failed, or null. Drives the visible recovery notice. */
   const micIssue = micFailedIssue(micState);
   /**
-   * The engine's RAW failure detail ‚Äî `recorder-plain ¬∑ OverconstrainedError`.
+   * The engine's RAW failure detail °X `recorder-plain °P OverconstrainedError`.
    * PERMANENT instrumentation, not a debug flag: it names the layer that
    * failed so the owner's next report is evidence. Rendered in tiny dim text
    * inside the failure notice, and absent whenever the mic works.
    */
   const [micDetail, setMicDetail] = useState<string | null>(null);
   /**
-   * The input route the last turn really recorded from (`iPhoneÂí™È´òÈ¢®`,
+   * The input route the last turn really recorded from (`iPhone´}∞™≠∑`,
    * `OHR687 Acer Rose Gold Ear Ring`). The silent-route copy names it, so the
-   * owner reads "this phone is listening through ‚Ä¶" instead of a generic
-   * "mic not working" ‚Äî the fact that was missing from nine reports.
+   * owner reads "this phone is listening through °K" instead of a generic
+   * "mic not working" °X the fact that was missing from nine reports.
    */
   const [micRoute, setMicRoute] = useState<string | null>(null);
   /**
-   * ALWAYS-ON CAPTURE (owner 2026-12-09: „Äåthe mic can always working whatever
-   * the character is talking or not„Äç). Created on the first mic tap ‚Äî a real
-   * gesture, so WebKit's capture grant is legitimate ‚Äî and then held for the
+   * ALWAYS-ON CAPTURE (owner 2026-12-09: °uthe mic can always working whatever
+   * the character is talking or not°v). Created on the first mic tap °X a real
+   * gesture, so WebKit's capture grant is legitimate °X and then held for the
    * rest of the room's life. Segments are cut locally by `lib/voice-activity.ts`
    * and only speech is uploaded. Null on desktop and whenever the platform
    * cannot hold a session (`alwaysOnSupported()`), which keeps the existing
@@ -692,14 +693,14 @@ export default function ChatPanel({
   const alwaysOnBrokenRef = useRef(false);
   /** J-138: restart budget spent since the owner's last real attempt. */
   const alwaysOnLossesRef = useRef(0);
-  /** One provisional `/stt` at a time ‚Äî a newer partial supersedes an older one. */
+  /** One provisional `/stt` at a time °X a newer partial supersedes an older one. */
   const partialBusyRef = useRef(false);
   /** Segment generation, so a late partial can never paint another utterance. */
   const partialGenRef = useRef(0);
   /**
    * The content class of the segment that is being captured, and whether she
-   * was audible when it began. The decision itself is pure ‚Äî see
-   * `lib/mic-interruption.ts` ‚Äî this only remembers which row of the table
+   * was audible when it began. The decision itself is pure °X see
+   * `lib/mic-interruption.ts` °X this only remembers which row of the table
    * applies to the transcript that is about to arrive.
    */
   const segmentClassRef = useRef<PlayingClass>('conversation');
@@ -719,16 +720,16 @@ export default function ChatPanel({
   /** ONE pending answer while a story/news read runs. Latest wins. */
   const pendingAnswerRef = useRef<PendingAnswer | null>(null);
   /**
-   * ACCEPTED transcripts, oldest ‚Üí newest (J-080). Whisper in silence can emit
+   * ACCEPTED transcripts, oldest °˜ newest (J-080). Whisper in silence can emit
    * the same invented line every few seconds; a repeat of what was just
    * accepted is a loop, not a new utterance. Only accepted lines are
-   * remembered ‚Äî remembering a ghost would make the next honest line look
+   * remembered °X remembering a ghost would make the next honest line look
    * like its repeat.
    */
   const sttRecentRef = useRef<string[]>([]);
   /**
    * THE PHONE-READABLE ENDING LINE (`lib/mic-diag.ts`). One line, newest turn
-   * only: `mic#3 ¬∑ tap‚Üíclose 1180ms ¬∑ rule:lifecycle-hidden ¬∑ hidden:1240ms`.
+   * only: `mic#3 °P tap°˜close 1180ms °P rule:lifecycle-hidden °P hidden:1240ms`.
    * It exists because nine reports said "it turns off" without saying WHICH
    * rule did it; this is what answers the next one.
    */
@@ -765,8 +766,8 @@ export default function ChatPanel({
   };
   /**
    * A rejected transcript, recorded honestly (J-080): `stt:rejected-hallucination
-   * ¬∑ text:Â≠óÂπïÂøóÊÑøËÄÖÊùéÂÆóÁõõ`. The always-on room keeps ONE trace open across
-   * many segments, and the first segment's outcome closes it ‚Äî so a rejection
+   * °P text:¶rπıß”∫@™Ãßı©v≤±`. The always-on room keeps ONE trace open across
+   * many segments, and the first segment's outcome closes it °X so a rejection
    * is recorded as its own line rather than being silently lost behind a
    * `close()` that already happened.
    */
@@ -780,7 +781,7 @@ export default function ChatPanel({
     // The always-on room keeps ONE trace across many segments and the first
     // one closes it, so a later rejection must publish its own line or the
     // phone would show the first segment's outcome and nothing about this one.
-    const line = `${tag}${detail ? ` ¬∑ ${detail}` : ''}`;
+    const line = `${tag}${detail ? ` °P ${detail}` : ''}`;
     const lines = micTraceHistoryRef.current.record(line);
     const snap = micTraceRef.current?.snapshot();
     publishMicTrace({ line, lines, events: snap?.events ?? [], turn: snap?.turn ?? 0 });
@@ -806,7 +807,7 @@ export default function ChatPanel({
    * What THIS browser can really do (lib/audio-capability.ts), read once per
    * mount from live feature detection. `capture` decides which microphone path
    * the hero button is allowed to run: the recogniser on PC Chrome (unchanged),
-   * the MediaRecorder ‚Üí /stt path on iPhone Safari, or none (button says so).
+   * the MediaRecorder °˜ /stt path on iPhone Safari, or none (button says so).
    */
   const [audioCap] = useState<AudioCapability>(() => detectAudioCapability());
   /**
@@ -822,33 +823,33 @@ export default function ChatPanel({
     () => 'none' as const,
   );
   const micPath = audioCap.capture;
-  /** The live recording, if any ‚Äî one at a time. */
+  /** The live recording, if any °X one at a time. */
   const recorderRef = useRef<RecordingHandle | null>(null);
   const recorderPhaseRef = useRef<RecorderPhase>('idle');
   /**
    * ONE timer bounding the current recorder turn (lib/mic-tap.ts owns the
    * budgets). It exists because a turn that never reports back used to leave
-   * `micState` at `requesting` for ever ‚Äî no glow, no notice, nothing to look
-   * at: the owner's „ÄåÊåâÈàïÂÆåÂÖ®ÊòØÊ≠ª„Äç. Cleared by the turn's own terminal result.
+   * `micState` at `requesting` for ever °X no glow, no notice, nothing to look
+   * at: the owner's °u´ˆ∂sßπ•˛¨O¶∫°v. Cleared by the turn's own terminal result.
    */
   const turnBoundsRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const turnStartedAtRef = useRef(0);
   /** Voice mode is off (either never opened this mount or turned off). */
   const micDismissed = micState.phase === 'off';
   const [speakingNow, setSpeakingNow] = useState(false);
-  /** Clause synced to active TTS (movie subtitle) ‚Äî front row only. */
+  /** Clause synced to active TTS (movie subtitle) °X front row only. */
   const [speechCaption, setSpeechCaption] = useState('');
   /** Finished captions promoted above the live front row (no overlap). */
   const [captionLadder, setCaptionLadder] = useState<string[]>([]);
   const captionLadderRef = useRef<string[]>([]);
   /**
-   * Accumulates sealed clauses across lead‚Üíremainder TTS jobs. Each job calls
+   * Accumulates sealed clauses across lead°˜remainder TTS jobs. Each job calls
    * clearSpeechCaption when it settles; sealing into history only on the first
    * clear locked a partial line and hid the rest of the reply (#393 gap).
    */
   const captionSealAccRef = useRef<string[]>([]);
   /**
-   * J-111 ‚Äî the seal is attempted from outside the caption effect too: a
+   * J-111 °X the seal is attempted from outside the caption effect too: a
    * streamed first sentence can finish before the reply row exists, so the
    * commit has to retry once that row is on screen. The effect assigns the
    * real closure here (it owns the history/caption refs).
@@ -860,24 +861,24 @@ export default function ChatPanel({
    * SEAL needs the complete list: with only the ladder's last few lines the
    * sealed body could never cover a long news/story reply, and a shorter one
    * used to replace the message with a fragment (owner 2026-12-11: "no chat
-   * history showing ‚Ä¶ after talking").
+   * history showing °K after talking").
    */
   const captionHistoryRef = useRef<string[]>([]);
   /**
    * Text the speech queue is currently responsible for. voice.ts paints the
    * opening clause by event, but if a turn queues behind another line (or a
    * tier starts late) the front row would be empty while the history bubble is
-   * hidden ‚Äî so the first clause is also rendered from this source until a
+   * hidden °X so the first clause is also rendered from this source until a
    * real caption arrives.
    */
   const [speechSource, setSpeechSource] = useState('');
   const speechSourceRef = useRef('');
-  /** Streamed reply draft ‚Äî not painted full-width in history while speaking. */
+  /** Streamed reply draft °X not painted full-width in history while speaking. */
   const [streamDraft, setStreamDraft] = useState('');
   /**
    * J-099: the ONE on-screen wait phase line ('' = bar only). Set from the
    * per-turn clock and the same banks the spoken phases use, so the room shows
-   * a loading bar first and a single short line only when the wait runs long ‚Äî
+   * a loading bar first and a single short line only when the wait runs long °X
    * never a stream of words that later disappear.
    */
   const [waitPhaseLabel, setWaitPhaseLabel] = useState('');
@@ -886,18 +887,18 @@ export default function ChatPanel({
   const waitActionRef = useRef<'search' | 'think'>('think');
   const waitSeqRef = useRef(0);
   const [pinnedBottom, setPinnedBottom] = useState(true);
-  // r81 ‚Äî the half-heard words of the current voice burst, painted live in
+  // r81 °X the half-heard words of the current voice burst, painted live in
   // an italic user bubble; cleared the moment the utterance finalizes and
   // the committed message takes its place in the history
   const [liveText, setLiveText] = useState('');
   /**
-   * J-145 ‚Äî calm inline miss, never a fabricated Whisper line. Shown when
+   * J-145 °X calm inline miss, never a fabricated Whisper line. Shown when
    * `/stt` returns empty / filtered silence boilerplate so he knows the turn
    * was refused, not that the room ignored him. Cleared on the next speech
    * start or a real transcript.
    */
   const [missHint, setMissHint] = useState<string | null>(null);
-  /** J-154 ‚Äî escalation counter for miss hints; resets on a heard turn. */
+  /** J-154 °X escalation counter for miss hints; resets on a heard turn. */
   const missAttemptRef = useRef(0);
   const paintMissHint = () => {
     const next = nextMicMissAttempt(missAttemptRef.current);
@@ -908,26 +909,26 @@ export default function ChatPanel({
     missAttemptRef.current = 0;
     setMissHint(null);
   };
-  // r87 ‚Äî the VAD currently hears YOU talking: the mic orb swells white-hot
+  // r87 °X the VAD currently hears YOU talking: the mic orb swells white-hot
   // so the button shows who holds the floor (and barge-in fires earlier)
   const [userSpeaking, setUserSpeaking] = useState(false);
-  // r119 ‚Äî the no-audio watchdog armed a replay: show the tap-to-replay chip
+  // r119 °X the no-audio watchdog armed a replay: show the tap-to-replay chip
   const [replayHint, setReplayHint] = useState(false);
-  // J-114 ‚Äî the room has exactly ONE audio-off control, the top-right master
+  // J-114 °X the room has exactly ONE audio-off control, the top-right master
   // MuteButton (app/chat/page.tsx). J-103's second bottom-right switch was the
-  // same Saved switch as Settings ‚Üí Voice replies; the owner asked for the
+  // same Saved switch as Settings °˜ Voice replies; the owner asked for the
   // top-right one only, and Mute All already silences her voice.
-  // premade sing/dance clip currently on stage ‚Äî the name is the visible pick
+  // premade sing/dance clip currently on stage °X the name is the visible pick
   const [nowPlaying, setNowPlaying] = useState<string | null>(null);
   /** Numbered music-rail row currently chosen (owner 2026-12-07). */
   const [activeMusicRailId, setActiveMusicRailId] = useState<string | null>(null);
   /**
    * Why the last rail tap made no sound / played a stand-in. Owner
    * 2026-12-08: a music button that makes no sound and no explanation is the
-   * defect ‚Äî so every silent or substituted tap writes a visible note here.
+   * defect °X so every silent or substituted tap writes a visible note here.
    */
   const [musicRailNotice, setMusicRailNotice] = useState<string | null>(null);
-  /** Wall-clock of the last rail tap ‚Äî a bed failure only concerns him if he
+  /** Wall-clock of the last rail tap °X a bed failure only concerns him if he
    *  just asked for that music, not while an unrelated ambient bed retries. */
   const musicRailTapAtRef = useRef(0);
   useEffect(() => {
@@ -942,13 +943,13 @@ export default function ChatPanel({
     window.addEventListener(MUSIC_BED_UNAVAILABLE_EVENT, onBedUnavailable);
     return () => window.removeEventListener(MUSIC_BED_UNAVAILABLE_EVENT, onBedUnavailable);
   }, [lang]);
-  /** Song/genre chips ‚Äî only when user explicitly asks to choose. */
+  /** Song/genre chips °X only when user explicitly asks to choose. */
   const [musicPicks, setMusicPicks] = useState<MusicPickOption[] | null>(null);
   /** Pending Time ask waiting for the in-app location consent card. */
   const [timeGeoAsk, setTimeGeoAsk] = useState<{ prompt: string; facet: number } | null>(null);
-  // the last turn was caught by the crisis guard ‚Äî show the /rules card
+  // the last turn was caught by the crisis guard °X show the /rules card
   const [crisisCard, setCrisisCard] = useState(false);
-  // warning popup with location-aware „ÄåÂç≥ÂàªÊêµ‰∫∫ÂÇæ„Äç numbers (alongside the card)
+  // warning popup with location-aware °ußY®Ë›Ø§H∂…°v numbers (alongside the card)
   const [crisisPopup, setCrisisPopup] = useState<HelplineRegion | null>(null);
   const [actionGame, setActionGame] = useState<ActionGame | null>(null);
   const actionGameRef = useRef(false);
@@ -975,7 +976,7 @@ export default function ChatPanel({
             : undefined,
       );
       // Owner 2026-12-07: the motion is chosen by the ACTIVITY, not by the
-      // bed's genre. Sing ‚Üí Sing, listen ‚Üí lib_C41, dance ‚Üí his dance clip.
+      // bed's genre. Sing °˜ Sing, listen °˜ lib_C41, dance °˜ his dance clip.
       setPerfMotionProfile({
         ...profile,
         preferredClipIds: mapping.preferred,
@@ -1014,7 +1015,7 @@ export default function ChatPanel({
           clearMove();
           clearPerfMotionProfile();
           // r334: the watch-the-stars bed is the stargazing moment. When that
-          // one bed ends, the moment ends ‚Äî otherwise the close-up camera and
+          // one bed ends, the moment ends °X otherwise the close-up camera and
           // the sky would stay on forever after the 90s timer. Only this clip
           // id ends it; a song or a dance stopping must not touch the state.
           if (detail.id === WATCHING_STARS_BED_CLIP_ID) onWatchingStarsActive?.(false);
@@ -1031,28 +1032,28 @@ export default function ChatPanel({
   }, []);
   useEffect(() => {
     /**
-     * J-111 ‚Äî attach the spoken clause lines to the reply they belong to.
+     * J-111 °X attach the spoken clause lines to the reply they belong to.
      *
      * The original one-reply seal assumed the clause list was complete, then
      * emptied the accumulator on every clear. That is false for the normal
      * streamed turn: the first sentence is spoken (and sealed) while the
-     * history row is still the `‚Ä¶` placeholder, so its lines were discarded;
+     * history row is still the `°K` placeholder, so its lines were discarded;
      * the remainder could not cover the committed reply on its own, no seal
      * was attached, and the finished bubble fell back to the whole body as one
      * paragraph (the owner's "combine into a huge paragraph").
      *
      * Now the accumulator survives until a committed reply exists AND the
-     * accumulated clauses cover it ‚Äî the SAME exact-cover rule as before, so a
+     * accumulated clauses cover it °X the SAME exact-cover rule as before, so a
      * read cut short by a mic turn still keeps its full text.
      */
     const flushCaptionSeal = () => {
       const at = historyRef.current.length - 1;
       const tail = historyRef.current[at];
-      const content = tail?.role === 'assistant' && tail.content.trim() && tail.content.trim() !== '‚Ä¶'
+      const content = tail?.role === 'assistant' && tail.content.trim() && tail.content.trim() !== '°K'
         ? tail.content
         : null;
       const { lines } = takeCaptionSeal(captionSealAccRef.current, content);
-      if (!lines || !tail) return; // not ready ‚Äî keep accumulating
+      if (!lines || !tail) return; // not ready °X keep accumulating
       // Only consume the clauses once the row they belong to is really there.
       if (historyRef.current[at]?.content !== tail.content) return;
       captionSealAccRef.current = [];
@@ -1070,7 +1071,7 @@ export default function ChatPanel({
     const onCap = (e: Event) => {
       const line = (e as CustomEvent<{ line?: string }>).detail?.line ?? '';
       setSpeechCaption((prev) => {
-        // Live caption cleared ‚Äî fold clauses into the accumulator. Flush into
+        // Live caption cleared °X fold clauses into the accumulator. Flush into
         // history only when the speech queue is idle so lead+remainder become
         // one sealed body (no partial lock / duplicate full-phase replay).
         if (!line.trim()) {
@@ -1121,22 +1122,22 @@ export default function ChatPanel({
       window.removeEventListener(SPEECH_CAPTION_EVENT, onCap);
     };
   }, []);
-  // r126 ‚Äî warm the free lane while she's still saying hello: DNS+TLS and a
+  // r126 °X warm the free lane while she's still saying hello: DNS+TLS and a
   // live connection are ready before the first real message is typed/spoken.
-  // J-103 ‚Äî and warm the TTS host, so her first clause does not pay the
+  // J-103 °X and warm the TTS host, so her first clause does not pay the
   // handshake while the subtitle is already on screen.
   useEffect(() => { warmLane(); prepareTtsOrigin(); }, []);
   useEffect(() => bindVoiceChatFocusLifecycle(), []);
   const scrollRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
   const busyRef = useRef(false);
-  /** Voice finals while she is still generating ‚Äî flush into send(), not the composer. */
+  /** Voice finals while she is still generating °X flush into send(), not the composer. */
   const voiceTurnQueueRef = useRef<string[]>([]);
   const lastActivityRef = useRef(Date.now());
   const lastUserRef = useRef(Date.now());
-  /** Unprompted idle-talk clock (hydrated on first poll ‚Äî see idle effect). */
+  /** Unprompted idle-talk clock (hydrated on first poll °X see idle effect). */
   const idleCadenceRef = useRef<IdleCadenceState | null>(null);
-  /** Quiet-period body-motion clock ‚Äî independent of the speech cadence. */
+  /** Quiet-period body-motion clock °X independent of the speech cadence. */
   const quietMotionRef = useRef<IdleMotionState | null>(null);
   /** Clip currently on stage for the quiet motion rotation (null = canvas default). */
   const quietMotionClipRef = useRef<string | null>(null);
@@ -1150,7 +1151,7 @@ export default function ChatPanel({
   const openIdleBriefDoneRef = useRef(false);
   /** After Phase 2, one idle auto weather/news per quiet stretch. */
   const idleAutoAfterUserRef = useRef(false);
-  /** Last topical/demo content turn ‚Äî mutes offtopic dance/sing/music offers. */
+  /** Last topical/demo content turn °X mutes offtopic dance/sing/music offers. */
   const lastTopicalContentAtRef = useRef(0);
   // The mic's on/off state lives ONLY in `micState`/`micStateRef` above; read it
   // through `isMicLive(...)` so no second boolean can drift out of sync.
@@ -1159,32 +1160,32 @@ export default function ChatPanel({
   const sendGenRef = useRef(0);
   const micStopRef = useRef<{ stop(): void; flush(): void } | null>(null);
   const micAutoArmedRef = useRef(false);
-  /** Lang/character key for the last auto-arm ‚Äî re-open mic when either changes while off. */
+  /** Lang/character key for the last auto-arm °X re-open mic when either changes while off. */
   const micAutoScopeRef = useRef('');
   /** True once auto-open (or user) successfully entered voice mode this mount. */
   const micOpenedThisMountRef = useRef(false);
   const laughCountRef = useRef(0);
-  // r.47 ‚Äî the last assistant bubble is a TRANSIENT placeholder while she
+  // r.47 °X the last assistant bubble is a TRANSIENT placeholder while she
   // waits for her brain: warm-up lines and stream tokens paint it, and the
   // final reply commits in its place (never appended on top of it)
   const transientRef = useRef(false);
-  // r.42 ‚Äî together-mode state: a running mini-game, or a running duet
+  // r.42 °X together-mode state: a running mini-game, or a running duet
   const gameRef = useRef<GameState | null>(null);
   const duetRef = useRef<{ lines: string[]; idx: number } | null>(null);
-  // r.45 ‚Äî a running trainer lesson (yoga / tai chi / kung fu / warm-up);
+  // r.45 °X a running trainer lesson (yoga / tai chi / kung fu / warm-up);
   // every user message advances one step cue until the routine closes
   const exerciseRef = useRef<ExerciseState | null>(null);
-  // r.48 ‚Äî performance theatre: she offers private shows unprompted and
+  // r.48 °X performance theatre: she offers private shows unprompted and
   // remembers the offer until you answer; a counter spaces the theatre out
   const pendingOfferRef = useRef<ShowcaseKind | null>(null);
-  /** Demo-phase chip id for the next send ‚Äî seeds reply-mode length/emotion. */
+  /** Demo-phase chip id for the next send °X seeds reply-mode length/emotion. */
   const pendingDemoPhaseRef = useRef<string | null>(null);
   const lastOfferKindRef = useRef<ShowcaseKind | null>(null);
   const lastOfferAtRef = useRef(0);
   const perfCountRef = useRef(0);
   /**
    * The song clip the player started last. A repeated song ask must not replay
-   * it (owner 2026-12-13, J-133: „ÄåÂî±Á¨¨‰∫åÈ¶ñÊ≠å„Äç = the SECOND song).
+   * it (owner 2026-12-13, J-133: °u∞€≤ƒ§G≠∫∫q°v = the SECOND song).
    */
   const lastSongClipIdRef = useRef<string | null>(null);
   /** Rotates classic fairy-tale length tiers on demo / showcase Story taps. */
@@ -1197,7 +1198,7 @@ export default function ChatPanel({
   const onAutoIdleRef = useRef(onAutoIdle);
   onAutoIdleRef.current = onAutoIdle;
   /**
-   * Body + idle from chat TEXT only (keyword / lexicon) ‚Äî never LLM emotion tags.
+   * Body + idle from chat TEXT only (keyword / lexicon) °X never LLM emotion tags.
    * `_ignoredHints` kept so call sites stay stable; content-motion recomputes mood.
    */
   const pushAutoIdle = (
@@ -1223,7 +1224,7 @@ export default function ChatPanel({
     onAutoIdleRef.current?.(pinClip);
   };
 
-  // r70 ‚Äî the user's own gender (Settings ‚Üí "You are"; never-set = undefined,
+  // r70 °X the user's own gender (Settings °˜ "You are"; never-set = undefined,
   // which the adaptive block treats as 'secret': no warmth guidance at all,
   // so users who never pick keep exactly the behaviour they had before).
   const [userGender, setUserGender] = useState<Gender | undefined>(() => loadProfile().gender);
@@ -1233,7 +1234,7 @@ export default function ChatPanel({
     return () => window.removeEventListener('amoji:profile', sync);
   }, []);
 
-  // r82 ‚Äî the backdrop now has a VOICE: rain patter + distant thunder on the
+  // r82 °X the backdrop now has a VOICE: rain patter + distant thunder on the
   // rainy-night scene, campfire crackle at the ember camp, wind and birdsong
   // over the meadow, a warm drone under the stars. The bed rebuilds whenever
   // the scene changes (e.g. switching backdrops from the Change page) and
@@ -1257,7 +1258,7 @@ export default function ChatPanel({
     window.addEventListener('amoji:clear-history', clear);
     return () => window.removeEventListener('amoji:clear-history', clear);
   }, []);
-  // r.27 ‚Äî when her LLM brain is parked for running out of credit, client-chat
+  // r.27 °X when her LLM brain is parked for running out of credit, client-chat
   // fires this once; add the explanation line to the history (text-only)
   useEffect(() => {
     const note = (e: Event) => {
@@ -1271,7 +1272,7 @@ export default function ChatPanel({
   // never leave the mic (or the VAD) running if the panel unmounts
   useEffect(() => {
     // Entering the room re-opens the chat speech gate that the previous panel
-    // closed on unmount (lib/audio-silence.ts). Without this, a chat ‚Üí select ‚Üí
+    // closed on unmount (lib/audio-silence.ts). Without this, a chat °˜ select °˜
     // chat trip would leave every line silently dropped.
     openChatAudio();
     return () => {
@@ -1351,7 +1352,7 @@ export default function ChatPanel({
     return () => clearInterval(id);
   }, []);
 
-  // r70 ‚Äî the full persona her brain receives: her character persona plus the
+  // r70 °X the full persona her brain receives: her character persona plus the
   // adaptive block (scene name + warmth calibration). Both lanes below pass
   // this opaque string straight into the system prompt.
   const fullPersona = (): string => {
@@ -1360,7 +1361,7 @@ export default function ChatPanel({
   };
 
   const LIVE_FACTS_LINE =
-    /^(?:ÊúÄËøëÊúâÊ¢ùÊñ∞ËÅû|ÊúÄËøëÊúâÊù°Êñ∞Èóª|From the news|ÈôÑËøëÊúâÊ¢ù|ÈôÑËøëÊúâÊù°|‰ªäÊó•.*Â§©Ê∞£|‰ªäÂ§©.*Â§©Ê∞î|ËÄåÂÆ∂Â§ßÁ¥Ñ|Around here|Around \w)/;
+    /^(?:≥Ã™Ò¶≥±¯∑sªD|≥Ã™Ò¶≥?∑s?|From the news|™˛™Ò¶≥±¯|™˛™Ò¶≥?|§µ§È.*§—Æ|§µ§—.*§—…a|¶”Æa§j¨˘|Around here|Around \w)/;
 
   const sayLocal = (
     text: string,
@@ -1369,14 +1370,14 @@ export default function ChatPanel({
     opts?: { idle?: boolean; n?: number; rateBias?: number },
   ) => {
     // Owner 2026-11-25: after a live news read a poetic idle motif line
-    // ("ÊàëÂ∑ÆÂï≤Êî∂Âüã‰∏ÄÊúµÊñ∞ÈÆÆÂòÖËä±‚Ä¶") was bolted onto the story. Any idle chatter ‚Äî
-    // mood bank, scene ambient, companion motif or skill offer ‚Äî stays silent
+    // ("ß⁄Æt?¶¨ÆI§@¶∑∑s¬A?™·°K") was bolted onto the story. Any idle chatter °X
+    // mood bank, scene ambient, companion motif or skill offer °X stays silent
     // for a short window after a fact tell.
     if (opts?.idle && factTurnQuietActive()) return;
     // A LIVE CAPTURE OWNS THE AUDIO SESSION (owner 2026-12-09). The poll's gate
     // is the primary defence; this is the synchronous belt so a line that was
     // already picked cannot steal the exclusive iOS session mid-recording.
-    // Idle lines only ‚Äî a reply is never blocked, because a reply only runs
+    // Idle lines only °X a reply is never blocked, because a reply only runs
     // after the turn has been handed over. Under always-on this is narrowed to
     // "while he is actually speaking"; the room holds the session itself.
     if (opts?.idle && micOwnsSessionNow()) return;
@@ -1401,8 +1402,8 @@ export default function ChatPanel({
       : hints;
     lastSpokenRef.current = gated;
     // A long live-tell read is NEWS for the interruption policy: he can talk
-    // under it, and his line is answered after the read finishes. The line ‚Äî not
-    // a timer ‚Äî is remembered; `playingClassNow` asks the live speech queue
+    // under it, and his line is answered after the read finishes. The line °X not
+    // a timer °X is remembered; `playingClassNow` asks the live speech queue
     // whether it is still being spoken.
     newsReadLineRef.current = isNewsReadLine(gated, liveFacts) ? gated : '';
     // News reads: slightly slower + paragraph breathGaps from the spoken text.
@@ -1422,7 +1423,7 @@ export default function ChatPanel({
     );
     if (voiced) applyContentMood(voiced);
     // Never stack the same assistant line twice (callers sometimes also
-    // setHistory ‚Äî that painted "same line twice" in chat history).
+    // setHistory °X that painted "same line twice" in chat history).
     setHistory((h) => {
       const tail = h[h.length - 1];
       if (tail?.role === 'assistant' && tail.content.trim() === gated.trim()) return h;
@@ -1432,7 +1433,7 @@ export default function ChatPanel({
 
   /**
    * Any real user action (send, microphone, poke, hand drag, demo chip) resets
-   * the unprompted-talk clock and clears the ignore backoff ‚Äî she must not
+   * the unprompted-talk clock and clears the ignore backoff °X she must not
    * chatter shortly after the user did something.
    */
   const touchIdle = () => {
@@ -1450,33 +1451,38 @@ export default function ChatPanel({
    * consent card is decided before this runs; whether the browser fix was
    * granted, denied or timed out, the spoken time comes from the device zone.
    */
+  const noteTurn = (userText: string, reply: string) => {
+    rememberTurn(userText, reply);
+    saveSessionAnchor(characterId, userText);
+  };
+
   const answerTimeAsk = (ask: { prompt: string; facet: number }) => {
     const { prompt, facet } = ask;
     const spoken = spokenWorldClock(lang, facet);
-    rememberTurn(prompt, spoken);
+    noteTurn(prompt, spoken);
     onMemCountRef.current?.(memorySummaryCount());
     sayLocal(spoken);
   };
 
   // speak a just-arrived reply; if the exchange was funny, giggle first and
   // let the 3D body laugh along (squash-bounce overlay in CompanionCanvas).
-  // r.25: the laugh itself wears the felt mood ‚Äî a tired/sad user gets a
+  // r.25: the laugh itself wears the felt mood °X a tired/sad user gets a
   // soft, slow, sympathetic chuckle and a gentler joy lift; an angry one a
   // wry defusing chuckle; neutral keeps the full personality burst.
-  // r.39: activity dialogue also sets her body off ‚Äî singing, jumping, kung
+  // r.39: activity dialogue also sets her body off °X singing, jumping, kung
   // fu, tai chi, piano, jogging each trigger a choreographed performance
   // (movement library) while the reply plays, from YOUR words or her own.
-  // r.40: a sing trigger goes further ‚Äî she delivers the line AS A SONG on
+  // r.40: a sing trigger goes further °X she delivers the line AS A SONG on
   // the melodic contour (lyric-like replies ride as-is; longer ones become
   // a ditty from the song bank) and the history shows exactly what she sang.
-  // r.42: a shared meal gets a toast ‚Äî "eat with me" raises a little cheer
-  // as the vocal lead of her reply (‰πæÊùØÔºÅ/ Cheers!), like a dinner date.
-  // r86: a sing trigger starts her backing track on the PERFORMANCE layer ‚Äî
+  // r.42: a shared meal gets a toast °X "eat with me" raises a little cheer
+  // as the vocal lead of her reply (∞Æ™M°I/ Cheers!), like a dinner date.
+  // r86: a sing trigger starts her backing track on the PERFORMANCE layer °X
   // it now survives the commitReply/finally stopMusic() cleanup and plays
   // for the whole 9s show; a piano trigger starts the Karplus-Strong piano
   // arrangement for the 6s keys performance, hands at the keys.
   // r100: `alreadySpoken` carries the streamed first sentence PLUS the stamp
-  // from the moment we tried to speak it ‚Äî the re-speak skip only applies
+  // from the moment we tried to speak it °X the re-speak skip only applies
   // when that attempt's audio provably STARTED (voiceStartedSince), never
   // merely because we tried.
   const showTrack = (clip: PerformanceClip | null, ms = 0) => {
@@ -1489,7 +1495,7 @@ export default function ChatPanel({
     }
     const name = clipLabel(clip, lang);
     // Streamed provider beds name the artist on the chip too (CC attribution).
-    setNowPlaying(clip.artist ? `${name} ¬∑ ${clip.artist}` : name);
+    setNowPlaying(clip.artist ? `${name} °P ${clip.artist}` : name);
     setClipState((s) => (s === 'playing' ? 'playing' : 'starting'));
     trackTimerRef.current = setTimeout(() => setNowPlaying(null), ms + 400);
   };
@@ -1531,7 +1537,7 @@ export default function ChatPanel({
       title?: string;
       /** Play the bed now, inside the tap, instead of after intro TTS. */
       immediate?: boolean;
-      /** Foreground music (owner tapped it) ‚Äî no bed trim. */
+      /** Foreground music (owner tapped it) °X no bed trim. */
       listenFocus?: boolean;
     },
     listenOnly = false,
@@ -1544,7 +1550,7 @@ export default function ChatPanel({
     // announcement of the new one.
     /**
      * A NEW song supersedes a stopped one. The record must never point at a
-     * track he has already replaced by asking for something else ‚Äî „ÄåÁπºÁ∫å„Äç on a
+     * track he has already replaced by asking for something else °X °uƒ~ƒÚ°v on a
      * pruned or replaced clip would either fail or resume the wrong song. A
      * stored ANSWER is deliberately untouched: interrupting her talk to hear a
      * song and then resuming the talk is the owner's own scenario.
@@ -1577,7 +1583,7 @@ export default function ChatPanel({
       || musicRailTitleForId(clip.id)
       || clipTitle(clip, lang).replace(/\s*\((?:long|short|extended|full)[^)]*\)\s*$/i, '').trim();
     // Only name a genre the user asked for (or a pick chip). Do not append
-    // the clip's internal style tag ‚Äî that made "Soave ¬∑ soft ballad".
+    // the clip's internal style tag °X that made "Soave °P soft ballad".
     const genre = pick?.genre || styleHint;
     // Owner 2026-12-07: a dance gets a dance line, never "this music is
     // called <clip name>". Listen-only stays a music intro (calm idle).
@@ -1588,30 +1594,30 @@ export default function ChatPanel({
         ? danceIntroLine(lang)
         : performanceIntroLine(kind === 'song' ? 'song' : 'music', title, lang, genre, clip.artist));
     const hold = Math.max(clip.durationMs + 600, ms);
-    // Listen-only BGM: intro + bed, calm idle ‚Äî no VRMA until user asks to dance.
+    // Listen-only BGM: intro + bed, calm idle °X no VRMA until user asks to dance.
     beginPerformanceSession(kind, clip, hold, listenOnly, effectiveMotion);
     // Name on the now-playing chip immediately; audio waits for the intro.
     showTrack(clip, hold);
     const startBed = () => {
       // t718: music.ts arms to max(ms, clip.durationMs+600).
-      // Style (jazz/pop/lofi‚Ä¶) prefers Mixkit royalty-free streams for dance beds.
-      // Intro TTS primed WebAudio ‚Äî reinforce unlock before beds (post-intro is not a gesture).
+      // Style (jazz/pop/lofi°K) prefers Mixkit royalty-free streams for dance beds.
+      // Intro TTS primed WebAudio °X reinforce unlock before beds (post-intro is not a gesture).
       try { resumeVoiceEngines(); } catch { /* ignore */ }
       const playing = startLibraryPerformance(query);
       const nextHold = Math.max(playing.durationMs + 600, ms);
       syncPerformanceBed(playing, nextHold);
-      // Body already started on `playing` ‚Äî extend hold; still armed waits for bed.
+      // Body already started on `playing` °X extend hold; still armed waits for bed.
       if (!listenOnly && !getPerformanceSession().pendingBody) {
         holdMove(nextHold);
       }
-      // Muted / no window: no playing event ‚Äî do not leave a dangling arm.
+      // Muted / no window: no playing event °X do not leave a dangling arm.
       if (isMasterMuted() || typeof window === 'undefined') {
         clearPerformanceBodyArm();
       }
       showTrack(playing, nextHold);
       afterStart?.();
       // BufferSource / re-emit paths can dispatch `playing` before this
-      // callback returns ‚Äî catch a missed listener and start body motion.
+      // callback returns °X catch a missed listener and start body motion.
       queueMicrotask(() => {
         if (listenOnly) return;
         if (!isLibraryClipAudible()) return;
@@ -1623,7 +1629,7 @@ export default function ChatPanel({
       // Owner 2026-12-08 ("no music or song playing after pressed"): a tap on a
       // numbered row must make sound inside the tap. The old order spoke the
       // song's name first and only started the bed in `whenSpeechIdle`, i.e.
-      // 8‚Äì12 s later ‚Äî and a late `play()` is also no longer a user gesture on
+      // 8°V12 s later °X and a late `play()` is also no longer a user gesture on
       // iOS, so Safari could reject it outright. The track title is already
       // visible on the now-playing chip and the pressed row, so we name it in
       // writing and play immediately instead of announcing it into silence.
@@ -1659,7 +1665,7 @@ export default function ChatPanel({
   };
 
   /**
-   * Dance row from the numbered rail. Motion only ‚Äî an already-playing bed
+   * Dance row from the numbered rail. Motion only °X an already-playing bed
    * keeps playing, so "use the dance move when listen music" works without
    * restarting the track. With no bed she still dances on her own.
    */
@@ -1687,10 +1693,10 @@ export default function ChatPanel({
    * Owner 2026-12-08: "the music button, I saw them, but no music or song
    * playing after pressed on these button". Three different failures were
    * hiding behind one silent tap, so each row now states what it does:
-   *   ‚Ä¢ sing   ‚Üí that sung clip, started inside the tap (`immediate`);
-   *   ‚Ä¢ listen ‚Üí a bundled CC0 bed (Mixkit answers 403 to every owner pick),
+   *   °E sing   °˜ that sung clip, started inside the tap (`immediate`);
+   *   °E listen °˜ a bundled CC0 bed (Mixkit answers 403 to every owner pick),
    *              started inside the tap at performance level (`listenFocus`);
-   *   ‚Ä¢ dance  ‚Üí body only, and the rail writes "dance only, no music".
+   *   °E dance  °˜ body only, and the rail writes "dance only, no music".
    */
   const playMusicRailEntry = (entry: MusicRailEntry) => {
     musicRailTapAtRef.current = Date.now();
@@ -1708,7 +1714,7 @@ export default function ChatPanel({
     }
     setActiveMusicRailId(entry.id);
     perfCountRef.current += 1;
-    // Remember the sung clip so a following „ÄåÂî±Á¨¨‰∫åÈ¶ñÊ≠å„Äç picks a different one
+    // Remember the sung clip so a following °u∞€≤ƒ§G≠∫∫q°v picks a different one
     // (owner 2026-12-13, J-133).
     if (entry.kind === 'sing') lastSongClipIdRef.current = playback.clipId;
     const seed = randomMusicSeed();
@@ -1739,7 +1745,7 @@ export default function ChatPanel({
   };
 
   const speakReply = (userText: string, reply: string, hints?: Record<string, number>, intensity = 1, mood?: string, alreadySpoken?: { text: string; since: number }, utterance?: SpeechUtterance): string => {
-    // Content director owns move + face mood ‚Äî LLM emotion tags are ignored here.
+    // Content director owns move + face mood °X LLM emotion tags are ignored here.
     const plan = resolveContentMotion({ userText, assistantText: reply, characterId });
     const mv = plan.move;
     if (plan.moodHints) applyContentMood(plan.moodHints);
@@ -1751,7 +1757,7 @@ export default function ChatPanel({
       : plan.moodHints;
     const storyRate = storyVoice ? STORY_SPEECH_RATE_BIAS : 0;
     // The first closed sentence already went out over the stream. If it is
-    // still queued or its audio started, say only the rest ‚Äî never replay
+    // still queued or its audio started, say only the rest °X never replay
     // that sentence, and never cut it. If it never started and is gone from
     // the queue, fall through and speak the whole reply.
     const streamedLead = alreadySpoken?.text.trim() ?? '';
@@ -1762,7 +1768,7 @@ export default function ChatPanel({
     const firstLive = leadLive && leadMatched;
     // The final reply no longer carries the streamed lead (preferLive / scrub /
     // question capping reshaped it). The old code could never reach the cut
-    // below ‚Äî firstLive already required leadMatched ‚Äî so the whole answer was
+    // below °X firstLive already required leadMatched °X so the whole answer was
     // spoken again after the lead: owner 2026-11-23 "the character always
     // repeat the answers two times". Now the lead is cut when it is still
     // queued, and only the sentences the listener has NOT heard are spoken.
@@ -1794,7 +1800,7 @@ export default function ChatPanel({
       return reply;
     }
     // Singing plays a premade clip. Intro TTS already named it (beginShow);
-    // never paste a bank ditty (ÊúàÂÖâÂÖâ‚Ä¶) into the bubble ‚Äî that mismatched
+    // never paste a bank ditty (§Î•˙•˙°K) into the bubble °X that mismatched
     // the clip and read as nonsense. TTS does not sing over the clip.
     if (mv === 'sing') {
       const style = detectMusicStyle(userText);
@@ -1805,14 +1811,14 @@ export default function ChatPanel({
       // Announce first, bed second: beginShow's whenSpeechIdle holds the music
       // until this line is done, so she never talks over her own dance bed.
       // Owner 2026-12-07: a dance gets a dance line and the dance motion; the
-      // idle/wait bank answer (ÊàëÂñ∫Â∫¶„óé / ÊÖ¢ÊÖ¢Âöü) is impossible here.
+      // idle/wait bank answer (ß⁄?´◊? / ∫C∫C?) is impossible here.
       const line = isIdleWaitReply(reply) ? danceReplyLine(lang) : reply;
       beginShow('dance', 9300, mood, laughCountRef.current, false, detectMusicStyle(userText), undefined, undefined, false, undefined, 'dance');
       notifySpeaking(line);
       speak(line, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true }, utterance));
       return line;
     }
-    // r86 ‚Äî the piano performance finally SOUNDS like a piano: the theme's
+    // r86 °X the piano performance finally SOUNDS like a piano: the theme's
     // melody in her right hand over rolling broken chords in her left, on a
     // physical-model timbre, for the 6s her body plays the seated keys.
     if (mv === 'piano') {
@@ -1825,7 +1831,7 @@ export default function ChatPanel({
     if (mv) triggerMove(mv);
     const funny = LAUGH_RE.test(userText) || LAUGH_RE.test(reply);
     if (!funny) {
-      // r.42 ‚Äî dinner together: raise a toast as the vocal lead of her reply
+      // r.42 °X dinner together: raise a toast as the vocal lead of her reply
       const meal = !!userText && MEAL_TOGETHER_TRIGGER.test(userText);
       notifySpeaking(reply);
       speak(
@@ -1841,7 +1847,7 @@ export default function ChatPanel({
       return reply;
     }
     const style = laughStyleFor(mood);
-        // Reactions SFX-only: body giggle + queued CLIP_LIBRARY laugh ‚Äî never TTS hehe/haha lead.
+        // Reactions SFX-only: body giggle + queued CLIP_LIBRARY laugh °X never TTS hehe/haha lead.
     triggerLaugh();
     playLaughBurst(characterId, lang);
     applyContentMood({ ...(contentHints ?? {}), joy: style.joy });
@@ -1852,8 +1858,8 @@ export default function ChatPanel({
   };
 
   // t794/t796 + Pixel entry: hi + persona intro + topic ask; silent stretch
-  // offers ONE ability reminder (music/dance/story/‚Ä¶). Session gap = fresh
-  // open ‚Äî clear history and skip lastThread resume. Keep #58 filler bans.
+  // offers ONE ability reminder (music/dance/story/°K). Session gap = fresh
+  // open °X clear history and skip lastThread resume. Keep #58 filler bans.
   // Predownload classic fairy tales when entering the demo talking phase so
   // the Story chip speaks from a warm cache (bundled + public JSON mirror).
   useEffect(() => {
@@ -1894,20 +1900,32 @@ export default function ChatPanel({
       profile.motif,
       profile.frame,
       lang,
-      // J-110: spoken opener ‚Äî kana in Japanese, romaji in English; the visible
+      // J-110: spoken opener °X kana in Japanese, romaji in English; the visible
       // kanji name is what the UI prints.
       characterSpeechName ?? characterName ?? 'friend',
     );
+    // J-167: statement-only session bridge (never a history-resume ask).
+    const bridgeAnchor = !inStory ? takeSessionAnchor(characterId) : null;
+    const bridgeLine = bridgeAnchor
+      ? buildSessionBridgeLine(lang, bridgeAnchor.preview)
+      : '';
     // Story open must never fall through to chat hello / persona intro.
     const storyOpen = inStory ? storyOpeningLine(lang) : null;
     const openLine = inStory
       ? (storyOpen || pickLine('startup', lang, 1, startupVars))
       : (
-        buildOpenCheerLine(lang, {
+        (bridgeLine
+          ? buildOpenCheerLine(lang, {
+              nameHello: namedHello,
+              personaIntro: bridgeLine,
+            })
+          : null)
+        || buildOpenCheerLine(lang, {
           nameHello: namedHello,
           personaIntro,
         })
         || shortDaily
+        || bridgeLine
         || pickLine('startup', lang, 1, startupVars)
       );
     if (skipCheer) {
@@ -1931,7 +1949,7 @@ export default function ChatPanel({
       );
       if (inStory) pushAutoIdle(openLine, openHints, undefined, { openGreet: true });
     }, OPEN_CHEER_MS);
-    // The old 12 s ability-brief timer lived here ‚Äî a second unprompted-speech
+    // The old 12 s ability-brief timer lived here °X a second unprompted-speech
     // scheduler that made the 3-minute floor impossible to hold. It is now the
     // FIRST quiet moment in the idle effect above (once per character, only
     // before the user has spoken), so the floor is enforced in one place.
@@ -1943,7 +1961,7 @@ export default function ChatPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Poke reactions ‚Äî short pinned-voice TTS (same pin as chat) + VRM motion.
+  // Poke reactions °X short pinned-voice TTS (same pin as chat) + VRM motion.
   // Never feedUtterance / notifySpeaking / history (see poke-voice-motion-sync).
   const lastPokeRef = useRef(pokeCount);
   useEffect(() => {
@@ -1954,7 +1972,7 @@ export default function ChatPanel({
     reengageStageRef.current = 0;
     // A tap on the hand is a grab in CompanionCanvas, so it must stay SFX-only
     // too (the same `hand` zone also arrives here from that quick-tap path).
-    // Owner 2026-12-06: the spoken line is not 1:1 ‚Äî pokes 1‚Äì4 of a run stay
+    // Owner 2026-12-06: the spoken line is not 1:1 °X pokes 1°V4 of a run stay
     // silent, poke 5 speaks once, and a run restarts after 20 s with no poke.
     // Only the spoken response is gated; the impact SFX and the canvas recoil
     // still fire on every poke.
@@ -1980,11 +1998,11 @@ export default function ChatPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handHoldCount]);
 
-  // Hand DRAG shy reaction ‚Äî owner 2026-12-07 (verbatim): "if drag the hand,
+  // Hand DRAG shy reaction °X owner 2026-12-07 (verbatim): "if drag the hand,
   // say something showing the character is shy, very shy". This is a deliberate
   // gesture, not a poke: it speaks on EVERY drag (the 1-in-5 poke cadence must
   // not gate it) and escalates across a run of drags. The visual reuses the
-  // existing embarrassment expression (blush + look-away) ‚Äî no new mood id and
+  // existing embarrassment expression (blush + look-away) °X no new mood id and
   // no new animation pipeline. The line is a touch reaction, so it does not
   // enter chat history or the poke voice queue's cadence.
   const lastHandDragRef = useRef(handDragCount);
@@ -2005,9 +2023,9 @@ export default function ChatPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handDragCount]);
 
-  // Quiet-period BODY motion ‚Äî its OWN cadence, deliberately independent of
-  // the 3‚Äì5 minute speech clock (lib/idle-motion-cadence.ts). Owner
-  // 2026-11-30: "more idle move, less idle talk" ‚Äî the body keeps shifting
+  // Quiet-period BODY motion °X its OWN cadence, deliberately independent of
+  // the 3°V5 minute speech clock (lib/idle-motion-cadence.ts). Owner
+  // 2026-11-30: "more idle move, less idle talk" °X the body keeps shifting
   // stance/breathing through long silent stretches, so quieter speech never
   // reads as "more inert". The canvas also re-blends the same clip every
   // 28 s (lib/idle-refresh.ts); this simply varies the stand occasionally.
@@ -2021,7 +2039,7 @@ export default function ChatPanel({
       // ONE writer rule (owner 2026-12-01): while a music/song bed or a
       // performance body is live, the canvas mixer owns the skeleton. Handing
       // onAutoIdle a fresh stand mid-song swapped the body under the dance /
-      // sing VRMA and re-planted the feet ‚Äî "body and legs shaking". Defer the
+      // sing VRMA and re-planted the feet °X "body and legs shaking". Defer the
       // dwell instead of firing it the instant the bed ends.
       if (
         bodyMotionSuppressed({
@@ -2046,7 +2064,7 @@ export default function ChatPanel({
         current,
         quietMotionStepRef.current++,
       );
-      // No safe calm alternative loaded ‚Üí keep the current loop (never less
+      // No safe calm alternative loaded °˜ keep the current loop (never less
       // motion than before, just no swap).
       if (!next) return;
       quietMotionClipRef.current = next;
@@ -2058,8 +2076,8 @@ export default function ChatPanel({
 
   // Idle chatter + soft topic offers: the ONLY unprompted-speech scheduler in
   // the room (the old open-phase 12 s ability-brief timer was folded into the
-  // first idle moment below). Every line is spaced by lib/idle-cadence.ts ‚Äî
-  // a full-jitter draw in the 3‚Äì5 minute window, widened while the user keeps
+  // first idle moment below). Every line is spaced by lib/idle-cadence.ts °X
+  // a full-jitter draw in the 3°V5 minute window, widened while the user keeps
   // ignoring her (cap 9 min), and restarted by any interaction or her own
   // line. While a song plays, a modal is open or the tab is hidden, the clock
   // is pushed forward instead of firing the instant the window lifts.
@@ -2091,20 +2109,20 @@ export default function ChatPanel({
         return;
       }
       if (reengageStageRef.current >= 2) {
-        // Closer already said ‚Äî she waits for the user, so keep the clock sane
+        // Closer already said °X she waits for the user, so keep the clock sane
         // instead of leaving it permanently "due".
         idleCadenceRef.current = deferIdleLine(state, now);
         return;
       }
       const silent = now - lastUserRef.current;
-      // r.24 ‚Äî idle chatter wears the last felt mood: after "I'm so tired"
+      // r.24 °X idle chatter wears the last felt mood: after "I'm so tired"
       // her quiet moments turn soft ("borrow some of my energy") instead of
       // the default chirp; falls back to the persona bank when neutral.
       const idleMood = lastFeltRef.current;
       const feltHints = idleMood ? moodToHints(idleMood) : undefined;
       const n = chatterCountRef.current++;
       // The first quiet moment doubles as the newcomer ability brief (it used
-      // to fire 12 s after the greeting ‚Äî a second scheduler that broke the
+      // to fire 12 s after the greeting °X a second scheduler that broke the
       // floor). Once per character, and only before the user has spoken.
       if (
         !openIdleBriefDoneRef.current
@@ -2135,10 +2153,10 @@ export default function ChatPanel({
         spoke();
         return;
       }
-      // One ability at a time when quiet ‚Äî music / dance / song / weather / story / news.
+      // One ability at a time when quiet °X music / dance / song / weather / story / news.
       // Alternate with soft companion chatter so it does not nag every beat.
-      // Skip after topical/demo content (fun fact ‚Üí never "want to see me dance?").
-      // Story Mode stays in-scene ‚Äî never bolt showcase skill invites onto the tale.
+      // Skip after topical/demo content (fun fact °˜ never "want to see me dance?").
+      // Story Mode stays in-scene °X never bolt showcase skill invites onto the tale.
       const inStoryIdle = !!loadStorySession();
       const offerMuted = inStoryIdle || shouldSuppressSkillOffer(lastTopicalContentAtRef.current);
       if (
@@ -2171,7 +2189,7 @@ export default function ChatPanel({
       }
       // Idle talk: stay on topic OR suggest a new one (statements).
       // Ability reminders above teach music/dance/weather/story one at a time.
-      // Backdrop ambient (curated SCENE_LINES): TTS-only flavour ‚Äî LLM chat stays content-first.
+      // Backdrop ambient (curated SCENE_LINES): TTS-only flavour °X LLM chat stays content-first.
       const sceneAmbient =
         reengageStageRef.current === 0 && !idleMood && n % 4 === 1
           ? pickSceneLine(backgroundId, lang, n)
@@ -2183,7 +2201,7 @@ export default function ChatPanel({
       const before = state.anchorAt;
       sayLocal(line, feltHints, undefined, { idle: true, n });
       // Gate dropped the line (nonsense scrub / fact quiet): do not spin the
-      // 2 s poll ‚Äî start a fresh interval instead.
+      // 2 s poll °X start a fresh interval instead.
       const after = idleCadenceRef.current;
       if (after && after.anchorAt === before) {
         idleCadenceRef.current = deferIdleLine(after, now);
@@ -2223,8 +2241,8 @@ export default function ChatPanel({
    * KEEP WHAT THE NEXT LINE IS ABOUT TO CUT (owner 2026-12-14).
    *
    * Every user cut in this room ends with `stopSpeakingForInterrupt()`, which
-   * interrupts the speech queue and ends the bed ‚Äî both destroy the position.
-   * This snapshots them FIRST, into `lib/interrupted-turn.ts`, so „ÄåÁπºÁ∫å„Äç can
+   * interrupts the speech queue and ends the bed °X both destroy the position.
+   * This snapshots them FIRST, into `lib/interrupted-turn.ts`, so °uƒ~ƒÚ°v can
    * bring the thing back a little earlier than the stop point.
    *
    * A hold that a voice barge-in already made (`onBargeIn`) is reused, not
@@ -2270,15 +2288,15 @@ export default function ChatPanel({
     if (!text) return;
     // Idempotent per user turn: a repeat of the turn that is still waiting for
     // its answer must never append a second bubble (the Web Speech recognizer
-    // can re-deliver the same final result ‚Äî lib/speech-finals.ts ‚Äî and a
+    // can re-deliver the same final result °X lib/speech-finals.ts °X and a
     // queued voice final can race a typed send). See lib/chat-turn-log.ts.
     if (hasPendingUserTurn(historyRef.current, text)) return;
     const companionTalking = isSpeaking() || speechPending();
     if (busyRef.current && !companionTalking) return;
     /**
-     * „ÄåÁπºÁ∫å„Äç FIRST (owner 2026-12-14): his words decide, not a button. The check
+     * °uƒ~ƒÚ°v FIRST (owner 2026-12-14): his words decide, not a button. The check
      * runs before any LLM work so a resume never costs a model turn, and it
-     * returns early when the record was already consumed (single use) ‚Äî in that
+     * returns early when the record was already consumed (single use) °X in that
      * case the word is just an ordinary message.
      */
     if (resumeInterrupted(text)) {
@@ -2317,37 +2335,37 @@ export default function ChatPanel({
     userHasSpokenRef.current = true;
     nearBottomRef.current = true;
     /**
-     * A TYPED turn cuts her too ‚Äî and it must keep what it cut. A voice
-     * barge-in already snapshotted the reply (`onBargeIn` ‚Üí
+     * A TYPED turn cuts her too °X and it must keep what it cut. A voice
+     * barge-in already snapshotted the reply (`onBargeIn` °˜
      * `pauseSpeechForOverlay`); a typed message went straight to
      * `stopSpeakingForInterrupt()`, which discards the queue with no record.
      * `preserveCutNow()` writes the reply AND a playing bed to storage first, so
-     * „ÄåÁπºÁ∫å„Äç after a typed question brings back the thing he typed over.
+     * °uƒ~ƒÚ°v after a typed question brings back the thing he typed over.
      */
     preserveCutNow();
     stopSpeakingForInterrupt();
-    // J-111 ‚Äî a new turn owns a fresh caption seal. Any clauses still waiting
+    // J-111 °X a new turn owns a fresh caption seal. Any clauses still waiting
     // here belong to a reply that was already cut off; they must never bleed
     // into this turn's message (and the cut-off reply renders from its own
     // stored text, line by line).
     captionSealAccRef.current = [];
     showTrack(null);
     onWatchingStarsActive?.(false);
-    // r.42 ‚Äî together-modes intercept the turn BEFORE any LLM work: quitting
+    // r.42 °X together-modes intercept the turn BEFORE any LLM work: quitting
     // a running game/duet, advancing a running game, taking the next duet
     // line, starting a new game, or starting a duet. r.45 adds the trainer
     // lessons to the same intercept lane. All of these answer instantly in
-    // her own voice ‚Äî no thinking filler, no brain needed.
+    // her own voice °X no thinking filler, no brain needed.
     const done = () => {
       setBusy(false);
       busyRef.current = false;
       lastActivityRef.current = Date.now();
       flushVoiceTurnQueue();
     };
-    // Crisis / self-harm guard ‚Äî FIRST, before games, duets, live facts and any
+    // Crisis / self-harm guard °X FIRST, before games, duets, live facts and any
     // brain. A fixed human-written reply with real helplines, in her language.
     // The model never sees this turn: a 20B model must not improvise here.
-    // Also open the location-aware warning popup (realtime‚Üíregister‚Üídownload‚Üílang).
+    // Also open the location-aware warning popup (realtime°˜register°˜download°˜lang).
     const crisisHints = readHelplineLocationHints(lang);
     const crisis = guardCompanionTurn(text, lang, crisisHints);
     if (crisis.blocked) {
@@ -2363,9 +2381,9 @@ export default function ChatPanel({
     const interrupt = resolveChatInterruptOnSend(text);
     /**
      * A TYPED STOP IS STILL A STOP. `preserveCutNow()` above records what the
-     * cut destroyed so „ÄåÁπºÁ∫å„Äç can bring it back ‚Äî but he just told her to stop,
+     * cut destroyed so °uƒ~ƒÚ°v can bring it back °X but he just told her to stop,
      * so the record is retired at once. Only the SONG keeps its position (his
-     * words: „Äåcontinue the music in the stopped point„Äç), which
+     * words: °ucontinue the music in the stopped point°v), which
      * `applyInterruption` owns for the voice path.
      */
     if (interrupt.stopped) clearInterruptedTurn();
@@ -2389,8 +2407,8 @@ export default function ChatPanel({
       clearContentContinuationSession();
       contentContinuation = null;
       const line = stripOfftopicAbilityTack(contentStopAck(lang), text);
-      rememberTurn(text, line);
-      // sayLocal already appends history ‚Äî do not setHistory again.
+      noteTurn(text, line);
+      // sayLocal already appends history °X do not setHistory again.
       sayLocal(line, { neutral: 0.55 });
       done();
       return;
@@ -2408,8 +2426,8 @@ export default function ChatPanel({
     } else {
       idleAutoAfterUserRef.current = false;
     }
-    // Can't-hear / no-sound ‚Äî local fix only. LLM used to invent nonsense story
-    // beats ("ËªçËâ¶ÈñãÂà∞Ê•µÂÖâ") instead of acknowledging the audio problem.
+    // Can't-hear / no-sound °X local fix only. LLM used to invent nonsense story
+    // beats ("≠xƒ•∂}®Ï∑••˙") instead of acknowledging the audio problem.
     if (isCantHearComplaint(text)) {
       const tip = cantHearReply(lang);
       const lastSaid = [...history]
@@ -2417,7 +2435,7 @@ export default function ChatPanel({
         .find((m) => m.role === 'assistant' && m.content.trim().length > 8);
       sayLocal(tip, { sadness: 0.15 });
       if (lastSaid?.content) {
-        // Re-say the missed line after the tip ‚Äî no new invented plot.
+        // Re-say the missed line after the tip °X no new invented plot.
         whenSpeechIdle(() => {
           speak(lastSaid.content, characterId, lang, undefined, undefined, 1);
         });
@@ -2442,7 +2460,7 @@ export default function ChatPanel({
       gameRef.current = null;
       duetRef.current = null;
       exerciseRef.current = null;
-      endPerformanceMusic(); // r86 ‚Äî quitting the duet ends its music
+      endPerformanceMusic(); // r86 °X quitting the duet ends its music
       showTrack(null);
       sayLocal(line);
       done();
@@ -2457,7 +2475,7 @@ export default function ChatPanel({
       return;
     }
     if (duetRef.current) {
-      // r86 ‚Äî every duet line now sings over her backing track; the preserve
+      // r86 °X every duet line now sings over her backing track; the preserve
       // flag keeps it alive across the whole call-and-response (each line
       // re-arms the 40s window), and the last line or "quit" ends the show
       startPerformanceMusic('band', characterId, 40_000);
@@ -2471,12 +2489,12 @@ export default function ChatPanel({
       d.idx += 1;
       if (d.idx >= d.lines.length) {
         duetRef.current = null;
-        endPerformanceMusic(); // the duet is over ‚Äî the band bows out
+        endPerformanceMusic(); // the duet is over °X the band bows out
       }
       done();
       return;
     }
-    // r.45 ‚Äî a running trainer lesson: the next step cue. Her body demos
+    // r.45 °X a running trainer lesson: the next step cue. Her body demos
     // the matching move while she counts you through it, Wii Fit-style.
     if (exerciseRef.current) {
       const ex = advanceExercise(exerciseRef.current, lang);
@@ -2511,9 +2529,9 @@ export default function ChatPanel({
         return;
       }
       if (x) {
-        // r.45 ‚Äî "follow the trainer": she leads a step-by-step routine,
+        // r.45 °X "follow the trainer": she leads a step-by-step routine,
         // demos every cue with the matching movement-library performance,
-        // and the lesson runs LLM-free ‚Äî instant even with a slow brain
+        // and the lesson runs LLM-free °X instant even with a slow brain
         const ex = startExercise(x, lang);
         exerciseRef.current = ex.state;
         triggerMove(ex.move);
@@ -2535,12 +2553,12 @@ export default function ChatPanel({
     if (DUET_TRIGGER.test(text)) {
       duetRef.current = { lines: pickDuet(lang, laughCountRef.current), idx: 0 };
       triggerMove('sing');
-      startPerformanceMusic('band', characterId, 40_000); // r86 ‚Äî the duet has a band from the first beat
+      startPerformanceMusic('band', characterId, 40_000); // r86 °X the duet has a band from the first beat
       sayLocal(duetInviteLine(lang));
       done();
       return;
     }
-    // Music ask UX: generic play ‚Üí random autoplay + name/genre intro.
+    // Music ask UX: generic play °˜ random autoplay + name/genre intro.
     // Selection chips only when the user explicitly asks to choose / list.
     {
       const ask = resolveMusicAsk(text);
@@ -2560,8 +2578,8 @@ export default function ChatPanel({
         return;
       }
       // Random music / sing / dance: name + play the library clip once.
-      // Never fall through to the LLM (that stacked "Soave ¬∑ soft ballad"
-      // with a ÊúàÂÖâÂÖâ bank ditty on Âî±È¶ñÊ≠å‰øæÊàëËÅΩ).
+      // Never fall through to the LLM (that stacked "Soave °P soft ballad"
+      // with a §Î•˙•˙ bank ditty on ∞€≠∫∫q≠⁄ß⁄≈•).
       if (ask.mode === 'random' && (ask.kind === 'music' || ask.kind === 'song' || ask.kind === 'dance')) {
         setMusicPicks(null);
         perfCountRef.current += 1;
@@ -2571,7 +2589,7 @@ export default function ChatPanel({
         // Owner policy for the OPTIONAL API-search lane (admin breaker).
         // GitHub Pages has no NEXT_PUBLIC_AMOJI_API, so `searchGateConfigured()`
         // is false and this whole block is skipped: no fetch, no budget write,
-        // no timer, no delay ‚Äî the published demo behaves exactly as before.
+        // no timer, no delay °X the published demo behaves exactly as before.
         if (searchGateConfigured()) {
           const gate = await beginSearch(text, {
             lang,
@@ -2579,7 +2597,7 @@ export default function ChatPanel({
           });
           // `soft` already spoke the long line and waited `delayMs` inside
           // beginSearch. `hard`/`refused` return lane 'curated': no API search
-          // is attempted and the curated keyless pick below plays ‚Äî a silent
+          // is attempted and the curated keyless pick below plays °X a silent
           // fallback, never an error banner.
           // TODO(provider): when #574 lands, `gate.tracks` feeds beginShow.
           if (gate.lane === 'curated') {
@@ -2589,7 +2607,7 @@ export default function ChatPanel({
         const priorUser = [...history].reverse().find((m) => m.role === 'user')?.content;
         const styleForBed = ask.style ?? musicAskStyleWithContext(text, priorUser);
         const showKind = musicAskShowKind(ask.kind);
-        // J-133: Âî±Á¨¨‰∫åÈ¶ñÊ≠å with only ONE recording for her voice. Replaying it
+        // J-133: ∞€≤ƒ§G≠∫∫q with only ONE recording for her voice. Replaying it
         // would be the same refusal in a quieter form, and borrowing the other
         // gender's clip would put a man's voice in her mouth (Bible rule 3).
         // She sings a different original ditty live, in her own voice, instead.
@@ -2610,7 +2628,7 @@ export default function ChatPanel({
           done();
           return;
         }
-        // J-133: „ÄåÂî±Á¨¨‰∫åÈ¶ñÊ≠å„Äç / „Äåsing a second song„Äç asks for the NEXT song, so
+        // J-133: °u∞€≤ƒ§G≠∫∫q°v / °using a second song°v asks for the NEXT song, so
         // the pick rotates instead of being reseeded at random. `nextSongPick`
         // never returns the clip that just played; the seed rotation below does
         // the same for streamed beds.
@@ -2639,16 +2657,16 @@ export default function ChatPanel({
             : undefined,
           musicAskListenOnly(ask.kind, ask),
           undefined,
-          // Owner 2026-12-07: Êí≠Ê≠å / ËÅΩÊ≠å ‚Üí listen-music motion (lib_C41);
-          // Âî±È¶ñÊ≠å ‚Üí Sing; Ë∑≥ÈöªËàû ‚Üí his dance clip.
+          // Owner 2026-12-07: ºΩ∫q / ≈•∫q °˜ listen-music motion (lib_C41);
+          // ∞€≠∫∫q °˜ Sing; ∏ı∞¶ªR °˜ his dance clip.
           ask.kind === 'song' ? 'sing' : ask.kind === 'dance' ? 'dance' : 'listen',
         );
         done();
         return;
       }
     }
-    // r.48 ‚Äî she offered you a performance a moment ago and you said yes:
-    // the show starts RIGHT NOW, no brain needed ‚Äî her signature song sung
+    // r.48 °X she offered you a performance a moment ago and you said yes:
+    // the show starts RIGHT NOW, no brain needed °X her signature song sung
     // live on the melodic contour, or a full dance number, both over an
     // original WebAudio theme composed for her personality
     if (pendingOfferRef.current && SHOWCASE_YES_RE.test(text)) {
@@ -2657,7 +2675,7 @@ export default function ChatPanel({
       perfCountRef.current += 1;
       applyContentMood({ joy: 0.85 });
       if (kind === 'weather') {
-        const ask = lang === 'ja' ? '‰ªäÊó•„ÅÆÂ§©Ê∞ó„ÅØÔºü' : lang === 'zh' ? '‰ªäÂ§©Â§©Ê∞îÊÄé‰πàÊ†∑Ôºü' : lang === 'yue' ? '‰ªäÊó•Â§©Ê∞£ÈªûÂëÄÔºü' : "what's the weather here?";
+        const ask = lang === 'ja' ? '§µ§È?§—??°H' : lang === 'zh' ? '§µ§—§—…a´Á§\?°H' : lang === 'yue' ? '§µ§È§—Æ¬Ißr°H' : "what's the weather here?";
         void clientLiveContext(ask, lang).then((live) => {
           sayLocal(live.spoken || SHOWCASE_START[lang].weather);
         });
@@ -2665,17 +2683,17 @@ export default function ChatPanel({
         return;
       }
       if (kind === 'news') {
-        const ask = lang === 'ja' ? 'ÊúÄÊñ∞„Éã„É•„Éº„Çπ„ÅØÔºü' : lang === 'zh' ? '‰ªäÂ§©Êúâ‰ªÄ‰πàÊñ∞ÈóªÔºü' : lang === 'yue' ? '‰ªäÊó•ÊúâÂí©Êñ∞ËÅûÔºü' : "what's the latest news?";
+        const ask = lang === 'ja' ? '≥Ã∑s?????°H' : lang === 'zh' ? '§µ§—¶≥§∞§\∑s?°H' : lang === 'yue' ? '§µ§È¶≥´ß∑sªD°H' : "what's the latest news?";
         void clientLiveContext(ask, lang).then((live) => {
           const line = live.spoken?.trim() || SHOWCASE_START[lang].news;
-          // One news read per fact line ‚Äî a re-dispatch must not repeat it.
+          // One news read per fact line °X a re-dispatch must not repeat it.
           if (claimFactLineOnce(live.newsKey || line)) sayLocal(line);
         });
         done();
         return;
       }
       if (kind === 'story') {
-        // Local classic fairy-tale bank ‚Äî no LLM wait / empty network.
+        // Local classic fairy-tale bank °X no LLM wait / empty network.
         void warmClassicFairyTaleCache();
         const n = storyTellCountRef.current++;
         const tale = pickClassicFairyTaleForIntent(lang, n, '', resolvedClassicFairyTales());
@@ -2693,9 +2711,9 @@ export default function ChatPanel({
         done();
         return;
       }
-      // Body waits for library-clip playing via beginShow ‚Äî do not triggerMove here.
+      // Body waits for library-clip playing via beginShow °X do not triggerMove here.
       // Intro names the piece; skip generic SHOWCASE_START / bank ditties so
-      // we don't double-talk or paste ÊúàÂÖâÂÖâ under a different clip title.
+      // we don't double-talk or paste §Î•˙•˙ under a different clip title.
       beginShow(
         kind === 'song' ? 'song' : 'dance',
         12_000,
@@ -2713,11 +2731,11 @@ export default function ChatPanel({
       return;
     }
     pendingOfferRef.current = null; // any other answer lets the offer lapse
-    // felt-mood reaction: she reacts to how YOU feel the instant you say it ‚Äî
+    // felt-mood reaction: she reacts to how YOU feel the instant you say it °X
     // "I'm so tired" softens her face and the mic orb before her reply even
     // starts generating, and the felt mood stays as a floor under whatever
-    // hints her reply later layers on top. Amplifiers (Ë∂ÖÈñãÂøÉ / ÂãÅÊî∞ / very
-    // tired / „Å®„Å¶„ÇÇÂ¨â„Åó„ÅÑ) scale how strongly she wears it ‚Äî plain moods stay
+    // hints her reply later layers on top. Amplifiers (∂W∂}§ﬂ / ´l? / very
+    // tired / ???º^??) scale how strongly she wears it °X plain moods stay
     // gentle.
     const felt = feltMood(text);
     lastFeltRef.current = felt?.mood;
@@ -2726,15 +2744,15 @@ export default function ChatPanel({
     const plan = planStatus();
     if (!plan.chatAllowed) {
       const line = quotaExceededCopy(lang);
-      // sayLocal already appends history ‚Äî do not setHistory again.
+      // sayLocal already appends history °X do not setHistory again.
       sayLocal(line, { sadness: 0.2 });
       done();
       return;
     }
     if (plan.plan === 'free') consumeChatTurn();
     // Sing / dance: name + arm the bed while she thinks; body waits for
-    // library-clip `playing` (beginShow ‚Üí performance-session). Do not
-    // triggerMove on press ‚Äî that was dance-too-soon on typed/chip asks.
+    // library-clip `playing` (beginShow °˜ performance-session). Do not
+    // triggerMove on press °X that was dance-too-soon on typed/chip asks.
     const requested = detectMove(text);
     const performanceShowTurn = requested === 'sing' || requested === 'dance';
     // Sing/dance random autoplay (select already returned above).
@@ -2762,7 +2780,7 @@ export default function ChatPanel({
     }
     setThinkingPose(true);
     // New waiting phase (2026-12-09): if the reply takes a while, she may say
-    // one short "one moment" line ‚Äî never the old „Äåum‚Ä¶„Äç cue. A short wait is
+    // one short "one moment" line °X never the old °uum°K°v cue. A short wait is
     // silence, and the real reply cuts it the instant it starts streaming.
     //
     // The bank must name the RIGHT action: the owner's own examples are all
@@ -2791,25 +2809,25 @@ export default function ChatPanel({
     // on the first chunk, so a pick made mid-reply applies to the NEXT reply,
     // never to the one already talking.
     const replyUtterance = beginSpeechUtterance(lang);
-    // Pixel: no spoken "um‚Ä¶" loading filler ‚Äî it never matched reply TTS.
-    // Wait is visual only (thinking pose, bubble "‚Ä¶", indeterminate bar).
+    // Pixel: no spoken "um°K" loading filler °X it never matched reply TTS.
+    // Wait is visual only (thinking pose, bubble "°K", indeterminate bar).
     stopThinkingSound();
-    // r.47 ‚Äî ONE transient placeholder bubble carries the whole wait. It
-    // starts as '‚Ä¶'. The first stream token takes the bubble over, and the
+    // r.47 °X ONE transient placeholder bubble carries the whole wait. It
+    // starts as '°K'. The first stream token takes the bubble over, and the
     // final reply commits in its place.
-    setHistory((h) => [...h, { role: 'assistant', content: '‚Ä¶' }]);
+    setHistory((h) => [...h, { role: 'assistant', content: '°K' }]);
     transientRef.current = true;
     // learn from the user's words, then inject what she remembers into her prompt
     onMemCountRef.current?.(memorySummaryCount(rememberExchange(text)));
-    // r125 ‚Äî pass the user's words so OLD on-topic memories surface too
+    // r125 °X pass the user's words so OLD on-topic memories surface too
     const memoryBuilt = buildMemoryBlock(lang, undefined, text);
     const memory = memoryBuilt?.block;
     // one exit path for every outcome: the final reply (or the failure note)
     // takes the placeholder's place instead of stacking a second bubble
     const commitReply = (content: string) => {
       if (turnGen !== sendGenRef.current) return;
-      stopMusic(); // r.48 ‚Äî the show ends the moment her real reply lands
-      // r86 ‚Äî a live sing/duet/piano performance survives this stopMusic()
+      stopMusic(); // r.48 °X the show ends the moment her real reply lands
+      // r86 °X a live sing/duet/piano performance survives this stopMusic()
       // (the performance layer preserves it); a plain dance bed still ends
       const replace = transientRef.current;
       transientRef.current = false;
@@ -2820,7 +2838,7 @@ export default function ChatPanel({
         speechSourceRef.current = content;
         setSpeechSource(content);
       }
-      // History shows talking only ‚Äî no per-turn "memories used" strip.
+      // History shows talking only °X no per-turn "memories used" strip.
       setHistory((h) => {
         const tail = h[h.length - 1];
         if (replace && tail?.role === 'assistant') {
@@ -2828,14 +2846,14 @@ export default function ChatPanel({
         }
         return [...h, { role: 'assistant', content }];
       });
-      // J-111 ‚Äî a streamed first sentence can finish before this reply row
+      // J-111 °X a streamed first sentence can finish before this reply row
       // exists. Attempt the seal again once the commit has rendered (the
       // remainder's own clear will retry if it is still being spoken).
       if (captionSealAccRef.current.length) {
         setTimeout(() => flushCaptionSealRef.current(), 0);
       }
     };
-    // r70 ‚Äî persona + adaptive block (scene + warmth calibration)
+    // r70 °X persona + adaptive block (scene + warmth calibration)
     const personaForBrain = fullPersona();
     // Weather, local news, and web lookups run before either brain so the
     // reply can use live facts. Ordinary chat plans no tools and returns
@@ -2854,7 +2872,7 @@ export default function ChatPanel({
       if (claimFactLineOnce(worldNewsKey)) return true;
       setHistory((h) => {
         const tail = h[h.length - 1];
-        return tail?.role === 'assistant' && tail.content === '‚Ä¶' ? h.slice(0, -1) : h;
+        return tail?.role === 'assistant' && tail.content === '°K' ? h.slice(0, -1) : h;
       });
       transientRef.current = false;
       answered = true;
@@ -2880,7 +2898,7 @@ export default function ChatPanel({
       if (isLiveFactsOnlyTurn(livePlan, worldSpoken) && !livePlan.news) {
         stopThinkingSound();
         endWaitingPhase('answer');
-        // Weather/news fact reads stay finished statements ‚Äî no withQuestion fishing.
+        // Weather/news fact reads stay finished statements °X no withQuestion fishing.
         const line = scrubLiveFactsSpoken(stripOfftopicAbilityTack(worldSpoken, text));
         if (!line.trim()) {
           answered = false;
@@ -2891,12 +2909,12 @@ export default function ChatPanel({
           // story can never be spoken twice and history never shows it twice.
           setHistory((h) => {
             const tail = h[h.length - 1];
-            return tail?.role === 'assistant' && tail.content === '‚Ä¶' ? h.slice(0, -1) : h;
+            return tail?.role === 'assistant' && tail.content === '°K' ? h.slice(0, -1) : h;
           });
           transientRef.current = false;
           answered = true;
         } else {
-          rememberTurn(text, line);
+          noteTurn(text, line);
           onMemCountRef.current?.(memorySummaryCount());
           feedUtterance(line);
           if (feltHints) applyContentMood(feltHints);
@@ -2907,20 +2925,20 @@ export default function ChatPanel({
           answered = true;
         }
       }
-    } catch { /* live lookup is best-effort ‚Äî she still answers */ }
-    // r97 ‚Äî the first complete sentence of a streamed reply, spoken live the
+    } catch { /* live lookup is best-effort °X she still answers */ }
+    // r97 °X the first complete sentence of a streamed reply, spoken live the
     // moment it closes (see onPartial below); '' until then.
-    // r100 ‚Äî sentenceStamp is captured at that live-speak attempt, so the
+    // r100 °X sentenceStamp is captured at that live-speak attempt, so the
     // final pass can tell "sound started" from "we tried and nothing came".
     let firstSentence = '';
     let sentenceStamp = 0;
-    // r126 ‚Äî browser-direct lane (static hosting / dead server): streams the
+    // r126 °X browser-direct lane (static hosting / dead server): streams the
     // free keyless LLM straight from the browser. One shared closure so the
     // "server just failed" path and the "no server this session" path run
     // exactly the same code.
     const browserLane = async (): Promise<void> => {
       try {
-        // stream the reply live into the placeholder bubble ‚Äî first tokens
+        // stream the reply live into the placeholder bubble °X first tokens
         // show up immediately instead of after the whole generation finishes
         const r = await clientChat(turnMessages, {
           language: lang,
@@ -2933,7 +2951,7 @@ export default function ChatPanel({
           characterId,
           demoPhaseId: demoPhaseId ?? undefined,
           onPartial: (partial) => {
-            // r.47 ‚Äî the real stream is painting now: the wait cue stands down
+            // r.47 °X the real stream is painting now: the wait cue stands down
             stopThinkingSound();
             // The answer is here. Cut the waiting line mid-word if it is
             // still talking; the streamed first sentence below must never
@@ -2943,20 +2961,20 @@ export default function ChatPanel({
             const clean = partial
               .replace(/\[emotion:[^\]]*$/, '')
               .replace(/\[emotion:\{[^}]*\}\]/, '');
-            // r97 ‚Äî the first closed sentence speaks LIVE: the moment a full
+            // r97 °X the first closed sentence speaks LIVE: the moment a full
             // sentence has streamed in, she starts saying it instead of
             // waiting for the whole reply (voice starts seconds earlier on
             // long replies). The final speakReply skips the re-speak when
-            // the reply turns out to be exactly this sentence ‚Äî r100: and
+            // the reply turns out to be exactly this sentence °X r100: and
             // only when this attempt's audio actually STARTED.
             // Skip when live facts will replace the LLM line (preferLive /
-            // news¬∑weather sheet) ‚Äî otherwise she says the model lead, then
+            // news°Pweather sheet) °X otherwise she says the model lead, then
             // the facts line: two answers for one turn.
             if (!firstSentence && !performanceShowTurn && !worldSpoken.trim()) {
-              const m = /^[^„ÄÇÔºÅÔºü.!?\n]+[„ÄÇÔºÅÔºü.!?]/.exec(clean);
+              const m = /^[^°C°I°H.!?\n]+[°C°I°H.!?]/.exec(clean);
               // Owner 2026-11-23: "it will repeat my question before
-              // answering." A read-back ("‰Ω†ÂïèÊàë‚Ä¶Ôºü" / "So you're asking‚Ä¶") must
-              // never become the live lead ‚Äî it would be said aloud before the
+              // answering." A read-back ("ßA∞›ß⁄°K°H" / "So you're asking°K") must
+              // never become the live lead °X it would be said aloud before the
               // final reply is even scrubbed.
               if (m && !restatesUserMessage(m[0], text)) {
                 firstSentence = m[0];
@@ -2978,7 +2996,7 @@ export default function ChatPanel({
             setStreamDraft(clean || '');
           },
         });
-        // Motion + face from chat content only ‚Äî ignore LLM emotionHints.
+        // Motion + face from chat content only °X ignore LLM emotionHints.
         // Rule 2 (owner 2026-12-08): a news `worldSpoken` is feed text, never
         // a substitute for her summary. Weather facts stay deterministic.
         const newsFactTurn = Boolean(livePlan.news && worldSpoken.trim());
@@ -2995,7 +3013,7 @@ export default function ChatPanel({
         if (!cleanedReply.trim()) {
           setHistory((h) => {
             const tail = h[h.length - 1];
-            return tail && tail.role === 'assistant' && (tail.content === '‚Ä¶' || !tail.content.trim())
+            return tail && tail.role === 'assistant' && (tail.content === '°K' || !tail.content.trim())
               ? h.slice(0, -1)
               : h;
           });
@@ -3008,8 +3026,8 @@ export default function ChatPanel({
           characterId,
         });
         if (contentPlan.moodHints) applyContentMood(contentPlan.moodHints);
-        // r.30 ‚Äî the streaming path remembers the turn too (both paths learn)
-        rememberTurn(text, cleanedReply);
+        // r.30 °X the streaming path remembers the turn too (both paths learn)
+        noteTurn(text, cleanedReply);
         onMemCountRef.current?.(memorySummaryCount());
         feedUtterance(cleanedReply);
         if (!claimLiveStory()) return;
@@ -3029,27 +3047,27 @@ export default function ChatPanel({
         // drop the placeholder only if nothing ever streamed; partial text stays
         setHistory((h) => {
           const tail = h[h.length - 1];
-          return tail && tail.role === 'assistant' && tail.content === '‚Ä¶' ? h.slice(0, -1) : h;
+          return tail && tail.role === 'assistant' && tail.content === '°K' ? h.slice(0, -1) : h;
         });
       }
     };
 
     const commitServer = (data: { reply?: string; emotionHints?: Record<string, number> }) => {
-      // Body/face from chat content ‚Äî server emotionHints are not applied to motion.
+      // Body/face from chat content °X server emotionHints are not applied to motion.
       // Never speak a history-resume ask even if the production lane invents one.
       const newsFactTurn = Boolean(livePlan.news && worldSpoken.trim());
       const factsTurn = isLiveFactsOnlyTurn(livePlan, worldSpoken) || Boolean(worldSpoken.trim());
-      const rawReply = stripOfftopicAbilityTack(data.reply || '‚Ä¶', text);
+      const rawReply = stripOfftopicAbilityTack(data.reply || '°K', text);
       let reply = newsFactTurn
-        ? scrubCompanionSpoken(rawReply === '‚Ä¶' ? '' : rawReply) || newsSummaryFailedLine(lang)
+        ? scrubCompanionSpoken(rawReply === '°K' ? '' : rawReply) || newsSummaryFailedLine(lang)
         : factsTurn && worldSpoken.trim()
-          ? scrubLiveFactsSpoken(rawReply === '‚Ä¶' ? worldSpoken : (rawReply || worldSpoken))
+          ? scrubLiveFactsSpoken(rawReply === '°K' ? worldSpoken : (rawReply || worldSpoken))
           : scrubCompanionSpoken(rawReply);
       if (!reply.trim() && worldSpoken.trim() && !newsFactTurn) reply = scrubLiveFactsSpoken(worldSpoken);
       if (!reply.trim()) {
         setHistory((h) => {
           const tail = h[h.length - 1];
-          return tail && tail.role === 'assistant' && (tail.content === '‚Ä¶' || !tail.content.trim())
+          return tail && tail.role === 'assistant' && (tail.content === '°K' || !tail.content.trim())
             ? h.slice(0, -1)
             : h;
         });
@@ -3058,8 +3076,8 @@ export default function ChatPanel({
       }
       const contentPlan = resolveContentMotion({ userText: text, assistantText: reply, characterId });
       if (contentPlan.moodHints) applyContentMood(contentPlan.moodHints);
-      // r.30 ‚Äî remember the completed turn (thread stored quietly; never volunteer resume)
-      rememberTurn(text, reply);
+      // r.30 °X remember the completed turn (thread stored quietly; never volunteer resume)
+      noteTurn(text, reply);
       onMemCountRef.current?.(memorySummaryCount());
       feedUtterance(reply);
       if (!claimLiveStory()) return;
@@ -3077,7 +3095,7 @@ export default function ChatPanel({
         if (produced) {
           commitServer(produced);
         } else if (shouldSkipServerProbe()) {
-          // r126 ‚Äî this session already learned there's no /api/chat (static
+          // r126 °X this session already learned there's no /api/chat (static
           // host): skip the dead round-trip, go straight to the browser lane
           await browserLane();
         } else {
@@ -3091,7 +3109,7 @@ export default function ChatPanel({
             const data = await res.json() as { reply?: string; emotionHints?: Record<string, number> };
             commitServer(data);
           } catch {
-            // no server (e.g. static GitHub Pages build) ‚Äî remember it for the
+            // no server (e.g. static GitHub Pages build) °X remember it for the
             // rest of the session, then free keyless LLM from the browser
             markNoApiRoute();
             await browserLane();
@@ -3100,14 +3118,14 @@ export default function ChatPanel({
       }
     } finally {
       if (turnGen !== sendGenRef.current) return;
-      stopThinkingSound(); // reply (or failure) is here ‚Äî stop the wait cue
+      stopThinkingSound(); // reply (or failure) is here °X stop the wait cue
       endWaitingPhase('turn-end');
       setThinkingPose(false);
-      stopMusic(); // r.48 ‚Äî belt-and-braces: no PLAIN music outlives the turn
-      // r86 ‚Äî a live sing/duet/piano performance survives this stopMusic();
+      stopMusic(); // r.48 °X belt-and-braces: no PLAIN music outlives the turn
+      // r86 °X a live sing/duet/piano performance survives this stopMusic();
       // it ends on its own performance timer or the next user interrupt
       if (!answered) {
-        const hiccup = '‚Ä¶ (connection hiccup ‚Äî I‚Äôm still here)';
+        const hiccup = '°K (connection hiccup °X I°¶m still here)';
         commitReply(hiccup);
         pushAutoIdle(hiccup);
       }
@@ -3118,18 +3136,18 @@ export default function ChatPanel({
     }
   };
 
-  // ChatGPT-style hero mic ‚Äî one button does everything:
-  // tap ‚Üí voice mode ON: the mic stays open and keeps listening; the moment
+  // ChatGPT-style hero mic °X one button does everything:
+  // tap °˜ voice mode ON: the mic stays open and keeps listening; the moment
   // REAL talking is detected (the recognizer only fires on actual speech, so
   // background noise is ignored) her voice is cut instantly. Typing stays
-  // live the whole time. tap again ‚Üí voice mode OFF.
-  // r87: a Silero VAD now watches the raw audio frames alongside ‚Äî it hears
+  // live the whole time. tap again °˜ voice mode OFF.
+  // r87: a Silero VAD now watches the raw audio frames alongside °X it hears
   // real speech BEFORE the first recognized word (so barge-in is earlier and
   // noise can never fake it) and knows the true moment you stop talking. If
   // the VAD can't load, everything falls back to the r86 behaviour exactly.
   /**
    * GIVE THE DEVICE BACK (J-138). Every teardown that means "the mic is off"
-   * funnels here ‚Äî a tap, `endVoiceMode()`, the room unmounting ‚Äî because the
+   * funnels here °X a tap, `endVoiceMode()`, the room unmounting °X because the
    * old paths each released a different subset of {engine ref, capture lease}
    * and the ones that released neither left the ONE iOS audio session held for
    * the rest of the load. Every later attempt then failed `busy`, and only a
@@ -3160,7 +3178,7 @@ export default function ChatPanel({
     markMicTrace(`end:${rule}`, note);
     recordMicTrace(rule, note);
     // The always-on session is a session, not a turn: only a real off ends it.
-    // ONE place gives the device back (J-138) ‚Äî see `dropHeldCapture`.
+    // ONE place gives the device back (J-138) °X see `dropHeldCapture`.
     if (alwaysOnRef.current || alwaysOnLeaseRef.current) dropHeldCapture();
     // A recorder turn is closed here too: turning voice mode off must stop the
     // microphone, not leave it capturing while the orb says off.
@@ -3201,7 +3219,7 @@ export default function ChatPanel({
     const beginGen = micSessionGenRef.current;
     await waitForVadRelease();
     // The user turned the mic off while the previous VAD was releasing, or a
-    // newer session already took over ‚Äî do not resurrect this one.
+    // newer session already took over °X do not resurrect this one.
     if (beginGen !== micSessionGenRef.current || isMicLive(micStateRef.current)) {
       if (micStateRef.current.phase === 'requesting') dispatchMic({ type: 'reset' });
       return;
@@ -3212,18 +3230,18 @@ export default function ChatPanel({
     micOpenedThisMountRef.current = true;
     // A session that really opened clears the previous failure instrumentation.
     setMicDetail(null);
-    // `requesting ‚Üí armed` is the ONLY path to a lit orb.
+    // `requesting °˜ armed` is the ONLY path to a lit orb.
     dispatchMic({ type: 'opened' });
     // Auto-open on chat enter must not cancel the first reply still loading on gTTS.
     if (opts?.cutCompanion !== false) stopSpeakingForInterrupt();
     let bargeInArmed = true; // first real speech of a burst cuts her off
     const micHandle = startMicSession(lang, {
-      // The engine's named recognizer session ‚Äî behaviour is `listenContinuous`
+      // The engine's named recognizer session °X behaviour is `listenContinuous`
       // byte for byte; `onDetail` adds the raw end reason for the failure line.
       onDetail: (detail) => setMicDetail(detail),
       // r87 removed the second capture client (a Silero VAD beside the
       // recognizer). With no VAD flushing, the recognizer's own ~1.1 s
-      // endpoint must own the end of the utterance again ‚Äî that is the r86
+      // endpoint must own the end of the utterance again °X that is the r86
       // behaviour PC Chrome shipped and liked, and it needs no second stream.
       onSpeechStart: () => {
         if (sessionGen !== micSessionGenRef.current) return;
@@ -3234,13 +3252,13 @@ export default function ChatPanel({
         if (isSpeaking() || speechPending()) return;
         bargeInArmed = false;
         // The PC recognizer lane cuts her on the first speech of a burst with
-        // no policy table, so the record „ÄåÁπºÁ∫å„Äç needs is taken HERE ‚Äî before
+        // no policy table, so the record °uƒ~ƒÚ°v needs is taken HERE °X before
         // the cut empties the queue (owner 2026-12-14).
         preserveCutNow();
         stopSpeakingForInterrupt();
         showTrack(null);
       },
-      // r81 ‚Äî the half-heard words paint a live italic bubble, ChatGPT-style.
+      // r81 °X the half-heard words paint a live italic bubble, ChatGPT-style.
       // Talking counts as user activity; follow-live always jumps to the
       // newest line so realtime captions stay visible.
       onInterim: (partial) => {
@@ -3248,7 +3266,7 @@ export default function ChatPanel({
         if (isCompanionEcho(partial, companionLinesForEcho())) return;
         setLiveText(partial);
         // The orb's "you are talking" swell used to come from the VAD. The
-        // recognizer's own interim words are the same signal ‚Äî and cost no
+        // recognizer's own interim words are the same signal °X and cost no
         // second capture client.
         setUserSpeaking(Boolean(partial.trim()));
         if (partial) {
@@ -3287,7 +3305,7 @@ export default function ChatPanel({
       onEnd: (reason) => {
         // Stale session (user already toggled off/on) must not dismiss the new one.
         if (sessionGen !== micSessionGenRef.current) return;
-        // mic error / permission denied ‚Äî drop out of voice mode, but SAY why
+        // mic error / permission denied °X drop out of voice mode, but SAY why
         // and stay retryable instead of leaving a silent crossed mic.
         const issue: MicIssue | null =
           reason === 'unsupported' ? 'no-speech-api' : micIssueFromRecognitionError(reason);
@@ -3312,19 +3330,19 @@ export default function ChatPanel({
   };
 
   /**
-   * The iPhone microphone turn: record ‚Üí upload ‚Üí transcript.
+   * The iPhone microphone turn: record °˜ upload °˜ transcript.
    *
    * Safari has no working continuous recogniser, so this path opens a REAL
    * microphone instead.
    *
-   * Two things changed on 2026-12-09 (owner: „Äåthe character start idle talking
-   * and jam the mic button again„Äç):
+   * Two things changed on 2026-12-09 (owner: °uthe character start idle talking
+   * and jam the mic button again°v):
    *
    *  1. If her voice or a bed is audible at the tap, `stopSpeakingForInterrupt()`
    *     only *requests* teardown. iOS settles the exclusive audio session on a
    *     later turn of the event loop, so capture opened into that gap and the
    *     track died. The turn now waits for the session to actually go quiet
-   *     (`lib/audio-settle.ts`, hard 400 ms budget) ‚Äî but ONLY when something
+   *     (`lib/audio-settle.ts`, hard 400 ms budget) °X but ONLY when something
    *     was playing, so the common path keeps its zero-latency tap task.
    *  2. A tap that arrives while that wait is in flight supersedes the older
    *     attempt instead of starting a second capture (`micSessionGenRef`), so
@@ -3346,8 +3364,8 @@ export default function ChatPanel({
     const wasPlaying = isSpeaking() || speechPending() || musicPlaying() || isLibraryClipAudible();
     if (wasPlaying) {
       // The iPhone recorder turn is a barge-in too (this path has no speech
-      // hold), so what the tap cuts is recorded BEFORE the teardown ‚Äî voice or
-      // song ‚Äî exactly as the recognizer lane does (owner 2026-12-14).
+      // hold), so what the tap cuts is recorded BEFORE the teardown °X voice or
+      // song °X exactly as the recognizer lane does (owner 2026-12-14).
       preserveCutNow();
       stopSpeakingForInterrupt();
     }
@@ -3359,14 +3377,14 @@ export default function ChatPanel({
         now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
         sleep: (ms) => new Promise<void>((r) => { setTimeout(r, ms); }),
       });
-      markMicTrace('settle', `waited:${settle.waitedMs}ms${settle.settled ? '' : ' ¬∑ still-playing'}`);
+      markMicTrace('settle', `waited:${settle.waitedMs}ms${settle.settled ? '' : ' °P still-playing'}`);
       // A tap-off, a newer tap or a teardown happened while we waited: this
       // attempt is stale and must not ask for the microphone.
       if (turnGen !== micSessionGenRef.current) return;
       if (recorderRef.current) return;
     }
     // THE ENGINE owns the turn, including the capture-strategy ladder
-    // (`{ audio: true }` first ‚Äî the tuned toggles are the OverconstrainedError
+    // (`{ audio: true }` first °X the tuned toggles are the OverconstrainedError
     // suspect). Rung one runs synchronously here (unless the audio session
     // needed settling), so getUserMedia belongs to this tap's task; a rung that
     // failed before audio exists descends in a fresh task, never a second
@@ -3376,9 +3394,9 @@ export default function ChatPanel({
       capability: audioCap,
       // A REAL TURN, NOT A PROBE. 25 s is the utterance ceiling; the silence
       // endpointer normally ends the turn ~2.4 s after he stops talking. The
-      // previous 1.5 s "probe" budget must never reach this call ‚Äî the owner's
-      // 2026-12-09 report („ÄåI have a very short period of time to speak on
-      // mic„Äç) is exactly what happens when it does.
+      // previous 1.5 s "probe" budget must never reach this call °X the owner's
+      // 2026-12-09 report (°uI have a very short period of time to speak on
+      // mic°v) is exactly what happens when it does.
       maxMs: MIC_TURN_MS,
       onState: (phase) => {
         recorderPhaseRef.current = phase;
@@ -3416,7 +3434,7 @@ export default function ChatPanel({
           if (!verdict.accept) {
             // J-150 / Bible defect (c): the always-on path already paints a calm
             // miss hint on rejection; the tap path used to trace + turn-off and
-            // return with no UI ‚Äî which he reported as "no response at all"
+            // return with no UI °X which he reported as "no response at all"
             // when Whisper emitted `lalala` (rule:stt:rejected-degenerate-repetition).
             setLiveText('');
             sttRejectedTrace(verdict.reason, verdict.detail);
@@ -3437,7 +3455,7 @@ export default function ChatPanel({
           enqueueVoiceTurn(verdict.text);
           return;
         }
-        // Nothing was heard, or the service did not answer ‚Äî say which, and
+        // Nothing was heard, or the service did not answer °X say which, and
         // name the exact rung + raw error so the next report is a fact.
         const issue = result.error ?? 'error';
         setMicDetail(result.detail ?? formatMicDetail(result.strategy ?? null, issue));
@@ -3451,7 +3469,7 @@ export default function ChatPanel({
   };
 
   /* ------------------------------------------------------------------ *
-   * ALWAYS-ON CAPTURE ‚Äî the owner's architecture
+   * ALWAYS-ON CAPTURE °X the owner's architecture
    * ------------------------------------------------------------------ */
 
   /**
@@ -3462,8 +3480,8 @@ export default function ChatPanel({
    *
    * J-101: the Audio Session API is NO LONGER required. It only exists on
    * iOS 16.4+, and requiring it silently demoted every older iPhone to
-   * tap-per-turn ‚Äî exactly the owner's „ÄåI need to press the mic button every
-   * time I want to speak„Äç (2026-12-12). Without the API there is also nothing
+   * tap-per-turn °X exactly the owner's °uI need to press the mic button every
+   * time I want to speak°v (2026-12-12). Without the API there is also nothing
    * that can flip the session to `playback`, which is the flip that used to end
    * the track; and `holdCaptureAudioSession()` is already a null-hold no-op
    * there. A held stream that still dies is now reported (`track-ended`) and
@@ -3483,24 +3501,24 @@ export default function ChatPanel({
    * transcribed. Barge-in is her own rule: his voice stops her mid-sentence.
    *
    * It is deliberately started from a TAP (a real user gesture) and never on
-   * mount: an entry-time `getUserMedia` would compete with the model load ‚Äî the
-   * owner's „Äåthe character model jam and jam everything„Äç ‚Äî and a gesture-less
+   * mount: an entry-time `getUserMedia` would compete with the model load °X the
+   * owner's °uthe character model jam and jam everything°v °X and a gesture-less
    * capture is the refusal WebKit is entitled to make.
    */
   /**
    * What is she PLAYING right now? This is the row selector for the interruption
-   * table, and every fact is live playback state the room already owns ‚Äî never
+   * table, and every fact is live playback state the room already owns °X never
    * configuration that merely exists:
    *
-   *   music  ‚Üê `musicPlaying()` / `isLibraryClipAudible()` (lib/music.ts), audible now
-   *   story  ‚Üê a story session is loaded AND her TTS owns the speaker right now
-   *   news   ‚Üê the long live-facts read is still in the speech queue
-   *   else   ‚Üê conversation (the default, and the safe one)
+   *   music  °ˆ `musicPlaying()` / `isLibraryClipAudible()` (lib/music.ts), audible now
+   *   story  °ˆ a story session is loaded AND her TTS owns the speaker right now
+   *   news   °ˆ the long live-facts read is still in the speech queue
+   *   else   °ˆ conversation (the default, and the safe one)
    *
    * The old `if (loadStorySession()) return 'story'` made a LOADED story look
    * like a story being TOLD: after one visit to story mode, every ordinary reply
    * was classified `story`, so his new question was queued behind it instead of
-   * switching ‚Äî the rule 29 violation J-079 retires. The precedence itself lives
+   * switching °X the rule 29 violation J-079 retires. The precedence itself lives
    * in `playingClassOf` so it is unit-tested without a phone.
    */
   const playingClassNow = (): PlayingClass => {
@@ -3545,10 +3563,10 @@ export default function ChatPanel({
        * AN EXPLICIT STOP WORD IS A STOP, NOT A PAUSE.
        *
        * The interruption table's contract (`lib/mic-interruption.ts`) is "stop,
-       * do not resume", so a stop word retires anything stored ‚Äî a later
-       * „ÄåÁπºÁ∫å„Äç must not undo a deliberate silence. The ONE exception is the
-       * song: the owner's ask was literally „Äåcontinue the music in the stopped
-       * point„Äç, and a stop word is the only way his voice can stop a song, so
+       * do not resume", so a stop word retires anything stored °X a later
+       * °uƒ~ƒÚ°v must not undo a deliberate silence. The ONE exception is the
+       * song: the owner's ask was literally °ucontinue the music in the stopped
+       * point°v, and a stop word is the only way his voice can stop a song, so
        * that position is kept.
        */
       if (cls === 'music') {
@@ -3565,7 +3583,7 @@ export default function ChatPanel({
     }
     if (decision.action === 'queue') {
       // ONE pending answer; latest wins (see coalesceQueued). It is spoken only
-      // after the read finishes ‚Äî `whenSpeechIdle` fires on the idle edge.
+      // after the read finishes °X `whenSpeechIdle` fires on the idle edge.
       pendingAnswerRef.current = coalesceQueued(pendingAnswerRef.current, {
         text,
         at: Date.now(),
@@ -3575,8 +3593,8 @@ export default function ChatPanel({
       return;
     }
     if (decision.action === 'interrupt-resume') {
-      // Backchannel: he said „ÄåÂóØ„Äç/ "mm" ‚Äî continue the SAME reply. Owner
-      // 2026-12-14: „Äåwe can resume a little bit earlier of the stopped point„Äç,
+      // Backchannel: he said °u∂‚°v/ "mm" °X continue the SAME reply. Owner
+      // 2026-12-14: °uwe can resume a little bit earlier of the stopped point°v,
       // so this resumes with the clause rewind (`resumeSpeechWithRewind`) rather
       // than the poke path's "never repeat what he heard". If no hold exists
       // there is nothing to resume, so his line simply stands.
@@ -3589,8 +3607,8 @@ export default function ChatPanel({
       }
       return;
     }
-    // interrupt-switch: drop her remaining reply and answer him ‚Äî but keep the
-    // reply in storage first, so „ÄåÁπºÁ∫å„Äç can bring the part he never heard back.
+    // interrupt-switch: drop her remaining reply and answer him °X but keep the
+    // reply in storage first, so °uƒ~ƒÚ°v can bring the part he never heard back.
     preserveCutNow();
     speechHoldTokenRef.current = null;
     dropSpeechHold();
@@ -3603,7 +3621,7 @@ export default function ChatPanel({
    *
    * `addBubble` is false for the immediate backchannel resume: the whole reply
    * is ALREADY in the log (it was committed before it was spoken sentence by
-   * sentence), so painting it again would duplicate her line. A later „ÄåÁπºÁ∫å„Äç,
+   * sentence), so painting it again would duplicate her line. A later °uƒ~ƒÚ°v,
    * by contrast, happens after other turns have pushed that row up the log, so
    * it posts a fresh bubble whose first words are the fragment he had heard.
    */
@@ -3612,15 +3630,15 @@ export default function ChatPanel({
     if (!spoken) return false;
     recordMicTrace(
       'resume:answer',
-      `cut:${turn.cutIndex + 1}/${turn.sentenceCount} ‚Üí from:${turn.resumeIndex + 1} ¬∑ ${turn.cutMidClause ? 'mid-clause' : 'boundary'}`,
+      `cut:${turn.cutIndex + 1}/${turn.sentenceCount} °˜ from:${turn.resumeIndex + 1} °P ${turn.cutMidClause ? 'mid-clause' : 'boundary'}`,
     );
     if (addBubble) {
       // The trailing fragment of the line he HAD heard, then the part that was
-      // cut ‚Äî the "context" half of his ask. Only `spoken` is synthesized: the
+      // cut °X the "context" half of his ask. Only `spoken` is synthesized: the
       // fragment was already heard, and re-speaking it is the no-repeat defect
       // the poke suite pins.
       const context = resumeContextFragment(turn);
-      const bubble = context ? `${context} ‚Ä¶ ${spoken}` : spoken;
+      const bubble = context ? `${context} °K ${spoken}` : spoken;
       const next = [...historyRef.current, { role: 'assistant' as const, content: bubble, id: newMessageId('assistant') }];
       historyRef.current = next as Msg[];
       setHistory(next as Msg[]);
@@ -3636,18 +3654,18 @@ export default function ChatPanel({
   };
 
   /**
-   * „ÄåÁπºÁ∫å„Äç ‚Äî bring back the thing he cut (owner 2026-12-14).
+   * °uƒ~ƒÚ°v °X bring back the thing he cut (owner 2026-12-14).
    *
    * One record, one resume: `takeInterruptedTurn()` consumes it, so a second
-   * „ÄåÁπºÁ∫å„Äç finds nothing instead of replaying. Three kinds, all rewound a
+   * °uƒ~ƒÚ°v finds nothing instead of replaying. Three kinds, all rewound a
    * little earlier than the stop point (`lib/interrupted-turn.ts` owns the
    * numbers):
    *
-   *   answer ‚Üí speak the reply again from one boundary BEFORE the cut, and put
+   *   answer °˜ speak the reply again from one boundary BEFORE the cut, and put
    *            that in the log as her line;
-   *   song   ‚Üí seek the SAME clip to `resumeSec` and keep playing.
+   *   song   °˜ seek the SAME clip to `resumeSec` and keep playing.
    *
-   * Owner correction (2026-12-15): continue is VOICE-ONLY ‚Äî „ÄåÁπºÁ∫å„Äç / keep going
+   * Owner correction (2026-12-15): continue is VOICE-ONLY °X °uƒ~ƒÚ°v / keep going
    * / resume the song spoken to her. There is no continue button or chip; the
    * spoken intent is the primary (and only) path.
    *
@@ -3674,8 +3692,8 @@ export default function ChatPanel({
     setHistory(userTurn);
     /**
      * His explicit resume supersedes whatever she is saying at this moment, with
-     * the same authority any new turn has ‚Äî but it is NOT recorded as an
-     * interrupted thing: he chose to replace that line, so a second „ÄåÁπºÁ∫å„Äçmust
+     * the same authority any new turn has °X but it is NOT recorded as an
+     * interrupted thing: he chose to replace that line, so a second °uƒ~ƒÚ°vmust
      * not resurrect it (the record was already consumed above).
      */
     stopSpeakingForInterrupt();
@@ -3690,7 +3708,7 @@ export default function ChatPanel({
       const started = resumeLibraryBedAt(point, turn.resumeSec);
       recordMicTrace(
         'resume:song',
-        `${turn.clipId} ¬∑ ${turn.offsetSec.toFixed(1)}s ‚Üí ${turn.resumeSec.toFixed(1)}s ¬∑ ${started ? 'playing' : 'failed'}`,
+        `${turn.clipId} °P ${turn.offsetSec.toFixed(1)}s °˜ ${turn.resumeSec.toFixed(1)}s °P ${started ? 'playing' : 'failed'}`,
       );
       const clip = resolveResumableBed(point);
       if (started && clip) {
@@ -3741,7 +3759,7 @@ export default function ChatPanel({
   };
 
   const startAlwaysOn = async (auto = false) => {
-    // ONE STARTER (J-138). An engine that exists ‚Äî opening or armed ‚Äî IS the
+    // ONE STARTER (J-138). An engine that exists °X opening or armed °X IS the
     // session, so a second start must neither take a second lease (it would be
     // refused `busy`) nor retire the one already in flight. The old code
     // bumped `alwaysOnGenRef` BEFORE trying for the lease, so a loser of that
@@ -3769,11 +3787,11 @@ export default function ChatPanel({
       // her own playback is indistinguishable from his voice. (mic-check.html
       // used bare `audio: true`, which is why the lab could not settle this.)
       // The stream is requested through lib/voice-session.ts, the app's one
-      // capture owner, under the lease above ‚Äî never called directly here.
+      // capture owner, under the lease above °X never called directly here.
       getStream: () => requestAlwaysOnStream(lease),
       /**
-       * ONE OWNER OF THE DEVICE (J-138). Whichever way the session ends ‚Äî a tap,
-       * a page-hide, the platform ending the track, a failed start ‚Äî the ref
+       * ONE OWNER OF THE DEVICE (J-138). Whichever way the session ends °X a tap,
+       * a page-hide, the platform ending the track, a failed start °X the ref
        * and the capture lease are given back HERE. The old code released them
        * only in `stopAlwaysOn()`, which the `track-ended` and `endVoiceMode`
        * paths never reached: one transient iOS hiccup left the lease held and
@@ -3817,8 +3835,8 @@ export default function ChatPanel({
           // restart runs (`onClosed` lands right after this phase), so the
           // capture lease is free for the new attempt.
           //
-          // J-101's answer ‚Äî latch OFF for the whole load on the first
-          // `track-ended` ‚Äî turned one transient iOS hiccup into "this phone's
+          // J-101's answer °X latch OFF for the whole load on the first
+          // `track-ended` °X turned one transient iOS hiccup into "this phone's
           // mic is broken", and only a reload (or a tap the owner had to guess
           // at) cleared it. A restarted session is what his voice needs.
           const decision = decideCaptureRecovery({
@@ -3842,7 +3860,7 @@ export default function ChatPanel({
           }
           // Nothing a retry can cure: a permission verdict, a graph no gesture
           // has unlocked, or a spent restart budget. Give the device back and
-          // turn the orb OFF ‚Äî never a lit orb over a capture that cannot hear.
+          // turn the orb OFF °X never a lit orb over a capture that cannot hear.
           dropHeldCapture();
           alwaysOnBrokenRef.current = true;
           if (!auto) setMicDetail(formatMicDetail('always-on', note || decision.cause));
@@ -3871,12 +3889,12 @@ export default function ChatPanel({
         touchIdle();
         reengageStageRef.current = 0;
       },
-      // J-101: WORDS WHILE HE IS STILL TALKING. The owner's „ÄåIt should show my
-      // words immediately and no delay„Äç cannot be met by waiting for the
+      // J-101: WORDS WHILE HE IS STILL TALKING. The owner's °uIt should show my
+      // words immediately and no delay°v cannot be met by waiting for the
       // utterance to end plus the end-of-speech silence plus Whisper: on a
       // phone that is three to six seconds of blank room. So the audio recorded
       // SO FAR is sent to the same `/stt` a few times inside the segment and
-      // painted in the room's existing live slot (`liveText` ‚Äî the italic,
+      // painted in the room's existing live slot (`liveText` °X the italic,
       // dimmed line PC's recogniser already uses). It is display only: the
       // final `onSegment` transcript is the one that becomes a chat turn, and a
       // late partial is dropped by its generation.
@@ -3884,7 +3902,7 @@ export default function ChatPanel({
       // Honest iOS note (J-145): true word-by-word captions need the browser
       // SpeechRecognition interim stream. Safari will not run that for a
       // continuous chat session, so iPhone gets clause-level provisional cuts
-      // from MediaRecorder ‚Üí `/stt` instead ‚Äî maximise those cuts, never invent
+      // from MediaRecorder °˜ `/stt` instead °X maximise those cuts, never invent
       // a word stream that is not there.
       onPartial: (partial) => {
         const gen = partialGenRef.current;
@@ -3913,7 +3931,7 @@ export default function ChatPanel({
             followLiveChatScroll();
             recordMicTrace(
               'partial:spoke',
-              `ms:${partial.ms} ¬∑ seq:${partial.seq} ¬∑ peak:${(result.peak ?? partial.peak).toFixed(4)}`,
+              `ms:${partial.ms} °P seq:${partial.seq} °P peak:${(result.peak ?? partial.peak).toFixed(4)}`,
             );
           })
           .catch(() => { /* provisional: never surfaces a failure */ })
@@ -3927,20 +3945,20 @@ export default function ChatPanel({
         const duringCompanion = segmentDuringCompanionRef.current;
         const cls = segmentClassRef.current;
         // J-164: keep the last provisional words on screen while Whisper runs.
-        // Clearing here left a blank room for seconds (owner: „Äåvery long time„Äç).
+        // Clearing here left a blank room for seconds (owner: °uvery long time°v).
         // Final transcript / reject paths clear or replace liveText below.
         // The generation bump still drops any late partial.
         partialGenRef.current += 1;
         setUserSpeaking(false);
         if (segment.fromPlayback) {
           // LOCAL ATTRIBUTION, BEFORE THE UPLOAD (J-079). Her own echo cleared
-          // the bar by a hair ‚Äî no frame inside this segment reached it with
-          // room to spare ‚Äî so it is HER playback and must not leave the
+          // the bar by a hair °X no frame inside this segment reached it with
+          // room to spare °X so it is HER playback and must not leave the
           // device. `isCompanionEcho` below stays the second line of defence
           // for the part a local level cannot prove.
           recordMicTrace(
             'segment:echo-local',
-            `ms:${segment.ms} ¬∑ peak:${segment.peak.toFixed(3)}${duringCompanion ? ' ¬∑ during:companion' : ''}`,
+            `ms:${segment.ms} °P peak:${segment.peak.toFixed(3)}${duringCompanion ? ' °P during:companion' : ''}`,
           );
           const token = speechHoldTokenRef.current;
           speechHoldTokenRef.current = null;
@@ -3951,7 +3969,7 @@ export default function ChatPanel({
         }
         // J-145 evidence: peak rides on the upload AND the mic trace so the
         // next phone check answers "was there audio?" without guessing.
-        const peakNote = `ms:${segment.ms} ¬∑ peak:${segment.peak.toFixed(3)} ¬∑ voiced:${segment.voicedFrames}/${segment.totalFrames} ¬∑ pcm:${segment.pcm}`;
+        const peakNote = `ms:${segment.ms} °P peak:${segment.peak.toFixed(3)} °P voiced:${segment.voicedFrames}/${segment.totalFrames} °P pcm:${segment.pcm}`;
         void transcribeAudio(segment.blob, { lang, peak: segment.peak })
           .then((result) => {
             if (result.ok && result.text.trim()) {
@@ -3959,20 +3977,20 @@ export default function ChatPanel({
               // HER OWN VOICE IS NOT HIS (the echo trap). The measured-echo
               // bar is the first defence; this is the second, and the same
               // filter the recogniser path already uses. A segment that turns
-              // out to be her own line must never become a chat turn ‚Äî the
+              // out to be her own line must never become a chat turn °X the
               // room would answer itself.
               if (isCompanionEcho(heard, companionLinesForEcho())) {
-                recordMicTrace('segment:echo', `${peakNote}${duringCompanion ? ' ¬∑ during:companion' : ''}`);
+                recordMicTrace('segment:echo', `${peakNote}${duringCompanion ? ' °P during:companion' : ''}`);
                 const token = speechHoldTokenRef.current;
                 speechHoldTokenRef.current = null;
                 if (token !== null) resumeSpeechWithRewind(token);
                 return;
               }
               // THE FABRICATION GATE (J-080 / J-145). Local evidence and a
-              // maintained artifact set decide whether this is really a turn ‚Äî
+              // maintained artifact set decide whether this is really a turn °X
               // never the recogniser alone. `voiced:0/N` cannot be turned into
               // a chat turn by any transcript, and the canonical Whisper
-              // silence artifacts („ÄåÂ≠óÂπïÂøóÊÑøËÄÖ Êù®ËåúËåú„Äç, „ÄåÊÑüË∞¢ËßÇÁúã„Äç) are
+              // silence artifacts (°u¶rπıß”∫@™Ã ?”}”}°v, °u∑P??¨›°v) are
               // dropped WHOLE. Silence is the correct behaviour: she must not
               // answer a sentence nobody said.
               const verdict = assessTranscript({
@@ -3983,11 +4001,11 @@ export default function ChatPanel({
               });
               if (!verdict.accept) {
                 // Honest UI: never paint the filtered fabrication. Always-on
-                // stays live ‚Äî a `fail` would kill the room's capture for a
+                // stays live °X a `fail` would kill the room's capture for a
                 // quiet/ghost segment (J-102: heard-nothing is transient).
                 // Calm inline miss only when local evidence says he tried
                 // (J-161: idle ambient must not accuse "didn't hear you").
-                sttRejectedTrace(verdict.reason, `${verdict.detail} ¬∑ ${peakNote}`);
+                sttRejectedTrace(verdict.reason, `${verdict.detail} °P ${peakNote}`);
                 setLiveText('');
                 if (shouldPaintMicMissHint({
                   voicedFrames: segment.voicedFrames,
@@ -4004,7 +4022,7 @@ export default function ChatPanel({
               sttRecentRef.current = rememberTranscript(sttRecentRef.current, verdict.normalised);
               clearMissHint();
               setLiveText('');
-              recordMicTrace('segment:spoke', `${peakNote}${duringCompanion ? ' ¬∑ during:companion' : ''}`);
+              recordMicTrace('segment:spoke', `${peakNote}${duringCompanion ? ' °P during:companion' : ''}`);
               applyInterruption(heard, cls);
               return;
             }
@@ -4013,7 +4031,7 @@ export default function ChatPanel({
             // "was there audio?" without guessing. Always-on stays live.
             recordMicTrace(
               result.ok === false && result.error !== 'empty' ? 'segment:fail' : 'segment:empty',
-              `${peakNote}${result.ok === false ? ` ¬∑ stt:${result.error}` : ''}${result.rms != null ? ` ¬∑ rms:${result.rms.toFixed(4)}` : ''}`,
+              `${peakNote}${result.ok === false ? ` °P stt:${result.error}` : ''}${result.rms != null ? ` °P rms:${result.rms.toFixed(4)}` : ''}`,
             );
             setLiveText('');
             // J-161: ambient / idle VAD opens must not paint "didn't hear you"
@@ -4026,7 +4044,7 @@ export default function ChatPanel({
               paintMissHint();
             }
             // She is still on hold from the barge-in; an unheard line must
-            // not leave her silent ‚Äî continue the reply FROM THE CUT clause
+            // not leave her silent °X continue the reply FROM THE CUT clause
             // (rewind), not the next sentence (that was sudden skip).
             const token = speechHoldTokenRef.current;
             speechHoldTokenRef.current = null;
@@ -4037,8 +4055,8 @@ export default function ChatPanel({
     });
     engine = built;
     alwaysOnRef.current = built;
-    // THE ENTRY JANK, IN ORDER: model ready ‚Üí session held (the room effect)
-    // ‚Üí capture started. A tap during the load no longer competes with it.
+    // THE ENTRY JANK, IN ORDER: model ready °˜ session held (the room effect)
+    // °˜ capture started. A tap during the load no longer competes with it.
     if (!(await waitForModelReady(gen))) {
       if (alwaysOnRef.current === built) alwaysOnRef.current = null;
       if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
@@ -4049,7 +4067,7 @@ export default function ChatPanel({
     }
     const ok = await built.start();
     // A tap-off during either wait superseded this start: never arm a stream
-    // the owner already turned off. (`stop()` retires an in-flight grant too ‚Äî
+    // the owner already turned off. (`stop()` retires an in-flight grant too °X
     // see `sessionSeq` in lib/mic-always-on.ts.)
     if (gen !== alwaysOnGenRef.current) {
       built.stop();
@@ -4078,7 +4096,7 @@ export default function ChatPanel({
   /**
    * Bound the turn (lib/mic-tap.ts owns the numbers): a tap must always end in
    * a state the owner can see and act on. Without this, a capture that never
-   * settles left the orb in `requesting` ‚Äî no glow, no notice, no retry, i.e.
+   * settles left the orb in `requesting` °X no glow, no notice, no retry, i.e.
    * exactly the "completely dead button" he reported while the microphone was
    * fine. The timer cancels the wedged turn and says what happened; the next
    * tap is then a normal fresh attempt.
@@ -4107,7 +4125,7 @@ export default function ChatPanel({
       }
       // The turn is wedged: give the device back, drop the handle, and say so.
       // `onResult` is never coming, so this is the only place the ref can be
-      // released ‚Äî the bug this file shipped with.
+      // released °X the bug this file shipped with.
       try { recorderRef.current?.cancel(); } catch { /* already gone */ }
       recorderRef.current = null;
       recorderPhaseRef.current = 'idle';
@@ -4128,13 +4146,13 @@ export default function ChatPanel({
     micUserAttemptRef.current = true;
     // ---- ALWAYS-ON (Apple touch): one tap starts the session, one stops it ---
     // Under always-on there is no turn to expire, so the tap is a plain
-    // on/off ‚Äî never a `stop` that spends his press on an OFF by accident.
+    // on/off °X never a `stop` that spends his press on an OFF by accident.
     //
     // A TAP IS ALWAYS A FRESH ATTEMPT (J-138). `track-ended` suspends the held
     // capture for the load so an automatic start cannot retry-loop, but iOS
     // ends a track for transient reasons too (a route change, an interruption,
     // the screen locking). Those must not cost him a reload, so the latch is
-    // cleared here ‚Äî one tap recovers the microphone.
+    // cleared here °X one tap recovers the microphone.
     alwaysOnBrokenRef.current = false;
     // J-138: a tap is a fresh budget too. A restart that died twice is not a
     // reason for the NEXT attempt to refuse to try once.
@@ -4151,10 +4169,10 @@ export default function ChatPanel({
           stopAlwaysOn();
           return;
         }
-        // Still PREPARING (the model wait ‚Äî `start()` has not opened the
+        // Still PREPARING (the model wait °X `start()` has not opened the
         // session yet). He is pressing to be heard, not to cancel a capture he
         // cannot see: the old code treated this as OFF and silently killed the
-        // start, which is one way „Äåsometimes works„Äç looked random.
+        // start, which is one way °usometimes works°v looked random.
         recordMicTrace('always-on:preparing');
         startMicTrace('tap:always-on');
         return;
@@ -4174,7 +4192,7 @@ export default function ChatPanel({
       hasHandle: Boolean(recorderRef.current),
       recorderPhase: recorderPhaseRef.current,
     });
-    // ---- iPhone Safari: record ‚Üí /stt ‚Üí transcript -------------------------
+    // ---- iPhone Safari: record °˜ /stt °˜ transcript -------------------------
     if (plan.kind === 'stop') {
       // A turn IS recording: this tap ends it. One turn per tap, always.
       markMicTrace('tap:stop');
@@ -4222,7 +4240,7 @@ export default function ChatPanel({
     dispatchMic({ type: 'request' });
     // After a mid-chat refresh this tap is the iPhone audio + mic gesture.
     try { primeAudioForChatEnter(); } catch { /* ignore */ }
-    // Manual on must re-probe getUserMedia in THIS click ‚Äî the gate gesture is
+    // Manual on must re-probe getUserMedia in THIS click °X the gate gesture is
     // gone, and off left stopped tracks / play-and-record that block a bare
     // start. `reacquireMicForVoiceMode()` stops the previous Silero capture and
     // calls getUserMedia synchronously, before its first await, so the call
@@ -4232,7 +4250,7 @@ export default function ChatPanel({
       try {
         probe = await reacquireMicForVoiceMode();
       } catch {
-        // The probe itself failed ‚Äî stay tappable and say so.
+        // The probe itself failed °X stay tappable and say so.
         setMicDetail(formatMicDetail('permission-probe', 'threw'));
         dispatchMic({ type: 'fail', issue: 'error' });
         return;
@@ -4276,7 +4294,7 @@ export default function ChatPanel({
       })
     : false;
 
-  // A browser with NO way to hear at all must say so on arrival ‚Äî never render
+  // A browser with NO way to hear at all must say so on arrival °X never render
   // an inviting orb over a path that does not exist. iPhone Safari is NOT that
   // browser any more: its `recorder` path is real, so the notice stays away
   // until a recording actually fails (2026-12-07 owner report).
@@ -4292,17 +4310,17 @@ export default function ChatPanel({
   }, [dispatchMic, micPath, audioCap.captureBlocked]);
 
   // ---- a refused line becomes a TAP, never a banner (J-102) --------------
-  // Owner: „ÄåStill have those mic not working pop up. Delete them if they are
-  // useless. Keep them or modify them if useful.„Äç
+  // Owner: °uStill have those mic not working pop up. Delete them if they are
+  // useless. Keep them or modify them if useful.°v
   //
-  // This used to be a second amber banner (the „ÄåË¶ÅÊí≥‰∏Ä‰∏ãÂÖàÊúâËÅ≤„Äç sky panel)
+  // This used to be a second amber banner (the °u≠nº√§@§U•˝¶≥¡n°v sky panel)
   // claiming the slot beside the mic and sound notices. It was
   // TRUE but useless as a panel: the fix is one tap ANYWHERE, which the room
-  // already has in `armReplayForGesture()` ‚Äî the same path the 8 s no-audio
+  // already has in `armReplayForGesture()` °X the same path the 8 s no-audio
   // watchdog uses, painted by the small `replayHint` chip above the mic. So a
   // refused `play()` now arms that chip IMMEDIATELY (instead of a separate
   // paragraph), and the chip retires on a real playback start (`noteAudioPlayed`
-  // ‚Üí `dismissReplayHint`, both from `lib/voice.ts`). One cause, one surface.
+  // °˜ `dismissReplayHint`, both from `lib/voice.ts`). One cause, one surface.
   useEffect(() => {
     if (!isAppleTouchDevice()) return;
     const sync = (state: UnlockState) => {
@@ -4317,7 +4335,7 @@ export default function ChatPanel({
   }, []);
 
   // Grok-style: mic opens as soon as you enter chat (default ON). Do not wait
-  // for the open cheer ‚Äî cutCompanion:false keeps her greeting while listening.
+  // for the open cheer °X cutCompanion:false keeps her greeting while listening.
   useEffect(() => {
     const scope = `${characterId}:${lang}`;
     if (micAutoScopeRef.current !== scope) {
@@ -4329,8 +4347,8 @@ export default function ChatPanel({
     }
     if (micAutoArmedRef.current) return;
     // ---- J-101: iPhone listens WITHOUT a tap -----------------------------
-    // The owner (2026-12-12): „Äåno need to press the mic button since we have
-    // turned on the mic at the settings page before go to chat room„Äç. The mic
+    // The owner (2026-12-12): °uno need to press the mic button since we have
+    // turned on the mic at the settings page before go to chat room°v. The mic
     // was granted in-gesture at the door (`micPreflightGrantedThisSession()`),
     // so the permission prompt is already answered for this session; a room
     // that still demanded a tap for every utterance was a policy, not a
@@ -4358,22 +4376,22 @@ export default function ChatPanel({
     const preflight = micPreflightGrantedThisSession();
     if (!preflight) {
       const rec = getEntryGateRecord();
-      // Stale "denied" must not permanently block default-open ‚Äî Start re-probes
+      // Stale "denied" must not permanently block default-open °X Start re-probes
       // mic in-gesture; only skip when the device genuinely has no capture.
       // The stored "unsupported" is re-checked against THIS load's environment
       // (micEnvIssue), so an old non-secure/blocked probe can never latch the
       // mic off forever after a reload.
       if (rec?.mic === 'unsupported' && micEnvIssue()) return;
       // Hard refresh clears the in-memory Start gesture. Auto-opening on a
-      // timeout is not a tap ‚Äî iPhone then denies the mic and can wedge the button.
+      // timeout is not a tap °X iPhone then denies the mic and can wedge the button.
       if (isAppleTouchDevice()) return;
     }
     micAutoArmedRef.current = true;
     // Always open immediately once listen is supported. Never stall behind
-    // OPEN_CHEER_MS ‚Äî that felt like ‚Äúmic not open at start‚Äù.
+    // OPEN_CHEER_MS °X that felt like °ßmic not open at start°®.
     const micDelay = 0;
     const t0 = window.setTimeout(() => {
-      // J-102: automatic ‚Äî a failure here is not something he asked for.
+      // J-102: automatic °X a failure here is not something he asked for.
       micUserAttemptRef.current = false;
       if (!isMicLive(micStateRef.current)) void beginVoiceMode({ cutCompanion: false });
     }, micDelay);
@@ -4396,7 +4414,7 @@ export default function ChatPanel({
   // THE FIX FOR THE MIC DYING WHENEVER SHE SPEAKS (owner 2026-12-09).
   //
   // iOS gives a page one exclusive session, and `lib/audio-session.ts` already
-  // refuses to write `playback` while a capture hold exists ‚Äî it *remembers*
+  // refuses to write `playback` while a capture hold exists °X it *remembers*
   // the request. But the hold it protects only lasted for ONE TURN, so between
   // turns the app wrote `playback` again (and applied any deferred request at
   // release). Per the W3C audio-session spec, setting a type other than
@@ -4407,7 +4425,7 @@ export default function ChatPanel({
   // type for the whole chat room, chosen once: her voice and the capture
   // coexist under `play-and-record`, which is exactly what the type is for.
   // Routing is solved in `lib/audio-output.ts` (latch + pin-before-play), NOT
-  // by flipping the session type ‚Äî that trade is what killed the mic.
+  // by flipping the session type °X that trade is what killed the mic.
   useEffect(() => {
     if (typeof navigator === 'undefined') return;
     if (!isAppleTouchDevice()) return;
@@ -4452,12 +4470,12 @@ export default function ChatPanel({
   // iOS/WebKit kills a live speech session when the page is backgrounded, the
   // screen locks, or the tab is hidden. Nothing reconciled that: the machine
   // stayed armed over a recognizer that no longer existed, so the next tap ran
-  // endVoiceMode() (OFF) instead of turning the mic on ‚Äî the mic could not be
+  // endVoiceMode() (OFF) instead of turning the mic on °X the mic could not be
   // turned back on. Owner 2026-12-05: "The mic button and mic still does not
   // work".
   //
   // BUT A HIDDEN BLIP IS NOT A DEAD SESSION (owner 2026-12-09:
-  // „ÄåÊàëÂÜçÈñã‰ªñÂèàËá™Â∑±ÈóúÊéâ„Äç ‚Äî it closes again on every re-open). The old handler
+  // °uß⁄¶A∂}•L§S¶€§v√ˆ±º°v °X it closes again on every re-open). The old handler
   // ended the turn the instant `document.hidden` was true. On a phone that flag
   // flips for a single frame for reasons that do not kill a capture (the
   // permission sheet, an app-switcher preview, a call banner, WebKit's own
@@ -4497,7 +4515,7 @@ export default function ChatPanel({
   }, []);
 
   useEffect(() => subscribeMiniGameOpen(beginActionGame), [beginActionGame]);
-  // ---- star screen quit ‚áí full teardown ----------------------------------
+  // ---- star screen quit ? full teardown ----------------------------------
   // The only place the observing-star bed is taken down. Owner 2026-12-01:
   // "it will not jump back to normal chat room". `endPerformanceMusic()` halts
   // the clip bed (`bed-observing-star`) AND ends the performance session, so
@@ -4547,12 +4565,12 @@ export default function ChatPanel({
    * MOVIE SUBTITLES, ONE SOURCE, ONE TEXT (owner 2026-12-11: "the speech should
    * sync with the chat history. Like a caption of movie"). Whatever is painted
    * under the history is the clause she is on RIGHT NOW:
-   *   ¬∑ the clause a tier dispatched when its audio started (per gTTS chunk,
+   *   °P the clause a tier dispatched when its audio started (per gTTS chunk,
    *     per synth clause, or the neural clause clock);
-   *   ¬∑ before the first clause lands (a chunk still downloading, a queued job,
+   *   °P before the first clause lands (a chunk still downloading, a queued job,
    *     a slow tier) the opening clause of the line she is speaking;
-   *   ¬∑ a live stream draft only while she is actually talking.
-   * The bubble body is hidden only when there IS this text to stand in for it ‚Äî
+   *   °P a live stream draft only while she is actually talking.
+   * The bubble body is hidden only when there IS this text to stand in for it °X
    * an empty history with her voice running was the owner's whole report.
    */
   const liveSubtitle = (() => {
@@ -4590,12 +4608,12 @@ export default function ChatPanel({
           lang={lang}
         />
       </div>
-      {/* boxless history ‚Äî fully opaque messages; only the on-screen height
+      {/* boxless history °X fully opaque messages; only the on-screen height
           fades (bottom line 100%, each line a step dimmer). Scrolling an
           old line DOWN into the bright zone makes it crisp and readable. */}
       {/* Scrim plate (.chat-history-scrim in globals.css): ONE continuous
           bottom-strong grey behind the whole log. It must live on this
-          wrapper ‚Äî the scroll box's own mask-image (the word fade) would
+          wrapper °X the scroll box's own mask-image (the word fade) would
           erase the grey along with the words. */}
       <div className="chat-history-scrim">
       <div
@@ -4610,9 +4628,9 @@ export default function ChatPanel({
         style={{ maxHeight: '17vh' }}
       >
         {history.length === 0 && <p className="text-center text-white/40">{t(lang, 'sayHi', { name: characterName })}</p>}
-        {/* J-134: real turns only. The transient '‚Ä¶' wait row still exists in
+        {/* J-134: real turns only. The transient '°K' wait row still exists in
             state (commitReply swaps it in place), but it is never a message in
-            the box ‚Äî see `visibleChatTurns()`. */}
+            the box °X see `visibleChatTurns()`. */}
         <ChatHistoryRows
           turns={history}
           lang={lang}
@@ -4644,7 +4662,7 @@ export default function ChatPanel({
             </p>
           </div>
         ) : null}
-        {/* r81 ‚Äî the words you're speaking RIGHT NOW: italic + slightly dimmed
+        {/* r81 °X the words you're speaking RIGHT NOW: italic + slightly dimmed
             in your accent colour, replaced by the committed message the
             instant the ~1s silence endpoint sends it, exactly like ChatGPT. */}
         {liveText.trim() && (
@@ -4652,7 +4670,7 @@ export default function ChatPanel({
             <p className="italic opacity-75" style={{ color: accent }}>{liveText}</p>
           </div>
         )}
-        {/* J-145 ‚Äî calm miss only. Never a fabricated Whisper credit line. */}
+        {/* J-145 °X calm miss only. Never a fabricated Whisper credit line. */}
         {!liveText.trim() && missHint ? (
           <div className="text-right" data-testid="mic-miss-hint">
             <p className="italic opacity-60 text-white/70">{missHint}</p>
@@ -4660,7 +4678,7 @@ export default function ChatPanel({
         ) : null}
         {busy && !speechCaption.trim() && captionLadder.length === 0 && (
           /* J-134 (owner 2026-12-13): the box shows the wait BAR only. The
-             long-wait phase line is no longer painted here ‚Äî he reported the
+             long-wait phase line is no longer painted here °X he reported the
              same "loading words appear and then disappear" twice, and named
              exactly two states he wants: the bar, then the caption with her
              voice. The line survives only as the status region's aria-label. */
@@ -4686,8 +4704,8 @@ export default function ChatPanel({
       </div>
       </div>
 
-      {/* input row ‚Äî ChatGPT-style hero mic with the living emotion orb.
-          r136: z-10 ‚Äî the lower-third scroll pad below is absolute + z-0 and
+      {/* input row °X ChatGPT-style hero mic with the living emotion orb.
+          r136: z-10 °X the lower-third scroll pad below is absolute + z-0 and
           renders AFTER this row; at equal stacking level the later DOM node
           wins, so the pad used to paint over and swallow every tap on the
           mic and the text field. z-10 puts the row back on top. */}
@@ -4697,13 +4715,13 @@ export default function ChatPanel({
           data-clip-state={clipState ?? 'starting'}
           className="pointer-events-none z-20 flex items-center gap-1.5 self-start rounded-full border border-white/20 bg-black/80 px-3 py-1 text-xs font-medium text-white shadow-[0_8px_24px_-10px_rgba(0,0,0,0.9)]"
         >
-          <span aria-hidden>‚ô™</span>
-          <span>{nowPlaying.replace(/^‚ô™\s*/, '')}</span>
+          <span aria-hidden>?</span>
+          <span>{nowPlaying.replace(/^?\s*/, '')}</span>
         </div>
       )}
       {/* Owner 2026-12-07: one numbered chip per owner song / listen track /
-          dance move, always in the chat room. The ‚â° chip opens the full list.
-          Nothing is pre-deleted ‚Äî he decides by number. */}
+          dance move, always in the chat room. The °› chip opens the full list.
+          Nothing is pre-deleted °X he decides by number. */}
       <ChatMusicRail
         lang={lang}
         activeId={activeMusicRailId}
@@ -4773,7 +4791,7 @@ export default function ChatPanel({
               onClick={() => {
                 const pending = timeGeoAsk;
                 setTimeGeoAsk(null);
-                // Remember the decline this tab ‚Äî never ask again.
+                // Remember the decline this tab °X never ask again.
                 markTimeLocationAsked();
                 if (pending) answerTimeAsk(pending);
               }}
@@ -4783,8 +4801,8 @@ export default function ChatPanel({
           </div>
         </div>
       )}
-      {/* Demo-phase chips: one-tap tutorials (weather / dance / sing‚Ä¶) for
-          users who would rather not talk or type ‚Äî especially on iPhone.
+      {/* Demo-phase chips: one-tap tutorials (weather / dance / sing°K) for
+          users who would rather not talk or type °X especially on iPhone.
           Hidden in Story Mode so the room does not feel like chat skill chrome. */}
       <div className="relative z-10 flex w-full flex-col gap-1.5">
         {!loadStorySession() && !musicPicks?.length && (
@@ -4796,7 +4814,7 @@ export default function ChatPanel({
               void warmClassicFairyTaleCache();
             }}
             onPick={(prompt, id) => {
-              // Demo chips are one-topic tutorials ‚Äî never carry a pending
+              // Demo chips are one-topic tutorials °X never carry a pending
               // showcase/tutorial offer into the same beat as the chip reply.
               pendingOfferRef.current = null;
               // A new chip tap retires any unanswered Time location card.
@@ -4846,7 +4864,7 @@ export default function ChatPanel({
                 }
               }
               if (id === 'story') {
-                // Classic public-domain bank ‚Äî vary length; skip thin LLM stub.
+                // Classic public-domain bank °X vary length; skip thin LLM stub.
                 void warmClassicFairyTaleCache();
                 lastActivityRef.current = Date.now();
                 touchIdle();
@@ -4936,7 +4954,7 @@ export default function ChatPanel({
                 setHistory((h) => [...h, { id: newMessageId('user'), role: 'user', content: prompt }]);
                 feedUtterance(prompt);
                 // J-147: a live-context card (weather / news) cuts her mid-answer
-                // too, so it stores the cut like every other user cut ‚Äî „ÄåÁπºÁ∫å„Äç
+                // too, so it stores the cut like every other user cut °X °uƒ~ƒÚ°v
                 // must be able to bring back what this interrupted. Same guard as
                 // the recognizer and recorder paths.
                 preserveCutNow();
@@ -4951,9 +4969,9 @@ export default function ChatPanel({
                     : SHOWCASE_START[lang].news;
                   const spoken = line || fallback;
                   // A news chip re-dispatch must not say the same story twice.
-                  // Weather is allowed to repeat ‚Äî same numbers, user asked again.
+                  // Weather is allowed to repeat °X same numbers, user asked again.
                   if (id !== 'weather' && !claimFactLineOnce(live.newsKey || spoken)) return;
-                  rememberTurn(prompt, spoken);
+                  noteTurn(prompt, spoken);
                   onMemCountRef.current?.(memorySummaryCount());
                   sayLocal(spoken);
                 });
@@ -4969,7 +4987,7 @@ export default function ChatPanel({
         )}
       {/* ONE ATTENTION SLOT, IN FLOW (owner 2026-12-09, J-082; J-093 folds the
           speaker gate in). Every "one audio problem, one message" surface lives
-          here ‚Äî speaker gate, mic notice and the sound banner ‚Äî and each one
+          here °X speaker gate, mic notice and the sound banner °X and each one
           renders through `lib/audio-attention.ts`, so at most one NOTICE is
           visible (the mic trace is a quiet caption, not a notice). They are
           laid out in the dock, never `fixed` over the rail columns, so the
@@ -4979,15 +4997,15 @@ export default function ChatPanel({
       <div data-testid="chat-attention-slot" className="flex w-full flex-col items-center gap-1.5">
       {/* J-102: the speaker banner is GONE. A refused line now arms the small
           tap-to-replay chip above the mic (see the effect near `armReplayFor
-          Gesture`), because the fix was always one tap anywhere ‚Äî never a
+          Gesture`), because the fix was always one tap anywhere °X never a
           second amber paragraph claiming the same slot as the mic and sound
           notices. The chip retires on the next real playback start. */}
       {/* THE ENDING LINE (owner 2026-12-09). One selectable line, phone only:
-          `mic#3 ¬∑ tap‚Üíclose 1180ms ¬∑ rule:lifecycle-hidden ¬∑ hidden:1240ms`.
+          `mic#3 °P tap°˜close 1180ms °P rule:lifecycle-hidden °P hidden:1240ms`.
           Every turn now says which rule ended it and how long it lived, so the
           next report is a measurement instead of an impression. Kept off
           desktop, whose microphone path is not the one under diagnosis.
-          J-093: a quiet CAPTION, not a notice ‚Äî no box, no background and no
+          J-093: a quiet CAPTION, not a notice °X no box, no background and no
           live region, so it cannot inflate the count of audio popups he sees. */}
       {micTraceLine && isAppleTouchDevice() && (
         <p
@@ -4998,7 +5016,7 @@ export default function ChatPanel({
           {micTraceLine}
         </p>
       )}
-      {/* Mic failure notice ‚Äî the hero mic ALWAYS stays tappable. This says
+      {/* Mic failure notice °X the hero mic ALWAYS stays tappable. This says
           why it did not open and offers Retry / Reload (an iPhone denial also
           names the real Settings path). Never rendered from a latch: mic()
           clears it on every tap and a successful open clears it again. */}
@@ -5010,7 +5028,7 @@ export default function ChatPanel({
           aria-live="polite"
           className="relative z-20 w-full rounded-2xl border border-amber-300/35 bg-amber-300/10 px-3 py-2 text-left text-xs leading-relaxed text-amber-50"
         >
-          <p className="font-semibold">üé§ {micCopy.title}</p>
+          <p className="font-semibold">?? {micCopy.title}</p>
           <p className="mt-0.5 text-amber-50/85">{micCopy.body}</p>
           {micCopy.steps.length > 0 && (
             <ol
@@ -5061,16 +5079,16 @@ export default function ChatPanel({
       <ChatSoundOffNoticeSlot />
       </div>
       <div className="relative flex w-full items-center gap-2.5">
-        {/* J-152 ‚Äî no resume/continue chip. Owner 2026-12-15: continue is
-            triggered by speaking „ÄåÁπºÁ∫å„Äç / keep going / resume the song to the
+        {/* J-152 °X no resume/continue chip. Owner 2026-12-15: continue is
+            triggered by speaking °uƒ~ƒÚ°v / keep going / resume the song to the
             LLM, not by a button. `resumeInterrupted(text)` in `send` owns it. */}
-        {/* r119: the voice watchdog armed a replay ‚Äî a silent line is waiting
+        {/* r119: the voice watchdog armed a replay °X a silent line is waiting
             for ANY tap to be re-spoken. Floating chip above the mic;
             pointer-events-none so the tap falls straight through to the
             window pointerdown that performs the replay. */}
         {replayHint && (
           <div className="pointer-events-none absolute -top-11 left-1 z-30 flex animate-bounce items-center gap-1.5 rounded-full border border-white/20 bg-black/80 px-3.5 py-1.5 text-xs font-medium text-white shadow-[0_8px_30px_-8px_rgba(0,0,0,0.9)] backdrop-blur-md">
-            <span aria-hidden>üîá</span>
+            <span aria-hidden>??</span>
             <span>{t(lang, 'replayHint')}</span>
           </div>
         )}
@@ -5078,7 +5096,7 @@ export default function ChatPanel({
             RECTANGULAR border-box of a backdrop-filter element no matter the
             border-radius (r62's overflow:hidden only cured some iOS builds),
             which was the persistent "square behind the circle". Solid
-            bg-black/55 keeps the same readability with zero blur ‚Äî nothing
+            bg-black/55 keeps the same readability with zero blur °X nothing
             rectangular is rendered at all. */}
         <button
           type="button"
@@ -5114,32 +5132,32 @@ export default function ChatPanel({
             micOpening
               ? {
                   // The tap landed and the capture is opening. A cool ring that
-                  // is clearly NOT the live blue glow ‚Äî never claim "listening".
+                  // is clearly NOT the live blue glow °X never claim "listening".
                   boxShadow: 'inset 0 0 0 2px rgba(88,166,255,0.45), 0 0 18px -8px rgba(88,166,255,0.7)',
                 }
               : listening
               ? {
-                  // voice mode ON ‚Äî ChatGPT-blue glow, no border line
+                  // voice mode ON °X ChatGPT-blue glow, no border line
                   boxShadow: '0 0 30px -2px rgba(88,166,255,0.85), 0 0 70px -14px rgba(88,166,255,0.5)',
                 }
               : speakingNow
                 ? {
-                    // she is speaking ‚Äî soft accent halo, no border line
+                    // she is speaking °X soft accent halo, no border line
                     boxShadow: `0 0 26px -4px ${accent}99, inset 0 0 0 1px rgba(255,255,255,0.14)`,
                   }
                 : micIssue
                   ? {
-                      // A failed attempt is explained above ‚Äî amber ring, but
+                      // A failed attempt is explained above °X amber ring, but
                       // the button itself stays fully tappable (never disabled).
                       boxShadow: 'inset 0 0 0 1px rgba(252,211,77,0.55), 0 4px 18px -12px rgba(0,0,0,0.85)',
                     }
                 : micDismissed
                   ? {
-                      // voice mode OFF ‚Äî muted ring, unmistakable idle mic
+                      // voice mode OFF °X muted ring, unmistakable idle mic
                       boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08), 0 4px 18px -12px rgba(0,0,0,0.85)',
                     }
                   : {
-                      // pre-open idle ‚Äî a faint circular ring only (inset shadows follow
+                      // pre-open idle °X a faint circular ring only (inset shadows follow
                       // the border-radius, so this is a circle, never a square)
                       boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.14), 0 6px 24px -10px rgba(0,0,0,0.7)',
                     }
@@ -5224,9 +5242,9 @@ export default function ChatPanel({
           style={{ backgroundColor: accent }}
           aria-label={t(lang, 'sendBtn')}
         >
-          ‚û§
+          ?
         </button>
-        {/* J-114 ‚Äî one audio-off control, the top-right MuteButton. */}
+        {/* J-114 °X one audio-off control, the top-right MuteButton. */}
       </div>
       </div>
       {crisisPopup && (
