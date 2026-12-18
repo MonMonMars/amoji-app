@@ -215,6 +215,7 @@ import {
   loadInterruptedTurn,
   noteUnrelatedTurn,
   recordInterruptedAnswer,
+  loadInterruptedTurn,
   recordInterruptedSong,
   resumeContextFragment,
   resumeTargetOf,
@@ -321,6 +322,7 @@ import {
   resolveContentContinuationOnSend,
 } from '../lib/content-continuation';
 import { resolveChatInterruptOnSend } from '../lib/chat-interrupt';
+import { continueLaterLine } from '../lib/barge-continue-later';
 import {
   clearContentContinuationSession,
   loadContentContinuationSession,
@@ -701,6 +703,8 @@ export default function ChatPanel({
   const voiceIoRef = useRef(createVoiceIoSession());
   /** She was cut for a possible backchannel: the hold lets her continue. */
   const speechHoldTokenRef = useRef<number | null>(null);
+  /** PC recognizer cut her mid-reply — speak continue-later before his turn (J-175). */
+  const conversationBargePendingRef = useRef(false);
   /**
    * The long live-facts read she last spoke. `news` is decided by asking the
    * SPEECH QUEUE whether that line is still being spoken (`speechStillQueued`),
@@ -2228,6 +2232,21 @@ export default function ChatPanel({
   const enqueueVoiceTurn = (said: string) => {
     const t = said.trim();
     if (!t) return;
+    // J-175 PC lane: after cutting her mid-reply, ack "continue later" then
+    // answer — always-on uses applyInterruption for the same ack.
+    if (conversationBargePendingRef.current) {
+      conversationBargePendingRef.current = false;
+      recordMicTrace('barge:continue-later', 'pc-recognizer');
+      sayLocal(continueLaterLine(lang));
+      whenSpeechIdle(() => {
+        if (busyRef.current) {
+          voiceTurnQueueRef.current.push(t);
+          return;
+        }
+        void send(t);
+      });
+      return;
+    }
     if (busyRef.current) {
       voiceTurnQueueRef.current.push(t);
       return;
@@ -3250,8 +3269,10 @@ export default function ChatPanel({
         bargeInArmed = false;
         // The PC recognizer lane cuts her on the first speech of a burst with
         // no policy table, so the record 「繼續」 needs is taken HERE — before
-        // the cut empties the queue (owner 2026-12-14).
+        // the cut empties the queue (owner 2026-12-14). J-175: hard stop +
+        // continue-later ack on the next final (via conversationBargePendingRef).
         preserveCutNow();
+        conversationBargePendingRef.current = true;
         stopSpeakingForInterrupt();
         showTrack(null);
       },
@@ -3279,6 +3300,7 @@ export default function ChatPanel({
           // before the cut, and `pauseSpeechForOverlay` is idempotent, so the
           // two sites can never store two different cut points.
           preserveCutNow();
+          conversationBargePendingRef.current = true;
           stopSpeakingForInterrupt();
           showTrack(null);
         }
@@ -3590,27 +3612,28 @@ export default function ChatPanel({
       return;
     }
     if (decision.action === 'interrupt-resume') {
-      // Backchannel: he said 「嗯」/ "mm" — continue the SAME reply. Owner
-      // 2026-12-14: 「we can resume a little bit earlier of the stopped point」,
-      // so this resumes with the clause rewind (`resumeSpeechWithRewind`) rather
-      // than the poke path's "never repeat what he heard". If no hold exists
-      // there is nothing to resume, so his line simply stands.
-      const token = speechHoldTokenRef.current;
+      // J-175: backchannel while she talked — do NOT auto-resume the cut reply
+      // (owner: stop + ask continue later). 「繼續」 still resumes via
+      // interrupted-turn storage from preserveCutNow on barge.
       speechHoldTokenRef.current = null;
-      if (token !== null) {
-        recordMicTrace('resume:rewind');
-        resumeSpeechWithRewind(token);
-        return;
-      }
+      dropSpeechHold();
+      stopSpeakingForInterrupt();
+      recordMicTrace('barge:continue-later', 'backchannel');
+      sayLocal(continueLaterLine(lang));
       return;
     }
     // interrupt-switch: drop her remaining reply and answer him — but keep the
     // reply in storage first, so 「繼續」 can bring the part he never heard back.
+    // Speak the short continue-later ack first (ChatGPT cancels then answers;
+    // owner asked for an explicit "continue later" line), then his new turn.
     preserveCutNow();
     speechHoldTokenRef.current = null;
+    conversationBargePendingRef.current = false;
     dropSpeechHold();
     stopSpeakingForInterrupt();
-    enqueueVoiceTurn(text);
+    recordMicTrace('barge:continue-later', 'switch');
+    sayLocal(continueLaterLine(lang));
+    whenSpeechIdle(() => enqueueVoiceTurn(text));
   };
 
   /**
@@ -3822,9 +3845,14 @@ export default function ChatPanel({
         }
         voiceIoRef.current.onConversationBarge();
         markMicTrace('barge-in');
-        // Cut her now, but keep the unplayed sentences: whether she resumes or
-        // is replaced is decided by what he actually said, once transcribed.
-        speechHoldTokenRef.current = pauseSpeechForOverlay();
+        // J-175 / ChatGPT·Grok §3: CANCEL playback on barge — hard stop, never
+        // duck under him. Snapshot for 「繼續」, then stopSpeakingForInterrupt
+        // (same as the PC recognizer lane). Continue-later is spoken after STT
+        // confirms a real turn — not here, so we do not talk over him.
+        preserveCutNow();
+        speechHoldTokenRef.current = null;
+        stopSpeakingForInterrupt();
+        showTrack(null);
       },
       onPhase: (phase, note) => {
         markMicTrace(`always-on:${phase}`, note);
@@ -3953,11 +3981,14 @@ export default function ChatPanel({
             'segment:echo-local',
             `ms:${segment.ms} · peak:${segment.peak.toFixed(3)}${duringCompanion ? ' · during:companion' : ''}`,
           );
-          const token = speechHoldTokenRef.current;
           speechHoldTokenRef.current = null;
-          // False barge from her own echo must NOT skip the cut sentence
-          // (J-161 sudden stop/skip). Rewind like a backchannel resume.
-          if (token !== null) resumeSpeechWithRewind(token);
+          // J-175 hard-stops on barge (no hold token). False echo must still
+          // continue the cut reply from interrupted-turn storage — keep the
+          // record so 「繼續」 still works (do not take()).
+          const cut = loadInterruptedTurn();
+          if (cut?.kind === 'answer') {
+            speakAnswerResume(cut, false);
+          }
           return;
         }
         // J-145 evidence: peak rides on the upload AND the mic trace so the
@@ -3975,9 +4006,11 @@ export default function ChatPanel({
               // room would answer itself.
               if (isCompanionEcho(heard, companionLinesForEcho())) {
                 recordMicTrace('segment:echo', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
-                const token = speechHoldTokenRef.current;
                 speechHoldTokenRef.current = null;
-                if (token !== null) resumeSpeechWithRewind(token);
+                const cut = loadInterruptedTurn();
+                if (cut?.kind === 'answer') {
+                  speakAnswerResume(cut, false);
+                }
                 return;
               }
               // THE FABRICATION GATE (J-080 / J-145). Local evidence and a
@@ -4037,12 +4070,14 @@ export default function ChatPanel({
             })) {
               paintMissHint();
             }
-            // She is still on hold from the barge-in; an unheard line must
-            // not leave her silent — continue the reply FROM THE CUT clause
-            // (rewind), not the next sentence (that was sudden skip).
-            const token = speechHoldTokenRef.current;
+            // J-175: after a conversation barge we hard-stopped (no hold). A
+            // failed/empty STT must not silently resume the cut reply — offer
+            // continue-later instead (owner: stop + ask continue later).
             speechHoldTokenRef.current = null;
-            if (token !== null) resumeSpeechWithRewind(token);
+            if (duringCompanion && cls === 'conversation') {
+              recordMicTrace('barge:continue-later', 'stt-empty');
+              sayLocal(continueLaterLine(lang));
+            }
           })
           .catch(() => recordMicTrace('segment:threw', peakNote));
       },
