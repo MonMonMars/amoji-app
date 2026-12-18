@@ -862,6 +862,52 @@ regresses *after* repeated fixes, prefer **restoring known-good behaviour** to a
 - This amends nothing above: rules 16 and 17 still own the rewrite trigger. Rule 38 says what to look
   at **before** the rewrite, and that "restore" is a legitimate rewrite.
 
+### 39. Raw STT, caption↔voice sync, no thinking words in the history box (2026-12-18)
+
+> "it can detect my voice, the mic working, but very slow response, I can see it will twist my words,
+> it will translate or refine my voice into a AI tone chinese. please don't need to translate my words,
+> just simply directly show my word, in real time caption, show the real word what I have said. and
+> directly feed my own words to LLM, no need translate. directly feed. and this will also speed up
+> everything. and the response of the character seems too slow, and please speed it up. and the
+> response of the character voice has some delay too, the first few words not voice out from the
+> character caption. I prefer the caption is sync with the voice. both voice in and voice out is sync
+> with the caption in the chat history text box. no need to show the loading words, no need to show
+> the LLM thinking words. only show the sync words of both voice in and voice out. and as I said
+> before, if the loading time of the character is too long, longer than 2 second, you can play the
+> default loading phase, such as \"um.. let me think\" \"I am loading\" \"let me search online\" etc.
+> please go ahead and reprogram the app and put these rule into the bible."
+>
+> "oh, and I found that the character suddenly change her voice , which is weird, the character
+> should always use the same selected voice."
+
+**Rule:** His spoken words are **not** a draft to polish. The STT transcript is shown and fed to the
+model **as heard** — no script conversion, no “AI tone” rewrite, no translate-to-selected-language
+pass. Chat history captions for **voice in** and **voice out** paint only what is (or was) audible —
+never a pre-audio stream draft, never loading / thinking / LLM scratch text. If the reply wait is
+longer than **2 seconds**, she may **speak** a short waiting-phase line (think / search banks); that
+line stays **off** the history text box (bar only), matching J-134. The **selected** TTS voice stays
+one speaker for that character’s turn — waiting filler and reply chunks share the same pin; a mid-turn
+engine fallback must not silently jump to a different labelled pick.
+
+**Comply:**
+- STT: prefer Whisper **auto** (or the raw model string) over forcing `zh`/`yue` that invents
+  Mandarin; do **not** run Simplified→Traditional (or any refine) on the user line before display or
+  LLM. Hallucination / silence gates stay; “wrong language vs UI lang” must **not** drop a real turn.
+- Captions: voice-out subtitle comes from the speech-caption dispatch tied to audio start — not from
+  `speechPending` / `streamDraft` alone. Voice-in uses the live interim / final transcript as said.
+- History box: no `'…'`, no wait-phase prose, no thinking filler text. Wait bar only until her real
+  words sync with voice.
+- Waiting > 2 s: `startWaitingPhase` / think·search banks (spoken). Do not reintroduce painted
+  loading words into the log.
+- Speed: cutting the translate/refine hop and speaking the first audible clause without a caption
+  lead-in is the intended latency cut — not a second parallel TTS stack.
+- Voice: one `SpeechUtterance` pin for wait phase + streamed lead + remainder; never re-read
+  `voicePickFor` mid-turn. Extends the 2026-11-26 “one talk, one sound” fix to waiting lines too.
+
+**Amends:** Softens J-164’s “force Traditional + reject English under zh/yue” product posture for the
+**user transcript path** (owner 2026-12-18). LLM reply language (`languageBlock` 繁體 when he chose
+zh) is unchanged — that is her reply language, not a rewrite of his words. Does **not** unpark J-163.
+
 ---
 
 ## Done (on `main` — verify on Pages)
@@ -1182,6 +1228,7 @@ exact failure M-9 records; the row is created when the build it tests ships.
 
 | Date (HKT) | Change |
 |------------|--------|
+| 2026-12-18 | **Rule 39** — raw STT → caption + LLM; caption↔voice sync; no loading words in history; spoken wait after 2s; same selected voice. Owner phone on live `.481`. Code J-170 / `.486` — Merged ≠ Done until phone ROW. |
 | 2026-12-15 | **J-128 status corrected after #862 merged** (docs only, no revision bump — J-149). `main` tip `43a3fc44` / `APP_REVISION` `.465`; `verify:live` still **`OK r2026-12-13.464`** (Pages lag). The **Not merged — J-128 is NOT shipped** table is replaced by **Merged 2026-12-15 (`.465`)**; To-do item 2 (blocked PR) removed; `voice-library` added under Outstanding phone checks. Merged ≠ Done until `ROW: voice-library`. Also commits `docs/MIC_BEST_PRACTICE_RESEARCH.md` (ChatGPT/Grok UX + iOS Safari mic, read-only). |
 | 2026-12-15 | **Bible refreshed to `r2026-12-13.464` / `main` `a256090d`; a separate To-do list added; rules 37 and 38 appended** (docs only, no revision bump). The owner asked: 「update bible and record, and to do list and outstanding list. update the mistakes list as well, do not do the same type of mistakes again.」 **The page had no To-do list at all** — `Outstanding` was doing both jobs, which is why work that did not exist yet (the mic gain, J-128's blocked PR, J-132, J-110's unapproved names) looked like work waiting for a verdict. A new **`## To do — what we owe him and have not done`** section now sits immediately above `Outstanding` and says in its first paragraph that the two lists must never be merged: *to do* = does not exist on `main`; *outstanding* = shipped and waiting on his handset. Its first item is the **iPhone mic**, recorded as **not fixed and regressing for weeks**, with the four defects separated out of a single trace line (`peak:0.012` ≈ −38 dBFS ⇒ ~20× too quiet; no Cantonese hint reaching the model — `worker.js:231` omits `language` for `yue` and falls back to `auto` silently; a rejected capture in the **tap** path surfaces no notice, only the always-on path does; and no evidence it survives many turns). `Done` gained a **Merged 2026-12-14 (`.463` → `.464`)** table (J-125, J-147) and a **Not merged — J-128 is NOT shipped** table, because the ledger index still calls it `never started` while its own branch row claims `shipped, awaiting phone` at a revision that never existed on `main`. `Outstanding` gained **male-poke-voice-v2** and **interrupt-resume** rows, a note that `iphone-mic-r3`/`r4`/`r5` and `male-poke-voices-expanded` **do not exist** as row names (their branches were never pushed and have no PR), and the stale "refresh to `.462`" line corrected to `.464`. **Rule 37** — a capture fix is proven by a phone trace with a healthy `peak:`, never by a green suite — is the direct record of calling J-138 fixed at `.459` and being told at `.464` that it is worse. **Rule 38** — a regression is diagnosed by when it last worked, not by what to add — records that five rounds each added a defensible guard and that his 「it used to work very well before」 arrived only after weeks. No existing rule was edited, deleted or reordered; rule 23's dated amendment stands untouched. |
 | 2026-12-14 | **Bible refreshed to `r2026-12-13.462` / `main` `342490aa`; rules 35 and 36 added** (docs only, no revision bump). Header now reads the live revision and tip verified this session (`verify:live` = OK, matched against `public/revision.txt`) instead of the five-day-old `.294`. A **Merged 2026-12-13 → 2026-12-14 (`.450` → `.462`)** table was added under `Done` with the fifteen jobs that landed (J-110, 114, 115, 116, 117, 118, 122, 123, 126, 127, 129, 130, 133, 138, 145) and their exact revisions, each row stating plainly that **merged and live is not a phone verdict**. `Outstanding` now carries the phone checks for this round by their real row names (`iphone-mic-stable`, `whisper-silence-honest`, `eyes-open-smile`, `glasses-124-clear`, `select-no-blend`, `character-head-anchor`, `male-poke-voice`, `one-mute-button`, `card-face-thumbnail`, `important-buttons-all`, `chip-face-match`, `cast-scroll`, `mouth-sync`, `live-caption`, `poke-rail-numbers`) plus the older ones still open, and J-110's **name sign-off** is recorded as genuinely unsought. The stale "refresh once to `r2026-11-19.284`" line was corrected in place to `.462`. **Rule 35** records that "committed" is not "pushed" and "pushed" is not "shipped", because work sat committed-but-unpushed three separate times in this period (the pose rail, the eyes/glasses work, J-144) and he saw old code and said "didn't deploy yet". **Rule 36** is a rule-33 addition: silence must be refused *before* the model call, because a model asked to transcribe silence invents text (Whisper's 「字幕志愿者」/「感谢观看」 family) and the app then presented it as his words. No existing rule was edited, deleted or reordered. |

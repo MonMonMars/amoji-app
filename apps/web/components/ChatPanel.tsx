@@ -197,7 +197,7 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, resumeSpeechWithRewind, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, type SpeechUtterance } from '../lib/voice';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, resumeSpeechWithRewind, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, captureSpeechUtterancePin, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, type SpeechUtterance } from '../lib/voice';
 import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
@@ -2814,21 +2814,19 @@ export default function ChatPanel({
     waitActionRef.current = waitAction;
     waitSeqRef.current += 1;
     setWaitPhaseLabel('');
+    // One reply = one voice (owner 2026-11-26 + 2026-12-18): wait filler and
+    // streamed chunks share the same SpeechUtterance pin.
+    const replyUtterance = beginSpeechUtterance(lang);
+    // Capture the selected voice NOW so waiting lines cannot re-pick later.
+    const turnVoicePin = captureSpeechUtterancePin(replyUtterance, characterId);
     startWaitingPhase({
       lang,
       characterId,
       action: waitAction,
+      voicePin: turnVoicePin,
     });
     pushAutoIdle('', undefined, true);
-    // One reply = one voice (owner 2026-11-26: "it switch to different sound in
-    // one talk. first normally is the default voice, second is the new voice").
-    // The streamed first sentence and the remainder are SEPARATE queue jobs;
-    // this handle makes both resolve the same pinned voice. The pin is captured
-    // on the first chunk, so a pick made mid-reply applies to the NEXT reply,
-    // never to the one already talking.
-    const replyUtterance = beginSpeechUtterance(lang);
-    // Pixel: no spoken "um¡K" loading filler ¡X it never matched reply TTS.
-    // Wait is visual only (thinking pose, bubble "¡K", indeterminate bar).
+    // Spoken wait is startWaitingPhase (?2 s). Old um¡K path stays off.
     stopThinkingSound();
     // r.47 ¡X ONE transient placeholder bubble carries the whole wait. It
     // starts as '¡K'. The first stream token takes the bubble over, and the
@@ -4591,17 +4589,8 @@ export default function ChatPanel({
    * The bubble body is hidden only when there IS this text to stand in for it ¡X
    * an empty history with her voice running was the owner's whole report.
    */
-  const liveSubtitle = (() => {
-    const cap = speechCaption.trim();
-    if (cap) return cap;
-    const live = speakingNow || speechPending();
-    if (!live && !(busy && streamDraft.trim())) return '';
-    const src = speechSource.trim();
-    if (src) return openingCaptionClause(src);
-    if (streamDraft.trim()) return rollingCaptionFromText(streamDraft, 1);
-    return '';
-  })();
-  const liveSubtitleText = liveSubtitle.trim();
+  // J-170 / Bible 39: caption = what is audible now (speechCaption on audio start).
+  const liveSubtitleText = speechCaption.trim();
 
   return (
     <div

@@ -6154,3 +6154,19 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/companion-diary.test.ts`.
 - **Not proven:** phone `ROW: companion-diary` after Refresh to `.485`.
 - **Remains:** phone rows for J-166…J-169.
+
+### J-170 — Raw STT + caption sync + same selected voice (Bible 39)
+
+- **Opened:** 2026-12-18
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, 2026-12-18 phone):
+  > please don't need to translate my words, just simply directly show my word… directly feed my own words to LLM… caption is sync with the voice… no need to show the loading words… if the loading time … longer than 2 second, you can play the default loading phase… the character suddenly change her voice… should always use the same selected voice.
+  > please go ahead and reprogram the app and put these rule into the bible.
+- **Changed:** `r2026-12-13.486` (triad). Bible rule 39. Branch `cursor/j170-raw-stt-caption-0340-0eac`.
+  - STT: Whisper hint `auto` for yue/zh; no S2T refine; no wrong-language drop of English turns.
+  - Caption: voice-out only from `speechCaption` (audio start); wait bar only in history.
+  - Waiting phase banks include owner phrases; wait + reply share `SpeechUtterance` voice pin.
+  - Worker `sttAttempts`: auto before zh for yue/zh.
+- **Evidence:** `tests/cjk-script-stt-lang.test.ts` (+ waiting / content tests as run).
+- **Not proven:** phone after amber Refresh to `.486` — `ROW: raw-stt-caption` / `same-voice` / wait filler.
+- **Remains:** phone verdict; Cloudflare Worker redeploy for `sttAttempts` order if live worker lags repo.

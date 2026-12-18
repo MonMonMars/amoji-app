@@ -282,10 +282,18 @@ async function transcribe(request, env) {
  * known hallucination trigger on silence (see the note at the top of this route).
  */
 function sttAttempts(audio, lang) {
+  // J-170 / Bible 39: auto FIRST so Whisper does not invent Mandarin when he
+  // spoke Cantonese/English. zh remains a fallback for yue when auto is empty.
   if (lang === 'yue') {
     return [
-      { input: { audio, language: 'zh' }, mode: 'zh' },
       { input: { audio }, mode: 'auto' },
+      { input: { audio, language: 'zh' }, mode: 'zh' },
+    ];
+  }
+  if (lang === 'zh') {
+    return [
+      { input: { audio }, mode: 'auto' },
+      { input: { audio, language: 'zh' }, mode: 'zh' },
     ];
   }
   if (lang) return [{ input: { audio, language: lang }, mode: lang }];

@@ -42,8 +42,6 @@
  * recent-transcript window and the trace. Tests live in
  * `tests/stt-guard.test.ts`.
  */
-import { isWrongLanguageForSelection } from './cjk-script';
-
 /* ------------------------------------------------------------------ *
  * Tunables
  * ------------------------------------------------------------------ */
@@ -356,9 +354,8 @@ export function assessTranscript(input: SttAssessmentInput): SttAssessment {
     return reject('hallucination', normalised, `text:${normalised.slice(0, 24)}`);
   }
 
-  if (isWrongLanguageForSelection(text, input.lang ?? undefined)) {
-    return reject('wrong-language', normalised, `lang:${input.lang ?? '?'}·latin`);
-  }
+  // J-170 / Bible 39: do NOT reject English/mixed when UI is zh/yue — that
+  // dropped his real words. Hallucination / silence / degenerate stay above.
 
   if (isRepeatedTranscript(normalised, input.recent ?? [])) {
     return reject('degenerate-repetition', normalised, `repeat:${STT_REPEAT_LIMIT}`);
