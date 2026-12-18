@@ -478,20 +478,27 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-007 — Camera: one finger rotates, two fingers pan
 
 - **Opened:** 2026-12-05
-- **Status:** shipped r2026-12-18.487, awaiting phone (one-finger orbit regression, 2026-12-18)
+- **Status:** shipped, awaiting phone
 - **Owner:** "The previous cameras control by using one finger rotate and two finger to drag is
-  fine. How come you have changed right now. I didn't ask you to change."
+  fine. How come you have changed right now. I didn't ask you to change." (2026-12-05). 2026-12-18
+  regression report (Designer Pixel): "I found the camera control has been twisted, normally ,
+  one finger is rotate or poke, two fingers is drag up down left right. I found the one finger
+  rotate is lost"
 - **Source:** owner report of 2026-12-05, routed to the camera-gesture task brief. The regression
   was traced to `efd37744` (2026-10-17), which let a PC-only hold-to-pan arm run on touch.
-- **Changed:** new `apps/web/lib/camera-gesture.ts` (`resolveCameraGesture`,
-  `pointerMayArmPcPan`); `apps/web/components/CompanionCanvas.tsx` now imports it, gates the PC
-  pan on `pointerType === 'mouse' && button === 0`, and routes pointer moves through the single
-  mapping. Guard: `apps/web/tests/camera-gesture.test.ts`.
-- **Evidence:** `npx vitest run tests/camera-gesture.test.ts` = **10/10 pass** on 2026-12-05
-  14:23 HKT. `rg` confirms the import at `CompanionCanvas.tsx:128` and the gate at line 1864.
-  **Uncommitted**, and there is no `ROW: camera-gesture` in `PHONE_SMOKE.md` yet.
-- **Remains:** add the phone row (`ROW: camera-gesture`), commit, and have the owner orbit with one
-  finger / pan with two on a real phone. Do not add a second single-pointer camera move.
+  **2026-12-18:** `touch-action` is not inherited — the WebGL `<canvas>` stayed at default
+  `touch-action: auto`, so the browser consumed single-finger drags while two-finger pan still
+  worked.
+- **Changed:** `apps/web/lib/camera-gesture.ts` + `CompanionCanvas.tsx` gesture routing (2026-12-05).
+  **`r2026-12-18.487`** (PR [#887](https://github.com/MonMonMars/amoji-app/pull/887)): canvas
+  `touchAction = 'none'`; pointer listeners + `setPointerCapture` on the canvas; `pointerMayArmPcPan`
+  rejects coarse-primary / wide-contact mis-labelled `mouse` on touch. `PHONE_SMOKE.md`
+  **`ROW: one-finger-rotate`**. Guard: `tests/camera-gesture.test.ts` (**12/12**).
+- **Evidence:** `npm test -- --run tests/camera-gesture.test.ts` green on 2026-12-18; Pages run
+  [50271747344](https://github.com/MonMonMars/amoji-app/actions/runs/50271747344) **success**;
+  `verify:live` **OK `r2026-12-18.487`**. Bible rules 1 and 4 unchanged.
+- **Remains:** owner phone **`ROW: one-finger-rotate DEVICE: …`** after amber Refresh to **`.487`**.
+  Do not add a second single-pointer camera move.
 
 ### J-008 — Mic turns off and cannot be turned back on
 
@@ -6201,13 +6208,3 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `npm test -- --run audio-capability.test.ts` + mic suite green on 2026-12-18; `verify:live` **OK `.487`** after Pages deploy #887.
 - **Not proven:** **mic is not fixed** on either device until owner files the three ROWs (or subset) on **`.487`**.
 - **Remains:** Pixel phone smoke; if iPhone STT still wrong-language after Refresh, confirm Cloudflare worker deployed with J-170 `sttAttempts` auto-first (`server/amoji-proxy/worker.js`).
-
-### J-007 (2026-12-18) — one-finger orbit regression on live `.486`
-
-- **Owner:** "I found the camera control has been twisted, normally , one finger is rotate or poke, two fingers is drag up down left right. I found the one finger rotate is lost"
-- **Source:** owner report 2026-12-18 (Designer Pixel).
-- **Root cause:** `touch-action` is not inherited. The host `div` had Tailwind `touch-none`, but touches hit the child WebGL `<canvas>` at default `touch-action: auto`, so the browser consumed single-finger drags (orbit never received `pointermove`) while two-finger pan still routed through `resolveCameraGesture(2)`.
-- **Changed:** `r2026-12-18.487` — PR [#887](https://github.com/MonMonMars/amoji-app/pull/887) merged to `main`; `renderer.domElement.style.touchAction = 'none'`; camera pointer listeners + `setPointerCapture` on the canvas; `pointerMayArmPcPan` also rejects coarse-primary and wide-contact mis-labelled `mouse` on touch devices (`apps/web/lib/camera-gesture.ts`). Guard: `tests/camera-gesture.test.ts` (12 pass).
-- **Evidence:** `npm test -- --run tests/camera-gesture.test.ts` = **12/12** on 2026-12-18; Pages run [50271747344](https://github.com/MonMonMars/amoji-app/actions/runs/50271747344) **success**; `verify:live` **OK `.487`**. Bible rules 1 and 4 unchanged — one pointer orbits, two pan/pinch; poke unchanged.
-- **Not proven:** phone **`ROW: one-finger-rotate`** after amber Refresh to **`.487`**.
-- **Remains:** owner ROW in `PHONE_SMOKE.md`.
