@@ -1940,6 +1940,8 @@ function drainSpeech(): void {
         // Recovery 2026-12-14: the line-level "no pitch contour" instruction survives the
         // queue, so a queued male poke line speaks as the caller asked.
         job.neutralPitch === true,
+        // J-170: waiting-phase owner phrases may match loadingFillerKind.
+        isWaitingJob(job),
       );
   void run.finally(release);
 }
@@ -2017,6 +2019,11 @@ function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<voi
       return;
     }
     const lang = waitingLang(ctx.locale);
+    // J-170: prefer the turn's pinned selected voice (same as the reply).
+    const pin =
+      ctx.voicePin !== undefined && ctx.voicePin !== null
+        ? ctx.voicePin
+        : effectiveVoiceChoiceId(lang, ctx.characterId);
     enqueueSpeechJob({
       kind: 'speak',
       text,
@@ -2026,7 +2033,7 @@ function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<voi
       replyText: text,
       sentenceCount: 1,
       sentenceIndex: 0,
-      voicePin: effectiveVoiceChoiceId(lang, ctx.characterId),
+      voicePin: pin,
       waitingLine: ctx.sessionId,
       waitSettled: settle,
     });
@@ -2064,12 +2071,15 @@ export function startWaitingPhase(opts: {
    * omitted or `think` for pure generation. See lib/waiting-phase.ts.
    */
   action?: WaitingAction;
+  /** J-170: same selected voice pin as the reply utterance for this turn. */
+  voicePin?: string | null;
 }): void {
   if (!chatSpeechGateOpen() || !voiceOutputAllowed()) return;
   waitingPhase().start({
     locale: opts.lang,
     characterId: opts.characterId,
     action: opts.action ?? 'think',
+    voicePin: opts.voicePin,
   });
 }
 
@@ -2529,6 +2539,21 @@ export function beginSpeechUtterance(lang: Lang): SpeechUtterance {
 }
 
 /**
+ * Capture the selected voice onto an utterance immediately (J-170).
+ * Waiting-phase lines and reply chunks then share the same pin without
+ * waiting for the first speak() enqueue.
+ */
+export function captureSpeechUtterancePin(
+  utterance: SpeechUtterance,
+  characterId: string,
+): string | null {
+  if (utterance.voicePin === undefined) {
+    utterance.voicePin = effectiveVoiceChoiceId(utterance.lang, characterId);
+  }
+  return utterance.voicePin ?? null;
+}
+
+/**
  * Re-open an utterance whose pin is already known: the gesture-gate replay
  * must repeat the line in the voice it started in, not in whatever the user
  * selected while it was cut.
@@ -2701,6 +2726,12 @@ function performSpeak(
    * imply. Threaded from `SpeakOptions.neutralPitch` / `SpeechJob.neutralPitch`.
    */
   neutralPitch = false,
+  /**
+   * J-170: waiting-phase lines may use owner phrases like "Um… let me think"
+   * / "I am loading" that would otherwise match `loadingFillerKind` and be
+   * silenced. Only set for SpeechJob.waitingLine.
+   */
+  allowWaitingPhrase = false,
 ): Promise<void> {
   return new Promise((resolve) => {
   let settled = false;
@@ -2730,8 +2761,8 @@ function performSpeak(
   // string back into history.
   text = cleanForSpeech(text);
   if (!text || !voiceOutputAllowed()) { settle(); return; }
-  // Bare um / think / search stubs (and laugh stubs remapped to um) stay silent.
-  if (loadingFillerKind(text)) { settle(); return; }
+  // Bare um / think / search stubs stay silent — except tagged waiting phrases (J-170).
+  if (loadingFillerKind(text) && !allowWaitingPhrase) { settle(); return; }
   // ONE reply = ONE speaker. The voice identity is resolved exactly ONCE per
   // line, from the job's snapshot: Edge id, gTTS `tl` + pace and delivery
   // gender all derive from this id, so a pick made mid-reply cannot change the

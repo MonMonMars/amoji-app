@@ -91,7 +91,7 @@ const SEARCH_BANK: WaitingBank = {
     ],
   ],
   en: [
-    ['One moment, I will look this up.', 'Okay, I will check the web for this.', 'I will go and look it up — one moment.'],
+    ['Let me search online.', 'One moment, I will look this up.', 'Okay, I will check the web for this.'],
     [
       'Still searching — give me a moment.',
       'Not done yet, one more moment.',
@@ -121,7 +121,8 @@ const THINK_BANK: WaitingBank = {
     ],
   ],
   en: [
-    ['One moment, let me work this out.', 'Okay, give me a second.', 'Let me gather my thoughts — one moment.'],
+    // Owner 2026-12-18 examples; waiting jobs bypass loadingFillerKind silence.
+    ['Um… let me think.', 'I am loading.', 'One moment, let me work this out.'],
     [
       'Still thinking — give me a moment.',
       'Almost there, one more moment.',
@@ -313,6 +314,8 @@ export interface WaitingSpeakContext {
   sessionId: number;
   locale: string;
   characterId: string;
+  /** J-170: same selected TTS pin as the reply for this turn. */
+  voicePin?: string | null;
 }
 
 export interface WaitingPhaseDeps {
@@ -337,6 +340,8 @@ export interface WaitingStartOptions {
   requestSeq?: number;
   /** `search` when this turn fetches a page; defaults to `think`. */
   action?: WaitingAction;
+  /** J-170: pin waiting lines to the same selected voice as the reply. */
+  voicePin?: string | null;
 }
 
 export type WaitingExternalStop = 'answer' | 'turn-end' | 'interrupt';
@@ -357,6 +362,7 @@ interface WaitingSession {
   characterId: string;
   requestSeq: number;
   action: WaitingAction;
+  voicePin?: string | null;
   startedAt: number;
   linesSpoken: number;
   lineSpeaking: boolean;
@@ -424,6 +430,7 @@ export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseControll
           sessionId: session.id,
           locale: session.locale,
           characterId: session.characterId,
+          voicePin: session.voicePin,
         });
       } catch {
         session.lineSpeaking = false;
@@ -457,6 +464,7 @@ export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseControll
             ? Math.floor(opts.requestSeq)
             : requestSeq,
         action: opts.action ?? 'think',
+        voicePin: opts.voicePin,
         startedAt: deps.now(),
         linesSpoken: 0,
         lineSpeaking: false,

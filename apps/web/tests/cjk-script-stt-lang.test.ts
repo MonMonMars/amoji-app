@@ -1,5 +1,6 @@
 /**
- * J-164 — Traditional script + reject English when Chinese is selected.
+ * J-164 helpers remain; J-170 / Bible 39 softens the user-transcript path:
+ * raw STT (no S2T refine), no wrong-language drop, Whisper hint = auto for yue/zh.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -11,41 +12,48 @@ import {
 import { assessTranscript } from '../lib/stt-guard';
 import { languageBlock } from '../lib/llm';
 import { LANGS } from '../lib/prefs';
+import { languageHint } from '../lib/speech-to-text';
 import { VAD_END_MS } from '../lib/voice-activity';
 import { MIC_SILENCE_MS } from '../lib/mic-state';
 
-describe('J-164 script + language fit', () => {
+describe('CJK script helpers (available, not forced on STT)', () => {
   it('marks yue and zh as Traditional languages', () => {
     expect(wantsTraditionalScript('yue')).toBe(true);
     expect(wantsTraditionalScript('zh')).toBe(true);
     expect(wantsTraditionalScript('en')).toBe(false);
   });
 
-  it('converts Whisper Simplified into Traditional for yue/zh', () => {
+  it('toTraditional / preferSelectedScript still convert when called', () => {
     expect(toTraditional('谢谢观看')).toBe('謝謝觀看');
     expect(preferSelectedScript('我喜欢这首歌', 'zh')).toBe('我喜歡這首歌');
-    expect(preferSelectedScript('我喜欢这首歌', 'yue')).toBe('我喜歡這首歌');
     expect(preferSelectedScript('hello', 'en')).toBe('hello');
   });
 
-  it('rejects mostly-English transcripts when Chinese is selected', () => {
+  it('isWrongLanguageForSelection still detects Latin-heavy under zh (detector only)', () => {
     expect(isWrongLanguageForSelection('Thank you for watching', 'zh')).toBe(true);
-    expect(isWrongLanguageForSelection('hello world today', 'yue')).toBe(true);
     expect(isWrongLanguageForSelection('我想食飯', 'yue')).toBe(false);
-    expect(isWrongLanguageForSelection('Thank you for watching', 'en')).toBe(false);
   });
+});
 
-  it('assessTranscript names wrong-language for English under zh', () => {
+describe('J-170 raw STT feed (Bible 39)', () => {
+  it('does not reject English under zh — feed his words', () => {
     const v = assessTranscript({
       text: 'Thank you for watching please',
       lang: 'zh',
       evidence: { voicedFrames: 8, totalFrames: 12 },
     });
-    expect(v.accept).toBe(false);
-    if (!v.accept) expect(v.reason).toBe('wrong-language');
+    expect(v.accept).toBe(true);
+    if (v.accept) expect(v.text).toMatch(/Thank you/i);
   });
 
-  it('asks the LLM for Traditional Chinese, never Simplified', () => {
+  it('Whisper language hint is auto for yue/zh (no forced Mandarin)', () => {
+    expect(languageHint('yue')).toBe('auto');
+    expect(languageHint('zh')).toBe('auto');
+    expect(languageHint('en')).toBe('en');
+    expect(languageHint('ja')).toBe('ja');
+  });
+
+  it('asks the LLM for Traditional Chinese replies when zh is selected', () => {
     const block = languageBlock('zh');
     expect(block).toMatch(/繁體/);
     expect(block).not.toMatch(/简体中文/);

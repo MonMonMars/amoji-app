@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-165 top Back too large (`.481`); J-164 CI quiet-window / lang-regex locks  
-**Live at last check:** Pages still **`.479`** until PR #881 merges. **The mic is not fixed** — see J-164.
+**Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-167 session bridge (`.483`); Animates research ships 2/4  
+**Live at last check:** **`r2026-12-13.481`** (verified). Mic J-164 / Back J-165 still **awaiting phone**.
 
 ---
 
@@ -6099,3 +6099,75 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/top-back-size.test.ts`.
 - **Not proven:** phone `ROW: top-back-size` after amber Refresh to `.481`.
 - **Remains:** owner glance at select / setup top-left Back.
+
+### J-166 — Flagship profile density (Animates research ship 1/4)
+
+- **Opened:** 2026-12-18
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, 2026-12-18):
+  > We start to add or modify our app based on the research.
+
+  > Do all 1 2 3 4. One by one.
+  Source: owner chat after Animates research (profiles / session bridge / emotion-on-face / diary). **Do not** re-churn mic (J-164/J-165 awaiting phone) or unpark J-163.
+- **Changed:** `r2026-12-13.482` (triad). Branch `cursor/j166-flagship-profiles-0340-0eac`.
+  - `lib/character-profiles.ts` — hand overlay for Mira, Pixel, a01-shino, a02-shibu, a03-fumiriya (`intro` / `idealDate` / `redFlag` × 4 langs).
+  - `SelectionBoard` shows flagship intro under tagline; `introText` prefers profile when id known.
+  - Does **not** regenerate `characters-want.ts`.
+- **Evidence:** `tests/character-profiles.test.ts` (+ existing `character-intro` still green).
+- **Not proven:** phone `ROW: flagship-profiles` on select board after amber Refresh to `.482`+ (ships stack to `.485`).
+- **Remains:** phone row; later ships on same branch.
+
+### J-167 — Session bridge on re-enter (Animates research ship 2/4)
+
+- **Opened:** 2026-12-18
+- **Status:** shipped, awaiting phone
+- **Owner:** Same research program as J-166 (「Do all 1 2 3 4. One by one.」).
+- **Changed:** `r2026-12-13.483` (triad).
+  - `lib/session-anchor.ts` — per-character local preview; one-shot take on chat open.
+  - Statement-only bridge (never history-resume ask / `LAST_THREAD_RESUME_BANNED`).
+  - `ChatPanel` `noteTurn` saves anchor; open cheer prefers bridge as personaIntro when present.
+- **Evidence:** `tests/session-anchor.test.ts`.
+- **Not proven:** phone `ROW: session-bridge` after Refresh to `.483`+.
+- **Remains:** phone row; ships 3–4 (J-168 / J-169).
+
+### J-168 — Emotion on face from content motion (Animates research ship 3/4)
+
+- **Opened:** 2026-12-18
+- **Status:** shipped, awaiting phone
+- **Owner:** Same research program as J-166 (「Do all 1 2 3 4. One by one.」).
+- **Changed:** `r2026-12-13.484` (triad).
+  - `moodHintsFromText` raises face floor for strong lexical joy/sadness (still capped).
+  - Assistant lexicon wins ties; still **content path only** (no blind `applyLlmHints`).
+  - Strong joy may nudge calm idle toward happy rail when not weather/news talk.
+- **Evidence:** `tests/content-motion.test.ts` (face floor + weather calm idle unchanged).
+- **Not proven:** phone `ROW: emotion-on-face` after Refresh to `.484`+.
+- **Remains:** phone row; J-169 diary cards.
+
+### J-169 — Companion diary cards (Animates research ship 4/4)
+
+- **Opened:** 2026-12-18
+- **Status:** shipped, awaiting phone
+- **Owner:** Same research program as J-166 (「Do all 1 2 3 4. One by one.」).
+- **Changed:** `r2026-12-13.485` (triad).
+  - `lib/companion-diary.ts` — deterministic templates × lang/mood; cadence every 4 assistant turns; max 3 visible; dismiss; per-character localStorage.
+  - Chat chrome stack under history; Settings forget clears this companion’s diary only.
+  - No Telegram; kid-safe tone; not a transcript dump.
+- **Evidence:** `tests/companion-diary.test.ts`.
+- **Not proven:** phone `ROW: companion-diary` after Refresh to `.485`.
+- **Remains:** phone rows for J-166…J-169.
+
+### J-170 — Raw STT + caption sync + same selected voice (Bible 39)
+
+- **Opened:** 2026-12-18
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, 2026-12-18 phone):
+  > please don't need to translate my words, just simply directly show my word… directly feed my own words to LLM… caption is sync with the voice… no need to show the loading words… if the loading time … longer than 2 second, you can play the default loading phase… the character suddenly change her voice… should always use the same selected voice.
+  > please go ahead and reprogram the app and put these rule into the bible.
+- **Changed:** `r2026-12-13.486` (triad). Bible rule 39. Branch `cursor/j170-raw-stt-caption-0340-0eac`.
+  - STT: Whisper hint `auto` for yue/zh; no S2T refine; no wrong-language drop of English turns.
+  - Caption: voice-out only from `speechCaption` (audio start); wait bar only in history.
+  - Waiting phase banks include owner phrases; wait + reply share `SpeechUtterance` voice pin.
+  - Worker `sttAttempts`: auto before zh for yue/zh.
+- **Evidence:** `tests/cjk-script-stt-lang.test.ts` (+ waiting / content tests as run).
+- **Not proven:** phone after amber Refresh to `.486` — `ROW: raw-stt-caption` / `same-voice` / wait filler.
+- **Remains:** phone verdict; Cloudflare Worker redeploy for `sttAttempts` order if live worker lags repo.

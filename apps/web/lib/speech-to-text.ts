@@ -45,7 +45,6 @@
  * Safari often cannot `decodeAudioData` MediaRecorder AAC and fail-opens.
  */
 
-import { preferSelectedScript } from './cjk-script';
 import { DEFAULT_TTS_PROXY, getTtsProxy } from './edge-tts';
 
 /** Path on the worker. Kept in one place; the worker source asserts the same. */
@@ -122,16 +121,20 @@ export function sttEndpoint(): string {
   return `${proxy.replace(/\/+$/, '')}${STT_PATH}`;
 }
 
-function languageHint(lang: string | undefined): string {
+/**
+ * J-170 / Bible rule 39: do not force Whisper `zh`/`yue` — that path invents
+ * Mandarin / “AI tone” Chinese instead of his real words. Prefer auto so the
+ * raw transcript (any language he actually spoke) feeds caption + LLM.
+ * Explicit en/ja still hint those codes; everything else is auto-detect.
+ */
+export function languageHint(lang: string | undefined): string {
   switch (lang) {
-    case 'yue':
-      return 'yue';
-    case 'zh':
-      return 'zh';
     case 'ja':
       return 'ja';
     case 'en':
       return 'en';
+    case 'yue':
+    case 'zh':
     default:
       return 'auto';
   }
@@ -465,9 +468,8 @@ export async function transcribeAudio(
       text = raw.trim().startsWith('{') ? transcriptFromJson(safeJson(raw)) : raw.trim();
     }
     if (!text) return { ok: false, error: 'empty', ...levelsOf(peak, rms) };
-    // J-164: Whisper zh → Simplified; owner selected Traditional / 廣東話.
-    const scripted = preferSelectedScript(text, opts.lang);
-    return { ok: true, text: scripted, ...levelsOf(peak, rms) };
+    // J-170 / Bible 39: feed Whisper's string as-heard — no S2T / refine hop.
+    return { ok: true, text, ...levelsOf(peak, rms) };
   } catch (err) {
     const name = (err as { name?: string } | null | undefined)?.name ?? '';
     if (name === 'AbortError') return { ok: false, error: 'network', ...levelsOf(peak, rms) };

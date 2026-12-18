@@ -160,14 +160,17 @@ describe('waiting phase — pure policy', () => {
     expect(waitingLineFor('fr', 0, 1)).toBe(waitingLineFor('en', 0, 1));
   });
 
-  it('none of the lines is the silenced old loading cue', () => {
-    // `performSpeak` refuses anything `loadingFillerKind` recognises (the old
-    // um / let-me-think / let-me-search stubs). A new line that collided with
-    // that classifier would be queued and then make no sound at all.
+  it('waiting lines that match loadingFillerKind are owner phrases (J-170 bypass)', () => {
+    // Ordinary bank lines must stay outside the silence gate. Owner phrases
+    // like "Um… let me think" / "I am loading" may match — voice.ts speaks
+    // them only when SpeechJob.waitingLine sets allowWaitingPhrase.
+    const ownerAllowed = /um…\s*let me think|i am loading|let me search online/i;
     for (const locale of WAITING_LOCALES) {
       for (const variants of WAITING_STAGES[locale]) {
         for (const line of variants) {
-          expect(loadingFillerKind(line), `${locale}: ${line}`).toBeNull();
+          const kind = loadingFillerKind(line);
+          if (kind === null) continue;
+          expect(ownerAllowed.test(line), `${locale}: ${line}`).toBe(true);
         }
       }
     }
@@ -547,11 +550,14 @@ describe('waiting phase — search and think banks', () => {
     expect(waitingLineFor('yue', 0, 0)).toBe(think.text);
   });
 
-  it('no line in either bank is the silenced old loading cue', () => {
+  it('bank lines outside owner wait phrases stay off the silence gate', () => {
+    const ownerAllowed = /um…\s*let me think|i am loading|let me search online/i;
     for (const action of ACTIONS) {
       for (const locale of WAITING_LOCALES) {
         for (const line of flatBank(action, locale)) {
-          expect(loadingFillerKind(line), `${action}/${locale}: ${line}`).toBeNull();
+          const kind = loadingFillerKind(line);
+          if (kind === null) continue;
+          expect(ownerAllowed.test(line), `${action}/${locale}: ${line}`).toBe(true);
         }
       }
     }

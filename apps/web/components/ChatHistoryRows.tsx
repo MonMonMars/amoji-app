@@ -56,11 +56,13 @@ export default function ChatHistoryRows({
         // place (the full reply and the subtitle must not say the same thing
         // twice on one screen). No subtitle text = the message stays visible:
         // an empty room with her voice running is the owner's report.
+        // J-170: hide bubble body only while a live voice-synced caption is up
+        // — never for pending/streamDraft alone (that painted words before audio).
         const streamingTail =
           tailAssistant &&
           m.content.trim() !== '' &&
           liveSubtitleText.length > 0 &&
-          (speakingNow || speechPending || captionCount > 0 || (busy && streamDraft.trim().length > 0));
+          (speakingNow || captionCount > 0);
         return (
           <ChatMessage
             key={m.id ?? `row-${i}`}

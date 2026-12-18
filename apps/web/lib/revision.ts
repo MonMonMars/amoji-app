@@ -2788,7 +2788,12 @@
 //   Does NOT raise MIC_SILENCE_RMS. Mic NOT phone-proven.
 // r2026-12-13.481 (J-165): top Back too large — icon-only ImportantButton sm
 //   (2.5rem) on select / setup / pre-chat gate. Mic untouched.
-export const APP_REVISION = 'r2026-12-13.481';
+// r2026-12-13.482 (J-166): flagship profile density on select board (Animates research)
+// r2026-12-13.483 (J-167): per-character session bridge statement on re-enter
+// r2026-12-13.484 (J-168): stronger content-motion face floor + joy idle nudge
+// r2026-12-13.485 (J-169): companion diary cards cadence in chat chrome
+// r2026-12-13.486 (J-170): raw STT + caption↔voice sync + same-voice wait pin
+export const APP_REVISION = 'r2026-12-13.486';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
