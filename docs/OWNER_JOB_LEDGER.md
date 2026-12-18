@@ -6119,7 +6119,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-167 — Session bridge on re-enter (Animates research ship 2/4)
 
 - **Opened:** 2026-12-18
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Same research program as J-166 (「Do all 1 2 3 4. One by one.」).
 - **Changed:** `r2026-12-13.483` (triad).
   - `lib/session-anchor.ts` — per-character local preview; one-shot take on chat open.
@@ -6127,4 +6127,17 @@ it as a live request**. They are listed here only so that starting the table at 
   - `ChatPanel` `noteTurn` saves anchor; open cheer prefers bridge as personaIntro when present.
 - **Evidence:** `tests/session-anchor.test.ts`.
 - **Not proven:** phone `ROW: session-bridge` after Refresh to `.483`+.
-- **Remains:** ships 3–4 (J-168 / J-169).
+- **Remains:** phone row; ships 3–4 (J-168 / J-169).
+
+### J-168 — Emotion on face from content motion (Animates research ship 3/4)
+
+- **Opened:** 2026-12-18
+- **Status:** in progress
+- **Owner:** Same research program as J-166 (「Do all 1 2 3 4. One by one.」).
+- **Changed:** `r2026-12-13.484` (triad).
+  - `moodHintsFromText` raises face floor for strong lexical joy/sadness (still capped).
+  - Assistant lexicon wins ties; still **content path only** (no blind `applyLlmHints`).
+  - Strong joy may nudge calm idle toward happy rail when not weather/news talk.
+- **Evidence:** `tests/content-motion.test.ts` (face floor + weather calm idle unchanged).
+- **Not proven:** phone `ROW: emotion-on-face` after Refresh to `.484`+.
+- **Remains:** J-169 diary cards.

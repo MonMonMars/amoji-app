@@ -2790,7 +2790,8 @@
 //   (2.5rem) on select / setup / pre-chat gate. Mic untouched.
 // r2026-12-13.482 (J-166): flagship profile density on select board (Animates research)
 // r2026-12-13.483 (J-167): per-character session bridge statement on re-enter
-export const APP_REVISION = 'r2026-12-13.483';
+// r2026-12-13.484 (J-168): stronger content-motion face floor + joy idle nudge
+export const APP_REVISION = 'r2026-12-13.484';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

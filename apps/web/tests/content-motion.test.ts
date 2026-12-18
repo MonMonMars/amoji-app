@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   resolveContentMotion,
   moodHintsFromText,
+  dominantContentMood,
   detectContentMove,
   preferredPerfIdleForContent,
 } from '../lib/content-motion';
@@ -130,6 +131,37 @@ describe('content-driven motion director (not LLM)', () => {
     const hints = moodHintsFromText('I am so happy and excited today!');
     expect(hints).toBeTruthy();
     expect(Object.keys(hints!).length).toBeGreaterThan(0);
+  });
+
+  it('raises face floor for strong joy / sadness lexical hits (content path)', () => {
+    const joy = moodHintsFromText('I am so happy and wonderful today!');
+    expect(joy?.joy).toBeGreaterThanOrEqual(0.72);
+    expect(joy?.joy).toBeLessThanOrEqual(0.95);
+
+    const sad = moodHintsFromText('I feel so sad and unhappy, I want to cry');
+    expect(sad?.sadness).toBeGreaterThanOrEqual(0.72);
+
+    const planJoy = resolveContentMotion({
+      userText: 'tell me something',
+      assistantText: 'Yay! I am so happy and excited for you!',
+    });
+    expect(planJoy.moodHints?.joy ?? 0).toBeGreaterThanOrEqual(0.72);
+    expect(dominantContentMood(planJoy.moodHints)).toBe('joy');
+
+    const planSad = resolveContentMotion({
+      userText: 'how are you',
+      assistantText: 'I feel sad and unhappy today…',
+    });
+    expect(planSad.moodHints?.sadness ?? 0).toBeGreaterThanOrEqual(0.72);
+  });
+
+  it('does not let joy words alone hijack weather calm idle', () => {
+    const weather = resolveContentMotion({
+      userText: '今日天氣點呀？',
+      assistantText: '今日多雲，好開心呀。',
+    });
+    expect(weather.moodHints?.joy).toBeGreaterThan(0);
+    expect(weather.idleClip).not.toBe('TaDa');
   });
 
   it('prefers user intent over assistant wording for moves', () => {
