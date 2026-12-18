@@ -147,6 +147,12 @@ import { pickLine } from '../lib/chatter';
 import { pickIdleLine } from '../lib/persona-chatter';
 import { pickIdleCompanionLine } from '../lib/idle-talk';
 import { buildSessionBridgeLine, saveSessionAnchor, takeSessionAnchor } from '../lib/session-anchor';
+import {
+  dismissCompanionDiaryCard,
+  listCompanionDiaryCards,
+  noteCompanionDiaryTurn,
+  type CompanionDiaryCard,
+} from '../lib/companion-diary';
 import { pickMoodIdleLine } from '../lib/mood-chatter';
 import { gateSpokenLine, safeIdleFallback, scrubCompanionSpoken, scrubHistoryResumeAsks, scrubTopicMenuAsks, restatesUserMessage } from '../lib/spoken-line-sanity';
 import { isSpeakableText, scrubLiveFactsSpoken } from '../lib/speak-text';
@@ -949,6 +955,9 @@ export default function ChatPanel({
   const [timeGeoAsk, setTimeGeoAsk] = useState<{ prompt: string; facet: number } | null>(null);
   // the last turn was caught by the crisis guard ¡X show the /rules card
   const [crisisCard, setCrisisCard] = useState(false);
+  const [diaryCards, setDiaryCards] = useState<CompanionDiaryCard[]>(() =>
+    listCompanionDiaryCards(characterId),
+  );
   // warning popup with location-aware ¡u§Y¨èÝ¯¤H¶É¡v numbers (alongside the card)
   const [crisisPopup, setCrisisPopup] = useState<HelplineRegion | null>(null);
   const [actionGame, setActionGame] = useState<ActionGame | null>(null);
@@ -1451,9 +1460,18 @@ export default function ChatPanel({
    * consent card is decided before this runs; whether the browser fix was
    * granted, denied or timed out, the spoken time comes from the device zone.
    */
-  const noteTurn = (userText: string, reply: string) => {
+  const noteTurn = (userText: string, reply: string, moodHints?: Record<string, number>) => {
     rememberTurn(userText, reply);
     saveSessionAnchor(characterId, userText);
+    // J-169: cadence-gated companion diary card (character perspective, not transcript).
+    setDiaryCards(
+      noteCompanionDiaryTurn({
+        characterId,
+        lang,
+        preview: userText || reply,
+        moodHints,
+      }),
+    );
   };
 
   const answerTimeAsk = (ask: { prompt: string; facet: number }) => {
@@ -3027,7 +3045,7 @@ export default function ChatPanel({
         });
         if (contentPlan.moodHints) applyContentMood(contentPlan.moodHints);
         // r.30 ¡X the streaming path remembers the turn too (both paths learn)
-        noteTurn(text, cleanedReply);
+        noteTurn(text, cleanedReply, contentPlan.moodHints);
         onMemCountRef.current?.(memorySummaryCount());
         feedUtterance(cleanedReply);
         if (!claimLiveStory()) return;
@@ -3077,7 +3095,7 @@ export default function ChatPanel({
       const contentPlan = resolveContentMotion({ userText: text, assistantText: reply, characterId });
       if (contentPlan.moodHints) applyContentMood(contentPlan.moodHints);
       // r.30 ¡X remember the completed turn (thread stored quietly; never volunteer resume)
-      noteTurn(text, reply);
+      noteTurn(text, reply, contentPlan.moodHints);
       onMemCountRef.current?.(memorySummaryCount());
       feedUtterance(reply);
       if (!claimLiveStory()) return;
@@ -4699,6 +4717,32 @@ export default function ChatPanel({
             >
               {t(lang, 'safetyOpenPage')}
             </Link>
+          </div>
+        )}
+        {diaryCards.length > 0 && (
+          <div
+            data-testid="companion-diary-stack"
+            className="space-y-1.5 pt-1"
+            aria-label="Companion diary"
+          >
+            {diaryCards.map((card) => (
+              <div
+                key={card.id}
+                data-testid="companion-diary-card"
+                className="flex items-start gap-2 rounded-xl border border-white/15 bg-black/45 px-2.5 py-1.5 text-left"
+              >
+                <p className="min-w-0 flex-1 text-[11px] leading-snug text-white/80">{card.text}</p>
+                <button
+                  type="button"
+                  data-testid="companion-diary-dismiss"
+                  aria-label="Dismiss"
+                  className="shrink-0 rounded-full px-1.5 text-[11px] text-white/45 hover:text-white/80"
+                  onClick={() => setDiaryCards(dismissCompanionDiaryCard(characterId, card.id))}
+                >
+                  ¡Ñ
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </div>

@@ -47,6 +47,7 @@ import { characterRender } from '../../lib/robot-character';
 import { activeStoryScene, storyPersonaSuffix } from '../../lib/story-session';
 import { resolveStorySceneGlb } from '../../lib/stories';
 import { clearMemory, loadMemory, memorySummaryCount } from '../../lib/memory';
+import { clearCompanionDiary } from '../../lib/companion-diary';
 import type { ChatStatus } from '../../lib/status';
 
 const CompanionCanvas = dynamic(() => import('../../components/CompanionCanvas'), { ssr: false });
@@ -445,7 +446,11 @@ function ChatRoom() {
           onChange={setPrefs}
           onClose={() => setSheetOpen(false)}
           memCount={memCount}
-          onForget={() => { clearMemory(); setMemCount(0); }}
+          onForget={() => {
+            clearMemory();
+            clearCompanionDiary(character.id);
+            setMemCount(0);
+          }}
         />
       )}
 

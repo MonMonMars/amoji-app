@@ -6102,7 +6102,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-166 — Flagship profile density (Animates research ship 1/4)
 
 - **Opened:** 2026-12-18
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, 2026-12-18):
   > We start to add or modify our app based on the research.
 
@@ -6132,7 +6132,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-168 — Emotion on face from content motion (Animates research ship 3/4)
 
 - **Opened:** 2026-12-18
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Same research program as J-166 (「Do all 1 2 3 4. One by one.」).
 - **Changed:** `r2026-12-13.484` (triad).
   - `moodHintsFromText` raises face floor for strong lexical joy/sadness (still capped).
@@ -6140,4 +6140,17 @@ it as a live request**. They are listed here only so that starting the table at 
   - Strong joy may nudge calm idle toward happy rail when not weather/news talk.
 - **Evidence:** `tests/content-motion.test.ts` (face floor + weather calm idle unchanged).
 - **Not proven:** phone `ROW: emotion-on-face` after Refresh to `.484`+.
-- **Remains:** J-169 diary cards.
+- **Remains:** phone row; J-169 diary cards.
+
+### J-169 — Companion diary cards (Animates research ship 4/4)
+
+- **Opened:** 2026-12-18
+- **Status:** shipped, awaiting phone
+- **Owner:** Same research program as J-166 (「Do all 1 2 3 4. One by one.」).
+- **Changed:** `r2026-12-13.485` (triad).
+  - `lib/companion-diary.ts` — deterministic templates × lang/mood; cadence every 4 assistant turns; max 3 visible; dismiss; per-character localStorage.
+  - Chat chrome stack under history; Settings forget clears this companion’s diary only.
+  - No Telegram; kid-safe tone; not a transcript dump.
+- **Evidence:** `tests/companion-diary.test.ts`.
+- **Not proven:** phone `ROW: companion-diary` after Refresh to `.485`.
+- **Remains:** phone rows for J-166…J-169.
