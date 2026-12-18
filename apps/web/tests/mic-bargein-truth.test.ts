@@ -146,7 +146,7 @@ describe('the news row is the live read, not a wall-clock estimate', () => {
       panelSrc.indexOf('onPhase: (phase, note)'),
     );
     const read = block.indexOf('const cls = playingClassNow();');
-    const store = block.indexOf('bargeInClassRef.current = cls;');
+    const store = block.indexOf('armBarge(cls)');
     const cut = block.indexOf('pauseSpeechForOverlay()');
     expect(read).toBeGreaterThan(0);
     expect(store).toBeGreaterThan(read);
@@ -156,8 +156,8 @@ describe('the news row is the live read, not a wall-clock estimate', () => {
       panelSrc.indexOf('onSpeechStart: ({ duringCompanion }) => {'),
       panelSrc.indexOf('onSegment: (segment) => {'),
     );
-    expect(startBlock).toMatch(/duringCompanion\s*\n?\s*\?\s*bargeInClassRef\.current/);
-    expect(startBlock).toContain('bargeInClassRef.current = null');
+    expect(startBlock).toContain('onOwnerSegmentOpen');
+    expect(startBlock).toContain('duringCompanion');
   });
 });
 

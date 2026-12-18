@@ -372,6 +372,7 @@ import {
 import { settleCaptureAfterPlayback } from '../lib/audio-settle';
 import { holdCaptureAudioSession, releaseCaptureAudioSession } from '../lib/audio-session';
 import { createAlwaysOnCapture, type AlwaysOnCapture } from '../lib/mic-always-on';
+import { companionOutputActive, createVoiceIoSession } from '../lib/voice-io-session';
 import { decideCaptureRecovery } from '../lib/mic-capture-recovery';
 import {
   coalesceQueued,
@@ -699,18 +700,10 @@ export default function ChatPanel({
   const alwaysOnBrokenRef = useRef(false);
   /** J-138: restart budget spent since the owner's last real attempt. */
   const alwaysOnLossesRef = useRef(0);
-  /** One provisional `/stt` at a time — a newer partial supersedes an older one. */
-  const partialBusyRef = useRef(false);
-  /** Segment generation, so a late partial can never paint another utterance. */
-  const partialGenRef = useRef(0);
   /**
-   * The content class of the segment that is being captured, and whether she
-   * was audible when it began. The decision itself is pure — see
-   * `lib/mic-interruption.ts` — this only remembers which row of the table
-   * applies to the transcript that is about to arrive.
+   * J-174 — one voice I/O session: STT queue, segment gen, barge class snapshots.
    */
-  const segmentClassRef = useRef<PlayingClass>('conversation');
-  const segmentDuringCompanionRef = useRef(false);
+  const voiceIoRef = useRef(createVoiceIoSession());
   /** She was cut for a possible backchannel: the hold lets her continue. */
   const speechHoldTokenRef = useRef<number | null>(null);
   /**
@@ -721,8 +714,6 @@ export default function ChatPanel({
    * would be queued behind nothing).
    */
   const newsReadLineRef = useRef('');
-  /** The row of the table that applied when he started talking (pre-cut). */
-  const bargeInClassRef = useRef<PlayingClass | null>(null);
   /** ONE pending answer while a story/news read runs. Latest wins. */
   const pendingAnswerRef = useRef<PendingAnswer | null>(null);
   /**
@@ -3211,6 +3202,7 @@ export default function ChatPanel({
     micStopRef.current = null;
     setUserSpeaking(false);
     setLiveText('');
+    voiceIoRef.current.reset();
     // Leave play-and-record so the next on can re-open a clean session.
     leaveVoiceChatAudioSession();
     lastActivityRef.current = Date.now();
@@ -3819,7 +3811,12 @@ export default function ChatPanel({
         if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
         if (!lease.released) lease.release();
       },
-      isCompanionSpeaking: () => isSpeaking() || speechPending() || musicPlaying() || isLibraryClipAudible(),
+      isCompanionSpeaking: () => companionOutputActive({
+        speaking: isSpeaking(),
+        speechPending: speechPending(),
+        musicPlaying: musicPlaying(),
+        libraryClip: isLibraryClipAudible(),
+      }),
       onBargeIn: () => {
         // His voice started. The table decides whether that stops her AT ALL:
         // music keeps playing, news/story run to the end, conversation yields.
@@ -3829,11 +3826,12 @@ export default function ChatPanel({
         // was merely LOADED would then look like a story being told. What was
         // audible at this instant is the only honest answer.
         const cls = playingClassNow();
-        bargeInClassRef.current = cls;
+        voiceIoRef.current.armBarge(cls);
         if (cls !== 'conversation') {
           recordMicTrace(`barge-in:keep:${cls}`);
           return;
         }
+        voiceIoRef.current.onConversationBarge();
         markMicTrace('barge-in');
         // Cut her now, but keep the unplayed sentences: whether she resumes or
         // is replaced is decided by what he actually said, once transcribed.
@@ -3892,12 +3890,10 @@ export default function ChatPanel({
         // when the transcript arrives (she may have been stopped meanwhile).
         // When she was speaking, the row was already read before the cut (see
         // `onBargeIn`); this is that snapshot, never a re-read after the hold.
-        segmentClassRef.current = duringCompanion
-          ? bargeInClassRef.current ?? playingClassNow()
-          : playingClassNow();
-        bargeInClassRef.current = null;
-        segmentDuringCompanionRef.current = duringCompanion;
-        partialGenRef.current += 1;
+        voiceIoRef.current.onOwnerSegmentOpen({
+          duringCompanion,
+          playingClass: playingClassNow(),
+        });
         setLiveText('');
         setMissHint(null);
         markMicTrace('segment:start', duringCompanion ? 'during:companion' : 'during:silence');
@@ -3921,50 +3917,42 @@ export default function ChatPanel({
       // from MediaRecorder → `/stt` instead — maximise those cuts, never invent
       // a word stream that is not there.
       onPartial: (partial) => {
-        const gen = partialGenRef.current;
         if (!partial.blob.size) return;
-        // One request at a time; the newest words arrive in the next cut.
-        if (partialBusyRef.current) return;
-        partialBusyRef.current = true;
-        void transcribeAudio(partial.blob, {
-          lang,
-          timeoutMs: 12_000,
-          peak: partial.peak,
-        })
-          .then((result) => {
-            if (gen !== partialGenRef.current) return;
-            // Honest UI: a silent/filtered partial paints nothing. Never keep
-            // a fabricated credit line in the live slot.
-            if (!result.ok || !result.text.trim()) return;
-            const heard = result.text.trim();
-            if (isCompanionEcho(heard, companionLinesForEcho())) return;
-            setMissHint(null);
-            setLiveText(heard);
-            setUserSpeaking(true);
-            lastActivityRef.current = Date.now();
-            touchIdle();
-            reengageStageRef.current = 0;
-            followLiveChatScroll();
-            recordMicTrace(
-              'partial:spoke',
-              `ms:${partial.ms} · seq:${partial.seq} · peak:${(result.peak ?? partial.peak).toFixed(4)}`,
-            );
-          })
-          .catch(() => { /* provisional: never surfaces a failure */ })
-          .finally(() => { partialBusyRef.current = false; });
+        const gen = voiceIoRef.current.stt.snapshot().segmentGen;
+        voiceIoRef.current.stt.requestPartial(gen, async () => {
+          const result = await transcribeAudio(partial.blob, {
+            lang,
+            timeoutMs: 12_000,
+            peak: partial.peak,
+          });
+          if (!voiceIoRef.current.partialAllowed(gen)) return;
+          if (!result.ok || !result.text.trim()) return;
+          const heard = result.text.trim();
+          if (isCompanionEcho(heard, companionLinesForEcho())) return;
+          setMissHint(null);
+          setLiveText(heard);
+          setUserSpeaking(true);
+          lastActivityRef.current = Date.now();
+          touchIdle();
+          reengageStageRef.current = 0;
+          followLiveChatScroll();
+          recordMicTrace(
+            'partial:spoke',
+            `ms:${partial.ms} · seq:${partial.seq} · peak:${(result.peak ?? partial.peak).toFixed(4)}`,
+          );
+        });
       },
       onSegment: (segment) => {
         // Snapshot BOTH facts when the segment CLOSES, not when the async
         // transcript returns: he can start a new segment while Whisper is
         // decoding, and that newer segment must not rewrite the row this one
         // is judged by.
-        const duringCompanion = segmentDuringCompanionRef.current;
-        const cls = segmentClassRef.current;
+        const segmentGenAtClose = voiceIoRef.current.stt.snapshot().segmentGen;
+        const { duringCompanion, playingClass: cls } = voiceIoRef.current.segmentSnapshot();
+        voiceIoRef.current.onOwnerSegmentClose();
         // J-164: keep the last provisional words on screen while Whisper runs.
         // Clearing here left a blank room for seconds (owner: 「very long time」).
         // Final transcript / reject paths clear or replace liveText below.
-        // The generation bump still drops any late partial.
-        partialGenRef.current += 1;
         setUserSpeaking(false);
         if (segment.fromPlayback) {
           // LOCAL ATTRIBUTION, BEFORE THE UPLOAD (J-079). Her own echo cleared
@@ -3988,6 +3976,7 @@ export default function ChatPanel({
         const peakNote = `ms:${segment.ms} · peak:${segment.peak.toFixed(3)} · voiced:${segment.voicedFrames}/${segment.totalFrames} · pcm:${segment.pcm}`;
         void transcribeAudio(segment.blob, { lang, peak: segment.peak })
           .then((result) => {
+            if (!voiceIoRef.current.finalAllowed(segmentGenAtClose)) return;
             if (result.ok && result.text.trim()) {
               const heard = result.text.trim();
               // HER OWN VOICE IS NOT HIS (the echo trap). The measured-echo

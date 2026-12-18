@@ -1,10 +1,26 @@
-# Mic utterance boundary (J-173 / follow-up)
+# Voice I/O rewrite (J-174)
 
-**Status:** J-173 ships the **last surgical patch** on the old capture path. Owner binding rule (2026-12-18):
+**Status:** **J-174** — independent rewrite after **`.488`** failed on phone. Owner binding (2026-12-18/19):
+
+> 如果今次不行，便獨立重寫  
+> rewrite the whole voice in and voice out system
+
+**Branch:** `cursor/j174-voice-io-rewrite-0340-0eac`
+
+## Phase 1 (shipped)
+
+| Layer | Module |
+|-------|--------|
+| Endpointer | `lib/mic-utterance.ts` + `vadStep` delegates close to `utteranceStep` |
+| Voice IN queue | `lib/mic-stt-queue.ts` — coalesced partials, final authority, barge cancel |
+| Duplex session | `lib/voice-io-session.ts` + `lib/voice-out-session.ts` — ChatPanel owns one ref |
+| Voice OUT engines | `lib/voice.ts` + `lib/speech-caption.ts` (unchanged runtime; policy inputs via session) |
+
+J-173 was the last surgical patch on the old path:
 
 > 如果今次不行，便獨立重寫
 
-If live **`r2026-12-18.488`** still fails `ROW: mic-partial-wrong` on phone, stop patching. Open an **independent** mic rewrite — own branch, own PR, own ledger row (Bible rule 16; precedent `lib/mic-machine.ts`). Do not fold into another timing tweak.
+Do not fold further timing-only tweaks into this row.
 
 ## Owning layer (proven)
 

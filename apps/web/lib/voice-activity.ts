@@ -1,6 +1,12 @@
 'use client';
 
-import { VAD_END_MS } from './mic-utterance';
+import {
+  VAD_END_MS,
+  RECORDER_TRAIL_MS,
+  createUtterance,
+  utteranceStep,
+  type UtteranceState,
+} from './mic-utterance';
 
 export { VAD_END_MS };
 /**
@@ -130,6 +136,8 @@ export interface VadState {
   inSpeech: boolean;
   /** When the open segment began. */
   speechStartAt: number | null;
+  /** Utterance endpointer — `lib/mic-utterance.ts` (J-174). */
+  utterance: UtteranceState;
 }
 
 export type VadEvent = null | 'speech-start' | 'speech-end' | 'segment-max';
@@ -144,7 +152,14 @@ export interface VadStep {
 }
 
 export function createVad(floor = VAD_FLOOR_MIN): VadState {
-  return { floor, above: 0, quietSince: null, inSpeech: false, speechStartAt: null };
+  return {
+    floor,
+    above: 0,
+    quietSince: null,
+    inSpeech: false,
+    speechStartAt: null,
+    utterance: createUtterance(),
+  };
 }
 
 /** The threshold for this floor. Exported so the UI can show it honestly. */
@@ -181,17 +196,34 @@ export function vadStep(state: VadState, now: number, rms: number, thresholdOver
 
   if (voiced) {
     const above = state.above + 1;
-    // A sound that never stops (a fan, a held note) must still yield a segment:
-    // the cap applies while voiced too, or one segment would run forever.
-    if (state.inSpeech && now - (state.speechStartAt ?? now) >= VAD_SEGMENT_MAX_MS) {
+    if (state.inSpeech) {
+      const u = utteranceStep(state.utterance, now, true, RECORDER_TRAIL_MS, VAD_SEGMENT_MAX_MS);
+      if (u.event === 'end') {
+        const startedAt = state.speechStartAt ?? now;
+        const hitMax = now - startedAt >= VAD_SEGMENT_MAX_MS;
+        return {
+          state: {
+            ...state,
+            above: 0,
+            quietSince: null,
+            inSpeech: false,
+            speechStartAt: null,
+            utterance: createUtterance(),
+          },
+          event: hitMax ? 'segment-max' : 'speech-end',
+          voiced,
+          threshold,
+        };
+      }
       return {
-        state: { ...state, above: 0, quietSince: null, inSpeech: false, speechStartAt: null },
-        event: 'segment-max',
+        state: { ...state, above: 0, quietSince: null, utterance: u.state },
+        event: null,
         voiced,
         threshold,
       };
     }
-    if (!state.inSpeech && above >= VAD_START_FRAMES) {
+    if (above >= VAD_START_FRAMES) {
+      const u = utteranceStep(createUtterance(), now, true, RECORDER_TRAIL_MS, VAD_SEGMENT_MAX_MS);
       return {
         state: {
           ...state,
@@ -199,6 +231,7 @@ export function vadStep(state: VadState, now: number, rms: number, thresholdOver
           quietSince: null,
           inSpeech: true,
           speechStartAt: now,
+          utterance: u.state,
         },
         event: 'speech-start',
         voiced,
@@ -216,25 +249,31 @@ export function vadStep(state: VadState, now: number, rms: number, thresholdOver
     return { state: { ...state, floor, above: 0, quietSince: null }, event: null, voiced, threshold };
   }
 
+  const u = utteranceStep(state.utterance, now, false, RECORDER_TRAIL_MS, VAD_SEGMENT_MAX_MS);
+  if (u.event === 'end') {
+    const startedAt = state.speechStartAt ?? now;
+    const hitMax = now - startedAt >= VAD_SEGMENT_MAX_MS;
+    return {
+      state: {
+        floor,
+        above: 0,
+        quietSince: null,
+        inSpeech: false,
+        speechStartAt: null,
+        utterance: createUtterance(),
+      },
+      event: hitMax ? 'segment-max' : 'speech-end',
+      voiced,
+      threshold,
+    };
+  }
   const quietSince = state.quietSince ?? now;
-  const startedAt = state.speechStartAt ?? now;
-  if (now - startedAt >= VAD_SEGMENT_MAX_MS) {
-    return {
-      state: { floor, above: 0, quietSince: null, inSpeech: false, speechStartAt: null },
-      event: 'segment-max',
-      voiced,
-      threshold,
-    };
-  }
-  if (now - quietSince >= VAD_END_MS) {
-    return {
-      state: { floor, above: 0, quietSince: null, inSpeech: false, speechStartAt: null },
-      event: 'speech-end',
-      voiced,
-      threshold,
-    };
-  }
-  return { state: { ...state, floor, above: 0, quietSince }, event: null, voiced, threshold };
+  return {
+    state: { ...state, floor, above: 0, quietSince, utterance: u.state },
+    event: null,
+    voiced,
+    threshold,
+  };
 }
 
 /**

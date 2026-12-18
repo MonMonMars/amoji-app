@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-173 mic last patch (`.488`, in flight)  
-**Live at last check:** **`r2026-12-18.487`** (`verify:live` OK). J-173 awaiting phone; **if `.488` fails → 獨立重寫** (owner binding rule).
+**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-174 voice I/O rewrite (`.489`, in flight)  
+**Live at last check:** agent branch only — run `verify:live` after merge. J-173 **`.488` failed on phone** → **獨立重寫** (J-174).
 
 ---
 
@@ -6231,3 +6231,26 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/mic-utterance.test.ts`, updated `cjk-script-stt-lang.test.ts` / mic endpointer locks; `npm test -- --run` mic subset.
 - **Not proven:** **mic is not fixed.** Done = owner `ROW: mic-partial-wrong` on **`.488`** with full-sentence transcript after mid-pause.
 - **Remains:** If this row fails again → open own-branch mic capture rewrite (rule 16); do **not** fold into J-007 / Animates / J-163 voice lane without unparking.
+- **2026-12-19 phone:** Owner binding **FIRED** — mic still not working; **獨立重寫** → **J-174** (do not reopen J-173).
+
+### J-174 — Voice in + voice out rewrite (rule 16)
+
+- **Opened:** 2026-12-19
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, binding trigger after **`.488`**):
+  > the mic still not working well, please 獨立重寫
+  >
+  > rewrite the whole voice in and voice out system
+
+  Prior: 「如果今次不行，便獨立重寫」 (J-173 row).
+- **Honest scope:** Not another `MIC_SILENCE_MS` / `VAD_END_MS` knob. One chat-room **voice I/O session** (`lib/voice-io-session.ts`) owns STT queue + barge class snapshots; **voice IN** endpointer runs through `utteranceStep` inside `vadStep`; **voice OUT** engines stay in `lib/voice.ts` / `speech-caption.ts` with duplex policy inputs from `lib/voice-out-session.ts`. J-163 voice lane stays parked; this row replaces the old scattered refs in ChatPanel for live capture/STT.
+- **Root cause (proven layer, rule 17):** J-164/J-173 traced 「first few words」 to segment close + parallel partial/final STT races (`partialBusyRef` / `partialGenRef` in ChatPanel); `.488` unified trail constants but not the queue or endpointer implementation.
+- **Changed:** `r2026-12-19.489` (triad). Branch `cursor/j174-voice-io-rewrite-0340-0eac`.
+  - `lib/mic-stt-queue.ts`, `lib/voice-io-session.ts`, `lib/voice-out-session.ts` (new)
+  - `lib/voice-activity.ts` — segment close via `mic-utterance` `utteranceStep`
+  - `components/ChatPanel.tsx` — wires always-on through `voiceIoRef`
+  - `docs/MIC_UTTERANCE_REWRITE.md` — J-174 phase map
+  - `tests/voice-io-session.test.ts`
+- **Evidence:** `npm test -- --run` voice-io + mic subsets (agent tree).
+- **Not proven:** **mic is not fixed.** Merged ≠ done (Bible). Done = owner `ROW: mic-partial-wrong` on **`.489`** after Refresh — full sentence after mid-pause, captions honest, barge on conversation only.
+- **Remains:** Phone smoke `docs/PHONE_SMOKE.md`; Phase 2 if needed: PC recognizer lane through same session API (interim/final), deeper `voice.ts` queue extraction — only if `.489` still fails with a new owning-layer proof.
