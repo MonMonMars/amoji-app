@@ -516,9 +516,15 @@ export default function CompanionCanvas({
     }
     renderer.setPixelRatio(stagePixelRatio(deviceProfile));
     renderer.setSize(host.clientWidth, host.clientHeight);
+    // Bible rule 4: one-finger orbit needs pointermove. `touch-action` is NOT
+    // inherited — the host has `touch-none` but touches hit this canvas, so the
+    // browser was free to consume single-finger drags while two-finger pan still
+    // worked. Pin none on the element that actually receives the contact.
+    renderer.domElement.style.touchAction = 'none';
     // Shared cast daylight + ACES (see lib/vrm/cast-lighting.ts).
     applyCastToneMapping(renderer, seedKey);
     host.appendChild(renderer.domElement);
+    const stage = renderer.domElement;
 
     // r2026-12-08: when iOS takes the context away the old build kept
     // scheduling frames into a dead context — a blank stage with a live page.
@@ -2053,7 +2059,7 @@ export default function CompanionCanvas({
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      host.setPointerCapture(e.pointerId);
+      stage.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: 0 });
       if (pointers.size === 2) {
         panArm = null;
@@ -2095,7 +2101,13 @@ export default function CompanionCanvas({
         }
         if (
           !handDrag
-          && pointerMayArmPcPan(e.pointerType, e.button)
+          && pointerMayArmPcPan(e.pointerType, e.button, {
+            contactWidth: e.width,
+            maxTouchPoints: navigator.maxTouchPoints ?? 0,
+            coarsePrimaryPointer: typeof window !== 'undefined'
+              && typeof window.matchMedia === 'function'
+              && window.matchMedia('(pointer: coarse)').matches === true,
+          })
           && !rayHit(e.clientX, e.clientY)
           && distantBlank(e.clientX, e.clientY)
         ) {
@@ -2390,11 +2402,11 @@ export default function CompanionCanvas({
       orbit.dist *= e.deltaY > 0 ? 1.09 : 0.92;
       applyCamera();
     };
-    host.addEventListener('pointerdown', onPointerDown);
-    host.addEventListener('pointermove', onPointerMove);
-    host.addEventListener('pointerup', onPointerUp);
-    host.addEventListener('pointercancel', onPointerUp);
-    host.addEventListener('wheel', onWheel, { passive: false });
+    stage.addEventListener('pointerdown', onPointerDown);
+    stage.addEventListener('pointermove', onPointerMove);
+    stage.addEventListener('pointerup', onPointerUp);
+    stage.addEventListener('pointercancel', onPointerUp);
+    stage.addEventListener('wheel', onWheel, { passive: false });
 
     const groundNdc = new THREE.Vector2();
     const groundHit = new THREE.Vector3();
@@ -3317,11 +3329,11 @@ export default function CompanionCanvas({
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onOrientation);
       vv?.removeEventListener('resize', onResize);
-      host.removeEventListener('pointerdown', onPointerDown);
-      host.removeEventListener('pointermove', onPointerMove);
-      host.removeEventListener('pointerup', onPointerUp);
-      host.removeEventListener('pointercancel', onPointerUp);
-      host.removeEventListener('wheel', onWheel);
+      stage.removeEventListener('pointerdown', onPointerDown);
+      stage.removeEventListener('pointermove', onPointerMove);
+      stage.removeEventListener('pointerup', onPointerUp);
+      stage.removeEventListener('pointercancel', onPointerUp);
+      stage.removeEventListener('wheel', onWheel);
       // r2026-12-08: unmount is a character leaving the stage too — free the
       // VRM's atlases/geometries instead of leaving them to the GC.
       if (avatar) {

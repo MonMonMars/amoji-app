@@ -27,12 +27,36 @@ export function resolveCameraGesture(pointerCount: number): CameraGesture {
   return 'none';
 }
 
+/** Optional runtime signals for the PC hold-to-pan gate (browser only). */
+export type PcPanGate = {
+  /** Touch ellipse width in CSS px; mouse clicks stay ~0–1. */
+  contactWidth?: number;
+  /** `matchMedia('(pointer: coarse)').matches` on the primary pointer. */
+  coarsePrimaryPointer?: boolean;
+  /** `navigator.maxTouchPoints` when known. */
+  maxTouchPoints?: number;
+};
+
 /**
  * PC-only hold-to-pan arm. A mouse's primary button is the only thing that
  * may arm it: touch (and pen) always orbit on one pointer. An empty
  * `pointerType` (very old engines) is treated as "not a mouse" on purpose —
  * losing a desktop convenience is better than breaking the phone gesture.
+ *
+ * Hybrid devices sometimes report a finger as `pointerType === 'mouse'` with a
+ * wide contact — that must never arm hold-to-pan. A coarse primary pointer
+ * (phones/tablets) is the same: one finger must orbit.
  */
-export function pointerMayArmPcPan(pointerType: string, button: number): boolean {
-  return pointerType === 'mouse' && button === 0;
+export function pointerMayArmPcPan(
+  pointerType: string,
+  button: number,
+  gate?: PcPanGate,
+): boolean {
+  if (pointerType === 'touch' || pointerType === 'pen') return false;
+  if (pointerType !== 'mouse' || button !== 0) return false;
+  if (gate?.coarsePrimaryPointer) return false;
+  const mtp = gate?.maxTouchPoints ?? 0;
+  const w = gate?.contactWidth ?? 0;
+  if (mtp > 0 && w > 1) return false;
+  return true;
 }
