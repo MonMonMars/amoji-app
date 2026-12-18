@@ -2,15 +2,27 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest mic rows are **J-172** (PC + iPhone) on live **`r2026-12-13.486`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-007** camera (`r2026-12-18.487`, **one-finger-rotate**) + **J-172** mic (PC + iPhone) on the same live bundle. **Merged ≠ Done.**
 
-## J-172 mic on PC Chrome + iPhone (`r2026-12-13.486`)
+## J-007 camera: one finger orbit, two fingers pan (`r2026-12-18.487`)
+
+Owner 2026-12-18, verbatim:
+
+> I found the camera control has been twisted, normally , one finger is rotate or poke, two fingers is drag up down left right. I found the one finger rotate is lost
+
+- [ ] Hard refresh to **`.487`** (amber **Refresh** if splash/footer still shows `.486`).
+- [ ] In chat, **one finger** drag on her body / empty stage: camera **orbits** (rotate around her).
+- [ ] **Two fingers** drag: camera **pans** (moves up/down/left/right); pinch still zooms if you use it.
+- [ ] **One finger tap** poke on her still works.
+- [ ] Report: `ROW: one-finger-rotate DEVICE: <model>` + `all-good` / `orbit-still-dead` / `pan-broken` / `poke-broken`
+
+## J-172 mic on PC Chrome + iPhone (`r2026-12-18.487`)
 
 Owner Pixel (Designer), verbatim:
 
 > make sure the mic working in both PC and iphone browser
 
-Live **`r2026-12-13.486`** stacks J-164…J-171 (raw STT / caption sync / UTF-8 chat). Amber **Refresh** if footer ≠ `.486`.
+Live **`r2026-12-18.487`** stacks J-164…J-171 (raw STT / caption sync / UTF-8 chat) plus J-007 camera. Amber **Refresh** if footer ≠ `.487`.
 
 ### PC Chrome (`ROW: mic-pc-chrome`)
 
@@ -22,7 +34,7 @@ Live **`r2026-12-13.486`** stacks J-164…J-171 (raw STT / caption sync / UTF-8 
 
 ### iPhone Safari (`ROW: mic-iphone-safari`)
 
-- [ ] Hard refresh to **`.486`**. Grant mic at the door (START / gate).
+- [ ] Hard refresh to **`.487`**. Grant mic at the door (START / gate).
 - [ ] Enter chat **without** tapping mic each sentence. Orb **on**; speak — live words, then your line; she answers in selected language.
 - [ ] Speak a **full sentence with a short mid-pause** — not only the first breath (J-164 endpointer).
 - [ ] Paste mic trace if possible (`peak:` / `voiced:` / `pcm:`). Healthy speech often shows `peak:` ≥ 0.05.

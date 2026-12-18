@@ -2793,7 +2793,9 @@
 // r2026-12-13.484 (J-168): stronger content-motion face floor + joy idle nudge
 // r2026-12-13.485 (J-169): companion diary cards cadence in chat chrome
 // r2026-12-13.486 (J-170): raw STT + caption↔voice sync + same-voice wait pin
-export const APP_REVISION = 'r2026-12-13.486';
+// r2026-12-18.487: J-007 — one-finger orbit again on the WebGL canvas
+// (`touch-action: none` on the hit target; pointer handlers on canvas).
+export const APP_REVISION = 'r2026-12-18.487';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

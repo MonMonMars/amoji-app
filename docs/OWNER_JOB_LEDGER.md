@@ -5,7 +5,7 @@
 actually changed, what is proven, and what is still open.
 
 **Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-167 session bridge (`.483`); Animates research ships 2/4  
-**Live at last check:** **`r2026-12-13.486`** (`verify:live` OK). Mic J-172 awaiting phone; J-164 / J-170 rows still open until owner ROWs.
+**Live at last check:** **`r2026-12-18.487`** (`verify:live` OK). J-007 camera + J-172 mic awaiting phone; J-164 / J-170 mic rows still open until owner ROWs.
 
 ---
 
@@ -478,7 +478,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-007 — Camera: one finger rotates, two fingers pan
 
 - **Opened:** 2026-12-05
-- **Status:** shipped, awaiting phone
+- **Status:** shipped r2026-12-18.487, awaiting phone (one-finger orbit regression, 2026-12-18)
 - **Owner:** "The previous cameras control by using one finger rotate and two finger to drag is
   fine. How come you have changed right now. I didn't ask you to change."
 - **Source:** owner report of 2026-12-05, routed to the camera-gesture task brief. The regression
@@ -6182,7 +6182,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Not proven:** phone after amber Refresh to `.486` — `ROW: raw-stt-caption` / `same-voice` / wait filler.
 - **Remains:** phone verdict; Cloudflare Worker redeploy for `sttAttempts` order if live worker lags repo.
 
-### J-172 — PC + iPhone mic smoke on live `.486` (platform map, no rewrite)
+### J-172 — PC + iPhone mic smoke on live `.487` (platform map, no rewrite)
 
 - **Opened:** 2026-12-18
 - **Status:** shipped, awaiting phone
@@ -6194,10 +6194,20 @@ it as a live request**. They are listed here only so that starting the table at 
   - **iPhone Safari (recorder + always-on):** `capture: recorder` → `lib/mic-always-on.ts` held `MediaRecorder` + VAD → PCM/WAV (`lib/mic-capture-gain.ts`) or blob → `lib/speech-to-text.ts` `/stt` → `lib/stt-guard.ts` → turn. Auto-starts when `micPreflightGrantedThisSession()` after gate START.
   - **iPhone Chrome (CriOS):** same **recorder** family as Safari (no `SpeechRecognition` in WKWebView); always-on when door granted mic; tap path uses `lib/mic-tap.ts` + `mic-engine` recorder ladder.
   - **Shared:** one capture lease (`lib/voice-session.ts`); state (`lib/mic-machine.ts`); earned notices (`lib/mic-notice-policy.ts`, J-102).
-- **Changed:** docs-only ship + test pin — branch `cursor/mic-pc-iphone-0340-0eac`, worktree `D:/amoji-wt-j164-mic-lang`.
-  - `docs/PHONE_SMOKE.md` — **`ROW: mic-pc-chrome`**, **`ROW: mic-iphone-safari`**, **`ROW: mic-iphone-chrome`** on **`r2026-12-13.486`**.
+- **Changed:** docs-only ship + test pin — branch `cursor/mic-pc-iphone-0340-0eac`, PR [#888](https://github.com/MonMonMars/amoji-app/pull/888) (rebased onto main after #887 `.487`).
+  - `docs/PHONE_SMOKE.md` — **`ROW: mic-pc-chrome`**, **`ROW: mic-iphone-safari`**, **`ROW: mic-iphone-chrome`** on **`r2026-12-18.487`**.
   - `apps/web/tests/audio-capability.test.ts` — iPhone Chrome (CriOS) recorder verdict.
-  - **No** `APP_REVISION` bump (no user-facing code delta). Live already **`.486`** (`verify:live` OK).
-- **Evidence:** `npm test -- --run audio-capability.test.ts` + mic suite (`mic-j138`, `mic-always-on`, `mic-recovery`, `cjk-script-stt-lang`, `pixel-no-repeat`) green on 2026-12-18.
-- **Not proven:** **mic is not fixed** on either device until owner files the three ROWs (or subset) on `.486`.
+  - **No** extra `APP_REVISION` bump (test + docs only; live camera fix already **`.487`**).
+- **Evidence:** `npm test -- --run audio-capability.test.ts` + mic suite green on 2026-12-18; `verify:live` **OK `.487`** after Pages deploy #887.
+- **Not proven:** **mic is not fixed** on either device until owner files the three ROWs (or subset) on **`.487`**.
 - **Remains:** Pixel phone smoke; if iPhone STT still wrong-language after Refresh, confirm Cloudflare worker deployed with J-170 `sttAttempts` auto-first (`server/amoji-proxy/worker.js`).
+
+### J-007 (2026-12-18) — one-finger orbit regression on live `.486`
+
+- **Owner:** "I found the camera control has been twisted, normally , one finger is rotate or poke, two fingers is drag up down left right. I found the one finger rotate is lost"
+- **Source:** owner report 2026-12-18 (Designer Pixel).
+- **Root cause:** `touch-action` is not inherited. The host `div` had Tailwind `touch-none`, but touches hit the child WebGL `<canvas>` at default `touch-action: auto`, so the browser consumed single-finger drags (orbit never received `pointermove`) while two-finger pan still routed through `resolveCameraGesture(2)`.
+- **Changed:** `r2026-12-18.487` — PR [#887](https://github.com/MonMonMars/amoji-app/pull/887) merged to `main`; `renderer.domElement.style.touchAction = 'none'`; camera pointer listeners + `setPointerCapture` on the canvas; `pointerMayArmPcPan` also rejects coarse-primary and wide-contact mis-labelled `mouse` on touch devices (`apps/web/lib/camera-gesture.ts`). Guard: `tests/camera-gesture.test.ts` (12 pass).
+- **Evidence:** `npm test -- --run tests/camera-gesture.test.ts` = **12/12** on 2026-12-18; Pages run [50271747344](https://github.com/MonMonMars/amoji-app/actions/runs/50271747344) **success**; `verify:live` **OK `.487`**. Bible rules 1 and 4 unchanged — one pointer orbits, two pan/pinch; poke unchanged.
+- **Not proven:** phone **`ROW: one-finger-rotate`** after amber Refresh to **`.487`**.
+- **Remains:** owner ROW in `PHONE_SMOKE.md`.
