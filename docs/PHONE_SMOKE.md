@@ -2,7 +2,19 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest mic row is **J-164 at `r2026-12-13.480`** (row **mic-lang-caption**). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest camera row is **J-007 at `r2026-12-18.487`** (row **one-finger-rotate**). **Merged ≠ Done.**
+
+## J-007 camera: one finger orbit, two fingers pan (`r2026-12-18.487`)
+
+Owner 2026-12-18, verbatim:
+
+> I found the camera control has been twisted, normally , one finger is rotate or poke, two fingers is drag up down left right. I found the one finger rotate is lost
+
+- [ ] Hard refresh to **`.487`** (amber **Refresh** if splash/footer still shows `.486`).
+- [ ] In chat, **one finger** drag on her body / empty stage: camera **orbits** (rotate around her).
+- [ ] **Two fingers** drag: camera **pans** (moves up/down/left/right); pinch still zooms if you use it.
+- [ ] **One finger tap** poke on her still works.
+- [ ] Report: `ROW: one-finger-rotate DEVICE: <model>` + `all-good` / `orbit-still-dead` / `pan-broken` / `poke-broken`
 
 ## J-165 top Back is a compact icon (`r2026-12-13.481`)
 

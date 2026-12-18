@@ -51,6 +51,13 @@ describe('chat camera pointer contract', () => {
     // an engine that reports no type loses the desktop shortcut, not the phone
     expect(pointerMayArmPcPan('', 0)).toBe(false);
   });
+
+  it('never arms hold-to-pan for a touch-first or wide-contact pointer', () => {
+    expect(pointerMayArmPcPan('mouse', 0, { coarsePrimaryPointer: true })).toBe(false);
+    expect(pointerMayArmPcPan('mouse', 0, { maxTouchPoints: 5, contactWidth: 24 })).toBe(false);
+    // a real mouse on a touch laptop (narrow contact) may still arm
+    expect(pointerMayArmPcPan('mouse', 0, { maxTouchPoints: 10, contactWidth: 1 })).toBe(true);
+  });
 });
 
 describe('CompanionCanvas wiring', () => {
@@ -89,7 +96,7 @@ describe('CompanionCanvas wiring', () => {
     expect(armStart).toBeGreaterThan(0);
     expect(moveStart).toBeGreaterThan(armStart);
     const arming = CANVAS.slice(armStart, moveStart);
-    expect(arming).toContain('pointerMayArmPcPan(e.pointerType, e.button)');
+    expect(arming).toContain('pointerMayArmPcPan(e.pointerType, e.button,');
     // the unguarded arming condition that let a finger pan is gone
     expect(arming).not.toContain('if (!handDrag && !rayHit(');
   });
@@ -97,5 +104,11 @@ describe('CompanionCanvas wiring', () => {
   it('keeps one orbit branch and one pan branch, so they cannot stack', () => {
     expect((CANVAS.match(/orbit\.theta -= dx \* 0\.006;/g) ?? []).length).toBe(1);
     expect((CANVAS.match(/target\.x -= \(m\.x - lastMid\.x\) \* scale;/g) ?? []).length).toBe(1);
+  });
+
+  it('pins touch-action none on the WebGL canvas and listens on that surface', () => {
+    expect(CANVAS).toContain("renderer.domElement.style.touchAction = 'none'");
+    expect(CANVAS).toContain('stage.addEventListener(\'pointerdown\', onPointerDown)');
+    expect(CANVAS).not.toContain('host.addEventListener(\'pointerdown\', onPointerDown)');
   });
 });

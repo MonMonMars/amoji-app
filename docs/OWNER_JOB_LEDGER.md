@@ -478,7 +478,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-007 — Camera: one finger rotates, two fingers pan
 
 - **Opened:** 2026-12-05
-- **Status:** shipped, awaiting phone
+- **Status:** shipped r2026-12-18.487, awaiting phone (one-finger orbit regression, 2026-12-18)
 - **Owner:** "The previous cameras control by using one finger rotate and two finger to drag is
   fine. How come you have changed right now. I didn't ask you to change."
 - **Source:** owner report of 2026-12-05, routed to the camera-gesture task brief. The regression
@@ -6181,3 +6181,12 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/cjk-script-stt-lang.test.ts` (+ waiting / content tests as run).
 - **Not proven:** phone after amber Refresh to `.486` — `ROW: raw-stt-caption` / `same-voice` / wait filler.
 - **Remains:** phone verdict; Cloudflare Worker redeploy for `sttAttempts` order if live worker lags repo.
+
+### J-007 (2026-12-18) — one-finger orbit regression on live `.486`
+
+- **Owner:** "I found the camera control has been twisted, normally , one finger is rotate or poke, two fingers is drag up down left right. I found the one finger rotate is lost"
+- **Source:** owner report 2026-12-18 (Designer Pixel).
+- **Root cause:** `touch-action` is not inherited. The host `div` had Tailwind `touch-none`, but touches hit the child WebGL `<canvas>` at default `touch-action: auto`, so the browser consumed single-finger drags (orbit never received `pointermove`) while two-finger pan still routed through `resolveCameraGesture(2)`.
+- **Changed:** `r2026-12-18.487` — `renderer.domElement.style.touchAction = 'none'`; camera pointer listeners + `setPointerCapture` on the canvas; `pointerMayArmPcPan` also rejects coarse-primary and wide-contact mis-labelled `mouse` on touch devices (`apps/web/lib/camera-gesture.ts`). Guard: `tests/camera-gesture.test.ts` (12 pass).
+- **Evidence:** `npm test -- --run tests/camera-gesture.test.ts` = **12/12** on 2026-12-18. Bible rules 1 and 4 unchanged — one pointer orbits, two pan/pinch; poke unchanged.
+- **Remains:** `ROW: one-finger-rotate DEVICE: …` in `PHONE_SMOKE.md` after merge + live `.487`.
