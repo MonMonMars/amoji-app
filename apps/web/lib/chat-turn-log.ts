@@ -66,9 +66,13 @@ export function isProvisionalChatTurn(m: ChatTurn): boolean {
 }
 
 /**
- * The turns the chat history may render: everything except the provisional
- * wait row. Returns the SAME array reference when there is nothing to drop, so
- * a pending turn cannot cause a pointless re-render of the whole log.
+ * The turns the chat history may render: real voice-in / voice-out only
+ * (J-175 / ChatGPT·Grok conversation log). Drops the provisional `'…'` wait
+ * row. Returns the SAME array reference when there is nothing to drop, so a
+ * pending turn cannot cause a pointless re-render of the whole log.
+ *
+ * Diary / memory affirmations are never appended here — they stay out of this
+ * list (companion-diary is not rendered in the history box).
  */
 export function visibleChatTurns(msgs: readonly ChatTurn[]): ChatTurn[] {
   const clean = msgs.filter((m) => !isProvisionalChatTurn(m));

@@ -122,10 +122,13 @@ export function sttEndpoint(): string {
 }
 
 /**
- * J-170 / Bible rule 39: do not force Whisper `zh`/`yue` — that path invents
- * Mandarin / “AI tone” Chinese instead of his real words. Prefer auto so the
- * raw transcript (any language he actually spoke) feeds caption + LLM.
- * Explicit en/ja still hint those codes; everything else is auto-detect.
+ * Pass the owner's selected UI language to `/stt` so the Worker can bias Whisper
+ * correctly (J-175 / MIC_BEST_PRACTICE_RESEARCH Rank 4 + Grok `language_hint`).
+ *
+ * Cantonese (`yue`) is sent as `yue` — the Worker maps it to Whisper `zh` (never
+ * force `language: "yue"`, documented decoder collapse). Sending bare `auto`
+ * (J-170) left the Worker with `lang=null` and auto-detect, which commonly
+ * locks Cantonese speech into Mandarin.
  */
 export function languageHint(lang: string | undefined): string {
   switch (lang) {
@@ -134,7 +137,9 @@ export function languageHint(lang: string | undefined): string {
     case 'en':
       return 'en';
     case 'yue':
+      return 'yue';
     case 'zh':
+      return 'zh';
     default:
       return 'auto';
   }

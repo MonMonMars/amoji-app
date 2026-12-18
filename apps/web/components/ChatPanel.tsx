@@ -140,19 +140,14 @@ import Link from 'next/link';
 import { feedUtterance, applyContentMood, setThinkingPose, triggerLaugh, triggerMove, holdMove, clearMove, setPerfMotionProfile, clearPerfMotionProfile } from '../lib/companion';
 import { martialFlowDemoTurn, type MartialFlowKind } from '../lib/martial-speak-guard';
 import { detectMove } from '../lib/moves';
-import { loadHistory, saveHistory } from '../lib/companion-store';
+import { clearHistory, saveHistory } from '../lib/companion-store';
 import { appendUserTurn, hasPendingUserTurn, newMessageId, type ChatTurn } from '../lib/chat-turn-log';
 import { notifySpeaking, isSpeaking } from '../lib/speech';
 import { pickLine } from '../lib/chatter';
 import { pickIdleLine } from '../lib/persona-chatter';
 import { pickIdleCompanionLine } from '../lib/idle-talk';
 import { buildSessionBridgeLine, saveSessionAnchor, takeSessionAnchor } from '../lib/session-anchor';
-import {
-  dismissCompanionDiaryCard,
-  listCompanionDiaryCards,
-  noteCompanionDiaryTurn,
-  type CompanionDiaryCard,
-} from '../lib/companion-diary';
+import { noteCompanionDiaryTurn } from '../lib/companion-diary';
 import { pickMoodIdleLine } from '../lib/mood-chatter';
 import { gateSpokenLine, safeIdleFallback, scrubCompanionSpoken, scrubHistoryResumeAsks, scrubTopicMenuAsks, restatesUserMessage } from '../lib/spoken-line-sanity';
 import { isSpeakableText, scrubLiveFactsSpoken } from '../lib/speak-text';
@@ -946,9 +941,6 @@ export default function ChatPanel({
   const [timeGeoAsk, setTimeGeoAsk] = useState<{ prompt: string; facet: number } | null>(null);
   // the last turn was caught by the crisis guard — show the /rules card
   const [crisisCard, setCrisisCard] = useState(false);
-  const [diaryCards, setDiaryCards] = useState<CompanionDiaryCard[]>(() =>
-    listCompanionDiaryCards(characterId),
-  );
   // warning popup with location-aware 「即刻搵人傾」 numbers (alongside the card)
   const [crisisPopup, setCrisisPopup] = useState<HelplineRegion | null>(null);
   const [actionGame, setActionGame] = useState<ActionGame | null>(null);
@@ -1245,9 +1237,12 @@ export default function ChatPanel({
   }, [backgroundId]);
 
   useEffect(() => {
-    // Hydrate once per mount and stamp a stable id on every stored row so the
-    // React key never falls back to a shifting index (duplicate-looking rows).
-    setHistory(loadHistory().map((m, i) => ({ ...m, id: `stored-${i}` })));
+    // J-175 / owner + ChatGPT·Grok conversation UX: every chat-room enter starts
+    // a fresh voice-in/voice-out log. Persisted history slowed load and mixed
+    // diary/memory junk into the caption box — wipe, do not hydrate.
+    clearHistory();
+    captionSealAccRef.current = [];
+    setHistory([]);
   }, []);
   // settings sheet can wipe the conversation from one central place
   useEffect(() => {
@@ -1454,15 +1449,14 @@ export default function ChatPanel({
   const noteTurn = (userText: string, reply: string, moodHints?: Record<string, number>) => {
     rememberTurn(userText, reply);
     saveSessionAnchor(characterId, userText);
-    // J-169: cadence-gated companion diary card (character perspective, not transcript).
-    setDiaryCards(
-      noteCompanionDiaryTurn({
-        characterId,
-        lang,
-        preview: userText || reply,
-        moodHints,
-      }),
-    );
+    // J-169 still records diary offline for Settings/Reset — but J-175 hides it
+    // from the chat history box (ChatGPT/Grok: conversation turns only).
+    noteCompanionDiaryTurn({
+      characterId,
+      lang,
+      preview: userText || reply,
+      moodHints,
+    });
   };
 
   const answerTimeAsk = (ask: { prompt: string; facet: number }) => {
@@ -1885,16 +1879,11 @@ export default function ChatPanel({
     // the prior openCheerAt >= lastOpenedAt (name greet once per stretch).
     const skipCheer = !fresh && !inStory && openCheerAlreadyDone(characterId);
     markChatRoomOpened();
-    const prior = loadHistory();
-    const hadUser = prior.some((m) => m.role === 'user');
-    if (fresh || inStory) {
-      saveHistory([]);
-      captionSealAccRef.current = [];
-      setHistory([]);
-      userHasSpokenRef.current = false;
-    } else if (hadUser) {
-      userHasSpokenRef.current = true;
-    }
+    // J-175: room enter always starts with an empty conversation log.
+    saveHistory([]);
+    captionSealAccRef.current = [];
+    setHistory([]);
+    userHasSpokenRef.current = false;
     const userName = ensureUserNameFromProfile(loadProfile().name);
     const visit = recordVisit();
     const namedHello = buildEnterNameGreeting(lang, userName ?? visit.userName);
@@ -4695,32 +4684,6 @@ export default function ChatPanel({
             >
               {t(lang, 'safetyOpenPage')}
             </Link>
-          </div>
-        )}
-        {diaryCards.length > 0 && (
-          <div
-            data-testid="companion-diary-stack"
-            className="space-y-1.5 pt-1"
-            aria-label="Companion diary"
-          >
-            {diaryCards.map((card) => (
-              <div
-                key={card.id}
-                data-testid="companion-diary-card"
-                className="flex items-start gap-2 rounded-xl border border-white/15 bg-black/45 px-2.5 py-1.5 text-left"
-              >
-                <p className="min-w-0 flex-1 text-[11px] leading-snug text-white/80">{card.text}</p>
-                <button
-                  type="button"
-                  data-testid="companion-diary-dismiss"
-                  aria-label="Dismiss"
-                  className="shrink-0 rounded-full px-1.5 text-[11px] text-white/45 hover:text-white/80"
-                  onClick={() => setDiaryCards(dismissCompanionDiaryCard(characterId, card.id))}
-                >
-                  ×
-                </button>
-              </div>
-            ))}
           </div>
         )}
       </div>

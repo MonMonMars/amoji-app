@@ -282,18 +282,19 @@ async function transcribe(request, env) {
  * known hallucination trigger on silence (see the note at the top of this route).
  */
 function sttAttempts(audio, lang) {
-  // J-170 / Bible 39: auto FIRST so Whisper does not invent Mandarin when he
-  // spoke Cantonese/English. zh remains a fallback for yue when auto is empty.
+  // J-175 / MIC research Rank 4: Cantonese asks Whisper for `zh` first — forcing
+  // `yue` collapses the decoder; bare auto (J-170) often locks onto Mandarin when
+  // the client forgot to pass the selected locale. zh → auto fallback only.
   if (lang === 'yue') {
     return [
-      { input: { audio }, mode: 'auto' },
       { input: { audio, language: 'zh' }, mode: 'zh' },
+      { input: { audio }, mode: 'auto' },
     ];
   }
   if (lang === 'zh') {
     return [
-      { input: { audio }, mode: 'auto' },
       { input: { audio, language: 'zh' }, mode: 'zh' },
+      { input: { audio }, mode: 'auto' },
     ];
   }
   if (lang) return [{ input: { audio, language: lang }, mode: lang }];

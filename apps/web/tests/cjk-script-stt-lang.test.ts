@@ -1,6 +1,7 @@
 /**
- * J-164 helpers remain; J-170 / Bible 39 softens the user-transcript path:
- * raw STT (no S2T refine), no wrong-language drop, Whisper hint = auto for yue/zh.
+ * J-164 helpers remain; J-175 restores selected-locale STT hints (yue/zh → Worker)
+ * so Cantonese is not left as bare auto → Mandarin. Raw transcript still feeds
+ * caption + LLM (Bible 39 — no S2T refine hop).
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -46,11 +47,12 @@ describe('J-170 raw STT feed (Bible 39)', () => {
     if (v.accept) expect(v.text).toMatch(/Thank you/i);
   });
 
-  it('Whisper language hint is auto for yue/zh (no forced Mandarin)', () => {
-    expect(languageHint('yue')).toBe('auto');
-    expect(languageHint('zh')).toBe('auto');
+  it('Whisper language hint passes selected locale (Worker maps yue→zh)', () => {
+    expect(languageHint('yue')).toBe('yue');
+    expect(languageHint('zh')).toBe('zh');
     expect(languageHint('en')).toBe('en');
     expect(languageHint('ja')).toBe('ja');
+    expect(languageHint(undefined)).toBe('auto');
   });
 
   it('asks the LLM for Traditional Chinese replies when zh is selected', () => {

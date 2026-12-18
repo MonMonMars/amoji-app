@@ -4,6 +4,13 @@ import type { EmotionConfig } from '@amoji/emotion-core';
 const HISTORY_KEY = 'amoji.history.v1';
 const CONFIG_KEY = 'amoji.config.v1';
 
+/**
+ * Cap stored turns so a long room cannot slow re-entry.
+ * J-175 / ChatGPT·Grok-style: the on-screen log is the live conversation only;
+ * owner also asked to wipe on every chat-room enter (see `clearHistory`).
+ */
+export const HISTORY_MAX_TURNS = 40;
+
 export interface StoredMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -17,7 +24,7 @@ export function loadHistory(): StoredMessage[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.flatMap((m): StoredMessage[] => {
+    const rows = parsed.flatMap((m): StoredMessage[] => {
       if (m === null || typeof m !== 'object') return [];
       const row = m as StoredMessage;
       if (!row.role || !['user', 'assistant'].includes(row.role)) return [];
@@ -31,11 +38,22 @@ export function loadHistory(): StoredMessage[] {
         ...(lines?.length ? { captionLines: lines } : {}),
       }];
     });
+    return rows.length > HISTORY_MAX_TURNS ? rows.slice(-HISTORY_MAX_TURNS) : rows;
   } catch { /* private mode */ return []; }
 }
 
 export function saveHistory(msgs: StoredMessage[]): void {
-  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(msgs)); } catch { /* ignore */ }
+  try {
+    const capped = msgs.length > HISTORY_MAX_TURNS ? msgs.slice(-HISTORY_MAX_TURNS) : msgs;
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(capped));
+  } catch { /* ignore */ }
+}
+
+/** Wipe the conversation log (J-175: every chat-room enter). */
+export function clearHistory(): void {
+  try {
+    localStorage.removeItem(HISTORY_KEY);
+  } catch { /* ignore */ }
 }
 
 export function loadConfig(): Partial<EmotionConfig> {

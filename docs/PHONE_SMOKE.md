@@ -2,7 +2,20 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-007** camera (`r2026-12-18.487`, **one-finger-rotate**) + **J-172** mic (PC + iPhone) on the same live bundle. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-175** chat voice/caption/history (`r2026-12-19.490`). **Merged ≠ Done.**
+
+## J-175 chat voice-only history + captions + Cantonese STT (`r2026-12-19.490`)
+
+Owner Pixel after **`.489`** (mic "seems working but not well"):
+
+> chat history must only show voice-in and voice-out · hide diary 「寫低咗」 lines · clear history every re-enter · full raw captions realtime · recognition follows selected language (Cantonese ≠ Mandarin)
+
+- [ ] Amber **Refresh** to **`.490`**.
+- [ ] Enter chat — history empty (no old turns). Speak — live italic words while talking, then full bubble (no trim).
+- [ ] Her reply captions sync with voice; **no** 「寫低咗 / 想記住同你一齊」 diary cards in the history box.
+- [ ] Leave chat → re-enter — history **cleared** again.
+- [ ] Selected **廣東話** — transcript should not lock into Mandarin wording.
+- [ ] Report: `ROW: chat-voice-history DEVICE: <model>` + `all-good` / `diary-still-shown` / `history-persists` / `caption-trimmed` / `still-mandarin` / `still-slow`
 
 ## J-007 camera: one finger orbit, two fingers pan (`r2026-12-18.487`)
 
