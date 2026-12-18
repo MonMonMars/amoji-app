@@ -4748,8 +4748,8 @@ export default function ChatPanel({
           data-clip-state={clipState ?? 'starting'}
           className="pointer-events-none z-20 flex items-center gap-1.5 self-start rounded-full border border-white/20 bg-black/80 px-3 py-1 text-xs font-medium text-white shadow-[0_8px_24px_-10px_rgba(0,0,0,0.9)]"
         >
-          <span aria-hidden>?</span>
-          <span>{nowPlaying.replace(/^?\s*/, '')}</span>
+          <span aria-hidden>{'\u266A'}</span>
+          <span>{nowPlaying.replace(/^\u266A\s*/, '')}</span>
         </div>
       )}
       {/* Owner 2026-12-07: one numbered chip per owner song / listen track /
