@@ -6159,12 +6159,12 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-171 — ChatPanel UTF-8 (unblock Pages `.486`)
 
 - **Opened:** 2026-12-18
-- **Status:** in progress
-- **Owner:** Continue after #884 merge — live still `.481` because Pages failed.
-- **Changed:** `apps/web/components/ChatPanel.tsx` re-encoded Big5 → UTF-8 (webpack: `stream did not contain valid UTF-8`). PR #885.
-- **Evidence:** Pages `static export build` failure on merge of #884; local fatal UTF-8 decode failed before fix.
-- **Not proven:** live `revision.txt` = `.486` after Pages green.
-- **Remains:** phone ROWs for J-166…J-170 after Refresh.
+- **Status:** shipped, awaiting phone
+- **Owner:** Continue after #884 merge — live was still `.481` because Pages failed on Big5 `ChatPanel.tsx`.
+- **Changed:** Re-encode `ChatPanel.tsx` UTF-8; align filler-gate tests with J-170 waiting-phrase bypass. PR #885 merged; `verify:live` **OK `.486`**.
+- **Evidence:** Pages workflow green after #885; `verify:live` matched `r2026-12-13.486`.
+- **Not proven:** phone ROWs for J-166…J-170 product behaviour.
+- **Remains:** amber Refresh on phone → test raw STT / caption sync / same voice.
 
 ### J-170 — Raw STT + caption sync + same selected voice (Bible 39)
 
