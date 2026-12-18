@@ -69,11 +69,17 @@ describe('a line that IS a bare wait stub stays silent', () => {
 });
 
 describe('the waiting banks survive the narrowed gate', () => {
-  it('every line in both banks is spoken (gate returns null)', () => {
+  it('bank lines outside owner wait phrases stay off the silence gate', () => {
+    // J-170 / Bible 39: owner phrases ("Um… let me think", "I am loading",
+    // "Let me search online") may match loadingFillerKind; voice.ts speaks
+    // them only when SpeechJob.waitingLine sets allowWaitingPhrase.
+    const ownerAllowed = /um…\s*let me think|i am loading|let me search online/i;
     for (const action of ACTIONS) {
       for (const locale of WAITING_LOCALES) {
         for (const line of flatBank(action, locale)) {
-          expect(loadingFillerKind(line), `${action}/${locale}: ${line}`).toBeNull();
+          const kind = loadingFillerKind(line);
+          if (kind === null) continue;
+          expect(ownerAllowed.test(line), `${action}/${locale}: ${line}`).toBe(true);
         }
       }
     }
