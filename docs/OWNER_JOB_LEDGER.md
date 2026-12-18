@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-167 session bridge (`.483`); Animates research ships 2/4  
-**Live at last check:** **`r2026-12-18.487`** (`verify:live` OK). J-007 camera + J-172 mic awaiting phone; J-164 / J-170 mic rows still open until owner ROWs.
+**Last entry:** 2026-12-18 (Asia/Hong_Kong) — J-173 mic last patch (`.488`, in flight)  
+**Live at last check:** **`r2026-12-18.487`** (`verify:live` OK). J-173 awaiting phone; **if `.488` fails → 獨立重寫** (owner binding rule).
 
 ---
 
@@ -6208,3 +6208,26 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `npm test -- --run audio-capability.test.ts` + mic suite green on 2026-12-18; `verify:live` **OK `.487`** after Pages deploy #887.
 - **Not proven:** **mic is not fixed** on either device until owner files the three ROWs (or subset) on **`.487`**.
 - **Remains:** Pixel phone smoke; if iPhone STT still wrong-language after Refresh, confirm Cloudflare worker deployed with J-170 `sttAttempts` auto-first (`server/amoji-proxy/worker.js`).
+
+### J-173 — Mic partial / wrong / slow on `.487` (LAST surgical patch)
+
+- **Opened:** 2026-12-18
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, 2026-12-18, live **`.487`**):
+  > The 487 version. Mic is still not working well. It only recognizes first few words. And took very long time. And for the other sentences I said, all the words recognize wrongly.
+  >
+  > I thought you write a totally new voice and mic system. How come it feel like the same wong system.
+  >
+  > 如果今次不行，便獨立重寫
+
+  Source: owner chat / agent brief. Informal phone ROW: `ROW: mic-partial-wrong DEVICE: phone (.487)`.
+- **Honest scope:** J-170 / J-172 / J-164 improved raw STT, captions, smoke maps, and (J-164) lengthened end silence — they were **not** a full mic/voice rewrite. **J-163** stays parked on `cursor/j163-mic-voice-rewrite-0340-0eac`. This row is the **last patch** on the old path per the owner's binding rule above; another phone failure on the same row → **independent rewrite** (see `docs/MIC_UTTERANCE_REWRITE.md`), not another timing knob.
+- **Root cause (proven layer):** Same seam as J-164 — always-on segment ends after a short clause pause → `/stt` only sees the first breath; short clips + serial partial STT feel slow and hallucinate wrong words on later sentences. Evidence: J-164 file:line (`VAD_END_MS`); owner `.487` repeats 「first few words」 after J-164's 1.2 s fix shipped on `.481`+.
+- **Changed:** `r2026-12-18.488` (triad). Branch `cursor/j173-mic-partial-stt-0340-0eac`.
+  - `lib/mic-utterance.ts` (new) — one endpointer model: recorder trail **1.8 s**, turn **1.5 s**, PC recognizer flush **1.6 s**.
+  - `lib/voice-activity.ts` / `lib/mic-state.ts` / `lib/listen.ts` import those values (retire three independent silence constants).
+  - `docs/MIC_UTTERANCE_REWRITE.md` — follow-up rewrite plan if this patch fails.
+  - **`MIC_SILENCE_RMS` untouched** (M-1). Not the J-163 full rewrite.
+- **Evidence:** `tests/mic-utterance.test.ts`, updated `cjk-script-stt-lang.test.ts` / mic endpointer locks; `npm test -- --run` mic subset.
+- **Not proven:** **mic is not fixed.** Done = owner `ROW: mic-partial-wrong` on **`.488`** with full-sentence transcript after mid-pause.
+- **Remains:** If this row fails again → open own-branch mic capture rewrite (rule 16); do **not** fold into J-007 / Animates / J-163 voice lane without unparking.

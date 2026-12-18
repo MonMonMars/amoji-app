@@ -63,8 +63,8 @@ describe('J-170 raw STT feed (Bible 39)', () => {
     expect(LANGS.find((l) => l.id === 'zh')?.native).toBe('繁體中文');
   });
 
-  it('lengthens the always-on end silence so a clause pause is not a cut', () => {
-    expect(VAD_END_MS).toBe(1_200);
-    expect(MIC_SILENCE_MS).toBe(1_000);
+  it('lengthens the always-on end silence so a clause pause is not a cut (J-173)', () => {
+    expect(VAD_END_MS).toBe(1_800);
+    expect(MIC_SILENCE_MS).toBe(1_500);
   });
 });

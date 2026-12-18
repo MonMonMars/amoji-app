@@ -16,6 +16,24 @@ Owner 2026-12-18, verbatim:
 - [ ] **One finger tap** poke on her still works.
 - [ ] Report: `ROW: one-finger-rotate DEVICE: <model>` + `all-good` / `orbit-still-dead` / `pan-broken` / `poke-broken`
 
+## J-173 mic partial / wrong / slow — LAST patch (`r2026-12-18.488`)
+
+Owner Pixel, verbatim on live **`.487`**:
+
+> The 487 version. Mic is still not working well. It only recognizes first few words. And took very long time. And for the other sentences I said, all the words recognize wrongly.
+
+> I thought you write a totally new voice and mic system. How come it feel like the same wong system.
+
+> 如果今次不行，便獨立重寫
+
+**Binding rule:** this ship is the **last surgical patch** on the old capture path. If this row still fails on phone, agents open an **independent mic rewrite** (own branch / PR / ledger row — Bible rule 16), not another millisecond tweak.
+
+- [ ] Amber **Refresh** to **`.488`**.
+- [ ] Speak a **full Cantonese sentence with a short mid-pause** — transcript should include words **after** the pause, not only the first breath.
+- [ ] Second sentence in the same session — words should match what you said (not garbage / wrong language).
+- [ ] Optional trace: `peak:` / `voiced:` / `pcm:`.
+- [ ] Report: `ROW: mic-partial-wrong DEVICE: <model>` + `all-good` / `still-partial` / `still-wrong` / `still-slow` / `stt-empty` / `quiet-peak`
+
 ## J-172 mic on PC Chrome + iPhone (`r2026-12-18.487`)
 
 Owner Pixel (Designer), verbatim:

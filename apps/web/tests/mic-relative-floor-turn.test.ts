@@ -22,7 +22,7 @@ describe('turn-path relative floor (J-154)', () => {
   });
 
   it('silence window is conversational (≤1 s), not the old 2.4 s lag', () => {
-    expect(MIC_SILENCE_MS).toBe(1_000);
+    expect(MIC_SILENCE_MS).toBe(1_500);
   });
 
   it('mic-session imports and uses vadThreshold / floor ease', () => {

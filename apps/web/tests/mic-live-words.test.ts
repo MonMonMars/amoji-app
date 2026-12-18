@@ -169,7 +169,7 @@ describe('J-101 provisional words while he is still speaking', () => {
 
     // End the utterance, then speak again: the sequence starts over.
     h.setLevel(0.0005);
-    h.run(16); // past VAD_END_MS (1.2 s)
+    h.run(19); // past VAD_END_MS (1.8 s)
     expect(h.engine.inSpeech()).toBe(false);
     h.setLevel(0.3);
     h.run(20);
@@ -185,7 +185,7 @@ describe('J-101 provisional words while he is still speaking', () => {
     h.setLevel(0.3);
     h.run(20);
     h.setLevel(0.0005);
-    h.run(16); // past VAD_END_MS (1.2 s)
+    h.run(19); // past VAD_END_MS (1.8 s)
     // Partials never become segments; exactly one segment closes the utterance.
     expect(h.segments).toHaveLength(1);
     expect(h.segments[0]?.cause).toBe('speech-end');

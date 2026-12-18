@@ -2795,7 +2795,9 @@
 // r2026-12-13.486 (J-170): raw STT + caption↔voice sync + same-voice wait pin
 // r2026-12-18.487: J-007 — one-finger orbit again on the WebGL canvas
 // (`touch-action: none` on the hit target; pointer handlers on canvas).
-export const APP_REVISION = 'r2026-12-18.487';
+// r2026-12-18.488 (J-173, LAST patch): lib/mic-utterance.ts unifies endpointer
+// trails (1.8 s recorder / 1.5 s turn / 1.6 s PC). If phone still fails → 獨立重寫.
+export const APP_REVISION = 'r2026-12-18.488';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
