@@ -2797,7 +2797,8 @@
 // (`touch-action: none` on the hit target; pointer handlers on canvas).
 // r2026-12-18.488 (J-173, LAST patch): lib/mic-utterance.ts unifies endpointer
 // trails (1.8 s recorder / 1.5 s turn / 1.6 s PC). If phone still fails → 獨立重寫.
-export const APP_REVISION = 'r2026-12-18.488';
+// J-174: voice I/O session rewrite (mic-stt-queue + voice-io-session + VAD utteranceStep).
+export const APP_REVISION = 'r2026-12-19.489';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
