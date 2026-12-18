@@ -31,7 +31,11 @@ describe('no loading um SFX', () => {
     const src = fs.readFileSync(path.join(ROOT, 'lib/voice.ts'), 'utf8');
     expect(src).not.toMatch(/recordedFillerClip\s*\(/);
     expect(src).toMatch(/if\s*\(\s*filler\s*\)\s*\{\s*settle\(\);\s*return;\s*\}/);
-    expect(src).toMatch(/if\s*\(\s*loadingFillerKind\s*\(\s*text\s*\)\s*\)\s*\{\s*settle\(\);\s*return;\s*\}/);
+    // J-170: waiting-phase owner phrases may match loadingFillerKind; only
+    // non-waiting jobs are silenced (`&& !allowWaitingPhrase`).
+    expect(src).toMatch(
+      /if\s*\(\s*loadingFillerKind\s*\(\s*text\s*\)\s*&&\s*!allowWaitingPhrase\s*\)\s*\{\s*settle\(\);\s*return;\s*\}/,
+    );
     expect(src).toMatch(/leadKind === 'um'/);
   });
 
