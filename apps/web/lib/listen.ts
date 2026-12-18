@@ -33,8 +33,9 @@ const LANG_MAP: Record<string, string> = {
   en: 'en-US',
 };
 
-/** silence this long with uncommitted words → commit them (ChatGPT-style) */
-const ENDPOINT_MS = 1100;
+import { ENDPOINT_MS } from './mic-utterance';
+
+export { ENDPOINT_MS };
 
 /**
  * Every recognizer in this app is constructed by `lib/voice-session.ts` under

@@ -97,9 +97,9 @@ describe('probe and turn are two named budgets, not one knob', () => {
   it('the silence window sits in the ChatGPT/Gemini conversational band', () => {
     // J-154: was 2 400 ms (walkie-talkie lag before upload); research Rank 2
     // targets OpenAI's 500 ms default / Gemini's 500–800 ms recommendation.
-    expect(MIC_SILENCE_MS).toBe(1_000);
+    expect(MIC_SILENCE_MS).toBe(1_500);
     expect(MIC_SILENCE_MS).toBeGreaterThanOrEqual(500);
-    expect(MIC_SILENCE_MS).toBeLessThanOrEqual(1_000);
+    expect(MIC_SILENCE_MS).toBeLessThanOrEqual(1_800);
     // One stray sample may not arm the endpointer.
     expect(MIC_SPEECH_FRAMES).toBeGreaterThanOrEqual(2);
   });

@@ -196,7 +196,7 @@ describe('J-138 — one held stream survives many consecutive utterances', () =>
       h.run(4);
       expect(h.engine.inSpeech(), `turn ${turn} never opened`).toBe(true);
       h.quiet();
-      // J-164: VAD_END_MS is 1.2 s — 10×100 ms frames no longer close the turn.
+      // J-173: VAD_END_MS from mic-utterance (1.8 s) — quiet frames must not close early.
       h.run(Math.ceil(VAD_END_MS / 100) + 2);
       expect(h.engine.inSpeech(), `turn ${turn} never closed`).toBe(false);
     }
