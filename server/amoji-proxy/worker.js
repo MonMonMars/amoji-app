@@ -225,12 +225,12 @@ async function transcribe(request, env) {
     const form = new FormData();
     form.append('file', new File([bytes], `speech.${ext}`, { type }));
     form.append('model', 'whisper-1');
-    // NO `prompt` here either. whisper-1 has no Cantonese code in this relay,
-    // J-154 / research: forcing Whisper `language: "yue"` collapses the
-    // decoder (garbage / English / loops). Ask for `zh` on Cantonese turns —
-    // never a Cantonese prompt (that made silence invent credits).
-    if (lang === 'yue') form.append('language', 'zh');
-    else if (lang) form.append('language', lang);
+    // NO `prompt` here either. J-178: ask the selected language. Forcing `zh`
+    // on a Cantonese turn is what rewrote 「今日咩天氣？」 into 「今天什麼天氣?」
+    // on the live Worker (2026-12-19). whisper-1 accepts `yue` on current
+    // OpenAI language lists; if the relay rejects it the request fails honestly
+    // rather than silently switching the caption to Mandarin.
+    if (lang) form.append('language', lang);
     form.append('response_format', 'json');
     try {
       const upstream = await fetch(OPENAI_TRANSCRIPTIONS, {
@@ -275,19 +275,18 @@ async function transcribe(request, env) {
 /**
  * Input shapes for one model, best first.
  *
- * Cantonese (`?lang=yue`) asks Whisper for `zh` first — forcing `yue` is a
- * documented decoder-collapse path (MIC_BEST_PRACTICE_RESEARCH.md Rank 4).
- * If that shape is rejected, the SAME model is retried on bare auto-detect.
- * NEITHER attempt carries a prompt: a prompt is a strong output bias and a
- * known hallucination trigger on silence (see the note at the top of this route).
+ * Cantonese (`?lang=yue`) asks Whisper for `yue` — the selected language.
+ * J-175 asked `zh` first (research Rank 4). Live proof 2026-12-19: the same
+ * Cantonese clip 「今日咩天氣？」 posted as `?lang=yue` came back
+ * `X-Amoji-Stt-Language: zh` and text 「今天什麼天氣?」. That is the iPhone
+ * caption twist. Cloudflare Whisper Large v3 Turbo lists Cantonese as `yue`.
+ * If the runtime rejects the `yue` token, retry bare auto-detect — never `zh`,
+ * and never a prompt (silence hallucination trigger).
  */
 function sttAttempts(audio, lang) {
-  // J-175 / MIC research Rank 4: Cantonese asks Whisper for `zh` first — forcing
-  // `yue` collapses the decoder; bare auto (J-170) often locks onto Mandarin when
-  // the client forgot to pass the selected locale. zh → auto fallback only.
   if (lang === 'yue') {
     return [
-      { input: { audio, language: 'zh' }, mode: 'zh' },
+      { input: { audio, language: 'yue' }, mode: 'yue' },
       { input: { audio }, mode: 'auto' },
     ];
   }

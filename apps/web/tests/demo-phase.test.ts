@@ -208,7 +208,9 @@ describe('demo-phase buttons', () => {
     }
     expect(demoPhaseLabel('listenMusic', 'yue')).toBe('聽音樂');
     expect(demoPhaseLabel('listenSong', 'yue')).toBe('聽歌');
-    expect(demoPhaseLabel('singSong', 'yue')).toBe('唱歌');
+    expect(demoPhaseLabel('singSong', 'yue')).toBe('唱首歌');
+    expect(demoPhaseLabel('sing', 'yue')).toBe('清唱');
+    expect(demoPhaseLabel('singSong', 'yue')).not.toBe(demoPhaseLabel('sing', 'yue'));
   });
 
   it('ChatPanel fast-paths listenMusic / listenSong / singSong without LLM placeholder', () => {

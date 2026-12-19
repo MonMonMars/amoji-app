@@ -336,7 +336,7 @@ import ChatHistoryRows from './ChatHistoryRows';
 import ChatWaitStatus from './ChatWaitStatus';
 import CrisisHelplineDialog from './CrisisHelplineDialog';
 import { DUET_TRIGGER, QUIT_RE, MEAL_TOGETHER_TRIGGER, duetInviteLine, duetGoodbyeLine, pickMealToast } from '../lib/activities';
-import { detectExercise, startExercise, advanceExercise, exerciseFarewellLine, type ExerciseState } from '../lib/exercises';
+import { detectExercise, startExercise, advanceExercise, exerciseFarewellLine, isExerciseContinueCue, isDuetContinueCue, type ExerciseState } from '../lib/exercises';
 import {
   buildDailyGreeting, buildEnterNameGreeting, buildMemoryBlock, ensureUserNameFromProfile, feltMood,
   greetingHints, memorySummaryCount, moodToHints, recordVisit, rememberExchange,
@@ -1171,11 +1171,15 @@ export default function ChatPanel({
   // r.45 — a running trainer lesson (yoga / tai chi / kung fu / warm-up);
   // every user message advances one step cue until the routine closes
   const exerciseRef = useRef<ExerciseState | null>(null);
+  /** Abort the in-flight iPhone `/stt` partial when the segment closes. */
+  const partialSttAbortRef = useRef<AbortController | null>(null);
   // r.48 — performance theatre: she offers private shows unprompted and
   // remembers the offer until you answer; a counter spaces the theatre out
   const pendingOfferRef = useRef<ShowcaseKind | null>(null);
   /** Demo-phase chip id for the next send — seeds reply-mode length/emotion. */
   const pendingDemoPhaseRef = useRef<string | null>(null);
+  /** Abort the in-flight iPhone `/stt` partial when the segment closes. */
+  const partialSttAbortRef = useRef<AbortController | null>(null);
   const lastOfferKindRef = useRef<ShowcaseKind | null>(null);
   const lastOfferAtRef = useRef(0);
   const perfCountRef = useRef(0);
@@ -2505,6 +2509,11 @@ export default function ChatPanel({
       done();
       return;
     }
+    if (duetRef.current && !isDuetContinueCue(text)) {
+      duetRef.current = null;
+      endPerformanceMusic();
+      showTrack(null);
+    }
     if (duetRef.current) {
       // r86 — every duet line now sings over her backing track; the preserve
       // flag keeps it alive across the whole call-and-response (each line
@@ -2527,6 +2536,9 @@ export default function ChatPanel({
     }
     // r.45 — a running trainer lesson: the next step cue. Her body demos
     // the matching move while she counts you through it, Wii Fit-style.
+    if (exerciseRef.current && !isExerciseContinueCue(text)) {
+      exerciseRef.current = null;
+    }
     if (exerciseRef.current) {
       const ex = advanceExercise(exerciseRef.current, lang);
       exerciseRef.current = ex.state;
@@ -3972,10 +3984,15 @@ export default function ChatPanel({
         if (!partial.blob.size) return;
         const gen = voiceIoRef.current.stt.snapshot().segmentGen;
         voiceIoRef.current.stt.requestPartial(gen, async () => {
+          try { partialSttAbortRef.current?.abort(); } catch { /* ignore */ }
+          const ac = typeof AbortController === 'function' ? new AbortController() : null;
+          partialSttAbortRef.current = ac;
           const result = await transcribeAudio(partial.blob, {
             lang,
             timeoutMs: 12_000,
             peak: partial.peak,
+            skipNormalize: true,
+            ...(ac ? { signal: ac.signal } : {}),
           });
           if (!voiceIoRef.current.partialAllowed(gen)) return;
           if (!result.ok || !result.text.trim()) return;
@@ -4009,7 +4026,11 @@ export default function ChatPanel({
         // is judged by.
         const segmentGenAtClose = voiceIoRef.current.stt.snapshot().segmentGen;
         const { duringCompanion, playingClass: cls } = voiceIoRef.current.segmentSnapshot();
+        try { partialSttAbortRef.current?.abort(); } catch { /* ignore */ }
+        partialSttAbortRef.current = null;
         voiceIoRef.current.onOwnerSegmentClose();
+        try { partialSttAbortRef.current?.abort(); } catch { /* ignore */ }
+        partialSttAbortRef.current = null;
         // J-164: keep the last provisional words on screen while Whisper runs.
         // Clearing here left a blank room for seconds (owner: 「very long time」).
         // Final transcript / reject paths clear or replace liveText below.

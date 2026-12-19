@@ -1354,6 +1354,14 @@ describe('local light news and reply guard', () => {
       { title: '科学家发现深海奇特鱼类', source: 'Sci' },
     ];
     expect(preferHeadlinesForLang('zh', items).map((h) => h.title)).toEqual(['科学家发现深海奇特鱼类']);
+    expect(preferHeadlinesForLang('en', [
+      { title: '科學家發現深海奇特魚類', source: 'HK' },
+      { title: 'Weekend flower market opens', source: 'Wire' },
+    ]).map((h) => h.title)).toEqual(['Weekend flower market opens']);
+    expect(preferHeadlinesForLang('ja', [
+      { title: '香港周末市集开张', source: 'HK' },
+      { title: '週末の花市が開く', source: 'JP' },
+    ]).map((h) => h.title)).toEqual(['週末の花市が開く']);
     expect(pickDefaultHeadlines(items, { lang: 'zh' }).map((h) => h.title)).toEqual(['科学家发现深海奇特鱼类']);
   });
 

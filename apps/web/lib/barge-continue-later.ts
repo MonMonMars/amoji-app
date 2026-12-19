@@ -17,10 +17,10 @@
 import type { Lang } from './prefs';
 
 const LINES: Record<Lang, string> = {
-  en: 'Okay — we can continue that later. I’m listening.',
-  yue: '好，呢段之後再繼續。我聽緊你。',
-  zh: '好，這段之後再繼續。我在聽你。',
-  ja: 'うん、その話はまたあとで続けよう。聞いてるよ。',
+  en: 'We can continue later.',
+  yue: '之後再繼續。',
+  zh: '之后再继续。',
+  ja: 'またあとで続けよう。',
 };
 
 /** One short spoken + caption line after cutting her mid-reply. */

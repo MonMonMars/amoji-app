@@ -160,6 +160,7 @@ describe('J-151 — peak-normalise quiet capture before /stt', () => {
     const root = path.resolve(__dirname, '..');
     const src = fs.readFileSync(path.join(root, 'lib/speech-to-text.ts'), 'utf8');
     expect(src).toContain('peakNormalizeBlob');
+    expect(src).toContain('skipNormalize');
     expect(src).toContain('sttPeakGainFactor');
     expect(src).toContain('STT_GAIN_TARGET_PEAK');
     // Do not raise the endpointer silence floor as a substitute for gain.

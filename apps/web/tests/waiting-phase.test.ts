@@ -481,13 +481,36 @@ describe('waiting phase — search and think banks', () => {
       .map((line) => line.trim());
   }
 
-  it('every bank has at least one line for every locale, and none is empty', () => {
+  it('every bank has a large short pool, and the formal barge line is not a wait default', () => {
     for (const action of ACTIONS) {
       for (const locale of WAITING_LOCALES) {
         const lines = flatBank(action, locale);
-        expect(lines.length, `${action}/${locale}`).toBeGreaterThan(0);
+        expect(lines.length, `${action}/${locale} pool`).toBeGreaterThanOrEqual(12);
+        expect(lines.some((line) => line.includes('呢段之後再繼續') || /continue that later/i.test(line))).toBe(false);
+      }
+    }
+  });
+
+  it('every bank has many short lines for every locale, and none is empty', () => {
+    for (const action of ACTIONS) {
+      for (const locale of WAITING_LOCALES) {
+        const lines = flatBank(action, locale);
+        expect(lines.length, `${action}/${locale}`).toBeGreaterThanOrEqual(8);
+        const firstStage = WAITING_BANKS[action][locale as 'en' | 'yue' | 'zh' | 'ja'][0] ?? [];
+        expect(firstStage.length, `${action}/${locale} stage 0`).toBeGreaterThanOrEqual(8);
         for (const line of lines) {
           expect(line.length, `${action}/${locale}`).toBeGreaterThan(0);
+          expect(line.length, `${action}/${locale} short`).toBeLessThanOrEqual(42);
+        }
+      }
+    }
+  });
+
+  it('does not use the formal continue-later line as a wait filler', () => {
+    for (const action of ACTIONS) {
+      for (const locale of WAITING_LOCALES) {
+        for (const line of flatBank(action, locale)) {
+          expect(line).not.toMatch(/之後再繼續|之后再继续|continue that later|我聽緊你/);
         }
       }
     }

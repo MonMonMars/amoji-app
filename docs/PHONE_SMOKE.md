@@ -2,7 +2,22 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-177** heard words stay visible (`r2026-12-19.492`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-178** iPhone caption / weather / wait lines (`r2026-12-19.493`). **Merged ≠ Done.**
+
+## J-178 iPhone caption twist + weather location (`r2026-12-19.493`)
+
+Owner Pixel on live **`.492`**, device **iPhone Safari**:
+
+> I ask: 今日咩天氣？
+> But the caption in iPhone safari twists into caption: 今天什麼天氣?
+
+> please directly show what the user said in the caption, no need any twist… the mic work very good at PC chrome… only iphone work very bad
+
+- [ ] Amber **Refresh** to **`.493`** after `verify:live`. Device: **iPhone Safari**. PC Chrome mic is the对照 — do not retest PC as the failing path.
+- [ ] Speak **今日咩天氣？** with 廣東話 selected. Caption must show the words you said, not a Mandarin rewrite such as 今天什麼天氣?
+- [ ] If location is on, weather must not answer 「我仲未知你喺邊」.
+- [ ] Loading wait, if it speaks, must be a short casual line, not 「好，呢段之後再繼續。我聽緊你。」
+- [ ] Report: `ROW: iphone-caption-weather DEVICE: iPhone Safari` + `all-good` / `still-mandarin-caption` / `caption-rewritten` / `weather-still-asks-city` / `still-slow-jam` / `formal-wait-line`
 
 ## J-177 misheard words vanish / reply with no phrase (`r2026-12-19.492`)
 

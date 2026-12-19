@@ -125,10 +125,10 @@ export function sttEndpoint(): string {
  * Pass the owner's selected UI language to `/stt` so the Worker can bias Whisper
  * correctly (J-175 / MIC_BEST_PRACTICE_RESEARCH Rank 4 + Grok `language_hint`).
  *
- * Cantonese (`yue`) is sent as `yue` — the Worker maps it to Whisper `zh` (never
- * force `language: "yue"`, documented decoder collapse). Sending bare `auto`
- * (J-170) left the Worker with `lang=null` and auto-detect, which commonly
- * locks Cantonese speech into Mandarin.
+ * Cantonese (`yue`) is sent as `yue`. J-178: the Worker must ask Whisper for
+ * `yue`, not remap to `zh`. Live `.492` remapped `?lang=yue` to `zh` and turned
+ * spoken 「今日咩天氣？」 into caption 「今天什麼天氣?」. The client paints the
+ * returned transcript unchanged — no Mandarin rewrite, no S2T.
  */
 export function languageHint(lang: string | undefined): string {
   switch (lang) {
@@ -177,6 +177,13 @@ export interface TranscribeOptions {
   peak?: number | null;
   /** Optional RMS companion to `peak`. */
   rms?: number | null;
+  /**
+   * iPhone provisional captions: skip the decode/gain hop so a short WAV
+   * partial cannot stall the main thread. The final upload still normalises.
+   */
+  skipNormalize?: boolean;
+  /** Abort an in-flight partial when the segment closes or a newer partial starts. */
+  signal?: AbortSignal;
 }
 
 function unitOrNull(value: number | null | undefined): number | null {
@@ -410,12 +417,15 @@ export async function transcribeAudio(
 
   // J-151: quiet-but-voiced capture (owner peak ≈ 0.012) → peak-normalise the
   // upload. Fail-open keeps the original mime + bytes when decode is unavailable.
+  // iPhone partials skip this decode: three WAV hops per sentence jammed Safari.
   let upload = blob;
-  const boosted = await peakNormalizeBlob(blob, peak);
-  if (boosted) {
-    upload = boosted.blob;
-    peak = boosted.peak;
-    rms = boosted.rms;
+  if (!opts.skipNormalize) {
+    const boosted = await peakNormalizeBlob(blob, peak);
+    if (boosted) {
+      upload = boosted.blob;
+      peak = boosted.peak;
+      rms = boosted.rms;
+    }
   }
 
   const doFetch = opts.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
@@ -429,6 +439,15 @@ export async function transcribeAudio(
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     controller = typeof AbortController === 'function' ? new AbortController() : null;
+    if (opts.signal) {
+      if (opts.signal.aborted) {
+        try { controller?.abort(); } catch { /* ignore */ }
+      } else {
+        opts.signal.addEventListener('abort', () => {
+          try { controller?.abort(); } catch { /* ignore */ }
+        }, { once: true });
+      }
+    }
     if (controller) {
       timer = setTimeout(() => {
         try {

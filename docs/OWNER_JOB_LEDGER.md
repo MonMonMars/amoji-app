@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-177 shipped `.492`, awaiting iPhone Safari phone ROW  
-**Live at last check:** Pages **`r2026-12-19.492`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-178 iPhone caption / location / wait lines, shipping `.493`, awaiting phone ROW  
+**Live at last check:** Pages **`r2026-12-19.492`** until this ship lands. **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6340,3 +6340,33 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** Live `.491`: iOS capture is recorder; always-on `peekWav()` uploads a short WAV partial after `partialMinMs` 500; `.491` `onPartial` painted any `/stt` `text` with no `assessTranscript`. `transcribeAudio` paints JSON `text` only — `messitsxzaxs` is Whisper output, not WAV bytes shown as caption. `.491` accepted final did `setLiveText('')` then `applyInterruption` with no `duringCompanion`; continue-later line is `sayLocal` so the history row has no character name. Final `/stt` then returned 什麼時間和天氣; `send()` fed that string to the LLM; `WEATHER_RE` matches 天氣 so the weather tool asked for location. `planTools('今日有什麼新聞？').news === true`; `planTools('有什麼三百五').news === false`. Sticky 「有没有参照」 is Simplified Mandarin Whisper `zh`. Focused tests: `heard-turn-route`, `voice-io-session`, `mic-live-words`, `stt-guard`. **Not proven:** exact acoustic mapping 新聞→三百五 / 而家係咩→什麼 without phone audio.
 - **Remains:** Owner amber Refresh on iPhone Safari, then `ROW: mic-mishear-vanish DEVICE: iPhone Safari`. First caption must not be latin mash; quiet-room must not say continue-later; words must stay visible. Deformed Mandarin STT and weather-location ask may remain. **Mic is not fixed. Merged ≠ Done.** J-175 stays `shipped, awaiting phone`.
 - **Shipped:** PR [#893](https://github.com/MonMonMars/amoji-app/pull/893), squash-merged as **`a870a9e0`** at **`r2026-12-19.492`**. Live verified: `verify:live` → `OK r2026-12-19.492`. **Not done** until phone ROW.
+
+### J-178 — iPhone caption twist + weather location + wait fillers (after `.492`)
+
+- **Opened:** 2026-12-19
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, Designer, iPhone Safari). Device established earlier: 「I use iPhone safari」.
+  > I ask: 今日咩天氣？
+  > But the caption in iPhone safari twists into caption: 今天什麼天氣?
+  > Character reply:
+  > 我仲未知你喺邊，
+  > 請喺瀏覽器批准定位，
+  > 或者去設定 齒輪 寫城市，
+  > 再問天氣。
+
+  Later verbatim (overrides caption policy for the iPhone path):
+  > please directly show what the user said in the caption, no need any twist, and actually the mic work very good at PC chrome, and very smooth. only iphone work very bad and very slow and has jam and lag, and wrong respond.
+
+  Earlier same-day loading ask, kept in this ship:
+  > loading / wait as formal repeated line 「好，呢段之後再繼續。我聽緊你。」 He wants many short casual fun templates
+
+  Source: owner chat / agent brief 2026-12-19. Live at open: `verify:live` → `OK r2026-12-19.492`.
+- **Changed:** `r2026-12-19.493` (triad). PC Chrome Web Speech (`listen.ts` `zh-HK`) is untouched.
+  - `server/amoji-proxy/worker.js` — `?lang=yue` asks Whisper `yue`, fallback auto, never `zh`. Worker deployed: `https://amoji-voice.monmonmars.workers.dev` version `a01b05bc-7b76-402b-b3b5-9baf02a9d36c`.
+  - Client still paints `/stt` JSON `text` unchanged (no S2T, no 咩→什麼 rewrite).
+  - iPhone partials: skip WAV peak-normalise decode; abort the in-flight partial when the segment closes.
+  - `resolveDevicePlace` races GPS with IP and answers from IP if Safari GPS hangs ~1.5 s; `ipwho.is` fallback if geojs fails.
+  - Waiting banks: many short rotating lines; barge continue-later is a separate short line, not the loading default.
+  - Yoga/stretch/duet no longer swallow unrelated chips or a typed greeting.
+- **Evidence:** Live `.492` Worker: Cantonese TTS 「今日咩天氣？」 posted `POST /stt?lang=yue` returned header `X-Amoji-Stt-Language: zh` and text `今天什麼天氣?` — same twist Pixel saw. After Worker deploy, the same clip returned header `yue` and `今日什么天气?` (still not exact 咩; client does **not** rewrite). IP geojs from the live chat origin returned Kowloon; agent desktop weather had a cached IP place. Pixel’s iPhone still asking 未知你喺邊 means locate returned null on that device — GPS hang + IP miss is the Safari path this ship races. Tests: worker `stt.test.mjs`; `cjk-script-stt-lang`, `live-location-worldwide` (GPS hang → IP), `waiting-phase`, `exercises`.
+- **Remains:** Owner amber Refresh on iPhone Safari to `.493`, then `ROW: iphone-caption-weather DEVICE: iPhone Safari`. Caption must stay the spoken words (no Mandarin twist / no second rewrite). Weather must not ask city if location is on. **Mic / caption / weather are not phone-done. Merged ≠ Done.** J-177 stays `shipped, awaiting phone`.

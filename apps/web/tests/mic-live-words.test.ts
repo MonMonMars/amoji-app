@@ -258,6 +258,8 @@ describe('J-101 the room listens on entry and paints the provisional line', () =
     expect(end).toBeGreaterThan(start);
     const block = chat.slice(start, end);
     expect(block).toContain('transcribeAudio(partial.blob');
+    expect(block).toContain('skipNormalize: true');
+    expect(block).toContain('partialSttAbortRef');
     expect(block).toContain('setLiveText(partialVerdict.text)');
     // A late partial may not paint across utterances (J-174 voice-io STT queue).
     expect(block).toContain('partialAllowed');
