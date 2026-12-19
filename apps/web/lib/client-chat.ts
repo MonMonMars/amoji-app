@@ -76,9 +76,11 @@ import { analyzeText } from '@amoji/emotion-core';
 import { danceReplyLine } from './dance-reply';
 import { expectsConcreteAnswer } from './fallback-intent';
 import { concreteWaitLine } from './fallback-lines';
-import { nextLocalJoke } from './joke-deck';
-import { pickSong } from './songs';
-import { formatTaleForSpeech, talesForLength } from './classic-fairy-tales';
+import { nextLibraryJoke } from './joke-deck';
+import { detectLibraryLength } from './library-length';
+import { serveLocalLibraryTurn } from './companion-reply';
+import { pickSongForLength } from './songs';
+import { formatTaleForSpeech, pickClassicFairyTaleForLength, talesForLength } from './classic-fairy-tales';
 import { spokenWorldClock } from './world-clock';
 import { BASE_SYSTEM, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
 import { brainBodyExtras, isBrainDead, markBrainDead, pickBrain, type BrainSpec } from './brain';
@@ -900,10 +902,15 @@ function fallbackSeed(text: string): number {
   return Math.abs(h);
 }
 
-/** A real short tale from the bundled public-domain bank (no parallel copy). */
+/** A real tale from the bundled public-domain bank (no parallel copy). */
 function localStory(lastUser: string, lang: FallbackLang): string {
-  const pool = talesForLength('short');
-  const tale = pool[fallbackSeed(lastUser) % pool.length] ?? pool[0]!;
+  const named = detectLibraryLength(lastUser);
+  const seed = fallbackSeed(lastUser);
+  if (named) {
+    return formatTaleForSpeech(pickClassicFairyTaleForLength(named, seed), lang);
+  }
+  const pool = talesForLength('medium');
+  const tale = pool[seed % pool.length] ?? pool[0]!;
   return formatTaleForSpeech(tale, lang);
 }
 
@@ -935,14 +942,19 @@ export function localFallbackReply(
   const L = asFallbackLang(lang);
   const intent = expectsConcreteAnswer(lastUser);
   const seed = fallbackSeed(lastUser);
+  const localLib = serveLocalLibraryTurn({ text: lastUser, lang: L, rotationIndex: seed });
+  if (localLib) {
+    return { reply: localLib.line, emotionHints: { ...hints, ...localLib.hints } };
+  }
 
   if (intent.kind === 'performance' && intent.performance) {
     switch (intent.performance) {
       case 'joke':
         return {
-          // Shuffled deck, not a random pick: the owner must never hear the
-          // same joke twice until the whole bank has been told (2026-12-08).
-          reply: nextLocalJoke(L),
+          // Length from the user's words; unspecified asks default to medium.
+          // Shuffled per-length deck so a joke does not repeat until that
+          // length's bank has been told.
+          reply: nextLibraryJoke(L, lastUser),
           emotionHints: { ...hints, joy: Math.max(hints.joy ?? 0, 0.72) },
         };
       // Owner 2026-12-07: 跳隻舞 must never answer 我喺度㗎 / 慢慢嚟.
@@ -950,7 +962,7 @@ export function localFallbackReply(
         return { reply: danceReplyLine(L), emotionHints: hints };
       case 'sing':
         return {
-          reply: pickSong(L, seed).join(' '),
+          reply: pickSongForLength(L, seed, lastUser).join(' '),
           emotionHints: { ...hints, joy: Math.max(hints.joy ?? 0, 0.8) },
         };
       case 'story':

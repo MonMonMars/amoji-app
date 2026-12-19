@@ -7,8 +7,6 @@ import { ownerVisibleDemoPhaseButtons } from './owner-picker-decisions';
 // repeat taps rotate content (weather: temp → forecast → wind, …).
 
 import type { Lang } from './prefs';
-import { showcaseStoryAsk } from './showcase';
-
 export type DemoPhaseId =
   | 'weather'
   | 'news'
@@ -16,6 +14,10 @@ export type DemoPhaseId =
   | 'personalTalk'
   | 'secretTalk'
   | 'joke'
+  | 'chat'
+  | 'learn'
+  | 'recipe'
+  | 'trip'
   | 'poem'
   | 'tip'
   | 'story'
@@ -250,26 +252,146 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
       en: [
         'tell me a joke',
         'tell me a short silly joke',
-        'make me laugh with a light joke',
-        'tell me a dad joke',
+        'tell me a medium joke',
+        'tell me a long joke',
       ],
       yue: [
         '講個笑話俾我聽',
-        '講個短短嘅搞笑笑話',
-        '講個輕鬆笑話逗我笑',
-        '講個冷笑話',
+        '講個短笑話',
+        '講個中等長度笑話',
+        '講個長笑話',
       ],
       zh: [
         '讲个笑话给我听',
-        '讲个短短的搞笑笑话',
-        '讲个轻松笑话逗我笑',
-        '讲个冷笑话',
+        '讲个短笑话',
+        '讲个中等长度笑话',
+        '讲个长笑话',
       ],
       ja: [
         'ジョークをひとつ聞かせて',
-        '短いおかしなジョークを',
-        'やさしいジョークで笑わせて',
-        'ひとつダジャレを',
+        '短い冗談を',
+        '中くらいのジョークを',
+        '長い冗談を',
+      ],
+    },
+  },
+  {
+    id: 'chat',
+    label: { en: 'Chat', yue: '傾偈', zh: '聊天', ja: 'おしゃべり' },
+    prompts: {
+      en: [
+        "let's chat",
+        'give me a short casual talk',
+        'give me a medium chat reply',
+        'give me a long casual chat',
+      ],
+      yue: [
+        '同我傾吓偈',
+        '講段短傾偈',
+        '講段中等長度傾偈',
+        '講段長傾偈',
+      ],
+      zh: [
+        '陪我聊聊天',
+        '讲段短聊天',
+        '讲段中等长度聊天',
+        '讲段长聊天',
+      ],
+      ja: [
+        'おしゃべりしよう',
+        '短いおしゃべりを',
+        '中くらいのおしゃべりを',
+        '長いおしゃべりを',
+      ],
+    },
+  },
+  {
+    id: 'learn',
+    label: { en: 'Learn', yue: '學習', zh: '学习', ja: '学ぶ' },
+    prompts: {
+      en: [
+        'teach me something simple',
+        'give me a short simple explainer',
+        'give me a medium simple explainer',
+        'give me a long simple explainer',
+      ],
+      yue: [
+        '教我一樣簡單嘢',
+        '講段短學習講解',
+        '講段中等長度學習講解',
+        '講段長學習講解',
+      ],
+      zh: [
+        '教我一件简单的事',
+        '讲段短学习讲解',
+        '讲段中等长度学习讲解',
+        '讲段长学习讲解',
+      ],
+      ja: [
+        '簡単なことを教えて',
+        '短い説明をして',
+        '中くらいの説明をして',
+        '長い説明をして',
+      ],
+    },
+  },
+  {
+    id: 'recipe',
+    label: { en: 'Recipe', yue: '食譜', zh: '食谱', ja: 'レシピ' },
+    prompts: {
+      en: [
+        'give me a simple recipe idea',
+        'give me a short recipe idea',
+        'give me a medium recipe idea',
+        'give me a long recipe idea',
+      ],
+      yue: [
+        '畀個簡單食譜我',
+        '講個短食譜',
+        '講個中等長度食譜',
+        '講個長食譜',
+      ],
+      zh: [
+        '给我一个简单食谱',
+        '讲个短食谱',
+        '讲个中等长度食谱',
+        '讲个长食谱',
+      ],
+      ja: [
+        '簡単なレシピを教えて',
+        '短いレシピを',
+        '中くらいのレシピを',
+        '長いレシピを',
+      ],
+    },
+  },
+  {
+    id: 'trip',
+    label: { en: 'Trip', yue: '出遊', zh: '出游', ja: 'おでかけ' },
+    prompts: {
+      en: [
+        'give me a light trip idea',
+        'give me a short outing idea',
+        'give me a medium outing idea',
+        'give me a long outing idea',
+      ],
+      yue: [
+        '畀個輕鬆出遊主意我',
+        '講個短出遊主意',
+        '講個中等長度出遊主意',
+        '講個長出遊主意',
+      ],
+      zh: [
+        '给我一个轻松出游主意',
+        '讲个短出游主意',
+        '讲个中等长度出游主意',
+        '讲个长出游主意',
+      ],
+      ja: [
+        '軽いおでかけ案を教えて',
+        '短いおでかけ案を',
+        '中くらいのおでかけ案を',
+        '長いおでかけ案を',
       ],
     },
   },
@@ -338,27 +460,27 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
     label: { en: 'Story', yue: '故事', zh: '故事', ja: 'お話' },
     prompts: {
       en: [
-        showcaseStoryAsk('en'),
+        'tell me a story',
         'tell me a short fairy tale',
-        'tell me a funny short story',
+        'tell me a long fairy tale',
         'tell me a cozy bedtime story',
       ],
       yue: [
-        showcaseStoryAsk('yue'),
+        '講個故事俾我聽',
         '講個短童話俾我聽',
-        '講個搞笑短故仔俾我聽',
+        '講個長童話俾我聽',
         '講個溫馨睡前故事俾我聽',
       ],
       zh: [
-        showcaseStoryAsk('zh'),
+        '讲个故事给我听',
         '讲个短童话给我听',
-        '讲个搞笑短故事给我听',
+        '讲个长童话给我听',
         '讲个温馨睡前故事给我听',
       ],
       ja: [
-        showcaseStoryAsk('ja'),
+        'お話をして',
         '短い童話をひとつ話して',
-        'おもしろい短い話をして',
+        '長い童話をひとつ話して',
         'やさしい寝る前のお話をして',
       ],
     },

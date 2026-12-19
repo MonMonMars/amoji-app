@@ -7,8 +7,10 @@ import {
   CLASSIC_FAIRY_TALES,
   type ClassicFairyTale,
   pickClassicFairyTale,
+  pickClassicFairyTaleForLength,
   taleByOwnerCode as lookupTaleByOwnerCode,
 } from './classic-fairy-tales';
+import { detectLibraryLength } from './library-length';
 
 export const STORY_OWNER_CODE_PREFIX = 'ST' as const;
 
@@ -80,6 +82,8 @@ export function pickClassicFairyTaleForIntent(
     const picked = lookupTaleByOwnerCode(code, catalog);
     if (picked) return picked;
   }
+  const named = detectLibraryLength(userText);
+  if (named) return pickClassicFairyTaleForLength(named, rotationIndex, catalog);
   return pickClassicFairyTale(lang, rotationIndex, catalog);
 }
 
