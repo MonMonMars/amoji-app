@@ -51,7 +51,7 @@ describe('the interrupted turn is recorded wherever a cut happens', () => {
 
   it('an explicit stop word does NOT leave a resumable answer behind', () => {
     const apply = panel.slice(panel.indexOf('const applyInterruption ='), panel.indexOf('const resumeInterrupted ='));
-    const stopRow = apply.slice(apply.indexOf("decision.action === 'stop'"), apply.indexOf("decision.action === 'queue'"));
+    const stopRow = apply.slice(apply.indexOf("route === 'stop'"), apply.indexOf("route === 'queue'"));
     // A deliberate stop is a stop: only the song keeps its position.
     expect(stopRow).toContain('clearInterruptedTurn()');
     expect(stopRow).toContain('preserveCutNow()');

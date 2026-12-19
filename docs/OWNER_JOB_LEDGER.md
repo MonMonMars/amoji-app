@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-175 shipped `.491` via `#891`; Pages live, awaiting phone  
-**Live at last check:** Pages **`r2026-12-19.491`** (`verify:live` OK). **Merged ≠ Done** until `ROW: chat-voice-history`.
+**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-177 iPhone Safari recorder `/stt` mishear / vanish / sticky caption on `.491` (in progress)  
+**Live at last check:** Pages **`r2026-12-19.491`** (`verify:live` mismatch until `.492` ships). **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6287,3 +6287,55 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/companion-history-clear.test.ts`, `barge-continue-later.test.ts`, `cjk-script-stt-lang.test.ts`, `chat-message-once.test.ts`; worker `stt.test.mjs`; focused vitest.
 - **Remains:** owner Refresh to **`.491`** then `ROW: chat-voice-history DEVICE: …` — diary gone, history clear on re-enter, captions raw, Cantonese STT, barge stops her + continue-later. **Merged ≠ Done.** Worker `/stt` zh-first for `yue` only helps if the live Cloudflare Worker is the one this repo ships; Pages does not redeploy the Worker.
 - **Shipped:** PR [#891](https://github.com/MonMonMars/amoji-app/pull/891), squash-merged as **`9eca727f`** at **`r2026-12-19.491`**. Live verified: `verify:live` → `OK r2026-12-19.491`. **Not done** until phone ROW.
+- **2026-12-19 phone:** Owner testing **`.491`** — words misheard into a different phrase, then vanish, character replies with no phrase. Device later confirmed **iPhone Safari**. → **J-177** (do not fold into J-175).
+
+### J-176 — Slim stacked patches; poke immediate; stop few-second stage freeze
+
+- **Opened:** 2026-12-19
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, Designer, after live **`.491`**). Recorded here so J-177 does not skip an ID; slim/speed product work stays on its own branch.
+  > 「I feel the app is getting slow and always jammed, and the character and background will suddenly freezed for few seconds, also the poke response should be immediately but now take few seconds to response the poke, the app may have too much program is running and jammed everything. please slim up and speed up everything.」
+  >
+  > 「I afraid the previous 補丁 may generate many bugs in the voice in and LLM analysis, please double check if there are any useless 補丁. Because I find the app is getting very slow response and feel very jammed, I believe there are many useless 補丁 working at the same time and delay everything.」
+
+  Source: owner chat / Cursor agent brief 2026-12-19.
+- **Changed:** Reserved for `cursor/j176-slim-speed-0340-0eac`. This J-177 branch does **not** ship slim/speed code.
+- **Evidence:** Owner briefs above; J-176 work is in flight on a separate worktree, not on `main` at J-177 open.
+- **Remains:** J-176 ships on its own PR. Do not fold mic/STT into that row, and do not fold slim/speed into J-177.
+
+### J-177 — Mic mishear + words vanish + reply with no phrase (after `.491`)
+
+- **Opened:** 2026-12-19
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, Designer, live **`.491`** / J-175). Device first **NOT stated**, then confirmed: 「I use iPhone safari」. Character on the news turn: 中野 由紀子. Reply language looked Cantonese.
+  > I am testing the 491. The mic still have problems. I say every words it will mis recognize my words. And turn into a very different phase. And then the strange words will then disappear and the character will reply me while there are no phase at all. Very strange. I don’t know it is mic problem or llm problem or voice analysis problem
+
+  Later verbatim:
+  > I said : 今日有什麼新聞？
+  > The caption take a very long time and show: 有什麼三百五
+  >
+  > 中野 由紀子reply:
+  > 唔知你想點
+  > 三百五可以係一間舖頭或者一件嘢
+  > 但唔清楚你想點
+  >
+  > A caption of my voice show this at the bottom and always stay at the bottom of the chat box: 有没有参照
+
+  Later verbatim (same live `.491`, iPhone Safari):
+  > I said: 而家係咩時間及天氣？
+  > The chat box displays: messitsxzaxs
+  > Reply with no character name: 好，呢段之後再繼續。我聽緊你。
+  > And then the display “messitsxzaxs” disappeared. And show folllowing:
+  > 什麼時間和天氣?
+  > 中野 由紀子 reply:
+  > 我仲未知你喺邊
+  > 請喺瀏覽器批准定位
+  > 或者去設定 齒輪 寫城市
+  > 再問天氣
+  >
+  > First it display and reply a strange words every time I say something. And then disappear and show a new better words that close to what I said, but still not exactly what I said, it has deformed of my words
+
+  Source: owner chat / agent brief 2026-12-19. 「phase」 kept as typed (means phrase). Inspected live stamp **`r2026-12-19.491`** (`revision.txt`) and local J-177 tree `r2026-12-19.492`.
+- **Changed:** `r2026-12-19.492` (triad). iPhone Safari path (`micPath === 'recorder'` + always-on PCM WAV → Worker `/stt`). `lib/heard-turn-route.ts` — quiet-room finals `send-now`. `lib/mic-stt-queue.ts` — `segmentOpen` so a late partial cannot `setLiveText` after close. ChatPanel paints the accepted final, gates partials with `assessTranscript`, keeps the live caption until `send()` commits the user row. `lib/stt-guard.ts` — reject spaceless Latin mash (`messitsxzaxs`) when yue/zh/ja is selected. Whisper 新聞→三百五 and Cantonese→Mandarin 什麼時間和天氣 are **not** rewritten (Bible 39). Weather location prompt is a separate row.
+- **Evidence:** Live `.491`: iOS capture is recorder; always-on `peekWav()` uploads a short WAV partial after `partialMinMs` 500; `.491` `onPartial` painted any `/stt` `text` with no `assessTranscript`. `transcribeAudio` paints JSON `text` only — `messitsxzaxs` is Whisper output, not WAV bytes shown as caption. `.491` accepted final did `setLiveText('')` then `applyInterruption` with no `duringCompanion`; continue-later line is `sayLocal` so the history row has no character name. Final `/stt` then returned 什麼時間和天氣; `send()` fed that string to the LLM; `WEATHER_RE` matches 天氣 so the weather tool asked for location. `planTools('今日有什麼新聞？').news === true`; `planTools('有什麼三百五').news === false`. Sticky 「有没有参照」 is Simplified Mandarin Whisper `zh`. Focused tests: `heard-turn-route`, `voice-io-session`, `mic-live-words`, `stt-guard`. **Not proven:** exact acoustic mapping 新聞→三百五 / 而家係咩→什麼 without phone audio.
+- **Remains:** Ship `.492`, owner amber Refresh on iPhone Safari, then `ROW: mic-mishear-vanish DEVICE: iPhone Safari`. First caption must not be latin mash; quiet-room must not say continue-later; words must stay visible. Deformed Mandarin STT and weather-location ask may remain. **Mic is not fixed. Merged ≠ Done.** J-175 stays `shipped, awaiting phone`.

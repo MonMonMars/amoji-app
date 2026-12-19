@@ -2,7 +2,19 @@
 
 **Full log:** `/cursor/stores/self/OWNER_REQUEST_LOG.md` — append every owner ask the same turn.
 
-**Last updated:** 2026-12-18 (Asia/Hong_Kong)
+**Last updated:** 2026-12-19 (Asia/Hong_Kong)
+
+## 2026-12-19 — 491 mic mishear, words vanish, reply with no phrase
+
+**Owner ask (verbatim):** "I am testing the 491. The mic still have problems. I say every words it will mis recognize my words. And turn into a very different phase. And then the strange words will then disappear and the character will reply me while there are no phase at all. Very strange. I don’t know it is mic problem or llm problem or voice analysis problem"
+
+**Device:** first not stated; later 「I use iPhone safari」.
+
+**Follow-up (verbatim):** said 「今日有什麼新聞？」; caption 「有什麼三百五」; 中野 由紀子 answered 三百五; sticky bottom 「有没有参照」.
+
+**Later (verbatim, live still `.491`):** said 「而家係咩時間及天氣？」; first caption `messitsxzaxs`; continue-later with no character name; then `什麼時間和天氣?`; weather reply asked for location.
+
+**Ledger:** J-177. iPhone Safari = recorder + `/stt`. First `messitsxzaxs` is Whisper `/stt` text from the short partial WAV, painted on `.491` with no gate. Continue-later is J-175 quiet-room barge. Second caption is the later full-utterance `/stt`. Deformed Mandarin is Whisper `zh`. Weather location prompt is a separate bug. **Not done.**
 
 ## 2026-12-18 — top Back too large
 

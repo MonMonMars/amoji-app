@@ -39,6 +39,7 @@ import {
   assessTranscript,
   isCanonicalHallucination,
   isDegenerateRepetition,
+  isLatinMashTranscript,
   isTooShortToBeATurn,
   normaliseSttText,
   rememberTranscript,
@@ -252,6 +253,22 @@ describe('the genuine turn from the owner report survives every gate', () => {
     if (verdict.accept) expect(verdict.text).toBe('testing testing 1234');
   });
 
+  it('rejects iPhone partial mash messitsxzaxs when yue/zh/ja is selected (J-177)', () => {
+    expect(isLatinMashTranscript('messitsxzaxs', 'yue')).toBe(true);
+    const verdict = assessTranscript({
+      text: 'messitsxzaxs',
+      lang: 'yue',
+      evidence: { voicedFrames: 8, totalFrames: 12 },
+    });
+    expect(verdict.accept).toBe(false);
+    if (!verdict.accept) expect(verdict.reason).toBe('latin-mash');
+    expect(assessTranscript({ text: 'messitsxzaxs', lang: 'zh' }).accept).toBe(false);
+    expect(assessTranscript({ text: '什麼時間和天氣?', lang: 'yue' }).accept).toBe(true);
+    expect(assessTranscript({ text: 'Thank you for watching please', lang: 'zh' }).accept).toBe(true);
+    expect(assessTranscript({ text: 'Fantastic', lang: 'yue' }).accept).toBe(true);
+    expect(isLatinMashTranscript('messitsxzaxs', 'en')).toBe(false);
+  });
+
   it('accepts the whole plausible tail of his log that is NOT an artifact', () => {
     // 「DOMASTIC 1234」「Fantastic」「KANON BLAZER」 are not in the maintained
     // set, so the local gates alone keep them — the voiced-frame gate and the
@@ -277,7 +294,7 @@ describe('the room rejects BEFORE a transcript becomes a turn', () => {
     const block = panelSrc.slice(from, panelSrc.indexOf('alwaysOnRef.current = engine;', from));
     const guard = block.indexOf('assessTranscript({');
     const echo = block.indexOf('isCompanionEcho(heard');
-    const answer = block.indexOf('applyInterruption(heard, cls)');
+    const answer = block.indexOf('applyInterruption(verdict.text, cls, duringCompanion)');
     expect(echo).toBeGreaterThan(0);
     expect(guard).toBeGreaterThan(echo);
     expect(answer).toBeGreaterThan(guard);
