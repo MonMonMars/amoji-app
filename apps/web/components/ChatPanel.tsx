@@ -140,19 +140,14 @@ import Link from 'next/link';
 import { feedUtterance, applyContentMood, setThinkingPose, triggerLaugh, triggerMove, holdMove, clearMove, setPerfMotionProfile, clearPerfMotionProfile } from '../lib/companion';
 import { martialFlowDemoTurn, type MartialFlowKind } from '../lib/martial-speak-guard';
 import { detectMove } from '../lib/moves';
-import { loadHistory, saveHistory } from '../lib/companion-store';
+import { clearHistory, saveHistory } from '../lib/companion-store';
 import { appendUserTurn, hasPendingUserTurn, newMessageId, type ChatTurn } from '../lib/chat-turn-log';
 import { notifySpeaking, isSpeaking } from '../lib/speech';
 import { pickLine } from '../lib/chatter';
 import { pickIdleLine } from '../lib/persona-chatter';
 import { pickIdleCompanionLine } from '../lib/idle-talk';
 import { buildSessionBridgeLine, saveSessionAnchor, takeSessionAnchor } from '../lib/session-anchor';
-import {
-  dismissCompanionDiaryCard,
-  listCompanionDiaryCards,
-  noteCompanionDiaryTurn,
-  type CompanionDiaryCard,
-} from '../lib/companion-diary';
+import { noteCompanionDiaryTurn } from '../lib/companion-diary';
 import { pickMoodIdleLine } from '../lib/mood-chatter';
 import { gateSpokenLine, safeIdleFallback, scrubCompanionSpoken, scrubHistoryResumeAsks, scrubTopicMenuAsks, restatesUserMessage } from '../lib/spoken-line-sanity';
 import { isSpeakableText, scrubLiveFactsSpoken } from '../lib/speak-text';
@@ -197,7 +192,7 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, resumeSpeechAfterOverlay, resumeSpeechWithRewind, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, captureSpeechUtterancePin, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, type SpeechUtterance } from '../lib/voice';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, captureSpeechUtterancePin, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, type SpeechUtterance } from '../lib/voice';
 import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
@@ -326,6 +321,7 @@ import {
   resolveContentContinuationOnSend,
 } from '../lib/content-continuation';
 import { resolveChatInterruptOnSend } from '../lib/chat-interrupt';
+import { continueLaterLine } from '../lib/barge-continue-later';
 import {
   clearContentContinuationSession,
   loadContentContinuationSession,
@@ -706,6 +702,8 @@ export default function ChatPanel({
   const voiceIoRef = useRef(createVoiceIoSession());
   /** She was cut for a possible backchannel: the hold lets her continue. */
   const speechHoldTokenRef = useRef<number | null>(null);
+  /** PC recognizer cut her mid-reply — speak continue-later before his turn (J-175). */
+  const conversationBargePendingRef = useRef(false);
   /**
    * The long live-facts read she last spoke. `news` is decided by asking the
    * SPEECH QUEUE whether that line is still being spoken (`speechStillQueued`),
@@ -946,9 +944,6 @@ export default function ChatPanel({
   const [timeGeoAsk, setTimeGeoAsk] = useState<{ prompt: string; facet: number } | null>(null);
   // the last turn was caught by the crisis guard — show the /rules card
   const [crisisCard, setCrisisCard] = useState(false);
-  const [diaryCards, setDiaryCards] = useState<CompanionDiaryCard[]>(() =>
-    listCompanionDiaryCards(characterId),
-  );
   // warning popup with location-aware 「即刻搵人傾」 numbers (alongside the card)
   const [crisisPopup, setCrisisPopup] = useState<HelplineRegion | null>(null);
   const [actionGame, setActionGame] = useState<ActionGame | null>(null);
@@ -1245,9 +1240,12 @@ export default function ChatPanel({
   }, [backgroundId]);
 
   useEffect(() => {
-    // Hydrate once per mount and stamp a stable id on every stored row so the
-    // React key never falls back to a shifting index (duplicate-looking rows).
-    setHistory(loadHistory().map((m, i) => ({ ...m, id: `stored-${i}` })));
+    // J-175 / owner + ChatGPT·Grok conversation UX: every chat-room enter starts
+    // a fresh voice-in/voice-out log. Persisted history slowed load and mixed
+    // diary/memory junk into the caption box — wipe, do not hydrate.
+    clearHistory();
+    captionSealAccRef.current = [];
+    setHistory([]);
   }, []);
   // settings sheet can wipe the conversation from one central place
   useEffect(() => {
@@ -1454,15 +1452,14 @@ export default function ChatPanel({
   const noteTurn = (userText: string, reply: string, moodHints?: Record<string, number>) => {
     rememberTurn(userText, reply);
     saveSessionAnchor(characterId, userText);
-    // J-169: cadence-gated companion diary card (character perspective, not transcript).
-    setDiaryCards(
-      noteCompanionDiaryTurn({
-        characterId,
-        lang,
-        preview: userText || reply,
-        moodHints,
-      }),
-    );
+    // J-169 still records diary offline for Settings/Reset — but J-175 hides it
+    // from the chat history box (ChatGPT/Grok: conversation turns only).
+    noteCompanionDiaryTurn({
+      characterId,
+      lang,
+      preview: userText || reply,
+      moodHints,
+    });
   };
 
   const answerTimeAsk = (ask: { prompt: string; facet: number }) => {
@@ -1885,16 +1882,11 @@ export default function ChatPanel({
     // the prior openCheerAt >= lastOpenedAt (name greet once per stretch).
     const skipCheer = !fresh && !inStory && openCheerAlreadyDone(characterId);
     markChatRoomOpened();
-    const prior = loadHistory();
-    const hadUser = prior.some((m) => m.role === 'user');
-    if (fresh || inStory) {
-      saveHistory([]);
-      captionSealAccRef.current = [];
-      setHistory([]);
-      userHasSpokenRef.current = false;
-    } else if (hadUser) {
-      userHasSpokenRef.current = true;
-    }
+    // J-175: room enter always starts with an empty conversation log.
+    saveHistory([]);
+    captionSealAccRef.current = [];
+    setHistory([]);
+    userHasSpokenRef.current = false;
     const userName = ensureUserNameFromProfile(loadProfile().name);
     const visit = recordVisit();
     const namedHello = buildEnterNameGreeting(lang, userName ?? visit.userName);
@@ -2239,6 +2231,21 @@ export default function ChatPanel({
   const enqueueVoiceTurn = (said: string) => {
     const t = said.trim();
     if (!t) return;
+    // J-175 PC lane: after cutting her mid-reply, ack "continue later" then
+    // answer — always-on uses applyInterruption for the same ack.
+    if (conversationBargePendingRef.current) {
+      conversationBargePendingRef.current = false;
+      recordMicTrace('barge:continue-later', 'pc-recognizer');
+      sayLocal(continueLaterLine(lang));
+      whenSpeechIdle(() => {
+        if (busyRef.current) {
+          voiceTurnQueueRef.current.push(t);
+          return;
+        }
+        void send(t);
+      });
+      return;
+    }
     if (busyRef.current) {
       voiceTurnQueueRef.current.push(t);
       return;
@@ -3261,8 +3268,10 @@ export default function ChatPanel({
         bargeInArmed = false;
         // The PC recognizer lane cuts her on the first speech of a burst with
         // no policy table, so the record 「繼續」 needs is taken HERE — before
-        // the cut empties the queue (owner 2026-12-14).
+        // the cut empties the queue (owner 2026-12-14). J-175: hard stop +
+        // continue-later ack on the next final (via conversationBargePendingRef).
         preserveCutNow();
+        conversationBargePendingRef.current = true;
         stopSpeakingForInterrupt();
         showTrack(null);
       },
@@ -3290,6 +3299,7 @@ export default function ChatPanel({
           // before the cut, and `pauseSpeechForOverlay` is idempotent, so the
           // two sites can never store two different cut points.
           preserveCutNow();
+          conversationBargePendingRef.current = true;
           stopSpeakingForInterrupt();
           showTrack(null);
         }
@@ -3601,27 +3611,28 @@ export default function ChatPanel({
       return;
     }
     if (decision.action === 'interrupt-resume') {
-      // Backchannel: he said 「嗯」/ "mm" — continue the SAME reply. Owner
-      // 2026-12-14: 「we can resume a little bit earlier of the stopped point」,
-      // so this resumes with the clause rewind (`resumeSpeechWithRewind`) rather
-      // than the poke path's "never repeat what he heard". If no hold exists
-      // there is nothing to resume, so his line simply stands.
-      const token = speechHoldTokenRef.current;
+      // J-175: backchannel while she talked — do NOT auto-resume the cut reply
+      // (owner: stop + ask continue later). 「繼續」 still resumes via
+      // interrupted-turn storage from preserveCutNow on barge.
       speechHoldTokenRef.current = null;
-      if (token !== null) {
-        recordMicTrace('resume:rewind');
-        resumeSpeechWithRewind(token);
-        return;
-      }
+      dropSpeechHold();
+      stopSpeakingForInterrupt();
+      recordMicTrace('barge:continue-later', 'backchannel');
+      sayLocal(continueLaterLine(lang));
       return;
     }
     // interrupt-switch: drop her remaining reply and answer him — but keep the
     // reply in storage first, so 「繼續」 can bring the part he never heard back.
+    // Speak the short continue-later ack first (ChatGPT cancels then answers;
+    // owner asked for an explicit "continue later" line), then his new turn.
     preserveCutNow();
     speechHoldTokenRef.current = null;
+    conversationBargePendingRef.current = false;
     dropSpeechHold();
     stopSpeakingForInterrupt();
-    enqueueVoiceTurn(text);
+    recordMicTrace('barge:continue-later', 'switch');
+    sayLocal(continueLaterLine(lang));
+    whenSpeechIdle(() => enqueueVoiceTurn(text));
   };
 
   /**
@@ -3833,9 +3844,14 @@ export default function ChatPanel({
         }
         voiceIoRef.current.onConversationBarge();
         markMicTrace('barge-in');
-        // Cut her now, but keep the unplayed sentences: whether she resumes or
-        // is replaced is decided by what he actually said, once transcribed.
-        speechHoldTokenRef.current = pauseSpeechForOverlay();
+        // J-175 / ChatGPT·Grok §3: CANCEL playback on barge — hard stop, never
+        // duck under him. Snapshot for 「繼續」, then stopSpeakingForInterrupt
+        // (same as the PC recognizer lane). Continue-later is spoken after STT
+        // confirms a real turn — not here, so we do not talk over him.
+        preserveCutNow();
+        speechHoldTokenRef.current = null;
+        stopSpeakingForInterrupt();
+        showTrack(null);
       },
       onPhase: (phase, note) => {
         markMicTrace(`always-on:${phase}`, note);
@@ -3964,11 +3980,14 @@ export default function ChatPanel({
             'segment:echo-local',
             `ms:${segment.ms} · peak:${segment.peak.toFixed(3)}${duringCompanion ? ' · during:companion' : ''}`,
           );
-          const token = speechHoldTokenRef.current;
           speechHoldTokenRef.current = null;
-          // False barge from her own echo must NOT skip the cut sentence
-          // (J-161 sudden stop/skip). Rewind like a backchannel resume.
-          if (token !== null) resumeSpeechWithRewind(token);
+          // J-175 hard-stops on barge (no hold token). False echo must still
+          // continue the cut reply from interrupted-turn storage — keep the
+          // record so 「繼續」 still works (do not take()).
+          const cut = loadInterruptedTurn();
+          if (cut?.kind === 'answer') {
+            speakAnswerResume(cut, false);
+          }
           return;
         }
         // J-145 evidence: peak rides on the upload AND the mic trace so the
@@ -3986,9 +4005,11 @@ export default function ChatPanel({
               // room would answer itself.
               if (isCompanionEcho(heard, companionLinesForEcho())) {
                 recordMicTrace('segment:echo', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
-                const token = speechHoldTokenRef.current;
                 speechHoldTokenRef.current = null;
-                if (token !== null) resumeSpeechWithRewind(token);
+                const cut = loadInterruptedTurn();
+                if (cut?.kind === 'answer') {
+                  speakAnswerResume(cut, false);
+                }
                 return;
               }
               // THE FABRICATION GATE (J-080 / J-145). Local evidence and a
@@ -4019,9 +4040,11 @@ export default function ChatPanel({
                 })) {
                   paintMissHint();
                 }
-                const token = speechHoldTokenRef.current;
                 speechHoldTokenRef.current = null;
-                if (token !== null) resumeSpeechWithRewind(token);
+                if (duringCompanion && cls === 'conversation') {
+                  recordMicTrace('barge:continue-later', 'stt-reject');
+                  sayLocal(continueLaterLine(lang));
+                }
                 return;
               }
               sttRecentRef.current = rememberTranscript(sttRecentRef.current, verdict.normalised);
@@ -4048,12 +4071,14 @@ export default function ChatPanel({
             })) {
               paintMissHint();
             }
-            // She is still on hold from the barge-in; an unheard line must
-            // not leave her silent — continue the reply FROM THE CUT clause
-            // (rewind), not the next sentence (that was sudden skip).
-            const token = speechHoldTokenRef.current;
+            // J-175: after a conversation barge we hard-stopped (no hold). A
+            // failed/empty STT must not silently resume the cut reply — offer
+            // continue-later instead (owner: stop + ask continue later).
             speechHoldTokenRef.current = null;
-            if (token !== null) resumeSpeechWithRewind(token);
+            if (duringCompanion && cls === 'conversation') {
+              recordMicTrace('barge:continue-later', 'stt-empty');
+              sayLocal(continueLaterLine(lang));
+            }
           })
           .catch(() => recordMicTrace('segment:threw', peakNote));
       },
@@ -4695,32 +4720,6 @@ export default function ChatPanel({
             >
               {t(lang, 'safetyOpenPage')}
             </Link>
-          </div>
-        )}
-        {diaryCards.length > 0 && (
-          <div
-            data-testid="companion-diary-stack"
-            className="space-y-1.5 pt-1"
-            aria-label="Companion diary"
-          >
-            {diaryCards.map((card) => (
-              <div
-                key={card.id}
-                data-testid="companion-diary-card"
-                className="flex items-start gap-2 rounded-xl border border-white/15 bg-black/45 px-2.5 py-1.5 text-left"
-              >
-                <p className="min-w-0 flex-1 text-[11px] leading-snug text-white/80">{card.text}</p>
-                <button
-                  type="button"
-                  data-testid="companion-diary-dismiss"
-                  aria-label="Dismiss"
-                  className="shrink-0 rounded-full px-1.5 text-[11px] text-white/45 hover:text-white/80"
-                  onClick={() => setDiaryCards(dismissCompanionDiaryCard(characterId, card.id))}
-                >
-                  ×
-                </button>
-              </div>
-            ))}
           </div>
         )}
       </div>

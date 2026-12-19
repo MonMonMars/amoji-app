@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-174 voice I/O rewrite (`.489`, in flight)  
-**Live at last check:** agent branch only — run `verify:live` after merge. J-173 **`.488` failed on phone** → **獨立重寫** (J-174).
+**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-175 chat voice/history + barge continue-later (`.491`)  
+**Live at last check:** Pages **`r2026-12-19.489`** (J-174 `#890`) until J-175 ships.
 
 ---
 
@@ -6254,3 +6254,35 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `npm test -- --run` voice-io + mic subsets (agent tree).
 - **Not proven:** **mic is not fixed.** Merged ≠ done (Bible). Done = owner `ROW: mic-partial-wrong` on **`.489`** after Refresh — full sentence after mid-pause, captions honest, barge on conversation only.
 - **Remains:** Phone smoke `docs/PHONE_SMOKE.md`; Phase 2 if needed: PC recognizer lane through same session API (interim/final), deeper `voice.ts` queue extraction — only if `.489` still fails with a new owning-layer proof.
+- **2026-12-19 phone:** Owner — mic "seems working but not well"; diary junk in history; slow; incomplete caption; Cantonese→Mandarin → **J-175** (do not fold more VAD knobs into J-174).
+
+### J-175 — Chat history voice-only + clear on enter + selected-locale STT (after `.489`)
+
+- **Opened:** 2026-12-19
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, Designer, phone after live **`.489`** / J-174):
+  > mic seems working but not well
+
+  Problems (task brief, owner-confirmed):
+  1. Slow response after mic.
+  2. Nonsense diary lines in chat history (e.g. 「我將「HELLO…」寫低咗，想記住同你一齊嘅感覺。」 / 「It's so fun.」) — must **only** show voice-in and voice-out; **hide all others**.
+  3. Long history slows load — truncate; **clear all history every time re-enter the chat room**.
+  4. Mic caption incomplete / trim after long load — **show everything said, no trim**; real-time sync voice-in and voice-out (Bible speechCaption = raw).
+  5. Recognition must follow **selected language** — Cantonese wrongly becoming Mandarin.
+  Addendum: 「Please learn from your previous research on Chat gpt and grok bot chatting system and setting」
+  Barge addendum: 「And when the user talk during the Character talk. Let’s see how other app do. And we learn from it. Actually I prefer the talking will stop. And ask for continue the conversation later.」
+
+  Source: owner phone feedback + agent brief 2026-12-19.
+- **ChatGPT / Grok learnings applied** (`docs/MIC_BEST_PRACTICE_RESEARCH.md`):
+  1. **Caption strategy (table §9):** ChatGPT shows reply text while spoken + captions; Grok `input_audio_transcription.updated` = whole-so-far for live captions — history stays the spoken exchange, not side notes.
+  2. **Rank 4 Cantonese:** Whisper must not force `language: "yue"` (decoder collapse); ask `zh` when UI is 廣東話 — client must pass selected `yue`/`zh` (not bare `auto`).
+  3. **Conversation log:** ChatGPT Voice help — transcripts land as the chat turns; diary/memory affirmations are not that log (hide J-169 cards from the history scrim).
+  4. **Barge-in (§3):** ChatGPT / Grok **cancel + truncate** on `speech_started` — never duck under the user. We hard-stop TTS; owner also wants a spoken 「之後再繼續」 ack; cut reply kept for 「繼續」 (J-147/J-152), not auto-resumed.
+- **Changed:** `r2026-12-19.491` (triad). Branch `cursor/j175-chat-voice-history-0340-0eac`.
+  - `ChatPanel.tsx` — `clearHistory()` on mount; remove `companion-diary-stack` from history box; diary still recorded offline for Settings Reset.
+  - `lib/companion-store.ts` — `clearHistory()`, `HISTORY_MAX_TURNS = 40`.
+  - `lib/speech-to-text.ts` — `languageHint(yue|zh)` passes selection (Worker maps yue→zh).
+  - `server/amoji-proxy/worker.js` — restore zh-first then auto for yue/zh (research Rank 4).
+  - `lib/barge-continue-later.ts` — selected-lang continue-later line; always-on + PC barge hard-stop (`stopSpeakingForInterrupt`); no auto-resume on backchannel / empty STT after barge.
+- **Evidence:** `tests/companion-history-clear.test.ts`, `barge-continue-later.test.ts`, `cjk-script-stt-lang.test.ts`, `chat-message-once.test.ts`; worker `stt.test.mjs`; focused vitest.
+- **Remains:** owner Refresh to **`.491`** then `ROW: chat-voice-history DEVICE: …` — diary gone, history clear on re-enter, captions raw, Cantonese STT, barge stops her + continue-later. **Merged ≠ Done.**

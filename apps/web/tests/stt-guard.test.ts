@@ -286,8 +286,9 @@ describe('the room rejects BEFORE a transcript becomes a turn', () => {
     expect(branch).toContain("if (!verdict.accept) {");
     expect(branch).toContain('return;');
     expect(branch).toContain('sttRejectedTrace');
-    // Her held reply is resumed from the cut clause (J-161 rewind, not skip).
-    expect(branch).toContain('resumeSpeechWithRewind');
+    // J-175: after a conversation barge, a rejected transcript asks continue-later
+    // instead of auto-resuming the cut reply (owner: stop + continue later).
+    expect(branch).toContain('continueLaterLine');
   });
 
   it('the tap-per-turn /stt result is gated too, before enqueueVoiceTurn', () => {

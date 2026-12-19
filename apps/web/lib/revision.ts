@@ -2798,7 +2798,10 @@
 // r2026-12-18.488 (J-173, LAST patch): lib/mic-utterance.ts unifies endpointer
 // trails (1.8 s recorder / 1.5 s turn / 1.6 s PC). If phone still fails → 獨立重寫.
 // J-174: voice I/O session rewrite (mic-stt-queue + voice-io-session + VAD utteranceStep).
-export const APP_REVISION = 'r2026-12-19.489';
+// J-175: chat history = voice-in/out only (hide diary); clear on re-enter;
+// selected-locale STT hint (yue→Worker zh); ChatGPT/Grok caption UX;
+// barge = hard stop + continue-later (no duck / no auto-resume).
+export const APP_REVISION = 'r2026-12-19.491';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
