@@ -2,7 +2,22 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-175** chat voice/caption/history (`r2026-12-19.490`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-177** heard words stay visible (`r2026-12-19.492` pending). **Merged ≠ Done.**
+
+## J-177 misheard words vanish / reply with no phrase (`r2026-12-19.492`)
+
+Owner Pixel on live **`.491`**, device **iPhone Safari**:
+
+> I say every words it will mis recognize my words. And turn into a very different phase. And then the strange words will then disappear and the character will reply me while there are no phase at all.
+
+> I said : 今日有什麼新聞？ … caption … 有什麼三百五 … 中野 由紀子 reply … 三百五 … sticky bottom caption: 有没有参照
+
+- [ ] Amber **Refresh** to **`.492`** after `verify:live`. Device for this row: **iPhone Safari**.
+- [ ] Speak one sentence in a **quiet** room (she is not talking). Your words (even if STT is wrong) must **stay** in the history box. She must **not** answer with only 「之後再繼續」 and a blank user line.
+- [ ] While she is talking, speak — she stops, continue-later is OK, **your** words still stay visible.
+- [ ] After you finish speaking, the italic bottom caption must **leave**. It must not stick as a leftover line (e.g. 「有没有参照」).
+- [ ] Paste the **exact** words shown vs what you said, plus selected language. If you asked for news, say whether she fetched news or answered the caption words.
+- [ ] Report: `ROW: mic-mishear-vanish DEVICE: iPhone Safari` + `all-good` / `words-still-vanish` / `reply-no-phrase` / `still-mishear` / `quiet-room-continue-later` / `caption-stuck`
 
 ## J-175 chat voice-only history + captions + Cantonese STT + barge (`r2026-12-19.491`)
 

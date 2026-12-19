@@ -142,6 +142,7 @@ import { martialFlowDemoTurn, type MartialFlowKind } from '../lib/martial-speak-
 import { detectMove } from '../lib/moves';
 import { clearHistory, saveHistory } from '../lib/companion-store';
 import { appendUserTurn, hasPendingUserTurn, newMessageId, type ChatTurn } from '../lib/chat-turn-log';
+import { routeHeardTurn } from '../lib/heard-turn-route';
 import { notifySpeaking, isSpeaking } from '../lib/speech';
 import { pickLine } from '../lib/chatter';
 import { pickIdleLine } from '../lib/persona-chatter';
@@ -2228,11 +2229,23 @@ export default function ChatPanel({
     return lines.slice(-8);
   };
 
+  /** Commit his heard line into history and drop the italic live caption. */
+  const commitHeardUserTurn = (said: string) => {
+    const t = said.trim();
+    if (!t) return;
+    const next = appendUserTurn(historyRef.current, t) as Msg[];
+    historyRef.current = next;
+    setHistory(next);
+    setLiveText('');
+  };
+
   const enqueueVoiceTurn = (said: string) => {
     const t = said.trim();
     if (!t) return;
     // J-175 PC lane: after cutting her mid-reply, ack "continue later" then
     // answer — always-on uses applyInterruption for the same ack.
+    // J-177: keep the live caption until send() commits the user row, so the
+    // history box never goes blank while she talks.
     if (conversationBargePendingRef.current) {
       conversationBargePendingRef.current = false;
       recordMicTrace('barge:continue-later', 'pc-recognizer');
@@ -2337,6 +2350,7 @@ export default function ChatPanel({
       const undecidedTurn = appendUserTurn(historyRef.current, text) as Msg[];
       historyRef.current = undecidedTurn;
       setHistory(undecidedTurn);
+      setLiveText('');
       feedUtterance(text);
       const line = undecidedTopicReply(lang, text.length);
       sayLocal(line, { joy: 0.5 });
@@ -2413,6 +2427,7 @@ export default function ChatPanel({
     }) as Msg[];
     historyRef.current = turnMessages;
     setHistory(turnMessages);
+    setLiveText('');
     feedUtterance(text);
     const contTurn = resolveContentContinuationOnSend(text, contentContinuation);
     if (interrupt.newTopic) {
@@ -3312,7 +3327,8 @@ export default function ChatPanel({
           setLiveText('');
           return;
         }
-        setLiveText(''); // the committed message takes the bubble's place
+        // J-177: keep the italic live caption until send() commits the user
+        // row. Clearing here left a blank history while she replied.
         lastActivityRef.current = Date.now();
         touchIdle();
         reengageStageRef.current = 0;
@@ -3467,7 +3483,6 @@ export default function ChatPanel({
           recordMicTrace(`result:${result.cause ?? 'tap'}`);
           setMicRoute(null);
           dispatchMic({ type: 'turn-off' });
-          setLiveText('');
           lastActivityRef.current = Date.now();
           touchIdle();
           enqueueVoiceTurn(verdict.text);
@@ -3568,15 +3583,30 @@ export default function ChatPanel({
    * Play the transcript through the owner's interruption table
    * (lib/mic-interruption.ts) and act on the decision.
    */
-  const applyInterruption = (text: string, cls: PlayingClass) => {
+  const applyInterruption = (text: string, cls: PlayingClass, duringCompanion: boolean) => {
     const decision = decideInterruption({
       playing: cls,
       utterance: text,
       lastCompanionLine: lastSpokenRef.current,
     });
     recordMicTrace(`policy:${decision.action}`, decision.reason);
-    if (decision.action === 'ignore') return;
-    if (decision.action === 'stop') {
+    const route = routeHeardTurn({
+      duringCompanion,
+      playing: cls,
+      action: decision.action,
+    });
+    if (route === 'ignore') {
+      setLiveText('');
+      return;
+    }
+    if (route === 'send-now') {
+      // Quiet room: this is a normal turn, not a barge. J-175 continue-later
+      // here cleared the live caption, spoke 「之後再繼續」, and delayed send()
+      // — the owner saw words vanish, then a reply with no phrase (J-177).
+      enqueueVoiceTurn(text);
+      return;
+    }
+    if (route === 'stop') {
       /**
        * AN EXPLICIT STOP WORD IS A STOP, NOT A PAUSE.
        *
@@ -3587,6 +3617,7 @@ export default function ChatPanel({
        * point」, and a stop word is the only way his voice can stop a song, so
        * that position is kept.
        */
+      commitHeardUserTurn(text);
       if (cls === 'music') {
         preserveCutNow();
         stopMusic();
@@ -3599,9 +3630,10 @@ export default function ChatPanel({
       stopSpeakingForInterrupt();
       return;
     }
-    if (decision.action === 'queue') {
+    if (route === 'queue') {
       // ONE pending answer; latest wins (see coalesceQueued). It is spoken only
       // after the read finishes — `whenSpeechIdle` fires on the idle edge.
+      // Keep the live caption until that later send() commits the user row.
       pendingAnswerRef.current = coalesceQueued(pendingAnswerRef.current, {
         text,
         at: Date.now(),
@@ -3610,10 +3642,13 @@ export default function ChatPanel({
       whenSpeechIdle(answerPendingQuestion);
       return;
     }
-    if (decision.action === 'interrupt-resume') {
+    if (route === 'barge-continue-keep-words') {
       // J-175: backchannel while she talked — do NOT auto-resume the cut reply
       // (owner: stop + ask continue later). 「繼續」 still resumes via
       // interrupted-turn storage from preserveCutNow on barge.
+      // J-177: his words stay in the history box (Bible 39); they are not a
+      // new LLM question.
+      commitHeardUserTurn(text);
       speechHoldTokenRef.current = null;
       dropSpeechHold();
       stopSpeakingForInterrupt();
@@ -3621,10 +3656,10 @@ export default function ChatPanel({
       sayLocal(continueLaterLine(lang));
       return;
     }
-    // interrupt-switch: drop her remaining reply and answer him — but keep the
-    // reply in storage first, so 「繼續」 can bring the part he never heard back.
-    // Speak the short continue-later ack first (ChatGPT cancels then answers;
-    // owner asked for an explicit "continue later" line), then his new turn.
+    // interrupt-switch / barge-continue-then-send: drop her remaining reply and
+    // answer him — but keep the reply in storage first, so 「繼續」 can bring
+    // the part he never heard back. Speak continue-later, then his new turn.
+    // Live caption stays until send() commits the user row.
     preserveCutNow();
     speechHoldTokenRef.current = null;
     conversationBargePendingRef.current = false;
@@ -3709,6 +3744,7 @@ export default function ChatPanel({
     const userTurn = appendUserTurn(historyRef.current, said) as Msg[];
     historyRef.current = userTurn;
     setHistory(userTurn);
+    setLiveText('');
     /**
      * His explicit resume supersedes whatever she is saying at this moment, with
      * the same authority any new turn has — but it is NOT recorded as an
@@ -3945,8 +3981,16 @@ export default function ChatPanel({
           if (!result.ok || !result.text.trim()) return;
           const heard = result.text.trim();
           if (isCompanionEcho(heard, companionLinesForEcho())) return;
+          // Provisional Whisper on a short iPhone cut can invent a phrase.
+          // Paint only what the same gate would accept as a turn.
+          const partialVerdict = assessTranscript({
+            text: heard,
+            recent: sttRecentRef.current,
+            lang,
+          });
+          if (!partialVerdict.accept) return;
           setMissHint(null);
-          setLiveText(heard);
+          setLiveText(partialVerdict.text);
           setUserSpeaking(true);
           lastActivityRef.current = Date.now();
           touchIdle();
@@ -3980,6 +4024,7 @@ export default function ChatPanel({
             'segment:echo-local',
             `ms:${segment.ms} · peak:${segment.peak.toFixed(3)}${duringCompanion ? ' · during:companion' : ''}`,
           );
+          setLiveText('');
           speechHoldTokenRef.current = null;
           // J-175 hard-stops on barge (no hold token). False echo must still
           // continue the cut reply from interrupted-turn storage — keep the
@@ -4005,6 +4050,7 @@ export default function ChatPanel({
               // room would answer itself.
               if (isCompanionEcho(heard, companionLinesForEcho())) {
                 recordMicTrace('segment:echo', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
+                setLiveText('');
                 speechHoldTokenRef.current = null;
                 const cut = loadInterruptedTurn();
                 if (cut?.kind === 'answer') {
@@ -4049,9 +4095,11 @@ export default function ChatPanel({
               }
               sttRecentRef.current = rememberTranscript(sttRecentRef.current, verdict.normalised);
               clearMissHint();
-              setLiveText('');
+              // Final Whisper is the authority: replace any provisional caption
+              // with the same string send() will commit and the LLM will see.
+              setLiveText(verdict.text);
               recordMicTrace('segment:spoke', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
-              applyInterruption(heard, cls);
+              applyInterruption(verdict.text, cls, duringCompanion);
               return;
             }
             // Empty / no-speech from the Worker (silence peak or filtered
@@ -4080,7 +4128,10 @@ export default function ChatPanel({
               sayLocal(continueLaterLine(lang));
             }
           })
-          .catch(() => recordMicTrace('segment:threw', peakNote));
+          .catch(() => {
+            recordMicTrace('segment:threw', peakNote);
+            setLiveText('');
+          });
       },
     });
     engine = built;

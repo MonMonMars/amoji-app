@@ -8,10 +8,27 @@ import { reduceVoiceOut } from '../lib/voice-out-session';
 
 describe('mic-stt-queue', () => {
   it('invalidates partials after segment-open bumps generation', () => {
-    let s = reduceSttQueue(reduceSttQueue(reduceSttQueue({ segmentGen: 0, finalGen: 0, partialInflight: false }, { type: 'segment-open' }), { type: 'segment-open' }), { type: 'segment-open' });
+    let s = reduceSttQueue(reduceSttQueue(reduceSttQueue({ segmentGen: 0, finalGen: 0, partialInflight: false, segmentOpen: false }, { type: 'segment-open' }), { type: 'segment-open' }), { type: 'segment-open' });
     expect(s.segmentGen).toBe(3);
+    expect(s.segmentOpen).toBe(true);
     expect(sttPartialAllowed(s, 2)).toBe(false);
+    expect(sttPartialAllowed(s, 3)).toBe(true);
     expect(sttFinalAllowed(s, 3)).toBe(true);
+  });
+
+  it('drops a late partial after the segment closes, but still allows the final (J-177)', () => {
+    let s = reduceSttQueue(
+      { segmentGen: 0, finalGen: 0, partialInflight: false, segmentOpen: false },
+      { type: 'segment-open' },
+    );
+    expect(sttPartialAllowed(s, 1)).toBe(true);
+    s = reduceSttQueue(s, { type: 'segment-close' });
+    expect(s.segmentOpen).toBe(false);
+    expect(s.segmentGen).toBe(1);
+    // Late iPhone /stt partial must not repaint 「有没有参照」 after the final.
+    expect(sttPartialAllowed(s, 1)).toBe(false);
+    // The authoritative final for this same generation may still land.
+    expect(sttFinalAllowed(s, 1)).toBe(true);
   });
 
   it('coalesces partials while one is in flight', async () => {
@@ -28,6 +45,17 @@ describe('mic-stt-queue', () => {
     expect(runs).toEqual([1]);
     release();
     await vi.waitFor(() => expect(runs).toEqual([1, 2]));
+  });
+
+  it('does not start a partial after segment-close', async () => {
+    const runner = createSttPartialRunner();
+    const gen = runner.onSegmentOpen();
+    runner.onSegmentClose();
+    let ran = false;
+    runner.requestPartial(gen, async () => { ran = true; });
+    await Promise.resolve();
+    expect(ran).toBe(false);
+    expect(runner.snapshot().segmentOpen).toBe(false);
   });
 });
 

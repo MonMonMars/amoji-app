@@ -2,7 +2,17 @@
 
 **Full log:** `/cursor/stores/self/OWNER_REQUEST_LOG.md` — append every owner ask the same turn.
 
-**Last updated:** 2026-12-18 (Asia/Hong_Kong)
+**Last updated:** 2026-12-19 (Asia/Hong_Kong)
+
+## 2026-12-19 — 491 mic mishear, words vanish, reply with no phrase
+
+**Owner ask (verbatim):** "I am testing the 491. The mic still have problems. I say every words it will mis recognize my words. And turn into a very different phase. And then the strange words will then disappear and the character will reply me while there are no phase at all. Very strange. I don’t know it is mic problem or llm problem or voice analysis problem"
+
+**Device:** first not stated; later 「I use iPhone safari」.
+
+**Follow-up (verbatim):** said 「今日有什麼新聞？」; caption 「有什麼三百五」; 中野 由紀子 answered 三百五; sticky bottom 「有没有参照」.
+
+**Ledger:** J-177. iPhone Safari = recorder + `/stt`, not PC Web Speech. Vanish/blank history proven as J-175 continue-later on quiet-room always-on finals. Sticky 「有没有参照」 proven as late partial `/stt` after segment-close. Wrong phrase 「有什麼三百五」 is Whisper output fed to the LLM; exact 新聞→三百五 confusion unproven without phone audio. **Not done.**
 
 ## 2026-12-18 — top Back too large
 

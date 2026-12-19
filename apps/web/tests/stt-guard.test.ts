@@ -277,7 +277,7 @@ describe('the room rejects BEFORE a transcript becomes a turn', () => {
     const block = panelSrc.slice(from, panelSrc.indexOf('alwaysOnRef.current = engine;', from));
     const guard = block.indexOf('assessTranscript({');
     const echo = block.indexOf('isCompanionEcho(heard');
-    const answer = block.indexOf('applyInterruption(heard, cls)');
+    const answer = block.indexOf('applyInterruption(verdict.text, cls, duringCompanion)');
     expect(echo).toBeGreaterThan(0);
     expect(guard).toBeGreaterThan(echo);
     expect(answer).toBeGreaterThan(guard);

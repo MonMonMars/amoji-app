@@ -258,14 +258,20 @@ describe('J-101 the room listens on entry and paints the provisional line', () =
     expect(end).toBeGreaterThan(start);
     const block = chat.slice(start, end);
     expect(block).toContain('transcribeAudio(partial.blob');
-    expect(block).toContain('setLiveText(heard)');
+    expect(block).toContain('setLiveText(partialVerdict.text)');
     // A late partial may not paint across utterances (J-174 voice-io STT queue).
     expect(block).toContain('partialAllowed');
     expect(block).toContain('requestPartial');
-    // J-164: provisional words stay until Whisper returns; retire on accept/reject/empty.
+    // J-164: provisional words stay until Whisper returns; retire on reject/empty.
+    // J-177: an accepted final keeps the live caption until send() commits.
     const seg = chat.slice(end, chat.indexOf('alwaysOnRef.current = built;', end));
     expect(seg).not.toMatch(/onOwnerSegmentOpen[\s\S]*setLiveText\(''\)/);
     expect(seg).toContain("setLiveText('')");
     expect(seg).toContain('segment:spoke');
+    const accept = seg.indexOf('sttRecentRef.current = rememberTranscript');
+    const apply = seg.indexOf('applyInterruption(verdict.text, cls, duringCompanion)');
+    expect(accept).toBeGreaterThan(-1);
+    expect(apply).toBeGreaterThan(accept);
+    expect(seg.slice(accept, apply)).not.toContain("setLiveText('')");
   });
 });

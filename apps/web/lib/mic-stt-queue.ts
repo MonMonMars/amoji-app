@@ -11,6 +11,11 @@
  *   · one partial in flight; newer partials coalesce (always the latest audio);
  *   · finals invalidate all partial generations;
  *   · barge / new segment cancels in-flight work without painting stale words.
+ *
+ * J-177: `segment-close` used to bump only `finalGen`. `sttPartialAllowed`
+ * still saw the same `segmentGen`, so a late iPhone `/stt` partial could
+ * repaint the live caption AFTER the final transcript — owner on `.491`:
+ * sticky 「有没有参照」 at the bottom of the chat box.
  */
 
 export interface SttQueueState {
@@ -19,6 +24,8 @@ export interface SttQueueState {
   /** Bumps when a segment closes for final decode — drops stale partials. */
   finalGen: number;
   partialInflight: boolean;
+  /** True only while the owner's utterance is still being recorded. */
+  segmentOpen: boolean;
 }
 
 export function createSttQueue(): SttQueueState {
@@ -26,6 +33,7 @@ export function createSttQueue(): SttQueueState {
     segmentGen: 0,
     finalGen: 0,
     partialInflight: false,
+    segmentOpen: false,
   };
 }
 
@@ -43,11 +51,13 @@ export function reduceSttQueue(state: SttQueueState, event: SttQueueEvent): SttQ
       return {
         ...state,
         segmentGen: state.segmentGen + 1,
+        segmentOpen: true,
       };
     case 'segment-close':
       return {
         ...state,
         finalGen: state.finalGen + 1,
+        segmentOpen: false,
       };
     case 'partial-start':
       return { ...state, partialInflight: true };
@@ -59,6 +69,7 @@ export function reduceSttQueue(state: SttQueueState, event: SttQueueEvent): SttQ
         segmentGen: state.segmentGen + 1,
         finalGen: state.finalGen + 1,
         partialInflight: false,
+        segmentOpen: false,
       };
     default:
       return state;
@@ -67,7 +78,7 @@ export function reduceSttQueue(state: SttQueueState, event: SttQueueEvent): SttQ
 
 /** A partial may update the live caption only while this segment is open. */
 export function sttPartialAllowed(state: SttQueueState, atSegmentGen: number): boolean {
-  return atSegmentGen === state.segmentGen;
+  return state.segmentOpen && atSegmentGen === state.segmentGen;
 }
 
 /** A final transcript may become a turn only if no newer segment opened. */
