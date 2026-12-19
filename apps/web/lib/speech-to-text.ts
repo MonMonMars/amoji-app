@@ -178,8 +178,10 @@ export interface TranscribeOptions {
   /** Optional RMS companion to `peak`. */
   rms?: number | null;
   /**
-   * iPhone provisional captions: skip the decode/gain hop so a short WAV
-   * partial cannot stall the main thread. The final upload still normalises.
+   * Skip the decode/gain hop. iPhone Safari jams if MediaRecorder AAC is
+   * decoded before every `/stt` upload; ChatGPT/Grok send the captured clip
+   * and paint the returned transcript. Non-Apple recorder finals may still
+   * peak-normalise quiet-but-real audio (J-151).
    */
   skipNormalize?: boolean;
   /** Abort an in-flight partial when the segment closes or a newer partial starts. */

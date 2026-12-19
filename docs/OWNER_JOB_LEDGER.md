@@ -4,7 +4,7 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-178 iPhone caption / location / wait lines, shipping `.493`, awaiting phone ROW  
+**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-178 iPhone caption / voice I/O, shipping `.494` after ChatGPT/Grok iPhone research, awaiting phone ROW  
 **Live at last check:** Pages **`r2026-12-19.492`** until this ship lands. **Merged ≠ Done** until phone ROW.
 
 ---
@@ -6357,16 +6357,21 @@ it as a live request**. They are listed here only so that starting the table at 
   Later verbatim (overrides caption policy for the iPhone path):
   > please directly show what the user said in the caption, no need any twist, and actually the mic work very good at PC chrome, and very smooth. only iphone work very bad and very slow and has jam and lag, and wrong respond.
 
+  Later addendum before lock (owner chat / agent brief 2026-12-19):
+  > learn from CHAT GPT and GROK CHAT on how they handle this issue on iphone
+
   Earlier same-day loading ask, kept in this ship:
   > loading / wait as formal repeated line 「好，呢段之後再繼續。我聽緊你。」 He wants many short casual fun templates
 
   Source: owner chat / agent brief 2026-12-19. Live at open: `verify:live` → `OK r2026-12-19.492`.
-- **Changed:** `r2026-12-19.493` (triad). PC Chrome Web Speech (`listen.ts` `zh-HK`) is untouched.
+- **Changed:** `r2026-12-19.494` (triad; `.493` never reached Pages). PC Chrome Web Speech (`listen.ts` `zh-HK`) is untouched.
   - `server/amoji-proxy/worker.js` — `?lang=yue` asks Whisper `yue`, fallback auto, never `zh`. Worker deployed: `https://amoji-voice.monmonmars.workers.dev` version `a01b05bc-7b76-402b-b3b5-9baf02a9d36c`.
   - Client still paints `/stt` JSON `text` unchanged (no S2T, no 咩→什麼 rewrite).
-  - iPhone partials: skip WAV peak-normalise decode; abort the in-flight partial when the segment closes.
+  - iPhone partials: skip WAV peak-normalise decode; abort the in-flight partial when the segment closes; `partialMaxPerSegment: 1`.
+  - iPhone **final** `/stt` also `skipNormalize` — no AAC decode/gain hop before upload (`record → transcribe → show → reply`).
   - `resolveDevicePlace` races GPS with IP and answers from IP if Safari GPS hangs ~1.5 s; `ipwho.is` fallback if geojs fails.
   - Waiting banks: many short rotating lines; barge continue-later is a separate short line, not the loading default.
   - Yoga/stretch/duet no longer swallow unrelated chips or a typed greeting.
+  - ChatGPT / Grok pieces copied (fit a Safari web app; no WebRTC rewrite): iOS recorder not Web Speech; selected-language hint (`yue`); caption = transcript as returned; one short upload path; barge hard-stops TTS.
 - **Evidence:** Live `.492` Worker: Cantonese TTS 「今日咩天氣？」 posted `POST /stt?lang=yue` returned header `X-Amoji-Stt-Language: zh` and text `今天什麼天氣?` — same twist Pixel saw. After Worker deploy, the same clip returned header `yue` and `今日什么天气?` (still not exact 咩; client does **not** rewrite). IP geojs from the live chat origin returned Kowloon; agent desktop weather had a cached IP place. Pixel’s iPhone still asking 未知你喺邊 means locate returned null on that device — GPS hang + IP miss is the Safari path this ship races. Tests: worker `stt.test.mjs`; `cjk-script-stt-lang`, `live-location-worldwide` (GPS hang → IP), `waiting-phase`, `exercises`.
-- **Remains:** Owner amber Refresh on iPhone Safari to `.493`, then `ROW: iphone-caption-weather DEVICE: iPhone Safari`. Caption must stay the spoken words (no Mandarin twist / no second rewrite). Weather must not ask city if location is on. **Mic / caption / weather are not phone-done. Merged ≠ Done.** J-177 stays `shipped, awaiting phone`.
+- **Remains:** Owner amber Refresh on iPhone Safari to `.494`, then `ROW: iphone-caption-weather DEVICE: iPhone Safari`. Caption must stay the spoken words (no Mandarin twist / no second rewrite). Weather must not ask city if location is on. **Mic / caption / weather are not phone-done. Merged ≠ Done.** J-177 stays `shipped, awaiting phone`.

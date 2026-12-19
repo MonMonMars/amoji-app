@@ -2807,7 +2807,9 @@
 // r2026-12-19.493 (J-178): iPhone /stt asks Whisper `yue` (not `zh`); caption
 // stays the returned words; abort overlapping partial uploads; weather uses IP
 // if Safari GPS hangs; short rotating wait lines; unrelated chips leave yoga.
-export const APP_REVISION = 'r2026-12-19.493';
+// r2026-12-19.494 (J-178): iPhone final /stt skips AAC decode/gain (record →
+// transcribe → paint); ChatGPT/Grok: selected language, raw caption, one hop.
+export const APP_REVISION = 'r2026-12-19.494';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

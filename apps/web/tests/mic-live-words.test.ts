@@ -272,6 +272,8 @@ describe('J-101 the room listens on entry and paints the provisional line', () =
     expect(seg).not.toMatch(/onOwnerSegmentOpen[\s\S]*setLiveText\(''\)/);
     expect(seg).toContain("setLiveText('')");
     expect(seg).toContain('segment:spoke');
+    expect(seg).toContain('skipNormalize: isAppleTouchDevice()');
+    expect(seg).toContain('transcribeAudio(segment.blob');
     const accept = seg.indexOf('sttRecentRef.current = rememberTranscript');
     const apply = seg.indexOf('applyInterruption(verdict.text, cls, duringCompanion)');
     expect(accept).toBeGreaterThan(-1);

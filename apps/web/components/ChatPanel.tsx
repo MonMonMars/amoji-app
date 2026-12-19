@@ -3979,9 +3979,9 @@ export default function ChatPanel({
       //
       // Honest iOS note (J-145): true word-by-word captions need the browser
       // SpeechRecognition interim stream. Safari will not run that for a
-      // continuous chat session, so iPhone gets clause-level provisional cuts
-      // from MediaRecorder → `/stt` instead — maximise those cuts, never invent
-      // a word stream that is not there.
+      // continuous chat session. Grok/ChatGPT paint captions from one
+      // transcription stream; iPhone here gets at most one provisional
+      // MediaRecorder → `/stt` cut, then the final transcript is authority.
       onPartial: (partial) => {
         if (!partial.blob.size) return;
         const gen = voiceIoRef.current.stt.snapshot().segmentGen;
@@ -4059,7 +4059,14 @@ export default function ChatPanel({
         // J-145 evidence: peak rides on the upload AND the mic trace so the
         // next phone check answers "was there audio?" without guessing.
         const peakNote = `ms:${segment.ms} · peak:${segment.peak.toFixed(3)} · voiced:${segment.voicedFrames}/${segment.totalFrames} · pcm:${segment.pcm}`;
-        void transcribeAudio(segment.blob, { lang, peak: segment.peak })
+        // iPhone: record → /stt, no AAC decode/gain hop. ChatGPT/Grok upload
+        // the captured clip for transcription, then paint that transcript.
+        // Quiet-but-real gain stays on non-Apple recorder paths.
+        void transcribeAudio(segment.blob, {
+          lang,
+          peak: segment.peak,
+          skipNormalize: isAppleTouchDevice(),
+        })
           .then((result) => {
             if (!voiceIoRef.current.finalAllowed(segmentGenAtClose)) return;
             if (result.ok && result.text.trim()) {
