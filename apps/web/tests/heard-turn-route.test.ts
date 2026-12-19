@@ -99,6 +99,12 @@ describe('Pixel .491 iPhone phrases (J-177)', () => {
     expect(planTools('有什麼三百五').news).toBe(false);
     expect(planTools('有没有参照').news).toBe(false);
   });
+
+  it('deformed weather caption still opens the weather path; latin mash does not', () => {
+    expect(planTools('而家係咩時間及天氣？').weather).toBe(true);
+    expect(planTools('什麼時間和天氣?').weather).toBe(true);
+    expect(planTools('messitsxzaxs').weather).toBe(false);
+  });
 });
 
 describe('ChatPanel wiring (J-177)', () => {

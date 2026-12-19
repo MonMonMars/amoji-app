@@ -12,12 +12,15 @@ Owner Pixel on live **`.491`**, device **iPhone Safari**:
 
 > I said : 今日有什麼新聞？ … caption … 有什麼三百五 … 中野 由紀子 reply … 三百五 … sticky bottom caption: 有没有参照
 
+> I said: 而家係咩時間及天氣？ … first caption `messitsxzaxs` … 「好，呢段之後再繼續。我聽緊你。」 … then `什麼時間和天氣?`
+
 - [ ] Amber **Refresh** to **`.492`** after `verify:live`. Device for this row: **iPhone Safari**.
 - [ ] Speak one sentence in a **quiet** room (she is not talking). Your words (even if STT is wrong) must **stay** in the history box. She must **not** answer with only 「之後再繼續」 and a blank user line.
+- [ ] The first caption must **not** be latin mash such as `messitsxzaxs`.
 - [ ] While she is talking, speak — she stops, continue-later is OK, **your** words still stay visible.
 - [ ] After you finish speaking, the italic bottom caption must **leave**. It must not stick as a leftover line (e.g. 「有没有参照」).
 - [ ] Paste the **exact** words shown vs what you said, plus selected language. If you asked for news, say whether she fetched news or answered the caption words.
-- [ ] Report: `ROW: mic-mishear-vanish DEVICE: iPhone Safari` + `all-good` / `words-still-vanish` / `reply-no-phrase` / `still-mishear` / `quiet-room-continue-later` / `caption-stuck`
+- [ ] Report: `ROW: mic-mishear-vanish DEVICE: iPhone Safari` + `all-good` / `words-still-vanish` / `reply-no-phrase` / `still-mishear` / `quiet-room-continue-later` / `caption-stuck` / `latin-mash-caption`
 
 ## J-175 chat voice-only history + captions + Cantonese STT + barge (`r2026-12-19.491`)
 

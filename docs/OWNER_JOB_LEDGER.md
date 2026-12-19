@@ -6321,7 +6321,21 @@ it as a live request**. They are listed here only so that starting the table at 
   >
   > A caption of my voice show this at the bottom and always stay at the bottom of the chat box: 有没有参照
 
-  Source: owner chat / agent brief 2026-12-19. 「phase」 kept as typed (means phrase).
-- **Changed:** `r2026-12-19.492` (triad). iPhone Safari path only (`micPath === 'recorder'` + always-on MediaRecorder → Worker `/stt`). `lib/heard-turn-route.ts` — quiet-room finals `send-now` (not J-175 continue-later). `lib/mic-stt-queue.ts` — `segmentOpen` so a late partial cannot `setLiveText` after close. ChatPanel paints the accepted final, gates partials with `assessTranscript`, keeps the live caption until `send()` commits the user row, clears live caption on echo / ignore / throw. Whisper 新聞→三百五 is **not** rewritten (Bible 39).
-- **Evidence:** Live `.491` code: iOS capture is recorder even if SpeechRecognition exists; always-on accepted final did `setLiveText('')` then `applyInterruption(heard, cls)` with no `duringCompanion`; `decideInterruption` maps silent-room conversation to `interrupt-switch`; J-175 then spoke continue-later and delayed `send()`. `sttPartialAllowed` on `.491` only compared `segmentGen`, and `segment-close` did not bump it, so a late `/stt` partial could repaint after the final/`send()`. `planTools('今日有什麼新聞？').news === true`; `planTools('有什麼三百五').news === false`. She answered 三百五 because `send()` feeds the STT string to the LLM. Sticky 「有没有参照」 is Simplified Mandarin from Whisper `zh` (Worker maps `yue`→`zh`). Focused tests: `heard-turn-route`, `voice-io-session`, `mic-live-words`, `stt-guard`. **Not proven:** the exact Whisper confusion 新聞→三百五 without Pixel’s phone audio. Device **is** proven: 「I use iPhone safari」.
-- **Remains:** Ship `.492`, owner amber Refresh on iPhone Safari, then `ROW: mic-mishear-vanish DEVICE: iPhone Safari`. Words must stay visible; sticky bottom caption must clear; quiet-room must not say continue-later. Mishear of a different phrase may remain until a phone clip proves a capture/STT bug. **Mic is not fixed. Merged ≠ Done.** J-175 stays `shipped, awaiting phone`.
+  Later verbatim (same live `.491`, iPhone Safari):
+  > I said: 而家係咩時間及天氣？
+  > The chat box displays: messitsxzaxs
+  > Reply with no character name: 好，呢段之後再繼續。我聽緊你。
+  > And then the display “messitsxzaxs” disappeared. And show folllowing:
+  > 什麼時間和天氣?
+  > 中野 由紀子 reply:
+  > 我仲未知你喺邊
+  > 請喺瀏覽器批准定位
+  > 或者去設定 齒輪 寫城市
+  > 再問天氣
+  >
+  > First it display and reply a strange words every time I say something. And then disappear and show a new better words that close to what I said, but still not exactly what I said, it has deformed of my words
+
+  Source: owner chat / agent brief 2026-12-19. 「phase」 kept as typed (means phrase). Inspected live stamp **`r2026-12-19.491`** (`revision.txt`) and local J-177 tree `r2026-12-19.492`.
+- **Changed:** `r2026-12-19.492` (triad). iPhone Safari path (`micPath === 'recorder'` + always-on PCM WAV → Worker `/stt`). `lib/heard-turn-route.ts` — quiet-room finals `send-now`. `lib/mic-stt-queue.ts` — `segmentOpen` so a late partial cannot `setLiveText` after close. ChatPanel paints the accepted final, gates partials with `assessTranscript`, keeps the live caption until `send()` commits the user row. `lib/stt-guard.ts` — reject spaceless Latin mash (`messitsxzaxs`) when yue/zh/ja is selected. Whisper 新聞→三百五 and Cantonese→Mandarin 什麼時間和天氣 are **not** rewritten (Bible 39). Weather location prompt is a separate row.
+- **Evidence:** Live `.491`: iOS capture is recorder; always-on `peekWav()` uploads a short WAV partial after `partialMinMs` 500; `.491` `onPartial` painted any `/stt` `text` with no `assessTranscript`. `transcribeAudio` paints JSON `text` only — `messitsxzaxs` is Whisper output, not WAV bytes shown as caption. `.491` accepted final did `setLiveText('')` then `applyInterruption` with no `duringCompanion`; continue-later line is `sayLocal` so the history row has no character name. Final `/stt` then returned 什麼時間和天氣; `send()` fed that string to the LLM; `WEATHER_RE` matches 天氣 so the weather tool asked for location. `planTools('今日有什麼新聞？').news === true`; `planTools('有什麼三百五').news === false`. Sticky 「有没有参照」 is Simplified Mandarin Whisper `zh`. Focused tests: `heard-turn-route`, `voice-io-session`, `mic-live-words`, `stt-guard`. **Not proven:** exact acoustic mapping 新聞→三百五 / 而家係咩→什麼 without phone audio.
+- **Remains:** Ship `.492`, owner amber Refresh on iPhone Safari, then `ROW: mic-mishear-vanish DEVICE: iPhone Safari`. First caption must not be latin mash; quiet-room must not say continue-later; words must stay visible. Deformed Mandarin STT and weather-location ask may remain. **Mic is not fixed. Merged ≠ Done.** J-175 stays `shipped, awaiting phone`.

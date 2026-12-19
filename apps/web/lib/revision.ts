@@ -2802,7 +2802,8 @@
 // selected-locale STT hint (yue→Worker zh); ChatGPT/Grok caption UX;
 // barge = hard stop + continue-later (no duck / no auto-resume).
 // r2026-12-19.492 (J-177): quiet-room STT is a normal turn (not barge
-// continue-later); live caption stays until the user row is in history.
+// continue-later); live caption stays until the user row is in history;
+// reject iPhone /stt latin mash such as messitsxzaxs.
 export const APP_REVISION = 'r2026-12-19.492';
 
 /** app identity, rendered on the splash screen and status plate */

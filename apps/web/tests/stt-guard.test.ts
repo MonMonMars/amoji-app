@@ -39,6 +39,7 @@ import {
   assessTranscript,
   isCanonicalHallucination,
   isDegenerateRepetition,
+  isLatinMashTranscript,
   isTooShortToBeATurn,
   normaliseSttText,
   rememberTranscript,
@@ -250,6 +251,22 @@ describe('the genuine turn from the owner report survives every gate', () => {
     });
     expect(verdict.accept).toBe(true);
     if (verdict.accept) expect(verdict.text).toBe('testing testing 1234');
+  });
+
+  it('rejects iPhone partial mash messitsxzaxs when yue/zh/ja is selected (J-177)', () => {
+    expect(isLatinMashTranscript('messitsxzaxs', 'yue')).toBe(true);
+    const verdict = assessTranscript({
+      text: 'messitsxzaxs',
+      lang: 'yue',
+      evidence: { voicedFrames: 8, totalFrames: 12 },
+    });
+    expect(verdict.accept).toBe(false);
+    if (!verdict.accept) expect(verdict.reason).toBe('latin-mash');
+    expect(assessTranscript({ text: 'messitsxzaxs', lang: 'zh' }).accept).toBe(false);
+    expect(assessTranscript({ text: '什麼時間和天氣?', lang: 'yue' }).accept).toBe(true);
+    expect(assessTranscript({ text: 'Thank you for watching please', lang: 'zh' }).accept).toBe(true);
+    expect(assessTranscript({ text: 'Fantastic', lang: 'yue' }).accept).toBe(true);
+    expect(isLatinMashTranscript('messitsxzaxs', 'en')).toBe(false);
   });
 
   it('accepts the whole plausible tail of his log that is NOT an artifact', () => {

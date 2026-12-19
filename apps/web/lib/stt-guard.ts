@@ -276,6 +276,31 @@ export function isTooShortToBeATurn(text: string): boolean {
   return false;
 }
 
+/**
+ * iPhone `/stt` partials are a ~500 ms WAV of speech-so-far. Whisper on that
+ * short clip can return a spaceless Latin mash (`messitsxzaxs`) while the UI
+ * is yue/zh/ja. That string is model text from `/stt`, not the WAV bytes
+ * painted as captions: `transcribeAudio` only reads JSON `text`.
+ *
+ * Real English with spaces stays accepted (Bible 39 / J-170). A single
+ * English-looking word such as `Fantastic` also stays. Mash is: selected
+ * CJK language, no CJK/kana, no spaces, ≥8 Latin letters, and not word-shaped
+ * (no vowel, `xz`/`zx`/`qx`, or 4+ consonants in a row).
+ */
+export function isLatinMashTranscript(text: string, lang?: string | null): boolean {
+  if (lang !== 'yue' && lang !== 'zh' && lang !== 'ja') return false;
+  const trimmed = (text ?? '').normalize('NFKC').trim();
+  if (!trimmed || /\s/.test(trimmed)) return false;
+  if (/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(trimmed)) return false;
+  if (!/^[A-Za-z]+$/.test(trimmed)) return false;
+  if (trimmed.length < 8) return false;
+  const lower = trimmed.toLowerCase();
+  if (!/[aeiouy]/.test(lower)) return true;
+  if (/xz|zx|qx|qq|vq|jq/.test(lower)) return true;
+  if (/[bcdfghjklmnpqrstvwxz]{4,}/.test(lower)) return true;
+  return false;
+}
+
 /* ------------------------------------------------------------------ *
  * The one assessment
  * ------------------------------------------------------------------ */
@@ -312,7 +337,9 @@ export type SttRejectionReason =
   /** Empty / punctuation only / a lone ASCII character. */
   | 'too-short'
   /** Selected Chinese, but Whisper returned mostly English (J-164). */
-  | 'wrong-language';
+  | 'wrong-language'
+  /** Latin mash with no spaces (`messitsxzaxs`) while yue/zh/ja is selected. */
+  | 'latin-mash';
 
 export type SttAssessment =
   | { accept: true; text: string; normalised: string }
@@ -367,6 +394,10 @@ export function assessTranscript(input: SttAssessmentInput): SttAssessment {
 
   if (isTooShortToBeATurn(text)) {
     return reject('too-short', normalised, `chars:${text.length}`);
+  }
+
+  if (isLatinMashTranscript(text, input.lang)) {
+    return reject('latin-mash', normalised, `mash:${normalised.slice(0, 24)}`);
   }
 
   return { accept: true, text, normalised };
