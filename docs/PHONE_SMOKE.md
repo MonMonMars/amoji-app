@@ -2,7 +2,7 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-177** heard words stay visible (`r2026-12-19.492` pending). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-177** heard words stay visible (`r2026-12-19.492`). **Merged ≠ Done.**
 
 ## J-177 misheard words vanish / reply with no phrase (`r2026-12-19.492`)
 
