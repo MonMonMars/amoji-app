@@ -1178,8 +1178,6 @@ export default function ChatPanel({
   const pendingOfferRef = useRef<ShowcaseKind | null>(null);
   /** Demo-phase chip id for the next send — seeds reply-mode length/emotion. */
   const pendingDemoPhaseRef = useRef<string | null>(null);
-  /** Abort the in-flight iPhone `/stt` partial when the segment closes. */
-  const partialSttAbortRef = useRef<AbortController | null>(null);
   const lastOfferKindRef = useRef<ShowcaseKind | null>(null);
   const lastOfferAtRef = useRef(0);
   const perfCountRef = useRef(0);
@@ -3945,6 +3943,10 @@ export default function ChatPanel({
           dispatchMic({ type: 'turn-off' });
         }
       },
+      // iPhone jam: three Whisper partials per sentence stacked on the final
+      // `/stt`. One provisional cut is enough for a live caption; the final
+      // upload stays the authority. PC Chrome never uses this recorder path.
+      partialMaxPerSegment: 1,
       onRoute: (label) => {
         setMicRoute(label);
         micTraceRef.current?.route(label);
@@ -4029,8 +4031,6 @@ export default function ChatPanel({
         try { partialSttAbortRef.current?.abort(); } catch { /* ignore */ }
         partialSttAbortRef.current = null;
         voiceIoRef.current.onOwnerSegmentClose();
-        try { partialSttAbortRef.current?.abort(); } catch { /* ignore */ }
-        partialSttAbortRef.current = null;
         // J-164: keep the last provisional words on screen while Whisper runs.
         // Clearing here left a blank room for seconds (owner: 「very long time」).
         // Final transcript / reject paths clear or replace liveText below.
