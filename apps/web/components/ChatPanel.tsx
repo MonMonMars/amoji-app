@@ -215,7 +215,6 @@ import {
   loadInterruptedTurn,
   noteUnrelatedTurn,
   recordInterruptedAnswer,
-  loadInterruptedTurn,
   recordInterruptedSong,
   resumeContextFragment,
   resumeTargetOf,
