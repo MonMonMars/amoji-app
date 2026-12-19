@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-178 iPhone caption / voice I/O, shipping `.494` after ChatGPT/Grok iPhone research, awaiting phone ROW  
-**Live at last check:** Pages **`r2026-12-19.492`** until this ship lands. **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-178 shipped `.494` live, awaiting iPhone Safari phone ROW  
+**Live at last check:** Pages **`r2026-12-19.494`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6344,7 +6344,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-178 — iPhone caption twist + weather location + wait fillers (after `.492`)
 
 - **Opened:** 2026-12-19
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer, iPhone Safari). Device established earlier: 「I use iPhone safari」.
   > I ask: 今日咩天氣？
   > But the caption in iPhone safari twists into caption: 今天什麼天氣?
@@ -6375,3 +6375,9 @@ it as a live request**. They are listed here only so that starting the table at 
   - ChatGPT / Grok pieces copied (fit a Safari web app; no WebRTC rewrite): iOS recorder not Web Speech; selected-language hint (`yue`); caption = transcript as returned; one short upload path; barge hard-stops TTS.
 - **Evidence:** Live `.492` Worker: Cantonese TTS 「今日咩天氣？」 posted `POST /stt?lang=yue` returned header `X-Amoji-Stt-Language: zh` and text `今天什麼天氣?` — same twist Pixel saw. After Worker deploy, the same clip returned header `yue` and `今日什么天气?` (still not exact 咩; client does **not** rewrite). IP geojs from the live chat origin returned Kowloon; agent desktop weather had a cached IP place. Pixel’s iPhone still asking 未知你喺邊 means locate returned null on that device — GPS hang + IP miss is the Safari path this ship races. Tests: worker `stt.test.mjs`; `cjk-script-stt-lang`, `live-location-worldwide` (GPS hang → IP), `waiting-phase`, `exercises`.
 - **Remains:** Owner amber Refresh on iPhone Safari to `.494`, then `ROW: iphone-caption-weather DEVICE: iPhone Safari`. Caption must stay the spoken words (no Mandarin twist / no second rewrite). Weather must not ask city if location is on. **Mic / caption / weather are not phone-done. Merged ≠ Done.** J-177 stays `shipped, awaiting phone`.
+- **Shipped:** PR [#895](https://github.com/MonMonMars/amoji-app/pull/895), squash-merged as **`b7f56335`** at **`r2026-12-19.494`**. Live verified: `verify:live` → `OK r2026-12-19.494`. **Not done** until phone ROW.
+
+### 2026-12-19 — J-178 live `.494`, awaiting iPhone ROW
+
+- **Live:** `verify:live` → `OK r2026-12-19.494` after Pages deploy of `b7f56335`.
+- **J-178 status:** `shipped, awaiting phone`. Owner addendum 「learn from CHAT GPT and GROK CHAT on how they handle this issue on iphone」 is recorded on the J-178 row. **Merged ≠ Done.**
