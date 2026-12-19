@@ -455,7 +455,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'singSong',
-    label: { en: 'Sing', yue: '唱歌', zh: '唱歌', ja: '歌う' },
+    label: { en: 'A song', yue: '唱首歌', zh: '唱首歌', ja: '一曲' },
     prompts: {
       en: [
         'sing a song for me',
@@ -515,7 +515,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'sing',
-    label: { en: 'Sing', yue: '唱歌', zh: '唱歌', ja: '歌う' },
+    label: { en: 'A cappella', yue: '清唱', zh: '清唱', ja: 'アカペラ' },
     prompts: {
       en: [
         'sing a song',

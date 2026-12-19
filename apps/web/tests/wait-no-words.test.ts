@@ -106,7 +106,7 @@ describe('loading wait — no words, then one phase line (J-099)', () => {
       const line = waitingPhaseLabel('en', WAITING_FIRST_LINE_MS, seq, 'think');
       expect(line.trim().length).toBeGreaterThan(12);
     }
-    expect(waitingPhaseLabel('en', WAITING_FIRST_LINE_MS, 2, 'think').toLowerCase()).toMatch(/thought|second|moment/);
+    expect(waitingPhaseLabel('en', WAITING_FIRST_LINE_MS, 2, 'think').toLowerCase()).toMatch(/think|thought|second|moment/);
   });
 
   it('the room paints a bar/icon, and the long-wait phase line is not painted (J-134)', () => {

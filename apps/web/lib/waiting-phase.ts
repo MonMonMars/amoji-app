@@ -75,28 +75,36 @@ const SEARCH_BANK: WaitingBank = {
   // old contains-the-word wait-cue gate, which is narrowed (J-087), so the
   // workaround is gone.
   yue: [
-    ['等我上網搵下先。', '好，我去查一查。', '我去搜一搜先。'],
-    ['仲搵緊，等多我一陣。', '未搵完，等多我一陣。', '搵緊喇，等多我一陣。'],
+    [
+      '等我上網搵下先。', '等我搜吓。', '等我查吓。', '等我睇吓網上。',
+      '嗯…等我搵吓。', '等我上網睇吓。', '我去搜吓先。', '等我查一查。',
+      '搜緊，一陣。', '等我上網查吓。', '我去搵資料。', '上網搵緊。',
+    ],
+    ['仲搵緊。', '未搵完。', '搜緊喇。', '搵緊，等多一陣。'],
   ],
   zh: [
-    ['我在网上找一下。', '好，我去搜一搜。', '我去看看网上的资料。'],
-    ['还在查，再等我一会儿。', '还没查完，再等我一下。', '正在查，再等我一会儿。'],
+    [
+      '我在网上找一下。', '我搜一下。', '我查一下。', '网上看一下。',
+      '嗯…我找找。', '让我搜搜。', '我去查资料。', '网上看一眼。',
+      '正在搜。', '我去找找。', '稍等我查一下。', '我看看网上。',
+    ],
+    ['还在查。', '还没查完。', '搜索还没停。', '搜完再告诉你。'],
   ],
   ja: [
-    ['ネットで探してみるね。', 'ちょっと検索してみるね。', 'ネットで見てくるね。'],
     [
-      'まだ探してる、もうちょっと待ってね。',
-      'まだ終わってない、少しだけ待ってね。',
-      '今探してる、もうちょっと待ってね。',
+      'ネットで探してみるね。', 'ちょっと検索するね。', '調べてみるね。', 'ウェブで見てみるね。',
+      'うーん、探すね。', 'ネットで見てくるね。', '検索中。', 'ちょっと調べるね。',
+      '探してくるね。', 'ウェブ見てみる。', '情報見てみるね。', 'ちょっと待って、探すね。',
     ],
+    ['まだ探してる。', '検索はもう少し。', '検索中だよ。', '探し終わるまで待ってね。'],
   ],
   en: [
-    ['Let me search online.', 'One moment, I will look this up.', 'Okay, I will check the web for this.'],
     [
-      'Still searching — give me a moment.',
-      'Not done yet, one more moment.',
-      'Looking it up, just a moment.',
+      'Let me search online.', 'Let me look that up.', 'Searching the web.', 'Let me check online.',
+      'Searching the web now.', 'I’ll look it up.', 'Checking the web.', 'One sec, searching.',
+      'Let me find that.', 'Looking online.', 'I’ll check the web.', 'Searching now.',
     ],
+    ['Still searching.', 'Search is almost done.', 'Still looking.', 'Search needs one more moment.'],
   ],
 };
 
@@ -105,29 +113,37 @@ const THINK_BANK: WaitingBank = {
   // not translated from the English. 「度下」 is the everyday word for
   // "think it over"; a line that is ONLY 「諗下」 is still the old wait cue.
   yue: [
-    ['等我度下先。', '好，等我睇睇。', '等我執一執，好快。'],
-    ['仲度緊，等多我一陣。', '就快喇，等多我一陣。', '仲爭少少，等多我一陣。'],
+    [
+      '等我諗吓。', '等我度吓。', '嗯…等我諗吓。', '等我度下先。',
+      '等我整理吓。', '一陣就得。', '等我諗清楚。', '諗緊。',
+      '嗯…等我度吓。', '等我執一執。', '諗好就講。', '等我諗一諗。',
+    ],
+    ['仲諗緊。', '就快喇。', '諗緊，等多一陣。', '仲爭少少。'],
   ],
   zh: [
-    ['让我想一下。', '好，我看一下。', '让我整理一下，很快。'],
-    ['还在想，再等我一会儿。', '马上就好，再等我一下。', '还差一点，再等我一会儿。'],
+    [
+      '让我想一下。', '我想一下。', '嗯…我琢磨一下。', '整理一下。',
+      '稍等我整理一下。', '我琢磨一下。', '马上想好。', '想一下。',
+      '嗯…我琢磨琢磨。', '我整理一下。', '很快想好。', '让我再琢磨看。',
+    ],
+    ['还在想。', '马上就好。', '想完再等一下。', '还差一点。'],
   ],
   ja: [
-    ['ちょっと考えるね。', 'ちょっと見てみるね。', 'すぐ整えるね。'],
     [
-      'まだ考え中、もうちょっと待ってね。',
-      'もうすぐだから、少しだけ待ってね。',
-      'あと少し、もうちょっと待ってね。',
+      'ちょっと考えるね。', 'ちょっと見てみるね。', 'うーん、考えるね。', 'すぐ整えるね。',
+      '考え中。', '見てみるね。', 'すぐだよ。', 'ちょっと待ってね。',
+      'うーん、見てみる。', '整えてるね。', 'もう少し。', '考えてるね。',
     ],
+    ['まだ考え中。', 'もうすぐできる。', '考えはあと少し。', 'もう少し待ってね。'],
   ],
   en: [
     // Owner 2026-12-18 examples; waiting jobs bypass loadingFillerKind silence.
-    ['Um… let me think.', 'I am loading.', 'One moment, let me work this out.'],
     [
-      'Still thinking — give me a moment.',
-      'Almost there, one more moment.',
-      'Just a little longer, I am nearly done.',
+      'Um… let me think.', 'Thinking it over.', 'Give me a moment to think.', 'One moment.',
+      'Let me work this out.', 'Thinking.', 'Give me a sec.', 'Let me see.',
+      'Um… thinking.', 'Working it out.', 'Almost.', 'Let me check my thoughts.',
     ],
+    ['Still thinking.', 'Almost there.', 'One more moment.', 'Nearly done.'],
   ],
 };
 
@@ -241,7 +257,8 @@ export function waitingPhaseLabel(
   return waitingLineFor(locale, stage, requestSeq, action);
 }
 
-export type WaitingStopReason = 'answer-ready' | 'floor-held' | 'cap';export type WaitingWaitReason = 'early' | 'between' | 'line-speaking';
+export type WaitingStopReason = 'answer-ready' | 'floor-held' | 'cap';
+export type WaitingWaitReason = 'early' | 'between' | 'line-speaking';
 
 export type WaitingMove =
   | { action: 'none'; reason: WaitingWaitReason }

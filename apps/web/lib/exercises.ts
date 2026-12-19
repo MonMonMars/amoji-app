@@ -65,6 +65,32 @@ export function detectExercise(text: string): ExerciseKind | undefined {
   return undefined;
 }
 
+/** Short cues that mean "next step", not a new chip or a greeting. */
+const EXERCISE_CONTINUE_RE =
+  /^(?:next|continue|ok|okay|ready|yes|yep|go on|more|again|再嚟|再来|繼續|继续|跟住|好呀?|得|準備好(?:未|了)?|准备好了?|うん|はい|次|続けて)[\s!！。.~～?？]*$/i;
+
+/**
+ * A running yoga/stretch lesson used to swallow EVERY later turn, so a joke
+ * chip or 「你好，今日點樣呀？」 advanced the routine. Only a continuation cue
+ * (or the same exercise named again) may advance the lesson.
+ */
+export function isExerciseContinueCue(text: string): boolean {
+  const t = (text ?? '').trim();
+  if (!t) return false;
+  if (detectExercise(t)) return true;
+  return EXERCISE_CONTINUE_RE.test(t);
+}
+
+const DUET_CONTINUE_RE =
+  /^(?:next|continue|ok|okay|my turn|your turn|la+|啦+|我唱|你唱|一齊唱|一起唱|もう一回|次)[\s!！。.~～]*$/i;
+
+export function isDuetContinueCue(text: string): boolean {
+  const t = (text ?? '').trim();
+  if (!t) return false;
+  if (/^[啦la~～\s]+$/i.test(t)) return true;
+  return DUET_CONTINUE_RE.test(t);
+}
+
 export const ROUTINES: Record<ExerciseKind, ExerciseRoutine> = {
   // ------------------------------------------------------------------ yoga
   yoga: {

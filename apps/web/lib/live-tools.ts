@@ -864,6 +864,25 @@ function placeFromGeo(data: unknown): Place | null {
   };
 }
 
+function placeFromIpWho(data: unknown): Place | null {
+  if (!data || typeof data !== 'object') return null;
+  const d = data as Record<string, unknown>;
+  if (d.success === false) return null;
+  const latitude = num(d.latitude);
+  const longitude = num(d.longitude);
+  if (latitude == null || longitude == null) return null;
+  const countryCode = (str(d.country_code) || str(d.countryCode)).toUpperCase();
+  return {
+    latitude,
+    longitude,
+    city: str(d.city),
+    region: str(d.region),
+    country: str(d.country),
+    ...(countryCode ? { countryCode } : {}),
+    source: 'ip',
+  };
+}
+
 async function locateIp(fetchImpl: typeof fetch, ip: string | undefined, cache: Map<string, { at: number; body: string }>): Promise<Place | null> {
   // Anycast addresses (1.1.1.1 and similar) come back with latitude "nil".
   // Fall through to wherever this request itself is coming from.
@@ -872,7 +891,11 @@ async function locateIp(fetchImpl: typeof fetch, ip: string | undefined, cache: 
     const hit = placeFromGeo(specific);
     if (hit) return hit;
   }
-  return placeFromGeo(await getJson(fetchImpl, 'https://get.geojs.io/v1/ip/geo.json', 5_000, cache));
+  const geojs = placeFromGeo(await getJson(fetchImpl, 'https://get.geojs.io/v1/ip/geo.json', 5_000, cache));
+  if (geojs) return geojs;
+  // iPhone Safari sometimes fails one geo host; ipwho.is is CORS `*` and
+  // returned Hong Kong from this network on 2026-12-19.
+  return placeFromIpWho(await getJson(fetchImpl, 'https://ipwho.is/', 5_000, cache));
 }
 
 function askBrowser(
@@ -920,7 +943,7 @@ export function clearLiveCache(): void {
 export function isNewsFeedCacheKey(url: string): boolean {
   const u = url.toLowerCase();
   if (u.includes('api.open-meteo.com') || u.includes('geocoding-api.open-meteo.com')) return false;
-  if (u.includes('get.geojs.io') || u.includes('bigdatacloud.net')) return false;
+  if (u.includes('get.geojs.io') || u.includes('bigdatacloud.net') || u.includes('ipwho.is')) return false;
   if (u.includes('duckduckgo.com') || u.includes('api.search.brave.com')) return false;
   if (u.includes('wikipedia.org/w/api.php')) return false;
   if (u.includes('news.google.com') || u.includes('rss2json.com')) return true;
@@ -1738,12 +1761,19 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
     });
 
   const denied = env.session?.getItem(DENY_KEY) === '1';
-  if (!denied && env.geolocation) {
-    const pos = await askBrowser(env.geolocation);
-    if (pos === 'denied') {
-      try { env.session?.setItem(DENY_KEY, '1'); } catch { /* ignore */ }
-    } else if (pos) {
-      const rev = await reverseGeocode(env.fetch, pos.latitude, pos.longitude, cache);
+  const gpsPromise: Promise<Place | null> = (!denied && env.geolocation)
+    ? (async () => {
+      const pos = await askBrowser(env.geolocation!);
+      if (pos === 'denied') {
+        try { env.session?.setItem(DENY_KEY, '1'); } catch { /* ignore */ }
+        return null;
+      }
+      if (!pos) return null;
+      // Reverse-geocode must not stall weather on Safari: coords alone are enough.
+      const rev = await Promise.race([
+        reverseGeocode(env.fetch, pos.latitude, pos.longitude, cache),
+        new Promise<null>((resolve) => { setTimeout(() => resolve(null), 1_500); }),
+      ]);
       const place: Place = {
         latitude: pos.latitude,
         longitude: pos.longitude,
@@ -1755,10 +1785,49 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
       };
       writeCachedPlace(env.storage, place, now);
       return place;
-    }
-  }
+    })()
+    : Promise.resolve(null);
 
-  return ipPromise;
+  // iPhone Safari: getCurrentPosition after a voice turn is often not in a
+  // user gesture, so it hangs or errors even when Location is on. Do not make
+  // weather wait the full 7 s GPS ceiling when IP (or a cached IP) already
+  // has a city. GPS still wins if it returns quickly.
+  return await new Promise<Place | null>((resolve) => {
+    let settled = false;
+    let gpsDone = false;
+    let ipDone = false;
+    let gpsPlace: Place | null = null;
+    let ipPlace: Place | null = cached?.source === 'ip' ? cached : null;
+    const finish = (place: Place | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(place);
+    };
+    const consider = () => {
+      if (gpsPlace) finish(gpsPlace);
+      else if (gpsDone && (ipPlace || ipDone)) finish(ipPlace);
+      else if (ipDone && ipPlace && !gpsPlace) {
+        // IP is ready; GPS may still be hanging after a voice turn on Safari.
+      }
+    };
+    void gpsPromise.then((place) => {
+      gpsPlace = place;
+      gpsDone = true;
+      consider();
+    });
+    void ipPromise.then((place) => {
+      ipPlace = place;
+      ipDone = true;
+      consider();
+    });
+    setTimeout(() => {
+      if (!settled && ipPlace) finish(ipPlace);
+    }, 1_500);
+    // Never leave weather waiting forever when Safari GPS hangs and IP failed.
+    setTimeout(() => {
+      if (!settled) finish(gpsPlace || ipPlace);
+    }, 7_000);
+  });
 }
 
 const CONDITIONS: Array<{ codes: number[]; en: string; yue: string; zh: string; ja: string }> = [
@@ -2279,8 +2348,22 @@ function headlineDominantLatin(title: string): boolean {
 }
 
 /** Prefer headlines that match the UI language so zh/yue taps are not read in English. */
+const JA_KANA = /[\u3040-\u30ff]/;
+const YUE_MARK = /[嘅咩喺咗嚟冇睇唔係咁啲嗰]/;
+
 export function preferHeadlinesForLang<T extends { title: string }>(lang: Lang4, items: T[]): T[] {
-  if (lang === 'en') return items;
+  if (lang === 'en') {
+    const latin = items.filter((h) => !CJK_IN_HEADLINE.test(h.title));
+    return latin.length ? latin : items;
+  }
+  if (lang === 'ja') {
+    const kana = items.filter((h) => JA_KANA.test(h.title));
+    if (kana.length) return kana;
+  }
+  if (lang === 'zh') {
+    const zh = items.filter((h) => CJK_IN_HEADLINE.test(h.title) && !YUE_MARK.test(h.title));
+    if (zh.length) return zh;
+  }
   const localized = items.filter((h) => CJK_IN_HEADLINE.test(h.title) || !headlineDominantLatin(h.title));
   return localized.length ? localized : items;
 }

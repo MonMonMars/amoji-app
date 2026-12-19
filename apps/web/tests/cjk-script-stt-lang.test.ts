@@ -1,7 +1,7 @@
 /**
- * J-164 helpers remain; J-175 restores selected-locale STT hints (yue/zh → Worker)
- * so Cantonese is not left as bare auto → Mandarin. Raw transcript still feeds
- * caption + LLM (Bible 39 — no S2T refine hop).
+ * J-164 helpers remain; J-178: selected-locale STT hints (yue stays yue).
+ * Worker must not remap Cantonese to Whisper `zh` — that produced Mandarin
+ * captions. Raw transcript still feeds caption + LLM (no S2T refine hop).
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -13,7 +13,7 @@ import {
 import { assessTranscript } from '../lib/stt-guard';
 import { languageBlock } from '../lib/llm';
 import { LANGS } from '../lib/prefs';
-import { languageHint } from '../lib/speech-to-text';
+import { languageHint, transcriptFromJson } from '../lib/speech-to-text';
 import { VAD_END_MS } from '../lib/voice-activity';
 import { MIC_SILENCE_MS } from '../lib/mic-state';
 
@@ -47,12 +47,18 @@ describe('J-170 raw STT feed (Bible 39)', () => {
     if (v.accept) expect(v.text).toMatch(/Thank you/i);
   });
 
-  it('Whisper language hint passes selected locale (Worker maps yue→zh)', () => {
+  it('Whisper language hint passes selected locale (Worker asks yue, not zh)', () => {
     expect(languageHint('yue')).toBe('yue');
     expect(languageHint('zh')).toBe('zh');
     expect(languageHint('en')).toBe('en');
     expect(languageHint('ja')).toBe('ja');
     expect(languageHint(undefined)).toBe('auto');
+  });
+
+  it('does not rewrite a Mandarin Whisper string into Cantonese on the client', () => {
+    // Owner: show what the user said. If Whisper returned 今天什麼天氣?, the
+    // caption stays that string — no 咩/什麼 polish hop.
+    expect(transcriptFromJson({ text: '今天什麼天氣?' })).toBe('今天什麼天氣?');
   });
 
   it('asks the LLM for Traditional Chinese replies when zh is selected', () => {

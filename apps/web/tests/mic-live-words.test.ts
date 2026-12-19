@@ -258,6 +258,10 @@ describe('J-101 the room listens on entry and paints the provisional line', () =
     expect(end).toBeGreaterThan(start);
     const block = chat.slice(start, end);
     expect(block).toContain('transcribeAudio(partial.blob');
+    expect(block).toContain('skipNormalize: true');
+    expect(block).toContain('partialSttAbortRef');
+    expect(chat.split('const partialSttAbortRef').length - 1).toBe(1);
+    expect(chat).toContain('partialMaxPerSegment: 1');
     expect(block).toContain('setLiveText(partialVerdict.text)');
     // A late partial may not paint across utterances (J-174 voice-io STT queue).
     expect(block).toContain('partialAllowed');
@@ -268,6 +272,8 @@ describe('J-101 the room listens on entry and paints the provisional line', () =
     expect(seg).not.toMatch(/onOwnerSegmentOpen[\s\S]*setLiveText\(''\)/);
     expect(seg).toContain("setLiveText('')");
     expect(seg).toContain('segment:spoke');
+    expect(seg).toContain('skipNormalize: isAppleTouchDevice()');
+    expect(seg).toContain('transcribeAudio(segment.blob');
     const accept = seg.indexOf('sttRecentRef.current = rememberTranscript');
     const apply = seg.indexOf('applyInterruption(verdict.text, cls, duringCompanion)');
     expect(accept).toBeGreaterThan(-1);

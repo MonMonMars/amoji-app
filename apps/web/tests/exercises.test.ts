@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   detectExercise, startExercise, advanceExercise, exerciseFarewellLine,
+  isExerciseContinueCue, isDuetContinueCue,
   EXERCISE_KINDS, ROUTINES,
 } from '../lib/exercises';
 import { MOVE_DUR } from '../lib/moves';
@@ -99,5 +100,14 @@ describe('a lesson runs step by step, then closes', () => {
         expect(exerciseFarewellLine(kind, l).length).toBeGreaterThan(4);
       }
     }
+  });
+
+  it('does not treat a greeting or a joke chip as the next yoga step', () => {
+    expect(isExerciseContinueCue('你好，今日點樣呀？')).toBe(false);
+    expect(isExerciseContinueCue('講個笑話')).toBe(false);
+    expect(isExerciseContinueCue('跟住')).toBe(true);
+    expect(isExerciseContinueCue('做瑜伽好唔好？')).toBe(true);
+    expect(isDuetContinueCue('講個笑話')).toBe(false);
+    expect(isDuetContinueCue('我唱')).toBe(true);
   });
 });

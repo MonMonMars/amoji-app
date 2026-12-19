@@ -336,7 +336,7 @@ import ChatHistoryRows from './ChatHistoryRows';
 import ChatWaitStatus from './ChatWaitStatus';
 import CrisisHelplineDialog from './CrisisHelplineDialog';
 import { DUET_TRIGGER, QUIT_RE, MEAL_TOGETHER_TRIGGER, duetInviteLine, duetGoodbyeLine, pickMealToast } from '../lib/activities';
-import { detectExercise, startExercise, advanceExercise, exerciseFarewellLine, type ExerciseState } from '../lib/exercises';
+import { detectExercise, startExercise, advanceExercise, exerciseFarewellLine, isExerciseContinueCue, isDuetContinueCue, type ExerciseState } from '../lib/exercises';
 import {
   buildDailyGreeting, buildEnterNameGreeting, buildMemoryBlock, ensureUserNameFromProfile, feltMood,
   greetingHints, memorySummaryCount, moodToHints, recordVisit, rememberExchange,
@@ -1171,6 +1171,8 @@ export default function ChatPanel({
   // r.45 — a running trainer lesson (yoga / tai chi / kung fu / warm-up);
   // every user message advances one step cue until the routine closes
   const exerciseRef = useRef<ExerciseState | null>(null);
+  /** Abort the in-flight iPhone `/stt` partial when the segment closes. */
+  const partialSttAbortRef = useRef<AbortController | null>(null);
   // r.48 — performance theatre: she offers private shows unprompted and
   // remembers the offer until you answer; a counter spaces the theatre out
   const pendingOfferRef = useRef<ShowcaseKind | null>(null);
@@ -2505,6 +2507,11 @@ export default function ChatPanel({
       done();
       return;
     }
+    if (duetRef.current && !isDuetContinueCue(text)) {
+      duetRef.current = null;
+      endPerformanceMusic();
+      showTrack(null);
+    }
     if (duetRef.current) {
       // r86 — every duet line now sings over her backing track; the preserve
       // flag keeps it alive across the whole call-and-response (each line
@@ -2527,6 +2534,9 @@ export default function ChatPanel({
     }
     // r.45 — a running trainer lesson: the next step cue. Her body demos
     // the matching move while she counts you through it, Wii Fit-style.
+    if (exerciseRef.current && !isExerciseContinueCue(text)) {
+      exerciseRef.current = null;
+    }
     if (exerciseRef.current) {
       const ex = advanceExercise(exerciseRef.current, lang);
       exerciseRef.current = ex.state;
@@ -3933,6 +3943,10 @@ export default function ChatPanel({
           dispatchMic({ type: 'turn-off' });
         }
       },
+      // iPhone jam: three Whisper partials per sentence stacked on the final
+      // `/stt`. One provisional cut is enough for a live caption; the final
+      // upload stays the authority. PC Chrome never uses this recorder path.
+      partialMaxPerSegment: 1,
       onRoute: (label) => {
         setMicRoute(label);
         micTraceRef.current?.route(label);
@@ -3965,17 +3979,22 @@ export default function ChatPanel({
       //
       // Honest iOS note (J-145): true word-by-word captions need the browser
       // SpeechRecognition interim stream. Safari will not run that for a
-      // continuous chat session, so iPhone gets clause-level provisional cuts
-      // from MediaRecorder → `/stt` instead — maximise those cuts, never invent
-      // a word stream that is not there.
+      // continuous chat session. Grok/ChatGPT paint captions from one
+      // transcription stream; iPhone here gets at most one provisional
+      // MediaRecorder → `/stt` cut, then the final transcript is authority.
       onPartial: (partial) => {
         if (!partial.blob.size) return;
         const gen = voiceIoRef.current.stt.snapshot().segmentGen;
         voiceIoRef.current.stt.requestPartial(gen, async () => {
+          try { partialSttAbortRef.current?.abort(); } catch { /* ignore */ }
+          const ac = typeof AbortController === 'function' ? new AbortController() : null;
+          partialSttAbortRef.current = ac;
           const result = await transcribeAudio(partial.blob, {
             lang,
             timeoutMs: 12_000,
             peak: partial.peak,
+            skipNormalize: true,
+            ...(ac ? { signal: ac.signal } : {}),
           });
           if (!voiceIoRef.current.partialAllowed(gen)) return;
           if (!result.ok || !result.text.trim()) return;
@@ -4009,6 +4028,8 @@ export default function ChatPanel({
         // is judged by.
         const segmentGenAtClose = voiceIoRef.current.stt.snapshot().segmentGen;
         const { duringCompanion, playingClass: cls } = voiceIoRef.current.segmentSnapshot();
+        try { partialSttAbortRef.current?.abort(); } catch { /* ignore */ }
+        partialSttAbortRef.current = null;
         voiceIoRef.current.onOwnerSegmentClose();
         // J-164: keep the last provisional words on screen while Whisper runs.
         // Clearing here left a blank room for seconds (owner: 「very long time」).
@@ -4038,7 +4059,14 @@ export default function ChatPanel({
         // J-145 evidence: peak rides on the upload AND the mic trace so the
         // next phone check answers "was there audio?" without guessing.
         const peakNote = `ms:${segment.ms} · peak:${segment.peak.toFixed(3)} · voiced:${segment.voicedFrames}/${segment.totalFrames} · pcm:${segment.pcm}`;
-        void transcribeAudio(segment.blob, { lang, peak: segment.peak })
+        // iPhone: record → /stt, no AAC decode/gain hop. ChatGPT/Grok upload
+        // the captured clip for transcription, then paint that transcript.
+        // Quiet-but-real gain stays on non-Apple recorder paths.
+        void transcribeAudio(segment.blob, {
+          lang,
+          peak: segment.peak,
+          skipNormalize: isAppleTouchDevice(),
+        })
           .then((result) => {
             if (!voiceIoRef.current.finalAllowed(segmentGenAtClose)) return;
             if (result.ok && result.text.trim()) {

@@ -45,25 +45,25 @@ test('POST /stt transcribes through Workers AI and echoes the model', async () =
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { text: '你好，我係 Pixel', model: '@cf/openai/whisper-large-v3-turbo' });
   assert.equal(res.headers.get('X-Amoji-Stt-Model'), '@cf/openai/whisper-large-v3-turbo');
-  // J-154: forcing Whisper `yue` collapses the decoder — ask for `zh` instead.
-  assert.equal(res.headers.get('X-Amoji-Stt-Language'), 'zh');
+  // J-178: selected 廣東話 asks Whisper `yue`, not Mandarin `zh`.
+  assert.equal(res.headers.get('X-Amoji-Stt-Language'), 'yue');
   assert.equal(seen.length, 1);
-  assert.equal(seen[0].input.language, 'zh');
-  assert.notEqual(seen[0].input.language, 'yue');
+  assert.equal(seen[0].input.language, 'yue');
+  assert.notEqual(seen[0].input.language, 'zh');
   assert.equal(typeof seen[0].input.audio, 'string');
   assert.ok(seen[0].input.audio.length > 0);
 });
 
-test('POST /stt?lang=yue falls back to bare auto-detect when zh is rejected (NO prompt)', async () => {
-  // J-145/J-154: a Cantonese prompt was a hallucination trigger on silence.
-  // When the runtime rejects the `zh` language token the only fallback is bare
-  // auto-detect — never `initial_prompt`, never force `yue`.
+test('POST /stt?lang=yue falls back to bare auto-detect when yue is rejected (NO prompt)', async () => {
+  // J-145: a Cantonese prompt was a hallucination trigger on silence.
+  // When the runtime rejects the `yue` language token the fallback is bare
+  // auto-detect — never `zh` (that rewrites Cantonese into Mandarin), never a prompt.
   const seen = [];
   const env = {
     AI: {
       run: async (model, input) => {
         seen.push({ model, input });
-        if (input.language === 'zh') throw new Error('unsupported language: zh');
+        if (input.language === 'yue') throw new Error('unsupported language: yue');
         return { text: '我唔知你喺度講咩' };
       },
     },
@@ -73,7 +73,7 @@ test('POST /stt?lang=yue falls back to bare auto-detect when zh is rejected (NO 
   assert.equal((await res.json()).text, '我唔知你喺度講咩');
   assert.equal(res.headers.get('X-Amoji-Stt-Language'), 'auto');
   assert.equal(seen.length, 2);
-  assert.equal(seen[0].input.language, 'zh');
+  assert.equal(seen[0].input.language, 'yue');
   assert.equal('language' in seen[1].input, false);
   assert.equal('initial_prompt' in seen[1].input, false);
   assert.equal('prompt' in seen[1].input, false);

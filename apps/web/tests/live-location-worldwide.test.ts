@@ -176,6 +176,44 @@ describe('permission denied and offline', () => {
     expect(placeLabel(place!)).not.toContain('Hong Kong');
   });
 
+  it('answers from IP when Safari GPS hangs past the short wait', async () => {
+    const geo: GeoLike = { getCurrentPosition() { /* hang: no callback */ } };
+    const started = Date.now();
+    const place = await resolveDevicePlace({
+      fetch: async () => jsonRes({ city: 'Kowloon', region: '', country: 'Hong Kong', country_code: 'HK', latitude: '22.32', longitude: '114.17' }),
+      geolocation: geo,
+      storage: kv(),
+      session: kv(),
+      cache: new Map(),
+    });
+    expect(place?.city).toBe('Kowloon');
+    expect(place?.source).toBe('ip');
+    expect(Date.now() - started).toBeLessThan(4_000);
+  });
+
+  it('falls back to ipwho.is when geojs is empty (Safari second geo host)', async () => {
+    const geo: GeoLike = { getCurrentPosition(_ok, error) { error?.({ code: 1 }); } };
+    const place = await resolveDevicePlace({
+      fetch: async (input) => {
+        const url = String(input);
+        if (url.includes('ipwho.is')) {
+          return jsonRes({
+            success: true, city: 'Hong Kong', region: 'Kowloon', country: 'Hong Kong',
+            country_code: 'HK', latitude: 22.32, longitude: 114.17,
+          });
+        }
+        return jsonRes({});
+      },
+      geolocation: geo,
+      storage: kv(),
+      session: kv(),
+      cache: new Map(),
+    });
+    expect(place?.source).toBe('ip');
+    expect(place?.city).toBe('Hong Kong');
+    expect(place?.countryCode).toBe('HK');
+  });
+
   it('returns nothing rather than a made-up city when every source fails', async () => {
     const geo: GeoLike = { getCurrentPosition(_ok, error) { error?.({ code: 1 }); } };
     const place = await resolveDevicePlace({
