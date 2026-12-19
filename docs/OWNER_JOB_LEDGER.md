@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-175 chat voice/history + barge continue-later (`.491`)  
-**Live at last check:** Pages **`r2026-12-19.489`** (J-174 `#890`) until J-175 ships.
+**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-175 shipped `.491` via `#891`; Pages live, awaiting phone  
+**Live at last check:** Pages **`r2026-12-19.491`** (`verify:live` OK). **Merged ≠ Done** until `ROW: chat-voice-history`.
 
 ---
 
@@ -6259,7 +6259,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-175 — Chat history voice-only + clear on enter + selected-locale STT (after `.489`)
 
 - **Opened:** 2026-12-19
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer, phone after live **`.489`** / J-174):
   > mic seems working but not well
 
@@ -6285,4 +6285,5 @@ it as a live request**. They are listed here only so that starting the table at 
   - `server/amoji-proxy/worker.js` — restore zh-first then auto for yue/zh (research Rank 4).
   - `lib/barge-continue-later.ts` — selected-lang continue-later line; always-on + PC barge hard-stop (`stopSpeakingForInterrupt`); no auto-resume on backchannel / empty STT after barge.
 - **Evidence:** `tests/companion-history-clear.test.ts`, `barge-continue-later.test.ts`, `cjk-script-stt-lang.test.ts`, `chat-message-once.test.ts`; worker `stt.test.mjs`; focused vitest.
-- **Remains:** owner Refresh to **`.491`** then `ROW: chat-voice-history DEVICE: …` — diary gone, history clear on re-enter, captions raw, Cantonese STT, barge stops her + continue-later. **Merged ≠ Done.**
+- **Remains:** owner Refresh to **`.491`** then `ROW: chat-voice-history DEVICE: …` — diary gone, history clear on re-enter, captions raw, Cantonese STT, barge stops her + continue-later. **Merged ≠ Done.** Worker `/stt` zh-first for `yue` only helps if the live Cloudflare Worker is the one this repo ships; Pages does not redeploy the Worker.
+- **Shipped:** PR [#891](https://github.com/MonMonMars/amoji-app/pull/891), squash-merged as **`9eca727f`** at **`r2026-12-19.491`**. Live verified: `verify:live` → `OK r2026-12-19.491`. **Not done** until phone ROW.
