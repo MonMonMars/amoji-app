@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-177 iPhone Safari recorder `/stt` mishear / vanish / sticky caption on `.491` (in progress)  
-**Live at last check:** Pages **`r2026-12-19.491`** (`verify:live` mismatch until `.492` ships). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-177 shipped `.492`, awaiting iPhone Safari phone ROW  
+**Live at last check:** Pages **`r2026-12-19.492`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6306,7 +6306,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-177 — Mic mishear + words vanish + reply with no phrase (after `.491`)
 
 - **Opened:** 2026-12-19
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer, live **`.491`** / J-175). Device first **NOT stated**, then confirmed: 「I use iPhone safari」. Character on the news turn: 中野 由紀子. Reply language looked Cantonese.
   > I am testing the 491. The mic still have problems. I say every words it will mis recognize my words. And turn into a very different phase. And then the strange words will then disappear and the character will reply me while there are no phase at all. Very strange. I don’t know it is mic problem or llm problem or voice analysis problem
 
@@ -6338,4 +6338,5 @@ it as a live request**. They are listed here only so that starting the table at 
   Source: owner chat / agent brief 2026-12-19. 「phase」 kept as typed (means phrase). Inspected live stamp **`r2026-12-19.491`** (`revision.txt`) and local J-177 tree `r2026-12-19.492`.
 - **Changed:** `r2026-12-19.492` (triad). iPhone Safari path (`micPath === 'recorder'` + always-on PCM WAV → Worker `/stt`). `lib/heard-turn-route.ts` — quiet-room finals `send-now`. `lib/mic-stt-queue.ts` — `segmentOpen` so a late partial cannot `setLiveText` after close. ChatPanel paints the accepted final, gates partials with `assessTranscript`, keeps the live caption until `send()` commits the user row. `lib/stt-guard.ts` — reject spaceless Latin mash (`messitsxzaxs`) when yue/zh/ja is selected. Whisper 新聞→三百五 and Cantonese→Mandarin 什麼時間和天氣 are **not** rewritten (Bible 39). Weather location prompt is a separate row.
 - **Evidence:** Live `.491`: iOS capture is recorder; always-on `peekWav()` uploads a short WAV partial after `partialMinMs` 500; `.491` `onPartial` painted any `/stt` `text` with no `assessTranscript`. `transcribeAudio` paints JSON `text` only — `messitsxzaxs` is Whisper output, not WAV bytes shown as caption. `.491` accepted final did `setLiveText('')` then `applyInterruption` with no `duringCompanion`; continue-later line is `sayLocal` so the history row has no character name. Final `/stt` then returned 什麼時間和天氣; `send()` fed that string to the LLM; `WEATHER_RE` matches 天氣 so the weather tool asked for location. `planTools('今日有什麼新聞？').news === true`; `planTools('有什麼三百五').news === false`. Sticky 「有没有参照」 is Simplified Mandarin Whisper `zh`. Focused tests: `heard-turn-route`, `voice-io-session`, `mic-live-words`, `stt-guard`. **Not proven:** exact acoustic mapping 新聞→三百五 / 而家係咩→什麼 without phone audio.
-- **Remains:** Ship `.492`, owner amber Refresh on iPhone Safari, then `ROW: mic-mishear-vanish DEVICE: iPhone Safari`. First caption must not be latin mash; quiet-room must not say continue-later; words must stay visible. Deformed Mandarin STT and weather-location ask may remain. **Mic is not fixed. Merged ≠ Done.** J-175 stays `shipped, awaiting phone`.
+- **Remains:** Owner amber Refresh on iPhone Safari, then `ROW: mic-mishear-vanish DEVICE: iPhone Safari`. First caption must not be latin mash; quiet-room must not say continue-later; words must stay visible. Deformed Mandarin STT and weather-location ask may remain. **Mic is not fixed. Merged ≠ Done.** J-175 stays `shipped, awaiting phone`.
+- **Shipped:** PR [#893](https://github.com/MonMonMars/amoji-app/pull/893), squash-merged as **`a870a9e0`** at **`r2026-12-19.492`**. Live verified: `verify:live` → `OK r2026-12-19.492`. **Not done** until phone ROW.
