@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { continueLaterLine } from '../lib/barge-continue-later';
 
@@ -11,5 +13,17 @@ describe('barge continue-later (J-175)', () => {
 
   it('falls back to English for unknown lang', () => {
     expect(continueLaterLine('xx')).toBe(continueLaterLine('en'));
+  });
+
+  it('conversation barge hard-stops then offers continue-later (not duck)', () => {
+    const panel = readFileSync(join(__dirname, '../components/ChatPanel.tsx'), 'utf8');
+    const barge = panel.slice(
+      panel.indexOf('onBargeIn: () => {'),
+      panel.indexOf('onPhase: (phase, note)'),
+    );
+    expect(barge).toContain('stopSpeakingForInterrupt()');
+    expect(barge).not.toContain('pauseSpeechForOverlay()');
+    expect(panel).toContain('continueLaterLine(lang)');
+    expect(panel).toContain("from '../lib/barge-continue-later'");
   });
 });

@@ -79,9 +79,10 @@ describe('J-145 — ChatPanel wires peak + calm miss', () => {
     expect(panel).toContain("from '../lib/mic-miss-hint'");
     // Always-on stays live — a fail would kill capture for a quiet segment.
     expect(panel).not.toMatch(/paintMissHint[\s\S]{0,80}dispatchMic\(\{\s*type:\s*'fail'/);
-    // J-161: false barge / empty segment resumes with clause rewind, not skip.
-    expect(panel).toMatch(/segment\.fromPlayback[\s\S]*?resumeSpeechWithRewind/);
-    expect(panel).toMatch(/segment:empty[\s\S]*?resumeSpeechWithRewind/);
+    // J-161/J-175: false barge (her echo) restores the cut line; empty STT after
+    // a real barge asks to continue later (owner 2026-12-19), not duck/resume.
+    expect(panel).toMatch(/segment\.fromPlayback[\s\S]*?speakAnswerResume/);
+    expect(panel).toMatch(/segment:empty[\s\S]*?continueLaterLine/);
   });
 });
 

@@ -139,18 +139,20 @@ describe('the news row is the live read, not a wall-clock estimate', () => {
   });
 
   it('the row is snapshotted BEFORE the barge-in cut, so a hold cannot fake a story', () => {
-    // `pauseSpeechForOverlay()` sets a hold, which makes `speechPending()` true;
-    // re-reading the row after the cut would let a silent story look spoken.
+    // J-175 hard-stops with `stopSpeakingForInterrupt()` (ChatGPT/Grok cancel).
+    // Re-reading the row AFTER the cut would let a silent story look spoken.
     const block = panelSrc.slice(
       panelSrc.indexOf('onBargeIn: () => {'),
       panelSrc.indexOf('onPhase: (phase, note)'),
     );
     const read = block.indexOf('const cls = playingClassNow();');
     const store = block.indexOf('armBarge(cls)');
-    const cut = block.indexOf('pauseSpeechForOverlay()');
+    const cut = block.indexOf('stopSpeakingForInterrupt()');
     expect(read).toBeGreaterThan(0);
     expect(store).toBeGreaterThan(read);
     expect(cut).toBeGreaterThan(store);
+    expect(block).toContain('preserveCutNow()');
+    expect(block).not.toContain('pauseSpeechForOverlay()');
 
     const startBlock = panelSrc.slice(
       panelSrc.indexOf('onSpeechStart: ({ duringCompanion }) => {'),

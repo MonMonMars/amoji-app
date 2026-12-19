@@ -439,8 +439,8 @@ describe('the room acts on the local verdict BEFORE the upload', () => {
     expect(branch).toContain('return;');
     expect(branch).toContain('segment:echo-local');
     // Her interrupted reply is continued — an echo is not an answer.
-    // J-161: false barge from her echo must rewind, not skip the cut sentence.
-    expect(branch).toContain('resumeSpeechWithRewind');
+    // J-175 hard-stops on barge; false echo restores the cut line from storage.
+    expect(branch).toContain('speakAnswerResume');
     expect(branch).not.toContain('resumeSpeechAfterOverlay');
   });
 
