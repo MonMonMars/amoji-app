@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-188 in progress, chat send arrow  
-**Live at last check:** Pages **`r2026-12-20.503`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-188 live `.504`, awaiting phone ROW  
+**Live at last check:** Pages **`r2026-12-20.504`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 
 ---
@@ -6561,15 +6561,16 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-188 — Chat send button shows a question mark instead of the send arrow
 
 - **Opened:** 2026-12-20
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer). Source: owner chat / agent brief 2026-12-20.
   > 「the lower right corner of the chat room, the button beside the text input box, should be a send button, but now the button display a ? sign, actually is was a arrow sign before, don't know why now changed into a ? sign.」
 
   Live at open: `verify:live` → `OK r2026-12-20.499`. Live recheck on `.501`, `.502`, and `.503`: send control still paints `?`.
 - **Plan:** Restore a visible send arrow on the chat composer control. Keep the accessible name as send (`sendBtn`). Do not change mic, history, phase replies, or character select.
 - **Changed:** `r2026-12-20.504` triad, after J-183 took `.503`. `ChatPanel` send control draws an SVG arrow (`data-testid="chat-send-arrow"`). Accessible name stays `t(lang, 'sendBtn')`.
-- **Evidence:** Live `.503` chat room (`https://monmonmars.github.io/amoji-app/chat`): send control accessible name is `傳送`, visible glyph is `?`. Source `ChatPanel.tsx` send button children were a literal `?`. `git blame` pins that line to J-167 `7010be4b` (2026-12-18). Before that commit the child was `➤`. Later J-171 UTF-8 re-encode left the ASCII `?` in place. Not a missing icon font. Focused tests: `chatpanel-send-a11y`, `j184-phase-answers`, `sw`, `library-html` passed.
-- **Remains:** PR, Pages `.504`, owner ROW that the composer button shows a send arrow. **Merged ≠ Done.**
+- **Evidence:** Live `.503` chat room (`https://monmonmars.github.io/amoji-app/chat`): send control accessible name is `傳送`, visible glyph is `?`. Source `ChatPanel.tsx` send button children were a literal `?`. `git blame` pins that line to J-167 `7010be4b` (2026-12-18). Before that commit the child was `➤`. Later J-171 UTF-8 re-encode left the ASCII `?` in place. Not a missing icon font. Focused tests: `chatpanel-send-a11y`, `j184-phase-answers`, `sw`, `library-html` passed. PR [#914](https://github.com/MonMonMars/amoji-app/pull/914) CI `build` green. Live after Pages: `verify:live` → `OK r2026-12-20.504`. Browser on `.504` chat: splash `複製版本 r2026-12-20.504`; send control accessible name `傳送`; `data-testid="chat-send-arrow"` SVG arrow; typed `j188 arrow check` and tap sent the line and cleared the box.
+- **Remains:** Owner amber Refresh on a real phone, then `ROW: chat-send-arrow DEVICE: …`. **Merged ≠ Done.**
+- **Shipped:** PR [#914](https://github.com/MonMonMars/amoji-app/pull/914), merge **`0536a12f`** at **`r2026-12-20.504`**. Live verified: `verify:live` → `OK r2026-12-20.504`. **Not done** until phone ROW.
 
 ### J-189 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
 
@@ -6596,4 +6597,9 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Live:** `verify:live` → `OK r2026-12-20.502` after Pages deploy of `9c14120f`. Splash footer `複製版本 r2026-12-20.502 · web demo`. `sw.js` CACHE `amoji-r2026-12-20.502`.
 - **J-187 status:** `shipped, awaiting phone`. Owner quote 「the poke response and move ment still response too slow, actually it work very good at PC, may be iphone is too heavy, please make it run super fast response. may need to slim up all other functions.」 is recorded on the J-187 row. **Merged ≠ Done.**
+
+### 2026-12-21 — J-188 live `.504`, awaiting phone ROW
+
+- **Live:** `verify:live` → `OK r2026-12-20.504` after Pages deploy of `0536a12f`. Splash footer `複製版本 r2026-12-20.504`. `sw.js` CACHE `amoji-r2026-12-20.504`. Browser chat send control paints an SVG arrow, accessible name `傳送`, not `?`.
+- **J-188 status:** `shipped, awaiting phone`. Owner quote 「the lower right corner of the chat room, the button beside the text input box, should be a send button, but now the button display a ? sign, actually is was a arrow sign before, don't know why now changed into a ? sign.」 is recorded on the J-188 row. **Merged ≠ Done.**
 
