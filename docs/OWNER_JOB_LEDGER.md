@@ -5,7 +5,7 @@
 actually changed, what is proven, and what is still open.
 
 **Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-184 phase-button answers ready to ship as `.500`  
-**Live at last check:** Pages **`r2026-12-20.499`** (J-185). Button matrix was tested on **`r2026-12-20.498`**. **Merged ≠ Done** until phone ROW.
+**Live at last check:** Pages **`r2026-12-20.499`** (J-185, `verify:live` OK). Button matrix was tested on **`r2026-12-20.498`**. **Merged ≠ Done** until phone ROW.
 
 ---
 
