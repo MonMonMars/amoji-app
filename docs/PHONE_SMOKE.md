@@ -2,7 +2,31 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-188** chat send button shows a send arrow (`r2026-12-20.504`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-189** caption raw words, eye colour, loading MP3, ambient hold, commercial-song refusal (`r2026-12-20.505`). **Merged ≠ Done.**
+
+## J-189 caption / eye colour / loading MP3 / ambient / song (`r2026-12-20.505`)
+
+Owner Pixel on **iPhone**:
+> I asked: 你隻眼係咩顏色？
+> It display: 你的眼睛是什么颜色?
+> Reply: 岡本 麻由 / 我冇眼睛 / 因為我係個軟件伴侶 / 唔係有形存在
+> I prefer not to twist my words. And show directly what I said.
+> And actually you simply answer my eye is blue color. Based on the character setting
+
+> I asked: 你有冇喜歡邊個明星或者歌手呀？
+> It display: 你喜欢哪个明星或者歌手?
+> Take a very long time to loading and display some loading messages and then all loading words disappeared and show Answer: 我係個軟件伴侶 / 冇個人偏好 / 但我可以幫你播放你喜歡的歌手或者明星的歌曲
+> I ask: 可不可以帮我播Michael Jackson 的歌呀?
+> It has no answer and load for long time and all stopped.
+> And while loading, the background sound turned off. Since it load and stop and load again and stop again, the background sound keep turn on and off. Very annoying. If this lagging is unsolvable, please stop the background sound. And as I said before, please add loading phase while loading. The loading phase is pre recorded and preloaded in the app. No need the llm to load it every time, make mp3 and play those loading phase while loading. Make more types. Long medium and short.
+
+- [ ] Amber **Refresh** to **`.505`** after `verify:live`. Device: **iPhone**. Selected language **廣東話**. Character **岡本 麻由**.
+- [ ] Speak **你隻眼係咩顏色？**. Caption must show those words, not 「你的眼睛是什么颜色?」. She must answer simply that her eyes are blue. She must not say she has no eyes.
+- [ ] Speak **你有冇喜歡邊個明星或者歌手呀？**. Caption must show those words, not 「你喜欢哪个明星或者歌手?」. She must answer without a long stall.
+- [ ] Ask **可不可以帮我播Michael Jackson 的歌呀?**. She must answer promptly that she cannot play that commercial song, and may offer an original already in the app. The turn must not hang. She must not download or play the commercial track.
+- [ ] If a reply takes long enough to speak a wait line, the wait must be a short pre-recorded clip, not a newly invented LLM line. Loading words must not stay in the history box.
+- [ ] While a reply is loading, background sound must not keep turning on and off. Holding the bed off for the load is acceptable.
+- [ ] Report: `ROW: caption-eye-loading-song DEVICE: iPhone` + `all-good` / `still-mandarin-caption` / `still-no-eyes` / `favorite-still-stalls` / `mj-still-hangs` / `bgm-still-flickers` / `loading-not-mp3`
 
 ## J-188 chat send arrow (`r2026-12-20.504`)
 

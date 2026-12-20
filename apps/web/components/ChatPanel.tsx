@@ -433,7 +433,10 @@ import {
   leaveVoiceChatAudioSession,
 } from '../lib/voice-chat-focus';
 import { waitForVadRelease } from '../lib/vad';
-import { ambientStart, ambientStop } from '../lib/sfx';
+import { ambientStart, ambientStop, holdAmbientForLoad, releaseAmbientLoadHold } from '../lib/sfx';
+import { serveCompanionLocalTurn } from '../lib/companion-local-asks';
+import { characterLookPrompt } from '../lib/character-look';
+import { preloadWaitingClips } from '../lib/waiting-clips';
 import { openChatAudio, silenceAllAudio } from '../lib/audio-silence';
 import { t, backgroundById, type Lang, type StrKey } from '../lib/prefs';
 import { adaptiveBlock, pickSceneLine } from '../lib/adaptive';
@@ -1262,8 +1265,9 @@ export default function ChatPanel({
   // fades out when the chat panel unmounts.
   useEffect(() => {
     ambientStart(backgroundId);
+    preloadWaitingClips(lang, characterId);
     return () => ambientStop();
-  }, [backgroundId]);
+  }, [backgroundId, lang, characterId]);
 
   useEffect(() => {
     // J-185: same character keeps the history box; a different character
@@ -1385,7 +1389,7 @@ export default function ChatPanel({
   // this opaque string straight into the system prompt.
   const fullPersona = (): string => {
     const sceneName = t(lang, backgroundById(backgroundId).nameKey as StrKey);
-    return `${persona ?? ''}\n${personalityPrompt(characterId, characterGender)}\n${adultProfilePrompt(characterId, lang)}${adaptiveBlock({ sceneId: backgroundId, sceneName, characterGender, userGender, kidMode })}`;
+    return `${persona ?? ''}\n${personalityPrompt(characterId, characterGender)}\n${adultProfilePrompt(characterId, lang)}${characterLookPrompt(characterId, lang)}${adaptiveBlock({ sceneId: backgroundId, sceneName, characterGender, userGender, kidMode })}`;
   };
 
   const LIVE_FACTS_LINE =
@@ -2428,6 +2432,7 @@ export default function ChatPanel({
       setBusy(false);
       busyRef.current = false;
       lastActivityRef.current = Date.now();
+      releaseAmbientLoadHold();
       flushVoiceTurnQueue();
     };
     // Crisis / self-harm guard — FIRST, before games, duets, live facts and any
@@ -2497,6 +2502,14 @@ export default function ChatPanel({
     }
     // Can't-hear / no-sound — local fix only. LLM used to invent nonsense story
     // beats ("軍艦開到極光") instead of acknowledging the audio problem.
+    {
+      const local = serveCompanionLocalTurn({ text, lang, characterId });
+      if (local) {
+        sayLocal(local.line, local.hints);
+        done();
+        return;
+      }
+    }
     if (isCantHearComplaint(text)) {
       const tip = cantHearReply(lang);
       const lastSaid = [...history]
@@ -2903,6 +2916,7 @@ export default function ChatPanel({
       return;
     }
     setThinkingPose(true);
+    holdAmbientForLoad();
     // New waiting phase (2026-12-09): if the reply takes a while, she may say
     // one short "one moment" line — never the old 「um…」 cue. A short wait is
     // silence, and the real reply cuts it the instant it starts streaming.
@@ -3248,6 +3262,7 @@ export default function ChatPanel({
       stopThinkingSound(); // reply (or failure) is here — stop the wait cue
       endWaitingPhase('turn-end');
       setThinkingPose(false);
+      releaseAmbientLoadHold();
       stopMusic(); // r.48 — belt-and-braces: no PLAIN music outlives the turn
       // r86 — a live sing/duet/piano performance survives this stopMusic();
       // it ends on its own performance timer or the next user interrupt

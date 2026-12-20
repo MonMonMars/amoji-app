@@ -114,6 +114,7 @@ import { splitSpeechSentences } from './speech-sentences';
 import { emotionClipPath } from './emotion-clip-picks';
 import { burstSkipsTts, clipFile, clipLibraryFile, emotionClipKind, greetingText, nextCardGreetPhrase, nextGreetingKind, type BurstClipKind, type ClipFolder, type VoiceClipGender } from './voice-clips';
 import { playVoiceClip, playVoiceClipOverlay, stopVoiceClip, stopVoiceClipOverlay } from './play-voice-clip';
+import { waitingClipForSpokenLine } from './waiting-clips';
 export { speechLeadDiverged, speechRemainder, speechTailAfterLead };
 import { edgeCastVoice } from './edge-cast';
 import { pauseEdgeForTabHide, resumeEdgeForTabShow, speakEdge, stopEdge, getTtsProxy, resolveEdgeVoice, edgeEndpointsDead, resetEdgeHealth } from './edge-tts';
@@ -1986,6 +1987,9 @@ function cutWaitingLine(sessionId: number): void {
     if (job.waitingLine === sessionId) job.waitSettled?.();
   }
   lineQueue.drop((job) => job.waitingLine === sessionId);
+  // J-189 waiting clips play through playVoiceClip, not the LineQueue.
+  stopVoiceClip();
+  muteSpeechCaption(false);
   if (!cutActive) return;
   // `drop` only makes the epoch stale. The engines must actually stop, or the
   // answer is spoken over the last syllable of the filler.
@@ -2019,25 +2023,20 @@ function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<voi
       return;
     }
     const lang = waitingLang(ctx.locale);
-    // J-170: prefer the turn's pinned selected voice (same as the reply).
-    const pin =
-      ctx.voicePin !== undefined && ctx.voicePin !== null
-        ? ctx.voicePin
-        : effectiveVoiceChoiceId(lang, ctx.characterId);
-    enqueueSpeechJob({
-      kind: 'speak',
-      text,
-      characterId: ctx.characterId,
-      lang,
-      intensity: 1,
-      replyText: text,
-      sentenceCount: 1,
-      sentenceIndex: 0,
-      voicePin: pin,
-      waitingLine: ctx.sessionId,
-      waitSettled: settle,
-    });
-    drainSpeech();
+    // J-189: waiting lines are pre-recorded MP3s, not a live TTS/LLM hop.
+    const clip = waitingClipForSpokenLine(lang, ctx.characterId, text);
+    if (!clip) {
+      settle();
+      return;
+    }
+    muteSpeechCaption(true);
+    const finish = (): void => {
+      muteSpeechCaption(false);
+      settle();
+    };
+    void playVoiceClip(clip.file, clip.text, () => markVoiceStarted())
+      .then(finish)
+      .catch(finish);
   });
 }
 

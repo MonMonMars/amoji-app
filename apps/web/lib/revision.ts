@@ -2839,7 +2839,12 @@
 // plus original blurbs only.
 // r2026-12-20.504 (J-188): chat send button shows an SVG send arrow again,
 // not a literal question mark.
-export const APP_REVISION = 'r2026-12-20.504';
+// r2026-12-20.505 (J-189): heard Cantonese captions restore the two owner
+// Whisper Mandarin twists named in Bible rule 40; Mayu eye colour answers
+// blue; favourite and commercial-song asks answer locally; waiting lines
+// play preloaded MP3s; ambient holds off for the whole load instead of
+// flickering.
+export const APP_REVISION = 'r2026-12-20.505';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

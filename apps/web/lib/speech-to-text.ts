@@ -47,6 +47,7 @@
 
 import { DEFAULT_TTS_PROXY, getTtsProxy } from './edge-tts';
 import { sttRequestLang } from './stt-language';
+import { restoreYueHeardCaption } from './yue-heard-caption';
 
 /** Path on the worker. Kept in one place; the worker source asserts the same. */
 export const STT_PATH = '/stt';
@@ -482,8 +483,9 @@ export async function transcribeAudio(
       text = raw.trim().startsWith('{') ? transcriptFromJson(safeJson(raw)) : raw.trim();
     }
     if (!text) return { ok: false, error: 'empty', ...levelsOf(peak, rms) };
-    // J-170 / Bible 39: feed Whisper's string as-heard — no S2T / refine hop.
-    return { ok: true, text, ...levelsOf(peak, rms) };
+    // J-170 painted Whisper unchanged. J-189: Whisper `yue` translates
+    // Cantonese into Mandarin, so restore the heard Cantonese caption.
+    return { ok: true, text: restoreYueHeardCaption(text, opts.lang), ...levelsOf(peak, rms) };
   } catch (err) {
     const name = (err as { name?: string } | null | undefined)?.name ?? '';
     if (name === 'AbortError') return { ok: false, error: 'network', ...levelsOf(peak, rms) };

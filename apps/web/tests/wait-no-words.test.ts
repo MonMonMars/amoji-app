@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   WAITING_FIRST_LINE_MS,
   WAITING_SECOND_LINE_MS,
+  WAITING_THIRD_LINE_MS,
   waitingPhaseLabel,
   waitingPhaseStage,
   waitingLineFor,
@@ -88,8 +89,11 @@ describe('loading wait — no words, then one phase line (J-099)', () => {
         const second = waitingPhaseLabel(lang, WAITING_SECOND_LINE_MS, 0, action);
         expect(second).toBe(waitingLineFor(lang, 1, 0, action));
         expect(second).not.toBe(first);
-        // Bounded: no third stage, no growth, no loop.
-        expect(waitingPhaseLabel(lang, 10 * WAITING_SECOND_LINE_MS, 0, action)).toBe(second);
+        const third = waitingPhaseLabel(lang, WAITING_THIRD_LINE_MS, 0, action);
+        expect(third).toBe(waitingLineFor(lang, 2, 0, action));
+        expect(third).not.toBe(second);
+        // Bounded: no fourth stage, no growth, no loop.
+        expect(waitingPhaseLabel(lang, 10 * WAITING_THIRD_LINE_MS, 0, action)).toBe(third);
       }
     }
   });

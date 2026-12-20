@@ -4,7 +4,7 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-188 live `.504`, awaiting phone ROW  
+**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-189 caption / eye colour / loading MP3 / ambient hold / commercial song ready to ship as `.505`  
 **Live at last check:** Pages **`r2026-12-20.504`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 
@@ -6572,14 +6572,29 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Remains:** Owner amber Refresh on a real phone, then `ROW: chat-send-arrow DEVICE: …`. **Merged ≠ Done.**
 - **Shipped:** PR [#914](https://github.com/MonMonMars/amoji-app/pull/914), merge **`0536a12f`** at **`r2026-12-20.504`**. Live verified: `verify:live` → `OK r2026-12-20.504`. **Not done** until phone ROW.
 
-### J-189 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-189 — iPhone caption raw words, eye colour, loading MP3, ambient hold, song request
 
 - **Opened:** 2026-12-20
 - **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-189 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j189-caption-eye` is on `cursor/j189-caption-eye-color-0340-0eac`.
-- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
-- **Remains:** J-189 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-189.
+- **Owner:** Verbatim (Pixel, Designer). Device: **iPhone**. Source: owner chat / agent brief 2026-12-20. Two reports folded into this one job.
+  > I asked: 你隻眼係咩顏色？
+  > It display: 你的眼睛是什么颜色?
+  > Reply: 岡本 麻由 / 我冇眼睛 / 因為我係個軟件伴侶 / 唔係有形存在
+  > I prefer not to twist my words. And show directly what I said.
+  > And actually you simply answer my eye is blue color. Based on the character setting
+
+  > I asked: 你有冇喜歡邊個明星或者歌手呀？
+  > It display: 你喜欢哪个明星或者歌手?
+  > Take a very long time to loading and display some loading messages and then all loading words disappeared and show Answer: 我係個軟件伴侶 / 冇個人偏好 / 但我可以幫你播放你喜歡的歌手或者明星的歌曲
+  > I ask: 可不可以帮我播Michael Jackson 的歌呀?
+  > It has no answer and load for long time and all stopped.
+  > And while loading, the background sound turned off. Since it load and stop and load again and stop again, the background sound keep turn on and off. Very annoying. If this lagging is unsolvable, please stop the background sound. And as I said before, please add loading phase while loading. The loading phase is pre recorded and preloaded in the app. No need the llm to load it every time, make mp3 and play those loading phase while loading. Make more types. Long medium and short.
+
+  Live at open: Pages later verified **`r2026-12-20.501`**. Bible rules **40–48** (J-190) record the same caption / look / loading / ambient / commercial-song decisions.
+- **Plan:** Caption shows the words he said. Whisper `yue` translates those two owner asks into Mandarin; restore undoes only those known twists on the heard path (Bible rule 40). Other transcripts stay as heard (rule 39). Typed lines stay untouched. Eye colour, a simple favourite, and a named commercial song answer locally in the selected language. 岡本 麻由 eyes are blue. Do not play copyrighted commercial songs; say so and offer a library original. Waiting lines are pre-recorded short/medium/long MP3s, preloaded; history still drops loading words. Hold the background bed off for the whole load and restore it once.
+- **Changed:** `r2026-12-20.505` triad, after J-188 took `.504`. Phrase-only `lib/yue-heard-caption.ts` on STT/listen heard paths. Look card + local intercept for eyes / favourite / commercial song. 320 wait MP3s under `public/voice-clips/{yue,zh,ja,en}/{female,male}/wait/`. `holdAmbientForLoad` / `releaseAmbientLoadHold`. Worker unchanged.
+- **Evidence:** Probe of Whisper `yue` on the two spoken asks returned 「你的眼睛是什么颜色?」 and 「你喜欢哪个明星或者歌手?」; caption-commit still paints Whisper unchanged, so the twist is STT, not the caption normalizer. Tests: `j189-caption-reply.test.ts`, updated waiting-phase / wait-no-words / self-modality, library-html (1322 items, 160 waiting lines), adult-character-profiles, chatpanel-send-a11y, j184-phase-answers, j187-iphone-poke-speed. 320 wait MP3s present.
+- **Remains:** PR, Pages `.505`, then iPhone ROW. Caption must show 「你隻眼係咩顏色？」 / 「你有冇喜歡邊個明星或者歌手呀？」; Mayu must say her eyes are blue; MJ must not hang or play; loading must use baked MP3s; background sound must not flicker. **Merged ≠ Done.**
 
 ### J-190 — Append Bible rules 40–51 from this session’s owner decisions
 
