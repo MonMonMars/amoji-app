@@ -165,18 +165,14 @@ describe('rail chip SFX is not throttled', () => {
 
 describe('poke motion is not throttled', () => {
   it('ChatPanel always calls playPokeBurst; only allowSpeech is gated', () => {
-    const panel = read('../components/ChatPanel.tsx');
-    const block = panel.slice(
-      panel.indexOf('const lastPokeRef = useRef(pokeCount)'),
-      panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
-    );
+    const page = read('../app/chat/page.tsx');
     // The burst (impact SFX + recoil hand-off) runs on every poke event.
-    expect(block).toContain('playPokeBurst(characterId, lang, pokeZone');
+    expect(page).toContain("playPokeBurst(character.id, prefs.lang, zone || 'torso', nextCount");
     // No early return that would skip the burst for a throttled poke.
-    expect(block).not.toMatch(/if\s*\([^)]*shouldSpeakPokeResponse[^)]*\)\s*return/);
+    expect(page).not.toMatch(/if\s*\([^)]*shouldSpeakPokeResponse[^)]*\)\s*return/);
     // The cadence result reaches ONLY the speak flag.
-    expect(block).toContain('shouldSpeakPokeResponse(Date.now())');
-    expect(block).toMatch(/allowSpeech:\s*speaks/);
+    expect(page).toContain('shouldSpeakPokeResponse(Date.now())');
+    expect(page).toMatch(/allowSpeech:\s*speaks/);
     // The canvas drives the recoil itself and never reads this cadence.
     expect(read('../components/CompanionCanvas.tsx')).not.toContain('poke-response-cadence');
   });

@@ -636,7 +636,7 @@ describe('rails are passive overlay-free chips', () => {
     // no take for that gender is silent rather than borrowing the other one.
     expect(chat).toContain('playPokeRailSfx(variant, rosterGender(character.id))');
     expect(chat).not.toContain("playPokeBurst(character.id, prefs.lang, 'torso', variant)");
-    // Body-hit pokes still use playPokeBurst inside the chat panel.
-    expect(read('components/ChatPanel.tsx')).toContain('playPokeBurst');
+    // Body-hit pokes still use playPokeBurst from the chat-page tap handler.
+    expect(read('app/chat/page.tsx')).toContain('playPokeBurst');
   });
 });

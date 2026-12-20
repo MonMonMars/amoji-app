@@ -129,8 +129,8 @@ describe('J-184 phase-button answers', () => {
   });
 
   it('bumps the revision triad together', () => {
-    expect(APP_REVISION).toBe('r2026-12-20.501');
-    expect(readFileSync(resolve(__dirname, '../public/revision.txt'), 'utf8').trim()).toBe('r2026-12-20.501');
-    expect(readFileSync(resolve(__dirname, '../public/sw.js'), 'utf8')).toContain("amoji-r2026-12-20.501");
+    expect(APP_REVISION).toBe('r2026-12-20.502');
+    expect(readFileSync(resolve(__dirname, '../public/revision.txt'), 'utf8').trim()).toBe('r2026-12-20.502');
+    expect(readFileSync(resolve(__dirname, '../public/sw.js'), 'utf8')).toContain("amoji-r2026-12-20.502");
   });
 });

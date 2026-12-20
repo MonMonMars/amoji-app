@@ -156,7 +156,7 @@ describe('poke SFX ordering (impact first)', () => {
       )
       .replace(/\/\/[^\n]*/g, '');
     const speakAt = burst.indexOf('speak(');
-    const clipAt = burst.indexOf('enqueueSpeechJob(');
+    const clipAt = burst.indexOf('playPokeSfxPriority(');
     expect(speakAt).toBeGreaterThan(-1);
     expect(clipAt).toBeGreaterThan(-1);
     expect(clipAt).toBeLessThan(speakAt);
@@ -177,15 +177,16 @@ describe('poke SFX ordering (impact first)', () => {
     expect(burst).toContain('POKE_REACTION_MS');
   });
 
-  it('still drains the queue when the clip is queued first', () => {
+  it('still starts the overlay clip before the spoken line', () => {
     const voice = readFileSync(join(here, '../lib/voice.ts'), 'utf8');
     const burst = voice.slice(
       voice.indexOf('export function playPokeBurst'),
       voice.indexOf('export function playLaughBurst'),
     );
-    const clipAt = burst.indexOf('enqueueSpeechJob(');
-    const drainAt = burst.indexOf('drainSpeech()');
-    expect(drainAt).toBeGreaterThan(clipAt);
+    const clipAt = burst.lastIndexOf('playPokeSfxPriority(');
+    const speakAt = burst.indexOf('speak(');
+    expect(clipAt).toBeGreaterThan(-1);
+    expect(speakAt).toBeGreaterThan(clipAt);
   });
 
   /**
@@ -250,7 +251,7 @@ describe('poke has priority, then the reply continues (owner 2026-12-07)', () =>
     const burst = burstBody();
     const gate = burst.indexOf('isSpeaking()');
     expect(gate).toBeGreaterThan(-1);
-    expect(gate).toBeLessThan(burst.indexOf('enqueueSpeechJob('));
+    expect(gate).toBeLessThan(burst.lastIndexOf('playPokeSfxPriority('));
     expect(burst).toContain('speechPending()');
     expect(burst).toContain('isLibraryClipAudible()');
   });
@@ -303,8 +304,8 @@ describe('poke has priority, then the reply continues (owner 2026-12-07)', () =>
 describe('poke SFX is wired through one call site with the hit zone', () => {
   it('ChatPanel forwards the poked zone (not a constant torso)', () => {
     const panel = readFileSync(join(here, '../components/ChatPanel.tsx'), 'utf8');
-    expect(panel).toContain("playPokeBurst(characterId, lang, pokeZone || 'torso', pokeCount");
     const page = readFileSync(join(here, '../app/chat/page.tsx'), 'utf8');
+    expect(page).toContain("playPokeBurst(character.id, prefs.lang, zone || 'torso', nextCount");
     expect(page).toContain('setPokeZone(zone)');
   });
 

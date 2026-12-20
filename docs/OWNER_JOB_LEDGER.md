@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-190 bible rules 40–51 (docs only)  
-**Live at last check:** Pages **`r2026-12-20.500`** (J-184, live `revision.txt`). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-187 in progress: iPhone poke speed  
+**Live at last check:** Pages **`r2026-12-20.501`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6537,14 +6537,18 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** Live `.498` / `.499` / `.500` chat can load 中山 泉 with the banner off when reveal finishes before 25s. The VRM itself is not missing: Pages `models/want/a01-shino.vrm` and CDN `a03-fumiriya.vrm` both HTTP 200. `40/40` is the daily chat quota. `CompanionCanvas` 25s watchdog calls `onNotice({ reason: 'asset' })` and the successful reveal only cleared the timeout and load progress, so a slow reveal left the banner up over the real model. Local worktree browser check: delaying `.vrm` 32s painted 「3D 模型載入唔到」 with no character; after the delayed load the character appeared and the banner cleared. Blocking `.vrm` kept the banner and no character. Product UI does not set the Chrome flag; `apps/web/scripts/verify-recorder-real.mjs` uses it for a headless recorder probe. Tests: `fallback-notice-clears-on-reveal.test.ts`; focused J-186 / ledger / library / phase tests passed. Full suite on this loaded machine: 640 files, 5559 passed, 12 skipped, 9 timeout flakes; isolated reruns of those files passed except one `repo-hygiene` temp-git timeout. `check-repo-hygiene.mjs` OK.
 - **Remains:** PR, live `.501`, owner phone/browser ROW that the banner stays off when she is on stage, and still appears if the model truly fails. **Merged ≠ Done.**
 
-### J-187 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-187 — iPhone poke and movement too slow
 
 - **Opened:** 2026-12-20
 - **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-187 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j187-iphone-poke` is on `cursor/j187-iphone-poke-speed-0340-0eac`.
-- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
-- **Remains:** J-187 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-187.
+- **Owner:** Verbatim (Pixel). Source: owner chat / agent brief 2026-12-20.
+  > 「the poke response and move ment still response too slow, actually it work very good at PC, may be iphone is too heavy, please make it run super fast response. may need to slim up all other functions.」
+
+  Live at open: `verify:live` → `OK r2026-12-20.498`. After rebase onto J-186 / J-190, live is `r2026-12-20.501`.
+- **Plan:** Slim the iPhone path so a poke answers in the tap turn. PC stays the reference. Keep the J-182 first Whisper partial so captions still onset; do not rewrite STT language or PCM preroll. Overlay the warmed poke clip instead of queueing a new Audio behind TTS. Fire SFX from the chat-page tap, not after ChatPanel render. Memo the WebGL stage. Pause iPhone diary writes and orb RAF, and slow the 250 ms status tick.
+- **Changed:** `r2026-12-20.502` triad. Chat-page tap fires `playPokeBurst` in the gesture turn. Idle poke impact uses the warmed overlay, not a queued new Audio. CompanionCanvas is memoized. iPhone phone-class path pauses diary writes, holds a still orb frame, and ticks status at 1000 ms. First Whisper partial, final `/stt` caption, and selected language stay.
+- **Evidence:** Focused J-187 / poke / caption / ledger / sw / library tests passed. Full suite: 639 files, 5557 passed, 12 skipped; 3 local timeouts (`repo-hygiene` temp git, `mute-background-sound` hook) under disk load — isolated mute file passed; `check-repo-hygiene.mjs` on this checkout OK. `tsc --noEmit` clean.
+- **Remains:** PR, live `.502`, then phone `ROW: iphone-poke-speed`. **Merged ≠ Done.**
 
 ### J-188 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
 
@@ -6575,4 +6579,3 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** Docs only. Appended Bible rules **40–51**. Did not rewrite or delete rules 1–39. Ledger placeholders J-187–J-189 written only so the id sequence has no gap after J-186 landed on `main`. No `APP_REVISION` bump.
 - **Evidence:** `docs/USER_PRODUCT_BIBLE.md` now ends the numbered owner-rules sequence at rule 51. Rule 39 text is unchanged. Branch `cursor/j190-bible-rules-0340-0eac` from `origin/main` `4b59739a`.
 - **Remains:** Docs PR. Product rows J-183–J-189 stay with their owning jobs. **Docs-only; no phone ROW required for the Bible text itself.** Product behaviour named in rules 40–51 still needs the owning jobs’ phone ROWs.
-
