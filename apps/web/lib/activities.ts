@@ -15,10 +15,10 @@ export const QUIT_RE = /(唔玩|不玩|唔唱|不唱|停止|退出|stop|quit|や
 export const MEAL_TOGETHER_TRIGGER = /(一齊食|一齐食|陪我食|陪我吃|同我食|食飯喇|开饭|開餐|eat with me|have dinner with me|dinner together|一緒に食|ごはん一緒)/i;
 
 const DUET_INVITE: Record<ActLang, string> = {
-  yue: '好呀好呀！你唱一段，我幫你和音——你起句啦？',
-  zh: '好呀好呀！你唱一段，我来和声——你起个头吧？',
-  ja: 'いいね！君が歌って、僕がハモるよ——最初のひとつ、どうぞ？',
-  en: "Yes, let's duet! You take the melody, I'll harmonize — you start us off?",
+  yue: '合唱時間。你唱一段，我幫你和音——你起句啦？',
+  zh: '合唱時間。你唱一段，我來和聲——你起個頭吧？',
+  ja: 'デュエットしよう。君が歌って、僕がハモるよ——最初のひとつ、どうぞ？',
+  en: "Duet time. You take the melody, I'll harmonize — you start us off?",
 };
 
 const DUET_GOODBYE: Record<ActLang, string> = {

@@ -13,6 +13,7 @@ import {
   talesForLength,
   type TaleLengthTier,
 } from '../lib/classic-fairy-tales';
+import { fitAssistantReply } from '../lib/spoken-lang';
 import {
   isClassicFairyTaleCacheWarm,
   resetClassicFairyTaleWarmForTests,
@@ -49,7 +50,8 @@ describe('classic fairy-tale catalog', () => {
         expect(tale.title[lang].trim().length).toBeGreaterThan(0);
         expect(tale.text[lang].trim().length).toBeGreaterThan(20);
         const spoken = formatTaleForSpeech(tale, lang);
-        expect(spoken).toContain(tale.title[lang]);
+        const title = lang === 'zh' ? fitAssistantReply(tale.title[lang], 'zh') : tale.title[lang];
+        expect(spoken).toContain(title);
         expect(/\s{2,}/.test(spoken)).toBe(false);
         expect(spoken).not.toMatch(/[?？]\s*$/);
       }

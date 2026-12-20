@@ -74,10 +74,12 @@ const EXERCISE_CONTINUE_RE =
  * chip or 「你好，今日點樣呀？」 advanced the routine. Only a continuation cue
  * (or the same exercise named again) may advance the lesson.
  */
-export function isExerciseContinueCue(text: string): boolean {
+export function isExerciseContinueCue(text: string, currentKind?: ExerciseKind | null): boolean {
   const t = (text ?? '').trim();
   if (!t) return false;
-  if (detectExercise(t)) return true;
+  const named = detectExercise(t);
+  // A different chip (kung fu while yoga is running) is a new lesson, not the next step.
+  if (named) return !currentKind || named === currentKind;
   return EXERCISE_CONTINUE_RE.test(t);
 }
 

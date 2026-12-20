@@ -107,6 +107,11 @@ describe('a lesson runs step by step, then closes', () => {
     expect(isExerciseContinueCue('講個笑話')).toBe(false);
     expect(isExerciseContinueCue('跟住')).toBe(true);
     expect(isExerciseContinueCue('做瑜伽好唔好？')).toBe(true);
+    expect(isExerciseContinueCue('做瑜伽好唔好？', 'yoga')).toBe(true);
+    expect(isExerciseContinueCue('教我功夫啦', 'yoga')).toBe(false);
+    expect(isExerciseContinueCue('一齊打太極', 'yoga')).toBe(false);
+    expect(isExerciseContinueCue('一齊熱身', 'yoga')).toBe(false);
+    expect(isExerciseContinueCue('你好', 'yoga')).toBe(false);
     expect(isDuetContinueCue('講個笑話')).toBe(false);
     expect(isDuetContinueCue('我唱')).toBe(true);
   });

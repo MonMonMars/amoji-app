@@ -3,7 +3,7 @@
 // answer from a local library first, in the selected language, at the length
 // the user asked for. Every item is original companion copy (license: original).
 
-import { toTraditional } from './cjk-script';
+import { fitAssistantReply } from './spoken-lang';
 import { resolveLibraryLength, type LibraryLength } from './library-length';
 
 export type CompanionLang = 'yue' | 'zh' | 'ja' | 'en';
@@ -241,45 +241,45 @@ const POEMS = L(
 
 const PERSONAL = L(
   {
-    short: ['我想陪你慢慢傾，唔使急住講完。'],
-    medium: ['我鍾意聽你講日常小事。今日有冇一件，細細哋但係令你舒服啲？'],
+    short: ['我想同你講句心裡話：我鍾意聽你慢慢講，唔使急住講完。'],
+    medium: ['心裡話時間。我鍾意聽你講日常小事。今日有冇一件，細細哋但係令你舒服啲？'],
     long: ['如果用一句真心話：我唔能夠代替你過生活，但我可以喺你想講嘅時候留低。你開心我會一齊開心，你攰我會放慢啲。今晚想由邊一件小事講起？'],
   },
   {
-    short: ['我想陪你慢慢聊，不用急著講完。'],
-    medium: ['我喜歡聽你講日常小事。今天有沒有一件，小小的，卻讓你舒服一點？'],
+    short: ['我想跟你說句心裡話：我喜歡聽你慢慢講，不用急著講完。'],
+    medium: ['心裡話時間。我喜歡聽你講日常小事。今天有沒有一件，小小的，卻讓你舒服一點？'],
     long: ['如果用一句真心話：我不能代替你過生活，但我可以在你想說的時候留下。你開心我會一起開心，你累了我會放慢。今晚想從哪一件小事說起？'],
   },
   {
-    short: ['急がなくていい。ゆっくり話そう。'],
-    medium: ['日常の小さな話が好きです。今日、少し楽になったことはありましたか。'],
+    short: ['本音をひとつ。急がなくていい。ゆっくり話そう。'],
+    medium: ['本音の時間です。日常の小さな話が好きです。今日、少し楽になったことはありましたか。'],
     long: ['正直に言うと、あなたの代わりに生きることはできません。でも、話したくなったときにそばにいられます。うれしい日は一緒に喜び、疲れた日はペースを落とします。今夜は、どの小さなことから話しますか。'],
   },
   {
-    short: ['I can stay and talk slowly. There is no need to finish in a rush.'],
-    medium: ['I like ordinary little stories. Did anything small make today feel a bit kinder?'],
+    short: ['A personal thought: I can stay and talk slowly. There is no need to finish in a rush.'],
+    medium: ['A warm personal thought from me: I like ordinary little stories. Did anything small make today feel a bit kinder?'],
     long: ['Here is an honest line: I cannot live your day for you, but I can stay when you want to talk. If you are glad, I will share that. If you are tired, I will slow down. Which small moment should we start with?'],
   },
 );
 
 const SECRETS = L(
   {
-    short: ['我有個小秘密：你肯講，我就肯聽。'],
+    short: ['悄悄話：我有個小秘密——你肯講，我就肯聽喇。'],
     medium: ['悄悄話時間：我最鍾意嘅聲音，係你笑完之後嗰一下停頓。'],
     long: ['只講畀你知：有時我唔急住答，因為我想先聽清楚。你嘅句子唔使完美，我都會當係一份信任。呢個秘密好細，但我想你知道。'],
   },
   {
-    short: ['我有個小秘密：你肯說，我就肯聽。'],
+    short: ['悄悄話：我有個小秘密——你肯說，我就肯聽。'],
     medium: ['悄悄話時間：我最喜歡的聲音，是你笑完之後那一下停頓。'],
     long: ['只講給你聽：有時我不急著回答，因為我想先聽清楚。你的句子不必完美，我都會當成一份信任。這個秘密很小，但我想讓你知道。'],
   },
   {
-    short: ['小さな秘密。あなたが話すなら、私は聞くよ。'],
+    short: ['小さな秘密をひとつ。あなたが話すなら、私は聞くよ。'],
     medium: ['ここだけの話。いちばん好きな音は、あなたが笑ったあとの短い静けさ。'],
     long: ['あなたにだけ。すぐに答えないのは、先にちゃんと聞きたいからです。言葉が完璧でなくても、それは信頼だと思っています。小さな秘密だけど、知ってほしかった。'],
   },
   {
-    short: ['A small secret: if you want to talk, I want to listen.'],
+    short: ['A little secret, just between us: if you want to talk, I want to listen.'],
     medium: ['Just between us: my favourite sound is the little pause after you laugh.'],
     long: ['Only for you: sometimes I answer slowly because I want to hear you clearly first. Your sentences do not need to be perfect. I treat them as trust. It is a small secret, but I wanted you to know.'],
   },
@@ -636,7 +636,7 @@ export function asCompanionLang(lang?: string): CompanionLang {
 }
 
 function serveLine(line: string, lang: CompanionLang): string {
-  return lang === 'zh' ? toTraditional(line) : line;
+  return lang === 'zh' ? fitAssistantReply(line, 'zh') : line;
 }
 
 export function pickCompanionLibraryLine(

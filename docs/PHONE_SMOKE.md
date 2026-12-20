@@ -2,7 +2,19 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-185** character selection after the audio door; history by character (`r2026-12-20.499`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-184** phase-button answers (`r2026-12-20.500`). **Merged ≠ Done.**
+
+## J-184 phase-button answers (`r2026-12-20.500`)
+
+Owner Pixel:
+> please continue test the phase buttons on your own and improve the answers and responses of all buttons.
+
+- [ ] Amber **Refresh** to **`.500`** after `verify:live`.
+- [ ] Tap weather. The reply must be the forecast, not a news-headline disclaimer.
+- [ ] Tap joke / tip / chat / learn / recipe / trip. The spoken line must match the chip and the selected language.
+- [ ] Switch 廣東話 / 繁體中文 / English / 日本語, female and male characters. Replies must stay in the selected language.
+- [ ] Report: `ROW: phase-button-answers DEVICE: <model>` + `all-good` / `weather-has-news-disclaimer` / `wrong-language` / `chip-mismatch`
+
 
 ## J-185 character selection after mic/location/voice + history by character (`r2026-12-20.499`)
 
