@@ -11,6 +11,9 @@
 //   2. appending a turn equal to the last user turn WHILE IT IS STILL
 //      UNANSWERED is a no-op — the repeat is dropped, not rendered.
 
+import { continueLaterLine } from './barge-continue-later';
+import { WAITING_BANKS } from './waiting-phase';
+
 export interface ChatTurn {
   /** Stable unique id (React key). Older persisted rows may lack one. */
   id?: string;
@@ -66,16 +69,47 @@ export function isProvisionalChatTurn(m: ChatTurn): boolean {
 }
 
 /**
+ * Spoken wait / continue-later fillers are stalls, not conversation
+ * (J-134 / J-181). They may be heard after 2 s; they must not sit in the
+ * history box as if they were her reply.
+ */
+const LOADING_HISTORY_LINES = (() => {
+  const lines = new Set<string>([
+    continueLaterLine('yue'),
+    continueLaterLine('zh'),
+    continueLaterLine('en'),
+    continueLaterLine('ja'),
+    '好，呢段之後再繼續。我聽緊你。',
+    '好，呢段之后再继续。我听紧你。',
+  ]);
+  for (const bank of Object.values(WAITING_BANKS)) {
+    for (const stages of Object.values(bank)) {
+      for (const stage of stages) {
+        for (const line of stage) lines.add(line);
+      }
+    }
+  }
+  return lines;
+})();
+
+export function isLoadingHistoryTurn(m: ChatTurn): boolean {
+  if (m.role !== 'assistant') return false;
+  if (m.captionLines?.length) return false;
+  return LOADING_HISTORY_LINES.has(m.content.trim());
+}
+
+/**
  * The turns the chat history may render: real voice-in / voice-out only
  * (J-175 / ChatGPT·Grok conversation log). Drops the provisional `'…'` wait
- * row. Returns the SAME array reference when there is nothing to drop, so a
- * pending turn cannot cause a pointless re-render of the whole log.
+ * row and spoken loading / continue-later fillers. Returns the SAME array
+ * reference when there is nothing to drop, so a pending turn cannot cause a
+ * pointless re-render of the whole log.
  *
  * Diary / memory affirmations are never appended here — they stay out of this
  * list (companion-diary is not rendered in the history box).
  */
 export function visibleChatTurns(msgs: readonly ChatTurn[]): ChatTurn[] {
-  const clean = msgs.filter((m) => !isProvisionalChatTurn(m));
+  const clean = msgs.filter((m) => !isProvisionalChatTurn(m) && !isLoadingHistoryTurn(m));
   return clean.length === msgs.length ? (msgs as ChatTurn[]) : clean;
 }
 

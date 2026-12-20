@@ -2814,7 +2814,10 @@
 // library.html lists every item in full.
 // r2026-12-20.496 (J-180): one selected STT language. 廣東話 asks `yue` once
 // with task transcribe; no auto/zh/en hop. Caption stays the raw transcript.
-export const APP_REVISION = 'r2026-12-20.496';
+// r2026-12-20.497 (J-181): always-on session stays open across taps; a tap
+// never closes iPhone capture. History stays voice-in/out; loading fillers
+// stay off the log. Truncated `stop` clips are not uploaded.
+export const APP_REVISION = 'r2026-12-20.497';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
