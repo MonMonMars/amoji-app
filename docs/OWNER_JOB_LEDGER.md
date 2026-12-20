@@ -6490,7 +6490,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-183 — Adult character profiles, fictional height/weight, secrets, book library
 
 - **Opened:** 2026-12-20
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel). Source: owner follow-up after a refused teen body-size request / agent brief 2026-12-20.
   > make all the character are setting as adult, make up fake size, some of them can say secret, and not to tell the user
 
@@ -6499,8 +6499,9 @@ it as a live request**. They are listed here only so that starting the table at 
   Live at open: J-185 placeholder recorded this worktree; later `verify:live` on this job used `r2026-12-20.500` after J-184 landed. Mic / caption / STT files are not rewritten here.
 - **Plan:** Overlay every current pickable character as an adult (21+). Store fictional height/weight only, labeled made-up. Decline sexual body-part size questions. Some characters share a light companion-safe secret; some keep private facts untold. Local book library with original blurbs. Do not rewrite mic / STT / caption / iPhone voice.
 - **Changed:** `r2026-12-20.503` triad. New `lib/adult-character-profiles.ts` overlay for every pickable character (age 21+, birthday, birthplace, personality, likes, fictional height/weight, share/keep secret). Chat intercepts height/weight, declines body-part sizes, and sometimes refuses secrets. `lib/book-recommendations.ts` adds 28 titles with original blurbs; `library.html` lists them. Mic / STT / caption files untouched.
-- **Evidence:** Targeted tests after merging J-186 / J-187 / J-190: 11 files, 75 passed (`adult-character-profiles`, `book-recommendations`, `library-html`, `prompt-assembly`, `owner-job-ledger`, `chat-no-repeat`, `j184-phase-answers`, `j185-character-gate-history`, `fallback-notice-clears-on-reveal`, `j187-iphone-poke-speed`, `live-revision`). `tsc --noEmit` clean. Current pickable count 174, minimum age 21, 96 share a light secret and 78 keep it. Book catalog 28 titles × 4 languages. `library.html` regenerated: 1290 items, 112 book rows. Live at this merge: `r2026-12-20.502`. **Not proven:** Pixel phone ROW.
-- **Remains:** Ship `.503` after J-187 live `.502`, then owner phone ROW. **Merged ≠ Done.** J-182 / J-184 / J-185 / J-186 / J-187 stay `shipped, awaiting phone` until their own phone ROWs.
+- **Evidence:** Targeted tests after merging J-186 / J-187 / J-190: 11 files, 75 passed (`adult-character-profiles`, `book-recommendations`, `library-html`, `prompt-assembly`, `owner-job-ledger`, `chat-no-repeat`, `j184-phase-answers`, `j185-character-gate-history`, `fallback-notice-clears-on-reveal`, `j187-iphone-poke-speed`, `live-revision`). `tsc --noEmit` clean. Current pickable count 174, minimum age 21, 96 share a light secret and 78 keep it. Book catalog 28 titles × 4 languages. `library.html` regenerated: 1290 items, 112 book rows. CI `build` on PR #912 succeeded. Live: `verify:live` → `OK r2026-12-20.503`. Splash footer `r2026-12-20.503`. Live chat with 中山 泉: age 26 adult; fictional 162 cm / 50 kg; body-part sizes declined with no numbers; light secret shared; book rec named *A Brief History of Time* with an original blurb. **Not proven:** Pixel phone ROW.
+- **Remains:** Owner amber Refresh on a real phone to the live stamp (`.503`, later `.504`), then `ROW: adult-character-profiles`. **Merged ≠ Done.** J-182 / J-184 / J-185 / J-186 / J-187 / J-188 stay `shipped, awaiting phone` until their own phone ROWs.
+- **Shipped:** PR [#912](https://github.com/MonMonMars/amoji-app/pull/912), squash-merged as **`046e06ce`** at **`r2026-12-20.503`**. Live verified: `verify:live` → `OK r2026-12-20.503`. **Not done** until phone ROW.
 
 ### J-184 — Phase-button retest, four languages, both genders, better answers
 
@@ -6612,6 +6613,11 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Live:** `verify:live` → `OK r2026-12-20.502` after Pages deploy of `9c14120f`. Splash footer `複製版本 r2026-12-20.502 · web demo`. `sw.js` CACHE `amoji-r2026-12-20.502`.
 - **J-187 status:** `shipped, awaiting phone`. Owner quote 「the poke response and move ment still response too slow, actually it work very good at PC, may be iphone is too heavy, please make it run super fast response. may need to slim up all other functions.」 is recorded on the J-187 row. **Merged ≠ Done.**
+
+### 2026-12-21 — J-183 live `.503`, awaiting phone ROW
+
+- **Live:** `verify:live` → `OK r2026-12-20.503` after Pages deploy of `046e06ce`. Splash footer `複製版本 r2026-12-20.503 · web demo`. `sw.js` CACHE `amoji-r2026-12-20.503`. Live library lists 1290 items including book rows. Later live stamp is `r2026-12-20.504` after J-188; book rows still present.
+- **J-183 status:** `shipped, awaiting phone`. Owner quote 「make all the character are setting as adult, make up fake size, some of them can say secret, and not to tell the user」 is recorded on the J-183 row. **Merged ≠ Done.**
 
 ### 2026-12-21 — J-188 live `.504`, awaiting phone ROW
 
