@@ -9,6 +9,7 @@ import {
   type TaleLengthTier,
 } from './classic-fairy-tales';
 import { listCompanionLibraryItems } from './companion-libraries';
+import { BOOK_RECOMMENDATIONS } from './book-recommendations';
 import { JOKE_BANK, JOKE_LONG, JOKE_MEDIUM, type JokeLang } from './joke-bank';
 import type { LibraryLength } from './library-length';
 import { musicClipLength } from './music-library';
@@ -44,6 +45,7 @@ export type LibraryType =
   | 'learn'
   | 'recipe'
   | 'trip'
+  | 'book'
   | 'waiting'
   | 'loading';
 
@@ -199,6 +201,23 @@ export function collectLibraryCatalog(): LibraryCatalogItem[] {
         credit: 'amoji original',
       });
     });
+  }
+
+  for (const book of BOOK_RECOMMENDATIONS) {
+    for (const lang of LANGS) {
+      items.push({
+        id: `book:${book.id}:${lang}`,
+        type: 'book',
+        lang,
+        length: 'short',
+        lengthLabel: 'short · original blurb',
+        title: `${book.title} — ${book.author}`,
+        body: spokenZh(lang, book.blurbs[lang]),
+        license: 'original',
+        origin: 'original companion book blurb; title only, no book text',
+        credit: 'amoji original',
+      });
+    }
   }
 
   for (const row of listCompanionLibraryItems()) {

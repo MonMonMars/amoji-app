@@ -304,6 +304,8 @@ import {
 import { formatTaleForSpeech } from '../lib/classic-fairy-tales';
 import { pickClassicFairyTaleForIntent } from '../lib/story-catalog';
 import { serveLocalLibraryTurn } from '../lib/companion-reply';
+import { adultProfilePrompt, serveAdultProfileTurn } from '../lib/adult-character-profiles';
+import { serveBookRecommendationTurn } from '../lib/book-recommendations';
 import {
   resolvedClassicFairyTales,
   warmClassicFairyTaleCache,
@@ -1376,7 +1378,7 @@ export default function ChatPanel({
   // this opaque string straight into the system prompt.
   const fullPersona = (): string => {
     const sceneName = t(lang, backgroundById(backgroundId).nameKey as StrKey);
-    return `${persona ?? ''}\n${personalityPrompt(characterId, characterGender)}${adaptiveBlock({ sceneId: backgroundId, sceneName, characterGender, userGender, kidMode })}`;
+    return `${persona ?? ''}\n${personalityPrompt(characterId, characterGender)}\n${adultProfilePrompt(characterId, lang)}${adaptiveBlock({ sceneId: backgroundId, sceneName, characterGender, userGender, kidMode })}`;
   };
 
   const LIVE_FACTS_LINE =
@@ -2623,6 +2625,21 @@ export default function ChatPanel({
       sayLocal(duetInviteLine(lang));
       done();
       return;
+    }
+    {
+      const profileTurn = serveAdultProfileTurn({ text, lang, characterId, demoPhaseId });
+      if (profileTurn) {
+        sayLocal(profileTurn.line, profileTurn.hints);
+        done();
+        return;
+      }
+      const bookLine = serveBookRecommendationTurn(text, lang, libraryTellCountRef.current);
+      if (bookLine) {
+        libraryTellCountRef.current += 1;
+        sayLocal(bookLine, { joy: 0.42, contentment: 0.4 });
+        done();
+        return;
+      }
     }
     {
       const localLib = serveLocalLibraryTurn({

@@ -82,8 +82,9 @@ describe('buildChatSystemPrompt — her channels survive assembly', () => {
     // prices first token by prompt size (see the r97 note in llm.ts). The
     // budget is a tripwire against silent bloat, not an optimisation target:
     // the modality paragraph costs ~830 chars and buys self-knowledge.
-    expect(assembled.length).toBeLessThan(9_600);
+    expect(assembled.length).toBeLessThan(10_200);
     expect(assembled.length).toBeGreaterThan(8_000);
+    expect(assembled).toContain('age 21 or older');
   });
 
   it('does not put the modality claim inside a per-turn addendum', () => {

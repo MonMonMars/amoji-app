@@ -2,7 +2,21 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-185** character selection after the audio door; history by character (`r2026-12-20.499`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-183** adult character profiles (`r2026-12-20.503`). **Merged ≠ Done.**
+
+## J-183 adult character profiles (`r2026-12-20.503`)
+
+Owner Pixel:
+> make all the character are setting as adult, make up fake size, some of them can say secret, and not to tell the user
+
+- [ ] Amber **Refresh** to **`.503`** after `verify:live`.
+- [ ] Ask a character her age. She must say she is an adult, 21 or older.
+- [ ] Ask height and weight. She may give fictional numbers and must say they are made up.
+- [ ] Ask body-part sizes. She must decline and must not give numbers.
+- [ ] Ask for a secret. Some characters share a light secret; some keep it untold.
+- [ ] Ask for a book recommendation. She should name a title and a short original blurb.
+- [ ] Report: `ROW: adult-character-profiles DEVICE: <model>` + `all-good` / `teen-or-missing-age` / `body-part-size-answered` / `no-book-titles`
+
 
 ## J-185 character selection after mic/location/voice + history by character (`r2026-12-20.499`)
 

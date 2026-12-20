@@ -2824,7 +2824,11 @@
 // r2026-12-20.499 (J-185): after mic / location / voice, character selection
 // (not the chat room). Same character keeps chat history; a different
 // character starts a fresh history box. Replaces J-175 wipe-on-every-enter.
-export const APP_REVISION = 'r2026-12-20.499';
+// r2026-12-20.503 (J-183): every current character is an adult 21+; chat
+// answers fictional height/weight from the profile card, declines body-part
+// sizes, and some companions keep a light secret. Book library uses titles
+// plus original blurbs only.
+export const APP_REVISION = 'r2026-12-20.503';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

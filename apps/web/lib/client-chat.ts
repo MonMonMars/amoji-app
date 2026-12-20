@@ -79,6 +79,8 @@ import { concreteWaitLine } from './fallback-lines';
 import { nextLibraryJoke } from './joke-deck';
 import { detectLibraryLength } from './library-length';
 import { serveLocalLibraryTurn } from './companion-reply';
+import { ADULT_SAFETY_PROMPT, adultProfilePrompt, serveAdultProfileTurn } from './adult-character-profiles';
+import { serveBookRecommendationTurn } from './book-recommendations';
 import { pickSongForLength } from './songs';
 import { formatTaleForSpeech, pickClassicFairyTaleForLength, talesForLength } from './classic-fairy-tales';
 import { spokenWorldClock } from './world-clock';
@@ -942,9 +944,17 @@ export function localFallbackReply(
   const L = asFallbackLang(lang);
   const intent = expectsConcreteAnswer(lastUser);
   const seed = fallbackSeed(lastUser);
+  const profileTurn = serveAdultProfileTurn({ text: lastUser, lang: L });
+  if (profileTurn) {
+    return { reply: profileTurn.line, emotionHints: { ...hints, ...profileTurn.hints } };
+  }
   const localLib = serveLocalLibraryTurn({ text: lastUser, lang: L, rotationIndex: seed });
   if (localLib) {
     return { reply: localLib.line, emotionHints: { ...hints, ...localLib.hints } };
+  }
+  const bookLine = serveBookRecommendationTurn(lastUser, L, seed);
+  if (bookLine) {
+    return { reply: bookLine, emotionHints: { ...hints, joy: 0.42 } };
   }
 
   if (intent.kind === 'performance' && intent.performance) {
@@ -1528,6 +1538,7 @@ export interface ChatSystemParts {
   persona?: string;
   memory?: string;
   world?: string;
+  characterId?: string;
   /** one-topic addendum (short/free turns) */
   oneTopicAppendix?: string;
   /** same-topic continuation block */
@@ -1543,7 +1554,7 @@ export interface ChatSystemParts {
 export function buildChatSystemPrompt(parts: ChatSystemParts = {}): string {
   return `${BASE_SYSTEM}${parts.oneTopicAppendix ?? ''}${parts.continuationBlock ?? ''}${parts.martialBlock ?? ''}
 Reply in speakable sentences only. NEVER show chain-of-thought, plans, analysis, markdown, code, or emotion labels in the prose. No "the user wants". Never type hehe/haha/hey-hey. The only machine tag is the final [emotion:{...}] line — weight real feelings 0.7–1.0 when strong so voice can carry them.
-${languageBlock(parts.language)}${parts.modeBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}`;
+${languageBlock(parts.language)}${parts.modeBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}`;
 }
 
 /** A cook-along / long companion turn legitimately needs more room than a chat turn. */
@@ -1577,6 +1588,19 @@ export async function clientChat(
 ): Promise<ClientChatResult> {
   const recent = trimHistoryForPrompt(messages);
   const lastUser = recent[recent.length - 1]?.content ?? '';
+  const profileTurn = serveAdultProfileTurn({
+    text: lastUser,
+    lang: opts?.language,
+    characterId: opts?.characterId,
+    demoPhaseId: opts?.demoPhaseId,
+  });
+  if (profileTurn) {
+    return { reply: profileTurn.line, emotionHints: profileTurn.hints };
+  }
+  const bookLine = serveBookRecommendationTurn(lastUser, opts?.language, lastUser.length);
+  if (bookLine) {
+    return { reply: bookLine, emotionHints: { joy: 0.42, contentment: 0.4 } };
+  }
   const martialKind = resolveMartialFlowKind(lastUser, opts?.demoPhaseId);
   const martialArmed = martialKind ? martialFlowClipArmed(martialKind) : false;
   const longKind = resolveLongTalkKind(lastUser, opts);
@@ -1635,6 +1659,7 @@ export async function clientChat(
     persona: opts?.persona,
     memory: opts?.memory,
     world: opts?.world,
+    characterId: opts?.characterId,
     oneTopicAppendix,
     continuationBlock,
     martialBlock,
