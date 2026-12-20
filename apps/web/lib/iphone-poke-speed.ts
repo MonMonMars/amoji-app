@@ -60,3 +60,20 @@ export function iphoneStatusTickMs(
 export function liveIphonePokeSpeed(): IphonePokeSpeedProfile {
   return liveProfile();
 }
+
+/**
+ * ChatPanel bookkeeping must not steal the tap turn. The canvas already
+ * armed poke recoil in the pointer handler; one animation frame paints that
+ * motion before React reconciles the chat panel.
+ */
+export function deferChatBookkeeping(fn: () => void): void {
+  // PC already answers in the tap turn. Only iPhone Safari waits one frame so
+  // canvas recoil paints before ChatPanel reconciles.
+  if (!liveIphonePokeSpeed().pauseDiaryWrite || typeof requestAnimationFrame !== 'function') {
+    fn();
+    return;
+  }
+  requestAnimationFrame(() => {
+    setTimeout(fn, 0);
+  });
+}

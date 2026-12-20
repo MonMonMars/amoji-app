@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { deviceProfileFrom } from '../lib/render-budget';
 import {
+  deferChatBookkeeping,
   iphonePokeSpeedProfile,
   iphonePartialMaxPerSegment,
   iphoneStatusTickMs,
@@ -88,6 +89,30 @@ describe('J-187 poke answers in the tap turn', () => {
   it('memos the WebGL stage so poke/status renders do not rebuild it', () => {
     const canvas = read('components/CompanionCanvas.tsx');
     expect(canvas).toContain('export default memo(CompanionCanvas)');
+    const page = read('app/chat/page.tsx');
+    expect(page).toContain('onHandDrag={handleHandDrag}');
+    expect(page).not.toContain('onHandDrag={() => setHandDrag');
+  });
+
+  it('paints canvas recoil before ChatPanel poke bookkeeping', () => {
+    const page = read('app/chat/page.tsx');
+    expect(page).toContain('deferChatBookkeeping');
+    const speed = read('lib/iphone-poke-speed.ts');
+    expect(speed).toContain('requestAnimationFrame');
+  });
+
+  it('keeps PC bookkeeping immediate and only defers the iPhone path', async () => {
+    const speed = read('lib/iphone-poke-speed.ts');
+    expect(speed).toContain('liveIphonePokeSpeed().pauseDiaryWrite');
+    const order: string[] = [];
+    deferChatBookkeeping(() => {
+      order.push('book');
+    });
+    order.push('tap');
+    // Node has no iPhone profile, so bookkeeping stays in the tap turn.
+    expect(order[0]).toBe('book');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(order).toEqual(['book', 'tap']);
   });
 });
 

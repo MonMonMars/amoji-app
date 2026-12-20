@@ -18,6 +18,7 @@ import { POKE_VOICE_IN_CHAT_ENABLED } from '../../lib/poke-voice-picker';
 import PosePicker from '../../components/PosePicker';
 import { playPokeBurst } from '../../lib/voice';
 import { shouldSpeakPokeResponse } from '../../lib/poke-response-cadence';
+import { deferChatBookkeeping } from '../../lib/iphone-poke-speed';
 import { playPokeRailSfx, warmPokeRailSfx } from '../../lib/poke-rail-sfx';
 import { clearPosePreview, posePreviewFor, savePosePreview } from '../../lib/pose-picker';
 import { rosterGender } from '../../lib/cast-adjust';
@@ -312,15 +313,24 @@ function ChatRoom() {
     playPokeBurst(character.id, prefs.lang, zone || 'torso', nextCount, {
       allowSpeech: speaks,
     });
-    setPokeCount(nextCount);
-    setPokeZone(zone);
-    setPokeDirection(direction || 'front');
-    setPokeSectionId(sectionId || '');
+    // Recoil is already armed on the canvas. Paint that frame before
+    // ChatPanel bookkeeping reconciles the huge panel on iPhone.
+    deferChatBookkeeping(() => {
+      setPokeCount(nextCount);
+      setPokeZone(zone);
+      setPokeDirection(direction || 'front');
+      setPokeSectionId(sectionId || '');
+    });
   }, [character.id, prefs.lang]);
   const handleHandHold = useCallback(() => {
     playPokeBurst(character.id, prefs.lang, 'hand', 0, { allowSpeech: false });
-    setHandHold((c) => c + 1);
+    deferChatBookkeeping(() => {
+      setHandHold((c) => c + 1);
+    });
   }, [character.id, prefs.lang]);
+  const handleHandDrag = useCallback(() => {
+    setHandDrag((c) => c + 1);
+  }, []);
   const startFromMenu = (kind: ActionGame) => {
     setPickerOpen(false);
     requestOpenMiniGame(kind);
@@ -382,7 +392,7 @@ function ChatRoom() {
           stargazing={watchingStars}
           onPoke={handlePoke}
           onHandHold={handleHandHold}
-          onHandDrag={() => setHandDrag((c) => c + 1)}
+          onHandDrag={handleHandDrag}
         />
       ))}
       {/* top bar: status plate (left) + mini-games, wardrobe, settings (right).
