@@ -22,10 +22,11 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (rel: string) => fs.readFileSync(path.resolve(here, rel), 'utf8');
 
 describe('in-place entry gate returns to the route it guarded', () => {
-  it('continues to /change (and /select, /chat) instead of the title screen', () => {
+  it('continues to /change (and /select) instead of the title screen', () => {
     expect(audioGateNextPath('/change', true)).toBe('/change');
     expect(audioGateNextPath('/select', true)).toBe('/select');
-    expect(audioGateNextPath('/chat', true)).toBe('/chat');
+    // J-185: in-place gate on /chat goes to character selection, not the room.
+    expect(audioGateNextPath('/chat', true)).toBe('/select');
   });
 
   it('keeps the documented standalone funnel: /setup and /gate continue to /', () => {

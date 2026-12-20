@@ -2,12 +2,13 @@
 import type { EmotionConfig } from '@amoji/emotion-core';
 
 const HISTORY_KEY = 'amoji.history.v1';
+const HISTORY_CHARACTER_KEY = 'amoji.history.character.v1';
 const CONFIG_KEY = 'amoji.config.v1';
 
 /**
  * Cap stored turns so a long room cannot slow re-entry.
- * J-175 / ChatGPT·Grok-style: the on-screen log is the live conversation only;
- * owner also asked to wipe on every chat-room enter (see `clearHistory`).
+ * J-185: keep the log when the same character re-enters; a different
+ * character starts a fresh box. Replaces J-175's wipe-on-every-enter.
  */
 export const HISTORY_MAX_TURNS = 40;
 
@@ -42,18 +43,61 @@ export function loadHistory(): StoredMessage[] {
   } catch { /* private mode */ return []; }
 }
 
-export function saveHistory(msgs: StoredMessage[]): void {
+export function loadHistoryCharacterId(): string | null {
   try {
-    const capped = msgs.length > HISTORY_MAX_TURNS ? msgs.slice(-HISTORY_MAX_TURNS) : msgs;
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(capped));
+    const raw = localStorage.getItem(HISTORY_CHARACTER_KEY);
+    if (!raw) return null;
+    const id = raw.trim();
+    return id || null;
+  } catch {
+    return null;
+  }
+}
+
+function bindHistoryCharacter(characterId: string): void {
+  const id = characterId.trim();
+  if (!id) return;
+  try {
+    localStorage.setItem(HISTORY_CHARACTER_KEY, id);
   } catch { /* ignore */ }
 }
 
-/** Wipe the conversation log (J-175: every chat-room enter). */
+export function saveHistory(msgs: StoredMessage[], characterId?: string): void {
+  try {
+    const capped = msgs.length > HISTORY_MAX_TURNS ? msgs.slice(-HISTORY_MAX_TURNS) : msgs;
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(capped));
+    if (characterId) bindHistoryCharacter(characterId);
+  } catch { /* ignore */ }
+}
+
+/** Wipe the conversation log (Settings clear, or a different character). */
 export function clearHistory(): void {
   try {
     localStorage.removeItem(HISTORY_KEY);
+    localStorage.removeItem(HISTORY_CHARACTER_KEY);
   } catch { /* ignore */ }
+}
+
+/**
+ * Same character → keep stored turns. Different character → empty box.
+ * Missing stamp with leftover turns is a one-time migrate onto this character
+ * so the first re-enter after J-185 can keep the conversation he just had.
+ */
+export function restoreHistoryForCharacter(characterId: string): StoredMessage[] {
+  const id = characterId.trim();
+  if (!id) {
+    clearHistory();
+    return [];
+  }
+  const owner = loadHistoryCharacterId();
+  const rows = loadHistory();
+  if (owner && owner !== id) {
+    clearHistory();
+    bindHistoryCharacter(id);
+    return [];
+  }
+  bindHistoryCharacter(id);
+  return rows;
 }
 
 export function loadConfig(): Partial<EmotionConfig> {

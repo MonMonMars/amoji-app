@@ -1,6 +1,7 @@
 /**
  * J-181 — chat history is voice-in / voice-out. Loading fillers may be spoken;
- * they must not appear as history rows. History clears on room enter only.
+ * they must not appear as history rows. J-185: enter restores by character;
+ * the mic tap path still never wipes the box.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,10 +35,10 @@ describe('J-181 history stays voice-only across mic turns', () => {
     ]);
   });
 
-  it('ChatPanel clears history on enter, never from the mic tap path', () => {
-    const mount = panel.slice(panel.indexOf('J-175 / owner + ChatGPT'), panel.indexOf('settings sheet can wipe'));
-    expect(mount).toContain('clearHistory()');
-    expect(mount).toContain('setHistory([])');
+  it('ChatPanel restores history by character on enter, never from the mic tap path', () => {
+    const mount = panel.slice(panel.indexOf('J-185: same character keeps'), panel.indexOf('settings sheet can wipe'));
+    expect(mount).toContain('restoreHistoryForCharacter(characterId)');
+    expect(mount).not.toContain('clearHistory()');
     const mic = panel.slice(panel.indexOf('const mic = () => {'), panel.indexOf('// ONE decision table for every path'));
     expect(mic).not.toContain('clearHistory()');
     expect(mic).not.toContain('setHistory([])');

@@ -19,9 +19,10 @@ import { type SelectReturnFrom } from '../lib/select-return';
  * Where the gate continues after the soft audio step.
  *
  * `inPlace` is true when RequireEntryGate rendered this screen inside a
- * protected route: the user must land back on /change, /select or /chat, not
+ * protected route: the user must land back on /change or /select, not
  * on the title screen (a gate that dumps them on `/` makes the change page
- * "not display"). `pathname` MUST come from usePathname(), which already
+ * "not display"). `/chat` continues to character selection (J-185), never
+ * straight into the room. `pathname` MUST come from usePathname(), which already
  * strips basePath — the raw browser pathname carries `/amoji-app` on GitHub
  * Pages and would make the router emit /amoji-app/amoji-app/change.
  * Standalone /setup and /gate keep the documented funnel to `/`.
@@ -30,7 +31,10 @@ export function audioGateNextPath(
   pathname: string | null | undefined,
   inPlace: boolean,
 ): string {
-  return inPlace ? (pathname || '/select') : '/';
+  if (!inPlace) return '/';
+  const path = pathname || '/select';
+  if (path === '/chat' || path.startsWith('/chat/')) return '/select';
+  return path;
 }
 
 

@@ -110,7 +110,7 @@ export function applyCompanionFile(f: CompanionFile): void {
   };
   savePrefs(prefs);
   if (f.human && typeof f.human.name === 'string') saveProfile(f.human);
-  saveHistory(f.history ?? []);
+  saveHistory(f.history ?? [], prefs.character);
   if (f.memory && typeof f.memory === 'object') {
     clearMemory();
     try { localStorage.setItem(MEMORY_KEY, JSON.stringify(f.memory)); } catch { /* full — keep going */ }

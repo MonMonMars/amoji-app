@@ -140,7 +140,7 @@ import Link from 'next/link';
 import { feedUtterance, applyContentMood, setThinkingPose, triggerLaugh, triggerMove, holdMove, clearMove, setPerfMotionProfile, clearPerfMotionProfile } from '../lib/companion';
 import { martialFlowDemoTurn, type MartialFlowKind } from '../lib/martial-speak-guard';
 import { detectMove } from '../lib/moves';
-import { clearHistory, saveHistory } from '../lib/companion-store';
+import { restoreHistoryForCharacter, saveHistory } from '../lib/companion-store';
 import { appendUserTurn, hasPendingUserTurn, isLoadingCaptionLine, newMessageId, type ChatTurn } from '../lib/chat-turn-log';
 import { commitHeardCaption } from '../lib/caption-commit';
 import { routeHeardTurn } from '../lib/heard-turn-route';
@@ -609,6 +609,7 @@ export default function ChatPanel({
     };
   }, [dockEl]);
   const [history, setHistory] = useState<Msg[]>([]);
+  const historyHydratedRef = useRef(false);
   const historyRef = useRef<Msg[]>([]);
   const lastSpokenRef = useRef('');
   const speechCaptionRef = useRef('');
@@ -1256,13 +1257,16 @@ export default function ChatPanel({
   }, [backgroundId]);
 
   useEffect(() => {
-    // J-175 / owner + ChatGPT·Grok conversation UX: every chat-room enter starts
-    // a fresh voice-in/voice-out log. Persisted history slowed load and mixed
-    // diary/memory junk into the caption box — wipe, do not hydrate.
-    clearHistory();
+    // J-185: same character keeps the history box; a different character
+    // starts fresh. Replaces J-175's wipe on every room enter.
+    const restored = restoreHistoryForCharacter(characterId).map((m) => ({
+      ...m,
+      id: newMessageId(m.role),
+    }));
     captionSealAccRef.current = [];
-    setHistory([]);
-  }, []);
+    setHistory(restored);
+    historyHydratedRef.current = true;
+  }, [characterId]);
   // settings sheet can wipe the conversation from one central place
   useEffect(() => {
     const clear = () => {
@@ -1316,8 +1320,9 @@ export default function ChatPanel({
 
   useEffect(() => {
     historyRef.current = history;
-    saveHistory(history);
-  }, [history]);
+    if (!historyHydratedRef.current) return;
+    saveHistory(history, characterId);
+  }, [history, characterId]);
 
   useEffect(() => {
     speechCaptionRef.current = speechCaption;
@@ -1901,11 +1906,10 @@ export default function ChatPanel({
     // the prior openCheerAt >= lastOpenedAt (name greet once per stretch).
     const skipCheer = !fresh && !inStory && openCheerAlreadyDone(characterId);
     markChatRoomOpened();
-    // J-175: room enter always starts with an empty conversation log.
-    saveHistory([]);
+    // J-185: do not wipe the history box here — the character restore above
+    // already kept or cleared it. Greeting still speaks.
     captionSealAccRef.current = [];
-    setHistory([]);
-    userHasSpokenRef.current = false;
+    userHasSpokenRef.current = restoreHistoryForCharacter(characterId).some((m) => m.role === 'user');
     const userName = ensureUserNameFromProfile(loadProfile().name);
     const visit = recordVisit();
     const namedHello = buildEnterNameGreeting(lang, userName ?? visit.userName);

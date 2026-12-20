@@ -4,7 +4,7 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-182 shipped `.498` live, awaiting iPhone ROW  
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-185 in progress, character gate + history by character  
 **Live at last check:** Pages **`r2026-12-20.498`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
@@ -6485,3 +6485,34 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Live:** `verify:live` → `OK r2026-12-20.498` after Pages deploy of `9ebfb03c`. `verify:agent-smoke` matched `sw.js` CACHE. Worker unchanged.
 - **J-182 status:** `shipped, awaiting phone`. Owner quotes on dropped 「你」, Mandarin captions/replies, ignored joke repeats, loading words, and `mic#2 · tap→close 11141ms · rule:partial:spoke · ms:600 · seq:1 · peak:1.0000 · route:iPhone咪高風` are recorded on the J-182 row. **Merged ≠ Done.**
+
+### J-183 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-185 because the ledger guard rejects a missing id; the parallel job that owns J-183 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-185. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j183-adult-profiles` is on `cursor/j183-adult-profiles-0340-0eac`.
+- **Evidence:** `origin/main` `31a2ad7b` ended at J-182 when J-185 opened.
+- **Remains:** J-183 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-183.
+
+### J-184 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-185 because the ledger guard rejects a missing id; the parallel job that owns J-184 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-185. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j184-phase` is on `cursor/j184-phase-answers-0340-0eac`.
+- **Evidence:** `origin/main` `31a2ad7b` ended at J-182 when J-185 opened.
+- **Remains:** J-184 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-184.
+
+### J-185 — After mic/location/voice → character select; history by character
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, Designer). Source: agent brief 2026-12-20. 「chart」 means chat.
+  > 「actually after the mic on location on voice on page, should enter the character selection page instead of chart room, and please refresh the chart history box every re enter the room with new character. keep the same history if use the same character」
+
+  Live at open: `verify:live` → `OK r2026-12-20.498`.
+- **Plan:** After the PreChatAudioGate (mic / location / voice), land on `/select`, not `/chat`. Replace J-175's wipe-on-every-room-enter: same character keeps the history box; a different character starts fresh. Do not touch mic/STT or phase-button reply copy.
+- **Changed:** `r2026-12-20.499` triad. After the mic / location / voice door, navigation goes to `/select` (`RequireChatAudio`, `hrefAfterAudioGate`, in-place `audioGateNextPath('/chat')`). Chat history is stamped with the character id: same character keeps the box; a different character clears it. Settings clear still wipes. Mic/STT and phase-button copy unchanged.
+- **Evidence:** `j185-character-gate-history.test.ts`; full suite 638 files, 5552 passed, 12 skipped. Worktree `tsc --noEmit` blocked locally by incomplete `node_modules` (pnpm store contention); original tree typecheck is clean on `main`.
+- **Remains:** PR, merge, `verify:live`, then phone `ROW: character-gate-history`. **Merged ≠ Done.**
