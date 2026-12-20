@@ -4,7 +4,7 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-186 in progress: 3D banner after slow reveal  
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-190 bible rules 40–51 (docs only)  
 **Live at last check:** Pages **`r2026-12-20.500`** (J-184, live `revision.txt`). **Merged ≠ Done** until phone ROW.
 
 ---
@@ -6536,3 +6536,43 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** `r2026-12-20.501` triad. Reveal path clears the asset notice once the VRM is visible. Watchdog and exhausted-candidate failure still raise the banner. Chrome fake-UI flag is not a product launch path.
 - **Evidence:** Live `.498` / `.499` / `.500` chat can load 中山 泉 with the banner off when reveal finishes before 25s. The VRM itself is not missing: Pages `models/want/a01-shino.vrm` and CDN `a03-fumiriya.vrm` both HTTP 200. `40/40` is the daily chat quota. `CompanionCanvas` 25s watchdog calls `onNotice({ reason: 'asset' })` and the successful reveal only cleared the timeout and load progress, so a slow reveal left the banner up over the real model. Local worktree browser check: delaying `.vrm` 32s painted 「3D 模型載入唔到」 with no character; after the delayed load the character appeared and the banner cleared. Blocking `.vrm` kept the banner and no character. Product UI does not set the Chrome flag; `apps/web/scripts/verify-recorder-real.mjs` uses it for a headless recorder probe. Tests: `fallback-notice-clears-on-reveal.test.ts`; focused J-186 / ledger / library / phase tests passed. Full suite on this loaded machine: 640 files, 5559 passed, 12 skipped, 9 timeout flakes; isolated reruns of those files passed except one `repo-hygiene` temp-git timeout. `check-repo-hygiene.mjs` OK.
 - **Remains:** PR, live `.501`, owner phone/browser ROW that the banner stays off when she is on stage, and still appears if the model truly fails. **Merged ≠ Done.**
+
+### J-187 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-187 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j187-iphone-poke` is on `cursor/j187-iphone-poke-speed-0340-0eac`.
+- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
+- **Remains:** J-187 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-187.
+
+### J-188 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-188 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j188-send-arrow` is on `cursor/j188-send-arrow-0340-0eac`.
+- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
+- **Remains:** J-188 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-188.
+
+### J-189 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-189 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j189-caption-eye` is on `cursor/j189-caption-eye-color-0340-0eac`.
+- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
+- **Remains:** J-189 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-189.
+
+### J-190 — Append Bible rules 40–51 from this session’s owner decisions
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel). Source: owner chat / agent brief 2026-12-20.
+  > 「Add new rules to bible」
+
+  Session decisions recorded as rules 40–51 (quotes kept on those rules): caption shows exactly what he said (「你隻眼係咩顏色？」 must not become 「你的眼睛是什么颜色?」; 「你有冇喜歡邊個明星或者歌手呀？」 must not become 「你喜欢哪个明星或者歌手?」); look/profile from the character setting, eye colour simply e.g. blue, do not say she has no eyes; all characters adult, fictional height/weight may be approximate, no sexual body-part sizes; some secrets told, some untold; after mic/location/voice → character selection; same character keeps history, new character clears the box; loading phase is pre-recorded preloaded MP3, many types, short/medium/long, no LLM invent-each-time; loading words are not history turns; background sound must not flicker during load, else stop the bed; no copyrighted commercial songs (Michael Jackson), say so promptly, offer a library song, turn must not hang; chat send button is a send arrow not `?`; iPhone poke and movement immediately, PC is the speed reference.
+- **Changed:** Docs only. Appended Bible rules **40–51**. Did not rewrite or delete rules 1–39. Ledger placeholders J-187–J-189 written only so the id sequence has no gap after J-186 landed on `main`. No `APP_REVISION` bump.
+- **Evidence:** `docs/USER_PRODUCT_BIBLE.md` now ends the numbered owner-rules sequence at rule 51. Rule 39 text is unchanged. Branch `cursor/j190-bible-rules-0340-0eac` from `origin/main` `4b59739a`.
+- **Remains:** Docs PR. Product rows J-183–J-189 stay with their owning jobs. **Docs-only; no phone ROW required for the Bible text itself.** Product behaviour named in rules 40–51 still needs the owning jobs’ phone ROWs.
+

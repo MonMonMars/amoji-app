@@ -2,7 +2,7 @@
 
 **Purpose:** Living checklist of product rules from the product owner. Agents must read this before chat/voice/pose/permission work and update it when rules change.
 
-**Last reviewed:** 2026-12-15 (Asia/Hong_Kong)  
+**Last reviewed:** 2026-12-20 (Asia/Hong_Kong) — rules 40–51 appended; older rules left as written.  
 **Demo:** https://monmonmars.github.io/amoji-app/  
 **Live at last check:** `r2026-12-13.464` — `npm run verify:live` in `apps/web` = OK (Pages deploy lag; do **not** claim live is `.465` until verify:live says so)  
 **Repo state at last check:** `main` tip `43a3fc44` · **`APP_REVISION` on main `r2026-12-13.465`** (J-128 / #862). Live Pages may still serve `.464` until the deploy catches up.   
@@ -908,6 +908,263 @@ engine fallback must not silently jump to a different labelled pick.
 **user transcript path** (owner 2026-12-18). LLM reply language (`languageBlock` 繁體 when he chose
 zh) is unchanged — that is her reply language, not a rewrite of his words. Does **not** unpark J-163.
 
+### 40. Caption shows exactly what he said — do not twist Cantonese into Mandarin (2026-12-20)
+
+> 「I asked: 你隻眼係咩顏色？
+> It display: 你的眼睛是什么颜色?」
+>
+> 「I prefer not to twist my words. And show directly what I said.」
+>
+> 「I asked: 你有冇喜歡邊個明星或者歌手呀？
+> It display: 你喜欢哪个明星或者歌手?」
+>
+> — owner, 2026-12-20, verbatim
+
+Rule 39 already says his words are shown as heard. This rule is the failing case that followed:
+the caption still rewrote Cantonese into Mandarin.
+
+**Rule:** The history caption of his turn is **exactly** the words he said or typed. Cantonese stays
+Cantonese. Do not convert, refine, translate, or “clean up” the line. 「你隻眼係咩顏色？」 must not
+become 「你的眼睛是什么颜色?」. 「你有冇喜歡邊個明星或者歌手呀？」 must not become
+「你喜欢哪个明星或者歌手?」.
+
+**Comply:**
+- The painted user line is the spoken or typed string, including 隻 / 冇 / 係 / 咩 and the original
+  punctuation. A Mandarin paraphrase is a defect even when the meaning is close.
+- This covers STT output, caption normalisers, Simplified↔Traditional hops, and any later “polish”
+  before the bubble is shown or the line is fed to the model (rule 39).
+- Her **reply** language still follows the selected language. That is her voice, not a rewrite of his
+  caption.
+- Rule 39 is not rewritten here. This rule names the 2026-12-20 Mandarin twists so a later agent
+  cannot treat them as acceptable “close enough” captions.
+
+### 41. Look and profile questions are answered from the character setting (2026-12-20)
+
+> 「I asked: 你隻眼係咩顏色？
+> …
+> Reply:
+> 岡本 麻由
+> 我冇眼睛
+> 因為我係個軟件伴侶
+> 唔係有形存在
+>
+> I prefer not to twist my words. And show directly what I said.
+> And actually you simply answer my eye is blue color. Based on the character setting」
+>
+> 「I asked: 你有冇喜歡邊個明星或者歌手呀？
+> …
+> Answer:
+> 我係個軟件伴侶
+> 冇個人偏好
+> 但我可以幫你播放你喜歡的歌手或者明星的歌曲」
+>
+> — owner, 2026-12-20, verbatim
+
+**Rule:** A question about this character’s look or profile is answered from **the character
+setting**. Eye colour: answer simply — for 岡本 麻由, blue, unless a later owner setting names
+another colour. Do **not** say the character has no eyes. A favourite-star / favourite-singer
+question gets a short in-character answer from the profile, or a short honest in-character reply.
+It does not stall, and it does not deny that she has a look.
+
+**Comply:**
+- Eye colour, hair, and similar look facts live on the character card / profile and are answered
+  from that record.
+- 「我冇眼睛」 / 「我没有身体」 is the wrong answer to a look or profile question about the
+  character on stage.
+- Rule 34 still stands: she must not deny a capability the product is using (she can speak; the
+  mic is live). Rule 34’s “eyes” meant she has no camera. This rule is about the **character’s
+  drawn look**, which the owner can see.
+- A missing profile field is filled on the setting. It is not answered by claiming she has no body.
+
+### 42. All characters are adults; fictional height and weight may be approximate (2026-12-20)
+
+> 「make all the character are setting as adult, make up fake size, some of them can say secret, and
+> not to tell the user」
+>
+> — owner, 2026-12-20, verbatim (secrets are rule 43)
+
+**Rule:** Every character is an **adult**. Fictional height and weight may be approximate and must
+be treated as made-up setting, not as a real person’s measurements. Do **not** store or answer
+sexual body-part sizes.
+
+**Comply:**
+- Age on the profile is adult (21+). A child, teen, or “looks young so treat as minor” reading is
+  not a character setting this product may ship.
+- Height / weight questions may be answered from the fictional profile, briefly.
+- A request for sexual body-part size is declined. It is not stored, not invented, and not
+  answered “approximately”.
+- This rule does not rewrite rule 41: look facts such as eye colour stay answerable.
+
+### 43. Some character secrets may be told; some stay untold (2026-12-20)
+
+The owner’s 2026-12-20 sentence is already quoted in rule 42 and is not repeated in full here:
+「some of them can say secret, and not to tell the user」.
+
+**Rule:** A secret is part of the character setting. Some characters **may** tell a light,
+companion-safe secret. Some characters **keep** the secret and do not tell it. Both outcomes are
+required. Every character telling every secret, or every character refusing every secret, fails
+this rule.
+
+**Comply:**
+- Which secrets may be told is written on the profile, not invented turn by turn as a mood.
+- A kept secret is a short in-character refusal, not a hang and not 「我沒有秘密因為我是軟件」.
+- Told secrets stay companion-safe. They are not a back door into rule 42’s banned body-size
+  answers.
+- A later ask for “another secret” still follows the existing no-repeat discipline: a new tell, or
+  an honest “I already told you that”, never a silent stall.
+
+### 44. After mic, location, and voice setup, go to character selection (2026-12-20)
+
+> 「actually after the mic on location on voice on page, should enter the character selection page
+> instead of chart room, and please refresh the chart history box every re enter the room with new
+> character. keep the same history if use the same character」
+>
+> — owner, 2026-12-20, verbatim. 「chart」 means chat; the quote is left as typed.
+
+**Rule:** After the mic / location / voice door, the next page is **character selection**, not the
+chat room. He picks the character, then enters chat.
+
+**Comply:**
+- Completing PreChat audio / location / voice setup lands on `/select` (or the current character
+  picker), never straight into `/chat`.
+- History behaviour after he picks a character is rule 45.
+- This does not skip the setup door. It names where that door opens.
+
+### 45. Same character re-entering chat keeps history; a new character clears the box (2026-12-20)
+
+The owner’s sentence is quoted in rule 44. This rule records the second half of that same ask.
+
+**Rule:** Re-entering chat with the **same** character keeps the chat history box. Entering with a
+**new** character clears the chat history box.
+
+**Comply:**
+- Same character id → previous voice-in / voice-out turns stay.
+- Different character id → the history box starts empty for that new character.
+- This is the 2026-12-20 owner decision. It replaces the later J-175 product posture of wiping
+  history on every room enter; J-175’s ledger row stays as history and is not rewritten here.
+- Settings clear may still wipe. A same-character re-enter may not.
+
+### 46. Loading phase is pre-recorded, preloaded MP3 — many types, three lengths (2026-12-20)
+
+> 「And as I said before, please add loading phase while loading. The loading phase is pre recorded
+> and preloaded in the app. No need the llm to load it every time, make mp3 and play those loading
+> phase while loading. Make more types. Long medium and short.」
+>
+> — owner, 2026-12-20, verbatim
+
+Rule 39 already allowed a spoken wait line after 2 seconds. This rule names **how** that line is
+produced.
+
+**Rule:** While waiting, she plays a **pre-recorded** loading-phase clip that is already in the
+app and preloaded. Do **not** call the LLM to invent loading lines each time. Provide many types.
+Lengths: **short, medium, long**.
+
+**Comply:**
+- The wait audio is an MP3 (or the app’s equivalent baked clip) from a local bank, selected
+  language, already loaded before the wait.
+- An LLM round-trip to write “let me think” is a defect under this rule, even if the words sound
+  fine.
+- Banks cover more than one type (think / search / wait / similar) and all three lengths, so a
+  long stall is not the same short clip on loop.
+- Rule 39’s same-selected-voice pin still applies to spoken wait lines.
+
+### 47. Loading words are not chat-history turns (2026-12-20)
+
+> 「Take a very long time to loading and display some loading messages and then all loading words
+> disappeared」
+>
+> — owner, 2026-12-20, verbatim (same session as rule 46)
+
+Rule 39 already keeps loading / thinking text off the history box. This rule restates the
+2026-12-20 report so it cannot be treated as optional.
+
+**Rule:** Loading words are **not** chat-history turns. They may be spoken (rule 46). They must
+not be written into the history box as if they were his line or her answer, and they must not
+appear and then vanish from that box.
+
+**Comply:**
+- History stays voice-in and voice-out of the real turn (rule 39).
+- A wait bar or a spoken loading MP3 is allowed. Painted loading prose in the log is not.
+- Disappearing loading words are evidence the words were never a real turn; they should not have
+  been painted.
+
+### 48. Background sound must not flicker during loading (2026-12-20)
+
+> 「And while loading, the background sound turned off. Since it load and stop and load again and
+> stop again, the background sound keep turn on and off. Very annoying. If this lagging is
+> unsolvable, please stop the background sound.」
+>
+> — owner, 2026-12-20, verbatim
+
+**Rule:** Background sound must **not** flicker on and off during loading. If load lag cannot be
+removed, **stop** the background sound during the load. A steady bed, or a bed that stays off for
+the wait, are both allowed. A bed that toggles with each stall is not.
+
+**Comply:**
+- Do not duck, mute, unmute, and mute again as the wait spinner starts and stops.
+- If the only way to keep the bed is to let it chatter, turn the bed off for the loading interval
+  and restore it once, after the wait, if it was on.
+- Rule 24 still applies: a promised sound is not silently substituted. This rule is about a
+  **steady** bed during load, not about swapping the track.
+
+### 49. Do not play copyrighted commercial songs; say so promptly (2026-12-20)
+
+> 「I ask:
+> 可不可以帮我播Michael Jackson 的歌呀?
+> It has no answer and load for long time and all stopped.」
+>
+> — owner, 2026-12-20, verbatim
+
+**Rule:** Do **not** play, download, or hunt for copyrighted commercial songs. Example request:
+Michael Jackson. Say so **promptly** and offer an original / library song already in the app. The
+turn must **not** hang.
+
+**Comply:**
+- A named commercial artist or track is refused in one short reply, in the selected language,
+  without a long silent load.
+- Offer a song from the owner’s library / original pack (see `OWNER_RESOURCE_LIBRARY.md` and
+  `docs/MUSIC_STREAMING.md`). Do not fetch the commercial recording.
+- No answer, a spinner that never ends, or a crash after the ask, is a defect even if the refusal
+  would have been correct.
+- J-179 already asked agents to consider copyright. This rule is the 2026-12-20 hang on a
+  Michael Jackson request.
+
+### 50. Chat send button beside the input is a send arrow, not a question mark (2026-12-20)
+
+> 「the lower right corner of the chat room, the button beside the text input box, should be a send
+> button, but now the button display a ? sign, actually is was a arrow sign before, don't know why
+> now changed into a ? sign.」
+>
+> — owner, 2026-12-20, verbatim
+
+**Rule:** The chat send button beside the input is a **send arrow**. It is not a question mark.
+
+**Comply:**
+- The visible glyph is an arrow (the previous send sign). A literal `?`, a missing-font fallback,
+  or an encoding hole that paints `?` fails this rule.
+- The accessible name stays send. The drawing must match that name.
+- This is a restore of the control he already had, not a redesign (rule 1).
+
+### 51. iPhone poke and movement respond immediately; PC is the speed reference (2026-12-20)
+
+> 「the poke response and move ment still response too slow, actually it work very good at PC, may
+> be iphone is too heavy, please make it run super fast response. may need to slim up all other
+> functions.」
+>
+> — owner, 2026-12-20, verbatim. 「move ment」 is the owner’s spacing; the quote is kept as typed.
+
+**Rule:** On iPhone, poke and movement respond **immediately**. PC is the speed reference: if PC
+already feels instant and iPhone does not, the iPhone path is too heavy.
+
+**Comply:**
+- A poke’s first visible / audible answer belongs in the tap turn, matching the PC feel he
+  already accepted.
+- Slim other work on the iPhone path when it delays poke or movement. Do not “fix” slowness by
+  delaying the poke until other jobs finish.
+- Rule 25 still owns poke cadence and no-overlap with her speaking voice. This rule owns
+  **latency**.
+- Rule 32 still owns platform diagnosis: PC works / iPhone slow is our code, not his settings.
+
 ---
 
 ## Done (on `main` — verify on Pages)
@@ -1228,6 +1485,7 @@ exact failure M-9 records; the row is created when the build it tests ships.
 
 | Date (HKT) | Change |
 |------------|--------|
+| 2026-12-20 | **Rules 40–51 appended** (docs only, no revision bump — J-190). Owner: 「Add new rules to bible」. Caption stays his exact words (no Cantonese→Mandarin twist); look/profile answers come from the character setting (eye colour simply, e.g. blue — not 「我冇眼睛」); all characters adult, fictional height/weight allowed, no sexual body-part sizes; some secrets told, some kept; after mic/location/voice → character selection; same character keeps history, new character clears the box; loading phase is pre-recorded preloaded MP3 (short/medium/long), not an LLM line, and loading words are not history turns; background sound must not flicker during load; no copyrighted commercial songs (Michael Jackson) — refuse promptly and offer a library song; chat send control is a send arrow, not `?`; iPhone poke/movement immediate, PC is the speed reference. No existing rule was edited, deleted or reordered. |
 | 2026-12-18 | **Rule 39** — raw STT → caption + LLM; caption↔voice sync; no loading words in history; spoken wait after 2s; same selected voice. Owner phone on live `.481`. Code J-170 / `.486` — Merged ≠ Done until phone ROW. |
 | 2026-12-15 | **J-128 status corrected after #862 merged** (docs only, no revision bump — J-149). `main` tip `43a3fc44` / `APP_REVISION` `.465`; `verify:live` still **`OK r2026-12-13.464`** (Pages lag). The **Not merged — J-128 is NOT shipped** table is replaced by **Merged 2026-12-15 (`.465`)**; To-do item 2 (blocked PR) removed; `voice-library` added under Outstanding phone checks. Merged ≠ Done until `ROW: voice-library`. Also commits `docs/MIC_BEST_PRACTICE_RESEARCH.md` (ChatGPT/Grok UX + iOS Safari mic, read-only). |
 | 2026-12-15 | **Bible refreshed to `r2026-12-13.464` / `main` `a256090d`; a separate To-do list added; rules 37 and 38 appended** (docs only, no revision bump). The owner asked: 「update bible and record, and to do list and outstanding list. update the mistakes list as well, do not do the same type of mistakes again.」 **The page had no To-do list at all** — `Outstanding` was doing both jobs, which is why work that did not exist yet (the mic gain, J-128's blocked PR, J-132, J-110's unapproved names) looked like work waiting for a verdict. A new **`## To do — what we owe him and have not done`** section now sits immediately above `Outstanding` and says in its first paragraph that the two lists must never be merged: *to do* = does not exist on `main`; *outstanding* = shipped and waiting on his handset. Its first item is the **iPhone mic**, recorded as **not fixed and regressing for weeks**, with the four defects separated out of a single trace line (`peak:0.012` ≈ −38 dBFS ⇒ ~20× too quiet; no Cantonese hint reaching the model — `worker.js:231` omits `language` for `yue` and falls back to `auto` silently; a rejected capture in the **tap** path surfaces no notice, only the always-on path does; and no evidence it survives many turns). `Done` gained a **Merged 2026-12-14 (`.463` → `.464`)** table (J-125, J-147) and a **Not merged — J-128 is NOT shipped** table, because the ledger index still calls it `never started` while its own branch row claims `shipped, awaiting phone` at a revision that never existed on `main`. `Outstanding` gained **male-poke-voice-v2** and **interrupt-resume** rows, a note that `iphone-mic-r3`/`r4`/`r5` and `male-poke-voices-expanded` **do not exist** as row names (their branches were never pushed and have no PR), and the stale "refresh to `.462`" line corrected to `.464`. **Rule 37** — a capture fix is proven by a phone trace with a healthy `peak:`, never by a green suite — is the direct record of calling J-138 fixed at `.459` and being told at `.464` that it is worse. **Rule 38** — a regression is diagnosed by when it last worked, not by what to add — records that five rounds each added a defensible guard and that his 「it used to work very well before」 arrived only after weeks. No existing rule was edited, deleted or reordered; rule 23's dated amendment stands untouched. |
