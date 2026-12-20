@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-182 in progress on `.498`, awaiting ship  
-**Live at last check:** Pages **`r2026-12-20.497`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-182 shipped `.498` live, awaiting iPhone ROW  
+**Live at last check:** Pages **`r2026-12-20.498`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6462,7 +6462,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-182 — iPhone caption onset, partial:spoke, Cantonese reply (after `.497`)
 
 - **Opened:** 2026-12-20
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel). Device: **iPhone Safari** (confirmed last turns). Character 中野 由紀子. Selected language Cantonese. Source: owner chat / agent brief 2026-12-20.
   > I asked: 你的身高是多少？ It load a long time and display: 的身高是多少 Reply : 中野 由紀子 作为一个数字伴侣 我没有身体 所以没有身高
 
@@ -6478,4 +6478,10 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Plan:** Keep the first syllable in the PCM preroll (do not wipe at VAD start). Caption stays the raw STT string. `partial:spoke` marks the trace; it must not close it. Gain from measured PCM peak, not analyser RMS. Yue replies that slip into Mandarin / text-only hearing are retried. Worker STT unchanged (J-180 yue hop stays).
 - **Changed:** `r2026-12-20.498` triad. `lib/mic-capture-gain.ts` preroll + stay capturing after `takeWav`; `lib/mic-always-on.ts` `startSegment`; `lib/caption-commit.ts`; ChatPanel marks `partial:spoke`; reply-sanity / self-modality / cant-hear / loading caption belt. Worker unchanged.
 - **Evidence:** Owner line `route:iPhone咪高風`. `tap→close 11141ms` is tap→first `recordMicTrace('partial:spoke')`, because `recordMicTrace` closes and the first close wins — not a 756 ms session stop. `ms:600 · seq:1` is the first partial hop. `peak:1.0000` is clipped gained PCM. `partial:spoke` painted a provisional caption; it did not commit the turn, drop repeats, or close always-on. Dropped 「你」 matches `clearPcm()` after ~300 ms VAD start. Whisper `yue` still writes Mandarin/simplified captions; Bible 39 forbids rewriting them. Tests: `j182-caption-trim-lang.test.ts`; full suite 637 files, 5546 passed, 12 skipped; `tsc --noEmit` clean.
-- **Remains:** Ship `.498`, owner amber Refresh on iPhone Safari, then `ROW: iphone-caption-onset DEVICE: iPhone Safari`. Caption must keep the first word; reply must stay Cantonese; loading words must stay off the box. **Merged ≠ Done.** J-180 / J-181 stay `shipped, awaiting phone`.
+- **Remains:** Owner amber Refresh on iPhone Safari to `.498`, then `ROW: iphone-caption-onset DEVICE: iPhone Safari`. Caption must keep the first word; reply must stay Cantonese; loading words must stay off the box. **Merged ≠ Done.** J-180 / J-181 stay `shipped, awaiting phone`.
+- **Shipped:** PR [#903](https://github.com/MonMonMars/amoji-app/pull/903), squash-merged as **`9ebfb03c`** at **`r2026-12-20.498`**. Live verified: `verify:live` → `OK r2026-12-20.498`. Worker unchanged. **Not done** until phone ROW.
+
+### 2026-12-20 — J-182 live `.498`, awaiting iPhone ROW
+
+- **Live:** `verify:live` → `OK r2026-12-20.498` after Pages deploy of `9ebfb03c`. `verify:agent-smoke` matched `sw.js` CACHE. Worker unchanged.
+- **J-182 status:** `shipped, awaiting phone`. Owner quotes on dropped 「你」, Mandarin captions/replies, ignored joke repeats, loading words, and `mic#2 · tap→close 11141ms · rule:partial:spoke · ms:600 · seq:1 · peak:1.0000 · route:iPhone咪高風` are recorded on the J-182 row. **Merged ≠ Done.**
