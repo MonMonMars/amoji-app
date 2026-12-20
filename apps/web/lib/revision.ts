@@ -2827,7 +2827,10 @@
 // r2026-12-20.500 (J-184): talking-phase chip replies stay on the tapped
 // button, in the selected language; weather no longer wears a news disclaimer;
 // a new exercise chip starts its own lesson; AI fund/index headlines are junk.
-export const APP_REVISION = 'r2026-12-20.500';
+// r2026-12-20.501 (J-186): the 25s model watchdog may paint the asset banner
+// while a slow VRM is still revealing; once she is on stage the banner clears.
+// A real load failure still keeps the banner.
+export const APP_REVISION = 'r2026-12-20.501';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

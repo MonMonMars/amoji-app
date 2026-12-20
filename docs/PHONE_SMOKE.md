@@ -2,7 +2,20 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-184** phase-button answers (`r2026-12-20.500`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-186** chat-room 3D banner clears once the character is on stage (`r2026-12-20.501`). **Merged ≠ Done.**
+
+## J-186 3D model banner after slow reveal (`r2026-12-20.501`)
+
+Owner Pixel:
+> broswer display this words at the broswer, please fix
+
+Visible words: Chrome infobar about `--use-fake-ui-for-media-stream`; app banner 「3D 模型載入唔到 — 暫時顯示佔位圖，傾偈照樣得。」
+
+- [ ] Amber **Refresh** to **`.501`** after `verify:live`.
+- [ ] Enter the chat room. The character model must appear. The banner 「3D 模型載入唔到」 must not stay on screen after she is visible.
+- [ ] If the model truly cannot load, the same banner may appear, and the character stays missing. Do not treat a missing model with no banner as a pass.
+- [ ] The Chrome flag infobar is not part of the product. A normal browser open of the live site should not show it.
+- [ ] Report: `ROW: 3d-model-banner DEVICE: <model>` + `all-good` / `banner-stays-after-model` / `model-still-missing`
 
 ## J-184 phase-button answers (`r2026-12-20.500`)
 
