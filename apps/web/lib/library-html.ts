@@ -26,6 +26,7 @@ const TYPE_LABEL: Record<string, string> = {
   learn: 'Learn 學習',
   recipe: 'Recipe 食譜',
   trip: 'Trip 出遊',
+  book: 'Books 書單',
   waiting: 'Waiting lines 等待句',
   loading: 'Loading lines 載入句',
 };

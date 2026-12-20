@@ -10,6 +10,7 @@ import { JOKE_BANK, JOKE_LONG, JOKE_MEDIUM } from '../lib/joke-bank';
 import { listCompanionLibraryItems } from '../lib/companion-libraries';
 import { PERFORMANCE_CLIPS } from '../lib/performance-clips';
 import { STREAM_TRACKS } from '../lib/music-catalog';
+import { BOOK_RECOMMENDATIONS } from '../lib/book-recommendations';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const HTML_PATH = path.resolve(here, '../public/library.html');
@@ -30,6 +31,7 @@ describe('owner library.html', () => {
       PERFORMANCE_CLIPS.length,
     );
     expect(items.filter((row) => row.id.startsWith('music:stream:'))).toHaveLength(STREAM_TRACKS.length);
+    expect(items.filter((row) => row.type === 'book')).toHaveLength(BOOK_RECOMMENDATIONS.length * 4);
     expect(listCompanionLibraryItems().every((row) => html.includes(row.text))).toBe(true);
     for (const type of ['chat', 'learn', 'recipe', 'trip'] as const) {
       expect(items.some((row) => row.type === type && row.lang === 'yue')).toBe(true);

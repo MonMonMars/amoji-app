@@ -2833,7 +2833,11 @@
 // r2026-12-20.502 (J-187): iPhone poke SFX fires in the tap turn on the
 // warmed overlay; diary writes, orb RAF and 250 ms status ticks slim on
 // iPhone only. First Whisper partial, final caption, and STT language stay.
-export const APP_REVISION = 'r2026-12-20.502';
+// r2026-12-20.503 (J-183): every current character is an adult 21+; chat
+// answers fictional height/weight from the profile card, declines body-part
+// sizes, and some companions keep a light secret. Book library uses titles
+// plus original blurbs only.
+export const APP_REVISION = 'r2026-12-20.503';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -4,8 +4,9 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-187 shipped `.502` live, awaiting iPhone ROW  
+**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-183 in progress: adult character profiles  
 **Live at last check:** Pages **`r2026-12-20.502`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+
 
 ---
 
@@ -6486,14 +6487,20 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Live:** `verify:live` → `OK r2026-12-20.498` after Pages deploy of `9ebfb03c`. `verify:agent-smoke` matched `sw.js` CACHE. Worker unchanged.
 - **J-182 status:** `shipped, awaiting phone`. Owner quotes on dropped 「你」, Mandarin captions/replies, ignored joke repeats, loading words, and `mic#2 · tap→close 11141ms · rule:partial:spoke · ms:600 · seq:1 · peak:1.0000 · route:iPhone咪高風` are recorded on the J-182 row. **Merged ≠ Done.**
 
-### J-183 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-183 — Adult character profiles, fictional height/weight, secrets, book library
 
 - **Opened:** 2026-12-20
 - **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-185 because the ledger guard rejects a missing id; the parallel job that owns J-183 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-185. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j183-adult-profiles` is on `cursor/j183-adult-profiles-0340-0eac`.
-- **Evidence:** `origin/main` `31a2ad7b` ended at J-182 when J-185 opened.
-- **Remains:** J-183 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-183.
+- **Owner:** Verbatim (Pixel). Source: owner follow-up after a refused teen body-size request / agent brief 2026-12-20.
+  > make all the character are setting as adult, make up fake size, some of them can say secret, and not to tell the user
+
+  Earlier related ask, SAFE parts only (same brief): personality, birthplace, birthday, likes study/reading/research, happy and positive; book recommendations of well-known bestsellers such as *A Brief History of Time*, *The Selfish Gene*, *Sapiens* — titles and short original blurbs only, no copyrighted book text.
+
+  Live at open: J-185 placeholder recorded this worktree; later `verify:live` on this job used `r2026-12-20.500` after J-184 landed. Mic / caption / STT files are not rewritten here.
+- **Plan:** Overlay every current pickable character as an adult (21+). Store fictional height/weight only, labeled made-up. Decline sexual body-part size questions. Some characters share a light companion-safe secret; some keep private facts untold. Local book library with original blurbs. Do not rewrite mic / STT / caption / iPhone voice.
+- **Changed:** `r2026-12-20.503` triad. New `lib/adult-character-profiles.ts` overlay for every pickable character (age 21+, birthday, birthplace, personality, likes, fictional height/weight, share/keep secret). Chat intercepts height/weight, declines body-part sizes, and sometimes refuses secrets. `lib/book-recommendations.ts` adds 28 titles with original blurbs; `library.html` lists them. Mic / STT / caption files untouched.
+- **Evidence:** Targeted tests after merging J-186 / J-187 / J-190: 11 files, 75 passed (`adult-character-profiles`, `book-recommendations`, `library-html`, `prompt-assembly`, `owner-job-ledger`, `chat-no-repeat`, `j184-phase-answers`, `j185-character-gate-history`, `fallback-notice-clears-on-reveal`, `j187-iphone-poke-speed`, `live-revision`). `tsc --noEmit` clean. Current pickable count 174, minimum age 21, 96 share a light secret and 78 keep it. Book catalog 28 titles × 4 languages. `library.html` regenerated: 1290 items, 112 book rows. Live at this merge: `r2026-12-20.502`. **Not proven:** Pixel phone ROW.
+- **Remains:** Ship `.503` after J-187 live `.502`, then owner phone ROW. **Merged ≠ Done.** J-182 / J-184 / J-185 / J-186 / J-187 stay `shipped, awaiting phone` until their own phone ROWs.
 
 ### J-184 — Phase-button retest, four languages, both genders, better answers
 
