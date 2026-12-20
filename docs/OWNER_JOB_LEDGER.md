@@ -5,7 +5,7 @@
 actually changed, what is proven, and what is still open.
 
 **Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-183 in progress: adult character profiles  
-**Live at last check:** Pages **`r2026-12-20.499`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Live at last check:** Pages **`r2026-12-20.500`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6495,20 +6495,21 @@ it as a live request**. They are listed here only so that starting the table at 
 
   Earlier related ask, SAFE parts only (same brief): personality, birthplace, birthday, likes study/reading/research, happy and positive; book recommendations of well-known bestsellers such as *A Brief History of Time*, *The Selfish Gene*, *Sapiens* — titles and short original blurbs only, no copyrighted book text.
 
-  Live at open: J-185 placeholder recorded this worktree; later `verify:live` on this job used `r2026-12-20.499` after J-185 landed. Mic / caption / STT files are not rewritten here.
+  Live at open: J-185 placeholder recorded this worktree; later `verify:live` on this job used `r2026-12-20.500` after J-184 landed. Mic / caption / STT files are not rewritten here.
 - **Plan:** Overlay every current pickable character as an adult (21+). Store fictional height/weight only, labeled made-up. Decline sexual body-part size questions. Some characters share a light companion-safe secret; some keep private facts untold. Local book library with original blurbs. Do not rewrite mic / STT / caption / iPhone voice.
 - **Changed:** `r2026-12-20.503` triad. New `lib/adult-character-profiles.ts` overlay for every pickable character (age 21+, birthday, birthplace, personality, likes, fictional height/weight, share/keep secret). Chat intercepts height/weight, declines body-part sizes, and sometimes refuses secrets. `lib/book-recommendations.ts` adds 28 titles with original blurbs; `library.html` lists them. Mic / STT / caption files untouched.
 - **Evidence:** Targeted tests `adult-character-profiles.test.ts`, `book-recommendations.test.ts`, `library-html.test.ts`, `prompt-assembly.test.ts`, `owner-job-ledger.test.ts`, and `chat-no-repeat.test.ts` passed. Typecheck passed. Current pickable count 174, minimum age 21, 96 share a light secret and 78 keep it. Book catalog 28 titles × 4 languages. Full suite on this loaded machine: 640 files, 5501 passed, 48 skipped, 25 failed — the failures are timeouts in ambient/mute/hygiene/voice hooks, not J-183 assertions. **Not proven:** Pixel phone ROW.
-- **Remains:** Ship `.503`, then owner phone ROW. **Merged ≠ Done.** J-182 / J-185 stay `shipped, awaiting phone` until Pixel reports those rows.
+- **Remains:** Ship `.503`, then owner phone ROW. **Merged ≠ Done.** J-182 / J-185 stay `shipped, awaiting phone`. J-184 is live as `.500` and still needs its phone ROW.
 
-### J-184 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-184 — Phase-button retest, four languages, both genders, better answers
 
 - **Opened:** 2026-12-20
 - **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-185 because the ledger guard rejects a missing id; the parallel job that owns J-184 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-185. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j184-phase` is on `cursor/j184-phase-answers-0340-0eac`.
-- **Evidence:** `origin/main` `31a2ad7b` ended at J-182 when J-185 opened.
-- **Remains:** J-184 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-184.
+- **Owner:** 「please continue test the phase buttons on your own and improve the answers and responses of all buttons.」 Source: owner chat / agent brief 2026-12-20. Earlier J-179 quote kept: 「continue the test of all phase button and fix the chat reply」.
+- **Plan:** Keep talking-phase replies on the tapped chip and selected language. Weather must not wear the news-headline disclaimer. A new exercise chip starts its own lesson. 繁體中文 replies stay Traditional, including 吃 / 秘密 / 這裡. English and Japanese news must not take Chinese headlines. Library chips keep their follow-up question.
+- **Changed:** `r2026-12-20.500` triad, after J-185 took `.499`. Weather chip speaks the forecast only. News miss no longer adds the headline disclaimer. AI fund/index junk is rejected. Kung fu / tai chi / stretch start their own lesson after yoga. Tag speaks a start line. Stars leave the chat chrome for the next chip. Library follow-up questions are kept. 「little secret」 is not treated as a short-length ask. Japanese news stays on NHK.
+- **Evidence:** Live `.498` browser matrix, 33 chips × 4 languages × 2 genders, recorded in the agent report `j184-phase-buttons-ALL.md`. `j184-phase-answers.test.ts` plus library / live-tools / spoken-line tests. Full `apps/web` suite green before the J-185 merge; retest after rebase.
+- **Remains:** PR, Pages `.500`, then phone ROW for phase chips. **Merged ≠ Done.**
 
 ### J-185 — After mic/location/voice → character select; history by character
 

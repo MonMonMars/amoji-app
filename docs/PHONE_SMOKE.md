@@ -17,6 +17,17 @@ Owner Pixel:
 - [ ] Ask for a book recommendation. She should name a title and a short original blurb.
 - [ ] Report: `ROW: adult-character-profiles DEVICE: <model>` + `all-good` / `teen-or-missing-age` / `body-part-size-answered` / `no-book-titles`
 
+## J-184 phase-button answers (`r2026-12-20.500`)
+
+Owner Pixel:
+> please continue test the phase buttons on your own and improve the answers and responses of all buttons.
+
+- [ ] Amber **Refresh** to **`.500`** after `verify:live`.
+- [ ] Tap weather. The reply must be the forecast, not a news-headline disclaimer.
+- [ ] Tap joke / tip / chat / learn / recipe / trip. The spoken line must match the chip and the selected language.
+- [ ] Switch 廣東話 / 繁體中文 / English / 日本語, female and male characters. Replies must stay in the selected language.
+- [ ] Report: `ROW: phase-button-answers DEVICE: <model>` + `all-good` / `weather-has-news-disclaimer` / `wrong-language` / `chip-mismatch`
+
 
 ## J-185 character selection after mic/location/voice + history by character (`r2026-12-20.499`)
 

@@ -306,6 +306,7 @@ import { pickClassicFairyTaleForIntent } from '../lib/story-catalog';
 import { serveLocalLibraryTurn } from '../lib/companion-reply';
 import { adultProfilePrompt, serveAdultProfileTurn } from '../lib/adult-character-profiles';
 import { serveBookRecommendationTurn } from '../lib/book-recommendations';
+import { fitAssistantReply } from '../lib/spoken-lang';
 import {
   resolvedClassicFairyTales,
   warmClassicFairyTaleCache,
@@ -335,7 +336,7 @@ import {
 } from '../lib/content-continuation-session';
 import { recentUserMood } from '../lib/talk-history';
 import { detectGame, startGame, playTurn, gameFarewellLine, type GameState } from '../lib/games';
-import { detectActionGame, setMiniGameChromeHidden, subscribeMiniGameOpen, type ActionGame } from '../lib/minigames';
+import { actionGameStartLine, detectActionGame, setMiniGameChromeHidden, subscribeMiniGameOpen, type ActionGame } from '../lib/minigames';
 import MiniGameOverlay from './MiniGameOverlay';
 import ChatHistoryRows from './ChatHistoryRows';
 import ChatWaitStatus from './ChatWaitStatus';
@@ -1415,6 +1416,7 @@ export default function ChatPanel({
     });
     if (!gated && liveFacts && isSpeakableText(scrubbed)) gated = scrubbed;
     if (!gated) return;
+    gated = fitAssistantReply(gated, lang);
     feedUtterance(gated);
     notifySpeaking(lead ? `${lead.text} ${gated}` : gated);
     const remembered = recentUserMood();
@@ -2507,6 +2509,7 @@ export default function ChatPanel({
       const action = detectActionGame(text);
       if (action) {
         beginActionGame(action);
+        sayLocal(actionGameStartLine(action, lang));
         done();
         return;
       }
@@ -2561,7 +2564,7 @@ export default function ChatPanel({
     }
     // r.45 — a running trainer lesson: the next step cue. Her body demos
     // the matching move while she counts you through it, Wii Fit-style.
-    if (exerciseRef.current && !isExerciseContinueCue(text)) {
+    if (exerciseRef.current && !isExerciseContinueCue(text, exerciseRef.current.kind)) {
       exerciseRef.current = null;
     }
     if (exerciseRef.current) {
@@ -2936,8 +2939,9 @@ export default function ChatPanel({
     const memory = memoryBuilt?.block;
     // one exit path for every outcome: the final reply (or the failure note)
     // takes the placeholder's place instead of stacking a second bubble
-    const commitReply = (content: string) => {
+    const commitReply = (rawContent: string) => {
       if (turnGen !== sendGenRef.current) return;
+      const content = fitAssistantReply(rawContent, lang);
       stopMusic(); // r.48 — the show ends the moment her real reply lands
       // r86 — a live sing/duet/piano performance survives this stopMusic()
       // (the performance layer preserves it); a plain dance bed still ends
@@ -5004,6 +5008,9 @@ export default function ChatPanel({
               pendingOfferRef.current = null;
               // A new chip tap retires any unanswered Time location card.
               setTimeGeoAsk(null);
+              // Stars hide the chat chrome. Any other chip must leave that
+              // scene first, or the next tap has nowhere to answer.
+              if (id !== WATCHING_STARS_DEMO_ID) onWatchingStarsActive?.(false);
               pendingDemoPhaseRef.current = id;
               // Advance library rotation so repeat music/dance/sing taps
               // keep changing beds even when a facet wraps around.
@@ -5152,7 +5159,13 @@ export default function ChatPanel({
                   const fallback = id === 'weather'
                     ? SHOWCASE_START[lang].weather
                     : SHOWCASE_START[lang].news;
-                  const spoken = newsSpokenHonestTell(lang, line || fallback);
+                  const spokenRaw = line || fallback;
+                  // Weather is a fact read, not a headline. The news disclaimer
+                  // made 「今日天氣點呀？」 end with 「呢句係我而家搵到嘅標題…」.
+                  const spoken = fitAssistantReply(
+                    id === 'weather' ? spokenRaw : newsSpokenHonestTell(lang, spokenRaw),
+                    lang,
+                  );
                   // A news chip re-dispatch must not say the same story twice.
                   // Weather is allowed to repeat — same numbers, user asked again.
                   if (id !== 'weather' && !claimFactLineOnce(live.newsKey || spoken)) return;

@@ -2,7 +2,7 @@
 // library.html is generated from this catalog so Pixel can see, read, and
 // open the same banks the chips use. Companion text only — no secrets.
 
-import { toTraditional } from './cjk-script';
+import { fitAssistantReply } from './spoken-lang';
 import {
   CLASSIC_FAIRY_TALES,
   formatTaleForSpeech,
@@ -68,7 +68,7 @@ export type LibraryCatalogItem = {
 const LANGS = ['yue', 'zh', 'ja', 'en'] as const;
 
 function spokenZh(lang: string, text: string): string {
-  return lang === 'zh' ? toTraditional(text) : text;
+  return lang === 'zh' ? fitAssistantReply(text, 'zh') : text;
 }
 
 function taleFilterLength(tier: TaleLengthTier): LibraryLength {

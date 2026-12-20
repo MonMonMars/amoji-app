@@ -236,10 +236,20 @@ export function scrubJokeIntentAcks(text: string): string {
   return chunks.find((c) => !looksLikeJokeIntentAck(c) && !SHORT_JOKE_ACK.test(c))?.trim() ?? '';
 }
 
+/** Drop only topic-menu interviews. Keep a real follow-up question so a
+ *  personal / eat / chat chip can still ask one kind thing. */
+export function dropTopicMenuSentences(text: string): string {
+  const t = (text ?? '').trim();
+  if (!t) return '';
+  const chunks = splitSpokenSentences(t);
+  if (chunks.length <= 1) return isTopicMenuAsk(t) ? '' : t;
+  return chunks.filter((c) => !isTopicMenuAsk(c)).join(' ').trim();
+}
+
 /** History-resume + topic-menu + nonsense sentence scrub (chat reply path). */
 export function scrubCompanionSpoken(text: string): string {
   const afterResume = scrubHistoryResumeAsks(text);
-  const afterTopic = scrubTopicMenuAsks(afterResume) || afterResume;
+  const afterTopic = dropTopicMenuSentences(afterResume) || afterResume;
   const afterJoke = scrubJokeIntentAcks(afterTopic);
   return scrubSpokenNonsense(afterJoke);
 }

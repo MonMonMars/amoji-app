@@ -42,6 +42,32 @@ const MOVES: Partial<Record<CompanionLibraryId, MoveKind>> = {
   violin: 'violin',
 };
 
+const CHIP_LEAD: Record<CompanionLibraryId, Record<'yue' | 'zh' | 'ja' | 'en', string>> = {
+  joke: { yue: '笑話：', zh: '笑話：', ja: 'ジョーク：', en: 'Joke: ' },
+  tip: { yue: '小貼士：', zh: '小貼士：', ja: 'ヒント：', en: 'Tip: ' },
+  funFact: { yue: '冷知識：', zh: '冷知識：', ja: '豆知識：', en: 'Fun fact: ' },
+  funScience: { yue: '科學：', zh: '科學：', ja: '科学：', en: 'Science: ' },
+  poem: { yue: '小詩：', zh: '小詩：', ja: '詩：', en: 'Poem: ' },
+  personalTalk: { yue: '心裡話：', zh: '心裡話：', ja: '本音：', en: 'Personal: ' },
+  secretTalk: { yue: '悄悄話：', zh: '悄悄話：', ja: '秘密：', en: 'Secret: ' },
+  eat: { yue: '一齊食：', zh: '一起吃：', ja: '一緒に食べよう：', en: 'Eat together: ' },
+  jog: { yue: '慢跑：', zh: '慢跑：', ja: 'ジョギング：', en: 'Jog: ' },
+  piano: { yue: '鋼琴：', zh: '鋼琴：', ja: 'ピアノ：', en: 'Piano: ' },
+  violin: { yue: '小提琴：', zh: '小提琴：', ja: 'バイオリン：', en: 'Violin: ' },
+  chat: { yue: '傾偈：', zh: '聊天：', ja: 'おしゃべり：', en: 'Chat: ' },
+  learn: { yue: '學習：', zh: '學習：', ja: '学ぶ：', en: 'Learn: ' },
+  recipe: { yue: '食譜：', zh: '食譜：', ja: 'レシピ：', en: 'Recipe: ' },
+  trip: { yue: '出遊：', zh: '出遊：', ja: 'おでかけ：', en: 'Trip: ' },
+};
+
+function withChipLead(id: CompanionLibraryId, lang: string | undefined, line: string): string {
+  const L = lang === 'zh' || lang === 'ja' || lang === 'en' || lang === 'yue' ? lang : 'yue';
+  const lead = CHIP_LEAD[id][L];
+  const stem = lead.replace(/[：:]\s*$/, '');
+  if (!stem || line.includes(stem)) return line;
+  return `${lead}${line}`;
+}
+
 export function serveLocalLibraryTurn(opts: {
   text: string;
   lang: string | undefined;
@@ -52,13 +78,14 @@ export function serveLocalLibraryTurn(opts: {
   const id = companionLibraryIdForAsk(opts.text, opts.demoPhaseId);
   if (!id) return null;
   const rotation = opts.rotationIndex ?? 0;
-  const line =
+  const raw =
     id === 'joke'
       ? nextLibraryJoke(opts.lang, opts.text, {
           rotationIndex: rotation,
           rotateWhenUnspecified: opts.fromChip === true,
         })
       : pickCompanionLibraryLine(id, opts.lang, opts.text, rotation);
+  const line = opts.fromChip ? withChipLead(id, opts.lang, raw) : raw;
   if (!line.trim()) return null;
   return {
     line,

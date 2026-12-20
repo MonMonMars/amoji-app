@@ -2824,6 +2824,9 @@
 // r2026-12-20.499 (J-185): after mic / location / voice, character selection
 // (not the chat room). Same character keeps chat history; a different
 // character starts a fresh history box. Replaces J-175 wipe-on-every-enter.
+// r2026-12-20.500 (J-184): talking-phase chip replies stay on the tapped
+// button, in the selected language; weather no longer wears a news disclaimer;
+// a new exercise chip starts its own lesson; AI fund/index headlines are junk.
 // r2026-12-20.503 (J-183): every current character is an adult 21+; chat
 // answers fictional height/weight from the profile card, declines body-part
 // sizes, and some companions keep a light secret. Book library uses titles
