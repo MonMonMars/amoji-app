@@ -2,7 +2,19 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-186** chat-room 3D banner clears once the character is on stage (`r2026-12-20.501`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-187** iPhone poke speed (`r2026-12-20.502`). **Merged ≠ Done.**
+
+## J-187 iPhone poke and movement speed (`r2026-12-20.502`)
+
+Owner Pixel on live **`.498`**, iPhone Safari:
+
+> 「the poke response and move ment still response too slow, actually it work very good at PC, may be iphone is too heavy, please make it run super fast response. may need to slim up all other functions.」
+
+- [ ] Amber Refresh on iPhone Safari to `.502`.
+- [ ] Poke the character. Does the body and sound answer **in the same tap**, not a few seconds later?
+- [ ] Drag / orbit. Does movement follow the finger immediately?
+- [ ] Confirm PC poke is still immediate.
+- [ ] Report: `ROW: iphone-poke-speed DEVICE: iPhone Safari` + `immediate` / `still-slow` / `pc-regressed`
 
 ## J-186 3D model banner after slow reveal (`r2026-12-20.501`)
 

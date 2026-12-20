@@ -14,12 +14,14 @@ function read(rel: string): string {
 
 describe('poke pinned voice — no history double', () => {
   it('ChatPanel poke effect only calls playPokeBurst with lang', () => {
+    const page = read('../app/chat/page.tsx');
+    expect(page).toContain("playPokeBurst(character.id, prefs.lang, zone || 'torso', nextCount");
     const panel = read('../components/ChatPanel.tsx');
     const pokeBlock = panel.slice(
       panel.indexOf('const lastPokeRef = useRef(pokeCount)'),
       panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
     );
-    expect(pokeBlock).toContain('playPokeBurst(characterId, lang, pokeZone');
+    expect(pokeBlock).not.toContain('playPokeBurst');
     expect(pokeBlock).not.toContain('feedUtterance');
     expect(pokeBlock).not.toContain('notifySpeaking');
     expect(pokeBlock).not.toMatch(/\bspeak\s*\(/);
@@ -29,13 +31,15 @@ describe('poke pinned voice — no history double', () => {
   });
 
   it('hand-hold is poke SFX only — no speech path in the grab itself', () => {
+    const page = read('../app/chat/page.tsx');
+    expect(page).toContain("playPokeBurst(character.id, prefs.lang, 'hand'");
+    expect(page).toContain('allowSpeech: false');
     const panel = read('../components/ChatPanel.tsx');
     const handBlock = panel.slice(
       panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
       panel.indexOf('const lastHandDragRef = useRef(handDragCount)'),
     );
-    expect(handBlock).toContain("playPokeBurst(characterId, lang, 'hand'");
-    expect(handBlock).toContain('allowSpeech: false');
+    expect(handBlock).not.toContain('playPokeBurst');
     expect(handBlock).not.toMatch(/\bsayLocal\s*\(/);
     expect(handBlock).not.toMatch(/\bspeak\s*\(/);
     expect(handBlock).not.toContain('handHoldShyLine');
@@ -73,8 +77,10 @@ describe('poke pinned voice — no history double', () => {
     );
     // Owner 2026-12-06: a body poke is now cadence-gated for SPEECH only, but
     // the hand grab stays permanently SFX-only — it must never join the run.
-    expect(pokeBlock).toContain("pokeZone !== 'hand' && shouldSpeakPokeResponse(Date.now())");
-    expect(pokeBlock).toMatch(/allowSpeech:\s*speaks/);
+    const page = read('../app/chat/page.tsx');
+    expect(page).toContain("zone !== 'hand' && shouldSpeakPokeResponse(Date.now())");
+    expect(page).toMatch(/allowSpeech:\s*speaks/);
+    expect(pokeBlock).not.toContain('playPokeBurst');
   });
 
   it('the removed shy-hand-hold exports cannot be revived', () => {
@@ -100,7 +106,7 @@ describe('poke pinned voice — no history double', () => {
     expect(burst).toContain('pokeSpeechLine');
     expect(burst).toMatch(/\bspeak\s*\(/);
     expect(burst).toContain('recordedPokeClip');
-    expect(burst).toContain('sfxOnly');
+    expect(burst).toContain('playPokeSfxPriority');
     expect(burst).not.toContain('feedUtterance');
   });
 
@@ -110,6 +116,7 @@ describe('poke pinned voice — no history double', () => {
       panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
       panel.indexOf('// Body idle loop while quiet'),
     );
-    expect(handBlock).toContain('allowSpeech: false');
+    expect(read('../app/chat/page.tsx')).toContain('allowSpeech: false');
+    expect(handBlock).not.toContain('playPokeBurst');
   });
 });
