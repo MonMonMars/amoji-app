@@ -18,4 +18,14 @@ describe('ChatPanel sendBtn localized a11y', () => {
     expect(prefs).toContain("| 'sendBtn'");
     expect(prefs).toContain("sendBtn: { en: 'Send', yue: '傳送', zh: '发送', ja: '送信' }");
   });
+
+  it('draws a send arrow, not a question-mark fallback', () => {
+    const panel = read('components/ChatPanel.tsx');
+    const start = panel.indexOf("aria-label={t(lang, 'sendBtn')}");
+    expect(start).toBeGreaterThan(-1);
+    const button = panel.slice(start, panel.indexOf('</button>', start));
+    expect(button).toContain('data-testid="chat-send-arrow"');
+    expect(button).toContain('<svg');
+    expect(button).not.toMatch(/^\s*\?\s*$/m);
+  });
 });

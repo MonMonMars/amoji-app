@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-183 in progress: adult character profiles  
-**Live at last check:** Pages **`r2026-12-20.502`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-188 in progress, chat send arrow  
+**Live at last check:** Pages **`r2026-12-20.503`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 
 ---
@@ -6558,14 +6558,18 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Remains:** Owner amber Refresh on iPhone Safari to `.502`, then `ROW: iphone-poke-speed DEVICE: iPhone Safari`. Poke body+sound and orbit/drag must answer in the same tap. **Merged ≠ Done.**
 - **Shipped:** PR [#910](https://github.com/MonMonMars/amoji-app/pull/910), squash-merged as **`9c14120f`** at **`r2026-12-20.502`**. Live verified: `verify:live` → `OK r2026-12-20.502`. **Not done** until phone ROW.
 
-### J-188 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-188 — Chat send button shows a question mark instead of the send arrow
 
 - **Opened:** 2026-12-20
 - **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-188 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j188-send-arrow` is on `cursor/j188-send-arrow-0340-0eac`.
-- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
-- **Remains:** J-188 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-188.
+- **Owner:** Verbatim (Pixel, Designer). Source: owner chat / agent brief 2026-12-20.
+  > 「the lower right corner of the chat room, the button beside the text input box, should be a send button, but now the button display a ? sign, actually is was a arrow sign before, don't know why now changed into a ? sign.」
+
+  Live at open: `verify:live` → `OK r2026-12-20.499`. Live recheck on `.501`, `.502`, and `.503`: send control still paints `?`.
+- **Plan:** Restore a visible send arrow on the chat composer control. Keep the accessible name as send (`sendBtn`). Do not change mic, history, phase replies, or character select.
+- **Changed:** `r2026-12-20.504` triad, after J-183 took `.503`. `ChatPanel` send control draws an SVG arrow (`data-testid="chat-send-arrow"`). Accessible name stays `t(lang, 'sendBtn')`.
+- **Evidence:** Live `.503` chat room (`https://monmonmars.github.io/amoji-app/chat`): send control accessible name is `傳送`, visible glyph is `?`. Source `ChatPanel.tsx` send button children were a literal `?`. `git blame` pins that line to J-167 `7010be4b` (2026-12-18). Before that commit the child was `➤`. Later J-171 UTF-8 re-encode left the ASCII `?` in place. Not a missing icon font. Focused tests: `chatpanel-send-a11y`, `j184-phase-answers`, `sw`, `library-html` passed.
+- **Remains:** PR, Pages `.504`, owner ROW that the composer button shows a send arrow. **Merged ≠ Done.**
 
 ### J-189 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
 
@@ -6592,3 +6596,4 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Live:** `verify:live` → `OK r2026-12-20.502` after Pages deploy of `9c14120f`. Splash footer `複製版本 r2026-12-20.502 · web demo`. `sw.js` CACHE `amoji-r2026-12-20.502`.
 - **J-187 status:** `shipped, awaiting phone`. Owner quote 「the poke response and move ment still response too slow, actually it work very good at PC, may be iphone is too heavy, please make it run super fast response. may need to slim up all other functions.」 is recorded on the J-187 row. **Merged ≠ Done.**
+
