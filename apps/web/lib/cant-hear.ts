@@ -7,9 +7,16 @@ import type { Lang } from './prefs';
 const CANT_HEAR_RE =
   /聽唔到|听不到|聽不見|听不见|聽唔清|听不清|冇聲|没声|沒聲|沒有聲音|没有声音|聽唔到你|听不到你|can't\s+hear|cannot\s+hear|couldn'?t\s+hear|can\s+not\s+hear|no\s+sound|too\s+quiet|聞こえない|聞き取れない|音がしない/i;
 
+/** 「你聽唔聽到我講嘢？」 is a hear-check, not a can't-hear complaint. */
+const HEAR_CHECK_RE =
+  /聽唔聽到|听不听到|聽唔聽得到|听不听得到|能不能听到|能不能聽到|可唔可以聽到|可不可以听到/;
+
 export function isCantHearComplaint(text: string): boolean {
   const t = (text ?? '').trim();
   if (!t) return false;
+  if (HEAR_CHECK_RE.test(t) && !/聽唔到你|听不到你|聽不見你|听不见你|冇聲|没声|沒聲/.test(t)) {
+    return false;
+  }
   return CANT_HEAR_RE.test(t);
 }
 

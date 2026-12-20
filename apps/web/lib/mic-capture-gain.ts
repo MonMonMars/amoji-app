@@ -80,6 +80,79 @@ export function captureGainForPeak(peak: number): number {
   return Math.min(MIC_CAPTURE_GAIN_MAX, factor);
 }
 
+/**
+ * Keep this much PCM before VAD speech-start (J-182).
+ * VAD needs `VAD_START_FRAMES` (~300 ms) before a segment opens; wiping the
+ * buffer at that moment dropped the first syllable (「你的身高」→「的身高」).
+ */
+export const MIC_PCM_PREROLL_MS = 500;
+
+/** Loudest absolute sample in a chunk list (already gained). */
+export function pcmChunksPeak(chunks: readonly Float32Array[]): number {
+  let peak = 0;
+  for (const c of chunks) {
+    for (let i = 0; i < c.length; i += 1) {
+      const abs = Math.abs(c[i]!);
+      if (abs > peak) peak = abs;
+    }
+  }
+  return peak;
+}
+
+/** Drop samples from the front until at most `ms` remain. Mutates `chunks`. */
+export function trimPcmChunksToMs(
+  chunks: Float32Array[],
+  sampleRate: number,
+  ms: number,
+): void {
+  const keep = Math.max(0, Math.round((sampleRate || 48_000) * Math.max(0, ms) / 1000));
+  let total = 0;
+  for (const c of chunks) total += c.length;
+  if (total <= keep) return;
+  let drop = total - keep;
+  while (drop > 0 && chunks.length) {
+    const first = chunks[0]!;
+    if (first.length <= drop) {
+      drop -= first.length;
+      chunks.shift();
+    } else {
+      chunks[0] = first.subarray(drop);
+      drop = 0;
+    }
+  }
+}
+
+function scalePcmChunks(chunks: Float32Array[], ratio: number): void {
+  if (!Number.isFinite(ratio) || ratio === 1) return;
+  for (let c = 0; c < chunks.length; c += 1) {
+    const src = chunks[c]!;
+    const out = new Float32Array(src.length);
+    for (let i = 0; i < src.length; i += 1) {
+      const v = src[i]! * ratio;
+      out[i] = v > 1 ? 1 : v < -1 ? -1 : v;
+    }
+    chunks[c] = out;
+  }
+}
+
+function clampPcmChunk(samples: Float32Array): Float32Array {
+  let over = false;
+  for (let i = 0; i < samples.length; i += 1) {
+    const v = samples[i]!;
+    if (v > 1 || v < -1) {
+      over = true;
+      break;
+    }
+  }
+  if (!over) return samples;
+  const out = new Float32Array(samples.length);
+  for (let i = 0; i < samples.length; i += 1) {
+    const v = samples[i]!;
+    out[i] = v > 1 ? 1 : v < -1 ? -1 : v;
+  }
+  return out;
+}
+
 export type PcmWavTake = {
   blob: Blob;
   /** True peak of the gained PCM that went into the WAV (0…1). */
@@ -106,15 +179,22 @@ export interface GainedRecordTap {
   phase(): PcmCapturePhase;
   /** Current linear gain (≥ 1). */
   gain(): number;
-  /** Recompute gain from a fresh analyser peak (speech-start / first voiced). */
+  /** Recompute gain from a measured PCM peak (speech-start / first voiced). */
   setGainFromPeak(peak: number): number;
-  /** Drop buffered PCM (new segment / new turn). */
+  /** Drop buffered PCM (proof / new turn). */
   clearPcm(): void;
+  /**
+   * Open a speech segment without wiping the preroll that already holds the
+   * first syllable. Idle capture keeps a rolling `MIC_PCM_PREROLL_MS` window.
+   */
+  startSegment?(): void;
+  /** Raw (pre-gain) peak of the buffered PCM, 0 when empty. */
+  bufferedPeak?(): number;
   /** Frames currently buffered (gained). */
   pcmFrames(): number;
   /** Encode current buffer as WAV without clearing (partials). */
   peekWav(): PcmWavTake | null;
-  /** Encode + clear. Prefer this blob for Whisper. */
+  /** Encode the segment, then return to the idle preroll window. */
   takeWav(): PcmWavTake | null;
   /** Disconnect only our branch of the shared graph. Idempotent. */
   disconnect(): void;
@@ -255,7 +335,10 @@ class AmojiMicPcmCaptureProcessor extends AudioWorkletProcessor {
     if (g === 1) {
       copy.set(input);
     } else {
-      for (let i = 0; i < input.length; i++) copy[i] = input[i] * g;
+      for (let i = 0; i < input.length; i++) {
+        const v = input[i] * g;
+        copy[i] = v > 1 ? 1 : v < -1 ? -1 : v;
+      }
     }
     // Do NOT transfer the buffer — Safari has historically delivered empty /
     // detached samples when the worklet port uses transferables. Structured
@@ -305,6 +388,8 @@ type TapHooks = {
   current: number;
   dead: boolean;
   capturing: boolean;
+  /** True while a speech segment is accumulating the full utterance. */
+  inSegment: boolean;
   phase: PcmCapturePhase;
   chunks: Float32Array[];
   sampleRate: number;
@@ -324,7 +409,9 @@ function buildTapApi(raw: MediaStream, h: TapHooks): GainedRecordTap {
     gain: () => h.current,
     setGainFromPeak(peak: number) {
       if (h.dead) return h.current;
+      const prev = h.current > 0 ? h.current : 1;
       h.current = captureGainForPeak(peak);
+      if (h.current !== prev) scalePcmChunks(h.chunks, h.current / prev);
       try {
         h.onGain?.(h.current);
       } catch {
@@ -335,12 +422,29 @@ function buildTapApi(raw: MediaStream, h: TapHooks): GainedRecordTap {
     clearPcm() {
       h.chunks.length = 0;
       h.capturing = true;
+      h.inSegment = false;
       if (!h.dead) h.phase = 'live';
       try {
         h.onClear?.();
       } catch {
         /* ignore */
       }
+    },
+    startSegment() {
+      if (h.dead) return;
+      h.capturing = true;
+      h.inSegment = true;
+      h.phase = 'live';
+      try {
+        h.onClear?.();
+      } catch {
+        /* ignore */
+      }
+    },
+    bufferedPeak() {
+      const gained = pcmChunksPeak(h.chunks);
+      const g = h.current > 0 ? h.current : 1;
+      return Math.min(1, gained / g);
     },
     pcmFrames() {
       let n = 0;
@@ -355,9 +459,13 @@ function buildTapApi(raw: MediaStream, h: TapHooks): GainedRecordTap {
       if (h.dead) return null;
       const out = encodeFromChunks(h.chunks, h.sampleRate, h.current);
       h.chunks.length = 0;
-      h.capturing = false;
+      h.inSegment = false;
+      // Stay live: the next VAD start window (~300 ms) must already be in the
+      // preroll. Pausing here dropped 「你」 on the following utterance too.
+      h.capturing = true;
+      h.current = 1;
       try {
-        h.onPause?.();
+        h.onGain?.(1);
       } catch {
         /* ignore */
       }
@@ -413,10 +521,11 @@ function createScriptPcmTap(
   source.connect(processor);
   processor.connect(sink);
 
-  const hooks: TapHooks = {
+    const hooks: TapHooks = {
     current: 1,
     dead: false,
     capturing: false,
+    inSegment: false,
     phase: 'off',
     chunks: [],
     sampleRate: ctx.sampleRate || 48_000,
@@ -461,14 +570,18 @@ function createScriptPcmTap(
       const input = ev.inputBuffer.getChannelData(0);
       const g = hooks.current;
       if (g === 1) {
-        hooks.chunks.push(new Float32Array(input));
-        return;
+        hooks.chunks.push(clampPcmChunk(new Float32Array(input)));
+      } else {
+        const out = new Float32Array(input.length);
+        for (let i = 0; i < input.length; i += 1) {
+          const v = input[i]! * g;
+          out[i] = v > 1 ? 1 : v < -1 ? -1 : v;
+        }
+        hooks.chunks.push(out);
       }
-      const out = new Float32Array(input.length);
-      for (let i = 0; i < input.length; i += 1) {
-        out[i] = input[i]! * g;
+      if (!hooks.inSegment) {
+        trimPcmChunksToMs(hooks.chunks, hooks.sampleRate, MIC_PCM_PREROLL_MS);
       }
-      hooks.chunks.push(out);
     } catch {
       /* ignore one bad block */
     }
@@ -506,6 +619,7 @@ async function createWorkletPcmTap(
     current: 1,
     dead: false,
     capturing: false,
+    inSegment: false,
     phase: 'off',
     chunks: [],
     sampleRate: ctx.sampleRate || 48_000,
@@ -568,7 +682,10 @@ async function createWorkletPcmTap(
     if (!msg || msg.type !== 'pcm' || !(msg.samples instanceof Float32Array)) {
       return;
     }
-    hooks.chunks.push(msg.samples);
+    hooks.chunks.push(clampPcmChunk(msg.samples));
+    if (!hooks.inSegment) {
+      trimPcmChunksToMs(hooks.chunks, hooks.sampleRate, MIC_PCM_PREROLL_MS);
+    }
   };
 
   return buildTapApi(raw, hooks);

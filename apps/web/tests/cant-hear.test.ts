@@ -17,6 +17,7 @@ describe('cant-hear intercept', () => {
     expect(isCantHearComplaint('聞こえない')).toBe(true);
     expect(isCantHearComplaint('今日好攰')).toBe(false);
     expect(isCantHearComplaint('今日天氣點呀？')).toBe(false);
+    expect(isCantHearComplaint('你聽唔聽到我講嘢？')).toBe(false);
     expect(isCantHearComplaint('')).toBe(false);
   });
 

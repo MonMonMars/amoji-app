@@ -262,7 +262,9 @@ describe('J-101 the room listens on entry and paints the provisional line', () =
     expect(block).toContain('partialSttAbortRef');
     expect(chat.split('const partialSttAbortRef').length - 1).toBe(1);
     expect(chat).toContain('partialMaxPerSegment: 1');
-    expect(block).toContain('setLiveText(partialVerdict.text)');
+    expect(block).toContain('setLiveText(commitHeardCaption(partialVerdict.text))');
+    expect(block).toContain("markMicTrace(");
+    expect(block).toContain("'partial:spoke'");
     // A late partial may not paint across utterances (J-174 voice-io STT queue).
     expect(block).toContain('partialAllowed');
     expect(block).toContain('requestPartial');

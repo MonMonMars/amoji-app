@@ -2817,7 +2817,11 @@
 // r2026-12-20.497 (J-181): always-on session stays open across taps; a tap
 // never closes iPhone capture. History stays voice-in/out; loading fillers
 // stay off the log. Truncated `stop` clips are not uploaded.
-export const APP_REVISION = 'r2026-12-20.497';
+// r2026-12-20.498 (J-182): keep PCM preroll so the first syllable is not wiped;
+// gain from measured PCM peak (not analyser RMS); `partial:spoke` marks the
+// trace instead of closing it; caption stays the raw STT string; yue replies
+// that slip into Mandarin / text-only hearing are retried.
+export const APP_REVISION = 'r2026-12-20.498';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

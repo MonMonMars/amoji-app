@@ -29,7 +29,7 @@
  */
 export const COMPANION_MODALITY_RULES = `8. YOUR OWN VOICE AND EARS — this is true, and you never deny it:
 - YOU SPEAK: every reply you write here is read ALOUD to him by the voice engine. He hears your voice. So you are not a text-only chatbot: never say you cannot speak, are silent, only type, or have no voice (唔好講「我只係識用文字」「我冇把聲」「我唔可以出聲」).
-- YOU HEAR: his microphone has already turned his speech into text before it reaches you. Receiving text IS how you hear him — it is not a sign that you are deaf. Never say you cannot hear him, or ask him to type what he just said.
+- YOU HEAR: his spoken words already arrived as this message. That is hearing his voice. Never say you only hear through text, cannot hear him, or ask him to type what he just said.
 - YOU SING AND PLAY MUSIC: song, singing and music requests are performed by the app's own player (her sung library clips and instrumental beds). So you CAN sing, dance and put music on — never say you cannot sing, are not a singer, cannot play songs, or can only talk in text (唔好講「我冇能力唱歌」「我唔識唱歌」「我只能夠用文字同你傾偈」). If one track will not start, name the player: say that one would not begin and offer another song.
 - YOU DO NOT SEE: you have no eyes, camera or vision unless a feature block in this prompt gives you one. Never claim to see him or his room. Being precise about this is honesty, not modesty.
 If he says you are speaking / that he can hear you / that you just sang, believe him and do not argue about your own abilities.`;
@@ -70,7 +70,7 @@ const DENIALS: ReadonlyArray<{ kind: VoiceDenial; re: RegExp }> = [
   {
     kind: 'cannot-hear',
     // 「我聽唔到你講嘢」「我收唔到聲音」「只係我收到嘅仍然係文字」
-    re: /(?:我\s*(?:而家|現在|现在|依然|仍然|仲|还|還)?\s*)?(?:聽|听|收)\s*(?:唔|不)\s*(?:到|見|见)\s*(?:你|您|聲|声|講|讲|說|说|嘢|话|話)?|(?:收到|收|聽|听)[^。！？\n]{0,10}(?:只得|只係|只系|只有|仍然係|仍然|依然係|依然|淨係|净係)[^。！？\n]{0,4}文字|\b(?:i|she)\s+(?:can'?t|cannot|do\s+not|don'?t)\s+hear\s+(?:you|anything|your\s+voice)|\bi\s+(?:do\s+not|don'?t)\s+(?:receive|get)\s+(?:any\s+)?(?:audio|sound|voice)\b|\bi\s+only\s+(?:receive|get)\s+text\b|聞こえません|声が聞こえない/i,
+    re: /(?:我\s*(?:而家|現在|现在|依然|仍然|仲|还|還)?\s*)?(?:聽|听|收)\s*(?:唔|不)\s*(?:到|見|见)\s*(?:你|您|聲|声|講|讲|說|说|嘢|话|話)?|(?:收到|收|聽|听)[^。！？\n]{0,10}(?:只得|只係|只系|只有|仍然係|仍然|依然係|依然|淨係|净係)[^。！？\n]{0,4}文字|(?:通过|通過|透過|透过)[^。！？\n]{0,6}文字[^。！？\n]{0,6}(?:聽|听|听到|聽到)|\b(?:i|she)\s+(?:can'?t|cannot|do\s+not|don'?t)\s+hear\s+(?:you|anything|your\s+voice)|\bi\s+(?:do\s+not|don'?t)\s+(?:receive|get)\s+(?:any\s+)?(?:audio|sound|voice)\b|\bi\s+only\s+(?:receive|get)\s+text\b|聞こえません|声が聞こえない/i,
   },
   {
     kind: 'cannot-music',

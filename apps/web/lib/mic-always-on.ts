@@ -388,8 +388,14 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     // J-155: arm live gain + clear PCM buffer BEFORE the segment runs.
     // MediaRecorder watches the RAW mic for proof only; Whisper gets WAV.
     if (recordTap) {
-      recordTap.setGainFromPeak(segPeak > 0 ? segPeak : 0.012);
-      recordTap.clearPcm();
+      // J-182: analyser `segPeak` is RMS, not sample peak. Treating RMS as peak
+      // over-gained the iPhone tap to peak:1.0000 (clip). Prefer the preroll
+      // PCM peak, keep the first syllable, and never wipe the onset.
+      const pcmPeak = recordTap.bufferedPeak?.() ?? 0;
+      const gainPeak = pcmPeak > 0 ? pcmPeak : (segPeak > 0 ? segPeak : 0.012);
+      recordTap.setGainFromPeak(gainPeak);
+      if (recordTap.startSegment) recordTap.startSegment();
+      else recordTap.clearPcm();
     }
     const recordStream = stream;
     try {
