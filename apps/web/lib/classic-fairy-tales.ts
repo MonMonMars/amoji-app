@@ -7,6 +7,7 @@
 
 import type { Lang } from './prefs';
 import { CLASSIC_FAIRY_TALES_VAULT } from './classic-fairy-tales-vault';
+import { fitAssistantReply } from './spoken-lang';
 
 const taleOwnerCode = (n: number) => `ST${String(n).padStart(3, '0')}`;
 
@@ -81,7 +82,8 @@ export function formatTaleForSpeech(tale: ClassicFairyTale, lang?: string): stri
   const rawBody = (tale.text[L] ?? tale.text.en).trim();
   const body = frameTaleBody(L, rawBody);
   const titleSep = L === 'en' ? '. ' : '。';
-  return `${title}${titleSep}${body}`.replace(/\s+/g, ' ').trim();
+  const spoken = `${title}${titleSep}${body}`.replace(/\s+/g, ' ').trim();
+  return L === 'zh' ? fitAssistantReply(spoken, 'zh') : spoken;
 }
 
 export function spokenCharCount(text: string): number {

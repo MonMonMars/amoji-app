@@ -19,7 +19,7 @@ export function isWatchingStarsAsk(text: string): boolean {
 export function watchingStarsIntroLine(lang: Lang): string {
   const lines: Record<Lang, string> = {
     yue: '好呀，一齊抬頭睇星星。唔使講教，我陪住你就得。',
-    zh: '好呀，一起抬头看星星。不用讲课，我陪着你就好。',
+    zh: '好呀，一起抬頭看星星。不用講課，我陪著你就好。',
     en: "Okay — let's look up at the stars together. No lecture, just quiet company.",
     ja: 'うん、一緒に星を見上げよう。説教じゃなくて、そばにいるだけ。',
   };

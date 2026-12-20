@@ -2824,7 +2824,10 @@
 // r2026-12-20.499 (J-185): after mic / location / voice, character selection
 // (not the chat room). Same character keeps chat history; a different
 // character starts a fresh history box. Replaces J-175 wipe-on-every-enter.
-export const APP_REVISION = 'r2026-12-20.499';
+// r2026-12-20.500 (J-184): talking-phase chip replies stay on the tapped
+// button, in the selected language; weather no longer wears a news disclaimer;
+// a new exercise chip starts its own lesson; AI fund/index headlines are junk.
+export const APP_REVISION = 'r2026-12-20.500';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

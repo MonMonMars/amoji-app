@@ -47,7 +47,7 @@ describe('library length from user wording', () => {
 describe('joke chip and length banks', () => {
   it('keeps a Joke chip in all four languages', () => {
     const joke = DEMO_PHASE_BUTTONS.find((b) => b.id === 'joke');
-    expect(joke?.label).toEqual({ en: 'Joke', yue: '笑話', zh: '笑话', ja: 'ジョーク' });
+    expect(joke?.label).toEqual({ en: 'Joke', yue: '笑話', zh: '笑話', ja: 'ジョーク' });
   });
 
   it('ships short, medium, and long jokes in every language', () => {

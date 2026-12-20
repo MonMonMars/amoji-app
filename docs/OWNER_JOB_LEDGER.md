@@ -5,7 +5,7 @@
 actually changed, what is proven, and what is still open.
 
 **Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-190 bible rules 40–51 (docs only)  
-**Live at last check:** Pages **`r2026-12-20.499`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Live at last check:** Pages **`r2026-12-20.499`** (J-185, `verify:live` OK). Button matrix was tested on **`r2026-12-20.498`**. **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6495,14 +6495,15 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `origin/main` `31a2ad7b` ended at J-182 when J-185 opened.
 - **Remains:** J-183 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-183.
 
-### J-184 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-184 — Phase-button retest, four languages, both genders, better answers
 
 - **Opened:** 2026-12-20
 - **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-185 because the ledger guard rejects a missing id; the parallel job that owns J-184 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-185. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j184-phase` is on `cursor/j184-phase-answers-0340-0eac`.
-- **Evidence:** `origin/main` `31a2ad7b` ended at J-182 when J-185 opened.
-- **Remains:** J-184 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-184.
+- **Owner:** 「please continue test the phase buttons on your own and improve the answers and responses of all buttons.」 Source: owner chat / agent brief 2026-12-20. Earlier J-179 quote kept: 「continue the test of all phase button and fix the chat reply」.
+- **Plan:** Keep talking-phase replies on the tapped chip and selected language. Weather must not wear the news-headline disclaimer. A new exercise chip starts its own lesson. 繁體中文 replies stay Traditional, including 吃 / 秘密 / 這裡. English and Japanese news must not take Chinese headlines. Library chips keep their follow-up question.
+- **Changed:** `r2026-12-20.500` triad, after J-185 took `.499`. Weather chip speaks the forecast only. News miss no longer adds the headline disclaimer. AI fund/index junk is rejected. Kung fu / tai chi / stretch start their own lesson after yoga. Tag speaks a start line. Stars leave the chat chrome for the next chip. Library follow-up questions are kept. 「little secret」 is not treated as a short-length ask. Japanese news stays on NHK.
+- **Evidence:** Live `.498` browser matrix, 33 chips × 4 languages × 2 genders, recorded in the agent report `j184-phase-buttons-ALL.md`. `j184-phase-answers.test.ts` plus library / live-tools / spoken-line tests. Full `apps/web` suite green before the J-185 merge; retest after rebase.
+- **Remains:** PR, Pages `.500`, then phone ROW for phase chips. **Merged ≠ Done.**
 
 ### J-185 — After mic/location/voice → character select; history by character
 
