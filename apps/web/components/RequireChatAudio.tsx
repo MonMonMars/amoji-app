@@ -19,6 +19,7 @@
  * notice. Typing always works.
  */
 import { Component, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   chatAudioGateState,
   chatSoundNoticeArmed,
@@ -162,6 +163,8 @@ export function ChatSoundOffNoticeSlot() {
 }
 
 export default function RequireChatAudio({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const [leavingForSelect, setLeavingForSelect] = useState(false);
   const state = useSyncExternalStore(
     (onStoreChange) => subscribeChatAudio(onStoreChange),
     chatAudioGateState,
@@ -170,7 +173,7 @@ export default function RequireChatAudio({ children }: { children: ReactNode }) 
 
   // First paint: opaque blocker. Returning null here would let the room show
   // for a frame before the gate — the same reason RequireEntryGate blocks.
-  if (state === 'boot') {
+  if (state === 'boot' || leavingForSelect) {
     return (
       <div
         data-testid="chat-audio-gate-boot"
@@ -184,10 +187,17 @@ export default function RequireChatAudio({ children }: { children: ReactNode }) 
   if (state === 'gate') {
     return (
       <AudioGateBoundary onFail={skipChatAudioForThisLoad}>
-        {/* `onDone` = rendered IN PLACE: after Enter the store flips to
-            ready/off and the room mounts here. No navigation, no /setup back
-            arrow behind the room. */}
-        <PreChatAudioGate showBack={false} nextHref="/chat" onDone={() => undefined} />
+        {/* J-185: after mic / location / voice, go to character selection.
+            Do not mount the room on this /chat visit — markChatAudioReady
+            would otherwise paint chat before the route change. */}
+        <PreChatAudioGate
+          showBack={false}
+          nextHref="/select"
+          onDone={() => {
+            setLeavingForSelect(true);
+            router.replace('/select');
+          }}
+        />
       </AudioGateBoundary>
     );
   }

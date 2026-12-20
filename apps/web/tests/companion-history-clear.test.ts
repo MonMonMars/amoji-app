@@ -1,5 +1,6 @@
 /**
- * J-175 — ChatGPT/Grok-style conversation log: clear on enter, cap length.
+ * Conversation log cap. J-185 keeps history for the same character;
+ * `clearHistory` remains the Settings / character-switch wipe.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import {

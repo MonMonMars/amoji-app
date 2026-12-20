@@ -116,9 +116,10 @@ describe('ChatPanel wiring', () => {
     expect(PANEL).not.toMatch(/setHistory\(\(h\) => \[\.\.\.h, \{ role: 'user', content:/);
   });
 
-  it('clears stored history on every chat-room enter (J-175)', () => {
-    expect(PANEL).toContain('clearHistory()');
-    expect(PANEL).not.toContain('loadHistory().map((m, i) => ({ ...m, id: `stored-${i}` }))');
+  it('keeps stored history for the same character on chat-room enter (J-185)', () => {
+    expect(PANEL).toContain('restoreHistoryForCharacter(characterId)');
+    expect(PANEL).not.toContain('clearHistory()');
+    expect(PANEL).not.toContain('saveHistory([])');
     // ChatGPT/Grok-style: diary affirmations stay out of the caption box.
     expect(PANEL).not.toContain('companion-diary-stack');
   });
