@@ -14,6 +14,7 @@ import { assessTranscript } from '../lib/stt-guard';
 import { languageBlock } from '../lib/llm';
 import { LANGS } from '../lib/prefs';
 import { languageHint, transcriptFromJson } from '../lib/speech-to-text';
+import { sttRequestLang } from '../lib/stt-language';
 import { VAD_END_MS } from '../lib/voice-activity';
 import { MIC_SILENCE_MS } from '../lib/mic-state';
 
@@ -53,6 +54,7 @@ describe('J-170 raw STT feed (Bible 39)', () => {
     expect(languageHint('en')).toBe('en');
     expect(languageHint('ja')).toBe('ja');
     expect(languageHint(undefined)).toBe('auto');
+    expect(sttRequestLang('yue')).toBe('yue');
   });
 
   it('does not rewrite a Mandarin Whisper string into Cantonese on the client', () => {

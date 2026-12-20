@@ -2812,7 +2812,9 @@
 // r2026-12-20.495 (J-179): Joke / Chat / Learn / Recipe / Trip chips + local
 // libraries with short/medium/long; canned chips answer from local banks;
 // library.html lists every item in full.
-export const APP_REVISION = 'r2026-12-20.495';
+// r2026-12-20.496 (J-180): one selected STT language. 廣東話 asks `yue` once
+// with task transcribe; no auto/zh/en hop. Caption stays the raw transcript.
+export const APP_REVISION = 'r2026-12-20.496';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

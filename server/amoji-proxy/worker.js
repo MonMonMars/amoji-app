@@ -225,11 +225,9 @@ async function transcribe(request, env) {
     const form = new FormData();
     form.append('file', new File([bytes], `speech.${ext}`, { type }));
     form.append('model', 'whisper-1');
-    // NO `prompt` here either. J-178: ask the selected language. Forcing `zh`
-    // on a Cantonese turn is what rewrote 「今日咩天氣？」 into 「今天什麼天氣?」
-    // on the live Worker (2026-12-19). whisper-1 accepts `yue` on current
-    // OpenAI language lists; if the relay rejects it the request fails honestly
-    // rather than silently switching the caption to Mandarin.
+    // NO `prompt` here either. J-180: ask the selected language only.
+    // whisper-1 accepts `yue`; if the relay rejects it the request fails
+    // honestly rather than switching the caption to Mandarin or English.
     if (lang) form.append('language', lang);
     form.append('response_format', 'json');
     try {
@@ -273,31 +271,20 @@ async function transcribe(request, env) {
 }
 
 /**
- * Input shapes for one model, best first.
+ * One selected language → one Whisper request.
  *
- * Cantonese (`?lang=yue`) asks Whisper for `yue` — the selected language.
- * J-175 asked `zh` first (research Rank 4). Live proof 2026-12-19: the same
- * Cantonese clip 「今日咩天氣？」 posted as `?lang=yue` came back
- * `X-Amoji-Stt-Language: zh` and text 「今天什麼天氣?」. That is the iPhone
- * caption twist. Cloudflare Whisper Large v3 Turbo lists Cantonese as `yue`.
- * If the runtime rejects the `yue` token, retry bare auto-detect — never `zh`,
- * and never a prompt (silence hallucination trigger).
+ * J-180: `?lang=yue` asks Whisper `yue` + `task: 'transcribe'`. There is no
+ * second hop to auto-detect, `zh`, or `en`. Auto-detect of Cantonese is how
+ * captions become English or Mandarin (live 2026-12-20: `lang=en` on 「唔該晒」
+ * returned 「Thank you!」; `lang=auto` on 「今日咩天氣？」 returned 「今天什麼天氣?」).
+ * If the runtime rejects the selected language token, this attempt fails
+ * honestly. A prompt stays forbidden (J-145 silence hallucination trigger).
  */
 function sttAttempts(audio, lang) {
-  if (lang === 'yue') {
-    return [
-      { input: { audio, language: 'yue' }, mode: 'yue' },
-      { input: { audio }, mode: 'auto' },
-    ];
+  if (lang) {
+    return [{ input: { audio, language: lang, task: 'transcribe' }, mode: lang }];
   }
-  if (lang === 'zh') {
-    return [
-      { input: { audio, language: 'zh' }, mode: 'zh' },
-      { input: { audio }, mode: 'auto' },
-    ];
-  }
-  if (lang) return [{ input: { audio, language: lang }, mode: lang }];
-  return [{ input: { audio }, mode: 'auto' }];
+  return [{ input: { audio, task: 'transcribe' }, mode: 'auto' }];
 }
 
 function json(body, status, extra = {}) {
