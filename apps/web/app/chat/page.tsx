@@ -2,7 +2,7 @@
 // The chat room — full-screen 3D companion, status plate (top left),
 // settings gear (top right), boxless fading chat history + mic orb (bottom).
 import dynamic from 'next/dynamic';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ChatPanel from '../../components/ChatPanel';
 import { resolveChatAutoIdle } from '../../lib/chat-auto-idle';
@@ -16,6 +16,9 @@ import ChatRailDenseColumns from '../../components/ChatRailDenseColumns';
 import PokeVoicePicker from '../../components/PokeVoicePicker';
 import { POKE_VOICE_IN_CHAT_ENABLED } from '../../lib/poke-voice-picker';
 import PosePicker from '../../components/PosePicker';
+import { playPokeBurst } from '../../lib/voice';
+import { shouldSpeakPokeResponse } from '../../lib/poke-response-cadence';
+import { deferChatBookkeeping } from '../../lib/iphone-poke-speed';
 import { playPokeRailSfx, warmPokeRailSfx } from '../../lib/poke-rail-sfx';
 import { clearPosePreview, posePreviewFor, savePosePreview } from '../../lib/pose-picker';
 import { rosterGender } from '../../lib/cast-adjust';
@@ -300,12 +303,34 @@ function ChatRoom() {
   // body): each rail row carries the attitude for its situation, so an idle
   // chip is never a dead button on a face-only companion.
   const pinnedPoseFace = idleRailPoseFor(pinnedIdle)?.face;
-  const handlePoke = (zone: string, direction?: string, sectionId?: string) => {
-    setPokeCount((c) => c + 1);
-    setPokeZone(zone);
-    setPokeDirection(direction || 'front');
-    setPokeSectionId(sectionId || '');
-  };
+  const pokeCountRef = useRef(0);
+  const handlePoke = useCallback((zone: string, direction?: string, sectionId?: string) => {
+    // J-187: answer in the tap turn. React state is only for ChatPanel
+    // bookkeeping — the SFX must not wait for that render.
+    const nextCount = pokeCountRef.current + 1;
+    pokeCountRef.current = nextCount;
+    const speaks = zone !== 'hand' && shouldSpeakPokeResponse(Date.now());
+    playPokeBurst(character.id, prefs.lang, zone || 'torso', nextCount, {
+      allowSpeech: speaks,
+    });
+    // Recoil is already armed on the canvas. Paint that frame before
+    // ChatPanel bookkeeping reconciles the huge panel on iPhone.
+    deferChatBookkeeping(() => {
+      setPokeCount(nextCount);
+      setPokeZone(zone);
+      setPokeDirection(direction || 'front');
+      setPokeSectionId(sectionId || '');
+    });
+  }, [character.id, prefs.lang]);
+  const handleHandHold = useCallback(() => {
+    playPokeBurst(character.id, prefs.lang, 'hand', 0, { allowSpeech: false });
+    deferChatBookkeeping(() => {
+      setHandHold((c) => c + 1);
+    });
+  }, [character.id, prefs.lang]);
+  const handleHandDrag = useCallback(() => {
+    setHandDrag((c) => c + 1);
+  }, []);
   const startFromMenu = (kind: ActionGame) => {
     setPickerOpen(false);
     requestOpenMiniGame(kind);
@@ -366,8 +391,8 @@ function ChatRoom() {
           idleClip={gameChromeHidden ? null : idleClip}
           stargazing={watchingStars}
           onPoke={handlePoke}
-          onHandHold={() => setHandHold((c) => c + 1)}
-          onHandDrag={() => setHandDrag((c) => c + 1)}
+          onHandHold={handleHandHold}
+          onHandDrag={handleHandDrag}
         />
       ))}
       {/* top bar: status plate (left) + mini-games, wardrobe, settings (right).

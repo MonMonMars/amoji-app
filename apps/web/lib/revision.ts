@@ -2827,6 +2827,12 @@
 // r2026-12-20.500 (J-184): talking-phase chip replies stay on the tapped
 // button, in the selected language; weather no longer wears a news disclaimer;
 // a new exercise chip starts its own lesson; AI fund/index headlines are junk.
+// r2026-12-20.501 (J-186): the 25s model watchdog may paint the asset banner
+// while a slow VRM is still revealing; once she is on stage the banner clears.
+// A real load failure still keeps the banner.
+// r2026-12-20.502 (J-187): iPhone poke SFX fires in the tap turn on the
+// warmed overlay; diary writes, orb RAF and 250 ms status ticks slim on
+// iPhone only. First Whisper partial, final caption, and STT language stay.
 // r2026-12-20.503 (J-183): every current character is an adult 21+; chat
 // answers fictional height/weight from the profile card, declines body-part
 // sizes, and some companions keep a light secret. Book library uses titles

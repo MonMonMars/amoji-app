@@ -261,7 +261,7 @@ describe('J-101 the room listens on entry and paints the provisional line', () =
     expect(block).toContain('skipNormalize: true');
     expect(block).toContain('partialSttAbortRef');
     expect(chat.split('const partialSttAbortRef').length - 1).toBe(1);
-    expect(chat).toContain('partialMaxPerSegment: 1');
+    expect(chat).toContain('iphonePartialMaxPerSegment');
     expect(block).toContain('setLiveText(commitHeardCaption(partialVerdict.text))');
     expect(block).toContain("markMicTrace(");
     expect(block).toContain("'partial:spoke'");

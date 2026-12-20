@@ -209,7 +209,8 @@ describe('shy line vs the 1-in-5 poke cadence', () => {
 describe('shy hand-drag wiring', () => {
   it('chat page threads the drag counter into ChatPanel', () => {
     const page = read('../app/chat/page.tsx');
-    expect(page).toContain('onHandDrag={() => setHandDrag((c) => c + 1)}');
+    expect(page).toContain('onHandDrag={handleHandDrag}');
+    expect(page).toContain('setHandDrag((c) => c + 1)');
     expect(page).toContain('handDragCount={handDrag}');
     expect(page).toContain('const [handDrag, setHandDrag] = useState(0)');
   });

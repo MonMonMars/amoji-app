@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
@@ -248,7 +248,7 @@ import { stageRecoveryCopy } from '../lib/stage-recovery-copy';
 // pass so nothing compiles against still-empty texture slots.
 
 export interface CompanionCanvasProps {
-  onNotice?: (n: { reason: 'webgl' | 'asset' }) => void;
+  onNotice?: (n: { reason: 'webgl' | 'asset' } | null) => void;
   /** Where the poke landed: head, torso, chest, side, or back. */
   onPoke?: (zone: string, direction?: string, sectionId?: PokeSectionId) => void;
   /** Fired once when a hand grab starts (SFX only — never a spoken line). */
@@ -412,7 +412,7 @@ const TWIST_AMOUNT: Record<string, number> = {
   challenging: 0.12,
 };
 
-export default function CompanionCanvas({
+function CompanionCanvas({
   onNotice, onPoke, onHandHold, onHandDrag, accent = '#f9a8d4', seedKey,
   wardrobeHeadId: wardrobeHeadProp, wardrobeBodyId: wardrobeBodyProp,
   libraryOnly = false,
@@ -488,6 +488,9 @@ export default function CompanionCanvas({
     // notice takes over. Cleared the moment she mounts (or on unmount).
     // r101: the watchdog ALSO forces the reveal gate ??whatever happened,
     // a stuck texture must never leave her invisible off stage.
+    // J-186: a slow reveal (CDN VRM + clip library under load) can still
+    // finish after this timer. The notice is the hang alarm, not a permanent
+    // verdict — the reveal path below clears it once she is actually on stage.
     const loadWatchdog = setTimeout(() => {
       setLoadProgress(null);
       forceReveal = true;
@@ -3162,6 +3165,10 @@ export default function CompanionCanvas({
               if (!framed) unifyFraming(avatar);
               setLoadProgress(null);
               clearTimeout(loadWatchdog);
+              // She is on stage, textured and lit. A watchdog that already
+              // painted "could not load" was premature; do not leave that
+              // banner up over the real model.
+              onNoticeRef.current?.(null);
             }
           }
         }
@@ -3430,4 +3437,8 @@ export default function CompanionCanvas({
     </>
   );
 }
+
+// J-187: poke/status updates in the chat room must not reconcile the WebGL
+// tree. Callbacks are read from refs; idle/wardrobe still flow as props.
+export default memo(CompanionCanvas);
 

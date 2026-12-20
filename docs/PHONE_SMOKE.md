@@ -17,6 +17,31 @@ Owner Pixel:
 - [ ] Ask for a book recommendation. She should name a title and a short original blurb.
 - [ ] Report: `ROW: adult-character-profiles DEVICE: <model>` + `all-good` / `teen-or-missing-age` / `body-part-size-answered` / `no-book-titles`
 
+## J-187 iPhone poke and movement speed (`r2026-12-20.502`)
+
+Owner Pixel on live **`.498`**, iPhone Safari:
+
+> 「the poke response and move ment still response too slow, actually it work very good at PC, may be iphone is too heavy, please make it run super fast response. may need to slim up all other functions.」
+
+- [ ] Amber Refresh on iPhone Safari to `.502`.
+- [ ] Poke the character. Does the body and sound answer **in the same tap**, not a few seconds later?
+- [ ] Drag / orbit. Does movement follow the finger immediately?
+- [ ] Confirm PC poke is still immediate.
+- [ ] Report: `ROW: iphone-poke-speed DEVICE: iPhone Safari` + `immediate` / `still-slow` / `pc-regressed`
+
+## J-186 3D model banner after slow reveal (`r2026-12-20.501`)
+
+Owner Pixel:
+> broswer display this words at the broswer, please fix
+
+Visible words: Chrome infobar about `--use-fake-ui-for-media-stream`; app banner 「3D 模型載入唔到 — 暫時顯示佔位圖，傾偈照樣得。」
+
+- [ ] Amber **Refresh** to **`.501`** after `verify:live`.
+- [ ] Enter the chat room. The character model must appear. The banner 「3D 模型載入唔到」 must not stay on screen after she is visible.
+- [ ] If the model truly cannot load, the same banner may appear, and the character stays missing. Do not treat a missing model with no banner as a pass.
+- [ ] The Chrome flag infobar is not part of the product. A normal browser open of the live site should not show it.
+- [ ] Report: `ROW: 3d-model-banner DEVICE: <model>` + `all-good` / `banner-stays-after-model` / `model-still-missing`
+
 ## J-184 phase-button answers (`r2026-12-20.500`)
 
 Owner Pixel:

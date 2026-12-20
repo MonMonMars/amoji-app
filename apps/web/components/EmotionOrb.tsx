@@ -20,6 +20,7 @@ import { useEffect, useRef } from 'react';
 import { getLatestFrame, dominantMood } from '../lib/companion';
 import { orbBaseRgb } from '../lib/emotion-orb-colors';
 import { sampleSpeech } from '../lib/speech';
+import { liveIphonePokeSpeed } from '../lib/iphone-poke-speed';
 
 // ChatGPT "voice active" blue — the tint the orb takes while listening
 const LISTEN_RGB: [number, number, number] = [72, 160, 255];
@@ -55,8 +56,9 @@ export default function EmotionOrb({
     let vol = 0;
     const cur = { r: 150, g: 220, b: 220 };
 
+    const still = liveIphonePokeSpeed().orbStillFrame;
     const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
+      if (!still) raf = requestAnimationFrame(loop);
       const dt = Math.min(50, now - last);
       last = now;
       t += dt / 1000;
@@ -171,6 +173,10 @@ export default function EmotionOrb({
       }
     };
 
+    if (still) {
+      loop(performance.now());
+      return;
+    }
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [size]);

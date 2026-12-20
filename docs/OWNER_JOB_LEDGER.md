@@ -5,7 +5,8 @@
 actually changed, what is proven, and what is still open.
 
 **Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-183 in progress: adult character profiles  
-**Live at last check:** Pages **`r2026-12-20.500`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Live at last check:** Pages **`r2026-12-20.502`** (`verify:live` live `.502` vs repo `.503` until this ship). **Merged ≠ Done** until phone ROW.
+
 
 ---
 
@@ -6498,8 +6499,8 @@ it as a live request**. They are listed here only so that starting the table at 
   Live at open: J-185 placeholder recorded this worktree; later `verify:live` on this job used `r2026-12-20.500` after J-184 landed. Mic / caption / STT files are not rewritten here.
 - **Plan:** Overlay every current pickable character as an adult (21+). Store fictional height/weight only, labeled made-up. Decline sexual body-part size questions. Some characters share a light companion-safe secret; some keep private facts untold. Local book library with original blurbs. Do not rewrite mic / STT / caption / iPhone voice.
 - **Changed:** `r2026-12-20.503` triad. New `lib/adult-character-profiles.ts` overlay for every pickable character (age 21+, birthday, birthplace, personality, likes, fictional height/weight, share/keep secret). Chat intercepts height/weight, declines body-part sizes, and sometimes refuses secrets. `lib/book-recommendations.ts` adds 28 titles with original blurbs; `library.html` lists them. Mic / STT / caption files untouched.
-- **Evidence:** Targeted tests `adult-character-profiles.test.ts`, `book-recommendations.test.ts`, `library-html.test.ts`, `prompt-assembly.test.ts`, `owner-job-ledger.test.ts`, and `chat-no-repeat.test.ts` passed. Typecheck passed. Current pickable count 174, minimum age 21, 96 share a light secret and 78 keep it. Book catalog 28 titles × 4 languages. Full suite on this loaded machine: 640 files, 5501 passed, 48 skipped, 25 failed — the failures are timeouts in ambient/mute/hygiene/voice hooks, not J-183 assertions. **Not proven:** Pixel phone ROW.
-- **Remains:** Ship `.503`, then owner phone ROW. **Merged ≠ Done.** J-182 / J-185 stay `shipped, awaiting phone`. J-184 is live as `.500` and still needs its phone ROW.
+- **Evidence:** Targeted tests after merging J-186 / J-187 / J-190: 11 files, 75 passed (`adult-character-profiles`, `book-recommendations`, `library-html`, `prompt-assembly`, `owner-job-ledger`, `chat-no-repeat`, `j184-phase-answers`, `j185-character-gate-history`, `fallback-notice-clears-on-reveal`, `j187-iphone-poke-speed`, `live-revision`). `tsc --noEmit` clean. Current pickable count 174, minimum age 21, 96 share a light secret and 78 keep it. Book catalog 28 titles × 4 languages. `library.html` regenerated: 1290 items, 112 book rows. Live at this merge: `r2026-12-20.502`. **Not proven:** Pixel phone ROW.
+- **Remains:** Ship `.503` after J-187 live `.502`, then owner phone ROW. **Merged ≠ Done.** J-182 / J-184 / J-185 / J-186 / J-187 stay `shipped, awaiting phone` until their own phone ROWs.
 
 ### J-184 — Phase-button retest, four languages, both genders, better answers
 
@@ -6529,3 +6530,59 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Live:** `verify:live` → `OK r2026-12-20.499` after Pages deploy of `16857100`. `verify:agent-smoke` matched `sw.js` CACHE.
 - **J-185 status:** `shipped, awaiting phone`. Owner quote 「actually after the mic on location on voice on page, should enter the character selection page instead of chart room, and please refresh the chart history box every re enter the room with new character. keep the same history if use the same character」 is recorded on the J-185 row. **Merged ≠ Done.**
+
+### J-186 — Chat room 3D-load banner after the model actually appeared
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, Designer). Source: owner chat / agent brief 2026-12-20, with screenshot of the live chat room.
+  > broswer display this words at the broswer, please fix
+
+  Visible in that screenshot: Chrome infobar 「你正在使用不受支援的命令列標幟：--use-fake-ui-for-media-stream。這可能會危及穩定性和安全性。」; app banner 「3D 模型載入唔到 — 暫時顯示佔位圖，傾偈照樣得。」; status plate `40/40` and the speaker icon. Live at open: `verify:live` → `OK r2026-12-20.498`. Later live checks: `verify:live` → `OK r2026-12-20.499` then `OK r2026-12-20.500` after J-184.
+- **Plan:** Treat the Chrome infobar as a launch-flag warning unless this repo tells users to start Chrome that way. Treat the Cantonese banner as a product failure: find why `FallbackNotice` `fallbackAsset` painted, and make the character model actually show. Do not hide the banner while the model is missing.
+- **Changed:** `r2026-12-20.501` triad. Reveal path clears the asset notice once the VRM is visible. Watchdog and exhausted-candidate failure still raise the banner. Chrome fake-UI flag is not a product launch path.
+- **Evidence:** Live `.498` / `.499` / `.500` chat can load 中山 泉 with the banner off when reveal finishes before 25s. The VRM itself is not missing: Pages `models/want/a01-shino.vrm` and CDN `a03-fumiriya.vrm` both HTTP 200. `40/40` is the daily chat quota. `CompanionCanvas` 25s watchdog calls `onNotice({ reason: 'asset' })` and the successful reveal only cleared the timeout and load progress, so a slow reveal left the banner up over the real model. Local worktree browser check: delaying `.vrm` 32s painted 「3D 模型載入唔到」 with no character; after the delayed load the character appeared and the banner cleared. Blocking `.vrm` kept the banner and no character. Product UI does not set the Chrome flag; `apps/web/scripts/verify-recorder-real.mjs` uses it for a headless recorder probe. Tests: `fallback-notice-clears-on-reveal.test.ts`; focused J-186 / ledger / library / phase tests passed. Full suite on this loaded machine: 640 files, 5559 passed, 12 skipped, 9 timeout flakes; isolated reruns of those files passed except one `repo-hygiene` temp-git timeout. `check-repo-hygiene.mjs` OK.
+- **Remains:** PR, live `.501`, owner phone/browser ROW that the banner stays off when she is on stage, and still appears if the model truly fails. **Merged ≠ Done.**
+
+### J-187 — iPhone poke and movement too slow
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel). Source: owner chat / agent brief 2026-12-20.
+  > 「the poke response and move ment still response too slow, actually it work very good at PC, may be iphone is too heavy, please make it run super fast response. may need to slim up all other functions.」
+
+  Live at open: `verify:live` → `OK r2026-12-20.498`. After rebase onto J-186 / J-190, live is `r2026-12-20.501`.
+- **Plan:** Slim the iPhone path so a poke answers in the tap turn. PC stays the reference. Keep the J-182 first Whisper partial so captions still onset; do not rewrite STT language or PCM preroll. Overlay the warmed poke clip instead of queueing a new Audio behind TTS. Fire SFX from the chat-page tap, not after ChatPanel render. Memo the WebGL stage, keep canvas callbacks stable, and paint recoil before ChatPanel bookkeeping. Pause iPhone diary writes and orb RAF, and slow the 250 ms status tick.
+- **Changed:** `r2026-12-20.502` triad. Chat-page tap fires `playPokeBurst` in the gesture turn. Idle poke impact uses the warmed overlay, not a queued new Audio. CompanionCanvas is memoized; `onHandDrag` is a stable callback so poke/status renders skip the WebGL tree. ChatPanel poke/hand bookkeeping waits one animation frame so recoil paints first. iPhone phone-class path pauses diary writes, holds a still orb frame, and ticks status at 1000 ms. First Whisper partial, final `/stt` caption, and selected language stay.
+- **Evidence:** Focused J-187 / poke / caption / ledger / sw / library tests passed. Full suite: 639 files, 5557 passed, 12 skipped; 3 local timeouts (`repo-hygiene` temp git, `mute-background-sound` hook) under disk load — isolated mute file passed; `check-repo-hygiene.mjs` on this checkout OK. `tsc --noEmit` clean.
+- **Remains:** PR, live `.502`, then phone `ROW: iphone-poke-speed`. **Merged ≠ Done.**
+
+### J-188 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-188 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j188-send-arrow` is on `cursor/j188-send-arrow-0340-0eac`.
+- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
+- **Remains:** J-188 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-188.
+
+### J-189 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-189 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j189-caption-eye` is on `cursor/j189-caption-eye-color-0340-0eac`.
+- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
+- **Remains:** J-189 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-189.
+
+### J-190 — Append Bible rules 40–51 from this session’s owner decisions
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel). Source: owner chat / agent brief 2026-12-20.
+  > 「Add new rules to bible」
+
+  Session decisions recorded as rules 40–51 (quotes kept on those rules): caption shows exactly what he said (「你隻眼係咩顏色？」 must not become 「你的眼睛是什么颜色?」; 「你有冇喜歡邊個明星或者歌手呀？」 must not become 「你喜欢哪个明星或者歌手?」); look/profile from the character setting, eye colour simply e.g. blue, do not say she has no eyes; all characters adult, fictional height/weight may be approximate, no sexual body-part sizes; some secrets told, some untold; after mic/location/voice → character selection; same character keeps history, new character clears the box; loading phase is pre-recorded preloaded MP3, many types, short/medium/long, no LLM invent-each-time; loading words are not history turns; background sound must not flicker during load, else stop the bed; no copyrighted commercial songs (Michael Jackson), say so promptly, offer a library song, turn must not hang; chat send button is a send arrow not `?`; iPhone poke and movement immediately, PC is the speed reference.
+- **Changed:** Docs only. Appended Bible rules **40–51**. Did not rewrite or delete rules 1–39. Ledger placeholders J-187–J-189 written only so the id sequence has no gap after J-186 landed on `main`. No `APP_REVISION` bump.
+- **Evidence:** `docs/USER_PRODUCT_BIBLE.md` now ends the numbered owner-rules sequence at rule 51. Rule 39 text is unchanged. Branch `cursor/j190-bible-rules-0340-0eac` from `origin/main` `4b59739a`.
+- **Remains:** Docs PR. Product rows J-183–J-189 stay with their owning jobs. **Docs-only; no phone ROW required for the Bible text itself.** Product behaviour named in rules 40–51 still needs the owning jobs’ phone ROWs.

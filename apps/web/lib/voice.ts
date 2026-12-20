@@ -3921,7 +3921,7 @@ export function playPokeSfxPriority(file: string): void {
  *     doing).
  *   · A HAND GRAB (`allowSpeech: false`) is SFX only, under the same rule.
  *
- * The idle impact still goes through the queue so it starts the reaction
+ * The idle impact plays on the warmed overlay so it starts the reaction
  * before the words (impact at t=0, words after) and stays inside
  * POKE_REACTION_MS (1200ms, poke-hit.ts).
  */
@@ -3941,7 +3941,7 @@ export function playPokeBurst(
     // Voice replies are off, so there is no line to protect: the impact clip
     // is the whole reaction. Still one shot, still zone-correct.
     if (!audibleSfx) return;
-    void playVoiceClip(file, 'oh', () => markVoiceStarted()).catch(() => { /* a missing file stays quiet */ });
+    playVoiceClipOverlay(file, { onEnded: () => markVoiceStarted() });
     return;
   }
   // `speechPending()` covers a line still queueing AND the hold created by a
@@ -3953,19 +3953,11 @@ export function playPokeBurst(
     if (audibleSfx) playPokeSfxPriority(file);
     return;
   }
-  if (audibleSfx) {
-    enqueueSpeechJob({
-      kind: 'clip',
-      text: 'poke-sfx',
-      characterId,
-      lang,
-      intensity: 1,
-      clipFile: file,
-      clipOnly: true,
-      sfxOnly: true,
-    });
-    drainSpeech();
-  }
+  // J-187: idle body poke used to enqueue the clip on the serial speech queue,
+  // which built a new Audio at tap time and waited behind any TTS fetch. The
+  // overlay channel is the warmed take (same as the rail) and starts in the
+  // tap turn.
+  if (audibleSfx) playPokeSfxPriority(file);
   // Impact first, words after. `mustBeHeard` keeps the line alive if a stale
   // song-bed flag is still set when speak() runs (it ends the bed instead of
   // dropping the line).
