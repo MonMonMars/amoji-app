@@ -2,7 +2,15 @@
 
 **Full log:** `/cursor/stores/self/OWNER_REQUEST_LOG.md` — append every owner ask the same turn.
 
-**Last updated:** 2026-12-19 (Asia/Hong_Kong)
+**Last updated:** 2026-12-20 (Asia/Hong_Kong)
+
+## 2026-12-20 — after mic/location/voice → character select; history by character
+
+**Owner ask (verbatim):** 「actually after the mic on location on voice on page, should enter the character selection page instead of chart room, and please refresh the chart history box every re enter the room with new character. keep the same history if use the same character」
+
+「chart」 means chat. This replaces J-175's clear-history-on-every-room-enter.
+
+**Ledger:** J-185.
 
 ## 2026-12-19 — 491 mic mishear, words vanish, reply with no phrase
 

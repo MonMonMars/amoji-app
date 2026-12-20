@@ -2,7 +2,18 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-181** iPhone always-on close / history / loading words (`r2026-12-20.497`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-185** character selection after the audio door; history by character (`r2026-12-20.499`). **Merged ≠ Done.**
+
+## J-185 character selection after mic/location/voice + history by character (`r2026-12-20.499`)
+
+Owner Pixel:
+> 「actually after the mic on location on voice on page, should enter the character selection page instead of chart room, and please refresh the chart history box every re enter the room with new character. keep the same history if use the same character」
+
+- [ ] Amber **Refresh** to **`.499`** after `verify:live`.
+- [ ] On the page that turns on mic, location, and voice, tap OK. You must land on **character selection**, not the chat room.
+- [ ] Pick character A, chat a few lines, leave, pick **the same** character A, re-enter. The history box must still show those lines.
+- [ ] Leave, pick a **different** character B, enter. The history box must be empty / fresh.
+- [ ] Report: `ROW: character-gate-history DEVICE: <model>` + `all-good` / `still-lands-in-chat` / `same-character-history-cleared` / `new-character-history-kept`
 
 ## J-181 iPhone always-on close + history + loading words (`r2026-12-20.497`)
 

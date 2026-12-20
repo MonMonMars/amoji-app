@@ -174,9 +174,10 @@ describe('RequireChatAudio renders the door instead of pretending', () => {
   it('renders PreChatAudioGate IN PLACE when this load has not answered', () => {
     expect(guard()).toContain('PreChatAudioGate');
     expect(guard()).toMatch(/state === 'gate'[\s\S]*?<PreChatAudioGate/);
-    // Render-swap, not redirect: the room must never mount and then bounce.
-    expect(guard()).not.toContain('router.replace');
-    expect(guard()).not.toContain('useRouter');
+    // Room must never mount before the door is answered. After the door,
+    // J-185 sends the owner to character selection instead of the room.
+    expect(guard()).toContain("router.replace('/select')");
+    expect(guard()).toContain('leavingForSelect');
   });
 
   it('never marks audio ready on mount — that was the bug', () => {

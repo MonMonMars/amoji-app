@@ -30,6 +30,7 @@ import { markChatAudioReady, stashPriorMasterMuteForChat } from '../lib/pre-chat
 import { primeChatStartGesture } from '../lib/chat-start-gesture';
 import { companionPlaybackSession } from '../lib/voice-chat-focus';
 import { primeLocationForChatEnter } from '../lib/live-tools';
+import { hrefAfterAudioGate } from '../lib/post-audio-gate';
 import EarlyAudioUnlock from './EarlyAudioUnlock';
 import LiveRevisionBadge from './LiveRevisionBadge';
 import ImportantButton from './ImportantButton';
@@ -645,14 +646,12 @@ export default function PreChatAudioGate({
       // (never trapped) but must SHOW that sound is off instead of going silent.
       markChatAudioReady(audioHeard);
       if (onDone) onDone();
-      else router.replace(nextHref);
+      else router.replace(hrefAfterAudioGate(nextHref));
     })();
   }, [heard, mic, nextHref, onDone, router, speakerOk]);
 
-  const continueLabel =
-    nextHref === '/chat' || nextHref.startsWith('/chat?')
-      ? t(lang, 'preChatEnterChat')
-      : t(lang, 'next');
+  // Owner 2026-12-07: the bottom confirm says OK in every language.
+  const continueLabel = t(lang, 'preChatEnterChat');
 
   const hearReady = hearAnswersEnabled({ started: hearArmed, playing, soundTested, mic });
   const micStatus =

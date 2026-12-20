@@ -3,12 +3,13 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import PreChatAudioGate from '../../../components/PreChatAudioGate';
+import { hrefAfterAudioGate } from '../../../lib/post-audio-gate';
 
 function AudioGateInner() {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get('next') ?? '/';
-  const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  const safeNext = hrefAfterAudioGate(next.startsWith('/') && !next.startsWith('//') ? next : '/');
   return <PreChatAudioGate nextHref={safeNext} onDone={() => router.replace(safeNext)} />;
 }
 

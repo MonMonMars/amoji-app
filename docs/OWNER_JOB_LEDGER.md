@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-184 phase-button answers ready to ship as `.499`  
-**Live at last check:** Pages **`r2026-12-20.498`** (tested before the `.499` ship). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-184 phase-button answers ready to ship as `.500`  
+**Live at last check:** Pages **`r2026-12-20.499`** (J-185). Button matrix was tested on **`r2026-12-20.498`**. **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6490,9 +6490,9 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Opened:** 2026-12-20
 - **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-184 because the ledger guard rejects a missing id; the parallel job that owns J-183 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-184. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j183-adult-profiles` is on `cursor/j183-adult-profiles-0340-0eac`.
-- **Evidence:** `origin/main` `31a2ad7b` ended at J-182 when J-184 opened.
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-185 because the ledger guard rejects a missing id; the parallel job that owns J-183 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-185. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j183-adult-profiles` is on `cursor/j183-adult-profiles-0340-0eac`.
+- **Evidence:** `origin/main` `31a2ad7b` ended at J-182 when J-185 opened.
 - **Remains:** J-183 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-183.
 
 ### J-184 — Phase-button retest, four languages, both genders, better answers
@@ -6501,6 +6501,25 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Status:** in progress
 - **Owner:** 「please continue test the phase buttons on your own and improve the answers and responses of all buttons.」 Source: owner chat / agent brief 2026-12-20. Earlier J-179 quote kept: 「continue the test of all phase button and fix the chat reply」.
 - **Plan:** Keep talking-phase replies on the tapped chip and selected language. Weather must not wear the news-headline disclaimer. A new exercise chip starts its own lesson. 繁體中文 replies stay Traditional, including 吃 / 秘密 / 這裡. English and Japanese news must not take Chinese headlines. Library chips keep their follow-up question.
-- **Changed:** `r2026-12-20.499` triad. Weather chip speaks the forecast only. News miss no longer adds the headline disclaimer. AI fund/index junk is rejected. Kung fu / tai chi / stretch start their own lesson after yoga. Tag speaks a start line. Stars leave the chat chrome for the next chip. Library follow-up questions are kept. 「little secret」 is not treated as a short-length ask. Japanese news stays on NHK.
-- **Evidence:** Live `.498` browser matrix, 33 chips × 4 languages × 2 genders, recorded in the agent report `j184-phase-buttons-ALL.md`. `j184-phase-answers.test.ts` plus library / live-tools / spoken-line tests. Full `apps/web` suite green on rerun of a flaky ambient timeout.
-- **Remains:** PR, Pages `.499`, then phone ROW for phase chips. **Merged ≠ Done.**
+- **Changed:** `r2026-12-20.500` triad, after J-185 took `.499`. Weather chip speaks the forecast only. News miss no longer adds the headline disclaimer. AI fund/index junk is rejected. Kung fu / tai chi / stretch start their own lesson after yoga. Tag speaks a start line. Stars leave the chat chrome for the next chip. Library follow-up questions are kept. 「little secret」 is not treated as a short-length ask. Japanese news stays on NHK.
+- **Evidence:** Live `.498` browser matrix, 33 chips × 4 languages × 2 genders, recorded in the agent report `j184-phase-buttons-ALL.md`. `j184-phase-answers.test.ts` plus library / live-tools / spoken-line tests. Full `apps/web` suite green before the J-185 merge; retest after rebase.
+- **Remains:** PR, Pages `.500`, then phone ROW for phase chips. **Merged ≠ Done.**
+
+### J-185 — After mic/location/voice → character select; history by character
+
+- **Opened:** 2026-12-20
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, Designer). Source: agent brief 2026-12-20. 「chart」 means chat.
+  > 「actually after the mic on location on voice on page, should enter the character selection page instead of chart room, and please refresh the chart history box every re enter the room with new character. keep the same history if use the same character」
+
+  Live at open: `verify:live` → `OK r2026-12-20.498`.
+- **Plan:** After the PreChatAudioGate (mic / location / voice), land on `/select`, not `/chat`. Replace J-175's wipe-on-every-room-enter: same character keeps the history box; a different character starts fresh. Do not touch mic/STT or phase-button reply copy.
+- **Changed:** `r2026-12-20.499` triad. After the mic / location / voice door, navigation goes to `/select` (`RequireChatAudio`, `hrefAfterAudioGate`, in-place `audioGateNextPath('/chat')`). Chat history is stamped with the character id: same character keeps the box; a different character clears it. Settings clear still wipes. Mic/STT and phase-button copy unchanged.
+- **Evidence:** `j185-character-gate-history.test.ts`; full suite 638 files, 5552 passed, 12 skipped. PR CI `build` green. Live browser on `.499`: `/chat` audio door OK → `/select`; 上田 隆 re-enter kept `J185 keep marker 20Dec`; switch to 中山 泉 cleared the box.
+- **Remains:** Owner amber Refresh on a real phone, then `ROW: character-gate-history`. **Merged ≠ Done.**
+- **Shipped:** PR [#905](https://github.com/MonMonMars/amoji-app/pull/905), squash-merged as **`16857100`** at **`r2026-12-20.499`**. Live verified: `verify:live` → `OK r2026-12-20.499`. `verify:agent-smoke` matched `sw.js` CACHE. **Not done** until phone ROW.
+
+### 2026-12-20 — J-185 live `.499`, awaiting phone ROW
+
+- **Live:** `verify:live` → `OK r2026-12-20.499` after Pages deploy of `16857100`. `verify:agent-smoke` matched `sw.js` CACHE.
+- **J-185 status:** `shipped, awaiting phone`. Owner quote 「actually after the mic on location on voice on page, should enter the character selection page instead of chart room, and please refresh the chart history box every re enter the room with new character. keep the same history if use the same character」 is recorded on the J-185 row. **Merged ≠ Done.**
