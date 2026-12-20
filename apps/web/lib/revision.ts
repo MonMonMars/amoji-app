@@ -2837,7 +2837,9 @@
 // answers fictional height/weight from the profile card, declines body-part
 // sizes, and some companions keep a light secret. Book library uses titles
 // plus original blurbs only.
-export const APP_REVISION = 'r2026-12-20.503';
+// r2026-12-20.504 (J-188): chat send button shows an SVG send arrow again,
+// not a literal question mark.
+export const APP_REVISION = 'r2026-12-20.504';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
