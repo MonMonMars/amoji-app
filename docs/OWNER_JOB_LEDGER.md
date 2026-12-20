@@ -5,7 +5,7 @@
 actually changed, what is proven, and what is still open.
 
 **Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-183 shipped `.503` live, awaiting phone ROW  
-**Live at last check:** Pages **`r2026-12-20.503`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Live at last check:** Pages **`r2026-12-20.504`** (J-188 send arrow; J-183 profiles remain). **Merged ≠ Done** until phone ROW.
 
 
 ---
@@ -6500,7 +6500,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Plan:** Overlay every current pickable character as an adult (21+). Store fictional height/weight only, labeled made-up. Decline sexual body-part size questions. Some characters share a light companion-safe secret; some keep private facts untold. Local book library with original blurbs. Do not rewrite mic / STT / caption / iPhone voice.
 - **Changed:** `r2026-12-20.503` triad. New `lib/adult-character-profiles.ts` overlay for every pickable character (age 21+, birthday, birthplace, personality, likes, fictional height/weight, share/keep secret). Chat intercepts height/weight, declines body-part sizes, and sometimes refuses secrets. `lib/book-recommendations.ts` adds 28 titles with original blurbs; `library.html` lists them. Mic / STT / caption files untouched.
 - **Evidence:** Targeted tests after merging J-186 / J-187 / J-190: 11 files, 75 passed (`adult-character-profiles`, `book-recommendations`, `library-html`, `prompt-assembly`, `owner-job-ledger`, `chat-no-repeat`, `j184-phase-answers`, `j185-character-gate-history`, `fallback-notice-clears-on-reveal`, `j187-iphone-poke-speed`, `live-revision`). `tsc --noEmit` clean. Current pickable count 174, minimum age 21, 96 share a light secret and 78 keep it. Book catalog 28 titles × 4 languages. `library.html` regenerated: 1290 items, 112 book rows. CI `build` on PR #912 succeeded. Live: `verify:live` → `OK r2026-12-20.503`. Splash footer `r2026-12-20.503`. Live chat with 中山 泉: age 26 adult; fictional 162 cm / 50 kg; body-part sizes declined with no numbers; light secret shared; book rec named *A Brief History of Time* with an original blurb. **Not proven:** Pixel phone ROW.
-- **Remains:** Owner amber Refresh on a real phone to `.503`, then `ROW: adult-character-profiles`. **Merged ≠ Done.** J-182 / J-184 / J-185 / J-186 / J-187 stay `shipped, awaiting phone` until their own phone ROWs.
+- **Remains:** Owner amber Refresh on a real phone to the live stamp (`.503`, later `.504`), then `ROW: adult-character-profiles`. **Merged ≠ Done.** J-182 / J-184 / J-185 / J-186 / J-187 / J-188 stay `shipped, awaiting phone` or in progress until their own phone ROWs.
 - **Shipped:** PR [#912](https://github.com/MonMonMars/amoji-app/pull/912), squash-merged as **`046e06ce`** at **`r2026-12-20.503`**. Live verified: `verify:live` → `OK r2026-12-20.503`. **Not done** until phone ROW.
 
 ### J-184 — Phase-button retest, four languages, both genders, better answers
@@ -6559,14 +6559,18 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Remains:** Owner amber Refresh on iPhone Safari to `.502`, then `ROW: iphone-poke-speed DEVICE: iPhone Safari`. Poke body+sound and orbit/drag must answer in the same tap. **Merged ≠ Done.**
 - **Shipped:** PR [#910](https://github.com/MonMonMars/amoji-app/pull/910), squash-merged as **`9c14120f`** at **`r2026-12-20.502`**. Live verified: `verify:live` → `OK r2026-12-20.502`. **Not done** until phone ROW.
 
-### J-188 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+### J-188 — Chat send button shows a question mark instead of the send arrow
 
 - **Opened:** 2026-12-20
 - **Status:** in progress
-- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-188 must replace this text with the owner's verbatim request.
-- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j188-send-arrow` is on `cursor/j188-send-arrow-0340-0eac`.
-- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
-- **Remains:** J-188 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-188.
+- **Owner:** Verbatim (Pixel, Designer). Source: owner chat / agent brief 2026-12-20.
+  > 「the lower right corner of the chat room, the button beside the text input box, should be a send button, but now the button display a ? sign, actually is was a arrow sign before, don't know why now changed into a ? sign.」
+
+  Live at open: `verify:live` → `OK r2026-12-20.499`. Live recheck on `.501`, `.502`, and `.503`: send control still paints `?`.
+- **Plan:** Restore a visible send arrow on the chat composer control. Keep the accessible name as send (`sendBtn`). Do not change mic, history, phase replies, or character select.
+- **Changed:** `r2026-12-20.504` triad, after J-183 took `.503`. `ChatPanel` send control draws an SVG arrow (`data-testid="chat-send-arrow"`). Accessible name stays `t(lang, 'sendBtn')`.
+- **Evidence:** Live `.503` chat room (`https://monmonmars.github.io/amoji-app/chat`): send control accessible name is `傳送`, visible glyph is `?`. Source `ChatPanel.tsx` send button children were a literal `?`. `git blame` pins that line to J-167 `7010be4b` (2026-12-18). Before that commit the child was `➤`. Later J-171 UTF-8 re-encode left the ASCII `?` in place. Not a missing icon font. Focused tests: `chatpanel-send-a11y`, `j184-phase-answers`, `sw`, `library-html` passed.
+- **Remains:** PR, Pages `.504`, owner ROW that the composer button shows a send arrow. **Merged ≠ Done.**
 
 ### J-189 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
 
@@ -6596,5 +6600,5 @@ it as a live request**. They are listed here only so that starting the table at 
 
 ### 2026-12-21 — J-183 live `.503`, awaiting phone ROW
 
-- **Live:** `verify:live` → `OK r2026-12-20.503` after Pages deploy of `046e06ce`. Splash footer `複製版本 r2026-12-20.503 · web demo`. `sw.js` CACHE `amoji-r2026-12-20.503`. Live library lists 1290 items including book rows.
+- **Live:** `verify:live` → `OK r2026-12-20.503` after Pages deploy of `046e06ce`. Splash footer `複製版本 r2026-12-20.503 · web demo`. `sw.js` CACHE `amoji-r2026-12-20.503`. Live library lists 1290 items including book rows. Later live stamp is `r2026-12-20.504` after J-188; book rows still present.
 - **J-183 status:** `shipped, awaiting phone`. Owner quote 「make all the character are setting as adult, make up fake size, some of them can say secret, and not to tell the user」 is recorded on the J-183 row. **Merged ≠ Done.**

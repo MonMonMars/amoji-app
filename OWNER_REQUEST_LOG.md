@@ -4,6 +4,12 @@
 
 **Last updated:** 2026-12-20 (Asia/Hong_Kong)
 
+## 2026-12-20 — chat send button shows a question mark
+
+**Owner ask (verbatim):** 「the lower right corner of the chat room, the button beside the text input box, should be a send button, but now the button display a ? sign, actually is was a arrow sign before, don't know why now changed into a ? sign.」
+
+**Ledger:** J-188.
+
 ## 2026-12-20 — after mic/location/voice → character select; history by character
 
 **Owner ask (verbatim):** 「actually after the mic on location on voice on page, should enter the character selection page instead of chart room, and please refresh the chart history box every re enter the room with new character. keep the same history if use the same character」

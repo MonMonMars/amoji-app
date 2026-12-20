@@ -2,7 +2,16 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-183** adult character profiles (`r2026-12-20.503`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-188** chat send button shows a send arrow (`r2026-12-20.504`). **Merged ≠ Done.**
+
+## J-188 chat send arrow (`r2026-12-20.504`)
+
+Owner Pixel:
+> 「the lower right corner of the chat room, the button beside the text input box, should be a send button, but now the button display a ? sign, actually is was a arrow sign before, don't know why now changed into a ? sign.」
+
+1. Open the chat room. The round button beside the text box must show a send **arrow**, not a `?`.
+2. The accessible name stays send / 傳送. Tapping it still sends the typed message.
+3. Report `ROW: chat-send-arrow DEVICE: …` after checking on a phone.
 
 ## J-183 adult character profiles (`r2026-12-20.503`)
 

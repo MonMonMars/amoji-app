@@ -5449,7 +5449,16 @@ export default function ChatPanel({
           style={{ backgroundColor: accent }}
           aria-label={t(lang, 'sendBtn')}
         >
-          ?
+          {/* J-188: SVG arrow — the old ➤ glyph became a literal ? after J-167. */}
+          <svg
+            data-testid="chat-send-arrow"
+            viewBox="0 0 24 24"
+            className="pointer-events-none h-5 w-5"
+            fill="currentColor"
+            aria-hidden
+          >
+            <path d="M4 11h11.2L10.6 6.4 12 5l7 7-7 7-1.4-1.4L15.2 13H4v-2z" />
+          </svg>
         </button>
         {/* J-114 — one audio-off control, the top-right MuteButton. */}
       </div>
