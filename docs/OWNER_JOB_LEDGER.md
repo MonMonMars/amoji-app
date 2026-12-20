@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-180 shipped `.496` live, awaiting iPhone ROW  
-**Live at last check:** Pages **`r2026-12-20.496`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-181 iPhone always-on close rewrite, in progress  
+**Live at last check:** Pages **`r2026-12-20.496`** (`verify:live` OK at J-181 open). **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6437,3 +6437,18 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Live:** `verify:live` → `OK r2026-12-20.496` after Pages deploy of `b723a104`. Worker `amoji-voice` version `d9836b4c-5213-4f22-899f-522ff13c530e`.
 - **J-180 status:** `shipped, awaiting phone`. Owner addenda 「Please learn from other chat app. And see how they work. Learn from them」 and 「May be you can search any online open source you can use」 are recorded on the J-180 row. Open-source Cantonese models were compared and not adopted. **Merged ≠ Done.**
+
+### J-181 — iPhone always-on close + history wipe + loading words (after `.496`)
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel). Device: **iPhone Safari** (confirmed last turns). Character previously 中野 由紀子. Selected language Cantonese. Source: owner chat / agent brief 2026-12-20.
+  > Mic not working. Still have strange English and mandarin. And always delete my chat history and always show loading words. And it displays:
+  >
+  > mic#10 · tap→close 756ms · rule:always-on:closed · stop · route:iPhone咪高風
+
+  Live at open: `verify:live` → `OK r2026-12-20.496`.
+- **Plan:** Bible rule 16. The always-on close seam failed again after J-174 / J-177 / J-178 / J-180. Rewrite the close/session rule as one explicit model (`lib/mic-always-on-close.ts`), not another timeout knob. Keep the J-180 single `yue` request. History stays voice-in/out; loading fillers stay off the log; history clears only on room enter.
+- **Changed:** `r2026-12-20.497` (triad). Tap never closes always-on. `stop` clips are not uploaded. Continue-later is spoken with `history: false`. `visibleChatTurns` drops wait / continue-later / loading fillers. Worker unchanged.
+- **Evidence:** Live `.496` code: `isOn()` is true for `opening` and `armed`; `.496` tap-off ran when the engine existed and `isOn()`, so a press during getUserMedia could tear capture down. `mic-diag` keeps the first close; owner line `rule:always-on:closed · stop` is `onClosed('stop')` after `closeSession('stop')`, which still uploaded the truncated clip. 756 ms is below `RECORDER_TRAIL_MS` 1800. History `clearHistory()` / `setHistory([])` is enter-only; a failed short clip clears `liveText` and never commits his words. `sayLocal(continueLaterLine)` had been appending 「之後再繼續。」 to history. J-180 still sends one `yue` request; `stt-guard` accepts English. Tests: `mic-always-on-close.test.ts`, `chat-history-voice-only.test.ts`. Full suite and typecheck on this tree. **Not proven:** Pixel’s iPhone after `.497`.
+- **Remains:** PR, Pages `.497`, then owner amber Refresh on iPhone Safari and `ROW: iphone-mic-close DEVICE: iPhone Safari`. **Merged ≠ Done.** J-180 stays `shipped, awaiting phone`.

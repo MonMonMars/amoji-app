@@ -371,6 +371,11 @@ import {
 import { settleCaptureAfterPlayback } from '../lib/audio-settle';
 import { holdCaptureAudioSession, releaseCaptureAudioSession } from '../lib/audio-session';
 import { createAlwaysOnCapture, type AlwaysOnCapture } from '../lib/mic-always-on';
+import {
+  alwaysOnSegmentMayUpload,
+  alwaysOnSessionMayClose,
+  decideAlwaysOnTap,
+} from '../lib/mic-always-on-close';
 import { companionOutputActive, createVoiceIoSession } from '../lib/voice-io-session';
 import { decideCaptureRecovery } from '../lib/mic-capture-recovery';
 import {
@@ -1372,7 +1377,7 @@ export default function ChatPanel({
     text: string,
     hints?: Record<string, number>,
     lead?: { text: string; pitch: number; rate: number },
-    opts?: { idle?: boolean; n?: number; rateBias?: number },
+    opts?: { idle?: boolean; n?: number; rateBias?: number; history?: boolean },
   ) => {
     // Owner 2026-11-25: after a live news read a poetic idle motif line
     // ("我差?收埋一朵新鮮?花…") was bolted onto the story. Any idle chatter —
@@ -1429,11 +1434,14 @@ export default function ChatPanel({
     if (voiced) applyContentMood(voiced);
     // Never stack the same assistant line twice (callers sometimes also
     // setHistory — that painted "same line twice" in chat history).
-    setHistory((h) => {
-      const tail = h[h.length - 1];
-      if (tail?.role === 'assistant' && tail.content.trim() === gated.trim()) return h;
-      return [...h, { role: 'assistant', content: gated }];
-    });
+    // J-181: wait / continue-later may be spoken; they are not history.
+    if (opts?.history !== false) {
+      setHistory((h) => {
+        const tail = h[h.length - 1];
+        if (tail?.role === 'assistant' && tail.content.trim() === gated.trim()) return h;
+        return [...h, { role: 'assistant', content: gated }];
+      });
+    }
   };
 
   /**
@@ -2255,7 +2263,7 @@ export default function ChatPanel({
     if (conversationBargePendingRef.current) {
       conversationBargePendingRef.current = false;
       recordMicTrace('barge:continue-later', 'pc-recognizer');
-      sayLocal(continueLaterLine(lang));
+      sayLocal(continueLaterLine(lang), undefined, undefined, { history: false });
       whenSpeechIdle(() => {
         if (busyRef.current) {
           voiceTurnQueueRef.current.push(t);
@@ -3702,7 +3710,7 @@ export default function ChatPanel({
       dropSpeechHold();
       stopSpeakingForInterrupt();
       recordMicTrace('barge:continue-later', 'backchannel');
-      sayLocal(continueLaterLine(lang));
+      sayLocal(continueLaterLine(lang), undefined, undefined, { history: false });
       return;
     }
     // interrupt-switch / barge-continue-then-send: drop her remaining reply and
@@ -3715,7 +3723,7 @@ export default function ChatPanel({
     dropSpeechHold();
     stopSpeakingForInterrupt();
     recordMicTrace('barge:continue-later', 'switch');
-    sayLocal(continueLaterLine(lang));
+    sayLocal(continueLaterLine(lang), undefined, undefined, { history: false });
     whenSpeechIdle(() => enqueueVoiceTurn(text));
   };
 
@@ -4074,6 +4082,14 @@ export default function ChatPanel({
         // Clearing here left a blank room for seconds (owner: 「very long time」).
         // Final transcript / reject paths clear or replace liveText below.
         setUserSpeaking(false);
+        // J-181: a `stop` clip is the session being torn down, not a finished
+        // sentence. 756 ms of truncated audio is what Whisper turned into
+        // English/Mandarin junk on live `.496`.
+        if (!alwaysOnSegmentMayUpload(segment)) {
+          markMicTrace('segment:truncated', `ms:${segment.ms} · cause:${segment.cause}`);
+          setLiveText('');
+          return;
+        }
         if (segment.fromPlayback) {
           // LOCAL ATTRIBUTION, BEFORE THE UPLOAD (J-079). Her own echo cleared
           // the bar by a hair — no frame inside this segment reached it with
@@ -4156,7 +4172,7 @@ export default function ChatPanel({
                 speechHoldTokenRef.current = null;
                 if (duringCompanion && cls === 'conversation') {
                   recordMicTrace('barge:continue-later', 'stt-reject');
-                  sayLocal(continueLaterLine(lang));
+                  sayLocal(continueLaterLine(lang), undefined, undefined, { history: false });
                 }
                 return;
               }
@@ -4192,7 +4208,7 @@ export default function ChatPanel({
             speechHoldTokenRef.current = null;
             if (duringCompanion && cls === 'conversation') {
               recordMicTrace('barge:continue-later', 'stt-empty');
-              sayLocal(continueLaterLine(lang));
+              sayLocal(continueLaterLine(lang), undefined, undefined, { history: false });
             }
           })
           .catch(() => {
@@ -4292,9 +4308,13 @@ export default function ChatPanel({
     // J-102: THIS attempt was asked for by the owner. It is what earns the
     // failure notice if it fails; an automatic start never does.
     micUserAttemptRef.current = true;
-    // ---- ALWAYS-ON (Apple touch): one tap starts the session, one stops it ---
-    // Under always-on there is no turn to expire, so the tap is a plain
-    // on/off — never a `stop` that spends his press on an OFF by accident.
+    // ---- ALWAYS-ON (Apple touch): the held session is not a turn ----------
+    // J-181: a tap never closes always-on. On live `.496` a press while the
+    // engine existed and `isOn()` (true during getUserMedia as well as armed)
+    // turned the held session off. iPhone arming is ~0.5–2 s, so a second
+    // press could tear capture down before a sentence existed. Owner line:
+    // mic#10 · tap→close 756ms · rule:always-on:closed · stop
+    // Leaving the room still ends the session (`alwaysOnSessionMayClose`).
     //
     // A TAP IS ALWAYS A FRESH ATTEMPT (J-138). `track-ended` suspends the held
     // capture for the load so an automatic start cannot retry-loop, but iOS
@@ -4307,22 +4327,15 @@ export default function ChatPanel({
     alwaysOnLossesRef.current = 0;
     if (alwaysOnSupported()) {
       const engine = alwaysOnRef.current;
-      // A ref means ARMED *or* still opening (the model wait, getUserMedia in
-      // flight). Both are "on" to the owner: the next tap turns it off and
-      // retires the pending start (`alwaysOnGenRef` in `stopAlwaysOn`).
-      if (engine) {
-        if (engine.isOn()) {
-          startMicTrace('tap:always-on-off');
-          recordMicTrace('always-on:off');
-          stopAlwaysOn();
-          return;
-        }
-        // Still PREPARING (the model wait — `start()` has not opened the
-        // session yet). He is pressing to be heard, not to cancel a capture he
-        // cannot see: the old code treated this as OFF and silently killed the
-        // start, which is one way 「sometimes works」 looked random.
-        recordMicTrace('always-on:preparing');
-        startMicTrace('tap:always-on');
+      const tap = decideAlwaysOnTap({
+        hasEngine: Boolean(engine),
+        isOn: Boolean(engine?.isOn()),
+      });
+      if (tap === 'keep') {
+        // Preparing, opening, or armed: he is pressing to be heard, not to
+        // kill a capture that takes ~0.5–2 s to arm on iPhone.
+        markMicTrace(engine?.isOn() ? 'always-on:keep' : 'always-on:preparing');
+        if (!micTraceRef.current?.isOpen()) startMicTrace('tap:always-on');
         return;
       }
       startMicTrace('tap:always-on');
@@ -4579,7 +4592,7 @@ export default function ChatPanel({
     if (!isAppleTouchDevice()) return;
     const hold = holdCaptureAudioSession('chat-room');
     return () => {
-      stopAlwaysOn();
+      if (alwaysOnSessionMayClose('leave-room')) stopAlwaysOn();
       releaseCaptureAudioSession(hold);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -2,7 +2,22 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-178** iPhone caption / weather / wait lines (`r2026-12-19.494`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-181** iPhone always-on close / history / loading words (`r2026-12-20.497`). **Merged ≠ Done.**
+
+## J-181 iPhone always-on close + history + loading words (`r2026-12-20.497`)
+
+Owner Pixel on live **`.496`**, device **iPhone Safari**:
+
+> Mic not working. Still have strange English and mandarin. And always delete my chat history and always show loading words. And it displays:
+>
+> mic#10 · tap→close 756ms · rule:always-on:closed · stop · route:iPhone咪高風
+
+- [ ] Amber **Refresh** to **`.497`** after `verify:live`. Device: **iPhone Safari**. Selected language **廣東話**. Character may be 中野 由紀子.
+- [ ] Enter the room and speak a **full Cantonese sentence**. The mic must stay open long enough to hear the whole sentence. A tap must **not** close capture in under a second.
+- [ ] Caption must not become English or Mandarin mash from a clip that closed before you finished speaking.
+- [ ] Chat history must **stay** across mic turns. It may clear only when you **leave and re-enter** the room.
+- [ ] History must show voice-in / voice-out only. Loading / wait / 「之後再繼續。」 words must not sit in the history box. A wait bar is OK. She may **speak** a wait line if the reply takes longer than 2 seconds.
+- [ ] Report: `ROW: iphone-mic-close DEVICE: iPhone Safari` + `all-good` / `still-closes-fast` / `still-english-mandarin` / `history-still-clears` / `loading-words-still-shown`
 
 ## J-178 iPhone caption twist + weather location (`r2026-12-19.494`)
 
