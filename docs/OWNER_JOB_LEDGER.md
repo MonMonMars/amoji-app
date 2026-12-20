@@ -4,7 +4,7 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-185 live `.499`, awaiting phone  
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-190 bible rules 40–51 (docs only)  
 **Live at last check:** Pages **`r2026-12-20.499`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
@@ -6522,3 +6522,51 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Live:** `verify:live` → `OK r2026-12-20.499` after Pages deploy of `16857100`. `verify:agent-smoke` matched `sw.js` CACHE.
 - **J-185 status:** `shipped, awaiting phone`. Owner quote 「actually after the mic on location on voice on page, should enter the character selection page instead of chart room, and please refresh the chart history box every re enter the room with new character. keep the same history if use the same character」 is recorded on the J-185 row. **Merged ≠ Done.**
+
+### J-186 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-186 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j186-3d-model-load` is on `cursor/j186-3d-model-load-0340-0eac`.
+- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
+- **Remains:** J-186 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-186.
+
+### J-187 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-187 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j187-iphone-poke` is on `cursor/j187-iphone-poke-speed-0340-0eac`.
+- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
+- **Remains:** J-187 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-187.
+
+### J-188 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-188 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j188-send-arrow` is on `cursor/j188-send-arrow-0340-0eac`.
+- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
+- **Remains:** J-188 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-188.
+
+### J-189 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-190 because the ledger guard rejects a missing id; the parallel job that owns J-189 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-190. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j189-caption-eye` is on `cursor/j189-caption-eye-color-0340-0eac`.
+- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-190 opened.
+- **Remains:** J-189 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-189.
+
+### J-190 — Append Bible rules 40–51 from this session’s owner decisions
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel). Source: owner chat / agent brief 2026-12-20.
+  > 「Add new rules to bible」
+
+  Session decisions recorded as rules 40–51 (quotes kept on those rules): caption shows exactly what he said (「你隻眼係咩顏色？」 must not become 「你的眼睛是什么颜色?」; 「你有冇喜歡邊個明星或者歌手呀？」 must not become 「你喜欢哪个明星或者歌手?」); look/profile from the character setting, eye colour simply e.g. blue, do not say she has no eyes; all characters adult, fictional height/weight may be approximate, no sexual body-part sizes; some secrets told, some untold; after mic/location/voice → character selection; same character keeps history, new character clears the box; loading phase is pre-recorded preloaded MP3, many types, short/medium/long, no LLM invent-each-time; loading words are not history turns; background sound must not flicker during load, else stop the bed; no copyrighted commercial songs (Michael Jackson), say so promptly, offer a library song, turn must not hang; chat send button is a send arrow not `?`; iPhone poke and movement immediately, PC is the speed reference.
+- **Changed:** Docs only. Appended Bible rules **40–51**. Did not rewrite or delete rules 1–39. Ledger placeholders J-186–J-189 written only so the id sequence has no gap. No `APP_REVISION` bump.
+- **Evidence:** `docs/USER_PRODUCT_BIBLE.md` now ends the numbered owner-rules sequence at rule 51. Rule 39 text is unchanged. Branch `cursor/j190-bible-rules-0340-0eac` from `origin/main` `4b59739a`.
+- **Remains:** Docs PR. Product rows J-183–J-189 stay with their owning jobs. **Docs-only; no phone ROW required for the Bible text itself.** Product behaviour named in rules 40–51 still needs the owning jobs’ phone ROWs.
