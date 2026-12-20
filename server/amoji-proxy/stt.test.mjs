@@ -49,34 +49,54 @@ test('POST /stt transcribes through Workers AI and echoes the model', async () =
   assert.equal(res.headers.get('X-Amoji-Stt-Language'), 'yue');
   assert.equal(seen.length, 1);
   assert.equal(seen[0].input.language, 'yue');
+  assert.equal(seen[0].input.task, 'transcribe');
   assert.notEqual(seen[0].input.language, 'zh');
   assert.equal(typeof seen[0].input.audio, 'string');
   assert.ok(seen[0].input.audio.length > 0);
 });
 
-test('POST /stt?lang=yue falls back to bare auto-detect when yue is rejected (NO prompt)', async () => {
-  // J-145: a Cantonese prompt was a hallucination trigger on silence.
-  // When the runtime rejects the `yue` language token the fallback is bare
-  // auto-detect — never `zh` (that rewrites Cantonese into Mandarin), never a prompt.
+test('POST /stt?lang=yue asks yue once per model and never falls back to auto/zh/en', async () => {
+  // J-180: selected 廣東話 is one request. A rejected `yue` token must not
+  // retry auto-detect (that path produced English/Mandarin captions).
   const seen = [];
   const env = {
     AI: {
       run: async (model, input) => {
         seen.push({ model, input });
-        if (input.language === 'yue') throw new Error('unsupported language: yue');
-        return { text: '我唔知你喺度講咩' };
+        throw new Error('unsupported language: yue');
       },
     },
   };
   const res = await worker.fetch(post('/stt?lang=yue'), env);
-  assert.equal(res.status, 200);
-  assert.equal((await res.json()).text, '我唔知你喺度講咩');
-  assert.equal(res.headers.get('X-Amoji-Stt-Language'), 'auto');
+  assert.equal(res.status, 502);
+  assert.equal((await res.json()).error, 'stt-failed');
   assert.equal(seen.length, 2);
-  assert.equal(seen[0].input.language, 'yue');
-  assert.equal('language' in seen[1].input, false);
-  assert.equal('initial_prompt' in seen[1].input, false);
-  assert.equal('prompt' in seen[1].input, false);
+  for (const call of seen) {
+    assert.equal(call.input.language, 'yue');
+    assert.equal(call.input.task, 'transcribe');
+    assert.notEqual(call.input.language, 'zh');
+    assert.notEqual(call.input.language, 'en');
+    assert.equal('prompt' in call.input, false);
+    assert.equal('initial_prompt' in call.input, false);
+  }
+});
+
+test('POST /stt?lang=zh asks zh once and never falls back to auto', async () => {
+  const seen = [];
+  const env = {
+    AI: {
+      run: async (model, input) => {
+        seen.push({ model, input });
+        return { text: '今天天氣' };
+      },
+    },
+  };
+  const res = await worker.fetch(post('/stt?lang=zh'), env);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('X-Amoji-Stt-Language'), 'zh');
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].input.language, 'zh');
+  assert.equal(seen[0].input.task, 'transcribe');
 });
 
 test('POST /stt reports silence as 200 with an empty transcript', async () => {

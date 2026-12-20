@@ -4,7 +4,7 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-179 shipped `.495` live, awaiting phone ROW  
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-180 in progress: Cantonese STT language rewrite  
 **Live at last check:** Pages **`r2026-12-20.495`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
@@ -6408,3 +6408,24 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Live:** `verify:live` → `OK r2026-12-20.495` after Pages deploy of `a007aec8`. Live `library.html` returned 1178 items.
 - **J-179 status:** `shipped, awaiting phone`. Owner addenda including 「make a html showing all of our library, allow me to see all and read all and access all.」 and 「and add the library accordingly」 are recorded on the J-179 row. **Merged ≠ Done.**
+
+### J-180 — iPhone Cantonese STT (after `.495`)
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel, Designer). Device later confirmed: 「iPhone safari」.
+  > Following is my latest test on chat, it doesn’t recognize any of my Cantonese, and all become English or mandarin:
+
+  Captions from that test: `HELLO HELLO! 听门独港叶!`; `Thank you, man, man.`; `Matinee`; `K-T-I-M.`; `Si Suanko....` Character 中野 由紀子 replied in Cantonese.
+
+  Later addenda, kept in this row:
+  > Please learn from other chat app. And see how they work. Learn from them
+
+  > May be you can search any online open source you can use
+
+  Source: owner chat / agent brief 2026-12-20. Live at open: `verify:live` → `OK r2026-12-20.495`.
+- **Plan:** Rewrite the STT language seam (Bible rule 16: J-175 remapped `yue`→`zh`; J-178 asked `yue` then auto). One selected language, one request. Keep caption = raw transcript, selected 廣東話, iPhone recorder path, PC Chrome `listen.ts` `zh-HK`. Search open-source Cantonese ASR; adopt only if it can run on this web app.
+- **OSS check (not adopted):** SenseVoice-Yue int8 (sherpa-onnx, ~226 MB) locally heard 「唔该晒」 / 「下午场」 / 「金时铭」 where live Whisper `yue` heard 「麻烦了!」 / 「下五场」 / 「金氏銘」. Rejected for this ship: too large for iPhone Safari WASM (iOS already crashes on ~76 MB Whisper-tiny), cannot run on the Cloudflare Worker, and the Yue fine-tune sits on WenetSpeech-Yue **CC BY-NC 4.0** plus FunASR Model License v1.1. WeNet U2++ Yue (~135 MB int8) has the same NC dataset and no language pin. FunASR Paraformer Cantonese CER is unusable on the WSYue leaderboard. Whisper-medium-Yue is 769 M params. Browser Whisper WASM has no reliable Cantonese token and fails on iPhone Safari. sherpa-onnx runtime is Apache-2.0; it still cannot host a 135–241 MB model on this iPhone web path. No new paid API.
+- **Changed:** pending ship.
+- **Evidence:** pending tests and live Worker.
+- **Remains:** Owner amber Refresh on iPhone Safari, then `ROW: cantonese-stt DEVICE: iPhone Safari`. Captions must stay Cantonese when 廣東話 is selected — not English, not Mandarin. **Merged ≠ Done.**

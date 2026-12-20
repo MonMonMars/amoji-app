@@ -46,6 +46,7 @@
  */
 
 import { DEFAULT_TTS_PROXY, getTtsProxy } from './edge-tts';
+import { sttRequestLang } from './stt-language';
 
 /** Path on the worker. Kept in one place; the worker source asserts the same. */
 export const STT_PATH = '/stt';
@@ -122,27 +123,14 @@ export function sttEndpoint(): string {
 }
 
 /**
- * Pass the owner's selected UI language to `/stt` so the Worker can bias Whisper
- * correctly (J-175 / MIC_BEST_PRACTICE_RESEARCH Rank 4 + Grok `language_hint`).
+ * Pass the owner's selected UI language to `/stt`.
  *
- * Cantonese (`yue`) is sent as `yue`. J-178: the Worker must ask Whisper for
- * `yue`, not remap to `zh`. Live `.492` remapped `?lang=yue` to `zh` and turned
- * spoken 「今日咩天氣？」 into caption 「今天什麼天氣?」. The client paints the
- * returned transcript unchanged — no Mandarin rewrite, no S2T.
+ * J-180: this is a thin alias of `sttRequestLang` — one selected language,
+ * one request token. Cantonese (`yue`) is sent as `yue`. The client paints
+ * the returned transcript unchanged — no Mandarin rewrite, no S2T.
  */
 export function languageHint(lang: string | undefined): string {
-  switch (lang) {
-    case 'ja':
-      return 'ja';
-    case 'en':
-      return 'en';
-    case 'yue':
-      return 'yue';
-    case 'zh':
-      return 'zh';
-    default:
-      return 'auto';
-  }
+  return sttRequestLang(lang);
 }
 
 /** Pull `text` out of the shapes a relay may answer with. */
