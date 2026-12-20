@@ -2821,7 +2821,10 @@
 // gain from measured PCM peak (not analyser RMS); `partial:spoke` marks the
 // trace instead of closing it; caption stays the raw STT string; yue replies
 // that slip into Mandarin / text-only hearing are retried.
-export const APP_REVISION = 'r2026-12-20.498';
+// r2026-12-20.499 (J-184): talking-phase chip replies stay on the tapped
+// button, in the selected language; weather no longer wears a news disclaimer;
+// a new exercise chip starts its own lesson; AI fund/index headlines are junk.
+export const APP_REVISION = 'r2026-12-20.499';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -15,7 +15,7 @@
 
 import { asJokeLang, JOKE_BANK, jokesForLength, type JokeLang } from './joke-bank';
 import { resolveLibraryLength, type LibraryLength } from './library-length';
-import { toTraditional } from './cjk-script';
+import { fitAssistantReply } from './spoken-lang';
 
 export const JOKE_DECK_VERSION = 1;
 export const JOKE_DECK_KEY_PREFIX = 'amoji.jokeDeck.v1';
@@ -276,7 +276,7 @@ export function nextLibraryJoke(
   const line = bank[index] ?? bank[0] ?? '';
   // zh banks still hold some Simplified lines; convert those. Yue is already
   // spoken Cantonese — OpenCC would rewrite 伙記 into 夥記.
-  return L === 'zh' ? toTraditional(line) : line;
+  return L === 'zh' ? fitAssistantReply(line, 'zh') : line;
 }
 
 /** Test / Settings helper — forget the stored deck for one language. */

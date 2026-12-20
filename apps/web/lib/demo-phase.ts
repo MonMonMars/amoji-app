@@ -61,7 +61,7 @@ export function demoPhasePrimaryPrompt(btn: DemoPhaseButton, lang: Lang): string
 export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   {
     id: 'weather',
-    label: { en: 'Weather', yue: '天氣', zh: '天气', ja: '天気' },
+    label: { en: 'Weather', yue: '天氣', zh: '天氣', ja: '天気' },
     prompts: {
       en: [
         "what's the weather here?",
@@ -78,11 +78,11 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '濕度點，會唔會落雨？',
       ],
       zh: [
-        '今天天气怎么样？',
-        '现在多少度？',
-        '未来几天天气预报怎么样？',
-        '今天风大不大？',
-        '湿度怎么样，会不会下雨？',
+        '今天天氣怎麼樣？',
+        '現在多少度？',
+        '未來幾天天氣預報怎麼樣？',
+        '今天風大不大？',
+        '濕度怎麼樣，會不會下雨？',
       ],
       ja: [
         '今日の天気は？',
@@ -95,7 +95,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'news',
-    label: { en: 'News', yue: '新聞', zh: '新闻', ja: 'ニュース' },
+    label: { en: 'News', yue: '新聞', zh: '新聞', ja: 'ニュース' },
     prompts: {
       en: [
         "what's the latest news?",
@@ -110,10 +110,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '有冇啲輕鬆好玩新聞？',
       ],
       zh: [
-        '今天有什么新闻？',
-        '有没有开心一点的新闻？',
-        '世界上最近有什么事？',
-        '有没有轻松好玩的新闻？',
+        '今天有什麼新聞？',
+        '有沒有開心一點的新聞？',
+        '世界上最近有什麼事？',
+        '有沒有輕鬆好玩的新聞？',
       ],
       ja: [
         '最新ニュースは？',
@@ -125,7 +125,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'time',
-    label: { en: 'Time', yue: '時間', zh: '时间', ja: '時刻' },
+    label: { en: 'Time', yue: '時間', zh: '時間', ja: '時刻' },
     prompts: {
       // Owner 2026-11-26: a time ask speaks ONLY the local time — never a
       // city tour — so the prompt itself must not ask for other cities.
@@ -142,10 +142,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '淨係講本地時間就得',
       ],
       zh: [
-        '现在几点？',
-        '告诉我现在几点',
-        '我这里现在几点？',
-        '只说本地时间就好',
+        '現在幾點？',
+        '告訴我現在幾點',
+        '我這裡現在幾點？',
+        '只說本地時間就好',
       ],
       ja: [
         '今何時？',
@@ -157,7 +157,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'aiNews',
-    label: { en: 'AI news', yue: 'AI新聞', zh: 'AI新闻', ja: 'AIニュース' },
+    label: { en: 'AI news', yue: 'AI新聞', zh: 'AI新聞', ja: 'AIニュース' },
     prompts: {
       en: [
         "what's the latest AI news?",
@@ -172,10 +172,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '讀一條 AI 頭條俾我聽',
       ],
       zh: [
-        '最新有什么 AI 新闻？',
-        '讲讲人工智能相关新闻',
-        '有没有开心一点的 AI 新闻？',
-        '读一条 AI 头条给我听',
+        '最新有什麼 AI 新聞？',
+        '講講人工智能相關新聞',
+        '有沒有開心一點的 AI 新聞？',
+        '讀一條 AI 頭條給我聽',
       ],
       ja: [
         '最新のAIニュースは？',
@@ -187,7 +187,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'personalTalk',
-    label: { en: 'Personal', yue: '傾心', zh: '心里话', ja: '本音' },
+    label: { en: 'Personal', yue: '傾心', zh: '心裡話', ja: '本音' },
     prompts: {
       en: [
         'share something personal with me',
@@ -202,10 +202,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '用幾句講吓你嘅感受',
       ],
       zh: [
-        '跟我说说心里话',
-        '分享一下你今天温暖的心事',
-        '讲点真心话给我听',
-        '用几句话分享你的感受',
+        '跟我說說心裡話',
+        '分享一下你今天溫暖的心事',
+        '講點真心話給我聽',
+        '用幾句話分享你的感受',
       ],
       ja: [
         '本音を少し話して',
@@ -217,7 +217,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'secretTalk',
-    label: { en: 'Secret', yue: '悄悄話', zh: '悄悄话', ja: '秘密' },
+    label: { en: 'Secret', yue: '悄悄話', zh: '悄悄話', ja: '秘密' },
     prompts: {
       en: [
         'tell me a little secret',
@@ -232,10 +232,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '講個悄悄話——得我哋知',
       ],
       zh: [
-        '跟我讲个小秘密',
-        '悄悄说个好玩的秘密',
-        '分享一个温馨小秘密',
-        '讲句悄悄话——只有我们知道',
+        '跟我講個小秘密',
+        '悄悄說個好玩的秘密',
+        '分享一個溫馨小秘密',
+        '講句悄悄話——只有我們知道',
       ],
       ja: [
         '小さな秘密をひとつ教えて',
@@ -247,7 +247,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'joke',
-    label: { en: 'Joke', yue: '笑話', zh: '笑话', ja: 'ジョーク' },
+    label: { en: 'Joke', yue: '笑話', zh: '笑話', ja: 'ジョーク' },
     prompts: {
       en: [
         'tell me a joke',
@@ -262,10 +262,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '講個長笑話',
       ],
       zh: [
-        '讲个笑话给我听',
-        '讲个短笑话',
-        '讲个中等长度笑话',
-        '讲个长笑话',
+        '講個笑話給我聽',
+        '講個短笑話',
+        '講個中等長度笑話',
+        '講個長笑話',
       ],
       ja: [
         'ジョークをひとつ聞かせて',
@@ -293,9 +293,9 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
       ],
       zh: [
         '陪我聊聊天',
-        '讲段短聊天',
-        '讲段中等长度聊天',
-        '讲段长聊天',
+        '講段短聊天',
+        '講段中等長度聊天',
+        '講段長聊天',
       ],
       ja: [
         'おしゃべりしよう',
@@ -307,7 +307,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'learn',
-    label: { en: 'Learn', yue: '學習', zh: '学习', ja: '学ぶ' },
+    label: { en: 'Learn', yue: '學習', zh: '學習', ja: '学ぶ' },
     prompts: {
       en: [
         'teach me something simple',
@@ -322,10 +322,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '講段長學習講解',
       ],
       zh: [
-        '教我一件简单的事',
-        '讲段短学习讲解',
-        '讲段中等长度学习讲解',
-        '讲段长学习讲解',
+        '教我一件簡單的事',
+        '講段短學習講解',
+        '講段中等長度學習講解',
+        '講段長學習講解',
       ],
       ja: [
         '簡単なことを教えて',
@@ -337,7 +337,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'recipe',
-    label: { en: 'Recipe', yue: '食譜', zh: '食谱', ja: 'レシピ' },
+    label: { en: 'Recipe', yue: '食譜', zh: '食譜', ja: 'レシピ' },
     prompts: {
       en: [
         'give me a simple recipe idea',
@@ -352,10 +352,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '講個長食譜',
       ],
       zh: [
-        '给我一个简单食谱',
-        '讲个短食谱',
-        '讲个中等长度食谱',
-        '讲个长食谱',
+        '給我一個簡單食譜',
+        '講個短食譜',
+        '講個中等長度食譜',
+        '講個長食譜',
       ],
       ja: [
         '簡単なレシピを教えて',
@@ -367,7 +367,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'trip',
-    label: { en: 'Trip', yue: '出遊', zh: '出游', ja: 'おでかけ' },
+    label: { en: 'Trip', yue: '出遊', zh: '出遊', ja: 'おでかけ' },
     prompts: {
       en: [
         'give me a light trip idea',
@@ -382,10 +382,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '講個長出遊主意',
       ],
       zh: [
-        '给我一个轻松出游主意',
-        '讲个短出游主意',
-        '讲个中等长度出游主意',
-        '讲个长出游主意',
+        '給我一個輕鬆出遊主意',
+        '講個短出遊主意',
+        '講個中等長度出遊主意',
+        '講個長出遊主意',
       ],
       ja: [
         '軽いおでかけ案を教えて',
@@ -397,7 +397,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'poem',
-    label: { en: 'Poem', yue: '小詩', zh: '小诗', ja: '詩' },
+    label: { en: 'Poem', yue: '小詩', zh: '小詩', ja: '詩' },
     prompts: {
       en: [
         'write me a short poem',
@@ -412,10 +412,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '講首關於友情嘅溫柔詩',
       ],
       zh: [
-        '写首短诗给我',
-        '念四句温馨小诗',
-        '为今天念一首小小诗',
-        '念首关于友情的温柔诗',
+        '寫首短詩給我',
+        '念四句溫馨小詩',
+        '爲今天念一首小小詩',
+        '念首關於友情的溫柔詩',
       ],
       ja: [
         '短い詩をひとつ書いて',
@@ -427,7 +427,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'tip',
-    label: { en: 'Tip', yue: '小貼士', zh: '小贴士', ja: 'ヒント' },
+    label: { en: 'Tip', yue: '小貼士', zh: '小貼士', ja: 'ヒント' },
     prompts: {
       en: [
         'give me a useful life tip',
@@ -442,10 +442,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '分享個溫柔日常貼士',
       ],
       zh: [
-        '给我一个实用生活小贴士',
-        '分享一个自我照顾小贴士',
-        '给我一个小小效率贴士',
-        '分享一个温柔日常贴士',
+        '給我一個實用生活小貼士',
+        '分享一個自我照顧小貼士',
+        '給我一個小小效率貼士',
+        '分享一個溫柔日常貼士',
       ],
       ja: [
         '役立つ生活ヒントをひとつ',
@@ -472,10 +472,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '講個溫馨睡前故事俾我聽',
       ],
       zh: [
-        '讲个故事给我听',
-        '讲个短童话给我听',
-        '讲个长童话给我听',
-        '讲个温馨睡前故事给我听',
+        '講個故事給我聽',
+        '講個短童話給我聽',
+        '講個長童話給我聽',
+        '講個溫馨睡前故事給我聽',
       ],
       ja: [
         'お話をして',
@@ -487,7 +487,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'music',
-    label: { en: 'Music', yue: '音樂', zh: '音乐', ja: '音楽' },
+    label: { en: 'Music', yue: '音樂', zh: '音樂', ja: '音楽' },
     prompts: {
       en: [
         'play some music',
@@ -502,10 +502,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '播啲流行音樂',
       ],
       zh: [
-        '播音乐',
-        '放点爵士乐',
-        '放点 lo-fi 音乐',
-        '放点流行音乐',
+        '播音樂',
+        '放點爵士樂',
+        '放點 lo-fi 音樂',
+        '放點流行音樂',
       ],
       ja: [
         '音楽をかけて',
@@ -517,7 +517,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'listenMusic',
-    label: { en: 'Listen', yue: '聽音樂', zh: '听音乐', ja: '聴く' },
+    label: { en: 'Listen', yue: '聽音樂', zh: '聽音樂', ja: '聴く' },
     prompts: {
       en: [
         'listen to some music',
@@ -532,10 +532,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '播啲爵士樂聽吓',
       ],
       zh: [
-        '放音乐给我听',
-        '放点纯音乐',
-        '放点 lo-fi 听听',
-        '放点爵士乐听听',
+        '放音樂給我聽',
+        '放點純音樂',
+        '放點 lo-fi 聽聽',
+        '放點爵士樂聽聽',
       ],
       ja: [
         '音楽を聴かせて',
@@ -547,7 +547,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'listenSong',
-    label: { en: 'Hear song', yue: '聽歌', zh: '听歌', ja: '曲聴' },
+    label: { en: 'Hear song', yue: '聽歌', zh: '聽歌', ja: '曲聴' },
     prompts: {
       en: [
         'listen to a song',
@@ -562,10 +562,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '聽首慢歌',
       ],
       zh: [
-        '听首歌',
-        '放首歌给我听',
-        '放点流行歌听听',
-        '听首慢歌',
+        '聽首歌',
+        '放首歌給我聽',
+        '放點流行歌聽聽',
+        '聽首慢歌',
       ],
       ja: [
         '曲を聴かせて',
@@ -592,10 +592,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '唱首流行曲俾我聽',
       ],
       zh: [
-        '唱首歌给我听',
-        '唱首慢歌给我听',
-        '唱首轻快点的歌',
-        '唱首流行歌给我听',
+        '唱首歌給我聽',
+        '唱首慢歌給我聽',
+        '唱首輕快點的歌',
+        '唱首流行歌給我聽',
       ],
       ja: [
         '歌を歌って',
@@ -622,10 +622,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '跟住電子音樂跳舞',
       ],
       zh: [
-        '跳支舞给我看',
-        '跟着爵士乐跳支舞',
-        '跟着轻快流行曲跳舞',
-        '跟着电子音乐跳舞',
+        '跳支舞給我看',
+        '跟着爵士樂跳支舞',
+        '跟着輕快流行曲跳舞',
+        '跟着電子音樂跳舞',
       ],
       ja: [
         '踊って',
@@ -652,10 +652,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '唱首流行曲俾我聽',
       ],
       zh: [
-        '唱首歌给我听',
-        '唱首慢歌给我听',
-        '唱首轻快点的歌',
-        '唱首流行歌给我听',
+        '唱首歌給我聽',
+        '唱首慢歌給我聽',
+        '唱首輕快點的歌',
+        '唱首流行歌給我聽',
       ],
       ja: [
         '歌を歌って',
@@ -667,7 +667,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'funFact',
-    label: { en: 'Fun fact', yue: '冷知識', zh: '冷知识', ja: '豆知識' },
+    label: { en: 'Fun fact', yue: '冷知識', zh: '冷知識', ja: '豆知識' },
     prompts: {
       en: [
         'tell me a fun fact',
@@ -682,10 +682,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '講啲食物冷知識',
       ],
       zh: [
-        '讲个有趣冷知识给我听',
-        '讲个奇怪的动物冷知识',
-        '讲个太空冷知识',
-        '讲个食物冷知识',
+        '講個有趣冷知識給我聽',
+        '講個奇怪的動物冷知識',
+        '講個太空冷知識',
+        '講個食物冷知識',
       ],
       ja: [
         '豆知識をひとつ教えて',
@@ -711,8 +711,8 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
       ],
       zh: [
         '一起做瑜伽',
-        '教我一个瑜伽动作',
-        '做点轻柔瑜伽伸展',
+        '教我一個瑜伽動作',
+        '做點輕柔瑜伽伸展',
       ],
       ja: [
         'ヨガしよう',
@@ -737,8 +737,8 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
       ],
       zh: [
         '教我功夫吧',
-        '教我一个功夫招式',
-        '一起练功夫',
+        '教我一個功夫招式',
+        '一起練功夫',
       ],
       ja: [
         'カンフー見せて',
@@ -749,7 +749,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'taichi',
-    label: { en: 'Tai chi', yue: '太極', zh: '太极', ja: '太極' },
+    label: { en: 'Tai chi', yue: '太極', zh: '太極', ja: '太極' },
     prompts: {
       en: [
         "let's do tai chi",
@@ -762,9 +762,9 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '慢慢打套太極',
       ],
       zh: [
-        '一起打太极',
-        '教我一个太极动作',
-        '慢慢打套太极',
+        '一起打太極',
+        '教我一個太極動作',
+        '慢慢打套太極',
       ],
       ja: [
         '太極しよう',
@@ -788,9 +788,9 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '做吓快速熱身伸展',
       ],
       zh: [
-        '一起热身',
+        '一起熱身',
         '一起伸展一下手臂',
-        '做个快速热身伸展',
+        '做個快速熱身伸展',
       ],
       ja: [
         'ストレッチしよう',
@@ -816,7 +816,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
       zh: [
         '一起慢跑',
         '原地慢跑一下',
-        '短短慢跑热身一下',
+        '短短慢跑熱身一下',
       ],
       ja: [
         'ジョギングしよう',
@@ -840,9 +840,9 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '一齊食啲甜品喇',
       ],
       zh: [
-        '陪我吃饭吧',
+        '陪我吃飯吧',
         '陪我吃晚餐吧',
-        '一起吃点甜的吧',
+        '一起吃點甜的吧',
       ],
       ja: [
         'ごはん一緒に食べよう',
@@ -853,7 +853,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'piano',
-    label: { en: 'Piano', yue: '鋼琴', zh: '钢琴', ja: 'ピアノ' },
+    label: { en: 'Piano', yue: '鋼琴', zh: '鋼琴', ja: 'ピアノ' },
     prompts: {
       en: [
         'play the piano',
@@ -866,9 +866,9 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '彈首輕快活潑嘅鋼琴曲',
       ],
       zh: [
-        '弹钢琴给我听',
-        '弹首柔和钢琴曲',
-        '弹首轻快活泼的钢琴曲',
+        '彈鋼琴給我聽',
+        '彈首柔和鋼琴曲',
+        '彈首輕快活潑的鋼琴曲',
       ],
       ja: [
         'ピアノを弾いて',
@@ -892,9 +892,9 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '拉首活潑小提琴曲',
       ],
       zh: [
-        '拉小提琴给我听',
-        '拉首温柔小提琴曲',
-        '拉首活泼小提琴曲',
+        '拉小提琴給我聽',
+        '拉首溫柔小提琴曲',
+        '拉首活潑小提琴曲',
       ],
       ja: [
         'バイオリンを弾いて',
@@ -931,7 +931,7 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
   },
   {
     id: 'funScience',
-    label: { en: 'Science', yue: '科學', zh: '科学', ja: '科学' },
+    label: { en: 'Science', yue: '科學', zh: '科學', ja: '科学' },
     prompts: {
       en: [
         'tell me some fun science',
@@ -946,10 +946,10 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '講吓動物嘅科學趣聞',
       ],
       zh: [
-        '讲点科学趣味给我听',
-        '用科学趣味讲讲水',
-        '讲讲天空的科学趣味',
-        '讲讲动物的科学趣味',
+        '講點科學趣味給我聽',
+        '用科學趣味講講水',
+        '講講天空的科學趣味',
+        '講講動物的科學趣味',
       ],
       ja: [
         '面白い科学を教えて',
@@ -975,8 +975,8 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
       ],
       zh: [
         '一起看星星',
-        '陪我一齐仰望星空',
-        '陪我留下来数星星',
+        '陪我一起仰望星空',
+        '陪我留下來數星星',
       ],
       ja: [
         '一緒に星を見よう',
@@ -1000,9 +1000,9 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
         '玩捉人遊戲啦',
       ],
       zh: [
-        '玩捉人游戏',
+        '玩捉人遊戲',
         '和我玩捉人',
-        '来玩捉人游戏',
+        '來玩捉人遊戲',
       ],
       ja: [
         '捕まえて',

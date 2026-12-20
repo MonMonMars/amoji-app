@@ -1362,6 +1362,12 @@ describe('local light news and reply guard', () => {
       { title: '香港周末市集开张', source: 'HK' },
       { title: '週末の花市が開く', source: 'JP' },
     ]).map((h) => h.title)).toEqual(['週末の花市が開く']);
+    expect(preferHeadlinesForLang('en', [
+      { title: '科學家發現深海奇特魚類', source: 'HK' },
+    ])).toEqual([]);
+    expect(preferHeadlinesForLang('ja', [
+      { title: '香港周末市集开张', source: 'HK' },
+    ])).toEqual([]);
     expect(pickDefaultHeadlines(items, { lang: 'zh' }).map((h) => h.title)).toEqual(['科学家发现深海奇特鱼类']);
   });
 
@@ -1386,7 +1392,7 @@ describe('local light news and reply guard', () => {
     });
     const google = urls.find((u) => u.includes('news.google.com'));
     expect(google).toBeDefined();
-    expect(google!).toMatch(/hl=zh-CN/);
+    expect(google!).toMatch(/hl=zh-TW/);
     expect(google!).toMatch(/gl=HK/);
     // Undated row + an explicit "today" ask → today-only: an undated story is
     // not today's, so the reply is the single no-news line (owner 2026-12-07).
@@ -1397,7 +1403,7 @@ describe('local light news and reply guard', () => {
 
   it('builds Mandarin/Cantonese Google packs for Chinese editions', () => {
     expect(newsPackForRegion('HK', 'yue')).toEqual({ hl: 'zh-HK', gl: 'HK', ceid: 'HK:zh-Hant' });
-    expect(newsPackForRegion('HK', 'zh')).toEqual({ hl: 'zh-CN', gl: 'HK', ceid: 'HK:zh-Hans' });
+    expect(newsPackForRegion('HK', 'zh')).toEqual({ hl: 'zh-TW', gl: 'HK', ceid: 'HK:zh-Hant' });
   });
 
   it('drops grim headlines and stories from somewhere else', () => {

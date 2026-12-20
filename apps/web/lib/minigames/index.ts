@@ -3,6 +3,7 @@ export { miniGameModelCandidates, resolveMiniGameCompanion } from './companion';
 export { GAME_CARDS, gameCardCopy } from './catalog';
 export type { GameCardDef } from './catalog';
 export { detectActionGame } from './detect';
+export { actionGameStartLine } from './start-line';
 export { laneCamera, tagCamera } from './camera';
 export { expressionFor, resolveGameClip, GAME_CLIP_CANDIDATES } from './anim';
 export { controlHint, lineFor, uiCopy } from './lines';

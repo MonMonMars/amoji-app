@@ -1434,6 +1434,14 @@ export function isJunkNewsHeadline(title: string, extra = ''): boolean {
   if (NEWS_KICKER_LABEL.test(t)) return true;
   if (/\bEchiquier\b/i.test(blob)) return true;
   if (/\bArtificial Intelligence\s+[A-Z]\b/i.test(t) && /\b(?:EUR|USD|GBP|CHF)\b/.test(t)) return true;
+  // Live .498 AI chip read fund / index pages: "Opportunities Fund", TradingView,
+  // "Enterprise value to EBIT", "Listed Index圖表", leftover `amp;`.
+  if (/\b(?:opportunities fund|enterprise value|listed index|tradingview|mutual fund)\b/i.test(blob)) return true;
+  if (/\b(?:EBIT|EBITDA|ISIN)\b/.test(blob)) return true;
+  if (/\bICE:[A-Z0-9]+\b/.test(blob)) return true;
+  if (/\bamp;/.test(t)) return true;
+  if (/(?:圖表|图表)/.test(t) && /(?:index|指數|指数|ETF|fund)/i.test(t)) return true;
+  if (/\b(?:stock chart|share chart|price chart)\b/i.test(blob)) return true;
   if (NEWS_TICKER_PRICE_RE.test(t) && t.length < 56) return true;
   if (/^(?:[A-Z]\s+)?股價\.?$/u.test(t)) return true;
   if (
@@ -2353,12 +2361,12 @@ const YUE_MARK = /[嘅咩喺咗嚟冇睇唔係咁啲嗰]/;
 
 export function preferHeadlinesForLang<T extends { title: string }>(lang: Lang4, items: T[]): T[] {
   if (lang === 'en') {
-    const latin = items.filter((h) => !CJK_IN_HEADLINE.test(h.title));
-    return latin.length ? latin : items;
+    // Never fall back to a Chinese headline when English is selected.
+    return items.filter((h) => !CJK_IN_HEADLINE.test(h.title));
   }
   if (lang === 'ja') {
-    const kana = items.filter((h) => JA_KANA.test(h.title));
-    if (kana.length) return kana;
+    // Japanese replies need kana. English or Chinese headlines are the wrong language.
+    return items.filter((h) => JA_KANA.test(h.title));
   }
   if (lang === 'zh') {
     const zh = items.filter((h) => CJK_IN_HEADLINE.test(h.title) && !YUE_MARK.test(h.title));
@@ -2515,7 +2523,7 @@ export function newsRegionFromPlace(place: Pick<Place, 'country' | 'region' | 'c
 /** Google News `hl` / `ceid` language fragment for the UI language. */
 function newsLangPack(lang: Lang4): { hl: string; tag: string } {
   if (lang === 'ja') return { hl: 'ja', tag: 'ja' };
-  if (lang === 'zh') return { hl: 'zh-CN', tag: 'zh-Hans' };
+  if (lang === 'zh') return { hl: 'zh-TW', tag: 'zh-Hant' };
   if (lang === 'yue') return { hl: 'zh-HK', tag: 'zh-Hant' };
   return { hl: 'en', tag: 'en' };
 }
@@ -2596,6 +2604,7 @@ export function regionalNewsFeedUrls(region: NewsRegion): string[] {
 /** Skip English wire extras for zh/yue — Google News + localized RSS + zh Wikipedia carry the pool. */
 function regionalLightNewsFeedsForLang(region: NewsRegion, lang: Lang4): string[] {
   const base = regionalLightNewsFeedUrls(region);
+  if (lang === 'ja') return ['https://www3.nhk.or.jp/rss/news/cat0.xml'];
   if (lang !== 'zh' && lang !== 'yue') return base;
   const local = base.filter((u) => !EN_WIRE_FEED.test(u));
   return local.length ? local : [];
@@ -2603,6 +2612,7 @@ function regionalLightNewsFeedsForLang(region: NewsRegion, lang: Lang4): string[
 
 function regionalHeavyNewsFeedsForLang(region: NewsRegion, lang: Lang4): string[] {
   const base = regionalNewsFeedUrls(region);
+  if (lang === 'ja') return ['https://www3.nhk.or.jp/rss/news/cat0.xml'];
   if (lang !== 'zh' && lang !== 'yue') return base;
   const local = base.filter((u) => !EN_WIRE_FEED.test(u));
   return local.length ? local : [];
@@ -2620,9 +2630,17 @@ export function portalNewsFeedUrls(region: NewsRegion, lang: Lang4): string[] {
   const msnTw = 'https://rss.msn.com/zh-tw';
   const msnEn = 'https://rss.msn.com/en-us';
   const hk01 = 'https://news.google.com/rss/search?q=site:hk01.com&hl=zh-HK&gl=HK&ceid=HK:zh-Hant';
+  // UI language wins over the place: an English or Japanese reader in Hong Kong
+  // must not be handed HK01 / Yahoo HK Chinese headlines.
+  if (lang === 'en') return [yahooTop, msnEn];
+  if (lang === 'ja') {
+    // Japanese UI must stay on a Japanese feed. English portals made the
+    // time/news chips fall through to Chinese HK headlines.
+    const nhkJa = 'https://www3.nhk.or.jp/rss/news/cat0.xml';
+    return [nhkJa];
+  }
   if (region === 'HK') return [hk01, yahooHk, msnHk];
   if (region === 'TW') return [yahooTw, msnTw];
-  if (lang === 'ja') return [msnEn, yahooTop];
   if (lang === 'zh' || lang === 'yue') return [hk01, yahooHk, msnHk];
   return [yahooTop, msnEn];
 }
@@ -4043,6 +4061,9 @@ function buildNewsSpokenLine(lang: Lang4, intro: string, lead: Headline): string
 export function newsSpokenHonestTell(lang: Lang4, spoken: string): string {
   const t = spoken.trim();
   if (!t) return t;
+  if (/搵唔到|找不到|查唔到|查不到|couldn't find|could not find|見つからなかった|確認できなかった/i.test(t)) {
+    return t;
+  }
   const sentences = t.split(/[。！？.!?]+/).map((s) => s.trim()).filter(Boolean);
   if (sentences.length >= 3) return t;
   const extra =
