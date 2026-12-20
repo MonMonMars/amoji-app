@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-180 in progress: Cantonese STT language rewrite  
-**Live at last check:** Pages **`r2026-12-20.495`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-180 shipped `.496` live, awaiting iPhone ROW  
+**Live at last check:** Pages **`r2026-12-20.496`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6412,7 +6412,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-180 — iPhone Cantonese STT (after `.495`)
 
 - **Opened:** 2026-12-20
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer). Device later confirmed: 「iPhone safari」.
   > Following is my latest test on chat, it doesn’t recognize any of my Cantonese, and all become English or mandarin:
 
@@ -6426,6 +6426,14 @@ it as a live request**. They are listed here only so that starting the table at 
   Source: owner chat / agent brief 2026-12-20. Live at open: `verify:live` → `OK r2026-12-20.495`.
 - **Plan:** Rewrite the STT language seam (Bible rule 16: J-175 remapped `yue`→`zh`; J-178 asked `yue` then auto). One selected language, one request. Keep caption = raw transcript, selected 廣東話, iPhone recorder path, PC Chrome `listen.ts` `zh-HK`. Search open-source Cantonese ASR; adopt only if it can run on this web app.
 - **OSS check (not adopted):** SenseVoice-Yue int8 (sherpa-onnx, ~226 MB) locally heard 「唔该晒」 / 「下午场」 / 「金时铭」 where live Whisper `yue` heard 「麻烦了!」 / 「下五场」 / 「金氏銘」. Rejected for this ship: too large for iPhone Safari WASM (iOS already crashes on ~76 MB Whisper-tiny), cannot run on the Cloudflare Worker, and the Yue fine-tune sits on WenetSpeech-Yue **CC BY-NC 4.0** plus FunASR Model License v1.1. WeNet U2++ Yue (~135 MB int8) has the same NC dataset and no language pin. FunASR Paraformer Cantonese CER is unusable on the WSYue leaderboard. Whisper-medium-Yue is 769 M params. Browser Whisper WASM has no reliable Cantonese token and fails on iPhone Safari. sherpa-onnx runtime is Apache-2.0; it still cannot host a 135–241 MB model on this iPhone web path. No new paid API.
-- **Changed:** pending ship.
-- **Evidence:** pending tests and live Worker.
-- **Remains:** Owner amber Refresh on iPhone Safari, then `ROW: cantonese-stt DEVICE: iPhone Safari`. Captions must stay Cantonese when 廣東話 is selected — not English, not Mandarin. **Merged ≠ Done.**
+- **Changed:** `r2026-12-20.496` (triad). PC Chrome Web Speech (`listen.ts` `zh-HK`) is untouched. iPhone still records then posts `/stt`. Caption still paints the returned transcript unchanged.
+  - `apps/web/lib/stt-language.ts` — one selected UI language → one `/stt?lang=` token. `yue` stays `yue`.
+  - `server/amoji-proxy/worker.js` — selected language is one Whisper request with `task: 'transcribe'`. No auto / `zh` / `en` hop. Worker deployed: `https://amoji-voice.monmonmars.workers.dev` version `d9836b4c-5213-4f22-899f-522ff13c530e`.
+- **Evidence:** Live `.495` client already sent `lang=yue` when 廣東話 was selected. Live Worker `?lang=yue` on Cantonese TTS/AAC returned Chinese (`你好 你好`, `麻烦了!`, `四叔公`) with header `yue`. The same 「唔該晒」 clip with `?lang=en` returned `Thank you!`. `?lang=auto` on weather returned Mandarin `今天什麼天氣?`. That English/Mandarin match is the language hop, not a missing client hint. After Worker `d9836b4c`, `?lang=yue` still returned header `yue` and Chinese text. Local SenseVoice-Yue heard 「唔该晒」 where Whisper `yue` heard 「麻烦了!」 — better Cantonese, not shippable here (see OSS check). Tests: worker `stt.test.mjs` 32 passed; `stt-language.test.ts`; full suite 634 files, 5530 passed, 12 skipped; `tsc --noEmit` clean. **Not proven:** Pixel’s iPhone mic audio. Whisper `yue` can still mishear Cantonese words; this ship stops the English/Mandarin language hop.
+- **Remains:** Owner amber Refresh on iPhone Safari to `.496`, then `ROW: cantonese-stt DEVICE: iPhone Safari`. Captions must stay Cantonese when 廣東話 is selected. **Merged ≠ Done.** J-179 stays `shipped, awaiting phone`.
+- **Shipped:** PR [#899](https://github.com/MonMonMars/amoji-app/pull/899), squash-merged as **`b723a104`** at **`r2026-12-20.496`**. Live verified: `verify:live` → `OK r2026-12-20.496`. **Not done** until phone ROW.
+
+### 2026-12-20 — J-180 live `.496`, awaiting iPhone ROW
+
+- **Live:** `verify:live` → `OK r2026-12-20.496` after Pages deploy of `b723a104`. Worker `amoji-voice` version `d9836b4c-5213-4f22-899f-522ff13c530e`.
+- **J-180 status:** `shipped, awaiting phone`. Owner addenda 「Please learn from other chat app. And see how they work. Learn from them」 and 「May be you can search any online open source you can use」 are recorded on the J-180 row. Open-source Cantonese models were compared and not adopted. **Merged ≠ Done.**
