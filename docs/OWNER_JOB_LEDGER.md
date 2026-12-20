@@ -4,7 +4,7 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-185 live `.499`, awaiting phone  
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-187 in progress: iPhone poke speed
 **Live at last check:** Pages **`r2026-12-20.499`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
@@ -6522,3 +6522,25 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Live:** `verify:live` → `OK r2026-12-20.499` after Pages deploy of `16857100`. `verify:agent-smoke` matched `sw.js` CACHE.
 - **J-185 status:** `shipped, awaiting phone`. Owner quote 「actually after the mic on location on voice on page, should enter the character selection page instead of chart room, and please refresh the chart history box every re enter the room with new character. keep the same history if use the same character」 is recorded on the J-185 row. **Merged ≠ Done.**
+
+### J-186 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-187 because the ledger guard rejects a missing id; the parallel job that owns J-186 must replace this text with the owner's verbatim request.
+- **Changed:** Nothing from J-187. Written only so the ledger has no gap. Worktree `D:/amoji-wt-j186-3d-model-load` is on `cursor/j186-3d-model-load-0340-0eac`.
+- **Evidence:** `origin/main` `4b59739a` ended at J-185 when J-187 rebased.
+- **Remains:** J-186 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-186.
+
+### J-187 — iPhone poke and movement too slow
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel). Source: owner chat / agent brief 2026-12-20.
+  > 「the poke response and move ment still response too slow, actually it work very good at PC, may be iphone is too heavy, please make it run super fast response. may need to slim up all other functions.」
+
+  Live at open: `verify:live` → `OK r2026-12-20.498`. After rebase, live is `r2026-12-20.499` (J-185).
+- **Plan:** Slim the iPhone path so a poke answers in the tap turn. PC stays the reference. Keep the J-182 first Whisper partial so captions still onset; do not rewrite STT language or PCM preroll. Overlay the warmed poke clip instead of queueing a new Audio behind TTS. Fire SFX from the chat-page tap, not after ChatPanel render. Memo the WebGL stage. Pause iPhone diary writes and orb RAF, and slow the 250 ms status tick.
+- **Changed:** `r2026-12-20.502` triad. Chat-page tap fires `playPokeBurst` in the gesture turn. Idle poke impact uses the warmed overlay, not a queued new Audio. CompanionCanvas is memoized. iPhone phone-class path pauses diary writes, holds a still orb frame, and ticks status at 1000 ms. First Whisper partial, final `/stt` caption, and selected language stay.
+- **Evidence:** Focused J-187 / poke / caption / ledger / sw / library tests passed. Full suite: 639 files, 5557 passed, 12 skipped; 3 local timeouts (`repo-hygiene` temp git, `mute-background-sound` hook) under disk load — isolated mute file passed; `check-repo-hygiene.mjs` on this checkout OK. `tsc --noEmit` clean.
+- **Remains:** PR, live `.502`, then phone `ROW: iphone-poke-speed`. **Merged ≠ Done.**

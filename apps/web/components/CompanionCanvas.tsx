@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
@@ -412,7 +412,7 @@ const TWIST_AMOUNT: Record<string, number> = {
   challenging: 0.12,
 };
 
-export default function CompanionCanvas({
+function CompanionCanvas({
   onNotice, onPoke, onHandHold, onHandDrag, accent = '#f9a8d4', seedKey,
   wardrobeHeadId: wardrobeHeadProp, wardrobeBodyId: wardrobeBodyProp,
   libraryOnly = false,
@@ -3430,4 +3430,8 @@ export default function CompanionCanvas({
     </>
   );
 }
+
+// J-187: poke/status updates in the chat room must not reconcile the WebGL
+// tree. Callbacks are read from refs; idle/wardrobe still flow as props.
+export default memo(CompanionCanvas);
 

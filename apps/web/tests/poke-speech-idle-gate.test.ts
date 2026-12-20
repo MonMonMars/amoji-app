@@ -171,13 +171,16 @@ describe('poke gate: SFX always, speech only when idle', () => {
     state.muted = false;
   });
 
-  it('idle: queues the zone impact, then speaks a bank line', async () => {
+  it('idle: overlays the zone impact, then speaks a bank line', async () => {
     voice.playPokeBurst('a01-shino', 'en', 'head', 0, { allowSpeech: true });
     await flush();
 
     const expectedFile = recordedPokeClip('female', 'head');
-    expect(clips.queued).toContain(expectedFile);
+    expect(clips.overlaid).toContain(expectedFile);
+    // Impact first: the bank line is parked until the warmed clip ends.
+    expect(gttsCalls).toHaveLength(0);
 
+    clips.ends.at(-1)!();
     await flush();
     const spoken = gttsCalls.map((c) => c.text).join(' | ');
     // Zone-agnostic since 2026-12-01: a head poke speaks the shared bank, not
@@ -262,7 +265,7 @@ describe('poke gate: SFX always, speech only when idle', () => {
     voice.setVoiceEnabled(false);
     voice.playPokeBurst('a01-shino', 'en', 'torso', 0, { allowSpeech: true });
     await flush();
-    expect(clips.queued).toContain(recordedPokeClip('female', 'torso'));
+    expect(clips.overlaid).toContain(recordedPokeClip('female', 'torso'));
     expect(gttsCalls).toHaveLength(0);
   }, 30_000);
 

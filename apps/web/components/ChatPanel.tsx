@@ -195,10 +195,16 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, sing, playPokeBurst, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, captureSpeechUtterancePin, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, type SpeechUtterance } from '../lib/voice';
-import { shouldSpeakPokeResponse, resetPokeResponseCadence } from '../lib/poke-response-cadence';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, sing, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, captureSpeechUtterancePin, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, type SpeechUtterance } from '../lib/voice';
+import { resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
+import {
+  iphonePartialMaxPerSegment,
+  iphoneStatusTickMs,
+  liveIphonePokeSpeed,
+} from '../lib/iphone-poke-speed';
+import { readDeviceProfile } from '../lib/render-budget';
 import {
   CHAT_DOCK_CLEAR_VAR,
   chatDockClearancePx,
@@ -1367,7 +1373,7 @@ export default function ChatPanel({
       onStatusRef.current?.(
         isMicLive(micStateRef.current) ? 'listening' : busyRef.current ? 'thinking' : speaking ? 'speaking' : 'idle',
       );
-    }, 250);
+    }, iphoneStatusTickMs(readDeviceProfile(), { appleTouch: isAppleTouchDevice() }));
     return () => clearInterval(id);
   }, []);
 
@@ -1478,12 +1484,14 @@ export default function ChatPanel({
     saveSessionAnchor(characterId, userText);
     // J-169 still records diary offline for Settings/Reset — but J-175 hides it
     // from the chat history box (ChatGPT/Grok: conversation turns only).
-    noteCompanionDiaryTurn({
-      characterId,
-      lang,
-      preview: userText || reply,
-      moodHints,
-    });
+    if (!liveIphonePokeSpeed().pauseDiaryWrite) {
+      noteCompanionDiaryTurn({
+        characterId,
+        lang,
+        preview: userText || reply,
+        moodHints,
+      });
+    }
   };
 
   const answerTimeAsk = (ask: { prompt: string; facet: number }) => {
@@ -2000,10 +2008,8 @@ export default function ChatPanel({
     // silent, poke 5 speaks once, and a run restarts after 20 s with no poke.
     // Only the spoken response is gated; the impact SFX and the canvas recoil
     // still fire on every poke.
-    const speaks = pokeZone !== 'hand' && shouldSpeakPokeResponse(Date.now());
-    playPokeBurst(characterId, lang, pokeZone || 'torso', pokeCount, {
-      allowSpeech: speaks,
-    });
+    // J-187: SFX already fired in the chat-page tap. This effect only keeps
+    // idle / re-engage bookkeeping; a second burst would double-fire.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pokeCount]);
 
@@ -2018,7 +2024,8 @@ export default function ChatPanel({
     // 2026-12-06 "SFX only, no speech" decision still holds for the touch
     // itself. Owner 2026-12-07 added a separate shy beat for a DRAG, which has
     // its own one-shot effect below and never advances the poke cadence.
-    playPokeBurst(characterId, lang, 'hand', 0, { allowSpeech: false });
+    // J-187: grab SFX fires from the chat-page tap handler (same gesture turn).
+    // ChatPanel only updates idle bookkeeping.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handHoldCount]);
 
@@ -4006,7 +4013,9 @@ export default function ChatPanel({
       // iPhone jam: three Whisper partials per sentence stacked on the final
       // `/stt`. One provisional cut is enough for a live caption; the final
       // upload stays the authority. PC Chrome never uses this recorder path.
-      partialMaxPerSegment: 1,
+      partialMaxPerSegment: iphonePartialMaxPerSegment(readDeviceProfile(), {
+        appleTouch: isAppleTouchDevice(),
+      }),
       onRoute: (label) => {
         setMicRoute(label);
         micTraceRef.current?.route(label);

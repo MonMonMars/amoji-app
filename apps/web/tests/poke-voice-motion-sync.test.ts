@@ -330,7 +330,8 @@ describe('poke reaction clock', () => {
       panel.indexOf('const lastPokeRef = useRef(pokeCount)'),
       panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
     );
-    expect(pokeBlock).toContain('playPokeBurst');
+    const page = readFileSync(path.join(here, '../app/chat/page.tsx'), 'utf8');
+    expect(page).toContain('playPokeBurst');
     expect(pokeBlock).not.toContain('setHistory');
   });
 
@@ -341,7 +342,9 @@ describe('poke reaction clock', () => {
       panel.indexOf('const lastPokeRef = useRef(pokeCount)'),
       panel.indexOf('const lastHandRef = useRef(handHoldCount)'),
     );
-    expect(pokeBlock).toContain('playPokeBurst');
+    const page = readFileSync(path.join(here, '../app/chat/page.tsx'), 'utf8');
+    expect(page).toContain('playPokeBurst');
+    expect(pokeBlock).not.toContain('playPokeBurst');
     expect(pokeBlock).not.toContain('feedUtterance');
     expect(pokeBlock).not.toContain('notifySpeaking');
     expect(pokeBlock).not.toMatch(/\bspeak\s*\(/);
