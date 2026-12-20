@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-189 caption / eye colour / loading MP3 / ambient hold / commercial song ready to ship as `.505`  
-**Live at last check:** Pages **`r2026-12-20.504`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-184 phase-button leftover replies ready to ship as `.506`  
+**Live at last check:** Pages **`r2026-12-20.505`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 
 ---
@@ -6509,9 +6509,9 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Status:** in progress
 - **Owner:** 「please continue test the phase buttons on your own and improve the answers and responses of all buttons.」 Source: owner chat / agent brief 2026-12-20. Earlier J-179 quote kept: 「continue the test of all phase button and fix the chat reply」.
 - **Plan:** Keep talking-phase replies on the tapped chip and selected language. Weather must not wear the news-headline disclaimer. A new exercise chip starts its own lesson. 繁體中文 replies stay Traditional, including 吃 / 秘密 / 這裡. English and Japanese news must not take Chinese headlines. Library chips keep their follow-up question.
-- **Changed:** `r2026-12-20.500` triad, after J-185 took `.499`. Weather chip speaks the forecast only. News miss no longer adds the headline disclaimer. AI fund/index junk is rejected. Kung fu / tai chi / stretch start their own lesson after yoga. Tag speaks a start line. Stars leave the chat chrome for the next chip. Library follow-up questions are kept. 「little secret」 is not treated as a short-length ask. Japanese news stays on NHK.
-- **Evidence:** Live `.498` browser matrix, 33 chips × 4 languages × 2 genders, recorded in the agent report `j184-phase-buttons-ALL.md`. `j184-phase-answers.test.ts` plus library / live-tools / spoken-line tests. Full `apps/web` suite green before the J-185 merge; retest after rebase.
-- **Remains:** PR, Pages `.500`, then phone ROW for phase chips. **Merged ≠ Done.**
+- **Changed:** `r2026-12-20.500` triad, after J-185 took `.499`. Weather chip speaks the forecast only. News miss no longer adds the headline disclaimer. AI fund/index junk is rejected. Kung fu / tai chi / stretch start their own lesson after yoga. Tag speaks a start line. Stars leave the chat chrome for the next chip. Library follow-up questions are kept. 「little secret」 is not treated as a short-length ask. Japanese news stays on NHK. Follow-up `r2026-12-20.506`, after J-189 took `.505`: Cantonese news bodies are spoken as Cantonese; Yahoo AI fund charts (`TCW Artificial Intelligence Equity N TGJNX 季節性回報圖表`) and hotel buffet ads are junk; a late weather/news fetch cannot land on yoga; typed 「你好」 answers locally with the selected character name; Japanese news uses the current NHK feed; weather fetch waits 12s.
+- **Evidence:** Live `.498` browser matrix, 33 chips × 4 languages × 2 genders, recorded in the agent report `j184-phase-buttons-ALL.md`. Live `.504` full matrix and live `.505` leftover probe: yue news bodies stayed written Mandarin; yue AI chip read 「TCW Artificial Intelligence Equity N TGJNX 季節性回報圖表」; typed 「你好」 answered 「你好！ 我係Mayu，很高興認識你。」 while 佐藤 美咲 was on stage. `j184-phase-answers.test.ts` plus library / live-tools / spoken-line tests. Full `apps/web` suite: 645 files, 5600 passed, 12 skipped. `tsc --noEmit` clean.
+- **Remains:** PR, Pages `.506`, leftover chip retest on the new live stamp, then phone ROW for phase chips. **Merged ≠ Done.**
 
 ### J-185 — After mic/location/voice → character select; history by character
 
@@ -6623,4 +6623,10 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Live:** `verify:live` → `OK r2026-12-20.504` after Pages deploy of `0536a12f`. Splash footer `複製版本 r2026-12-20.504`. `sw.js` CACHE `amoji-r2026-12-20.504`. Browser chat send control paints an SVG arrow, accessible name `傳送`, not `?`.
 - **J-188 status:** `shipped, awaiting phone`. Owner quote 「the lower right corner of the chat room, the button beside the text input box, should be a send button, but now the button display a ? sign, actually is was a arrow sign before, don't know why now changed into a ? sign.」 is recorded on the J-188 row. **Merged ≠ Done.**
+
+### 2026-12-21 — J-184 leftover phase-button replies, ready to ship `.506`
+
+- **Live at this entry:** `verify:live` from the J-184 worktree before the bump matched Pages `r2026-12-20.505` after J-189. The full 33-chip × 4 language × 2 gender matrix was recorded on live `.504`, then leftover chips were probed again on `.505`.
+- **Owner:** 「please continue test the phase buttons on your own and improve the answers and responses of all buttons.」
+- **J-184 status:** `in progress`. Leftover fails still live on `.505`: Cantonese news body in written Mandarin; AI news reading 「TCW Artificial Intelligence Equity N TGJNX 季節性回報圖表」; typed 「你好」 answering 「你好！ 我係Mayu，很高興認識你。」 while 佐藤 美咲 was selected. Product fixes are on `cursor/j184-phase-followup-0340-0eac` for `.506`. **Merged ≠ Done.**
 

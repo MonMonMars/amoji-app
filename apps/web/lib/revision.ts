@@ -2844,7 +2844,11 @@
 // blue; favourite and commercial-song asks answer locally; waiting lines
 // play preloaded MP3s; ambient holds off for the whole load instead of
 // flickering.
-export const APP_REVISION = 'r2026-12-20.505';
+// r2026-12-20.506 (J-184): talking-phase chips keep the tapped reply; Cantonese
+// news is spoken as Cantonese; AI fund charts and hotel ads are not news;
+// a late weather/news fetch cannot land on yoga; typed hello names the
+// selected character. Japanese news reads the current NHK feed.
+export const APP_REVISION = 'r2026-12-20.506';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -500,6 +500,7 @@ export function newsTopicQuery(topic: NewsTopic, lang: Lang4 = 'en'): string {
         ? '(科學 OR 科学 OR 研究 OR 太空 OR 天文 OR 發現 OR science OR discovery OR space)'
         : '(science OR research OR discovery OR space OR NASA OR dinosaur OR archaeology)';
     case 'ai':
+      if (lang === 'ja') return '(人工知能 OR AI OR artificial intelligence)';
       return '(artificial intelligence OR AI OR 人工智能 OR 人工智慧)';
     case 'entertainment':
       return cjk
@@ -1442,6 +1443,16 @@ export function isJunkNewsHeadline(title: string, extra = ''): boolean {
   if (/\bamp;/.test(t)) return true;
   if (/(?:圖表|图表)/.test(t) && /(?:index|指數|指数|ETF|fund)/i.test(t)) return true;
   if (/\b(?:stock chart|share chart|price chart)\b/i.test(blob)) return true;
+  // Live .501 AI chip read a Yahoo Finance fund chart:
+  // "TCW Artificial Intelligence Equity N TGJNX 季節性回報圖表".
+  if (/季節性回報|季节性回报|回報圖表|回报图表|seasonal return/i.test(blob)) return true;
+  if (/\bArtificial Intelligence Equity\b/i.test(blob)) return true;
+  if (/\bEquity\b/.test(t) && /(?:圖表|图表|\bchart\b|回報|回报|\bfund\b)/i.test(blob)) return true;
+  if (/\b[A-Z]{4,6}\b/.test(t) && /(?:圖表|图表)/.test(t) && /\b(?:Equity|Fund|ETF|Index)\b/i.test(t)) return true;
+  // Live .503 news chip read hotel buffet ads: "自助餐優惠 … 午餐HK 238".
+  if (/自助餐優惠|自助餐优惠|節日優惠|节日优惠|buffet (?:deal|offer|promo)/i.test(blob)) return true;
+  if (/(?:優惠|优惠)！/.test(t) && /HK\s*\$?\s*\d/.test(blob)) return true;
+  if (/(?:半自助|下午茶).{0,12}HK\s*\$?\s*\d/.test(blob) && /(?:優惠|优惠|折)/.test(blob)) return true;
   if (NEWS_TICKER_PRICE_RE.test(t) && t.length < 56) return true;
   if (/^(?:[A-Z]\s+)?股價\.?$/u.test(t)) return true;
   if (
@@ -1873,7 +1884,7 @@ interface WeatherFacts {
 
 async function fetchWeather(fetchImpl: typeof fetch, place: Place, cache: Map<string, { at: number; body: string }>): Promise<WeatherFacts | null> {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4`;
-  const data = await getJson(fetchImpl, url, 6_000, cache);
+  const data = await getJson(fetchImpl, url, 12_000, cache);
   if (!data || typeof data !== 'object') return null;
   const d = data as { current?: Record<string, unknown>; daily?: Record<string, unknown[]> };
   const temp = num(d.current?.temperature_2m);
@@ -2193,7 +2204,7 @@ export function newsDayIntro(lang: Lang4, day: NewsDayDescriptor | null): string
   if (!day) {
     if (lang === 'en') return 'From the news:';
     if (lang === 'ja') return 'ニュースだよ、';
-    if (lang === 'zh') return '有条新闻：';
+    if (lang === 'zh') return '有條新聞：';
     return '有條新聞：';
   }
   const label = newsDayLabel(lang, day);
@@ -2205,7 +2216,7 @@ export function newsDayIntro(lang: Lang4, day: NewsDayDescriptor | null): string
     return `From the news of ${label}:`;
   }
   if (lang === 'ja') return `${label}のニュースは、`;
-  if (lang === 'zh') return `${label}有条新闻：`;
+  if (lang === 'zh') return `${label}有條新聞：`;
   return `${label}有條新聞：`;
 }
 
@@ -2237,7 +2248,7 @@ export function newsTodayIntro(lang: Lang4, nowMs = Date.now()): string {
   const today = newsDateLabel(lang, nowMs);
   if (lang === 'en') return `From today's news, ${today}:`;
   if (lang === 'ja') return `今日は${today}、ニュースは、`;
-  if (lang === 'zh') return `今天${today}有条新闻：`;
+  if (lang === 'zh') return `今天${today}有條新聞：`;
   return `今日${today}有條新聞：`;
 }
 
@@ -2325,7 +2336,7 @@ const DULL_RE = /obituary|closing|closes|temporarily close|layoff|lay off|data c
 export const NEWS_LIGHT_TOPIC_RES: Record<Exclude<NewsTopic, 'general'>, RegExp> = {
   funny: /funny|weird|odd|quirky|adorable|heartwarming|feel.?good|good news|eccentric|cute|laugh|comed|silly|prank|contest|festival|parade|puppy|kitten|\bcats?\b|\bdogs?\b|celebrat|surprise\s+(?:party|wedding|gift)|costume|pumpkin|bakery|museum|好笑|搞笑|趣聞|趣闻|奇趣|溫馨|温馨|抵死|荒謬|荒谬|おもしろ|面白|笑える|ほっこり|ほのぼの/i,
   science: /science|scientist|space|nasa|astronom|biology|physics|research|discovery|study|studies|dinosaur|fossil|archaeolog|科學|科学|科研|太空|宇宙|天文|發現|发现|研究|化石|考古|発見|科学/i,
-  ai: /\bai\b|a\.i\.|artificial intelligence|chatgpt|openai|robot|gadget|人工智能|人工智慧/i,
+  ai: /\bai\b|a\.i\.|artificial intelligence|chatgpt|openai|robot|gadget|人工智能|人工智慧|人工知能/i,
   entertainment: /entertainment|celebrity|movie|film|music|concert|streaming|gaming|esport|drama|娛樂|娱乐|明星|電影|电影|音樂|音乐|演唱會|演唱会|綜藝|综艺|エンタメ|芸能/i,
   health: /health|wellness|fitness|nutrition|yoga|mental health|medical|健康|養生|养生|健身|營養|营养|醫療|医疗|ヘルス/i,
 };
@@ -2547,7 +2558,7 @@ export function regionalNewsFeedUrls(region: NewsRegion): string[] {
   const bbcWorld = 'https://feeds.bbci.co.uk/news/world/rss.xml';
   const bbcUk = 'https://feeds.bbci.co.uk/news/rss.xml';
   const npr = 'https://feeds.npr.org/1001/rss.xml';
-  const nhk = 'https://www3.nhk.or.jp/rss/news/cat0.xml';
+  const nhk = 'https://www.nhk.or.jp/rss/news/cat0.xml';
   const guardian = 'https://www.theguardian.com/world/rss';
   const rthk = 'https://rthk.hk/rthk/news/rss/e_expressnews_elocal.xml';
   const dw = 'https://rss.dw.com/rdf/rss-en-all';
@@ -2604,7 +2615,7 @@ export function regionalNewsFeedUrls(region: NewsRegion): string[] {
 /** Skip English wire extras for zh/yue — Google News + localized RSS + zh Wikipedia carry the pool. */
 function regionalLightNewsFeedsForLang(region: NewsRegion, lang: Lang4): string[] {
   const base = regionalLightNewsFeedUrls(region);
-  if (lang === 'ja') return ['https://www3.nhk.or.jp/rss/news/cat0.xml'];
+  if (lang === 'ja') return ['https://www.nhk.or.jp/rss/news/cat0.xml'];
   if (lang !== 'zh' && lang !== 'yue') return base;
   const local = base.filter((u) => !EN_WIRE_FEED.test(u));
   return local.length ? local : [];
@@ -2612,7 +2623,7 @@ function regionalLightNewsFeedsForLang(region: NewsRegion, lang: Lang4): string[
 
 function regionalHeavyNewsFeedsForLang(region: NewsRegion, lang: Lang4): string[] {
   const base = regionalNewsFeedUrls(region);
-  if (lang === 'ja') return ['https://www3.nhk.or.jp/rss/news/cat0.xml'];
+  if (lang === 'ja') return ['https://www.nhk.or.jp/rss/news/cat0.xml'];
   if (lang !== 'zh' && lang !== 'yue') return base;
   const local = base.filter((u) => !EN_WIRE_FEED.test(u));
   return local.length ? local : [];
@@ -2636,7 +2647,7 @@ export function portalNewsFeedUrls(region: NewsRegion, lang: Lang4): string[] {
   if (lang === 'ja') {
     // Japanese UI must stay on a Japanese feed. English portals made the
     // time/news chips fall through to Chinese HK headlines.
-    const nhkJa = 'https://www3.nhk.or.jp/rss/news/cat0.xml';
+    const nhkJa = 'https://www.nhk.or.jp/rss/news/cat0.xml';
     return [nhkJa];
   }
   if (region === 'HK') return [hk01, yahooHk, msnHk];
@@ -2658,7 +2669,7 @@ export function regionalLightNewsFeedUrls(region: NewsRegion): string[] {
   const france24 = 'https://www.france24.com/en/rss';
   const abcAuSci = 'https://www.abc.net.au/news/feed/10582/rss.xml';
   const cbcSci = 'https://www.cbc.ca/webfeed/rss/rss-technology';
-  const nhk = 'https://www3.nhk.or.jp/rss/news/cat0.xml';
+  const nhk = 'https://www.nhk.or.jp/rss/news/cat0.xml';
   const rthk = 'https://rthk.hk/rthk/news/rss/e_expressnews_elocal.xml';
   switch (region) {
     case 'HK':
@@ -4098,7 +4109,7 @@ export function sayNews(
     const head = lang === 'en'
       ? `${whereEn}, today's news for ${date}:`
       : lang === 'zh'
-        ? `${whereCjk}今天${date}的新闻：`
+        ? `${whereCjk}今天${date}的新聞：`
         : lang === 'ja'
           ? `${whereCjk}、今日は${date}、ニュースは、`
           : `${whereCjk}今日${date}有條新聞：`;
@@ -4113,9 +4124,9 @@ export function sayNews(
   }
   if (lang === 'zh') {
     const topic = day
-      ? (day.kind === 'today' ? '今日本地新闻' : `${dayLabel}的本地新闻`)
-      : '轻松本地新闻';
-    const head = place ? `${place}附近有条${topic}：` : `附近有条${topic}：`;
+      ? (day.kind === 'today' ? '今日本地新聞' : `${dayLabel}的本地新聞`)
+      : '輕鬆本地新聞';
+    const head = place ? `${place}附近有條${topic}：` : `附近有條${topic}：`;
     return buildNewsSpokenLine(lang, head, story);
   }
   if (lang === 'ja') {
@@ -4199,9 +4210,9 @@ export function sayTopicalNews(
   if (lang === 'zh') {
     const head = day
       ? (day.kind === 'today' && opts?.todayAsked
-        ? `今天${newsDateLabel(lang, nowMs)}关于${topic}的新闻：`
-        : `${label}关于${topic}的新闻：`)
-      : `关于${topic}的新闻：`;
+        ? `今天${newsDateLabel(lang, nowMs)}關於${topic}的新聞：`
+        : `${label}關於${topic}的新聞：`)
+      : `關於${topic}的新聞：`;
     return buildNewsSpokenLine(lang, head, story);
   }
   if (lang === 'ja') {

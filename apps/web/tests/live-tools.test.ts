@@ -786,7 +786,7 @@ describe('gatherLiveContext', () => {
     });
     expect(live.spoken).toContain('Funny night market');
     // Plain 「新聞」 uses the recent/world path (finished statement, no local framing / city ask).
-    expect(live.spoken).toMatch(/有条新闻/);
+    expect(live.spoken).toMatch(/有條新聞|有条新闻/);
     expect(live.spoken).not.toMatch(/[?？]/);
     expect(live.spoken).not.toContain('哪个城市');
   });
@@ -1131,7 +1131,7 @@ describe('local light news and reply guard', () => {
     expect(sayNews('yue', 'here', title)).toBe(`附近有條輕鬆本地新聞：${title}。`);
     expect(sayNews('yue', 'here', title)).not.toMatch(/\bhere\b/i);
     expect(sayNews('yue', 'your area', title)).not.toMatch(/your area/i);
-    expect(sayNews('zh', 'here', title)).toBe(`附近有条轻松本地新闻：${title}。`);
+    expect(sayNews('zh', 'here', title)).toBe(`附近有條輕鬆本地新聞：${title}。`);
     expect(sayNews('yue', '九龍', title)).toContain('九龍附近有條輕鬆本地新聞');
     expect(newsLocalPlaceLabel('yue', '附近')).toBeNull();
     expect(newsLocalPlaceLabel('en', 'here')).toBeNull();
@@ -1250,6 +1250,7 @@ describe('local light news and reply guard', () => {
     expect(isJunkNewsHeadline(tick)).toBe(true);
     expect(isHeavyHeadline(fund)).toBe(true);
     expect(isJunkNewsHeadline('OpenAI ships a smaller reasoning model')).toBe(false);
+    expect(isJunkNewsHeadline('TCW Artificial Intelligence Equity N TGJNX 季節性回報圖表')).toBe(true);
     expect(
       pickDefaultHeadlines(
         [

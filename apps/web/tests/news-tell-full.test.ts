@@ -41,7 +41,7 @@ describe('news day: Requirement A — say the real day, never 最近', () => {
   it('says today in all four locales, with genuine translations', () => {
     const lead = { title: TITLE, source: SOURCE, publishedAt: NOW - 3 * 3_600_000 };
     expect(sayRecent('yue', lead, NOW)).toMatch(/^今日有條新聞：/);
-    expect(sayRecent('zh', lead, NOW)).toMatch(/^今天有条新闻：/);
+    expect(sayRecent('zh', lead, NOW)).toMatch(/^今天有條新聞：/);
     expect(sayRecent('ja', lead, NOW)).toMatch(/^今日のニュースは、/);
     expect(sayRecent('en', lead, NOW)).toMatch(/^From today's news:/);
   });
@@ -53,7 +53,7 @@ describe('news day: Requirement A — say the real day, never 最近', () => {
     const ja = sayRecent('ja', lead, NOW);
     const en = sayRecent('en', lead, NOW);
     expect(yue).toMatch(/^琴日有條新聞：/);
-    expect(zh).toMatch(/^昨天有条新闻：/);
+    expect(zh).toMatch(/^昨天有條新聞：/);
     expect(ja).toMatch(/^昨日のニュースは、/);
     expect(en).toMatch(/^From yesterday's news:/);
     for (const line of [yue, zh, ja, en]) expect(line).not.toMatch(/最近|recently/i);
@@ -66,7 +66,7 @@ describe('news day: Requirement A — say the real day, never 最近', () => {
     const yue = sayRecent('yue', lead, NOW);
     expect(yue).toMatch(/^有條新聞：/);
     expect(yue).not.toMatch(/最近|今日|琴日|前日/);
-    expect(sayRecent('zh', lead, NOW)).toMatch(/^有条新闻：/);
+    expect(sayRecent('zh', lead, NOW)).toMatch(/^有條新聞：/);
     expect(sayRecent('ja', lead, NOW)).toMatch(/^ニュースだよ、/);
     expect(sayRecent('en', lead, NOW)).toMatch(/^From the news:/);
   });
