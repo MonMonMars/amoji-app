@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-186 in progress: 3D banner after slow reveal  
-**Live at last check:** Pages **`r2026-12-20.500`** (J-184, live `revision.txt`). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-186 live `.501`, awaiting phone ROW  
+**Live at last check:** Pages **`r2026-12-20.501`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6527,7 +6527,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-186 — Chat room 3D-load banner after the model actually appeared
 
 - **Opened:** 2026-12-20
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer). Source: owner chat / agent brief 2026-12-20, with screenshot of the live chat room.
   > broswer display this words at the broswer, please fix
 
@@ -6535,4 +6535,10 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Plan:** Treat the Chrome infobar as a launch-flag warning unless this repo tells users to start Chrome that way. Treat the Cantonese banner as a product failure: find why `FallbackNotice` `fallbackAsset` painted, and make the character model actually show. Do not hide the banner while the model is missing.
 - **Changed:** `r2026-12-20.501` triad. Reveal path clears the asset notice once the VRM is visible. Watchdog and exhausted-candidate failure still raise the banner. Chrome fake-UI flag is not a product launch path.
 - **Evidence:** Live `.498` / `.499` / `.500` chat can load 中山 泉 with the banner off when reveal finishes before 25s. The VRM itself is not missing: Pages `models/want/a01-shino.vrm` and CDN `a03-fumiriya.vrm` both HTTP 200. `40/40` is the daily chat quota. `CompanionCanvas` 25s watchdog calls `onNotice({ reason: 'asset' })` and the successful reveal only cleared the timeout and load progress, so a slow reveal left the banner up over the real model. Local worktree browser check: delaying `.vrm` 32s painted 「3D 模型載入唔到」 with no character; after the delayed load the character appeared and the banner cleared. Blocking `.vrm` kept the banner and no character. Product UI does not set the Chrome flag; `apps/web/scripts/verify-recorder-real.mjs` uses it for a headless recorder probe. Tests: `fallback-notice-clears-on-reveal.test.ts`; focused J-186 / ledger / library / phase tests passed. Full suite on this loaded machine: 640 files, 5559 passed, 12 skipped, 9 timeout flakes; isolated reruns of those files passed except one `repo-hygiene` temp-git timeout. `check-repo-hygiene.mjs` OK.
-- **Remains:** PR, live `.501`, owner phone/browser ROW that the banner stays off when she is on stage, and still appears if the model truly fails. **Merged ≠ Done.**
+- **Remains:** Owner amber Refresh on a real phone, then `ROW: 3d-model-banner`. The banner must stay off when she is on stage, and still appear if the model truly fails. **Merged ≠ Done.**
+- **Shipped:** PR [#909](https://github.com/MonMonMars/amoji-app/pull/909), squash-merged as **`c1ae2dce`** at **`r2026-12-20.501`**. Live verified: `verify:live` → `OK r2026-12-20.501`. `verify:agent-smoke` matched `sw.js` CACHE. Live browser on `.501`: 中山 泉 on stage, banner 「3D 模型載入唔到」 off, Chrome fake-UI infobar absent. **Not done** until phone ROW.
+
+### 2026-12-20 — J-186 live `.501`, awaiting phone ROW
+
+- **Live:** `verify:live` → `OK r2026-12-20.501` after Pages deploy of `c1ae2dce`. `verify:agent-smoke` matched `sw.js` CACHE.
+- **J-186 status:** `shipped, awaiting phone`. Owner quote 「broswer display this words at the broswer, please fix」 is recorded on the J-186 row. Chrome `--use-fake-ui-for-media-stream` infobar is a test-browser flag, not product UI. **Merged ≠ Done.**
