@@ -158,6 +158,8 @@ describe('J-155/J-156 wiring — PCM WAV owns STT; peak is honest', () => {
     expect(text).toContain('takeWav');
     expect(text).toContain('peekWav');
     expect(text).toContain('clearPcm');
+    expect(text).toContain('startSegment');
+    expect(text).toContain('bufferedPeak');
     expect(text).not.toMatch(/segPeak\s*\*\s*\(recordTap/);
     expect(text).not.toMatch(/ev\.peak\s*\?\?\s*0\)\s*\*\s*\(recordTap/);
     expect(text).toMatch(/measuredPeak\s*\?\?\s*ev\.peak/);

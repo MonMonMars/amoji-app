@@ -141,7 +141,8 @@ import { feedUtterance, applyContentMood, setThinkingPose, triggerLaugh, trigger
 import { martialFlowDemoTurn, type MartialFlowKind } from '../lib/martial-speak-guard';
 import { detectMove } from '../lib/moves';
 import { clearHistory, saveHistory } from '../lib/companion-store';
-import { appendUserTurn, hasPendingUserTurn, newMessageId, type ChatTurn } from '../lib/chat-turn-log';
+import { appendUserTurn, hasPendingUserTurn, isLoadingCaptionLine, newMessageId, type ChatTurn } from '../lib/chat-turn-log';
+import { commitHeardCaption } from '../lib/caption-commit';
 import { routeHeardTurn } from '../lib/heard-turn-route';
 import { notifySpeaking, isSpeaking } from '../lib/speech';
 import { pickLine } from '../lib/chatter';
@@ -1073,6 +1074,9 @@ export default function ChatPanel({
     flushCaptionSealRef.current = flushCaptionSeal;
     const onCap = (e: Event) => {
       const line = (e as CustomEvent<{ line?: string }>).detail?.line ?? '';
+      // J-182: wait / continue-later fillers may be spoken after 2 s; they
+      // must never paint in the chat box (owner: loading words appear then vanish).
+      if (line.trim() && isLoadingCaptionLine(line)) return;
       setSpeechCaption((prev) => {
         // Live caption cleared — fold clauses into the accumulator. Flush into
         // history only when the speech queue is idle so lead+remainder become
@@ -2335,7 +2339,12 @@ export default function ChatPanel({
     // queued voice final can race a typed send). See lib/chat-turn-log.ts.
     if (hasPendingUserTurn(historyRef.current, text)) return;
     const companionTalking = isSpeaking() || speechPending();
-    if (busyRef.current && !companionTalking) return;
+    if (busyRef.current && !companionTalking) {
+      // J-182: a repeated ask while the previous turn is still thinking must
+      // not vanish. Queue the voice/typed override; flush when the room is idle.
+      if (override?.trim()) voiceTurnQueueRef.current.push(text);
+      return;
+    }
     /**
      * 「繼續」 FIRST (owner 2026-12-14): his words decide, not a button. The check
      * runs before any LLM work so a resume never costs a model turn, and it
@@ -4056,13 +4065,16 @@ export default function ChatPanel({
           });
           if (!partialVerdict.accept) return;
           setMissHint(null);
-          setLiveText(partialVerdict.text);
+          setLiveText(commitHeardCaption(partialVerdict.text));
           setUserSpeaking(true);
           lastActivityRef.current = Date.now();
           touchIdle();
           reengageStageRef.current = 0;
           followLiveChatScroll();
-          recordMicTrace(
+          // Provisional paint only. Closing the trace here froze the phone
+          // line on `partial:spoke` (owner mic#2, 11141 ms) and hid the real
+          // final rule (`segment:spoke` / empty / fail).
+          markMicTrace(
             'partial:spoke',
             `ms:${partial.ms} · seq:${partial.seq} · peak:${(result.peak ?? partial.peak).toFixed(4)}`,
           );
@@ -4180,7 +4192,7 @@ export default function ChatPanel({
               clearMissHint();
               // Final Whisper is the authority: replace any provisional caption
               // with the same string send() will commit and the LLM will see.
-              setLiveText(verdict.text);
+              setLiveText(commitHeardCaption(verdict.text));
               recordMicTrace('segment:spoke', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
               applyInterruption(verdict.text, cls, duringCompanion);
               return;

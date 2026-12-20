@@ -122,7 +122,7 @@ describe('ChatPanel wiring (J-177)', () => {
     expect(accept).toBeGreaterThan(0);
     expect(apply).toBeGreaterThan(accept);
     expect(block.slice(accept, apply)).not.toContain("setLiveText('')");
-    expect(block.slice(accept, apply)).toContain('setLiveText(verdict.text)');
+    expect(block.slice(accept, apply)).toContain('setLiveText(commitHeardCaption(verdict.text))');
   });
 
   it('iPhone late partials cannot paint after the segment closes', () => {

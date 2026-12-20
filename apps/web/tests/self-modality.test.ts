@@ -32,6 +32,7 @@ describe('deniesOwnVoice — the owner\'s own exchange', () => {
     expect(voiceDenial('我只係識用文字同你傾偈。')).toBe('text-only');
     expect(voiceDenial('我冇把聲，講唔到嘢。')).toBe('cannot-speak');
     expect(voiceDenial('我聽唔到你講嘢呀。')).toBe('cannot-hear');
+    expect(voiceDenial('我明白，我现在能通过文字听到你。')).toBe('cannot-hear');
     expect(voiceDenial('I am just text — I cannot speak.')).toBeTruthy();
     expect(voiceDenial("I can't hear you.")).toBe('cannot-hear');
     expect(voiceDenial('私は声を出せません。')).toBeTruthy();
@@ -62,7 +63,7 @@ describe('deniesOwnVoice — the owner\'s own exchange', () => {
 
 describe('the prompt states her channels, once, and early', () => {
   it('carries the spoken / transcribed / no-eyes facts', () => {
-    for (const fact of ['read ALOUD', 'Receiving text IS how you hear', 'YOU DO NOT SEE']) {
+    for (const fact of ['read ALOUD', 'That is hearing his voice', 'YOU DO NOT SEE']) {
       expect(COMPANION_MODALITY_RULES).toContain(fact);
     }
     // Cantonese anchors so a yue-first model does not drift into 書面語.

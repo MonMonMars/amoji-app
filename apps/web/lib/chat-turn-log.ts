@@ -95,7 +95,12 @@ const LOADING_HISTORY_LINES = (() => {
 export function isLoadingHistoryTurn(m: ChatTurn): boolean {
   if (m.role !== 'assistant') return false;
   if (m.captionLines?.length) return false;
-  return LOADING_HISTORY_LINES.has(m.content.trim());
+  return isLoadingCaptionLine(m.content);
+}
+
+/** Spoken wait / continue-later filler — never a chat-box caption. */
+export function isLoadingCaptionLine(text: string): boolean {
+  return LOADING_HISTORY_LINES.has((text ?? '').trim());
 }
 
 /**

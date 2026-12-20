@@ -104,7 +104,15 @@ export function replyLooksNonsense(shaped: string, opts?: SanityOpts): boolean {
   }
 
   if (lang === 'yue' && d.length >= 12) {
-    if (/您|聊天|然后|虽然|因为/.test(t) && !/[嘅唔喎啦吓咩囉咋啫]/.test(t)) return true;
+    const hasYue = /[嘅唔喎啦吓咩囉咋啫喺咗冇嚟嗰]/.test(t);
+    // Owner 2026-12-20: yue selected, replies 「作为一个数字伴侣 我没有身体」
+    // and 「我现在能通过文字听到你」 slipped the old 您/聊天 gate.
+    if (
+      /您|聊天|然后|虽然|因为|没有|現在|现在|通过|通過|作为|作為|什么|什麼|这个|這個|不是|我们|我們/.test(t)
+      && !hasYue
+    ) {
+      return true;
+    }
   }
 
   const user = opts?.lastUser ?? '';
