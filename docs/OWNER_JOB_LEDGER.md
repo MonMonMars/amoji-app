@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-183 in progress: adult character profiles  
-**Live at last check:** Pages **`r2026-12-20.502`** (`verify:live` live `.502` vs repo `.503` until this ship). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-183 in progress: adult character profiles  
+**Live at last check:** Pages **`r2026-12-20.502`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 
 ---
@@ -6547,15 +6547,16 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-187 — iPhone poke and movement too slow
 
 - **Opened:** 2026-12-20
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel). Source: owner chat / agent brief 2026-12-20.
   > 「the poke response and move ment still response too slow, actually it work very good at PC, may be iphone is too heavy, please make it run super fast response. may need to slim up all other functions.」
 
   Live at open: `verify:live` → `OK r2026-12-20.498`. After rebase onto J-186 / J-190, live is `r2026-12-20.501`.
 - **Plan:** Slim the iPhone path so a poke answers in the tap turn. PC stays the reference. Keep the J-182 first Whisper partial so captions still onset; do not rewrite STT language or PCM preroll. Overlay the warmed poke clip instead of queueing a new Audio behind TTS. Fire SFX from the chat-page tap, not after ChatPanel render. Memo the WebGL stage, keep canvas callbacks stable, and paint recoil before ChatPanel bookkeeping. Pause iPhone diary writes and orb RAF, and slow the 250 ms status tick.
 - **Changed:** `r2026-12-20.502` triad. Chat-page tap fires `playPokeBurst` in the gesture turn. Idle poke impact uses the warmed overlay, not a queued new Audio. CompanionCanvas is memoized; `onHandDrag` is a stable callback so poke/status renders skip the WebGL tree. ChatPanel poke/hand bookkeeping waits one animation frame so recoil paints first. iPhone phone-class path pauses diary writes, holds a still orb frame, and ticks status at 1000 ms. First Whisper partial, final `/stt` caption, and selected language stay.
-- **Evidence:** Focused J-187 / poke / caption / ledger / sw / library tests passed. Full suite: 639 files, 5557 passed, 12 skipped; 3 local timeouts (`repo-hygiene` temp git, `mute-background-sound` hook) under disk load — isolated mute file passed; `check-repo-hygiene.mjs` on this checkout OK. `tsc --noEmit` clean.
-- **Remains:** PR, live `.502`, then phone `ROW: iphone-poke-speed`. **Merged ≠ Done.**
+- **Evidence:** Focused J-187 / poke / caption / ledger / sw / library tests passed (152). Isolated `shy-hand-drag` and `voice-sequence-sink` passed after the handleHandDrag pin. Full suite on this loaded machine: 20 files timed out under disk load; isolated reruns of poke/J-187 files passed. CI `build` on PR #910 succeeded. Live: `verify:live` → `OK r2026-12-20.502`. Splash footer `r2026-12-20.502`. `origin/main` `9c14120f` contains `playPokeBurst` on the chat-page tap, `deferChatBookkeeping`, and `memo(CompanionCanvas)`.
+- **Remains:** Owner amber Refresh on iPhone Safari to `.502`, then `ROW: iphone-poke-speed DEVICE: iPhone Safari`. Poke body+sound and orbit/drag must answer in the same tap. **Merged ≠ Done.**
+- **Shipped:** PR [#910](https://github.com/MonMonMars/amoji-app/pull/910), squash-merged as **`9c14120f`** at **`r2026-12-20.502`**. Live verified: `verify:live` → `OK r2026-12-20.502`. **Not done** until phone ROW.
 
 ### J-188 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
 
@@ -6586,3 +6587,8 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** Docs only. Appended Bible rules **40–51**. Did not rewrite or delete rules 1–39. Ledger placeholders J-187–J-189 written only so the id sequence has no gap after J-186 landed on `main`. No `APP_REVISION` bump.
 - **Evidence:** `docs/USER_PRODUCT_BIBLE.md` now ends the numbered owner-rules sequence at rule 51. Rule 39 text is unchanged. Branch `cursor/j190-bible-rules-0340-0eac` from `origin/main` `4b59739a`.
 - **Remains:** Docs PR. Product rows J-183–J-189 stay with their owning jobs. **Docs-only; no phone ROW required for the Bible text itself.** Product behaviour named in rules 40–51 still needs the owning jobs’ phone ROWs.
+
+### 2026-12-21 — J-187 live `.502`, awaiting iPhone ROW
+
+- **Live:** `verify:live` → `OK r2026-12-20.502` after Pages deploy of `9c14120f`. Splash footer `複製版本 r2026-12-20.502 · web demo`. `sw.js` CACHE `amoji-r2026-12-20.502`.
+- **J-187 status:** `shipped, awaiting phone`. Owner quote 「the poke response and move ment still response too slow, actually it work very good at PC, may be iphone is too heavy, please make it run super fast response. may need to slim up all other functions.」 is recorded on the J-187 row. **Merged ≠ Done.**
