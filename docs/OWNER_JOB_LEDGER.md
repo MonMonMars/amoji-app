@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-185 in progress, character gate + history by character  
-**Live at last check:** Pages **`r2026-12-20.498`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-185 live `.499`, awaiting phone  
+**Live at last check:** Pages **`r2026-12-20.499`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6507,12 +6507,18 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-185 — After mic/location/voice → character select; history by character
 
 - **Opened:** 2026-12-20
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer). Source: agent brief 2026-12-20. 「chart」 means chat.
   > 「actually after the mic on location on voice on page, should enter the character selection page instead of chart room, and please refresh the chart history box every re enter the room with new character. keep the same history if use the same character」
 
   Live at open: `verify:live` → `OK r2026-12-20.498`.
 - **Plan:** After the PreChatAudioGate (mic / location / voice), land on `/select`, not `/chat`. Replace J-175's wipe-on-every-room-enter: same character keeps the history box; a different character starts fresh. Do not touch mic/STT or phase-button reply copy.
 - **Changed:** `r2026-12-20.499` triad. After the mic / location / voice door, navigation goes to `/select` (`RequireChatAudio`, `hrefAfterAudioGate`, in-place `audioGateNextPath('/chat')`). Chat history is stamped with the character id: same character keeps the box; a different character clears it. Settings clear still wipes. Mic/STT and phase-button copy unchanged.
-- **Evidence:** `j185-character-gate-history.test.ts`; full suite 638 files, 5552 passed, 12 skipped. Worktree `tsc --noEmit` blocked locally by incomplete `node_modules` (pnpm store contention); original tree typecheck is clean on `main`.
-- **Remains:** PR, merge, `verify:live`, then phone `ROW: character-gate-history`. **Merged ≠ Done.**
+- **Evidence:** `j185-character-gate-history.test.ts`; full suite 638 files, 5552 passed, 12 skipped. PR CI `build` green. Live browser on `.499`: `/chat` audio door OK → `/select`; 上田 隆 re-enter kept `J185 keep marker 20Dec`; switch to 中山 泉 cleared the box.
+- **Remains:** Owner amber Refresh on a real phone, then `ROW: character-gate-history`. **Merged ≠ Done.**
+- **Shipped:** PR [#905](https://github.com/MonMonMars/amoji-app/pull/905), squash-merged as **`16857100`** at **`r2026-12-20.499`**. Live verified: `verify:live` → `OK r2026-12-20.499`. `verify:agent-smoke` matched `sw.js` CACHE. **Not done** until phone ROW.
+
+### 2026-12-20 — J-185 live `.499`, awaiting phone ROW
+
+- **Live:** `verify:live` → `OK r2026-12-20.499` after Pages deploy of `16857100`. `verify:agent-smoke` matched `sw.js` CACHE.
+- **J-185 status:** `shipped, awaiting phone`. Owner quote 「actually after the mic on location on voice on page, should enter the character selection page instead of chart room, and please refresh the chart history box every re enter the room with new character. keep the same history if use the same character」 is recorded on the J-185 row. **Merged ≠ Done.**
