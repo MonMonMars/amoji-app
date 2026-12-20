@@ -30,6 +30,7 @@ import {
   WAITING_LOCALES,
   WAITING_MAX_LINES,
   WAITING_SECOND_LINE_MS,
+  WAITING_THIRD_LINE_MS,
   WAITING_STAGES,
   waitingLineFor,
   type WaitingAction,
@@ -101,7 +102,7 @@ describe('waiting phase — pure policy', () => {
     const counts = WAITING_LOCALES.map((locale) => WAITING_STAGES[locale].length);
     expect(new Set(counts).size).toBe(1);
     expect(WAITING_MAX_LINES).toBe(counts[0]);
-    expect(WAITING_MAX_LINES).toBeLessThanOrEqual(2);
+    expect(WAITING_MAX_LINES).toBeLessThanOrEqual(3);
   });
 
   it('the answer becoming ready stops a line even mid-speech', () => {
@@ -326,10 +327,15 @@ describe('waiting phase — one speaker, answer wins', () => {
     expect(speaker.open).toBe(1);
     speaker.finish();
     await Promise.resolve();
+    clock.advance(WAITING_THIRD_LINE_MS - clock.now);
+    expect(speaker.intervals).toHaveLength(3);
+    expect(speaker.open).toBe(1);
+    speaker.finish();
+    await Promise.resolve();
 
     // Ten more seconds: the cap is reached and nothing else is said.
     clock.advance(10_000);
-    expect(speaker.intervals).toHaveLength(2);
+    expect(speaker.intervals).toHaveLength(3);
     expect(phase.isActive()).toBe(false);
   });
 
@@ -423,8 +429,8 @@ describe('waiting phase — wiring stays on the one serial queue', () => {
   it('there is one speech queue, and waiting lines go through it', () => {
     // A second channel is how the old phase overlapped. There is exactly one.
     expect((voice.match(/new LineQueue/g) ?? []).length).toBe(1);
-    expect(voice).toMatch(/function enqueueWaitingLine[\s\S]*?enqueueSpeechJob\(\{/);
-    expect(voice).toMatch(/function enqueueWaitingLine[\s\S]*?drainSpeech\(\)/);
+    expect(voice).toMatch(/function enqueueWaitingLine[\s\S]*?playVoiceClip\(/);
+    expect(voice).toMatch(/function enqueueWaitingLine[\s\S]*?waitingClipForSpokenLine/);
     // No private player for waiting lines.
     expect(voice).not.toMatch(/waiting.*new Audio/i);
   });

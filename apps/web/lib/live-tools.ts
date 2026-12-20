@@ -417,7 +417,7 @@ const LOOKUP_CJK_RE = /係咩|是什么|是什麼|是誰|是谁|邊個係|边个
 const GENERAL_WEB_ASK_RE =
   /\b(?:tell me about|find out(?:\s+about|\s+if|\s+whether)?|check (?:online|the web|on the internet)|search (?:the )?(?:web|internet)|look online|latest on|what(?:'s| is) happening with|current (?:price|status) of|release date of)\b|(?:幫我查|帮我查|網上查|网上查|上網找|上网找)(?!.*(?:新聞|新闻))/i;
 const COMPANION_ABOUT_RE =
-  /\b(?:what(?:'s| is) your (?:name|age|favorite|favourite)|how old are you|where do you live|tell me about yourself|what can you do|are you (?:an? )?(?:ai|bot|real))\b|你(?:叫咩名|幾歲|几岁|係邊|在哪里|在哪|做咩|会什么|係乜|是什麼)|你是(?:谁|什麼|什么|不是|真人|AI)/i;
+  /\b(?:what(?:'s| is) your (?:name|age|favorite|favourite)|how old are you|where do you live|tell me about yourself|what can you do|are you (?:an? )?(?:ai|bot|real)|what colou?r are your eyes|eye colou?r)\b|你(?:叫咩名|幾歲|几岁|係邊|在哪里|在哪|做咩|会什么|係乜|是什麼)|你是(?:谁|什麼|什么|不是|真人|AI)|你隻眼|眼睛是什[么麼]顏|眼睛是什[么麼]颜|你有冇喜歡邊個明星|你喜欢哪个明星|你喜歡哪個明星/i;
 const SOCIAL_CHITCHAT_RE =
   /^(?:hi|hello|hey|yo|good (?:morning|evening|night)|how are you(?: doing)?|thanks|thank you|thx|bye|see you|miss you|love you|你好|嗨|早晨|晚上好|多謝|多谢|谢谢|再見|再见|鍾意你|喜欢你)[\s!?.，,～~]*$/i;
 const FOLLOW_RE = /^(and\b|what about\b|how about\b|tomorrow\b|tonight\b|this weekend\b|咁|聽日|明天|今晚|那呢|呢個|それ|じゃあ)/i;

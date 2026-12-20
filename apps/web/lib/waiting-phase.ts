@@ -81,6 +81,7 @@ const SEARCH_BANK: WaitingBank = {
       '搜緊，一陣。', '等我上網查吓。', '我去搵資料。', '上網搵緊。',
     ],
     ['仲搵緊。', '未搵完。', '搜緊喇。', '搵緊，等多一陣。'],
+    ['仲搜緊，再等一陣先。', '資料未齊，我繼續搵。', '搜尋仲未完，唔好走。', '再一陣就有結果。'],
   ],
   zh: [
     [
@@ -89,6 +90,7 @@ const SEARCH_BANK: WaitingBank = {
       '正在搜。', '我去找找。', '稍等我查一下。', '我看看网上。',
     ],
     ['还在查。', '还没查完。', '搜索还没停。', '搜完再告诉你。'],
+    ['还在搜，请再等一会儿。', '资料还没齐，我继续找。', '搜索还没结束。', '再一会儿就有结果。'],
   ],
   ja: [
     [
@@ -97,6 +99,7 @@ const SEARCH_BANK: WaitingBank = {
       '探してくるね。', 'ウェブ見てみる。', '情報見てみるね。', 'ちょっと待って、探すね。',
     ],
     ['まだ探してる。', '検索はもう少し。', '検索中だよ。', '探し終わるまで待ってね。'],
+    ['まだ検索中、もう少し待ってね。', '情報を集めているところ。', '検索はまだ終わってないよ。', 'あと少しで結果が出るよ。'],
   ],
   en: [
     [
@@ -105,6 +108,7 @@ const SEARCH_BANK: WaitingBank = {
       'Let me find that.', 'Looking online.', 'I’ll check the web.', 'Searching now.',
     ],
     ['Still searching.', 'Search is almost done.', 'Still looking.', 'Search needs one more moment.'],
+    ['Still searching, hang on a little longer.', 'Still gathering that.', 'Search is not finished yet.', 'Results should land in a moment.'],
   ],
 };
 
@@ -119,6 +123,7 @@ const THINK_BANK: WaitingBank = {
       '嗯…等我度吓。', '等我執一執。', '諗好就講。', '等我諗一諗。',
     ],
     ['仲諗緊。', '就快喇。', '諗緊，等多一陣。', '仲爭少少。'],
+    ['仲未諗完，再等一陣。', '我仲整理緊，唔好走。', '諗耐咗少少，就快答你。', '再一陣就講得。'],
   ],
   zh: [
     [
@@ -127,6 +132,7 @@ const THINK_BANK: WaitingBank = {
       '嗯…我琢磨琢磨。', '我整理一下。', '很快想好。', '让我再琢磨看。',
     ],
     ['还在想。', '马上就好。', '想完再等一下。', '还差一点。'],
+    ['还在想，请再等一会儿。', '我还在整理。', '想得稍久一点。', '再一会儿就能回答。'],
   ],
   ja: [
     [
@@ -135,6 +141,7 @@ const THINK_BANK: WaitingBank = {
       'うーん、見てみる。', '整えてるね。', 'もう少し。', '考えてるね。',
     ],
     ['まだ考え中。', 'もうすぐできる。', '考えはあと少し。', 'もう少し待ってね。'],
+    ['まだ考え中、もう少し待ってね。', 'いま整えているところ。', '少し時間がかかってる。', 'あと少しで答えられるよ。'],
   ],
   en: [
     // Owner 2026-12-18 examples; waiting jobs bypass loadingFillerKind silence.
@@ -144,6 +151,7 @@ const THINK_BANK: WaitingBank = {
       'Um… thinking.', 'Working it out.', 'Almost.', 'Let me check my thoughts.',
     ],
     ['Still thinking.', 'Almost there.', 'One more moment.', 'Nearly done.'],
+    ['Still thinking, hang on a little longer.', 'Still putting that together.', 'This one needs a bit more time.', 'The answer is almost ready.'],
   ],
 };
 
@@ -178,6 +186,9 @@ export const WAITING_FIRST_LINE_MS = 2_000;
  * genuinely long wait hears the second — never a stream of them.
  */
 export const WAITING_SECOND_LINE_MS = 8_000;
+
+/** The third (long) line. Only a genuinely long wait hears this stall. */
+export const WAITING_THIRD_LINE_MS = 14_000;
 
 /** How often the runner re-evaluates; it is not a speech interval. */
 export const WAITING_POLL_MS = 250;
@@ -242,7 +253,8 @@ export function waitingPhaseStage(
   if (stageCount <= 0) return -1;
   if (elapsedMs < WAITING_FIRST_LINE_MS) return -1;
   if (elapsedMs < WAITING_SECOND_LINE_MS) return 0;
-  return Math.min(1, stageCount - 1);
+  if (elapsedMs < WAITING_THIRD_LINE_MS) return Math.min(1, stageCount - 1);
+  return Math.min(2, stageCount - 1);
 }
 
 /** The single phase line to paint, or '' while the bar alone should show. */
@@ -312,7 +324,11 @@ export function decideWaitingMove(obs: WaitingObservation): WaitingMove {
   }
   if (obs.lineSpeaking) return { action: 'none', reason: 'line-speaking' };
 
-  const dueAt = spoken === 0 ? WAITING_FIRST_LINE_MS : WAITING_SECOND_LINE_MS;
+  const dueAt = spoken === 0
+    ? WAITING_FIRST_LINE_MS
+    : spoken === 1
+      ? WAITING_SECOND_LINE_MS
+      : WAITING_THIRD_LINE_MS;
   if (!Number.isFinite(obs.elapsedMs) || obs.elapsedMs < dueAt) {
     return { action: 'none', reason: spoken === 0 ? 'early' : 'between' };
   }

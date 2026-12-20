@@ -463,6 +463,8 @@ let current: { scene: string; handle: AmbientHandle } | null = null;
 let wantedScene: string | null = null;
 /** Settings-sheet silence: block every ambient restart until the sheet closes. */
 let ambientHeldBySettings = false;
+/** Chat-turn load silence: hold the bed off for the whole wait, no flicker. */
+let ambientHeldByLoad = false;
 
 /**
  * Start the ambient bed for a backdrop. Re-calling with the same id is a
@@ -476,7 +478,7 @@ let ambientHeldBySettings = false;
 export function ambientStart(sceneId: string): void {
   if (typeof window === 'undefined') return;
   wantedScene = sceneId;
-  if (!sfxEnabled() || ambientHeldBySettings) return;
+  if (!sfxEnabled() || ambientHeldBySettings || ambientHeldByLoad) return;
   const c = ctx();
   if (!c) return;
   if (current && current.scene === sceneId) return;
@@ -572,12 +574,29 @@ export function releaseAmbientHold(): void {
 }
 
 /**
+ * A reply is loading. Stop the bed once and keep it off until the turn ends,
+ * so load/stop cycles cannot flicker the background sound.
+ */
+export function holdAmbientForLoad(): void {
+  ambientHeldByLoad = true;
+  teardownAmbientBed();
+}
+
+/** The loading turn finished: restore the remembered scene once. */
+export function releaseAmbientLoadHold(): void {
+  if (!ambientHeldByLoad) return;
+  ambientHeldByLoad = false;
+  if (!wantedScene || ambientHeldBySettings) return;
+  ambientStart(wantedScene);
+}
+
+/**
  * Rebuild the bed Mute All removed, with the CURRENT backdrop id. Does nothing
  * when no bed was running when mute was pressed (`wantedScene` null) — unmute
  * must never start a scene the owner did not have.
  */
 function restoreAmbientAfterMute(): void {
-  if (!wantedScene || ambientHeldBySettings) return;
+  if (!wantedScene || ambientHeldBySettings || ambientHeldByLoad) return;
   ambientStart(wantedScene);
 }
 

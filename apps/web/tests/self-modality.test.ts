@@ -63,7 +63,7 @@ describe('deniesOwnVoice — the owner\'s own exchange', () => {
 
 describe('the prompt states her channels, once, and early', () => {
   it('carries the spoken / transcribed / no-eyes facts', () => {
-    for (const fact of ['read ALOUD', 'That is hearing his voice', 'YOU DO NOT SEE']) {
+    for (const fact of ['read ALOUD', 'That is hearing his voice', 'YOU DO NOT SEE HIM']) {
       expect(COMPANION_MODALITY_RULES).toContain(fact);
     }
     // Cantonese anchors so a yue-first model does not drift into 書面語.

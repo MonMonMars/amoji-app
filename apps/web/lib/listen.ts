@@ -18,6 +18,7 @@
 // finished utterances yourself through the returned handle's flush().
 
 import { collectSpeechUpdate } from './speech-finals';
+import { restoreYueHeardCaption } from './yue-heard-caption';
 import {
   beginCapture,
   constructRecognizer,
@@ -179,7 +180,8 @@ export function listenOnce(lang: string, opts?: ListenOptions): Promise<string> 
     };
     rec.onresult = (e) => {
       const transcript = e.results?.[0]?.[0]?.transcript;
-      finish(() => (transcript ? resolve(transcript) : reject(new Error('empty'))));
+      const heard = restoreYueHeardCaption(transcript ?? '', lang);
+      finish(() => (heard ? resolve(heard) : reject(new Error('empty'))));
     };
     rec.onerror = (e) => finish(() => reject(new Error(e?.error ?? 'error')));
     rec.onend = () => finish(() => reject(new Error('no-speech')));
@@ -340,10 +342,10 @@ export function listenContinuous(lang: string, opts: ContinuousListenOptions): C
       // so barge-in exactly once per burst of talking
       if (heard && !bargeInFired) { bargeInFired = true; opts.onSpeechStart?.(); }
       // r81 — stream the half-heard words to the UI (empty once finalized)
-      opts.onInterim?.(interim);
+      opts.onInterim?.(restoreYueHeardCaption(interim, lang));
       if (interim.trim()) armEndpoint();
       else disarmEndpoint();
-      const said = finalText;
+      const said = restoreYueHeardCaption(finalText, lang);
       if (said) { bargeInFired = false; disarmEndpoint(); opts.onFinal(said); }
     };
     rec.onerror = (e) => {
