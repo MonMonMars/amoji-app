@@ -312,7 +312,7 @@ import { pickClassicFairyTaleForIntent } from '../lib/story-catalog';
 import { serveLocalLibraryTurn } from '../lib/companion-reply';
 import { adultProfilePrompt, serveAdultProfileTurn } from '../lib/adult-character-profiles';
 import { serveBookRecommendationTurn } from '../lib/book-recommendations';
-import { fitAssistantReply } from '../lib/spoken-lang';
+import { fitAssistantReply, isTypedGreeting, keepSelectedCharacterName, typedGreetingReply } from '../lib/spoken-lang';
 import {
   resolvedClassicFairyTales,
   warmClassicFairyTaleCache,
@@ -1426,7 +1426,7 @@ export default function ChatPanel({
     });
     if (!gated && liveFacts && isSpeakableText(scrubbed)) gated = scrubbed;
     if (!gated) return;
-    gated = fitAssistantReply(gated, lang);
+    gated = keepSelectedCharacterName(fitAssistantReply(gated, lang), characterSpeechName ?? characterName);
     feedUtterance(gated);
     notifySpeaking(lead ? `${lead.text} ${gated}` : gated);
     const remembered = recentUserMood();
@@ -2384,6 +2384,19 @@ export default function ChatPanel({
     setInput('');
     // A typed/spoken turn replaces any pending music pick sheet.
     setMusicPicks(null);
+    if (isTypedGreeting(text)) {
+      lastActivityRef.current = Date.now();
+      touchIdle();
+      userHasSpokenRef.current = true;
+      reengageStageRef.current = 0;
+      const greetTurn = appendUserTurn(historyRef.current, text) as Msg[];
+      historyRef.current = greetTurn;
+      setHistory(greetTurn);
+      setLiveText('');
+      feedUtterance(text);
+      sayLocal(typedGreetingReply(lang, characterSpeechName ?? characterName), { joy: 0.55 });
+      return;
+    }
     if (userUndecided(text)) {
       lastActivityRef.current = Date.now();
       touchIdle();
@@ -2814,6 +2827,7 @@ export default function ChatPanel({
       if (kind === 'weather') {
         const ask = lang === 'ja' ? '今日?天??？' : lang === 'zh' ? '今天天气怎么?？' : lang === 'yue' ? '今日天氣點呀？' : "what's the weather here?";
         void clientLiveContext(ask, lang).then((live) => {
+          if (turnGen !== sendGenRef.current) return;
           sayLocal(live.spoken || SHOWCASE_START[lang].weather);
         });
         done();
@@ -2822,6 +2836,7 @@ export default function ChatPanel({
       if (kind === 'news') {
         const ask = lang === 'ja' ? '最新?????？' : lang === 'zh' ? '今天有什么新?？' : lang === 'yue' ? '今日有咩新聞？' : "what's the latest news?";
         void clientLiveContext(ask, lang).then((live) => {
+          if (turnGen !== sendGenRef.current) return;
           const line = live.spoken?.trim() || SHOWCASE_START[lang].news;
           // One news read per fact line — a re-dispatch must not repeat it.
           if (claimFactLineOnce(live.newsKey || line)) sayLocal(line);
@@ -2962,7 +2977,7 @@ export default function ChatPanel({
     // takes the placeholder's place instead of stacking a second bubble
     const commitReply = (rawContent: string) => {
       if (turnGen !== sendGenRef.current) return;
-      const content = fitAssistantReply(rawContent, lang);
+      const content = keepSelectedCharacterName(fitAssistantReply(rawContent, lang), characterSpeechName ?? characterName);
       stopMusic(); // r.48 — the show ends the moment her real reply lands
       // r86 — a live sing/duet/piano performance survives this stopMusic()
       // (the performance layer preserves it); a plain dance bed still ends
@@ -5035,6 +5050,9 @@ export default function ChatPanel({
               // Stars hide the chat chrome. Any other chip must leave that
               // scene first, or the next tap has nowhere to answer.
               if (id !== WATCHING_STARS_DEMO_ID) onWatchingStarsActive?.(false);
+              // A new chip owns the turn. A slow weather/news fetch from the
+              // previous chip must not land on yoga, kung fu, or stretch.
+              const chipGen = ++sendGenRef.current;
               pendingDemoPhaseRef.current = id;
               // Advance library rotation so repeat music/dance/sing taps
               // keep changing beds even when a facet wraps around.
@@ -5176,6 +5194,7 @@ export default function ChatPanel({
                 preserveCutNow();
                 stopSpeakingForInterrupt();
                 void clientLiveContext(prompt, lang).then((live) => {
+                  if (chipGen !== sendGenRef.current) return;
                   const raw = live.spoken?.trim() ?? '';
                   const line = raw
                     ? scrubLiveFactsSpoken(stripOfftopicAbilityTack(raw, prompt))
@@ -5186,10 +5205,10 @@ export default function ChatPanel({
                   const spokenRaw = line || fallback;
                   // Weather is a fact read, not a headline. The news disclaimer
                   // made 「今日天氣點呀？」 end with 「呢句係我而家搵到嘅標題…」.
-                  const spoken = fitAssistantReply(
+                  const spoken = keepSelectedCharacterName(fitAssistantReply(
                     id === 'weather' ? spokenRaw : newsSpokenHonestTell(lang, spokenRaw),
                     lang,
-                  );
+                  ), characterSpeechName ?? characterName);
                   // A news chip re-dispatch must not say the same story twice.
                   // Weather is allowed to repeat — same numbers, user asked again.
                   if (id !== 'weather' && !claimFactLineOnce(live.newsKey || spoken)) return;

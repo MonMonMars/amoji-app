@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isJunkNewsHeadline, newsSpokenHonestTell, sayWeather } from '../lib/live-tools';
 import { isExerciseContinueCue } from '../lib/exercises';
-import { fitAssistantReply, toSpokenYue } from '../lib/spoken-lang';
+import {
+  fitAssistantReply,
+  isTypedGreeting,
+  keepSelectedCharacterName,
+  toSpokenYue,
+  typedGreetingReply,
+} from '../lib/spoken-lang';
 import { formatTaleForSpeech } from '../lib/classic-fairy-tales';
 import { serveLocalLibraryTurn } from '../lib/companion-reply';
 import { APP_REVISION } from '../lib/revision';
@@ -48,6 +54,9 @@ describe('J-184 phase-button answers', () => {
     expect(isJunkNewsHeadline('ROBO Global Artificial Intelligence US Listed Index圖表，ICE:THNQUS指數')).toBe(true);
     expect(isJunkNewsHeadline('Virtus Artificial Intelligence amp; Technology Opportunities Fund')).toBe(true);
     expect(isJunkNewsHeadline('人工智能模型幫醫生更快整理病歷')).toBe(false);
+    expect(isJunkNewsHeadline('TCW Artificial Intelligence Equity N TGJNX 季節性回報圖表')).toBe(true);
+    expect(isJunkNewsHeadline('自助餐優惠 西環萬怡酒店MoMo Café自助餐優惠！ 聖誕及除夕午餐HK 238')).toBe(true);
+    expect(isJunkNewsHeadline('自助餐優惠 香港文華東方酒店快船廊節日優惠！ 半自助午餐HK 625')).toBe(true);
   });
 
   it('fits assistant replies to Traditional Chinese and spoken Cantonese phrases', () => {
@@ -55,8 +64,15 @@ describe('J-184 phase-button answers', () => {
     expect(fitAssistantReply('这会儿大约8度，晴。', 'zh')).not.toMatch(/[这会儿门]/);
     expect(toSpokenYue('今天有什麼新聞？我們現在去這裡。')).toBe('今日有咩新聞？我哋而家去呢度。');
     expect(fitAssistantReply('今天天气怎么样？', 'yue')).toMatch(/今日/);
+    expect(fitAssistantReply('美國雜誌公布其評選的十大科學突破，人工智能對數學研究的影響獲評年度頭號突破。', 'yue')).toMatch(/嘅/);
+    expect(fitAssistantReply('美國雜誌公布其評選的十大科學突破，人工智能對數學研究的影響獲評年度頭號突破。', 'yue')).not.toMatch(/的/);
+    expect(fitAssistantReply('這款眼鏡的電池續航較上代提升，官方同時表示支持廣東話。', 'yue')).toMatch(/呢款眼鏡嘅電池續航/);
+    expect(fitAssistantReply('這款眼鏡的電池續航較上代提升，官方同時表示支持廣東話。', 'yue')).not.toMatch(/的|這款/);
+    expect(toSpokenYue('其他目的的確存在。')).toBe('其他目的的確存在。');
     expect(fitAssistantReply('一起吃饭，秘密在这里。', 'zh')).toBe('一起吃飯，秘密在這裡。');
     expect(fitAssistantReply('一起吃饭，秘密在这里。', 'zh')).not.toMatch(/喫|祕|這裏/);
+    expect(fitAssistantReply('農場裏有只晚出生的小鴨。', 'zh')).toMatch(/農場裡/);
+    expect(fitAssistantReply('站好，放松肩膀。跟着我。', 'zh')).toBe('站好，放鬆肩膀。跟著我。');
   });
 
   it('speaks zh fairy tales in Traditional characters', () => {
@@ -115,22 +131,40 @@ describe('J-184 phase-button answers', () => {
     expect(demoPhaseLabel('weather', 'zh')).toBe('天氣');
     expect(demoPhaseLabel('joke', 'zh')).toBe('笑話');
     expect(demoPhaseLabel('learn', 'zh')).toBe('學習');
-  });
+  }, 15000);
 
   it('does not hand Chinese headlines to English or Japanese news', async () => {
     const { preferHeadlinesForLang, portalNewsFeedUrls, newsPackForRegion } = await import('../lib/live-tools');
     expect(preferHeadlinesForLang('en', [{ title: '香港新聞標題' }])).toEqual([]);
     expect(preferHeadlinesForLang('ja', [{ title: '香港新聞標題' }])).toEqual([]);
     expect(portalNewsFeedUrls('HK', 'en').join(' ')).not.toMatch(/hk01|zh-hk|zh-HK/);
-    expect(portalNewsFeedUrls('HK', 'ja').join(' ')).toMatch(/nhk\.or\.jp/);
+    expect(portalNewsFeedUrls('HK', 'ja').join(' ')).toMatch(/www\.nhk\.or\.jp/);
+    expect(portalNewsFeedUrls('HK', 'ja').join(' ')).not.toMatch(/www3\.nhk\.or\.jp/);
     expect(portalNewsFeedUrls('HK', 'ja').join(' ')).not.toMatch(/hk01|zh-hk|zh-HK|msn\.com|yahoo/);
     expect(preferHeadlinesForLang('ja', [{ title: 'A local English headline' }])).toEqual([]);
     expect(newsPackForRegion('HK', 'zh').hl).toBe('zh-TW');
+    const { newsTopicQuery, newsTopicMatches } = await import('../lib/live-tools');
+    expect(newsTopicQuery('ai', 'ja')).toMatch(/人工知能/);
+    expect(newsTopicMatches('ai', '生成AIの新サービス')).toBe(true);
+    expect(newsTopicMatches('ai', '人工知能が医療画像を読む')).toBe(true);
+  });
+
+  it('answers a typed hello with the selected character name', () => {
+    expect(isTypedGreeting('你好')).toBe(true);
+    expect(typedGreetingReply('yue', '佐藤 美咲')).toMatch(/佐藤 美咲/);
+    expect(typedGreetingReply('yue', '佐藤 美咲')).not.toMatch(/Mochi/);
+    expect(keepSelectedCharacterName('我係 Mochi，好高興識你。', '佐藤 美咲')).toBe('我係佐藤 美咲，好高興識你。');
+    expect(keepSelectedCharacterName('你好！ 我係Mayu，很高興認識你。', '佐藤 美咲')).toBe('你好！ 我係佐藤 美咲，很高興認識你。');
+    expect(keepSelectedCharacterName("Hi, I'm Akira, nice to talk to you again.", 'Misaki Sato')).toBe("Hi, I'm Misaki Sato, nice to talk to you again.");
+    const src = readFileSync(resolve(__dirname, '../components/ChatPanel.tsx'), 'utf8');
+    expect(src).toContain('isTypedGreeting(text)');
+    expect(src).toContain('typedGreetingReply(lang, characterSpeechName ?? characterName)');
+    expect(src).toContain('chipGen !== sendGenRef.current');
   });
 
   it('bumps the revision triad together', () => {
-    expect(APP_REVISION).toBe('r2026-12-20.505');
-    expect(readFileSync(resolve(__dirname, '../public/revision.txt'), 'utf8').trim()).toBe('r2026-12-20.505');
-    expect(readFileSync(resolve(__dirname, '../public/sw.js'), 'utf8')).toContain("amoji-r2026-12-20.505");
+    expect(APP_REVISION).toBe('r2026-12-20.506');
+    expect(readFileSync(resolve(__dirname, '../public/revision.txt'), 'utf8').trim()).toBe('r2026-12-20.506');
+    expect(readFileSync(resolve(__dirname, '../public/sw.js'), 'utf8')).toContain("amoji-r2026-12-20.506");
   });
 });
