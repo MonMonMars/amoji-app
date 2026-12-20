@@ -12,6 +12,8 @@
 // r2026-10-04.49: the ja ruby ditty uses the same full-width tilde (～) as
 // the rest of the bank so the ending-character audit matches everywhere.
 
+import { resolveLibraryLength } from './library-length';
+
 export type SongLang = 'yue' | 'zh' | 'ja' | 'en';
 
 /**
@@ -214,6 +216,130 @@ export function pickCharacterSong(characterId: string, lang: SongLang, n: number
 /** deterministic pick — rotates through the bank by n (laugh counter etc.) */
 export function pickSong(lang: SongLang, n: number): string[] {
   const bank = SONGS[lang] ?? SONGS.en;
+  return bank[Math.abs(n) % bank.length]!;
+}
+
+/** Medium original ditties — four clauses, still companion-safe. */
+export const SONGS_MEDIUM: Record<SongLang, string[][]> = {
+  yue: [
+    [
+      '窗邊一點燈，夜風輕輕停。',
+      '我哼一句細細聲，陪你慢慢聽。',
+      '唔使趕，唔使急，今晚可以靜。',
+      '唱完呢段小調，心就暖一點～',
+    ],
+    [
+      '碼頭燈一閃，渡輪慢慢返。',
+      '我哋並肩企一陣，海風吹過肩。',
+      '如果你今日攰，就靠低聲唱。',
+      '呢首中調唔長，剛剛夠陪你～',
+    ],
+  ],
+  zh: [
+    [
+      '窗邊一點燈，夜風輕輕停。',
+      '我哼一句細細聲，陪你慢慢聽。',
+      '不用趕，不用急，今晚可以靜。',
+      '唱完這段小調，心就暖一點～',
+    ],
+    [
+      '碼頭燈一閃，渡輪慢慢回。',
+      '我們並肩站一陣，海風吹過肩。',
+      '如果你今天累，就靠這小聲唱。',
+      '這首中調不長，剛剛好陪你～',
+    ],
+  ],
+  ja: [
+    [
+      '窓辺に小さな灯、夜風がそっと止まる。',
+      '小さな声でひとふし、ゆっくり聞いて。',
+      '急がなくていい、今夜は静かでいい。',
+      'この中くらいの歌で、心が少しあたたまる～',
+    ],
+    [
+      '港の灯がひとつ、船がゆっくり帰る。',
+      '並んで立つだけで、潮風が肩をなでる。',
+      '今日が疲れたなら、この声に寄りかかって。',
+      '長くない中くらいの歌、そばにいるよ～',
+    ],
+  ],
+  en: [
+    [
+      'A small lamp by the window, night wind slowing down.',
+      'I hum one quiet phrase, and you can rest a while.',
+      'No need to hurry, tonight can stay this still.',
+      'This middle-length tune is just enough to keep you warm~',
+    ],
+    [
+      'Harbour lights blink once, the ferry finding home.',
+      'We stand a little while, sea wind on a shoulder.',
+      'If today felt heavy, lean on this softer song.',
+      'Not a long concert — a medium tune beside you~',
+    ],
+  ],
+};
+
+/** Long original ditties — six clauses, still original companion lyrics. */
+export const SONGS_LONG: Record<SongLang, string[][]> = {
+  yue: [
+    [
+      '天黑之後街燈一盞盞亮起，',
+      '我哋由路口慢慢行到海邊。',
+      '浪聲一下一下，好似替我哋數拍子。',
+      '你如果想講今日，我就停低聽。',
+      '你如果只想聽，我就繼續輕輕唱。',
+      '呢首長調陪你行完，返到屋企仲記得～',
+    ],
+  ],
+  zh: [
+    [
+      '天黑之後街燈一盞盞亮起，',
+      '我們由路口慢慢走到海邊。',
+      '浪聲一下一下，好像替我們數拍子。',
+      '你如果想說今天，我就停下來聽。',
+      '你如果只想聽，我就繼續輕輕唱。',
+      '這首長調陪你走完，回到家還記得～',
+    ],
+  ],
+  ja: [
+    [
+      '暗くなって街灯がひとつずつともる。',
+      '角から海辺まで、ゆっくり歩いていく。',
+      '波の音がひとつずつ、拍子を数えてくれる。',
+      '今日の話をしたくなったら、止まって聞くよ。',
+      'ただ聴きたいなら、このまま小さく歌う。',
+      'この長めの歌が家までついていくよ～',
+    ],
+  ],
+  en: [
+    [
+      'After dark the street lamps light one by one,',
+      'and we walk slowly from the corner to the shore.',
+      'The waves keep time, one hush after another.',
+      'If you want to tell today, I will pause and listen.',
+      'If you only want to hear, I will keep singing softly.',
+      'This longer tune can walk you home and still feel near~',
+    ],
+  ],
+};
+
+export function songsForLength(
+  lang: SongLang,
+  length: 'short' | 'medium' | 'long',
+): string[][] {
+  if (length === 'medium') return SONGS_MEDIUM[lang] ?? SONGS_MEDIUM.en;
+  if (length === 'long') return SONGS_LONG[lang] ?? SONGS_LONG.en;
+  return SONGS[lang] ?? SONGS.en;
+}
+
+export function pickSongForLength(
+  lang: SongLang,
+  n: number,
+  userText = '',
+  rotateWhenUnspecified = false,
+): string[] {
+  const length = resolveLibraryLength(userText, n, { rotateWhenUnspecified });
+  const bank = songsForLength(lang, length);
   return bank[Math.abs(n) % bank.length]!;
 }
 

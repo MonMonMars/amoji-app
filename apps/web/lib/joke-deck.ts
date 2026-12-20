@@ -13,7 +13,9 @@
 // Pure client-side, offline, deterministic given a seed. Storage is injectable
 // for tests and falls back to an in-memory map when there is no localStorage.
 
-import { asJokeLang, JOKE_BANK, type JokeLang } from './joke-bank';
+import { asJokeLang, JOKE_BANK, jokesForLength, type JokeLang } from './joke-bank';
+import { resolveLibraryLength, type LibraryLength } from './library-length';
+import { toTraditional } from './cjk-script';
 
 export const JOKE_DECK_VERSION = 1;
 export const JOKE_DECK_KEY_PREFIX = 'amoji.jokeDeck.v1';
@@ -37,8 +39,10 @@ export interface JokeDeckStore {
   remove?(key: string): void;
 }
 
-export function jokeDeckKey(lang: JokeLang): string {
-  return `${JOKE_DECK_KEY_PREFIX}.${lang}`;
+export function jokeDeckKey(lang: JokeLang, length?: LibraryLength): string {
+  return length
+    ? `${JOKE_DECK_KEY_PREFIX}.${lang}.${length}`
+    : `${JOKE_DECK_KEY_PREFIX}.${lang}`;
 }
 
 // ---------- deterministic PRNG (mulberry32) ----------
@@ -232,11 +236,57 @@ export function nextLocalJoke(
   return JOKE_BANK[L][index]!;
 }
 
+/**
+ * Length-aware live path. Named short / medium / long in the user line wins.
+ * Unspecified asks default to medium, or rotate medium → short → long when
+ * `rotateWhenUnspecified` is set (repeat Joke chip taps).
+ */
+export function nextLibraryJoke(
+  lang: string | undefined,
+  userText = '',
+  opts?: {
+    seed?: number;
+    store?: JokeDeckStore;
+    rotationIndex?: number;
+    rotateWhenUnspecified?: boolean;
+  },
+): string {
+  const L = asJokeLang(lang);
+  const length = resolveLibraryLength(userText, opts?.rotationIndex ?? 0, {
+    rotateWhenUnspecified: opts?.rotateWhenUnspecified === true,
+  });
+  const bank = jokesForLength(L, length);
+  const store = opts?.store ?? defaultJokeStore;
+  const key = jokeDeckKey(L, length);
+  let raw: string | null = null;
+  try {
+    raw = store.read(key);
+  } catch {
+    raw = null;
+  }
+  const existing = parseDeck(raw, L, bank.length);
+  const seed = opts?.seed ?? Math.floor(Math.random() * 2 ** 31);
+  const deck = existing ?? createJokeDeck(L, seed, { size: bank.length });
+  const { index, deck: nextDeck } = drawJokeIndex(deck);
+  try {
+    store.write(key, JSON.stringify(nextDeck));
+  } catch {
+    /* never break a joke because storage failed */
+  }
+  const line = bank[index] ?? bank[0] ?? '';
+  // zh banks still hold some Simplified lines; convert those. Yue is already
+  // spoken Cantonese — OpenCC would rewrite 伙記 into 夥記.
+  return L === 'zh' ? toTraditional(line) : line;
+}
+
 /** Test / Settings helper — forget the stored deck for one language. */
 export function resetJokeDeck(lang: string | undefined, store: JokeDeckStore = defaultJokeStore): void {
   const L = asJokeLang(lang);
   try {
     store.remove?.(jokeDeckKey(L));
+    store.remove?.(jokeDeckKey(L, 'short'));
+    store.remove?.(jokeDeckKey(L, 'medium'));
+    store.remove?.(jokeDeckKey(L, 'long'));
   } catch {
     /* ignore */
   }

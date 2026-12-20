@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-19 (Asia/Hong_Kong) — J-178 shipped `.494` live, awaiting iPhone Safari phone ROW  
-**Live at last check:** Pages **`r2026-12-19.494`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-20 (Asia/Hong_Kong) — J-179 in progress on branch, live still `.494`  
+**Live at last check:** Pages **`r2026-12-19.494`** (`verify:live` mismatch vs repo `.495`). **Merged ≠ Done** until phone ROW.
 
 ---
 
@@ -6381,3 +6381,24 @@ it as a live request**. They are listed here only so that starting the table at 
 
 - **Live:** `verify:live` → `OK r2026-12-19.494` after Pages deploy of `b7f56335`.
 - **J-178 status:** `shipped, awaiting phone`. Owner addendum 「learn from CHAT GPT and GROK CHAT on how they handle this issue on iphone」 is recorded on the J-178 row. **Merged ≠ Done.**
+
+### J-179 — phase-button replies, local libraries, library.html
+
+- **Opened:** 2026-12-20
+- **Status:** in progress
+- **Owner:** Verbatim (Pixel). Source: owner chat / agent brief 2026-12-20.
+  > continue the test of all phase button and fix the chat reply
+
+  Later addenda, kept in this row:
+  > add library for the story, library of song, music, library of need data to speed up the loading and more safety content. and consider the copy right problems.
+
+  > add a phase button of Jokes. and add a library of jokes. both long, midium, and short jokes. according to the request of the user. long, midium, and short should apply on everything on library.
+
+  > make a html showing all of our library, allow me to see all and read all and access all.
+
+  > and add the library accordingly
+
+  Live at open: `verify:live` → mismatch, repo later `r2026-12-20.495` vs live `r2026-12-19.494`.
+- **Changed:** Local-first canned replies for talking-phase chips, short/medium/long from user wording, four languages, original or public-domain. New chips Chat / Learn / Recipe / Trip plus matching banks. `apps/web/public/library.html` generated from the real banks so every item can be read in full, with license/origin. Joke chip was already present; replies now come from the local joke banks.
+- **Evidence:** `library-html.test.ts`, `library-length.test.ts`, `demo-phase.test.ts`. Full suite after install restore: 633 files, 5527 passed, 12 skipped. Typecheck passed. Catalog counts at generation: 1178 items.
+- **Remains:** PR / merge / live `.495` / owner phone ROW. **Merged ≠ Done.**

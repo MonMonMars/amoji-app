@@ -246,9 +246,113 @@ export const JOKE_COUNTS: Record<JokeLang, number> = {
   en: JOKE_BANK.en.length,
 };
 
+/** Medium jokes — original companion stories with a setup and a punchline. */
+export const JOKE_MEDIUM: Record<JokeLang, readonly string[]> = {
+  yue: [
+    '阿明去茶樓，伙記問：「先生要咩？」阿明話：「我想要一籠笑話。」伙記話：「對唔住，笑話賣晒，得返蝦餃。」阿明話：「咁畀籠蝦餃我都得，最少佢哋識得笑口噬噬。」',
+    '老師問：「邊種動物最鍾意上網？」小美答：「熊貓。」老師問點解，小美話：「因為佢成日都要『滾』動畫面。」',
+    '爸爸買咗部新電話，阿仔問可唔可以玩。爸爸話：「得，不過要先做完功課。」阿仔做完功課，電話已經冇電。阿仔話：「原來呢部電話最識教人珍惜時間。」',
+    '兩隻電池行街，一隻冇電，另一隻話：「你點解咁冇精神？」冇電嗰隻答：「因為我正極同負極都放咗假。」',
+    '小玲問媽媽：「點解時鐘日日都要行？」媽媽話：「因為佢要趕時間。」小玲話：「咁佢今晚可唔可以請假？我想早啲瞓。」',
+    '阿強去考試，監考老師話：「唔好交頭接耳。」阿強望住張白紙，細細聲話：「我同張紙都傾唔埋。」',
+    '貓仔問狗仔：「你點解成日搖尾？」狗仔話：「因為我開心。」貓仔話：「我開心就瞓覺，咁大家都唔使做運動。」',
+    '茶餐廳伙記問：「要唔要凍飲？」客人話：「要熱。」伙記再問：「咁要唔要走甜？」客人話：「我心入面已經夠甜，因為今日終於放工。」',
+  ],
+  zh: [
+    '小明去圖書館，管理員問要借什麼。小明說：「我想借一個笑話。」管理員說笑話都借光了，只剩食譜。小明說：「那也行，至少食譜讀完會餓，笑話聽完會笑。」',
+    '老師問哪一種動物最喜歡上網。小美說熊貓，因為牠整天都在滾動畫面。老師笑了，說下次記得把「滾」字寫工整一點。',
+    '爸爸買了新手機，孩子問能不能玩。爸爸說先做完功課。孩子做完功課，手機已經沒電。孩子說：「原來這支手機最會教人珍惜時間。」',
+    '兩顆電池一起散步，一顆沒電。另一顆問為什麼沒精神。沒電的那顆說：「因為我的正極和負極都請假了。」',
+    '小玲問媽媽，時鐘為什麼每天都要走。媽媽說因為它要趕時間。小玲說：「那今晚讓它請假吧，我想早點睡。」',
+    '阿強考試時，監考老師說不要交頭接耳。阿強看著白紙小聲說：「我和這張紙也聊不起來。」',
+    '小貓問小狗為什麼一直搖尾巴。小狗說因為開心。小貓說：「我開心就去睡覺，這樣大家都不用做運動。」',
+    '餐廳店員問要不要冰飲。客人說要熱的。店員又問要不要少糖。客人說：「我心裡已經夠甜了，因為今天終於下班。」',
+  ],
+  ja: [
+    '図書館で男の子が「ジョークを貸してください」と言いました。司書は「ジョークは全部貸し出し中です」と答えました。男の子は「じゃあ料理の本でいいです。読んだらおなかがすくから」と言いました。',
+    '先生が「いちばんネットが好きな動物は？」と聞きました。女の子は「パンダです。ずっと画面をころころしているから」と答えました。',
+    'お父さんが新しい電話を買いました。子どもは遊んでいい？と聞き、宿題を先にやりました。終わったら電話の電池が切れていて、「この電話は時間を大切にしろって教えてくれる」と言いました。',
+    '電池が二つ散歩していました。片方は元気がありません。理由を聞くと、「プラスとマイナスが両方お休みだから」と答えました。',
+    '女の子が「時計はどうして毎日歩くの？」と聞きました。お母さんは「時間に遅れないため」と言いました。女の子は「今夜は時計をお休みさせて。早く寝たいの」と言いました。',
+    '試験中、先生が「ひそひそ話は禁止」と言いました。男の子は白い紙を見て、「この紙とも相談できない」とつぶやきました。',
+    '子猫が子犬に「どうしてしっぽを振るの？」と聞きました。子犬は「うれしいから」。子猫は「私はうれしいと寝るの。運動しなくていいから」と言いました。',
+    '店員が「冷たい飲み物にしますか」と聞きました。お客さんは「温かいのがいい。砂糖は少なめで。今日やっと仕事が終わったから、もう十分あまい気分です」と言いました。',
+  ],
+  en: [
+    'A boy asked the librarian for a joke book. She said every joke was already checked out. He borrowed a cookbook instead and said, "At least this one leaves you hungry for a laugh later."',
+    'The teacher asked which animal loves the internet most. A girl said, "A panda, because it keeps scrolling." The teacher smiled and asked her to spell scrolling without rolling her eyes.',
+    'Dad bought a new phone. His child asked to play after homework. By the time the homework was done, the battery was empty. The child said, "This phone is excellent at teaching patience."',
+    'Two batteries went for a walk. One looked tired. The other asked why. The tired battery said, "My positive and negative ends both took the day off."',
+    'A girl asked why clocks keep walking every day. Mum said they were trying not to be late. The girl asked if the clock could take tonight off so she could sleep early.',
+    'During a test the teacher said no whispering. A boy stared at his blank page and whispered to himself, "Even the paper will not help me brainstorm."',
+    'A kitten asked a puppy why it always wagged its tail. The puppy said it was happy. The kitten said, "When I am happy I nap. Then nobody has to exercise."',
+    'A waiter asked if the guest wanted a cold drink. The guest asked for something warm and less sugar, then added, "I am sweet enough already — I finally finished work today."',
+  ],
+};
+
+/** Long jokes — original short scenes, still companion-safe. */
+export const JOKE_LONG: Record<JokeLang, readonly string[]> = {
+  yue: [
+    '有日，小熊想請朋友飲茶。佢寫低三張邀請卡：一張畀長頸鹿，一張畀企鵝，一張畀自己。到咗茶樓，長頸鹿話張枱太矮，企鵝話杯茶太熱，小熊就話：「唔緊要，我哋一人食一件點心，再一齊笑自己手忙腳亂。」最後三個朋友發現，最好味唔係點心，而係大家肯坐低慢慢傾。小熊臨走仲話：「下次我寫清楚：請自備長頸同冰袋，但笑容可以現場供應。」',
+    '阿晴第一日返工，主管叫佢影印二十份文件。佢撳錯掣，部機吐出二十張白紙。阿晴好驚，主管卻話：「白紙都有用，可以寫低今日學到咩。」阿晴寫：「第一，影印前要望清楚。第二，做錯可以重來。第三，肯問就唔會再出錯。」第二日佢再影印，今次二十份都啱。佢同自己講：「原來笑話唔一定要好笑，有時只係提醒自己慢慢嚟。」',
+    '海邊有間小店賣「聽海螺」。遊客問：「海螺真係識講嘢？」老闆話：「佢唔講大道理，只會重複你心入面最想聽嗰句。」有個小朋友聽完，話海螺話『慢慢行都得』。老闆笑住話：「咁即係你今日跑得太快，連自己都未跟上。」小朋友後來真係慢慢行，發現沙灘上原來有好多小貝殼。',
+    '班房舉行「最安靜比賽」。大家坐定定，突然有人肚餓，個肚咕咕叫。全班想笑又唔敢笑。老師話：「比賽改規則：邊個肯承認自己肚餓，就可以去食個包。」結果人人都舉手。老師再話：「你睇，誠實有時比安靜更有用，而且食飽先有力氣繼續比賽。」',
+    '小狗學跳舞，第一步向左，第二步向右，第三步踩到自己條尾。佢坐低話：「我唔適合跳舞。」主人話：「你適合練習。」小狗再跳，今次冇踩到尾，但轉圈轉到頭暈。主人拍手：「你已經由『唔得』跳到『再試』，呢一步最值得鼓掌。」小狗後來每晚都練兩分鐘，雖然仲係唔似跳舞明星，但每晚都好開心。',
+    '兩個朋友約好去睇星星，一個遲到。先到嗰個冇嬲，只係數住天上有幾多粒星。遲到嗰個到咗，先到嗰個話：「我數到四十七粒，仲差你一齊數先完整。」遲到嗰個笑：「咁我哋由四十八開始。」後來雲遮住天空，兩個人都冇走，因為佢哋發現，等朋友同睇星星一樣，都要耐性。',
+  ],
+  zh: [
+    '有一天，小熊想請朋友喝茶。他寫了三張邀請卡：一張給長頸鹿，一張給企鵝，一張給自己。到了茶館，長頸鹿說桌子太矮，企鵝說茶太燙，小熊說：「沒關係，我們一人吃一塊點心，再一起笑自己手忙腳亂。」最後三個朋友發現，最好吃的不是點心，而是大家肯坐下來慢慢聊。小熊臨走還說：「下次我寫清楚：請自備長脖子和冰袋，但笑容可以現場供應。」',
+    '阿晴第一天上班，主管請她影印二十份文件。她按錯鍵，機器吐出二十張白紙。阿晴很緊張，主管卻說：「白紙也有用，可以寫下今天學到什麼。」阿晴寫：「第一，影印前要看清楚。第二，做錯可以重來。第三，肯問就比較不會再錯。」第二天她再影印，二十份都正確。她對自己說：「原來笑話不一定要很好笑，有時只是提醒自己慢慢來。」',
+    '海邊有間小店賣「聽海螺」。遊客問海螺是不是真的會說話。老闆說：「它不講大道理，只會重複你心裡最想聽的那句。」有個小朋友聽完，說海螺講了『慢慢走也可以』。老闆笑著說：「那就是你今天跑得太快，連自己都還沒跟上。」小朋友後來真的慢慢走，發現沙灘上原來有好多小貝殼。',
+    '班上舉行「最安靜比賽」。大家坐好，突然有人肚子餓，肚子咕咕叫。全班想笑又不敢笑。老師說：「比賽改規則：誰肯承認自己肚子餓，就可以去吃個麵包。」結果人人舉手。老師又說：「你看，誠實有時比安靜更有用，而且吃飽才有力氣繼續比賽。」',
+    '小狗學跳舞，第一步向左，第二步向右，第三步踩到自己的尾巴。他坐下說：「我不適合跳舞。」主人說：「你適合練習。」小狗再跳，這次沒踩到尾巴，但轉圈轉到頭暈。主人拍手：「你已經從『不行』跳到『再試』，這一步最值得鼓掌。」小狗後來每晚都練兩分鐘，雖然還不像跳舞明星，但每晚都很開心。',
+    '兩個朋友約好去看星星，一個遲到。先到的人沒有生氣，只是數著天上有幾顆星。遲到的人到了，先到的人說：「我數到四十七顆，還差你一起數才完整。」遲到的人笑著說：「那我們從四十八開始。」後來雲遮住天空，兩個人都沒走，因為他們發現，等朋友和看星星一樣，都需要耐心。',
+  ],
+  ja: [
+    'ある日、子ぐまが友だちをお茶に誘いました。キリン、ペンギン、自分の分の招待状を書きます。お茶屋では、キリンは机が低いと言い、ペンギンはお茶が熱いと言いました。子ぐまは「大丈夫、一人ひとつおやつを食べて、慌てた自分を一緒に笑おう」と言いました。最後に三人が気づいたのは、いちばんおいしいのはおやつではなく、ゆっくり話せた時間でした。',
+    '初めての仕事の日、晴さんは書類を二十枚コピーするよう頼まれました。ボタンを間違えて、白い紙が二十枚出てきました。上司は「白い紙にも使い道がある。今日学んだことを書きなさい」と言いました。晴さんは「コピーの前に確認する。失敗したらやり直す。聞けば次は間違えにくい」と書きました。次の日、二十枚とも正しくコピーできました。',
+    '海辺の小さな店が「貝殻の声を聞く」体験を売っていました。お客が「本当に話すの？」と聞くと、店主は「難しい話はしない。いちばん聞きたい一言を返すだけ」と言いました。子どもが聞くと、貝殻は「ゆっくり歩いてもいい」と言ったそうです。店主は「今日は急ぎすぎたんだね」と笑いました。子どもはそのあとゆっくり歩き、小さな貝をたくさん見つけました。',
+    'クラスで「いちばん静かな人」コンテストがありました。突然だれかのおなかが鳴り、みんな笑いたいのを我慢しました。先生は「ルールを変えます。おなかがすいたと正直に言えた人はパンをどうぞ」と言いました。すると全員が手を挙げました。先生は「正直は静けさより役に立つことがある。おなかがいっぱいなら、また続けられる」と言いました。',
+    '子犬がダンスを習いました。左、右と進み、三歩目で自分のしっぽを踏みました。子犬は「ぼくはダンスに向いてない」と言いました。飼い主は「練習には向いているよ」と言いました。次はしっぽを踏まずに回れましたが、目が回りました。飼い主は「できないから、もう一回へ進めた。その一歩がいちばん拍手に値する」と言いました。',
+    '友だち二人が星を見に行く約束をしました。一人が遅れ、先に着いた人は怒らず星を数えていました。遅れた人が着くと、「四十七まで数えた。君と一緒に数えないと完成しない」と言いました。遅れた人は「じゃあ四十八から」と笑いました。雲が出ても二人は帰りませんでした。友だちを待つことも、星を見ることも、待つ力がいると分かったからです。',
+  ],
+  en: [
+    'One afternoon a little bear invited friends to tea. He wrote three cards: one for the giraffe, one for the penguin, and one for himself. At the tea shop the giraffe said the table was too low, and the penguin said the tea was too hot. The bear said, "That is fine. We can each eat one bun and laugh at our clumsy paws." In the end they decided the best part was not the buns, but sitting still long enough to talk. As they left, the bear added, "Next time I will write: bring a long neck and an ice pack. Smiles will be served here."',
+    'On her first day at work, Qing was asked to copy twenty pages. She pressed the wrong button and the machine printed twenty blank sheets. Her manager said the blank pages were still useful: she could write what she learned. Qing wrote, "Check before you copy. If you miss, try again. Asking makes the next try easier." The next day all twenty copies were right. She told herself that a joke does not always have to be loud; sometimes it just reminds you to slow down.',
+    'A seaside stall sold "listen to the shell." A visitor asked if the shell really talked. The owner said it never gave lectures; it only repeated the sentence you most wanted to hear. A child listened and said the shell told them it was all right to walk slowly. The owner smiled and said the child had been rushing so fast that even they had not caught up. Later the child walked slowly and found many tiny shells on the sand.',
+    'A class held a quiet contest. Suddenly someone’s stomach rumbled, and everyone tried not to laugh. The teacher changed the rule: anyone who honestly admitted they were hungry could have a bun. Every hand went up. The teacher said honesty can be more useful than silence, and a full stomach helps you try again.',
+    'A puppy learned to dance. Left, right, then it stepped on its own tail and sat down. "I am not made for dancing," it said. Its owner answered, "You are made for practice." Next time the puppy missed its tail but spun until it felt dizzy. The owner clapped: "You moved from I cannot to I will try again, and that step deserves applause." The puppy practised two minutes each night. It never became a star, but it went to sleep happy.',
+    'Two friends planned to watch stars. One arrived late. The first friend did not get angry; they counted stars instead. When the late friend arrived, the first said, "I counted forty-seven. It is not finished until we count together." The late friend laughed and said, "Then we start at forty-eight." Clouds covered the sky, but neither left, because waiting for a friend, like watching stars, needs patience.',
+  ],
+};
+
 export function asJokeLang(lang?: string): JokeLang {
   if (lang === 'yue' || lang === 'zh' || lang === 'ja' || lang === 'en') return lang;
   return 'yue';
+}
+
+export function jokesForLength(lang: string | undefined, length: 'short' | 'medium' | 'long'): readonly string[] {
+  const L = asJokeLang(lang);
+  if (length === 'medium') return JOKE_MEDIUM[L];
+  if (length === 'long') return JOKE_LONG[L];
+  return JOKE_BANK[L];
+}
+
+export function allLibraryJokes(lang: string | undefined): readonly string[] {
+  const L = asJokeLang(lang);
+  return [...JOKE_BANK[L], ...JOKE_MEDIUM[L], ...JOKE_LONG[L]];
+}
+
+export function jokeLibraryCounts(): Record<JokeLang, Record<'short' | 'medium' | 'long', number>> {
+  const out = {} as Record<JokeLang, Record<'short' | 'medium' | 'long', number>>;
+  for (const lang of ['yue', 'zh', 'ja', 'en'] as const) {
+    out[lang] = {
+      short: JOKE_BANK[lang].length,
+      medium: JOKE_MEDIUM[lang].length,
+      long: JOKE_LONG[lang].length,
+    };
+  }
+  return out;
 }
 
 /**

@@ -5,7 +5,8 @@
   "scripts": {
     "predev": "node ../../scripts/check-repo-hygiene.mjs && node scripts/store-bundle.mjs dev-sync",
     "dev": "next dev --webpack",
-    "prebuild": "node scripts/store-bundle.mjs clean-mirrors && node scripts/write-revision-txt.mjs",
+    "prebuild": "node scripts/generate-library-html.mjs && node scripts/store-bundle.mjs clean-mirrors && node scripts/write-revision-txt.mjs",
+    "generate:library-html": "node scripts/generate-library-html.mjs",
     "build": "next build --webpack",
     "postbuild": "node scripts/store-bundle.mjs postbuild",
     "build:app": "node scripts/store-build.mjs",

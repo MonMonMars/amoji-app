@@ -383,6 +383,20 @@ export function pickClassicFairyTale(
   return tale;
 }
 
+/** Named short / medium / long. `long` also includes veryLong tellings. */
+export function pickClassicFairyTaleForLength(
+  length: 'short' | 'medium' | 'long',
+  n = 0,
+  catalog: readonly ClassicFairyTale[] = CLASSIC_FAIRY_TALES,
+): ClassicFairyTale {
+  const pool =
+    length === 'long'
+      ? catalog.filter((t) => t.length === 'long' || t.length === 'veryLong')
+      : talesForLength(length, catalog);
+  const bank = pool.length ? pool : [...catalog];
+  return bank[((n % bank.length) + bank.length) % bank.length]!;
+}
+
 export function classicFairyTalePublicPath(): string {
   return '/stories/classic-fairy-tales.json';
 }

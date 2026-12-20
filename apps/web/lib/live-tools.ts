@@ -4036,6 +4036,26 @@ function buildNewsSpokenLine(lang: Lang4, intro: string, lead: Headline): string
   return breakLongNewsSpeechRuns(line);
 }
 
+/**
+ * Headline-only tells used to sound like a dump. Never invent a fact: add
+ * one honest sentence that the feed only gave the headline.
+ */
+export function newsSpokenHonestTell(lang: Lang4, spoken: string): string {
+  const t = spoken.trim();
+  if (!t) return t;
+  const sentences = t.split(/[。！？.!?]+/).map((s) => s.trim()).filter(Boolean);
+  if (sentences.length >= 3) return t;
+  const extra =
+    lang === 'en'
+      ? ' That is the headline I have just now; the feed did not include more story detail.'
+      : lang === 'zh'
+        ? '這是我現在找到的標題，來源暫時沒有更多內容，我不會自己加細節。'
+        : lang === 'ja'
+          ? 'いま分かっているのはこの見出しまでです。本文が足りないので、話を足しません。'
+          : '呢句係我而家搵到嘅標題，來源暫時未有更多內容，我唔會自己加細節。';
+  return `${t}${extra}`;
+}
+
 export function sayNews(
   lang: Lang4,
   label: string,

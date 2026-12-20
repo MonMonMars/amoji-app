@@ -15,7 +15,8 @@ import { describe, expect, it } from 'vitest';
 import { localFallbackReply, FALLBACK_BANKS } from '../lib/client-chat';
 import { isIdleWaitReply } from '../lib/dance-reply';
 import { expectsConcreteAnswer } from '../lib/fallback-intent';
-import { JOKE_BANK, JOKE_COUNTS } from '../lib/joke-bank';
+import { allLibraryJokes, JOKE_BANK, JOKE_COUNTS, JOKE_MEDIUM } from '../lib/joke-bank';
+import { preferSelectedScript } from '../lib/cjk-script';
 
 const LANGS = ['yue', 'zh', 'ja', 'en'] as const;
 type Lang = (typeof LANGS)[number];
@@ -161,7 +162,10 @@ describe('localFallbackReply — presence is gated, never a content answer', () 
     for (const lang of LANGS) {
       for (const ask of JOKE_ASKS[lang]) {
         const r = localFallbackReply(ask, lang);
-        expect(JOKE_BANK[lang]).toContain(r.reply);
+        const expected = lang === 'zh'
+          ? allLibraryJokes(lang).map((j) => preferSelectedScript(j, lang))
+          : [...allLibraryJokes(lang)];
+        expect(expected).toContain(r.reply);
         expect(r.reply.length, `${lang} / ${ask}`).toBeGreaterThan(4);
         expect(isIdleWaitReply(r.reply), `${lang} / ${ask}`).toBe(false);
       }
@@ -170,7 +174,7 @@ describe('localFallbackReply — presence is gated, never a content answer', () 
 
   it('the owner’s verbatim joke ask returns a joke, not 「我陪住你」', () => {
     const r = localFallbackReply('講個笑話嚟聽下', 'yue');
-    expect(JOKE_BANK.yue).toContain(r.reply);
+    expect(allLibraryJokes('yue')).toContain(r.reply);
     expect(r.reply).not.toContain('我陪住你');
     expect(r.emotionHints.joy).toBeGreaterThan(0.5);
   });

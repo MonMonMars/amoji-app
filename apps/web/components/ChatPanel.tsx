@@ -172,6 +172,7 @@ import {
   clientLiveContext,
   isLiveFactsOnlyTurn,
   markTimeLocationAsked,
+  newsSpokenHonestTell,
   planTools,
   primeLocationForChatEnter,
   probeLocationForLocalTime,
@@ -301,6 +302,7 @@ import {
 } from '../lib/showcase';
 import { formatTaleForSpeech } from '../lib/classic-fairy-tales';
 import { pickClassicFairyTaleForIntent } from '../lib/story-catalog';
+import { serveLocalLibraryTurn } from '../lib/companion-reply';
 import {
   resolvedClassicFairyTales,
   warmClassicFairyTaleCache,
@@ -1188,6 +1190,8 @@ export default function ChatPanel({
   const lastSongClipIdRef = useRef<string | null>(null);
   /** Rotates classic fairy-tale length tiers on demo / showcase Story taps. */
   const storyTellCountRef = useRef(0);
+  /** Rotates local joke / tip / fact libraries on repeat chip taps. */
+  const libraryTellCountRef = useRef(0);
   const lastFeltRef = useRef<string | undefined>(undefined);
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
@@ -2599,6 +2603,37 @@ export default function ChatPanel({
       done();
       return;
     }
+    {
+      const localLib = serveLocalLibraryTurn({
+        text,
+        lang,
+        demoPhaseId,
+        rotationIndex: libraryTellCountRef.current,
+        fromChip: !!demoPhaseId,
+      });
+      if (localLib) {
+        libraryTellCountRef.current += 1;
+        lastTopicalContentAtRef.current = Date.now();
+        idleAutoAfterUserRef.current = true;
+        if (localLib.move) triggerMove(localLib.move);
+        sayLocal(localLib.line, localLib.hints);
+        done();
+        return;
+      }
+    }
+    if (wantsStoryTurn(text, { storySession: !!loadStorySession() }) && !loadStorySession()) {
+      void warmClassicFairyTaleCache();
+      const n = storyTellCountRef.current++;
+      const tale = pickClassicFairyTaleForIntent(lang, n, text, resolvedClassicFairyTales());
+      sayLocal(
+        formatTaleForSpeech(tale, lang),
+        { ...STORY_SPEECH_HINTS },
+        undefined,
+        { rateBias: STORY_SPEECH_RATE_BIAS },
+      );
+      done();
+      return;
+    }
     // Music ask UX: generic play → random autoplay + name/genre intro.
     // Selection chips only when the user explicitly asks to choose / list.
     {
@@ -2934,11 +2969,15 @@ export default function ChatPanel({
       // Owner 2026-12-08 (Rule 2): ONLY weather is safe to speak from the
       // deterministic facts line. A news item is feed text and must go through
       // the model's own summary, so news turns always reach `clientChat`.
-      if (isLiveFactsOnlyTurn(livePlan, worldSpoken) && !livePlan.news) {
+      if (
+        (isLiveFactsOnlyTurn(livePlan, worldSpoken) && !livePlan.news)
+        || (livePlan.news && worldSpoken.trim())
+      ) {
         stopThinkingSound();
         endWaitingPhase('answer');
         // Weather/news fact reads stay finished statements — no withQuestion fishing.
-        const line = scrubLiveFactsSpoken(stripOfftopicAbilityTack(worldSpoken, text));
+        const rawLine = scrubLiveFactsSpoken(stripOfftopicAbilityTack(worldSpoken, text));
+        const line = livePlan.news ? newsSpokenHonestTell(lang, rawLine) : rawLine;
         if (!line.trim()) {
           answered = false;
         } else if (livePlan.news && !claimFactLineOnce(worldNewsKey || line)) {
@@ -5067,7 +5106,7 @@ export default function ChatPanel({
                   const fallback = id === 'weather'
                     ? SHOWCASE_START[lang].weather
                     : SHOWCASE_START[lang].news;
-                  const spoken = line || fallback;
+                  const spoken = newsSpokenHonestTell(lang, line || fallback);
                   // A news chip re-dispatch must not say the same story twice.
                   // Weather is allowed to repeat — same numbers, user asked again.
                   if (id !== 'weather' && !claimFactLineOnce(live.newsKey || spoken)) return;

@@ -2809,7 +2809,10 @@
 // if Safari GPS hangs; short rotating wait lines; unrelated chips leave yoga.
 // r2026-12-19.494 (J-178): iPhone final /stt skips AAC decode/gain (record →
 // transcribe → paint); ChatGPT/Grok: selected language, raw caption, one hop.
-export const APP_REVISION = 'r2026-12-19.494';
+// r2026-12-20.495 (J-179): Joke / Chat / Learn / Recipe / Trip chips + local
+// libraries with short/medium/long; canned chips answer from local banks;
+// library.html lists every item in full.
+export const APP_REVISION = 'r2026-12-20.495';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

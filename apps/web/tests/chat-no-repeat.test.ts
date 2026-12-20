@@ -178,8 +178,8 @@ describe('stable lines stay stable', () => {
 
   it('a connection-failure line is repeated honestly, not varied', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
-    const first = await clientChat([{ role: 'user', content: '同我講個小秘密' }], { language: 'yue' });
-    const second = await clientChat(turn('同我講個小秘密', [first.reply]), { language: 'yue' });
+    const first = await clientChat([{ role: 'user', content: '講你叫咩名呀' }], { language: 'yue' });
+    const second = await clientChat(turn('講你叫咩名呀', [first.reply]), { language: 'yue' });
     expect(first.failed).toBeDefined();
     expect(second.reply).toBe(first.reply);
     expect(second.reply).toBe(brainFailureLine('yue'));

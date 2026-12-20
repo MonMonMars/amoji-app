@@ -38,6 +38,10 @@ describe('demo-phase buttons', () => {
         'personalTalk',
         'secretTalk',
         'joke',
+        'chat',
+        'learn',
+        'recipe',
+        'trip',
         'poem',
         'tip',
         'story',
@@ -70,6 +74,10 @@ describe('demo-phase buttons', () => {
     expect(isTopicalContentTurn(demoPhasePrompt('personalTalk', 'en'))).toBe(true);
     expect(isTopicalContentTurn(demoPhasePrompt('secretTalk', 'en'))).toBe(true);
     expect(isTopicalContentTurn(demoPhasePrompt('joke', 'en'))).toBe(true);
+    expect(isTopicalContentTurn(demoPhasePrompt('chat', 'en'))).toBe(true);
+    expect(isTopicalContentTurn(demoPhasePrompt('learn', 'yue'))).toBe(true);
+    expect(isTopicalContentTurn(demoPhasePrompt('recipe', 'zh'))).toBe(true);
+    expect(isTopicalContentTurn(demoPhasePrompt('trip', 'ja'))).toBe(true);
     expect(demoPhasePrompt('aiNews', 'en', 0)).not.toBe(demoPhasePrompt('aiNews', 'en', 1));
   });
 

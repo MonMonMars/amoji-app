@@ -347,7 +347,9 @@ describe('clips, lines, and chat entry', () => {
   it('offers Tag and Lane Dodge on the character-select card fan', () => {
     expect(GAME_CARDS.map((card) => card.id)).toEqual(['tag', 'lane']);
     expect(gameCardCopy('tag', 'ja').title).toBe('捕まえて！');
-    expect(gameCardCopy('lane', 'en').title).toBe('逃げて！');
+    expect(gameCardCopy('lane', 'en').title).toBe('Dodge!');
+    expect(gameCardCopy('tag', 'en').title).toBe('Catch me!');
+    expect(gameCardCopy('tag', 'yue').title).toBe('捉我！');
     const center = arcPose(0, 76);
     const side = arcPose(1, 76);
     expect(center.z).toBeGreaterThan(side.z);
@@ -572,6 +574,6 @@ describe('mini-game host controls', () => {
     );
     expect(tag).toContain('howto-tag.jpg');
     expect(tag).toContain('PC: WASD or arrows to chase');
-    expect(tag).toContain('捕まえて！');
+    expect(tag).toContain('Catch me!');
   });
 });
