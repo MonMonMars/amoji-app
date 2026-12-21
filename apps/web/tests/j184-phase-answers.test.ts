@@ -71,7 +71,9 @@ describe('J-184 phase-button answers', () => {
     expect(toSpokenYue('其他目的的確存在。')).toBe('其他目的的確存在。');
     expect(fitAssistantReply('一起吃饭，秘密在这里。', 'zh')).toBe('一起吃飯，秘密在這裡。');
     expect(fitAssistantReply('一起吃饭，秘密在这里。', 'zh')).not.toMatch(/喫|祕|這裏/);
-    expect(fitAssistantReply('農場裏有只晚出生的小鴨。', 'zh')).toMatch(/農場裡/);
+    expect(fitAssistantReply('農場裏有只晚出生的小鴨。', 'zh')).toBe('農場裡有隻晚出生的小鴨。');
+    expect(fitAssistantReply('农场里有只晚出生的小鸭。', 'zh')).toBe('農場裡有隻晚出生的小鴨。');
+    expect(fitAssistantReply('他只有一只小鸭。', 'zh')).toBe('他只有一隻小鴨。');
     expect(fitAssistantReply('站好，放松肩膀。跟着我。', 'zh')).toBe('站好，放鬆肩膀。跟著我。');
   });
 
@@ -162,9 +164,74 @@ describe('J-184 phase-button answers', () => {
     expect(src).toContain('chipGen !== sendGenRef.current');
   });
 
+  it('searches AI news with news verbs and ignores finance-only results', async () => {
+    const { newsTopicQuery, topicalHeadlineMatches } = await import('../lib/live-tools');
+    for (const lang of ['yue', 'zh'] as const) {
+      const q = newsTopicQuery('ai', lang);
+      expect(q).toMatch(/人工智能/);
+      expect(q).toMatch(/-ETF/);
+      expect(topicalHeadlineMatches(q, 'Google 推出全新高效率 AI 模型 Gemini Helium')).toBe(true);
+      expect(topicalHeadlineMatches(q, '某基金 季節性回報圖表 - 股票')).toBe(false);
+    }
+    const en = newsTopicQuery('ai', 'en');
+    expect(en).toMatch(/artificial intelligence/);
+    expect(topicalHeadlineMatches(en, 'Expanding our safeguards on AI research')).toBe(true);
+    expect(topicalHeadlineMatches(en, 'A stock fund price chart')).toBe(false);
+    const ja = newsTopicQuery('ai', 'ja');
+    expect(ja).toMatch(/人工知能/);
+    expect(topicalHeadlineMatches(ja, 'Meta、ローカルで動作するAIモデルを公開')).toBe(true);
+    expect(topicalHeadlineMatches(ja, 'ETF 株価 チャート')).toBe(false);
+  });
+
+  it('retries a failed weather fetch once instead of missing the forecast', async () => {
+    const { gatherLiveContext } = await import('../lib/live-tools');
+    const weatherBody = {
+      current: {
+        temperature_2m: 21.4,
+        apparent_temperature: 20.6,
+        weather_code: 0,
+        wind_speed_10m: 12,
+        relative_humidity_2m: 60,
+      },
+      daily: {
+        temperature_2m_max: [23.1],
+        temperature_2m_min: [17.2],
+        precipitation_probability_max: [10],
+      },
+    };
+    let calls = 0;
+    const fetchImpl = async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('api.open-meteo.com')) {
+        calls += 1;
+        if (calls === 1) return new Response('busy', { status: 503 });
+        return new Response(JSON.stringify(weatherBody), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      return new Response('{}', { status: 404 });
+    };
+    const live = await gatherLiveContext('天氣點呀？', {
+      lang: 'yue',
+      fetch: fetchImpl as typeof fetch,
+      cache: new Map(),
+      locate: async () => ({
+        latitude: 22.32,
+        longitude: 114.17,
+        city: 'Hong Kong',
+        region: '',
+        country: 'Hong Kong',
+        source: 'browser',
+      }),
+    });
+    expect(calls).toBe(2);
+    expect(live.spoken).toMatch(/21|22|晴/);
+  });
+
   it('bumps the revision triad together', () => {
-    expect(APP_REVISION).toBe('r2026-12-20.506');
-    expect(readFileSync(resolve(__dirname, '../public/revision.txt'), 'utf8').trim()).toBe('r2026-12-20.506');
-    expect(readFileSync(resolve(__dirname, '../public/sw.js'), 'utf8')).toContain("amoji-r2026-12-20.506");
+    expect(APP_REVISION).toBe('r2026-12-20.507');
+    expect(readFileSync(resolve(__dirname, '../public/revision.txt'), 'utf8').trim()).toBe('r2026-12-20.507');
+    expect(readFileSync(resolve(__dirname, '../public/sw.js'), 'utf8')).toContain("amoji-r2026-12-20.507");
   });
 });

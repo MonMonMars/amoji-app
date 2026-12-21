@@ -2848,7 +2848,11 @@
 // news is spoken as Cantonese; AI fund charts and hotel ads are not news;
 // a late weather/news fetch cannot land on yoga; typed hello names the
 // selected character. Japanese news reads the current NHK feed.
-export const APP_REVISION = 'r2026-12-20.506';
+// r2026-12-20.507 (J-184): AI news searches real news verbs and excludes fund
+// charts; topical filtering ignores `-exclude` terms; weather retries a failed
+// fetch once; Traditional Chinese keeps measure-word 隻; Chinese names for
+// commercial artists are refused locally with a library song offer.
+export const APP_REVISION = 'r2026-12-20.507';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

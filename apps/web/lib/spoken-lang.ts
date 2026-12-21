@@ -110,6 +110,8 @@ const HK_USAGE: Array<[RegExp, string]> = [
   [/跟着/g, '跟著'],
   [/有条新闻/g, '有條新聞'],
   [/裏/g, '裡'],
+  // Measure-word 只 (a duck / an animal) is 隻 in Traditional; 只有/只是 stay.
+  [/([有這那每哪兩一二三四五六七八九十幾])只/g, '$1隻'],
 ];
 
 export function restoreHkUsage(text: string): string {

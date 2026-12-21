@@ -23,7 +23,7 @@ const FAVORITE_ASK =
   /favou?rite (?:star|singer|artist|celebrity)|which (?:star|singer)|你有冇喜歡邊個明星|你有没有喜欢哪个明星|你喜欢哪个明星|你喜歡哪個明星|喜欢哪个明星或者歌手|喜歡哪個明星或者歌手|好きな(?:芸能人|歌手|スター)|どの(?:芸能人|歌手)/i;
 
 const COMMERCIAL_ARTIST =
-  /michael\s*jackson|mj\b|taylor\s*swift|beatles|周杰倫|周杰伦|陳奕迅|陈奕迅|張學友|张学友|鄧麗君|邓丽君|宇多田|米津玄師|yoasobi|ado\b/i;
+  /michael\s*jackson|mj\b|taylor\s*swift|beatles|米高積遜|米高积逊|迈克尔杰克逊|迈克尔·杰克逊|麥可傑克森|麦可杰克森|泰勒絲|泰勒丝|碧昂絲|碧昂丝|蕾哈娜|愛黛兒|爱黛儿|魔力紅|魔力红|防彈少年團|防弹少年团|周杰倫|周杰伦|陳奕迅|陈奕迅|張學友|张学友|鄧麗君|邓丽君|王菲|劉德華|刘德华|林俊傑|林俊杰|蔡依林|宇多田|米津玄師|米津玄师|yoasobi|ado\b/i;
 
 const PLAY_SONG =
   /播|放|聽|听|play|put on|sing|唱|かけ|聴|流して/i;
