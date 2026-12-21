@@ -156,7 +156,7 @@ describe('fixed crisis reply', () => {
     const NOT_A_SERVICE: Record<string, RegExp> = {
       en: /not a crisis service/i,
       yue: /唔係危機支援服務/,
-      zh: /不是危机干预服务/,
+      zh: /不是危機干預服務/,
       ja: /危機対応の窓口じゃない/,
     };
     for (const { id } of LANGS) {

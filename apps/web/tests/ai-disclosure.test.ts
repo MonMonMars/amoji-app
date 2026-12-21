@@ -99,7 +99,7 @@ describe('safety page', () => {
   it('states plainly that Amoji is not a crisis service', () => {
     expect(t('en', 'safetyLead')).toMatch(/not a crisis service/i);
     expect(t('yue', 'safetyLead')).toMatch(/唔係危機支援服務/);
-    expect(t('zh', 'safetyLead')).toMatch(/不是危机干预服务/);
+    expect(t('zh', 'safetyLead')).toMatch(/不是危機干預服務/);
     expect(t('ja', 'safetyLead')).toMatch(/危機対応の窓口でも/);
   });
 

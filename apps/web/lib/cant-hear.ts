@@ -3,6 +3,7 @@
 // continuations ("軍艦開到極光") instead of fixing audio.
 
 import type { Lang } from './prefs';
+import { fitUiScript } from './cjk-script';
 
 const CANT_HEAR_RE =
   /聽唔到|听不到|聽不見|听不见|聽唔清|听不清|冇聲|没声|沒聲|沒有聲音|没有声音|聽唔到你|听不到你|can't\s+hear|cannot\s+hear|couldn'?t\s+hear|can\s+not\s+hear|no\s+sound|too\s+quiet|聞こえない|聞き取れない|音がしない/i;
@@ -29,5 +30,5 @@ const REPLY: Record<Lang, string> = {
 
 /** Short spoken fix — offer a clearer re-say, never invent a new story beat. */
 export function cantHearReply(lang: Lang): string {
-  return REPLY[lang] ?? REPLY.en;
+  return fitUiScript(REPLY[lang] ?? REPLY.en, lang);
 }

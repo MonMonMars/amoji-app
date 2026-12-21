@@ -17,6 +17,7 @@
  *  · the user's own provider, when they paste a key in Advanced
  */
 import type { Lang } from './prefs';
+import { fitUiScript } from './cjk-script';
 
 export interface LegalSection { heading: string; body: string[] }
 export interface LegalDoc {
@@ -28,7 +29,7 @@ export interface LegalDoc {
 /** Short summary used by the gate card — names the recipients up front. */
 export interface LegalSummary { title: string; body: string }
 
-export const PRIVACY_SUMMARY: Record<Lang, LegalSummary> = {
+const PRIVACY_SUMMARY_RAW: Record<Lang, LegalSummary> = {
   en: {
     title: 'Privacy Policy',
     body: 'Your name, companion, scene, voice picks, memory and mood diary stay in this browser. What leaves the device is your message plus a short memory block, sent to the AI host that answers it — Pollinations, OVHcloud or Puter — or to your own provider if you pasted a key. The reply text goes to Google Translate TTS when the free voice is used. No analytics, no ad tracking.',
@@ -47,7 +48,7 @@ export const PRIVACY_SUMMARY: Record<Lang, LegalSummary> = {
   },
 };
 
-export const TERMS_SUMMARY: Record<Lang, LegalSummary> = {
+const TERMS_SUMMARY_RAW: Record<Lang, LegalSummary> = {
   en: {
     title: 'Terms of Use',
     body: 'Amoji is an AI companion for company and fun — not a doctor, therapist, lawyer, or emergency service, and not a substitute for a real person. It keeps nothing on a server of ours, and it can be wrong. If you are in crisis, please use the helplines on the safety page.',
@@ -66,7 +67,7 @@ export const TERMS_SUMMARY: Record<Lang, LegalSummary> = {
   },
 };
 
-export const PRIVACY_DOC: Record<Lang, LegalDoc> = {
+const PRIVACY_DOC_RAW: Record<Lang, LegalDoc> = {
   en: {
     title: 'Privacy Policy',
     intro: 'This page describes what Amoji does with your information today. It is written to be read, not to impress a lawyer.',
@@ -317,7 +318,7 @@ export const PRIVACY_DOC: Record<Lang, LegalDoc> = {
   },
 };
 
-export const TERMS_DOC: Record<Lang, LegalDoc> = {
+const TERMS_DOC_RAW: Record<Lang, LegalDoc> = {
   en: {
     title: 'Terms of Use',
     intro: 'Short, plain terms for using Amoji. They describe how the app actually behaves.',
@@ -540,7 +541,7 @@ export const TERMS_DOC: Record<Lang, LegalDoc> = {
   },
 };
 
-export const COOKIES_DOC: Record<Lang, LegalDoc> = {
+const COOKIES_DOC_RAW: Record<Lang, LegalDoc> = {
   en: {
     title: 'Cookies & local storage',
     intro: 'Amoji does not use advertising or analytics cookies. This page lists what the product stores in your browser.',
@@ -641,6 +642,44 @@ export const COOKIES_DOC: Record<Lang, LegalDoc> = {
       },
     ],
   },
+};
+
+// J-201: the zh legal pack was authored in Simplified; ship it in Traditional
+// script so the 繁體中文 reader never sees 简体 in the first-run gate or pages.
+function localizeSummary(s: LegalSummary): LegalSummary {
+  return { title: fitUiScript(s.title, 'zh'), body: fitUiScript(s.body, 'zh') };
+}
+
+function localizeDoc(doc: LegalDoc): LegalDoc {
+  return {
+    title: fitUiScript(doc.title, 'zh'),
+    intro: fitUiScript(doc.intro, 'zh'),
+    sections: doc.sections.map((sec) => ({
+      heading: fitUiScript(sec.heading, 'zh'),
+      body: sec.body.map((line) => fitUiScript(line, 'zh')),
+    })),
+  };
+}
+
+export const PRIVACY_SUMMARY: Record<Lang, LegalSummary> = {
+  ...PRIVACY_SUMMARY_RAW,
+  zh: localizeSummary(PRIVACY_SUMMARY_RAW.zh),
+};
+export const TERMS_SUMMARY: Record<Lang, LegalSummary> = {
+  ...TERMS_SUMMARY_RAW,
+  zh: localizeSummary(TERMS_SUMMARY_RAW.zh),
+};
+export const PRIVACY_DOC: Record<Lang, LegalDoc> = {
+  ...PRIVACY_DOC_RAW,
+  zh: localizeDoc(PRIVACY_DOC_RAW.zh),
+};
+export const TERMS_DOC: Record<Lang, LegalDoc> = {
+  ...TERMS_DOC_RAW,
+  zh: localizeDoc(TERMS_DOC_RAW.zh),
+};
+export const COOKIES_DOC: Record<Lang, LegalDoc> = {
+  ...COOKIES_DOC_RAW,
+  zh: localizeDoc(COOKIES_DOC_RAW.zh),
 };
 
 export function privacyDoc(lang: Lang | string | undefined): LegalDoc {

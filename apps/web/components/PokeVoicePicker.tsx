@@ -190,7 +190,7 @@ export default function PokeVoicePicker({
                 : 'border-sky-200/25 bg-black/35 text-sky-100/85'
             }`}
           >
-            声
+            聲
           </span>
         </button>
       </div>

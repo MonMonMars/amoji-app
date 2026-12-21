@@ -12,7 +12,7 @@ describe('DevPanel localized tuning labels a11y', () => {
     expect(src).toContain('aria-label={copy.toggle}');
     expect(src).toContain('{copy.summary}');
     expect(src).toContain("region: '開發調校'");
-    expect(src).toContain("region: '开发调试'");
+    expect(src).toContain("region: '開發調試'");
     expect(src).toContain("region: '開発チューニング'");
     expect(src).not.toContain('aria-label="dev tuning"');
     expect(src).not.toContain('aria-label="Toggle dev tuning"');

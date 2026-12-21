@@ -17,6 +17,7 @@
 // before anyone is told, so a second quit is a no-op and re-entering is clean.
 
 import { setMiniGameView } from './minigames/session';
+import { fitUiScript } from './cjk-script';
 import type { Lang } from './prefs';
 
 const EXIT_EVENT = 'amoji:star-scene-exit';
@@ -126,5 +127,11 @@ const COPY: Record<Lang, StarSceneCopy> = {
 };
 
 export function starSceneCopy(lang: Lang): StarSceneCopy {
-  return COPY[lang] ?? COPY.en;
+  const copy = COPY[lang] ?? COPY.en;
+  if (lang !== 'zh') return copy;
+  return {
+    title: fitUiScript(copy.title, 'zh'),
+    mode: fitUiScript(copy.mode, 'zh'),
+    hint: fitUiScript(copy.hint, 'zh'),
+  };
 }

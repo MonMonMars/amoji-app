@@ -436,7 +436,7 @@ function ChatRoom() {
                 className="max-w-[min(100%,18rem)] rounded-2xl border border-amber-300/35 bg-black/55 px-3.5 py-2 shadow-sm backdrop-blur-md"
               >
                 <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-amber-100/85">
-                  {prefs.lang === 'yue' ? '故事進行中' : prefs.lang === 'zh' ? '故事进行中' : prefs.lang === 'ja' ? '物語進行中' : 'In story'}
+                  {prefs.lang === 'yue' ? '故事進行中' : prefs.lang === 'zh' ? '故事進行中' : prefs.lang === 'ja' ? '物語進行中' : 'In story'}
                 </p>
                 <p className="mt-0.5 text-sm font-semibold leading-snug text-white">
                   {storyTitle}

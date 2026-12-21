@@ -26,7 +26,7 @@ const SLIDERS: SliderSpec[] = [
 const COPY: Record<Lang, { region: string; toggle: string; summary: string }> = {
   en: { region: 'dev tuning', toggle: 'Toggle dev tuning', summary: 'dev tuning (persisted)' },
   yue: { region: '開發調校', toggle: '開關開發調校', summary: '開發調校（會儲存）' },
-  zh: { region: '开发调试', toggle: '切换开发调试', summary: '开发调试（已保存）' },
+  zh: { region: '開發調試', toggle: '切換開發調試', summary: '開發調試（已儲存）' },
   ja: { region: '開発チューニング', toggle: '開発チューニングを切替', summary: '開発チューニング（保存あり）' },
 };
 

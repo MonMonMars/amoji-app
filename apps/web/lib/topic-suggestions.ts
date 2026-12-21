@@ -3,6 +3,7 @@
 // Suggestions only — weather/news/story play when the user picks or asks.
 
 import type { Lang } from './prefs';
+import { fitUiScript } from './cjk-script';
 
 export type TopicId =
   | 'weather'
@@ -29,31 +30,31 @@ export const TOPIC_LABEL: Record<TopicId, Record<Lang, string>> = {
   weather: {
     en: 'weather near you',
     yue: '你附近天氣',
-    zh: '你附近的天气',
+    zh: '你附近的天氣',
     ja: 'そちらの天気',
   },
   news: {
     en: 'light fun news',
     yue: '輕鬆好玩新聞',
-    zh: '轻松好玩的新闻',
+    zh: '輕鬆好玩的新聞',
     ja: '軽い楽しいニュース',
   },
   story: {
     en: 'a little story',
     yue: '講個小故事',
-    zh: '讲个小故事',
+    zh: '講個小故事',
     ja: '小さなお話',
   },
   funFact: {
     en: 'a fun fact',
     yue: '有趣冷知識',
-    zh: '有趣冷知识',
+    zh: '有趣冷知識',
     ja: '豆知識',
   },
   funScience: {
     en: 'fun science',
     yue: '輕鬆科學',
-    zh: '轻松科学',
+    zh: '輕鬆科學',
     ja: 'ゆるい科学',
   },
   sing: {
@@ -71,7 +72,7 @@ export const TOPIC_LABEL: Record<TopicId, Record<Lang, string>> = {
   personal: {
     en: 'whatever is on your mind',
     yue: '你心裏想講嘅嘢',
-    zh: '你心里想说的',
+    zh: '你心裡想說的',
     ja: 'いま話したいこと',
   },
 };
@@ -79,14 +80,14 @@ export const TOPIC_LABEL: Record<TopicId, Record<Lang, string>> = {
 const IDLE_MENU_LEAD: Record<Lang, string> = {
   en: 'No rush — pick anything that sounds fun:',
   yue: '唔使急，揀樣你鍾意嘅就得：',
-  zh: '不用急，挑个你喜欢的就好：',
+  zh: '不用急，挑個你喜歡的就好：',
   ja: '急がなくていいよ。気になるものを選んでね：',
 };
 
 const UNDECIDED_LEAD: Record<Lang, string> = {
   en: "That's okay. We could try",
   yue: '冇問題呀，不如試下',
-  zh: '没问题呀，不如试试',
+  zh: '沒問題呀，不如試試',
   ja: '大丈夫だよ。じゃあ',
 };
 
@@ -115,7 +116,7 @@ export function formatTopicSuggestionLine(lang: string, topics: TopicId[], lead?
   const head = lead?.trim() || IDLE_MENU_LEAD[L];
   if (L === 'en') return `${head} ${labels.join(', or ')}.`;
   if (L === 'ja') return `${head}${labels.join('、それか') }。`;
-  if (L === 'zh') return `${head}${labels.join('、或者') }。`;
+  if (L === 'zh') return fitUiScript(`${head}${labels.join('、或者') }。`, 'zh');
   return `${head}${labels.join('、或者') }。`;
 }
 

@@ -23,7 +23,7 @@ import { handleRowWheel } from '../lib/wheel-nav';
 const RAIL_ARIA: Record<string, string> = {
   en: 'Try what she can do',
   yue: '試吓佢識做咩',
-  zh: '试试她会做什么',
+  zh: '試試她會做什麼',
   ja: 'できることを試す',
 };
 

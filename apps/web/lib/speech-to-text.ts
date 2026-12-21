@@ -48,6 +48,7 @@
 import { DEFAULT_TTS_PROXY, getTtsProxy } from './edge-tts';
 import { sttRequestLang } from './stt-language';
 import { restoreYueHeardCaption } from './yue-heard-caption';
+import { preferSelectedScript } from './cjk-script';
 
 /** Path on the worker. Kept in one place; the worker source asserts the same. */
 export const STT_PATH = '/stt';
@@ -485,7 +486,10 @@ export async function transcribeAudio(
     if (!text) return { ok: false, error: 'empty', ...levelsOf(peak, rms) };
     // J-170 painted Whisper unchanged. J-189: Whisper `yue` translates
     // Cantonese into Mandarin, so restore the heard Cantonese caption.
-    return { ok: true, text: restoreYueHeardCaption(text, opts.lang), ...levelsOf(peak, rms) };
+    // J-201: script only — when 繁體中文 / 廣東話 is selected, Whisper's
+    // Simplified glyphs must display in Traditional (never translated).
+    const heard = restoreYueHeardCaption(text, opts.lang);
+    return { ok: true, text: preferSelectedScript(heard, opts.lang), ...levelsOf(peak, rms) };
   } catch (err) {
     const name = (err as { name?: string } | null | undefined)?.name ?? '';
     if (name === 'AbortError') return { ok: false, error: 'network', ...levelsOf(peak, rms) };

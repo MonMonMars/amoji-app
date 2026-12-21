@@ -3,7 +3,9 @@
 // and history lines: Traditional script for 繁體中文 / 廣東話, and a light
 // spoken-Cantonese polish when 廣東話 is selected.
 
-import { toTraditional, wantsTraditionalScript } from './cjk-script';
+import { restoreHkUsage, toHant, toTraditional, wantsTraditionalScript } from './cjk-script';
+
+export { restoreHkUsage };
 
 const YUE_PHRASES: Array<[RegExp, string]> = [
   [/今天/g, '今日'],
@@ -102,30 +104,6 @@ export function toSpokenYue(text: string): string {
   return out;
 }
 
-/** OpenCC maps several HK words onto rare Traditional forms. Restore the
- *  product wording after conversion: 吃 stays 吃, 秘密 stays 秘密. */
-const HK_USAGE: Array<[RegExp, string]> = [
-  [/喫/g, '吃'],
-  [/祕/g, '秘'],
-  [/溼/g, '濕'],
-  [/這裏/g, '這裡'],
-  [/那裏/g, '那裡'],
-  [/哪裏/g, '哪裡'],
-  [/心裏/g, '心裡'],
-  [/放松/g, '放鬆'],
-  [/跟着/g, '跟著'],
-  [/有条新闻/g, '有條新聞'],
-  [/裏/g, '裡'],
-  // Measure-word 只 (a duck / an animal) is 隻 in Traditional; 只有/只是 stay.
-  [/([有這那每哪兩一二三四五六七八九十幾])只/g, '$1隻'],
-];
-
-export function restoreHkUsage(text: string): string {
-  let out = text;
-  for (const [re, repl] of HK_USAGE) out = out.replace(re, repl);
-  return out;
-}
-
 const GREETING_ASK =
   /^(?:你好|妳好|哈囉|哈啰|早晨|嗨|hello|hi|hey|こんにちは|こんばんは|おはよう)[\s!?.，,～~]*$/i;
 
@@ -165,8 +143,8 @@ export function keepSelectedCharacterName(text: string, characterName: string): 
 export function fitAssistantReply(text: string, lang?: string): string {
   const raw = String(text ?? '');
   if (!raw) return raw;
-  if (lang === 'zh') return restoreHkUsage(toTraditional(raw));
+  if (lang === 'zh') return toHant(raw);
   if (lang === 'yue') return restoreHkUsage(toSpokenYueNews(toTraditional(raw)));
-  if (wantsTraditionalScript(lang)) return restoreHkUsage(toTraditional(raw));
+  if (wantsTraditionalScript(lang)) return toHant(raw);
   return raw;
 }

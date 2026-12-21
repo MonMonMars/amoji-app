@@ -92,7 +92,7 @@ describe('premade sing and dance library', () => {
     const song = pickPerformanceClip({ kind: 'song', gender: 'male', lang: 'en', n: 0 });
     expect(clipLabel(song, 'en')).toMatch(/male/);
     expect(clipLabel(song, 'yue')).toContain('男聲');
-    expect(clipLabel(song, 'zh')).toContain('男声');
+    expect(clipLabel(song, 'zh')).toContain('男聲');
     const female = pickPerformanceClip({ kind: 'song', gender: 'female', lang: 'ja', n: 0 });
     expect(clipLabel(female, 'ja')).toContain('女性');
     const dance = pickPerformanceClip({ kind: 'dance', lang: 'en', n: 0 });

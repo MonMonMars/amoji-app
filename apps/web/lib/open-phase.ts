@@ -171,7 +171,7 @@ export function shouldPlayOpenCheer(characterId?: string, now = Date.now(), gapM
 /** planTools-friendly weather ask (same phrasing as showcase accept). */
 export function openPhaseWeatherAsk(lang: string): string {
   if (lang === 'ja') return '今日の天気は？';
-  if (lang === 'zh') return '今天天气怎么样？';
+  if (lang === 'zh') return '今天天氣怎麼樣？';
   if (lang === 'yue') return '今日天氣點呀？';
   return "what's the weather here?";
 }
@@ -179,7 +179,7 @@ export function openPhaseWeatherAsk(lang: string): string {
 /** Light / cheerful news ask — heavy topics stay opt-in (#57); user-picked only. */
 export function openPhaseNewsAsk(lang: string): string {
   if (lang === 'ja') return '明るいニュースある？';
-  if (lang === 'zh') return '有什么轻松的新闻？';
+  if (lang === 'zh') return '有什麼輕鬆的新聞？';
   if (lang === 'yue') return '有咩輕鬆新聞？';
   return 'any light cheerful news?';
 }
@@ -190,7 +190,7 @@ export function openPhaseNewsAsk(lang: string): string {
  */
 export function openPhaseTopicAsk(lang: string): string {
   if (lang === 'ja') return 'そばにいるよ。好きな話を始めてくれて大丈夫。';
-  if (lang === 'zh') return '我在这里。你想聊什么都可以慢慢开口。';
+  if (lang === 'zh') return '我在這裡。你想聊什麼都可以慢慢開口。';
   if (lang === 'yue') return '我喺度。你想講咩都可以慢慢開口。';
   return "I'm here. Start with whatever you like whenever you're ready.";
 }

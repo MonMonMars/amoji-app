@@ -149,7 +149,7 @@ function cropAlphaPng(src: HTMLCanvasElement, pad = 8): string {
 const THUMB_COPY: Record<Lang, { studio: string; canvas: string; log: string }> = {
   en: { studio: 'Thumb Bake Studio', canvas: 'Avatar bake canvas', log: 'Bake progress log' },
   yue: { studio: '縮圖烘焙工作室', canvas: '角色烘焙畫布', log: '烘焙進度日誌' },
-  zh: { studio: '缩略图烘焙工作室', canvas: '角色烘焙画布', log: '烘焙进度日志' },
+  zh: { studio: '縮圖烘焙工作室', canvas: '角色烘焙畫布', log: '烘焙進度日誌' },
   ja: { studio: 'サムネイル焼成スタジオ', canvas: 'アバター焼成キャンバス', log: '焼成進捗ログ' },
 };
 

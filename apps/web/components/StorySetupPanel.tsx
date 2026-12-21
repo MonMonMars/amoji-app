@@ -33,25 +33,25 @@ const LABEL: Record<
   reroll: {
     en: 'Another scene',
     yue: '換個場景',
-    zh: '换个场景',
+    zh: '換個場景',
     ja: '別の場面',
   },
   castAgain: {
     en: 'Another cast',
     yue: '換個人',
-    zh: '换个人',
+    zh: '換個人',
     ja: '別の相手',
   },
   start: {
     en: 'ENTER STORY',
     yue: '進入故事',
-    zh: '进入故事',
+    zh: '進入故事',
     ja: 'ストーリーへ',
   },
   scene: {
     en: 'Scene',
     yue: '場景',
-    zh: '场景',
+    zh: '場景',
     ja: '場面',
   },
   packs: {
@@ -63,13 +63,13 @@ const LABEL: Record<
   surprise: {
     en: 'Surprise me',
     yue: '隨機',
-    zh: '随机',
+    zh: '隨機',
     ja: 'おまかせ',
   },
   withYou: {
     en: 'They lead — you steer the tale together',
     yue: '佢帶你入去，你哋一齊推故事',
-    zh: '对方带你进入，一起推动故事',
+    zh: '對方帶你進入，一起推動故事',
     ja: '相手が導き、一緒に物語を進める',
   },
 };

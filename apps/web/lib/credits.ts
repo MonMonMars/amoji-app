@@ -19,6 +19,7 @@
  * wrong name is the same as not crediting, so the entry names the Hub creator.
  */
 import type { Lang } from './prefs';
+import { fitUiScript } from './cjk-script';
 
 export interface CreditEntry {
   /** Character id — matches `want-roster.json` and `CHARACTERS`. */
@@ -243,5 +244,19 @@ export const CREDITS_COPY: Record<Lang, CreditsDoc> = {
 };
 
 export function creditsDoc(lang: Lang | string | undefined): CreditsDoc {
-  return CREDITS_COPY[lang as Lang] ?? CREDITS_COPY.yue;
+  const doc = CREDITS_COPY[lang as Lang] ?? CREDITS_COPY.yue;
+  if (lang !== 'zh') return doc;
+  return {
+    title: fitUiScript(doc.title, 'zh'),
+    intro: fitUiScript(doc.intro, 'zh'),
+    modelsHeading: fitUiScript(doc.modelsHeading, 'zh'),
+    fallbackHeading: fitUiScript(doc.fallbackHeading, 'zh'),
+    cc0Heading: fitUiScript(doc.cc0Heading, 'zh'),
+    cc0Body: fitUiScript(doc.cc0Body, 'zh'),
+    back: fitUiScript(doc.back, 'zh'),
+    workLabel: fitUiScript(doc.workLabel, 'zh'),
+    byLabel: fitUiScript(doc.byLabel, 'zh'),
+    licenseLabel: fitUiScript(doc.licenseLabel, 'zh'),
+    sourceLabel: fitUiScript(doc.sourceLabel, 'zh'),
+  };
 }

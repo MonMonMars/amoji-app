@@ -2874,7 +2874,14 @@
 // r2026-12-21.512 (J-196): companion library complete in 廣東話 / 繁體中文 /
 // 日本語 / English with short, medium and long content for every spoken
 // category; library.html lists full text and the language coverage matrix.
-export const APP_REVISION = 'r2026-12-21.512';
+// r2026-12-21.513 (J-201): owner selected 繁體中文 (or 廣東話) but captions,
+// LLM replies, library/phase/loading/error UI copy still rendered Simplified.
+// All zh UI STRINGS now pass through t() -> fitUiScript (OpenCC ST + HK usage);
+// STT captions pass through preferSelectedScript (script only, never
+// translating Cantonese); LLM prompts require Traditional and replies/streams
+// pass through fitAssistantReply; local/library/failure/mic/phase labels are
+// normalized at their public seams. en/ja untouched.
+export const APP_REVISION = 'r2026-12-21.513';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

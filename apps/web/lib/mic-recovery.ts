@@ -20,6 +20,7 @@
  * changed the permission in Settings, recovers on the next tap.
  */
 import type { Lang } from './prefs';
+import { fitUiScript } from './cjk-script';
 
 /** Why the mic could not open. `null` means it opened. */
 export type MicIssue =
@@ -546,14 +547,14 @@ const LABEL: Record<Lang, {
 /** The OS/browser path a denied iPhone user must walk, or a desktop fallback. */
 export function micSettingsPath(lang: Lang, apple: boolean, standalone: boolean): string {
   const l = LABEL[lang];
-  if (!apple) return l.settingsOther;
-  return standalone ? l.settingsApplePwa : l.settingsApple;
+  if (!apple) return fitUiScript(l.settingsOther, lang);
+  return fitUiScript(standalone ? l.settingsApplePwa : l.settingsApple, lang);
 }
 
 /** The path a user walks when the recognizer's own service is off (dictation). */
 export function micDictationPath(lang: Lang, apple: boolean): string {
   const l = LABEL[lang];
-  return apple ? l.dictationApple : l.dictationOther;
+  return fitUiScript(apple ? l.dictationApple : l.dictationOther, lang);
 }
 
 /**
@@ -597,10 +598,10 @@ export function micIssueCopy(
           : []
       : [];
   return {
-    title,
-    body,
-    steps,
-    retry: micIssueRetryable(issue) ? LABEL[lang].retry : null,
-    reload: micIssueNeedsReload(issue) ? LABEL[lang].reload : null,
+    title: fitUiScript(title, lang),
+    body: fitUiScript(body, lang),
+    steps: steps.map((s) => fitUiScript(s, lang)),
+    retry: micIssueRetryable(issue) ? fitUiScript(LABEL[lang].retry, lang) : null,
+    reload: micIssueNeedsReload(issue) ? fitUiScript(LABEL[lang].reload, lang) : null,
   };
 }
