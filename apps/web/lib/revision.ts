@@ -2878,7 +2878,14 @@
 // at 500 ms quiet reused as the final upload, commit trail 1 800 → 1 200 ms,
 // tap-to-close the open utterance, manual tap skips the 3D-model wait, trace
 // reports `sttWait`; PC Web Speech untouched.
-export const APP_REVISION = 'r2026-12-21.513';
+// r2026-12-21.514 (J-197): Whisper sometimes returns one real short question
+// 2–4 times concatenated (`你身高是多少` × 3). The STT guard now collapses an
+// exact repeated CJK phrase to its first copy (original script/punctuation,
+// leading characters kept) instead of rejecting the turn; single-token /
+// 5+ loops, canonical hallucinations and Latin mash still reject. Live PCM
+// capture gain is limited per block on both ScriptProcessor and AudioWorklet
+// so a louder syllable after a quiet onset can no longer clip to peak:1.000.
+export const APP_REVISION = 'r2026-12-21.514';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

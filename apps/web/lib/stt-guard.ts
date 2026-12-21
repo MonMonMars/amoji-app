@@ -109,6 +109,74 @@ export function normaliseSttText(text: string): string {
   return Array.from(compact, (ch) => TRADITIONAL[ch] ?? ch).join('');
 }
 
+/**
+ * J-197 — a real short question that Whisper returns several times in one
+ * transcript (`你身高是多少` × 3) is COLLAPSED to its first copy, not dropped.
+ * Owner phone 2026-12-21: `stt:rejected-degenerate-repetition ·
+ * unit:你身高是多少你身高是多少你身高是多少` dropped the whole turn.
+ *
+ * Only exact consecutive copies of ONE multi-character CJK phrase, 2–4 copies,
+ * with optional punctuation/spacing between them, collapse. Single-character
+ * runs (`哈哈哈哈`), single-token loops (`ok ok ok`), Latin loops (`lalala`)
+ * and 5+ copies stay degenerate and are rejected.
+ */
+export const STT_COLLAPSE_MIN_COPIES = 2;
+export const STT_COLLAPSE_MAX_COPIES = 4;
+
+const CJK_CHAR = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+
+/**
+ * Collapse an exact consecutive repetition of ONE CJK phrase (2–4 copies) to
+ * the first copy, preserving the original characters and punctuation (no
+ * traditional → simplified map, no translation, no rewrite). Returns `null`
+ * when the text is not such a repetition; callers then leave the existing
+ * degenerate-repetition gate to decide.
+ *
+ * Examples:
+ *   `你身高是多少你身高是多少你身高是多少` → `你身高是多少`
+ *   `你身高是多少？ 你身高是多少？`           → `你身高是多少？`
+ *   `哈哈哈哈` / `lalala` / `ok ok ok`        → `null` (still rejected)
+ */
+export function collapseRepeatedPhrase(text: string): string | null {
+  const raw = (text ?? '').trim();
+  if (!raw) return null;
+  const kept: Array<{ ch: string; start: number; key: string }> = [];
+  let offset = 0;
+  for (const ch of raw) {
+    const start = offset;
+    offset += ch.length;
+    if (ch.replace(STRIP, '') === '') continue;
+    const key = ch.normalize('NFKC').toLowerCase();
+    // Keep the index arithmetic exact; a character that expands under NFKC is
+    // not part of a Chinese phrase repetition.
+    if (key.length !== 1) return null;
+    kept.push({ ch, start, key });
+  }
+  const len = kept.length;
+  if (len < STT_COLLAPSE_MIN_COPIES * 2) return null;
+  const compact = kept.map((k) => k.key).join('');
+  // Find the PRIMITIVE repeating unit (smallest period first). Its copy count
+  // is the real repetition count: 2–4 collapses, 5+ stays a degenerate loop.
+  // (Considering a longer multiple as "2 copies" would accept a 6× Whisper loop.)
+  for (let size = 2; size <= Math.floor(len / STT_COLLAPSE_MIN_COPIES); size += 1) {
+    if (len % size !== 0) continue;
+    const copies = len / size;
+    const unit = compact.slice(0, size);
+    if (compact !== unit.repeat(copies)) continue;
+    if (copies > STT_COLLAPSE_MAX_COPIES) return null;
+    // A phrase, not one repeated character or a Latin/noise loop.
+    const firstKey = unit[0]!;
+    if (Array.from(unit).every((c) => c === firstKey)) continue;
+    if (!CJK_CHAR.test(unit)) continue;
+    // Slice up to the start of the second copy so the first copy's trailing
+    // punctuation stays (「你身高是多少？」) and leading characters stay whole.
+    const nextCopyStart = kept[size]?.start ?? raw.length;
+    const first = raw.slice(0, nextCopyStart).trim();
+    return first || null;
+  }
+  return null;
+}
+
 /* ------------------------------------------------------------------ *
  * The maintained hallucination set
  * ------------------------------------------------------------------ */
@@ -364,23 +432,29 @@ function reject(reason: SttRejectionReason, normalised: string, detail: string):
  * honest reason. Silence is returned as a rejection, never as a chat turn.
  */
 export function assessTranscript(input: SttAssessmentInput): SttAssessment {
-  const text = (input.text ?? '').trim();
-  const normalised = normaliseSttText(text);
+  const rawText = (input.text ?? '').trim();
+  const rawNormalised = normaliseSttText(rawText);
+  const collapsed = collapseRepeatedPhrase(rawText);
+  const text = collapsed ?? rawText;
+  const normalised = collapsed !== null ? normaliseSttText(collapsed) : rawNormalised;
 
   const voiced = input.evidence?.voicedFrames;
   if (typeof voiced === 'number' && Number.isFinite(voiced) && voiced <= 0) {
     const total = input.evidence?.totalFrames;
     return reject(
       'no-voiced-frame',
-      normalised,
+      rawNormalised,
       `voiced:0/${typeof total === 'number' && Number.isFinite(total) ? total : '?'}`,
     );
   }
 
-  if (isCanonicalHallucination(text)) {
-    return reject('hallucination', normalised, `text:${normalised.slice(0, 24)}`);
+  if (isCanonicalHallucination(rawText)) {
+    return reject('hallucination', rawNormalised, `text:${rawNormalised.slice(0, 24)}`);
   }
 
+  // J-197: Whisper sometimes returns the same real short phrase 2–4 times
+  // concatenated. Collapse it to one copy BEFORE the repetition gates. Genuine
+  // loops are not collapsible and stay rejected below.
   // J-170 / Bible 39: do NOT reject English/mixed when UI is zh/yue — that
   // dropped his real words. Hallucination / silence / degenerate stay above.
 
@@ -388,8 +462,8 @@ export function assessTranscript(input: SttAssessmentInput): SttAssessment {
     return reject('degenerate-repetition', normalised, `repeat:${STT_REPEAT_LIMIT}`);
   }
 
-  if (isDegenerateRepetition(text)) {
-    return reject('degenerate-repetition', normalised, `unit:${normalised.slice(0, 24)}`);
+  if (collapsed === null && isDegenerateRepetition(rawText)) {
+    return reject('degenerate-repetition', rawNormalised, `unit:${rawNormalised.slice(0, 24)}`);
   }
 
   if (isTooShortToBeATurn(text)) {
