@@ -50,6 +50,7 @@ import {
   ambientStart, ambientStop, holdAmbientForSettings, releaseAmbientHold,
 } from './sfx';
 import { stopSpeaking } from './voice';
+import { isBackgroundSoundMuted } from './background-sound';
 
 export type AudioSilenceReason = 'left-chat' | 'settings-open';
 
@@ -162,7 +163,10 @@ export function isChatRoomPath(pathname: string | undefined | null): boolean {
 }
 
 /**
- * The ambient scene bed is the ONE output allowed back when Settings closes.
+ * The ambient scene bed is the ONE output allowed back when Settings closes,
+ * and ONLY when the user explicitly opted in to background sound (it is off by
+ * default — owner 2026-12-21: 「Disable the background sound. Since it always
+ * lagged when the program lag.」).
  *
  * Why: it is a continuous background layer (rain / fire / wind / crickets) that
  * ChatPanel re-arms only when its `backgroundId` changes, so stopping it for
@@ -178,6 +182,9 @@ export function resumeAmbientAfterSettings(backgroundId: string): void {
   // The sheet is closing: the hold ends here whatever the guards decide below.
   // Leaving it set would silence the scene for the rest of the session.
   try { releaseAmbientHold(); } catch { /* ignore */ }
+  // Owner 2026-12-21: background sound is OFF by default. Closing Settings
+  // must not even attempt to start the ambient bed unless the user opted in.
+  if (isBackgroundSoundMuted()) return;
   if (!chatSpeechGateOpen()) return;
   try {
     if (!isChatRoomPath(window.location?.pathname)) return;

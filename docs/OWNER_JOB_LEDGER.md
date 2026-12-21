@@ -6678,3 +6678,16 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Live:** `verify:live` → `OK r2026-12-20.509` after Pages deploy of `e8197242` (PR #923, J-192). Live `.509` yue-female `news` chip re-check spoke Cantonese with 喺/嘅 (new story, no written-Chinese 的). Previous live `.507` full matrix and `.509` Cantonese possessive fix are recorded in `j184-phase-buttons-ALL.md`.
 - **J-184 status:** `shipped, awaiting phone`. Owner amber Refresh on a real phone, then `ROW: phase-buttons DEVICE: …`. **Merged ≠ Done.**
 
+### 2026-12-21 — J-195 background sound OFF by default (`.510`)
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, Designer, 2026-12-21 13:30 HKT):
+  > 「Disable the background sound. Since it always lagged when the program lag.」
+
+  Follow-up to Bible rule 48 / J-189/J-191: if the loading bed cannot stay steady, stop background sound outright.
+- **Changed:** `r2026-12-21.510` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. `lib/background-sound.ts` now defaults to muted/OFF using `amoji.bgm-mute.v2` (only an explicit `'off'` opts in; old `.v1` cannot re-enable it). `lib/sfx.ts`: `ambientStart()` is a complete no-op before any AudioContext / gain / noise buffer / timer is created while OFF; loading-phase `holdAmbientForLoad` / `releaseAmbientLoadHold` removed; mute tears down sources + timers immediately. `lib/music.ts`: band, piano, library/song-bed/stream starts and `resumeLibraryBedAt` refuse to allocate graphs, elements or intervals while OFF; muting ends performance audio and clears schedulers. `lib/audio-silence.ts`: Settings close never re-arms ambient unless explicitly opted in. `components/ChatPanel.tsx`: no ambient request when OFF and no loading hold/release; waiting-MP3 preload untouched. `SettingsSheet` keeps the Background sound toggle as the explicit opt-in. Spoken voice-out, poke SFX, one-shot SFX and baked waiting MP3s are unchanged.
+- **Tests:** `mute-background-sound` (default OFF creates no AudioContext/Audio element/timer; explicit opt-in round-trip v2; mute releases running loops; spoken clip still plays), `ambient-no-hum` (default OFF creates zero nodes), `audio-silence` (resume blocked while OFF), `bgm-duck-balance`, `bgm-restore-after-unmute`, `bgm-settings-open-silent`, `bgm-slider-controls-ambient`, `j189-caption-reply` / `j191-caption-loading` (loading never toggles ambient), `music-rail-audio`, `music-resume-offset`, plus full `vitest run` and `tsc --noEmit`.
+- **Remains:** PR #926 (CI pending at merge time); live `.510` verification and iPhone `ROW` still required. On iPhone Safari: amber Refresh to `r2026-12-21.510`, enter chat, select a character/backdrop, send a reply while loading and notice background bed/BGM is silent and no ambient flicker; voice replies, poke sounds and waiting MP3s should still play. Turning Settings → Background sound ON should enable audio only as an opt-in. **Merged ≠ Done.**
+- **Shipped:** PR #926 on `cursor/j195-bgm-off-0340-0eac` (commit `288e5a17`).
+

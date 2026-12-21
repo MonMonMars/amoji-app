@@ -131,6 +131,9 @@ function installBrowser(): Installed {
   const prevCustomEvent = (globalThis as { CustomEvent?: unknown }).CustomEvent;
 
   const storage = new Map<string, string>();
+  // Opt in to background sound: it is OFF by default (owner 2026-12-21).
+  // The opt-in plays at the same stored levels these balance contracts test.
+  storage.set('amoji.bgm-mute.v2', 'off');
   const ls = {
     getItem: (k: string) => storage.get(k) ?? null,
     setItem: (k: string, v: string) => { storage.set(k, String(v)); },
@@ -338,7 +341,7 @@ describe('speech duck is real, deep and spans the whole utterance', () => {
 });
 
 describe('Settings → Background sound mute keeps working', () => {
-  it('muted is exactly zero even mid-sentence, and unmute comes back ducked', { timeout: 20_000 }, async () => {
+  it('OFF is exactly zero even mid-sentence and releases engines; opted-in restart is ducked', { timeout: 20_000 }, async () => {
     const { music, sfx, bg, speech } = await enginesForTest();
     // Order matters: startLibraryPerformance replaces the band/piano, so give
     // it the stage first and then start the other two on top of it.
@@ -358,14 +361,18 @@ describe('Settings → Background sound mute keeps working', () => {
     expect(muted.band).toBe(0);
     expect(muted.piano).toBe(0);
     expect(muted.bedVolume).toBe(0);
-    expect(muted.bedMuted).toBe(true);
+    expect(music.musicPlaying()).toBe(false);
+    expect(music.isLibraryClipAudible()).toBe(false);
     expect(sfx.ambientGainSnapshot()).toBe(0);
+    expect(sfx.ambientPlaying()).toBe(false);
 
     bg.setBackgroundSoundMuted(false);
-    // Still speaking → the restored bed is ducked, not at idle.
-    expect(music.backgroundSoundSnapshot().bedVolume)
-      .toBeCloseTo(bgmGain(CLIP_BASE_GAIN.dance, 0.8, 'bgmVol') * BGM_DUCK_FACTOR, 6);
+    // Still speaking → the remembered ambience returns ducked, not at idle.
     expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.8 * BGM_DUCK_FACTOR, 6);
+    // A freshly started opted-in bed opens already under the voice.
+    music.startMusic('juno');
+    expect(music.backgroundSoundSnapshot().band)
+      .toBeCloseTo(bgmGain(music.getTheme('juno').volume, 0.8, 'bgmVol') * BGM_DUCK_FACTOR, 6);
   });
 });
 

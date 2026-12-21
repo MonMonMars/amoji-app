@@ -1,13 +1,18 @@
-// Settings → 🔊 Voice → "Background sound" (owner ask, 2026-11-24):
-// "add a button at the setting page, allow user mute the background sound."
+// Settings → 🔊 Voice → "Background sound".
+//
+// Owner ask (2026-11-24): "add a button at the setting page, allow user mute
+// the background sound."
+// Owner (2026-12-21): 「Disable the background sound. Since it always lagged
+// when the program lag.」 Background sound is now OFF BY DEFAULT and not
+// started at all while disabled.
 //
 // Contract under test:
-//   • default is UNMUTED — shipping this must not change anyone's sound;
-//   • turning it ON silences a loop that is ALREADY running (band, piano,
-//     song-bed element, ambient scene bed) inside the same click;
-//   • turning it OFF brings the loop back at the stored BGM/SFX step and lets
-//     the next ambience start audibly;
-//   • the character's SPOKEN voice is never touched while it is on;
+//   • default is MUTED/OFF — no AudioContext, no media element, no timer;
+//   • an explicit opt-in (localStorage `amoji.bgm-mute.v2 = 'off'`) turns the
+//     engines back on at the stored BGM/SFX step;
+//   • turning it OFF again tears down a loop that is ALREADY running (band,
+//     piano, song-bed element, ambient scene bed) inside the same click;
+//   • the character's SPOKEN voice is never touched;
 //   • the choice round-trips through localStorage.
 //
 // The audio engines are driven through a tiny fake WebAudio graph so the
@@ -221,47 +226,61 @@ afterEach(() => {
 });
 
 describe('background sound mute', () => {
-  it('defaults to unmuted and writes nothing to storage on boot', async () => {
-    const { bg, music } = engines!;
-    expect(bg.isBackgroundSoundMuted()).toBe(false);
-    expect(browser!.storage.get('amoji.bgm-mute.v1')).toBeUndefined();
-    // A default app still has audible music.
+  it('defaults to OFF and starts nothing / writes nothing on boot', async () => {
+    const { bg, music, sfx } = engines!;
+    expect(bg.isBackgroundSoundMuted()).toBe(true);
+    expect(bg.isBackgroundSoundEnabled()).toBe(false);
+    expect(browser!.storage.get('amoji.bgm-mute.v2')).toBeUndefined();
+    // A default app creates NO AudioContext, no music timer, no ambient bed,
+    // even when every engine entry point is called.
     music.startMusic('juno');
-    expect(music.musicPlaying()).toBe(true);
-    expect(music.backgroundSoundSnapshot().band).toBeGreaterThan(0);
+    music.startPiano('juno');
+    music.startLibraryPerformance({ kind: 'dance', lang: 'en', gender: 'female', n: 0, ms: 4000 });
+    sfx.ambientStart('rain');
+    expect(FakeAudioContext.last).toBeNull();
+    expect(FakeAudio.instances.length).toBe(0);
+    expect(music.musicPlaying()).toBe(false);
+    expect(music.backgroundSoundSnapshot().band).toBe(0);
+    expect(music.backgroundSoundSnapshot().piano).toBe(0);
+    expect(music.backgroundSoundSnapshot().bedVolume).toBe(0);
+    expect(sfx.ambientPlaying()).toBe(false);
+    expect(sfx.ambientGainSnapshot()).toBe(0);
   });
 
   it('round-trips through localStorage and survives a fresh module graph', async () => {
     const { bg } = engines!;
-    bg.setBackgroundSoundMuted(true);
     expect(bg.isBackgroundSoundMuted()).toBe(true);
-    expect(browser!.storage.get('amoji.bgm-mute.v1')).toBe('on');
+    bg.setBackgroundSoundMuted(false);
+    expect(bg.isBackgroundSoundMuted()).toBe(false);
+    expect(browser!.storage.get('amoji.bgm-mute.v2')).toBe('off');
 
     // Reload: new module instance, same storage.
     engines!.music.endPerformanceMusic();
     engines!.sfx.ambientStop();
     const reloaded = await loadEngines();
-    expect(reloaded.bg.isBackgroundSoundMuted()).toBe(true);
+    expect(reloaded.bg.isBackgroundSoundMuted()).toBe(false);
 
-    reloaded.bg.setBackgroundSoundMuted(false);
-    expect(browser!.storage.get('amoji.bgm-mute.v1')).toBe('off');
-    expect((await loadEngines()).bg.isBackgroundSoundMuted()).toBe(false);
+    reloaded.bg.setBackgroundSoundMuted(true);
+    expect(browser!.storage.get('amoji.bgm-mute.v2')).toBe('on');
+    expect((await loadEngines()).bg.isBackgroundSoundMuted()).toBe(true);
   });
 
-  it('(a) mutes a band loop that is already playing, instantly', () => {
+  it('(a) mutes a band loop that is already playing, instantly and releases its timer', () => {
     const { bg, music } = engines!;
+    bg.setBackgroundSoundMuted(false); // explicit opt-in
+    expect(bg.isBackgroundSoundMuted()).toBe(false);
     music.startMusic('juno');
     const before = music.backgroundSoundSnapshot().band;
     expect(before).toBeCloseTo(0.12 * 0.8 * BGM_IDLE_TRIM, 6); // theme volume × BGM step × idle trim
 
-    bg.setBackgroundSoundMuted(true); // CustomEvent → music.applyBackgroundSoundMute()
+    bg.setBackgroundSoundMuted(true); // CustomEvent → music tears the band down
     expect(music.backgroundSoundSnapshot().band).toBe(0);
-    // The loop is still scheduled — only its output is silenced.
-    expect(music.musicPlaying()).toBe(true);
+    expect(music.musicPlaying()).toBe(false);
   });
 
   it('(a) mutes a piano arrangement that is already playing, instantly', () => {
     const { bg, music } = engines!;
+    bg.setBackgroundSoundMuted(false);
     music.startPiano('juno');
     expect(music.backgroundSoundSnapshot().piano).toBeGreaterThan(0);
     bg.setBackgroundSoundMuted(true);
@@ -270,6 +289,7 @@ describe('background sound mute', () => {
 
   it('(a) mutes an already-running song-bed / ambience loop, instantly', async () => {
     const { bg, music, sfx } = engines!;
+    bg.setBackgroundSoundMuted(false);
     // Suspended shared context → the library bed takes the HTMLAudioElement
     // path, which is what plays public/audio/song-bed/*.mp3 on a phone.
     music.startLibraryPerformance({ kind: 'dance', lang: 'en', gender: 'female', n: 0, ms: 4000 });
@@ -285,12 +305,14 @@ describe('background sound mute', () => {
     bg.setBackgroundSoundMuted(true);
     const muted = music.backgroundSoundSnapshot();
     expect(muted.bedVolume).toBe(0);
-    expect(muted.bedMuted).toBe(true);
+    expect(music.isLibraryClipAudible()).toBe(false);
     expect(sfx.ambientGainSnapshot()).toBe(0);
+    expect(sfx.ambientPlaying()).toBe(false);
   });
 
   it('(a) a streamed keyless music bed obeys the same mute switch', async () => {
     const { bg, music } = engines!;
+    bg.setBackgroundSoundMuted(false);
     // 'jazz' has no owner/Mixkit match, so this resolves to the curated
     // Jamendo catalog — a real cross-origin streamed bed, not a local file.
     music.startLibraryPerformance({ kind: 'dance', style: 'jazz', lang: 'en', n: 0, ms: 4000 });
@@ -304,45 +326,58 @@ describe('background sound mute', () => {
     bg.setBackgroundSoundMuted(true);
     const muted = music.backgroundSoundSnapshot();
     expect(muted.bedVolume).toBe(0);
-    expect(muted.bedMuted).toBe(true);
+    expect(music.isLibraryClipAudible()).toBe(false);
 
+    // Opting back in allows a new start at the stored steps.
     bg.setBackgroundSoundMuted(false);
+    music.startLibraryPerformance({ kind: 'dance', style: 'jazz', lang: 'en', n: 0, ms: 4000 });
+    await flush();
     expect(music.backgroundSoundSnapshot().bedVolume).toBeGreaterThan(0);
     expect(music.backgroundSoundSnapshot().bedMuted).toBe(false);
   });
 
-  it('(b) unmute restores the running beds at the stored steps', async () => {
+  it('(b) muting releases running beds; opted-in next start returns at the stored step', async () => {
     const { bg, music, sfx } = engines!;
+    bg.setBackgroundSoundMuted(false);
     music.startMusic('juno');
     sfx.ambientStart('rain');
 
     bg.setBackgroundSoundMuted(true);
     expect(music.backgroundSoundSnapshot().band).toBe(0);
+    expect(music.musicPlaying()).toBe(false);
     expect(sfx.ambientGainSnapshot()).toBe(0);
+    expect(sfx.ambientPlaying()).toBe(false);
 
     bg.setBackgroundSoundMuted(false);
-    expect(music.backgroundSoundSnapshot().band).toBeCloseTo(0.12 * 0.8 * BGM_IDLE_TRIM, 6);
+    // The leaned-on ambience returns at the stored level; music only starts
+    // again when something asks it to (no hidden auto-restart).
     expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.8, 6);
+    expect(music.musicPlaying()).toBe(false);
+    music.startMusic('juno');
+    expect(music.backgroundSoundSnapshot().band).toBeCloseTo(0.12 * 0.8 * BGM_IDLE_TRIM, 6);
   });
 
-  it('(b) ambience started while muted stays silent, then speaks on unmute', () => {
+  it('(b) ambience started while muted is a true no-op, then speaks once opted in', () => {
     const { bg, sfx } = engines!;
-    bg.setBackgroundSoundMuted(true);
-    sfx.ambientStart('ember');
+    sfx.ambientStart('ember'); // default OFF (muted)
+    expect(sfx.ambientPlaying()).toBe(false);
     expect(sfx.ambientGainSnapshot()).toBe(0);
+    expect(FakeAudioContext.last).toBeNull();
 
-    bg.setBackgroundSoundMuted(false);
+    bg.setBackgroundSoundMuted(false); // explicit opt-in
+    sfx.ambientStart('ember');
     expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.8, 6);
 
-    // …and a scene change while unmuted is audible from the start.
+    // …and a scene change while opted in is audible from the start.
     sfx.ambientStart('meadow');
     expect(sfx.ambientGainSnapshot()).toBeCloseTo(0.8, 6);
   });
 
-  it('(c) a spoken clip still plays while background sound is muted', async () => {
-    const { bg, sfx } = engines!;
-    bg.setBackgroundSoundMuted(true);
-    sfx.ambientStart('rain'); // a muted bed is running at the same time
+  it('(c) a spoken clip still plays while background sound is OFF', async () => {
+    const { sfx } = engines!;
+    // Default OFF: no bed is created or running at the same time.
+    sfx.ambientStart('rain');
+    expect(sfx.ambientPlaying()).toBe(false);
     expect(sfx.ambientGainSnapshot()).toBe(0);
 
     const clip = await import('../lib/play-voice-clip');
@@ -373,8 +408,8 @@ describe('background sound mute', () => {
       expect(src).not.toContain('restoreMediaElementsAfterUnmute');
     }
     const toggle = read('lib/background-sound.ts');
-    expect(toggle).toContain("'amoji.bgm-mute.v1'");
-    expect(toggle).toContain("=== 'on'");
+    expect(toggle).toContain("'amoji.bgm-mute.v2'");
+    expect(toggle).toContain("!== 'off'");
     // Engines read the flag at every gain write, so a later volume-step change
     // cannot un-mute a muted bed.
     expect(read('lib/music.ts')).toContain('backgroundSoundOnFactor()');

@@ -27,7 +27,7 @@ import { DEFAULT_VOLUME, isVolumeStep, volumeLinear, type VolumeKey } from './au
 import { bgmGain } from './bgm-mix';
 import { subscribeBgmDuck, requestBgmDuck, syncBgmDuck } from './bgm-duck';
 import { isMasterMuted } from './master-mute';
-import { backgroundSoundOnFactor, subscribeBackgroundSound } from './background-sound';
+import { backgroundSoundOnFactor, isBackgroundSoundMuted, subscribeBackgroundSound } from './background-sound';
 import { assetUrl } from './asset';
 import { clearSpeechLevel, feedSpeechLevel, silenceMouth } from './speech';
 import { readVocalFrame } from './vocal-envelope';
@@ -213,6 +213,9 @@ function haltBand(): void {
  */
 export function startMusic(characterId: string): void {
   if (isMasterMuted()) return;
+  // Owner 2026-12-21: background sound is OFF by default. Do not allocate an
+  // AudioContext, gain graph or scheduler interval while disabled.
+  if (isBackgroundSoundMuted()) return;
   if (typeof window === 'undefined') return;
   haltBand();
   primeSharedAudioContext();
@@ -460,6 +463,7 @@ function haltPiano(): void {
  */
 export function startPiano(characterId: string): void {
   if (isMasterMuted()) return;
+  if (isBackgroundSoundMuted()) return;
   if (typeof window === 'undefined') return;
   haltPiano();
   primeSharedAudioContext();
@@ -510,6 +514,7 @@ let perfTimer: ReturnType<typeof setTimeout> | null = null;
  */
 export function startPerformanceMusic(kind: 'band' | 'piano', characterId: string, ms: number): void {
   if (isMasterMuted()) return;
+  if (isBackgroundSoundMuted()) return;
   if (typeof window === 'undefined') return;
   endPerformanceMusic();
   perfPreserve = true;
@@ -705,6 +710,7 @@ function startRealBedFallback(
   failed?: { url?: string; code?: number },
 ): void {
   if (typeof window === 'undefined') return;
+  if (isBackgroundSoundMuted()) { haltClip(); return; }
   if (isMasterMuted() || bedFallbackDepth >= 2) {
     // Nothing real left to play: drop the bed instead of beeping at her —
     // and say so, because a silent music tap must never look like playback.
@@ -1210,7 +1216,7 @@ export function startLibraryPerformance(
   const synthetic = query.kind === 'dance' ? resolveStreamBed(query) : null;
   if (synthetic) {
     const holdMs = Math.max(query.ms, synthetic.durationMs + 600);
-    if (isMasterMuted() || typeof window === 'undefined') return synthetic;
+    if (isMasterMuted() || isBackgroundSoundMuted() || typeof window === 'undefined') return synthetic;
     if (clipId === synthetic.id && perfPreserve) {
       armPerformance(holdMs);
       // Already audible — re-emit so body dance can re-sync / extend hold.
@@ -1239,7 +1245,7 @@ export function startLibraryPerformance(
   } // end !clipId stream path
   const clip = pickPerformanceClip(query);
   const holdMs = Math.max(query.ms, (clip.durationMs || 0) + 600);
-  if (isMasterMuted() || typeof window === 'undefined') return clip;
+  if (isMasterMuted() || isBackgroundSoundMuted() || typeof window === 'undefined') return clip;
   if (clipId === clip.id && perfPreserve) {
     armPerformance(holdMs);
     emitLibraryClipPlaying(clip.id);
@@ -1362,7 +1368,7 @@ export function snapshotPlayingBed(): BedSnapshot | null {
  */
 export function resumeLibraryBedAt(point: BedResumePoint, startSec: number): boolean {
   if (typeof window === 'undefined') return false;
-  if (isMasterMuted()) return false;
+  if (isMasterMuted() || isBackgroundSoundMuted()) return false;
   const clip = resolveBedClip(point.clipId, point.clipKind);
   if (!clip?.file) return false;
   haltPerformanceAudioOnly({ fadeOutSec: 0 });
@@ -1412,10 +1418,16 @@ export function duckLibraryBed(_amount = 0.28, _ms = 4200): void {
   requestBgmDuck();
 }
 
-// Settings → Background sound: already-playing band / piano / song-bed loops
-// duck on the event itself (same click), not on the next start.
+// Settings → Background sound: switching it OFF releases every live music
+// source (graph, timers, element) on the same click — not just gain 0 — so a
+// disabled background sound leaves no scheduler or decoder running. Opting
+// back in only re-applies stored levels to anything still live; new ambience
+// arms from the Settings close path / next backdrop, never from here.
 if (typeof window !== 'undefined') {
-  subscribeBackgroundSound(() => {
-    try { applyBackgroundSoundMute(); } catch { /* ignore */ }
+  subscribeBackgroundSound((muted) => {
+    try {
+      if (muted) endPerformanceMusic();
+      else applyBackgroundSoundMute();
+    } catch { /* ignore */ }
   });
 }

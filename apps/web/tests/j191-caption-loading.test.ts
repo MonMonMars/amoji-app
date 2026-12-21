@@ -259,7 +259,7 @@ describe('J-191 waiting clips — preloaded, gesture-authorised', () => {
     expect(voice).toContain('if (active || queued.length > 0 || waitingClipOwnsSpeaker) stopSpeaking();');
   });
 
-  it('wiring: preload warms clips, iPhone uses the pooled element, ambient holds once', () => {
+  it('wiring: preload warms clips, iPhone uses the pooled element, loading never toggles ambient', () => {
     expect(read('lib/waiting-clips.ts')).toContain('warmFiles(paths)');
     const clip = read('lib/play-voice-clip.ts');
     expect(clip).toContain('acquireTtsAudioElement(url)');
@@ -268,7 +268,9 @@ describe('J-191 waiting clips — preloaded, gesture-authorised', () => {
     expect(read('lib/voice-clip-warm.ts')).toContain('export function warmFiles');
     const unlock = read('lib/audio-unlock.ts');
     expect(unlock).toContain('export function releaseTtsAudioElement');
-    expect(read('lib/sfx.ts')).toContain('export function holdAmbientForLoad');
-    expect(read('lib/sfx.ts')).toContain('export function releaseAmbientLoadHold');
+    // Background sound is OFF by default (owner 2026-12-21): the loading
+    // phase does not hold/release an ambient bed that is never running.
+    expect(read('lib/sfx.ts')).not.toContain('holdAmbientForLoad');
+    expect(read('lib/sfx.ts')).not.toContain('releaseAmbientLoadHold');
   });
 });
