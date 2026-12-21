@@ -6616,7 +6616,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-191 — Caption paraphrase restore, wider local asks, preloaded waiting audio
 
 - **Opened:** 2026-12-21
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer). Device: **iPhone**. Task continuation for the caption + loading + voice-output stream after J-189 shipped on `.505`.
   > I prefer not to twist my words. And show directly what I said. And actually you simply answer my eye is blue color. Based on the character setting
 
@@ -6625,9 +6625,9 @@ it as a live request**. They are listed here only so that starting the table at 
   > And while loading, the background sound turned off. Since it load and stop and load again and stop again, the background sound keep turn on and off. Very annoying. If this lagging is unsolvable, please stop the background sound.
 - **Plan:** Harden the J-189 seams without redoing already-live code. Widen heard-caption restore from two exact strings to Whisper's paraphrase family for the owner's two asks. Widen eye-colour, favourite-star, and commercial-song local asks for spoken wordings and dropped play verbs. Make waiting MP3s actually preloaded as audio elements on desktop and ride the gesture-primed pooled audio element on iPhone. Scope waiting-clip cuts to their own session so a reply clip cannot be muted by a stale wait. Ambient hold/release and loading history filtering stay as shipped in J-189.
 - **Changed:** `r2026-12-20.508` triad. `yue-heard-caption.ts` regex restores eye/star paraphrase variants. `companion-local-asks.ts` wider patterns (對眼 / 眼珠 / 鍾意; Michael Jackson transliterations and song nouns without a play verb; tightened eye ask so unrelated eye statements do not trigger the card). `voice-clip-warm.ts` shared preload pool; `waiting-clips.ts` warms desktop elements; `play-voice-clip.ts` reuses warmed elements on desktop and the pooled element on Apple touch; `audio-unlock.ts` exposes `releaseTtsAudioElement`; `voice.ts` tracks `activeWaitingClipSession` for scoped cuts and poke priority. `tests/j191-caption-loading.test.ts` added.
-- **Evidence:** Focused tests passed: `j191-caption-loading` (9), `j189-caption-reply`, `waiting-phase`, `audio-unlock`, `wait-no-words`, `chat-wait-words`, `loading-voice-delay`, `thinking-filler-voice`, `j182-caption-trim-lang`, `mute-background-sound`, `bgm-duck-balance`, `heard-turn-route`, `caption-speech-sync`, poke priority/resume/SFX, and voice repeat/sink tests (19 files, 198 tests). PR/CI pending at this entry.
-- **Remains:** Merge when CI green, run `verify:live`, then owner amber Refresh on iPhone Safari and phone ROW covering the two captions, Mayu blue eyes, prompt MJ refusal with library offer, baked wait MP3s, and no background flicker. **Merged ≠ Done.**
-- **Shipped:** Pending PR and CI.
+- **Evidence:** Focused tests passed locally: `j191-caption-loading` (9), `j189-caption-reply`, `waiting-phase`, `audio-unlock`, `wait-no-words`, `chat-wait-words`, `loading-voice-delay`, `thinking-filler-voice`, `j182-caption-trim-lang`, `mute-background-sound`, `bgm-duck-balance`, `heard-turn-route`, `caption-speech-sync`, poke priority/resume/SFX, and voice repeat/sink tests (19 files, 198 tests), plus revision/library tests. PR [#921](https://github.com/MonMonMars/amoji-app/pull/921) CI `build` green (typecheck, full tests, web build, bundle gates). Live after Pages deploy: `verify:live` → `OK r2026-12-20.508`; `verify:agent-smoke` matched `r2026-12-20.508` and `sw_cache` `amoji-r2026-12-20.508`.
+- **Remains:** Owner amber Refresh on iPhone Safari to `.508`, then `ROW: caption-eye-loading-song DEVICE: iPhone`. Must verify the two captions stay exactly as spoken (「你隻眼係咩顏色？」 / 「你有冇喜歡邊個明星或者歌手呀？」), 岡本 麻由 answers blue eyes, Michael Jackson request is refused promptly with a library original offer, loading plays pre-recorded MP3s without using the LLM, loading words do not stay in history, and background sound holds off during load instead of flickering. **Merged ≠ Done.**
+- **Shipped:** PR [#921](https://github.com/MonMonMars/amoji-app/pull/921), squash-merged as **`47951b1b`** at **`r2026-12-20.508`**. Live verified: `verify:live` → `OK r2026-12-20.508`. **Not done** until phone ROW.
 
 ### 2026-12-21 — J-187 live `.502`, awaiting iPhone ROW
 
@@ -6658,10 +6658,10 @@ it as a live request**. They are listed here only so that starting the table at 
 - **J-190 status:** `shipped, awaiting phone`. Docs PR #908 merged as `ccd80eec`; Bible rules 40–51 on `main`. **No phone ROW needed for docs text.**
 - **J-184 status:** `shipped, awaiting phone` for `.506`. Live `.506` full matrix: 33 chips × 4 languages × 2 genders (8 sessions) + typed greeting. All 8 typed greetings named the selected character. Cantonese news bodies spoken Cantonese; hotel/fund junk gone; yue-female `aiNews` read Rokid glasses in Cantonese; yue-female news/yoga race probe kept yoga. Auto-scorer flags only the tag quit-line artifact (8; start lines in scrims) and en-male puppy joke (1; full reply verified). Still open on `.506`: yue-male and zh/ja/en `aiNews` honest misses (bare AI query returns fund charts), yue-female weather miss, zh story 「有只」. `.507` branch fixes those and adds Chinese artist-name refusal. **Merged ≠ Done.**
 
-### 2026-12-21 — J-191 caption/loading hardening ready for PR (`.508`)
+### 2026-12-21 — J-191 live `.508`, awaiting phone ROW
 
-- **Live at this entry:** `.507` from J-184. J-189 is already live `.505`; J-191 is a hardening follow-up on a clean branch from `origin/main` `027ff351`.
+- **Live:** `verify:live` → `OK r2026-12-20.508` after Pages deploy of `47951b1b`; `verify:agent-smoke` matched `r2026-12-20.508` and `sw.js` CACHE `amoji-r2026-12-20.508`. Previously live was `.507` from J-184; J-189 was already live `.505`.
 - **Changed:** `r2026-12-20.508` triad. Heard Cantonese caption restore now matches Whisper's paraphrase family for the two owner asks; eye colour, favourite star, and transliterated commercial-song asks are intercepted locally including dropped play verbs; waiting MP3s are warmed as real audio elements on desktop and ride the gesture-primed pooled element on iPhone, with session-scoped cuts and poke cut priority.
-- **Evidence:** 19 focused test files, 198 tests passed locally, including new `j191-caption-loading.test.ts` (9 tests). **Not yet merged, not yet live verified; no phone ROW yet.**
-- **J-191 status:** `in progress`. PR/CI pending. **Merged ≠ Done.**
+- **Evidence:** Focused local suite: 19 files, 198 tests passed, including new `j191-caption-loading.test.ts` (9 tests); revision/library tests passed. PR [#921](https://github.com/MonMonMars/amoji-app/pull/921) CI green; squash-merged as `47951b1b`.
+- **J-191 status:** `shipped, awaiting phone`. Owner amber Refresh on iPhone Safari, then `ROW: caption-eye-loading-song DEVICE: iPhone`; **Merged ≠ Done.**
 
