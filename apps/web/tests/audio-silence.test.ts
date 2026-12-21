@@ -40,7 +40,10 @@ vi.mock('../lib/sfx', () => ({
   releaseAmbientHold: mocks.releaseAmbientHold,
 }));
 
-type FakeWindow = { location: { pathname: string } };
+type FakeWindow = {
+  location: { pathname: string };
+  localStorage: { getItem: (key: string) => string | null };
+};
 
 const g = globalThis as {
   window?: FakeWindow;
@@ -54,8 +57,16 @@ beforeAll(async () => {
   audio = await import('../lib/audio-silence');
 });
 
-function installWindow(pathname = '/chat'): void {
-  g.window = { location: { pathname } };
+function installWindow(pathname = '/chat', backgroundSoundOptIn = true): void {
+  g.window = {
+    location: { pathname },
+    // Background sound is OFF by default (`!== 'off'` means muted). The route
+    // tests exercise the explicit opt-in; the opt-out case has its own test.
+    localStorage: {
+      getItem: (key: string) =>
+        key === 'amoji.bgm-mute.v2' ? (backgroundSoundOptIn ? 'off' : 'on') : null,
+    },
+  };
   g.speechSynthesis = { cancel: mocks.speechCancel };
 }
 
@@ -166,6 +177,13 @@ describe('resumeAmbientAfterSettings', () => {
     installWindow('/chat');
     audio.resumeAmbientAfterSettings('indoor-rain');
     expect(mocks.ambientStart).toHaveBeenCalledWith('indoor-rain');
+  });
+
+  it('never re-arms ambient while background sound is OFF (default)', () => {
+    installWindow('/chat', false);
+    audio.resumeAmbientAfterSettings('indoor-rain');
+    expect(mocks.releaseAmbientHold).toHaveBeenCalledTimes(1);
+    expect(mocks.ambientStart).not.toHaveBeenCalled();
   });
 
   it('never re-arms ambient after the chat room has been left', () => {

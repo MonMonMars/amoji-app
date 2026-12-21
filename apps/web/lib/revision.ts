@@ -2860,7 +2860,14 @@
 // r2026-12-20.509 (J-192): Cantonese news converts possessive 「原有的 / 所有的」
 // to 嘅 while keeping 「有的」 (some) intact, so no written-Chinese 的 is left
 // in the spoken body on live .507.
-export const APP_REVISION = 'r2026-12-20.509';
+// r2026-12-21.510 (J-195): owner 2026-12-21 「Disable the background sound.
+// Since it always lagged when the program lag.」 Background bed audio (ambient
+// scene beds, backing band, piano, library/song-bed/stream loops) is OFF by
+// default via `amoji.bgm-mute.v2`; while off no AudioContext, noise buffer,
+// <audio> element or timer/RAF is created on load / chat / loading / character
+// select, loading no longer holds/releases ambient, and Settings → Background
+// sound is the explicit opt-in. Voice-out, poke SFX and loading MP3s untouched.
+export const APP_REVISION = 'r2026-12-21.510';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
