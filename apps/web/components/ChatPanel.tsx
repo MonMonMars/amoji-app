@@ -204,6 +204,7 @@ import {
   iphoneStatusTickMs,
   liveIphonePokeSpeed,
 } from '../lib/iphone-poke-speed';
+import { subscribePokeBookkeeping } from '../lib/poke-fast-path';
 import { readDeviceProfile } from '../lib/render-budget';
 import {
   CHAT_DOCK_CLEAR_VAR,
@@ -2008,6 +2009,13 @@ export default function ChatPanel({
 
   // Poke reactions — short pinned-voice TTS (same pin as chat) + VRM motion.
   // Never feedUtterance / notifySpeaking / history (see poke-voice-motion-sync).
+  // J-194: instant-poke devices skip the page rerender; the page pings this
+  // tiny channel after the SFX so the idle clock / re-engage reset still fires.
+  useEffect(() => subscribePokeBookkeeping(() => {
+    lastActivityRef.current = Date.now();
+    touchIdle();
+    reengageStageRef.current = 0;
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const lastPokeRef = useRef(pokeCount);
   useEffect(() => {
     if (pokeCount === lastPokeRef.current) return;

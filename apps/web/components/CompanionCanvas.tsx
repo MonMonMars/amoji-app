@@ -147,6 +147,14 @@ import { loadModularGltf } from '../lib/modular/load';
 import { publishModularView } from '../lib/modular/storage';
 import { PHI_HOME, PHI_MAX, PHI_MIN, LOOK_X_LIMIT, LOOK_Y_MAX, LOOK_Y_MIN, ORBIT_DIST_MAX, ORBIT_DIST_MIN, lookCeilingFor } from '../lib/orbit-limits';
 import { pointerMayArmPcPan, resolveCameraGesture } from '../lib/camera-gesture';
+import { isAppleTouchDevice } from '../lib/apple-touch';
+import {
+  POKE_FAST_CANCEL_MOVED_PX,
+  POKE_FAST_HIT_PAD_PX,
+  POKE_FAST_VISUAL_MS,
+  pokeFastRecoilKeyframes,
+  pokeResponseMode,
+} from '../lib/poke-fast-path';
 import { shouldShyHandDrag, SHY_HAND_DRAG_HOLD_MS } from '../lib/shy-hand-drag';
 import { CAM_LERP, getMiniGameView, miniGameModelCandidates, registerGroundPick, resolveGameClip, type GameAnim } from '../lib/minigames';
 import { disposeMiniGameStage, updateMiniGameStage } from './minigameStage';
@@ -502,6 +510,11 @@ function CompanionCanvas({
     //   desktop → exactly the old values: dpr as reported, antialias on
     //   phone   → dpr capped at 1.5 (3x → 4x fewer pixels), no MSAA
     const deviceProfile = readDeviceProfile();
+    // J-194: one explicit model owns the poke tap (lib/poke-fast-path.ts).
+    // iPhone = pointerdown provisional recoil, no mesh raycast; PC = legacy.
+    const pokeInstantMode = pokeResponseMode(deviceProfile, {
+      appleTouch: isAppleTouchDevice(),
+    }) === 'instant';
     // A fresh mount means no overlay: nothing has been lost yet.
     setStageLost(false);
 
@@ -695,6 +708,10 @@ function CompanionCanvas({
       }
     }
 
+    // J-194: measured avatar bounds in stage space, captured once at reveal.
+    // The iPhone fast hit test projects these 8 corners instead of traversing
+    // every skinned mesh on the tap.
+    let pokeRigBox: THREE.Box3 | null = null;
     const unifyFraming = (a: Avatar) => {
       try {
         a.root.scale.set(BASE_SX, BASE_SY, BASE_SX);
@@ -711,6 +728,7 @@ function CompanionCanvas({
         // what must stay inside the frame — and the head bone's X is the face
         // centre for the horizontal solve. One Box3 on mount; no per-frame cost.
         const rigBox = new THREE.Box3().setFromObject(a.root);
+        pokeRigBox = rigBox.isEmpty() ? null : rigBox.clone();
         const crownY = rigBox.isEmpty() ? hp.y + HEAD_TOP_FROM_BONE_M : rigBox.max.y;
         const home = chatHome({
                   hipsY: ip.y,
@@ -1958,6 +1976,12 @@ function CompanionCanvas({
     const raycaster = new THREE.Raycaster();
     let pokeAt = -Infinity;
     let lastEmptyTap = -Infinity;
+    // J-194 instant tap state (iPhone only; see lib/poke-fast-path.ts).
+    // `fastArmedPointer` is provisional from pointerdown until pointerup
+    // commits it or a drag/second finger cancels it.
+    let fastArmedPointer: number | null = null;
+    let fastVisual: Animation | null = null;
+    let fastProbePush = 0;
     // J-046: chest spring rest is re-captured when the driving clip changes.
     let chestClipKey = '';
     // r115: which body zone the current poke reaction belongs to
@@ -2040,6 +2064,278 @@ function CompanionCanvas({
       return { x: local.x, y: local.y, depth };
     };
 
+    // J-194 fast probe scratch (no per-tap allocation).
+    const fNdc = new THREE.Vector2();
+    const fCamDir = new THREE.Vector3();
+    const fMid = new THREE.Vector3();
+    const fContact = new THREE.Vector3();
+    const fPoint = new THREE.Vector3();
+    const fCorner = new THREE.Vector3();
+    const fPlane = new THREE.Plane();
+
+    /**
+     * J-194 — the ONE contact classifier shared by the legacy pointerup
+     * raycast (PC) and the iPhone pointerdown fast probe. `hitPoint` is world
+     * space; `normal` is optional because the camera-plane probe has no mesh
+     * face. Everything that decides zone / voice / body motion stays here.
+     */
+    const classifyPokeContact = (
+      hitPoint: { x: number; y: number; z: number },
+      normal: { x: number; y: number; z: number } | undefined,
+      rayDir: { x: number; y: number; z: number },
+      ptrLocal: { x: number; y: number },
+      rectLean: DOMRect,
+      layoutW: number,
+      layoutH: number,
+    ): void => {
+      const hipsN = avatar?.getBoneNode('hips');
+      const headN = avatar?.getBoneNode('head');
+      const chestN = avatar?.getBoneNode('chest') ?? avatar?.getBoneNode('spine');
+      const leftN = avatar?.getBoneNode('leftShoulder');
+      const rightN = avatar?.getBoneNode('rightShoulder');
+      if (!(hipsN && headN && chestN && leftN && rightN)) return;
+      const armL = avatar?.getBoneNode('leftLowerArm');
+      const armR = avatar?.getBoneNode('rightLowerArm');
+      const handL = avatar?.getBoneNode('leftHand');
+      const handR = avatar?.getBoneNode('rightHand');
+      const legL = avatar?.getBoneNode('leftLowerLeg');
+      const legR = avatar?.getBoneNode('rightLowerLeg');
+      const footL = avatar?.getBoneNode('leftFoot');
+      const footR = avatar?.getBoneNode('rightFoot');
+      const hipsW = worldOf(hipsN);
+      const chestW = worldOf(chestN);
+      const headW = worldOf(headN);
+      // Character forward on XZ from shoulder axis (same as classifyPoke).
+      const shR = worldOf(rightN);
+      const shL = worldOf(leftN);
+      let fx = shR.z - shL.z;
+      let fz = -(shR.x - shL.x);
+      const fl = Math.hypot(fx, fz) || 1;
+      fx /= fl; fz /= fl;
+      const cls = classifyPoke(
+        hitPoint,
+        hipsW, headW, chestW, shL, shR,
+        {
+          normal,
+          rayDir,
+          leftArm: armL ? worldOf(armL) : undefined,
+          rightArm: armR ? worldOf(armR) : undefined,
+          leftHand: handL ? worldOf(handL) : undefined,
+          rightHand: handR ? worldOf(handR) : undefined,
+          leftLeg: legL ? worldOf(legL) : undefined,
+          rightLeg: legR ? worldOf(legR) : undefined,
+          leftFoot: footL ? worldOf(footL) : undefined,
+          rightFoot: footR ? worldOf(footR) : undefined,
+          belly: {
+            x: hipsW.x * 0.72 + chestW.x * 0.28,
+            y: hipsW.y * 0.72 + chestW.y * 0.28,
+            z: hipsW.z * 0.72 + chestW.z * 0.28,
+          },
+          // Slightly behind hips along -forward for rear-hips / butt probe.
+          butt: {
+            x: hipsW.x - fx * 0.08,
+            y: hipsW.y + 0.02,
+            z: hipsW.z - fz * 0.08,
+          },
+        },
+      );
+      pokeZone = cls.zone;
+      pokeDirection = cls.direction;
+      pokeFallDir.set(cls.impulse.x, 0, cls.impulse.z);
+      pokeSideSign = cls.sideSign;
+      // Camera-aware L/R (Mon queue #22): prefer the limb that sits nearer
+      // to the tap in screen space. Character-axis sideSign alone mirrors
+      // under orbit / face-on because shoulder forward and view axes disagree.
+      camera.updateMatrixWorld();
+      sV3.setFromMatrixColumn(camera.matrixWorld, 0);
+      const camRightXZ = { x: sV3.x, z: sV3.z };
+      // Push side = FINGER vs hips in layout-local CSS pixels (not mesh-hit
+      // alone, and not raw viewport clientX vs AABB-mapped hips). After
+      // portrait/landscape rotation, clientWidth drives camera.aspect —
+      // map both pointer and projected hips into that same layout box.
+      sV4.set(hipsW.x, hipsW.y, hipsW.z).project(camera);
+      const hipsOnScreen = Number.isFinite(sV4.x) && Math.abs(sV4.x) <= 1.5;
+      const hipsLocal = ndcPointInElementLocal(sV4.x, sV4.y, layoutW, layoutH);
+      const leanSide = hipsOnScreen
+        ? screenPointerSideSign(ptrLocal.x, hipsLocal.x)
+        : screenSideSign(
+          { x: hitPoint.x, y: hitPoint.y, z: hitPoint.z },
+          hipsW,
+          camRightXZ,
+        );
+      // LABEL/VOICE PATH ONLY — this vector no longer feeds the body.
+      // It picks the poke section id (and therefore the spoken line and
+      // the SFX slot), which the owner has accepted, so it keeps the
+      // r291 camera-space blend verbatim. MOTION comes from
+      // `pokeMotionFor()` below, in HER frame; do not wire this vector
+      // back into the reaction.
+      const lateralOnly =
+        pokeZone === 'side' || pokeZone === 'armL' || pokeZone === 'armR' || pokeZone === 'hand';
+      {
+        const lean = lateralFallTowardScreenSide(camRightXZ, leanSide);
+        const fingerOffCenter = hipsOnScreen && Math.abs(ptrLocal.x - hipsLocal.x) > 14;
+        if (lateralOnly) {
+          pokeFallDir.set(
+            cls.impulse.x * 0.35 + lean.x * 0.85,
+            0,
+            cls.impulse.z * 0.55 + lean.z * 0.35,
+          );
+          const len = Math.hypot(pokeFallDir.x, pokeFallDir.z);
+          if (len > 1e-6) pokeFallDir.multiplyScalar(1 / len);
+          else pokeFallDir.set(lean.x, 0, lean.z);
+        } else if (fingerOffCenter) {
+          pokeFallDir.set(
+            cls.impulse.x * 0.7 + lean.x * 0.55,
+            0,
+            cls.impulse.z * 0.85 + lean.z * 0.3,
+          );
+          const len = Math.hypot(pokeFallDir.x, pokeFallDir.z);
+          if (len > 1e-6) pokeFallDir.multiplyScalar(1 / len);
+        }
+      }
+      // Anchor the lateral half to the finger's screen side — the rule
+      // the owner accepted for the label/voice of off-centre taps.
+      {
+        const fingerFall = flipPokeFallToFingerSide(pokeFallDir, camRightXZ, leanSide);
+        pokeFallDir.set(fingerFall.x, 0, fingerFall.z);
+      }
+      const hsL = handScreen('left');
+      const hsR = handScreen('right');
+      const screenArm = armZoneFromScreen(ptrLocal.x, ptrLocal.y, hsL, hsR);
+      // Never re-label a confident `side` flank tap as a single arm:
+      // armZoneFromScreen always returns the nearer hand (it is null
+      // only when both hands are off-screen), so every lateral poke was
+      // being rewritten to armL/armR. That swapped the side gains
+      // (roll 0.68) for the arm gains (roll 0.28) and turned the torso
+      // lean the owner asked for into a one-arm flinch. `side` already
+      // emphasises the near arm through pokeSideSign below.
+      if (
+        screenArm
+        && (pokeZone === 'armL' || pokeZone === 'armR' || pokeZone === 'hand')
+      ) {
+        pokeZone = screenArm;
+      }
+      // Split push-side voice vs character arm emphasis (face-on they oppose:
+      // screen-left is character-right). pokeSideSign = CHARACTER arms only
+      // (+1 right arm / −1 left). leanSide = where the finger pushed (voice).
+      if (pokeZone === 'armR') pokeSideSign = 1;
+      else if (pokeZone === 'armL') pokeSideSign = -1;
+      else if (
+        pokeZone === 'side'
+        || pokeZone === 'hand'
+        || (hipsOnScreen && Math.abs(ptrLocal.x - hipsLocal.x) > 14)
+      ) {
+        pokeSideSign = pokeArmSideFromScreenPush(leanSide);
+      }
+      pokeDirection = directionFromAxes(
+        { x: pokeFallDir.x, z: pokeFallDir.z },
+        cls.forward,
+        cls.right,
+      );
+      pokeSection = resolvePokeSection(pokeZone, pokeDirection);
+      // THE motion intent (lib/poke-motion.ts). Keyed by the classified
+      // poke in HER frame; the camera never enters it. A `side` zone
+      // always takes the pure lateral row, even when the ray's octant
+      // was promoted to a diagonal.
+      pokeMotion = pokeMotionFor(
+        cls.direction,
+        cls.sideSign,
+        cls.zone === 'side' ? 'side' : 'other',
+      );
+    };
+
+    /**
+     * J-194 — iPhone pointerdown probe. Projects the 8 corners of the mounted
+     * avatar Box3 and intersects the tap ray with a camera-facing plane through
+     * her mid-body. No skinned-mesh traversal, no texture/bone matrix walk.
+     */
+    const fastProbeHit = (e: PointerEvent): boolean => {
+      if (!avatar || !pokeRigBox || pokeRigBox.isEmpty()) return false;
+      const rect = host.getBoundingClientRect();
+      if (rect.width < 8 || rect.height < 8) return false;
+      const layoutW = host.clientWidth || rect.width;
+      const layoutH = host.clientHeight || rect.height;
+      const local = clientPointInElementLocal(e.clientX, e.clientY, layoutW, layoutH, rect);
+      camera.updateMatrixWorld();
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i < 8; i += 1) {
+        fCorner.set(
+          i & 1 ? pokeRigBox.max.x : pokeRigBox.min.x,
+          i & 2 ? pokeRigBox.max.y : pokeRigBox.min.y,
+          i & 4 ? pokeRigBox.max.z : pokeRigBox.min.z,
+        ).project(camera);
+        const p = ndcPointInElementLocal(fCorner.x, fCorner.y, layoutW, layoutH);
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+      if (
+        local.x < minX - POKE_FAST_HIT_PAD_PX
+        || local.x > maxX + POKE_FAST_HIT_PAD_PX
+        || local.y < minY - POKE_FAST_HIT_PAD_PX
+        || local.y > maxY + POKE_FAST_HIT_PAD_PX
+      ) {
+        return false;
+      }
+      camera.getWorldDirection(fCamDir).normalize();
+      pokeRigBox.getCenter(fMid);
+      fPlane.setFromNormalAndCoplanarPoint(
+        fCamDir,
+        fContact.copy(fMid).addScaledVector(fCamDir, -0.06),
+      );
+      fNdc.set(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      raycaster.setFromCamera(fNdc, camera);
+      const hit = raycaster.ray.intersectPlane(fPlane, fPoint);
+      if (!hit) return false;
+      classifyPokeContact(
+        { x: hit.x, y: hit.y, z: hit.z },
+        undefined,
+        { x: raycaster.ray.direction.x, y: raycaster.ray.direction.y, z: raycaster.ray.direction.z },
+        local,
+        rect,
+        layoutW,
+        layoutH,
+      );
+      fastProbePush = layoutW > 0 ? (local.x - layoutW / 2) / (layoutW / 2) : 0;
+      return true;
+    };
+
+    const cancelFastVisual = () => {
+      if (!fastVisual) return;
+      const anim = fastVisual;
+      fastVisual = null;
+      try { anim.cancel(); } catch { /* ignore */ }
+    };
+
+    const armFastVisual = (zone: string, pushRatio: number) => {
+      cancelFastVisual();
+      if (typeof stage.animate !== 'function') return;
+      try {
+        const anim = stage.animate(
+          pokeFastRecoilKeyframes(zone, pushRatio, reducedMotion) as unknown as Keyframe[],
+          { duration: POKE_FAST_VISUAL_MS, easing: 'ease-out', fill: 'none' },
+        );
+        fastVisual = anim;
+        anim.onfinish = () => { if (fastVisual === anim) fastVisual = null; };
+      } catch { /* older WebKit: the VRM recoil armed this same turn still answers */ }
+    };
+
+    const cancelFastPoke = () => {
+      if (fastArmedPointer === null) return;
+      fastArmedPointer = null;
+      cancelFastVisual();
+      // Provisional recoil started on pointerdown; this gesture became an
+      // orbit, pinch or long hold, so drop it before the commit.
+      pokeAt = -Infinity;
+    };
+
     const midpoint = () => {
       const pts = [...pointers.values()];
       const a = pts[0]!, b = pts[1]!;
@@ -2063,7 +2359,9 @@ function CompanionCanvas({
 
     const onPointerDown = (e: PointerEvent) => {
       stage.setPointerCapture(e.pointerId);
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: 0 });
+      if (fastArmedPointer !== null) cancelFastPoke();
+      const downTime = performance.now();
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: downTime, moved: 0 });
       if (pointers.size === 2) {
         panArm = null;
         const pts = [...pointers.values()];
@@ -2116,6 +2414,15 @@ function CompanionCanvas({
         ) {
           panArm = { id: e.pointerId, sx: e.clientX, sy: e.clientY, t: performance.now(), on: false };
         }
+        // J-194 instant tap (iPhone): arm the recoil + CSS flinch on
+        // pointerdown itself. Classification uses the mounted bounds + a
+        // camera-plane contact — never the skinned-mesh raycast. pointerup
+        // only commits the real tap (SFX + spoken cadence).
+        if (pokeInstantMode && !handDrag && pointers.size === 1 && !panArm && fastProbeHit(e)) {
+          pokeAt = downTime;
+          fastArmedPointer = e.pointerId;
+          armFastVisual(pokeZone, fastProbePush);
+        }
       }
     };
     const onPointerMove = (e: PointerEvent) => {
@@ -2126,6 +2433,12 @@ function CompanionCanvas({
       p.x = e.clientX;
       p.y = e.clientY;
       p.moved += Math.abs(dx) + Math.abs(dy);
+      if (
+        fastArmedPointer !== null
+        && (fastArmedPointer !== e.pointerId || p.moved > POKE_FAST_CANCEL_MOVED_PX || pointers.size > 1)
+      ) {
+        cancelFastPoke();
+      }
       // r115: a held hand follows the pointer on the camera-facing plane at
       // the grab depth ??the camera does NOT rotate while a hand is held.
       if (handDrag && e.pointerId === handDrag.pointerId && handDrag.released < 0) {
@@ -2213,6 +2526,19 @@ function CompanionCanvas({
       const quick = performance.now() - p.t < 350;
       const still = Math.hypot(e.clientX - p.sx, e.clientY - p.sy) <= 8;
       if (quick && still) {
+        // J-194 instant tap: pointerdown already probed the bounds, classified
+        // the contact and armed the recoil + CSS flinch. Commit the real tap
+        // here (SFX + spoken cadence) without touching the skinned meshes.
+        if (fastArmedPointer !== null && fastArmedPointer === e.pointerId) {
+          fastArmedPointer = null;
+          if (e.type === 'pointercancel') {
+            cancelFastVisual();
+            pokeAt = -Infinity;
+            return;
+          }
+          onPokeRef.current?.(pokeZone, pokeDirection, pokeSection.id);
+          return;
+        }
         const hit = rayHit(e.clientX, e.clientY);
         if (hit) {
           pokeAt = performance.now();
@@ -2398,6 +2724,9 @@ function CompanionCanvas({
           }
           lastEmptyTap = nowTs;
         }
+      } else {
+        // Provisional pointerdown recoil that did not finish as a quick still tap.
+        cancelFastPoke();
       }
     };
     const onWheel = (e: WheelEvent) => {

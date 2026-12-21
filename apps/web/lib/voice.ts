@@ -152,7 +152,8 @@ import {
   type WaitingExternalStop,
   type WaitingAction,
 } from './waiting-phase';
-import { primeAudioUnlockInGesture, noteAudioPlayed } from './audio-unlock';
+import { primeAudioUnlockInGesture, noteAudioPlayed, audioUnlockState } from './audio-unlock';
+import { isAppleTouchDevice } from './apple-touch';
 import { runEarlyAudioPreload } from './early-audio-preload';
 // r2026-10-05.112: tier 0 — OpenAI gpt-4o-mini-tts (ChatGPT-style emotional
 // voice via natural-language instructions). Sits AHEAD of the free chain;
@@ -400,6 +401,15 @@ function playSilentUnblock(): void {
 // every later reply are allowed to sound.
 function unlockAudio(force = false): void {
   if (!force && shouldSuppressVisibilityAudioBurst()) return;
+  // J-194: on iPhone the entry/chat gesture already unlocked the speaker
+  // (audio-unlock.ts owns that state). Re-running WebAudio + speechSynthesis +
+  // dummy-media priming inside every poke only adds main-thread audio work
+  // ahead of the impact. Re-run it whenever the state honestly says a new
+  // gesture is needed (cold tab, backgrounded, or refused).
+  if (!force && isAppleTouchDevice()) {
+    const unlock = audioUnlockState();
+    if (unlock.phase === 'unlocked' && !unlock.needsGesture) return;
+  }
   // t719: unmute must re-kick engines even when ctxPrimed/mediaPrimed latched
   // after the first gesture — otherwise resumeVoiceEngines() is a silent no-op.
   if (!ctxPrimed || force) {

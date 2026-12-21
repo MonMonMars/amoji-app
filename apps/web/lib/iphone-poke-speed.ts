@@ -13,6 +13,8 @@ export type IphonePokeSpeedProfile = {
   pauseDiaryWrite: boolean;
   orbStillFrame: boolean;
   statusTickMs: number;
+  /** J-194: pointerdown provisional recoil + no mesh raycast (see poke-fast-path.ts). */
+  fastPokeTap: boolean;
 };
 
 const DESKTOP: IphonePokeSpeedProfile = {
@@ -20,6 +22,7 @@ const DESKTOP: IphonePokeSpeedProfile = {
   pauseDiaryWrite: false,
   orbStillFrame: false,
   statusTickMs: 250,
+  fastPokeTap: false,
 };
 
 export function iphonePokeSpeedProfile(
@@ -34,6 +37,7 @@ export function iphonePokeSpeedProfile(
     pauseDiaryWrite: true,
     orbStillFrame: true,
     statusTickMs: 1000,
+    fastPokeTap: true,
   };
 }
 
