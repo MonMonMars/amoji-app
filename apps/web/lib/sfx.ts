@@ -447,6 +447,8 @@ export function playPokeSfx(): void {
 
 interface AmbientHandle {
   master: GainNode;
+  /** Stop scheduling new crackles/chirps (fade-out keeps the already-playing sources). */
+  stopScheduling: () => void;
   teardown: () => void;
 }
 
@@ -463,13 +465,15 @@ let current: { scene: string; handle: AmbientHandle } | null = null;
 let wantedScene: string | null = null;
 /** Settings-sheet silence: block every ambient restart until the sheet closes. */
 let ambientHeldBySettings = false;
-/** Chat-turn load silence: hold the bed off for the whole wait, no flicker. */
-let ambientHeldByLoad = false;
 
 /**
  * Start the ambient bed for a backdrop. Re-calling with the same id is a
  * no-op; a different id crossfades. Safe to call before any user gesture
  * (the context resumes itself on the first tap/keypress).
+ *
+ * Owner 2026-12-21: background sound is OFF by default. While disabled this is
+ * a complete no-op BEFORE any AudioContext, noise buffer, node or timer exists
+ * — no auto-play attempt, no decoding, no scheduled ticks.
  *
  * While Mute All is on or the Settings sheet holds the room, the request is
  * REMEMBERED instead of started — the bed the owner asked for is the bed that
@@ -477,8 +481,9 @@ let ambientHeldByLoad = false;
  */
 export function ambientStart(sceneId: string): void {
   if (typeof window === 'undefined') return;
+  if (isBackgroundSoundMuted()) return;
   wantedScene = sceneId;
-  if (!sfxEnabled() || ambientHeldBySettings || ambientHeldByLoad) return;
+  if (!sfxEnabled() || ambientHeldBySettings) return;
   const c = ctx();
   if (!c) return;
   if (current && current.scene === sceneId) return;
@@ -527,9 +532,15 @@ export function ambientStart(sceneId: string): void {
     scene: sceneId,
     handle: {
       master,
+      stopScheduling: () => {
+        dead.v = true;
+        timers.forEach(clearTimeout);
+        timers.length = 0;
+      },
       teardown: () => {
         dead.v = true;
         timers.forEach(clearTimeout);
+        timers.length = 0;
         for (const src of sources) {
           try { src.stop(); } catch { /* already stopped */ }
         }
@@ -574,29 +585,13 @@ export function releaseAmbientHold(): void {
 }
 
 /**
- * A reply is loading. Stop the bed once and keep it off until the turn ends,
- * so load/stop cycles cannot flicker the background sound.
- */
-export function holdAmbientForLoad(): void {
-  ambientHeldByLoad = true;
-  teardownAmbientBed();
-}
-
-/** The loading turn finished: restore the remembered scene once. */
-export function releaseAmbientLoadHold(): void {
-  if (!ambientHeldByLoad) return;
-  ambientHeldByLoad = false;
-  if (!wantedScene || ambientHeldBySettings) return;
-  ambientStart(wantedScene);
-}
-
-/**
- * Rebuild the bed Mute All removed, with the CURRENT backdrop id. Does nothing
- * when no bed was running when mute was pressed (`wantedScene` null) — unmute
- * must never start a scene the owner did not have.
+ * Rebuild the bed Mute All / Background sound removed, with the CURRENT
+ * backdrop id. Does nothing when no bed was running when mute was pressed
+ * (`wantedScene` null) — unmute must never start a scene the owner did not
+ * have, and it stays silent while background sound is disabled.
  */
 function restoreAmbientAfterMute(): void {
-  if (!wantedScene || ambientHeldBySettings || ambientHeldByLoad) return;
+  if (!wantedScene || ambientHeldBySettings || isBackgroundSoundMuted()) return;
   ambientStart(wantedScene);
 }
 
@@ -620,6 +615,9 @@ function teardownAmbientBed(): void {
     handle.teardown();
     return;
   }
+  // No NEW sources/timers while fading: the bed is over, only the already
+  // playing sources need the 1 s gain tail before release.
+  handle.stopScheduling();
   try {
     handle.master.gain.cancelScheduledValues(c.currentTime);
     handle.master.gain.setValueAtTime(handle.master.gain.value, c.currentTime);
@@ -631,9 +629,8 @@ function teardownAmbientBed(): void {
 /**
  * Settings → Background sound and the speech duck: silence the live ambient
  * bed now, bring it back at the stored Background-music step, or ride the
- * shared duck factor while she speaks. The bed keeps running (its scheduled
- * ticks skip while muted), so unmute is instant and the scene never
- * re-crossfades.
+ * shared duck factor while she speaks. Muting background sound tears the bed
+ * down (sources + timers gone); an opted-in remember-scene can rebuild it.
  */
 export function applyAmbientMute(): void {
   if (!current || !ac) return;
@@ -667,10 +664,15 @@ export function ambientWantedSceneId(): string | null {
   return wantedScene;
 }
 
-// Settings → Background sound: already-playing ambience ducks on the event.
+// Settings → Background sound: muting stops the bed (sources + timers gone,
+// not just gain 0); opting back in restores a bed that was already running.
 if (typeof window !== 'undefined') {
-  subscribeBackgroundSound(() => {
-    try { applyAmbientMute(); } catch { /* ignore */ }
+  subscribeBackgroundSound((muted) => {
+    try {
+      if (muted) teardownAmbientBed();
+      else restoreAmbientAfterMute();
+      applyAmbientMute();
+    } catch { /* ignore */ }
   });
 }
 

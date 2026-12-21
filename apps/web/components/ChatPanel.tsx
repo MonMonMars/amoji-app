@@ -433,7 +433,8 @@ import {
   leaveVoiceChatAudioSession,
 } from '../lib/voice-chat-focus';
 import { waitForVadRelease } from '../lib/vad';
-import { ambientStart, ambientStop, holdAmbientForLoad, releaseAmbientLoadHold } from '../lib/sfx';
+import { ambientStart, ambientStop } from '../lib/sfx';
+import { isBackgroundSoundMuted } from '../lib/background-sound';
 import { serveCompanionLocalTurn } from '../lib/companion-local-asks';
 import { characterLookPrompt } from '../lib/character-look';
 import { preloadWaitingClips } from '../lib/waiting-clips';
@@ -1260,11 +1261,14 @@ export default function ChatPanel({
 
   // r82 — the backdrop now has a VOICE: rain patter + distant thunder on the
   // rainy-night scene, campfire crackle at the ember camp, wind and birdsong
-  // over the meadow, a warm drone under the stars. The bed rebuilds whenever
-  // the scene changes (e.g. switching backdrops from the Change page) and
-  // fades out when the chat panel unmounts.
+  // over the meadow, a warm air bed under the stars.
+  //
+  // Owner 2026-12-21: background sound is OFF by default (Settings → Background
+  // sound is the opt-in). While disabled do NOT even ask the ambient engine to
+  // start — zero background audio work on load, chat, loading or character
+  // select. Waiting MP3 preload stays untouched.
   useEffect(() => {
-    ambientStart(backgroundId);
+    if (!isBackgroundSoundMuted()) ambientStart(backgroundId);
     preloadWaitingClips(lang, characterId);
     return () => ambientStop();
   }, [backgroundId, lang, characterId]);
@@ -1656,8 +1660,9 @@ export default function ChatPanel({
       if (!listenOnly && !getPerformanceSession().pendingBody) {
         holdMove(nextHold);
       }
-      // Muted / no window: no playing event — do not leave a dangling arm.
-      if (isMasterMuted() || typeof window === 'undefined') {
+      // Muted / background sound off / no window: no playing event — do not
+      // leave a dangling arm.
+      if (isMasterMuted() || isBackgroundSoundMuted() || typeof window === 'undefined') {
         clearPerformanceBodyArm();
       }
       showTrack(playing, nextHold);
@@ -2445,7 +2450,6 @@ export default function ChatPanel({
       setBusy(false);
       busyRef.current = false;
       lastActivityRef.current = Date.now();
-      releaseAmbientLoadHold();
       flushVoiceTurnQueue();
     };
     // Crisis / self-harm guard — FIRST, before games, duets, live facts and any
@@ -2931,7 +2935,9 @@ export default function ChatPanel({
       return;
     }
     setThinkingPose(true);
-    holdAmbientForLoad();
+    // Background sound stays steady (or off — it is off by default); the
+    // loading phase never holds / releases the ambient bed, so it cannot
+    // flicker on and off while the turn waits.
     // New waiting phase (2026-12-09): if the reply takes a while, she may say
     // one short "one moment" line — never the old 「um…」 cue. A short wait is
     // silence, and the real reply cuts it the instant it starts streaming.
@@ -3277,7 +3283,6 @@ export default function ChatPanel({
       stopThinkingSound(); // reply (or failure) is here — stop the wait cue
       endWaitingPhase('turn-end');
       setThinkingPose(false);
-      releaseAmbientLoadHold();
       stopMusic(); // r.48 — belt-and-braces: no PLAIN music outlives the turn
       // r86 — a live sing/duet/piano performance survives this stopMusic();
       // it ends on its own performance timer or the next user interrupt

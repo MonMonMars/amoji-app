@@ -139,7 +139,7 @@ describe('J-189 waiting clips and load hold', () => {
     }
   });
 
-  it('plays baked clips, holds ambient for the load, and never asks the LLM for wait lines', () => {
+  it('plays baked clips, leaves background sound off during load, and never asks the LLM for wait lines', () => {
     const voice = read('lib/voice.ts');
     const panel = read('components/ChatPanel.tsx');
     const waitFnStart = voice.indexOf('function enqueueWaitingLine');
@@ -149,8 +149,10 @@ describe('J-189 waiting clips and load hold', () => {
     expect(waitFn).toContain('playVoiceClip(');
     expect(waitFn).not.toContain('enqueueSpeechJob');
     expect(panel).toContain('preloadWaitingClips(lang, characterId)');
-    expect(panel).toContain('holdAmbientForLoad()');
-    expect(panel).toContain('releaseAmbientLoadHold()');
-    expect(read('lib/sfx.ts')).toContain('ambientHeldByLoad');
+    // Owner 2026-12-21: background sound is OFF by default. Loading must not
+    // hold/release the ambient bed at all — there is no bed to toggle.
+    expect(panel).not.toContain('holdAmbientForLoad()');
+    expect(panel).not.toContain('releaseAmbientLoadHold()');
+    expect(read('lib/sfx.ts')).not.toContain('ambientHeldByLoad');
   });
 });

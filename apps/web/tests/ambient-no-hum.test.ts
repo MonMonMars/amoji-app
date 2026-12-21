@@ -107,6 +107,9 @@ function installBrowser(): Installed {
     AudioContext: (globalThis as { AudioContext?: unknown }).AudioContext,
   };
   const storage = new Map<string, string>();
+  // Owner 2026-12-21: background sound is OFF by default. These cases drive
+  // the opted-in engine directly, so opt in explicitly.
+  storage.set('amoji.bgm-mute.v2', 'off');
   const ls = {
     getItem: (k: string) => storage.get(k) ?? null,
     setItem: (k: string, v: string) => { storage.set(k, String(v)); },
@@ -157,9 +160,20 @@ function installBrowser(): Installed {
   };
 }
 
+let cleanupGraph: (() => void) | null = null;
+
 async function loadSfx() {
   vi.resetModules();
-  return await import('../lib/sfx');
+  const sfx = await import('../lib/sfx');
+  const bg = await import('../lib/background-sound');
+  // Hard-teardown this module graph before the next case: a previous bed's
+  // 1.2 s fade timer must not keep scheduling sources into the shared `made`
+  // list while a later case is asserting on its own graph.
+  cleanupGraph = () => {
+    try { bg.setBackgroundSoundMuted(true); } catch { /* ignore */ }
+    try { sfx.ambientStop(); } catch { /* ignore */ }
+  };
+  return sfx;
 }
 
 const AUDIBLE_BAND_HZ = 20;
@@ -176,6 +190,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  try { cleanupGraph?.(); } catch { /* ignore */ }
+  cleanupGraph = null;
   try { vi.useRealTimers(); } catch { /* ignore */ }
   browser?.restore();
   browser = null;
@@ -252,14 +268,28 @@ describe('ambient bed contains no pitched drone', () => {
 });
 
 describe('mute controls stop the bed, they do not just lower it', () => {
-  it('Background sound off zeroes the live bed on the same tick', async () => {
+  it('Background sound off tears the live bed down on the same tick', async () => {
     const sfx = await loadSfx();
     const bg = await import('../lib/background-sound');
     sfx.ambientStart('void');
     expect(sfx.ambientGainSnapshot()).toBeGreaterThan(0);
     bg.setBackgroundSoundMuted(true);
     expect(sfx.ambientGainSnapshot()).toBe(0);
+    expect(sfx.ambientPlaying()).toBe(false);
     sfx.ambientStop();
+  });
+
+  it('default OFF creates no AudioContext, no audio nodes and no timer', async () => {
+    // Remove the harness opt-in so this is the shipped default (no key).
+    browser!.storage.delete('amoji.bgm-mute.v2');
+    made.length = 0;
+    const sfx = await loadSfx();
+    sfx.ambientStart('void');
+    sfx.ambientStart('rain');
+    sfx.applyAmbientMute();
+    expect(sfx.ambientPlaying()).toBe(false);
+    expect(sfx.ambientGainSnapshot()).toBe(0);
+    expect(made).toEqual([]);
   });
 
   it('teardown STOPS every long-lived source, not only disconnects', async () => {

@@ -74,6 +74,8 @@ function installBrowser(): Installed {
   const prevCustomEvent = (globalThis as { CustomEvent?: unknown }).CustomEvent;
 
   const storage = new Map<string, string>();
+  // Opt in to background sound: it is OFF by default (owner 2026-12-21).
+  storage.set('amoji.bgm-mute.v2', 'off');
   g.window = {
     location: { href: 'http://localhost/chat', origin: 'http://localhost', pathname: '/chat' },
     localStorage: {

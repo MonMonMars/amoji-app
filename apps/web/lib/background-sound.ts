@@ -1,11 +1,18 @@
 'use client';
-// Settings → 🔊 Voice → "Background sound": a hard Mute for NON-SPEECH audio.
+// Settings → 🔊 Voice → "Background sound": one switch for NON-SPEECH
+// background audio (ambient scene beds, backing band, song/dance beds).
 //
 // Owner ask (2026-11-24): "add a button at the setting page, allow user mute
 // the background sound." What he was hearing and could not turn off:
 //   • the procedural backing band + Karplus-Strong piano (lib/music.ts),
 //   • the premade song-bed / stream loops ("song-bed/*") — dance + sing beds,
 //   • the ambient scene beds (rain, fire, wind, crickets… in lib/sfx.ts).
+//
+// Owner ask (2026-12-21): 「Disable the background sound. Since it always
+// lagged when the program lag.」 Background sound is now **OFF by default**:
+// the ambient bed never starts on load / chat / loading / character select,
+// and no BGM timer or audio graph is created while disabled. The Settings
+// switch is the opt-in — turning it ON enables background sound again.
 //
 // Scope is deliberately the BACKGROUND layer only. Her spoken voice is a
 // different sound system end to end (gTTS / Edge / the browser's built-in
@@ -19,19 +26,28 @@
 // click, and appliers in the audio engines that read the flag:
 //   • music.ts  → applyBackgroundSoundMute()  (band, piano, song-bed, stream)
 //   • sfx.ts    → applyAmbientMute()          (scene bed)
-// Default is UNMUTED, i.e. today's behaviour: nobody's app changes sound
-// until they turn this on.
+// Default is MUTED/OFF. A missing key is the off state; only an explicit
+// `'off'` write (the Settings opt-in) enables background sound. The key is
+// versioned so an older `amoji.bgm-mute.v1` left at `'off'` by the previous
+// default-unmuted build cannot turn background sound back on by accident.
 
-const KEY = 'amoji.bgm-mute.v1';
+export const BACKGROUND_SOUND_KEY = 'amoji.bgm-mute.v2';
+const KEY = BACKGROUND_SOUND_KEY;
 const EVENT = 'amoji:background-sound';
 
+/** True unless the user explicitly opted in (`'off'`) to background sound. */
 export function isBackgroundSoundMuted(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined') return true;
   try {
-    return window.localStorage.getItem(KEY) === 'on';
+    return window.localStorage.getItem(KEY) !== 'off';
   } catch {
-    return false;
+    return true;
   }
+}
+
+/** True only after an explicit opt-in (`amoji.bgm-mute.v2 === 'off'`). */
+export function isBackgroundSoundEnabled(): boolean {
+  return !isBackgroundSoundMuted();
 }
 
 /** Undefined-safe read for callers that can run during SSR. */
