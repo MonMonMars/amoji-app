@@ -9,7 +9,7 @@ import {
   type TaleLengthTier,
 } from './classic-fairy-tales';
 import { listCompanionLibraryItems } from './companion-libraries';
-import { BOOK_RECOMMENDATIONS } from './book-recommendations';
+import { BOOK_RECOMMENDATIONS, bookBlurbFor } from './book-recommendations';
 import { JOKE_BANK, JOKE_LONG, JOKE_MEDIUM, type JokeLang } from './joke-bank';
 import type { LibraryLength } from './library-length';
 import { musicClipLength } from './music-library';
@@ -22,7 +22,7 @@ import {
   incompetechStreamUrl,
 } from './music-stream-providers';
 import { CHARACTER_SONGS, DUETS, SONGS, SONGS_LONG, SONGS_MEDIUM, type SongLang } from './songs';
-import { LOADING_MOOD_STUBS, LOADING_STUBS } from './thinking-lines';
+import { LOADING_LONG_STUBS, LOADING_MEDIUM_STUBS, LOADING_MOOD_STUBS, LOADING_STUBS } from './thinking-lines';
 import { WAITING_BANKS } from './waiting-phase';
 
 export type LibraryLang = 'yue' | 'zh' | 'ja' | 'en' | 'any';
@@ -68,7 +68,10 @@ export type LibraryCatalogItem = {
 const LANGS = ['yue', 'zh', 'ja', 'en'] as const;
 
 function spokenZh(lang: string, text: string): string {
-  return lang === 'zh' ? fitAssistantReply(text, 'zh') : text;
+  // Both Traditional Chinese and Hong Kong Cantonese must display in
+  // Traditional script with Hong Kong word forms in the catalog.
+  if (lang === 'zh' || lang === 'yue') return fitAssistantReply(text, 'zh');
+  return text;
 }
 
 function taleFilterLength(tier: TaleLengthTier): LibraryLength {
@@ -205,18 +208,20 @@ export function collectLibraryCatalog(): LibraryCatalogItem[] {
 
   for (const book of BOOK_RECOMMENDATIONS) {
     for (const lang of LANGS) {
-      items.push({
-        id: `book:${book.id}:${lang}`,
-        type: 'book',
-        lang,
-        length: 'short',
-        lengthLabel: 'short · original blurb',
-        title: `${book.title} — ${book.author}`,
-        body: spokenZh(lang, book.blurbs[lang]),
-        license: 'original',
-        origin: 'original companion book blurb; title only, no book text',
-        credit: 'amoji original',
-      });
+      for (const length of ['short', 'medium', 'long'] as const) {
+        items.push({
+          id: `book:${book.id}:${lang}:${length}`,
+          type: 'book',
+          lang,
+          length,
+          lengthLabel: length === 'short' ? 'short · original blurb' : `${length} · original reading note`,
+          title: `${book.title} — ${book.author}`,
+          body: spokenZh(lang, bookBlurbFor(book, lang, length)),
+          license: 'original',
+          origin: 'original companion book blurb; title only, no book text',
+          credit: 'amoji original',
+        });
+      }
     }
   }
 
@@ -343,13 +348,14 @@ export function collectLibraryCatalog(): LibraryCatalogItem[] {
   for (const action of ['search', 'think'] as const) {
     for (const lang of LANGS) {
       WAITING_BANKS[action][lang].forEach((stage, stageIndex) => {
+        const length: LibraryLength = stageIndex === 0 ? 'short' : stageIndex === 1 ? 'medium' : 'long';
         stage.forEach((line, index) => {
           items.push({
             id: `waiting:${action}:${lang}:${stageIndex}:${index + 1}`,
             type: 'waiting',
             lang,
-            length: 'short',
-            lengthLabel: 'short',
+            length,
+            lengthLabel: `${length} · stage ${stageIndex + 1}`,
             title: `waiting ${action} · ${lang} · stage ${stageIndex + 1} · ${index + 1}`,
             body: spokenZh(lang, line),
             license: 'original',
@@ -388,6 +394,28 @@ export function collectLibraryCatalog(): LibraryCatalogItem[] {
           length: 'short',
           lengthLabel: 'short',
           title: `loading ${mood} · ${lang} · ${index + 1}`,
+          body: spokenZh(lang, line),
+          license: 'original',
+          origin: 'original companion loading lines',
+          credit: 'amoji original',
+        });
+      });
+    }
+  }
+
+  for (const { length, bank } of [
+    { length: 'medium' as const, bank: LOADING_MEDIUM_STUBS },
+    { length: 'long' as const, bank: LOADING_LONG_STUBS },
+  ]) {
+    for (const lang of LANGS) {
+      bank[lang].forEach((line, index) => {
+        items.push({
+          id: `loading:${length}:${lang}:${index + 1}`,
+          type: 'loading',
+          lang,
+          length,
+          lengthLabel: length,
+          title: `loading ${length} · ${lang} · ${index + 1}`,
           body: spokenZh(lang, line),
           license: 'original',
           origin: 'original companion loading lines',

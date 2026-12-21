@@ -31,7 +31,7 @@ describe('owner library.html', () => {
       PERFORMANCE_CLIPS.length,
     );
     expect(items.filter((row) => row.id.startsWith('music:stream:'))).toHaveLength(STREAM_TRACKS.length);
-    expect(items.filter((row) => row.type === 'book')).toHaveLength(BOOK_RECOMMENDATIONS.length * 4);
+    expect(items.filter((row) => row.type === 'book')).toHaveLength(BOOK_RECOMMENDATIONS.length * 4 * 3);
     expect(listCompanionLibraryItems().every((row) => html.includes(row.text))).toBe(true);
     for (const type of ['chat', 'learn', 'recipe', 'trip'] as const) {
       expect(items.some((row) => row.type === type && row.lang === 'yue')).toBe(true);
@@ -55,6 +55,9 @@ describe('owner library.html', () => {
     expect(html).toContain('long 長');
     expect(html).toContain('public-domain');
     expect(html).toContain('original');
+    expect(html).toContain('Language coverage / 語言覆蓋');
+    expect(html).toContain('Coverage complete');
+    expect(html).toContain('data-coverage-type="story"');
     expect(html).not.toMatch(/api[_-]?key|client_secret|BEGIN PRIVATE/i);
   });
 

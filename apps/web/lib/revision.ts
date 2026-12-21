@@ -2871,7 +2871,10 @@
 // pointerdown bounds-probe + VRM recoil + compositor CSS flinch (no skinned
 // mesh raycast), pointerup commits via pre-decoded WebAudio buffer without
 // four room-wide React state updates; PC keeps the legacy raycast path.
-export const APP_REVISION = 'r2026-12-21.511';
+// r2026-12-21.512 (J-196): companion library complete in 廣東話 / 繁體中文 /
+// 日本語 / English with short, medium and long content for every spoken
+// category; library.html lists full text and the language coverage matrix.
+export const APP_REVISION = 'r2026-12-21.512';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
