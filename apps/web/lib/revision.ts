@@ -2857,7 +2857,10 @@
 // commercial-song asks answer locally even when the play verb is dropped;
 // waiting MP3s warm real audio elements on desktop and ride the gesture-primed
 // pooled element on iPhone, with session-scoped cuts and poke priority.
-export const APP_REVISION = 'r2026-12-20.508';
+// r2026-12-20.509 (J-192): Cantonese news converts possessive 「原有的 / 所有的」
+// to 嘅 while keeping 「有的」 (some) intact, so no written-Chinese 的 is left
+// in the spoken body on live .507.
+export const APP_REVISION = 'r2026-12-20.509';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
