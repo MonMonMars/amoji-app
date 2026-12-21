@@ -48,6 +48,7 @@
 import { DEFAULT_TTS_PROXY, getTtsProxy } from './edge-tts';
 import { sttRequestLang } from './stt-language';
 import { restoreYueHeardCaption } from './yue-heard-caption';
+import { recoverHeardTranscript } from './stt-heard-recovery';
 
 /** Path on the worker. Kept in one place; the worker source asserts the same. */
 export const STT_PATH = '/stt';
@@ -242,6 +243,47 @@ function levelsOf(peak: number | null, rms: number | null): SttLevels {
   return { peak, rms };
 }
 
+/**
+ * Whisper's feature front-end runs at 16 kHz. Sending the raw 48 kHz capture
+ * WAV made the iPhone upload 3× larger than the model needs (and left the
+ * resample to the Worker). Downsample with a box average (anti-aliasing,
+ * O(n), no Web Audio JIT) before encoding — same speech, one third the bytes.
+ */
+export const STT_UPLOAD_SAMPLE_RATE = 16_000;
+
+export function downsamplePcmForWhisper(
+  samples: Float32Array,
+  sampleRate: number,
+): { samples: Float32Array; sampleRate: number } {
+  const from = Math.max(1, Math.floor(sampleRate) || STT_UPLOAD_SAMPLE_RATE);
+  if (from <= STT_UPLOAD_SAMPLE_RATE) {
+    return { samples, sampleRate: from };
+  }
+  if (samples.length === 0) {
+    return { samples, sampleRate: STT_UPLOAD_SAMPLE_RATE };
+  }
+  const step = from / STT_UPLOAD_SAMPLE_RATE;
+  const outLen = Math.max(1, Math.floor(samples.length / step));
+  const out = new Float32Array(outLen);
+  for (let j = 0; j < outLen; j += 1) {
+    const start = j * step;
+    const end = start + step;
+    let sum = 0;
+    let weight = 0;
+    const first = Math.floor(start);
+    const last = Math.min(samples.length - 1, Math.ceil(end) - 1);
+    for (let k = first; k <= last; k += 1) {
+      const w = Math.min(end, k + 1) - Math.max(start, k);
+      if (w > 0) {
+        sum += samples[k]! * w;
+        weight += w;
+      }
+    }
+    out[j] = weight > 0 ? sum / weight : 0;
+  }
+  return { samples: out, sampleRate: STT_UPLOAD_SAMPLE_RATE };
+}
+
 /** Encode mono float samples as 16-bit PCM WAV. Worker accepts `audio/wav`. */
 export function encodeMonoPcm16Wav(samples: Float32Array, sampleRate: number): Blob {
   const sr = Math.max(1, Math.floor(sampleRate) || 16_000);
@@ -367,7 +409,8 @@ export async function peakNormalizeBlob(
     }
     const peak = Math.min(1, rawPeak * factor);
     const rms = Math.min(1, rawRms * factor);
-    const out = encodeMonoPcm16Wav(mono, audio.sampleRate);
+    const uploadPcm = downsamplePcmForWhisper(mono, audio.sampleRate);
+    const out = encodeMonoPcm16Wav(uploadPcm.samples, uploadPcm.sampleRate);
     return { blob: out, peak, rms, gain: factor, rawPeak };
   } catch {
     return null;
@@ -424,7 +467,9 @@ export async function transcribeAudio(
 
   const base = opts.endpoint ?? sttEndpoint();
   const url = `${base}${base.includes('?') ? '&' : '?'}lang=${encodeURIComponent(languageHint(opts.lang))}`;
-  const timeoutMs = opts.timeoutMs ?? 20_000;
+  // J-199: cap the default upload wait at 12s — a hung /stt must not hold a
+  // voice turn for 20s; the room surfaces a retry hint instead.
+  const timeoutMs = opts.timeoutMs ?? 12_000;
 
   let controller: AbortController | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -485,7 +530,10 @@ export async function transcribeAudio(
     if (!text) return { ok: false, error: 'empty', ...levelsOf(peak, rms) };
     // J-170 painted Whisper unchanged. J-189: Whisper `yue` translates
     // Cantonese into Mandarin, so restore the heard Cantonese caption.
-    return { ok: true, text: restoreYueHeardCaption(text, opts.lang), ...levelsOf(peak, rms) };
+    // J-199: repair known acoustic confusions (新歌→身高, 梁主力學→量子力學)
+    // and an adjacent duplicate clause before the caption and model see it.
+    const recovered = recoverHeardTranscript(restoreYueHeardCaption(text, opts.lang), opts.lang);
+    return { ok: true, text: recovered, ...levelsOf(peak, rms) };
   } catch (err) {
     const name = (err as { name?: string } | null | undefined)?.name ?? '';
     if (name === 'AbortError') return { ok: false, error: 'network', ...levelsOf(peak, rms) };

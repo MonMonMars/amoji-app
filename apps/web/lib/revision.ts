@@ -2878,7 +2878,11 @@
 // at 500 ms quiet reused as the final upload, commit trail 1 800 → 1 200 ms,
 // tap-to-close the open utterance, manual tap skips the 3D-model wait, trace
 // reports `sttWait`; PC Web Speech untouched.
-export const APP_REVISION = 'r2026-12-21.513';
+// r2026-12-21.514 (J-199): iPhone STT/LLM seam — 16 kHz whisper upload,
+// heard-transcript recovery (身高 / 量子力學 / duplicate clause), story
+// continuation only inside a live story, weather place-question rejection +
+// cached GPS fix across Safari permission lapses, stale-turn supersede.
+export const APP_REVISION = 'r2026-12-21.514';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

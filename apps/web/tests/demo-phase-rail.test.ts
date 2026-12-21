@@ -77,7 +77,7 @@ describe('DemoPhaseRail scroll (iPhone + drag)', () => {
     const panel = read('components/ChatPanel.tsx');
     expect(panel).toContain("id === 'weather' || id === 'news' || id === 'aiNews'");
     expect(panel).toMatch(
-      /if \(id === 'weather' \|\| id === 'news' \|\| id === 'aiNews'\)[\s\S]*clientLiveContext\(prompt, lang\)[\s\S]*sayLocal\(spoken\)/,
+      /if \(id === 'weather' \|\| id === 'news' \|\| id === 'aiNews'\)[\s\S]*clientLiveContext\(prompt, lang, undefined, \{ fromGesture: true \}\)[\s\S]*sayLocal\(spoken\)/,
     );
     expect(panel).toMatch(
       /if \(id === 'weather' \|\| id === 'news' \|\| id === 'aiNews'\)[\s\S]*return;/,

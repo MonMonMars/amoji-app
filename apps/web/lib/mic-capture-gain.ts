@@ -43,7 +43,7 @@
  */
 
 import { createDefaultAudioContext } from './audio-output';
-import { encodeMonoPcm16Wav, sttPeakGainFactor } from './speech-to-text';
+import { downsamplePcmForWhisper, encodeMonoPcm16Wav, sttPeakGainFactor } from './speech-to-text';
 
 /**
  * Hard cap on live capture gain. Owner quiet peak 0.012 × 48 ≈ 0.576 (−4.8 dBFS)
@@ -236,12 +236,15 @@ function encodeFromChunks(
     sumSq += abs * abs;
   }
   const rms = Math.sqrt(sumSq / frames);
+  // J-199: upload 16 kHz mono (Whisper's own rate) — 48 kHz → 16 kHz cuts the
+  // POST body and Worker decode ~3× on iPhone without losing speech detail.
+  const uploadPcm = downsamplePcmForWhisper(mono, sampleRate);
   return {
-    blob: encodeMonoPcm16Wav(mono, sampleRate),
+    blob: encodeMonoPcm16Wav(uploadPcm.samples, uploadPcm.sampleRate),
     peak: Math.min(1, peak),
     rms: Math.min(1, rms),
     frames,
-    sampleRate,
+    sampleRate: uploadPcm.sampleRate,
     gain,
   };
 }
