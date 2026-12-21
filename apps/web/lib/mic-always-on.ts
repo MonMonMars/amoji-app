@@ -43,6 +43,7 @@ import {
 } from './voice-activity';
 import { createDefaultAudioContext } from './audio-output';
 import { createGainedRecordTapWhenReady, type GainedRecordTap } from './mic-capture-gain';
+import { RECORDER_SETTLE_MS, createUtterance } from './mic-utterance';
 
 export type AlwaysOnPhase = 'off' | 'opening' | 'armed' | 'failed';
 
@@ -93,6 +94,37 @@ export interface AlwaysOnSegment {
    * visible without guessing (J-160).
    */
   pcm: 'worklet' | 'script' | 'none';
+  /**
+   * J-198: the speculative cut (see `AlwaysOnSettle`) whose STT upload already
+   * covers this segment's speech. Present only when no voiced frame returned
+   * after that cut, so the room reuses its promise instead of uploading again.
+   */
+  settleKey?: string;
+  /** Speech start → last voiced frame (ms). */
+  talkMs?: number;
+  /** Last voiced frame → segment close (ms) — the trailing quiet. */
+  tailMs?: number;
+}
+
+/**
+ * J-198 — a SPECULATIVE FINAL CUT of the open segment, emitted once per quiet
+ * run after `RECORDER_SETTLE_MS` of silence, before the commit trail elapses.
+ *
+ * Display/optimisation only in the sense that it is the SAME final `/stt`
+ * request: if voice resumes, the cut is cancelled; if the segment commits
+ * while quiet, the room waits on / reuses this exact result. That overlaps
+ * Whisper RTT with the tail instead of starting after it.
+ */
+export interface AlwaysOnSettle {
+  /** Shared with `AlwaysOnSegment.settleKey` when the audio is unchanged. */
+  key: string;
+  blob: Blob;
+  /** Audio length from segment start to this cut (ms). */
+  ms: number;
+  /** Loudest analyser frame so far (same units as `AlwaysOnSegment.peak`). */
+  peak: number;
+  /** Quiet duration that triggered this cut (ms). */
+  quietMs: number;
 }
 
 /**
@@ -162,6 +194,14 @@ export interface AlwaysOnOptions {
   partialEveryMs?: number;
   /** Hard cap per segment, so one long sentence cannot flood `/stt`. Default 3. */
   partialMaxPerSegment?: number;
+  /**
+   * J-198: the speculative final cut, emitted once per quiet run after
+   * `RECORDER_SETTLE_MS`. Its STT request is reused by the final segment when
+   * no speech resumed in between.
+   */
+  onSettle?: (settle: AlwaysOnSettle) => void;
+  /** J-198: voice returned after a settle cut — cancel it (same segment lives on). */
+  onSettleCancel?: () => void;
   /** Diagnostics only. */
   onLevel?: (rms: number, event: VadEvent, threshold: number) => void;
   /**
@@ -193,6 +233,12 @@ export interface AlwaysOnCapture {
   holdEchoGuard(ms?: number): void;
   /** The audio route the open stream is using. */
   route(): string;
+  /**
+   * J-198: finish the open utterance NOW (tap-to-close). Ends only the current
+   * speech segment — the held session stays armed and listening. Returns false
+   * when nothing was being said.
+   */
+  finishNow(): boolean;
 }
 /** The engine's own view of the world; nothing here touches React. */
 export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
@@ -223,6 +269,11 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
   let segmentStartedAt = 0;
   let segmentOpen = false;
   let routeLabel = '';
+  /** J-198: speculative-close identity shared with the final segment. */
+  let segmentSeq = 0;
+  let settleSeq = 0;
+  let activeSettle: { key: string } | null = null;
+  let lastVoicedAt = 0;
   /**
    * SESSION IDENTITY (J-138). `sessionSeq` is bumped by every `start()` and
    * every `stop()`; `sessionId` is the session this engine believes it owns
@@ -365,10 +416,12 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     cause: 'speech-end' | 'segment-max' | 'stop',
     ev: SegmentEvidence,
     measuredPeak?: number,
+    settleKey?: string,
   ) {
+    const endedAt = clock();
     opts.onSegment({
       blob,
-      ms: Math.max(0, Math.round(clock() - segmentStartedAt)),
+      ms: Math.max(0, Math.round(endedAt - segmentStartedAt)),
       cause,
       fromPlayback: attributableToPlayback(ev),
       voicedFrames: ev.voicedFrames ?? 0,
@@ -378,6 +431,9 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       // hid quiet AAC. Prefer measured PCM peak; else raw analyser peak.
       peak: measuredPeak ?? ev.peak ?? 0,
       pcm: pcmBackend(),
+      ...(settleKey ? { settleKey } : {}),
+      talkMs: Math.max(0, Math.round(lastVoicedAt - segmentStartedAt)),
+      tailMs: Math.max(0, Math.round(endedAt - lastVoicedAt)),
     });
   }
 
@@ -385,6 +441,10 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     if (!stream || segmentOpen) return;
     lastPartialAt = now;
     partialsThisSegment = 0;
+    segmentSeq += 1;
+    settleSeq = 0;
+    activeSettle = null;
+    lastVoicedAt = now;
     // J-155: arm live gain + clear PCM buffer BEFORE the segment runs.
     // MediaRecorder watches the RAW mic for proof only; Whisper gets WAV.
     if (recordTap) {
@@ -426,8 +486,10 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
         chunks = [];
         recorder = null;
         segmentOpen = false;
+        const settleKey = activeSettle?.key;
+        activeSettle = null;
         const ev = takeEvidence();
-        if (blob.size > 0) emitSegment(blob, 'speech-end', ev, measured);
+        if (blob.size > 0) emitSegment(blob, 'speech-end', ev, measured, settleKey);
       };
       try {
         recorder.start(400);
@@ -448,11 +510,13 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     // segment begin before this recorder's `onstop` arrives, and it must not
     // inherit this segment's verdict.
     const ev = takeEvidence();
+    const settleKey = activeSettle?.key;
+    activeSettle = null;
     recorder = null;
     segmentOpen = false;
 
     const finishWith = (blob: Blob, measured?: number) => {
-      if (blob.size > 0) emitSegment(blob, cause, ev, measured);
+      if (blob.size > 0) emitSegment(blob, cause, ev, measured, settleKey);
     };
 
     // J-155: prefer PCM WAV immediately — do not wait on MediaRecorder AAC.
@@ -507,6 +571,8 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     }
     onTrackEnded = null;
     if (segmentOpen) endSegment('stop');
+    activeSettle = null;
+    try { opts.onSettleCancel?.(); } catch { /* never break the caller */ }
     recorder = null;
     // `chunks` is cleared by the recorder's own `onstop`, which may be
     // asynchronous on WebKit; clearing it here would drop the last segment.
@@ -571,7 +637,46 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     // because the VAD already required `VAD_START_FRAMES` of them to open it.
     if (segmentOpen && step.event !== 'speech-start') {
       segTotalFrames += 1;
-      if (step.voiced) segVoicedFrames += 1;
+      if (step.voiced) {
+        segVoicedFrames += 1;
+        lastVoicedAt = now;
+      }
+    }
+    // J-198: two-stage close. `speech-settle` is quiet for RECORDER_SETTLE_MS —
+    // emit ONE speculative final cut of the audio so far. Voice returning
+    // before the commit trail cancels that cut and keeps the same segment.
+    if (step.event === 'speech-resume' && activeSettle) {
+      activeSettle = null;
+      try { opts.onSettleCancel?.(); } catch { /* never break capture */ }
+    }
+    if (step.event === 'speech-settle' && segmentOpen && opts.onSettle) {
+      const echo = attributableToPlayback({
+        duringCompanion: segDuringCompanion,
+        barAtStart: segBarAtStart,
+        peak: segPeak,
+        startedInEchoGuard: segStartedInGuard,
+      });
+      if (!echo) {
+        const wav = recordTap?.peekWav();
+        const blob = wav?.blob
+          ?? (recorder && chunks.length > 0
+            ? new Blob(chunks, { type: recorder.mimeType || 'audio/mp4' })
+            : null);
+        if (blob && blob.size > 0) {
+          settleSeq += 1;
+          const key = `${segmentSeq}:${settleSeq}`;
+          activeSettle = { key };
+          try {
+            opts.onSettle({
+              key,
+              blob,
+              ms: Math.max(0, Math.round(now - segmentStartedAt)),
+              peak: wav?.peak ?? segPeak,
+              quietMs: RECORDER_SETTLE_MS,
+            });
+          } catch { /* a speculative read must never break the capture */ }
+        }
+      }
     }
     if (step.event === 'speech-start') {
       // THE OWNER'S POLICY: only conversation yields on speech; music keeps
@@ -595,6 +700,7 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       segTotalFrames = VAD_START_FRAMES;
       opts.onSpeechStart?.({ duringCompanion: speaking });
       beginSegment(now);
+      lastVoicedAt = now;
       return;
     }
     // J-101: PROVISIONAL WORDS WHILE HE IS STILL TALKING. The final upload is
@@ -751,6 +857,24 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     },
     route() {
       return routeLabel;
+    },
+    finishNow() {
+      if (phase !== 'armed' || !segmentOpen) return false;
+      // Tap-to-finalize: end ONLY this utterance; the held capture keeps
+      // running and the next sentence opens a new segment as usual.
+      endSegment('speech-end');
+      // The VAD did not reach its own speech-end, so reset its utterance state
+      // (keeping the learned room floor) or the next sentence would never fire
+      // `speech-start`.
+      vad = {
+        ...vad,
+        above: 0,
+        quietSince: null,
+        inSpeech: false,
+        speechStartAt: null,
+        utterance: createUtterance(),
+      };
+      return true;
     },
   };
 }

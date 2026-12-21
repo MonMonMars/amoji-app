@@ -399,7 +399,7 @@ import {
   type PlayingClass,
 } from '../lib/mic-interruption';
 import { audioAttentionAllows, audioAttentionOwner, claimAudioAttention, releaseAudioAttention, subscribeAudioAttention } from '../lib/audio-attention';
-import { transcribeAudio } from '../lib/speech-to-text';
+import { transcribeAudio, type SttResult } from '../lib/speech-to-text';
 import {
   createMicTrace,
   createMicTraceHistory,
@@ -706,6 +706,8 @@ export default function ChatPanel({
    * a capture the owner just turned off.
    */
   const alwaysOnGenRef = useRef(0);
+  /** J-198: lets a real tap release an auto start that is waiting for the model. */
+  const modelWaitRef = useRef<((note: string) => void) | null>(null);
   /** The one capture lease the held stream owns, so no second capture can open. */
   const alwaysOnLeaseRef = useRef<CaptureLease | null>(null);
   /**
@@ -1200,6 +1202,18 @@ export default function ChatPanel({
   const exerciseRef = useRef<ExerciseState | null>(null);
   /** Abort the in-flight iPhone `/stt` partial when the segment closes. */
   const partialSttAbortRef = useRef<AbortController | null>(null);
+  /**
+   * J-198 — the speculative FINAL `/stt` cut started at the settle tail. When
+   * the segment commits with no speech resumed, its promise IS the final
+   * upload (no second request, no second wait). Cleared/aborted on resume.
+   */
+  const settleSttRef = useRef<{
+    key: string;
+    gen: number;
+    abort: AbortController | null;
+    promise: Promise<SttResult>;
+    painted: boolean;
+  } | null>(null);
   // r.48 — performance theatre: she offers private shows unprompted and
   // remembers the offer until you answer; a counter spaces the theatre out
   const pendingOfferRef = useRef<ShowcaseKind | null>(null);
@@ -3333,6 +3347,8 @@ export default function ChatPanel({
     // Retire any start still waiting on the model or on `getUserMedia` FIRST:
     // a grant that lands after this line must not arm a capture nobody owns.
     alwaysOnGenRef.current += 1;
+    try { settleSttRef.current?.abort?.abort(); } catch { /* ignore */ }
+    settleSttRef.current = null;
     const engine = alwaysOnRef.current;
     const lease = alwaysOnLeaseRef.current;
     alwaysOnRef.current = null;
@@ -3950,9 +3966,13 @@ export default function ChatPanel({
         settled = true;
         if (timer) clearTimeout(timer);
         off?.();
+        if (modelWaitRef.current === finish) modelWaitRef.current = null;
         markMicTrace(`model:${note}`);
         resolve();
       };
+      // J-198: a real tap releases the auto start immediately — waiting for
+      // the 3D model made the first captured sentence start seconds late.
+      modelWaitRef.current = finish;
       off = onLoadProgress((value) => { if (value === null) finish('ready'); });
       timer = setTimeout(() => finish('wait-timeout'), MODEL_READY_WAIT_MS);
     });
@@ -4090,6 +4110,11 @@ export default function ChatPanel({
         micTraceRef.current?.route(label);
       },
       onSpeechStart: ({ duringCompanion }) => {
+        // A newer utterance always supersedes the previous segment's
+        // speculative cut (J-198); a finished segment already handed its
+        // promise to `onSegment`, so only an orphaned cut is aborted here.
+        try { settleSttRef.current?.abort?.abort(); } catch { /* ignore */ }
+        settleSttRef.current = null;
         // Which row of the table applies is fixed when he starts talking, not
         // when the transcript arrives (she may have been stopped meanwhile).
         // When she was speaking, the row was already read before the cut (see
@@ -4135,6 +4160,8 @@ export default function ChatPanel({
             ...(ac ? { signal: ac.signal } : {}),
           });
           if (!voiceIoRef.current.partialAllowed(gen)) return;
+          // J-198: a finished settle cut supersedes older live partials.
+          if (settleSttRef.current?.gen === gen && settleSttRef.current.painted) return;
           if (!result.ok || !result.text.trim()) return;
           const heard = result.text.trim();
           if (isCompanionEcho(heard, companionLinesForEcho())) return;
@@ -4162,13 +4189,93 @@ export default function ChatPanel({
           );
         });
       },
+      // J-198: the quiet tail has reached RECORDER_SETTLE_MS — start the FINAL
+      // `/stt` upload now while the commit trail is still open. If voice
+      // resumes, `onSettleCancel` drops this speculative result and the same
+      // segment continues; if the segment commits, `onSegment` awaits/reuses
+      // this exact promise. Whisper RTT overlaps the tail instead of queueing
+      // behind it (owner `.512`: `tap→close 10312ms · ms:4586 · voiced:20/47`).
+      onSettle: (cut) => {
+        if (!cut.blob.size) return;
+        // The full-segment cut supersedes any live partial request.
+        try { partialSttAbortRef.current?.abort(); } catch { /* ignore */ }
+        partialSttAbortRef.current = null;
+        try { settleSttRef.current?.abort?.abort(); } catch { /* ignore */ }
+        const gen = voiceIoRef.current.stt.snapshot().segmentGen;
+        const ac = typeof AbortController === 'function' ? new AbortController() : null;
+        const slot = {
+          key: cut.key,
+          gen,
+          abort: ac,
+          painted: false,
+          promise: Promise.resolve<SttResult>({ ok: false, error: 'network' }),
+        };
+        slot.promise = transcribeAudio(cut.blob, {
+          lang,
+          timeoutMs: 12_000,
+          peak: cut.peak,
+          skipNormalize: true,
+          ...(ac ? { signal: ac.signal } : {}),
+        });
+        settleSttRef.current = slot;
+        markMicTrace(
+          'segment:settle',
+          `at:${cut.quietMs}ms · ms:${cut.ms} · peak:${cut.peak.toFixed(4)}`,
+        );
+        void slot.promise.then((result) => {
+          if (settleSttRef.current !== slot) return;
+          if (!result.ok || !result.text.trim()) return;
+          if (!voiceIoRef.current.partialAllowed(gen)) return;
+          const heard = result.text.trim();
+          if (isCompanionEcho(heard, companionLinesForEcho())) return;
+          const settleVerdict = assessTranscript({
+            text: heard,
+            recent: sttRecentRef.current,
+            lang,
+          });
+          if (!settleVerdict.accept) return;
+          slot.painted = true;
+          setMissHint(null);
+          setLiveText(commitHeardCaption(settleVerdict.text));
+          setUserSpeaking(true);
+          lastActivityRef.current = Date.now();
+          touchIdle();
+          reengageStageRef.current = 0;
+          followLiveChatScroll();
+          markMicTrace(
+            'partial:spoke',
+            `ms:${cut.ms} · seq:settle · peak:${(result.peak ?? cut.peak).toFixed(4)}`,
+          );
+        });
+      },
+      onSettleCancel: () => {
+        const slot = settleSttRef.current;
+        if (!slot) return;
+        // Voice returned before the commit trail: drop the speculative cut.
+        try { slot.abort?.abort(); } catch { /* ignore */ }
+        settleSttRef.current = null;
+      },
       onSegment: (segment) => {
         // Snapshot BOTH facts when the segment CLOSES, not when the async
         // transcript returns: he can start a new segment while Whisper is
         // decoding, and that newer segment must not rewrite the row this one
         // is judged by.
         const segmentGenAtClose = voiceIoRef.current.stt.snapshot().segmentGen;
+        const segmentClosedAt = micClock();
         const { duringCompanion, playingClass: cls } = voiceIoRef.current.segmentSnapshot();
+        // J-198: only reuse a settle cut that belongs to THIS segment and was
+        // not invalidated by speech resuming. A stale cut is aborted.
+        const previousSettle = settleSttRef.current;
+        const settleSlot = segment.settleKey
+          && previousSettle
+          && previousSettle.key === segment.settleKey
+          && previousSettle.gen === segmentGenAtClose
+          ? previousSettle
+          : null;
+        settleSttRef.current = null;
+        if (previousSettle && previousSettle !== settleSlot) {
+          try { previousSettle.abort?.abort(); } catch { /* ignore */ }
+        }
         try { partialSttAbortRef.current?.abort(); } catch { /* ignore */ }
         partialSttAbortRef.current = null;
         voiceIoRef.current.onOwnerSegmentClose();
@@ -4180,11 +4287,13 @@ export default function ChatPanel({
         // sentence. 756 ms of truncated audio is what Whisper turned into
         // English/Mandarin junk on live `.496`.
         if (!alwaysOnSegmentMayUpload(segment)) {
+          try { settleSlot?.abort?.abort(); } catch { /* ignore */ }
           markMicTrace('segment:truncated', `ms:${segment.ms} · cause:${segment.cause}`);
           setLiveText('');
           return;
         }
         if (segment.fromPlayback) {
+          try { settleSlot?.abort?.abort(); } catch { /* ignore */ }
           // LOCAL ATTRIBUTION, BEFORE THE UPLOAD (J-079). Her own echo cleared
           // the bar by a hair — no frame inside this segment reached it with
           // room to spare — so it is HER playback and must not leave the
@@ -4211,13 +4320,23 @@ export default function ChatPanel({
         // iPhone: record → /stt, no AAC decode/gain hop. ChatGPT/Grok upload
         // the captured clip for transcription, then paint that transcript.
         // Quiet-but-real gain stays on non-Apple recorder paths.
-        void transcribeAudio(segment.blob, {
+        const uploadFinal = () => transcribeAudio(segment.blob, {
           lang,
           peak: segment.peak,
           skipNormalize: isAppleTouchDevice(),
-        })
+        });
+        // J-198: if the settle cut survived, its request IS the final upload.
+        // Wait on it (it started RECORDER_SETTLE_MS into the tail) instead of
+        // paying the tail + a fresh Whisper round trip; fall back to a fresh
+        // upload only if the speculative cut failed.
+        const finalResult: Promise<SttResult> = settleSlot
+          ? settleSlot.promise.then((early) => (early.ok ? early : uploadFinal()))
+          : uploadFinal();
+        void finalResult
           .then((result) => {
             if (!voiceIoRef.current.finalAllowed(segmentGenAtClose)) return;
+            const sttMs = Math.max(0, Math.round(micClock() - segmentClosedAt));
+            const timedNote = `${peakNote} · sttWait:${sttMs}ms`;
             if (result.ok && result.text.trim()) {
               const heard = result.text.trim();
               // HER OWN VOICE IS NOT HIS (the echo trap). The measured-echo
@@ -4226,7 +4345,7 @@ export default function ChatPanel({
               // out to be her own line must never become a chat turn — the
               // room would answer itself.
               if (isCompanionEcho(heard, companionLinesForEcho())) {
-                recordMicTrace('segment:echo', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
+                recordMicTrace('segment:echo', `${timedNote}${duringCompanion ? ' · during:companion' : ''}`);
                 setLiveText('');
                 speechHoldTokenRef.current = null;
                 const cut = loadInterruptedTurn();
@@ -4254,7 +4373,7 @@ export default function ChatPanel({
                 // quiet/ghost segment (J-102: heard-nothing is transient).
                 // Calm inline miss only when local evidence says he tried
                 // (J-161: idle ambient must not accuse "didn't hear you").
-                sttRejectedTrace(verdict.reason, `${verdict.detail} · ${peakNote}`);
+                sttRejectedTrace(verdict.reason, `${verdict.detail} · ${timedNote}`);
                 setLiveText('');
                 if (shouldPaintMicMissHint({
                   voicedFrames: segment.voicedFrames,
@@ -4275,7 +4394,7 @@ export default function ChatPanel({
               // Final Whisper is the authority: replace any provisional caption
               // with the same string send() will commit and the LLM will see.
               setLiveText(preferSelectedScript(commitHeardCaption(verdict.text), lang));
-              recordMicTrace('segment:spoke', `${peakNote}${duringCompanion ? ' · during:companion' : ''}`);
+              recordMicTrace('segment:spoke', `${timedNote}${duringCompanion ? ' · during:companion' : ''}`);
               applyInterruption(verdict.text, cls, duringCompanion);
               return;
             }
@@ -4284,7 +4403,7 @@ export default function ChatPanel({
             // "was there audio?" without guessing. Always-on stays live.
             recordMicTrace(
               result.ok === false && result.error !== 'empty' ? 'segment:fail' : 'segment:empty',
-              `${peakNote}${result.ok === false ? ` · stt:${result.error}` : ''}${result.rms != null ? ` · rms:${result.rms.toFixed(4)}` : ''}`,
+              `${timedNote}${result.ok === false ? ` · stt:${result.error}` : ''}${result.rms != null ? ` · rms:${result.rms.toFixed(4)}` : ''}`,
             );
             setLiveText('');
             // J-161: ambient / idle VAD opens must not paint "didn't hear you"
@@ -4315,13 +4434,21 @@ export default function ChatPanel({
     alwaysOnRef.current = built;
     // THE ENTRY JANK, IN ORDER: model ready → session held (the room effect)
     // → capture started. A tap during the load no longer competes with it.
-    if (!(await waitForModelReady(gen))) {
-      if (alwaysOnRef.current === built) alwaysOnRef.current = null;
-      if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
-      built.stop();
-      if (!lease.released) lease.release();
-      if (auto) dispatchMic({ type: 'turn-off' });
-      return false;
+    // J-198: an auto start may wait for the 3D model; a manual tap is the
+    // owner asking to be heard NOW — skip that wait (a tap during an auto
+    // wait releases it through `modelWaitRef`), so the 500 ms preroll captures
+    // the start of the sentence instead of a second of silence.
+    if (auto) {
+      if (!(await waitForModelReady(gen))) {
+        if (alwaysOnRef.current === built) alwaysOnRef.current = null;
+        if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
+        built.stop();
+        if (!lease.released) lease.release();
+        dispatchMic({ type: 'turn-off' });
+        return false;
+      }
+    } else if (getLoadProgress() !== null) {
+      markMicTrace('model:skipped');
     }
     const ok = await built.start();
     // A tap-off during either wait superseded this start: never arm a stream
@@ -4430,6 +4557,13 @@ export default function ChatPanel({
         // kill a capture that takes ~0.5–2 s to arm on iPhone.
         markMicTrace(engine?.isOn() ? 'always-on:keep' : 'always-on:preparing');
         if (!micTraceRef.current?.isOpen()) startMicTrace('tap:always-on');
+        // J-198: a tap while auto is still waiting on the model releases that
+        // wait immediately; a tap while a sentence is open CLOSES that
+        // utterance now (tap-to-close) without tearing the held session down.
+        modelWaitRef.current?.('tap');
+        if (engine?.inSpeech?.() && engine.finishNow?.()) {
+          markMicTrace('tap:finish');
+        }
         return;
       }
       startMicTrace('tap:always-on');
