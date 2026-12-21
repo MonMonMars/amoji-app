@@ -2,13 +2,14 @@
 
 import {
   VAD_END_MS,
+  RECORDER_SETTLE_MS,
   RECORDER_TRAIL_MS,
   createUtterance,
   utteranceStep,
   type UtteranceState,
 } from './mic-utterance';
 
-export { VAD_END_MS };
+export { VAD_END_MS, RECORDER_SETTLE_MS };
 /**
  * VOICE ACTIVITY + BARGE-IN — two pure decisions, no device, no timers.
  *
@@ -140,7 +141,15 @@ export interface VadState {
   utterance: UtteranceState;
 }
 
-export type VadEvent = null | 'speech-start' | 'speech-end' | 'segment-max';
+export type VadEvent =
+  | null
+  | 'speech-start'
+  /** J-198: quiet for settleMs — start the speculative final STT now. */
+  | 'speech-settle'
+  /** J-198: voice returned after settle — the same segment continues. */
+  | 'speech-resume'
+  | 'speech-end'
+  | 'segment-max';
 
 export interface VadStep {
   state: VadState;
@@ -197,7 +206,14 @@ export function vadStep(state: VadState, now: number, rms: number, thresholdOver
   if (voiced) {
     const above = state.above + 1;
     if (state.inSpeech) {
-      const u = utteranceStep(state.utterance, now, true, RECORDER_TRAIL_MS, VAD_SEGMENT_MAX_MS);
+      const u = utteranceStep(
+        state.utterance,
+        now,
+        true,
+        RECORDER_TRAIL_MS,
+        VAD_SEGMENT_MAX_MS,
+        RECORDER_SETTLE_MS,
+      );
       if (u.event === 'end') {
         const startedAt = state.speechStartAt ?? now;
         const hitMax = now - startedAt >= VAD_SEGMENT_MAX_MS;
@@ -217,13 +233,20 @@ export function vadStep(state: VadState, now: number, rms: number, thresholdOver
       }
       return {
         state: { ...state, above: 0, quietSince: null, utterance: u.state },
-        event: null,
+        event: u.event === 'resume' ? 'speech-resume' : null,
         voiced,
         threshold,
       };
     }
     if (above >= VAD_START_FRAMES) {
-      const u = utteranceStep(createUtterance(), now, true, RECORDER_TRAIL_MS, VAD_SEGMENT_MAX_MS);
+      const u = utteranceStep(
+        createUtterance(),
+        now,
+        true,
+        RECORDER_TRAIL_MS,
+        VAD_SEGMENT_MAX_MS,
+        RECORDER_SETTLE_MS,
+      );
       return {
         state: {
           ...state,
@@ -249,7 +272,14 @@ export function vadStep(state: VadState, now: number, rms: number, thresholdOver
     return { state: { ...state, floor, above: 0, quietSince: null }, event: null, voiced, threshold };
   }
 
-  const u = utteranceStep(state.utterance, now, false, RECORDER_TRAIL_MS, VAD_SEGMENT_MAX_MS);
+  const u = utteranceStep(
+    state.utterance,
+    now,
+    false,
+    RECORDER_TRAIL_MS,
+    VAD_SEGMENT_MAX_MS,
+    RECORDER_SETTLE_MS,
+  );
   if (u.event === 'end') {
     const startedAt = state.speechStartAt ?? now;
     const hitMax = now - startedAt >= VAD_SEGMENT_MAX_MS;
@@ -270,7 +300,7 @@ export function vadStep(state: VadState, now: number, rms: number, thresholdOver
   const quietSince = state.quietSince ?? now;
   return {
     state: { ...state, floor, above: 0, quietSince, utterance: u.state },
-    event: null,
+    event: u.event === 'settle' ? 'speech-settle' : null,
     voiced,
     threshold,
   };
