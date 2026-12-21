@@ -69,6 +69,8 @@ describe('J-184 phase-button answers', () => {
     expect(fitAssistantReply('這款眼鏡的電池續航較上代提升，官方同時表示支持廣東話。', 'yue')).toMatch(/呢款眼鏡嘅電池續航/);
     expect(fitAssistantReply('這款眼鏡的電池續航較上代提升，官方同時表示支持廣東話。', 'yue')).not.toMatch(/的|這款/);
     expect(toSpokenYue('其他目的的確存在。')).toBe('其他目的的確存在。');
+    expect(toSpokenYue('原有的月費用戶亦可以升級，所有的舊手錶都要重設。')).toBe('原有嘅月費用戶亦可以升級，所有嘅舊手錶都要重設。');
+    expect(toSpokenYue('有的時候我也會想，有的人喜歡晴天。')).toBe('有的時候我也會想，有的人喜歡晴天。');
     expect(fitAssistantReply('一起吃饭，秘密在这里。', 'zh')).toBe('一起吃飯，秘密在這裡。');
     expect(fitAssistantReply('一起吃饭，秘密在这里。', 'zh')).not.toMatch(/喫|祕|這裏/);
     expect(fitAssistantReply('農場裏有只晚出生的小鴨。', 'zh')).toBe('農場裡有隻晚出生的小鴨。');
@@ -230,8 +232,8 @@ describe('J-184 phase-button answers', () => {
   });
 
   it('bumps the revision triad together', () => {
-    expect(APP_REVISION).toBe('r2026-12-20.508');
-    expect(readFileSync(resolve(__dirname, '../public/revision.txt'), 'utf8').trim()).toBe('r2026-12-20.508');
-    expect(readFileSync(resolve(__dirname, '../public/sw.js'), 'utf8')).toContain("amoji-r2026-12-20.508");
+    expect(APP_REVISION).toBe('r2026-12-20.509');
+    expect(readFileSync(resolve(__dirname, '../public/revision.txt'), 'utf8').trim()).toBe('r2026-12-20.509');
+    expect(readFileSync(resolve(__dirname, '../public/sw.js'), 'utf8')).toContain("amoji-r2026-12-20.509");
   });
 });

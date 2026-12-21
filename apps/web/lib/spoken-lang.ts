@@ -87,7 +87,13 @@ export function toSpokenYue(text: string): string {
     if (!out.includes(word)) continue;
     const token = `\u0000${held.length}\u0000`;
     held.push(word);
-    out = out.split(word).join(token);
+    // Keep 「有的」 as "some" (有的是時間), but a possessive like
+    // 「原有的 / 所有的 / 擁有的」 must become 嘅, not hide behind the keep word.
+    if (word === '有的') {
+      out = out.replace(/(?<![原所擁拥現现既没沒應应该該真稀罕特獨独另固])有的/g, token);
+    } else {
+      out = out.split(word).join(token);
+    }
   }
   for (const [re, repl] of YUE_PHRASES) out = out.replace(re, repl);
   held.forEach((word, i) => {
