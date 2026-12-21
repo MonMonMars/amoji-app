@@ -57,7 +57,7 @@ describe('adult character profiles (J-183)', () => {
       characterId: 'a01-shino',
     });
     expect(turn?.kind).toBe('body-part');
-    expect(turn?.line).toMatch(/唔會講/);
+    expect(turn?.line).toBe('我唔想答呢個問題。');
     expect(turn?.line).not.toMatch(/\d{2,3}/);
   });
 
@@ -81,7 +81,7 @@ describe('adult character profiles (J-183)', () => {
       lang: 'yue',
       characterId: keep[0]!.id,
     });
-    expect(refused?.line).toMatch(/唔講/);
+    expect(refused?.line).toBe('我唔想答呢個問題。');
 
     expect(
       serveAdultProfileTurn({

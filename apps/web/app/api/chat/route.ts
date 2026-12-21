@@ -4,6 +4,8 @@ import { guardCompanionTurn } from '../../../lib/crisis';
 import { withQuestion } from '../../../lib/follow-up';
 import { preferLiveReply, serverLiveContext } from '../../../lib/live-tools';
 import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchSourceFromWorld } from '../../../lib/web-summary';
+import { isProfileDeflection } from '../../../lib/adult-character-profiles';
+import { plainProfileRefusal } from '../../../lib/profile-refusal';
 
 function requestIp(req: Request): string | undefined {
   const xf = req.headers.get('x-forwarded-for');
@@ -59,12 +61,13 @@ export async function POST(req: Request) {
   const newsSource = newsSourceFromWorld(worldPrompt);
   const liveReply = (raw: string): string => {
     const webSource = searchSourceFromWorld(worldPrompt);
-    return guardSpokenSummary(
+    const reply = guardSpokenSummary(
       preferLiveReply(raw, worldPrompt, spoken, opts.language),
       webSource || newsSource,
       opts.language,
       newsSource ? newsSummaryFailedLine(opts.language) : undefined,
     ).reply;
+    return isProfileDeflection(reply, message) ? plainProfileRefusal(opts.language) : reply;
   };
   const llm = createLlm();
   try {

@@ -2,7 +2,21 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-189** caption raw words, eye colour, loading MP3, ambient hold, commercial-song refusal (`r2026-12-20.505`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-200** plain profile refusals (all 4 languages), direct eye colour and allowed fictional height/weight (`r2026-12-21.513`). **Merged ≠ Done.**
+
+## J-200 plain profile refusals (`r2026-12-21.513`)
+
+Owner Pixel (2026-12-21 21:12 HKT):
+> 「If you don’t want to tell the size or height of the character, you can simply said I don’t want to answer. No need to twist the question and answer.」
+
+Profile refusals (body-part sizes, a kept secret, or any declined field) now use one plain line in the selected language — no twisting the question, no no-body/software-companion excuses. Allowed fictional height/weight and eye colour still answer directly from the character card.
+
+- [ ] Amber **Refresh** to **`.513`** after `verify:live`. Device: **iPhone**. Selected language **廣東話**. Character **岡本 麻由** (or any 3D character).
+- [ ] Ask **你三圍幾多？**. She must reply plainly **「我唔想答呢個問題。」** — no numbers, no unrelated book/song offer, no question twist, no 「軟件伴侶 / 冇身體」 excuse.
+- [ ] Ask **你隻眼係咩顏色？**. She must still answer simply that her eyes are blue (not 「我冇眼睛」).
+- [ ] Ask **你有幾高同幾重？**. She may give the fictional height/weight from her card and say they are made up; she must not dodge or say she has no body.
+- [ ] Switch to 繁體中文 / 日本語 / English and ask a body-part size or a kept secret. Refusal must be exactly **「我不想回答這個問題。」** / **「この質問には答えたくありません。」** / **「I don’t want to answer that.」**.
+- [ ] Report: `ROW: profile-plain-refusal DEVICE: iPhone` + `all-good` / `still-twisted` / `still-software-excuse` / `wrong-language-refusal` / `height-dodged`
 
 ## J-189 caption / eye colour / loading MP3 / ambient / song (`r2026-12-20.505`)
 

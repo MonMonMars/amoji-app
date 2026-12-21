@@ -2874,7 +2874,11 @@
 // r2026-12-21.512 (J-196): companion library complete in 廣東話 / 繁體中文 /
 // 日本語 / English with short, medium and long content for every spoken
 // category; library.html lists full text and the language coverage matrix.
-export const APP_REVISION = 'r2026-12-21.512';
+// r2026-12-21.513 (J-200): profile refusals are one plain line per language
+// (「我唔想答呢個問題。」 / 「我不想回答這個問題。」 / 「この質問には答えたくありません。」 /
+// 「I don’t want to answer that.」) — no twisted questions, no no-body excuses;
+// eye colour and allowed fictional height/weight still answer directly.
+export const APP_REVISION = 'r2026-12-21.513';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

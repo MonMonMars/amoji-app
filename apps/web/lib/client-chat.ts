@@ -79,7 +79,9 @@ import { concreteWaitLine } from './fallback-lines';
 import { nextLibraryJoke } from './joke-deck';
 import { detectLibraryLength } from './library-length';
 import { serveLocalLibraryTurn } from './companion-reply';
-import { ADULT_SAFETY_PROMPT, adultProfilePrompt, serveAdultProfileTurn } from './adult-character-profiles';
+import { ADULT_SAFETY_PROMPT, adultProfilePrompt, isProfileDeflection, profileStrictAppendix, serveAdultProfileTurn } from './adult-character-profiles';
+import { plainProfileRefusal } from './profile-refusal';
+import { serveCompanionLocalTurn } from './companion-local-asks';
 import { serveBookRecommendationTurn } from './book-recommendations';
 import { pickSongForLength } from './songs';
 import { formatTaleForSpeech, pickClassicFairyTaleForLength, talesForLength } from './classic-fairy-tales';
@@ -948,6 +950,10 @@ export function localFallbackReply(
   if (profileTurn) {
     return { reply: profileTurn.line, emotionHints: { ...hints, ...profileTurn.hints } };
   }
+  const localTurn = serveCompanionLocalTurn({ text: lastUser, lang: L });
+  if (localTurn) {
+    return { reply: localTurn.line, emotionHints: { ...hints, ...localTurn.hints } };
+  }
   const localLib = serveLocalLibraryTurn({ text: lastUser, lang: L, rotationIndex: seed });
   if (localLib) {
     return { reply: localLib.line, emotionHints: { ...hints, ...localLib.hints } };
@@ -1515,6 +1521,8 @@ function packageReply(
     );
     if (guarded.rejected) reply = guarded.reply;
   }
+  // J-200: a profile/look answer never ships as a software-companion / no-body dodge.
+  if (isProfileDeflection(reply, ctx.lastUser)) reply = plainProfileRefusal(ctx.language);
   return { ...done, reply };
 }
 
@@ -1596,6 +1604,14 @@ export async function clientChat(
   });
   if (profileTurn) {
     return { reply: profileTurn.line, emotionHints: profileTurn.hints };
+  }
+  const localTurn = serveCompanionLocalTurn({
+    text: lastUser,
+    lang: opts?.language,
+    characterId: opts?.characterId,
+  });
+  if (localTurn) {
+    return { reply: localTurn.line, emotionHints: localTurn.hints };
   }
   const bookLine = serveBookRecommendationTurn(lastUser, opts?.language, lastUser.length);
   if (bookLine) {
@@ -1736,9 +1752,11 @@ export async function clientChat(
   const wrongReply = (reply: string) => ({
     junk: replyLooksNonsense(reply, sanityOpts(sanityCtx)),
     denied: deniesOwnVoice(reply),
+    deflected: isProfileDeflection(reply, sanityCtx.lastUser),
   });
-  const correctionFor = (wrong: { junk: boolean; denied: boolean }): string | null => {
+  const correctionFor = (wrong: { junk: boolean; denied: boolean; deflected: boolean }): string | null => {
     if (wrong.denied) return MODALITY_STRICT_APPENDIX;
+    if (wrong.deflected) return profileStrictAppendix(opts?.language);
     if (wrong.junk) return STRICT_REPLY_APPENDIX;
     return null;
   };
@@ -1756,11 +1774,15 @@ export async function clientChat(
           rejectCreditBody(first.spec.id, retry);
           const retryOut = finalize(retry);
           const stillWrong = wrongReply(retryOut.reply);
-          if (!stillWrong.junk && !stillWrong.denied) return retryOut;
+          if (!stillWrong.junk && !stillWrong.denied && !stillWrong.deflected) return retryOut;
+          if (stillWrong.deflected) return { ...retryOut, reply: plainProfileRefusal(opts?.language) };
           // Junk still gets the honest failure line. A remaining hedge about her
           // own voice is not something an apology improves, so keep the retry.
           if (!wrong.junk && !stillWrong.junk) return retryOut;
-        } catch { /* the failure is reported below */ }
+        } catch {
+          if (wrong.deflected) return { ...out, reply: plainProfileRefusal(opts?.language) };
+          /* the failure is reported below */
+        }
         return failReply('nonsense');
       }
       return out;
@@ -1792,9 +1814,13 @@ export async function clientChat(
             const retry = await raceFreeLanes(strict, recent, undefined, maxTokens, raceOpts);
             const retryOut = finalize(retry);
             const stillWrong = wrongReply(retryOut.reply);
-            if (!stillWrong.junk && !stillWrong.denied) return retryOut;
+            if (!stillWrong.junk && !stillWrong.denied && !stillWrong.deflected) return retryOut;
+            if (stillWrong.deflected) return { ...retryOut, reply: plainProfileRefusal(opts?.language) };
             if (!wrong.junk && !stillWrong.junk) return retryOut;
-          } catch { /* the failure is reported below */ }
+          } catch {
+            if (wrong.deflected) return { ...out, reply: plainProfileRefusal(opts?.language) };
+            /* the failure is reported below */
+          }
           return failReply('nonsense');
         }
         return out;
