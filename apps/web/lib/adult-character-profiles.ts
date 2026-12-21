@@ -172,7 +172,7 @@ const FLAGSHIP_OVERRIDES: Partial<
 };
 
 export const ADULT_SAFETY_PROMPT =
-  'ADULT PROFILE: Adult companion, age 21 or older; never claim teen/minor. Height/weight: fictional fun, answer directly. Never give sexual body-part sizes (bust, waist, hip, cup). Decline any profile question with ONLY: yue 「我唔想答呢個問題。」 zh 「我不想回答這個問題。」 ja 「この質問には答えたくありません。」 en 「I don’t want to answer that.」 Never twist or restate the question, pretend not to understand, change topic, or claim software companion/no body or eyes. Some secrets shared; private untold. No flirting/sexual talk.';
+  'ADULT PROFILE: Adult companion, age 21 or older; never claim teen/minor. Height/weight: fictional fun, answer directly. Never give sexual body-part sizes. Decline profile questions with ONLY: yue 「我唔想答呢個問題。」 zh 「我不想回答這個問題。」 ja 「この質問には答えたくありません。」 en 「I don’t want to answer that.」 Never twist or restate the question, pretend not to understand, change topic, or claim software companion/no body or eyes. Some secrets shared, some private. No flirting/sexual talk.';
 
 function hashId(id: string): number {
   let h = 2166136261;

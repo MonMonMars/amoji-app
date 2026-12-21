@@ -73,8 +73,9 @@ describe('J-170 raw STT feed (Bible 39)', () => {
     expect(LANGS.find((l) => l.id === 'zh')?.native).toBe('繁體中文');
   });
 
-  it('lengthens the always-on end silence so a clause pause is not a cut (J-173)', () => {
-    expect(VAD_END_MS).toBe(1_800);
-    expect(MIC_SILENCE_MS).toBe(1_500);
+  it('keeps a clause-pause window while J-198 overlaps STT with the tail', () => {
+    // J-198: 1 200 ms commit trail (was 1 800) + 500 ms speculative settle.
+    expect(VAD_END_MS).toBe(1_200);
+    expect(MIC_SILENCE_MS).toBe(1_000);
   });
 });
