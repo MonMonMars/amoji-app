@@ -24,6 +24,8 @@ import { useEffect, useState } from 'react';
 
 import { CHAT_RAIL_BAND_BOTTOM_CSS, CHAT_RAIL_METRICS } from '../lib/chat-rails-geometry';
 import { playVoiceClipOverlay } from '../lib/play-voice-clip';
+import { preloadPokeAudio } from '../lib/poke-audio-buffer';
+import { recordedPokeClip } from '../lib/voice-clips';
 import {
   loadPokeVoiceCode,
   pokeVoiceOptionsFor,
@@ -87,7 +89,13 @@ export default function PokeVoicePicker({
     const stored = savePokeVoiceCode(code);
     setSelected(stored);
     const path = code ? pokeVoicePath(code) : null;
-    if (path) playVoiceClipOverlay(path); // one-shot preview, single overlay slot
+    if (path) {
+      playVoiceClipOverlay(path); // one-shot preview, single overlay slot
+      // J-194: decode the newly pinned clip for the next zero-latency poke.
+      preloadPokeAudio(path);
+    } else {
+      preloadPokeAudio(recordedPokeClip(gender));
+    }
     setOpen(false);
   };
 

@@ -8,7 +8,8 @@ import { startHtmlAudioOnDefaultSpeakers } from './audio-output';
 import { isAppleTouchDevice } from './apple-touch';
 import { acquireTtsAudioElement, releaseTtsAudioElement } from './audio-unlock';
 import { applyPlaybackVolume } from './playback-volume';
-import { followAudioElement, noteSpeechStarted } from './speech';
+import { followAudioElement, finishLipSync, noteSpeechStarted } from './speech';
+import { startPreloadedPokeAudio, type PokeBufferHandle } from './poke-audio-buffer';
 import {
   dropWarm, holdWarm, rebuildWarmLater, releaseWarm, resetWarmPoolForTests, takeWarm, warmFile,
 } from './voice-clip-warm';
@@ -165,6 +166,10 @@ let overlay: HTMLAudioElement | null = null;
 /** Resolved url of the element holding the overlay slot (for re-warming). */
 let overlayUrl: string | null = null;
 let overlayTimer: ReturnType<typeof setTimeout> | null = null;
+/** J-194: on iPhone the overlay is a pre-decoded WebAudio buffer when ready. */
+let overlayBuffer: PokeBufferHandle | null = null;
+let overlayBufferTimer: ReturnType<typeof setTimeout> | null = null;
+let overlayPooled = false;
 
 /**
  * How long the overlay may own the speaker before it is cut and reported done.
@@ -205,6 +210,9 @@ export interface OverlayClipOptions {
  */
 export function warmVoiceClipOverlay(file: string): void {
   if (typeof Audio === 'undefined') return;
+  // J-194: iPhone rides the pooled element / pre-decoded WebAudio buffer; ten
+  // warm HTMLAudioElements are memory + decode work the phone does not need.
+  if (isAppleTouchDevice()) return;
   warmFile(file);
 }
 
@@ -256,10 +264,51 @@ export function playVoiceClipOverlay(file: string, opts?: OverlayClipOptions): v
   }
   stopVoiceClipOverlay();
   const url = assetUrl(file);
-  const audio = takeWarm(url) ?? new Audio(url);
+  // J-194: the iPhone fast path. A pre-decoded buffer starts with zero fetch,
+  // zero decode and zero media-element wakeup inside the pointer task. If it
+  // is not ready yet, fall through to the gesture-primed pooled element.
+  if (isAppleTouchDevice()) {
+    let lipSession = 0;
+    let done = false;
+    let handle: PokeBufferHandle | null = null;
+    const finishBuffer = (cut: boolean) => {
+      if (done) return;
+      done = true;
+      if (overlayBuffer !== handle) return;
+      if (overlayBufferTimer) { clearTimeout(overlayBufferTimer); overlayBufferTimer = null; }
+      overlayBuffer = null;
+      if (cut) {
+        try { handle?.stop(); } catch { /* already stopped */ }
+      } else {
+        try { if (lipSession) finishLipSync(lipSession); } catch { /* ignore */ }
+      }
+      opts?.onEnded?.();
+    };
+    handle = startPreloadedPokeAudio(url, {
+      onStart: () => {
+        try { lipSession = noteSpeechStarted('poke voice'); } catch { /* ignore */ }
+      },
+      onEnded: () => finishBuffer(false),
+      onStop: () => {
+        try { if (lipSession) finishLipSync(lipSession); } catch { /* ignore */ }
+      },
+    });
+    if (handle) {
+      overlayBuffer = handle;
+      overlayBufferTimer = setTimeout(
+        () => finishBuffer(true),
+        opts?.endFallbackMs ?? OVERLAY_CLIP_FALLBACK_MS,
+      );
+      return;
+    }
+  }
+  const pooled = isAppleTouchDevice();
+  const warmed = pooled ? null : takeWarm(url);
+  const audio = pooled ? acquireTtsAudioElement(url) : (warmed ?? new Audio(url));
   overlay = audio;
   overlayUrl = url;
-  holdWarm(url);
+  overlayPooled = pooled;
+  if (!pooled) holdWarm(url);
   applyPlaybackVolume(audio);
   // A recycled element sits at its end; every overlay clip starts at t=0.
   try { audio.currentTime = 0; } catch { /* not seekable yet (stub) */ }
@@ -272,13 +321,18 @@ export function playVoiceClipOverlay(file: string, opts?: OverlayClipOptions): v
     // `overlayTimer` now belongs to the newer clip.
     if (overlay !== audio) return;
     if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
+    const wasPooled = overlayPooled;
     overlay = null;
     overlayUrl = null;
-    dropWarm(url);
+    overlayPooled = false;
+    if (!wasPooled) dropWarm(url);
     audio.onended = null;
     audio.onerror = null;
     audio.onplay = null;
-    if (cut) {
+    if (wasPooled) {
+      if (cut) { try { audio.pause(); } catch { /* ignore */ } }
+      releaseTtsAudioElement(audio);
+    } else if (cut) {
       // A timed-out / failed clip must not keep sounding under resumed speech.
       try { audio.pause(); } catch { /* ignore */ }
       // Do NOT re-warm here: a 404 would rebuild the same failing element forever.
@@ -305,15 +359,29 @@ export function playVoiceClipOverlay(file: string, opts?: OverlayClipOptions): v
 /** Drop the overlay clip without reporting it ended (it was replaced). */
 export function stopVoiceClipOverlay(): void {
   if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
+  if (overlayBufferTimer) { clearTimeout(overlayBufferTimer); overlayBufferTimer = null; }
+  if (overlayBuffer) {
+    const handle = overlayBuffer;
+    overlayBuffer = null;
+    try { handle.stop(); } catch { /* ignore */ }
+  }
   const audio = overlay;
   const url = overlayUrl;
+  const wasPooled = overlayPooled;
   overlay = null;
   overlayUrl = null;
+  overlayPooled = false;
   if (!audio) return;
   audio.onended = null;
   audio.onerror = null;
   audio.onplay = null;
   try { audio.pause(); } catch { /* ignore */ }
+  if (wasPooled) {
+    // J-194: the pooled iPhone element is reused, so keep its src until the
+    // next acquire swaps it — clearing src would churn the authorised element.
+    releaseTtsAudioElement(audio);
+    return;
+  }
   try { audio.src = ''; } catch { /* ignore */ }
   dropWarm(url);
   rebuildWarmLater(url);
@@ -322,9 +390,12 @@ export function stopVoiceClipOverlay(): void {
 /** Test helper — drop the warm pool between vitest cases. */
 export function resetVoiceClipWarmForTests(): void {
   if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
+  if (overlayBufferTimer) { clearTimeout(overlayBufferTimer); overlayBufferTimer = null; }
+  overlayBuffer = null;
   resetWarmPoolForTests();
   overlay = null;
   overlayUrl = null;
+  overlayPooled = false;
   current = null;
   currentUrl = null;
   currentFromWarm = false;

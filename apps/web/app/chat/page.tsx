@@ -18,7 +18,8 @@ import { POKE_VOICE_IN_CHAT_ENABLED } from '../../lib/poke-voice-picker';
 import PosePicker from '../../components/PosePicker';
 import { playPokeBurst } from '../../lib/voice';
 import { shouldSpeakPokeResponse } from '../../lib/poke-response-cadence';
-import { deferChatBookkeeping } from '../../lib/iphone-poke-speed';
+import { deferChatBookkeeping, liveIphonePokeSpeed } from '../../lib/iphone-poke-speed';
+import { notifyPokeBookkeeping } from '../../lib/poke-fast-path';
 import { playPokeRailSfx, warmPokeRailSfx } from '../../lib/poke-rail-sfx';
 import { clearPosePreview, posePreviewFor, savePosePreview } from '../../lib/pose-picker';
 import { rosterGender } from '../../lib/cast-adjust';
@@ -316,6 +317,14 @@ function ChatRoom() {
     // Recoil is already armed on the canvas. Paint that frame before
     // ChatPanel bookkeeping reconciles the huge panel on iPhone.
     deferChatBookkeeping(() => {
+      // J-194: on iPhone the tap has already answered (provisional recoil +
+      // decoded SFX). Four setStates here reconcile the entire chat room for
+      // values only ChatPanel's idle clock reads, so ping that clock directly
+      // instead. PC keeps the original state path byte-identical.
+      if (liveIphonePokeSpeed().fastPokeTap) {
+        notifyPokeBookkeeping();
+        return;
+      }
       setPokeCount(nextCount);
       setPokeZone(zone);
       setPokeDirection(direction || 'front');

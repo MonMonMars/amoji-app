@@ -2867,7 +2867,11 @@
 // <audio> element or timer/RAF is created on load / chat / loading / character
 // select, loading no longer holds/releases ambient, and Settings → Background
 // sound is the explicit opt-in. Voice-out, poke SFX and loading MP3s untouched.
-export const APP_REVISION = 'r2026-12-21.510';
+// r2026-12-21.511 (J-194): iPhone poke has one explicit fast-path model:
+// pointerdown bounds-probe + VRM recoil + compositor CSS flinch (no skinned
+// mesh raycast), pointerup commits via pre-decoded WebAudio buffer without
+// four room-wide React state updates; PC keeps the legacy raycast path.
+export const APP_REVISION = 'r2026-12-21.511';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

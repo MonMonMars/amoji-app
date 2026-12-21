@@ -38,6 +38,9 @@ import {
 } from './cma-reaction-gallery';
 import { warmVoiceClipOverlays } from './play-voice-clip';
 import { playPokeSfxPriority } from './voice';
+import { isAppleTouchDevice } from './apple-touch';
+import { preloadPokeAudio } from './poke-audio-buffer';
+import { recordedPokeClip } from './voice-clips';
 
 /**
  * Resolve a rail chip's SFX path, or `null` when that chip has no recording for
@@ -99,5 +102,14 @@ export function pokeRailSfxPaths(gender: PokeReactionGender = 'female'): string[
  * Call on chat mount and whenever the on-stage character/gender changes.
  */
 export function warmPokeRailSfx(gender: PokeReactionGender = 'female'): void {
-  warmVoiceClipOverlays(pokeRailSfxPaths(gender));
+  const paths = pokeRailSfxPaths(gender);
+  if (isAppleTouchDevice()) {
+    // J-194: no warm HTMLAudioElements on iPhone. Decode the rail + the
+    // body-poke default into the shared AudioContext so a tap starts with zero
+    // fetch/decode and zero media-element wakeup.
+    for (const path of paths) preloadPokeAudio(path);
+    preloadPokeAudio(recordedPokeClip(gender));
+    return;
+  }
+  warmVoiceClipOverlays(paths);
 }
