@@ -2874,7 +2874,12 @@
 // r2026-12-21.512 (J-196): companion library complete in 廣東話 / 繁體中文 /
 // 日本語 / English with short, medium and long content for every spoken
 // category; library.html lists full text and the language coverage matrix.
-export const APP_REVISION = 'r2026-12-21.512';
+// r2026-12-21.513 (J-198): Bible rule 49 commercial-song hard guard (shared
+// policy module, prompt negative constraint, local/server intercept, stream
+// and reply scrubbing) so no reply/TTS can offer a copyrighted commercial
+// song or artist; heard Cantonese captions restore Whisper's Mandarin weather
+// twist and general Mandarin wording to spoken Cantonese (rules 39/40).
+export const APP_REVISION = 'r2026-12-21.513';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
