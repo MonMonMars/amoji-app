@@ -81,7 +81,7 @@ export const CARD_GREET_PHRASES: Record<VoiceClipLang, readonly string[]> = {
 export const FILLER_CLIP_TEXT: Record<VoiceClipLang, { think: string; search: string }> = {
   en: { think: 'um…… let me think.', search: 'um…… let me search the web.' },
   yue: { think: '嗯……等我諗下。', search: '嗯……等我上網搵下。' },
-  zh: { think: '嗯……让我想想。', search: '嗯……让我上网查一下。' },
+  zh: { think: '嗯……讓我再想想。', search: '嗯……讓我上網查一下。' },
   ja: { think: 'うーん……考えさせて。', search: 'うーん……ネットで調べるね。' },
 };
 
@@ -575,10 +575,10 @@ const WAIT_CUE_LEAD = '(?:um+|uh+|hmm+|mmm+|嗯+|えっと|えーと|あの+|う
  * fails the anchor and is spoken normally.
  */
 const BARE_THINK_CUE = new RegExp(
-  `^${WAIT_CUE_LEAD}?(?:letmethink|(?:等我)?諗下|(?:让我)?想想|考えさせて?)$`,
+  `^${WAIT_CUE_LEAD}?(?:letmethink|(?:等我)?諗下|(?:让我|讓我)?再?想想|考えさせて?)$`,
 );
 const BARE_SEARCH_CUE = new RegExp(
-  `^${WAIT_CUE_LEAD}?(?:letmesearch(?:theweb)?|searchtheweb|(?:等我)?上網搵下|(?:让我)?上网查一下|ネットで調べるね)$`,
+  `^${WAIT_CUE_LEAD}?(?:letmesearch(?:theweb)?|searchtheweb|(?:等我)?上網搵下|(?:让我|讓我)?上?[网網]查一下|ネットで調べるね)$`,
 );
 
 /** `think` / `search` only for a whole-utterance wait cue; see above. */

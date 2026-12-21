@@ -60,6 +60,64 @@ function countList(map: Record<string, number>, labels: Record<string, string>):
     .join('');
 }
 
+/** short / medium / long counts for one category in one language. */
+function lengthCell(
+  items: readonly LibraryCatalogItem[],
+  type: string,
+  lang: string,
+): string {
+  const row = items.filter((item) => item.type === type && item.lang === lang);
+  const s = row.filter((item) => item.length === 'short').length;
+  const m = row.filter((item) => item.length === 'medium').length;
+  const l = row.filter((item) => item.length === 'long').length;
+  return `${s} / ${m} / ${l}`;
+}
+
+/** Rows have short / medium / long in all four spoken languages. */
+function spokenCoverageGaps(items: readonly LibraryCatalogItem[]): string[] {
+  const spokenTypes = [...new Set(items.map((item) => item.type))].filter((type) => type !== 'music');
+  const gaps: string[] = [];
+  for (const type of spokenTypes) {
+    for (const lang of ['yue', 'zh', 'ja', 'en']) {
+      for (const length of ['short', 'medium', 'long']) {
+        if (!items.some((item) => item.type === type && item.lang === lang && item.length === length)) {
+          gaps.push(`${type}:${lang}:${length}`);
+        }
+      }
+    }
+  }
+  return gaps;
+}
+
+function renderCoverageTable(items: readonly LibraryCatalogItem[]): string {
+  const types = [...new Set(items.map((item) => item.type))];
+  const hasAny = items.some((item) => item.lang === 'any');
+  const headers = ['yue', 'zh', 'ja', 'en', ...(hasAny ? ['any'] : [])]
+    .map((lang) => `<th>${esc(LANG_LABEL[lang] ?? lang)}<br><small>短 / 中 / 長</small></th>`)
+    .join('');
+  const rows = types
+    .map((type) => {
+      const cells = ['yue', 'zh', 'ja', 'en', ...(hasAny ? ['any'] : [])]
+        .map((lang) => `<td>${esc(lengthCell(items, type, lang))}</td>`)
+        .join('');
+      return `<tr data-coverage-type="${esc(type)}"><th scope="row">${esc(TYPE_LABEL[type] ?? type)}</th>${cells}</tr>`;
+    })
+    .join('\n');
+  const gaps = spokenCoverageGaps(items);
+  const statement = gaps.length === 0
+    ? 'Coverage complete: every spoken category has short, medium, and long content in 廣東話, 繁體中文, 日本語, and English (0 gaps). Music is language-neutral (無語言).'
+    : `Coverage gaps: ${gaps.join(', ')}`;
+  return `<section id="language-coverage" class="coverage">
+    <h2>Language coverage / 語言覆蓋</h2>
+    <p class="lede">${esc(statement)}</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Category</th>${headers}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <p class="lede">Each cell shows counts for <strong>short / medium / long</strong>.</p>
+  </section>`;
+}
+
 function renderItem(item: LibraryCatalogItem): string {
   const audio = item.audioUrl
     ? `<audio controls preload="none" src="${esc(item.audioUrl)}"></audio>`
@@ -130,6 +188,11 @@ export function renderLibraryHtml(
     dt { font-weight: 600; }
     dd { margin:0; }
     a { color: var(--accent); }
+    .coverage { margin: 16px 0 8px; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; background: var(--card); }
+    th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; font-size: 0.9rem; }
+    thead th { background: #efe5d6; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -143,6 +206,7 @@ export function renderLibraryHtml(
       <div><h2>By language</h2><ul>${countList(counts.byLang, LANG_LABEL)}</ul></div>
       <div><h2>By length</h2><ul>${countList(counts.byLength, LENGTH_LABEL)}</ul></div>
     </div>
+    ${renderCoverageTable(items)}
   </header>
   <form class="toolbar" id="filters">
     <label>Library
