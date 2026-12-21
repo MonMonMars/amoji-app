@@ -6763,3 +6763,34 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Expected after fix:** auto close at speech end + 1.2 s (STT already started at +0.5 s, saving 0.7 s of serial wait plus the old 0.6 s excess tail); tap-to-finish closes the segment immediately without stopping the held session; `tap→close` still includes `sttWait` in the trace because it is stamped when the transcript returns.
 - **Remains:** On iPhone Safari amber Refresh to `r2026-12-21.513`, enter chat/tap mic, speak a short sentence and either pause or tap the mic to finish; expect caption raw and prompt, a `segment:settle`/`sttWait` trace rather than a 10 s hang, no cut-off leading/trailing syllables, and Cantonese staying Cantonese (no Mandarin twist). Report `ROW: mic-latency DEVICE: iPhone Safari …`. **Merged ≠ Done.**
 
+
+### J-195 — Background sound OFF by default (record reconstructed from live `.510` entry)
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Record reconstructed from the dated `.510` entry; owner reported loading phase turned background sound on and off and asked to stop background sound if the lag could not be solved.
+- **Changed:** `r2026-12-21.510` triad; background sound is off by default, Settings → Background sound remains an explicit opt-in; voice replies, poke SFX and waiting MP3s still play.
+- **Evidence:** PR [#926](https://github.com/MonMonMars/amoji-app/pull/926), squash `dab7bb7f`; `verify:live` → `OK r2026-12-21.510`. No formal `### J-195` row existed before J-197; this row is reconstructed from the dated `.510` entry so the append-only ID sequence stays contiguous for `owner-job-ledger.test.ts`.
+- **Remains:** Owner amber Refresh to `.510`/later on iPhone Safari and confirm silent default chat/character-select/backdrop with working voice/poke/waiting audio. **Merged ≠ Done.**
+
+### J-196 — Companion library in all 4 languages with short/medium/long coverage (record reconstructed from live `.512` entry)
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, Designer, 2026-12-21): 「update the library to all languages」 (record reconstructed from the dated `.512` entry).
+- **Changed:** `r2026-12-21.512` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`, regenerated `public/library.html`); `lib/library-catalog.ts` emits `short`/`medium`/`long` rows; `lib/library-html.ts` renders catalog + coverage matrix (0 gaps); 4-language fairy-tale vault and language fixes.
+- **Evidence:** PR [#927](https://github.com/MonMonMars/amoji-app/pull/927), squash `ae30d885`; `verify:live` → `OK r2026-12-21.512`; live `library.html` serves 1,572 items across 廣東話 / 繁體中文 / 日本語 / English with 0 coverage gaps. No formal `### J-196` row existed before J-197; this row is reconstructed from the dated `.512` entry for ledger contiguity.
+- **Remains:** Owner amber Refresh to `.512`/later on iPhone Safari and send real phone ROW on `library.html` / companion chips. **Merged ≠ Done.**
+
+### J-197 — Repeated CJK transcript collapsed, retry hint scoped, PCM gain applied once at encode
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim real-phone report (Pixel, Designer, 2026-12-21 21:00 HKT, iPhone, live `.512`):
+  > `stt:rejected-degenerate-repetition · unit:你身高是多少你身高是多少你身高是多少 · ms:13570 · peak:1.000 · voiced:40/133 · pcm:script`
+
+  Follow-up report minutes later: 「Continue displaying: 聽唔到你講咩 — 再講一次？」.
+- **Root cause:** (1) Whisper returned the real short Cantonese question `你身高是多少` three times concatenated; the gate-3 degenerate-repetition check (`isDegenerateRepetition`) rejected the whole turn. (2) `pcm:script` buffered gain-amplified PCM live: quiet preroll/onset set gain up to 48×, then real speech was clamped to `[-1,1]` → `peak:1.000` harsh clipping, which fed Whisper's loop. (3) `paintMissHint()` set `missHint` with no timeout and was only cleared on some paths, so a refused turn left 「聽唔到你講咩 — 再講一次？」 sitting under the mic across later attempts.
+- **Changed:** `r2026-12-21.514` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`, `public/library.html`) after rebasing over J-198 `.513`. `lib/stt-guard.ts`: new `collapseRepeatedPhrase()` collapses 2–4 exact consecutive copies of one multi-character CJK phrase to its first copy before the repetition gates, preserving raw characters and the first copy's sentence punctuation (Cantonese/traditional untouched, no Mandarin rewrite — Bible rules 39/40); single-character runs (`哈哈哈哈`), single-token Latin loops (`ok ok ok`, `lalala`), 5+ copies, Latin mash and canonical hallucinations still rejected; repeated identical accepted transcript next turn still dropped. `lib/mic-capture-gain.ts`: AudioWorklet and ScriptProcessor now buffer RAW PCM; `setGainFromPeak()` only records a hint and no longer rescales/clips buffered chunks; `encodeFromChunks()` (exported test helper `encodePcmWavTake`) applies one gain computed from the whole segment's raw peak (`captureGainForPeak`, target `STT_GAIN_TARGET_PEAK`, max 48×) so loud speech gets 1× and `peak` can no longer reach 1.000 from our gain. `lib/mic-miss-hint.ts`: `MIC_MISS_HINT_VISIBLE_MS = 6_000`. `components/ChatPanel.tsx`: miss hint auto-clears after 6 s, and `clearMissHint()` resets counter+text on fresh mic tap, submit (`send`), speech start, partial/final accepted transcript, character switch effect, and history wipe. `tests/j197-stt-repeat-collapse.test.ts` (new): owner ×3 collapse, 2/4 copies, punctuation/Cantonese preservation, true garbage/5+/mash/hallucination/next-turn loop rejection, encode-time gain/no-clip/raw-PCM wiring, miss-hint window and ChatPanel clear sites.
+- **Evidence:** Focused Vitest suites (j197 new + stt-guard + mic-miss-hint + mic-capture-gain + speech-to-text-silence + j184-phase-answers + library-html + owner-job-ledger + mic-always-on + mic-j138-iphone-mic-stable): 130 tests passed; full `tsc --noEmit` clean; full `vitest run` 644 files / 5,640 tests passed with 4 pre-existing unrelated timeouts (idle-talk, persona, personality, underwater-scene). PR [#934](https://github.com/MonMonMars/amoji-app/pull/934) on `cursor/j197-stt-repeat-0340-0eac`; duplicate PR #932 closed. **Not proven:** no real iPhone run yet — static/unit tests only. **Merged ≠ Done.**
+- **Remains:** Owner amber Refresh to `r2026-12-21.514` on iPhone Safari. Ask 「你身高是多少」 once: caption must show raw Cantonese once, no `stt:rejected-degenerate-repetition`, answer from character profile; trace `peak:` below 1.000 and `ms:` normal length. When a refusal truly occurs the hint 「聽唔到你講咩 — 再講一次？」 must vanish within ~6 s and immediately on next mic tap / submit / character switch / history wipe. Report `ROW: stt-repeat-misshint DEVICE: <iPhone Safari/Chrome>` per `docs/PHONE_SMOKE.md`. **Merged ≠ Done.**

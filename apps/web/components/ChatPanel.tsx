@@ -214,7 +214,7 @@ import {
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
 import { assessTranscript, rememberTranscript, type SttRejectionReason } from '../lib/stt-guard';
-import { micMissHint, nextMicMissAttempt, shouldPaintMicMissHint } from '../lib/mic-miss-hint';
+import { MIC_MISS_HINT_VISIBLE_MS, micMissHint, nextMicMissAttempt, shouldPaintMicMissHint } from '../lib/mic-miss-hint';
 import { productionChat } from '../lib/backend-client';
 import { stopThinkingSound } from '../lib/thinking-sound';
 import { pickDuet } from '../lib/songs';
@@ -930,6 +930,17 @@ export default function ChatPanel({
     missAttemptRef.current = 0;
     setMissHint(null);
   };
+  // J-197: a miss hint is for one failed turn only — auto-clear it briefly so a
+  // refused transcript (e.g. degenerate-repetition) can never stick under the
+  // mic across later turns, character switches, or a fresh tap.
+  useEffect(() => {
+    if (!missHint) return undefined;
+    const timer = setTimeout(() => {
+      missAttemptRef.current = 0;
+      setMissHint(null);
+    }, MIC_MISS_HINT_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [missHint]);
   // r87 — the VAD currently hears YOU talking: the mic orb swells white-hot
   // so the button shows who holds the floor (and barge-in fires earlier)
   const [userSpeaking, setUserSpeaking] = useState(false);
@@ -1298,12 +1309,17 @@ export default function ChatPanel({
     captionSealAccRef.current = [];
     setHistory(restored);
     historyHydratedRef.current = true;
+    // J-197: a stale miss hint from the previous character must not follow.
+    missAttemptRef.current = 0;
+    setMissHint(null);
   }, [characterId]);
   // settings sheet can wipe the conversation from one central place
   useEffect(() => {
     const clear = () => {
       captionSealAccRef.current = [];
       setHistory([]);
+      missAttemptRef.current = 0;
+      setMissHint(null);
     };
     window.addEventListener('amoji:clear-history', clear);
     return () => window.removeEventListener('amoji:clear-history', clear);
@@ -2379,6 +2395,8 @@ export default function ChatPanel({
   const send = async (override?: string) => {
     const text = (override ?? input).trim();
     if (!text) return;
+    // J-197: a real submit (typed or voice) ends any previous failed-turn hint.
+    clearMissHint();
     // Idempotent per user turn: a repeat of the turn that is still waiting for
     // its answer must never append a second bubble (the Web Speech recognizer
     // can re-deliver the same final result — lib/speech-finals.ts — and a
@@ -4119,7 +4137,7 @@ export default function ChatPanel({
           playingClass: playingClassNow(),
         });
         setLiveText('');
-        setMissHint(null);
+        clearMissHint();
         markMicTrace('segment:start', duringCompanion ? 'during:companion' : 'during:silence');
         lastActivityRef.current = Date.now();
         touchIdle();
@@ -4168,7 +4186,7 @@ export default function ChatPanel({
             lang,
           });
           if (!partialVerdict.accept) return;
-          setMissHint(null);
+          clearMissHint();
           setLiveText(commitHeardCaption(partialVerdict.text));
           setUserSpeaking(true);
           lastActivityRef.current = Date.now();
@@ -4517,10 +4535,11 @@ export default function ChatPanel({
   };
 
   const mic = () => {
-    // Every tap is a fresh attempt: the previous raw detail must not linger
-    // over an attempt that has not run yet.
+    // Every tap is a fresh attempt: the previous raw detail and any old miss
+    // hint must not linger over an attempt that has not run yet (J-197).
     setMicDetail(null);
     setMicRoute(null);
+    clearMissHint();
     // J-102: THIS attempt was asked for by the owner. It is what earns the
     // failure notice if it fails; an automatic start never does.
     micUserAttemptRef.current = true;
