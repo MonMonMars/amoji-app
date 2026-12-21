@@ -6697,6 +6697,24 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Live:** `verify:live` → `OK r2026-12-21.510` (owner-resources.html + sample audio 200).
 - **Status:** `shipped, awaiting phone`. Background sound is OFF by default on live `.510`; Settings → Background sound remains an explicit opt-in. On iPhone Safari, amber Refresh to `r2026-12-21.510`, then confirm: chat/character-select/backdrop silent by default, no ambient flicker while a reply loads, and spoken voice replies, poke SFX and waiting MP3s still play. **Merged ≠ Done.**
 
+### J-192 — Cantonese news possessive fix (record reconstructed from live `.509` entry)
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Record recovered from the J-184 `.507` matrix work: Cantonese news replies left written-Chinese possessive 的 in the spoken body.
+- **Changed:** `r2026-12-20.509` triad. Cantonese news converts possessive 「原有的 / 所有的 / 擁有的」 → 嘅 while 「有的」 (some) stays intact; test added in `j184-phase-answers.test.ts`.
+- **Evidence:** PR [#923](https://github.com/MonMonMars/amoji-app/pull/923), squash-merged as `e8197242`; `verify:live` → `OK r2026-12-20.509`. The original row was not written before the `APP_REVISION` bump, so this row is reconstructed from the dated live entry.
+- **Remains:** Phone `ROW: phase-buttons DEVICE: …` covering Cantonese `news` in `.509`/later. **Merged ≠ Done.**
+
+### J-193 — Unused ID placeholder
+
+- **Opened:** 2026-12-21
+- **Status:** parked
+- **Owner:** No owner request was recorded under J-193; this placeholder keeps the append-only ID sequence contiguous after J-192/J-194 landed (same precedent as the J-187–J-189 placeholders).
+- **Changed:** None. No code or product change belongs to this ID.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous J-nnn rows; before this row the ledger jumped from J-191 to J-194.
+- **Remains:** None. This row must not be reused or deleted.
+
 ### J-194 — iPhone poke response still several seconds behind PC (fast-path seam rewrite)
 
 - **Opened:** 2026-12-21
