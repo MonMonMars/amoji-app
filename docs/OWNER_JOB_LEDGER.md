@@ -6697,3 +6697,23 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Live:** `verify:live` → `OK r2026-12-21.510` (owner-resources.html + sample audio 200).
 - **Status:** `shipped, awaiting phone`. Background sound is OFF by default on live `.510`; Settings → Background sound remains an explicit opt-in. On iPhone Safari, amber Refresh to `r2026-12-21.510`, then confirm: chat/character-select/backdrop silent by default, no ambient flicker while a reply loads, and spoken voice replies, poke SFX and waiting MP3s still play. **Merged ≠ Done.**
 
+### J-194 — iPhone poke response still several seconds behind PC (fast-path seam rewrite)
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel). Source: owner chat / agent brief 2026-12-21.
+  > 「Fix the poke response speed. Should be immediately respond. It work fine on pc but too heavy for iPhone. May need to slim other things to speed up the response」
+
+  Live at open: `verify:live` → `OK r2026-12-20.509`. Second+ report of the J-187 poke row after J-187 shipped `.502`, so Bible rule 16 applies: rewrite the seam that owns poke response as one explicit fast-path model rather than another timing patch.
+- **Plan:** Split provisional reaction from committed reaction on Apple touch. iOS phone-class pointerdown: project the mounted avatar `Box3` corners onto the camera-facing plane (no skinned-mesh raycast), classify the contact with the shared classifier, arm VRM recoil (`pokeAt`) and a compositor CSS flinch synchronously in the pointer handler. pointerup commits the tap without invoking `rayHit`, SFX starts from a pre-decoded WebAudio buffer, and the four room-wide React `useState` updates are replaced by a tiny bookkeeping bus that pings ChatPanel's idle clock. Desktop Chrome stays on the legacy pointerup raycast path; if the buffer/context is not ready, iPhone falls back to the pooled HTML element.
+- **Changed:** `r2026-12-21.511` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html` (rebased over J-195 `.510`). New `lib/poke-fast-path.ts` (mode decision, recoil keyframes, bookkeeping channel) and `lib/poke-audio-buffer.ts` (fetch + `decodeAudioData` preload, `createBufferSource().start(0)` start, stop/ended cleanup). `CompanionCanvas` captures `pokeRigBox` at reveal, extracts shared `classifyPokeContact`, adds `fastProbeHit` / `armFastVisual` / `cancelFastPoke`, and arms/commits the instant tap. `iphone-poke-speed` adds `fastPokeTap`. `play-voice-clip` prioritises the pre-decoded buffer on Apple touch, skips warming ten HTMLAudioElements there, releases the pooled element cleanly on cut; `warmVoiceClipOverlay` no-ops on Apple touch. `poke-rail-sfx` preloads rail + body-poke buffers on iPhone; `PokeVoicePicker` preloads the pinned clip. `voice.ts` skips the full unlock stack on iPhone when `audioUnlockState()` says unlocked and no gesture is needed. Chat page pings `notifyPokeBookkeeping()` on iPhone instead of 4 setStates; `ChatPanel` subscribes to `touchIdle` / activity clock. PC paths unchanged.
+- **Evidence:** `vitest run` on 12 focused poke/audio/camera/chat files: 196 passed, including new `tests/j194-iphone-poke-fast-path.test.ts` (16 tests); revision/SW/render-budget/J-184 pin/library-html focused suite passed. `tsc --noEmit` clean; `check-repo-hygiene.mjs` ok. PR [#928](https://github.com/MonMonMars/amoji-app/pull/928) CI `build` green after rebase; squash-merged as `6fffd4cc`. Live: `verify:live` → `OK r2026-12-21.511`. **Not proven:** real iPhone Safari tap latency measurement; static/E2E only on this machine.
+- **Remains:** Owner amber Refresh on iPhone Safari to `r2026-12-21.511`, then `ROW: iphone-poke-speed DEVICE: iPhone Safari`: tap her body — recoil/flinch should start on finger-down and the poke SFX should start on lift with no multi-second lag; drag/orbit and hand grab must still work; rail poke voices should start immediately. **Merged ≠ Done.**
+- **Shipped:** PR [#928](https://github.com/MonMonMars/amoji-app/pull/928), squash-merged as **`6fffd4cc`** at **`r2026-12-21.511`**.
+
+### 2026-12-21 — J-194 merged & live `.511`, awaiting phone
+
+- **Merged:** PR #928 (squash `6fffd4cc`) — `J-194: explicit iPhone poke fast-path (pointerdown recoil, pre-decoded audio, slim bookkeeping)`.
+- **Live:** `verify:live` → `OK r2026-12-21.511` (owner-resources.html + sample audio 200).
+- **Status:** `shipped, awaiting phone`. On iPhone Safari, amber Refresh to `r2026-12-21.511`, then test poke response and report `ROW: iphone-poke-speed DEVICE: iPhone Safari`. **Merged ≠ Done.**
+
