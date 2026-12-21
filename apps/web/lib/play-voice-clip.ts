@@ -5,23 +5,44 @@
 
 import { assetUrl } from './asset';
 import { startHtmlAudioOnDefaultSpeakers } from './audio-output';
+import { isAppleTouchDevice } from './apple-touch';
+import { acquireTtsAudioElement, releaseTtsAudioElement } from './audio-unlock';
 import { applyPlaybackVolume } from './playback-volume';
 import { followAudioElement, noteSpeechStarted } from './speech';
+import {
+  dropWarm, holdWarm, rebuildWarmLater, releaseWarm, resetWarmPoolForTests, takeWarm, warmFile,
+} from './voice-clip-warm';
 
 let current: HTMLAudioElement | null = null;
 let rejectCurrent: ((err: Error) => void) | null = null;
+/** J-191: which URL / warm element / iPhone pooled element the active clip uses. */
+let currentUrl: string | null = null;
+let currentFromWarm = false;
+let currentPooled = false;
 
 export function stopVoiceClip(): void {
   stopVoiceClipOverlay();
   const reject = rejectCurrent;
   rejectCurrent = null;
   const audio = current;
+  const url = currentUrl;
+  const fromWarm = currentFromWarm;
+  const pooled = currentPooled;
   current = null;
+  currentUrl = null;
+  currentFromWarm = false;
+  currentPooled = false;
   if (audio) {
     audio.onended = null;
     audio.onerror = null;
+    audio.onplay = null;
     try { audio.pause(); } catch { /* ignore */ }
+    if (pooled) releaseTtsAudioElement(audio);
     try { audio.src = ''; } catch { /* ignore */ }
+    if (fromWarm) {
+      dropWarm(url);
+      rebuildWarmLater(url);
+    }
   }
   if (reject) reject(new Error('canceled'));
 }
@@ -77,16 +98,39 @@ export function playVoiceClip(file: string, caption: string, onPlay?: () => void
       reject(new Error('no audio'));
       return;
     }
-    const audio = new Audio(assetUrl(file));
+    const url = assetUrl(file);
+    // J-191 — a timer-triggered clip (the baked waiting-phase MP3) fires two
+    // seconds after he stops talking, with NO tap in that task. On iPhone a
+    // cold `new Audio` there can be refused or start late; the pooled element
+    // primed by his earlier gesture is the one WebKit keeps authorised. On
+    // desktop the clip reuses the warmed element (preloaded bytes, no fetch
+    // or decode wait), falling back to a fresh Audio when it was not warmed.
+    const pooled = isAppleTouchDevice();
+    const warmed = pooled ? null : takeWarm(url);
+    const audio = pooled ? acquireTtsAudioElement(url) : (warmed ?? new Audio(url));
     current = audio;
+    currentUrl = url;
+    currentFromWarm = !pooled && Boolean(warmed);
+    currentPooled = pooled;
     applyPlaybackVolume(audio);
     let settled = false;
     const finish = (err?: Error) => {
       if (stall) clearTimeout(stall);
       if (settled) return;
       settled = true;
-      if (current === audio) current = null;
+      if (current === audio) {
+        current = null;
+        currentUrl = null;
+        currentFromWarm = false;
+        currentPooled = false;
+      }
       rejectCurrent = null;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.onplay = null;
+      if (pooled) releaseTtsAudioElement(audio);
+      else if (!err && warmed) releaseWarm(url, audio);
+      else if (warmed) dropWarm(url);
       if (err) reject(err);
       else resolve();
     };
@@ -155,29 +199,13 @@ export interface OverlayClipOptions {
  * Warming is SILENT by contract: it sets `preload` and calls `load()`, never
  * `play()`. It therefore needs no user gesture and cannot breach autoplay.
  */
-const warmById = new Map<string, HTMLAudioElement>();
-/** Urls the app asked to keep warm — only these are rebuilt after a stop. */
-const warmWanted = new Set<string>();
-
-function buildWarmElement(url: string): HTMLAudioElement {
-  const audio = new Audio();
-  audio.preload = 'auto';
-  audio.src = url;
-  applyPlaybackVolume(audio);
-  try { audio.load(); } catch { /* stub element without load() */ }
-  return audio;
-}
-
 /**
  * Preload one overlay clip so a later tap can start it without a fetch/decode
  * wait. Idempotent per path. Safe on chat mount and on character/gender change.
  */
 export function warmVoiceClipOverlay(file: string): void {
   if (typeof Audio === 'undefined') return;
-  const url = assetUrl(file);
-  warmWanted.add(url);
-  if (warmById.has(url) || overlayUrl === url) return;
-  warmById.set(url, buildWarmElement(url));
+  warmFile(file);
 }
 
 /** Warm a whole rail at once (see `warmPokeRailSfx`). */
@@ -185,40 +213,19 @@ export function warmVoiceClipOverlays(files: readonly string[]): void {
   for (const file of files) warmVoiceClipOverlay(file);
 }
 
-/** Take the warmed element for `url` out of the pool, or `null` if unwarmed. */
-function takeWarm(url: string): HTMLAudioElement | null {
-  const audio = warmById.get(url) ?? null;
-  if (audio) warmById.delete(url);
-  return audio;
+/**
+ * J-191 — warm a timer-played clip (the baked waiting-phase MP3s) so it starts
+ * from preloaded bytes instead of a cold fetch/decode. On iPhone this is a
+ * no-op: `playVoiceClip` rides the gesture-primed pooled element there.
+ */
+export function warmVoiceClip(file: string): void {
+  if (isAppleTouchDevice()) return;
+  warmVoiceClipOverlay(file);
 }
 
-/**
- * Put a finished element back in the pool. Its `src` and decoded buffer are
- * still valid, so it is the cheapest possible warm element for the next tap.
- */
-function releaseWarm(url: string, audio: HTMLAudioElement): void {
-  if (!warmWanted.has(url) || warmById.has(url)) return;
-  try { audio.currentTime = 0; } catch { /* not seekable (stub) */ }
-  warmById.set(url, audio);
-}
-
-/**
- * Rebuild a warm spare after the stop path cleared its `src`.
- *
- * Clearing `src` throws the decoded buffer away, so the stopped element cannot
- * be the warmed one the next tap reuses. The rebuild is deferred one task so it
- * cannot race a tap that is replacing this clip right now: that tap would
- * otherwise be handed an element created microseconds earlier, which is no
- * better than no preload at all.
- */
-function rebuildWarmLater(url: string | null): void {
-  if (!url || !warmWanted.has(url)) return;
-  const rebuild = () => {
-    if (warmById.has(url) || overlayUrl === url) return;
-    warmById.set(url, buildWarmElement(url));
-  };
-  if (typeof setTimeout === 'function') setTimeout(rebuild, 0);
-  else rebuild();
+/** Warm a whole waiting-phase bank at once. */
+export function warmVoiceClips(files: readonly string[]): void {
+  for (const file of files) warmVoiceClip(file);
 }
 
 /**
@@ -252,11 +259,13 @@ export function playVoiceClipOverlay(file: string, opts?: OverlayClipOptions): v
   const audio = takeWarm(url) ?? new Audio(url);
   overlay = audio;
   overlayUrl = url;
+  holdWarm(url);
   applyPlaybackVolume(audio);
   // A recycled element sits at its end; every overlay clip starts at t=0.
   try { audio.currentTime = 0; } catch { /* not seekable yet (stub) */ }
   let done = false;
   const finish = (cut: boolean) => {
+    // Overlay owns the speaker until finish; the warm url stays held while it plays.
     if (done) return;
     done = true;
     // Replaced/stopped under us: this element no longer owns the speaker, and
@@ -265,6 +274,7 @@ export function playVoiceClipOverlay(file: string, opts?: OverlayClipOptions): v
     if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
     overlay = null;
     overlayUrl = null;
+    dropWarm(url);
     audio.onended = null;
     audio.onerror = null;
     audio.onplay = null;
@@ -305,14 +315,18 @@ export function stopVoiceClipOverlay(): void {
   audio.onplay = null;
   try { audio.pause(); } catch { /* ignore */ }
   try { audio.src = ''; } catch { /* ignore */ }
+  dropWarm(url);
   rebuildWarmLater(url);
 }
 
 /** Test helper — drop the warm pool between vitest cases. */
 export function resetVoiceClipWarmForTests(): void {
   if (overlayTimer) { clearTimeout(overlayTimer); overlayTimer = null; }
-  warmById.clear();
-  warmWanted.clear();
+  resetWarmPoolForTests();
   overlay = null;
   overlayUrl = null;
+  current = null;
+  currentUrl = null;
+  currentFromWarm = false;
+  currentPooled = false;
 }

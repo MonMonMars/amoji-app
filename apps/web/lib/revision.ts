@@ -2852,7 +2852,12 @@
 // charts; topical filtering ignores `-exclude` terms; weather retries a failed
 // fetch once; Traditional Chinese keeps measure-word 隻; Chinese names for
 // commercial artists are refused locally with a library song offer.
-export const APP_REVISION = 'r2026-12-20.507';
+// r2026-12-20.508 (J-191): heard Cantonese restore covers Whisper's paraphrase
+// family for the two owner asks; eye colour, favourite star, and transliterated
+// commercial-song asks answer locally even when the play verb is dropped;
+// waiting MP3s warm real audio elements on desktop and ride the gesture-primed
+// pooled element on iPhone, with session-scoped cuts and poke priority.
+export const APP_REVISION = 'r2026-12-20.508';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
