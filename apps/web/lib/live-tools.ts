@@ -500,8 +500,16 @@ export function newsTopicQuery(topic: NewsTopic, lang: Lang4 = 'en'): string {
         ? '(科學 OR 科学 OR 研究 OR 太空 OR 天文 OR 發現 OR science OR discovery OR space)'
         : '(science OR research OR discovery OR space OR NASA OR dinosaur OR archaeology)';
     case 'ai':
-      if (lang === 'ja') return '(人工知能 OR AI OR artificial intelligence)';
-      return '(artificial intelligence OR AI OR 人工智能 OR 人工智慧)';
+      // A bare "(artificial intelligence OR AI)" query is all ETF / fund /
+      // stock-chart pages in Google News. Pair it with real news verbs and
+      // exclude finance listings so the chip finds an actual AI story.
+      if (lang === 'ja') {
+        return '(人工知能 OR AI) (発表 OR 開発 OR サービス OR モデル OR ロボット OR 研究 OR 導入) -ETF -株価 -投資 -チャート -ファンド';
+      }
+      if (lang === 'en') {
+        return '("artificial intelligence" OR AI) (launch OR launches OR model OR robot OR research OR startup OR feature OR update) -ETF -fund -stock -chart -shares -price';
+      }
+      return '(人工智能 OR AI OR artificial intelligence) (推出 OR 發布 OR 發佈 OR 研究 OR 模型 OR 機械人 OR 機器人 OR 晶片 OR 科技 OR 應用 OR 服务 OR 服務) -ETF -基金 -股票 -股價 -股价 -圖表 -图表 -回報 -回报 -證券 -指数 -指數';
     case 'entertainment':
       return cjk
         ? '(娛樂 OR 娱乐 OR 電影 OR 音乐 OR 演唱會 OR 明星 OR entertainment OR movie OR music)'
@@ -1351,13 +1359,18 @@ export function topicalHeadlineMatches(query: string, title: string): boolean {
   const q = String(query || '').trim().toLowerCase();
   const t = String(title || '').trim().toLowerCase();
   if (!q || !t) return false;
-  if (/\bartificial intelligence\b|^ai$/.test(q)) {
-    return (
-      /\b(?:ai|a\.i\.|artificial intelligence|openai|chatgpt|人工智能|人工智慧)\b/i.test(title)
-      || /人工智能|人工智慧/.test(title)
-    );
+  // Google News query syntax: drop `-exclude` terms before matching so an
+  // excluded finance word can never become a positive match.
+  const positive = q.replace(/(^|[\s(])-[^\s)]+/g, ' ');
+  if (
+    /\bartificial intelligence\b|人工智能|人工智慧|人工知能/i.test(positive)
+    || /(?:^|[^a-z])ai(?:$|[^a-z])/i.test(positive)
+  ) {
+    return /\b(?:ai|a\.i\.|artificial intelligence|openai|chatgpt|人工智能|人工智慧)\b/i.test(title)
+      || /人工智能|人工智慧|人工知能/.test(title)
+      || /(?:^|[^a-z])ai(?:$|[^a-z])/i.test(title);
   }
-  const bits = q.split(/[^a-z0-9\u3400-\u9fff]+/).filter((w) => w.length > 2);
+  const bits = positive.split(/[^a-z0-9\u3400-\u9fff]+/).filter((w) => w.length > 2);
   if (!bits.length) return true;
   return bits.some((b) => t.includes(b));
 }
@@ -1884,7 +1897,10 @@ interface WeatherFacts {
 
 async function fetchWeather(fetchImpl: typeof fetch, place: Place, cache: Map<string, { at: number; body: string }>): Promise<WeatherFacts | null> {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4`;
-  const data = await getJson(fetchImpl, url, 12_000, cache);
+  // One retry on a failed/hung fetch: 6s + 6s keeps the same 12s ceiling as
+  // before while recovering from a single Open-Meteo timeout.
+  let data = await getJson(fetchImpl, url, 6_000, cache);
+  if (!data || typeof data !== 'object') data = await getJson(fetchImpl, url, 6_000, cache);
   if (!data || typeof data !== 'object') return null;
   const d = data as { current?: Record<string, unknown>; daily?: Record<string, unknown[]> };
   const temp = num(d.current?.temperature_2m);

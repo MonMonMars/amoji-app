@@ -97,6 +97,14 @@ describe('J-189 local companion answers', () => {
     expect(turn?.kind).toBe('commercial-song');
     expect(turn?.line).toMatch(/播唔到|不能播|cannot play|再生できません/);
     expect(turn?.line.toLowerCase()).not.toContain('michael jackson');
+    // Chinese transliterations of the artist must be refused locally too.
+    const zhAsk = '可唔可以播米高積遜嘅歌呀？';
+    expect(isCommercialSongAsk(zhAsk)).toBe(true);
+    const zhTurn = serveCompanionLocalTurn({ text: zhAsk, lang: 'yue', characterId: MAYU_ID });
+    expect(zhTurn?.kind).toBe('commercial-song');
+    expect(zhTurn?.line).toMatch(/播唔到/);
+    expect(zhTurn?.line).toMatch(/原創歌/);
+    expect(isCommercialSongAsk('可以播迈克尔杰克逊的歌吗？')).toBe(true);
   });
 });
 

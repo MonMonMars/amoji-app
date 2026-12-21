@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-184 phase-button leftover replies ready to ship as `.506`  
-**Live at last check:** Pages **`r2026-12-20.505`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-184 `.507` follow-up (AI news query, weather retry, 隻) on branch after live `.506`; J-189 and J-184 `.505`/`.506` awaiting phone  
+**Live at last check:** Pages **`r2026-12-20.506`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
 
 
 ---
@@ -6506,12 +6506,13 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-184 — Phase-button retest, four languages, both genders, better answers
 
 - **Opened:** 2026-12-20
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** 「please continue test the phase buttons on your own and improve the answers and responses of all buttons.」 Source: owner chat / agent brief 2026-12-20. Earlier J-179 quote kept: 「continue the test of all phase button and fix the chat reply」.
 - **Plan:** Keep talking-phase replies on the tapped chip and selected language. Weather must not wear the news-headline disclaimer. A new exercise chip starts its own lesson. 繁體中文 replies stay Traditional, including 吃 / 秘密 / 這裡. English and Japanese news must not take Chinese headlines. Library chips keep their follow-up question.
-- **Changed:** `r2026-12-20.500` triad, after J-185 took `.499`. Weather chip speaks the forecast only. News miss no longer adds the headline disclaimer. AI fund/index junk is rejected. Kung fu / tai chi / stretch start their own lesson after yoga. Tag speaks a start line. Stars leave the chat chrome for the next chip. Library follow-up questions are kept. 「little secret」 is not treated as a short-length ask. Japanese news stays on NHK. Follow-up `r2026-12-20.506`, after J-189 took `.505`: Cantonese news bodies are spoken as Cantonese; Yahoo AI fund charts (`TCW Artificial Intelligence Equity N TGJNX 季節性回報圖表`) and hotel buffet ads are junk; a late weather/news fetch cannot land on yoga; typed 「你好」 answers locally with the selected character name; Japanese news uses the current NHK feed; weather fetch waits 12s.
-- **Evidence:** Live `.498` browser matrix, 33 chips × 4 languages × 2 genders, recorded in the agent report `j184-phase-buttons-ALL.md`. Live `.504` full matrix and live `.505` leftover probe: yue news bodies stayed written Mandarin; yue AI chip read 「TCW Artificial Intelligence Equity N TGJNX 季節性回報圖表」; typed 「你好」 answered 「你好！ 我係Mayu，很高興認識你。」 while 佐藤 美咲 was on stage. `j184-phase-answers.test.ts` plus library / live-tools / spoken-line tests. Full `apps/web` suite: 645 files, 5600 passed, 12 skipped. `tsc --noEmit` clean.
-- **Remains:** PR, Pages `.506`, leftover chip retest on the new live stamp, then phone ROW for phase chips. **Merged ≠ Done.**
+- **Changed:** `r2026-12-20.500` triad, after J-185 took `.499`. Weather chip speaks the forecast only. News miss no longer adds the headline disclaimer. AI fund/index junk is rejected. Kung fu / tai chi / stretch start their own lesson after yoga. Tag speaks a start line. Stars leave the chat chrome for the next chip. Library follow-up questions are kept. 「little secret」 is not treated as a short-length ask. Japanese news stays on NHK. Follow-up `r2026-12-20.506`, after J-189 took `.505`: Cantonese news bodies are spoken as Cantonese; Yahoo AI fund charts (`TCW Artificial Intelligence Equity N TGJNX 季節性回報圖表`) and hotel buffet ads are junk; a late weather/news fetch cannot land on yoga; typed 「你好」 answers locally with the selected character name; Japanese news uses the current NHK feed; weather fetch waits 12s. Follow-up `r2026-12-20.507`, after `.506`: AI news query pairs the topic with news verbs and excludes ETF/fund/stock terms (Google News returned only finance pages for the bare query); topical filtering drops `-exclude` terms first; weather retries a failed fetch once at 6s + 6s; Traditional Chinese fixes measure-word 只→隻 (`農場裡有隻小鴨`); Chinese transliterations of commercial artists are refused locally with a library song offer.
+- **Evidence:** Live `.498` browser matrix, 33 chips × 4 languages × 2 genders, recorded in the agent report `j184-phase-buttons-ALL.md`. Live `.504` full matrix and live `.505` leftover probe: yue news bodies stayed written Mandarin; yue AI chip read 「TCW Artificial Intelligence Equity N TGJNX 季節性回報圖表」; typed 「你好」 answered 「你好！ 我係Mayu，很高興認識你。」 while 佐藤 美咲 was on stage. `j184-phase-answers.test.ts` plus library / live-tools / spoken-line tests. Full `apps/web` suite: 645 files, 5600 passed, 12 skipped. `tsc --noEmit` clean. Live `.506` retest: 8 sessions (33 chips × 4 languages × 2 genders = 264 taps) + one typed greeting each. Typed greetings 8/8 PASS with the selected name. Cantonese news bodies are spoken Cantonese; hotel/fund junk gone; `aiNews` yue-female spoke Rokid glasses in Cantonese. Auto-scorer flags were only the tag quit-line runner artifact (8, start lines 「捉人」/「鬼ごっこ」/「tag game」 present in the scrims) and en-male puppy joke (1, full reply verified). Remaining `.506` gaps: yue-male and zh/ja/en `aiNews` gave an honest miss because Google's bare AI query returned only fund charts; yue-female weather missed once; zh story still had 「有只」. Those are fixed on branch for `.507`. Live `.506` race probe `j184-race506-yue-female.json`: tapping `aiNews` then `yoga` kept the yoga reply.
+- **Remains:** Pages `.507` after merge, then owner amber Refresh and `ROW: phase-buttons DEVICE: …`. Chips must keep the tapped reply and selected language; AI news must read a real story; weather must answer; 繁體中文 story uses 隻. **Merged ≠ Done.**
+- **Shipped:** PR [#906](https://github.com/MonMonMars/amoji-app/pull/906) at `r2026-12-20.500`; PR [#918](https://github.com/MonMonMars/amoji-app/pull/918), squash-merged as **`504d48a3`** at **`r2026-12-20.506`**. Live verified: `verify:live` → `OK r2026-12-20.506`. **Not done** until phone ROW.
 
 ### J-185 — After mic/location/voice → character select; history by character
 
@@ -6535,7 +6536,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-186 — Chat room 3D-load banner after the model actually appeared
 
 - **Opened:** 2026-12-20
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer). Source: owner chat / agent brief 2026-12-20, with screenshot of the live chat room.
   > broswer display this words at the broswer, please fix
 
@@ -6543,7 +6544,8 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Plan:** Treat the Chrome infobar as a launch-flag warning unless this repo tells users to start Chrome that way. Treat the Cantonese banner as a product failure: find why `FallbackNotice` `fallbackAsset` painted, and make the character model actually show. Do not hide the banner while the model is missing.
 - **Changed:** `r2026-12-20.501` triad. Reveal path clears the asset notice once the VRM is visible. Watchdog and exhausted-candidate failure still raise the banner. Chrome fake-UI flag is not a product launch path.
 - **Evidence:** Live `.498` / `.499` / `.500` chat can load 中山 泉 with the banner off when reveal finishes before 25s. The VRM itself is not missing: Pages `models/want/a01-shino.vrm` and CDN `a03-fumiriya.vrm` both HTTP 200. `40/40` is the daily chat quota. `CompanionCanvas` 25s watchdog calls `onNotice({ reason: 'asset' })` and the successful reveal only cleared the timeout and load progress, so a slow reveal left the banner up over the real model. Local worktree browser check: delaying `.vrm` 32s painted 「3D 模型載入唔到」 with no character; after the delayed load the character appeared and the banner cleared. Blocking `.vrm` kept the banner and no character. Product UI does not set the Chrome flag; `apps/web/scripts/verify-recorder-real.mjs` uses it for a headless recorder probe. Tests: `fallback-notice-clears-on-reveal.test.ts`; focused J-186 / ledger / library / phase tests passed. Full suite on this loaded machine: 640 files, 5559 passed, 12 skipped, 9 timeout flakes; isolated reruns of those files passed except one `repo-hygiene` temp-git timeout. `check-repo-hygiene.mjs` OK.
-- **Remains:** PR, live `.501`, owner phone/browser ROW that the banner stays off when she is on stage, and still appears if the model truly fails. **Merged ≠ Done.**
+- **Remains:** Owner amber Refresh, then `ROW: 3d-model-banner`. The banner must stay off when she is on stage, and still appear if the model truly fails. **Merged ≠ Done.**
+- **Shipped:** PR [#909](https://github.com/MonMonMars/amoji-app/pull/909), squash-merged as **`c1ae2dce`** at **`r2026-12-20.501`**. Live verified on `.505`/`.506`: 岡本 麻由 and 上田 隆 on stage, banner 「3D 模型載入唔到」 off. Chrome fake-UI infobar is test-browser only. **Not done** until phone ROW.
 
 ### J-187 — iPhone poke and movement too slow
 
@@ -6576,7 +6578,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-189 — iPhone caption raw words, eye colour, loading MP3, ambient hold, song request
 
 - **Opened:** 2026-12-20
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer). Device: **iPhone**. Source: owner chat / agent brief 2026-12-20. Two reports folded into this one job.
   > I asked: 你隻眼係咩顏色？
   > It display: 你的眼睛是什么颜色?
@@ -6593,21 +6595,23 @@ it as a live request**. They are listed here only so that starting the table at 
 
   Live at open: Pages later verified **`r2026-12-20.501`**. Bible rules **40–48** (J-190) record the same caption / look / loading / ambient / commercial-song decisions.
 - **Plan:** Caption shows the words he said. Whisper `yue` translates those two owner asks into Mandarin; restore undoes only those known twists on the heard path (Bible rule 40). Other transcripts stay as heard (rule 39). Typed lines stay untouched. Eye colour, a simple favourite, and a named commercial song answer locally in the selected language. 岡本 麻由 eyes are blue. Do not play copyrighted commercial songs; say so and offer a library original. Waiting lines are pre-recorded short/medium/long MP3s, preloaded; history still drops loading words. Hold the background bed off for the whole load and restore it once.
-- **Changed:** `r2026-12-20.505` triad, after J-188 took `.504`. Phrase-only `lib/yue-heard-caption.ts` on STT/listen heard paths. Look card + local intercept for eyes / favourite / commercial song. 320 wait MP3s under `public/voice-clips/{yue,zh,ja,en}/{female,male}/wait/`. `holdAmbientForLoad` / `releaseAmbientLoadHold`. Worker unchanged.
-- **Evidence:** Probe of Whisper `yue` on the two spoken asks returned 「你的眼睛是什么颜色?」 and 「你喜欢哪个明星或者歌手?」; caption-commit still paints Whisper unchanged, so the twist is STT, not the caption normalizer. Tests: `j189-caption-reply.test.ts`, updated waiting-phase / wait-no-words / self-modality, library-html (1322 items, 160 waiting lines), adult-character-profiles, chatpanel-send-a11y, j184-phase-answers, j187-iphone-poke-speed. 320 wait MP3s present. PR #917 CI failed `prompt-assembly` (`10271` vs budget `10200`) because the look-card sentence was duplicated in `llm.ts` and the modality block; the `llm.ts` duplicate is removed so the look rule rides once in `COMPANION_MODALITY_RULES`.
-- **Remains:** PR, Pages `.505`, then iPhone ROW. Caption must show 「你隻眼係咩顏色？」 / 「你有冇喜歡邊個明星或者歌手呀？」; Mayu must say her eyes are blue; MJ must not hang or play; loading must use baked MP3s; background sound must not flicker. **Merged ≠ Done.**
+- **Changed:** `r2026-12-20.505` triad, after J-188 took `.504`. Phrase-only `lib/yue-heard-caption.ts` on STT/listen heard paths. Look card + local intercept for eyes / favourite / commercial song. 320 wait MP3s under `public/voice-clips/{yue,zh,ja,en}/{female,male}/wait/`. `holdAmbientForLoad` / `releaseAmbientLoadHold`. Worker unchanged. Follow-up `r2026-12-20.507`: Chinese transliterations of commercial artists (米高積遜 / 迈克尔杰克逊 and common singer names) are refused locally with a library original offer, so a Chinese-spoken Michael Jackson ask cannot reach the LLM either.
+- **Evidence:** Probe of Whisper `yue` on the two spoken asks returned 「你的眼睛是什么颜色?」 and 「你喜欢哪个明星或者歌手?」; caption-commit still paints Whisper unchanged, so the twist is STT, not the caption normalizer. Tests: `j189-caption-reply.test.ts`, updated waiting-phase / wait-no-words / self-modality, library-html (1322 items, 160 waiting lines), adult-character-profiles, chatpanel-send-a11y, j184-phase-answers, j187-iphone-poke-speed. 320 wait MP3s present. PR #917 CI failed `prompt-assembly` (`10271` vs budget `10200`) because the look-card sentence was duplicated in `llm.ts` and the modality block; the `llm.ts` duplicate is removed so the look rule rides once in `COMPANION_MODALITY_RULES`. Live desktop on `.505`/`.506`: typed 「你隻眼係咩顏色？」 stayed unchanged; 岡本 麻由 answered 「我對眼係藍色」; favourite and Michael Jackson asks answered at once and did not play MJ; wait MP3s short/medium/long returned HTTP 200.
+- **Remains:** Owner amber Refresh on iPhone Safari to `.507`, then `ROW: caption-eye-loading-song DEVICE: iPhone`. Caption must show 「你隻眼係咩顏色？」 / 「你有冇喜歡邊個明星或者歌手呀？」; Mayu must say her eyes are blue; MJ must not hang or play; loading must use baked MP3s; background sound must not flicker. **Merged ≠ Done.**
+- **Shipped:** PR [#917](https://github.com/MonMonMars/amoji-app/pull/917), merged as **`67cbd103`** at **`r2026-12-20.505`**. Live verified: `verify:live` → `OK r2026-12-20.505`. `verify:agent-smoke` matched `sw.js` CACHE. Later live stamp `.506` keeps the same code. **Not done** until phone ROW.
 
 ### J-190 — Append Bible rules 40–51 from this session’s owner decisions
 
 - **Opened:** 2026-12-20
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel). Source: owner chat / agent brief 2026-12-20.
   > 「Add new rules to bible」
 
   Session decisions recorded as rules 40–51 (quotes kept on those rules): caption shows exactly what he said (「你隻眼係咩顏色？」 must not become 「你的眼睛是什么颜色?」; 「你有冇喜歡邊個明星或者歌手呀？」 must not become 「你喜欢哪个明星或者歌手?」); look/profile from the character setting, eye colour simply e.g. blue, do not say she has no eyes; all characters adult, fictional height/weight may be approximate, no sexual body-part sizes; some secrets told, some untold; after mic/location/voice → character selection; same character keeps history, new character clears the box; loading phase is pre-recorded preloaded MP3, many types, short/medium/long, no LLM invent-each-time; loading words are not history turns; background sound must not flicker during load, else stop the bed; no copyrighted commercial songs (Michael Jackson), say so promptly, offer a library song, turn must not hang; chat send button is a send arrow not `?`; iPhone poke and movement immediately, PC is the speed reference.
 - **Changed:** Docs only. Appended Bible rules **40–51**. Did not rewrite or delete rules 1–39. Ledger placeholders J-187–J-189 written only so the id sequence has no gap after J-186 landed on `main`. No `APP_REVISION` bump.
 - **Evidence:** `docs/USER_PRODUCT_BIBLE.md` now ends the numbered owner-rules sequence at rule 51. Rule 39 text is unchanged. Branch `cursor/j190-bible-rules-0340-0eac` from `origin/main` `4b59739a`.
-- **Remains:** Docs PR. Product rows J-183–J-189 stay with their owning jobs. **Docs-only; no phone ROW required for the Bible text itself.** Product behaviour named in rules 40–51 still needs the owning jobs’ phone ROWs.
+- **Remains:** Product rows J-183–J-189 stay with their owning jobs. **Docs-only; no phone ROW required for the Bible text itself.** Product behaviour named in rules 40–51 still needs the owning jobs’ phone ROWs.
+- **Shipped:** PR [#908](https://github.com/MonMonMars/amoji-app/pull/908), merged as **`ccd80eec`**. Bible rules **40–51** are on `main`. Rules 1–39 were not deleted.
 
 ### 2026-12-21 — J-187 live `.502`, awaiting iPhone ROW
 
@@ -6629,4 +6633,12 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Live at this entry:** `verify:live` from the J-184 worktree before the bump matched Pages `r2026-12-20.505` after J-189. The full 33-chip × 4 language × 2 gender matrix was recorded on live `.504`, then leftover chips were probed again on `.505`.
 - **Owner:** 「please continue test the phase buttons on your own and improve the answers and responses of all buttons.」
 - **J-184 status:** `in progress`. Leftover fails still live on `.505`: Cantonese news body in written Mandarin; AI news reading 「TCW Artificial Intelligence Equity N TGJNX 季節性回報圖表」; typed 「你好」 answering 「你好！ 我係Mayu，很高興認識你。」 while 佐藤 美咲 was selected. Product fixes are on `cursor/j184-phase-followup-0340-0eac` for `.506`. **Merged ≠ Done.**
+
+### 2026-12-21 — J-189 live `.505`, J-184 live `.506`, awaiting phone ROW
+
+- **Live:** `verify:live` → `OK r2026-12-20.505` after Pages deploy of `67cbd103` (J-189), then `OK r2026-12-20.506` after Pages deploy of `504d48a3` (J-184).
+- **J-189 status:** `shipped, awaiting phone`. Owner quotes on Mandarin captions, 「我冇眼睛」, favourite-star stall, Michael Jackson hang, background-sound flicker, and pre-recorded loading MP3s are recorded on the J-189 row. Live desktop on `.505`/`.506`: typed eye-colour caption unchanged, Mayu answers 「我對眼係藍色」, favourite and Michael Jackson asks answer locally without playing MJ, waiting short/medium/long MP3s HTTP 200. **Merged ≠ Done.**
+- **J-186 status:** `shipped, awaiting phone`. PR #909 merged as `c1ae2dce`; live `.505`/`.506` chat loaded 岡本 麻由 and 上田 隆 with 「3D 模型載入唔到」 off.
+- **J-190 status:** `shipped, awaiting phone`. Docs PR #908 merged as `ccd80eec`; Bible rules 40–51 on `main`. **No phone ROW needed for docs text.**
+- **J-184 status:** `shipped, awaiting phone` for `.506`. Live `.506` full matrix: 33 chips × 4 languages × 2 genders (8 sessions) + typed greeting. All 8 typed greetings named the selected character. Cantonese news bodies spoken Cantonese; hotel/fund junk gone; yue-female `aiNews` read Rokid glasses in Cantonese; yue-female news/yoga race probe kept yoga. Auto-scorer flags only the tag quit-line artifact (8; start lines in scrims) and en-male puppy joke (1; full reply verified). Still open on `.506`: yue-male and zh/ja/en `aiNews` honest misses (bare AI query returns fund charts), yue-female weather miss, zh story 「有只」. `.507` branch fixes those and adds Chinese artist-name refusal. **Merged ≠ Done.**
 
