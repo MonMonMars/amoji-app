@@ -2874,7 +2874,14 @@
 // r2026-12-21.512 (J-196): companion library complete in 廣東話 / 繁體中文 /
 // 日本語 / English with short, medium and long content for every spoken
 // category; library.html lists full text and the language coverage matrix.
-export const APP_REVISION = 'r2026-12-21.512';
+// r2026-12-21.513 (J-197): Whisper sometimes returns one real short question
+// 2–4 times concatenated (`你身高是多少` × 3). The STT guard now collapses an
+// exact repeated CJK phrase to its first copy (original script/punctuation,
+// leading characters kept) instead of rejecting the turn; single-token /
+// 5+ loops, canonical hallucinations and Latin mash still reject. Live PCM
+// capture gain is limited per block on both ScriptProcessor and AudioWorklet
+// so a louder syllable after a quiet onset can no longer clip to peak:1.000.
+export const APP_REVISION = 'r2026-12-21.513';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

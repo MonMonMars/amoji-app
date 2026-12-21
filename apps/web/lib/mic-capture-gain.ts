@@ -52,6 +52,36 @@ import { encodeMonoPcm16Wav, sttPeakGainFactor } from './speech-to-text';
 export const MIC_CAPTURE_GAIN_MAX = 48;
 
 /**
+ * J-197 — live gain must never drive a sample into hard clip (`peak:1.000`).
+ * The gain chosen from a quiet onset/preroll peak can still meet a louder
+ * syllable later in the same segment (0.012 × 48, then 0.05 × 48 = 2.4).
+ * Every block is checked against this ceiling; when it would clip, the tap
+ * lowers the gain and rescales the buffered PCM instead of clamping it.
+ */
+export const MIC_CAPTURE_CLIP_CEILING = 0.95;
+
+/** Loudest absolute sample in one PCM block (raw or already gained). */
+export function pcmBlockPeak(samples: Float32Array): number {
+  let peak = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    const abs = Math.abs(samples[i]!);
+    if (abs > peak) peak = abs;
+  }
+  return peak;
+}
+
+/**
+ * Gain after seeing one block. Never raises and never attenuates below 1:
+ * raw hardware clipping is the device's own ceiling, not ours to disguise.
+ */
+export function limitCaptureGain(currentGain: number, rawPeak: number): number {
+  const g = Number.isFinite(currentGain) && currentGain > 1 ? currentGain : 1;
+  if (!Number.isFinite(rawPeak) || rawPeak <= 0) return g;
+  if (rawPeak * g <= MIC_CAPTURE_CLIP_CEILING) return g;
+  return Math.max(1, Math.min(g, MIC_CAPTURE_CLIP_CEILING / rawPeak));
+}
+
+/**
  * Legacy name kept for tests/callers. No longer used as a GainNode into
  * `destination` — the keep-alive is “write outputBuffer + silent MSD sink”.
  */
@@ -127,30 +157,11 @@ function scalePcmChunks(chunks: Float32Array[], ratio: number): void {
   for (let c = 0; c < chunks.length; c += 1) {
     const src = chunks[c]!;
     const out = new Float32Array(src.length);
-    for (let i = 0; i < src.length; i += 1) {
-      const v = src[i]! * ratio;
-      out[i] = v > 1 ? 1 : v < -1 ? -1 : v;
-    }
+    // Values stay unclamped until encode so a later gain reduction can still
+    // recover them (J-197). encodeFromChunks clamps once, at the WAV boundary.
+    for (let i = 0; i < src.length; i += 1) out[i] = src[i]! * ratio;
     chunks[c] = out;
   }
-}
-
-function clampPcmChunk(samples: Float32Array): Float32Array {
-  let over = false;
-  for (let i = 0; i < samples.length; i += 1) {
-    const v = samples[i]!;
-    if (v > 1 || v < -1) {
-      over = true;
-      break;
-    }
-  }
-  if (!over) return samples;
-  const out = new Float32Array(samples.length);
-  for (let i = 0; i < samples.length; i += 1) {
-    const v = samples[i]!;
-    out[i] = v > 1 ? 1 : v < -1 ? -1 : v;
-  }
-  return out;
 }
 
 export type PcmWavTake = {
@@ -231,7 +242,12 @@ function encodeFromChunks(
   let peak = 0;
   let sumSq = 0;
   for (let i = 0; i < frames; i += 1) {
-    const abs = Math.abs(mono[i]!);
+    // Clamp only here, after all gain limiting has settled (J-197).
+    let v = mono[i]!;
+    if (v > 1) v = 1;
+    else if (v < -1) v = -1;
+    mono[i] = v;
+    const abs = Math.abs(v);
     if (abs > peak) peak = abs;
     sumSq += abs * abs;
   }
@@ -308,13 +324,11 @@ const MIC_PCM_WORKLET_SOURCE = `
 class AmojiMicPcmCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
-    this._gain = 1;
     this._capturing = false;
     this._dead = false;
     this.port.onmessage = (ev) => {
       const msg = ev.data || {};
-      if (msg.type === 'gain') this._gain = +msg.value || 1;
-      else if (msg.type === 'clear') this._capturing = true;
+      if (msg.type === 'clear') this._capturing = true;
       else if (msg.type === 'pause') this._capturing = false;
       else if (msg.type === 'die') this._dead = true;
     };
@@ -330,16 +344,10 @@ class AmojiMicPcmCaptureProcessor extends AudioWorkletProcessor {
     if (this._dead || !this._capturing) return true;
     const input = inputs[0] && inputs[0][0];
     if (!input || input.length === 0) return true;
-    const g = this._gain;
+    // J-197: send RAW PCM. The main thread applies the limited gain so a
+    // louder syllable after a quiet onset cannot be hard-clipped to 1.000.
     const copy = new Float32Array(input.length);
-    if (g === 1) {
-      copy.set(input);
-    } else {
-      for (let i = 0; i < input.length; i++) {
-        const v = input[i] * g;
-        copy[i] = v > 1 ? 1 : v < -1 ? -1 : v;
-      }
-    }
+    copy.set(input);
     // Do NOT transfer the buffer — Safari has historically delivered empty /
     // detached samples when the worklet port uses transferables. Structured
     // clone keeps a usable Float32Array on the main thread (Chrome + Safari).
@@ -400,6 +408,49 @@ type TapHooks = {
   onDie?: () => void;
   disconnectGraph: () => void;
 };
+
+/**
+ * Apply one RAW PCM block to the buffer with the live gain, lowering the gain
+ * (and rescaling the buffered chunks) BEFORE it would clip (J-197). Returns
+ * the gain that now applies. Pure over numbers: no DOM, no device.
+ */
+export function appendLimitedPcmBlock(
+  chunks: Float32Array[],
+  currentGain: number,
+  input: Float32Array,
+): { gain: number; chunks: Float32Array[] } {
+  const prev = currentGain > 0 ? currentGain : 1;
+  const gain = limitCaptureGain(prev, pcmBlockPeak(input));
+  if (gain !== prev) scalePcmChunks(chunks, gain / prev);
+  const out = new Float32Array(input.length);
+  if (gain === 1) {
+    out.set(input);
+  } else {
+    for (let i = 0; i < input.length; i += 1) out[i] = input[i]! * gain;
+  }
+  chunks.push(out);
+  return { gain, chunks };
+}
+
+/**
+ * Buffer one RAW PCM block with the live gain applied, lowering the gain
+ * before it would clip (J-197). Shared by ScriptProcessor and AudioWorklet so
+ * both backends obey the same ceiling; values stay unclamped until encode.
+ */
+function pushRawPcmBlock(h: TapHooks, input: Float32Array): void {
+  if (!input || input.length === 0) return;
+  const before = h.current > 0 ? h.current : 1;
+  const applied = appendLimitedPcmBlock(h.chunks, before, input);
+  if (applied.gain !== before) {
+    h.current = applied.gain;
+    try {
+      h.onGain?.(applied.gain);
+    } catch {
+      /* ignore */
+    }
+  }
+  if (!h.inSegment) trimPcmChunksToMs(h.chunks, h.sampleRate, MIC_PCM_PREROLL_MS);
+}
 
 function buildTapApi(raw: MediaStream, h: TapHooks): GainedRecordTap {
   return {
@@ -568,20 +619,7 @@ function createScriptPcmTap(
     if (hooks.dead || !hooks.capturing) return;
     try {
       const input = ev.inputBuffer.getChannelData(0);
-      const g = hooks.current;
-      if (g === 1) {
-        hooks.chunks.push(clampPcmChunk(new Float32Array(input)));
-      } else {
-        const out = new Float32Array(input.length);
-        for (let i = 0; i < input.length; i += 1) {
-          const v = input[i]! * g;
-          out[i] = v > 1 ? 1 : v < -1 ? -1 : v;
-        }
-        hooks.chunks.push(out);
-      }
-      if (!hooks.inSegment) {
-        trimPcmChunksToMs(hooks.chunks, hooks.sampleRate, MIC_PCM_PREROLL_MS);
-      }
+      pushRawPcmBlock(hooks, input);
     } catch {
       /* ignore one bad block */
     }
@@ -624,13 +662,6 @@ async function createWorkletPcmTap(
     chunks: [],
     sampleRate: ctx.sampleRate || 48_000,
     backend: 'worklet',
-    onGain(g) {
-      try {
-        node.port.postMessage({ type: 'gain', value: g });
-      } catch {
-        /* ignore */
-      }
-    },
     onClear() {
       try {
         node.port.postMessage({ type: 'clear' });
@@ -682,10 +713,7 @@ async function createWorkletPcmTap(
     if (!msg || msg.type !== 'pcm' || !(msg.samples instanceof Float32Array)) {
       return;
     }
-    hooks.chunks.push(clampPcmChunk(msg.samples));
-    if (!hooks.inSegment) {
-      trimPcmChunksToMs(hooks.chunks, hooks.sampleRate, MIC_PCM_PREROLL_MS);
-    }
+    pushRawPcmBlock(hooks, new Float32Array(msg.samples));
   };
 
   return buildTapApi(raw, hooks);

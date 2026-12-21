@@ -1979,3 +1979,14 @@ Owner correction 2026-12-15: continue must fire when **you speak** 「繼續」 
 - [ ] Confirm there is **no continue chip/button** above the mic or on the interrupted message — voice is the only continue path.
 - [ ] Report: `ROW: interrupt-resume DEVICE: <model>` + one of: `stops-instantly` / `keeps-talking-too-long` / `resumes-before-cut` / `resumes-too-early` / `resumes-from-start` / `song-resumes-in-place` / `song-restarts` / `continues-twice` / `chip-still-visible` / `voice-continue-ok` / `resumes-wrong-character`
 - [ ] Tell me if **2.5 seconds** of music rewind is right, or if the phrase needs longer (`rewind-1s` / `rewind-5s`). It is one constant.
+
+### ROW: stt-repeat-collapse
+
+`r2026-12-21.513` — J-197. Phone trace 2026-12-21 21:00 HKT dropped a real turn:
+`stt:rejected-degenerate-repetition · unit:你身高是多少你身高是多少你身高是多少 · ms:13570 · peak:1.000 · voiced:40/133 · pcm:script`.
+
+- [ ] On iPhone Safari/Chrome, tap the amber **Refresh** prompt once so the app is on `r2026-12-21.513`.
+- [ ] Press the mic and say **「你身高是多少」** once (normal voice, Cantonese).
+- [ ] The caption should show **one** copy `你身高是多少` (raw script as heard — never translated into Mandarin, never three repeats, never dropped). She should reply with the character's height from her profile card.
+- [ ] If it drops again, report the console line: it must **not** be `stt:rejected-degenerate-repetition`; capture should show `peak:` below `1.000` (no hard clip) and the WAV should not be 13 s for a one-second question.
+- [ ] Report: `ROW: stt-repeat-collapse DEVICE: <model>` + one of `one-caption-and-height-reply` / `still-dropped` / `still-three-copies` / `clip-peak-1` / `wrong-language-or-rewritten`.
