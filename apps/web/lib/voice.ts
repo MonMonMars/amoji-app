@@ -1988,7 +1988,13 @@ function cutWaitingLine(sessionId: number): void {
   }
   lineQueue.drop((job) => job.waitingLine === sessionId);
   // J-189 waiting clips play through playVoiceClip, not the LineQueue.
-  stopVoiceClip();
+  // J-191: cut only THIS session's waiting clip. The old unconditional
+  // stopVoiceClip() also killed an unrelated clip that happened to start
+  // while the wait session was winding down (e.g. a reply's own clip).
+  if (activeWaitingClipSession === sessionId) {
+    activeWaitingClipSession = null;
+    stopVoiceClip();
+  }
   muteSpeechCaption(false);
   if (!cutActive) return;
   // `drop` only makes the epoch stale. The engines must actually stop, or the
@@ -2007,6 +2013,9 @@ function cutWaitingLine(sessionId: number): void {
 function waitingLang(locale: string): Lang {
   return locale === 'yue' || locale === 'zh' || locale === 'ja' ? locale : 'en';
 }
+
+/** J-191: the waiting session that currently owns the playVoiceClip channel. */
+let activeWaitingClipSession: number | null = null;
 
 /** Enqueue one waiting line on the same serial queue as every other line. */
 function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<void> {
@@ -2030,13 +2039,19 @@ function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<voi
       return;
     }
     muteSpeechCaption(true);
+    activeWaitingClipSession = ctx.sessionId;
     const finish = (): void => {
+      if (activeWaitingClipSession === ctx.sessionId) activeWaitingClipSession = null;
       muteSpeechCaption(false);
       settle();
     };
-    void playVoiceClip(clip.file, clip.text, () => markVoiceStarted())
-      .then(finish)
-      .catch(finish);
+    try {
+      void playVoiceClip(clip.file, clip.text, () => markVoiceStarted())
+        .then(finish)
+        .catch(finish);
+    } catch {
+      finish();
+    }
   });
 }
 
@@ -2202,7 +2217,10 @@ export function pauseSpeechForOverlay(): number {
   // stopSpeaking() would drop these; the show bed waiting on this reply still
   // belongs to it, so carry the waiters across the poke.
   const waiters = idleWaiters.splice(0, idleWaiters.length);
-  if (active || queued.length > 0) stopSpeaking();
+  // J-191: a baked waiting clip plays outside the LineQueue. A poke must stop
+  // it too, or the impact clip lands on top of the loading voice.
+  const waitingClipOwnsSpeaker = activeWaitingClipSession !== null;
+  if (active || queued.length > 0 || waitingClipOwnsSpeaker) stopSpeaking();
   heldSpeech = {
     token,
     jobs,

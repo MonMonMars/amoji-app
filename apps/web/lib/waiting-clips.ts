@@ -6,6 +6,8 @@
  */
 
 import { assetUrl } from './asset';
+import { isAppleTouchDevice } from './apple-touch';
+import { warmFiles } from './voice-clip-warm';
 import { characterVoiceGender } from './voice-gender';
 import {
   WAITING_BANKS,
@@ -84,11 +86,19 @@ export function listWaitingClipPaths(lang: string, gender: 'female' | 'male'): s
 
 const warmed = new Set<string>();
 
-/** Fetch waiting clips into the HTTP cache so the first stall can play at once. */
+/**
+ * Preload the waiting bank so the first stall can play at once: warm real
+ * audio elements on desktop (J-191, no cold fetch/decode on the 2 s timer) and
+ * fetch into the HTTP cache on every device (iPhone rides the pooled element).
+ */
 export function preloadWaitingClips(lang: string, characterId: string): void {
-  if (typeof fetch !== 'function') return;
   const gender = characterVoiceGender(characterId);
-  for (const path of listWaitingClipPaths(lang, gender)) {
+  const paths = listWaitingClipPaths(lang, gender);
+  // Desktop: warm real audio elements from preloaded bytes. iPhone: the clip
+  // rides the gesture-primed pooled element, so only the HTTP cache is warmed.
+  if (!isAppleTouchDevice()) warmFiles(paths);
+  if (typeof fetch !== 'function') return;
+  for (const path of paths) {
     const url = assetUrl(path);
     if (warmed.has(url)) continue;
     warmed.add(url);

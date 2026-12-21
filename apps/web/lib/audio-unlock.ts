@@ -384,6 +384,17 @@ export function ttsElementInUse(): boolean {
   return pooledInUse;
 }
 
+/**
+ * J-191: a short non-TTS clip (the baked waiting-phase MP3) also rides the
+ * unlocked pooled element on iPhone. When the clip finishes or is cut, that
+ * element is free again — without this, `pooledInUse` stayed true after a
+ * cut and the next gesture prime skipped re-arming the speaker.
+ */
+export function releaseTtsAudioElement(el: HTMLAudioElement | null): void {
+  if (!el || el !== pooledElement) return;
+  pooledInUse = false;
+}
+
 /** Vitest only — the singleton must not leak between cases. */
 export function resetAudioUnlockForTests(): void {
   state = UNLOCK_IDLE;
