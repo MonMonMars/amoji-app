@@ -6691,3 +6691,9 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Remains:** PR #926 (CI pending at merge time); live `.510` verification and iPhone `ROW` still required. On iPhone Safari: amber Refresh to `r2026-12-21.510`, enter chat, select a character/backdrop, send a reply while loading and notice background bed/BGM is silent and no ambient flicker; voice replies, poke sounds and waiting MP3s should still play. Turning Settings → Background sound ON should enable audio only as an opt-in. **Merged ≠ Done.**
 - **Shipped:** PR #926 on `cursor/j195-bgm-off-0340-0eac` (commit `288e5a17`).
 
+### 2026-12-21 — J-195 merged & live `.510`, awaiting phone
+
+- **Merged:** PR #926 (squash `dab7bb7f`) — `Disable background sound by default (J-195, r2026-12-21.510)`.
+- **Live:** `verify:live` → `OK r2026-12-21.510` (owner-resources.html + sample audio 200).
+- **Status:** `shipped, awaiting phone`. Background sound is OFF by default on live `.510`; Settings → Background sound remains an explicit opt-in. On iPhone Safari, amber Refresh to `r2026-12-21.510`, then confirm: chat/character-select/backdrop silent by default, no ambient flicker while a reply loads, and spoken voice replies, poke SFX and waiting MP3s still play. **Merged ≠ Done.**
+
