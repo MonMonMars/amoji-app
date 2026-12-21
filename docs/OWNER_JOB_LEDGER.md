@@ -6764,6 +6764,24 @@ it as a live request**. They are listed here only so that starting the table at 
   - `apps/web/lib/mic-capture-gain.ts`: new `MIC_CAPTURE_CLIP_CEILING = 0.95`, `pcmBlockPeak`, `limitCaptureGain`, `appendLimitedPcmBlock`. Both AudioWorklet (now forwards raw PCM) and ScriptProcessor funnel through `pushRawPcmBlock`; when a block would exceed the ceiling the gain is lowered and buffered chunks rescaled (unclamped until `encodeFromChunks` clamps once at the WAV boundary). No live over-amplification, no clipping at `1.000` from our gain; `takeWav()` still clears the buffer and resets gain. PC Web Speech path untouched.
   - `apps/web/tests/j197-stt-repeat-collapse.test.ts` (new): owner line accepted collapsed to `你身高是多少`, 2/3/4 copies, punctuation/leading/Cantonese preservation, garbage/5+ copies/mash/hallucination rejection, repeated-transcript loop gate, gain limiter + buffer rescale + wiring locks.
   - `apps/web/tests/j184-phase-answers.test.ts`: revision triad pin `.513`.
-- **Not proven:** no real iPhone run yet — static/unit tests only. **Merged ≠ Done.**
+- **Evidence:** Focused Vitest suites (14 files, 135 tests) passed including new `tests/j197-stt-repeat-collapse.test.ts`; targeted `tsc --noEmit` clean; revision triad/library-html pins passed. PR [#932](https://github.com/MonMonMars/amoji-app/pull/932) on `cursor/j197-stt-fix-0340-0eac`. **Not proven:** no real iPhone run yet — static/unit tests only. **Merged ≠ Done.**
 - **Remains:** Owner amber Refresh to `r2026-12-21.513` on iPhone Safari, ask 「你身高是多少」 once, then `ROW: stt-repeat-collapse DEVICE: iPhone Safari`: caption should show 「你身高是多少」 once (raw Cantonese/Mandarin script as heard, not ×3, not dropped), no `stt:rejected-degenerate-repetition`, trace `peak:` below 1.000, and the reply answers the character's height from the profile card. **Merged ≠ Done.**
+
+### J-195 — Background sound OFF by default (record reconstructed from live `.510` entry)
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Record reconstructed from the dated `.510` entry; owner reported loading phase turned background sound on and off and asked to stop background sound if the lag could not be solved.
+- **Changed:** `r2026-12-21.510` triad; background sound is off by default, Settings → Background sound remains an explicit opt-in; voice replies, poke SFX and waiting MP3s still play.
+- **Evidence:** PR [#926](https://github.com/MonMonMars/amoji-app/pull/926), squash `dab7bb7f`; `verify:live` → `OK r2026-12-21.510`. No formal `### J-195` row had been written before J-197; this row is reconstructed from the dated `.510` entry to keep the ledger contiguous.
+- **Remains:** Owner amber Refresh to `.510`/later on iPhone Safari and confirm silent default chat/character-select/backdrop with working voice/poke/waiting audio. **Merged ≠ Done.**
+
+### J-196 — Companion library in all 4 languages with short/medium/long coverage (record reconstructed from live `.512` entry)
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, Designer, 2026-12-21): 「update the library to all languages」 (record reconstructed from the dated `.512` entry).
+- **Changed:** `r2026-12-21.512` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`, regenerated `public/library.html`); `lib/library-catalog.ts` emits `short`/`medium`/`long` rows for books, waiting banks, loading lines and spoken chips; `lib/library-html.ts` renders catalog + coverage matrix (0 gaps); 4-language fairy-tale vault and language fixes.
+- **Evidence:** PR [#927](https://github.com/MonMonMars/amoji-app/pull/927), squash `ae30d885`; `verify:live` → `OK r2026-12-21.512`; live `library.html` serves 1,572 items across 廣東話 / 繁體中文 / 日本語 / English with 0 coverage gaps. No formal `### J-196` row had been written before J-197; this row is reconstructed from the dated `.512` entry to keep the ledger contiguous.
+- **Remains:** Owner amber Refresh to `.512`/later on iPhone Safari and send real phone ROW on `library.html` / companion chips. **Merged ≠ Done.**
 
