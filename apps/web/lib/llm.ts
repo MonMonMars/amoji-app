@@ -1,6 +1,7 @@
 import { analyzeText } from '@amoji/emotion-core';
 import type { EmotionId } from '@amoji/emotion-core';
 import { withQuestion } from './follow-up';
+import { fitAssistantReply } from './spoken-lang';
 import { worldBlock } from './live-tools';
 import { PRIVACY_CONVERSATION_RULES } from './privacy-recall';
 import { shapeCompanionReply } from './reply-shape';
@@ -60,7 +61,7 @@ export function languageBlock(language?: string): string {
   if (!language || language === 'yue') {
     // Free 20B models slip into Mandarin textbook 書面語 or English filler.
     // Concrete particle / vocab rules beat "speak Cantonese" alone.
-    return `Language: ALWAYS reply in natural Hong Kong Cantonese (粵語口語書面).
+    return `Language: ALWAYS reply in natural Hong Kong Cantonese (粵語口語書面，全部用繁體字，唔用簡化字).
 Hard Cantonese rules:
 - LENGTH: at most ~48 Chinese characters per reply — one idea, one breath (DimDik discipline). Exception: when they asked for a recipe or cook-along, teach it with numbered steps in the same turn even if that runs longer.
 - Particles: 係/嘅/唔/喎/啦/吓/咩/囉/咋/啫 — never Mandarin 的/了/吗/呢/吧 as your default ending.
@@ -69,10 +70,11 @@ Hard Cantonese rules:
 - Never open with empty filler (「哈哈」「嘿嘿」「hey hey」) or a Mandarin 您.
 - Keep it short and spoken — one concrete callback to what they just said. Mirror another language only if the user clearly switched.`;
   }
-  // J-164: owner selected Traditional Chinese — never ask the model for 简体.
+  // J-201: owner selected 繁體中文 — every Chinese reply must be Traditional
+  // script (Hong Kong / Taiwan standard), never Simplified glyphs.
   const names: Record<string, string> = {
     en: 'English',
-    zh: 'Traditional Chinese (繁體中文／台灣或港澳書面語，絕不用简体字)',
+    zh: 'Traditional Chinese (繁體中文，香港或臺灣書面語；全部字必須用繁體字，絕不可以用簡化字，例如「這個」「什麼」「天氣」「圖書館」)',
     ja: 'Japanese (日本語)',
   };
   return `Language: reply in ${names[language] ?? language}, regardless of the user's language. Always match the selected script — Traditional characters for Chinese, never Simplified.`;
@@ -114,10 +116,10 @@ export class OpenAiLlm implements LlmPort {
       language: opts?.language,
     });
     const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '');
-    const reply = guardCommercialSongReply(
+    const reply = fitAssistantReply(guardCommercialSongReply(
       withQuestion(spoken || '…', opts?.language, { factsSpoken: facts }),
       { lang: opts?.language },
-    );
+    ), opts?.language);
     return { reply, emotionHints: hints };
   }
 }
@@ -143,10 +145,10 @@ export class PollinationsLlm implements LlmPort {
       language: opts?.language,
     });
     const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '');
-    const reply = guardCommercialSongReply(
+    const reply = fitAssistantReply(guardCommercialSongReply(
       withQuestion(spoken || '…', opts?.language, { factsSpoken: facts }),
       { lang: opts?.language },
-    );
+    ), opts?.language);
     return { reply, emotionHints: hints };
   }
 }

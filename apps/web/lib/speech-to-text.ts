@@ -48,6 +48,7 @@
 import { DEFAULT_TTS_PROXY, getTtsProxy } from './edge-tts';
 import { sttRequestLang } from './stt-language';
 import { restoreYueHeardCaption } from './yue-heard-caption';
+import { preferSelectedScript } from './cjk-script';
 import { recoverHeardTranscript } from './stt-heard-recovery';
 
 /** Path on the worker. Kept in one place; the worker source asserts the same. */
@@ -533,7 +534,9 @@ export async function transcribeAudio(
     // J-199: repair known acoustic confusions (新歌→身高, 梁主力學→量子力學)
     // and an adjacent duplicate clause before the caption and model see it.
     const recovered = recoverHeardTranscript(restoreYueHeardCaption(text, opts.lang), opts.lang);
-    return { ok: true, text: recovered, ...levelsOf(peak, rms) };
+    // J-201: script only — when 繁體中文 / 廣東話 is selected, Whisper's
+    // Simplified glyphs must display in Traditional (never translated).
+    return { ok: true, text: preferSelectedScript(recovered, opts.lang), ...levelsOf(peak, rms) };
   } catch (err) {
     const name = (err as { name?: string } | null | undefined)?.name ?? '';
     if (name === 'AbortError') return { ok: false, error: 'network', ...levelsOf(peak, rms) };

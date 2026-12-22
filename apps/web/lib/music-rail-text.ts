@@ -9,6 +9,8 @@
 // no explanation." Every string here exists to say WHY a tap is silent — a
 // dance move by design, a dead provider, or a bed that failed to start.
 
+import { fitUiScript } from './cjk-script';
+
 export type MusicRailLang = 'en' | 'yue' | 'zh' | 'ja';
 
 type Line = Record<MusicRailLang, string>;
@@ -49,7 +51,7 @@ const FALLBACK_ARIA: Line = {
 };
 
 function pick(line: Line, lang: MusicRailLang): string {
-  return line[lang] ?? line.en;
+  return fitUiScript(line[lang] ?? line.en, lang);
 }
 
 function fill(text: string, vars: Record<string, string>): string {

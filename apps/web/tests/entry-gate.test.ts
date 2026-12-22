@@ -161,7 +161,7 @@ describe('entry gate — the silent-switch guidance is present in all four langu
     // not a vague "check your sound".
     expect(t('en', 'gateAudioIosHint')).toMatch(/silent switch/i);
     expect(t('yue', 'gateAudioIosHint')).toContain('靜音掣');
-    expect(t('zh', 'gateAudioIosHint')).toContain('静音开关');
+    expect(t('zh', 'gateAudioIosHint')).toContain('靜音開關');
     expect(t('ja', 'gateAudioIosHint')).toContain('サイレントスイッチ');
   });
 
@@ -169,7 +169,7 @@ describe('entry gate — the silent-switch guidance is present in all four langu
     const marks: Record<string, RegExp> = {
       en: /silent|bluetooth|volume|muted/i,
       yue: /靜音|藍牙|音量|靜音/i,
-      zh: /静音|蓝牙|音量|静音/,
+      zh: /靜音|藍牙|音量/,
       ja: /サイレント|Bluetooth|音量|ミュート/i,
     };
     for (const lang of LANGS) {

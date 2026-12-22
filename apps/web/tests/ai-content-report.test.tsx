@@ -96,7 +96,7 @@ describe('report dialog — honest, localized copy', () => {
     const LOCAL: Record<Lang, RegExp> = {
       en: /on this device only/i,
       yue: /呢部裝置/,
-      zh: /这台设备/,
+      zh: /這[臺台]設備/,
       ja: /この端末/,
     };
     for (const { id } of LANGS) {

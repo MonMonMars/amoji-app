@@ -8,15 +8,16 @@
 // language. Never a bare "I'm here" / "take your time".
 
 import type { ConcreteInformation } from './fallback-intent';
+import { fitUiScript } from './cjk-script';
 
 export type WaitKind = Extract<ConcreteInformation, 'weather' | 'news' | 'question'>;
 
 export function concreteWaitLine(kind: WaitKind, lang?: string): string {
   const L = lang === 'zh' || lang === 'ja' || lang === 'en' ? lang : 'yue';
   if (L === 'zh') {
-    if (kind === 'weather') return '好，我帮你看天气——不过现在拿不到即时数据，你过一会儿再问我一次呀。';
-    if (kind === 'news') return '好，我帮你看新闻——不过现在拿不到即时内容，你过一会儿再问我一次呀。';
-    return '好问题——让我想清楚再回答你，你等我一下呀。';
+    if (kind === 'weather') return fitUiScript('好，我帮你看天气——不过现在拿不到即时数据，你过一会儿再问我一次呀。', 'zh');
+    if (kind === 'news') return fitUiScript('好，我帮你看新闻——不过现在拿不到即时内容，你过一会儿再问我一次呀。', 'zh');
+    return fitUiScript('好问题——让我想清楚再回答你，你等我一下呀。', 'zh');
   }
   if (L === 'ja') {
     if (kind === 'weather') return 'うん、天気を見るね——でもいまはすぐに取れないみたい。もう一度聞いてくれたらすぐ調べるね。';

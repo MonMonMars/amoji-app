@@ -33,6 +33,7 @@
  * and the warning popup stay on the same rule.
  */
 import type { Lang } from './prefs';
+import { fitUiScript } from './cjk-script';
 
 export interface Helpline {
   /** organisation name — kept as-is in every language, never translated */
@@ -306,7 +307,17 @@ export const CRISIS_COPY: Record<Lang, CrisisCopy> = {
 };
 
 export function crisisCopy(lang: Lang | string | undefined): CrisisCopy {
-  return CRISIS_COPY[lang as Lang] ?? CRISIS_COPY.yue;
+  const c = CRISIS_COPY[lang as Lang] ?? CRISIS_COPY.yue;
+  if (lang !== 'zh') return c;
+  return {
+    acknowledge: fitUiScript(c.acknowledge, 'zh'),
+    notService: fitUiScript(c.notService, 'zh'),
+    safetyCta: fitUiScript(c.safetyCta, 'zh'),
+    cardTitle: fitUiScript(c.cardTitle, 'zh'),
+    popupTitle: fitUiScript(c.popupTitle, 'zh'),
+    popupLead: fitUiScript(c.popupLead, 'zh'),
+    popupClose: fitUiScript(c.popupClose, 'zh'),
+  };
 }
 
 /** The full fixed reply: acknowledgement + we-are-not-a-service + numbers. */
@@ -325,7 +336,7 @@ export function crisisReplyText(
   } else {
     region = resolveHelplineRegion({ lang });
   }
-  return `${c.acknowledge} ${c.notService} ${helplineLine(region)}`;
+  return fitUiScript(`${c.acknowledge} ${c.notService} ${helplineLine(region)}`, lang);
 }
 
 // ---------------------------------------------------------------------------

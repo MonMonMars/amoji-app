@@ -20,6 +20,7 @@
 //      slug without losing the name
 //   4. the archived roster name (never `undefined`), then the id itself
 import { CHARACTERS_WANT } from './characters-want';
+import { fitUiScript } from './cjk-script';
 import { ROBOT_FACE_CHARACTER, ROBOT_FACE_ID } from './robot-character';
 import { SOFT_FACE_CHARACTER, SOFT_FACE_ID } from './soft-character';
 
@@ -336,9 +337,10 @@ export function taglineFor(
 ): string {
   const text = character.tagline[lang] ?? character.tagline.en ?? '';
   const shown = displayNameFor(character);
-  return character.name && character.name !== shown
+  const resolved = character.name && character.name !== shown
     ? text.split(character.name).join(shown)
     : text;
+  return fitUiScript(resolved, lang);
 }
 
 /**

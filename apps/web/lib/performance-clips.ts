@@ -9,6 +9,7 @@
 // Genre soft-weights: see STYLE_CLIP_HINTS in music-catalog.ts.
 
 import { STYLE_CLIP_HINTS, type MusicStyleId } from './music-catalog';
+import { fitUiScript } from './cjk-script';
 import { isPlayablePerformanceClip } from './music-allowlist-config';
 import { bgmGain } from './bgm-mix';
 import { DEFAULT_VOLUME, isVolumeStep } from './audio-levels';
@@ -727,14 +728,14 @@ export const PERFORMANCE_CLIPS: readonly PerformanceClip[] = [
 ];
 
 const VOICE_WORD: Record<SingVoice, Record<PerformanceLang, string>> = {
-  female: { en: 'female', yue: '女聲', zh: '女声', ja: '女性' },
-  male: { en: 'male', yue: '男聲', zh: '男声', ja: '男性' },
+  female: { en: 'female', yue: '女聲', zh: '女聲', ja: '女性' },
+  male: { en: 'male', yue: '男聲', zh: '男聲', ja: '男性' },
 };
 
 /** On-screen name. Songs include the sung voice so the pick is obvious. */
 export function clipLabel(clip: PerformanceClip, lang: string): string {
   const key: PerformanceLang = lang === 'yue' || lang === 'zh' || lang === 'ja' || lang === 'en' ? lang : 'en';
-  const name = clip.labels[key] ?? clip.labels.en;
+  const name = fitUiScript(clip.labels[key] ?? clip.labels.en, key);
   if (!clip.voice) return name;
   return `${name} · ${VOICE_WORD[clip.voice][key]}`;
 }

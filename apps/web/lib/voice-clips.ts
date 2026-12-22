@@ -53,9 +53,9 @@ export const GREETING_TEXT: Record<VoiceClipLang, Record<GreetingClipKind, strin
   },
   zh: {
     hello: 'Hello！',
-    nice: '很高兴认识你。',
+    nice: '很高興認識你。',
     hihi: '嗨嗨！',
-    pleasure: '不客气。',
+    pleasure: '不客氣。',
   },
   ja: {
     hello: 'こんにちは！',
@@ -73,7 +73,7 @@ export const GREETING_TEXT: Record<VoiceClipLang, Record<GreetingClipKind, strin
 export const CARD_GREET_PHRASES: Record<VoiceClipLang, readonly string[]> = {
   en: ['Hi!', 'Hello!', 'Hey!', 'Good to see you!', 'Nice to meet you!'],
   yue: ['哈囉！', 'Hello！', '你好！', '好開心見到你！', '嗨！'],
-  zh: ['你好！', 'Hello！', '嗨！', '很高兴见到你！', '哈喽！'],
+  zh: ['你好！', 'Hello！', '嗨！', '很高興見到你！', '哈囉！'],
   ja: ['こんにちは！', 'やあ！', 'どうも！', '元気？', 'はじめまして！'],
 };
 
