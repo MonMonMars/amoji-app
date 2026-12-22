@@ -15,6 +15,14 @@ import type { Lang } from './prefs';
 export const MIC_MISS_MAX_ATTEMPT = 3;
 
 /**
+ * J-197 — a miss hint belongs to ONE failed turn only. It must never sit under
+ * the mic across turns: it auto-clears after this window, and explicit
+ * clears happen on a successful capture/transcript/submit, a character switch,
+ * history wipe, and a fresh mic tap.
+ */
+export const MIC_MISS_HINT_VISIBLE_MS = 6_000;
+
+/**
  * Minimum local voiced frames before an always-on empty/reject may accuse him
  * of speaking. Ambient noise that opens a segment with `voiced:0` must stay
  * silent in the UI (owner J-161: 「I didn’t speak anything」).

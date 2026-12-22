@@ -122,19 +122,6 @@ export function trimPcmChunksToMs(
   }
 }
 
-function scalePcmChunks(chunks: Float32Array[], ratio: number): void {
-  if (!Number.isFinite(ratio) || ratio === 1) return;
-  for (let c = 0; c < chunks.length; c += 1) {
-    const src = chunks[c]!;
-    const out = new Float32Array(src.length);
-    for (let i = 0; i < src.length; i += 1) {
-      const v = src[i]! * ratio;
-      out[i] = v > 1 ? 1 : v < -1 ? -1 : v;
-    }
-    chunks[c] = out;
-  }
-}
-
 function clampPcmChunk(samples: Float32Array): Float32Array {
   let over = false;
   for (let i = 0; i < samples.length; i += 1) {
@@ -214,10 +201,17 @@ type ScriptProcessorLike = AudioNode & {
   }) => void) | null;
 };
 
+/** Exported for tests: raw PCM chunks → one gained WAV take (no live clip). */
+export function encodePcmWavTake(
+  chunks: Float32Array[],
+  sampleRate: number,
+): PcmWavTake | null {
+  return encodeFromChunks(chunks, sampleRate);
+}
+
 function encodeFromChunks(
   chunks: Float32Array[],
   sampleRate: number,
-  gain: number,
 ): PcmWavTake | null {
   let frames = 0;
   for (const c of chunks) frames += c.length;
@@ -228,10 +222,34 @@ function encodeFromChunks(
     mono.set(c, o);
     o += c.length;
   }
+  // J-197: the buffer holds RAW mic PCM. Gain is decided ONCE from the real
+  // peak of the whole segment, at encode time — never live from a quiet
+  // preroll window (that multiplied speech by up to 48× and hard-clipped it to
+  // peak:1.000, which Whisper decoded as a repeated loop). Because the factor
+  // comes from this segment's own peak, `peak × gain` lands at the −3 dBFS
+  // target and can never exceed full scale; loud speech (≥ −12 dBFS) gets 1×.
+  let rawPeak = 0;
+  for (let i = 0; i < frames; i += 1) {
+    const abs = Math.abs(mono[i]!);
+    if (abs > rawPeak) rawPeak = abs;
+  }
+  const g = captureGainForPeak(rawPeak);
+  if (g !== 1) {
+    const input = mono;
+    for (let i = 0; i < frames; i += 1) {
+      const v = input[i]! * g;
+      mono[i] = v > 1 ? 1 : v < -1 ? -1 : v;
+    }
+  }
   let peak = 0;
   let sumSq = 0;
   for (let i = 0; i < frames; i += 1) {
-    const abs = Math.abs(mono[i]!);
+    // Clamp only here, after all gain limiting has settled (J-197).
+    let v = mono[i]!;
+    if (v > 1) v = 1;
+    else if (v < -1) v = -1;
+    mono[i] = v;
+    const abs = Math.abs(v);
     if (abs > peak) peak = abs;
     sumSq += abs * abs;
   }
@@ -245,7 +263,7 @@ function encodeFromChunks(
     rms: Math.min(1, rms),
     frames,
     sampleRate: uploadPcm.sampleRate,
-    gain,
+    gain: g,
   };
 }
 
@@ -333,16 +351,10 @@ class AmojiMicPcmCaptureProcessor extends AudioWorkletProcessor {
     if (this._dead || !this._capturing) return true;
     const input = inputs[0] && inputs[0][0];
     if (!input || input.length === 0) return true;
-    const g = this._gain;
+    // J-197: send RAW PCM. Gain is decided once at WAV encode from the real
+    // segment peak — live gain here hard-clipped speech to peak:1.000.
     const copy = new Float32Array(input.length);
-    if (g === 1) {
-      copy.set(input);
-    } else {
-      for (let i = 0; i < input.length; i++) {
-        const v = input[i] * g;
-        copy[i] = v > 1 ? 1 : v < -1 ? -1 : v;
-      }
-    }
+    copy.set(input);
     // Do NOT transfer the buffer — Safari has historically delivered empty /
     // detached samples when the worklet port uses transferables. Structured
     // clone keeps a usable Float32Array on the main thread (Chrome + Safari).
@@ -412,9 +424,10 @@ function buildTapApi(raw: MediaStream, h: TapHooks): GainedRecordTap {
     gain: () => h.current,
     setGainFromPeak(peak: number) {
       if (h.dead) return h.current;
-      const prev = h.current > 0 ? h.current : 1;
+      // J-197: remember the requested hint only; NEVER rescale already-buffered
+      // PCM live. Buffered samples stay raw and one segment-peak gain is applied
+      // in encodeFromChunks (no clipping to peak:1.000).
       h.current = captureGainForPeak(peak);
-      if (h.current !== prev) scalePcmChunks(h.chunks, h.current / prev);
       try {
         h.onGain?.(h.current);
       } catch {
@@ -445,9 +458,8 @@ function buildTapApi(raw: MediaStream, h: TapHooks): GainedRecordTap {
       }
     },
     bufferedPeak() {
-      const gained = pcmChunksPeak(h.chunks);
-      const g = h.current > 0 ? h.current : 1;
-      return Math.min(1, gained / g);
+      // Raw (pre-gain) peak: chunks are never pre-multiplied any more.
+      return Math.min(1, pcmChunksPeak(h.chunks));
     },
     pcmFrames() {
       let n = 0;
@@ -456,11 +468,11 @@ function buildTapApi(raw: MediaStream, h: TapHooks): GainedRecordTap {
     },
     peekWav() {
       if (h.dead) return null;
-      return encodeFromChunks(h.chunks, h.sampleRate, h.current);
+      return encodeFromChunks(h.chunks, h.sampleRate);
     },
     takeWav() {
       if (h.dead) return null;
-      const out = encodeFromChunks(h.chunks, h.sampleRate, h.current);
+      const out = encodeFromChunks(h.chunks, h.sampleRate);
       h.chunks.length = 0;
       h.inSegment = false;
       // Stay live: the next VAD start window (~300 ms) must already be in the
@@ -571,17 +583,9 @@ function createScriptPcmTap(
     if (hooks.dead || !hooks.capturing) return;
     try {
       const input = ev.inputBuffer.getChannelData(0);
-      const g = hooks.current;
-      if (g === 1) {
-        hooks.chunks.push(clampPcmChunk(new Float32Array(input)));
-      } else {
-        const out = new Float32Array(input.length);
-        for (let i = 0; i < input.length; i += 1) {
-          const v = input[i]! * g;
-          out[i] = v > 1 ? 1 : v < -1 ? -1 : v;
-        }
-        hooks.chunks.push(out);
-      }
+      // J-197: ScriptProcessor also buffers RAW PCM; gain is applied once at
+      // encode from the whole segment peak, so no live over-amplification.
+      hooks.chunks.push(clampPcmChunk(new Float32Array(input)));
       if (!hooks.inSegment) {
         trimPcmChunksToMs(hooks.chunks, hooks.sampleRate, MIC_PCM_PREROLL_MS);
       }

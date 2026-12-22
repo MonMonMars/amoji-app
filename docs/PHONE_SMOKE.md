@@ -1979,3 +1979,15 @@ Owner correction 2026-12-15: continue must fire when **you speak** 「繼續」 
 - [ ] Confirm there is **no continue chip/button** above the mic or on the interrupted message — voice is the only continue path.
 - [ ] Report: `ROW: interrupt-resume DEVICE: <model>` + one of: `stops-instantly` / `keeps-talking-too-long` / `resumes-before-cut` / `resumes-too-early` / `resumes-from-start` / `song-resumes-in-place` / `song-restarts` / `continues-twice` / `chip-still-visible` / `voice-continue-ok` / `resumes-wrong-character`
 - [ ] Tell me if **2.5 seconds** of music rewind is right, or if the phrase needs longer (`rewind-1s` / `rewind-5s`). It is one constant.
+
+## J-197 repeated transcript collapse, miss-hint scope, PCM clip fix (`r2026-12-21.517`)
+
+Owner Pixel, 2026-12-21 21:00 HKT (iPhone, live `.512`):
+`stt:rejected-degenerate-repetition · unit:你身高是多少你身高是多少你身高是多少 · ms:13570 · peak:1.000 · voiced:40/133 · pcm:script`
+then the app kept showing 「聽唔到你講咩 — 再講一次？」.
+
+- [ ] Amber Refresh to `r2026-12-21.517` on iPhone Safari/Chrome.
+- [ ] Ask in Cantonese 「你身高是多少」 once. The caption must show the raw Cantonese line once (e.g. 「你身高是多少」), never Mandarin, never rejected, and she must answer from the character profile (fictional height), not with the retry hint.
+- [ ] If a transcription genuinely fails / is empty, the hint 「聽唔到你講咩 — 再講一次？」 may show briefly for that turn only. It must clear by itself within ~6 s, and must clear immediately on the next mic tap, the next successful caption/submit, a character switch, or a history wipe.
+- [ ] Check the mic diag line after the question: `peak:` should be below 1.000 (no clipping) on `pcm:script` or `pcm:worklet`; `ms:` should be a normal utterance length, not a 13 s mostly-silent tail.
+- [ ] Report: `ROW: stt-repeat-misshint DEVICE: <iPhone Safari/Chrome>` + one of `repeat-collapsed-answered` / `still-rejected` / `mandarin-twist` / `hint-stuck` / `peak-still-1` / `wrong-answer`.
