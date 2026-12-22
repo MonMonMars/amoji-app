@@ -2878,11 +2878,17 @@
 // at 500 ms quiet reused as the final upload, commit trail 1 800 → 1 200 ms,
 // tap-to-close the open utterance, manual tap skips the 3D-model wait, trace
 // reports `sttWait`; PC Web Speech untouched.
-// r2026-12-21.514 (J-200): profile refusals are one plain line per language
+// r2026-12-21.514 (J-198 merge): Bible rule 49 commercial-song hard guard
+// (shared policy module, prompt negative constraint, local/server intercept,
+// stream and reply scrubbing) so no reply/TTS can offer a copyrighted
+// commercial song or artist; heard Cantonese captions restore Whisper's
+// Mandarin weather twist and general Mandarin wording to spoken Cantonese
+// (rules 39/40).
+// r2026-12-21.515 (J-200): profile refusals are one plain line per language
 // (「我唔想答呢個問題。」 / 「我不想回答這個問題。」 / 「この質問には答えたくありません。」 /
 // 「I don’t want to answer that.」) — no twisted questions, no no-body excuses;
 // eye colour and allowed fictional height/weight still answer directly.
-export const APP_REVISION = 'r2026-12-21.514';
+export const APP_REVISION = 'r2026-12-21.515';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
