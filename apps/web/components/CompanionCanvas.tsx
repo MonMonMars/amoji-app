@@ -146,7 +146,7 @@ import { assembleModular, replaceBodyMeshes, type ModularAssembly } from '../lib
 import { loadModularGltf } from '../lib/modular/load';
 import { publishModularView } from '../lib/modular/storage';
 import { PHI_HOME, PHI_MAX, PHI_MIN, LOOK_X_LIMIT, LOOK_Y_MAX, LOOK_Y_MIN, ORBIT_DIST_MAX, ORBIT_DIST_MIN, lookCeilingFor } from '../lib/orbit-limits';
-import { pointerMayArmPcPan, resolveCameraGesture } from '../lib/camera-gesture';
+import { isMiddleMousePan, pointerMayArmPcPan, resolveCameraGesture } from '../lib/camera-gesture';
 import { isAppleTouchDevice } from '../lib/apple-touch';
 import {
   POKE_FAST_CANCEL_MOVED_PX,
@@ -2346,6 +2346,10 @@ function CompanionCanvas({
     // then drag vertically to pan. A quick drag is still orbit. Touch and pen
     // never arm this — one finger must always orbit (lib/camera-gesture.ts).
     let panArm: { id: number; sx: number; sy: number; t: number; on: boolean } | null = null;
+    // J-205: PC middle-button drag pans immediately (no hold timer, no blank-area
+    // requirement). The pointer is NOT added to `pointers`, so orbit / hand-grab
+    // / raycast poke / fast poke can never run for it.
+    let middlePan: { id: number; x: number; y: number } | null = null;
     const PAN_HOLD_MS = 320;
     const distantBlank = (cx: number, cy: number) => {
       const rect = host.getBoundingClientRect();
@@ -2358,6 +2362,25 @@ function CompanionCanvas({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      // J-205: middle-button mouse drag enters pan immediately — before hand
+      // grab, panArm or fast-poke arming, so a middle press on her body pans
+      // and never pokes.
+      if (
+        isMiddleMousePan(e.pointerType, e.button, {
+          contactWidth: e.width,
+          maxTouchPoints: navigator.maxTouchPoints ?? 0,
+          coarsePrimaryPointer: typeof window !== 'undefined'
+            && typeof window.matchMedia === 'function'
+            && window.matchMedia('(pointer: coarse)').matches === true,
+        })
+      ) {
+        e.preventDefault();
+        stage.setPointerCapture(e.pointerId);
+        if (fastArmedPointer !== null) cancelFastPoke();
+        panArm = null;
+        middlePan = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
       stage.setPointerCapture(e.pointerId);
       if (fastArmedPointer !== null) cancelFastPoke();
       const downTime = performance.now();
@@ -2426,6 +2449,23 @@ function CompanionCanvas({
       }
     };
     const onPointerMove = (e: PointerEvent) => {
+      // J-205: active middle-button pan wins over every other camera gesture;
+      // return early so the orbit / two-finger branch never runs this move.
+      if (middlePan) {
+        if (e.pointerId === middlePan.id) {
+          e.preventDefault();
+          const mdx = e.clientX - middlePan.x;
+          const mdy = e.clientY - middlePan.y;
+          middlePan.x = e.clientX;
+          middlePan.y = e.clientY;
+          const scale = 0.0016 * (orbit.dist / 1.9);
+          target.x -= mdx * scale;
+          target.y += mdy * scale * 0.75;
+          resetAnim = null;
+          applyCamera();
+        }
+        return;
+      }
       const p = pointers.get(e.pointerId);
       if (!p) return;
       const dx = e.clientX - p.x;
@@ -2509,6 +2549,14 @@ function CompanionCanvas({
       }
     };
     const onPointerUp = (e: PointerEvent) => {
+      // J-205: finish middle-button pan cleanly; never fall through into poke
+      // classification or shy hand-drag release.
+      if (middlePan && e.pointerId === middlePan.id) {
+        middlePan = null;
+        e.preventDefault();
+        try { stage.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+        return;
+      }
       const p = pointers.get(e.pointerId);
       if (panArm && e.pointerId === panArm.id) panArm = null;
       pointers.delete(e.pointerId);
@@ -2734,10 +2782,26 @@ function CompanionCanvas({
       orbit.dist *= e.deltaY > 0 ? 1.09 : 0.92;
       applyCamera();
     };
+    // J-205: if the browser drops pointer capture (window blur, context menu,
+    // pointerup outside the canvas), clear middle-pan state instead of leaving
+    // the camera stuck in pan mode.
+    const onLostPointerCapture = (e: PointerEvent) => {
+      if (middlePan && e.pointerId === middlePan.id) middlePan = null;
+    };
+    // J-205: suppress middle-click autoscroll and auxclick defaults on PC.
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button === 1) e.preventDefault();
+    };
+    const onAuxClick = (e: MouseEvent) => {
+      if (e.button === 1) e.preventDefault();
+    };
     stage.addEventListener('pointerdown', onPointerDown);
     stage.addEventListener('pointermove', onPointerMove);
     stage.addEventListener('pointerup', onPointerUp);
     stage.addEventListener('pointercancel', onPointerUp);
+    stage.addEventListener('lostpointercapture', onLostPointerCapture);
+    stage.addEventListener('mousedown', onMouseDown);
+    stage.addEventListener('auxclick', onAuxClick);
     stage.addEventListener('wheel', onWheel, { passive: false });
 
     const groundNdc = new THREE.Vector2();
@@ -3669,6 +3733,9 @@ function CompanionCanvas({
       stage.removeEventListener('pointermove', onPointerMove);
       stage.removeEventListener('pointerup', onPointerUp);
       stage.removeEventListener('pointercancel', onPointerUp);
+      stage.removeEventListener('lostpointercapture', onLostPointerCapture);
+      stage.removeEventListener('mousedown', onMouseDown);
+      stage.removeEventListener('auxclick', onAuxClick);
       stage.removeEventListener('wheel', onWheel);
       // r2026-12-08: unmount is a character leaving the stage too — free the
       // VRM's atlases/geometries instead of leaving them to the GC.

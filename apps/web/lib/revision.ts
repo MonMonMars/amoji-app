@@ -2915,7 +2915,12 @@
 // self-care/productivity tips, water/sky/animal science, dessert, bright piano,
 // lively violin and friendship poems; sing/duet/jog/stretch/Jazz prompts route
 // locally; Traditional Chinese and prompt assembly budget preserved.
-export const APP_REVISION = 'r2026-12-21.521';
+// r2026-12-21.522 (J-205): PC middle-button mouse drag pans the chat camera
+// immediately (translation at two-finger pan scale, no hold delay, no blank
+// area required, middle-drag on the character mesh pans instead of poking);
+// middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
+// (one-finger orbit, two-finger pan+pinch) are unchanged.
+export const APP_REVISION = 'r2026-12-21.522';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
