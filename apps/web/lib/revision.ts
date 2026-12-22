@@ -2878,14 +2878,14 @@
 // at 500 ms quiet reused as the final upload, commit trail 1 800 → 1 200 ms,
 // tap-to-close the open utterance, manual tap skips the 3D-model wait, trace
 // reports `sttWait`; PC Web Speech untouched.
-// r2026-12-21.515 (J-201): owner selected 繁體中文 (or 廣東話) but captions,
+// r2026-12-21.516 (J-201): owner selected 繁體中文 (or 廣東話) but captions,
 // LLM replies, library/phase/loading/error UI copy still rendered Simplified.
 // All zh UI STRINGS now pass through t() -> fitUiScript (OpenCC ST + HK usage);
 // STT captions pass through preferSelectedScript (script only, never
 // translating Cantonese); LLM prompts require Traditional and replies/streams
 // pass through fitAssistantReply; local/library/failure/mic/phase labels are
 // normalized at their public seams. en/ja untouched.
-export const APP_REVISION = 'r2026-12-21.515';
+export const APP_REVISION = 'r2026-12-21.516';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
