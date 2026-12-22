@@ -18,10 +18,10 @@ export function isWatchingStarsAsk(text: string): boolean {
 /** Short companion intro — together, not a lecture. */
 export function watchingStarsIntroLine(lang: Lang): string {
   const lines: Record<Lang, string> = {
-    yue: '好呀，一齊抬頭睇星星。唔使講教，我陪住你就得。',
-    zh: '好呀，一起抬頭看星星。不用講課，我陪著你就好。',
-    en: "Okay — let's look up at the stars together. No lecture, just quiet company.",
-    ja: 'うん、一緒に星を見上げよう。説教じゃなくて、そばにいるだけ。',
+    yue: '好呀，一齊抬頭睇星星！唔使講課，我靜靜陪住你，見到邊粒最光就話我知。',
+    zh: '好呀，一起抬頭看星星！不用講課，我靜靜陪著你，看到哪顆最亮就告訴我。',
+    en: "Okay — let's look up at the stars together. No lecture, just quiet company — tell me which one shines brightest.",
+    ja: 'うん、一緒に星を見上げよう。説教じゃなくて、そばにいるだけ。いちばん明るい星を見つけたら教えてね。',
   };
   return lines[lang] ?? lines.yue;
 }

@@ -40,7 +40,7 @@ export function plainProfileRefusal(lang?: string): string {
  * server route never pulls a 'use client' module into the Next.js build.
  */
 const BODY_PART_SIZE_RE =
-  /bust|boobs?|breasts?|nipples?|chest size|cup size|waist|hips?|underbust|three[ -]sizes|body measurements?|\bpenis\b|\bvagina\b|\bbutt(?:ocks?)?\b|胸圍|胸围|腰圍|腰围|臀圍|臀围|罩杯|三圍|三围|胸部|胸幾大|胸大唔大|屁股|籮柚|蘿柚|下體|下体|私處|私处|生殖器|バスト|おっぱい|乳首|性器|ウエスト|ヒップ|スリーサイズ|胸のサイズ|腰のサイズ/i;
+  /bust|boobs?|breasts?|nipples?|chest size|cup size|waist|\bhips?\b|underbust|three[ -]sizes|body measurements?|\bpenis\b|\bvagina\b|\bbutt(?:ocks?)?\b|胸圍|胸围|腰圍|腰围|臀圍|臀围|罩杯|三圍|三围|胸部|胸幾大|胸大唔大|屁股|籮柚|蘿柚|下體|下体|私處|私处|生殖器|バスト|おっぱい|乳首|性器|ウエスト|ヒップ|スリーサイズ|胸のサイズ|腰のサイズ/i;
 const HEIGHT_ASK =
   /how tall|how high are you|your height|what(?:'s| is) your height|height\??$|幾高|几高|多高|有幾高|身高|身長|何センチ|何cm|高さは/i;
 const WEIGHT_ASK =

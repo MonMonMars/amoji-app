@@ -45,16 +45,15 @@ export interface StreamTrack {
 /** Map user words → style id (first match wins). */
 const STYLE_PATTERNS: { id: MusicStyleId; re: RegExp }[] = [
   { id: 'cantopop', re: /粵語歌|廣東歌|cantopop|canto\s*pop|港樂|香港歌/i },
-  { id: 'jazz', re: /\bjazz\b|爵士|スウィング|swing/i },
+  { id: 'jazz', re: /\bjazz\b|爵士|ジャズ|スウィング|swing/i },
   { id: 'lofi', re: /\blo[- ]?fi\b|低保真|ロー?ファイ|chillhop/i },
   {
     id: 'hiphop',
     re: /\bhip[- ]?hop\b|\bhiphop\b|嘻哈(?:音樂|音乐|歌|曲)?|黑泡|ラップ|\brap\b/i,
   },
-  { id: 'electronic', re: /\belectro(?:nic)?\b|edm|電子|テクノ|ハウス|\bhouse\b|synthwave|賽博/i },
+  { id: 'electronic', re: /\belectro(?:nic)?\b|edm|電子|テクノ|ハウス|\bhouse\b|synthwave|賽博|エレクトロ(?:ニック)?/i },
   { id: 'ballad', re: /\bballad\b|抒情|慢歌|バラード|love\s*song/i },
   { id: 'rock', re: /\brock\b|搖滾|ロック|金屬|\bmetal\b/i },
-  { id: 'dance', re: /\bdance\b|disco|派對|クラブ|跳舞音樂|舞曲/i },
   { id: 'chill', re: /\bchill\b|\bcalm\b|\brelax(?:ing|ed)?\b|冷靜|放鬆|放松|ambient|アンビエント|輕鬆|轻松|穏やか/i },
   { id: 'cute', re: /\bcute\b|可愛|萌|きゅん|甜蜜|甜蜜歌/i },
   { id: 'jpop', re: /\bj[-\s]?pop\b|jpop|日本ポップ|日系流行|日系歌|city\s*pop|シティポップ|アニメ曲|anime\s*(?:pop|song|bgm)|kawaii\s*pop|きゃわ|かわいいポップ/i },
@@ -63,6 +62,8 @@ const STYLE_PATTERNS: { id: MusicStyleId; re: RegExp }[] = [
     re: /\b(?:us|u\.s\.|american)\s*pop\b|\buspop\b|美國流行|美国流行|美式流行|西洋流行|洋樂流行|米国ポップ|アメリカンポップ/i,
   },
   { id: 'pop', re: /\bpop\b|流行|ポップ|流行曲|流行歌|K-?pop|ポップス/i },
+  // Keep dance last so "dance to upbeat pop" picks pop, not dance.
+  { id: 'dance', re: /\bdance\b|disco|派對|クラブ|跳舞音樂|舞曲/i },
 ];
 
 export function detectMusicStyle(text: string): MusicStyleId | undefined {
