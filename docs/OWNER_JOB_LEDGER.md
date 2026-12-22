@@ -6929,3 +6929,94 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** `r2026-12-21.522` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. `lib/camera-gesture.ts`: new pure `isMiddleMousePan(pointerType, button, gate?)` — true only for `pointerType === 'mouse'` with `button === 1`, rejects touch/pen/unknown types, coarse primary pointer, and hybrid wide-contact (`maxTouchPoints > 0 && contactWidth > 1`), sharing the same mouse gate as `pointerMayArmPcPan` (previous primary-button hold-to-pan unchanged). `components/CompanionCanvas.tsx`: middle-button pointerdown is intercepted at the top of `onPointerDown` before pointer map/hand-grab/raycast/fast-poke arming — `preventDefault()`, pointer capture, clears `panArm`, enters `middlePan` immediately (no 320 ms hold, no blank-area requirement); the middle pointer is never added to `pointers`, so orbit and poke cannot run. `onPointerMove` handles active middle pan first and returns before hand-drag/two-finger/orbit: translates `target.x -= mdx * scale`, `target.y += mdy * scale * 0.75` with `scale = 0.0016 * (orbit.dist / 1.9)` (same as two-finger pan), clears `resetAnim`, calls `applyCamera()`. `onPointerUp`/`pointercancel` clears `middlePan` and releases capture without poke or shy-hand-drag; new `lostpointercapture` listener clears stuck middle-pan state; `mousedown` and `auxclick` with `button === 1` call `preventDefault()` to suppress middle-click autoscroll/auxclick defaults (all listeners removed on unmount). Works when middle-drag starts on the character mesh — it pans, never pokes. `tests/camera-gesture.test.ts`: unit coverage for `isMiddleMousePan` (mouse button 1 true; buttons 0/2/3 false; touch/pen/empty false; coarse/wide-contact hybrid false; narrow-contact mouse on touch laptop true) plus CompanionCanvas wiring assertions (import, gate placement, immediate pan math, early return before hand/orbit, clean pointerup/lost-capture clear, mousedown/auxclick suppression). `tests/j184-phase-answers.test.ts` revision pin `.522`.
 - **Evidence:** Focused Vitest (`camera-gesture`, `shy-hand-drag`, `j194-iphone-poke-fast-path`) 52 passed; full `npx vitest run` 656 files / 5730 passed (12 skipped); `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths, no risky junctions); PR [#946](https://github.com/MonMonMars/amoji-app/pull/946) on branch `cursor/j205-mid-drag-0340-0eac` in worktree `D:/amoji-wt-j205-mid-drag`. **Not proven:** not tested in a real desktop browser/mouse or on a phone — unit/static wiring only. **Merged ≠ Done.**
 - **Remains:** On a PC with a mouse, open the live app after Refresh to `r2026-12-21.522` and confirm: middle-button drag on blank stage and on the character mesh pans the camera immediately in all directions with no delay, no autoscroll icon and no poke recoil; one-finger touch orbit, two-finger pan+pinch, primary-button poke/hold-to-pan, wheel zoom and hand grab still behave as before. Phone unchanged. Report `ROW: pc-mid-drag DEVICE: PC`. **Merged ≠ Done.**
+
+### J-206 — Reserved for in-flight revision `.523` (placeholder)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner row is merged on `origin/main` (`.522`) under this ID yet; revisions `.523`–`.531` are in flight on other branches and allocate J-206–J-214. This placeholder keeps the append-only ID sequence contiguous until they land (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this placeholder on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-215 is appended on `.532`, so J-206–J-214 must exist here until the `.523`–`.531` branches merge.
+- **Remains:** Replace with the real `.523` row when that branch lands; do not reuse or delete this ID.
+
+### J-207 — Reserved for in-flight revision `.524` (placeholder)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner row is merged on `origin/main` (`.522`) under this ID yet; revisions `.523`–`.531` are in flight on other branches and allocate J-206–J-214. This placeholder keeps the append-only ID sequence contiguous until they land (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this placeholder on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-215 is appended on `.532`, so J-206–J-214 must exist here until the `.523`–`.531` branches merge.
+- **Remains:** Replace with the real `.524` row when that branch lands; do not reuse or delete this ID.
+
+### J-208 — Reserved for in-flight revision `.525` (placeholder)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner row is merged on `origin/main` (`.522`) under this ID yet; revisions `.523`–`.531` are in flight on other branches and allocate J-206–J-214. This placeholder keeps the append-only ID sequence contiguous until they land (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this placeholder on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-215 is appended on `.532`, so J-206–J-214 must exist here until the `.523`–`.531` branches merge.
+- **Remains:** Replace with the real `.525` row when that branch lands; do not reuse or delete this ID.
+
+### J-209 — Reserved for in-flight revision `.526` (placeholder)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner row is merged on `origin/main` (`.522`) under this ID yet; revisions `.523`–`.531` are in flight on other branches and allocate J-206–J-214. This placeholder keeps the append-only ID sequence contiguous until they land (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this placeholder on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-215 is appended on `.532`, so J-206–J-214 must exist here until the `.523`–`.531` branches merge.
+- **Remains:** Replace with the real `.526` row when that branch lands; do not reuse or delete this ID.
+
+### J-210 — Reserved for in-flight revision `.527` (placeholder)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner row is merged on `origin/main` (`.522`) under this ID yet; revisions `.523`–`.531` are in flight on other branches and allocate J-206–J-214. This placeholder keeps the append-only ID sequence contiguous until they land (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this placeholder on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-215 is appended on `.532`, so J-206–J-214 must exist here until the `.523`–`.531` branches merge.
+- **Remains:** Replace with the real `.527` row when that branch lands; do not reuse or delete this ID.
+
+### J-211 — Reserved for in-flight revision `.528` (placeholder)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner row is merged on `origin/main` (`.522`) under this ID yet; revisions `.523`–`.531` are in flight on other branches and allocate J-206–J-214. This placeholder keeps the append-only ID sequence contiguous until they land (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this placeholder on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-215 is appended on `.532`, so J-206–J-214 must exist here until the `.523`–`.531` branches merge.
+- **Remains:** Replace with the real `.528` row when that branch lands; do not reuse or delete this ID.
+
+### J-212 — Reserved for in-flight revision `.529` (placeholder)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner row is merged on `origin/main` (`.522`) under this ID yet; revisions `.523`–`.531` are in flight on other branches and allocate J-206–J-214. This placeholder keeps the append-only ID sequence contiguous until they land (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this placeholder on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-215 is appended on `.532`, so J-206–J-214 must exist here until the `.523`–`.531` branches merge.
+- **Remains:** Replace with the real `.529` row when that branch lands; do not reuse or delete this ID.
+
+### J-213 — Reserved for in-flight revision `.530` (placeholder)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner row is merged on `origin/main` (`.522`) under this ID yet; revisions `.523`–`.531` are in flight on other branches and allocate J-206–J-214. This placeholder keeps the append-only ID sequence contiguous until they land (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this placeholder on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-215 is appended on `.532`, so J-206–J-214 must exist here until the `.523`–`.531` branches merge.
+- **Remains:** Replace with the real `.530` row when that branch lands; do not reuse or delete this ID.
+
+### J-214 — Reserved for in-flight revision `.531` (placeholder)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner row is merged on `origin/main` (`.522`) under this ID yet; revisions `.523`–`.531` are in flight on other branches and allocate J-206–J-214. This placeholder keeps the append-only ID sequence contiguous until they land (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this placeholder on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-215 is appended on `.532`, so J-206–J-214 must exist here until the `.523`–`.531` branches merge.
+- **Remains:** Replace with the real `.531` row when that branch lands; do not reuse or delete this ID.
+
+### J-215 — No sudden "device cannot voice out" popup over the mic button (`.532`)
+
+- **Opened:** 2026-12-23
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel/Mon, 2026-12-23, iPhone Safari):
+  > "I don't know why, the mic button always suddenly has a pop up, a pop up over the mic button , and say the device cannot voice out, please check."
+- **Changed:** `r2026-12-21.532` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. Root cause: the 8 s no-audio watchdog's `replayHint` chip (Cantonese copy `佢把聲出唔到嚟——撳任何地方重播`, rendered as an `absolute -top-11` badge directly over the mic orb). `lib/voice.ts`: every deliberate cut (`stopSpeaking`, `stopSpeakingForInterrupt`, `stopSpeakingForCardAudition`) now bumps a monotonic `speechStopSeq`, cancels the watchdog timer, and calls `dismissReplayHint()`; `armNoAudioWatchdog` captures the generation at attempt start and refuses to accuse when audio started, a newer line owns the floor, a stop happened since, or the page is hidden (iOS background/session switch). New pure `lib/replay-notice.ts` (`shouldRaiseReplayNotice`, `replayHintBlamesDevice`). `lib/prefs.ts`: replay copy now describes one line that did not play (`今次把聲未播出——撳一下再播`, `That line didn’t play — tap to hear it once more`, etc.), never a broken device. `lib/audio-attention.ts`: `replay` claim added at `mic > replay > speaker > sound`; `components/ChatPanel.tsx`: hint rendered in flow inside `chat-attention-slot` with `pointer-events-none` (no longer floating over the mic or bouncing), claims/releases the slot, and `mic()` calls `dismissReplayHint()`. New `tests/j215-mic-popup.test.ts` (pure gate, copy honesty, one-slot precedence, in-flow/pointer-events placement, fake-timer watchdog cut/silent/recovery behavior); `tests/audio-attention.test.ts` updated for the `replay` claim; `tests/j184-phase-answers.test.ts` revision pin `.532`.
+- **Evidence:** Focused Vitest (`j215-mic-popup`, `audio-attention`, `voice-repeat-and-sink`, `owner-job-ledger`, `j184-phase-answers`, `library-html`) green; full suite 657 files / 5743 passed (12 skipped); `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` ok. Static/unit-only, not tested on a real iPhone.
+- **Remains:** On a real iPhone Safari after amber Refresh to `r2026-12-21.532`: tap the mic / barge in / switch character during a reply and confirm no popup appears over the mic claiming the device cannot voice out; a genuinely silent line may show one in-flow notice above the composer that does not cover the mic button and clears on the next tap/audio; a real mic failure still shows the mic notice once with Retry/Reload. Report `ROW: mic-popup DEVICE: iPhone Safari`. **Merged ≠ Done.**

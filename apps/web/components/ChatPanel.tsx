@@ -195,7 +195,7 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, sing, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, captureSpeechUtterancePin, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, type SpeechUtterance } from '../lib/voice';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, sing, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, captureSpeechUtterancePin, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, dismissReplayHint, type SpeechUtterance } from '../lib/voice';
 import { resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
@@ -4606,6 +4606,9 @@ export default function ChatPanel({
     setMicDetail(null);
     setMicRoute(null);
     clearMissHint();
+    // J-215: a mic tap is a fresh turn/attempt — retire any stale silent-line
+    // replay chip so it cannot sit over the mic after the user has recovered.
+    dismissReplayHint();
     // J-102: THIS attempt was asked for by the owner. It is what earns the
     // failure notice if it fails; an automatic start never does.
     micUserAttemptRef.current = true;
@@ -4786,7 +4789,8 @@ export default function ChatPanel({
   // claiming the slot beside the mic and sound notices. It was
   // TRUE but useless as a panel: the fix is one tap ANYWHERE, which the room
   // already has in `armReplayForGesture()` — the same path the 8 s no-audio
-  // watchdog uses, painted by the small `replayHint` chip above the mic. So a
+  // watchdog uses, painted by the in-flow `replayHint` notice in the attention
+  // slot (J-215: no longer floating over the mic). So a
   // refused `play()` now arms that chip IMMEDIATELY (instead of a separate
   // paragraph), and the chip retires on a real playback start (`noteAudioPlayed`
   // → `dismissReplayHint`, both from `lib/voice.ts`). One cause, one surface.
@@ -4935,6 +4939,16 @@ export default function ChatPanel({
     claimAudioAttention('mic');
     return () => releaseAudioAttention('mic');
   }, [micIssue]);
+
+  // J-215: the tap-to-replay hint lives in the SAME one-attention-slot store
+  // (mic > replay > speaker > sound), so it can never float over the mic button
+  // or stack beside the mic/sound notices. A genuine silent line still earns
+  // it; a cut reply or hidden tab no longer does (see lib/replay-notice.ts).
+  useEffect(() => {
+    if (!replayHint) return;
+    claimAudioAttention('replay');
+    return () => releaseAudioAttention('replay');
+  }, [replayHint]);
 
   // iOS/WebKit kills a live speech session when the page is backgrounded, the
   // screen locks, or the tab is hidden. Nothing reconciled that: the machine
@@ -5486,6 +5500,20 @@ export default function ChatPanel({
           {micTraceLine}
         </p>
       )}
+      {/* J-215: a genuinely silent line's tap-to-replay hint. In flow in the
+          attention slot (never absolutely positioned over the mic button) and
+          pointer-events-none so a tap still reaches the mic/controls; it hides
+          behind a real mic failure and outranks the vaguer sound banner. */}
+      {replayHint && audioAttentionAllows('replay', audioAttention) && (
+        <div
+          data-testid="replay-hint"
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none w-full rounded-2xl border border-white/15 bg-black/70 px-3 py-1.5 text-center text-xs font-medium text-white shadow-[0_8px_30px_-8px_rgba(0,0,0,0.9)]"
+        >
+          {t(lang, 'replayHint')}
+        </div>
+      )}
       {/* Mic failure notice — the hero mic ALWAYS stays tappable. This says
           why it did not open and offers Retry / Reload (an iPhone denial also
           names the real Settings path). Never rendered from a latch: mic()
@@ -5544,24 +5572,17 @@ export default function ChatPanel({
         </div>
       )}
       {/* The single sound-off surface renders in the SAME slot; precedence
-          (`mic > speaker > sound`) is the settled `lib/audio-attention.ts`
-          decision, and only one of the three can be visible. */}
+          (`mic > replay > speaker > sound`) is the settled
+          `lib/audio-attention.ts` decision, and only one can be visible. */}
       <ChatSoundOffNoticeSlot />
       </div>
       <div className="relative flex w-full items-center gap-2.5">
         {/* J-152 — no resume/continue chip. Owner 2026-12-15: continue is
             triggered by speaking 「繼續」 / keep going / resume the song to the
             LLM, not by a button. `resumeInterrupted(text)` in `send` owns it. */}
-        {/* r119: the voice watchdog armed a replay — a silent line is waiting
-            for ANY tap to be re-spoken. Floating chip above the mic;
-            pointer-events-none so the tap falls straight through to the
-            window pointerdown that performs the replay. */}
-        {replayHint && (
-          <div className="pointer-events-none absolute -top-11 left-1 z-30 flex animate-bounce items-center gap-1.5 rounded-full border border-white/20 bg-black/80 px-3.5 py-1.5 text-xs font-medium text-white shadow-[0_8px_30px_-8px_rgba(0,0,0,0.9)] backdrop-blur-md">
-            <span aria-hidden>??</span>
-            <span>{t(lang, 'replayHint')}</span>
-          </div>
-        )}
+        {/* r119/J-215: the replay hint now renders IN FLOW in the attention
+            slot above this row (data-testid="replay-hint"), never as an
+            absolute chip over the mic button. */}
         {/* r84: NO backdrop-filter on this button. WebKit frosts the whole
             RECTANGULAR border-box of a backdrop-filter element no matter the
             border-radius (r62's overflow:hidden only cured some iOS builds),

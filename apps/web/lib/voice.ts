@@ -153,6 +153,7 @@ import {
   type WaitingAction,
 } from './waiting-phase';
 import { primeAudioUnlockInGesture, noteAudioPlayed, audioUnlockState } from './audio-unlock';
+import { shouldRaiseReplayNotice } from './replay-notice';
 import { isAppleTouchDevice } from './apple-touch';
 import { runEarlyAudioPreload } from './early-audio-preload';
 // r2026-10-05.112: tier 0 — OpenAI gpt-4o-mini-tts (ChatGPT-style emotional
@@ -260,13 +261,38 @@ export function armReplayForGesture(reason: string): void {
 // voiceStartedSince before re-speaking, so a slow fetch that eventually
 // starts can never be duplicated by the tap.
 let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * J-215: increment on every deliberate stop/cut. A line that is stopped before
+ * its first audio-START is NOT silent — it was cancelled — so its watchdog must
+ * never paint the tap-to-replay chip over the live mic. The counter survives
+ * across attempts; each attempt captures its own value in `armNoAudioWatchdog`.
+ */
+let speechStopSeq = 0;
 
-function armNoAudioWatchdog(attemptAt: number): void {
+function cancelNoAudioWatchdog(): void {
+  if (!watchdogTimer) return;
+  clearTimeout(watchdogTimer);
+  watchdogTimer = null;
+}
+
+/** Deliberate cut: retire the pending no-audio alarm and the visible chip. */
+function noteSpeechStopped(): void {
+  speechStopSeq += 1;
+  cancelNoAudioWatchdog();
+}
+
+function armNoAudioWatchdog(attemptAt: number, stopSeqAtAttempt: number): void {
   if (watchdogTimer) clearTimeout(watchdogTimer);
   watchdogTimer = setTimeout(() => {
     watchdogTimer = null;
-    if (voiceStartedSince(attemptAt)) return;                 // she spoke — done
-    if (!lastSpeak || lastSpeak.at !== attemptAt) return;     // a newer line owns the floor
+    const mayAccuse = shouldRaiseReplayNotice({
+      audioStartedSinceAttempt: voiceStartedSince(attemptAt),
+      lineStillCurrent: !!lastSpeak && lastSpeak.at === attemptAt,
+      stopSeqAtAttempt,
+      stopSeqNow: speechStopSeq,
+      documentHidden: typeof document !== 'undefined' && document.hidden === true,
+    });
+    if (!mayAccuse) return;                                   // spoke, newer line, or deliberately cut
     noteSilenceProven();       // J-100: a line was attempted and nothing sounded
     armGestureReplay('no-audio watchdog');
     try {
@@ -2007,6 +2033,9 @@ function cutWaitingLine(sessionId: number): void {
   }
   muteSpeechCaption(false);
   if (!cutActive) return;
+  // J-215: cutting a waiting line is also a deliberate stop, not silence.
+  noteSpeechStopped();
+  dismissReplayHint();
   // `drop` only makes the epoch stale. The engines must actually stop, or the
   // answer is spoken over the last syllable of the filler.
   stopVoiceClip();
@@ -2339,6 +2368,11 @@ export function resumeSpeechWithRewind(token: number): void {
 }
 
 export function stopSpeaking(): void {
+  // J-215: a deliberate cut retires the no-audio watchdog + replay chip. A
+  // cancelled line is not a silent line; leaving the timer armed popped the
+  // 「出唔到聲」 chip over the mic 8 s later.
+  noteSpeechStopped();
+  dismissReplayHint();
   // A mute/unload/new turn retires any pending poke resume.
   heldSpeech = null;
   clearHeldSpeechTimer();
@@ -2402,6 +2436,8 @@ export function resetStickyTtsHopForTests(): void {
  * `speakGtts` left every card tap silent after EarlyAudioUnlock or a prior preview.
  */
 export function stopSpeakingForCardAudition(): void {
+  noteSpeechStopped();
+  dismissReplayHint();
   heldSpeech = null;
   clearHeldSpeechTimer();
   waitingPhaseController?.cancel();
@@ -2820,9 +2856,12 @@ function performSpeak(
     };
   // r119: a fresh attempt retires any previous replay hint, and the watchdog
   // re-arms for THIS line — if no tier's audio starts within 8s the visible
-  // tap-to-replay chip appears (catches silent failures that throw no error)
+  // tap-to-replay chip appears (catches silent failures that throw no error).
+  // J-215: capture the stop generation so a later deliberate cut voids this
+  // alarm instead of blaming the device for a line we ourselves interrupted.
+  const stopSeqAtAttempt = speechStopSeq;
   dismissReplayHint();
-  armNoAudioWatchdog(attemptAt);
+  armNoAudioWatchdog(attemptAt, stopSeqAtAttempt);
   // r97: a reply can be the very first sound after page load — unlockAudio()
   // used to run only on window gestures, so a session where the user typed
   // before ever tapping fetched every voice tier and stayed silent (autoplay

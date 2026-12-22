@@ -2920,7 +2920,12 @@
 // area required, middle-drag on the character mesh pans instead of poking);
 // middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
 // (one-finger orbit, two-finger pan+pinch) are unchanged.
-export const APP_REVISION = 'r2026-12-21.522';
+// r2026-12-21.532 (J-215): the 8 s no-audio replay popup no longer bursts over
+// the mic button. A deliberate cut/interrupt now cancels the watchdog (a cut
+// line is not silence), backgrounded tabs never raise it, the copy describes
+// one silent line instead of "the device cannot voice out", and the hint lives
+// in flow in the one attention slot (mic > replay > speaker > sound).
+export const APP_REVISION = 'r2026-12-21.532';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

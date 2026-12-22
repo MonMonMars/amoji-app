@@ -2106,3 +2106,15 @@ then the app kept showing 「聽唔到你講咩 — 再講一次？」.
 - [ ] If a transcription genuinely fails / is empty, the hint 「聽唔到你講咩 — 再講一次？」 may show briefly for that turn only. It must clear by itself within ~6 s, and must clear immediately on the next mic tap, the next successful caption/submit, a character switch, or a history wipe.
 - [ ] Check the mic diag line after the question: `peak:` should be below 1.000 (no clipping) on `pcm:script` or `pcm:worklet`; `ms:` should be a normal utterance length, not a 13 s mostly-silent tail.
 - [ ] Report: `ROW: stt-repeat-misshint DEVICE: <iPhone Safari/Chrome>` + one of `repeat-collapsed-answered` / `still-rejected` / `mandarin-twist` / `hint-stuck` / `peak-still-1` / `wrong-answer`.
+
+## J-215 no sudden "device cannot voice out" popup over the mic (`r2026-12-21.532`)
+
+Owner Pixel/Mon, 2026-12-23 (iPhone Safari):
+"I don't know why, the mic button always suddenly has a pop up, a pop up over the mic button , and say the device cannot voice out, please check."
+
+- [ ] Amber Refresh to `r2026-12-21.532` on iPhone Safari.
+- [ ] Let her start a reply, then tap the mic / start speaking to cut her off. Wait 10 seconds. No popup should appear over the mic button; tapping the mic must still open/stop the mic normally.
+- [ ] While the reply is still playing, switch character or background Safari for a few seconds and come back. No 「出唔到聲」 popup should suddenly appear over the mic.
+- [ ] If a line genuinely fails to sound, one calm in-flow notice above the composer may appear (「今次把聲未播出——撳一下再播」 / "That line didn’t play — tap to hear it once more"). It must NOT cover the mic orb, must not block mic taps, and must clear on the next tap or when audio recovers.
+- [ ] A real mic failure still shows the mic notice once, with Retry / Reload, and the mic button remains tappable.
+- [ ] Report: `ROW: mic-popup DEVICE: iPhone Safari` + one of `no-popup-on-cut` / `popup-still-over-mic` / `overlap-blocks-mic` / `genuine-silent-ok` / `mic-still-blocked`.
