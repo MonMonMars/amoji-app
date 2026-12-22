@@ -1165,6 +1165,34 @@ already feels instant and iPhone does not, the iPhone path is too heavy.
   **latency**.
 - Rule 32 still owns platform diagnosis: PC works / iPhone slow is our code, not his settings.
 
+### 52. A profile refusal is plain and direct — do not twist the question (2026-12-21)
+
+> 「If you don’t want to tell the size or height of the character, you can simply said I don’t
+> want to answer. No need to twist the question and answer.」
+>
+> — owner (Pixel), 2026-12-21 21:12 HKT, verbatim (typos kept)
+
+Rule 42 allows fictional height/weight and bans sexual body-part sizes; rule 43 lets some secrets
+be kept. This rule names **how** any refusal sounds.
+
+**Rule:** When the character does not want to answer, or is not allowed to answer (sexual
+body-part sizes, a kept secret, or any profile field the character declines), she says one plain
+short refusal in the selected language:
+
+- 廣東話：`我唔想答呢個問題。`
+- 繁體中文：`我不想回答這個問題。`
+- 日本語：`この質問には答えたくありません。`
+- English：`I don’t want to answer that.`
+
+**Comply:**
+- No twisting or mangling the user’s question, no pretending not to understand, no changing the
+  topic, and no “because I am a software companion / I have no body / no eyes” excuse.
+- Allowed fun facts still answer directly from the character card: eye colour from the look card
+  (rule 41), and made-up height/weight from the profile (rule 42). If a chosen character declines
+  height or size instead, she uses the plain refusal above.
+- Rule 41’s “do not say she has no eyes” and rule 43’s “a kept secret is a short refusal” are
+  unchanged in intent; this rule makes the refusal words explicit.
+
 ---
 
 ## Done (on `main` — verify on Pages)
@@ -1485,6 +1513,7 @@ exact failure M-9 records; the row is created when the build it tests ships.
 
 | Date (HKT) | Change |
 |------------|--------|
+| 2026-12-21 | **Rule 52 appended** (J-200). Owner Pixel: 「If you don’t want to tell the size or height of the character, you can simply said I don’t want to answer. No need to twist the question and answer.」 Profile refusals (body-part sizes, kept secret, any declined field) are one plain line per selected language: 「我唔想答呢個問題。」 / 「我不想回答這個問題。」 / 「この質問には答えたくありません。」 / 「I don’t want to answer that.」 Eye colour and allowed fictional height/weight still answer directly from the character card. No existing rule was edited, deleted or reordered. |
 | 2026-12-20 | **Rules 40–51 appended** (docs only, no revision bump — J-190). Owner: 「Add new rules to bible」. Caption stays his exact words (no Cantonese→Mandarin twist); look/profile answers come from the character setting (eye colour simply, e.g. blue — not 「我冇眼睛」); all characters adult, fictional height/weight allowed, no sexual body-part sizes; some secrets told, some kept; after mic/location/voice → character selection; same character keeps history, new character clears the box; loading phase is pre-recorded preloaded MP3 (short/medium/long), not an LLM line, and loading words are not history turns; background sound must not flicker during load; no copyrighted commercial songs (Michael Jackson) — refuse promptly and offer a library song; chat send control is a send arrow, not `?`; iPhone poke/movement immediate, PC is the speed reference. No existing rule was edited, deleted or reordered. |
 | 2026-12-18 | **Rule 39** — raw STT → caption + LLM; caption↔voice sync; no loading words in history; spoken wait after 2s; same selected voice. Owner phone on live `.481`. Code J-170 / `.486` — Merged ≠ Done until phone ROW. |
 | 2026-12-15 | **J-128 status corrected after #862 merged** (docs only, no revision bump — J-149). `main` tip `43a3fc44` / `APP_REVISION` `.465`; `verify:live` still **`OK r2026-12-13.464`** (Pages lag). The **Not merged — J-128 is NOT shipped** table is replaced by **Merged 2026-12-15 (`.465`)**; To-do item 2 (blocked PR) removed; `voice-library` added under Outstanding phone checks. Merged ≠ Done until `ROW: voice-library`. Also commits `docs/MIC_BEST_PRACTICE_RESEARCH.md` (ChatGPT/Grok UX + iOS Safari mic, read-only). |

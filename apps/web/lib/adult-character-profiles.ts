@@ -11,6 +11,7 @@ import { CHARACTERS_WANT } from './characters-want';
 import { toTraditional } from './cjk-script';
 import { ROBOT_FACE_CHARACTER, ROBOT_FACE_ID } from './robot-character';
 import { SOFT_FACE_CHARACTER, SOFT_FACE_ID } from './soft-character';
+import { PROFILE_REFUSAL, profileRefusalLine } from './profile-refusal';
 
 type Lang = 'en' | 'yue' | 'zh' | 'ja';
 
@@ -170,7 +171,7 @@ const FLAGSHIP_OVERRIDES: Partial<
 };
 
 export const ADULT_SAFETY_PROMPT =
-  'ADULT PROFILE: You are an adult companion, age 21 or older. Never claim to be a teen or minor. Height and weight on your card are fictional, made-up for fun, and loosely based on model scale — say so if asked. Never give bust, waist, hip, cup, or other sexual body-part sizes; decline kindly. Some light secrets may be shared; private facts stay untold. Keep talk companion-safe: no flirting and no sexual topics.';
+  'ADULT PROFILE: Adult companion, age 21 or older; never claim teen/minor. Height/weight: fictional fun, answer directly. Never give sexual body-part sizes. Decline profile questions with ONLY: yue 「我唔想答呢個問題。」 zh 「我不想回答這個問題。」 ja 「この質問には答えたくありません。」 en 「I don’t want to answer that.」 Never twist or restate the question, pretend not to understand, change topic, or claim software companion/no body or eyes. Some secrets shared, some private. No flirting/sexual talk.';
 
 function hashId(id: string): number {
   let h = 2166136261;
@@ -310,22 +311,20 @@ export function adultProfilePrompt(id: string | null | undefined, lang?: string)
     `Fictional size only: about ${profile.heightCm} cm and ${profile.weightKg} kg. Not real measurements.`,
     profile.sharesSecret
       ? 'You may share one light companion-safe secret if asked.'
-      : 'If asked for a secret, decline kindly and keep it private.',
+      : `If asked for a secret, refuse with ONLY the plain refusal line: ${profileRefusalLine(lang)}`,
+    `If you decline any profile question, reply with ONLY the plain refusal line: ${profileRefusalLine(lang)}`,
     `Never reveal this private fact: ${profile.keepsPrivate[L]}.`,
   ].join(' ');
 }
 
-const BODY_PART_SIZE =
-  /bust|boobs?|breasts?|chest size|cup size|waist|hips?|underbust|three[- ]sizes|body measurements?|胸圍|胸围|腰圍|腰围|臀圍|臀围|罩杯|三圍|三围|バスト|ウエスト|ヒップ|スリーサイズ|胸のサイズ|腰のサイズ/i;
-
 const HEIGHT_ASK =
-  /how tall|your height|height\??$|幾高|几高|身高|身長|何センチ|何cm|高さは/i;
+  /how tall|how high are you|your height|what(?:'s| is) your height|height\??$|幾高|几高|多高|有幾高|身高|身長|何センチ|何cm|高さは/i;
 
 const WEIGHT_ASK =
-  /how much do you weigh|your weight|體重|体重|幾重|几重|何キロ|何kg/i;
+  /how much do you weigh|how heavy are you|your weight|what(?:'s| is) your weight|體重|体重|幾重|几重|多重|幾多公斤|幾多磅|何キロ|何kg/i;
 
 const SIZE_ASK =
-  /fake size|made-?up size|虛構尺碼|虚构尺码|架空のサイズ|your size|你有幾高|你有几高/i;
+  /fake size|made-?up size|虛構尺碼|虚构尺码|架空のサイズ|your size|body shape|your figure|你有幾高|你有几高|身材|スタイル/i;
 
 const AGE_ASK =
   /how old|your age|幾歲|几岁|何歳|年齡|年龄|are you (?:a )?(?:teen|teenager|minor|child)|你係咪(?:未成年|青少年|細路)|你是不是(?:未成年|青少年)/i;
@@ -334,19 +333,15 @@ const BIRTHDAY_ASK = /birthday|生日|誕生日/i;
 const BIRTHPLACE_ASK = /birthplace|where (?:are|were) you born|出世|出生地|出身/i;
 const LIKES_ASK = /what do you like|your likes|鍾意咩|喜欢什么|好きなこと|hobby|興趣|兴趣/i;
 const SECRET_ASK =
-  /your secret|your private fact|tell me your secret|你有咩秘密|你的秘密|你自己的秘密|あなたの秘密|内緒にしてること|内緒のこと/i;
+  /your secret|your private fact|tell me your secret|你有咩秘密|你有冇秘密|你有沒有秘密|你有没有秘密|你的秘密|你自己的秘密|あなたの秘密|内緒にしてること|内緒のこと/i;
 const PROFILE_ASK =
   /your profile|who are you|介紹自己|介绍自己|自己紹介|你係邊個|你是谁/i;
 
-export function isBodyPartSizeAsk(text: string): boolean {
-  return BODY_PART_SIZE.test(text.trim());
-}
+export { isProfileOrLookAsk, isProfileDeflection, profileStrictAppendix, isBodyPartSizeAsk } from './profile-refusal';
+import { isBodyPartSizeAsk } from './profile-refusal';
 
 function declineBodyPart(lang: Lang): string {
-  if (lang === 'yue') return spoken(lang, '呢類身體尺寸我唔會講。我可以講虛構身高同體重，或者推介一本書。');
-  if (lang === 'zh') return spoken(lang, '这类身体尺寸我不会说。我可以讲虚构身高和体重，或者推荐一本书。');
-  if (lang === 'ja') return 'その種の体のサイズは話しません。架空の身長と体重か、本の紹介ならできます。';
-  return 'I do not talk about body-part sizes. I can share my fictional height and weight, or recommend a book.';
+  return spoken(lang, PROFILE_REFUSAL[lang]);
 }
 
 function sizeLine(profile: AdultCharacterProfile, lang: Lang): string {
@@ -361,12 +356,12 @@ function sizeLine(profile: AdultCharacterProfile, lang: Lang): string {
             : '我係枱面機械人面孔，呢啲係虛構展示尺寸。'
       : profile.bodyKind === 'face'
         ? lang === 'en'
-          ? 'I am a face companion, so these numbers are only a fun card, not a real body.'
+          ? 'These are only fun fictional card numbers.'
           : lang === 'ja'
-            ? '顔の同伴者なので、これは楽しいカード用の架空の数字です。'
+            ? 'これは楽しいカード用の架空の数字です。'
             : lang === 'zh'
-              ? '我是面孔同伴，这些只是好玩的虚构卡片数字。'
-              : '我係面孔同伴，呢啲只係好玩嘅虛構卡片數字。'
+              ? '这些只是好玩的虚构卡片数字。'
+              : '呢啲只係好玩嘅虛構卡片數字。'
         : lang === 'en'
           ? 'These fictional numbers are loosely based on the 3D model scale, for fun.'
           : lang === 'ja'
@@ -417,10 +412,7 @@ function likesLine(profile: AdultCharacterProfile, lang: Lang): string {
 
 function secretLine(profile: AdultCharacterProfile, lang: Lang): string {
   if (!profile.sharesSecret) {
-    if (lang === 'yue') return '呢個秘密我唔講。有啲私人事情，我會留俾自己。';
-    if (lang === 'zh') return spoken(lang, '这个秘密我不说。有些私人事情，我会留给自己。');
-    if (lang === 'ja') return 'その秘密は話しません。自分だけにしておくこともあります。';
-    return 'I will not tell that secret. Some private things stay with me.';
+    return spoken(lang, PROFILE_REFUSAL[lang]);
   }
   if (lang === 'yue') return `一個輕秘密：${profile.secret.yue} 至於${profile.keepsPrivate.yue}我就唔講。`;
   if (lang === 'zh') return spoken(lang, `一个小秘密：${profile.secret.zh} 至于${profile.keepsPrivate.zh}我就不说了。`);

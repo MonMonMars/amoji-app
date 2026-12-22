@@ -2902,7 +2902,11 @@
 // translating Cantonese); LLM prompts require Traditional and replies/streams
 // pass through fitAssistantReply; local/library/failure/mic/phase labels are
 // normalized at their public seams. en/ja untouched.
-export const APP_REVISION = 'r2026-12-21.518';
+// r2026-12-21.519 (J-200): profile refusals are one plain line per language
+// (「我唔想答呢個問題。」 / 「我不想回答這個問題。」 / 「この質問には答えたくありません。」 /
+// 「I don’t want to answer that.」) — no twisted questions, no no-body excuses;
+// eye colour and allowed fictional height/weight still answer directly.
+export const APP_REVISION = 'r2026-12-21.519';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

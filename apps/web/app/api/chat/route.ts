@@ -4,6 +4,7 @@ import { guardCompanionTurn } from '../../../lib/crisis';
 import { withQuestion } from '../../../lib/follow-up';
 import { preferLiveReply, serverLiveContext } from '../../../lib/live-tools';
 import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchSourceFromWorld } from '../../../lib/web-summary';
+import { isProfileDeflection, plainProfileRefusal } from '../../../lib/profile-refusal';
 import { commercialSongRefusalLine, guardCommercialSongReply, isCommercialSongAsk } from '../../../lib/music-copyright';
 
 function requestIp(req: Request): string | undefined {
@@ -74,7 +75,8 @@ export async function POST(req: Request) {
       opts.language,
       newsSource ? newsSummaryFailedLine(opts.language) : undefined,
     ).reply;
-    return guardCommercialSongReply(guarded, { lang: opts.language });
+    const ruled = guardCommercialSongReply(guarded, { lang: opts.language });
+    return isProfileDeflection(ruled, message) ? plainProfileRefusal(opts.language) : ruled;
   };
   const llm = createLlm();
   try {

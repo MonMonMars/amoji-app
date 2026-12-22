@@ -9,6 +9,7 @@ import { displayNameFor } from './cast-japanese-names';
 import { CHARACTERS_WANT } from './characters-want';
 import { ROBOT_FACE_CHARACTER } from './robot-character';
 import { SOFT_FACE_CHARACTER } from './soft-character';
+import { profileRefusalLine } from './profile-refusal';
 
 type Lang = 'en' | 'yue' | 'zh' | 'ja';
 
@@ -64,5 +65,5 @@ export function characterLookPrompt(id: string | null | undefined, lang?: string
   const look = characterLookFor(id);
   if (!look?.eyes) return '';
   const L = asLang(lang);
-  return `Look card: ${look.name} has ${look.eyes.en} eyes. If asked her eye colour, answer ${look.eyes[L]} simply. Never say she has no eyes.`;
+  return `Look card: ${look.name} has ${look.eyes.en} eyes. If asked her eye colour, answer ${look.eyes[L]} simply. Never say she has no eyes, never claim she is a software companion, and never twist the question. If declining, say only: ${profileRefusalLine(lang)}`;
 }
