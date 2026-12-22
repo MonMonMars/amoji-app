@@ -31,13 +31,13 @@ const COPY: Record<'title' | 'lead' | 'accept', Record<Lang, string>> = {
   title: {
     en: 'Before you continue',
     yue: '繼續之前',
-    zh: '继续之前',
+    zh: '繼續之前',
     ja: '続ける前に',
   },
   lead: {
     en: "Please review Amoji's Privacy Policy and Terms of Use, then tap Accept to enter the app.",
     yue: '請先睇吓 Amoji 私隱政策同使用條款，撳「接受」先入去。',
-    zh: '请先阅读 Amoji 隐私政策与使用条款，点「接受」后进入应用。',
+    zh: '請先閱讀 Amoji 私隱政策與使用條款，點「接受」後進入應用。',
     ja: 'Amoji のプライバシーポリシーと利用規約を確認し、「同意する」を押して進んでください。',
   },
   accept: {

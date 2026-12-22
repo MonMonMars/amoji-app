@@ -10,6 +10,8 @@
 // separate attribution note that the UI can show. The old comfort banks are
 // gone from the answer path entirely.
 
+import { fitUiScript } from './cjk-script';
+
 /** Why the turn could not be answered — for the note and for tests/logs. */
 export type ReplyFailureReason = 'timeout' | 'unreachable' | 'empty' | 'nonsense';
 
@@ -33,12 +35,12 @@ function asLang(lang?: string): keyof typeof FAILURE_LINES {
 
 /** The spoken apology. Short, finished, and never a question. */
 export function brainFailureLine(lang?: string): string {
-  return FAILURE_LINES[asLang(lang)];
+  return fitUiScript(FAILURE_LINES[asLang(lang)], lang);
 }
 
 /** The UI attribution line: says the model failed, in the same language. */
 export function brainFailureNote(lang?: string): string {
-  return FAILURE_NOTES[asLang(lang)];
+  return fitUiScript(FAILURE_NOTES[asLang(lang)], lang);
 }
 
 /** Classify a thrown model error without leaking HTTP detail into speech. */

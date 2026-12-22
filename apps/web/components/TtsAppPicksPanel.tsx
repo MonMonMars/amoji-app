@@ -24,13 +24,13 @@ import { pickerEdgeVoiceIds } from '../lib/tts-button-registry';
 const LOCALES: VoiceLocale[] = ['yue', 'zh', 'ja', 'en'];
 const LANGUAGE_LABEL: Record<VoiceLocale, string> = {
   yue: '廣東話',
-  zh: '中文',
+  zh: '繁體中文',
   ja: '日本語',
   en: 'English',
 };
 const PREVIEW_LINE: Record<VoiceLocale, string> = {
   yue: '你好，我係呢把聲。',
-  zh: '你好，我是这个声音。',
+  zh: '你好，我是這個聲音。',
   ja: 'こんにちは、この声です。',
   en: 'Hello, this is this voice.',
 };

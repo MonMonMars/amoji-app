@@ -115,6 +115,8 @@ import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchS
 import { userAsksForRecipe } from './recipe-reply';
 import { replyLooksNonsense, STRICT_REPLY_APPENDIX } from './reply-sanity';
 import { shapeCompanionReply } from './reply-shape';
+import { fitAssistantReply } from './spoken-lang';
+import { preferSelectedScript } from './cjk-script';
 import { commercialSongRefusalLine, guardCommercialSongReply, isCommercialSongAsk, isCommercialSongOffer } from './music-copyright';
 import { deniesOwnVoice, MODALITY_STRICT_APPENDIX } from './self-modality';
 import { detectExercise, type ExLang } from './exercises';
@@ -830,9 +832,9 @@ const CREDIT_RE = /not enough credit|insufficient (credit|balance|quota)|out of 
 /** The one-line history note shown when her brain degrades to the free lane. */
 function degradedNote(spec: BrainSpec, lang?: string, credit = true): string {
   const name = spec.label;
-  if (lang === 'zh') return credit
+  if (lang === 'zh') return fitAssistantReply(credit
     ? `（${name} 的额度用完了，我先自动切换到免费通道，之后你可以在设置里换回来。）`
-    : `（${name} 连不上，我先自动切换到免费通道，之后你可以在设置里换回来。）`;
+    : `（${name} 连不上，我先自动切换到免费通道，之后你可以在设置里换回来。）`, 'zh');
   if (lang === 'ja') return credit
     ? `（${name}のクレジットが不足したため、無料チャンネルに切り替えました。設定で元に戻せます。）`
     : `（${name}に接続できないため、無料チャンネルに切り替えました。設定で元に戻せます。）`;
@@ -846,7 +848,7 @@ function degradedNote(spec: BrainSpec, lang?: string, credit = true): string {
 
 /** The one-line note when the free lane itself is too slow and she goes local. */
 function slowLaneNote(lang?: string): string {
-  if (lang === 'zh') return '（免费通道这会儿有点慢，我先用最快速度陪你聊着——之后会自动恢复。）';
+  if (lang === 'zh') return fitAssistantReply('（免费通道这会儿有点慢，我先用最快速度陪你聊着——之后会自动恢复。）', 'zh');
   if (lang === 'ja') return '（無料チャンネルが少し混んでいるみたい、いまは最速でおしゃべりするね——あとで自動的に戻るよ。）';
   if (lang === 'en') return '(The free lane is a bit slow right now — I\'m answering at full speed instead; it recovers on its own.)';
   return '（免費通道而家有啲慢，我先用最快速度陪住你傾——之後會自動回復㗎。）';
@@ -881,7 +883,7 @@ export const FALLBACK_BANKS: Record<string, string[]> = {
     '我而家連唔到大腦，等一陣再問我。',
   ],
   zh: [
-    '我现在连不上大脑，等一下再问我。',
+    '我現在連不上大腦，等一下再問我。',
   ],
   ja: [
     'いま頭につながらないの。ちょっと待ってから聞いてね。',
@@ -938,7 +940,7 @@ function localStory(lastUser: string, lang: FallbackLang): string {
  *  J-089 (2026-12-10) removed the comfort wording from the last bank too; even
  *  a greeting now hears that the brain could not be reached.
  */
-export function localFallbackReply(
+function localFallbackReplyRaw(
   lastUser: string,
   lang?: string,
   failure: ReplyFailureReason = 'unreachable',
@@ -1008,6 +1010,17 @@ export function localFallbackReply(
   const bank = FALLBACK_BANKS[L] ?? FALLBACK_BANKS.yue!;
   const line = bank[(lastUser.length + bank.length) % bank.length]!;
   return { reply: line, emotionHints: hints, failed: failure };
+}
+
+export function localFallbackReply(
+  lastUser: string,
+  lang?: string,
+  failure: ReplyFailureReason = 'unreachable',
+): ClientChatResult {
+  const out = localFallbackReplyRaw(lastUser, lang, failure);
+  // zh banks are authored in Simplified, so fit their script; yue banks are
+  // already authored in Traditional Cantonese (伙記 / 吓) and must stay verbatim.
+  return { ...out, reply: lang === 'zh' ? fitAssistantReply(out.reply, 'zh') : out.reply };
 }
 
 /** Per-turn failure note cadence — one visible note per reason per window. */
@@ -1419,10 +1432,11 @@ export function finishReply(content: string, opts?: { detailed?: boolean; world?
   });
   // J-198 / Rule 49: a model promise to play commercial music never reaches
   // the bubble or TTS.
-  const reply = guardCommercialSongReply(shaped, {
+  const guarded = guardCommercialSongReply(shaped, {
     lang: opts?.language,
     characterId: opts?.characterId,
   });
+  const reply = preferSelectedScript(guarded, opts?.language);
   return { reply: reply || '…', emotionHints: hints };
 }
 
@@ -1602,7 +1616,7 @@ function resolveMartialFlowKind(lastUser: string, demoPhaseId?: string): Martial
   return null;
 }
 
-export async function clientChat(
+async function clientChatRaw(
   messages: ChatMessage[],
   opts?: ClientChatOptions,
 ): Promise<ClientChatResult> {
@@ -1722,10 +1736,10 @@ export async function clientChat(
           opts.onPartial?.('');
           return;
         }
-        opts.onPartial?.(guardCommercialSongReply(shaped, {
+        opts.onPartial?.(preferSelectedScript(guardCommercialSongReply(shaped, {
           lang: opts?.language,
           characterId: opts?.characterId,
-        }));
+        }), opts?.language));
       }
     : undefined;
   const newsTurn = /\b(?:Light|Recent) news\b[^:\n]*:/i.test(opts?.world ?? '');
@@ -1928,6 +1942,15 @@ export async function clientChat(
     }
   }, opts?.language);
   return ensureFreshReply(out);
+}
+
+export async function clientChat(
+  messages: ChatMessage[],
+  opts?: ClientChatOptions,
+): Promise<ClientChatResult> {
+  const out = await clientChatRaw(messages, opts);
+  const reply = preferSelectedScript(out.reply, opts?.language);
+  return reply === out.reply ? out : { ...out, reply };
 }
 
 /** True when the reply is the news read's honest failure, not a summary. */

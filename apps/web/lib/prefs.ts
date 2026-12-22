@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_VOLUME, isVolumeStep, type VolumeStep } from './audio-levels';
 import { scheduleStatePush } from './backend-client';
+import { fitUiScript } from './cjk-script';
 
 export type Lang = 'en' | 'yue' | 'zh' | 'ja';
 
@@ -2776,7 +2777,9 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
 export function t(lang: Lang, key: StrKey, vars?: Record<string, string>): string {
   let s = STRINGS[key][lang] ?? STRINGS[key].en;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, v);
-  return s;
+  // J-201: zh STRINGS were authored in Simplified. The 繁體中文 choice must
+  // render every label, hint, error and retry line in Traditional script.
+  return fitUiScript(s, lang);
 }
 
 /**

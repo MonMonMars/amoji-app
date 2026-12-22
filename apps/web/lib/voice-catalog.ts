@@ -253,7 +253,7 @@ export function catalogShippingHasBothGenders(locale: VoiceLocale): boolean {
 
 const EDGE_SAMPLES: Record<VoiceLocale, string> = {
   yue: 'Hello，今日天氣幾好。我係你嘅語音助手。',
-  zh: 'Hello，今天天气不错。我是你的语音助手。',
+  zh: 'Hello，今天天氣不錯。我是你的語音助手。',
   ja: 'こんにちは。今日はいい天気ですね。私は音声アシスタントです。',
   en: "Hi there. Nice to meet you. I'm your voice companion.",
 };

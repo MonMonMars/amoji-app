@@ -96,7 +96,7 @@ describe('world-clock (Intl, no network)', () => {
   it('reads as prose in every language (no HH:MM, natural time word present)', () => {
     const keywords: Record<(typeof LANGS)[number], RegExp> = {
       yue: /點/,
-      zh: /点/,
+      zh: /點/,
       ja: /時/,
       en: /o'clock|half past|quarter past|past|to/,
     };

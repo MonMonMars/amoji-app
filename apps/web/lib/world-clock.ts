@@ -1,5 +1,6 @@
 // Demo / showcase world clock — Intl time zones only (no LLM, no network).
 import type { Lang } from './prefs';
+import { fitUiScript } from './cjk-script';
 
 function asWorldClockLang(lang?: string): Lang {
   if (lang === 'en' || lang === 'zh' || lang === 'ja' || lang === 'yue') return lang;
@@ -101,9 +102,9 @@ function cityByZone(timeZone: string): WorldClockCity | undefined {
 
 function labelForZone(timeZone: string, lang: Lang): string {
   const known = cityByZone(timeZone);
-  if (known) return known.label[lang];
+  if (known) return fitUiScript(known.label[lang], lang);
   const extra = EXTRA_LABELS[timeZone];
-  if (extra) return extra[lang];
+  if (extra) return fitUiScript(extra[lang], lang);
   try {
     const parts = timeZone.split('/');
     const tail = parts[parts.length - 1] ?? timeZone;
@@ -241,7 +242,7 @@ function weekdayIndex(serial: number): number {
 function cnClock(lang: 'yue' | 'zh', hour: number, minute: number): string {
   // Midnight reads as 午夜 (owner phrasing); 1–4am is 凌晨.
   const part = hour === 0 ? '午夜' : (PART_WORDS[lang][partIndex(hour)] ?? '');
-  const dian = lang === 'yue' ? '點' : '点';
+  const dian = '點';
   const h = cnNumber(hour12(hour));
   let core: string;
   if (minute === 0) core = `${h}${dian}`;
@@ -318,9 +319,9 @@ function cityClause(lang: Lang, timeZone: string, at: Date, userSerial: number):
     return `${label}仲係${weekday}${time}`;
   }
   if (lang === 'zh') {
-    if (diff === 0) return `${label}现在是${time}`;
-    if (diff > 0) return `${label}已经是${diff === 1 ? '明天' : '后天'}${time}了`;
-    return `${label}还是${weekday}${time}`;
+    if (diff === 0) return `${label}現在是${time}`;
+    if (diff > 0) return `${label}已經是${diff === 1 ? '明天' : '後天'}${time}了`;
+    return `${label}還是${weekday}${time}`;
   }
   if (lang === 'ja') {
     if (diff === 0) return `${label}は今${time}です`;
@@ -336,7 +337,7 @@ function cityClause(lang: Lang, timeZone: string, at: Date, userSerial: number):
 
 function localLead(lang: Lang, time: string): string {
   if (lang === 'yue') return `你而家大約${time}`;
-  if (lang === 'zh') return `你现在大约${time}`;
+  if (lang === 'zh') return `你現在大約${time}`;
   if (lang === 'ja') return `あなたのところは今およそ${time}`;
   return `Where you are it's about ${time}`;
 }
@@ -431,7 +432,7 @@ export function spokenWorldClockTour(
   if (f === 1) {
     const asia = skipHome(['Asia/Hong_Kong', 'Asia/Tokyo', ...ASIA_EXTRA]);
     if (L === 'en') return finish('In Asia, ', asia);
-    if (L === 'zh') return finish('亚洲一带，', asia);
+    if (L === 'zh') return finish('亞洲一帶，', asia);
     if (L === 'ja') return finish('アジアでは、', asia);
     return finish('亞洲一帶，', asia);
   }
@@ -444,7 +445,7 @@ export function spokenWorldClockTour(
       'America/Los_Angeles',
     ]);
     if (L === 'en') return finish('In Europe and the Americas, ', west);
-    if (L === 'zh') return finish('欧美那边，', west);
+    if (L === 'zh') return finish('歐美那邊，', west);
     if (L === 'ja') return finish('ヨーロッパとアメリカでは、', west);
     return finish('歐美嗰邊，', west);
   }

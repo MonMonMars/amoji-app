@@ -214,7 +214,7 @@ import {
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
 import { assessTranscript, rememberTranscript, type SttRejectionReason } from '../lib/stt-guard';
-import { micMissHint, nextMicMissAttempt, shouldPaintMicMissHint } from '../lib/mic-miss-hint';
+import { MIC_MISS_HINT_VISIBLE_MS, micMissHint, nextMicMissAttempt, shouldPaintMicMissHint } from '../lib/mic-miss-hint';
 import { productionChat } from '../lib/backend-client';
 import { stopThinkingSound } from '../lib/thinking-sound';
 import { pickDuet } from '../lib/songs';
@@ -314,6 +314,7 @@ import { serveLocalLibraryTurn } from '../lib/companion-reply';
 import { adultProfilePrompt, serveAdultProfileTurn } from '../lib/adult-character-profiles';
 import { serveBookRecommendationTurn } from '../lib/book-recommendations';
 import { fitAssistantReply, isTypedGreeting, keepSelectedCharacterName, typedGreetingReply } from '../lib/spoken-lang';
+import { preferSelectedScript } from '../lib/cjk-script';
 import {
   resolvedClassicFairyTales,
   warmClassicFairyTaleCache,
@@ -930,6 +931,17 @@ export default function ChatPanel({
     missAttemptRef.current = 0;
     setMissHint(null);
   };
+  // J-197: a miss hint is for one failed turn only — auto-clear it briefly so a
+  // refused transcript (e.g. degenerate-repetition) can never stick under the
+  // mic across later turns, character switches, or a fresh tap.
+  useEffect(() => {
+    if (!missHint) return undefined;
+    const timer = setTimeout(() => {
+      missAttemptRef.current = 0;
+      setMissHint(null);
+    }, MIC_MISS_HINT_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [missHint]);
   // r87 — the VAD currently hears YOU talking: the mic orb swells white-hot
   // so the button shows who holds the floor (and barge-in fires earlier)
   const [userSpeaking, setUserSpeaking] = useState(false);
@@ -1298,12 +1310,17 @@ export default function ChatPanel({
     captionSealAccRef.current = [];
     setHistory(restored);
     historyHydratedRef.current = true;
+    // J-197: a stale miss hint from the previous character must not follow.
+    missAttemptRef.current = 0;
+    setMissHint(null);
   }, [characterId]);
   // settings sheet can wipe the conversation from one central place
   useEffect(() => {
     const clear = () => {
       captionSealAccRef.current = [];
       setHistory([]);
+      missAttemptRef.current = 0;
+      setMissHint(null);
     };
     window.addEventListener('amoji:clear-history', clear);
     return () => window.removeEventListener('amoji:clear-history', clear);
@@ -2083,7 +2100,7 @@ export default function ChatPanel({
     reengageStageRef.current = 0;
     const step = advanceShyHandDrag(shyHandDragRef.current, Date.now());
     shyHandDragRef.current = step.state;
-    const line = shyHandDragLine(lang, step.count);
+    const line = fitAssistantReply(shyHandDragLine(lang, step.count), lang);
     applyContentMood({ ...SHY_HAND_MOOD });
     // mustBeHeard: a direct gesture outranks a music bed and is still cut +
     // resumed by a poke through the existing voice path (lib/voice.ts).
@@ -2329,7 +2346,8 @@ export default function ChatPanel({
 
   /** Commit his heard line into history and drop the italic live caption. */
   const commitHeardUserTurn = (said: string) => {
-    const t = said.trim();
+    // Script only: 繁體中文 / 廣東話 captions must show Traditional glyphs.
+    const t = preferSelectedScript(said.trim(), lang);
     if (!t) return;
     const next = appendUserTurn(historyRef.current, t) as Msg[];
     historyRef.current = next;
@@ -2338,7 +2356,7 @@ export default function ChatPanel({
   };
 
   const enqueueVoiceTurn = (said: string) => {
-    const t = said.trim();
+    const t = preferSelectedScript(said.trim(), lang);
     if (!t) return;
     // J-175 PC lane: after cutting her mid-reply, ack "continue later" then
     // answer — always-on uses applyInterruption for the same ack.
@@ -2413,6 +2431,8 @@ export default function ChatPanel({
   const send = async (override?: string) => {
     const text = (override ?? input).trim();
     if (!text) return;
+    // J-197: a real submit (typed or voice) ends any previous failed-turn hint.
+    clearMissHint();
     // Idempotent per user turn: a repeat of the turn that is still waiting for
     // its answer must never append a second bubble (the Web Speech recognizer
     // can re-deliver the same final result — lib/speech-finals.ts — and a
@@ -2640,7 +2660,7 @@ export default function ChatPanel({
       // re-arms the 40s window), and the last line or "quit" ends the show
       startPerformanceMusic('band', characterId, 40_000);
       const d = duetRef.current;
-      const line = d.lines[d.idx]!;
+      const line = fitAssistantReply(d.lines[d.idx]!, lang);
       sing(line, characterId, lang);
       notifySpeaking(line);
       feedUtterance(line);
@@ -2825,7 +2845,7 @@ export default function ChatPanel({
           && songRotationExhausted({ gender: characterGender, previousId: lastSongClipIdRef.current })
         ) {
           const ditty = nextSingDitty(characterId, lang);
-          const sung = ditty.lyrics.join(' ');
+          const sung = fitAssistantReply(ditty.lyrics.join(' '), lang);
           musicRailTapAtRef.current = 0;
           startPerformanceMusic('band', characterId, 24_000);
           sayLocal(ditty.line, { joy: 0.62 });
@@ -2884,7 +2904,7 @@ export default function ChatPanel({
       perfCountRef.current += 1;
       applyContentMood({ joy: 0.85 });
       if (kind === 'weather') {
-        const ask = lang === 'ja' ? '今日?天??？' : lang === 'zh' ? '今天天气怎么?？' : lang === 'yue' ? '今日天氣點呀？' : "what's the weather here?";
+        const ask = lang === 'ja' ? '今日の天気は？' : lang === 'zh' ? '今天天氣怎麼樣？' : lang === 'yue' ? '今日天氣點呀？' : "what's the weather here?";
         void clientLiveContext(ask, lang).then((live) => {
           if (turnGen !== sendGenRef.current) return;
           sayLocal(live.spoken || SHOWCASE_START[lang].weather);
@@ -2893,7 +2913,7 @@ export default function ChatPanel({
         return;
       }
       if (kind === 'news') {
-        const ask = lang === 'ja' ? '最新?????？' : lang === 'zh' ? '今天有什么新?？' : lang === 'yue' ? '今日有咩新聞？' : "what's the latest news?";
+        const ask = lang === 'ja' ? '最新のニュースは？' : lang === 'zh' ? '今天有什麼新聞？' : lang === 'yue' ? '今日有咩新聞？' : "what's the latest news?";
         void clientLiveContext(ask, lang).then((live) => {
           if (turnGen !== sendGenRef.current) return;
           const line = live.spoken?.trim() || SHOWCASE_START[lang].news;
@@ -3507,19 +3527,20 @@ export default function ChatPanel({
       // newest line so realtime captions stay visible.
       onInterim: (partial) => {
         if (sessionGen !== micSessionGenRef.current) return;
-        if (isCompanionEcho(partial, companionLinesForEcho())) return;
-        setLiveText(partial);
+        const caption = preferSelectedScript(partial, lang);
+        if (isCompanionEcho(caption, companionLinesForEcho())) return;
+        setLiveText(caption);
         // The orb's "you are talking" swell used to come from the VAD. The
         // recognizer's own interim words are the same signal — and cost no
         // second capture client.
-        setUserSpeaking(Boolean(partial.trim()));
-        if (partial) {
+        setUserSpeaking(Boolean(caption.trim()));
+        if (caption) {
           lastActivityRef.current = Date.now();
           touchIdle();
           reengageStageRef.current = 0;
           followLiveChatScroll();
         }
-        if (bargeInArmed && (isSpeaking() || speechPending()) && partial.trim()) {
+        if (bargeInArmed && (isSpeaking() || speechPending()) && caption.trim()) {
           bargeInArmed = false;
           // Same record as `onSpeechStart`: the interim path can be the FIRST
           // evidence of speech when the engine reports no start edge. Recorded
@@ -3535,7 +3556,8 @@ export default function ChatPanel({
         if (sessionGen !== micSessionGenRef.current) return;
         bargeInArmed = true;
         setUserSpeaking(false);
-        if (isCompanionEcho(said, companionLinesForEcho())) {
+        const heard = preferSelectedScript(said, lang);
+        if (isCompanionEcho(heard, companionLinesForEcho())) {
           setLiveText('');
           return;
         }
@@ -3796,6 +3818,7 @@ export default function ChatPanel({
    * (lib/mic-interruption.ts) and act on the decision.
    */
   const applyInterruption = (text: string, cls: PlayingClass, duringCompanion: boolean) => {
+    text = preferSelectedScript(text, lang);
     const decision = decideInterruption({
       playing: cls,
       utterance: text,
@@ -4174,7 +4197,7 @@ export default function ChatPanel({
           playingClass: playingClassNow(),
         });
         setLiveText('');
-        setMissHint(null);
+        clearMissHint();
         markMicTrace('segment:start', duringCompanion ? 'during:companion' : 'during:silence');
         lastActivityRef.current = Date.now();
         touchIdle();
@@ -4225,8 +4248,8 @@ export default function ChatPanel({
             lang,
           });
           if (!partialVerdict.accept) return;
-          setMissHint(null);
-          setLiveText(commitHeardCaption(partialVerdict.text));
+          clearMissHint();
+          setLiveText(preferSelectedScript(commitHeardCaption(partialVerdict.text), lang));
           setUserSpeaking(true);
           lastActivityRef.current = Date.now();
           touchIdle();
@@ -4449,7 +4472,7 @@ export default function ChatPanel({
               clearMissHint();
               // Final Whisper is the authority: replace any provisional caption
               // with the same string send() will commit and the LLM will see.
-              setLiveText(commitHeardCaption(verdict.text));
+              setLiveText(preferSelectedScript(commitHeardCaption(verdict.text), lang));
               recordMicTrace('segment:spoke', `${timedNote}${duringCompanion ? ' · during:companion' : ''}`);
               applyInterruption(verdict.text, cls, duringCompanion);
               return;
@@ -4578,10 +4601,11 @@ export default function ChatPanel({
   };
 
   const mic = () => {
-    // Every tap is a fresh attempt: the previous raw detail must not linger
-    // over an attempt that has not run yet.
+    // Every tap is a fresh attempt: the previous raw detail and any old miss
+    // hint must not linger over an attempt that has not run yet (J-197).
     setMicDetail(null);
     setMicRoute(null);
+    clearMissHint();
     // J-102: THIS attempt was asked for by the owner. It is what earns the
     // failure notice if it fails; an automatic start never does.
     micUserAttemptRef.current = true;

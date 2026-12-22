@@ -16,6 +16,7 @@
 
 import type { Lang } from './prefs';
 import { profileFor } from './character-profiles';
+import { fitUiScript } from './cjk-script';
 
 /** The four tagline shapes currently present in the want cast. */
 export type TaglineArchetype = 'warm' | 'gentle' | 'sunny' | 'calm' | 'generic';
@@ -86,8 +87,8 @@ export function introText(
   characterId?: string | null,
 ): string {
   const profile = profileFor(characterId, lang);
-  if (profile?.intro?.trim()) return profile.intro.trim();
+  if (profile?.intro?.trim()) return fitUiScript(profile.intro.trim(), lang);
   const archetype = taglineArchetype(tagline);
   const build = INTROS[archetype][lang] ?? INTROS[archetype].en;
-  return build(name.trim() || 'Amoji');
+  return fitUiScript(build(name.trim() || 'Amoji'), lang);
 }

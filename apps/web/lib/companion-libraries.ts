@@ -636,7 +636,8 @@ export function asCompanionLang(lang?: string): CompanionLang {
 }
 
 function serveLine(line: string, lang: CompanionLang): string {
-  return lang === 'zh' ? fitAssistantReply(line, 'zh') : line;
+  // Both 繁體中文 and 廣東話 library lines render in Traditional script.
+  return lang === 'zh' || lang === 'yue' ? fitAssistantReply(line, 'zh') : line;
 }
 
 export function pickCompanionLibraryLine(

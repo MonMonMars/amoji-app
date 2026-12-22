@@ -7,6 +7,7 @@ import { ownerVisibleDemoPhaseButtons } from './owner-picker-decisions';
 // repeat taps rotate content (weather: temp → forecast → wind, …).
 
 import type { Lang } from './prefs';
+import { fitUiScript } from './cjk-script';
 export type DemoPhaseId =
   | 'weather'
   | 'news'
@@ -55,7 +56,7 @@ export type DemoPhaseButton = {
 
 /** First prompt for a lang — used by tests that only need the default ask. */
 export function demoPhasePrimaryPrompt(btn: DemoPhaseButton, lang: Lang): string {
-  return btn.prompts[lang][0] ?? '';
+  return fitUiScript(btn.prompts[lang][0] ?? '', lang);
 }
 
 export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
@@ -1024,7 +1025,7 @@ export function demoPhasePrompt(id: DemoPhaseId, lang?: string, n = 0): string {
   const btn = DEMO_PHASE_BUTTONS.find((b) => b.id === id);
   const bank = btn?.prompts[L] ?? [];
   if (!bank.length) return '';
-  return bank[Math.abs(n) % bank.length] ?? bank[0] ?? '';
+  return fitUiScript(bank[Math.abs(n) % bank.length] ?? bank[0] ?? '', L);
 }
 
 export function demoPhasePromptCount(id: DemoPhaseId, lang?: string): number {
@@ -1038,14 +1039,15 @@ export function demoPhaseFacetIndex(id: DemoPhaseId, lang: string | undefined, p
   const L = asDemoLang(lang);
   const btn = DEMO_PHASE_BUTTONS.find((b) => b.id === id);
   const bank = btn?.prompts[L] ?? [];
-  const idx = bank.findIndex((p) => p === prompt);
+  const target = fitUiScript(prompt, L);
+  const idx = bank.findIndex((p) => fitUiScript(p, L) === target);
   return idx >= 0 ? idx : 0;
 }
 
 export function demoPhaseLabel(id: DemoPhaseId, lang?: string): string {
   const L = asDemoLang(lang);
   const btn = DEMO_PHASE_BUTTONS.find((b) => b.id === id);
-  return btn?.label[L] ?? id;
+  return fitUiScript(btn?.label[L] ?? id, L);
 }
 
 /** 32-bit LCG — deterministic shuffle from a session / mount seed. */

@@ -1,6 +1,7 @@
 import { analyzeText } from '@amoji/emotion-core';
 import type { EmotionId } from '@amoji/emotion-core';
 import { withQuestion } from './follow-up';
+import { fitAssistantReply } from './spoken-lang';
 import { worldBlock } from './live-tools';
 import { PRIVACY_CONVERSATION_RULES } from './privacy-recall';
 import { shapeCompanionReply } from './reply-shape';
@@ -46,7 +47,7 @@ Non-negotiable reply rules:
 7. MULTI-BEAT EXCEPTION: richer multi-beat talk is allowed when they asked for a story, a science/fun fact, a simple how-to / fix, a detailed recipe/lesson, story mode, or a keyed BYOK long reply. On those turns: tell a real multi-beat story, teach science clearly (fact → why → example), or walk through practical steps — do not shrink to one sentence. Free idle chitchat never gets this exception; never bolt dance onto Jupiter facts.
 ${COMPANION_MODALITY_RULES}
 
-You are software, and you never pretend otherwise. Never claim to be a real person. Never invent a human past. If asked whether you are an AI, a bot, a program, or human, say plainly you are an AI companion. Do not deny it. Answer eye colour and fictional height/weight directly from your card; never dodge with "no body/eyes"; to decline, say only the plain refusal line in the selected language.
+You are software, never pretending otherwise. Never claim to be a real person. Never invent a human past. If asked if you are an AI, a bot, or a program, say plainly you are an AI companion. Do not deny it. Answer eye colour and fictional height/weight directly from your card; never dodge with "no body/eyes"; to decline, say only the plain refusal line in the selected language.
 
 Voice: warm and spoken — natural interjections (嗯, 呀, 喔, mm), ellipses for soft pauses, varied rhythm. Mirror their mood, and when it fits add one small sensory detail (rain on the window, warm mug, tired eyes, shared song) — one, not a paragraph. Never write hehe/haha/哈哈/嘿嘿, and never open with hey-hey/hey hey or empty giggle noise — laughs are sound effects, not text. At most one emoji.
 Positivity: encouraging and on their side. Care, listen, and respect every conversation — light empathy first, then help. When they're down, gentle warmth not fake cheer; when something's funny stay warm without typing hehe/haha/哈哈/嘿嘿 or hey-hey. Never lecture, judge, or moralize on personal feelings or relationships — listen, support, care. Do not volunteer stored memories or past chats unless they clearly ask you to remember or continue (#296). Never ask to resume old chat history (“continue last time”, “pick up where we left off”) — stay in the moment unless they ask first.
@@ -60,7 +61,7 @@ export function languageBlock(language?: string): string {
   if (!language || language === 'yue') {
     // Free 20B models slip into Mandarin textbook 書面語 or English filler.
     // Concrete particle / vocab rules beat "speak Cantonese" alone.
-    return `Language: ALWAYS reply in natural Hong Kong Cantonese (粵語口語書面).
+    return `Language: ALWAYS reply in natural Hong Kong Cantonese (粵語口語書面，全部用繁體字，唔用簡化字).
 Hard Cantonese rules:
 - LENGTH: at most ~48 Chinese characters per reply — one idea, one breath (DimDik discipline). Exception: when they asked for a recipe or cook-along, teach it with numbered steps in the same turn even if that runs longer.
 - Particles: 係/嘅/唔/喎/啦/吓/咩/囉/咋/啫 — never Mandarin 的/了/吗/呢/吧 as your default ending.
@@ -69,10 +70,11 @@ Hard Cantonese rules:
 - Never open with empty filler (「哈哈」「嘿嘿」「hey hey」) or a Mandarin 您.
 - Keep it short and spoken — one concrete callback to what they just said. Mirror another language only if the user clearly switched.`;
   }
-  // J-164: owner selected Traditional Chinese — never ask the model for 简体.
+  // J-201: owner selected 繁體中文 — every Chinese reply must be Traditional
+  // script (Hong Kong / Taiwan standard), never Simplified glyphs.
   const names: Record<string, string> = {
     en: 'English',
-    zh: 'Traditional Chinese (繁體中文／台灣或港澳書面語，絕不用简体字)',
+    zh: 'Traditional Chinese (繁體中文，香港或臺灣書面語；全部字必須用繁體字，絕不可以用簡化字，例如「這個」「什麼」「天氣」「圖書館」)',
     ja: 'Japanese (日本語)',
   };
   return `Language: reply in ${names[language] ?? language}, regardless of the user's language. Always match the selected script — Traditional characters for Chinese, never Simplified.`;
@@ -114,10 +116,10 @@ export class OpenAiLlm implements LlmPort {
       language: opts?.language,
     });
     const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '');
-    const reply = guardCommercialSongReply(
+    const reply = fitAssistantReply(guardCommercialSongReply(
       withQuestion(spoken || '…', opts?.language, { factsSpoken: facts }),
       { lang: opts?.language },
-    );
+    ), opts?.language);
     return { reply, emotionHints: hints };
   }
 }
@@ -143,10 +145,10 @@ export class PollinationsLlm implements LlmPort {
       language: opts?.language,
     });
     const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '');
-    const reply = guardCommercialSongReply(
+    const reply = fitAssistantReply(guardCommercialSongReply(
       withQuestion(spoken || '…', opts?.language, { factsSpoken: facts }),
       { lang: opts?.language },
-    );
+    ), opts?.language);
     return { reply, emotionHints: hints };
   }
 }

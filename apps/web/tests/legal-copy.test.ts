@@ -75,7 +75,7 @@ describe('legal copy names the real data recipients', () => {
     for (const { id } of LANGS) {
       const all = PRIVACY_DOC[id as Lang].sections.map((s) => s.heading + ' ' + s.body.join(' ')).join(' ');
       // a "what stays here" / "does not do" section must exist
-      expect(all).toMatch(/device|端末|本机|呢部機|this browser|呢個瀏覽器|このブラウザ/);
+      expect(all).toMatch(/device|端末|本機|這[臺台]設備|呢部機|this browser|呢個瀏覽器|このブラウザ/);
     }
   });
 

@@ -9,6 +9,8 @@
 // The guard is intentionally conservative about ACCEPTING a reply: a natural
 // summary shares names and numbers with the source but not long verbatim runs.
 
+import { fitUiScript } from './cjk-script';
+
 export type SearchLang = 'yue' | 'zh' | 'ja' | 'en';
 
 function asLang(lang?: string): SearchLang {
@@ -225,7 +227,7 @@ export function recapFailedLine(lang?: string): string {
 export function webSearchMissLine(lang?: string): string {
   const l = asLang(lang);
   if (l === 'en') return "I searched, but I couldn't find anything solid on that just now.";
-  if (l === 'zh') return '我搜过了，但这会儿找不到确定的信息。';
+  if (l === 'zh') return fitUiScript('我搜过了，但这会儿找不到确定的信息。', 'zh');
   if (l === 'ja') return '検索してみたけど、いま確かな情報が見つからなかった。';
   return '我搵過喇，但係而家搵唔到啲確定嘅資料。';
 }
@@ -242,7 +244,7 @@ export function newsSummaryFailedLine(lang?: string): string {
     return "I found today's news, but I couldn't turn it into a summary just now, so I won't read it out.";
   }
   if (l === 'zh') {
-    return '我找到今天的新闻，但现在整理不出摘要，我就不照读了。';
+    return fitUiScript('我找到今天的新闻，但现在整理不出摘要，我就不照读了。', 'zh');
   }
   if (l === 'ja') {
     return '今日のニュースは見つけたけど、いま要約にまとめられなかったから、そのまま読み上げるのはやめておくね。';

@@ -28,6 +28,8 @@
 // receives, which `companion-store` persists (`amoji.history.v1`), so a reload
 // keeps the same "already told" set without a second store to corrupt.
 
+import { fitUiScript } from './cjk-script';
+
 export const RECENT_REPLY_WINDOW = 24;
 /** Shorter lines ("嗯。", "好呀") are confirmations, never content repeats. */
 export const MIN_REPEAT_CHARS = 10;
@@ -264,7 +266,7 @@ const REPEAT_REFUSAL: Record<VariationLang, string> = {
 };
 
 export function repeatRefusalLine(lang?: string): string {
-  return REPEAT_REFUSAL[asVariationLang(lang)];
+  return fitUiScript(REPEAT_REFUSAL[asVariationLang(lang)], lang);
 }
 
 export interface VariationBlockOpts {

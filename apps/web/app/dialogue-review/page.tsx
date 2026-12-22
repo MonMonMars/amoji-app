@@ -502,9 +502,9 @@ const SECTIONS: { key: SectionKey; title: string; hint: string }[] = [
 export default function DialogueReviewPage() {
   const lang = loadPrefs().lang;
   const copyResultLabel =
-    lang === 'yue' ? '複製結果' : lang === 'zh' ? '复制结果' : lang === 'ja' ? '結果をコピー' : 'Copy result';
+    lang === 'yue' ? '複製結果' : lang === 'zh' ? '複製結果' : lang === 'ja' ? '結果をコピー' : 'Copy result';
   const searchLinesLabel =
-    lang === 'yue' ? '搜尋對白' : lang === 'zh' ? '搜索台词' : lang === 'ja' ? '台詞を検索' : 'Search lines';
+    lang === 'yue' ? '搜尋對白' : lang === 'zh' ? '搜尋對白' : lang === 'ja' ? '台詞を検索' : 'Search lines';
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>(initialVerdicts);
   const [charFilter, setCharFilter] = useState<string>('all');
   const [query, setQuery] = useState('');

@@ -74,6 +74,8 @@ function spokenZh(lang: string, text: string): string {
   return text;
 }
 
+export { spokenZh };
+
 function taleFilterLength(tier: TaleLengthTier): LibraryLength {
   if (tier === 'short' || tier === 'medium') return tier;
   return 'long';
