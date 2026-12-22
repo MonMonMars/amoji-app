@@ -282,7 +282,7 @@ describe('cast roster', () => {
 
 describe('scene roster', () => {
   it('every scene ships a painted image, gradient fallback, and an fx layer', () => {
-    expect(BACKGROUNDS.length).toBe(44);
+    expect(BACKGROUNDS.length).toBe(71);
     for (const b of BACKGROUNDS) {
       expect(b.image).toBe(`/backgrounds/${b.id}.jpg`);
       expect(b.fx).toBeTruthy();
@@ -333,6 +333,15 @@ describe('scene roster', () => {
       'sakurastreet',
       'sakurashrine',
       'sakurabridge',
+      // 2026-12-21 batch: 10 underwater, 4 pool, 13 Japanese school
+      'underwater_ocean', 'underwater_pool', 'underwater_beach', 'underwater_diving',
+      'underwater_deepsea', 'underwater_shark', 'underwater_dolphin', 'underwater_coral',
+      'underwater_islands', 'underwater_resort',
+      'pool_outdoor', 'pool_indoor', 'pool_evening', 'pool_rooftop',
+      'jpschool_classroom', 'jpschool_playground', 'jpschool_gym', 'jpschool_hallway',
+      'jpschool_rooftop', 'jpschool_library', 'jpschool_gate', 'jpschool_music',
+      'jpschool_field', 'jpschool_art', 'jpschool_cafeteria', 'jpschool_courtyard',
+      'jpschool_science',
     ]);
     expect(backgroundLetter('meadow')).toBe('A');
     expect(backgroundLetter('sakura')).toBe('B');
