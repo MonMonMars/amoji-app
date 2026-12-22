@@ -115,6 +115,7 @@ import { replyLooksNonsense, STRICT_REPLY_APPENDIX } from './reply-sanity';
 import { shapeCompanionReply } from './reply-shape';
 import { fitAssistantReply } from './spoken-lang';
 import { preferSelectedScript } from './cjk-script';
+import { commercialSongRefusalLine, guardCommercialSongReply, isCommercialSongAsk, isCommercialSongOffer } from './music-copyright';
 import { deniesOwnVoice, MODALITY_STRICT_APPENDIX } from './self-modality';
 import { detectExercise, type ExLang } from './exercises';
 import {
@@ -1411,24 +1412,32 @@ async function launchRace(
 }
 
 /** Strip the trailing emotion tag → final chat result. Exported for tests. */
-export function finishReply(content: string, opts?: { detailed?: boolean; world?: string; language?: string }): ClientChatResult {
+export function finishReply(content: string, opts?: { detailed?: boolean; world?: string; language?: string; characterId?: string | null }): ClientChatResult {
   const hints = parseEmotionHints(content) as Record<string, number>;
   // Strip the machine tag, display chrome, then banned giggle tokens so neither
   // the bubble nor TTS can reintroduce hehe/haha/hey-hey (laughs = SFX only).
   const cleaned = stripLaughTokens(
     cleanForDisplay(content.replace(/\[emotion:\{[^}]*\}\]/g, '')),
   );
-  const reply = preferSelectedScript(shapeCompanionReply(cleaned, {
+  const shaped = shapeCompanionReply(cleaned, {
     detailed: opts?.detailed,
     world: opts?.world,
     language: opts?.language,
-  }), opts?.language);
+  });
+  // J-198 / Rule 49: a model promise to play commercial music never reaches
+  // the bubble or TTS.
+  const guarded = guardCommercialSongReply(shaped, {
+    lang: opts?.language,
+    characterId: opts?.characterId,
+  });
+  const reply = preferSelectedScript(guarded, opts?.language);
   return { reply: reply || '…', emotionHints: hints };
 }
 
 interface SanityContext {
   language?: string;
   persona?: string;
+  characterId?: string | null;
   lastUser: string;
   detailed: boolean;
   contentContinuing?: boolean;
@@ -1467,6 +1476,7 @@ function packageReply(
     detailed: ctx.detailed,
     world: ctx.world,
     language: ctx.language,
+    characterId: ctx.characterId,
   });
   // Ability/showcase invites stay idle-only — strip offtopic tack-ons even on
   // rich/long paths (exception never authorizes dance-on-Jupiter).
@@ -1528,6 +1538,9 @@ function packageReply(
     );
     if (guarded.rejected) reply = guarded.reply;
   }
+  // Final Rule-49 belt: no post-processing step may leave a commercial-song
+  // promise in the reply.
+  reply = guardCommercialSongReply(reply, { lang: ctx.language, characterId: ctx.characterId });
   return { ...done, reply };
 }
 
@@ -1601,6 +1614,14 @@ async function clientChatRaw(
 ): Promise<ClientChatResult> {
   const recent = trimHistoryForPrompt(messages);
   const lastUser = recent[recent.length - 1]?.content ?? '';
+  // J-198 / Bible rule 49: a named commercial song/artist ask gets the short
+  // copyright refusal immediately — never an LLM turn that could promise it.
+  if (isCommercialSongAsk(lastUser)) {
+    return {
+      reply: commercialSongRefusalLine(opts?.characterId, opts?.language),
+      emotionHints: { joy: 0.22, contentment: 0.2 },
+    };
+  }
   const profileTurn = serveAdultProfileTurn({
     text: lastUser,
     lang: opts?.language,
@@ -1685,11 +1706,23 @@ async function clientChatRaw(
   );
   const onPartial = opts?.onPartial
     ? (partial: string) => {
-        opts.onPartial?.(preferSelectedScript(shapeCompanionReply(partial, {
+        const shaped = shapeCompanionReply(partial, {
           streaming: true,
           detailed: shapeLong,
           world: opts?.world,
           language: opts?.language,
+        });
+        // Guard the live stream too: never paint or speak a commercial-song
+        // promise while the model is still streaming. Suppress the partial
+        // rather than painting the refusal mid-stream, so the first sentence
+        // is not spoken twice when the final guarded reply lands.
+        if (isCommercialSongOffer(shaped)) {
+          opts.onPartial?.('');
+          return;
+        }
+        opts.onPartial?.(preferSelectedScript(guardCommercialSongReply(shaped, {
+          lang: opts?.language,
+          characterId: opts?.characterId,
         }), opts?.language));
       }
     : undefined;
@@ -1713,6 +1746,7 @@ async function clientChatRaw(
   const sanityCtx: SanityContext = {
     language: opts?.language,
     persona: opts?.persona,
+    characterId: opts?.characterId,
     lastUser,
     detailed,
     contentContinuing,

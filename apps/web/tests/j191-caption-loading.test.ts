@@ -60,7 +60,9 @@ describe('J-191 heard caption restore — paraphrase family', () => {
   });
 
   it('leaves other speech and every non-yue / typed path untouched', () => {
-    expect(restoreYueHeardCaption('今天天气怎么样?', 'yue')).toBe('今天天气怎么样?');
+    // J-198: Whisper's Mandarin weather rewrite is restored to spoken Cantonese.
+    expect(restoreYueHeardCaption('今天天气怎么样?', 'yue')).toBe('今日天氣點樣？');
+    expect(restoreYueHeardCaption('你今日食咗飯未？', 'yue')).toBe('你今日食咗飯未？');
     expect(restoreYueHeardCaption('你隻眼係咩顏色？', 'yue')).toBe('你隻眼係咩顏色？');
     expect(restoreYueHeardCaption('你的眼睛是什么颜色?', 'zh')).toBe('你的眼睛是什么颜色?');
     expect(restoreYueHeardCaption('What colour are your eyes?', 'yue')).toBe('What colour are your eyes?');
