@@ -2906,7 +2906,10 @@
 // (「我唔想答呢個問題。」 / 「我不想回答這個問題。」 / 「この質問には答えたくありません。」 /
 // 「I don’t want to answer that.」) — no twisted questions, no no-body excuses;
 // eye colour and allowed fictional height/weight still answer directly.
-export const APP_REVISION = 'r2026-12-21.519';
+// r2026-12-21.520 (J-203): 27 new painted backdrops (10 underwater, 4 pool,
+// 13 Japanese school) registered in BACKGROUNDS with 4-language names and
+// SCENE_LINES ambient banks; JPEGs live in public/backgrounds/.
+export const APP_REVISION = 'r2026-12-21.520';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

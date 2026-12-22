@@ -195,6 +195,61 @@ export const BACKGROUNDS: BackgroundDef[] = [
     image: '/backgrounds/sakurashrine.jpg', fx: 'petals', kidSafe: true },
   { id: 'sakurabridge', nameKey: 'bgSakuraBridge', css: 'linear-gradient(180deg, #7dd3fc 0%, #fb7185 45%, #38bdf8 100%)', scene: '#0e7490', setting: 'outdoor',
     image: '/backgrounds/sakurabridge.jpg', fx: 'petals', kidSafe: true },
+  // 2026-12-21 batch (owner Mon): 10 underwater, 4 pool, 13 Japanese school.
+  { id: 'underwater_ocean', nameKey: 'bgUnderwaterOcean', css: 'linear-gradient(180deg, #7dd3fc 0%, #0e7490 45%, #082f49 100%)', scene: '#0e7490', setting: 'outdoor',
+    image: '/backgrounds/underwater_ocean.jpg', fx: 'bubbles', kidSafe: true },
+  { id: 'underwater_pool', nameKey: 'bgUnderwaterPool', css: 'linear-gradient(180deg, #7dd3fc 0%, #38bdf8 45%, #0c4a6e 100%)', scene: '#0369a1', setting: 'outdoor',
+    image: '/backgrounds/underwater_pool.jpg', fx: 'bubbles', kidSafe: true },
+  { id: 'underwater_beach', nameKey: 'bgUnderwaterBeach', css: 'linear-gradient(180deg, #7dd3fc 0%, #22d3ee 45%, #fde68a 100%)', scene: '#0e7490', setting: 'outdoor',
+    image: '/backgrounds/underwater_beach.jpg', fx: 'bubbles', kidSafe: true },
+  { id: 'underwater_diving', nameKey: 'bgUnderwaterDiving', css: 'linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #0c4a6e 100%)', scene: '#075985', setting: 'outdoor',
+    image: '/backgrounds/underwater_diving.jpg', fx: 'bubbles', kidSafe: true },
+  { id: 'underwater_deepsea', nameKey: 'bgUnderwaterDeepsea', css: 'radial-gradient(ellipse at 50% 30%, #0c4a6e 0%, #082f49 45%, #020617 100%)', scene: '#04121f', setting: 'outdoor',
+    image: '/backgrounds/underwater_deepsea.jpg', fx: 'bubbles', kidSafe: true },
+  { id: 'underwater_shark', nameKey: 'bgUnderwaterShark', css: 'linear-gradient(180deg, #38bdf8 0%, #0369a1 50%, #082f49 100%)', scene: '#0c4a6e', setting: 'outdoor',
+    image: '/backgrounds/underwater_shark.jpg', fx: 'bubbles', kidSafe: true },
+  { id: 'underwater_dolphin', nameKey: 'bgUnderwaterDolphin', css: 'linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 50%, #075985 100%)', scene: '#0369a1', setting: 'outdoor',
+    image: '/backgrounds/underwater_dolphin.jpg', fx: 'bubbles', kidSafe: true },
+  { id: 'underwater_coral', nameKey: 'bgUnderwaterCoral', css: 'linear-gradient(180deg, #38bdf8 0%, #22d3ee 45%, #fb7185 100%)', scene: '#0e7490', setting: 'outdoor',
+    image: '/backgrounds/underwater_coral.jpg', fx: 'bubbles', kidSafe: true },
+  { id: 'underwater_islands', nameKey: 'bgUnderwaterIslands', css: 'linear-gradient(180deg, #7dd3fc 0%, #2dd4bf 45%, #0f766e 100%)', scene: '#115e59', setting: 'outdoor',
+    image: '/backgrounds/underwater_islands.jpg', fx: 'bubbles', kidSafe: true },
+  { id: 'underwater_resort', nameKey: 'bgUnderwaterResort', css: 'linear-gradient(180deg, #7dd3fc 0%, #22d3ee 45%, #1d4ed8 100%)', scene: '#0e7490', setting: 'outdoor',
+    image: '/backgrounds/underwater_resort.jpg', fx: 'bubbles', kidSafe: true },
+  { id: 'pool_outdoor', nameKey: 'bgPoolOutdoor', css: 'linear-gradient(180deg, #38bdf8 0%, #22d3ee 50%, #fde68a 100%)', scene: '#0e7490', setting: 'outdoor',
+    image: '/backgrounds/pool_outdoor.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'pool_indoor', nameKey: 'bgPoolIndoor', css: 'linear-gradient(180deg, #bae6fd 0%, #38bdf8 50%, #0369a1 100%)', scene: '#0c4a6e', setting: 'indoor',
+    image: '/backgrounds/pool_indoor.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'pool_evening', nameKey: 'bgPoolEvening', css: 'linear-gradient(180deg, #312e81 0%, #0ea5e9 50%, #f97316 100%)', scene: '#1e3a8a', setting: 'outdoor',
+    image: '/backgrounds/pool_evening.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'pool_rooftop', nameKey: 'bgPoolRooftop', css: 'linear-gradient(180deg, #7dd3fc 0%, #38bdf8 50%, #1e40af 100%)', scene: '#1e40af', setting: 'outdoor',
+    image: '/backgrounds/pool_rooftop.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_classroom', nameKey: 'bgJpSchoolClassroom', css: 'linear-gradient(180deg, #fde68a 0%, #fbbf24 45%, #a16207 100%)', scene: '#a16207', setting: 'indoor',
+    image: '/backgrounds/jpschool_classroom.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_playground', nameKey: 'bgJpSchoolPlayground', css: 'linear-gradient(180deg, #38bdf8 0%, #86efac 50%, #d6b370 100%)', scene: '#3f6212', setting: 'outdoor',
+    image: '/backgrounds/jpschool_playground.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_gym', nameKey: 'bgJpSchoolGym', css: 'linear-gradient(180deg, #fde68a 0%, #d97706 50%, #78350f 100%)', scene: '#78350f', setting: 'indoor',
+    image: '/backgrounds/jpschool_gym.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_hallway', nameKey: 'bgJpSchoolHallway', css: 'linear-gradient(180deg, #fef3c7 0%, #d6b370 50%, #92400e 100%)', scene: '#a16207', setting: 'indoor',
+    image: '/backgrounds/jpschool_hallway.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_rooftop', nameKey: 'bgJpSchoolRooftop', css: 'linear-gradient(180deg, #38bdf8 0%, #7dd3fc 45%, #94a3b8 100%)', scene: '#1d4ed8', setting: 'outdoor',
+    image: '/backgrounds/jpschool_rooftop.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_library', nameKey: 'bgJpSchoolLibrary', css: 'linear-gradient(180deg, #fde68a 0%, #d97706 45%, #78350f 100%)', scene: '#78350f', setting: 'indoor',
+    image: '/backgrounds/jpschool_library.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_gate', nameKey: 'bgJpSchoolGate', css: 'linear-gradient(180deg, #38bdf8 0%, #86efac 50%, #d6b370 100%)', scene: '#a16207', setting: 'outdoor',
+    image: '/backgrounds/jpschool_gate.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_music', nameKey: 'bgJpSchoolMusic', css: 'linear-gradient(180deg, #fde68a 0%, #fb923c 45%, #7c2d12 100%)', scene: '#7c2d12', setting: 'indoor',
+    image: '/backgrounds/jpschool_music.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_field', nameKey: 'bgJpSchoolField', css: 'linear-gradient(180deg, #38bdf8 0%, #86efac 50%, #15803d 100%)', scene: '#3f6212', setting: 'outdoor',
+    image: '/backgrounds/jpschool_field.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_art', nameKey: 'bgJpSchoolArt', css: 'linear-gradient(180deg, #fde68a 0%, #f472b6 45%, #9a3412 100%)', scene: '#9a3412', setting: 'indoor',
+    image: '/backgrounds/jpschool_art.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_cafeteria', nameKey: 'bgJpSchoolCafeteria', css: 'linear-gradient(180deg, #fef3c7 0%, #fbbf24 45%, #92400e 100%)', scene: '#92400e', setting: 'indoor',
+    image: '/backgrounds/jpschool_cafeteria.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_courtyard', nameKey: 'bgJpSchoolCourtyard', css: 'linear-gradient(180deg, #7dd3fc 0%, #86efac 50%, #b45309 100%)', scene: '#3f6212', setting: 'outdoor',
+    image: '/backgrounds/jpschool_courtyard.jpg', fx: 'shimmer', kidSafe: true },
+  { id: 'jpschool_science', nameKey: 'bgJpSchoolScience', css: 'linear-gradient(180deg, #ccfbf1 0%, #2dd4bf 45%, #115e59 100%)', scene: '#115e59', setting: 'indoor',
+    image: '/backgrounds/jpschool_science.jpg', fx: 'shimmer', kidSafe: true },
 ];
 
 export interface LangDef {
@@ -228,6 +283,15 @@ export type StrKey =
   | 'bgBeachResort' | 'bgParkEntrance' | 'bgCoaster' | 'bgCarousel'
   | 'bgParkCastle' | 'bgWaterRide' | 'bgSakuraSchool' | 'bgSakuraPark'
   | 'bgSakuraBusStop' | 'bgSakuraStreet' | 'bgSakuraShrine' | 'bgSakuraBridge'
+  // 2026-12-21 batch: underwater / pool / Japanese school
+  | 'bgUnderwaterOcean' | 'bgUnderwaterPool' | 'bgUnderwaterBeach' | 'bgUnderwaterDiving'
+  | 'bgUnderwaterDeepsea' | 'bgUnderwaterShark' | 'bgUnderwaterDolphin' | 'bgUnderwaterCoral'
+  | 'bgUnderwaterIslands' | 'bgUnderwaterResort'
+  | 'bgPoolOutdoor' | 'bgPoolIndoor' | 'bgPoolEvening' | 'bgPoolRooftop'
+  | 'bgJpSchoolClassroom' | 'bgJpSchoolPlayground' | 'bgJpSchoolGym' | 'bgJpSchoolHallway'
+  | 'bgJpSchoolRooftop' | 'bgJpSchoolLibrary' | 'bgJpSchoolGate' | 'bgJpSchoolMusic'
+  | 'bgJpSchoolField' | 'bgJpSchoolArt' | 'bgJpSchoolCafeteria' | 'bgJpSchoolCourtyard'
+  | 'bgJpSchoolScience'
   // v0.9.3 flow: splash → login → select → chat
   | 'splashStart' | 'splashOpenSetup' | 'legalScrollHint' | 'gateScrollHint'
   | 'rulesViewTitle'
@@ -770,6 +834,34 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   bgSakuraStreet: { en: 'Sakura Street', yue: '櫻花街', zh: '樱花街', ja: '桜並木の街' },
   bgSakuraShrine: { en: 'Sakura Shrine', yue: '櫻花神社', zh: '樱花神社', ja: '桜の神社' },
   bgSakuraBridge: { en: 'Sakura Bridge', yue: '櫻花橋', zh: '樱花桥', ja: '桜の橋' },
+  // 2026-12-21 batch: underwater / pool / Japanese school
+  bgUnderwaterOcean: { en: 'Ocean Depths', yue: '海底世界', zh: '海底世界', ja: '海底の世界' },
+  bgUnderwaterPool: { en: 'Underwater Pool', yue: '水下泳池', zh: '水下泳池', ja: '水中プール' },
+  bgUnderwaterBeach: { en: 'Underwater Beach', yue: '海底沙灘', zh: '海底沙滩', ja: '海中のビーチ' },
+  bgUnderwaterDiving: { en: 'Diving Spot', yue: '潛水勝地', zh: '潜水胜地', ja: 'ダイビングスポット' },
+  bgUnderwaterDeepsea: { en: 'Deep Sea', yue: '深海秘境', zh: '深海秘境', ja: '深海の秘境' },
+  bgUnderwaterShark: { en: 'Shark Waters', yue: '鯊魚海域', zh: '鲨鱼海域', ja: 'サメの海' },
+  bgUnderwaterDolphin: { en: 'Dolphin Bay', yue: '海豚灣', zh: '海豚湾', ja: 'イルカの海' },
+  bgUnderwaterCoral: { en: 'Coral Reef', yue: '珊瑚礁', zh: '珊瑚礁', ja: 'サンゴ礁' },
+  bgUnderwaterIslands: { en: 'Underwater Islands', yue: '海底島嶼', zh: '海底岛屿', ja: '海中の島々' },
+  bgUnderwaterResort: { en: 'Underwater Resort', yue: '海底度假村', zh: '海底度假村', ja: '海中リゾート' },
+  bgPoolOutdoor: { en: 'Outdoor Pool', yue: '露天泳池', zh: '露天泳池', ja: '屋外プール' },
+  bgPoolIndoor: { en: 'Indoor Pool', yue: '室內泳池', zh: '室内泳池', ja: '室内プール' },
+  bgPoolEvening: { en: 'Evening Pool', yue: '傍晚泳池', zh: '傍晚泳池', ja: '夕暮れのプール' },
+  bgPoolRooftop: { en: 'Rooftop Pool', yue: '天台泳池', zh: '屋顶泳池', ja: '屋上プール' },
+  bgJpSchoolClassroom: { en: 'Japanese Classroom', yue: '日式課室', zh: '日式教室', ja: '日本の教室' },
+  bgJpSchoolPlayground: { en: 'School Playground', yue: '校園操場', zh: '校园操场', ja: '学校の校庭' },
+  bgJpSchoolGym: { en: 'School Gym', yue: '體育館', zh: '体育馆', ja: '体育館' },
+  bgJpSchoolHallway: { en: 'School Hallway', yue: '校園走廊', zh: '校园走廊', ja: '学校の廊下' },
+  bgJpSchoolRooftop: { en: 'School Rooftop', yue: '校舍天台', zh: '校舍天台', ja: '学校の屋上' },
+  bgJpSchoolLibrary: { en: 'School Library', yue: '圖書館', zh: '图书馆', ja: '図書室' },
+  bgJpSchoolGate: { en: 'School Gate', yue: '校門', zh: '校门', ja: '校門' },
+  bgJpSchoolMusic: { en: 'Music Room', yue: '音樂室', zh: '音乐教室', ja: '音楽室' },
+  bgJpSchoolField: { en: 'School Field', yue: '運動場', zh: '运动场', ja: 'グラウンド' },
+  bgJpSchoolArt: { en: 'Art Room', yue: '美術室', zh: '美术教室', ja: '美術室' },
+  bgJpSchoolCafeteria: { en: 'School Cafeteria', yue: '學校飯堂', zh: '学校食堂', ja: '学食' },
+  bgJpSchoolCourtyard: { en: 'School Courtyard', yue: '校園中庭', zh: '校园中庭', ja: '中庭' },
+  bgJpSchoolScience: { en: 'Science Lab', yue: '科學實驗室', zh: '科学实验室', ja: '理科室' },
   splashStart: { en: 'START', yue: '開始', zh: '开始', ja: 'はじめる' },
   legalScrollHint: {
     en: 'Scroll to the end to unlock Accept.',
