@@ -39,13 +39,13 @@ export interface MartialFlowDemoTurn {
 const PERFORM: Record<MartialFlowKind, Record<ExLang, string>> = {
   kungfu: {
     yue: '好，我而家打一段功夫招式——跟住節奏睇，你都得㗎！',
-    zh: '好，我现在打一段功夫招式——跟着节奏看，你也可以的！',
+    zh: '好，我現在打一段功夫招式——跟著節奏看，你也可以的！',
     ja: 'よし、いまカンフーの型をいっとう——リズムについていって、君にもできるよ！',
     en: 'Alright — I’ll run a kung fu form now. Watch the rhythm; you can try it too!',
   },
   taichi: {
     yue: '好，一齊打一段太極——慢慢嚟，跟住呼吸就得，你好叻㗎！',
-    zh: '好，一起打一段太极——慢慢来，呼吸跟上就好，你很棒！',
+    zh: '好，一起打一段太極——慢慢來，呼吸跟上就好，你很棒！',
     ja: 'よし、一緒に太極をひと流れ——ゆっくりでいいよ、呼吸に合わせて。上手だね！',
     en: 'Alright — let’s flow through some tai chi together. Nice and easy, breathe with me. You’re doing great!',
   },
@@ -53,16 +53,16 @@ const PERFORM: Record<MartialFlowKind, Record<ExLang, string>> = {
 
 const THEORY: Record<MartialFlowKind, Record<ExLang, string>> = {
   kungfu: {
-    yue: '功夫講「禮貌先於拳」——傳統上師父先教抱拳禮，再教馬步同冲拳。呢啲都係基本功，練多咗身體自然記得。',
-    zh: '功夫讲究「礼先于拳」——传统师父先教抱拳礼，再教马步和冲拳。这些都是基本功，练多了身体自然记得。',
-    ja: 'カンフーは「礼が先、拳が後」——師匠は先に抱拳礼を教え、それから馬歩や突きを教える。どれも基本の型で、重ねるうちに体が覚えていくよ。',
-    en: 'Kung fu is "manners before fists": masters teach the salute first, then horse stance and strikes. Those are the basics, and repetition teaches the body.',
+    yue: '功夫講「禮貌先於拳」——傳統上師父先教抱拳禮，再教馬步同沖拳。呢啲都係基本功，練多咗身體自然記得，你試吓都做到！',
+    zh: '功夫講「禮貌先於拳」——傳統上師父先教抱拳禮，再教馬步和沖拳。這些都是基本功，練多了身體自然記得，你試試也做得到！',
+    ja: 'カンフーは「礼が先、拳が後」——師匠は先に抱拳礼を教え、それから馬歩や突きを教える。どれも基本の型で、重ねるうちに体が覚えていくよ。君もきっとできる！',
+    en: 'Kung fu is "manners before fists": masters teach the salute first, then horse stance and strikes. Those are the basics — practice a little and your body remembers. You can try it too!',
   },
   taichi: {
-    yue: '太極拳講「以柔克剛」——起勢、雲手都係慢慢搵圓嘅勁，動作越慢越見功夫。',
-    zh: '太极拳讲「以柔克刚」——起势、云手都是慢慢找圆的劲，动作越慢越见功夫。',
-    ja: '太極拳は「柔で剛に克つ」——起勢や雲手はゆっくり円の勁を探す動きで、ゆっくりなほど功夫が見えるんだ。',
-    en: 'Tai chi is "soft overcomes hard": the opening and cloud hands trace slow circles, and the slower the motion, the more control it shows.',
+    yue: '太極拳講「以柔克剛」——起勢、雲手都係慢慢搵圓嘅勁，動作越慢越見功夫。跟住呼吸郁兩下，個人即刻鬆晒！',
+    zh: '太極拳講「以柔克剛」——起勢、雲手都是慢慢找圓的勁，動作越慢越見功夫。跟著呼吸動兩下，整個人馬上放鬆！',
+    ja: '太極拳は「柔で剛に克つ」——起勢や雲手はゆっくり円の勁を探す動きで、ゆっくりなほど功夫が見えるんだ。呼吸に合わせて動けば、心も体もふっと軽くなるよ！',
+    en: 'Tai chi is "soft overcomes hard": the opening and cloud hands trace slow circles, and the slower the motion, the more control it shows. Follow the breath and you will feel lighter!',
   },
 };
 

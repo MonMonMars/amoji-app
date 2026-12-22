@@ -3745,7 +3745,7 @@ export function sayWeather(
         : lang === 'ja' ? `体感はだいたい${feels}度。`
         : `體感大約${feels}度。`)
       : '';
-    if (lang === 'en') return withWeatherPlace(lang, label, `It's about ${t}° right now.${feelBit} ${cond}. ${prep} — take care!`);
+    if (lang === 'en') return withWeatherPlace(lang, label, `It's about ${t}° right now.${feelBit} It's ${cond}. ${prep} — take care!`);
     if (lang === 'zh') return withWeatherPlace(lang, label, `这会儿大约${t}度。${feelBit}${cond}。${prep}，保重！`);
     if (lang === 'ja') return withWeatherPlace(lang, label, `今だいたい${t}度。${feelBit}${cond}。${prep}ね。気をつけて！`);
     return withWeatherPlace(lang, label, `而家大約${t}度。${feelBit}${cond}。${prep}，保重呀！`);

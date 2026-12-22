@@ -2909,7 +2909,13 @@
 // r2026-12-21.520 (J-203): 27 new painted backdrops (10 underwater, 4 pool,
 // 13 Japanese school) registered in BACKGROUNDS with 4-language names and
 // SCENE_LINES ambient banks; JPEGs live in public/backgrounds/.
-export const APP_REVISION = 'r2026-12-21.520';
+// r2026-12-21.521 (J-204): phase chips audited across all 33 buttons × 4 languages
+// (488 prompts). Local companion libraries rewritten warm, concrete and lively,
+// robotic title-card leads and meta-disclaimers removed, topic banks wired for
+// self-care/productivity tips, water/sky/animal science, dessert, bright piano,
+// lively violin and friendship poems; sing/duet/jog/stretch/Jazz prompts route
+// locally; Traditional Chinese and prompt assembly budget preserved.
+export const APP_REVISION = 'r2026-12-21.521';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
