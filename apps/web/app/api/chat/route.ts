@@ -4,8 +4,7 @@ import { guardCompanionTurn } from '../../../lib/crisis';
 import { withQuestion } from '../../../lib/follow-up';
 import { preferLiveReply, serverLiveContext } from '../../../lib/live-tools';
 import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchSourceFromWorld } from '../../../lib/web-summary';
-import { isProfileDeflection } from '../../../lib/adult-character-profiles';
-import { plainProfileRefusal } from '../../../lib/profile-refusal';
+import { isProfileDeflection, plainProfileRefusal } from '../../../lib/profile-refusal';
 
 function requestIp(req: Request): string | undefined {
   const xf = req.headers.get('x-forwarded-for');

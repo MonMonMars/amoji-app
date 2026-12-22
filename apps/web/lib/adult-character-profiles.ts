@@ -11,7 +11,6 @@ import { CHARACTERS_WANT } from './characters-want';
 import { toTraditional } from './cjk-script';
 import { ROBOT_FACE_CHARACTER, ROBOT_FACE_ID } from './robot-character';
 import { SOFT_FACE_CHARACTER, SOFT_FACE_ID } from './soft-character';
-import { isEyeColorAsk, isFavoriteStarAsk } from './companion-local-asks';
 import { PROFILE_REFUSAL, profileRefusalLine } from './profile-refusal';
 
 type Lang = 'en' | 'yue' | 'zh' | 'ja';
@@ -318,9 +317,6 @@ export function adultProfilePrompt(id: string | null | undefined, lang?: string)
   ].join(' ');
 }
 
-const BODY_PART_SIZE =
-  /bust|boobs?|breasts?|nipples?|chest size|cup size|waist|hips?|underbust|three[- ]sizes|body measurements?|\bpenis\b|\bvagina\b|\bbutt(?:ocks?)?\b|胸圍|胸围|腰圍|腰围|臀圍|臀围|罩杯|三圍|三围|胸部|胸幾大|胸大唔大|屁股|籮柚|蘿柚|下體|下体|私處|私处|生殖器|バスト|おっぱい|乳首|性器|ウエスト|ヒップ|スリーサイズ|胸のサイズ|腰のサイズ/i;
-
 const HEIGHT_ASK =
   /how tall|how high are you|your height|what(?:'s| is) your height|height\??$|幾高|几高|多高|有幾高|身高|身長|何センチ|何cm|高さは/i;
 
@@ -341,52 +337,11 @@ const SECRET_ASK =
 const PROFILE_ASK =
   /your profile|who are you|介紹自己|介绍自己|自己紹介|你係邊個|你是谁/i;
 
-/** True when the ask is about the character's profile or look (rules 41–43). */
-export function isProfileOrLookAsk(text: string): boolean {
-  const t = (text ?? '').trim();
-  if (!t) return false;
-  return (
-    isBodyPartSizeAsk(t)
-    || HEIGHT_ASK.test(t)
-    || WEIGHT_ASK.test(t)
-    || SIZE_ASK.test(t)
-    || AGE_ASK.test(t)
-    || BIRTHDAY_ASK.test(t)
-    || BIRTHPLACE_ASK.test(t)
-    || LIKES_ASK.test(t)
-    || SECRET_ASK.test(t)
-    || PROFILE_ASK.test(t)
-    || isEyeColorAsk(t)
-    || isFavoriteStarAsk(t)
-  );
-}
-
-export function isBodyPartSizeAsk(text: string): boolean {
-  return BODY_PART_SIZE.test(text.trim());
-}
+export { isProfileOrLookAsk, isProfileDeflection, profileStrictAppendix, isBodyPartSizeAsk } from './profile-refusal';
+import { isBodyPartSizeAsk } from './profile-refusal';
 
 function declineBodyPart(lang: Lang): string {
   return spoken(lang, PROFILE_REFUSAL[lang]);
-}
-
-/**
- * Owner 2026-12-21: a refusal is the plain line, not a twisted answer.
- * Catches the old evasive replies ("我冇眼睛 因為我係個軟件伴侶",
- * "作为一个数字伴侣 我没有身体 所以没有身高") when they answer a profile ask.
- */
-const PROFILE_DEFLECTION =
-  /(?:我|本人)\s*(?:冇|沒有|没有|無|无)\s*(?:眼睛|眼珠|雙眼|双眼|身體|身体|身高|體重|体重|尺寸|形體|形体)|(?:因為|因为|由於|由于|作為|作为)[^。！？\n.!?]{0,20}(?:軟件|软件|軟體|软体|數字|数字|虛擬|虚拟|AI|人工智能|程式|程序)\s*(?:伴侶|伴侣|夥伴|伙伴|同伴)|(?:我|本人)\s*(?:係|是|只係|只是|不過係|不过是)?\s*(?:一個|一个|個|个)?\s*(?:軟件|软件|軟體|软体|數字|数字|虛擬|虚拟|AI|人工智能|程式|程序)\s*(?:伴侶|伴侣|夥伴|伙伴|同伴)|(?:我|本人)[^。！？\n.!?]{0,14}(?:唔係|不是|並非|并非)\s*(?:有形|真實|真实|真人|實體|实体)\s*(?:存在)?|\b(?:i(?:'m|\s+am)\s+(?:just\s+)?(?:a\s+)?|as\s+an?\s+)(?:software|digital|virtual|ai)\s+companion\b|\bi\s+(?:do\s+not|don'?t)\s+have\s+(?:a\s+)?(?:body|eyes|height|weight)\b|\bi\s+have\s+no\s+(?:body|eyes|height|weight)\b|\b(?:i\s+am|i'?m)\s+(?:just\s+)?software\b|私は[^。！？\n]{0,16}(?:ソフトウェア|デジタル|仮想)[^。！？\n]{0,10}(?:コンパニオン|伴侶|相棒)|(?:体|目|身長|体重)が(?:ありません|ない)/i;
-
-/** True when a reply dodges a profile/look question instead of answering or refusing plainly. */
-export function isProfileDeflection(reply: string, lastUser?: string): boolean {
-  const r = (reply ?? '').trim();
-  if (!r) return false;
-  if (!lastUser || !isProfileOrLookAsk(lastUser)) return false;
-  return PROFILE_DEFLECTION.test(r);
-}
-
-export function profileStrictAppendix(lang?: string): string {
-  return `PROFILE RETRY: your previous answer dodged a profile question with a software-companion / no-body excuse or twisted it. Answer the profile or look question directly from the character card. If you decline, reply with ONLY: ${profileRefusalLine(lang)}`;
 }
 
 function sizeLine(profile: AdultCharacterProfile, lang: Lang): string {
