@@ -2,7 +2,7 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-200** plain profile refusals (all 4 languages), direct eye colour and allowed fictional height/weight (`r2026-12-21.513`). **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-205** PC middle-button drag pans the chat camera (`r2026-12-21.522`). All outstanding phone checks below are live at **`.522`**. **Merged ≠ Done.**
 
 ## J-200 plain profile refusals (`r2026-12-21.513`)
 
@@ -17,6 +17,107 @@ Profile refusals (body-part sizes, a kept secret, or any declined field) now use
 - [ ] Ask **你有幾高同幾重？**. She may give the fictional height/weight from her card and say they are made up; she must not dodge or say she has no body.
 - [ ] Switch to 繁體中文 / 日本語 / English and ask a body-part size or a kept secret. Refusal must be exactly **「我不想回答這個問題。」** / **「この質問には答えたくありません。」** / **「I don’t want to answer that.」**.
 - [ ] Report: `ROW: profile-plain-refusal DEVICE: iPhone` + `all-good` / `still-twisted` / `still-software-excuse` / `wrong-language-refusal` / `height-dodged`
+
+## J-205 PC middle-button drag pans the chat camera (`r2026-12-21.522`)
+
+Owner Pixel/Mon (2026-12-22):
+> "for PC, middle button to drag the camera move"
+
+- [ ] Amber **Refresh** to **`.522`** after `verify:live`. Device: **PC** with a mouse. Open a character on the chat stage.
+- [ ] Press and hold the **middle mouse button** on blank stage and drag. The camera must pan **immediately** in all directions — no 320 ms hold delay, no need to start on blank space.
+- [ ] Press and hold the **middle mouse button** on the character mesh and drag. The camera must pan **immediately**; no poke recoil, no shy-hand grab, no orbit.
+- [ ] While middle-dragging: no browser autoscroll icon, no middle-click paste/auxclick; a normal left click and right click still behave as before.
+- [ ] Unchanged controls: primary (left) click **poke**, primary hold-to-pan, wheel zoom, hand grab, one-finger touch orbit, two-finger pan+pinch. Phone unchanged.
+- [ ] Report: `ROW: pc-mid-drag DEVICE: PC` + `all-good` / `mid-drag-no-move` / `auto-scroll-shown` / `poke-fires` / `hand-grab-fires` / `orbit-regressed` / `primary-regressed`
+
+## J-204 phase chips feel warm, playful and human (`r2026-12-21.521`)
+
+Owner Pixel/Mon (2026-12-22):
+> "please test the phase button one by one and correct their response one by one on your side. make the response more fun and positive and more realistic, not like AI answer."
+
+- [ ] Amber **Refresh** to **`.521`** (or later, live `.522`) after `verify:live`. Devices: **iPhone Safari** and **PC**. Start in **廣東話**.
+- [ ] Tap through the phase chips one by one, especially **sing / singSong, jog, stretch, duet, funFact / funScience topics, poem friendship, music styles, weather / news / time, exercise chips**. Each reply must sound warm, fun, positive, realistic and in-character — not assistant-like, no AI disclaimers, no robotic title-card leads (`Personal:` / `Recipe:` / `Piano:` / `Learn:`), and it must play without errors.
+- [ ] Switch **繁體中文 / 日本語 / English** and tap the same chips. Replies must stay in the selected language, warm and in-character, and play without errors.
+- [ ] No Simplified Chinese glyphs in 繁體中文 or 廣東話 replies; Cantonese stays Cantonese.
+- [ ] Report: `ROW: phase-chips-20261222 DEVICE: …` + `all-good` / `still-robotic` / `title-card-lead` / `ai-disclaimer` / `chip-mismatch` / `no-audio` / `wrong-language` / `simplified-shown`
+
+## J-203 27 new painted backgrounds — 10 underwater, 4 pool, 13 Japanese school (`r2026-12-21.520`)
+
+Owner Mon (2026-12-21, handoff `docs/HANDOFF_BACKGROUNDS_20261221.md`):
+> 「generate ten more underwater backgrounds and more Japanese school backgrounds, then send them to the Amoji Grok Build agent and add them to the app.」
+
+- [ ] Amber **Refresh** to **`.520`** (or later, live `.522`) after `verify:live`. Device: **iPhone Safari** (or PC).
+- [ ] Open the background picker and scroll to all **27 new scenes** — 10 underwater, 4 pool, 13 Japanese school. Every image must render (1920×1080 painterly, no blank/broken tile).
+- [ ] Check the names in **廣東話 / 繁體中文 / 日本語 / English**: correct language, no Simplified glyphs, right name for the picture.
+- [ ] Select one underwater, one pool, and one Japanese school scene. Each must apply and play its ambient lines in the selected language.
+- [ ] Report: `ROW: backgrounds-20261221 DEVICE: …` + `all-good` / `missing-image` / `wrong-name-lang` / `simplified-name` / `no-ambient` / `picker-crash`
+
+## J-201 Traditional Chinese display normalization (`r2026-12-21.518`)
+
+Owner Pixel (2026-12-21 21:13 HKT):
+> 「I asked questions in traditional Chinese and with traditional Chinese selected. But it still display in simplified Chinese. Please fix」
+
+- [ ] Amber **Refresh** to **`.518`** or later (live `.522`) after `verify:live`. Device: **iPhone Safari** (and PC).
+- [ ] Select **繁體中文**, speak/type Traditional Chinese questions. Captions, LLM replies, phase-chip answers, library/catalog items, loading/error/retry hints and UI labels must show **Traditional glyphs only** — no Simplified (`这`, `们`, `么`, `开`, `说`, `时`, etc.).
+- [ ] Select **廣東話**, speak/type Cantonese questions. Captions and replies must keep Cantonese words/grammar (係 / 冇 / 咩 / 嘅 / 咗 / 唔) with Traditional glyphs — never rewritten into Mandarin.
+- [ ] Report: `ROW: hant-display DEVICE: …` + `all-good` / `simplified-shown` / `mandarin-rewrite` / `wrong-language` / `cantonese-lost`
+
+## J-199 STT accuracy / weather location / stray fairy-tale follow-up (`r2026-12-21.515`)
+
+Owner Pixel, iPhone Safari, live `.512` (2026-12-21 21:10 HKT):
+> 「今日係咩天氣？」 → caption 「今天是什么天气?」, reply still 「我仲未知你喺邊，請喺瀏覽器批準定位 …」 despite granting location.
+> 「你身高是多少？」 → heard 「你新歌是多少?」, height answer never triggered.
+> 「可唔可以解釋一下量子力學俾我聽」 → heard 「可不可以解释一下,解释一下,梁主力學給我聽?」 … then 「再讲多点」 got 醜小鴨 and 「聽唔到你講咩 — 再講一次?」.
+
+- [ ] Amber **Refresh** to **`.515`** or later (live `.522`) on **iPhone Safari**. Grant location (deny then re-grant if previously denied), tap the weather chip and ask 「今日係咩天氣？」. Caption stays as spoken, and the reply locates you instead of 「我仲未知你喺邊」.
+- [ ] Ask 「你身高是多少？」. Caption must show **身高** (not 新歌) and the profile height answer must trigger.
+- [ ] Ask 「可唔可以解釋一下量子力學俾我聽」. One clean clause, **量子力學** recovered, science explanation. Then say 「再講多啲」 / 「再讲多点」 — it must stay on the science topic, never jump to 醜小鴨 and never show the retry hint.
+- [ ] While a slow answer is still thinking, ask a new question. Only the new answer should speak — no stale reply and no retry hint.
+- [ ] Report: `ROW: j199-stt-accuracy DEVICE: iPhone` + `all-good` / `still-unknown-place` / `mishear-height` / `mishear-quantum` / `story-jump` / `stale-reply` / `mandarin-caption`
+
+## J-198 mic tap-to-close latency, copyright song refusal, raw Cantonese weather caption (`r2026-12-21.513`–`.514`)
+
+Owner Pixel, iPhone Safari, live `.512` (2026-12-21 21:02 / 21:10 HKT):
+> `mic#2 · tap→close 10312ms · rule:segment:spoke · ms:4586 · peak:0.379 · voiced:20/47 · pcm:worklet`
+> asked 「你身高是多少？」 and the reply was 「我可以播一首Michael Jackson嘅經典歌曲《Billie Jean》俾你聽。」
+> spoke 「今日係咩天氣？」 and the caption displayed 「今天是什么天气?」
+
+- [ ] Amber **Refresh** to **`.514`** or later (live `.522`) on **iPhone Safari**. Tap mic, speak a short Cantonese sentence, then pause or tap the mic to finish. The caption must appear raw and promptly, tap→close around ~1.2 s settle (not a ~10 s hang), no cut-off leading/trailing syllables, and Cantonese stays Cantonese.
+- [ ] Ask 「你身高是多少？」. She must not offer any commercial song or artist; she answers her profile height.
+- [ ] Ask 「可唔可以播 Michael Jackson 嘅歌？」 or 「可唔可以播 Billie Jean？」. She must refuse **promptly** in Cantonese explaining copyright and offering an original library song — no hang, no commercial audio.
+- [ ] Say 「今日係咩天氣？」. Caption must show the spoken Cantonese words verbatim (「今日係咩天氣？」 / 「今日天氣點樣？」), never Mandarin 「今天是什么天气?」.
+- [ ] Report: `ROW: mic-latency DEVICE: iPhone` + `all-good` / `still-10s-hang` / `cut-off-words` / `song-still-hangs` / `commercial-song-offered` / `mandarin-caption`
+
+## J-196 companion library in all 4 languages with short/medium/long coverage (`r2026-12-21.512`)
+
+Owner Pixel (2026-12-21):
+> 「update the library to all languages」
+
+- [ ] Amber **Refresh** to **`.512`** or later (live `.522`) after `verify:live`. Device: **iPhone Safari** (and PC).
+- [ ] Open the companion library (`library.html` / in-app library) in **廣東話 / 繁體中文 / 日本語 / English**. Every category and length (**short / medium / long**) must have items — no missing language and no stub/gap rows.
+- [ ] Check books/blurbs, waiting banks, loading lines, poems, jokes and spoken chips render in the selected language; Cantonese stays Cantonese, 繁體中文 uses Traditional glyphs, no wrong-language bodies.
+- [ ] Report: `ROW: library-all-languages DEVICE: …` + `all-good` / `missing-language` / `length-gap` / `wrong-language-body` / `simplified-shown`
+
+## J-195 background sound OFF by default (`r2026-12-21.510`)
+
+Owner Pixel (2026-12-21, from dated ledger record):
+> loading phase turned background sound on and off; stop background sound if the lag cannot be solved.
+
+- [ ] Amber **Refresh** to **`.510`** or later (live `.522`) after `verify:live`. Device: **iPhone Safari**.
+- [ ] Enter chat, character select and outer backdrop — **no background sound** by default (silent, no on/off flicker during loading).
+- [ ] Voice replies, poke SFX and waiting MP3s still play. Settings → Background sound remains an explicit opt-in and stays off after reload unless enabled.
+- [ ] Report: `ROW: bgm-off-default DEVICE: iPhone Safari` + `all-good` / `bgm-still-on` / `bgm-flickers` / `voice-silent` / `poke-sfx-silent` / `opt-in-broken`
+
+## J-194 iPhone poke response speed — fast-path rewrite (`r2026-12-21.511`)
+
+Owner Pixel on live `.498`, iPhone Safari:
+> 「the poke response and move ment still response too slow, actually it work very good at PC, may be iphone is too heavy, please make it run super fast response. may need to slim up all other functions.」
+
+- [ ] Amber **Refresh** to **`.511`** or later (live `.522`) on **iPhone Safari**.
+- [ ] Tap/poke the character. Visible recoil and the poke voice clip / rail SFX must start in the **same tap**, matching the PC feel — not seconds later.
+- [ ] Poke several times and while she is speaking. One response per run, no overlap or double-poke; a later tap works again.
+- [ ] Confirm PC poke is still immediate and drag/orbit follows the pointer.
+- [ ] Report: `ROW: iphone-poke-fastpath DEVICE: iPhone Safari` + `immediate` / `still-slow` / `recoil-late` / `audio-late` / `double-poke` / `pc-regressed`
 
 ## J-189 caption / eye colour / loading MP3 / ambient / song (`r2026-12-20.505`)
 
