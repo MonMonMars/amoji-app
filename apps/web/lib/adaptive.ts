@@ -986,6 +986,600 @@ export const SCENE_LINES: Record<string, Record<Lang, string[]>> = {
       '橋の真ん中から見ると、両岸がピンクに塗られてるみたい。',
     ],
   },
+  underwater_ocean: {
+    en: [
+      'Sunlight filters down through the blue water above.',
+      'Schools of small fish drift past in slow silver waves.',
+      'Everything down here moves at a calm, gentle pace.',
+    ],
+    yue: [
+      '陽光從上面嘅藍色海水滲落嚟。',
+      '細魚成群游過，好似銀色嘅波浪。',
+      '呢度一切都係慢慢、靜靜咁流動。',
+    ],
+    zh: [
+      '阳光从上面的蓝色海水里透下来。',
+      '小鱼成群游过，像一道道银色波浪。',
+      '这里的一切都以平静舒缓的节奏流动。',
+    ],
+    ja: [
+      '上の青い海から、陽の光が差し込んでる。',
+      '小さな魚の群れが、銀の波みたいに泳いでく。',
+      'ここでは、すべてが穏やかにゆっくり流れてる。',
+    ],
+  },
+  underwater_pool: {
+    en: [
+      'The water here is clear and bright, like a flooded courtyard.',
+      'Ripples of light dance across the pale tiles below.',
+      'It feels cool and quiet beneath the surface.',
+    ],
+    yue: [
+      '呢度啲水又清又亮，好似浸咗水嘅庭院。',
+      '光嘅波紋喺下面淺色瓷磚上面跳舞。',
+      '水面下面又涼又靜。',
+    ],
+    zh: [
+      '这里的水又清又亮，像一座灌满水的庭院。',
+      '光的波纹在下面浅色瓷砖上跳动。',
+      '水面下又凉快又安静。',
+    ],
+    ja: [
+      'ここの水は透明で明るくて、水に沈んだ中庭みたい。',
+      '光の波が、下の淡いタイルの上で揺れてる。',
+      '水面の下は、ひんやりして静か。',
+    ],
+  },
+  underwater_beach: {
+    en: [
+      'Pale sand glows softly under the shallow blue water.',
+      'Gentle waves stir the light along the seabed.',
+      'The whole shore looks peaceful from down here.',
+    ],
+    yue: [
+      '淺藍色海水下面，淺色沙地微微發亮。',
+      '溫柔嘅海浪攪動住海底嘅光。',
+      '喺呢度望上去，成個海岸都好寧靜。',
+    ],
+    zh: [
+      '浅蓝色海水下，浅色沙地微微发亮。',
+      '温柔的海浪搅动着海底的光。',
+      '从这里看上去，整片海岸都很宁静。',
+    ],
+    ja: [
+      '浅い青い水の下で、白い砂がやわらかく光ってる。',
+      '穏やかな波が、海底の光をゆらしてる。',
+      'ここから見上げると、浜辺全体が静か。',
+    ],
+  },
+  underwater_diving: {
+    en: [
+      'Clear blue water opens up in every direction.',
+      'Reef walls and rocky shelves fade into the deeper blue.',
+      'The quiet feels wide and full of gentle movement.',
+    ],
+    yue: [
+      '清澈嘅藍色海水向四面八方展開。',
+      '礁石同岩架慢慢隱沒喺更深嘅藍色裏面。',
+      '呢份寧靜好闊，又充滿溫柔嘅動態。',
+    ],
+    zh: [
+      '清澈的蓝色海水向四面八方展开。',
+      '礁石和岩架渐渐隐入更深的蓝色里。',
+      '这份宁静很开阔，又充满温柔的气息。',
+    ],
+    ja: [
+      '澄んだ青い海が、四方に広がってる。',
+      '岩礁や棚が、深い青の中へ溶けていく。',
+      '静けさが広くて、やわらかな動きに満ちてる。',
+    ],
+  },
+  underwater_deepsea: {
+    en: [
+      'The water grows darker and softer as depth closes in.',
+      'Tiny points of light drift slowly through the deep blue.',
+      'It feels hushed and immense down in the deep.',
+    ],
+    yue: [
+      '越落越深，海水越嚟越暗、越嚟越柔。',
+      '點點微光喺深藍色裏面慢慢飄。',
+      '深海入面好靜，又有一種好大嘅感覺。',
+    ],
+    zh: [
+      '越往深处，海水越暗、越柔和。',
+      '点点微光在深蓝色里慢慢飘动。',
+      '深海之中十分安静，又显得无比辽阔。',
+    ],
+    ja: [
+      '深くなるほど、水は暗くやわらかくなっていく。',
+      '小さな光の粒が、深い青の中をゆっくり漂ってる。',
+      '深海の底は、静かで果てしなく広い。',
+    ],
+  },
+  underwater_shark: {
+    en: [
+      'A slow shadow glides through the clear blue water.',
+      'The reef stays still while the current carries the light along.',
+      'It feels wild and quiet at the same time.',
+    ],
+    yue: [
+      '一個慢慢嘅影子游過清澈嘅藍色海水。',
+      '礁石企定定，水流帶住光慢慢行。',
+      '呢度又野性又寧靜，兩種感覺一齊出現。',
+    ],
+    zh: [
+      '一道缓慢的影子游过清澈的蓝色海水。',
+      '礁石静静立着，水流带着光缓缓移动。',
+      '这里既野性又安静，两种感觉同时存在。',
+    ],
+    ja: [
+      'ゆっくりした影が、澄んだ青い水を横切っていく。',
+      '岩礁は静かなまま、潮が光を運んでる。',
+      'ここは荒々しくて、同時に静かでもある。',
+    ],
+  },
+  underwater_dolphin: {
+    en: [
+      'Bright water light ripples toward the surface above.',
+      'A pair of dolphins arcs past in easy, graceful lines.',
+      'The sea feels friendly and open here.',
+    ],
+    yue: [
+      '明亮嘅水光向上面嘅水面閃動。',
+      '一對海豚以輕鬆優雅嘅姿態游過。',
+      '呢片海感覺好親切、好開揚。',
+    ],
+    zh: [
+      '明亮的水光向上面的水面闪动。',
+      '一对海豚以轻松优雅的姿态游过。',
+      '这片海让人感觉亲切又开阔。',
+    ],
+    ja: [
+      '明るい水の光が、上の水面へ揺れてる。',
+      '二頭のイルカが、軽やかな線を描いて泳いでく。',
+      'ここの海は、やさしくて開けてる。',
+    ],
+  },
+  underwater_coral: {
+    en: [
+      'Coral gardens spread out in soft pinks and warm golds.',
+      'Small fish weave between the branches of the reef.',
+      'The whole reef glows gently in the filtered light.',
+    ],
+    yue: [
+      '珊瑚花園以柔和嘅粉紅同金黃色鋪開。',
+      '細魚喺珊瑚枝之間穿來穿去。',
+      '成個珊瑚礁喺透落嚟嘅光裏面微微發亮。',
+    ],
+    zh: [
+      '珊瑚花园以柔和的粉红与金黄色铺展开来。',
+      '小鱼在珊瑚枝之间穿来穿去。',
+      '整片珊瑚礁在透下来的光里微微发亮。',
+    ],
+    ja: [
+      'サンゴの庭が、やわらかなピンクと金色に広がってる。',
+      '小さな魚が、サンゴの枝のあいだを行き来してる。',
+      'サンゴ礁全体が、差し込む光でやさしく光ってる。',
+    ],
+  },
+  underwater_islands: {
+    en: [
+      'Green islands sit far above the bright water line.',
+      'The shallows fade from turquoise to deep blue around their slopes.',
+      'The whole seascape feels calm and open.',
+    ],
+    yue: [
+      '翠綠嘅島嶼喺明亮嘅水面上面遠遠聳立。',
+      '島嶼周圍嘅淺水由碧綠漸變成深藍。',
+      '成片海景又平靜又開揚。',
+    ],
+    zh: [
+      '翠绿的岛屿在明亮的水面上方远远耸立。',
+      '岛屿周围的浅水由碧绿渐变成深蓝。',
+      '整片海景平静又开阔。',
+    ],
+    ja: [
+      '緑の島々が、明るい水面の上に遠くそびえてる。',
+      '島の周りの浅瀬が、碧から深い青へ変わってく。',
+      '海の景色全体が、穏やかで開けてる。',
+    ],
+  },
+  underwater_resort: {
+    en: [
+      'Warm lights glow softly around the underwater resort.',
+      'Palm shadows and curving paths lead through the clear water.',
+      'It feels like a quiet holiday haven beneath the waves.',
+    ],
+    yue: [
+      '海底度假村周圍透住溫暖嘅燈光。',
+      '棕櫚樹影同彎曲小徑喺清澈海水裏面延伸。',
+      '好似海浪下面一個安靜嘅度假小天地。',
+    ],
+    zh: [
+      '海底度假村周围透着温暖的灯光。',
+      '棕榈树影和弯曲小径在清澈海水里延伸。',
+      '像海浪下面一个安静的度假小天地。',
+    ],
+    ja: [
+      '海中リゾートの周りに、暖かい灯りがやわらかく灯ってる。',
+      'ヤシの影と曲がる小道が、澄んだ水の中へ続いてる。',
+      '波の下の、静かな休日の隠れ家みたい。',
+    ],
+  },
+  pool_outdoor: {
+    en: [
+      'The outdoor pool sparkles under a wide blue sky.',
+      'Lounge chairs sit tidy along the bright pool deck.',
+      'The air is warm and the water looks cool and inviting.',
+    ],
+    yue: [
+      '露天泳池喺廣闊嘅藍天下面閃閃發光。',
+      '躺椅整齊咁排喺明亮嘅池畔。',
+      '空氣暖暖哋，池水睇落又涼又舒服。',
+    ],
+    zh: [
+      '露天泳池在广阔的蓝天下闪闪发光。',
+      '躺椅整齐地排在明亮的池畔。',
+      '空气暖暖的，池水看起来清凉又舒服。',
+    ],
+    ja: [
+      '屋外プールが、広い青空の下できらきら光ってる。',
+      'デッキチェアが、明るいプールサイドに並んでる。',
+      '空気は暖かくて、水は涼しそうで気持ちいい。',
+    ],
+  },
+  pool_indoor: {
+    en: [
+      'Soft light reflects across the still indoor pool.',
+      'Tall windows and pale walls hold the quiet inside.',
+      'The room feels warm and calm around the water.',
+    ],
+    yue: [
+      '柔和嘅光線映喺平靜嘅室內泳池上面。',
+      '高窗同淺色牆壁將寧靜留喺室內。',
+      '成個空間圍住池水，感覺溫暖又平靜。',
+    ],
+    zh: [
+      '柔和的光线映在平静的室内泳池上。',
+      '高窗和浅色墙壁把宁静留在室内。',
+      '整个空间围着池水，感觉温暖又平静。',
+    ],
+    ja: [
+      'やわらかな光が、静かな室内プールに映ってる。',
+      '高い窓と淡い壁が、静けさを室内に閉じ込めてる。',
+      '水を囲む部屋全体が、暖かく穏やか。',
+    ],
+  },
+  pool_evening: {
+    en: [
+      'Warm evening light settles over the pool deck.',
+      'The water catches the last colors of the sunset.',
+      'Lamps begin to glow around the quiet edge of the pool.',
+    ],
+    yue: [
+      '溫暖嘅傍晚光線落喺泳池邊。',
+      '池水接住夕陽最後嘅色彩。',
+      '燈開始喺安靜嘅池邊亮起。',
+    ],
+    zh: [
+      '温暖的傍晚光线落在泳池边。',
+      '池水接住夕阳最后的色彩。',
+      '灯开始在安静的池边亮起。',
+    ],
+    ja: [
+      '暖かい夕方の光が、プールサイドに降りてる。',
+      '水面が、夕日の最後の色を映してる。',
+      '静かなプールの縁で、灯りがともり始めてる。',
+    ],
+  },
+  pool_rooftop: {
+    en: [
+      'The rooftop pool overlooks a bright stretch of city skyline.',
+      'Clean tiles and blue water shine high above the streets.',
+      'The breeze up here feels fresh and open.',
+    ],
+    yue: [
+      '天台泳池望住一片明亮嘅城市天際線。',
+      '乾淨嘅瓷磚同藍色池水喺街道上面發亮。',
+      '呢度嘅風好清新、好開揚。',
+    ],
+    zh: [
+      '天台泳池俯瞰着一片明亮的城市天际线。',
+      '干净的瓷砖和蓝色池水在街道上方发亮。',
+      '这里的风清新又开阔。',
+    ],
+    ja: [
+      '屋上プールから、明るい街の景色を見下ろしてる。',
+      'きれいなタイルと青い水が、通りの上で光ってる。',
+      'ここを吹く風は、さわやかで開放的。',
+    ],
+  },
+  jpschool_classroom: {
+    en: [
+      'Sunlight falls across neat rows of wooden desks.',
+      'A green chalkboard waits quietly at the front.',
+      'The classroom feels tidy and warm in the afternoon.',
+    ],
+    yue: [
+      '陽光灑喺一排排整齊嘅木書枱上面。',
+      '綠色黑板静静咁企喺前面。',
+      '下晝嘅課室又整齊又溫暖。',
+    ],
+    zh: [
+      '阳光洒在一排排整齐的木课桌上。',
+      '绿色黑板静静地立在前面。',
+      '下午的教室整洁又温暖。',
+    ],
+    ja: [
+      '陽の光が、きれいに並んだ木の机に降りてる。',
+      '緑の黒板が、前で静かに待ってる。',
+      '午後の教室は、整ってて暖かい。',
+    ],
+  },
+  jpschool_playground: {
+    en: [
+      'The school playground stretches wide under the open sky.',
+      'A climbing frame and goalposts stand along the bright yard.',
+      'The whole campus feels lively even while it is quiet.',
+    ],
+    yue: [
+      '校園操場喺開揚嘅天空下面伸展。',
+      '攀爬架同龍門企喺明亮嘅操場兩邊。',
+      '成個校園雖然靜，但都覺得好有活力。',
+    ],
+    zh: [
+      '校园操场在开阔的天空下伸展。',
+      '攀爬架和球门立在明亮的操场两旁。',
+      '整个校园虽然安静，却依然充满活力。',
+    ],
+    ja: [
+      '学校の校庭が、開けた空の下に広がってる。',
+      '遊具とゴールが、明るい校庭に並んでる。',
+      '静かでも、キャンパス全体が元気に見える。',
+    ],
+  },
+  jpschool_gym: {
+    en: [
+      'The school gym is wide and bright with polished wooden floors.',
+      'High windows let soft light spill across the court lines.',
+      'The air feels clean and still before the next class.',
+    ],
+    yue: [
+      '體育館又闊又光猛，木地板抹得好靚。',
+      '高窗透入柔和光線，灑喺球場線上面。',
+      '下一堂之前，空氣清新又平靜。',
+    ],
+    zh: [
+      '体育馆又宽敞又明亮，木地板擦得很干净。',
+      '高窗透进柔和的光，洒在球场线上。',
+      '下一节课之前，空气清新又安静。',
+    ],
+    ja: [
+      '体育館は広くて明るく、床は磨かれてる。',
+      '高い窓からやわらかな光が、コートの線にこぼれてる。',
+      '次の授業の前は、空気が澄んで静か。',
+    ],
+  },
+  jpschool_hallway: {
+    en: [
+      'The school hallway runs long and quiet between the classrooms.',
+      'Afternoon light falls across the polished floor.',
+      'Every door and window along the corridor looks neatly kept.',
+    ],
+    yue: [
+      '校園走廊喺課室之間又長又靜咁延伸。',
+      '下晝嘅光落喺抹得好靚嘅地板上面。',
+      '走廊兩邊每道門同窗都收拾得好整齊。',
+    ],
+    zh: [
+      '校园走廊在教室之间又长又静地延伸。',
+      '下午的光落在擦得发亮的地板上。',
+      '走廊两边的每扇门窗都收拾得很整齐。',
+    ],
+    ja: [
+      '学校の廊下が、教室のあいだを長く静かに続いてる。',
+      '午後の光が、磨かれた床に落ちてる。',
+      '廊下の窓も扉も、きちんと整ってる。',
+    ],
+  },
+  jpschool_rooftop: {
+    en: [
+      'The school rooftop opens onto a wide, bright sky.',
+      'A wire fence and water tank stand quietly at the edge.',
+      'From up here, the town looks calm and small below.',
+    ],
+    yue: [
+      '校舍天台對住一片又闊又明亮嘅天空。',
+      '鐵絲網同水缸静静咁企喺邊緣。',
+      '喺呢度望落去，下面個城鎮又寧靜又細。',
+    ],
+    zh: [
+      '校舍天台对着一片又阔又明亮的天空。',
+      '铁丝网和水箱静静地立在边缘。',
+      '从这里望下去，下面的城镇宁静又小巧。',
+    ],
+    ja: [
+      '学校の屋上から、広くて明るい空が広がってる。',
+      '金網と給水塔が、端で静かに立ってる。',
+      'ここから見下ろすと、街が静かで小さく見える。',
+    ],
+  },
+  jpschool_library: {
+    en: [
+      'Tall wooden shelves line the quiet school library.',
+      'Sunlight settles on the reading tables between the aisles.',
+      'The whole room smells faintly of paper and calm.',
+    ],
+    yue: [
+      '圖書館入面一排排高木書架好整齊。',
+      '陽光落喺書架之間嘅閱讀枱上面。',
+      '成間房淡淡有陣紙香，好安靜。',
+    ],
+    zh: [
+      '图书馆里一排排高木书架整整齐齐。',
+      '阳光落在书架之间的阅读桌上。',
+      '整间屋子淡淡飘着纸香，十分安静。',
+    ],
+    ja: [
+      '図書室には、背の高い木の本棚が並んでる。',
+      '本棚のあいだの机に、陽の光が落ちてる。',
+      '部屋全体に、紙の匂いと静けさが漂ってる。',
+    ],
+  },
+  jpschool_gate: {
+    en: [
+      'The school gate stands open beside a clean stone path.',
+      'Signposts and low walls mark the entrance quietly.',
+      'The morning feels fresh on this side of the campus.',
+    ],
+    yue: [
+      '校門打開，旁邊係一條乾淨嘅石路。',
+      '告示牌同矮牆静静咁標示住入口。',
+      '校園呢邊嘅朝早感覺好清新。',
+    ],
+    zh: [
+      '校门敞开着，旁边是一条干净的石路。',
+      '告示牌和矮墙静静地标示着入口。',
+      '校园这边的早晨感觉格外清新。',
+    ],
+    ja: [
+      '校門が開いてて、そばにきれいな石の道が続いてる。',
+      '掲示板と低い塀が、入口を静かに示してる。',
+      'キャンパスのこちら側は、朝の空気がさわやか。',
+    ],
+  },
+  jpschool_music: {
+    en: [
+      'The music room holds a piano and rows of music stands.',
+      'Soft afternoon light rests on the wooden floor.',
+      'The quiet room feels ready for a melody.',
+    ],
+    yue: [
+      '音樂室入面有鋼琴同一排排譜架。',
+      '柔和嘅下晝光線停喺木地板上面。',
+      '安靜嘅房間好似正準備迎接一段旋律。',
+    ],
+    zh: [
+      '音乐教室里有一架钢琴和一排排谱架。',
+      '柔和的下午光线停在木地板上。',
+      '安静的房间像在等待一段旋律响起。',
+    ],
+    ja: [
+      '音楽室には、ピアノと譜面台が並んでる。',
+      'やわらかな午後の光が、木の床に休んでる。',
+      '静かな部屋が、旋律を待ってるみたい。',
+    ],
+  },
+  jpschool_field: {
+    en: [
+      'The school field spreads wide in clean green and brown.',
+      'White lines mark the track around the open ground.',
+      'The sky above the field looks bright and generous.',
+    ],
+    yue: [
+      '運動場又闊又乾淨，一片翠綠同泥色。',
+      '白色線條標示住環繞空地嘅跑道。',
+      '運動場上面嘅天空又明亮又開闊。',
+    ],
+    zh: [
+      '运动场又宽又干净，一片翠绿和土色。',
+      '白色线条标出环绕空地的跑道。',
+      '运动场上方的天空明亮又开阔。',
+    ],
+    ja: [
+      'グラウンドが、きれいな緑と土色に広がってる。',
+      '白い線が、開けた地面を囲むトラックを示してる。',
+      'グラウンドの上の空は、明るくて広い。',
+    ],
+  },
+  jpschool_art: {
+    en: [
+      'The art room is bright with easels and shelves of supplies.',
+      'Colorful paintings rest along the windows to dry.',
+      'The whole space feels cheerful and full of ideas.',
+    ],
+    yue: [
+      '美術室好光猛，擺住畫架同一排排顏料。',
+      '色彩繽紛嘅畫放喺窗邊晾乾。',
+      '成個空間好開心，充滿創意。',
+    ],
+    zh: [
+      '美术教室很明亮，摆着画架和一排排颜料。',
+      '色彩缤纷的画放在窗边晾干。',
+      '整个空间欢快又充满想法。',
+    ],
+    ja: [
+      '美術室は明るくて、イーゼルと画材が並んでる。',
+      'カラフルな絵が、窓辺で乾かされてる。',
+      '部屋全体が楽しげで、アイデアに満ちてる。',
+    ],
+  },
+  jpschool_cafeteria: {
+    en: [
+      'The school cafeteria stands clean and ready for lunch.',
+      'Long tables and trays wait under warm ceiling lights.',
+      'The air feels friendly and unhurried at this hour.',
+    ],
+    yue: [
+      '學校飯堂乾淨整齊，準備好迎接午飯時間。',
+      '長枱同餐盤喺暖色天花燈下面等住。',
+      '呢個時間嘅氣氛特別親切、特別悠閒。',
+    ],
+    zh: [
+      '学校食堂干净整齐，准备迎接午餐时间。',
+      '长桌和餐盘在暖色顶灯下静候着。',
+      '这个时刻的气氛格外亲切、悠闲。',
+    ],
+    ja: [
+      '学食はきれいに整って、昼食の準備ができてる。',
+      '長いテーブルとお盆が、暖かい照明の下で待ってる。',
+      'この時間の空気は、やさしくてのんびりしてる。',
+    ],
+  },
+  jpschool_courtyard: {
+    en: [
+      'The school courtyard sits calm between the building wings.',
+      'Potted plants and clean walkways frame the open space.',
+      'Daylight fills the yard and makes it feel welcoming.',
+    ],
+    yue: [
+      '校園中庭喺校舍兩翼之間，好安靜。',
+      '盆栽同乾淨嘅步道圍住呢片空地。',
+      '日光灑滿中庭，令人覺得好親切。',
+    ],
+    zh: [
+      '校园中庭坐落在教学楼之间，十分安静。',
+      '盆栽和干净的步道围绕着这片空地。',
+      '阳光洒满中庭，让人感觉格外亲切。',
+    ],
+    ja: [
+      '校舎の棟のあいだに、静かな中庭がある。',
+      '植木鉢ときれいな通路が、開けた場所を囲んでる。',
+      '日差しが中庭いっぱいに満ちて、やさしい雰囲気。',
+    ],
+  },
+  jpschool_science: {
+    en: [
+      'The science lab is bright with neat benches and glassware.',
+      'Clean shelves hold jars and models in careful order.',
+      'The room feels curious and calm before the lesson.',
+    ],
+    yue: [
+      '科學實驗室好光猛，實驗枱同玻璃器皿排列整齊。',
+      '乾淨嘅層架上面，樽同模型擺得井井有條。',
+      '上堂之前，房間靜靜哋又充滿好奇。',
+    ],
+    zh: [
+      '科学实验室很明亮，实验台和玻璃器皿排列整齐。',
+      '干净的架子上，瓶子和模型摆放得井井有条。',
+      '上课之前，房间安静又充满好奇。',
+    ],
+    ja: [
+      '理科室は明るくて、実験台とガラス器具が並んでる。',
+      'きれいな棚に、瓶や模型がきちんと収まってる。',
+      '授業の前の部屋は、静かで好奇心に満ちてる。',
+    ],
+  },
 };
 
 /** Deterministic scene line (same pickLine rotation as the persona banks). */

@@ -6852,3 +6852,60 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** `r2026-12-21.519` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`, regenerated `public/library.html` revision stamp; bumped from `.518` after merging J-197/J-201). New `lib/profile-refusal.ts` (single source of the four exact refusal lines and language default, server-safe so the chat route can import it without pulling the profile data). `lib/adult-character-profiles.ts`: `ADULT_SAFETY_PROMPT` and `adultProfilePrompt` carry the plain refusal lines and ban twisting/no-body excuses; `declineBodyPart` and kept-secret `secretLine` return the plain refusal; `sizeLine` face wording no longer says "not a real body"; added `isProfileOrLookAsk`, `isProfileDeflection`, `profileStrictAppendix`, broadened body-part/height/weight/secret asks. `lib/character-look.ts`, `lib/self-modality.ts`, `lib/llm.ts` prompts updated (`BASE_SYSTEM` keeps AI disclosure phrases). `lib/client-chat.ts` and `app/api/chat/route.ts` intercept/profile-deflection guard, retry with the strict appendix, and fall back to the plain refusal. `tests/adult-character-profiles.test.ts` updated to exact plain refusal; new `tests/j200-profile-direct-refusal.test.ts`; `tests/j184-phase-answers.test.ts` revision pin. `docs/USER_PRODUCT_BIBLE.md` Rule 52; `docs/PHONE_SMOKE.md` J-200 retest.
 - **Evidence:** focused vitest suites `j200-profile-direct-refusal`, `adult-character-profiles`, `prompt-assembly`, `ai-disclosure`, `character-look`, `self-modality`, `j184-phase-answers` green; full `vitest run` 652 files / 5685 passed (12 skipped) and `tsc --noEmit` clean before merging `.518`; PR [#936](https://github.com/MonMonMars/amoji-app/pull/936).
 - **Remains:** Push branch, CI green, merge, `verify:live` `.519`, then update this entry to `shipped, awaiting phone`. On iPhone Safari: amber Refresh to `.519`, ask 你三圍幾多？ → 「我唔想答呢個問題。」; 你隻眼係咩顏色？ → blue eyes directly; 你有幾高同幾重？ → fictional card values directly; switch 繁體中文 / 日本語 / English and confirm the exact refusal lines; report `ROW: profile-plain-refusal DEVICE: iPhone`. **Merged ≠ Done.**
+
+### J-198 — Record reconstructed from dated entries (tight mic tap→close `.513`; Rule 49 commercial-song hard guard `.514`)
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Record reconstructed from the dated J-198 entries in this file; no `### J-198` row existed, so the append-only parser saw a gap before J-203.
+- **Changed:** `r2026-12-21.513` tight mic tap→close and `r2026-12-21.514` Rule 49 commercial-song hard guard + spoken Cantonese caption restore; see the dated entries in this ledger.
+- **Evidence:** Dated J-198 entries in this ledger and their PR/CI records; no code change belongs to this reconstructed row.
+- **Remains:** Phone `ROW` if not yet reported; see the dated entries. **Merged ≠ Done.**
+
+### J-199 — Record reconstructed from dated entry (iPhone voice `.515`)
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Record reconstructed from the dated J-199 entry in this file; no `### J-199` row existed.
+- **Changed:** `r2026-12-21.515` weather location, STT mishears, stray fairy-tale turn, stale slow replies; see the dated entry in this ledger.
+- **Evidence:** Dated J-199 entry in this ledger (PR #939, squash `5074e865`, live `OK r2026-12-21.515`).
+- **Remains:** Retest on iPhone Safari per the dated entry's four checks. **Merged ≠ Done.**
+
+### J-200 — Record reconstructed from dated entry (profile refusals `.519`)
+
+- **Opened:** 2026-12-21
+- **Status:** in progress
+- **Owner:** Record reconstructed from the dated J-200 entry in this file; no `### J-200` row existed.
+- **Changed:** `r2026-12-21.519` plain direct profile refusals in all 4 languages; see the dated entry in this ledger.
+- **Evidence:** Dated J-200 entry in this ledger (PR #936, squash `8e6a3b22`); live verification pending at reconstruction time.
+- **Remains:** Live `verify:live` `.519` and phone `ROW: profile-plain-refusal`. **Merged ≠ Done.**
+
+### J-201 — Record reconstructed from dated entry (Traditional Chinese display normalization `.518`)
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Record reconstructed from the dated J-201 entry in this file; no `### J-201` row existed.
+- **Changed:** `r2026-12-21.518` Traditional Chinese display normalization for 繁體中文 / 廣東話; see the dated entry in this ledger.
+- **Evidence:** Dated J-201 entry in this ledger (PR #938, squash `b03419c9`).
+- **Remains:** iPhone Safari check of Traditional Chinese UI/captions. **Merged ≠ Done.**
+
+### J-202 — Unused ID placeholder
+
+- **Opened:** 2026-12-21
+- **Status:** parked
+- **Owner:** No owner request was recorded under J-202 before J-203 landed; this placeholder keeps the append-only ID sequence contiguous (same precedent as J-193).
+- **Changed:** None. No code or product change belongs to this ID.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; before J-203 the parsed rows ended at J-197.
+- **Remains:** None. This row must not be reused or deleted.
+
+### J-203 — 27 new painted backgrounds: 10 underwater, 4 pool, 13 Japanese school (`.520`)
+
+- **Opened:** 2026-12-21
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Mon, 2026-12-21, handoff `docs/HANDOFF_BACKGROUNDS_20261221.md`):
+  > 「generate ten more underwater backgrounds and more Japanese school backgrounds, then send them to the Amoji Grok Build agent and add them to the app.」
+
+  Follow-up: Mon said GO to commit and ship the 27 new background images on latest `origin/main` (`.519`, `8e6a3b22`).
+- **Changed:** `r2026-12-21.520` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. Added 27 1920×1080 painterly JPEGs under `apps/web/public/backgrounds/` (71 total): 10 underwater (`underwater_ocean`, `underwater_pool`, `underwater_beach`, `underwater_diving`, `underwater_deepsea`, `underwater_shark`, `underwater_dolphin`, `underwater_coral`, `underwater_islands`, `underwater_resort`), 4 pool (`pool_outdoor`, `pool_indoor`, `pool_evening`, `pool_rooftop`), 13 Japanese school (`jpschool_classroom`, `jpschool_playground`, `jpschool_gym`, `jpschool_hallway`, `jpschool_rooftop`, `jpschool_library`, `jpschool_gate`, `jpschool_music`, `jpschool_field`, `jpschool_art`, `jpschool_cafeteria`, `jpschool_courtyard`, `jpschool_science`). `lib/prefs.ts`: 27 `BACKGROUNDS` defs (44→71) with `nameKey`, gradient `css`, `scene`, `setting`, `image`, `fx` (`bubbles` underwater, `shimmer` pool/school), `kidSafe: true`, plus 27 name keys and 4-language `STRINGS` names. `lib/adaptive.ts`: 27 `SCENE_LINES` banks (3 lines × en/yue/zh/ja). `tests/cast.test.ts`: roster count 71 and ordered new ids; new focused `tests/backgrounds-20261221.test.ts` (ids/order, 71 JPGs, 1920×1080, names in 4 languages, scene lines). Applied on top of `origin/main` `.519` preserving J-197/J-199/J-200/J-201 changes, including J-201 `t()` → `fitUiScript`.
+- **Evidence:** Handoff `docs/HANDOFF_BACKGROUNDS_20261221.md`; 27 JPEGs validated 1920×1080; focused Vitest (cast, adaptive, backgrounds-20261221, j184-phase-answers, owner-job-ledger, library-html) green; `tsc --noEmit` clean; `check-repo-hygiene.mjs --strict` ok; PR [#944](https://github.com/MonMonMars/amoji-app/pull/944) on branch `cursor/j203-backgrounds-0340-0eac`.
+- **Remains:** On a real phone: amber Refresh to `r2026-12-21.520`, open the background picker, scroll to the 27 new scenes, confirm names/images render in 廣東話/繁體中文/日本語/English and that underwater/pool/school scenes select and play their ambient lines; report `ROW: backgrounds-20261221 DEVICE: …`. **Merged ≠ Done.**
