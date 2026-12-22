@@ -30,13 +30,24 @@ const STORY_ASK_RE =
   /(?:tell\s+(?:me\s+)?(?:a\s+)?stor(?:y|ies)|(?:a|the)\s+stor(?:y|ies)|narrat(?:e|ion)|fairy\s*tale|bedtime\s*stor(?:y|ies))/i;
 
 const STORY_ASK_CJK =
-  /(?:講(?:個|一個)?故事|讲(?:个|一个)?故事|說(?:個|一個)?故事|说(?:个|一个)?故事|讲个故事|講故事|讲故事|說故事|说故事|講故仔|讲故仔|講下故事|讲下故事|來個故事|来个故事|講故事俾我|讲故事给我|故事模式)/;
+  /(?:講(?:個|一個)?故事|讲(?:个|一个)?故事|說(?:個|一個)?故事|说(?:个|一个)?故事|讲个故事|講故事|讲故事|說故事|说故事|講故仔|讲故仔|講下故事|讲下故事|來個故事|来个故事|講故事俾我|讲故事给我|故事模式|繼續故事|继续故事|延續故事|延续故事)/;
 
+/**
+ * Bare "go on / tell me more" — NOT an explicit story ask (J-199).
+ *
+ * Owner 2026-12-21: after a correct explanation of quantum mechanics he said
+ * 「再讲多点」. That matched STORY_CONTINUE_CJK, `wantsStoryTurn` returned true,
+ * and ChatPanel read a random classic fairy tale (醜小鴨) instead of continuing
+ * the science thread. Continuation words only mean "next part of the story"
+ * when a story is actually live; otherwise they belong to `content-continuation`.
+ * Keep these regexes anchored so a sentence mentioning the phrase in passing
+ * does not count either.
+ */
 const STORY_CONTINUE_RE =
-  /(?:continue\s+the\s+stor(?:y|ies)|keep\s+going|go\s+on|what\s+happens?\s+next|and\s+then\??|carry\s+on)/i;
+  /^(?:keep\s+going|go\s+on|what\s+happens?\s+next|and\s+then|carry\s+on)\b/i;
 
 const STORY_CONTINUE_CJK =
-  /(?:繼續講|继续讲|接著講|接着讲|然後呢|然后呢|跟住點|跟住点|下一章|再講多啲|再讲多点|繼續故事|继续故事)/;
+  /^(?:繼續講|继续讲|接著講|接着讲|然後呢|然后呢|跟住點|跟住点|下一章|再講多啲|再讲多点|再講多一點|再讲多一点)(?:[\s，,。.!！?？]|$)/;
 
 /** Japanese story asks — added 2026-12-07 so the fallback classifier covers ja. */
 const STORY_ASK_JA =
@@ -44,17 +55,31 @@ const STORY_ASK_JA =
 
 const ACTIVE_STORY_PERSONA = /(?:STORY\s*MODE|故事模式|ストーリーモード)/;
 
-/** User explicitly asked for narrative, not just scene chat. */
-export function userWantsStory(message: string): boolean {
+/** Explicit ask for narrative ("tell me a story", 「繼續故事」), never a bare "more". */
+export function userAsksForStory(message: string): boolean {
   const t = message.trim();
   if (!t) return false;
   return (
     STORY_ASK_RE.test(t)
     || STORY_ASK_CJK.test(t)
     || STORY_ASK_JA.test(t)
-    || STORY_CONTINUE_RE.test(t)
-    || STORY_CONTINUE_CJK.test(t)
   );
+}
+
+/** Ambiguous "continue / tell me more" — only a story when a story is live. */
+export function userContinuesStory(message: string): boolean {
+  const t = message.trim();
+  if (!t) return false;
+  return STORY_CONTINUE_RE.test(t) || STORY_CONTINUE_CJK.test(t);
+}
+
+/**
+ * Explicit story ask, or a continuation when the caller says a story is live.
+ * Without `continuing: true`, 「再講多啲」/「go on」 is not a story request.
+ */
+export function userWantsStory(message: string, opts?: { continuing?: boolean }): boolean {
+  if (userAsksForStory(message)) return true;
+  return opts?.continuing === true && userContinuesStory(message);
 }
 
 export function hasActiveStorySession(): boolean {
@@ -65,13 +90,18 @@ export type StoryTurnHints = {
   persona?: string;
   /** Set when ChatPanel knows a story session is live (same as loadStorySession). */
   storySession?: boolean;
+  /** True only when the previous assistant turn was a story (caller-owned). */
+  priorStory?: boolean;
 };
 
 /** A turn that should use the long narrative budget and skip the short-reply cap. */
 export function wantsStoryTurn(lastUser: string, hints?: StoryTurnHints): boolean {
   if (hints?.storySession ?? hasActiveStorySession()) return true;
-  if (userWantsStory(lastUser)) return true;
   if (ACTIVE_STORY_PERSONA.test(hints?.persona ?? '')) return true;
+  if (userAsksForStory(lastUser)) return true;
+  // 「再講多啲」 / 「go on」 is a story continuation ONLY inside a story; in an
+  // explanation turn it must fall through to content-continuation (J-199).
+  if (hints?.priorStory && userContinuesStory(lastUser)) return true;
   return false;
 }
 

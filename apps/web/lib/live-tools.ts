@@ -159,6 +159,9 @@ export interface GatherOpts {
 }
 
 const PLACE_KEY = 'amoji.place.v1';
+/** Last known raw GPS/coarse fix (no label yet). Survives reverse-geocode misses
+ *  and a Time-Allow grant, so weather can use the coordinates later (J-199). */
+const FIX_KEY = 'amoji.place.fix.v1';
 const MANUAL_KEY = 'amoji.place.manual.v1';
 const DENY_KEY = 'amoji.geo.denied';
 /** Session flag: we already fired one browser geo prompt (gate or Start). */
@@ -178,6 +181,11 @@ const NEWS_POOL_MAX = 20;
 /** Widened pool when every candidate was already told — fetch more before missing. */
 const NEWS_POOL_WIDE = 36;
 const PLACE_TTL_MS = 30 * 60 * 1000;
+/** A previously resolved browser place stays usable as a fallback for a day —
+ *  iPhone Safari may refuse a fresh fix after a voice turn, but weather should
+ *  still know the user's city after they granted location earlier (J-199). */
+const PLACE_STALE_TTL_MS = 24 * 60 * 60 * 1000;
+const FIX_TTL_MS = 12 * 60 * 60 * 1000;
 const FETCH_TTL_MS = 10 * 60 * 1000;
 /** Headline feeds go stale fast; keep a short TTL even when not cache-busted. */
 const NEWS_FETCH_TTL_MS = 90 * 1000;
@@ -372,10 +380,22 @@ function clip(text: string, max: number): string {
   return `${out}…`;
 }
 
+/** Words that make a candidate a question, not a city (J-199). */
+const PLACE_QUESTION_CJK_RE =
+  /(?:什麼|什么|甚麼|甚麽|咩|乜|邊度|边度|邊個|边个|哪裡|哪里|哪兒|哪儿|點樣|点样|怎樣|怎样|怎麼|怎么|如何|幾多|几多|多少|是否|係咪|系咪|有冇|有没有)/;
+/** Leading time words are stripped before validating; a bare time word is no city. */
+const LEADING_TIME_RE =
+  /^(?:今天|今日|而家|依家|现在|現在|今晚|聽日|明天|tonight|today|tomorrow|now)\s*/i;
+
 function cleanPlace(raw: string | undefined): string | undefined {
   if (!raw) return;
   let s = raw.replace(/[?？!！。.,，]+$/g, '').trim();
   s = s.replace(/\b(right now|today|tonight|tomorrow|please|currently|now)\b/ig, '').trim();
+  // J-199: 「今日係咩天氣」 / 「今天是什么天气?」 used to hand 「今日係咩」 /
+  // 「今天是什么」 to geocoding, so the device location was never consulted
+  // and weather always said "I don't know where you are". Strip leading time
+  // words, then reject anything that still carries a question word.
+  s = s.replace(LEADING_TIME_RE, '').trim();
   s = s.replace(/(今天|今日|而家|现在|現在|今晚|聽日|明天|呀|啊|呢|吗|嗎|吧)+$/g, '').trim();
   s = s.replace(/\s+/g, ' ').trim();
   if (!s || s.length > 40 || DEICTIC.test(s)) return;
@@ -383,8 +403,12 @@ function cleanPlace(raw: string | undefined): string | undefined {
   // Time words alone ("今日の天気" → "今日") are not cities — geocoding them
   // yields nowhere and the weather path wrongly says "couldn't check".
   if (/^(今天|今日|而家|现在|現在|今晚|聽日|明天|tonight|today|tomorrow|now)$/i.test(s)) return;
+  // A weather/news noun left inside the candidate is never a city.
+  if (/天氣|天气|新聞|新闻|weather|forecast|headlines?/i.test(s)) return;
   // "what is the weather" must not geocode "is the"; question words aren't cities.
-  if (/^(點|点|怎|如何|咩|嗎|吗|好嗎|好吗|點樣|点样|怎麼|怎么|怎樣|怎样)/.test(s)) return;
+  if (PLACE_QUESTION_CJK_RE.test(s)) return;
+  if (/^(點|点|怎|如何|咩|嗎|吗|好嗎|好吗|是|係|的|嘅|喺|在|有|同|仲|還|还)/.test(s)) return;
+  if (/(?:嗎|吗|呢|吧|呀|啊|嘅|的|係|是)$/.test(s)) return;
   const words = s.split(' ');
   if (words.some((w) => /^(what|whats|how|when|where|who|why|is|the|a|an|in|at|for|near|please|here|there|me|my|your|local)$/i.test(w))) return;
   return s;
@@ -733,18 +757,78 @@ function isPublicIp(ip: string): boolean {
 
 interface StoredPlace extends Place { at: number }
 
-function readCachedPlace(storage: Kv | null | undefined, now: number): Place | null {
-  if (!storage) return null;
+function placeHasLabel(place: Pick<Place, 'city' | 'region' | 'country'> | null | undefined): boolean {
+  if (!place) return false;
+  return Boolean((place.city ?? '').trim() || (place.region ?? '').trim() || (place.country ?? '').trim());
+}
+
+function parseStoredPlace(raw: string | null, now: number, maxAgeMs: number): Place | null {
+  if (!raw) return null;
   try {
-    const raw = storage.getItem(PLACE_KEY);
-    if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredPlace;
-    if (!parsed || typeof parsed.at !== 'number' || now - parsed.at > PLACE_TTL_MS) return null;
+    if (!parsed || typeof parsed.at !== 'number' || now - parsed.at > maxAgeMs) return null;
     if (parsed.source !== 'browser' && parsed.source !== 'ip') return null;
     if (!Number.isFinite(parsed.latitude) || !Number.isFinite(parsed.longitude)) return null;
+    // A browser fix whose reverse-geocode failed has no city/region/country.
+    // Never treat it as a resolved place — it would lock weather out of the
+    // real lookup until the TTL expires (J-199).
+    if (parsed.source === 'browser' && !placeHasLabel(parsed)) return null;
     return parsed;
   } catch {
     return null;
+  }
+}
+
+function readCachedPlace(storage: Kv | null | undefined, now: number): Place | null {
+  if (!storage) return null;
+  try {
+    return parseStoredPlace(storage.getItem(PLACE_KEY), now, PLACE_TTL_MS);
+  } catch {
+    return null;
+  }
+}
+
+/** Yesterday's browser place — fallback only, when GPS/IP both fail today. */
+function readStaleBrowserPlace(storage: Kv | null | undefined, now: number): Place | null {
+  if (!storage) return null;
+  try {
+    const place = parseStoredPlace(storage.getItem(PLACE_KEY), now, PLACE_STALE_TTL_MS);
+    return place?.source === 'browser' ? place : null;
+  } catch {
+    return null;
+  }
+}
+
+interface StoredFix {
+  latitude: number;
+  longitude: number;
+  at: number;
+}
+
+function readCachedFix(storage: Kv | null | undefined, now: number): { latitude: number; longitude: number } | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(FIX_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredFix;
+    if (!parsed || typeof parsed.at !== 'number' || now - parsed.at > FIX_TTL_MS) return null;
+    if (!Number.isFinite(parsed.latitude) || !Number.isFinite(parsed.longitude)) return null;
+    return { latitude: parsed.latitude, longitude: parsed.longitude };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedFix(
+  storage: Kv | null | undefined,
+  fix: { latitude: number; longitude: number },
+  now: number,
+): void {
+  if (!storage) return;
+  try {
+    storage.setItem(FIX_KEY, JSON.stringify({ ...fix, at: now }));
+  } catch {
+    /* private mode */
   }
 }
 
@@ -946,6 +1030,7 @@ function askBrowser(
  *  A fresh browser fix is reused for 30 minutes so we don't re-prompt. */
 export function clearLiveCache(): void {
   sharedCache.clear();
+  primeInFlight = null;
 }
 
 /** HTTP cache keys that back headline feeds — not weather/geo/learn lookups. */
@@ -1778,6 +1863,9 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
 
   const cached = readCachedPlace(env.storage, now);
   if (cached?.source === 'browser') return cached;
+  // A fix from earlier today (or a Time-Allow grant) is the fallback when
+  // iPhone Safari refuses a fresh non-gesture lookup (J-199).
+  const staleBrowser = readStaleBrowserPlace(env.storage, now);
 
   // Start IP early: a stuck GPS permission prompt used to block weather/news
   // for the full browser timeout before any fallback ran.
@@ -1790,35 +1878,64 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
       if (latest?.source === 'browser') return latest;
       writeCachedPlace(env.storage, ip, now);
       return ip;
-    });
+    }).catch(() => null);
 
   const denied = env.session?.getItem(DENY_KEY) === '1';
-  const gpsPromise: Promise<Place | null> = (!denied && env.geolocation)
-    ? (async () => {
-      const pos = await askBrowser(env.geolocation!);
+  // A coordinate fix saved by a granted Time-Allow prompt (J-199) does not
+  // need another Safari geolocation prompt just to answer the weather.
+  const savedFix = readCachedFix(env.storage, now);
+
+  const placeFromCoords = async (pos: { latitude: number; longitude: number }): Promise<Place> => {
+    writeCachedFix(env.storage, pos, now);
+    // Reverse-geocode must not stall weather on Safari: coords alone are enough.
+    const rev = await Promise.race([
+      reverseGeocode(env.fetch, pos.latitude, pos.longitude, cache),
+      new Promise<null>((resolve) => { setTimeout(() => resolve(null), 1_500); }),
+    ]);
+    let label = rev;
+    if (!placeHasLabel(rev)) {
+      // Keep a readable place name even when reverse-geocode timed out: borrow
+      // the coarse IP label (or yesterday's) onto the precise GPS coordinates.
+      const fallbackLabel = await Promise.race([
+        ipPromise.then((ip) => (placeHasLabel(ip) ? ip : null)),
+        new Promise<null>((resolve) => { setTimeout(() => resolve(null), 600); }),
+      ]) ?? (placeHasLabel(staleBrowser) ? staleBrowser : null);
+      if (fallbackLabel) {
+        label = {
+          city: fallbackLabel.city ?? '',
+          region: fallbackLabel.region ?? '',
+          country: fallbackLabel.country ?? '',
+          ...(fallbackLabel.countryCode ? { countryCode: fallbackLabel.countryCode } : {}),
+        };
+      }
+    }
+    const place: Place = {
+      latitude: pos.latitude,
+      longitude: pos.longitude,
+      city: label?.city ?? '',
+      region: label?.region ?? '',
+      country: label?.country ?? '',
+      ...(label?.countryCode ? { countryCode: label.countryCode } : {}),
+      source: 'browser',
+    };
+    // Only cache a browser place that actually has a name; an unlabeled fix is
+    // still usable now (coords call weather) and retried next time (J-199).
+    if (placeHasLabel(place)) writeCachedPlace(env.storage, place, now);
+    return place;
+  };
+
+  const gpsPromise: Promise<Place | null> = (async () => {
+    if (!denied && env.geolocation) {
+      const pos = await askBrowser(env.geolocation);
       if (pos === 'denied') {
         try { env.session?.setItem(DENY_KEY, '1'); } catch { /* ignore */ }
-        return null;
+        return savedFix ? placeFromCoords(savedFix) : null;
       }
-      if (!pos) return null;
-      // Reverse-geocode must not stall weather on Safari: coords alone are enough.
-      const rev = await Promise.race([
-        reverseGeocode(env.fetch, pos.latitude, pos.longitude, cache),
-        new Promise<null>((resolve) => { setTimeout(() => resolve(null), 1_500); }),
-      ]);
-      const place: Place = {
-        latitude: pos.latitude,
-        longitude: pos.longitude,
-        city: rev?.city ?? '',
-        region: rev?.region ?? '',
-        country: rev?.country ?? '',
-        ...(rev?.countryCode ? { countryCode: rev.countryCode } : {}),
-        source: 'browser',
-      };
-      writeCachedPlace(env.storage, place, now);
-      return place;
-    })()
-    : Promise.resolve(null);
+      if (pos) return placeFromCoords(pos);
+      return savedFix ? placeFromCoords(savedFix) : null;
+    }
+    return savedFix ? placeFromCoords(savedFix) : null;
+  })();
 
   // iPhone Safari: getCurrentPosition after a voice turn is often not in a
   // user gesture, so it hangs or errors even when Location is on. Do not make
@@ -1830,6 +1947,7 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
     let ipDone = false;
     let gpsPlace: Place | null = null;
     let ipPlace: Place | null = cached?.source === 'ip' ? cached : null;
+    const fallbackPlace = (): Place | null => ipPlace ?? (placeHasLabel(staleBrowser) ? staleBrowser : null);
     const finish = (place: Place | null) => {
       if (settled) return;
       settled = true;
@@ -1837,10 +1955,7 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
     };
     const consider = () => {
       if (gpsPlace) finish(gpsPlace);
-      else if (gpsDone && (ipPlace || ipDone)) finish(ipPlace);
-      else if (ipDone && ipPlace && !gpsPlace) {
-        // IP is ready; GPS may still be hanging after a voice turn on Safari.
-      }
+      else if (gpsDone && (ipPlace || staleBrowser || ipDone)) finish(fallbackPlace());
     };
     void gpsPromise.then((place) => {
       gpsPlace = place;
@@ -1853,11 +1968,11 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
       consider();
     });
     setTimeout(() => {
-      if (!settled && ipPlace) finish(ipPlace);
+      if (!settled && fallbackPlace()) finish(fallbackPlace());
     }, 1_500);
     // Never leave weather waiting forever when Safari GPS hangs and IP failed.
     setTimeout(() => {
-      if (!settled) finish(gpsPlace || ipPlace);
+      if (!settled) finish(gpsPlace || fallbackPlace());
     }, 7_000);
   });
 }
@@ -1897,10 +2012,10 @@ interface WeatherFacts {
 
 async function fetchWeather(fetchImpl: typeof fetch, place: Place, cache: Map<string, { at: number; body: string }>): Promise<WeatherFacts | null> {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4`;
-  // One retry on a failed/hung fetch: 6s + 6s keeps the same 12s ceiling as
-  // before while recovering from a single Open-Meteo timeout.
-  let data = await getJson(fetchImpl, url, 6_000, cache);
-  if (!data || typeof data !== 'object') data = await getJson(fetchImpl, url, 6_000, cache);
+  // One retry on a failed/hung fetch. J-199: cap the worst case at 8s
+  // (4s + 4s) — a dead endpoint must not hold a voice turn for 12 seconds.
+  let data = await getJson(fetchImpl, url, 4_000, cache);
+  if (!data || typeof data !== 'object') data = await getJson(fetchImpl, url, 4_000, cache);
   if (!data || typeof data !== 'object') return null;
   const d = data as { current?: Record<string, unknown>; daily?: Record<string, unknown[]> };
   const temp = num(d.current?.temperature_2m);
@@ -4799,6 +4914,9 @@ export interface TimeLocationProbeOpts {
   session?: Kv | null;
   /** Inject a fake for tests; defaults to `navigator.geolocation`. */
   geolocation?: GeoLike | null;
+  /** Where the granted coordinate fix is saved (defaults to localStorage). */
+  storage?: Kv | null;
+  now?: number;
 }
 
 /**
@@ -4806,11 +4924,16 @@ export interface TimeLocationProbeOpts {
  * it never runs reverse-geocode or IP lookups: the local clock only needs the
  * device zone, so a slow/denied prompt falls back immediately. Records the
  * denial and the "asked" flag in the session.
+ *
+ * J-199: when the user grants, keep the coordinates (`FIX_KEY`) and clear any
+ * stale deny flag. Otherwise a later voice weather ask on Safari (no gesture)
+ * could fail/hang and tell the owner we still don't know where they are.
  */
 export async function probeLocationForLocalTime(
   opts: TimeLocationProbeOpts = {},
 ): Promise<'granted' | 'denied' | 'unavailable'> {
   const session = opts.session === undefined ? safeStorage('session') : opts.session;
+  const storage = opts.storage === undefined ? safeStorage('local') : opts.storage;
   const geo = opts.geolocation === undefined ? browserGeo() : opts.geolocation;
   markTimeLocationAsked(session);
   if (!geo) return 'unavailable';
@@ -4824,31 +4947,49 @@ export async function probeLocationForLocalTime(
     try { session?.setItem(DENY_KEY, '1'); } catch { /* private mode */ }
     return 'denied';
   }
-  return fix ? 'granted' : 'unavailable';
+  if (fix) {
+    writeCachedFix(storage, fix, opts.now ?? Date.now());
+    try { session?.removeItem?.(DENY_KEY); } catch { /* private mode */ }
+    return 'granted';
+  }
+  return 'unavailable';
 }
+
+/** One in-flight prime at a time: the weather chip used to start 3 concurrent
+ *  getCurrentPosition calls, which Safari drops (J-199). */
+let primeInFlight: Promise<void> | null = null;
 
 /**
  * Call from the gate Allow/Enter gesture (preferred) or Start / ENTER STORY.
  * Requests browser GPS at most once per tab, caches the place (or marks deny).
  * Mute All untouched. If the user denies (or has no geo API), still primes IP
  * until a place is cached or every source fails.
+ *
+ * `fromGesture: true` (weather chip tap, chat enter) clears a stale deny flag
+ * written by an earlier non-gesture attempt, so a granted permission can be
+ * used again (J-199).
  */
-export function primeLocationForChatEnter(): void {
+export function primeLocationForChatEnter(opts: { fromGesture?: boolean } = {}): void {
+  if (primeInFlight) return;
   try {
     const storage = safeStorage('local');
     const session = safeStorage('session');
+    if (opts.fromGesture) {
+      try { session?.removeItem?.(DENY_KEY); } catch { /* ignore */ }
+    }
     if (hasResolvablePlace(storage)) return;
     const geo = browserGeo();
     const denied = geolocationDeniedThisTab(session);
     if (!denied && geo && session?.getItem(PRIMED_KEY) !== '1') {
       try { session?.setItem(PRIMED_KEY, '1'); } catch { /* ignore */ }
     }
-    void resolveDevicePlace({
+    const run = resolveDevicePlace({
       fetch: globalThis.fetch.bind(globalThis),
       geolocation: denied ? null : geo,
       storage,
       session,
-    });
+    }).then(() => undefined, () => undefined);
+    primeInFlight = run.finally(() => { primeInFlight = null; });
   } catch {
     /* ignore — chat entry must not block on geo errors */
   }
@@ -4857,12 +4998,15 @@ export function primeLocationForChatEnter(): void {
 /** Browser entry: asks for geolocation when the question needs “here”.
  *  `brief` marks the unprompted open-phase line: silent rather than asking the
  *  user for a city when no location is known. */
-export function clientLiveContext(text: string, lang?: string, priorUser?: string, opts?: { brief?: boolean }): Promise<LiveContext> {
+export function clientLiveContext(text: string, lang?: string, priorUser?: string, opts?: { brief?: boolean; fromGesture?: boolean }): Promise<LiveContext> {
   if (!liveToolsEnabled()) return Promise.resolve(EMPTY_LIVE);
   const fetchImpl = globalThis.fetch.bind(globalThis);
   const plan = planTools(text, priorUser);
-  if (plan.needsDevice) {
-    try { primeLocationForChatEnter(); } catch { /* ignore */ }
+  // J-199: a weather-chip tap IS a user gesture — clear a stale deny flag so a
+  // granted permission is consulted again. gatherLiveContext already calls
+  // `locate()` synchronously inside this tap, so no second prime is fired.
+  if (opts?.fromGesture) {
+    try { safeStorage('session')?.removeItem?.(DENY_KEY); } catch { /* ignore */ }
   }
   return gatherLiveContext(text, {
     lang,

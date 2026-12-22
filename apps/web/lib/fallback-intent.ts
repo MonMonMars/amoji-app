@@ -16,7 +16,7 @@
 
 import { detectMove } from './moves';
 import { JOKE_ASK_RE, NEWS_ASK_RE, WEATHER_ASK_RE } from './reply-mode';
-import { userWantsStory } from './story-reply';
+import { userAsksForStory } from './story-reply';
 
 export type ConcretePerformance = 'joke' | 'dance' | 'sing' | 'story';
 export type ConcreteInformation = 'weather' | 'news' | 'time' | 'question';
@@ -71,7 +71,9 @@ export function expectsConcreteAnswer(lastUser: string): ConcreteAnswerIntent {
   if (move === 'dance') return { kind: 'performance', performance: 'dance' };
   if (move === 'sing') return { kind: 'performance', performance: 'sing' };
 
-  if (userWantsStory(text)) return { kind: 'performance', performance: 'story' };
+  // J-199: only an explicit story ask is a story performance. 「再講多啲」 after
+  // an explanation must not make the fallback lane serve a random fairy tale.
+  if (userAsksForStory(text)) return { kind: 'performance', performance: 'story' };
 
   // Live facts she can answer locally (time) or only after a lookup.
   if (WEATHER_ASK_RE.test(text)) {

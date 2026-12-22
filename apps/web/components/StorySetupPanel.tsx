@@ -94,7 +94,7 @@ export default function StorySetupPanel() {
     // t767/t777: ENTER STORY primes voice + mic + location in this gesture.
     primeChatStartGesture();
     try { beginMicPreflightFromGesture(); } catch { /* ignore */ }
-    primeLocationForChatEnter();
+    primeLocationForChatEnter({ fromGesture: true });
     saveStorySession({
       sceneId: scene.id,
       characterId: character.id,
