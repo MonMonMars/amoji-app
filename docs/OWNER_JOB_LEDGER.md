@@ -6874,7 +6874,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-200 — Record reconstructed from dated entry (profile refusals `.519`)
 
 - **Opened:** 2026-12-21
-- **Status:** shipped, awaiting phone (merged 2026-12-22, live `r2026-12-21.519`)
+- **Status:** shipped, awaiting phone
 - **Owner:** Record reconstructed from the dated J-200 entry in this file; no `### J-200` row existed.
 - **Changed:** `r2026-12-21.519` plain direct profile refusals in all 4 languages; see the dated entry in this ledger.
 - **Evidence:** Dated J-200 entry in this ledger (PR #936, squash `8e6a3b22`); live `r2026-12-21.519` verified.
