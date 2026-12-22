@@ -2884,11 +2884,15 @@
 // commercial song or artist; heard Cantonese captions restore Whisper's
 // Mandarin weather twist and general Mandarin wording to spoken Cantonese
 // (rules 39/40).
-// r2026-12-21.515 (J-200): profile refusals are one plain line per language
+// r2026-12-21.515 (J-199): iPhone STT/LLM seam — 16 kHz whisper upload,
+// heard-transcript recovery (身高 / 量子力學 / duplicate clause), story
+// continuation only inside a live story, weather place-question rejection +
+// cached GPS fix across Safari permission lapses, stale-turn supersede.
+// r2026-12-21.516 (J-200): profile refusals are one plain line per language
 // (「我唔想答呢個問題。」 / 「我不想回答這個問題。」 / 「この質問には答えたくありません。」 /
 // 「I don’t want to answer that.」) — no twisted questions, no no-body excuses;
 // eye colour and allowed fictional height/weight still answer directly.
-export const APP_REVISION = 'r2026-12-21.515';
+export const APP_REVISION = 'r2026-12-21.516';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -176,7 +176,6 @@ import {
   markTimeLocationAsked,
   newsSpokenHonestTell,
   planTools,
-  primeLocationForChatEnter,
   probeLocationForLocalTime,
   timeLocationGate,
 } from '../lib/live-tools';
@@ -2286,6 +2285,38 @@ export default function ChatPanel({
     void send(next);
   };
 
+  /**
+   * J-199: a NEWER finished ask outranks a still-thinking older turn.
+   *
+   * Owner 2026-12-21 on iPhone: replies arrived very late and sometimes
+   * answered the previous intent. A slow model race was still holding `busy`,
+   * so the new question sat in `voiceTurnQueueRef` while the stale answer
+   * landed first. Bumping `sendGenRef` makes the old turn's post-await guards
+   * drop its result; releasing `busy` lets this newer turn start now. Any
+   * queue behind the stale turn belonged to a superseded intent, so drop it.
+   */
+  const supersedeStaleTurn = () => {
+    if (!busyRef.current) return;
+    sendGenRef.current += 1;
+    voiceTurnQueueRef.current.length = 0;
+    stopThinkingSound();
+    try { endWaitingPhase('answer'); } catch { /* ignore */ }
+    setThinkingPose(false);
+    setStreamDraft('');
+    transientRef.current = false;
+    // Drop the stale turn's '…' placeholder from BOTH the ref and React state
+    // before send() appends the next user row.
+    const current = historyRef.current;
+    const tail = current[current.length - 1];
+    if (tail?.role === 'assistant' && tail.content === '…') {
+      const trimmed = current.slice(0, -1);
+      historyRef.current = trimmed;
+      setHistory(trimmed);
+    }
+    busyRef.current = false;
+    setBusy(false);
+  };
+
   const companionLinesForEcho = (): string[] => {
     const lines: string[] = [];
     if (lastSpokenRef.current) lines.push(lastSpokenRef.current);
@@ -2327,8 +2358,8 @@ export default function ChatPanel({
       return;
     }
     if (busyRef.current) {
-      voiceTurnQueueRef.current.push(t);
-      return;
+      // J-199: never leave a new spoken question behind a stale slow turn.
+      supersedeStaleTurn();
     }
     void send(t);
   };
@@ -2389,10 +2420,9 @@ export default function ChatPanel({
     if (hasPendingUserTurn(historyRef.current, text)) return;
     const companionTalking = isSpeaking() || speechPending();
     if (busyRef.current && !companionTalking) {
-      // J-182: a repeated ask while the previous turn is still thinking must
-      // not vanish. Queue the voice/typed override; flush when the room is idle.
-      if (override?.trim()) voiceTurnQueueRef.current.push(text);
-      return;
+      // J-199: the room is only THINKING (no speech to cut). Do not queue
+      // behind a stale slow turn — supersede it so this newer ask answers.
+      supersedeStaleTurn();
     }
     /**
      * 「繼續」 FIRST (owner 2026-12-14): his words decide, not a button. The check
@@ -3067,6 +3097,9 @@ export default function ChatPanel({
     let livePlan = planTools(text, priorUser);
     try {
       const live = await clientLiveContext(text, lang, priorUser);
+      // J-199: a newer ask may have superseded this turn while live facts
+      // loaded (slow GPS/weather). Never let its late answer speak or commit.
+      if (turnGen !== sendGenRef.current) return;
       world = live.prompt;
       worldSpoken = live.spoken;
       worldNewsKey = live.newsKey ?? '';
@@ -3141,6 +3174,8 @@ export default function ChatPanel({
           characterId,
           demoPhaseId: demoPhaseId ?? undefined,
           onPartial: (partial) => {
+            // J-199: drop stream chunks from a superseded turn.
+            if (turnGen !== sendGenRef.current) return;
             // r.47 — the real stream is painting now: the wait cue stands down
             stopThinkingSound();
             // The answer is here. Cut the waiting line mid-word if it is
@@ -3191,6 +3226,8 @@ export default function ChatPanel({
             setStreamDraft(clean || '');
           },
         });
+        // J-199: this turn is stale — its text must never speak or commit.
+        if (turnGen !== sendGenRef.current) return;
         // Motion + face from chat content only — ignore LLM emotionHints.
         // Rule 2 (owner 2026-12-08): a news `worldSpoken` is feed text, never
         // a substitute for her summary. Weather facts stay deterministic.
@@ -3240,6 +3277,7 @@ export default function ChatPanel({
         commitReply(spoken);
         answered = true;
       } catch {
+        if (turnGen !== sendGenRef.current) return;
         // drop the placeholder only if nothing ever streamed; partial text stays
         setHistory((h) => {
           const tail = h[h.length - 1];
@@ -3249,6 +3287,7 @@ export default function ChatPanel({
     };
 
     const commitServer = (data: { reply?: string; emotionHints?: Record<string, number> }) => {
+      if (turnGen !== sendGenRef.current) return;
       // Body/face from chat content — server emotionHints are not applied to motion.
       // Never speak a history-resume ask even if the production lane invents one.
       const newsFactTurn = Boolean(livePlan.news && worldSpoken.trim());
@@ -3289,6 +3328,7 @@ export default function ChatPanel({
         // Set only on a Node host. GitHub Pages leaves this empty, so the
         // static demo still uses /api/chat (absent) and then the browser lane.
         const produced = await productionChat(payload);
+        if (turnGen !== sendGenRef.current) return;
         if (produced) {
           commitServer(produced);
         } else if (shouldSkipServerProbe()) {
@@ -3304,8 +3344,10 @@ export default function ChatPanel({
             });
             if (!res.ok) throw new Error(String(res.status));
             const data = await res.json() as { reply?: string; emotionHints?: Record<string, number> };
+            if (turnGen !== sendGenRef.current) return;
             commitServer(data);
           } catch {
+            if (turnGen !== sendGenRef.current) return;
             // no server (e.g. static GitHub Pages build) — remember it for the
             // rest of the session, then free keyless LLM from the browser
             markNoApiRoute();
@@ -4162,7 +4204,9 @@ export default function ChatPanel({
           partialSttAbortRef.current = ac;
           const result = await transcribeAudio(partial.blob, {
             lang,
-            timeoutMs: 12_000,
+            // J-199: a provisional cut is display only — never let it hold a
+            // socket for 12s behind the final upload.
+            timeoutMs: 8_000,
             peak: partial.peak,
             skipNormalize: true,
             ...(ac ? { signal: ac.signal } : {}),
@@ -4330,6 +4374,10 @@ export default function ChatPanel({
         // Quiet-but-real gain stays on non-Apple recorder paths.
         const uploadFinal = () => transcribeAudio(segment.blob, {
           lang,
+          // J-199: a hung /stt must not hold the turn for 20s. 12s is long
+          // enough for a real Whisper pass on a phone upload and short enough
+          // to surface the retry hint instead of an endless loading state.
+          timeoutMs: 12_000,
           peak: segment.peak,
           skipNormalize: isAppleTouchDevice(),
         });
@@ -5332,13 +5380,10 @@ export default function ChatPanel({
                 return;
               }
               if (id === 'weather' || id === 'news' || id === 'aiNews') {
-                if (id === 'weather') {
-                  try {
-                    primeLocationForChatEnter();
-                  } catch {
-                    /* ignore */
-                  }
-                }
+                // J-199: clientLiveContext calls locate() synchronously in this
+                // tap (one getCurrentPosition, not three). `fromGesture` clears
+                // a stale deny flag so a granted permission is used again.
+                // (No separate primeLocationForChatEnter call here.)
                 lastActivityRef.current = Date.now();
                 touchIdle();
                 userHasSpokenRef.current = true;
@@ -5353,7 +5398,7 @@ export default function ChatPanel({
                 // the recognizer and recorder paths.
                 preserveCutNow();
                 stopSpeakingForInterrupt();
-                void clientLiveContext(prompt, lang).then((live) => {
+                void clientLiveContext(prompt, lang, undefined, { fromGesture: true }).then((live) => {
                   if (chipGen !== sendGenRef.current) return;
                   const raw = live.spoken?.trim() ?? '';
                   const line = raw

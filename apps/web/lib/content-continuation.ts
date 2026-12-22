@@ -5,7 +5,7 @@
 
 import { recipeDishTokens } from './recipe-reply';
 import { userAsksForRecipe } from './recipe-reply';
-import { userWantsStory } from './story-reply';
+import { userAsksForStory } from './story-reply';
 import { wantsLongCompanionReply } from './topic-suggestions';
 import { detectUserAbilityTopics } from './topic-mixture';
 
@@ -40,7 +40,7 @@ export function userOpensContentDelivery(text: string): boolean {
   if (!t) return false;
   if (userAsksForRecipe(t)) return true;
   if (wantsLongCompanionReply(t)) return true;
-  if (userWantsStory(t)) return true;
+  if (userAsksForStory(t)) return true;
   if (HOWTO_EXPLAIN_RE.test(t)) return true;
   return false;
 }

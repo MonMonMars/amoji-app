@@ -25,7 +25,7 @@ export default function SetupFlow() {
     else {
       primeChatStartGesture();
       try { beginMicPreflightFromGesture(); } catch { /* ignore */ }
-      window.setTimeout(() => { try { primeLocationForChatEnter(); } catch { /* ignore */ } }, 120);
+      window.setTimeout(() => { try { primeLocationForChatEnter({ fromGesture: true }); } catch { /* ignore */ } }, 120);
       savePrefs(prefs);
       router.push('/chat');
     }

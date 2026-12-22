@@ -34,8 +34,8 @@ describe('Pixel no-repeat regressions (r237 live)', () => {
 
   it('news + weather demo taps gather live facts and speak via sayLocal (no send/LLM)', () => {
     const panel = read('components/ChatPanel.tsx');
-    expect(panel).toMatch(/id === 'weather'[\s\S]*clientLiveContext\(prompt, lang\)/);
-    expect(panel).toContain('void clientLiveContext(prompt, lang).then((live) =>');
+    expect(panel).toMatch(/id === 'weather'[\s\S]*clientLiveContext\(prompt, lang, undefined, \{ fromGesture: true \}\)/);
+    expect(panel).toContain('void clientLiveContext(prompt, lang, undefined, { fromGesture: true }).then((live) =>');
     expect(panel).toContain('sayLocal(spoken)');
     expect(panel).not.toMatch(
       /id === 'weather'[\s\S]{0,400}void send\(prompt\)/,
