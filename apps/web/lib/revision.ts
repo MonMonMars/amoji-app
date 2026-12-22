@@ -2888,7 +2888,14 @@
 // heard-transcript recovery (身高 / 量子力學 / duplicate clause), story
 // continuation only inside a live story, weather place-question rejection +
 // cached GPS fix across Safari permission lapses, stale-turn supersede.
-export const APP_REVISION = 'r2026-12-21.515';
+// r2026-12-21.517 (J-197): Whisper repeating one real short CJK phrase 2–4
+// times is collapsed to one copy and accepted (raw words kept, no Mandarin
+// twist); true garbage loops still rejected. Miss hint is scoped to one
+// failed turn (auto-clear + clear on capture/transcript/submit, character
+// switch, history wipe, fresh mic tap). PCM gain is applied once at encode
+// from the whole segment's raw peak instead of live from a quiet preroll,
+// so speech no longer clips to peak:1.000 on the ScriptProcessor fallback.
+export const APP_REVISION = 'r2026-12-21.517';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
