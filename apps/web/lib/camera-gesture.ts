@@ -52,8 +52,31 @@ export function pointerMayArmPcPan(
   button: number,
   gate?: PcPanGate,
 ): boolean {
+  return isPcMouseButton(pointerType, button, 0, gate);
+}
+
+/**
+ * PC middle-button drag-to-pan (J-205; owner: "for PC, middle button to drag
+ * the camera move"). Same mouse-only gate as hold-to-pan, but for the middle
+ * button (`button === 1`) and with NO hold timer. It shares the coarse/hybrid
+ * contact guard so a touch or pen pointer can never pan on one pointer.
+ */
+export function isMiddleMousePan(
+  pointerType: string,
+  button: number,
+  gate?: PcPanGate,
+): boolean {
+  return isPcMouseButton(pointerType, button, 1, gate);
+}
+
+function isPcMouseButton(
+  pointerType: string,
+  button: number,
+  expectedButton: number,
+  gate?: PcPanGate,
+): boolean {
   if (pointerType === 'touch' || pointerType === 'pen') return false;
-  if (pointerType !== 'mouse' || button !== 0) return false;
+  if (pointerType !== 'mouse' || button !== expectedButton) return false;
   if (gate?.coarsePrimaryPointer) return false;
   const mtp = gate?.maxTouchPoints ?? 0;
   const w = gate?.contactWidth ?? 0;

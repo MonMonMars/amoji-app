@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { pointerMayArmPcPan, resolveCameraGesture } from '../lib/camera-gesture';
+import { isMiddleMousePan, pointerMayArmPcPan, resolveCameraGesture } from '../lib/camera-gesture';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CANVAS = fs.readFileSync(path.join(ROOT, 'components/CompanionCanvas.tsx'), 'utf8');
@@ -60,11 +60,36 @@ describe('chat camera pointer contract', () => {
   });
 });
 
+describe('PC middle-button drag-to-pan gate (J-205)', () => {
+  it('is true only for a middle-button mouse', () => {
+    expect(isMiddleMousePan('mouse', 1)).toBe(true);
+    // primary and right buttons are not the middle-drag gesture
+    expect(isMiddleMousePan('mouse', 0)).toBe(false);
+    expect(isMiddleMousePan('mouse', 2)).toBe(false);
+    expect(isMiddleMousePan('mouse', 3)).toBe(false);
+  });
+
+  it('never pans from touch, pen or an unknown pointer type', () => {
+    expect(isMiddleMousePan('touch', 1)).toBe(false);
+    expect(isMiddleMousePan('pen', 1)).toBe(false);
+    expect(isMiddleMousePan('', 1)).toBe(false);
+    expect(isMiddleMousePan('touch', 0)).toBe(false);
+  });
+
+  it('rejects coarse-primary and wide-contact hybrid pointers', () => {
+    expect(isMiddleMousePan('mouse', 1, { coarsePrimaryPointer: true })).toBe(false);
+    expect(isMiddleMousePan('mouse', 1, { maxTouchPoints: 5, contactWidth: 24 })).toBe(false);
+    // a real mouse on a touch laptop (narrow contact) still pans
+    expect(isMiddleMousePan('mouse', 1, { maxTouchPoints: 10, contactWidth: 1 })).toBe(true);
+  });
+});
+
 describe('CompanionCanvas wiring', () => {
   it('imports the shared mapping', () => {
     expect(CANVAS).toContain("from '../lib/camera-gesture'");
     expect(CANVAS).toContain('resolveCameraGesture');
     expect(CANVAS).toContain('pointerMayArmPcPan');
+    expect(CANVAS).toContain('isMiddleMousePan');
   });
 
   it('decides the move from the mapping, not from a bare pointer count', () => {
@@ -110,5 +135,69 @@ describe('CompanionCanvas wiring', () => {
     expect(CANVAS).toContain("renderer.domElement.style.touchAction = 'none'");
     expect(CANVAS).toContain('stage.addEventListener(\'pointerdown\', onPointerDown)');
     expect(CANVAS).not.toContain('host.addEventListener(\'pointerdown\', onPointerDown)');
+  });
+
+  it('J-205 middle-button drag pans immediately before hand-grab and poke arming', () => {
+    const downStart = CANVAS.indexOf('const onPointerDown');
+    const moveStart = CANVAS.indexOf('const onPointerMove');
+    const down = CANVAS.slice(downStart, moveStart);
+    const gateAt = down.indexOf('isMiddleMousePan(e.pointerType, e.button,');
+    expect(gateAt).toBeGreaterThan(-1);
+    // the middle branch prevents default, captures, clears panArm and returns
+    // before the existing pointer bookkeeping / hand grab / fast poke code
+    const firstCapture = down.indexOf('stage.setPointerCapture(e.pointerId);', gateAt);
+    const secondCapture = down.indexOf('stage.setPointerCapture(e.pointerId);', firstCapture + 1);
+    expect(firstCapture).toBeGreaterThan(gateAt);
+    expect(secondCapture).toBeGreaterThan(firstCapture);
+    const branch = down.slice(gateAt, secondCapture);
+    expect(branch).toContain('e.preventDefault()');
+    expect(branch).toContain('middlePan = { id: e.pointerId, x: e.clientX, y: e.clientY }');
+    expect(branch).toContain('panArm = null');
+    expect(branch).toContain('return;');
+    expect(down.indexOf('pointers.set(e.pointerId')).toBeGreaterThan(gateAt);
+    expect(down.indexOf('fastProbeHit(e)')).toBeGreaterThan(gateAt);
+  });
+
+  it('J-205 middle-button move pans x/y at two-finger scale and returns before orbit', () => {
+    const moveStart = CANVAS.indexOf('const onPointerMove');
+    const upStart = CANVAS.indexOf('const onPointerUp');
+    const move = CANVAS.slice(moveStart, upStart);
+    const panAt = move.indexOf('if (middlePan)');
+    const orbitAt = move.indexOf('resolveCameraGesture(pointers.size)');
+    const pAt = move.indexOf('const p = pointers.get(e.pointerId)');
+    expect(panAt).toBeGreaterThan(-1);
+    expect(panAt).toBeLessThan(pAt);
+    expect(panAt).toBeLessThan(orbitAt);
+    const pan = move.slice(panAt, pAt);
+    expect(pan).toContain('const scale = 0.0016 * (orbit.dist / 1.9);');
+    expect(pan).toContain('target.x -= mdx * scale;');
+    expect(pan).toContain('target.y += mdy * scale * 0.75;');
+    expect(pan).toContain('resetAnim = null;');
+    expect(pan).toContain('applyCamera();');
+    expect(pan).toContain('return;');
+    // the middle branch runs before handDrag/shy-hand as well
+    expect(panAt).toBeLessThan(move.indexOf('handDrag && e.pointerId === handDrag.pointerId'));
+  });
+
+  it('J-205 clears middle-pan on pointerup/cancel/lost capture without poke or shy-drag', () => {
+    const upStart = CANVAS.indexOf('const onPointerUp');
+    const up = CANVAS.slice(upStart, CANVAS.indexOf('const onWheel', upStart));
+    const guardAt = up.indexOf('if (middlePan && e.pointerId === middlePan.id)');
+    expect(guardAt).toBeGreaterThan(-1);
+    const guard = up.slice(guardAt, up.indexOf('const p = pointers.get(e.pointerId);', guardAt));
+    expect(guard).toContain('middlePan = null');
+    expect(guard).toContain('releasePointerCapture');
+    expect(guard).toContain('return;');
+    expect(up.indexOf('onPokeRef.current')).toBeGreaterThan(guardAt);
+    expect(CANVAS).toContain("stage.addEventListener('lostpointercapture', onLostPointerCapture)");
+    expect(CANVAS).toContain("stage.removeEventListener('lostpointercapture', onLostPointerCapture)");
+  });
+
+  it('J-205 suppresses middle-button autoscroll and auxclick defaults on the stage', () => {
+    expect(CANVAS).toContain("if (e.button === 1) e.preventDefault();");
+    expect(CANVAS).toContain("stage.addEventListener('mousedown', onMouseDown)");
+    expect(CANVAS).toContain("stage.addEventListener('auxclick', onAuxClick)");
+    expect(CANVAS).toContain("stage.removeEventListener('mousedown', onMouseDown)");
+    expect(CANVAS).toContain("stage.removeEventListener('auxclick', onAuxClick)");
   });
 });
