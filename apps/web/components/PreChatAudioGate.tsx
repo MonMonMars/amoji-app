@@ -503,7 +503,7 @@ export default function PreChatAudioGate({
         setLocationUi('unsupported');
         return;
       }
-      primeLocationForChatEnter();
+      primeLocationForChatEnter({ fromGesture: true });
       setLocationUi('ready');
     } catch {
       setLocationUi('denied');
@@ -626,7 +626,7 @@ export default function PreChatAudioGate({
       }
       try {
         if (typeof navigator !== 'undefined' && navigator.geolocation) {
-          primeLocationForChatEnter();
+          primeLocationForChatEnter({ fromGesture: true });
           setLocationUi((prev) => (prev === 'idle' ? 'asked' : prev));
         } else {
           setLocationUi('unsupported');

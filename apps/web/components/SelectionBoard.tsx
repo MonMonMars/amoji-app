@@ -250,7 +250,7 @@ export default function SelectionBoard({ mode }: { mode: 'start' | 'change' }) {
     primeChatStartGesture();
     // Same Start gesture: re-probe mic so chat can default-open (iOS needs this).
     try { beginMicPreflightFromGesture(); } catch { /* ignore */ }
-    window.setTimeout(() => { try { primeLocationForChatEnter(); } catch { /* ignore */ } }, 120);
+    window.setTimeout(() => { try { primeLocationForChatEnter({ fromGesture: true }); } catch { /* ignore */ } }, 120);
     // Audio soft-gate already ran after rules; select goes straight to chat.
     const go = () => {
       clearStorySession();

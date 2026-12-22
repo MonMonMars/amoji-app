@@ -87,7 +87,7 @@ describe('J-201 Traditional Chinese display normalization (zh / yue)', () => {
   it('speech-to-text returns captions through preferSelectedScript', () => {
     const src = read('lib/speech-to-text.ts');
     expect(src).toContain("import { preferSelectedScript } from './cjk-script'");
-    expect(src).toContain('preferSelectedScript(heard, opts.lang)');
+    expect(src).toContain('preferSelectedScript(recovered, opts.lang)');
   });
 
   it('ChatPanel runs captions and assistant lines through the script seam', () => {

@@ -238,8 +238,10 @@ describe('demo-phase buttons', () => {
 
   it('demo weather/news chips use live facts + sayLocal (not send/LLM placeholder)', () => {
     expect(PANEL).toContain("id === 'weather'");
-    expect(PANEL).toContain('clientLiveContext(prompt, lang)');
+    expect(PANEL).toContain('clientLiveContext(prompt, lang, undefined, { fromGesture: true })');
     expect(PANEL).toContain('sayLocal(spoken)');
+    // J-199: the chip tap clears stale deny via clientLiveContext fromGesture
+    // instead of a second primeLocationForChatEnter (which fired two GPS calls).
     expect(PANEL).toContain('primeLocationForChatEnter');
   });
 

@@ -2884,6 +2884,10 @@
 // commercial song or artist; heard Cantonese captions restore Whisper's
 // Mandarin weather twist and general Mandarin wording to spoken Cantonese
 // (rules 39/40).
+// r2026-12-21.515 (J-199): iPhone STT/LLM seam — 16 kHz whisper upload,
+// heard-transcript recovery (身高 / 量子力學 / duplicate clause), story
+// continuation only inside a live story, weather place-question rejection +
+// cached GPS fix across Safari permission lapses, stale-turn supersede.
 // r2026-12-21.516 (J-201): owner selected 繁體中文 (or 廣東話) but captions,
 // LLM replies, library/phase/loading/error UI copy still rendered Simplified.
 // All zh UI STRINGS now pass through t() -> fitUiScript (OpenCC ST + HK usage);

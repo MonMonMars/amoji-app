@@ -27,8 +27,10 @@ describe('story intent detection', () => {
     expect(userWantsStory('Can you narrate a little tale?')).toBe(true);
     expect(userWantsStory('講個故事俾我聽')).toBe(true);
     expect(userWantsStory('讲个故事吧')).toBe(true);
-    expect(userWantsStory('繼續講')).toBe(true);
-    expect(userWantsStory('go on, what happens next')).toBe(true);
+    // J-199: a bare continuation only means "story" when a story is live.
+    expect(userWantsStory('繼續講')).toBe(false);
+    expect(userWantsStory('繼續講', { continuing: true })).toBe(true);
+    expect(userWantsStory('go on, what happens next', { continuing: true })).toBe(true);
   });
 
   it('does not treat weather or news asks as story', () => {
