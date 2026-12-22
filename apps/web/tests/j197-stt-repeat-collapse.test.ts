@@ -72,7 +72,9 @@ describe('J-197 collapse of repeated legitimate CJK phrase', () => {
     // Restore helper only touches known Whisper twists; a collapsed Cantonese
     // caption passes through as heard.
     expect(restoreYueHeardCaption('你隻眼係咩顏色？', 'yue')).toBe('你隻眼係咩顏色？');
-    expect(restoreYueHeardCaption('你身高是多少', 'yue')).toBe('你身高是多少');
+    // Main's J-198 spoken-Cantonese restore maps written 是 → 係 for yue; it
+    // keeps the Cantonese question form rather than rewriting to Mandarin.
+    expect(restoreYueHeardCaption('你身高是多少', 'yue')).toBe('你身高係多少');
   });
 
   it('still rejects true garbage / loops / mash', () => {
