@@ -40,7 +40,8 @@ describe('J-189 heard caption restore', () => {
     expect(restoreYueHeardCaption('你的眼睛是什么颜色?', 'zh')).toBe('你的眼睛是什么颜色?');
     expect(restoreYueHeardCaption('What colour are your eyes?', 'yue')).toBe('What colour are your eyes?');
     expect(restoreYueHeardCaption('你隻眼係咩顏色？', 'yue')).toBe('你隻眼係咩顏色？');
-    expect(restoreYueHeardCaption('今天天气怎么样?', 'yue')).toBe('今天天气怎么样?');
+    // J-198: Whisper's Mandarin weather rewrite is restored to spoken Cantonese.
+    expect(restoreYueHeardCaption('今天天气怎么样?', 'yue')).toBe('今日天氣點樣？');
     expect(commitHeardCaption('你喜欢哪个明星或者歌手?')).toBe('你喜欢哪个明星或者歌手?');
     expect(commitHeardCaption('你的眼睛是什么颜色?')).toBe('你的眼睛是什么颜色?');
   });

@@ -152,6 +152,7 @@ import { buildSessionBridgeLine, saveSessionAnchor, takeSessionAnchor } from '..
 import { noteCompanionDiaryTurn } from '../lib/companion-diary';
 import { pickMoodIdleLine } from '../lib/mood-chatter';
 import { gateSpokenLine, safeIdleFallback, scrubCompanionSpoken, scrubHistoryResumeAsks, scrubTopicMenuAsks, restatesUserMessage } from '../lib/spoken-line-sanity';
+import { guardCommercialSongReply, isCommercialSongOffer } from '../lib/music-copyright';
 import { isSpeakableText, scrubLiveFactsSpoken } from '../lib/speak-text';
 import { newsSummaryFailedLine } from '../lib/web-summary';
 import { personalityProfile, personalityPrompt } from '../lib/personality';
@@ -1444,7 +1445,9 @@ export default function ChatPanel({
     });
     if (!gated && liveFacts && isSpeakableText(scrubbed)) gated = scrubbed;
     if (!gated) return;
-    gated = keepSelectedCharacterName(fitAssistantReply(gated, lang), characterSpeechName ?? characterName);
+    // J-198 / Rule 49: no local/template line may ever promise a commercial song.
+    gated = guardCommercialSongReply(fitAssistantReply(gated, lang), { lang, characterId });
+    gated = keepSelectedCharacterName(gated, characterSpeechName ?? characterName);
     feedUtterance(gated);
     notifySpeaking(lead ? `${lead.text} ${gated}` : gated);
     const remembered = recentUserMood();
@@ -3035,7 +3038,10 @@ export default function ChatPanel({
     // takes the placeholder's place instead of stacking a second bubble
     const commitReply = (rawContent: string) => {
       if (turnGen !== sendGenRef.current) return;
-      const content = keepSelectedCharacterName(fitAssistantReply(rawContent, lang), characterSpeechName ?? characterName);
+      // J-198 / Rule 49 final seam: the bubble/history can never contain a
+      // commercial-song offer, whichever lane produced rawContent.
+      const safeContent = guardCommercialSongReply(fitAssistantReply(rawContent, lang), { lang, characterId });
+      const content = keepSelectedCharacterName(safeContent, characterSpeechName ?? characterName);
       stopMusic(); // r.48 — the show ends the moment her real reply lands
       // r86 — a live sing/duet/piano performance survives this stopMusic()
       // (the performance layer preserves it); a plain dance bed still ends
@@ -3177,9 +3183,14 @@ export default function ChatPanel({
             // queue behind a filler.
             endWaitingPhase('answer');
             // hide a half-typed [emotion:{...}] tag so it never flashes on screen
-            const clean = partial
+            const draftText = partial
               .replace(/\[emotion:[^\]]*$/, '')
               .replace(/\[emotion:\{[^}]*\}\]/, '');
+            // J-198 / Rule 49: a streaming commercial-song promise is dropped
+            // (not spoken/painted); the final guarded refusal lands once.
+            const clean = isCommercialSongOffer(draftText)
+              ? ''
+              : guardCommercialSongReply(draftText, { lang, characterId });
             // r97 — the first closed sentence speaks LIVE: the moment a full
             // sentence has streamed in, she starts saying it instead of
             // waiting for the whole reply (voice starts seconds earlier on
@@ -3231,6 +3242,7 @@ export default function ChatPanel({
         if (!cleanedReply.trim() && worldSpoken.trim() && !newsFactTurn) {
           cleanedReply = scrubLiveFactsSpoken(worldSpoken);
         }
+        cleanedReply = guardCommercialSongReply(cleanedReply, { lang, characterId });
         if (!cleanedReply.trim()) {
           setHistory((h) => {
             const tail = h[h.length - 1];
@@ -3287,6 +3299,7 @@ export default function ChatPanel({
           ? scrubLiveFactsSpoken(rawReply === '…' ? worldSpoken : (rawReply || worldSpoken))
           : scrubCompanionSpoken(rawReply);
       if (!reply.trim() && worldSpoken.trim() && !newsFactTurn) reply = scrubLiveFactsSpoken(worldSpoken);
+      reply = guardCommercialSongReply(reply, { lang, characterId });
       if (!reply.trim()) {
         setHistory((h) => {
           const tail = h[h.length - 1];
