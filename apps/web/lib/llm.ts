@@ -4,6 +4,7 @@ import { withQuestion } from './follow-up';
 import { worldBlock } from './live-tools';
 import { PRIVACY_CONVERSATION_RULES } from './privacy-recall';
 import { shapeCompanionReply } from './reply-shape';
+import { guardCommercialSongReply } from './music-copyright';
 import { COMPANION_MODALITY_RULES } from './self-modality';
 
 export interface ChatMessage { role: 'user' | 'assistant' | 'system'; content: string }
@@ -113,7 +114,10 @@ export class OpenAiLlm implements LlmPort {
       language: opts?.language,
     });
     const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '');
-    const reply = withQuestion(spoken || '…', opts?.language, { factsSpoken: facts });
+    const reply = guardCommercialSongReply(
+      withQuestion(spoken || '…', opts?.language, { factsSpoken: facts }),
+      { lang: opts?.language },
+    );
     return { reply, emotionHints: hints };
   }
 }
@@ -139,7 +143,10 @@ export class PollinationsLlm implements LlmPort {
       language: opts?.language,
     });
     const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '');
-    const reply = withQuestion(spoken || '…', opts?.language, { factsSpoken: facts });
+    const reply = guardCommercialSongReply(
+      withQuestion(spoken || '…', opts?.language, { factsSpoken: facts }),
+      { lang: opts?.language },
+    );
     return { reply, emotionHints: hints };
   }
 }

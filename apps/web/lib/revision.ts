@@ -2878,7 +2878,13 @@
 // at 500 ms quiet reused as the final upload, commit trail 1 800 → 1 200 ms,
 // tap-to-close the open utterance, manual tap skips the 3D-model wait, trace
 // reports `sttWait`; PC Web Speech untouched.
-export const APP_REVISION = 'r2026-12-21.513';
+// r2026-12-21.514 (J-198 merge): Bible rule 49 commercial-song hard guard
+// (shared policy module, prompt negative constraint, local/server intercept,
+// stream and reply scrubbing) so no reply/TTS can offer a copyrighted
+// commercial song or artist; heard Cantonese captions restore Whisper's
+// Mandarin weather twist and general Mandarin wording to spoken Cantonese
+// (rules 39/40).
+export const APP_REVISION = 'r2026-12-21.514';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

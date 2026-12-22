@@ -4,6 +4,7 @@ import { guardCompanionTurn } from '../../../lib/crisis';
 import { withQuestion } from '../../../lib/follow-up';
 import { preferLiveReply, serverLiveContext } from '../../../lib/live-tools';
 import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchSourceFromWorld } from '../../../lib/web-summary';
+import { commercialSongRefusalLine, guardCommercialSongReply, isCommercialSongAsk } from '../../../lib/music-copyright';
 
 function requestIp(req: Request): string | undefined {
   const xf = req.headers.get('x-forwarded-for');
@@ -27,6 +28,14 @@ export async function POST(req: Request) {
   const crisis = guardCompanionTurn(message, typeof language === 'string' ? language : undefined);
   if (crisis.blocked) {
     return NextResponse.json({ reply: crisis.reply, emotionHints: { sadness: 0.35 }, crisis: true });
+  }
+  // J-198 / Bible rule 49: refuse a named commercial song/artist ask at the
+  // server boundary too, before any slow live lookup or model call.
+  if (isCommercialSongAsk(message)) {
+    return NextResponse.json({
+      reply: commercialSongRefusalLine(undefined, typeof language === 'string' ? language : undefined),
+      emotionHints: { joy: 0.22, contentment: 0.2 },
+    });
   }
   const safeHistory: ChatMessage[] = Array.isArray(history)
     ? history.filter((m): m is ChatMessage => m && typeof m === 'object' && typeof (m as ChatMessage).content === 'string').slice(-20)
@@ -59,12 +68,13 @@ export async function POST(req: Request) {
   const newsSource = newsSourceFromWorld(worldPrompt);
   const liveReply = (raw: string): string => {
     const webSource = searchSourceFromWorld(worldPrompt);
-    return guardSpokenSummary(
+    const guarded = guardSpokenSummary(
       preferLiveReply(raw, worldPrompt, spoken, opts.language),
       webSource || newsSource,
       opts.language,
       newsSource ? newsSummaryFailedLine(opts.language) : undefined,
     ).reply;
+    return guardCommercialSongReply(guarded, { lang: opts.language });
   };
   const llm = createLlm();
   try {
