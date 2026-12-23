@@ -2106,3 +2106,19 @@ then the app kept showing 「聽唔到你講咩 — 再講一次？」.
 - [ ] If a transcription genuinely fails / is empty, the hint 「聽唔到你講咩 — 再講一次？」 may show briefly for that turn only. It must clear by itself within ~6 s, and must clear immediately on the next mic tap, the next successful caption/submit, a character switch, or a history wipe.
 - [ ] Check the mic diag line after the question: `peak:` should be below 1.000 (no clipping) on `pcm:script` or `pcm:worklet`; `ms:` should be a normal utterance length, not a 13 s mostly-silent tail.
 - [ ] Report: `ROW: stt-repeat-misshint DEVICE: <iPhone Safari/Chrome>` + one of `repeat-collapsed-answered` / `still-rejected` / `mandarin-twist` / `hint-stuck` / `peak-still-1` / `wrong-answer`.
+
+## J-209 multi-poke recovery + NPC idle pose rotation (`r2026-12-21.526`)
+
+Owner Pixel, 2026-12-23, verbatim:
+
+> "about the poke response, now is very fast, I like it, but after a multi poke, the person will blended in strange shape.  can you please update the idle pose every time after many poke or after some strange movement or after a certain time.  I think we can update and change the idle pose every 10 to 20 seconds, same as many NPC in the game, if no interaction for 10 seconds, it will change idle poses."
+
+### ROW: idle-pose-rotation
+
+- [ ] Amber Refresh to `r2026-12-21.526` on iPhone Safari. Poke her **10–20 times rapidly** in a row across head/torso/arms. Does the poke still feel fast, and after the last poke settles (about 1 s) does the body/spine/arms return to a **clean normal shape** — no twisted, stretched, tilted or blended limbs, no stuck sideways lean?
+- [ ] Poke repeatedly, then **drag a hand** or trigger a dance/stretch; after it ends, does she settle back to a clean idle (no strange shape)?
+- [ ] Stop touching her for **10 seconds**. Does she **change idle pose** (or cleanly settle/refresh on a character with only one calm stand) within the next **10–20 seconds**, and then keep changing every **10–20 seconds** while you stay quiet?
+- [ ] While she is **speaking** a reply (or `Thinking`), do NOT let the idle pose hop mid-sentence (J-081 one stance per reply). If you picked a pose on the idle rail, that pin must stay put and not auto-rotate.
+- [ ] During an automatic change, confirm the transition is a smooth glide between **same-family** stands — never a frankenstein halfway blend, and no snap/blank T-pose.
+- [ ] Touch/drag the camera or wheel-zoom after a quiet stretch: the 10 s quiet timer must restart, so she does not change pose under your hand.
+- [ ] Report: `ROW: idle-pose-rotation DEVICE: iPhone Safari` + one of `clean-after-multi-poke` / `still-blended-shape` / `rotation-works` / `no-rotation` / `too-fast-hop` / `frankenstein-blend` / `pos-change-mid-speech` / `pin-ignored` / `poke-slower`.

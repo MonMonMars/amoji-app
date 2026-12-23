@@ -18,14 +18,14 @@ import { idleClipById } from './idle-clips';
 import { idleCrossfadeCompatible } from './idle-clip-family';
 import { isBannedAutoIdleClip, isPixelCalmIdleClip, isRetiredIdleClip } from './idle-retired';
 
-/** Quiet before the first body shift — let the entry crossfade settle. */
-export const IDLE_MOTION_FIRST_MS = 8_000;
+/** Quiet before the first body shift — owner J-209: 10 s without interaction. */
+export const IDLE_MOTION_FIRST_MS = 10_000;
 
-/** Shortest dwell on one stand (18 s) before another shift may fire. */
-export const IDLE_MOTION_MIN_MS = 18_000;
+/** Shortest dwell on one stand (10 s) before another NPC pose beat. */
+export const IDLE_MOTION_MIN_MS = 10_000;
 
-/** Longest dwell (34 s) — full jitter, so shifts never look metronomic. */
-export const IDLE_MOTION_MAX_MS = 34_000;
+/** Longest dwell (20 s) — full jitter, so shifts never look metronomic. */
+export const IDLE_MOTION_MAX_MS = 20_000;
 
 export type IdleMotionRng = () => number;
 
@@ -49,9 +49,11 @@ export function pickIdleMotionDelay(rng: IdleMotionRng): number {
 
 export function createIdleMotionCadence(
   now: number,
-  rng: IdleMotionRng = Math.random,
+  _rng: IdleMotionRng = Math.random,
 ): IdleMotionState {
-  return { anchorAt: now, pendingDelayMs: pickIdleMotionDelay(rng) };
+  // First beat: after the 10 s quiet gate (owner J-209: "if no interaction
+  // for 10 seconds, it will change idle poses"). Later beats draw 10–20 s.
+  return { anchorAt: now, pendingDelayMs: IDLE_MOTION_FIRST_MS };
 }
 
 export function nextIdleMotionAt(state: IdleMotionState): number {
@@ -74,9 +76,11 @@ export function noteIdleMotionBeat(
 /** A user interaction — hold the body still for the first-beat window. */
 export function resetIdleMotion(
   now: number,
-  rng: IdleMotionRng = Math.random,
+  _rng: IdleMotionRng = Math.random,
 ): IdleMotionState {
-  return { anchorAt: now + IDLE_MOTION_FIRST_MS, pendingDelayMs: pickIdleMotionDelay(rng) };
+  // Any interaction restarts the quiet gate; the next pose beat may land once
+  // 10 s of quiet have passed, never earlier.
+  return { anchorAt: now, pendingDelayMs: IDLE_MOTION_FIRST_MS };
 }
 
 /**

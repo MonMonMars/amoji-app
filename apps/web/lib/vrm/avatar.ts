@@ -276,6 +276,14 @@ export interface Avatar {
    */
   clearPlantLean(): void;
   /**
+   * J-209: forget cached additive bases / head-additive state and drop the
+   * FootPlanter lean so the next frame rebuilds the idle from a clean pose.
+   * Called after a rapid multi-poke burst or sustained strange motion, where
+   * an interrupted additive layer could have captured an already-deformed
+   * quaternion as its new base ("blended in strange shape").
+   */
+  reanchorPoseLayers(): void;
+  /**
    * Soft secondary spring on bust bones. 0 restores them. Does not move the
    * hips or feet. `stage` is the roster label (J-120): a male stage writes the
    * bust chain at rest, so no breast bounce can fire on it.
@@ -1089,9 +1097,15 @@ class V1Avatar implements Avatar {
     }
     const mag = Math.abs(x) + Math.abs(y) + Math.abs(z);
     if (mag < 1e-6) {
-      if (slot.init && node.quaternion.equals(slot.written)) {
-        node.quaternion.copy(slot.base);
-        slot.written.copy(node.quaternion);
+      if (slot.init) {
+        if (node.quaternion.equals(slot.written)) {
+          node.quaternion.copy(slot.base);
+          slot.written.copy(node.quaternion);
+        }
+        // J-209: drop the stale base even if another writer changed the bone.
+        // Keeping `init` true let the next poke capture a blended/cast-fixed
+        // quaternion as its base and compound the deformation across bursts.
+        slot.init = false;
       }
       return;
     }
@@ -1199,6 +1213,27 @@ class V1Avatar implements Avatar {
   }
 
   clearPlantLean(): void {
+    this.planter.clearLean();
+  }
+
+  reanchorPoseLayers(): void {
+    // Restore the clean base only where our additive is still the last writer;
+    // when a mixer/cast fix already rewrote the bone, forget the stale slot so
+    // the next frame captures that fresh pose instead. Either way every slot
+    // is cleared and the head base is re-captured next frame.
+    for (const [name, slot] of this.addSlots) {
+      if (!slot.init) continue;
+      const node = this.vrm.humanoid?.getNormalizedBoneNode(name as VRMHumanBoneName);
+      if (node && node.quaternion.equals(slot.written)) {
+        node.quaternion.copy(slot.base);
+      }
+    }
+    this.addSlots.clear();
+    const head = this.vrm.humanoid?.getNormalizedBoneNode('head');
+    if (this.headAddInit && head && head.quaternion.equals(this.headAddWritten)) {
+      head.quaternion.copy(this.headAddBaseQ);
+    }
+    this.headAddInit = false;
     this.planter.clearLean();
   }
 
@@ -1661,6 +1696,12 @@ class GenericAvatar implements Avatar {
   }
 
   clearPlantLean(): void {
+    this.planter.clearLean();
+  }
+
+  reanchorPoseLayers(): void {
+    // GenericAvatar writes every bone from `baseLocal` each frame (no cached
+    // additive bases), so only the FootPlanter lean needs dropping here.
     this.planter.clearLean();
   }
 

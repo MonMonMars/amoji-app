@@ -2920,7 +2920,26 @@
 // area required, middle-drag on the character mesh pans instead of poking);
 // middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
 // (one-finger orbit, two-finger pan+pinch) are unchanged.
-export const APP_REVISION = 'r2026-12-21.522';
+// r2026-12-21.526 (J-209): owner 2026-12-23 — "after a multi poke, the person
+// will blended in strange shape" + idle pose update every 10–20 s after 10 s
+// without interaction (NPC-like). `lib/vrm/avatar.ts`: new
+// `Avatar.reanchorPoseLayers()` (V1Avatar restores/clears every applyStableAdd
+// slot, head additive base and FootPlanter lean; GenericAvatar clears lean);
+// `applyStableAdd` now drops its cached base when a delta returns to zero so
+// the next poke cannot capture an already-blended quaternion. New pure
+// `lib/idle-pose-rotation.ts` clocks interaction, multi-poke bursts (3 pokes
+// within 4 s → recover after last recoil + settle), sustained strange motion
+// (>2.5 s boost/grab/perf/game/move → recover after settle), and 10–20 s
+// quiet NPC dwell. `CompanionCanvas`: pointer/wheel/poke/drag activity resets
+// the quiet gate; on the NPC beat it bypasses the J-081 `singleIdleStand`
+// freeze and advances via `nextQuietMotionClip` (same author family only) or
+// soft same-clip refreshes when only one calm stand exists; burst/strange
+// recovery calls `reanchorPoseLayers()` and re-blends the idle without
+// overriding owner/room pins or speech-owned stance. `lib/idle-motion-cadence`
+// quiet gate → 10 s, dwell → 10–20 s; ChatPanel quiet rotation restarts on
+// canvas interaction (`externalActivityAt`). J-081 speech hold, owner pins,
+// and fast pokes untouched.
+export const APP_REVISION = 'r2026-12-21.526';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
