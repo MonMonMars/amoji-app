@@ -6,6 +6,7 @@ import { preferLiveReply, serverLiveContext } from '../../../lib/live-tools';
 import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchSourceFromWorld } from '../../../lib/web-summary';
 import { isProfileDeflection, plainProfileRefusal } from '../../../lib/profile-refusal';
 import { commercialSongRefusalLine, guardCommercialSongReply, isCommercialSongAsk } from '../../../lib/music-copyright';
+import { answerTimeAsk } from '../../../lib/world-clock';
 
 function requestIp(req: Request): string | undefined {
   const xf = req.headers.get('x-forwarded-for');
@@ -46,6 +47,11 @@ export async function POST(req: Request) {
     persona: typeof persona === 'string' ? persona : undefined,
     memory: typeof memory === 'string' ? memory : undefined,
   };
+  // J-207: local and named-city time are deterministic (Intl only). Answer
+  // before any live fetch or model call so a time ask can never fall into the
+  // web-summary failure lane.
+  const timeLine = answerTimeAsk(message, opts.language);
+  if (timeLine) return NextResponse.json({ reply: timeLine, emotionHints: { contentment: 0.4 } });
   // The browser lane usually fetches live facts itself (it can ask for
   // geolocation). Direct API callers, and a browser fetch that came back
   // empty, get the same step here from the server.

@@ -392,6 +392,107 @@ export function spokenWorldClock(
 }
 
 /**
+ * "What time is it" / "what time is it in Tokyo" intent in all four languages.
+ * Accepts the natural particles the owner uses ("而家係咩時間" has 係 between
+ * 而家 and 咩時間), as well as English and Japanese forms.
+ */
+const TIME_ASK_INTENT_RE =
+  /\bwhat(?:'s| is)?\s+the\s+time\b|\bwhat\s+time\s+is\s+it\b|\btime\s+now\b|今何時|いま何時|何時ですか|(?:而家|依家|现在|現在|今日|今天|今晚)?\s*(?:係|是)?\s*(?:幾點鐘|幾點|几点钟|几点|咩時間|什麼時間|什么时间|乜時間|乜嘢時間|現在時間|现在时间)/i;
+
+/** Every clock city the app knows: the tour plus the labelled extras. */
+function clockZones(): Array<{ timeZone: string; labels: string[] }> {
+  const zones: Array<{ timeZone: string; labels: string[] }> = WORLD_CLOCK_TOUR.map((city) => ({
+    timeZone: city.timeZone,
+    labels: Object.values(city.label),
+  }));
+  const seen = new Set(zones.map((z) => z.timeZone));
+  for (const [timeZone, labels] of Object.entries(EXTRA_LABELS)) {
+    if (seen.has(timeZone)) continue;
+    seen.add(timeZone);
+    zones.push({ timeZone, labels: Object.values(labels) });
+  }
+  return zones;
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function namedCityZone(text: string): string | null {
+  const lower = text.toLowerCase();
+  let best: { timeZone: string; length: number } | null = null;
+  for (const zone of clockZones()) {
+    for (const label of zone.labels) {
+      const raw = label.trim();
+      if (!raw) continue;
+      let hit = false;
+      if (/[a-z]/i.test(raw)) {
+        hit = new RegExp(`(^|[^a-z])${escapeRegExp(raw.toLowerCase())}($|[^a-z])`, 'i').test(lower);
+      } else {
+        hit = text.includes(raw);
+      }
+      if (hit && (!best || raw.length > best.length)) {
+        best = { timeZone: zone.timeZone, length: raw.length };
+      }
+    }
+  }
+  return best?.timeZone ?? null;
+}
+
+export type TimeAsk =
+  | { kind: 'local' }
+  | { kind: 'city'; timeZone: string };
+
+/**
+ * Pure time-question detector. A named clock city ("東京", "Tokyo", …) returns
+ * `city`; a plain local ask ("而家係咩時間？") returns `local`; anything else
+ * returns null. Used by the local fast path and tool planning so a time ask
+ * never reaches the web-summary lane.
+ */
+export function detectTimeAsk(text: string): TimeAsk | null {
+  const t = String(text ?? '').trim();
+  if (!t || !TIME_ASK_INTENT_RE.test(t)) return null;
+  const zone = namedCityZone(t);
+  if (zone) return { kind: 'city', timeZone: zone };
+  return { kind: 'local' };
+}
+
+/**
+ * Spoken clock for one named city only (no tour of other cities), phrased as
+ * prose in the selected language and anchored to the user's own calendar day.
+ */
+export function spokenCityClock(
+  timeZone: string,
+  lang?: string,
+  at: Date = new Date(),
+  userTimeZone?: string,
+): string {
+  const L = asWorldClockLang(lang);
+  const userTz = userTimeZone || resolveUserTimeZone();
+  const userWall = wallPartsInZone(userTz, roundedInstantInZone(userTz, at));
+  const userSerial = userWall ? daySerial(userWall) : 0;
+  const clause = cityClause(L, timeZone, at, userSerial);
+  return `${clause}${L === 'en' ? '.' : '。'}`;
+}
+
+/**
+ * Deterministic spoken answer for a time question, or null when the text is
+ * not a time ask. Plain local asks stay local-only; a named city answers that
+ * city's own clock in the selected language.
+ */
+export function answerTimeAsk(
+  text: string,
+  lang?: string,
+  at: Date = new Date(),
+  userTimeZone?: string,
+): string | null {
+  const ask = detectTimeAsk(text);
+  if (!ask) return null;
+  if (ask.kind === 'city') return spokenCityClock(ask.timeZone, lang, at, userTimeZone);
+  return spokenWorldClock(lang, 0, at, userTimeZone);
+}
+
+/**
  * Decorative world tour — the listener's own time first, then cities phrased
  * as prose (part of day + weekday/day boundary, never `HH:MM`). Kept for
  * showcase/demo use; the Time question itself is local-only.

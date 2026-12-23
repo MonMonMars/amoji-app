@@ -2,7 +2,22 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-205** PC middle-button drag pans the chat camera (`r2026-12-21.522`). All outstanding phone checks below are live at **`.522`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-207** live weather forecast horizon + deterministic local/city time (`r2026-12-21.524`). All outstanding phone checks below are live at **`.524`**. **Merged ≠ Done.**
+
+## J-207 live weather forecast horizon + deterministic time (`r2026-12-21.524`)
+
+Owner Pixel/Mon (iPhone Safari, 廣東話, live `.522`):
+> 「明日係咩天氣？」 gave today's current weather · 「下個禮拜係咩天氣」 repeated today · 「而家係咩時間？」 / 「而家東京係咩時間？」 hit the web-summary failure line 「我搵到啲資料 但係都係零碎嘅網頁文字 我唔照讀喇」.
+
+- [ ] Amber **Refresh** to **`.524`** after `verify:live`. Device: **iPhone Safari**. Selected language **廣東話**.
+- [ ] Ask **而家係咩天氣？**. Still answers Hong Kong now (temperature, condition, clothing tip) as before.
+- [ ] Ask **明日係咩天氣？**. Must speak tomorrow's forecast (high/low, condition, rain chance) — not today's current temperature; no English `Outlook:` label.
+- [ ] Ask **下個禮拜係咩天氣**. Must speak the upcoming days (nearest available forecast, honest if outside the fetched horizon) — never today's current weather repeated as tomorrow.
+- [ ] Ask **而家係咩時間？**. Must speak the local clock deterministically (e.g. 「你而家大約…」) — no city tour, no web fetch, no 「我搵到啲資料…」 failure line.
+- [ ] Ask **而家東京係咩時間？**. Must speak Tokyo's current time only — no world tour of other cities, no failure line.
+- [ ] Ask **講個笑話來聽下**. Must still tell a joke (no regression).
+- [ ] Switch to **繁體中文 / 日本語 / English** and repeat tomorrow/next-week weather, local time and city time (e.g. 「what time is it in Tokyo?」). Replies must stay in the selected language.
+- [ ] Report: `ROW: live-time-forecast DEVICE: iPhone Safari` + `all-good` / `tomorrow-still-today` / `next-week-no-forecast` / `local-time-web-fail` / `city-time-web-fail` / `city-tour` / `english-outlook-leak` / `joke-regressed`
 
 ## J-200 plain profile refusals (`r2026-12-21.513`)
 

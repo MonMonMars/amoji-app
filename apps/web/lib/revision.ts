@@ -2920,7 +2920,12 @@
 // area required, middle-drag on the character mesh pans instead of poking);
 // middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
 // (one-finger orbit, two-finger pan+pinch) are unchanged.
-export const APP_REVISION = 'r2026-12-21.522';
+// r2026-12-21.524 (J-207): live weather forecast answers the asked horizon
+// (tomorrow / next week / weekend) in all four languages from 7-day open-meteo
+// daily forecasts with real conditions; local and named-city time questions
+// answer deterministically from Intl (lib/world-clock) with no web fetch or
+// web-summary failure line.
+export const APP_REVISION = 'r2026-12-21.524';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

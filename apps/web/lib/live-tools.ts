@@ -45,6 +45,7 @@ import {
   hkTodayNews,
   isHkNewsToday,
 } from './news-freshness';
+import { detectTimeAsk } from './world-clock';
 
 export interface Place {
   latitude: number;
@@ -217,22 +218,37 @@ export function worldBlock(world?: string): string {
 /** Which weather facet the user asked for — demo-phase chips rotate these. */
 export type WeatherFocus = 'now' | 'temp' | 'forecast' | 'wind' | 'humidity' | 'rain';
 
+/** Which upcoming horizon a forecast ask names (J-207). */
+export type ForecastSpan = 'tomorrow' | 'weekend' | 'week' | 'days';
+
 export function detectWeatherFocus(text: string): WeatherFocus {
   const t = text.trim();
   if (!t) return 'now';
   if (/\b(wind|breez(?:y|e)?|gust)|風速|风力|風大|风大|今日風|今天风|風はどう/i.test(t)) return 'wind';
   // Humidity prompts often also mention rain — prefer humidity when both.
   if (/\b(humid(?:ity)?|muggy)|濕度|湿度|潮濕|潮湿|湿気/i.test(t)) return 'humidity';
+  // J-207: tomorrow / next week / weekend asks are forecast asks too. Check the
+  // named horizon before the generic rain branch so "明日會唔會落雨" answers
+  // tomorrow's forecast rather than today's rain chance.
+  if (/\b(forecast|next\s+(?:few\s+)?days|multi[- ]?day|outlook|tomorrow(?:'s)?|next\s+week(?:end)?|this\s+weekend|weekend)\b|未來幾日|未来几天|未來幾天|之後幾日|预报|預報|今後数日|今後數日|あさって|明日の天気|明日|聽日|听日|明天|下個禮拜|下个礼拜|下星期|下禮拜|下礼拜|週末|周末|今週末|来週|來週|下週|下周/i.test(t)) {
+    return 'forecast';
+  }
   if (/\b(rain\s*chance|will it rain|umbrella|precip)|會唔會落雨|会不会下雨|降雨|降水|雨が降|雨の予報/i.test(t)) {
     return 'rain';
-  }
-  if (/\b(forecast|next\s+(?:few\s+)?days|multi[- ]?day|outlook|tomorrow)|未來幾日|未来几天|未來幾天|之後幾日|预报|預報|今後数日|今後數日|あさって|明日の天気/i.test(t)) {
-    return 'forecast';
   }
   if (/\b(temperature|how\s+(?:hot|cold)|degrees?|°)|幾多度|多少度|气溫|氣溫|気温|今の気温|而家幾多度|现在多少度/i.test(t)) {
     return 'temp';
   }
   return 'now';
+}
+
+/** Named forecast horizon for a forecast ask; defaults to the next few days. */
+export function detectWeatherSpan(text: string): ForecastSpan {
+  const t = String(text ?? '').trim();
+  if (/\b(?:next\s+weekend|this\s+weekend|weekend|at\s+the\s+weekend)\b|週末|周末|今週末|来週末|週末の天気/i.test(t)) return 'weekend';
+  if (/\bnext\s+week\b|下個禮拜|下个礼拜|下星期|下禮拜|下礼拜|下週|下周|來週|来週/i.test(t)) return 'week';
+  if (/\btomorrow(?:'s)?\b|明日|聽日|听日|明天|あした/i.test(t)) return 'tomorrow';
+  return 'days';
 }
 
 const REFUSAL_RE = /don'?t have|do not have|no access|can'?t check|cannot check|which city|查唔到|沒有實時|没有实时|沒有即時|リアルタイム|don't know the weather/i;
@@ -385,7 +401,7 @@ const PLACE_QUESTION_CJK_RE =
   /(?:什麼|什么|甚麼|甚麽|咩|乜|邊度|边度|邊個|边个|哪裡|哪里|哪兒|哪儿|點樣|点样|怎樣|怎样|怎麼|怎么|如何|幾多|几多|多少|是否|係咪|系咪|有冇|有没有)/;
 /** Leading time words are stripped before validating; a bare time word is no city. */
 const LEADING_TIME_RE =
-  /^(?:今天|今日|而家|依家|现在|現在|今晚|聽日|明天|tonight|today|tomorrow|now)\s*/i;
+  /^(?:今天|今日|而家|依家|现在|現在|今晚|聽日|听日|明天|明日|下個禮拜|下个礼拜|下星期|下禮拜|下礼拜|週末|周末|tonight|today|tomorrow|now)\s*/i;
 
 function cleanPlace(raw: string | undefined): string | undefined {
   if (!raw) return;
@@ -402,7 +418,7 @@ function cleanPlace(raw: string | undefined): string | undefined {
   if (PLACE_STOP.has(s.toLowerCase())) return;
   // Time words alone ("今日の天気" → "今日") are not cities — geocoding them
   // yields nowhere and the weather path wrongly says "couldn't check".
-  if (/^(今天|今日|而家|现在|現在|今晚|聽日|明天|tonight|today|tomorrow|now)$/i.test(s)) return;
+  if (/^(今天|今日|而家|现在|現在|今晚|聽日|听日|明天|明日|下個禮拜|下个礼拜|下星期|下禮拜|下礼拜|週末|周末|tonight|today|tomorrow|now)$/i.test(s)) return;
   // A weather/news noun left inside the candidate is never a city.
   if (/天氣|天气|新聞|新闻|weather|forecast|headlines?/i.test(s)) return;
   // "what is the weather" must not geocode "is the"; question words aren't cities.
@@ -601,6 +617,9 @@ function planUtterance(text: string): ToolPlan {
   const topicIntent = newsTopicIntent(text);
   const life = planLifestyle(text);
   let searchQuery = extractSearch(text);
+  // J-207: a local / city time ask is answered by the Intl clock; never plan a
+  // web lookup for 「而家係咩時間」 (its 係咩 used to match LOOKUP_CJK_RE).
+  if (detectTimeAsk(text)) searchQuery = undefined;
   // "search weather" / 「搜索天气」 must hit Open-Meteo, not DuckDuckGo. Earlier
   // we only cleared searchQuery when the utterance lacked an explicit search
   // verb — so searchQuery stayed "weather" and live facts + forecast never ran.
@@ -1995,6 +2014,15 @@ function condition(code: number, lang: Lang4): string {
   return hit[lang];
 }
 
+export interface WeatherDay {
+  /** ISO date (`YYYY-MM-DD`) from open-meteo when provided. */
+  date?: string;
+  code: number | null;
+  high: number;
+  low: number;
+  rain: number | null;
+}
+
 interface WeatherFacts {
   line: string;
   temp: number;
@@ -2008,10 +2036,14 @@ interface WeatherFacts {
   rain: number | null;
   /** Short multi-day outlook when the API returns more than today. */
   outlook: string;
+  /** Per-day forecast (today first, then upcoming days) for spoken answers. */
+  days?: WeatherDay[];
 }
 
 async function fetchWeather(fetchImpl: typeof fetch, place: Place, cache: Map<string, { at: number; body: string }>): Promise<WeatherFacts | null> {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4`;
+  // J-207: 7 days + daily weather_code so tomorrow / next-days answers are real
+  // forecasts with conditions, not today's current temperature repeated.
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=7`;
   // One retry on a failed/hung fetch. J-199: cap the worst case at 8s
   // (4s + 4s) — a dead endpoint must not hold a voice turn for 12 seconds.
   let data = await getJson(fetchImpl, url, 4_000, cache);
@@ -2024,12 +2056,28 @@ async function fetchWeather(fetchImpl: typeof fetch, place: Place, cache: Map<st
   if (temp == null || code == null) return null;
   const wind = num(d.current?.wind_speed_10m);
   const humidity = num(d.current?.relative_humidity_2m);
-  const highs = (d.daily?.temperature_2m_max ?? []).map((v) => num(v)).filter((v): v is number => v != null);
-  const lows = (d.daily?.temperature_2m_min ?? []).map((v) => num(v)).filter((v): v is number => v != null);
-  const rains = (d.daily?.precipitation_probability_max ?? []).map((v) => num(v)).filter((v): v is number => v != null);
-  const high = highs[0] ?? null;
-  const low = lows[0] ?? null;
-  const rain = rains[0] ?? null;
+  const rawHighs = (d.daily?.temperature_2m_max ?? []).map((v) => num(v));
+  const rawLows = (d.daily?.temperature_2m_min ?? []).map((v) => num(v));
+  const rawRains = (d.daily?.precipitation_probability_max ?? []).map((v) => num(v));
+  const rawCodes = (d.daily?.weather_code ?? []).map((v) => num(v));
+  const rawTimes = d.daily?.time ?? [];
+  const days: WeatherDay[] = [];
+  for (let i = 0; i < rawHighs.length; i++) {
+    const hi = rawHighs[i];
+    const lo = rawLows[i];
+    if (hi == null || lo == null) continue;
+    const dateRaw = rawTimes[i];
+    days.push({
+      ...(typeof dateRaw === 'string' && dateRaw ? { date: dateRaw } : {}),
+      code: rawCodes[i] ?? null,
+      high: hi,
+      low: lo,
+      rain: rawRains[i] ?? null,
+    });
+  }
+  const high = days[0]?.high ?? null;
+  const low = days[0]?.low ?? null;
+  const rain = days[0]?.rain ?? null;
   const hasRange = low != null && high != null;
   const cond = condition(code, 'en');
   const bits = [`${Math.round(temp)}°C`, feels != null ? `feels ${Math.round(feels)}°C` : '', cond];
@@ -2038,15 +2086,14 @@ async function fetchWeather(fetchImpl: typeof fetch, place: Place, cache: Map<st
   let line = bits.filter(Boolean).join(', ');
   if (hasRange) line += `. Today ${Math.round(low)}–${Math.round(high)}°C`;
   if (rain != null) line += `, rain chance ${Math.round(rain)}%`;
-  const dayLabels = ['today', 'tomorrow', 'day+2', 'day+3'];
+  const dayLabels = ['today', 'tomorrow', 'day+2', 'day+3', 'day+4', 'day+5', 'day+6'];
   const outlookBits: string[] = [];
-  for (let i = 0; i < Math.min(highs.length, lows.length, 4); i++) {
-    const hi = highs[i]!;
-    const lo = lows[i]!;
-    const rc = rains[i];
+  for (let i = 0; i < Math.min(days.length, 7); i++) {
+    const day = days[i]!;
+    const dayCond = day.code != null ? ` ${condition(day.code, 'en')}` : '';
     outlookBits.push(
-      `${dayLabels[i] ?? `day+${i}`} ${Math.round(lo)}–${Math.round(hi)}°C`
-        + (rc != null ? ` (rain ${Math.round(rc)}%)` : ''),
+      `${dayLabels[i] ?? `day+${i}`} ${Math.round(day.low)}–${Math.round(day.high)}°C${dayCond}`
+        + (day.rain != null ? ` (rain ${Math.round(day.rain)}%)` : ''),
     );
   }
   const outlook = outlookBits.join('; ');
@@ -2063,6 +2110,7 @@ async function fetchWeather(fetchImpl: typeof fetch, place: Place, cache: Map<st
     humidity,
     rain,
     outlook,
+    days,
   };
 }
 
@@ -3678,12 +3726,181 @@ function withWeatherPlace(lang: Lang4, label: string | null | undefined, body: s
   return `${lead}${body.charAt(0).toLowerCase()}${body.slice(1)}`;
 }
 
+const FORECAST_WEEKDAYS: Record<Lang4, readonly string[]> = {
+  yue: ['禮拜日', '禮拜一', '禮拜二', '禮拜三', '禮拜四', '禮拜五', '禮拜六'],
+  zh: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'],
+  ja: ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+};
+
+function weekdayIndexFromDate(date?: string): number | null {
+  if (!date) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return Number.isFinite(d.getTime()) ? d.getUTCDay() : null;
+}
+
+function forecastDayLabel(lang: Lang4, index: number, date?: string, weekdayOnly = false): string {
+  const wd = weekdayIndexFromDate(date);
+  if (weekdayOnly && wd != null) return FORECAST_WEEKDAYS[lang][wd]!;
+  if (index === 1) {
+    return lang === 'en' ? 'Tomorrow' : lang === 'ja' ? '明日' : lang === 'zh' ? '明天' : '聽日';
+  }
+  if (wd != null) return FORECAST_WEEKDAYS[lang][wd]!;
+  if (index === 2) {
+    return lang === 'en' ? 'the day after tomorrow' : lang === 'ja' ? '明後日' : lang === 'zh' ? '后天' : '後日';
+  }
+  if (lang === 'en') return `in ${index} days`;
+  if (lang === 'ja') return `${index + 1}日後`;
+  if (lang === 'zh') return `${index + 1}天後`;
+  return `${index + 1}日後`;
+}
+
+function forecastDayPhrase(lang: Lang4, day: WeatherDay, label: string): string {
+  const hi = Math.round(day.high);
+  const lo = Math.round(day.low);
+  const cond = day.code != null ? condition(day.code, lang) : '';
+  const chance = day.rain != null ? Math.round(day.rain) : null;
+  if (lang === 'en') {
+    return `${label} ${lo}–${hi}°${cond ? `, ${cond}` : ''}${chance != null ? `, ${chance}% chance of rain` : ''}`;
+  }
+  if (lang === 'zh') {
+    return `${label}大约${lo}到${hi}度${cond ? `，${cond}` : ''}${chance != null ? `，降雨概率大约${chance}%` : ''}`;
+  }
+  if (lang === 'ja') {
+    return `${label}はだいたい${lo}〜${hi}度${cond ? `、${cond}` : ''}${chance != null ? `、降水確率はだいたい${chance}%` : ''}`;
+  }
+  return `${label}大約${lo}到${hi}度${cond ? `，${cond}` : ''}${chance != null ? `，落雨機會大約${chance}%` : ''}`;
+}
+
+function joinForecastDays(lang: Lang4, parts: readonly string[]): string {
+  return parts.join(lang === 'en' ? '; ' : '；');
+}
+
+function forecastMissLine(lang: Lang4, span: ForecastSpan): string {
+  if (lang === 'en') {
+    if (span === 'tomorrow') return "I don't have tomorrow's forecast yet — ask me again in a bit.";
+    if (span === 'weekend') return "I don't have the weekend forecast yet — ask me again in a bit.";
+    if (span === 'week') return "I don't have next week's forecast yet — ask me again in a bit.";
+    return "I don't have the upcoming forecast yet — ask me again in a bit.";
+  }
+  if (lang === 'zh') {
+    if (span === 'tomorrow') return '我这会儿还没拿到明天的预报，等下再问我吧。';
+    if (span === 'weekend') return '我这会儿还没拿到周末的预报，等下再问我吧。';
+    if (span === 'week') return '我这会儿还没拿到下周的预报，等下再问我吧。';
+    return '我这会儿还没拿到之后的预报，等下再问我吧。';
+  }
+  if (lang === 'ja') {
+    if (span === 'tomorrow') return 'いま明日の予報がまだ取れないよ。あとでもう一度聞いてね。';
+    if (span === 'weekend') return 'いま週末の予報がまだ取れないよ。あとでもう一度聞いてね。';
+    if (span === 'week') return 'いま来週の予報がまだ取れないよ。あとでもう一度聞いてね。';
+    return 'いまこの先の予報がまだ取れないよ。あとでもう一度聞いてね。';
+  }
+  if (span === 'tomorrow') return '我而家未攞到聽日嘅預報呀，轉頭再問我。';
+  if (span === 'weekend') return '我而家未攞到週末嘅預報呀，轉頭再問我。';
+  if (span === 'week') return '我而家未攞到下個禮拜嘅預報呀，轉頭再問我。';
+  return '我而家未攞到之後幾日嘅預報呀，轉頭再問我。';
+}
+
+/**
+ * Spoken upcoming forecast (J-207): tomorrow gives tomorrow's own high/low,
+ * condition and rain chance; next week / weekend speak the available upcoming
+ * days honestly and admit when the asked days are beyond the fetched horizon.
+ * Never repeats today's current weather as if it were tomorrow, and never
+ * leaks the English "Outlook:" label into yue/zh/ja.
+ */
+function sayForecast(
+  lang: Lang4,
+  label: string,
+  w: WeatherFacts,
+  span: ForecastSpan,
+): string {
+  const upcoming = (w.days ?? []).slice(1);
+  if (!upcoming.length) return withWeatherPlace(lang, label, forecastMissLine(lang, span));
+
+  const prepFor = (days: readonly WeatherDay[]): string => {
+    const first = days[0]!;
+    return weatherPrep(first.code ?? w.code, Math.round((first.low + first.high) / 2), lang);
+  };
+  const finish = (body: string, days: readonly WeatherDay[]): string => {
+    const prep = prepFor(days);
+    if (lang === 'en') return withWeatherPlace(lang, label, `${body} ${prep} — take care!`);
+    if (lang === 'zh') return withWeatherPlace(lang, label, `${body}。${prep}，保重！`);
+    if (lang === 'ja') return withWeatherPlace(lang, label, `${body}。${prep}ね。気をつけて！`);
+    return withWeatherPlace(lang, label, `${body}。${prep}，保重呀！`);
+  };
+
+  if (span === 'tomorrow') {
+    const day = upcoming[0]!;
+    return finish(forecastDayPhrase(lang, day, forecastDayLabel(lang, 1, day.date)), [day]);
+  }
+
+  if (span === 'weekend') {
+    const weekendDays = upcoming.filter((day) => {
+      const wd = weekdayIndexFromDate(day.date);
+      return wd === 0 || wd === 6;
+    });
+    if (weekendDays.length) {
+      const chosen = weekendDays.slice(0, 2);
+      const parts = chosen.map((day) => forecastDayPhrase(
+        lang,
+        day,
+        forecastDayLabel(lang, -1, day.date, true),
+      ));
+      const intro = lang === 'en'
+        ? 'Weekend outlook: '
+        : lang === 'zh' ? '周末预报：' : lang === 'ja' ? '週末の予報：' : '週末嘅預報：';
+      return finish(`${intro}${joinForecastDays(lang, parts)}`, chosen);
+    }
+    const nearest = upcoming.slice(0, Math.min(3, upcoming.length));
+    const parts = nearest.map((day, i) => forecastDayPhrase(
+      lang,
+      day,
+      forecastDayLabel(lang, i + 1, day.date),
+    ));
+    const prefix = lang === 'en'
+      ? "The weekend is beyond the forecast window — here's the nearest outlook: "
+      : lang === 'zh' ? '周末还比较远，暂时没有那两天的预报，目前看到的是未来几天：'
+      : lang === 'ja' ? '週末はまだ先なので、その日の予報はまだないよ。いま見えているのはこの先の予報：'
+      : '週末仲比較遠，暫時未有嗰兩日嘅預報，而家睇到嘅係未來幾日：';
+    return finish(`${prefix}${joinForecastDays(lang, parts)}`, nearest);
+  }
+
+  if (span === 'week') {
+    const nearest = upcoming.slice(0, Math.min(4, upcoming.length));
+    const parts = nearest.map((day, i) => forecastDayPhrase(
+      lang,
+      day,
+      forecastDayLabel(lang, i + 1, day.date),
+    ));
+    const prefix = lang === 'en'
+      ? "Next week's forecast isn't out that far yet — here's the nearest outlook: "
+      : lang === 'zh' ? '下周的预报暂时还没全出来，目前看到的是未来几天：'
+      : lang === 'ja' ? '来週の予報はまだ先なので、いま見えているのはこの先の予報：'
+      : '下個禮拜嘅預報暫時未出晒，而家睇到嘅係未來幾日：';
+    return finish(`${prefix}${joinForecastDays(lang, parts)}`, nearest);
+  }
+
+  const nearest = upcoming.slice(0, Math.min(4, upcoming.length));
+  const parts = nearest.map((day, i) => forecastDayPhrase(
+    lang,
+    day,
+    forecastDayLabel(lang, i + 1, day.date),
+  ));
+  const intro = lang === 'en'
+    ? 'Next few days: '
+    : lang === 'zh' ? '往后几天：' : lang === 'ja' ? 'この先：' : '之後幾日：';
+  return finish(`${intro}${joinForecastDays(lang, parts)}`, nearest);
+}
+
 export function sayWeather(
   lang: Lang4,
   label: string,
   w: WeatherFacts,
   _coarse: boolean,
   focus: WeatherFocus = 'now',
+  span: ForecastSpan = 'days',
 ): string {
   const t = Math.round(w.temp);
   const cond = condition(w.code, lang);
@@ -3693,8 +3910,6 @@ export function sayWeather(
   const humidity = w.humidity != null ? Math.round(w.humidity) : null;
   const rain = w.rain != null ? Math.round(w.rain) : null;
   const feels = w.feels != null ? Math.round(w.feels) : null;
-  const low = Math.round(w.low);
-  const high = Math.round(w.high);
 
   if (focus === 'wind' && wind != null) {
     if (lang === 'en') return withWeatherPlace(lang, label, `Wind is about ${wind} km/h right now. ${prep} — take care!`);
@@ -3720,23 +3935,8 @@ export function sayWeather(
     if (lang === 'ja') return withWeatherPlace(lang, label, `今日の降水確率はだいたい${rain}%。${prep}ね。気をつけて！`);
     return withWeatherPlace(lang, label, `今日落雨機會大約${rain}%。${prep}，保重呀！`);
   }
-  if (focus === 'forecast' && (w.outlook || w.hasRange)) {
-    const range = w.hasRange
-      ? (lang === 'en' ? `Today ${low}–${high}°.`
-        : lang === 'zh' ? `今天大约${low}到${high}度。`
-        : lang === 'ja' ? `今日はだいたい${low}〜${high}度。`
-        : `今日大約${low}到${high}度。`)
-      : '';
-    const more = w.outlook && w.outlook.includes(';')
-      ? (lang === 'en' ? ` Next days: ${w.outlook.replace(/^today[^;]*;\s*/i, '')}.`
-        : lang === 'zh' ? `往后几天：${w.outlook.replace(/^today[^;]*;\s*/i, '')}。`
-        : lang === 'ja' ? `この先：${w.outlook.replace(/^today[^;]*;\s*/i, '')}。`
-        : `之後幾日：${w.outlook.replace(/^today[^;]*;\s*/i, '')}。`)
-      : '';
-    if (lang === 'en') return withWeatherPlace(lang, label, `${range}${more} ${prep} — take care!`.replace(/\s+/g, ' ').trim());
-    if (lang === 'zh') return withWeatherPlace(lang, label, `${range}${more}${prep}，保重！`.replace(/\s+/g, ' ').trim());
-    if (lang === 'ja') return withWeatherPlace(lang, label, `${range}${more}${prep}ね。気をつけて！`.replace(/\s+/g, ' ').trim());
-    return withWeatherPlace(lang, label, `${range}${more}${prep}，保重呀！`.replace(/\s+/g, ' ').trim());
+  if (focus === 'forecast') {
+    return sayForecast(lang, label, w, span);
   }
   if (focus === 'temp') {
     const feelBit = feels != null && feels !== t
@@ -4562,6 +4762,9 @@ function safeStorage(kind: 'local' | 'session'): Kv | null {
 
 /** Fetch whatever this message needs and pack it for the chat prompt. */
 export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Promise<LiveContext> {
+  // J-207: time / named-city-time answers are deterministic (lib/world-clock);
+  // never fetch web facts for them.
+  if (detectTimeAsk(text)) return EMPTY_LIVE;
   const plan = planTools(text, opts.priorUser);
   if (!planHasWork(plan)) return EMPTY_LIVE;
   const fetchImpl = opts.fetch ?? globalThis.fetch.bind(globalThis);
@@ -4670,7 +4873,8 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
   if (plan.weather) {
     if (weather && place) {
       promptLines.push(`Weather: ${weather.line}.`);
-      spoken.push(sayWeather(lang, label, weather, coarse, detectWeatherFocus(text)));
+      const focus = detectWeatherFocus(text);
+      spoken.push(sayWeather(lang, label, weather, coarse, focus, detectWeatherSpan(text)));
     } else if (!place) {
       // No coords yet (GPS denied, IP empty, or a bad placeQuery failed to
       // geocode) — ask for a city instead of the dead "couldn't check" line.

@@ -506,7 +506,7 @@ describe('gatherLiveContext', () => {
     expect(live.spoken).toMatch(/^Hong Kong，而家/);
     expect(live.spoken).toContain('落毛毛雨');
     expect(urls.some((u) => u.includes('geojs'))).toBe(false);
-    expect(urls.some((u) => u.includes('forecast_days=4'))).toBe(true);
+    expect(urls.some((u) => u.includes('forecast_days=7'))).toBe(true);
   });
 
   it('rotates spoken weather facets (temp / wind / forecast)', async () => {
