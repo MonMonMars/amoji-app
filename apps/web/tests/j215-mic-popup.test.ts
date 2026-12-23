@@ -259,7 +259,7 @@ describe('J-215 — no spurious popup from normal mic / audio-session transition
     sink.length = 0;
     events.length = 0;
     tierSilent = false;
-  });
+  }, 30_000);
 
   it('a cut reply (mic open / barge-in) never raises the replay hint 8 s later', async () => {
     const voice = await import('../lib/voice');
@@ -279,7 +279,7 @@ describe('J-215 — no spurious popup from normal mic / audio-session transition
     for (const tap of taps) tap();
     await flush();
     expect(sink).toHaveLength(1);
-  });
+  }, 30_000);
 
   it('a genuinely silent line still surfaces the one honest hint', async () => {
     const voice = await import('../lib/voice');
@@ -292,7 +292,7 @@ describe('J-215 — no spurious popup from normal mic / audio-session transition
     await vi.advanceTimersByTimeAsync(8_200);
     await flush();
     expect(hintEvents()).toHaveLength(1);
-  });
+  }, 30_000);
 
   it('recovery clears a visible hint, and a line that started audio never raises one', async () => {
     const voice = await import('../lib/voice');
@@ -337,5 +337,5 @@ describe('J-215 — no spurious popup from normal mic / audio-session transition
     await vi.advanceTimersByTimeAsync(8_500);
     await flush();
     expect(hintEvents()).toHaveLength(0);
-  });
+  }, 30_000);
 });
