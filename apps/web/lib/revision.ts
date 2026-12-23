@@ -2920,7 +2920,12 @@
 // area required, middle-drag on the character mesh pans instead of poking);
 // middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
 // (one-finger orbit, two-finger pan+pinch) are unchanged.
-export const APP_REVISION = 'r2026-12-21.522';
+// r2026-12-21.525 (J-208): chat send button returns to the old grey translucent
+// circular button with an up arrow (half-transparent bg-white/15 + subtle
+// white/15 border, grey arrow) instead of the orange-red accent button with a
+// right-pointing arrow. Sizing/position, type=button, disabled, sendBtn a11y
+// label and data-testid chat-send-arrow are unchanged.
+export const APP_REVISION = 'r2026-12-21.525';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

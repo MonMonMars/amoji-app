@@ -5708,19 +5708,22 @@ export default function ChatPanel({
           type="button"
           onClick={() => void send()}
           disabled={busy}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black transition disabled:opacity-40"
-          style={{ backgroundColor: accent }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/15 text-white/70 backdrop-blur-md transition hover:bg-white/25 hover:text-white/90 disabled:opacity-40"
           aria-label={t(lang, 'sendBtn')}
         >
-          {/* J-188: SVG arrow — the old ➤ glyph became a literal ? after J-167. */}
+          {/* J-188/J-208: SVG up arrow — the old ➤ glyph became a literal ? after J-167; J-188 restored a right arrow on an orange-red accent button, J-208 returns to the old grey translucent circular button with an up arrow per owner. */}
           <svg
             data-testid="chat-send-arrow"
             viewBox="0 0 24 24"
             className="pointer-events-none h-5 w-5"
-            fill="currentColor"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
             aria-hidden
           >
-            <path d="M4 11h11.2L10.6 6.4 12 5l7 7-7 7-1.4-1.4L15.2 13H4v-2z" />
+            <path d="M12 19V6M6 12l6-6 6 6" />
           </svg>
         </button>
         {/* J-114 — one audio-off control, the top-right MuteButton. */}

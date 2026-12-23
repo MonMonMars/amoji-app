@@ -2,7 +2,17 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-205** PC middle-button drag pans the chat camera (`r2026-12-21.522`). All outstanding phone checks below are live at **`.522`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-208** chat send button grey translucent circle with up arrow (`r2026-12-21.525`). All outstanding phone checks below are live at **`.525`**. **Merged ≠ Done.**
+
+## J-208 chat send button grey translucent circle with up arrow (`r2026-12-21.525`)
+
+Owner Pixel/Mon (2026-12-23):
+> "the send button should simply use the old one, arrow up in grey color, half transparent button.  now is orange red and arrow to right is very weird"
+
+- [ ] Amber **Refresh** to **`.525`** after `verify:live`. Device: **iPhone Safari** (or PC). Open any character chat room.
+- [ ] Look at the send button beside the text input box: it must be a half-transparent **grey** circular button with a subtle border and a **grey UP arrow** — not orange-red, not a right-pointing arrow.
+- [ ] Type a message and tap the send button: the line sends and the box clears; the button dims while busy; accessible name stays **傳送**.
+- [ ] Report: `ROW: send-btn-arrow DEVICE: …` + `all-good` / `still-orange` / `still-right-arrow` / `not-send` / `unreadable`
 
 ## J-200 plain profile refusals (`r2026-12-21.513`)
 
