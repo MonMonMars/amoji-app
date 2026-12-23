@@ -27,9 +27,13 @@
 // 3. THE ANSWER OWNS THE SPEAKER. `stop('answer')` cuts the filler through
 //    `cutLine` and clears the session BEFORE the reply is enqueued. The reply
 //    never waits for a filler to finish; it pre-empts mid-word.
-// 4. BOUNDED BY CONSTRUCTION. The line bank is a list of STAGES: stage 0 is
-//    spoken at most once, stage 1 at most once, and when every stage has been
-//    spoken the decision is `stop` forever. There is no loop to cap.
+// 4. CONTINUOUS THROUGH THE WAIT (J-211, owner 2026-12-23: 「while the loading
+//    bar is loading … please show some demo loading phase, pre recorded loading
+//    phase mp3, please pre record many and some are long and some are short」).
+//    The bank is a list of STAGES (short / medium / long); the runner rotates
+//    through a short↔medium/long pattern, then cycles the variants with a
+//    request-offset so a long wait is never left silent and no two lines
+//    repeat back-to-back. The answer or a held floor is still the only stop.
 // 5. SILENCE IS THE DEFAULT. Below `WAITING_FIRST_LINE_MS` the decision is
 //    `none`, so a fast reply is never preceded by a filler.
 // 6. THE FLOOR STAYS WITH WHATEVER ALREADY HOLDS IT. `floorHeld` (music/song
@@ -79,36 +83,52 @@ const SEARCH_BANK: WaitingBank = {
       '等我上網搵下先。', '等我搜吓。', '等我查吓。', '等我睇吓網上。',
       '嗯…等我搵吓。', '等我上網睇吓。', '我去搜吓先。', '等我查一查。',
       '搜緊，一陣。', '等我上網查吓。', '我去搵資料。', '上網搵緊。',
+      '等我幫你搵吓。', '我去睇吓網頁。', '等我搵一搵先。', '我上網睇緊。',
+      '畀我一陣搵。', '我幫你查緊。', '等我搵下資料。', '上網搵一搵先。',
     ],
-    ['仲搵緊。', '未搵完。', '搜緊喇。', '搵緊，等多一陣。'],
-    ['仲搜緊，再等一陣先。', '資料未齊，我繼續搵。', '搜尋仲未完，唔好走。', '再一陣就有結果。'],
+    ['仲搵緊。', '未搵完。', '搜緊喇。', '搵緊，等多一陣。',
+      '仲喺度搵緊。', '我仲查緊喎。', '等一下，搵緊。', '畀多陣我搵。'],
+    ['仲搜緊，再等一陣先。', '資料未齊，我繼續搵。', '搜尋仲未完，唔好走。', '再一陣就有結果。',
+      '仲未搵完，畀多一陣。', '我仲喺網上搵緊。', '搵多一陣就返嚟。', '再等一等，就嚟搵到。'],
   ],
   zh: [
     [
       '我在網上找一下。', '我搜一下。', '我查一下。', '上網看一下。',
       '嗯…我找找。', '讓我搜搜。', '我去查資料。', '上網看一眼。',
       '正在搜。', '我去找找。', '稍等我查一下。', '我看看網上。',
+      '讓我幫你找一下。', '我去看一下網頁。', '稍等我找找看。', '我正在上網看。',
+      '給我一會兒找。', '我幫你查一查。', '讓我查一下資料。', '上網找一找。',
     ],
-    ['還在查。', '還沒查完。', '搜尋還沒停。', '查完再告訴你。'],
-    ['還在搜，請再等一會兒。', '資料還沒齊，我繼續找。', '搜尋還沒結束。', '再一會兒就有結果。'],
+    ['還在查。', '還沒查完。', '搜尋還沒停。', '查完再告訴你。',
+      '還在幫你找。', '我還在查呢。', '等一下，正在找。', '再給我一點時間。'],
+    ['還在搜，請再等一會兒。', '資料還沒齊，我繼續找。', '搜尋還沒結束。', '再一會兒就有結果。',
+      '還沒找完，再等一下。', '我還在網上找。', '再找一會兒就回來。', '請再等等，快找到了。'],
   ],
   ja: [
     [
       'ネットで探してみるね。', 'ちょっと検索するね。', '調べてみるね。', 'ウェブで見てみるね。',
       'うーん、探すね。', 'ネットで見てくるね。', '検索中。', 'ちょっと調べるね。',
       '探してくるね。', 'ウェブ見てみる。', '情報見てみるね。', 'ちょっと待って、探すね。',
+      'ちょっと探してみるね。', 'ウェブを見てくるね。', '少し待って、調べるね。', 'いま見てみるね。',
+      'すぐ探してみる。', '私が調べるね。', 'ネットで確認するね。', 'ちょっと待ってね、見るね。',
     ],
-    ['まだ探してる。', '検索はもう少し。', '検索中だよ。', '探し終わるまで待ってね。'],
-    ['まだ検索中、もう少し待ってね。', '情報を集めているところ。', '検索はまだ終わってないよ。', 'あと少しで結果が出るよ。'],
+    ['まだ探してる。', '検索はもう少し。', '検索中だよ。', '探し終わるまで待ってね。',
+      'まだ探しているよ。', 'いま調べてるね。', 'もう少し待ってね。', '引き続き探してるよ。'],
+    ['まだ検索中、もう少し待ってね。', '情報を集めているところ。', '検索はまだ終わってないよ。', 'あと少しで結果が出るよ。',
+      'まだ検索が終わらないよ。', 'もう少し時間がかかるよ。', '探し続けてるね。', 'あと少しで見つかるよ。'],
   ],
   en: [
     [
       'Let me search online.', 'Let me look that up.', 'Searching the web.', 'Let me check online.',
       'Searching the web now.', 'I’ll look it up.', 'Checking the web.', 'One sec, searching.',
       'Let me find that.', 'Looking online.', 'I’ll check the web.', 'Searching now.',
+      'Let me peek online.', 'I’m checking now.', 'Give me a second to search.', 'I’ll search that.',
+      'One moment, looking it up.', 'Let me scan the web.', 'Hunting for that now.', 'Looking that up now.',
     ],
-    ['Still searching.', 'Search is almost done.', 'Still looking.', 'Search needs one more moment.'],
-    ['Still searching, hang on a little longer.', 'Still gathering that.', 'Search is not finished yet.', 'Results should land in a moment.'],
+    ['Still searching.', 'Search is almost done.', 'Still looking.', 'Search needs one more moment.',
+      'I’m still looking.', 'Still on it.', 'Hang on, still checking.', 'Just a little longer.'],
+    ['Still searching, hang on a little longer.', 'Still gathering that.', 'Search is not finished yet.', 'Results should land in a moment.',
+      'Still searching, almost there.', 'I’m still gathering the details.', 'Hang tight, still looking.', 'Give me one more moment.'],
   ],
 };
 
@@ -121,27 +141,39 @@ const THINK_BANK: WaitingBank = {
       '等我諗吓。', '等我度吓。', '嗯…等我諗吓。', '等我度下先。',
       '等我整理吓。', '一陣就得。', '等我諗清楚。', '諗緊。',
       '嗯…等我度吓。', '等我執一執。', '諗好就講。', '等我諗一諗。',
+      '等我組織吓。', '嗯…畀我一陣。', '我諗一諗先。', '等我唸清楚。',
+      '等我消化吓。', '我理順吓先。', '諗緊點答你。', '等我一陣，好快。',
     ],
-    ['仲諗緊。', '就快喇。', '諗緊，等多一陣。', '仲爭少少。'],
-    ['仲未諗完，再等一陣。', '我仲整理緊，唔好走。', '諗耐咗少少，就快答你。', '再一陣就講得。'],
+    ['仲諗緊。', '就快喇。', '諗緊，等多一陣。', '仲爭少少。',
+      '仲喺度諗。', '我仲諗緊喎。', '等一下，就嚟。', '畀多陣我諗。'],
+    ['仲未諗完，再等一陣。', '我仲整理緊，唔好走。', '諗耐咗少少，就快答你。', '再一陣就講得。',
+      '仲未諗完，畀多一陣。', '我仲喺度整理緊。', '諗多一陣就講。', '再等一等，就快有答案。'],
   ],
   zh: [
     [
       '讓我想一下。', '我想一下。', '嗯…我琢磨一下。', '整理一下。',
       '稍等我整理一下。', '我琢磨一下。', '馬上就好。', '想一下。',
       '嗯…我琢磨琢磨。', '我整理一下。', '很快想好。', '讓我再琢磨看看。',
+      '讓我理一理。', '嗯…給我一會兒。', '我想想看。', '讓我梳理一下。',
+      '我消化一下。', '我順一順思路。', '正在想怎麼回你。', '稍等，馬上就好。',
     ],
-    ['還在想。', '就快好了。', '想完再等一下。', '還差一點。'],
-    ['還在想，請再等一會兒。', '我還在整理。', '想得稍久一點。', '再一會兒就能回答。'],
+    ['還在想。', '就快好了。', '想完再等一下。', '還差一點。',
+      '還在思考。', '我還在想呢。', '等一下，快好了。', '再給我想一想。'],
+    ['還在想，請再等一會兒。', '我還在整理。', '想得稍久一點。', '再一會兒就能回答。',
+      '還沒想完，再等一下。', '我還在整理呢。', '再想一會兒就說。', '請再等等，快有答案了。'],
   ],
   ja: [
     [
       'ちょっと考えるね。', 'ちょっと見てみるね。', 'うーん、考えるね。', 'すぐ整えるね。',
       '考え中。', '見てみるね。', 'すぐだよ。', 'ちょっと待ってね。',
       'うーん、見てみる。', '整えてるね。', 'もう少し。', '考えてるね。',
+      'ちょっと整理するね。', 'うーん、少し待ってね。', '考えてみるね。', '頭の中でまとめるね。',
+      '少しだけ待ってね。', 'いま考えてるところ。', 'すぐに答えを出すね。', 'ちょっと待って、考えるね。',
     ],
-    ['まだ考え中。', 'もうすぐできる。', '考えはあと少し。', 'もう少し待ってね。'],
-    ['まだ考え中、もう少し待ってね。', 'いま整えているところ。', '少し時間がかかってる。', 'あと少しで答えられるよ。'],
+    ['まだ考え中。', 'もうすぐできる。', '考えはあと少し。', 'もうちょっと待ってね。',
+      'まだ考えてるよ。', 'もうすぐまとまるよ。', 'あと少し待ってね。', 'いま考え中だよ。'],
+    ['まだ考え中、もう少し待ってね。', 'いま整えているところ。', '少し時間がかかってる。', 'あと少しで答えられるよ。',
+      'まだ終わってないよ。', 'もうちょっと時間がかかるよ。', '引き続き考えてるね。', 'もうすぐ答えを言えるよ。'],
   ],
   en: [
     // Owner 2026-12-18 examples; waiting jobs bypass loadingFillerKind silence.
@@ -149,17 +181,21 @@ const THINK_BANK: WaitingBank = {
       'Um… let me think.', 'Thinking it over.', 'Give me a moment to think.', 'One moment.',
       'Let me work this out.', 'Thinking.', 'Give me a sec.', 'Let me see.',
       'Um… thinking.', 'Working it out.', 'Almost.', 'Let me check my thoughts.',
+      'Let me mull that over.', 'Just a second to think.', 'Hmm, let me ponder.', 'Let me sort that out.',
+      'Give me a quick moment.', 'I’m mulling it over.', 'Let me think it through.', 'Hmm, one second.',
     ],
-    ['Still thinking.', 'Almost there.', 'One more moment.', 'Nearly done.'],
-    ['Still thinking, hang on a little longer.', 'Still putting that together.', 'This one needs a bit more time.', 'The answer is almost ready.'],
+    ['Still thinking.', 'Almost there.', 'One more moment.', 'Nearly done.',
+      'Still mulling it over.', 'Just a little more time.', 'Hang on, still thinking.', 'I’m still on it.'],
+    ['Still thinking, hang on a little longer.', 'Still putting that together.', 'This one needs a bit more time.', 'The answer is almost ready.',
+      'Still thinking, almost there.', 'Let me finish putting that together.', 'Hang tight, still thinking.', 'Almost ready, one moment more.'],
   ],
 };
 
 /**
- * The two banks, each an ordered list of stages with variants. Index in the
- * outer array = how many waiting lines have already been spoken for this
- * request. The first stage is a light "one moment"; the second admits that it
- * is still going. Nothing past the last stage exists, which bounds a request.
+ * The two banks, each an ordered list of stages with variants. Stage 0 is a
+ * short "one moment", stage 1 a medium "still working", stage 2 a longer
+ * "still here, hang on" line. J-211 cycles those stages continuously for the
+ * whole wait and rotates the variants inside each stage.
  */
 export const WAITING_BANKS: Readonly<Record<WaitingAction, WaitingBank>> = {
   search: SEARCH_BANK,
@@ -182,21 +218,52 @@ export const WAITING_STAGES = THINK_BANK;
 export const WAITING_FIRST_LINE_MS = 2_000;
 
 /**
- * The second (last) line. Chosen so a 3–6 s wait hears one line, and only a
- * genuinely long wait hears the second — never a stream of them.
+ * Legacy phase-label boundary (the spoken runner is no longer capped by these;
+ * it schedules each next clip from when the previous one ends + gap).
  */
 export const WAITING_SECOND_LINE_MS = 8_000;
 
-/** The third (long) line. Only a genuinely long wait hears this stall. */
+/** Legacy phase-label boundary for the long stage (see above). */
 export const WAITING_THIRD_LINE_MS = 14_000;
 
 /** How often the runner re-evaluates; it is not a speech interval. */
-export const WAITING_POLL_MS = 250;
+export const WAITING_POLL_MS = 150;
 
-/** Smallest stage count across locales and banks: a request can never exceed this. */
+/**
+ * J-211 — the stage order for one continuous wait: short, medium, short, long,
+ * repeating. Every other line is short, and medium/long lines alternate, so a
+ * long wait stays varied (owner 2026-12-23: 「some are long and some are
+ * short」). The pattern never places the same stage twice in a row, so two
+ * consecutive clips can never be the same line.
+ */
+export const WAITING_STAGE_PATTERN: readonly number[] = [0, 1, 0, 2];
+
+/** Breathing room between two pre-recorded waiting clips (they never overlap). */
+export const WAITING_GAP_MS = 350;
+
+/** One line in the continuous schedule. */
+export interface WaitingSlot {
+  stage: number;
+  variant: number;
+  text: string;
+  length: 'short' | 'medium' | 'long';
+}
+
+export function waitingClipLength(stage: number): 'short' | 'medium' | 'long' {
+  if (stage <= 0) return 'short';
+  if (stage === 1) return 'medium';
+  return 'long';
+}
+
+/**
+ * One full rotation of distinct lines per bank/locale (kept under the old
+ * export name for existing callers/tests; the runner no longer stops here).
+ */
 export const WAITING_MAX_LINES = Math.min(
   ...(['search', 'think'] as const).flatMap((action) =>
-    WAITING_LOCALES.map((locale) => WAITING_BANKS[action][locale].length),
+    WAITING_LOCALES.map((locale) =>
+      WAITING_BANKS[action][locale].reduce((sum, variants) => sum + variants.length, 0),
+    ),
   ),
 );
 
@@ -220,6 +287,65 @@ export function waitingLineFor(
   if (!variants || variants.length === 0) return '';
   const seq = Number.isFinite(requestSeq) ? Math.abs(Math.floor(requestSeq)) : 0;
   return variants[seq % variants.length] ?? '';
+}
+
+/**
+ * J-211 — the continuous-schedule line for `slot` (0-based within one wait).
+ * Stage follows WAITING_STAGE_PATTERN; the variant is offset by both the slot
+ * and the per-request seq so successive clips vary and two turns do not open
+ * with the same clip. Never repeats the previous slot's text.
+ */
+export function waitingSlotFor(
+  locale: string,
+  slot: number,
+  requestSeq: number,
+  action: WaitingAction = 'think',
+): WaitingSlot | null {
+  const stages = WAITING_BANKS[action][waitingLocale(locale)];
+  if (!stages.length) return null;
+  const slotN = Number.isFinite(slot) ? Math.max(0, Math.floor(slot)) : 0;
+  const pattern = WAITING_STAGE_PATTERN;
+  const cycleLen = pattern.length;
+  const stageAt = (index: number): number => pattern[index % cycleLen]!;
+  // How many times `targetStage` has already appeared before `index`.
+  const occurrencesBefore = (index: number, targetStage: number): number => {
+    const full = Math.floor(index / cycleLen);
+    const rest = index % cycleLen;
+    let n = full * pattern.filter((s) => s === targetStage).length;
+    for (let i = 0; i < rest; i += 1) if (pattern[i] === targetStage) n += 1;
+    return n;
+  };
+
+  const stage = stageAt(slotN);
+  const variants = stages[stage];
+  if (!variants || variants.length === 0) return null;
+  const seq = Number.isFinite(requestSeq) ? Math.abs(Math.floor(requestSeq)) : 0;
+
+  let previousText = '';
+  if (slotN > 0) {
+    const prevSlot = slotN - 1;
+    const prevStage = stageAt(prevSlot);
+    const prevVariants = stages[prevStage] ?? [];
+    if (prevVariants.length) {
+      const prevOccurrence = occurrencesBefore(prevSlot, prevStage);
+      previousText = prevVariants[(seq + prevOccurrence) % prevVariants.length] ?? '';
+    }
+  }
+
+  // Rotate through every variant of this stage in order (offset by the
+  // per-request seq), so medium/long clips also use the whole pool rather than
+  // toggling between two files.
+  const occurrence = occurrencesBefore(slotN, stage);
+  const start = (seq + occurrence) % variants.length;
+  let variant = start;
+  let text = variants[variant] ?? '';
+  if (!text) return null;
+  for (let k = 0; k < variants.length && text === previousText; k += 1) {
+    variant = (start + k + 1) % variants.length;
+    text = variants[variant] ?? '';
+  }
+  if (!text) return null;
+  return { stage, variant, text, length: waitingClipLength(stage) };
 }
 
 // ---------------------------------------------------------------------------
@@ -274,7 +400,15 @@ export type WaitingWaitReason = 'early' | 'between' | 'line-speaking';
 
 export type WaitingMove =
   | { action: 'none'; reason: WaitingWaitReason }
-  | { action: 'speak'; stage: number; text: string }
+  | {
+      action: 'speak';
+      stage: number;
+      text: string;
+      /** J-211: 0-based index in the continuous schedule. */
+      slot?: number;
+      variant?: number;
+      length?: 'short' | 'medium' | 'long';
+    }
   | { action: 'stop'; reason: WaitingStopReason };
 
 export interface WaitingObservation {
@@ -300,42 +434,55 @@ export interface WaitingObservation {
    * tell whether a page is being fetched.
    */
   action?: WaitingAction;
+  /**
+   * J-211: absolute elapsed ms when the next clip is due (first line at
+   * WAITING_FIRST_LINE_MS; after each clip, when it ends + WAITING_GAP_MS).
+   * Omitted by simple policy tests -> derived from `linesSpoken`.
+   */
+  nextDueAtMs?: number;
 }
 
 /**
  * The whole policy, as one pure function. The clock is an input, never read
  * here, so tests can pin every boundary.
+ *
+ * J-211: there is no stage cap. While the loading bar is up and neither the
+ * answer nor a held floor has taken over, the schedule keeps rotating short /
+ * medium / long pre-recorded lines (WAITING_STAGE_PATTERN) with no back-to-back
+ * repeat. The answer and floor-held stops still cut a mid-line clip at once.
  */
 export function decideWaitingMove(obs: WaitingObservation): WaitingMove {
   if (obs.answerReady) return { action: 'stop', reason: 'answer-ready' };
   if (obs.floorHeld) return { action: 'stop', reason: 'floor-held' };
+  if (obs.lineSpeaking) return { action: 'none', reason: 'line-speaking' };
 
   const action: WaitingAction = obs.action ?? 'think';
-  const stageCount = WAITING_BANKS[action][waitingLocale(obs.locale)].length;
   const spoken = Number.isFinite(obs.linesSpoken)
     ? Math.max(0, Math.floor(obs.linesSpoken))
     : 0;
 
-  if (spoken >= stageCount) {
-    // Never cut the last line just to announce that no more are coming.
-    return obs.lineSpeaking
-      ? { action: 'none', reason: 'line-speaking' }
-      : { action: 'stop', reason: 'cap' };
-  }
-  if (obs.lineSpeaking) return { action: 'none', reason: 'line-speaking' };
-
-  const dueAt = spoken === 0
-    ? WAITING_FIRST_LINE_MS
-    : spoken === 1
-      ? WAITING_SECOND_LINE_MS
-      : WAITING_THIRD_LINE_MS;
+  const fallbackDue =
+    spoken === 0
+      ? WAITING_FIRST_LINE_MS
+      : WAITING_FIRST_LINE_MS + spoken * (WAITING_GAP_MS + 2_600);
+  const dueAt =
+    typeof obs.nextDueAtMs === 'number' && Number.isFinite(obs.nextDueAtMs)
+      ? obs.nextDueAtMs
+      : fallbackDue;
   if (!Number.isFinite(obs.elapsedMs) || obs.elapsedMs < dueAt) {
     return { action: 'none', reason: spoken === 0 ? 'early' : 'between' };
   }
 
-  const text = waitingLineFor(obs.locale, spoken, obs.requestSeq, action);
-  if (!text) return { action: 'none', reason: 'between' };
-  return { action: 'speak', stage: spoken, text };
+  const slot = waitingSlotFor(obs.locale, spoken, obs.requestSeq, action);
+  if (!slot) return { action: 'stop', reason: 'cap' };
+  return {
+    action: 'speak',
+    stage: slot.stage,
+    text: slot.text,
+    slot: spoken,
+    variant: slot.variant,
+    length: slot.length,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -399,6 +546,8 @@ interface WaitingSession {
   startedAt: number;
   linesSpoken: number;
   lineSpeaking: boolean;
+  /** J-211: when the next clip is due (elapsed ms from startedAt). */
+  nextDueAt: number;
   timer: unknown;
   hasTimer: boolean;
   finished: boolean;
@@ -424,18 +573,30 @@ export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseControll
   const schedule = (session: WaitingSession): void => {
     if (session.finished) return;
     if (session.hasTimer) deps.clearTimer(session.timer);
+    // Poll at the regular cadence while a clip is audible (so a held floor cuts
+    // promptly), but land exactly on the next due boundary otherwise. That
+    // keeps a 2 s first line exactly at WAITING_FIRST_LINE_MS instead of
+    // slipping to the next 150 ms poll (e.g. 2.1 s).
+    let delay = WAITING_POLL_MS;
+    if (!session.lineSpeaking) {
+      const elapsed = Math.max(0, deps.now() - session.startedAt);
+      const remaining = session.nextDueAt - elapsed;
+      if (remaining > 0) delay = Math.min(WAITING_POLL_MS, remaining);
+      else if (remaining <= 0) delay = 1;
+    }
     session.timer = deps.setTimer(() => {
       session.hasTimer = false;
       session.timer = null;
       tick(session);
-    }, WAITING_POLL_MS);
+    }, Math.max(1, Math.ceil(delay)));
     session.hasTimer = true;
   };
 
   const tick = (session: WaitingSession): void => {
     if (session.finished || active !== session) return;
 
-    const elapsedMs = deps.now() - session.startedAt;
+    const now = deps.now();
+    const elapsedMs = now - session.startedAt;
     const move = decideWaitingMove({
       elapsedMs,
       answerReady: false,
@@ -445,11 +606,12 @@ export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseControll
       requestSeq: session.requestSeq,
       locale: session.locale,
       action: session.action,
+      nextDueAtMs: session.nextDueAt,
     });
 
     if (move.action === 'stop') {
-      // An answer and a new floor both cut what is ours; a cap never has a
-      // line of ours talking (the pure function waits for it first).
+      // An answer and a new floor both cut what is ours; a cap only happens
+      // for an empty bank and never has a line of ours talking.
       finish(session, true);
       return;
     }
@@ -467,15 +629,22 @@ export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseControll
         });
       } catch {
         session.lineSpeaking = false;
+        session.nextDueAt = (deps.now() - session.startedAt) + WAITING_GAP_MS;
         schedule(session);
         return;
       }
       void Promise.resolve(promise).then(
         () => {
-          if (!session.finished) session.lineSpeaking = false;
+          if (!session.finished) {
+            session.lineSpeaking = false;
+            session.nextDueAt = (deps.now() - session.startedAt) + WAITING_GAP_MS;
+          }
         },
         () => {
-          if (!session.finished) session.lineSpeaking = false;
+          if (!session.finished) {
+            session.lineSpeaking = false;
+            session.nextDueAt = (deps.now() - session.startedAt) + WAITING_GAP_MS;
+          }
         },
       );
     }
@@ -501,6 +670,7 @@ export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseControll
         startedAt: deps.now(),
         linesSpoken: 0,
         lineSpeaking: false,
+        nextDueAt: WAITING_FIRST_LINE_MS,
         timer: null,
         hasTimer: false,
         finished: false,

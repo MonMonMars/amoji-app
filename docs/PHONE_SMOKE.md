@@ -2,7 +2,20 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-205** PC middle-button drag pans the chat camera (`r2026-12-21.522`). All outstanding phone checks below are live at **`.522`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-211** loading bar + continuous pre-recorded waiting clips + voice-synced reply display (`r2026-12-21.528`). All outstanding phone checks below are live at **`.528`**. **Merged ≠ Done.**
+
+## J-211 loading bar, continuous pre-recorded wait clips, voice-synced reply (`r2026-12-21.528`)
+
+Owner Pixel/Mon (2026-12-23, iPhone Safari):
+> "the response is super slow, I can see it loading many many times, and reload the reply message many times, and it always show the reload messages and loading message in the chat history box, actually please don't need to show the words that will not voice out, please only show the words that will voice out, hide all the loading words and only show a loading bar. and while the loading bar is loading, as I request before, please show some demo loading phase, pre recorded loading phase mp3, please pre record many and some are long and some are short."
+
+- [ ] Amber **Refresh** to **`.528`** after `verify:live`. Device: **iPhone Safari** (and PC). Start in **廣東話**.
+- [ ] Ask a question whose reply takes a while. While waiting, the chat history box must show **only the loading bar** (no loading/thinking/status words, no '…' bubble, no reload text). The bar must stay one stable element — no flicker off/on.
+- [ ] While the bar is loading (after ~2 s), listen: pre-recorded demo waiting lines play **one by one** in the selected character's gender voice, mixing **short, medium and long** lines, never repeating back-to-back and never repeating the same 3 lines then going silent on a long wait.
+- [ ] The instant her real reply audio starts, the waiting clip must cut immediately (no overlap). Any waiting line spoken must never appear in the chat history or captions.
+- [ ] When the reply lands, the history bubble must show only the words she is actually voicing, line by line, without flashing/reloading the whole reply between clauses and without duplicating words. After she finishes, the full reply stays in the chat history as before.
+- [ ] On the first question after opening the app, the reply should start normally without a long dead /api probe stall (static GitHub Pages skips it upfront).
+- [ ] Report: `ROW: loading-phase-audio DEVICE: iPhone Safari` + `all-good` / `still-silent-after-few` / `no-short-or-long` / `overlap-with-reply` / `wrong-gender` / `wait-words-in-box`, and `ROW: reply-loading-display DEVICE: iPhone Safari` + `all-good` / `loading-words-still-shown` / `reply-flashes` / `unvoiced-words-shown` / `duplicate-words` / `bar-flickers`.
 
 ## J-200 plain profile refusals (`r2026-12-21.513`)
 

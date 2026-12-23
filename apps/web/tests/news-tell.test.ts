@@ -218,7 +218,7 @@ describe('news tell: one speak request per turn', () => {
   it('the facts-only branch speaks the live line once and skips the LLM lanes', () => {
     const block = panel.slice(
       panel.indexOf('isLiveFactsOnlyTurn(livePlan, worldSpoken)'),
-      panel.indexOf('// r97'),
+      panel.indexOf('// J-211 — streaming first-sentence TTS'),
     );
     expect(block).toContain('scrubLiveFactsSpoken');
     expect(block.match(/\bspeak\(/g)?.length).toBe(1);

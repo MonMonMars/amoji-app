@@ -2920,7 +2920,15 @@
 // area required, middle-drag on the character mesh pans instead of poking);
 // middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
 // (one-finger orbit, two-finger pan+pinch) are unchanged.
-export const APP_REVISION = 'r2026-12-21.522';
+// r2026-12-21.528 (J-211): iPhone loading/reply-display fix. The wait box shows
+// one stable loading bar and zero loading words; the waiting phase plays
+// pre-recorded short/medium/long demo clips continuously for the whole wait
+// (576 baked clips, 72 per locale/gender, no 3-line cap, no back-to-back
+// repeats) and stops the instant the reply speaks. Reply rows paint only the
+// clauses actually voiced (voice-synced progressive display, no full-body flash
+// between caption gaps, no speculative streamed first-sentence speech), and
+// static GitHub Pages skips the dead /api/chat probe from the first message.
+export const APP_REVISION = 'r2026-12-21.528';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

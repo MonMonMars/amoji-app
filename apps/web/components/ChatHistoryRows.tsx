@@ -1,6 +1,7 @@
 'use client';
 import ChatMessage from './ChatMessage';
 import { visibleChatTurns, type ChatTurn } from '../lib/chat-turn-log';
+import { resolveVoiceSyncedDisplay } from '../lib/reply-display';
 import type { Lang } from '../lib/prefs';
 
 /**
@@ -12,9 +13,11 @@ import type { Lang } from '../lib/prefs';
  * that `send()` pushes so the streamed answer can be committed in its place;
  * the wait itself is the bar (`ChatWaitStatus`), painted outside this list.
  *
- * Keeping the same array semantics as before: the tail row gets her name and
- * the streaming-hide treatment, exactly as it did when this map lived inline
- * in `ChatPanel`.
+ * J-211 (owner 2026-12-23): while the tail reply row owns the voice, it paints
+ * ONLY the clauses the voice has announced — the full committed body stays
+ * hidden across caption gaps too, so the bubble never flashes/reloads the
+ * whole reply between clauses. Once speech settles it becomes the normal final
+ * bubble (sealed clauses, or the stored full text for a cut reply).
  */
 export interface ChatHistoryRowsProps {
   turns: readonly ChatTurn[];
@@ -23,14 +26,10 @@ export interface ChatHistoryRowsProps {
   characterName: string;
   /** True while the log is scrolled to the live end. */
   pinnedBottom: boolean;
-  /** The one caption painted under the log right now ('' when none). */
-  liveSubtitleText: string;
-  speakingNow: boolean;
-  speechPending: boolean;
-  /** Number of settled caption lines above the live one. */
-  captionCount: number;
-  busy: boolean;
-  streamDraft: string;
+  /** J-211: the committed reply row that currently owns the reply voice. */
+  voicedRowId?: string | null;
+  /** J-211: clauses the voice has actually announced for that row. */
+  spokenLines?: readonly string[];
 }
 
 export default function ChatHistoryRows({
@@ -39,40 +38,32 @@ export default function ChatHistoryRows({
   accent,
   characterName,
   pinnedBottom,
-  liveSubtitleText,
-  speakingNow,
-  speechPending,
-  captionCount,
-  busy,
-  streamDraft,
+  voicedRowId = null,
+  spokenLines = [],
 }: ChatHistoryRowsProps) {
   const rows = visibleChatTurns(turns);
   return (
     <>
       {rows.map((m, i) => {
         const isTail = i === rows.length - 1;
-        const tailAssistant = m.role === 'assistant' && isTail && pinnedBottom;
-        // Hide the bubble body ONLY while a live subtitle is painted in its
-        // place (the full reply and the subtitle must not say the same thing
-        // twice on one screen). No subtitle text = the message stays visible:
-        // an empty room with her voice running is the owner's report.
-        // J-170: hide bubble body only while a live voice-synced caption is up
-        // — never for pending/streamDraft alone (that painted words before audio).
-        const streamingTail =
-          tailAssistant &&
-          m.content.trim() !== '' &&
-          liveSubtitleText.length > 0 &&
-          (speakingNow || captionCount > 0);
+        const activeVoiced = !!voicedRowId && m.role === 'assistant' && m.id === voicedRowId;
+        const display = resolveVoiceSyncedDisplay({
+          content: m.content,
+          sealedLines: m.captionLines,
+          spokenLines: activeVoiced ? spokenLines : undefined,
+          voicing: activeVoiced,
+        });
         return (
           <ChatMessage
             key={m.id ?? `row-${i}`}
             role={m.role}
             content={m.content}
-            captionLines={m.captionLines}
-            tailStreaming={streamingTail}
+            captionLines={display.lines}
+            hideBody={display.hideFullBody}
+            tailStreaming={false}
             lang={lang}
             accent={accent}
-            label={m.role === 'assistant' && isTail ? characterName : undefined}
+            label={m.role === 'assistant' && isTail && pinnedBottom ? characterName : undefined}
           />
         );
       })}

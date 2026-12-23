@@ -6929,3 +6929,58 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** `r2026-12-21.522` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. `lib/camera-gesture.ts`: new pure `isMiddleMousePan(pointerType, button, gate?)` — true only for `pointerType === 'mouse'` with `button === 1`, rejects touch/pen/unknown types, coarse primary pointer, and hybrid wide-contact (`maxTouchPoints > 0 && contactWidth > 1`), sharing the same mouse gate as `pointerMayArmPcPan` (previous primary-button hold-to-pan unchanged). `components/CompanionCanvas.tsx`: middle-button pointerdown is intercepted at the top of `onPointerDown` before pointer map/hand-grab/raycast/fast-poke arming — `preventDefault()`, pointer capture, clears `panArm`, enters `middlePan` immediately (no 320 ms hold, no blank-area requirement); the middle pointer is never added to `pointers`, so orbit and poke cannot run. `onPointerMove` handles active middle pan first and returns before hand-drag/two-finger/orbit: translates `target.x -= mdx * scale`, `target.y += mdy * scale * 0.75` with `scale = 0.0016 * (orbit.dist / 1.9)` (same as two-finger pan), clears `resetAnim`, calls `applyCamera()`. `onPointerUp`/`pointercancel` clears `middlePan` and releases capture without poke or shy-hand-drag; new `lostpointercapture` listener clears stuck middle-pan state; `mousedown` and `auxclick` with `button === 1` call `preventDefault()` to suppress middle-click autoscroll/auxclick defaults (all listeners removed on unmount). Works when middle-drag starts on the character mesh — it pans, never pokes. `tests/camera-gesture.test.ts`: unit coverage for `isMiddleMousePan` (mouse button 1 true; buttons 0/2/3 false; touch/pen/empty false; coarse/wide-contact hybrid false; narrow-contact mouse on touch laptop true) plus CompanionCanvas wiring assertions (import, gate placement, immediate pan math, early return before hand/orbit, clean pointerup/lost-capture clear, mousedown/auxclick suppression). `tests/j184-phase-answers.test.ts` revision pin `.522`.
 - **Evidence:** Focused Vitest (`camera-gesture`, `shy-hand-drag`, `j194-iphone-poke-fast-path`) 52 passed; full `npx vitest run` 656 files / 5730 passed (12 skipped); `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths, no risky junctions); PR [#946](https://github.com/MonMonMars/amoji-app/pull/946) on branch `cursor/j205-mid-drag-0340-0eac` in worktree `D:/amoji-wt-j205-mid-drag`. **Not proven:** not tested in a real desktop browser/mouse or on a phone — unit/static wiring only. **Merged ≠ Done.**
 - **Remains:** On a PC with a mouse, open the live app after Refresh to `r2026-12-21.522` and confirm: middle-button drag on blank stage and on the character mesh pans the camera immediately in all directions with no delay, no autoscroll icon and no poke recoil; one-finger touch orbit, two-finger pan+pinch, primary-button poke/hold-to-pan, wheel zoom and hand grab still behave as before. Phone unchanged. Report `ROW: pc-mid-drag DEVICE: PC`. **Merged ≠ Done.**
+
+### J-206 — Unused ID placeholder
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** Reserved for an in-flight sibling branch; this placeholder keeps the append-only ID sequence contiguous (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this ID in this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; before J-211 this branch's parsed rows ended at J-205.
+- **Remains:** None. This row must not be reused or deleted; replace it with the sibling row when that branch lands.
+
+### J-207 — Unused ID placeholder
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** Reserved for an in-flight sibling branch; this placeholder keeps the append-only ID sequence contiguous (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this ID in this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; before J-211 this branch's parsed rows ended at J-205.
+- **Remains:** None. This row must not be reused or deleted; replace it with the sibling row when that branch lands.
+
+### J-208 — Unused ID placeholder
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** Reserved for an in-flight sibling branch; this placeholder keeps the append-only ID sequence contiguous (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this ID in this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; before J-211 this branch's parsed rows ended at J-205.
+- **Remains:** None. This row must not be reused or deleted; replace it with the sibling row when that branch lands.
+
+### J-209 — Unused ID placeholder
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** Reserved for an in-flight sibling branch; this placeholder keeps the append-only ID sequence contiguous (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this ID in this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; before J-211 this branch's parsed rows ended at J-205.
+- **Remains:** None. This row must not be reused or deleted; replace it with the sibling row when that branch lands.
+
+### J-210 — Unused ID placeholder
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** Reserved for an in-flight sibling branch; this placeholder keeps the append-only ID sequence contiguous (same precedent as J-202).
+- **Changed:** None. No code or product change belongs to this ID in this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; before J-211 this branch's parsed rows ended at J-205.
+- **Remains:** None. This row must not be reused or deleted; replace it with the sibling row when that branch lands.
+
+### J-211 — Loading bar only + continuous pre-recorded waiting clips + voice-synced reply display (`.528`)
+
+- **Opened:** 2026-12-23
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel/Mon, 2026-12-23, iPhone Safari):
+  > "the response is super slow, I can see it loading many many times, and reload the reply message many times , and it always show the reload messages and loading message in the chat history box, actually please don't need to show the words that will not voice out, please only show the words that will voice out, hide all the loading words and only show a loading bar. and while the loading bar is loading, as I request before, please show some demo loading phase, pre recorded loading phase mp3, please pre record many and some are long and some are short."
+- **Changed:** `r2026-12-21.528` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. `lib/waiting-phase.ts`: expanded `WAITING_BANKS` to 20 short + 8 medium + 8 long variants per action/locale (36 per bank/locale, 72 per locale/gender, 576 baked clips total; 256 new MP3s baked via `scripts/generate-waiting-clips.mjs`), replaced the 3-stage cap with a continuous `WAITING_STAGE_PATTERN = [0,1,0,2]` schedule (short, medium, short, long repeating) and `waitingSlotFor()` rotating every variant of each stage by per-request seq with no back-to-back repeats; `decideWaitingMove`/`createWaitingPhase` keep speaking until `answer-ready` or `floor-held` (answer cuts mid-clip immediately; <2 s wait stays silent; 350 ms gap between clips, 150 ms poll). `lib/waiting-clips.ts`: `preloadWaitingPaths()` — iPhone eagerly warms only 8 short clips (4 think + 4 search) so mount does not fire ~70 fetches before the first reply, desktop warms the whole bank; other short/medium/long clips stay baked and load on demand. `lib/reply-display.ts` (new): `resolveVoiceSyncedDisplay()` + `appendSpokenClause()` — while a committed reply row owns the voice, only announced clauses paint and the full body stays hidden through caption gaps (no hide/show flash); once speech settles the row shows sealed clauses or stored full text (J-111 cut rule). `components/ChatPanel.tsx`: explicit `voicedRowId`/`spokenClauses`/`waitBarVisible` state; one stable `ChatWaitStatus` bar from wait start until first real voiced clause (no loading words, no busy/caption toggling); live caption blocks hidden while a row owns the voice (no duplicate words); `commitReply`/`sayLocal` stamp stable row ids and start voice sync; speculative streamed first-sentence TTS removed from `onPartial` (final reply is spoken once in the same exact form painted; tradeoff: first voice waits for final reply, bridged by continuous pre-recorded wait clips); `shouldSkipApiProbeNow()` skips dead `/api/chat` probe on static GitHub Pages from message one. `components/ChatHistoryRows.tsx` + `components/ChatMessage.tsx`: render progressive `captionLines`/`hideBody` for the voiced row, drop the `liveSubtitleText` hide/show flicker. `lib/client-chat.ts`: `isStaticPagesHost()` / `shouldSkipApiProbeNow()`. New `tests/j211-loading-phase.test.ts`; updated `tests/waiting-phase.test.ts`, `tests/no-double-speak.test.ts`, `tests/voice-one-utterance-one-voice.test.ts`, `tests/j184-phase-answers.test.ts` revision pins.
+- **Evidence:** Focused/new Vitest (`j211-loading-phase` 17, `waiting-phase` 32, `chat-wait-words`, `no-double-speak`, `voice-one-utterance-one-voice` with its long-running dynamic-import tests given room under load, `news-tell`, `voice-repeat-and-sink`, `owner-job-ledger`, `j184-phase-answers`) green after updating the two stale ChatPanel static assertions to the J-211 no-streamed-lead reality and fixing two ja bank lines that collided with the search bank (4 ja clips rebaked); full `npx vitest run` 657 files / 5747 passed (12 skipped); `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths, no risky junctions); 576 waiting MP3s present (72 per locale/gender, 256 newly baked, 320 existing). CI build recorded on the PR. **Not proven:** not tested on a real iPhone/Safari; no real-network LLM/TTS latency measurement on device. **Merged ≠ Done.**
+- **Remains:** On a real iPhone Safari after amber Refresh to `r2026-12-21.528`: confirm only the stable loading bar shows while waiting (no loading words), pre-recorded demo clips play continuously with short/medium/long variety and no repeats while the bar runs, clips cut immediately when her reply voice starts and never appear in history/captions, reply history shows only voiced clauses progressively with no reload/flicker/unvoiced text/duplicates and settles to the full reply, and the first question no longer stalls on a dead /api probe. Report `ROW: loading-phase-audio DEVICE: iPhone Safari` and `ROW: reply-loading-display DEVICE: iPhone Safari`. **Merged ≠ Done.**

@@ -826,6 +826,28 @@ export function markNoApiRoute(): void {
   try { sessionStorage.setItem(NO_ROUTE_KEY, '1'); } catch { /* in-memory only */ }
 }
 
+/**
+ * J-211 — the static GitHub Pages build (and the app-store static export)
+ * ships no `/api/chat` route at all. On those hosts the FIRST message used to
+ * pay a dead network round-trip (`POST /api/chat` -> SW/404 on iPhone) before
+ * falling back to the browser lane, which the owner felt as "the response is
+ * super slow". Detect the static export upfront so the probe is skipped from
+ * message one; a real Node host (no basePath, not github.io) still probes so a
+ * live server keeps winning when one exists.
+ */
+export function isStaticPagesHost(): boolean {
+  try {
+    const host = typeof window !== 'undefined' ? String(window.location?.hostname ?? '').toLowerCase() : '';
+    if (host.endsWith('.github.io')) return true;
+  } catch { /* no window */ }
+  return (process.env.NEXT_PUBLIC_BASE_PATH ?? '') === '/amoji-app';
+}
+
+/** True when `/api/chat` is known to be absent (static host or learned 404). */
+export function shouldSkipApiProbeNow(): boolean {
+  return shouldSkipServerProbe() || isStaticPagesHost();
+}
+
 /** Gateways (and the free shared queue) phrase money trouble a few ways. */
 const CREDIT_RE = /not enough credit|insufficient (credit|balance|quota)|out of credit|quota exceeded|credit balance|余额不足|额度不足|額度不足/i;
 

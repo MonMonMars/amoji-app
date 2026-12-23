@@ -151,7 +151,7 @@ import { pickIdleCompanionLine } from '../lib/idle-talk';
 import { buildSessionBridgeLine, saveSessionAnchor, takeSessionAnchor } from '../lib/session-anchor';
 import { noteCompanionDiaryTurn } from '../lib/companion-diary';
 import { pickMoodIdleLine } from '../lib/mood-chatter';
-import { gateSpokenLine, safeIdleFallback, scrubCompanionSpoken, scrubHistoryResumeAsks, scrubTopicMenuAsks, restatesUserMessage } from '../lib/spoken-line-sanity';
+import { gateSpokenLine, safeIdleFallback, scrubCompanionSpoken, scrubHistoryResumeAsks, scrubTopicMenuAsks } from '../lib/spoken-line-sanity';
 import { guardCommercialSongReply, isCommercialSongOffer } from '../lib/music-copyright';
 import { isSpeakableText, scrubLiveFactsSpoken } from '../lib/speak-text';
 import { newsSummaryFailedLine } from '../lib/web-summary';
@@ -159,7 +159,7 @@ import { personalityProfile, personalityPrompt } from '../lib/personality';
 import { voiceOpening, type VoiceId } from '../lib/personality-voice';
 import { laughStyleFor, LAUGH_RE } from '../lib/laugh';
 import { assetUrl } from '../lib/asset';
-import { clientChat, markNoApiRoute, shouldSkipServerProbe, warmLane } from '../lib/client-chat';
+import { clientChat, markNoApiRoute, shouldSkipApiProbeNow, warmLane } from '../lib/client-chat';
 import { prepareTtsOrigin } from '../lib/gtts';
 import { loadStorySession, storyOpeningLine } from '../lib/story-session';
 import { guardCompanionTurn, type HelplineRegion } from '../lib/crisis';
@@ -456,6 +456,7 @@ import {
   takeCaptionSeal,
 } from '../lib/speech-caption';
 import { waitingPhaseLabel } from '../lib/waiting-phase';
+import { appendSpokenClause } from '../lib/reply-display';
 import {
   scheduleChatScrollToLatest,
   shouldFollowLiveChat,
@@ -908,6 +909,53 @@ export default function ChatPanel({
   const waitSinceRef = useRef(0);
   const waitActionRef = useRef<'search' | 'think'>('think');
   const waitSeqRef = useRef(0);
+  /**
+   * J-211 — voice-synced reply display + one stable wait bar.
+   *
+   * `voicedRowId` names the ONE committed reply row whose speech owns the
+   * speaker; only clauses announced for it (`spokenClauses`) paint in that row
+   * until speech settles. `waitBarVisible` stays true from the wait start
+   * until the first real voiced clause (or the speech settling), so the bar is
+   * one persistent element and never flashes off/on between caption gaps.
+   */
+  const [voicedRowId, setVoicedRowId] = useState<string | null>(null);
+  const voicedRowIdRef = useRef<string | null>(null);
+  const [spokenClauses, setSpokenClauses] = useState<string[]>([]);
+  const spokenClausesRef = useRef<string[]>([]);
+  const [waitBarVisible, setWaitBarVisible] = useState(false);
+  const waitBarVisibleRef = useRef(false);
+  const showWaitBar = () => {
+    if (waitBarVisibleRef.current) return;
+    waitBarVisibleRef.current = true;
+    setWaitBarVisible(true);
+  };
+  const hideWaitBar = () => {
+    if (!waitBarVisibleRef.current) return;
+    waitBarVisibleRef.current = false;
+    setWaitBarVisible(false);
+  };
+  const beginVoiceSync = (rowId: string) => {
+    voicedRowIdRef.current = rowId;
+    setVoicedRowId(rowId);
+    spokenClausesRef.current = [];
+    setSpokenClauses([]);
+  };
+  const finishVoiceSync = (rowId?: string) => {
+    const current = voicedRowIdRef.current;
+    if (!current || (rowId && current !== rowId)) return;
+    voicedRowIdRef.current = null;
+    setVoicedRowId(null);
+    hideWaitBar();
+  };
+  const clearVoiceSync = () => {
+    voicedRowIdRef.current = null;
+    setVoicedRowId(null);
+    if (spokenClausesRef.current.length) {
+      spokenClausesRef.current = [];
+      setSpokenClauses([]);
+    }
+    hideWaitBar();
+  };
   const [pinnedBottom, setPinnedBottom] = useState(true);
   // r81 — the half-heard words of the current voice burst, painted live in
   // an italic user bubble; cleared the moment the utterance finalizes and
@@ -1106,6 +1154,20 @@ export default function ChatPanel({
       // J-182: wait / continue-later fillers may be spoken after 2 s; they
       // must never paint in the chat box (owner: loading words appear then vanish).
       if (line.trim() && isLoadingCaptionLine(line)) return;
+      // J-211: a real voiced clause arrived — retire the wait bar here (one
+      // transition, no unmount/remount) and add the clause to the progressive
+      // row that owns this voice. Caption gaps (clear events) do NOT hide the
+      // row's full body again: `voicedRowId` keeps it withheld until settled.
+      if (line.trim()) {
+        hideWaitBar();
+        if (voicedRowIdRef.current) {
+          const nextLines = appendSpokenClause(spokenClausesRef.current, line) as string[];
+          if (nextLines !== spokenClausesRef.current) {
+            spokenClausesRef.current = nextLines;
+            setSpokenClauses(nextLines);
+          }
+        }
+      }
       setSpeechCaption((prev) => {
         // Live caption cleared — fold clauses into the accumulator. Flush into
         // history only when the speech queue is idle so lead+remainder become
@@ -1420,6 +1482,21 @@ export default function ChatPanel({
     return () => clearInterval(id);
   }, []);
 
+  /**
+   * J-211 safety net: if a voiced reply row's queue emptied without the
+   * idle-edge callback firing (failed TTS, mic cut, silent watchdog), settle
+   * the row to its final display so the loading bar cannot linger and the row
+   * never stays hidden with nobody speaking. 150 ms is only a cleanup tick — it
+   * never paints words.
+   */
+  useEffect(() => {
+    if (!voicedRowId) return undefined;
+    const id = setInterval(() => {
+      if (!speechPending() && !isSpeaking()) finishVoiceSync(voicedRowId);
+    }, 150);
+    return () => clearInterval(id);
+  }, [voicedRowId]);
+
   // r70 — the full persona her brain receives: her character persona plus the
   // adaptive block (scene name + warmth calibration). Both lanes below pass
   // this opaque string straight into the system prompt.
@@ -1497,11 +1574,23 @@ export default function ChatPanel({
     // setHistory — that painted "same line twice" in chat history).
     // J-181: wait / continue-later may be spoken; they are not history.
     if (opts?.history !== false) {
-      setHistory((h) => {
-        const tail = h[h.length - 1];
-        if (tail?.role === 'assistant' && tail.content.trim() === gated.trim()) return h;
-        return [...h, { role: 'assistant', content: gated }];
-      });
+      const tailNow = historyRef.current[historyRef.current.length - 1];
+      const duplicateTail = tailNow?.role === 'assistant' && tailNow.content.trim() === gated.trim();
+      if (!duplicateTail) {
+        const rowId = newMessageId('assistant');
+        // J-211: this local line is voiced into a new row — show only its
+        // announced clauses until speech settles (stable, no full-text flash).
+        voicedRowIdRef.current = rowId;
+        setVoicedRowId(rowId);
+        spokenClausesRef.current = [];
+        setSpokenClauses([]);
+        setHistory((h) => {
+          const tail = h[h.length - 1];
+          if (tail?.role === 'assistant' && tail.content.trim() === gated.trim()) return h;
+          return [...h, { id: rowId, role: 'assistant', content: gated }];
+        });
+        whenSpeechIdle(() => finishVoiceSync(rowId));
+      }
     }
   };
 
@@ -2509,6 +2598,9 @@ export default function ChatPanel({
      */
     preserveCutNow();
     stopSpeakingForInterrupt();
+    // J-211 — a cut reply settles to its stored full text; the new turn starts
+    // with no voiced row, no progressive clauses and no lingering wait bar.
+    clearVoiceSync();
     // J-111 — a new turn owns a fresh caption seal. Any clauses still waiting
     // here belong to a reply that was already cut off; they must never bleed
     // into this turn's message (and the cut-off reply renders from its own
@@ -3030,6 +3122,9 @@ export default function ChatPanel({
     waitActionRef.current = waitAction;
     waitSeqRef.current += 1;
     setWaitPhaseLabel('');
+    // J-211: the one loading bar stays mounted from here until the first real
+    // voiced clause (or the reply settling) — no loading words in the box.
+    showWaitBar();
     // One reply = one voice (owner 2026-11-26 + 2026-12-18): wait filler and
     // streamed chunks share the same SpeechUtterance pin.
     const replyUtterance = beginSpeechUtterance(lang);
@@ -3056,7 +3151,7 @@ export default function ChatPanel({
     const memory = memoryBuilt?.block;
     // one exit path for every outcome: the final reply (or the failure note)
     // takes the placeholder's place instead of stacking a second bubble
-    const commitReply = (rawContent: string) => {
+    const commitReply = (rawContent: string, opts?: { voiced?: boolean }) => {
       if (turnGen !== sendGenRef.current) return;
       // J-198 / Rule 49 final seam: the bubble/history can never contain a
       // commercial-song offer, whichever lane produced rawContent.
@@ -3074,14 +3169,23 @@ export default function ChatPanel({
         speechSourceRef.current = content;
         setSpeechSource(content);
       }
+      const rowId = newMessageId('assistant');
+      const voiced = opts?.voiced !== false && content.trim().length > 0;
       // History shows talking only — no per-turn "memories used" strip.
+      // J-211: the row gets a stable id; while it owns the voice, ChatHistoryRows
+      // paints only announced clauses for this exact id (full body withheld
+      // through caption gaps), then settles to final lines when speech stops.
       setHistory((h) => {
         const tail = h[h.length - 1];
         if (replace && tail?.role === 'assistant') {
-          return [...h.slice(0, -1), { role: 'assistant', content }];
+          return [...h.slice(0, -1), { id: rowId, role: 'assistant', content }];
         }
-        return [...h, { role: 'assistant', content }];
+        return [...h, { id: rowId, role: 'assistant', content }];
       });
+      if (voiced) {
+        beginVoiceSync(rowId);
+        whenSpeechIdle(() => finishVoiceSync(rowId));
+      }
       // J-111 — a streamed first sentence can finish before this reply row
       // exists. Attempt the seal again once the commit has rendered (the
       // remainder's own clear will retry if it is still being spoken).
@@ -3169,12 +3273,14 @@ export default function ChatPanel({
         }
       }
     } catch { /* live lookup is best-effort — she still answers */ }
-    // r97 — the first complete sentence of a streamed reply, spoken live the
-    // moment it closes (see onPartial below); '' until then.
-    // r100 — sentenceStamp is captured at that live-speak attempt, so the
-    // final pass can tell "sound started" from "we tried and nothing came".
-    let firstSentence = '';
-    let sentenceStamp = 0;
+    // J-211 — streaming first-sentence TTS is intentionally OFF for replies.
+    // The old path spoke a speculative first sentence from a partial stream
+    // before the reply was finalized; client-chat can still retry/scrub/cap the
+    // final text, so what he heard and saw could be cut and replaced ("reload
+    // the reply message many times"). The final reply is now spoken once, in
+    // the same form that is committed to history; the continuous pre-recorded
+    // loading phase bridges the wait instead. `speechLeadDiverged` /
+    // `speechTailAfterLead` remain in speakReply for resumed/cut leads.
     // r126 — browser-direct lane (static hosting / dead server): streams the
     // free keyless LLM straight from the browser. One shared closure so the
     // "server just failed" path and the "no server this session" path run
@@ -3211,38 +3317,9 @@ export default function ChatPanel({
             const clean = isCommercialSongOffer(draftText)
               ? ''
               : guardCommercialSongReply(draftText, { lang, characterId });
-            // r97 — the first closed sentence speaks LIVE: the moment a full
-            // sentence has streamed in, she starts saying it instead of
-            // waiting for the whole reply (voice starts seconds earlier on
-            // long replies). The final speakReply skips the re-speak when
-            // the reply turns out to be exactly this sentence — r100: and
-            // only when this attempt's audio actually STARTED.
-            // Skip when live facts will replace the LLM line (preferLive /
-            // news·weather sheet) — otherwise she says the model lead, then
-            // the facts line: two answers for one turn.
-            if (!firstSentence && !performanceShowTurn && !worldSpoken.trim()) {
-              const m = /^[^。！？.!?\n]+[。！？.!?]/.exec(clean);
-              // Owner 2026-11-23: "it will repeat my question before
-              // answering." A read-back ("你問我…？" / "So you're asking…") must
-              // never become the live lead — it would be said aloud before the
-              // final reply is even scrubbed.
-              if (m && !restatesUserMessage(m[0], text)) {
-                firstSentence = m[0];
-                sentenceStamp = Date.now();
-                notifySpeaking(firstSentence);
-                const storyLead = wantsStoryTurn(text, { storySession: !!loadStorySession() });
-                speak(
-                  firstSentence,
-                  characterId,
-                  lang,
-                  storyLead ? { ...STORY_SPEECH_HINTS } : (feltHints ?? { joy: 0.4, neutral: 0.3 }),
-                  undefined,
-                  felt?.intensity,
-                  storyLead ? STORY_SPEECH_RATE_BIAS : 0,
-                  withUtterance({ resumable: true }, replyUtterance),
-                );
-              }
-            }
+            // J-211 — partial stream is never painted or spoken: only the
+            // final committed reply (with its exact voiced clauses) reaches the
+            // chat box. The draft state is kept only for scroll-follow.
             setStreamDraft(clean || '');
           },
         });
@@ -3290,7 +3367,7 @@ export default function ChatPanel({
           contentPlan.moodHints,
           felt?.intensity,
           felt?.mood,
-          firstSentence ? { text: firstSentence, since: sentenceStamp } : undefined,
+          undefined,
           replyUtterance,
         );
         pushAutoIdle(cleanedReply, undefined, undefined, text);
@@ -3351,9 +3428,10 @@ export default function ChatPanel({
         if (turnGen !== sendGenRef.current) return;
         if (produced) {
           commitServer(produced);
-        } else if (shouldSkipServerProbe()) {
-          // r126 — this session already learned there's no /api/chat (static
-          // host): skip the dead round-trip, go straight to the browser lane
+        } else if (shouldSkipApiProbeNow()) {
+          // r126 / J-211 — a static host (GitHub Pages) never has /api/chat:
+          // skip the dead round-trip from the FIRST message, go straight to
+          // the browser lane. A learned 404 later in a session skips it too.
           await browserLane();
         } else {
           try {
@@ -3385,9 +3463,11 @@ export default function ChatPanel({
       // it ends on its own performance timer or the next user interrupt
       if (!answered) {
         const hiccup = '… (connection hiccup — I’m still here)';
-        commitReply(hiccup);
+        commitReply(hiccup, { voiced: false });
         pushAutoIdle(hiccup);
       }
+      // No reply voice to wait for (empty/failed/dropped): retire the bar now.
+      if (!voicedRowIdRef.current) hideWaitBar();
       setBusy(false);
       busyRef.current = false;
       lastActivityRef.current = Date.now();
@@ -5097,20 +5177,19 @@ export default function ChatPanel({
           accent={accent}
           characterName={characterName}
           pinnedBottom={pinnedBottom}
-          liveSubtitleText={liveSubtitleText}
-          speakingNow={speakingNow}
-          speechPending={speechPending()}
-          captionCount={captionLadder.length}
-          busy={busy}
-          streamDraft={streamDraft}
+          voicedRowId={voicedRowId}
+          spokenLines={spokenClauses}
         />
-        {/* Settled captions (moved up) sit above the live front caption. */}
-        {captionLadder.map((line, i) => (
+        {/* J-211: when a committed reply row owns the voice, its progressive
+            spoken lines are painted inside that row — do not paint the same
+            caption again in the separate live blocks. Lines spoken without a
+            row (e.g. continue-later) still use the live blocks below. */}
+        {!voicedRowId && captionLadder.map((line, i) => (
           <div key={`cap-settled-${i}-${line.slice(0, 12)}`} className="text-left" data-testid="speech-caption-settled">
             <p className="text-white/70">{line}</p>
           </div>
         ))}
-        {liveSubtitleText ? (
+        {!voicedRowId && liveSubtitleText ? (
           <div className="text-left" data-testid="speech-caption-front">
             <p
               className="text-white/95 italic"
@@ -5136,12 +5215,13 @@ export default function ChatPanel({
             <p className="italic opacity-60 text-white/70">{missHint}</p>
           </div>
         ) : null}
-        {busy && !speechCaption.trim() && captionLadder.length === 0 && (
-          /* J-134 (owner 2026-12-13): the box shows the wait BAR only. The
-             long-wait phase line is no longer painted here — he reported the
-             same "loading words appear and then disappear" twice, and named
-             exactly two states he wants: the bar, then the caption with her
-             voice. The line survives only as the status region's aria-label. */
+        {waitBarVisible && (
+          /* J-134 / J-211: the box shows the wait BAR only, and it is ONE
+             stable element from wait start through the gap before the first
+             voiced clause. No loading/status words are painted here; the
+             phase line survives only as the status region's aria-label. The
+             wait audio is pre-recorded clips (waiting-phase.ts) cut the
+             instant real reply speech starts. */
           <ChatWaitStatus lang={lang} characterName={characterName} label={waitPhaseLabel} />
         )}
         {/* Crisis guard fired on the last turn: the fixed reply is above, and

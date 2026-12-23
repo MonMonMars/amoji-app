@@ -235,14 +235,15 @@ describe('wiring: one reply opens one utterance and threads it through every chu
   const panel = read('components/ChatPanel.tsx');
   const voiceSrc = read('lib/voice.ts');
 
-  it('ChatPanel creates one handle per turn and gives it to the lead AND the remainder', () => {
+  it('ChatPanel creates one handle per turn and gives it to the final reply lanes', () => {
     const send = between(panel, 'const send = async', 'const endVoiceMode');
     expect(send).toContain('const replyUtterance = beginSpeechUtterance(lang);');
-    // Streamed first sentence.
-    expect(send).toMatch(/onPartial: \(partial\) => \{[\s\S]*?withUtterance\(\{ resumable: true \}, replyUtterance\)/);
-    // Both speakReply call sites (streamed lane + server lane) receive it.
+    // J-211: no speculative streamed first-sentence speech before the final
+    // reply; both final speakReply call sites (browser lane + server lane)
+    // still receive the same utterance handle.
+    expect(send).not.toMatch(/onPartial: \(partial\) => \{[\s\S]*?withUtterance\(\{ resumable: true \}, replyUtterance\)/);
     const refs = send.match(/replyUtterance/g) ?? [];
-    expect(refs.length).toBeGreaterThanOrEqual(4); // declaration + onPartial + 2 calls
+    expect(refs.length).toBeGreaterThanOrEqual(3); // declaration + capture + 2 final calls
   });
 
   it('every reply chunk in speakReply carries the handle', () => {
