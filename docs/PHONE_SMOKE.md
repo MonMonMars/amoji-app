@@ -2,7 +2,21 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-205** PC middle-button drag pans the chat camera (`r2026-12-21.522`). All outstanding phone checks below are live at **`.522`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-212** dual-lane FAST + DEEP replies (`r2026-12-21.529`). All outstanding phone checks below are live at **`.529`**. **Merged ≠ Done.**
+
+## J-212 dual-lane FAST + DEEP LLM replies (`r2026-12-21.529`)
+
+Owner Pixel/Mon (2026-12-23, iPhone Safari):
+> "please try to speed up all response, I suggest you don't need to analysis so many time and so deep, just simple LLM reply is good enough,  or may be we can use two LLM at a time, one LLM for deep analysis later reply and one LLM for fast urgent reply.   can we use two LLM system?"
+
+FAST lane now answers ordinary chat immediately with a lean prompt, 4 recent turns, short token tail and first-sentence live speech; DEEP lane uses the full prompt in parallel for complex asks or as a 1.1s hedge on simple chat. First usable/voiced lane wins and DEEP can never overwrite a reply FAST already spoke. API-less static hosts skip the dead `/api/chat` probe; plain chat skips live-context fetching.
+
+- [ ] Amber **Refresh** to **`.529`** after `verify:live`. Device: **iPhone Safari**, selected language **廣東話** (also test 繁體中文 / English).
+- [ ] Send 3–5 short ordinary messages (greeting, how are you, simple question). Each first sentence must appear and start speaking quickly (no dead first-load pause, no long analysis delay), with no duplicate bubble and no second voice reading a second answer.
+- [ ] Send a story / science / detailed recipe / how-to ask. Confirm a complete, rich answer lands in one bubble — no flicker, no reload, no later second answer overwriting or re-speaking the first one.
+- [ ] Save a brain key (or test with/without one) and send a quick message on a slow network. If the fast attempt fails, a single full reply must still land — never two replies, never a stacked 30s wait.
+- [ ] Confirm safety guardrails still answer locally/immediately: commercial song ask gets the copyright refusal; profile size/secret ask gets the plain refusal; replies stay Traditional Chinese for 繁體中文 and Cantonese for 廣東話.
+- [ ] Report: `ROW: dual-llm-speed DEVICE: iPhone Safari` + `all-good` / `still-slow` / `overwrite-churn` / `double-voice` / `shallow-deep-ask` / `fallback-failed` / `guardrail-missed`
 
 ## J-200 plain profile refusals (`r2026-12-21.513`)
 

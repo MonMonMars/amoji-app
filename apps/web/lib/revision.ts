@@ -2920,7 +2920,18 @@
 // area required, middle-drag on the character mesh pans instead of poking);
 // middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
 // (one-finger orbit, two-finger pan+pinch) are unchanged.
-export const APP_REVISION = 'r2026-12-21.522';
+// r2026-12-21.529 (J-212): dual-lane LLM reply engine — FAST lane starts
+// immediately with a lean prompt, 4-turn history, 160-token tail and 8s
+// budget (first complete usable sentence streams/speaks); DEEP lane uses the
+// full prompt/history/900-token tail and races in parallel on complex asks or
+// as a 1.1s hedge on simple chat. First usable lane wins; once FAST has
+// voiced/committed anything DEEP is aborted and can never overwrite. Keyed
+// failure falls back once to the keyless race with full prompt. Static hosts
+// with no production API skip the dead /api/chat probe on first send; plain
+// chat skips live-context fetching. Prompt-size budget + safety guardrails
+// (rule 49 commercial song, profile refusal, modality, Traditional script)
+// preserved.
+export const APP_REVISION = 'r2026-12-21.529';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -6929,3 +6929,67 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** `r2026-12-21.522` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. `lib/camera-gesture.ts`: new pure `isMiddleMousePan(pointerType, button, gate?)` — true only for `pointerType === 'mouse'` with `button === 1`, rejects touch/pen/unknown types, coarse primary pointer, and hybrid wide-contact (`maxTouchPoints > 0 && contactWidth > 1`), sharing the same mouse gate as `pointerMayArmPcPan` (previous primary-button hold-to-pan unchanged). `components/CompanionCanvas.tsx`: middle-button pointerdown is intercepted at the top of `onPointerDown` before pointer map/hand-grab/raycast/fast-poke arming — `preventDefault()`, pointer capture, clears `panArm`, enters `middlePan` immediately (no 320 ms hold, no blank-area requirement); the middle pointer is never added to `pointers`, so orbit and poke cannot run. `onPointerMove` handles active middle pan first and returns before hand-drag/two-finger/orbit: translates `target.x -= mdx * scale`, `target.y += mdy * scale * 0.75` with `scale = 0.0016 * (orbit.dist / 1.9)` (same as two-finger pan), clears `resetAnim`, calls `applyCamera()`. `onPointerUp`/`pointercancel` clears `middlePan` and releases capture without poke or shy-hand-drag; new `lostpointercapture` listener clears stuck middle-pan state; `mousedown` and `auxclick` with `button === 1` call `preventDefault()` to suppress middle-click autoscroll/auxclick defaults (all listeners removed on unmount). Works when middle-drag starts on the character mesh — it pans, never pokes. `tests/camera-gesture.test.ts`: unit coverage for `isMiddleMousePan` (mouse button 1 true; buttons 0/2/3 false; touch/pen/empty false; coarse/wide-contact hybrid false; narrow-contact mouse on touch laptop true) plus CompanionCanvas wiring assertions (import, gate placement, immediate pan math, early return before hand/orbit, clean pointerup/lost-capture clear, mousedown/auxclick suppression). `tests/j184-phase-answers.test.ts` revision pin `.522`.
 - **Evidence:** Focused Vitest (`camera-gesture`, `shy-hand-drag`, `j194-iphone-poke-fast-path`) 52 passed; full `npx vitest run` 656 files / 5730 passed (12 skipped); `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths, no risky junctions); PR [#946](https://github.com/MonMonMars/amoji-app/pull/946) on branch `cursor/j205-mid-drag-0340-0eac` in worktree `D:/amoji-wt-j205-mid-drag`. **Not proven:** not tested in a real desktop browser/mouse or on a phone — unit/static wiring only. **Merged ≠ Done.**
 - **Remains:** On a PC with a mouse, open the live app after Refresh to `r2026-12-21.522` and confirm: middle-button drag on blank stage and on the character mesh pans the camera immediately in all directions with no delay, no autoscroll icon and no poke recoil; one-finger touch orbit, two-finger pan+pinch, primary-button poke/hold-to-pan, wheel zoom and hand grab still behave as before. Phone unchanged. Report `ROW: pc-mid-drag DEVICE: PC`. **Merged ≠ Done.**
+
+### J-206 — Reserved placeholder (sibling branch `.523`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No row for J-206 is present on this branch yet; this placeholder keeps the append-only ID sequence contiguous for J-212.
+- **Changed:** None on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-206..J-211 are tracked by sibling branches.
+- **Remains:** Sibling branch should replace this placeholder with its real row. **Merged ≠ Done.**
+
+### J-207 — Reserved placeholder (sibling branch `.524`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No row for J-207 is present on this branch yet; this placeholder keeps the append-only ID sequence contiguous for J-212.
+- **Changed:** None on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-206..J-211 are tracked by sibling branches.
+- **Remains:** Sibling branch should replace this placeholder with its real row. **Merged ≠ Done.**
+
+### J-208 — Reserved placeholder (sibling branch `.525`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No row for J-208 is present on this branch yet; this placeholder keeps the append-only ID sequence contiguous for J-212.
+- **Changed:** None on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-206..J-211 are tracked by sibling branches.
+- **Remains:** Sibling branch should replace this placeholder with its real row. **Merged ≠ Done.**
+
+### J-209 — Reserved placeholder (sibling branch `.526`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No row for J-209 is present on this branch yet; this placeholder keeps the append-only ID sequence contiguous for J-212.
+- **Changed:** None on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-206..J-211 are tracked by sibling branches.
+- **Remains:** Sibling branch should replace this placeholder with its real row. **Merged ≠ Done.**
+
+### J-210 — Reserved placeholder (sibling branch `.527`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No row for J-210 is present on this branch yet; this placeholder keeps the append-only ID sequence contiguous for J-212.
+- **Changed:** None on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-206..J-211 are tracked by sibling branches.
+- **Remains:** Sibling branch should replace this placeholder with its real row. **Merged ≠ Done.**
+
+### J-211 — Reserved placeholder (sibling branch `.528`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No row for J-211 is present on this branch yet; this placeholder keeps the append-only ID sequence contiguous for J-212.
+- **Changed:** None on this branch.
+- **Evidence:** `owner-job-ledger.test.ts` requires contiguous `### J-nnn` rows; J-206..J-211 are tracked by sibling branches.
+- **Remains:** Sibling branch should replace this placeholder with its real row. **Merged ≠ Done.**
+
+### J-212 — Dual-lane FAST + DEEP LLM replies and static-host latency trims (`.529`)
+
+- **Opened:** 2026-12-23
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel/Mon, 2026-12-23, iPhone Safari):
+  > "please try to speed up all response, I suggest you don't need to analysis so many time and so deep, just simple LLM reply is good enough,  or may be we can use two LLM at a time, one LLM for deep analysis later reply and one LLM for fast urgent reply.   can we use two LLM system?"
+- **Changed:** `r2026-12-21.529` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. New pure `lib/reply-lanes.ts` owns the explicit two-lane policy: FAST lane starts immediately with lean `buildFastChatSystemPrompt` (no analysis chart / multi-beat stack; modality, privacy, adult/profile safety, script, persona, memory and live world facts preserved), 4-turn history, 160-token tail (420 max on deep asks), 8s budget, first complete acceptable sentence streams/speaks; DEEP lane uses the full `buildChatSystemPrompt`, 8-turn history, 900-token cap, 14s budget, launched in parallel for complex asks (story/science/recipe/how-to/detailed/news/continuation) or after a 1.1s hedge delay on simple chat. `lib/client-chat.ts` races claims/partials across lanes with explicit `decideLaneWinner` semantics: first usable/voiced lane wins, loser aborted via `AbortSignal` threaded through `streamCompletion`/`raceFreeLanes`; once FAST has voiced/committed any sentence DEEP is aborted and can never overwrite/speak/replace; FAST failure/junk wakes the DEEP hedge immediately (or falls back once to the keyless full-prompt race on keyed failure). `lib/llm.ts` adds `buildFastChatSystemPrompt`/`fastChatCompletion`/`fastPollinationsCompletion`. `shouldSkipServerProbe()` now returns true immediately on API-less static hosts (first-send dead `/api/chat` probe removed) while keeping the one-probe session path when `NEXT_PUBLIC_AMOJI_API` is configured. `lib/live-tools.ts`: new `planNeedsLiveContext` fast-path helper and `clientLiveContext`/`serverLiveContext` return `EMPTY_LIVE` without network for ordinary chat; `components/ChatPanel.tsx` only awaits `clientLiveContext` when `planNeedsLiveContext(livePlan)` is true. New `tests/j212-dual-llm.test.ts` locks lane policy, first-lane-wins/no-overwrite invariant, fast-failure fallback, probe skip, live-context skip, guardrails and prompt budget; `tests/fast-brain.test.ts` updated for static-host probe skip; `tests/j184-phase-answers.test.ts` revision pin `.529`.
+- **Evidence:** Focused Vitest (`j212-dual-llm`, `fast-brain`, `prompt-assembly`, `reply-quality-2026-12-08`, `host-race`, `j184-phase-answers`, `owner-job-ledger`) in worktree `D:/amoji-wt-j212-dual-llm`: 7 files / 102 tests passed. Full `vitest run`: 653 files / 5739 tests passed, 12 skipped; 4 files timed out reading large fixture dirs (backgrounds-20261221, cast-library, performance-clips, repo-hygiene) under disk contention and each passed on serial rerun (4/4 + 3/3) — none touch J-212. `npm run typecheck` exit 0. `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths present, no risky node_modules junctions). **Not proven:** not tested on a real iPhone Safari; unit/static wiring only.
+- **Remains:** On iPhone Safari after amber Refresh to `r2026-12-21.529`, send ordinary short chat and confirm the first sentence appears/speaks quickly with no duplicate bubble or second voice; send a story/science/recipe ask and confirm a complete rich answer lands without flicker or overwrite; test with/without a saved brain key and on poor network. Report `ROW: dual-llm-speed DEVICE: iPhone Safari` + `all-good` / `still-slow` / `overwrite-churn` / `double-voice` / `shallow-deep-ask` / `fallback-failed`. **Merged ≠ Done.**
