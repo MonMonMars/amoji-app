@@ -284,7 +284,7 @@ import {
 import { idleClipPinsCanvas } from '../lib/idle-v2-visible';
 import { listEnabledIdleClipIds } from '../lib/idle-enabled';
 import { PASSIVE_IDLE_LOOP_TEMPLATE, resolvePassiveBodyIdleClip } from '../lib/idle-passive-loop';
-import { resolveContentMotion } from '../lib/content-motion';
+import { moodHintsFromText, resolveContentMotion } from '../lib/content-motion';
 import { clipLabel, PERFORMANCE_CLIPS, type PerformanceClip } from '../lib/performance-clips';
 import { resolvePerfMotion } from '../lib/performance-motion';
 import {
@@ -1479,7 +1479,9 @@ export default function ChatPanel({
     newsReadLineRef.current = isNewsReadLine(gated, liveFacts) ? gated : '';
     // News reads: slightly slower + paragraph breathGaps from the spoken text.
     const newsRate = newsReadLineRef.current ? NEWS_SPEECH_RATE_BIAS : 0;
-    speak(gated, characterId, lang, voiced, lead, 1, opts?.rateBias ?? newsRate);
+    speak(gated, characterId, lang, voiced, lead, 1, opts?.rateBias ?? newsRate, {
+      emotionExpress: !opts?.idle && opts?.history !== false,
+    });
     // Subtitles: if her first clause has not been dispatched yet (the line is
     // queued behind another, or a tier is slow to start) the room paints this
     // text instead of an empty history.
@@ -1863,7 +1865,7 @@ export default function ChatPanel({
       const toSay = tail || reply;
       if (mv) triggerMove(mv);
       notifySpeaking(reply);
-      speak(toSay, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true }, utterance));
+      speak(toSay, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true, emotionExpress: true }, utterance));
       return reply;
     }
     if (firstLive && alreadySpoken) {
@@ -1875,12 +1877,12 @@ export default function ChatPanel({
         beginShow('dance', 9300, mood, laughCountRef.current, false, detectMusicStyle(userText), undefined, undefined, false, undefined, 'dance');
         const rest = speechRemainder(reply, alreadySpoken.text);
         const safeRest = isIdleWaitReply(rest) ? danceReplyLine(lang) : rest;
-        if (safeRest) speak(safeRest, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true }, utterance));
+        if (safeRest) speak(safeRest, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true, emotionExpress: true }, utterance));
       } else if (mv) triggerMove(mv);
       notifySpeaking(reply);
       if (mv !== 'dance') {
         const rest = speechRemainder(reply, alreadySpoken.text);
-        if (rest) speak(rest, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true }, utterance));
+        if (rest) speak(rest, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true, emotionExpress: true }, utterance));
       }
       return reply;
     }
@@ -1900,7 +1902,7 @@ export default function ChatPanel({
       const line = isIdleWaitReply(reply) ? danceReplyLine(lang) : reply;
       beginShow('dance', 9300, mood, laughCountRef.current, false, detectMusicStyle(userText), undefined, undefined, false, undefined, 'dance');
       notifySpeaking(line);
-      speak(line, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true }, utterance));
+      speak(line, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true, emotionExpress: true }, utterance));
       return line;
     }
     // r86 — the piano performance finally SOUNDS like a piano: the theme's
@@ -1910,7 +1912,7 @@ export default function ChatPanel({
       triggerMove('piano');
       startPerformanceMusic('piano', characterId, 6300);
       notifySpeaking(reply);
-      speak(reply, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true }, utterance));
+      speak(reply, characterId, lang, contentHints, undefined, intensity, storyRate, withUtterance({ resumable: true, emotionExpress: true }, utterance));
       return reply;
     }
     if (mv) triggerMove(mv);
@@ -1927,7 +1929,7 @@ export default function ChatPanel({
         meal ? { text: pickMealToast(lang, laughCountRef.current), pitch: 0.12, rate: 0 } : undefined,
         intensity,
         storyRate,
-        withUtterance({ resumable: true }, utterance),
+        withUtterance({ resumable: true, emotionExpress: true }, utterance),
       );
       return reply;
     }
@@ -1938,7 +1940,7 @@ export default function ChatPanel({
     applyContentMood({ ...(contentHints ?? {}), joy: style.joy });
     laughCountRef.current++;
     notifySpeaking(reply);
-    speak(reply, characterId, lang, { ...(contentHints ?? {}), joy: style.joy }, undefined, intensity, storyRate, withUtterance({ resumable: true }, utterance));
+    speak(reply, characterId, lang, { ...(contentHints ?? {}), joy: style.joy }, undefined, intensity, storyRate, withUtterance({ resumable: true, emotionExpress: true }, utterance));
     return reply;
   };
 
@@ -3162,7 +3164,7 @@ export default function ChatPanel({
           feedUtterance(line);
           if (feltHints) applyContentMood(feltHints);
           notifySpeaking(line);
-          speak(line, characterId, lang, feltHints, undefined, felt?.intensity, 0, { resumable: true });
+          speak(line, characterId, lang, feltHints, undefined, felt?.intensity, 0, { resumable: true, emotionExpress: true });
           pushAutoIdle(line, feltHints, undefined, text);
           commitReply(line);
           answered = true;
@@ -3235,11 +3237,19 @@ export default function ChatPanel({
                   firstSentence,
                   characterId,
                   lang,
-                  storyLead ? { ...STORY_SPEECH_HINTS } : (feltHints ?? { joy: 0.4, neutral: 0.3 }),
+                  storyLead
+                    ? { ...STORY_SPEECH_HINTS }
+                    // J-214: the first streamed sentence has no final content
+                    // hints yet — read its words so a happy/curious opening
+                    // can still lead with its vocal expression.
+                    : {
+                      ...(moodHintsFromText(firstSentence) ?? {}),
+                      ...(feltHints ?? { joy: 0.4, neutral: 0.3 }),
+                    },
                   undefined,
                   felt?.intensity,
                   storyLead ? STORY_SPEECH_RATE_BIAS : 0,
-                  withUtterance({ resumable: true }, replyUtterance),
+                  withUtterance({ resumable: true, emotionExpress: true }, replyUtterance),
                 );
               }
             }

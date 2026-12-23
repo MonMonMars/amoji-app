@@ -28,9 +28,16 @@ export function criticalChatAudioPaths(
   _lang = 'yue',
   gender: VoiceClipGender = 'female',
 ): string[] {
+  const lang = _lang === 'yue' || _lang === 'zh' || _lang === 'ja' || _lang === 'en' ? _lang : 'en';
   const paths = [
     `/voice-clips/universal/${gender}/laugh.mp3`,
   ];
+  // J-214: warm this locale/gender's emotion-express leads (smile, laugh,
+  // think) so the first emotional reply does not wait on a fetch.
+  for (const kind of ['smile', 'laugh', 'think'] as const) {
+    const path = `/voice-clips/${lang}/${gender}/${kind}.mp3`;
+    if (!paths.includes(path)) paths.push(path);
+  }
   if (gender === 'female') {
     paths.push(
       '/voice-clips/universal/female/wow_woven.mp3',

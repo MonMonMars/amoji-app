@@ -239,7 +239,7 @@ describe('wiring: one reply opens one utterance and threads it through every chu
     const send = between(panel, 'const send = async', 'const endVoiceMode');
     expect(send).toContain('const replyUtterance = beginSpeechUtterance(lang);');
     // Streamed first sentence.
-    expect(send).toMatch(/onPartial: \(partial\) => \{[\s\S]*?withUtterance\(\{ resumable: true \}, replyUtterance\)/);
+    expect(send).toMatch(/onPartial: \(partial\) => \{[\s\S]*?withUtterance\(\{ resumable: true(?:, emotionExpress: true)? \}, replyUtterance\)/);
     // Both speakReply call sites (streamed lane + server lane) receive it.
     const refs = send.match(/replyUtterance/g) ?? [];
     expect(refs.length).toBeGreaterThanOrEqual(4); // declaration + onPartial + 2 calls
@@ -247,7 +247,7 @@ describe('wiring: one reply opens one utterance and threads it through every chu
 
   it('every reply chunk in speakReply carries the handle', () => {
     const replyBody = between(panel, 'const speakReply =', '// t794/t796 + Pixel entry');
-    const threaded = replyBody.match(/withUtterance\(\{ resumable: true \}, utterance\)/g) ?? [];
+    const threaded = replyBody.match(/withUtterance\(\{ resumable: true(?:, emotionExpress: true)? \}, utterance\)/g) ?? [];
     expect(threaded.length).toBeGreaterThanOrEqual(7);
   });
 

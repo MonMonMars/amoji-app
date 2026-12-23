@@ -2915,12 +2915,17 @@
 // self-care/productivity tips, water/sky/animal science, dessert, bright piano,
 // lively violin and friendship poems; sing/duet/jog/stretch/Jazz prompts route
 // locally; Traditional Chinese and prompt assembly budget preserved.
+// r2026-12-21.531 (J-214): smile / laugh / think MP3 emotion-express leads plus
+// more recorded vocal expressions (chuckle, gasp, aww, sigh) per locale/gender,
+// mood-to-expression policy with per-character cooldown + anti-repeat variety,
+// and early preload of smile/laugh/think; no unvoiced text enters captions or
+// history (J-211) and loading filler stays silent.
 // r2026-12-21.522 (J-205): PC middle-button mouse drag pans the chat camera
 // immediately (translation at two-finger pan scale, no hold delay, no blank
 // area required, middle-drag on the character mesh pans instead of poking);
 // middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
 // (one-finger orbit, two-finger pan+pinch) are unchanged.
-export const APP_REVISION = 'r2026-12-21.522';
+export const APP_REVISION = 'r2026-12-21.531';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

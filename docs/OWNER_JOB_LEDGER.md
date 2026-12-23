@@ -6929,3 +6929,85 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** `r2026-12-21.522` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. `lib/camera-gesture.ts`: new pure `isMiddleMousePan(pointerType, button, gate?)` — true only for `pointerType === 'mouse'` with `button === 1`, rejects touch/pen/unknown types, coarse primary pointer, and hybrid wide-contact (`maxTouchPoints > 0 && contactWidth > 1`), sharing the same mouse gate as `pointerMayArmPcPan` (previous primary-button hold-to-pan unchanged). `components/CompanionCanvas.tsx`: middle-button pointerdown is intercepted at the top of `onPointerDown` before pointer map/hand-grab/raycast/fast-poke arming — `preventDefault()`, pointer capture, clears `panArm`, enters `middlePan` immediately (no 320 ms hold, no blank-area requirement); the middle pointer is never added to `pointers`, so orbit and poke cannot run. `onPointerMove` handles active middle pan first and returns before hand-drag/two-finger/orbit: translates `target.x -= mdx * scale`, `target.y += mdy * scale * 0.75` with `scale = 0.0016 * (orbit.dist / 1.9)` (same as two-finger pan), clears `resetAnim`, calls `applyCamera()`. `onPointerUp`/`pointercancel` clears `middlePan` and releases capture without poke or shy-hand-drag; new `lostpointercapture` listener clears stuck middle-pan state; `mousedown` and `auxclick` with `button === 1` call `preventDefault()` to suppress middle-click autoscroll/auxclick defaults (all listeners removed on unmount). Works when middle-drag starts on the character mesh — it pans, never pokes. `tests/camera-gesture.test.ts`: unit coverage for `isMiddleMousePan` (mouse button 1 true; buttons 0/2/3 false; touch/pen/empty false; coarse/wide-contact hybrid false; narrow-contact mouse on touch laptop true) plus CompanionCanvas wiring assertions (import, gate placement, immediate pan math, early return before hand/orbit, clean pointerup/lost-capture clear, mousedown/auxclick suppression). `tests/j184-phase-answers.test.ts` revision pin `.522`.
 - **Evidence:** Focused Vitest (`camera-gesture`, `shy-hand-drag`, `j194-iphone-poke-fast-path`) 52 passed; full `npx vitest run` 656 files / 5730 passed (12 skipped); `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths, no risky junctions); PR [#946](https://github.com/MonMonMars/amoji-app/pull/946) on branch `cursor/j205-mid-drag-0340-0eac` in worktree `D:/amoji-wt-j205-mid-drag`. **Not proven:** not tested in a real desktop browser/mouse or on a phone — unit/static wiring only. **Merged ≠ Done.**
 - **Remains:** On a PC with a mouse, open the live app after Refresh to `r2026-12-21.522` and confirm: middle-button drag on blank stage and on the character mesh pans the camera immediately in all directions with no delay, no autoscroll icon and no poke recoil; one-finger touch orbit, two-finger pan+pinch, primary-button poke/hold-to-pan, wheel zoom and hand grab still behave as before. Phone unchanged. Report `ROW: pc-mid-drag DEVICE: PC`. **Merged ≠ Done.**
+
+### J-206 — Unused ID placeholder (in-flight job `.523`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner quote is recorded on this branch — the ID is reserved for the in-flight job that lands `.523`.
+- **Changed:** None on this branch; placeholder keeps the append-only ledger sequence contiguous until the owning `J-206` branch lands its row.
+- **Evidence:** Placeholder row only — the real record ships on the `J-206` branch/PR.
+- **Remains:** Owning branch replaces this placeholder when it merges. **Merged ≠ Done.**
+
+### J-207 — Unused ID placeholder (in-flight job `.524`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner quote is recorded on this branch — the ID is reserved for the in-flight job that lands `.524`.
+- **Changed:** None on this branch; placeholder keeps the append-only ledger sequence contiguous until the owning `J-207` branch lands its row.
+- **Evidence:** Placeholder row only — the real record ships on the `J-207` branch/PR.
+- **Remains:** Owning branch replaces this placeholder when it merges. **Merged ≠ Done.**
+
+### J-208 — Unused ID placeholder (in-flight job `.525`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner quote is recorded on this branch — the ID is reserved for the in-flight job that lands `.525`.
+- **Changed:** None on this branch; placeholder keeps the append-only ledger sequence contiguous until the owning `J-208` branch lands its row.
+- **Evidence:** Placeholder row only — the real record ships on the `J-208` branch/PR.
+- **Remains:** Owning branch replaces this placeholder when it merges. **Merged ≠ Done.**
+
+### J-209 — Unused ID placeholder (in-flight job `.526`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner quote is recorded on this branch — the ID is reserved for the in-flight job that lands `.526`.
+- **Changed:** None on this branch; placeholder keeps the append-only ledger sequence contiguous until the owning `J-209` branch lands its row.
+- **Evidence:** Placeholder row only — the real record ships on the `J-209` branch/PR.
+- **Remains:** Owning branch replaces this placeholder when it merges. **Merged ≠ Done.**
+
+### J-210 — Unused ID placeholder (in-flight job `.527`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner quote is recorded on this branch — the ID is reserved for the in-flight job that lands `.527`.
+- **Changed:** None on this branch; placeholder keeps the append-only ledger sequence contiguous until the owning `J-210` branch lands its row.
+- **Evidence:** Placeholder row only — the real record ships on the `J-210` branch/PR.
+- **Remains:** Owning branch replaces this placeholder when it merges. **Merged ≠ Done.**
+
+### J-211 — Unused ID placeholder (in-flight job `.528`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner quote is recorded on this branch — the ID is reserved for the in-flight job that lands `.528`.
+- **Changed:** None on this branch; placeholder keeps the append-only ledger sequence contiguous until the owning `J-211` branch lands its row.
+- **Evidence:** Placeholder row only — the real record ships on the `J-211` branch/PR.
+- **Remains:** Owning branch replaces this placeholder when it merges. **Merged ≠ Done.**
+
+### J-212 — Unused ID placeholder (in-flight job `.529`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner quote is recorded on this branch — the ID is reserved for the in-flight job that lands `.529`.
+- **Changed:** None on this branch; placeholder keeps the append-only ledger sequence contiguous until the owning `J-212` branch lands its row.
+- **Evidence:** Placeholder row only — the real record ships on the `J-212` branch/PR.
+- **Remains:** Owning branch replaces this placeholder when it merges. **Merged ≠ Done.**
+
+### J-213 — Unused ID placeholder (in-flight job `.530`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner quote is recorded on this branch — the ID is reserved for the in-flight job that lands `.530`.
+- **Changed:** None on this branch; placeholder keeps the append-only ledger sequence contiguous until the owning `J-213` branch lands its row.
+- **Evidence:** Placeholder row only — the real record ships on the `J-213` branch/PR.
+- **Remains:** Owning branch replaces this placeholder when it merges. **Merged ≠ Done.**
+
+### J-214 — Smile / laugh / think MP3s for emotion express + more vocal expressions (`.531`)
+
+- **Opened:** 2026-12-23
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel/Mon, 2026-12-23, iPhone Safari):
+  > "add the smile and laugh and think voice mp3 .  for emotion express.  and please add more emotion express."
+- **Changed:** Baked 38 vocal-burst MP3s across all 4 locales × 2 genders (30 new files for `chuckle`/`gasp`/`aww`/`sigh` plus refreshed `think` for all 8; preserved the existing human takes for `en/male/sigh.mp3` and `ja/female/sigh.mp3`) and verified existing `smile`/`laugh` clips exist for every locale/gender (>2.9 KB each). Expanded `BURST_CLIP_KINDS`/labels (`lib/voice-clips.ts`) and preload (`lib/early-audio-preload.ts`); added `lib/emotion-express.ts` (emotion/content-mood → expression pools, 12s per-companion cooldown, anti-repeat rotation, narrow thinking cue); wired `performSpeak` (`lib/voice.ts`) to lead only on `sentenceLead`, once per reply utterance, replacing the spoken interjection with the nonverbal clip (no text injected into captions/history — J-211) and respecting `sfxEnabled()`/`voiceOutputAllowed()`/`neutralPitch`; `ChatPanel.tsx` opts replies and local answers in while idle/utility lines stay out; `playLaughBurst` notes its burst so speech never stacks a second one. New suite `tests/j214-emotion-express.test.ts`; revision bumped to `r2026-12-21.531`.
+- **Evidence:** Focused Vitest (`j214-emotion-express`, `voice-clips`, `voice-one-utterance-one-voice`, `early-audio-preload`, `owner-job-ledger`, `j184-phase-answers`), full `npx vitest run`, `npm run typecheck`, `node scripts/check-repo-hygiene.mjs --strict`, and CI `build` green (details on PR). **Not proven:** not yet heard on a real iPhone.
+- **Remains:** On a real iPhone Safari (and PC), open the live app after Refresh to `r2026-12-21.531` and confirm: happy/funny replies lead with a short natural smile/laugh/giggle/chuckle MP3; pondering/confused replies lead with a short natural `think` hmm MP3 (never loading filler text in captions/history); surprise gives wow/gasp and sad/tired gives sigh/aww; expressions vary between turns and never fire on every turn or second sentence; loading wait stays silent; poke/song/story never overlap. Report `ROW: emotion-express DEVICE: iPhone Safari`. **Not proven:** not tested on a real iPhone. **Merged ≠ Done.**

@@ -2,7 +2,21 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-205** PC middle-button drag pans the chat camera (`r2026-12-21.522`). All outstanding phone checks below are live at **`.522`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-214** smile / laugh / think + more emotion-express voice bursts (`r2026-12-21.531`). All outstanding phone checks below are live at **`.531`**. **Merged ≠ Done.**
+
+## J-214 smile / laugh / think + more emotion-express voice bursts (`r2026-12-21.531`)
+
+Owner Pixel/Mon (2026-12-23, iPhone Safari):
+> "add the smile and laugh and think voice mp3 .  for emotion express.  and please add more emotion express."
+
+- [ ] Amber **Refresh** to **`.531`** after `verify:live`. Device: **iPhone Safari**. Start in **廣東話** (then check 繁體中文 / 日本語 / English).
+- [ ] Send several clearly happy / funny messages (e.g. 「好開心呀！」「哈哈講得好搞笑」). A short natural **smile / laugh / giggle / chuckle** MP3 should lead the first sentence, followed by her normal reply voice — and captions/history must contain only the spoken reply words (no `haha/hehe/哈哈` added).
+- [ ] Send a confused / pondering message (e.g. 「唔明呀，點解嘅？」). A short natural **think / hmm** MP3 should lead the reply; no spoken loading-filler words appear in the caption or chat box.
+- [ ] Try surprised (「哇！真係？」) and sad/tired (「好攰…」) messages. Expect **wow / gasp** and **sigh / aww** leads respectively.
+- [ ] Rapidly send happy messages: expressions must not fire on every turn, must not repeat the exact same take back-to-back, and must never fire before a second sentence of one reply.
+- [ ] While an answer is loading, the wait stays silent (no um/think spoken filler). Poke her and play a song/story: never overlap with the expression clip.
+- [ ] Turn **Mute All**, **Voice replies** off, and **SFX** off: expressions must be silenced/suppressed.
+- [ ] Report: `ROW: emotion-express DEVICE: iPhone Safari` + `all-good` / `no-clip` / `wrong-voice` / `repeats-every-turn` / `caption-extra-word` / `loading-filler-heard` / `overlaps-poke` / `muted-still-plays`
 
 ## J-200 plain profile refusals (`r2026-12-21.513`)
 

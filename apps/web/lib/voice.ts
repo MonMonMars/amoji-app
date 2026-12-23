@@ -113,6 +113,7 @@ import { LineQueue, speechLeadDiverged, speechRemainder, speechTailAfterLead } f
 import { splitSpeechSentences } from './speech-sentences';
 import { emotionClipPath } from './emotion-clip-picks';
 import { burstSkipsTts, clipFile, clipLibraryFile, emotionClipKind, greetingText, nextCardGreetPhrase, nextGreetingKind, type BurstClipKind, type ClipFolder, type VoiceClipGender } from './voice-clips';
+import { chooseEmotionExpression, noteEmotionExpression } from './emotion-express';
 import { playVoiceClip, playVoiceClipOverlay, stopVoiceClip, stopVoiceClipOverlay } from './play-voice-clip';
 import { waitingClipForSpokenLine } from './waiting-clips';
 export { speechLeadDiverged, speechRemainder, speechTailAfterLead };
@@ -220,6 +221,8 @@ let lastSpeak: {
   neutralPitch?: boolean;
   /** Voice of the utterance this line belongs to (replay must not re-pick). */
   voicePin: string | null;
+  /** J-214: reply path may lead with a recorded emotion-express burst. */
+  emotionExpress?: boolean;
   at: number;
 } | null = null;
 let replayArmed = false;
@@ -302,6 +305,7 @@ if (typeof window !== 'undefined') {
         // Recovery 2026-12-14: the replay is the same line, so it must not gain the contour
         // the original deliberately suppressed.
         ...(lastSpeak.neutralPitch ? { neutralPitch: true } : {}),
+        ...(lastSpeak.emotionExpress ? { emotionExpress: true } : {}),
       },
     );
   }, { passive: true });
@@ -1455,6 +1459,12 @@ interface SpeechJob {
    * words imply. Set from `SpeakOptions.neutralPitch` (the male poke reaction).
    */
   neutralPitch?: boolean;
+  /**
+   * J-214: this line is a companion reply / local answer and may lead with a
+   * recorded emotion-express burst (smile / laugh / think / …) when the mood
+   * is strong enough and the per-character cooldown allows it.
+   */
+  emotionExpress?: boolean;
   /** Premade file for kind 'clip'. Played to the end before the next line. */
   clipFile?: string;
   /** Emotion burst or preview. A missing file must not fall through to live TTS. */
@@ -1953,6 +1963,8 @@ function drainSpeech(): void {
         job.neutralPitch === true,
         // J-170: waiting-phase owner phrases may match loadingFillerKind.
         isWaitingJob(job),
+        // J-214: emotion-express vocal burst on chat replies/local answers.
+        job.emotionExpress === true,
       );
   void run.finally(release);
 }
@@ -2556,6 +2568,12 @@ export interface SpeakOptions {
    * instructions, and only the second one is true for a man's poke.
    */
   neutralPitch?: boolean;
+  /**
+   * J-214: allow a recorded emotion-express lead (smile / laugh / think / …)
+   * on a companion reply or non-idle local line. Off by default so utility
+   * lines and poke reactions never gain an extra vocal burst.
+   */
+  emotionExpress?: boolean;
   /** One reply = one speaker; see {@link SpeechUtterance}. */
   utterance?: SpeechUtterance;
 }
@@ -2613,6 +2631,14 @@ function speechPinFor(
   }
   return utterance.voicePin;
 }
+
+/**
+ * J-214: one vocal expression per reply turn. A reply shares ONE utterance
+ * handle across its streamed first sentence and remainder chunks; once that
+ * handle has had a chance to lead an expression, later chunks of the same
+ * reply may not add another one (even if the turn runs past the cooldown).
+ */
+const expressedUtterances = new WeakSet<SpeechUtterance>();
 
 /** Speak a reply with ChatGPT-style emotional prosody. Caller gates on voiceEnabled().
  *  `rateBias` is story/fairy-tale only (negative = slightly slower). Casual talk omits it. */
@@ -2691,6 +2717,9 @@ export function speak(
   const sentences = fillerLine ? [cleaned] : splitSpeechSentences(cleaned);
   const parts = sentences.length ? sentences : [cleaned];
   const sentenceCount = parts.length;
+  const allowEmotionExpress = opts?.emotionExpress === true
+    && !(opts.utterance && expressedUtterances.has(opts.utterance));
+  if (allowEmotionExpress && opts?.utterance) expressedUtterances.add(opts.utterance);
   const base = {
     kind: 'speak' as const,
     characterId,
@@ -2702,6 +2731,7 @@ export function speak(
     // Recovery 2026-12-14: applies to EVERY sentence of the line (the poke bank has lines
     // like "Whoa, that tickles. Hold on." which split), so it sits on the base.
     ...(opts?.neutralPitch ? { neutralPitch: true } : {}),
+    ...(allowEmotionExpress ? { emotionExpress: true } : {}),
     ...(breathGaps ? { breathGaps: true } : {}),
     replyText: cleaned,
     sentenceCount,
@@ -2759,6 +2789,11 @@ function performSpeak(
    * silenced. Only set for SpeechJob.waitingLine.
    */
   allowWaitingPhrase = false,
+  /**
+   * J-214: reply path may lead with a recorded emotion-express vocal burst.
+   * Off for poke/utility/waiting lines.
+   */
+  emotionExpress = false,
 ): Promise<void> {
   return new Promise((resolve) => {
   let settled = false;
@@ -2813,6 +2848,7 @@ function performSpeak(
       intensity,
       rateBias,
       neutralPitch,
+      emotionExpress,
       at: attemptAt,
       // The replay is the SAME utterance that never got heard, so it repeats
       // in the voice it was queued with — not in a later pick.
@@ -2919,9 +2955,31 @@ function performSpeak(
   // amplified feelings push pitch/energy further (intensity 1.5 → +25% swing);
   // plain moods (intensity 1) leave every delta exactly where it was
   const amp = 1 + 0.5 * Math.max(0, intensity - 1);
+  // J-214: emotion-express vocal burst (smile / laugh / think / chuckle / …)
+  // from the recorded per-locale/gender MP3s. Only the reply's first sentence,
+  // only when the caller marked it as an expressible reply (never poke
+  // neutralPitch, waiting/loading filler, or an explicit caller lead), and
+  // only when the per-character cooldown allows it. It wins the single lead
+  // slot over the spoken TTS tic so the recorded voice leads instead of text.
+  let expressKind: BurstClipKind | null = null;
+  if (
+    sentenceLead
+    && emotionExpress
+    && !neutralPitch
+    && !leadOverride
+    && sfxEnabled()
+  ) {
+    expressKind = chooseEmotionExpression({
+      characterId,
+      hints: mergedHints,
+      text,
+    });
+  }
   // strong feelings get an audible tic (giggle/sigh/gasp) before the words —
-  // unless the caller supplies its own lead (e.g. a guaranteed poke ouch).
-  // Never a thinking/um lead — that was the spoken loading filler (Pixel).
+  // unless the caller supplies its own lead (e.g. a guaranteed poke ouch) or
+  // the recorded emotion-express burst above already took the lead slot.
+  // A thinking/um lead FROM TEXT is still stripped — that was the spoken
+  // loading filler (Pixel); J-214's think burst only comes from the picker.
   // Lexicon on the line itself (e.g. open persona “開心”) must not fire a mood
   // tic — only explicit emotionHints from the caller / LLM tag (owner #no-ya).
   const { emotion: ticEmotion, value: ticValue } = dominant(emotionHints);
@@ -2930,7 +2988,9 @@ function performSpeak(
   let tic = sentenceLead
     ? (leadOverride
       ? prepareSpokenLead(leadOverride)
-      : prepareSpokenLead(pickInterjection(ticEmotion, ticValue, lang)))
+      : (expressKind
+        ? undefined
+        : prepareSpokenLead(pickInterjection(ticEmotion, ticValue, lang))))
     : undefined;
   if (tic) {
     const peek = emotionClipKind(tic.text, 'lead');
@@ -3321,7 +3381,7 @@ function performSpeak(
   }
   // A non-first sentence is plain speech: it may not be replaced by an emotion
   // burst (the reply already led with one) and must never settle as a clip.
-  const clipKind = sentenceLead ? (leadKind ?? lineKind) : null;
+  const clipKind = sentenceLead ? (expressKind ?? leadKind ?? lineKind) : null;
   if (clipKind) {
     const gender = characterVoiceGender(characterId);
     const caption = leadKind && tic ? tic.text : text;
@@ -4016,6 +4076,9 @@ export function playLaughBurst(characterId: string, lang: Lang): void {
   if (isMasterMuted() || !sfxEnabled()) return;
   unlockAudio();
   const file = recordedLaughClip(characterVoiceGender(characterId), lang);
+  // J-214: this funny-path clip already fills the vocal-expression slot for
+  // the turn; the reply speak() that follows must not stack a second burst.
+  noteEmotionExpression(characterId, 'laugh');
   enqueueSpeechJob({
     kind: 'clip',
     text: 'laugh',
