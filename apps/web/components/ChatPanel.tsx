@@ -200,7 +200,7 @@ import { resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
 import {
-  iphonePartialMaxPerSegment,
+  iphonePartialSchedule,
   iphoneStatusTickMs,
   liveIphonePokeSpeed,
 } from '../lib/iphone-poke-speed';
@@ -213,7 +213,7 @@ import {
 } from '../lib/chat-rails-geometry';
 import { cantHearReply, isCantHearComplaint } from '../lib/cant-hear';
 import { isCompanionEcho } from '../lib/companion-echo';
-import { assessTranscript, rememberTranscript, type SttRejectionReason } from '../lib/stt-guard';
+import { assessPartialTranscript, assessTranscript, rememberTranscript, type SttRejectionReason } from '../lib/stt-guard';
 import { MIC_MISS_HINT_VISIBLE_MS, micMissHint, nextMicMissAttempt, shouldPaintMicMissHint } from '../lib/mic-miss-hint';
 import { productionChat } from '../lib/backend-client';
 import { stopThinkingSound } from '../lib/thinking-sound';
@@ -1213,6 +1213,13 @@ export default function ChatPanel({
   const exerciseRef = useRef<ExerciseState | null>(null);
   /** Abort the in-flight iPhone `/stt` partial when the segment closes. */
   const partialSttAbortRef = useRef<AbortController | null>(null);
+  /**
+   * J-210: newest provisional cut painted for the open segment. Rolling
+   * partials arrive one at a time through the STT queue; this is the last
+   * line of defence that a late lower-seq response can never overwrite newer
+   * words (the generation guard still handles a stale segment).
+   */
+  const partialPaintedRef = useRef<{ gen: number; seq: number }>({ gen: -1, seq: 0 });
   /**
    * J-198 — the speculative FINAL `/stt` cut started at the settle tail. When
    * the segment commits with no speech resumed, its promise IS the final
@@ -4076,6 +4083,9 @@ export default function ChatPanel({
     let engine: AlwaysOnCapture | null = null;
     alwaysOnLeaseRef.current = lease;
     const gen = ++alwaysOnGenRef.current;
+    const partialSchedule = iphonePartialSchedule(readDeviceProfile(), {
+      appleTouch: isAppleTouchDevice(),
+    });
     const built = createAlwaysOnCapture({
       // Echo cancellation is what makes a held microphone viable: without it
       // her own playback is indistinguishable from his voice. (mic-check.html
@@ -4172,12 +4182,16 @@ export default function ChatPanel({
           dispatchMic({ type: 'turn-off' });
         }
       },
-      // iPhone jam: three Whisper partials per sentence stacked on the final
-      // `/stt`. One provisional cut is enough for a live caption; the final
-      // upload stays the authority. PC Chrome never uses this recorder path.
-      partialMaxPerSegment: iphonePartialMaxPerSegment(readDeviceProfile(), {
-        appleTouch: isAppleTouchDevice(),
-      }),
+      // J-210: ROLLING provisional captions on iPhone Safari. One partial at
+      // 500 ms used to be the whole utterance's only chance — after it, no
+      // words until the final Whisper RTT. The phone now gets an early cut
+      // (~200 ms, audio includes the 500 ms preroll) and a fresh cut every
+      // 320 ms (cap 12), while `lib/mic-stt-queue.ts` keeps ONE partial in
+      // flight and coalesces newer audio. Final `/stt` stays the authority;
+      // PC Chrome keeps one partial / 500 ms / 700 ms exactly as before.
+      partialMinMs: partialSchedule.minMs,
+      partialEveryMs: partialSchedule.everyMs,
+      partialMaxPerSegment: partialSchedule.maxPerSegment,
       onRoute: (label) => {
         setMicRoute(label);
         micTraceRef.current?.route(label);
@@ -4196,6 +4210,9 @@ export default function ChatPanel({
           duringCompanion,
           playingClass: playingClassNow(),
         });
+        // J-210: a new utterance starts its own partial sequence; a recycled
+        // generation number after a stop/start must not reject its first cut.
+        partialPaintedRef.current = { gen: -1, seq: 0 };
         setLiveText('');
         clearMissHint();
         markMicTrace('segment:start', duringCompanion ? 'during:companion' : 'during:silence');
@@ -4215,9 +4232,10 @@ export default function ChatPanel({
       //
       // Honest iOS note (J-145): true word-by-word captions need the browser
       // SpeechRecognition interim stream. Safari will not run that for a
-      // continuous chat session. Grok/ChatGPT paint captions from one
-      // transcription stream; iPhone here gets at most one provisional
-      // MediaRecorder → `/stt` cut, then the final transcript is authority.
+      // continuous chat session. J-210: iPhone rolls several provisional
+      // MediaRecorder → `/stt` cuts per utterance (single in-flight, newer cut
+      // coalesced) so the live slot updates while he speaks; the final
+      // transcript stays the authority. A lower-seq late response is ignored.
       onPartial: (partial) => {
         if (!partial.blob.size) return;
         const gen = voiceIoRef.current.stt.snapshot().segmentGen;
@@ -4237,17 +4255,18 @@ export default function ChatPanel({
           if (!voiceIoRef.current.partialAllowed(gen)) return;
           // J-198: a finished settle cut supersedes older live partials.
           if (settleSttRef.current?.gen === gen && settleSttRef.current.painted) return;
+          // J-210: ignore a stale lower-seq partial for this same utterance.
+          const painted = partialPaintedRef.current;
+          if (painted.gen === gen && partial.seq <= painted.seq) return;
           if (!result.ok || !result.text.trim()) return;
           const heard = result.text.trim();
           if (isCompanionEcho(heard, companionLinesForEcho())) return;
-          // Provisional Whisper on a short iPhone cut can invent a phrase.
-          // Paint only what the same gate would accept as a turn.
-          const partialVerdict = assessTranscript({
-            text: heard,
-            recent: sttRecentRef.current,
-            lang,
-          });
+          // J-210: provisional cuts are display-only and often tiny fragments;
+          // keep hallucination/loop/mash guards, but do not drop the short
+          // single-letter or repeated-phrase fragments the turn gate rejects.
+          const partialVerdict = assessPartialTranscript({ text: heard, lang });
           if (!partialVerdict.accept) return;
+          partialPaintedRef.current = { gen, seq: partial.seq };
           clearMissHint();
           setLiveText(preferSelectedScript(commitHeardCaption(partialVerdict.text), lang));
           setUserSpeaking(true);

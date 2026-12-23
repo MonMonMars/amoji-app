@@ -6929,3 +6929,55 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** `r2026-12-21.522` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. `lib/camera-gesture.ts`: new pure `isMiddleMousePan(pointerType, button, gate?)` — true only for `pointerType === 'mouse'` with `button === 1`, rejects touch/pen/unknown types, coarse primary pointer, and hybrid wide-contact (`maxTouchPoints > 0 && contactWidth > 1`), sharing the same mouse gate as `pointerMayArmPcPan` (previous primary-button hold-to-pan unchanged). `components/CompanionCanvas.tsx`: middle-button pointerdown is intercepted at the top of `onPointerDown` before pointer map/hand-grab/raycast/fast-poke arming — `preventDefault()`, pointer capture, clears `panArm`, enters `middlePan` immediately (no 320 ms hold, no blank-area requirement); the middle pointer is never added to `pointers`, so orbit and poke cannot run. `onPointerMove` handles active middle pan first and returns before hand-drag/two-finger/orbit: translates `target.x -= mdx * scale`, `target.y += mdy * scale * 0.75` with `scale = 0.0016 * (orbit.dist / 1.9)` (same as two-finger pan), clears `resetAnim`, calls `applyCamera()`. `onPointerUp`/`pointercancel` clears `middlePan` and releases capture without poke or shy-hand-drag; new `lostpointercapture` listener clears stuck middle-pan state; `mousedown` and `auxclick` with `button === 1` call `preventDefault()` to suppress middle-click autoscroll/auxclick defaults (all listeners removed on unmount). Works when middle-drag starts on the character mesh — it pans, never pokes. `tests/camera-gesture.test.ts`: unit coverage for `isMiddleMousePan` (mouse button 1 true; buttons 0/2/3 false; touch/pen/empty false; coarse/wide-contact hybrid false; narrow-contact mouse on touch laptop true) plus CompanionCanvas wiring assertions (import, gate placement, immediate pan math, early return before hand/orbit, clean pointerup/lost-capture clear, mousedown/auxclick suppression). `tests/j184-phase-answers.test.ts` revision pin `.522`.
 - **Evidence:** Focused Vitest (`camera-gesture`, `shy-hand-drag`, `j194-iphone-poke-fast-path`) 52 passed; full `npx vitest run` 656 files / 5730 passed (12 skipped); `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths, no risky junctions); PR [#946](https://github.com/MonMonMars/amoji-app/pull/946) on branch `cursor/j205-mid-drag-0340-0eac` in worktree `D:/amoji-wt-j205-mid-drag`. **Not proven:** not tested in a real desktop browser/mouse or on a phone — unit/static wiring only. **Merged ≠ Done.**
 - **Remains:** On a PC with a mouse, open the live app after Refresh to `r2026-12-21.522` and confirm: middle-button drag on blank stage and on the character mesh pans the camera immediately in all directions with no delay, no autoscroll icon and no poke recoil; one-finger touch orbit, two-finger pan+pinch, primary-button poke/hold-to-pan, wheel zoom and hand grab still behave as before. Phone unchanged. Report `ROW: pc-mid-drag DEVICE: PC`. **Merged ≠ Done.**
+
+### J-206 — Single-letter elongated STT noise reclassified as hallucination, not degenerate repetition
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-206: single-letter elongated STT noise (unit:uuuuuuuuuuu) reclassify as hallucination not degenerate-repetition."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j206-stt-noise-0340-0eac` / worktree `D:/amoji-wt-j206-stt-noise` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged.
+- **Evidence:** `git log origin/main..cursor/j206-stt-noise-0340-0eac` empty; `git branch -r` has no `origin/cursor/j206-*`; ledger test requires contiguous rows, so this row records the in-flight work honestly as `in progress`.
+- **Remains:** Implement the reclassification with tests and push a PR; merge and add a phone checklist only when shipped. **Merged ≠ Done.**
+
+### J-207 — Weather forecast for tomorrow/next week; deterministic local/city time queries
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-207: weather forecast for tomorrow/next week (not today repeat); deterministic local/city time queries (而家係咩時間 / 東京時間) without web summary failure disclaimer."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j207-live-time-0340-0eac` / worktree `D:/amoji-wt-j207-live-time` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 58.
+- **Evidence:** `git log origin/main..cursor/j207-live-time-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Implement forecast-day routing and deterministic time answers, test in all 4 languages, PR, merge; phone check after ship. **Merged ≠ Done.**
+
+### J-208 — Send button restored to semi-transparent grey rounded button with upward arrow
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-208: send button restored to semi-transparent grey rounded button with upward arrow (not orange/red right arrow)."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j208-send-btn-0340-0eac` / worktree `D:/amoji-wt-j208-send-btn` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 61.
+- **Evidence:** `git log origin/main..cursor/j208-send-btn-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Restore the styled send button and push a PR; merge; phone check after ship. **Merged ≠ Done.**
+
+### J-209 — Multi-poke pose distortion recovery and NPC-like idle pose rotation
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-209: multi-poke pose distortion recovery + NPC-like idle pose rotation every 10–20s when quiet ≥10s."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j209-idle-poke-0340-0eac` / worktree `D:/amoji-wt-j209-idle-poke` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 60.
+- **Evidence:** `git log origin/main..cursor/j209-idle-poke-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Implement pose recovery + idle rotation with tests, PR, merge; phone check after ship. **Merged ≠ Done.**
+
+### J-210 — Immediate rolling live voice captions on iPhone Safari (`.527`)
+
+- **Opened:** 2026-12-23
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel, Designer, iPhone Safari, 2026-12-23):
+  > "now the iphone can recognize my voice, but super slow to display my voice caption,  please show it immediately.  show my voice caption immediately"
+- **Root cause:** iPhone Safari has no continuous `SpeechRecognition`; caption truth comes from the PCM tap → WAV cuts → `/stt` (`lib/mic-always-on.ts`). `lib/iphone-poke-speed.ts` `iphonePartialMaxPerSegment()` returned `1` for every profile, so ONE partial at 500 ms was the whole utterance's only provisional caption; after that no words could paint until long silence plus the final Whisper RTT (seconds later).
+- **Changed:** `r2026-12-21.527` triad (`lib/revision.ts` APP_REVISION + dated comment, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. `lib/iphone-poke-speed.ts`: new `iphonePartialSchedule()` — iPhone Apple-touch phone profile `{ minMs: 200, everyMs: 320, maxPerSegment: 12 }`; desktop/PC unchanged `{ minMs: 500, everyMs: 700, maxPerSegment: 1 }`; `iphonePartialMaxPerSegment()` delegates to the schedule. `components/ChatPanel.tsx`: passes `partialMinMs`, `partialEveryMs`, `partialMaxPerSegment` from the schedule into `createAlwaysOnCapture`; keeps single-inflight `stt.requestPartial` coalescing (one `/stt` partial at a time, newer cuts replace the pending one), generation + settle-painted guards, adds `partialPaintedRef` so a late lower-`seq` partial can never overwrite newer words, and paints through new display-only `assessPartialTranscript`. `lib/stt-guard.ts`: new `assessPartialTranscript` keeps canonical-hallucination, degenerate-loop and Latin-mash guards, rejects only fragments with no word-bearing character, and drops the turn-only single-letter `too-short` + repeat-history tests so tiny provisional fragments still paint; whole-turn `assessTranscript` unchanged. `lib/mic-always-on.ts`: JSDoc/comments document the rolling schedule only (existing multi-partial options, echo guard `attributableToPlayback`, `partialMax` cap and final-segment authority stay intact; `lib/mic-machine.ts` / `lib/mic-stt-queue.ts` untouched). Tests: new `tests/j210-iphone-live-caption.test.ts`; updated `tests/j187-iphone-poke-speed.test.ts` (rolling schedule), `tests/mic-live-words.test.ts` (schedule wiring), `tests/heard-turn-route.test.ts` (partial gate), `tests/j184-phase-answers.test.ts` (`.527` pin).
+- **Latency change:** first provisional cut moves from 500 ms after VAD open to 200 ms; rolling cadence 320 ms and cap 12 (previously one cut at 500 ms, then nothing). Network stays bounded by the existing one-in-flight queue + latest-cut coalescing.
+- **Evidence:** Focused Vitest (`j210-iphone-live-caption`, `j187-iphone-poke-speed`, `mic-live-words`, `heard-turn-route`, `j184-phase-answers`, `owner-job-ledger`, `library-html`) = 7 files / 72 passed. Full `npx vitest run` = 657 files passed, 5740 passed, 12 skipped. `npm run typecheck` (workspace) clean. `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths present, no risky node_modules junctions). `public/library.html` regenerated (1764 items) via `node scripts/generate-library-html.mjs`. Branch `cursor/j210-live-caption-0340-0eac` in worktree `D:/amoji-wt-j210-live-caption`.
+- **Remains:** On a real iPhone Safari after amber Refresh to `r2026-12-21.527`, open a character and speak a 5–10 word sentence without pressing the mic: provisional words must appear while still speaking (about 1–2 s after onset) and keep rolling (`partial:spoke` seq 1, 2, 3 …) before the final `segment:spoke`; her own playback must not produce a partial or upload itself; poke still answers in the tap. Report `ROW: iphone-live-caption DEVICE: iPhone Safari` + one of `rolling-immediate` / `still-one-partial` / `only-after-stop` / `wrong-then-corrected` / `echo-uploaded` / `poke-regressed`. **Not proven:** real iPhone Safari Whisper RTT / roll feel — unit and static tests only. **Merged ≠ Done.**

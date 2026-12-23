@@ -2920,7 +2920,13 @@
 // area required, middle-drag on the character mesh pans instead of poking);
 // middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
 // (one-finger orbit, two-finger pan+pinch) are unchanged.
-export const APP_REVISION = 'r2026-12-21.522';
+// r2026-12-21.527 (J-210): iPhone Safari live voice caption rolls while he
+// speaks. The 1-partial-per-utterance cap is lifted to a 12-partial schedule
+// (first cut at 200 ms, every 320 ms; audio includes the 500 ms PCM preroll).
+// Single-inflight STT coalescing, stale-seq/gen drop, echo guard and final
+// transcript authority are unchanged; provisional tiny fragments use a
+// display-only gate; PC Chrome stays one partial at 500/700 ms.
+export const APP_REVISION = 'r2026-12-21.527';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

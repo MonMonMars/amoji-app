@@ -188,11 +188,17 @@ export interface AlwaysOnOptions {
    * attributable to her own playback.
    */
   onPartial?: (partial: AlwaysOnPartial) => void;
-  /** Speech must have lasted this long before the first partial. Default 700. */
+  /** Speech must have lasted this long before the first partial. Default 500. */
   partialMinMs?: number;
-  /** Spacing between partials. Default 1200. */
+  /**
+   * Spacing between partials. Default 700. J-210: iPhone passes 320 ms so the
+   * live caption rolls while he speaks; the STT queue coalesces in-flight cuts.
+   */
   partialEveryMs?: number;
-  /** Hard cap per segment, so one long sentence cannot flood `/stt`. Default 3. */
+  /**
+   * Hard cap per segment, so one long sentence cannot flood `/stt`. Default 3;
+   * J-210 iPhone passes 12 (the single-inflight queue keeps it at one upload).
+   */
   partialMaxPerSegment?: number;
   /**
    * J-198: the speculative final cut, emitted once per quiet run after
@@ -707,7 +713,10 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     // the only authority; this just stops the room from being blank for the
     // seconds the utterance and its end-of-speech silence take. Never for a
     // segment that is her own echo, never more than `partialMax` times, and
-    // never faster than `partialEveryMs`.
+    // never faster than `partialEveryMs`. J-210: a multi-partial schedule
+    // (iPhone 200/320/12) rolls provisional cuts through the utterance; the
+    // caller's STT queue keeps at most one `/stt` request in flight and
+    // coalesces newer cuts, so `max` is an event cap, not a request burst.
     if (segmentOpen && opts.onPartial
       && partialsThisSegment < partialMax
       && now - segmentStartedAt >= partialMinMs

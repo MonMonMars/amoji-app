@@ -2,7 +2,21 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-205** PC middle-button drag pans the chat camera (`r2026-12-21.522`). All outstanding phone checks below are live at **`.522`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-210** iPhone live voice captions roll immediately (`r2026-12-21.527`). All outstanding phone checks below are live at **`.527`**. **Merged ≠ Done.**
+
+## J-210 iPhone live voice caption rolls immediately (`r2026-12-21.527`)
+
+Owner Pixel, Designer, iPhone Safari (2026-12-23):
+> "now the iphone can recognize my voice, but super slow to display my voice caption,  please show it immediately.  show my voice caption immediately"
+
+iPhone Safari has no continuous SpeechRecognition; captions come from PCM WAV cuts to `/stt`. A whole utterance used to be capped at ONE provisional cut at 500 ms, so after that no words painted until silence plus the final Whisper round trip. Now the iPhone rolls up to 12 provisional cuts per utterance: first at 200 ms, then every 320 ms (audio includes the 500 ms preroll), still one `/stt` partial in flight with newer cuts coalesced; final transcript stays the authority.
+
+- [ ] Amber **Refresh** to **`.527`** after `verify:live`. Device: **iPhone Safari** (and PC to check unchanged). Open a character in the chat room.
+- [ ] Without pressing the mic, speak a 5–10 word sentence (e.g. 「今日天氣好好我想去公園散步」, or an English sentence). Words must appear **while you are still speaking**, roughly 1–2 s after you start, and keep updating as you add words — not one frozen cut then blank until you stop.
+- [ ] Keep speaking ~5 s: the provisional line must roll at least 2–3 times (mic trace shows `partial:spoke` with `seq:1`, `seq:2`, `seq:3` …), then settle to the exact final transcript (`segment:spoke`). The final line remains the authority; no stale partial may overwrite it.
+- [ ] While she is speaking, stay quiet: her own voice must not paint a provisional caption or refresh into a self-turn (echo guard); then speak to interrupt — your words caption and answer as before.
+- [ ] Poke the character while speaking/typing: visible recoil and poke SFX still answer in the tap (iPhone speed unchanged; PC one-partial / 500 / 700 ms path unchanged).
+- [ ] Report: `ROW: iphone-live-caption DEVICE: iPhone Safari` + one of `rolling-immediate` / `still-one-partial` / `only-after-stop` / `wrong-then-corrected` / `echo-uploaded` / `poke-regressed`.
 
 ## J-200 plain profile refusals (`r2026-12-21.513`)
 

@@ -47,11 +47,60 @@ function liveProfile(): IphonePokeSpeedProfile {
   });
 }
 
+/**
+ * J-210 — rolling provisional captions while he is still speaking.
+ *
+ * The owner (iPhone Safari, 2026-12-23): 「the iphone can recognize my voice,
+ * but super slow to display my voice caption, please show it immediately.」
+ *
+ * The old iPhone profile capped a whole utterance at ONE partial at 500 ms,
+ * so after that single cut no more provisional words could paint until the
+ * final Whisper RTT seconds later. The phone now emits a rolling schedule:
+ * first cut at ~200 ms (audio already carries the 500 ms PCM preroll), then
+ * one every 320 ms, capped at 12 per utterance. `lib/mic-stt-queue.ts` still
+ * keeps at most ONE `/stt` partial in flight and coalesces newer cuts, so the
+ * cadence is a paint opportunity, not a network flood.
+ *
+ * PC Chrome stays byte-identical: one partial at 500/700 ms (its own
+ * Web Speech interim path is the live caption there).
+ */
+export type IphonePartialSchedule = {
+  /** Speech must have lasted this long before the first partial cut. */
+  minMs: number;
+  /** Earliest spacing between partial cuts after the first. */
+  everyMs: number;
+  /** Hard cap per utterance so one long sentence cannot flood `/stt`. */
+  maxPerSegment: number;
+};
+
+const DESKTOP_PARTIAL_SCHEDULE: IphonePartialSchedule = {
+  minMs: 500,
+  everyMs: 700,
+  maxPerSegment: 1,
+};
+
+const IPHONE_PARTIAL_SCHEDULE: IphonePartialSchedule = {
+  minMs: 200,
+  everyMs: 320,
+  maxPerSegment: 12,
+};
+
+export function iphonePartialSchedule(
+  profile: DeviceProfile,
+  opts: { appleTouch: boolean },
+): IphonePartialSchedule {
+  if (iphonePokeSpeedProfile(profile, opts).skipPartialStt) {
+    return { minMs: 0, everyMs: 0, maxPerSegment: 0 };
+  }
+  if (!opts.appleTouch || !isPhoneClass(profile)) return { ...DESKTOP_PARTIAL_SCHEDULE };
+  return { ...IPHONE_PARTIAL_SCHEDULE };
+}
+
 export function iphonePartialMaxPerSegment(
   profile: DeviceProfile,
   opts: { appleTouch: boolean },
 ): number {
-  return iphonePokeSpeedProfile(profile, opts).skipPartialStt ? 0 : 1;
+  return iphonePartialSchedule(profile, opts).maxPerSegment;
 }
 
 export function iphoneStatusTickMs(
