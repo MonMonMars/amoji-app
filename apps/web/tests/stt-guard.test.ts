@@ -37,8 +37,10 @@ import {
   CANONICAL_HALLUCINATIONS,
   STT_REPEAT_LIMIT,
   assessTranscript,
+  collapseRepeatedPhrase,
   isCanonicalHallucination,
   isDegenerateRepetition,
+  isElongatedLetterNoise,
   isLatinMashTranscript,
   isTooShortToBeATurn,
   normaliseSttText,
@@ -130,6 +132,56 @@ describe('gate 2 — the maintained hallucination set', () => {
   it('every maintained entry is already normalised, so the set cannot drift', () => {
     for (const entry of CANONICAL_HALLUCINATIONS) {
       expect(normaliseSttText(entry), entry).toBe(entry);
+    }
+  });
+});
+
+describe('gate 2 — elongated single-letter Whisper noise (J-206)', () => {
+  it('rejects the owner phone line as hallucination noise, not degenerate repetition', () => {
+    const verdict = assessTranscript({
+      text: 'uuuuuuuuuuu',
+      lang: 'yue',
+      evidence: { voicedFrames: 3, totalFrames: 14 },
+    });
+    expect(verdict.accept).toBe(false);
+    if (!verdict.accept) {
+      expect(verdict.reason).toBe('hallucination');
+      expect(verdict.detail).toContain('noise:');
+      expect(verdict.detail).toContain('uuu');
+    }
+    // Never accepted, never collapsed — collapseRepeatedPhrase stays null.
+    expect(collapseRepeatedPhrase('uuuuuuuuuuu')).toBeNull();
+  });
+
+  it('matches only ONE identical Latin letter repeated 3+ times', () => {
+    for (const line of ['uuuuuuuuuuu', 'aaaa', 'MMMMM', 'zzzz', 'u u u u', 'a.a.a']) {
+      expect(isElongatedLetterNoise(line), line).toBe(true);
+      const verdict = assessTranscript({ text: line, lang: 'yue' });
+      expect(verdict.accept, line).toBe(false);
+      if (!verdict.accept) expect(verdict.reason, line).toBe('hallucination');
+    }
+    for (const line of ['uu', 'nooo', 'Ooooh', 'lalala', 'ok ok ok', '哈哈哈哈', '你身高是多少']) {
+      expect(isElongatedLetterNoise(line), line).toBe(false);
+    }
+  });
+
+  it('rejects uppercase and spaced variants as hallucination noise', () => {
+    for (const text of ['aaaa', 'MMMMM']) {
+      const verdict = assessTranscript({ text, lang: 'yue' });
+      expect(verdict.accept, text).toBe(false);
+      if (!verdict.accept) {
+        expect(verdict.reason, text).toBe('hallucination');
+        expect(verdict.detail, text).toMatch(/^noise:/);
+        expect(verdict.detail, text).toContain(text.toLowerCase());
+      }
+    }
+  });
+
+  it('keeps lalala, ok ok ok and CJK repetition on the degenerate gate', () => {
+    for (const text of ['lalala', 'ok ok ok', '哈哈哈哈']) {
+      const verdict = assessTranscript({ text, lang: 'yue' });
+      expect(verdict.accept, text).toBe(false);
+      if (!verdict.accept) expect(verdict.reason, text).toBe('degenerate-repetition');
     }
   });
 });

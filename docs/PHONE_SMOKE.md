@@ -2,7 +2,17 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-205** PC middle-button drag pans the chat camera (`r2026-12-21.522`). All outstanding phone checks below are live at **`.522`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-206** elongated single-letter STT noise reports as hallucination (`r2026-12-21.523`). All outstanding phone checks below are live at **`.523`**. **Merged ≠ Done.**
+
+## J-206 elongated single-letter STT noise reports as hallucination (`r2026-12-21.523`)
+
+Owner Pixel/Mon (2026-12-23 00:16 HKT, iPhone Safari):
+> `stt:rejected-degenerate-repetition · unit:uuuuuuuuuuu · ms:1352 · peak:0.424 · voiced:3/14 · pcm:worklet · sttWait:848ms`
+
+- [ ] Amber **Refresh** to **`.523`** after `verify:live`. Device: **iPhone Safari**. Open chat with voice input (廣東話).
+- [ ] Stay quiet or make a very short low-volume sound so Whisper returns elongated single-letter noise (`uuuuuuuuuuu`, `aaaa`, `MMMMM`). The trace must read `stt:rejected-hallucination` with `noise:` — never `stt:rejected-degenerate-repetition`.
+- [ ] The noise must still be rejected: no caption turn shown, no reply spoken, nothing sent to the LLM. `lalala`, `ok ok ok` and `哈哈哈哈` keep their existing degenerate rejection; real spoken turns and repeated-question collapse (`你身高是多少` ×3) still work.
+- [ ] Report: `ROW: stt-letter-noise DEVICE: iPhone Safari` + `all-good` / `still-degenerate-label` / `noise-accepted` / `real-turn-regressed`
 
 ## J-200 plain profile refusals (`r2026-12-21.513`)
 

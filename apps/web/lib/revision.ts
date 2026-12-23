@@ -2920,7 +2920,11 @@
 // area required, middle-drag on the character mesh pans instead of poking);
 // middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
 // (one-finger orbit, two-finger pan+pinch) are unchanged.
-export const APP_REVISION = 'r2026-12-21.522';
+// r2026-12-21.523 (J-206): Whisper elongated single-letter noise artifacts
+// (`uuuuuuuuuuu`, `aaaa`, `MMMMM`) are rejected as `hallucination` with a
+// `noise:` trace detail instead of being misreported as `degenerate-repetition`;
+// still rejected, never collapsed or sent to the LLM.
+export const APP_REVISION = 'r2026-12-21.523';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
