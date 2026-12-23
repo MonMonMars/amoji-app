@@ -2,10 +2,10 @@
 
 **Purpose:** Living checklist of product rules from the product owner. Agents must read this before chat/voice/pose/permission work and update it when rules change.
 
-**Last reviewed:** 2026-12-20 (Asia/Hong_Kong) — rules 40–51 appended; older rules left as written.  
+**Last reviewed:** 2026-12-23 (Asia/Hong_Kong) — rules 53–62 appended from the 2026-12-21 → 2026-12-23 owner batch; To do and Outstanding refreshed (J-216); older rules left as written.  
 **Demo:** https://monmonmars.github.io/amoji-app/  
-**Live at last check:** `r2026-12-13.464` — `npm run verify:live` in `apps/web` = OK (Pages deploy lag; do **not** claim live is `.465` until verify:live says so)  
-**Repo state at last check:** `main` tip `43a3fc44` · **`APP_REVISION` on main `r2026-12-13.465`** (J-128 / #862). Live Pages may still serve `.464` until the deploy catches up.   
+**Live at last check:** `r2026-12-21.522` — `npm run verify:live` in `apps/web` = OK on 2026-12-23 (verified this session)  
+**Repo state at last check:** `origin/main` tip `49d7fc31` · **`APP_REVISION` on main `r2026-12-21.522`** (J-205 / #946). **Merged is not done:** every product item from this round is `shipped, awaiting phone`, never `done`, until a real phone `ROW: … DEVICE: …` line exists in `PHONE_SMOKE.md`.   
 
 **Current handoff pack:** [`HANDOFF_2026-11-21/`](./HANDOFF_2026-11-21/README.md) (state + binding constraints; 2026-11-19 folder is frozen history)
 **Request log:** [`../OWNER_REQUEST_LOG.md`](../OWNER_REQUEST_LOG.md) + `/cursor/stores/self/OWNER_REQUEST_LOG.md` — every owner ask, same turn.  
@@ -1193,6 +1193,210 @@ short refusal in the selected language:
 - Rule 41’s “do not say she has no eyes” and rule 43’s “a kept secret is a short refusal” are
   unchanged in intent; this rule makes the refusal words explicit.
 
+### 53. Chat history shows only words that will be voiced; loading is a stable bar + pre-recorded clips (2026-12-23, J-211)
+
+> 「chat response speed/loading display: hide all unvoiced loading/reload words in chat history box,
+> show only a stable loading bar; reply display only words that will be voiced, no message
+> appear/hide/replace churn; play pre-recorded loading-phase MP3s (many, short/medium/long) while
+> bar loads.」
+>
+> — owner batch, 2026-12-21 → 2026-12-23 (Pixel/Mon, task brief; chat-log quote not in this repo yet)
+
+Rule 39 and rule 47 already keep loading prose out of the box; rule 46 already requires
+pre-recorded loading MP3s. This rule makes the display contract explicit.
+
+**Rule:** The chat history box contains **only words that will actually be voiced**. While a reply
+loads, the box shows a **stable loading bar** and nothing else that is unvoiced — no loading/reload
+words painted into history, and no message appearing, hiding and being replaced. While the bar
+loads, play **pre-recorded loading-phase MP3 clips** already in the app (many types, short / medium
+/ long), not LLM-generated filler (rule 46).
+
+**Comply:**
+- No unvoiced placeholder/loading/reload words in the chat history box, and no paint-then-remove or
+  paint-then-replace churn in that box.
+- A reply paints only the words that will be spoken; what is shown matches what is voiced.
+- The loading indicator is a steady bar; the spoken wait uses the local preloaded clip bank
+  (many types × short / medium / long) under rule 46's same-selected-voice pin.
+- Rule 48 still owns the background-sound bed during loading (steady, never flickering).
+
+### 54. Two-LLM lanes: a fast urgent reply lands first; deep analysis takes over only before anything is voiced (2026-12-23, J-212)
+
+> 「speed up all responses — lean/fast LLM lane ('don't analyze so deep, simple LLM reply is good
+> enough') + parallel deep lane; two-LLM system where fast urgent reply lands first and deep
+> analysis can only take over before anything is voiced/committed.」
+>
+> — owner batch, 2026-12-21 → 2026-12-23 (Pixel/Mon, task brief; chat-log quote not in this repo yet)
+
+**Rule:** Every reply has a **lean/fast LLM lane** and a **parallel deep lane**. The fast lane
+produces the urgent reply first with a simple, sufficient answer (do not over-analyse on the fast
+path). The deep lane may refine or take over a reply **only before anything has been voiced or
+committed** to the history box.
+
+**Comply:**
+- The fast lane's reply is allowed to be simple; "don't analyze so deep, simple LLM reply is good
+  enough" is the owner's instruction for this lane.
+- A deep-lane answer that arrives late must never swap out words already voiced or already
+  committed as a turn — once voiced/committed, the turn is settled (rule 33 / rule 53).
+- Both lanes run without making the wait worse; the stable loading bar and pre-recorded wait clips
+  (rule 53) cover the gap until the fast reply lands.
+- Local reply paths (phase chips, weather, time, profile) stay ahead of the LLM lanes and are not
+  slowed by them.
+
+### 55. One character always uses one TTS voice, start to end (2026-12-23, J-213)
+
+> 「same character must always use ONE TTS voice from start to end — no sudden switch to another
+> TTS/character voice (cast/Edge/gTTS/OS synth/waiting clips/retries/resume consistency).」
+>
+> — owner batch, 2026-12-21 → 2026-12-23 (Pixel/Mon, task brief; chat-log quote not in this repo yet)
+
+This restates and widens rule 3 ("one button, one distinct voice") from pokes/buttons to the whole
+turn.
+
+**Rule:** For a given character, every spoken piece in a chat turn uses the **same TTS voice from
+start to end**. No sudden mid-turn switch to another cast voice, another engine
+(Edge / gTTS / OS `speechSynthesis`), another character's voice, or a different voice on waiting
+clips, retries or resume.
+
+**Comply:**
+- Reply body, continuation, loading/wait clip, retry and resumed speech all resolve to the same
+  voice selected for that character.
+- If a voice tier fails, fall back consistently for that character/turn — never blend two voices
+  audibly in one answer.
+- A second same-voice report ("it switched voice") is evidence to fix the seam, not to explain it
+  away (rule 3 / rule 22).
+
+### 56. Emotion express clips include smile, laugh and think, plus more emotion expressions (2026-12-23, J-214)
+
+> 「add smile, laugh and think voice MP3s for emotion express, and add more emotion expressions
+> (catalog + trigger policy, multi-locale/gender).」
+>
+> — owner batch, 2026-12-21 → 2026-12-23 (Pixel/Mon, task brief; chat-log quote not in this repo yet)
+
+**Rule:** Emotion expression has **recorded voice MP3 clips**, and the catalog includes **smile,
+laugh and think** alongside the existing expressions, with **more emotion expressions** added
+across all locales and genders. Each expression has a visible catalog entry and an explicit
+trigger policy.
+
+**Comply:**
+- Clips exist as real MP3 assets in the app for smile, laugh, think and the expanded set; they are
+  catalogued (not ad-hoc hidden strings) and play in the selected language and for the character's
+  gender.
+- The trigger policy is written down: which emotion fires for which cue/mood, and when it does not
+  fire (no random chatter over her line, rule 25 cadence and no-overlap still apply).
+- Multi-locale (廣東話 / 繁體中文 / 日本語 / English) and multi-gender coverage is checked by tests or
+  an explicit coverage matrix; a missing locale is a gap, not silently skipped.
+- These clips follow rule 55: they never switch the character's voice to a different TTS voice.
+
+### 57. The mic popup never falsely says the device cannot voice out and never covers the mic (2026-12-23, J-215)
+
+> 「fix sudden false popup over the mic button saying 'device cannot voice out' — root cause,
+> honest behavior + placement not overlapping mic.」
+>
+> — owner batch, 2026-12-21 → 2026-12-23 (Pixel/Mon, task brief; chat-log quote not in this repo yet)
+
+**Rule:** No popup may appear over the mic button, and no notice may claim **"device cannot voice
+out"** (or equivalent) unless that is actually true and proven by the failing path. Find and fix
+the **root cause** of the false alarm rather than hiding it.
+
+**Comply:**
+- Notices are placed so they never cover or block the mic button.
+- A "device cannot voice out" style message is only shown when the device genuinely cannot play
+  audio, with evidence; a transient or unrelated failure must not trigger it.
+- Fix the owning seam that raises the false alarm (rule 16 / rule 17) and add a regression test for
+  the false-positive case.
+- Rule 32 still applies: a one-platform failure that repeats identically is our code, not the
+  owner's settings.
+
+### 58. Weather forecasts cover tomorrow and the next week; time queries are deterministic local/city time (2026-12-23, J-207)
+
+> 「weather forecast for tomorrow/next week (not today repeat); deterministic local/city time
+> queries (而家係咩時間 / 東京時間) without web summary failure disclaimer.」
+>
+> — owner batch, 2026-12-21 → 2026-12-23 (Pixel/Mon, task brief; chat-log quote not in this repo yet)
+
+**Rule:** Weather asks about **tomorrow** or **next week** return that forecast, not a repeat of
+today's weather. Time asks (「而家係咩時間」, 「東京時間」, etc.) are answered **deterministically**
+from local/city time computation — never routed through a web-summary fetcher and never carrying a
+web-summary failure disclaimer.
+
+**Comply:**
+- Forecast routing distinguishes today / tomorrow / next week (and the city/locale selected) and
+  uses the forecast fields for that day/range; repeating today's line for a tomorrow ask fails
+  this rule.
+- Time asks compute from the device local clock or a known city's time zone and answer directly
+  in the selected language.
+- No "I could not search/summarise the web" disclaimer on a time answer; a time ask must not need
+  web search at all.
+- Location persistence and `fromGesture: true` behaviour from J-199 stay intact (rule 14 / rule 32).
+
+### 59. iPhone Safari live captions roll immediately (2026-12-23, J-210)
+
+> 「immediate rolling live voice captions on iPhone Safari (was capped at 1 partial/segment).」
+>
+> — owner batch, 2026-12-21 → 2026-12-23 (Pixel/Mon, task brief; chat-log quote not in this repo yet)
+
+**Rule:** On iPhone Safari, live voice captions roll **immediately** while he speaks. Do not cap
+the provisional caption updates to one partial per audio segment.
+
+**Comply:**
+- Provisional transcript pieces update continuously during a spoken turn on iPhone Safari, not
+  only once per segment.
+- The rolling caption stays his raw words (rule 39 / rule 40 — never Cantonese twisted into
+  Mandarin) and settles to the final transcript without a different-sentence swap.
+- Rule 37 applies: only a real iPhone trace/verdict proves this, not a green desktop suite.
+
+### 60. Idle pose rotates like an NPC after quiet; multi-poke distortion recovers (2026-12-23, J-209)
+
+> 「multi-poke pose distortion recovery + NPC-like idle pose rotation every 10–20s when quiet ≥10s.」
+>
+> — owner batch, 2026-12-21 → 2026-12-23 (Pixel/Mon, task brief; chat-log quote not in this repo yet)
+
+**Rule:** When the room has been **quiet for ≥ 10 s**, her idle pose rotates on its own like an
+NPC every **10–20 s**. After repeated pokes, any pose distortion recovers back to a clean pose
+instead of staying bent.
+
+**Comply:**
+- Idle rotation timing: quiet ≥ 10 s → change pose every 10–20 s, without fighting an owner-pinned
+  idle (owner pin still wins where it applies).
+- Repeated/multi-poke distortion recovers to the normal pose; no stuck bent/offset rig after a
+  poke run.
+- Poke cadence/no-overlap (rule 25) and iPhone poke immediacy (rule 51) are unchanged.
+
+### 61. Chat send button is a semi-transparent grey rounded button with an upward arrow (2026-12-23, J-208)
+
+> 「send button restored to semi-transparent grey rounded button with upward arrow (not orange/red
+> right arrow).」
+>
+> — owner batch, 2026-12-21 → 2026-12-23 (Pixel/Mon, task brief; chat-log quote not in this repo yet)
+
+Rule 50 fixed the send control back to a send arrow (not `?`). This rule names its look.
+
+**Rule:** The chat send button beside the input is a **semi-transparent grey rounded button with an
+upward arrow**. It is not an orange or red right arrow, and not a question mark.
+
+**Comply:**
+- Shape: rounded button; colour: semi-transparent grey; glyph: upward-pointing send arrow.
+- Accessible name stays send; the drawn arrow matches it.
+- This is a restore of the style he wants (rule 1 — do not redesign beyond it).
+
+### 62. Single-letter elongated STT noise is a hallucination, not degenerate repetition (2026-12-23, J-206)
+
+> 「single-letter elongated STT noise (unit:uuuuuuuuuuu) reclassify as hallucination not
+> degenerate-repetition.」
+>
+> — owner batch, 2026-12-21 → 2026-12-23 (Pixel/Mon, task brief; chat-log quote not in this repo yet)
+
+**Rule:** A transcript made of a single Latin letter elongated (e.g. `uuuuuuuuuuu`) is classified
+as an **STT hallucination**, not as degenerate repetition. It must be rejected/retried for the
+right reason in diagnostics and must not feed a real turn.
+
+**Comply:**
+- Reject single-letter elongated noise through the hallucination gate and record it as a
+  hallucination (trace reason reflects hallucination, not `degenerate-repetition`).
+- Genuine multi-copy phrase loops from J-197 keep their existing repetition handling; do not weaken
+  either gate to fix the label.
+- The miss hint/refusal behaviour stays honest and clears as J-197 fixed (rule 32 / rule 36).
+
 ---
 
 ## Done (on `main` — verify on Pages)
@@ -1324,6 +1528,27 @@ revision is proof that code reached Pages, **never** that he accepted it.
 
 **Correction (2026-12-15, J-149):** earlier on this page this section said J-128 was **OPEN and `CONFLICTING`** and "NOT shipped". That was true when J-148 wrote it; it is false after #862 merged. The To-do list below no longer lists J-128 as owed product work — it moved to Outstanding.
 
+### Merged 2026-12-21 → 2026-12-22 (`.510` → `.522`) — on `main` and live, **awaiting phone**
+
+All rows below are merged on `origin/main` and served live at `r2026-12-21.522` (`verify:live` OK,
+2026-12-23). **Not one has a real phone `ROW: … DEVICE: …` line yet** — under rule 5 every row is
+`shipped, awaiting phone`, never `done`. Their checklists are at the top of
+[`PHONE_SMOKE.md`](./PHONE_SMOKE.md); the ledger rows carry owners, changes and evidence.
+
+| Item | Merged as | Live at |
+|------|-----------|---------|
+| Background sound OFF by default — no unsolved load flicker (J-195) | J-195 | `r2026-12-21.510` |
+| iPhone poke response fast-path rewrite (J-194) | J-194 | `r2026-12-21.511` |
+| Companion library in all 4 languages, short/medium/long coverage (J-196) | J-196 | `r2026-12-21.512` |
+| Mic tap-to-close latency, copyright-song refusal, raw Cantonese weather caption (J-198) | J-198 | `r2026-12-21.513`–`.514` |
+| STT accuracy, weather location, stray fairy-tale follow-up, stale-turn supersede (J-199) | J-199 | `r2026-12-21.515` |
+| Repeated CJK transcript collapse, scoped miss hint, one-shot PCM gain (J-197) | J-197 | `r2026-12-21.517` |
+| Traditional Chinese display normalization for 繁體中文 / 廣東話 (J-201) | J-201 | `r2026-12-21.518` |
+| Profile refusals plain and direct in all 4 languages (J-200) | J-200 | `r2026-12-21.519` |
+| 27 new painted backgrounds — underwater / pool / Japanese school (J-203) | J-203 | `r2026-12-21.520` |
+| Phase chips warm, playful and human (J-204) | J-204 | `r2026-12-21.521` |
+| PC middle-button drag pans the chat camera (J-205) | J-205 | `r2026-12-21.522` |
+
 ---
 
 ## To do — what we owe him and have not done
@@ -1335,6 +1560,31 @@ that already shipped** and is waiting on his handset. A row moves from here to t
 on `main`.
 
 Ordered by what hurts him most, not by effort.
+
+**Refresh 2026-12-23 (J-216).** Capture work on the iPhone mic continued after the `.462` record
+below: J-197 (`.517`) and J-199 (`.515`) are merged and live, and are still **awaiting phone — the
+mic is NOT declared fixed.** The new 2026-12-21 → 2026-12-23 owner batch (J-206 → J-215) is listed
+first below because none of it is on `main` yet.
+
+### 0. In-flight batch 2026-12-21 → 2026-12-23 (J-206 → J-215) — **requested, nothing on `main`**
+
+Each row below has a branch/worktree in progress on this machine, but at this sync **every branch
+is 0 commits ahead of `origin/main` (not pushed, no PR, no phone check)**. They stay in **To do**
+until merged and live — not in Outstanding, and never `done`. Ledger rows J-206…J-215 hold the
+verbatim brief wording and the status; Bible rules 53–62 hold the durable product rules.
+
+| Ledger | Request in brief | Branch / worktree | State at 2026-12-23 sync |
+|---|---|---|---|
+| J-206 | Single-letter elongated STT noise (`unit:uuuuuuuuuuu`) reclassify as hallucination, not degenerate-repetition | `cursor/j206-stt-noise-0340-0eac` / `D:/amoji-wt-j206-stt-noise` | `in progress` — not pushed, not merged |
+| J-207 | Weather forecast for tomorrow/next week (not today repeat); deterministic local/city time queries (而家係咩時間 / 東京時間) without web-summary failure disclaimer | `cursor/j207-live-time-0340-0eac` / `D:/amoji-wt-j207-live-time` | `in progress` — not pushed, not merged |
+| J-208 | Send button restored to semi-transparent grey rounded button with upward arrow (not orange/red right arrow) | `cursor/j208-send-btn-0340-0eac` / `D:/amoji-wt-j208-send-btn` | `in progress` — not pushed, not merged |
+| J-209 | Multi-poke pose distortion recovery + NPC-like idle pose rotation every 10–20 s when quiet ≥ 10 s | `cursor/j209-idle-poke-0340-0eac` / `D:/amoji-wt-j209-idle-poke` | `in progress` — not pushed, not merged |
+| J-210 | Immediate rolling live voice captions on iPhone Safari (was capped at 1 partial/segment) | `cursor/j210-live-caption-0340-0eac` / `D:/amoji-wt-j210-live-caption` | `in progress` — not pushed, not merged |
+| J-211 | Chat response speed/loading display: hide unvoiced loading/reload words, stable loading bar only, reply shows only voiced words, no appear/hide/replace churn; play pre-recorded loading-phase MP3s (many, short/medium/long) while bar loads | `cursor/j211-loading-phase-0340-0eac` / `D:/amoji-wt-j208b-loading-phase` | `in progress` — not pushed, not merged |
+| J-212 | Speed up all responses — lean/fast LLM lane + parallel deep lane; two-LLM system, fast urgent reply lands first, deep analysis only takes over before anything is voiced/committed | `cursor/j212-dual-llm-0340-0eac` / `D:/amoji-wt-j212-dual-llm` | `in progress` — not pushed, not merged |
+| J-213 | Same character always uses ONE TTS voice start to end — no sudden switch (cast/Edge/gTTS/OS synth/waiting clips/retries/resume consistency) | `cursor/j213-voice-lock-0340-0eac` / `D:/amoji-wt-j213-voice-lock` | `in progress` — not pushed, not merged |
+| J-214 | Add smile, laugh and think voice MP3s for emotion express; add more emotion expressions (catalog + trigger policy, multi-locale/gender) | `cursor/j214-emotion-clips-0340-0eac` / `D:/amoji-wt-j214-emotion-clips` | `in progress` — not pushed, not merged |
+| J-215 | Fix sudden false popup over the mic button saying "device cannot voice out" — root cause, honest behavior + placement not overlapping mic | `cursor/j215-mic-popup-0340-0eac` / `D:/amoji-wt-j215-mic-popup` | `in progress` — not pushed, not merged |
 
 ### 1. The iPhone microphone — **the highest priority on this page**
 
@@ -1473,6 +1723,26 @@ Two new checks. Same rule: merged and live is not a verdict.
 |---|---|---|
 | `voice-library` | Open Settings → Voice: Mandarin / English library chips appear after the primary numbers; tap one and hear a **different** speaker than `#1`; pin survives reload. Cantonese default must still be voice 1 (J-127). Refresh only after `verify:live` shows `.465`. | J-128 |
 
+### Phone checks outstanding for the `.510` → `.522` round (2026-12-23)
+
+Merged and live at `r2026-12-21.522` (`verify:live` OK, 2026-12-23); **no phone verdict yet**. Each
+row is one `ROW:` line in [`PHONE_SMOKE.md`](./PHONE_SMOKE.md). None is `done`. The J-206 → J-215
+batch is **not** in this table because none of it is merged — it sits under To do #0.
+
+| Phone row | What he must answer | Row |
+|---|---|---|
+| `bgm-off-default` | Background sound is OFF by default and never flickers; voice, poke SFX and waiting MP3s still play; Settings opt-in survives reload | J-195 / `.510` |
+| `iphone-poke-fastpath` | On iPhone Safari a poke recoils and plays in the same tap, matching PC; one response per run; PC unchanged | J-194 / `.511` |
+| `library-all-languages` | Companion library has every category and length in 廣東話 / 繁體中文 / 日本語 / English — no missing language or length gap | J-196 / `.512` |
+| `mic-latency` | Tap→close ~1.2 s settle (not ~10 s), raw Cantonese caption, prompt copyright refusal offering a library song, raw Cantonese weather caption | J-198 / `.513`–`.514` |
+| `j199-stt-accuracy` | Weather locates him after grant/re-grant; 「你身高是多少？」 shows 身高 and answers profile; quantum follow-up stays science; stale slow reply never lands | J-199 / `.515` |
+| `stt-repeat-misshint` | Repeated Cantonese line collapses to one raw copy, `peak:` below 1.000, retry hint clears within ~6 s and on next action | J-197 / `.517` |
+| `hant-display` | 繁體中文 shows Traditional glyphs only; 廣東話 keeps Cantonese and Traditional glyphs | J-201 / `.518` |
+| `profile-plain-refusal` | Refusals are one plain line in the selected language (「我唔想答呢個問題。」 / 「我不想回答這個問題。」 / 「この質問には答えたくありません。」 / 「I don’t want to answer that.」), no twist/excuse; allowed height/eye colour still answer | J-200 / `.519` |
+| `backgrounds-20261221` | 27 new backgrounds render with correct names in 4 languages, select and play their ambient lines | J-203 / `.520` |
+| `phase-chips-20261222` | Phase chips feel warm, playful, human in all 4 languages, no AI disclaimers or title-card leads, no errors | J-204 / `.521` |
+| `pc-mid-drag` | Middle-button drag on PC pans immediately (blank stage and mesh), no autoscroll/poke/orbit, other controls unchanged | J-205 / `.522` |
+
 **The iPhone mic row is deliberately not in this table.** `iphone-mic-stable` (J-138) is still an
 outstanding *phone* row and is listed above with the `.450` → `.462` round, but the truth about it is
 in **To do #1**: it is not merely unconfirmed, it is failing, and it is the only item on either list
@@ -1513,6 +1783,7 @@ exact failure M-9 records; the row is created when the build it tests ships.
 
 | Date (HKT) | Change |
 |------------|--------|
+| 2026-12-23 | **Rules 53–62 appended; To do + Outstanding refreshed (docs only, no revision bump — J-216).** Owner verbatim: 「update the to do list, outstanding list, bible.」 Header refreshed to `origin/main` `49d7fc31` / `r2026-12-21.522` (`verify:live` OK 2026-12-23). New rules: 53 chat box shows only voiced words + stable bar + pre-recorded loading MP3s (J-211); 54 fast+deep two-LLM lanes, deep takes over only before anything is voiced/committed (J-212); 55 one character = one TTS voice start to end (J-213); 56 smile/laugh/think emotion MP3s + more emotions, catalog + trigger policy, multi-locale/gender (J-214); 57 mic popup never falsely says device cannot voice out and never covers mic (J-215); 58 weather tomorrow/next week + deterministic local/city time without web-summary disclaimer (J-207); 59 immediate rolling iPhone live captions (J-210); 60 idle pose rotation every 10–20 s after quiet ≥ 10 s + multi-poke distortion recovery (J-209); 61 send button semi-transparent grey rounded button with upward arrow (J-208); 62 single-letter elongated STT noise is a hallucination not degenerate repetition (J-206). Done gained the merged `.510` → `.522` table (all `shipped, awaiting phone`, no phone rows yet). To do gained #0 for the in-flight J-206 → J-215 batch (branches 0 commits ahead of `origin/main`, not pushed, not merged) and a note that the iPhone mic is still not declared fixed. Outstanding gained the `.510` → `.522` phone-check table. No existing rule was edited, deleted or reordered. |
 | 2026-12-21 | **Rule 52 appended** (J-200). Owner Pixel: 「If you don’t want to tell the size or height of the character, you can simply said I don’t want to answer. No need to twist the question and answer.」 Profile refusals (body-part sizes, kept secret, any declined field) are one plain line per selected language: 「我唔想答呢個問題。」 / 「我不想回答這個問題。」 / 「この質問には答えたくありません。」 / 「I don’t want to answer that.」 Eye colour and allowed fictional height/weight still answer directly from the character card. No existing rule was edited, deleted or reordered. |
 | 2026-12-20 | **Rules 40–51 appended** (docs only, no revision bump — J-190). Owner: 「Add new rules to bible」. Caption stays his exact words (no Cantonese→Mandarin twist); look/profile answers come from the character setting (eye colour simply, e.g. blue — not 「我冇眼睛」); all characters adult, fictional height/weight allowed, no sexual body-part sizes; some secrets told, some kept; after mic/location/voice → character selection; same character keeps history, new character clears the box; loading phase is pre-recorded preloaded MP3 (short/medium/long), not an LLM line, and loading words are not history turns; background sound must not flicker during load; no copyrighted commercial songs (Michael Jackson) — refuse promptly and offer a library song; chat send control is a send arrow, not `?`; iPhone poke/movement immediate, PC is the speed reference. No existing rule was edited, deleted or reordered. |
 | 2026-12-18 | **Rule 39** — raw STT → caption + LLM; caption↔voice sync; no loading words in history; spoken wait after 2s; same selected voice. Owner phone on live `.481`. Code J-170 / `.486` — Merged ≠ Done until phone ROW. |

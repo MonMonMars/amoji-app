@@ -4,8 +4,8 @@
 [`USER_PRODUCT_BIBLE.md`](./USER_PRODUCT_BIBLE.md); this file records what the owner asked, what
 actually changed, what is proven, and what is still open.
 
-**Last entry:** 2026-12-21 (Asia/Hong_Kong) — J-184 `.507` follow-up (AI news query, weather retry, 隻) on branch after live `.506`; J-189 and J-184 `.505`/`.506` awaiting phone  
-**Live at last check:** Pages **`r2026-12-20.506`** (`verify:live` OK). **Merged ≠ Done** until phone ROW.
+**Last entry:** 2026-12-23 (Asia/Hong_Kong) — J-216 docs sync: to-do / outstanding / bible updated; J-206 → J-215 recorded as `in progress` (branches not pushed or merged); J-216 docs row appended  
+**Live at last check:** Pages **`r2026-12-21.522`** (`verify:live` OK, 2026-12-23). **Merged ≠ Done** until phone ROW.
 
 
 ---
@@ -6929,3 +6929,113 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** `r2026-12-21.522` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. `lib/camera-gesture.ts`: new pure `isMiddleMousePan(pointerType, button, gate?)` — true only for `pointerType === 'mouse'` with `button === 1`, rejects touch/pen/unknown types, coarse primary pointer, and hybrid wide-contact (`maxTouchPoints > 0 && contactWidth > 1`), sharing the same mouse gate as `pointerMayArmPcPan` (previous primary-button hold-to-pan unchanged). `components/CompanionCanvas.tsx`: middle-button pointerdown is intercepted at the top of `onPointerDown` before pointer map/hand-grab/raycast/fast-poke arming — `preventDefault()`, pointer capture, clears `panArm`, enters `middlePan` immediately (no 320 ms hold, no blank-area requirement); the middle pointer is never added to `pointers`, so orbit and poke cannot run. `onPointerMove` handles active middle pan first and returns before hand-drag/two-finger/orbit: translates `target.x -= mdx * scale`, `target.y += mdy * scale * 0.75` with `scale = 0.0016 * (orbit.dist / 1.9)` (same as two-finger pan), clears `resetAnim`, calls `applyCamera()`. `onPointerUp`/`pointercancel` clears `middlePan` and releases capture without poke or shy-hand-drag; new `lostpointercapture` listener clears stuck middle-pan state; `mousedown` and `auxclick` with `button === 1` call `preventDefault()` to suppress middle-click autoscroll/auxclick defaults (all listeners removed on unmount). Works when middle-drag starts on the character mesh — it pans, never pokes. `tests/camera-gesture.test.ts`: unit coverage for `isMiddleMousePan` (mouse button 1 true; buttons 0/2/3 false; touch/pen/empty false; coarse/wide-contact hybrid false; narrow-contact mouse on touch laptop true) plus CompanionCanvas wiring assertions (import, gate placement, immediate pan math, early return before hand/orbit, clean pointerup/lost-capture clear, mousedown/auxclick suppression). `tests/j184-phase-answers.test.ts` revision pin `.522`.
 - **Evidence:** Focused Vitest (`camera-gesture`, `shy-hand-drag`, `j194-iphone-poke-fast-path`) 52 passed; full `npx vitest run` 656 files / 5730 passed (12 skipped); `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths, no risky junctions); PR [#946](https://github.com/MonMonMars/amoji-app/pull/946) on branch `cursor/j205-mid-drag-0340-0eac` in worktree `D:/amoji-wt-j205-mid-drag`. **Not proven:** not tested in a real desktop browser/mouse or on a phone — unit/static wiring only. **Merged ≠ Done.**
 - **Remains:** On a PC with a mouse, open the live app after Refresh to `r2026-12-21.522` and confirm: middle-button drag on blank stage and on the character mesh pans the camera immediately in all directions with no delay, no autoscroll icon and no poke recoil; one-finger touch orbit, two-finger pan+pinch, primary-button poke/hold-to-pan, wheel zoom and hand grab still behave as before. Phone unchanged. Report `ROW: pc-mid-drag DEVICE: PC`. **Merged ≠ Done.**
+
+### J-206 — Single-letter elongated STT noise reclassified as hallucination, not degenerate repetition
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-206: single-letter elongated STT noise (unit:uuuuuuuuuuu) reclassify as hallucination not degenerate-repetition."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j206-stt-noise-0340-0eac` / worktree `D:/amoji-wt-j206-stt-noise` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged.
+- **Evidence:** `git log origin/main..cursor/j206-stt-noise-0340-0eac` empty; `git branch -r` has no `origin/cursor/j206-*`; ledger test requires contiguous rows, so this row records the in-flight work honestly as `in progress`.
+- **Remains:** Implement the reclassification with tests and push a PR; merge and add a phone checklist only when shipped. **Merged ≠ Done.**
+
+### J-207 — Weather forecast for tomorrow/next week; deterministic local/city time queries
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-207: weather forecast for tomorrow/next week (not today repeat); deterministic local/city time queries (而家係咩時間 / 東京時間) without web summary failure disclaimer."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j207-live-time-0340-0eac` / worktree `D:/amoji-wt-j207-live-time` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 58.
+- **Evidence:** `git log origin/main..cursor/j207-live-time-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Implement forecast-day routing and deterministic time answers, test in all 4 languages, PR, merge; phone check after ship. **Merged ≠ Done.**
+
+### J-208 — Send button restored to semi-transparent grey rounded button with upward arrow
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-208: send button restored to semi-transparent grey rounded button with upward arrow (not orange/red right arrow)."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j208-send-btn-0340-0eac` / worktree `D:/amoji-wt-j208-send-btn` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 61.
+- **Evidence:** `git log origin/main..cursor/j208-send-btn-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Restore the styled send button and push a PR; merge; phone check after ship. **Merged ≠ Done.**
+
+### J-209 — Multi-poke pose distortion recovery and NPC-like idle pose rotation
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-209: multi-poke pose distortion recovery + NPC-like idle pose rotation every 10–20s when quiet ≥10s."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j209-idle-poke-0340-0eac` / worktree `D:/amoji-wt-j209-idle-poke` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 60.
+- **Evidence:** `git log origin/main..cursor/j209-idle-poke-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Implement pose recovery + idle rotation with tests, PR, merge; phone check after ship. **Merged ≠ Done.**
+
+### J-210 — Immediate rolling live voice captions on iPhone Safari
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-210: immediate rolling live voice captions on iPhone Safari (was capped at 1 partial/segment)."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j210-live-caption-0340-0eac` / worktree `D:/amoji-wt-j210-live-caption` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 59.
+- **Evidence:** `git log origin/main..cursor/j210-live-caption-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Lift the 1-partial-per-segment cap, test, PR, merge; a real iPhone trace is required to call it fixed (Bible rule 37). **Merged ≠ Done.**
+
+### J-211 — Chat loading display: voiced-words-only history, stable loading bar, pre-recorded loading MP3s
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-211: chat response speed/loading display: hide all unvoiced loading/reload words in chat history box, show only a stable loading bar; reply display only words that will be voiced, no message appear/hide/replace churn; play pre-recorded loading-phase MP3s (many, short/medium/long) while bar loads."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j211-loading-phase-0340-0eac` / worktree `D:/amoji-wt-j208b-loading-phase` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 53 (amends 39/46/47 context).
+- **Evidence:** `git log origin/main..cursor/j211-loading-phase-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Implement and test, PR, merge; phone check after ship. **Merged ≠ Done.**
+
+### J-212 — Speed up all responses: lean/fast LLM lane + parallel deep lane (two-LLM)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-212: speed up all responses — lean/fast LLM lane ('don't analyze so deep, simple LLM reply is good enough') + parallel deep lane; two-LLM system where fast urgent reply lands first and deep analysis can only take over before anything is voiced/committed."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j212-dual-llm-0340-0eac` / worktree `D:/amoji-wt-j212-dual-llm` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 54.
+- **Evidence:** `git log origin/main..cursor/j212-dual-llm-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Implement the two lanes with commit/voice guards, test, PR, merge; phone check after ship. **Merged ≠ Done.**
+
+### J-213 — Same character always uses ONE TTS voice from start to end
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-213: same character must always use ONE TTS voice from start to end — no sudden switch to another TTS/character voice (cast/Edge/gTTS/OS synth/waiting clips/retries/resume consistency)."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j213-voice-lock-0340-0eac` / worktree `D:/amoji-wt-j213-voice-lock` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 55 (widens rule 3).
+- **Evidence:** `git log origin/main..cursor/j213-voice-lock-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Enforce one voice across reply/wait/retry/resume, test, PR, merge; phone check after ship. **Merged ≠ Done.**
+
+### J-214 — Smile, laugh and think emotion voice MP3s + more emotion expressions
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-214: add smile, laugh and think voice MP3s for emotion express, and add more emotion expressions (catalog + trigger policy, multi-locale/gender)."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j214-emotion-clips-0340-0eac` / worktree `D:/amoji-wt-j214-emotion-clips` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 56.
+- **Evidence:** `git log origin/main..cursor/j214-emotion-clips-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Add MP3 clips, catalog, trigger policy and coverage tests, PR, merge; phone check after ship. **Merged ≠ Done.**
+
+### J-215 — Fix false "device cannot voice out" popup over the mic button
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** Pixel/Mon, 2026-12-23 iPhone Safari batch (task brief wording kept verbatim; captured chat quote not in this repo yet):
+  > "J-215: fix sudden false popup over the mic button saying 'device cannot voice out' — root cause, honest behavior + placement not overlapping mic."
+- **Changed:** No commits on `origin/main` at this sync. Branch `cursor/j215-mic-popup-0340-0eac` / worktree `D:/amoji-wt-j215-mic-popup` exists at `49d7fc31` (0 commits ahead of `origin/main`); not pushed, no PR, nothing merged. Durable rule: Bible rule 57.
+- **Evidence:** `git log origin/main..cursor/j215-mic-popup-0340-0eac` empty; no remote branch; nothing merged.
+- **Remains:** Find the root cause, fix honest behavior + placement, test, PR, merge; phone check after ship. **Merged ≠ Done.**
+
+### J-216 — 2026-12-23 docs sync: to-do list, outstanding list and bible refreshed
+
+- **Opened:** 2026-12-23
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel/Mon, 2026-12-23, iPhone Safari):
+  > "update the to do list, outstanding list, bible."
+- **Changed:** Docs only — no product code, no `APP_REVISION` / `sw.js` / `revision.txt` bump (revision stays `r2026-12-21.522`). `docs/USER_PRODUCT_BIBLE.md`: header refreshed to `origin/main` `49d7fc31` / live `r2026-12-21.522` (`verify:live` OK 2026-12-23); rules 53–62 appended for the 2026-12-21 → 2026-12-23 batch (53 voiced-words-only chat box + loading bar + pre-recorded MP3s J-211; 54 fast+deep two-LLM lanes J-212; 55 one character = one TTS voice start to end J-213; 56 smile/laugh/think emotion MP3s + more emotions J-214; 57 mic popup never falsely says device cannot voice out and never covers mic J-215; 58 weather tomorrow/next week + deterministic local/city time J-207; 59 immediate rolling iPhone captions J-210; 60 idle pose rotation + multi-poke recovery J-209; 61 grey rounded upward-arrow send button J-208; 62 single-letter elongated STT noise is hallucination J-206); Done gained the merged `.510` → `.522` table (J-194…J-205, all `shipped, awaiting phone`, 0 phone rows); To do gained #0 listing the in-flight J-206 → J-215 batch with branch/worktree and honest state, plus a note that the iPhone mic is not declared fixed (J-197/J-199 still awaiting phone); Outstanding gained the `.510` → `.522` phone-check table; Change log gained the 2026-12-23 row. No existing rule edited, deleted or reordered. `docs/OWNER_JOB_LEDGER.md`: header refreshed; rows J-206…J-215 appended as `in progress` (contiguous ID guard; no old row rewritten or deleted); this J-216 row appended. `docs/PHONE_SMOKE.md` untouched — J-206…J-215 have no phone checklist until shipped.
+- **Evidence:** No product change; old ledger rows untouched. `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths present, no risky junctions); `npm run verify:live` → `OK r2026-12-21.522 @ https://monmonmars.github.io/amoji-app`; focused `npx vitest run tests/owner-job-ledger.test.ts tests/repo-hygiene.test.ts tests/rail-numbers-doc.test.ts` 20/20 passed (owner-job-ledger 12, repo-hygiene 4, rail-numbers-doc 4); full `npx vitest run` 656 files passed (5730 tests passed, 12 skipped, 0 failures, no timeouts) on 2026-12-23. No revision bump needed. **Merged ≠ Done.**
+- **Remains:** Owner reads the refreshed to-do / outstanding / bible lists and tells agents any missing request; the in-flight J-206 → J-215 rows move to `shipped, awaiting phone` only when each ships to `origin/main` and a phone checklist exists. This row stays `shipped, awaiting phone` per docs-only PR convention; merge is not a phone verdict. **Merged ≠ Done.**
