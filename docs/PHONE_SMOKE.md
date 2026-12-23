@@ -2,7 +2,18 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-205** PC middle-button drag pans the chat camera (`r2026-12-21.522`). All outstanding phone checks below are live at **`.522`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-213** one character = one voice from start to end (`r2026-12-21.530`). All outstanding phone checks below are live at **`.530`**. **Merged ≠ Done.**
+
+## J-213 one character = one voice from start to end (`r2026-12-21.530`)
+
+Owner Pixel/Mon (2026-12-23, iPhone Safari):
+> "I don'tkno why , sometimes the voice will change to another TTS voice,  please make sure the same character only use one voice from start to end.  no suddenlly change to other character voice."
+
+- [ ] Amber **Refresh** to **`.530`** after `verify:live`. Device: **iPhone Safari**. Pick a character in **廣東話** (also test a **繁體中文** and an **English** character) and chat for 5+ turns, including a slow question that triggers the waiting phase.
+- [ ] From the first loading sound (if any) through every reply sentence, interruption, poke-resume, retry and the next turn, the character must keep **one TTS voice** — no sudden switch to HiuMaan / Google generic / another character's voice between loading and reply, or between turns.
+- [ ] Ask for a song (sing) and then chat again: the sung line and the spoken replies should use the same character voice, not an unrelated Edge cast / generic speaker.
+- [ ] If the relay drops or a line fails, it must stay silent or resume the **same** speaker — never hop mid-reply or on the next turn to a different voice.
+- [ ] Report: `ROW: voice-lock DEVICE: iPhone Safari` + `all-good` / `wait-voice-mismatch` / `turn-flip` / `mid-line-flip` / `sing-flip` / `fallback-flip` / `silent`
 
 ## J-200 plain profile refusals (`r2026-12-21.513`)
 

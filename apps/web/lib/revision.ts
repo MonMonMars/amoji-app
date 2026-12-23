@@ -2920,7 +2920,15 @@
 // area required, middle-drag on the character mesh pans instead of poking);
 // middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
 // (one-finger orbit, two-finger pan+pinch) are unchanged.
-export const APP_REVISION = 'r2026-12-21.522';
+// r2026-12-21.530 (J-213): one character = one voice, start to end. New
+// lib/voice-lock.ts resolves a deterministic per-character voice identity
+// (Edge id / gTTS tl / delivery gender) and pins the first audible tier for
+// the whole character session (survives interrupts, turns, resume, retry).
+// performSpeak/performSing restrict hops to the pinned tier and fail closed
+// instead of hopping mid-line or between turns to a different TTS voice;
+// waiting clips play only when the character's locked Edge speaker matches
+// the clip's baked speaker (otherwise silent, never another woman's voice).
+export const APP_REVISION = 'r2026-12-21.530';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

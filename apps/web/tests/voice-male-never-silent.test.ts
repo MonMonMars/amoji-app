@@ -27,6 +27,7 @@
  * about a re-implementation of them.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetVoiceLockForTests } from '../lib/voice-lock';
 
 const h = vi.hoisted(() => ({
   edgeCalls: [] as Array<{ text: string; opts: Record<string, unknown> }>,
@@ -172,6 +173,8 @@ beforeEach(() => {
   h.voices = [DANNY, TRACY];
   voiceMod.stopSpeaking();
   picksMod.resetVoicePicks();
+  // J-213: the per-character voice pin is session state; each case starts fresh.
+  resetVoiceLockForTests();
 });
 
 afterEach(() => {

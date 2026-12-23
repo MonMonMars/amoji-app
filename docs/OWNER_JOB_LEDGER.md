@@ -6929,3 +6929,78 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** `r2026-12-21.522` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. `lib/camera-gesture.ts`: new pure `isMiddleMousePan(pointerType, button, gate?)` — true only for `pointerType === 'mouse'` with `button === 1`, rejects touch/pen/unknown types, coarse primary pointer, and hybrid wide-contact (`maxTouchPoints > 0 && contactWidth > 1`), sharing the same mouse gate as `pointerMayArmPcPan` (previous primary-button hold-to-pan unchanged). `components/CompanionCanvas.tsx`: middle-button pointerdown is intercepted at the top of `onPointerDown` before pointer map/hand-grab/raycast/fast-poke arming — `preventDefault()`, pointer capture, clears `panArm`, enters `middlePan` immediately (no 320 ms hold, no blank-area requirement); the middle pointer is never added to `pointers`, so orbit and poke cannot run. `onPointerMove` handles active middle pan first and returns before hand-drag/two-finger/orbit: translates `target.x -= mdx * scale`, `target.y += mdy * scale * 0.75` with `scale = 0.0016 * (orbit.dist / 1.9)` (same as two-finger pan), clears `resetAnim`, calls `applyCamera()`. `onPointerUp`/`pointercancel` clears `middlePan` and releases capture without poke or shy-hand-drag; new `lostpointercapture` listener clears stuck middle-pan state; `mousedown` and `auxclick` with `button === 1` call `preventDefault()` to suppress middle-click autoscroll/auxclick defaults (all listeners removed on unmount). Works when middle-drag starts on the character mesh — it pans, never pokes. `tests/camera-gesture.test.ts`: unit coverage for `isMiddleMousePan` (mouse button 1 true; buttons 0/2/3 false; touch/pen/empty false; coarse/wide-contact hybrid false; narrow-contact mouse on touch laptop true) plus CompanionCanvas wiring assertions (import, gate placement, immediate pan math, early return before hand/orbit, clean pointerup/lost-capture clear, mousedown/auxclick suppression). `tests/j184-phase-answers.test.ts` revision pin `.522`.
 - **Evidence:** Focused Vitest (`camera-gesture`, `shy-hand-drag`, `j194-iphone-poke-fast-path`) 52 passed; full `npx vitest run` 656 files / 5730 passed (12 skipped); `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths, no risky junctions); PR [#946](https://github.com/MonMonMars/amoji-app/pull/946) on branch `cursor/j205-mid-drag-0340-0eac` in worktree `D:/amoji-wt-j205-mid-drag`. **Not proven:** not tested in a real desktop browser/mouse or on a phone — unit/static wiring only. **Merged ≠ Done.**
 - **Remains:** On a PC with a mouse, open the live app after Refresh to `r2026-12-21.522` and confirm: middle-button drag on blank stage and on the character mesh pans the camera immediately in all directions with no delay, no autoscroll icon and no poke recoil; one-finger touch orbit, two-finger pan+pinch, primary-button poke/hold-to-pan, wheel zoom and hand grab still behave as before. Phone unchanged. Report `ROW: pc-mid-drag DEVICE: PC`. **Merged ≠ Done.**
+
+### J-206 — Unused ID placeholder (in flight while J-213 ships from `.522`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner request is recorded on this branch under J-206; J-206 is in flight on another branch (reserved `.523`). This placeholder keeps the append-only J-nnn sequence contiguous for `owner-job-ledger.test.ts`; replace with the real J-206 row when that PR lands.
+- **Changed:** None. No code or product change belongs to this ID on this branch.
+- **Evidence:** J-206..J-212 were in flight when `origin/main` was at `.522` (J-205); `owner-job-ledger.test.ts` requires contiguous rows, so shipping J-213 needs the gap represented. Do not reuse J-206 for another job.
+- **Remains:** None.
+
+### J-207 — Unused ID placeholder (in flight while J-213 ships from `.522`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner request is recorded on this branch under J-207; J-207 is in flight on another branch (reserved `.524`). This placeholder keeps the append-only J-nnn sequence contiguous for `owner-job-ledger.test.ts`; replace with the real J-207 row when that PR lands.
+- **Changed:** None. No code or product change belongs to this ID on this branch.
+- **Evidence:** J-206..J-212 were in flight when `origin/main` was at `.522` (J-205); `owner-job-ledger.test.ts` requires contiguous rows. Do not reuse J-207 for another job.
+- **Remains:** None.
+
+### J-208 — Unused ID placeholder (in flight while J-213 ships from `.522`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner request is recorded on this branch under J-208; J-208 is in flight on another branch (reserved `.525`). This placeholder keeps the append-only J-nnn sequence contiguous for `owner-job-ledger.test.ts`; replace with the real J-208 row when that PR lands.
+- **Changed:** None. No code or product change belongs to this ID on this branch.
+- **Evidence:** J-206..J-212 were in flight when `origin/main` was at `.522` (J-205); `owner-job-ledger.test.ts` requires contiguous rows. Do not reuse J-208 for another job.
+- **Remains:** None.
+
+### J-209 — Unused ID placeholder (in flight while J-213 ships from `.522`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner request is recorded on this branch under J-209; J-209 is in flight on another branch (reserved `.526`). This placeholder keeps the append-only J-nnn sequence contiguous for `owner-job-ledger.test.ts`; replace with the real J-209 row when that PR lands.
+- **Changed:** None. No code or product change belongs to this ID on this branch.
+- **Evidence:** J-206..J-212 were in flight when `origin/main` was at `.522` (J-205); `owner-job-ledger.test.ts` requires contiguous rows. Do not reuse J-209 for another job.
+- **Remains:** None.
+
+### J-210 — Unused ID placeholder (in flight while J-213 ships from `.522`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner request is recorded on this branch under J-210; J-210 is in flight on another branch (reserved `.527`). This placeholder keeps the append-only J-nnn sequence contiguous for `owner-job-ledger.test.ts`; replace with the real J-210 row when that PR lands.
+- **Changed:** None. No code or product change belongs to this ID on this branch.
+- **Evidence:** J-206..J-212 were in flight when `origin/main` was at `.522` (J-205); `owner-job-ledger.test.ts` requires contiguous rows. Do not reuse J-210 for another job.
+- **Remains:** None.
+
+### J-211 — Unused ID placeholder (in flight while J-213 ships from `.522`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner request is recorded on this branch under J-211; J-211 is in flight on another branch (reserved `.528`). This placeholder keeps the append-only J-nnn sequence contiguous for `owner-job-ledger.test.ts`; replace with the real J-211 row when that PR lands.
+- **Changed:** None. No code or product change belongs to this ID on this branch.
+- **Evidence:** J-206..J-212 were in flight when `origin/main` was at `.522` (J-205); `owner-job-ledger.test.ts` requires contiguous rows. Do not reuse J-211 for another job.
+- **Remains:** None.
+
+### J-212 — Unused ID placeholder (in flight while J-213 ships from `.522`)
+
+- **Opened:** 2026-12-23
+- **Status:** parked
+- **Owner:** No owner request is recorded on this branch under J-212; J-212 is in flight on another branch (reserved `.529`). This placeholder keeps the append-only J-nnn sequence contiguous for `owner-job-ledger.test.ts`; replace with the real J-212 row when that PR lands.
+- **Changed:** None. No code or product change belongs to this ID on this branch.
+- **Evidence:** J-206..J-212 were in flight when `origin/main` was at `.522` (J-205); `owner-job-ledger.test.ts` requires contiguous rows. Do not reuse J-212 for another job.
+- **Remains:** None.
+
+### J-213 — One character = one voice, start to end (`.530`)
+
+- **Opened:** 2026-12-23
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim (Pixel/Mon, 2026-12-23, iPhone Safari):
+  > "I don'tkno why , sometimes the voice will change to another TTS voice,  please make sure the same character only use one voice from start to end.  no suddenlly change to other character voice."
+- **Changed:** `r2026-12-21.530` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. New `lib/voice-lock.ts`: pure `resolveVoiceLockIdentity(characterId, lang, choiceId?)` names one deterministic identity per character/language/captured choice (delivery gender, Edge voice id, gTTS `tl`, canonical tier, stable key); runtime `pinnedVoiceTier`/`pinVoiceTier` pins the first tier that actually makes sound for that identity and survives `stopSpeakingForInterrupt`, poke/resume, retry and later turns; `hopsForVoiceLock` restricts the chain to that tier (fail closed / same-speaker remainder rather than hopping to a different voice); `waitingClipMatchesVoice` allows a pre-recorded waiting clip only when the character's locked Edge speaker is exactly the Edge speaker the clip was baked with (`WAITING_CLIP_VOICES`, kept in lock-step with `scripts/generate-waiting-clips.mjs`). `lib/voice.ts`: replaced `stickyTtsHop` (keyed only on pin+lang, cleared on every user interrupt) with the per-character identity pin; `performSpeak` pins `openai`/`edge`/`gtts`/`synth`/`canto-nano` on first sound, restricts hops, refuses mid-line gTTS→Edge/synth and Edge→gTTS/synth flips (same-`tl` gTTS remainder resumes on the same speaker; a gTTS partial failure pins gtts before resuming the same-speaker remainder; `runSynth`/`runSynthTail` refuse when another tier owns the identity); OpenAI is only attempted while unpinned or pinned to OpenAI and fails closed once it has spoken; `enqueueWaitingLine` resolves the same character identity from the turn's captured `voicePin` and suppresses the generic-voice waiting clip unless it matches the character's locked voice (visual wait label/streaming unaffected); `performSing` now resolves the same identity and obeys the runtime pin instead of always using the per-character Edge cast voice on a different tier. `lib/waiting-clips.ts`: optional delivery-gender override for waiting-clip lookup. New `tests/j213-voice-lock.test.ts` (pure identity/pin/hop/waiting-match tests + behavioural gTTS-lock across interrupt, Edge-fallback lock, mid-line same-speaker remainder, per-character pin isolation, sing-follows-chat, wiring checks). `tests/voice-male-never-silent.test.ts`: resets the new persistent session pin between cases. `tests/j184-phase-answers.test.ts`: revision pin `.530`. `tests/songs.test.ts`: intentionally updated the t737 source assertion from the old `resolveEdgeVoice(...)` call to the J-213 voice-lock identity (`resolveVoiceLockIdentity` + `hopsForVoiceLock` + `pinnedVoiceTier`) so singing is pinned to the same locked speaker as chat. `docs/PHONE_SMOKE.md`: J-213 phone check.
+- **Root causes found on `.522`:** (1) waiting-phase MP3s are baked with ONE Edge voice per locale/gender (`zh-HK-HiuMaanNeural`, `zh-CN-XiaoxiaoNeural`, `ja-JP-NanamiNeural`, `en-US-JennyNeural`) while chat for the default female choice speaks Google gTTS (a different woman) and HiuGaai cast/buttons speak another Edge voice — so loading and the reply were two different TTS voices; (2) `stickyTtsHop` was keyed only on `{pin, lang}`, cleared on every `stopSpeakingForInterrupt()` (every new user turn), and any mid-line or next-turn failure fell through `gtts → edge → synth` (or `edge → gtts/synth`) to a different speaker; (3) `performSing` resolved the per-character Edge cast voice (`resolveEdgeVoice`) while chat used the pinned button / gTTS speaker, so a song and the surrounding replies could be different voices.
+- **Voice-lock model:** one character + one language + one captured voice choice = one `VoiceLockIdentity`; the first tier that actually makes sound is pinned for the whole character session (not per turn, not cleared by user interrupt/poke/resume/retry); every later sentence, streamed remainder, interruption resume, next turn, local/phase line, poke line and song tries ONLY that tier/speaker (same gTTS `tl` remainder, same Edge id, same OS voice) and fails closed (or stays silent) rather than switching; waiting clips play only when their baked Edge speaker equals the locked Edge speaker, otherwise loading stays silent; changing the user's voice pick changes the key and therefore deliberately starts the new chosen identity. Different characters keep separate keys/pins and the existing per-button/cast distinctness rules are untouched. Recorded laugh/poke/emotion SFX clips remain non-verbal SFX, not TTS speakers; they do not choose or change the character's TTS identity.
+- **Evidence:** Focused suite (9 files: `j213-voice-lock`, `j184-phase-answers`, `owner-job-ledger`, `voice-one-utterance-one-voice`, `voice-male-never-silent`, `tts-sticky-hop`, `waiting-phase`, `j189-caption-reply`, `j191-caption-loading`): 114 passed. Full `npx vitest run`: **657 files passed, 5746 tests passed, 12 skipped** (two transient 5s-timeout flakes on early full runs — `repo-hygiene.test.ts` temp checkout and `llm.test.ts` finishReply — both passed standalone and on the final full run). `npm run typecheck`: clean. `node scripts/check-repo-hygiene.mjs --strict`: ok (45 tracked package paths present, no risky node_modules junctions). Revision triad + `library.html` at `r2026-12-21.530`. **Not proven:** not tested on a real iPhone; unit/static and mocked-tier behavioural tests only. **Merged ≠ Done.**
+- **Remains:** On a real iPhone Safari, amber Refresh to `r2026-12-21.530`, then chat 5+ turns with a Cantonese / Mandarin / English character including a slow question (waiting phase), interruptions, poke-resume, retry, a song and next turns: loading (if any), every reply sentence and the song must stay the same TTS voice with no swap to HiuMaan / generic Google / another character voice; a transient failure may go silent but must not change speaker. Report `ROW: voice-lock DEVICE: iPhone Safari` + `all-good` / `wait-voice-mismatch` / `turn-flip` / `mid-line-flip` / `sing-flip` / `fallback-flip` / `silent`. **Not proven:** not tested on a real iPhone; unit/static and mocked-tier behavioural tests only. **Merged ≠ Done.**

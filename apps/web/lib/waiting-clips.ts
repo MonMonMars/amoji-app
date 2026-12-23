@@ -40,6 +40,8 @@ export function waitingClipForSpokenLine(
   lang: string,
   characterId: string,
   text: string,
+  /** J-213: delivery gender of the captured voice pin (defaults to companion gender). */
+  genderOverride?: 'female' | 'male',
 ): { file: string; text: string } | null {
   const locale = waitingLocale(lang);
   const want = text.trim();
@@ -48,7 +50,7 @@ export function waitingClipForSpokenLine(
     for (let stage = 0; stage < stages.length; stage += 1) {
       const variant = stages[stage]!.indexOf(want);
       if (variant < 0) continue;
-      const gender = characterVoiceGender(characterId);
+      const gender = genderOverride ?? characterVoiceGender(characterId);
       return { file: waitingClipPath(locale, gender, action, stage, variant), text: want };
     }
   }

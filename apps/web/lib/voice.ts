@@ -117,7 +117,7 @@ import { playVoiceClip, playVoiceClipOverlay, stopVoiceClip, stopVoiceClipOverla
 import { waitingClipForSpokenLine } from './waiting-clips';
 export { speechLeadDiverged, speechRemainder, speechTailAfterLead };
 import { edgeCastVoice } from './edge-cast';
-import { pauseEdgeForTabHide, resumeEdgeForTabShow, speakEdge, stopEdge, getTtsProxy, resolveEdgeVoice, edgeEndpointsDead, resetEdgeHealth } from './edge-tts';
+import { pauseEdgeForTabHide, resumeEdgeForTabShow, speakEdge, stopEdge, getTtsProxy, edgeEndpointsDead, resetEdgeHealth } from './edge-tts';
 import { pauseAfterClause, pauseGttsForTabHide, resumeGttsForTabShow, splitClauses, stopGtts, speakGtts } from './gtts';
 import { hasNewsSpeechPacing, newsInterSentencePauseMs } from './news-speech-pace';
 import { cardGreetGate } from './card-greet';
@@ -139,7 +139,8 @@ import { createAuditionClaim } from './audition-claim';
 import { pokeProsodyFor } from './male-poke-voice';
 import { cantoNanoAvailable, speakCantoNano } from './canto-nano';
 import { auditionRoute } from './voice-audition';
-import { formatVoiceChain, freeVoiceHops, preferStickyHop, type FreeVoiceHop } from './tts-chain';
+import { formatVoiceChain, freeVoiceHops } from './tts-chain';
+import { hopsForVoiceLock, pinVoiceTier, pinnedVoiceTier, resetVoiceLockForTests, resolveVoiceLockIdentity, waitingClipMatchesVoice } from './voice-lock';
 import { buttonCannotUseGtts, gttsSpeakerIsShared } from './tts-button-registry';
 import { chatMaleEdgeVoiceId, currentDeviceVoices, maleVoiceRoute } from './male-voice-route';
 import { currentPlatform, planSynthFallbackForChoice } from './voice-synth-plan';
@@ -2042,8 +2043,20 @@ function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<voi
       return;
     }
     const lang = waitingLang(ctx.locale);
+    // J-213: a waiting clip is baked with ONE Edge speaker per locale/gender.
+    // It may play only when this character's voice identity is that speaker;
+    // otherwise the wait stays silent instead of voicing another woman for two
+    // seconds and then handing back to the character's own voice.
+    const waitPin = ctx.voicePin !== undefined
+      ? ctx.voicePin
+      : effectiveVoiceChoiceId(lang, ctx.characterId);
+    const waitIdentity = resolveVoiceLockIdentity(ctx.characterId, lang, waitPin);
+    if (!waitingClipMatchesVoice(waitIdentity)) {
+      settle();
+      return;
+    }
     // J-189: waiting lines are pre-recorded MP3s, not a live TTS/LLM hop.
-    const clip = waitingClipForSpokenLine(lang, ctx.characterId, text);
+    const clip = waitingClipForSpokenLine(lang, ctx.characterId, text, waitIdentity.deliveryGender);
     if (!clip) {
       settle();
       return;
@@ -2056,7 +2069,12 @@ function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<voi
       settle();
     };
     try {
-      void playVoiceClip(clip.file, clip.text, () => markVoiceStarted())
+      void playVoiceClip(clip.file, clip.text, () => {
+        // J-213: the matching Edge speaker just made sound for this character —
+        // pin it so the reply cannot later flip to another TTS voice.
+        pinVoiceTier(waitIdentity, 'edge');
+        markVoiceStarted();
+      })
         .then(finish)
         .catch(finish);
     } catch {
@@ -2361,7 +2379,6 @@ export function stopSpeaking(): void {
 
 /** User interrupt — cut TTS/lip-sync queue, performance bed, and sticky body motion. */
 export function stopSpeakingForInterrupt(): void {
-  clearStickyTtsHop();
   stopSpeaking();
   setThinkingPose(false);
   endPerformanceMusic();
@@ -2370,30 +2387,11 @@ export function stopSpeakingForInterrupt(): void {
 }
 
 /**
- * Hop that already spoke for this voice pin+lang. Cleared on a user interrupt
- * so a new question can re-race; kept across poke/false-barge holds so later
- * sentences of the same reply do not switch speaker (J-161).
+ * Vitest only — the per-character voice pin (J-213) must not leak across cases.
+ * Kept under the old name so existing tests keep one reset entry point.
  */
-let stickyTtsHop: { pin: string | null; lang: Lang; hop: FreeVoiceHop } | null = null;
-
-function clearStickyTtsHop(): void {
-  stickyTtsHop = null;
-}
-
-function noteStickyTtsHop(pin: string | null | undefined, lang: Lang, hop: FreeVoiceHop): void {
-  stickyTtsHop = { pin: pin ?? null, lang, hop };
-}
-
-function stickyTtsHopFor(pin: string | null | undefined, lang: Lang): FreeVoiceHop | null {
-  if (!stickyTtsHop) return null;
-  if (stickyTtsHop.lang !== lang) return null;
-  if (stickyTtsHop.pin !== (pin ?? null)) return null;
-  return stickyTtsHop.hop;
-}
-
-/** Vitest only — sticky hop must not leak across cases. */
 export function resetStickyTtsHopForTests(): void {
-  clearStickyTtsHop();
+  resetVoiceLockForTests();
 }
 
 /**
@@ -2802,6 +2800,11 @@ function performSpeak(
   const voicePin = pinnedChoice !== undefined
     ? pinnedChoice
     : effectiveVoiceChoiceId(lang, characterId);
+  // J-213: ONE explicit identity for this character/language/choice. The
+  // runtime pin below records the first tier that actually made sound and
+  // keeps every later line, remainder, resume, retry and turn on that same
+  // speaker instead of re-racing a different TTS voice.
+  const voiceIdentity = resolveVoiceLockIdentity(characterId, lang, voicePin);
   // r111: remember the line for gesture-gate replay
   const attemptAt = Date.now();
     lastSpeak = {
@@ -2980,9 +2983,12 @@ function performSpeak(
     );
   const runSynth = (onDone: () => void): boolean => {
     if (typeof speechSynthesis === 'undefined') return false;
+    const locked = pinnedVoiceTier(voiceIdentity);
+    if (locked && locked !== 'synth') return false;
     try {
       companionPlaybackSession();
       synthSpeak(text, characterId, lang, emotion, expr, tic, amp, undefined, onDone, spokenGender, value, false, rateBias, voicePin ?? undefined);
+      pinVoiceTier(voiceIdentity, 'synth');
       reportVoiceStatus('synth', true, 'browser voice queued');
       return true;
     } catch (err3) {
@@ -2994,12 +3000,19 @@ function performSpeak(
    * Browser-voice fallback for the TAIL of a line only. Used after another tier
    * spoke part of it, so the listener hears a continuation rather than the
    * whole sentence restarting in a different voice.
+   *
+   * J-213: only allowed when the identity is already locked to the device
+   * speaker (or unpinned). If gTTS/Edge already spoke, this refuses rather
+   * than swapping the rest of the line to a different OS voice.
    */
   const runSynthTail = (rest: string, onDone: () => void): boolean => {
     if (typeof speechSynthesis === 'undefined') return false;
+    const locked = pinnedVoiceTier(voiceIdentity);
+    if (locked && locked !== 'synth') return false;
     try {
       companionPlaybackSession();
       synthSpeak(rest, characterId, lang, emotion, expr, undefined, amp, undefined, onDone, spokenGender, value, false, rateBias, voicePin ?? undefined);
+      pinVoiceTier(voiceIdentity, 'synth');
       reportVoiceStatus('synth', true, 'browser voice queued (tail)');
       return true;
     } catch (err3) {
@@ -3022,17 +3035,18 @@ function performSpeak(
       && spokenGender !== 'male'
       && isVoiceLocale(lang)
       && gttsSpeakerIsShared(lang, ttsTl);
-    const hops = preferStickyHop(
-      freeVoiceHops(lang, {
-        cantoNano: cantoNanoAvailable(),
-        edge: edgeOn,
-        // Male: Edge neural / OS synth first — gTTS one-speaker pitch still sounds female.
-        preferMale: spokenGender === 'male',
-        preferEdge: neuralFirstChoice,
-        neuralOnly: neuralOnlyChoice,
-      }),
-      stickyTtsHopFor(voicePin, lang),
-    );
+    const baseHops = freeVoiceHops(lang, {
+      cantoNano: cantoNanoAvailable(),
+      edge: edgeOn,
+      // Male: Edge neural / OS synth first — gTTS one-speaker pitch still sounds female.
+      preferMale: spokenGender === 'male',
+      preferEdge: neuralFirstChoice,
+      neuralOnly: neuralOnlyChoice,
+    });
+    // J-213: once this character has spoken on a tier, every later line stays
+    // on that tier/speaker. A transient failure fails closed (or resumes the
+    // same speaker's remainder) — it never hops to another TTS voice.
+    const hops = hopsForVoiceLock(baseHops, pinnedVoiceTier(voiceIdentity));
     // A male line must have a real male speaker. `maleVoiceRoute` reuses the
     // same notions of availability as the picker (relay live? device male voice
     // installed?). If nothing can speak it, end the line honestly instead of
@@ -3079,7 +3093,7 @@ function performSpeak(
         // the sentence would come back in a different voice.
         pitchBias: gttsPitchForLang(lang, characterId, spokenGender, voicePin),
         pinSinkBeforePlay: true,
-        onPlaying: () => { onHeard(); markVoiceStarted(); reportVoiceStatus('gtts', true, 'google-tts resuming'); },
+        onPlaying: () => { pinVoiceTier(voiceIdentity, 'gtts'); onHeard(); markVoiceStarted(); reportVoiceStatus('gtts', true, 'google-tts resuming'); },
       }).then(() => {
         reportVoiceStatus('gtts', true, 'google-tts resume finished');
         settle();
@@ -3106,9 +3120,14 @@ function performSpeak(
         // OS speaker is rendered at this button's own base pitch/rate — a
         // different voice to the ear and never silence. Every other
         // shared-speaker choice still fails closed and says so.
-        if (neuralOnlyChoice && synthProsodyForChoice(lang, voicePin)) {
+        const lockedAtEnd = pinnedVoiceTier(voiceIdentity);
+        if (
+          neuralOnlyChoice
+          && synthProsodyForChoice(lang, voicePin)
+          && (!lockedAtEnd || lockedAtEnd === 'synth')
+        ) {
           reportVoiceStatus('synth', true, `device voice (prosody floor) ${lang} ${voicePin ?? 'default'}`);
-          if (runSynth(settle)) return;
+          if (runSynth(settle)) { pinVoiceTier(voiceIdentity, 'synth'); return; }
         }
         if (neuralOnlyChoice) {
           reportVoiceStatus(
@@ -3129,7 +3148,7 @@ function performSpeak(
         // male reply fetched nothing and stayed silent. Windows routes synth
         // through the default sink here; an audible male voice beats silence.
         if (runSynth(settle)) {
-          noteStickyTtsHop(voicePin, lang, 'synth');
+          pinVoiceTier(voiceIdentity, 'synth');
           return;
         }
         next();
@@ -3165,7 +3184,7 @@ function performSpeak(
             onPlaying: () => {
               onHeard();
               markVoiceStarted();
-              noteStickyTtsHop(voicePin, lang, 'gtts');
+              pinVoiceTier(voiceIdentity, 'gtts');
               // J-103: paint the clause the instant it is AUDIBLE, not when the
               // job was queued. The grace timer in drainSpeech() is only the
               // fallback for a tier that is still fetching, so a healthy line
@@ -3194,10 +3213,21 @@ function performSpeak(
             const prefix = text.slice(0, Math.min(spokenChars, text.length)).trim();
             const rest = speechRemainder(text, prefix) || text.slice(spokenChars).trim();
             if (rest) {
+              // gTTS already spoke part of this line: pin it before the resume
+              // so the remainder can only be the SAME Google speaker (never a
+              // synth/Edge voice).
+              pinVoiceTier(voiceIdentity, 'gtts');
               reportVoiceStatus('gtts', false, `resuming ${rest.length} chars`);
               speakRemainderInChain(rest);
               return;
             }
+          }
+          // A locked identity never hops to a different speaker mid-reply or
+          // between turns; if gTTS already owns this character, failing closed
+          // is safer than suddenly sounding like another TTS voice.
+          if (pinnedVoiceTier(voiceIdentity)) {
+            settle();
+            return;
           }
           next();
         });
@@ -3210,12 +3240,14 @@ function performSpeak(
           return;
         }
         void speakCantoNano(stripVoicedGlyphs(text)).then(() => {
+          pinVoiceTier(voiceIdentity, 'canto-nano');
           markVoiceStarted();
           reportVoiceStatus('canto-nano', true, 'canto-tts-nano finished');
           settle();
         }).catch((err: unknown) => {
           if ((err as Error | undefined)?.message === 'canceled') { settle(); return; }
           reportVoiceStatus('canto-nano', false, (err as Error | undefined)?.message ?? 'canto-tts-nano failed');
+          if (pinnedVoiceTier(voiceIdentity)) { settle(); return; }
           next();
         });
         return;
@@ -3246,7 +3278,7 @@ function performSpeak(
           onPlaying: () => {
             onHeard();
             markVoiceStarted();
-            noteStickyTtsHop(voicePin, lang, 'edge');
+            pinVoiceTier(voiceIdentity, 'edge');
             try { rollCaptionsForLine(text); } catch { /* ignore */ }
             reportVoiceStatus('edge', true, 'neural voice playing');
           },
@@ -3261,9 +3293,15 @@ function performSpeak(
         if ((err as Error | undefined)?.message === 'canceled') { settle(); return; }
         reportVoiceStatus('edge', false, (err as Error | undefined)?.message ?? 'edge-tts failed');
         stopEdge();
-        // Explicit picker/greeting id: never collapse to one browser voice.
-        // Pinned Edge id failed (often browser wss 403). Still fall through to
-        // mute-aware synth so chat is not silent on iPhone without a TTS proxy.
+        // J-213: if Edge was the locked speaker (it already made sound for
+        // this identity, or an earlier line did), never hop to gTTS/synth —
+        // that is the "changed to another TTS voice" report. Fail closed.
+        if (pinnedVoiceTier(voiceIdentity)) {
+          settle();
+          return;
+        }
+        // Edge never started (e.g. relay 403/502 before audio): the first
+        // audible tier will pin the identity, so a pre-audio fallback is safe.
         next();
         return;
       });
@@ -3271,7 +3309,17 @@ function performSpeak(
     runAt(0);
   };
 
-  if (useOpenAi && !voiceId) {
+  // J-213: OpenAI is only attempted while this identity is unpinned or already
+  // pinned to OpenAI. A character locked to the free chain never gets swapped
+  // to ChatGPT voice mid-session; a failed OpenAI attempt after it started
+  // pins openai and fails closed instead of falling to another speaker.
+  const openAiAllowed = useOpenAi
+    && !voiceId
+    && (() => {
+      const locked = pinnedVoiceTier(voiceIdentity);
+      return !locked || locked === 'openai';
+    })();
+  if (openAiAllowed) {
     let tier0: Promise<void>;
     try {
       tier0 = speakOpenAi(text, {
@@ -3284,6 +3332,7 @@ function performSpeak(
         onPlaying: () => {
           onHeard();
           markVoiceStarted();
+          pinVoiceTier(voiceIdentity, 'openai');
           try { rollCaptionsForLine(text); } catch { /* ignore */ }
           reportVoiceStatus('openai', true, 'chatgpt voice playing');
         },
@@ -3292,6 +3341,7 @@ function performSpeak(
       tier0 = Promise.reject(err instanceof Error ? err : new Error(String(err)));
     }
     void tier0.then(() => {
+      pinVoiceTier(voiceIdentity, 'openai');
       reportVoiceStatus('openai', true, 'chatgpt voice finished');
       settle();
     }).catch((err: unknown) => {
@@ -3299,6 +3349,7 @@ function performSpeak(
       reportVoiceStatus('openai', false, (err as Error | undefined)?.message ?? 'openai-tts failed');
       if ((err as { name?: string } | undefined)?.name === 'NotAllowedError') armGestureReplay('openai not-allowed');
       stopOpenAi();
+      if (pinnedVoiceTier(voiceIdentity) === 'openai') { settle(); return; }
       runFreeChain();
     });
     return;
@@ -3838,10 +3889,71 @@ function performSing(text: string, characterId: string, lang: Lang): Promise<voi
     if (!text || !voiceOutputAllowed()) { settle(); return; }
     unlockAudio();
     const expr = EXPRESSIVENESS[characterId] ?? 1;
-    const gender = characterVoiceGender(characterId);
-    // t737: same Edge voiceId as chat (pin / cast), not a generic singer.
-    const singVoiceId = resolveEdgeVoice({ lang, gender, character: characterId }).name;
-    if (neuralEnabled() && typeof WebSocket !== 'undefined') {
+    // J-213: singing is the SAME character in the SAME voice as chat. Resolve
+    // the one identity (pinned/tapped choice → Edge id + gTTS tl) and obey the
+    // runtime pin, instead of picking the per-character cast voice on another
+    // tier while chat is on the pinned button / Google speaker.
+    const voicePin = effectiveVoiceChoiceId(lang, characterId);
+    const singIdentity = resolveVoiceLockIdentity(characterId, lang, voicePin);
+    const gender = singIdentity.deliveryGender;
+    const singTl = tlForChoice(lang, voicePin);
+    const singVoiceId = singIdentity.edgeVoiceId;
+    const edgeOn = neuralEnabled() && typeof WebSocket !== 'undefined' && !edgeEndpointsDead();
+    const neuralOnly = gender !== 'male'
+      && isVoiceLocale(lang)
+      && buttonCannotUseGtts(lang, voicePin);
+    const baseHops = freeVoiceHops(lang, {
+      cantoNano: false,
+      edge: edgeOn,
+      preferMale: gender === 'male',
+      preferEdge: true,
+      neuralOnly,
+    });
+    const hops = hopsForVoiceLock(baseHops, pinnedVoiceTier(singIdentity));
+    const runAt = (index: number): void => {
+      const hop = hops[index];
+      if (!hop) { settle(); return; }
+      const next = () => runAt(index + 1);
+      if (hop === 'synth') {
+        const locked = pinnedVoiceTier(singIdentity);
+        if (locked && locked !== 'synth') { settle(); return; }
+        if (typeof speechSynthesis === 'undefined') { settle(); return; }
+        try {
+          synthSpeak(text, characterId, lang, 'joy', expr, undefined, 1, SONG_MELODY, settle);
+          pinVoiceTier(singIdentity, 'synth');
+          reportVoiceStatus('synth', true, 'browser voice queued (singing)');
+        } catch (err2) {
+          reportVoiceStatus('synth', false, (err2 as Error | undefined)?.message ?? 'browser voice failed');
+          settle();
+        }
+        return;
+      }
+      if (hop === 'gtts') {
+        if (gender === 'male') { next(); return; }
+        const locked = pinnedVoiceTier(singIdentity);
+        if (locked && locked !== 'gtts') { settle(); return; }
+        void speakGtts(text, {
+          lang,
+          tl: singTl,
+          pitchBias: gttsPitchForLang(lang, characterId, gender, voicePin),
+          onPlaying: () => {
+            pinVoiceTier(singIdentity, 'gtts');
+            noteSpeechStarted(text);
+            markVoiceStarted();
+            reportVoiceStatus('gtts', true, 'google-tts singing');
+          },
+        }).then(() => settle()).catch((err: unknown) => {
+          if ((err as Error | undefined)?.message === 'canceled') { settle(); return; }
+          stopGtts();
+          // Once this character's voice is pinned, never hop to another tier
+          // mid-song; a failed first attempt before any pin may try the next
+          // tier and pin the one that actually starts.
+          if (pinnedVoiceTier(singIdentity)) { settle(); return; }
+          next();
+        });
+        return;
+      }
+      // edge
       let tier1: Promise<void>;
       try {
         tier1 = speakEdge(text, {
@@ -3854,44 +3966,26 @@ function performSing(text: string, characterId: string, lang: Lang): Promise<voi
           rateDelta: -0.06,
           pitchDelta: 0.02,
           // r100: singing counts too — a started song marks the voice started
-          onPlaying: () => { noteSpeechStarted(text); markVoiceStarted(); reportVoiceStatus('edge', true, 'neural voice playing (singing)'); },
+          onPlaying: () => {
+            pinVoiceTier(singIdentity, 'edge');
+            noteSpeechStarted(text);
+            markVoiceStarted();
+            reportVoiceStatus('edge', true, 'neural voice playing (singing)');
+          },
         });
       } catch (err) {
         tier1 = Promise.reject(err instanceof Error ? err : new Error(String(err)));
       }
       void tier1.then(() => settle()).catch((err: unknown) => {
         if ((err as Error | undefined)?.message === 'canceled') { settle(); return; }
-        // endpoint unreachable — same line on the HTTP MP3 tier first, since
-        // speechSynthesis is muted by the iOS silent switch.
+        // endpoint unreachable — only an unpinned first attempt may try the
+        // next tier; a locked identity stays on its speaker or fails closed.
         stopEdge();
-        void speakGtts(text, {
-          lang,
-          tl: tlForChoice(lang, effectiveVoiceChoiceId(lang, characterId)),
-          pitchBias: gttsPitchForLang(lang, characterId, gender),
-          onPlaying: () => {
-            noteSpeechStarted(text);
-            markVoiceStarted();
-            reportVoiceStatus('gtts', true, 'google-tts singing');
-          },
-        }).then(() => settle()).catch(() => {
-          try {
-            synthSpeak(text, characterId, lang, 'joy', expr, undefined, 1, SONG_MELODY, settle);
-            reportVoiceStatus('synth', true, 'browser voice queued (singing)');
-          } catch (err2) {
-            reportVoiceStatus('synth', false, (err2 as Error | undefined)?.message ?? 'browser voice failed');
-            settle();
-          }
-        });
+        if (pinnedVoiceTier(singIdentity)) { settle(); return; }
+        next();
       });
-      return;
-    }
-    try {
-      synthSpeak(text, characterId, lang, 'joy', expr, undefined, 1, SONG_MELODY, settle);
-      reportVoiceStatus('synth', true, 'browser voice queued (singing)');
-    } catch (err) {
-      reportVoiceStatus('synth', false, (err as Error | undefined)?.message ?? 'browser voice failed');
-      settle();
-    }
+    };
+    runAt(0);
   });
 }
 
