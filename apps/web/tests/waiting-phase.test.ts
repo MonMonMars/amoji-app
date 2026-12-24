@@ -79,30 +79,61 @@ describe('waiting phase — pure policy', () => {
     expect(move).toEqual({ action: 'none', reason: 'line-speaking' });
   });
 
-  it('speaks the last stage once, then stops forever — no loop', () => {
-    expect(
-      decideWaitingMove({
-        ...base,
-        elapsedMs: WAITING_SECOND_LINE_MS,
-        linesSpoken: 1,
-      }).action,
-    ).toBe('speak');
-
-    for (const elapsedMs of [20_000, 120_000, 3_600_000]) {
+  it('J-211: keeps rotating short / medium / long clips through a long wait — no 3-line cap', () => {
+    const spoken: string[] = [];
+    const lengths: string[] = [];
+    const variantsByStage = new Map<number, Set<number>>();
+    for (let slot = 0; slot < 24; slot += 1) {
+      const dueAt = WAITING_FIRST_LINE_MS + slot * 3_000;
       const move = decideWaitingMove({
         ...base,
-        elapsedMs,
-        linesSpoken: WAITING_MAX_LINES,
+        elapsedMs: dueAt,
+        linesSpoken: slot,
+        nextDueAtMs: dueAt,
       });
-      expect(move).toEqual({ action: 'stop', reason: 'cap' });
+      expect(move.action, `slot ${slot}`).toBe('speak');
+      if (move.action !== 'speak') throw new Error('expected speak');
+      expect(move.slot).toBe(slot);
+      expect(move.stage).toBe([0, 1, 0, 2][slot % 4]);
+      expect(move.text.trim().length).toBeGreaterThan(0);
+      lengths.push(move.length ?? '');
+      spoken.push(move.text);
+      const seen = variantsByStage.get(move.stage!) ?? new Set<number>();
+      seen.add(move.variant!);
+      variantsByStage.set(move.stage!, seen);
     }
+    // Short, medium and long lines all play, and a long wait loops instead of
+    // going silent after the third line.
+    expect(lengths).toContain('short');
+    expect(lengths).toContain('medium');
+    expect(lengths).toContain('long');
+    // No two consecutive clips are the same line.
+    for (let i = 1; i < spoken.length; i += 1) expect(spoken[i]).not.toBe(spoken[i - 1]);
+    // The short pool rotates through many variants (not a 2-file toggle).
+    expect((variantsByStage.get(0) ?? new Set()).size).toBeGreaterThanOrEqual(8);
+    expect((variantsByStage.get(1) ?? new Set()).size).toBeGreaterThanOrEqual(4);
+    expect((variantsByStage.get(2) ?? new Set()).size).toBeGreaterThanOrEqual(4);
+    // Still no cap: even an hour in, a fresh wait line is due.
+    const late = decideWaitingMove({
+      ...base,
+      elapsedMs: 3_600_000,
+      linesSpoken: 200,
+      nextDueAtMs: 3_600_000,
+    });
+    expect(late.action).toBe('speak');
   });
 
-  it('never exceeds the stage count, and every locale has the same count', () => {
-    const counts = WAITING_LOCALES.map((locale) => WAITING_STAGES[locale].length);
-    expect(new Set(counts).size).toBe(1);
-    expect(WAITING_MAX_LINES).toBe(counts[0]);
-    expect(WAITING_MAX_LINES).toBeLessThanOrEqual(3);
+  it('keeps three stages with a large pool in every locale/bank', () => {
+    for (const action of ['search', 'think'] as const) {
+      for (const locale of WAITING_LOCALES) {
+        const stages = WAITING_BANKS[action][locale];
+        expect(stages.length, `${action}/${locale}`).toBe(3);
+        expect(stages[0]!.length, `${action}/${locale} short`).toBeGreaterThanOrEqual(20);
+        expect(stages[1]!.length, `${action}/${locale} medium`).toBeGreaterThanOrEqual(8);
+        expect(stages[2]!.length, `${action}/${locale} long`).toBeGreaterThanOrEqual(8);
+      }
+    }
+    expect(WAITING_MAX_LINES).toBeGreaterThanOrEqual(36);
   });
 
   it('the answer becoming ready stops a line even mid-speech', () => {
@@ -309,7 +340,7 @@ describe('waiting phase — one speaker, answer wins', () => {
     expect(speaker.intervals).toHaveLength(0);
   });
 
-  it('a long wait speaks one line, then a second only after the last stage', async () => {
+  it('a long wait plays a continuous train of clips, one at a time, no repeats', async () => {
     const { clock, speaker, phase } = harness();
     phase.start({ locale: 'yue', characterId: 'a01-shino' });
     clock.advance(WAITING_FIRST_LINE_MS);
@@ -320,23 +351,36 @@ describe('waiting phase — one speaker, answer wins', () => {
     clock.advance(2_000);
     expect(speaker.intervals).toHaveLength(1);
 
+    // Finish line 1; after the short gap the next clip starts on its own —
+    // well before the old 8 s "second line" boundary, and without stopping.
     speaker.finish();
     await Promise.resolve();
-    clock.advance(WAITING_SECOND_LINE_MS - clock.now);
+    clock.advance(600);
     expect(speaker.intervals).toHaveLength(2);
     expect(speaker.open).toBe(1);
-    speaker.finish();
-    await Promise.resolve();
-    clock.advance(WAITING_THIRD_LINE_MS - clock.now);
-    expect(speaker.intervals).toHaveLength(3);
-    expect(speaker.open).toBe(1);
-    speaker.finish();
-    await Promise.resolve();
 
-    // Ten more seconds: the cap is reached and nothing else is said.
-    clock.advance(10_000);
-    expect(speaker.intervals).toHaveLength(3);
+    // Keep finishing clips: the wait stays covered past the old 3-line cap.
+    for (let i = 0; i < 7; i += 1) {
+      speaker.finish();
+      await Promise.resolve();
+      clock.advance(600);
+    }
+    expect(speaker.intervals.length).toBeGreaterThanOrEqual(8);
+    expect(speaker.open).toBe(1);
+    expect(phase.isActive()).toBe(true);
+
+    const texts = speaker.intervals.map((line) => line.text);
+    for (let i = 1; i < texts.length; i += 1) expect(texts[i]).not.toBe(texts[i - 1]);
+    // Mix of short / medium / long clips.
+    expect(texts.length).toBeGreaterThan(3);
+
+    // The answer still cuts a mid-line filler and ends the loop.
+    phase.stop('answer');
+    expect(speaker.open).toBe(0);
     expect(phase.isActive()).toBe(false);
+    const count = speaker.intervals.length;
+    clock.advance(60_000);
+    expect(speaker.intervals).toHaveLength(count);
   });
 
   it('the answer cuts a mid-line filler and starts immediately', () => {
@@ -487,12 +531,16 @@ describe('waiting phase — search and think banks', () => {
       .map((line) => line.trim());
   }
 
-  it('every bank has a large short pool, and the formal barge line is not a wait default', () => {
+  it('every bank has a large short pool (J-211 expands the catalogue), and the formal barge line is not a wait default', () => {
     for (const action of ACTIONS) {
       for (const locale of WAITING_LOCALES) {
         const lines = flatBank(action, locale);
-        expect(lines.length, `${action}/${locale} pool`).toBeGreaterThanOrEqual(12);
+        expect(lines.length, `${action}/${locale} pool`).toBeGreaterThanOrEqual(36);
         expect(lines.some((line) => line.includes('呢段之後再繼續') || /continue that later/i.test(line))).toBe(false);
+        const stages = WAITING_BANKS[action][locale];
+        expect(stages[0]!.length, `${action}/${locale} short`).toBeGreaterThanOrEqual(20);
+        expect(stages[1]!.length, `${action}/${locale} medium`).toBeGreaterThanOrEqual(8);
+        expect(stages[2]!.length, `${action}/${locale} long`).toBeGreaterThanOrEqual(8);
       }
     }
   });

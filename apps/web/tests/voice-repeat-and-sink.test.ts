@@ -219,8 +219,20 @@ describe('(b) she answers directly — never reads the question back', () => {
     expect(BASE_SYSTEM).not.toMatch(/answer comes first after a short ack/i);
   });
 
-  it('the live streamed lead is never a read-back', () => {
-    expect(panelSrc).toMatch(/m && !restatesUserMessage\(m\[0\], text\)/);
+  it('J-211: no speculative streamed lead speaks, and the final pipeline strips any read-back', () => {
+    const send = panelSrc.slice(
+      panelSrc.indexOf('const send = async'),
+      panelSrc.indexOf('const endVoiceMode'),
+    );
+    const start = send.indexOf('onPartial: (partial) => {');
+    const end = send.indexOf('setStreamDraft(clean', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    // The removed streamed lead used to guard its TTS with restatesUserMessage;
+    // with no speculative lead speech there is nothing to read back live, and
+    // the final reply is still stripped in the chat pipeline (next test).
+    expect(send.slice(start, end)).not.toMatch(/\bspeak\(/);
+    expect(send.slice(start, end)).not.toContain('restatesUserMessage');
   });
 
   it('the chat pipeline strips the read-back before the reply is spoken', () => {

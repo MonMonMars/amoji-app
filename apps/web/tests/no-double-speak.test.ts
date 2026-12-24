@@ -8,9 +8,17 @@ const panel = readFileSync(join(__dirname, '../components/ChatPanel.tsx'), 'utf8
 const liveTools = readFileSync(join(__dirname, '../lib/live-tools.ts'), 'utf8');
 
 describe('no double speak on one turn', () => {
-  it('skips streamed first-sentence TTS when live facts will replace the reply', () => {
-    expect(panel).toContain('!worldSpoken.trim()');
-    expect(panel).toMatch(/!performanceShowTurn && !worldSpoken\.trim\(\)/);
+  it('J-211: never speaks a speculative streamed first sentence before the final reply', () => {
+    const send = panel.slice(panel.indexOf('const send = async'), panel.indexOf('const endVoiceMode'));
+    const partialStart = send.indexOf('onPartial: (partial) => {');
+    const partialEnd = send.indexOf('setStreamDraft(clean', partialStart);
+    expect(partialStart).toBeGreaterThan(-1);
+    expect(partialEnd).toBeGreaterThan(partialStart);
+    const partialBlock = send.slice(partialStart, partialEnd);
+    // No speculative TTS from a partial that a retry/scrub can replace.
+    expect(partialBlock).not.toMatch(/\bspeak\(/);
+    expect(partialBlock).not.toContain('notifySpeaking(');
+    expect(panel).toContain('speechLeadDiverged');
   });
 
   it('cuts a diverged streamed lead instead of stacking a second full answer', () => {
