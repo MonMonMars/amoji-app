@@ -518,6 +518,8 @@ export interface ChatPanelProps {
   onMemCount?: (n: number) => number | void;
   /** Content-driven idle clip for CompanionCanvas (replaces manual rail pins). */
   onAutoIdle?: (clipId: string | null) => void;
+  /** J-209: latest canvas interaction timestamp (ms) — resets the quiet gate. */
+  externalActivityAt?: () => number;
   /** Night overlay while the stargazing demo chip is active — cleared on new send. */
   onWatchingStarsActive?: (active: boolean) => void;
   /**
@@ -572,6 +574,7 @@ export default function ChatPanel({
   onStatus,
   onMemCount,
   onAutoIdle,
+  externalActivityAt,
   onWatchingStarsActive,
   starSceneActive = false,
 }: ChatPanelProps) {
@@ -1313,6 +1316,9 @@ export default function ChatPanel({
   onMemCountRef.current = onMemCount;
   const onAutoIdleRef = useRef(onAutoIdle);
   onAutoIdleRef.current = onAutoIdle;
+  const externalActivityAtRef = useRef(externalActivityAt);
+  externalActivityAtRef.current = externalActivityAt;
+  const lastExternalActivityRef = useRef(0);
   /**
    * Body + idle from chat TEXT only (keyword / lexicon) — never LLM emotion tags.
    * `_ignoredHints` kept so call sites stay stable; content-motion recomputes mood.
@@ -2212,6 +2218,15 @@ export default function ChatPanel({
   useEffect(() => {
     const timer = setInterval(() => {
       const now = Date.now();
+      // J-209: canvas gestures (camera orbit / wheel / drag / pokes) count as
+      // interaction too. The page bumps a ref timestamp; restart the 10 s
+      // quiet gate instead of rotating under the user's hand.
+      const externalAt = externalActivityAtRef.current?.() ?? 0;
+      if (externalAt > lastExternalActivityRef.current) {
+        lastExternalActivityRef.current = externalAt;
+        quietMotionRef.current = resetIdleMotion(Math.max(now, externalAt));
+        return;
+      }
       const motion = quietMotionRef.current ?? createIdleMotionCadence(now);
       quietMotionRef.current = motion;
       // ONE writer rule (owner 2026-12-01): while a music/song bed or a

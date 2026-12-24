@@ -99,6 +99,10 @@ function ChatRoom() {
   // it wins over the rail pin until the owner picks an idle chip or Auto.
   const [previewPose, setPreviewPose] = useState<string | null>(null);
   const previewPoseRef = useRef<string | null>(null);
+  // J-209: monotonic ms of the latest canvas pointer/wheel/poke interaction.
+  // ChatPanel reads it via a ref getter (no re-render per drag frame) so its
+  // quiet NPC pose rotation waits a full 10 s after the last interaction.
+  const canvasActivityAtRef = useRef(0);
   const [watchingStars, setWatchingStars] = useState(false);
 
   // ---- star-watching screen mode ------------------------------------------
@@ -402,6 +406,7 @@ function ChatRoom() {
           onPoke={handlePoke}
           onHandHold={handleHandHold}
           onHandDrag={handleHandDrag}
+          onUserActivity={() => { canvasActivityAtRef.current = Date.now(); }}
         />
       ))}
       {/* top bar: status plate (left) + mini-games, wardrobe, settings (right).
@@ -520,6 +525,7 @@ function ChatRoom() {
           handDragCount={handDrag}
           onStatus={setStatus}
           onMemCount={setMemCount}
+          externalActivityAt={() => canvasActivityAtRef.current}
           onAutoIdle={(clip) => {
             // A pinned picker idle is authoritative; chat motion only drives
             // the body while no pin is set.

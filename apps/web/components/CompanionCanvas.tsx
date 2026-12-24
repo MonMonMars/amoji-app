@@ -127,6 +127,21 @@ import {
 } from '../lib/idle-pose-hold';
 import { idlePickFor } from '../lib/idle-pick';
 import { posePreviewFor } from '../lib/pose-picker';
+import {
+  IDLE_POKE_RECOVERY_SETTLE_MS,
+  clearIdleRecovery,
+  createIdlePoseDirector,
+  deferIdleRotation,
+  dueIdleRecovery,
+  holdIdleRotation,
+  idlePoseRotationDue,
+  noteIdleInteraction,
+  noteIdlePoke,
+  noteIdleRotation,
+  noteIdleStress,
+  pickIdleRotationClip,
+  type IdlePoseDirectorState,
+} from '../lib/idle-pose-rotation';
 import { createExpressionPresenter } from '../lib/emotion-presentation';
 import { resolveExtraChannels } from '../lib/vrm/expression-names';
 import type { ExtraFaceChannel } from '@amoji/vrm-renderer';
@@ -261,6 +276,9 @@ export interface CompanionCanvasProps {
   onPoke?: (zone: string, direction?: string, sectionId?: PokeSectionId) => void;
   /** Fired once when a hand grab starts (SFX only — never a spoken line). */
   onHandHold?: () => void;
+  /** J-209: throttled pointer/orbit/wheel activity so ChatPanel's quiet pose
+   *  cadence restarts its 10 s gate on canvas interactions too. */
+  onUserActivity?: () => void;
   /**
    * Fired ONCE per hand grab when it becomes a deliberate drag (or a long
    * hold on the hand). Never fires for a pointer that did not start on a hand,
@@ -421,7 +439,7 @@ const TWIST_AMOUNT: Record<string, number> = {
 };
 
 function CompanionCanvas({
-  onNotice, onPoke, onHandHold, onHandDrag, accent = '#f9a8d4', seedKey,
+  onNotice, onPoke, onHandHold, onHandDrag, onUserActivity, accent = '#f9a8d4', seedKey,
   wardrobeHeadId: wardrobeHeadProp, wardrobeBodyId: wardrobeBodyProp,
   libraryOnly = false,
   idleClip = null,
@@ -447,6 +465,8 @@ function CompanionCanvas({
   onHandHoldRef.current = onHandHold;
   const onHandDragRef = useRef(onHandDrag);
   onHandDragRef.current = onHandDrag;
+  const onUserActivityRef = useRef(onUserActivity);
+  onUserActivityRef.current = onUserActivity;
   // r334: read inside the render loop, never a dependency — putting this in
   // the WebGL effect's deps would tear the scene down and rebuild the model
   // just to move a camera.
@@ -1976,6 +1996,24 @@ function CompanionCanvas({
     const raycaster = new THREE.Raycaster();
     let pokeAt = -Infinity;
     let lastEmptyTap = -Infinity;
+    // J-209: quiet NPC idle-pose rotation + multi-poke/strange-motion recovery.
+    // The director is pure (lib/idle-pose-rotation.ts); these helpers bind it
+    // to this canvas: user gestures reset the quiet gate, committed pokes feed
+    // the burst detector, and pointer activity is forwarded (throttled) so the
+    // room's quiet cadence restarts its 10 s gate too.
+    let idlePoseDirector: IdlePoseDirectorState = createIdlePoseDirector(performance.now());
+    let lastUserActivityNotify = 0;
+    const noteCanvasInteraction = () => {
+      const at = performance.now();
+      idlePoseDirector = noteIdleInteraction(idlePoseDirector, at);
+      if (at - lastUserActivityNotify >= 300) {
+        lastUserActivityNotify = at;
+        onUserActivityRef.current?.();
+      }
+    };
+    const noteCommittedPoke = (at: number) => {
+      idlePoseDirector = noteIdlePoke(idlePoseDirector, at);
+    };
     // J-194 instant tap state (iPhone only; see lib/poke-fast-path.ts).
     // `fastArmedPointer` is provisional from pointerdown until pointerup
     // commits it or a drag/second finger cancels it.
@@ -2362,6 +2400,7 @@ function CompanionCanvas({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      noteCanvasInteraction();
       // J-205: middle-button mouse drag enters pan immediately — before hand
       // grab, panArm or fast-poke arming, so a middle press on her body pans
       // and never pokes.
@@ -2454,6 +2493,7 @@ function CompanionCanvas({
       if (middlePan) {
         if (e.pointerId === middlePan.id) {
           e.preventDefault();
+          noteCanvasInteraction();
           const mdx = e.clientX - middlePan.x;
           const mdy = e.clientY - middlePan.y;
           middlePan.x = e.clientX;
@@ -2473,6 +2513,7 @@ function CompanionCanvas({
       p.x = e.clientX;
       p.y = e.clientY;
       p.moved += Math.abs(dx) + Math.abs(dy);
+      if (dx !== 0 || dy !== 0) noteCanvasInteraction();
       if (
         fastArmedPointer !== null
         && (fastArmedPointer !== e.pointerId || p.moved > POKE_FAST_CANCEL_MOVED_PX || pointers.size > 1)
@@ -2549,6 +2590,7 @@ function CompanionCanvas({
       }
     };
     const onPointerUp = (e: PointerEvent) => {
+      noteCanvasInteraction();
       // J-205: finish middle-button pan cleanly; never fall through into poke
       // classification or shy hand-drag release.
       if (middlePan && e.pointerId === middlePan.id) {
@@ -2584,12 +2626,15 @@ function CompanionCanvas({
             pokeAt = -Infinity;
             return;
           }
+          noteCommittedPoke(performance.now());
           onPokeRef.current?.(pokeZone, pokeDirection, pokeSection.id);
           return;
         }
         const hit = rayHit(e.clientX, e.clientY);
         if (hit) {
-          pokeAt = performance.now();
+          const pokeNow = performance.now();
+          pokeAt = pokeNow;
+          noteCommittedPoke(pokeNow);
           const hipsN = avatar?.getBoneNode('hips');
           const headN = avatar?.getBoneNode('head');
           const chestN = avatar?.getBoneNode('chest') ?? avatar?.getBoneNode('spine');
@@ -2779,6 +2824,7 @@ function CompanionCanvas({
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      noteCanvasInteraction();
       orbit.dist *= e.deltaY > 0 ? 1.09 : 0.92;
       applyCamera();
     };
@@ -3250,6 +3296,66 @@ function CompanionCanvas({
         // stance requests (content idle, Thinking clear) used to land inside
         // that window and hop the body mid-sentence.
         const speechOwned = isSpeaking() || speechPending();
+
+        // J-209 recovery: a rapid multi-poke burst, or sustained strange
+        // movement (overlapping boost / grab / performance / game / move),
+        // can leave the poke additive bases (applyStableAdd) and FootPlanter
+        // lean blended into a distorted shape even after the deltas return to
+        // zero. Track it EVERY frame (a perf/game body skips the idle block
+        // below), then once motion has settled drop/re-anchor those layers and
+        // re-blend the idle (or advance to another same-family calm stand).
+        const stressActive = boost > 0.001
+          || handDrag !== null
+          || !!perfAction
+          || !!gameView
+          || !!mv
+          || resetAnim !== null;
+        idlePoseDirector = noteIdleStress(idlePoseDirector, now, stressActive);
+        const recovery = dueIdleRecovery(idlePoseDirector, now);
+        if (recovery) {
+          const idleReady = !handDrag
+            && !perfAction
+            && !gameView
+            && !speechOwned
+            && !thinkingPoseActive()
+            && boost <= 0.001
+            && !idleSwapBlendActive(now, swapBlendUntil);
+          if (!idleReady) {
+            // Still moving/held: push the settle timer instead of firing
+            // recovery into an active reaction.
+            idlePoseDirector = {
+              ...idlePoseDirector,
+              recoveryAt: now + IDLE_POKE_RECOVERY_SETTLE_MS,
+            };
+          } else {
+            idlePoseDirector = clearIdleRecovery(idlePoseDirector);
+            avatar.reanchorPoseLayers();
+            pokeFallDir.set(0, 0, -1);
+            pokeSideSign = 1;
+            if (idleClipId && clips.has(idleClipId)) {
+              // A pinned prop (owner rail / room stance) must not be swapped
+              // here or the prop branch would immediately swap it back next
+              // frame — refresh the same clip's joints instead.
+              const canRotate = !idleClipRef.current && !ownerPoseChoice(idleClipId);
+              const next = canRotate
+                ? pickIdleRotationClip(
+                  [...clips.keys()],
+                  idleClipId,
+                  idlePoseDirector.rotationStep,
+                )
+                : null;
+              if (next && next !== idleClipId && clips.has(next)) {
+                playClipAsIdle(clips.get(next)!, next, FADE.idleRotate, false, 'npc-recover');
+                idlePoseDirector = noteIdleRotation(idlePoseDirector, now);
+              } else {
+                beginBoneBlend(0.6);
+                playClipAsIdle(clips.get(idleClipId)!, idleClipId, FADE.idleRotate, false, 'npc-recover');
+                idlePoseDirector = deferIdleRotation(idlePoseDirector, now);
+              }
+            }
+          }
+        }
+
         if (mixerActive && !perfAction && !gameView) {
           const pinnedIdle = idleClipRef.current;
           if (pinnedIdle && idleClipId !== pinnedIdle) {
@@ -3289,6 +3395,53 @@ function CompanionCanvas({
             // the whole reply instead of handing over mid-motion.
             if (!singleIdleStand && !speechOwned && now >= idleHoldUntil) nextIdle(FADE.idleRotate);
           }
+          // J-209: NPC-like quiet idle-pose rotation. The old freeze above
+          // (`singleIdleStand = true` / `idleHoldUntil = Infinity`) was a J-081
+          // frankenstein guard, not a request to stand frozen forever. Owner
+          // 2026-12-23: "if no interaction for 10 seconds, it will change idle
+          // poses" every 10–20 s. We only run when the canvas owns the idle
+          // (no pin prop — a rail pin or the room's own auto-idle pin wins),
+          // and only with `nextQuietMotionClip`, which enforces calm clips from
+          // the SAME author family. If the pool has one calm stand, we refresh
+          // that stand's joints instead of doing a cross-family A→B smear.
+          if (
+            handDrag !== null
+            || perfAction
+            || gameView
+            || speechOwned
+            || thinkingPoseActive()
+            || pinnedIdle
+          ) {
+            idlePoseDirector = holdIdleRotation(idlePoseDirector, now);
+          } else if (
+            singleIdleStand
+            && idleClipId
+            && clips.has(idleClipId)
+            && boost <= 0.001
+            && !idleSwapBlendActive(now, swapBlendUntil)
+          ) {
+            if (idlePoseRotationDue(idlePoseDirector, now)) {
+              const next = pickIdleRotationClip(
+                [...clips.keys()],
+                idleClipId,
+                idlePoseDirector.rotationStep,
+              );
+              if (next && next !== idleClipId && clips.has(next)) {
+                playClipAsIdle(clips.get(next)!, next, FADE.idleRotate, false, 'npc-rotate');
+                idlePoseDirector = noteIdleRotation(idlePoseDirector, now);
+              } else {
+                // Same-family pool has one stand: soft same-clip re-blend on
+                // the NPC beat so accumulated fixes never park a bent shape.
+                const cur = clips.get(idleClipId);
+                if (cur) {
+                  beginBoneBlend(0.6);
+                  playClipAsIdle(cur, idleClipId, FADE.idleRotate, false, 'npc-refresh');
+                }
+                idlePoseDirector = noteIdleRotation(idlePoseDirector, now);
+              }
+            }
+          }
+
           // Periodic same-clip re-blend (pinned or rotating) — stops slow joint drift.
           // J-081: never inside a crossfade. `setEffectiveWeight(1)` stops the
           // fade, so a refresh landing in the entry / return glide snapped the
