@@ -1,4 +1,3 @@
-'use client';
 // AUTO-GENERATED from want-roster.json — run: node scripts/generate-want-cast.mjs
 // releaseTag: free-library-want-2026-10-12
 //

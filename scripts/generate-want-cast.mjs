@@ -110,7 +110,9 @@ function persona(name, gender, i) {
 }
 
 const lines = [];
-lines.push("'use client';");
+// Pure data module: imported by server code via lib/adult-character-profiles.ts
+// (J-212 FAST prompt); a 'use client' directive turns its exports into client
+// references on the server, breaking /api/chat page-data collection.
 lines.push('// AUTO-GENERATED from want-roster.json — run: node scripts/generate-want-cast.mjs');
 lines.push(`// releaseTag: ${roster.releaseTag}`);
 lines.push('//');

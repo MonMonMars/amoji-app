@@ -175,6 +175,7 @@ import {
   isLiveFactsOnlyTurn,
   markTimeLocationAsked,
   newsSpokenHonestTell,
+  planNeedsLiveContext,
   planTools,
   probeLocationForLocalTime,
   timeLocationGate,
@@ -3115,60 +3116,64 @@ export default function ChatPanel({
       return false;
     };
     let livePlan = planTools(text, priorUser);
-    try {
-      const live = await clientLiveContext(text, lang, priorUser);
-      // J-199: a newer ask may have superseded this turn while live facts
-      // loaded (slow GPS/weather). Never let its late answer speak or commit.
-      if (turnGen !== sendGenRef.current) return;
-      world = live.prompt;
-      worldSpoken = live.spoken;
-      worldNewsKey = live.newsKey ?? '';
-      if (contentContinuation && (contTurn.started || contTurn.continuing)) {
-        const refined = extractContentTopic(text, world);
-        if (refined && refined !== 'this topic') {
-          contentContinuation = { ...contentContinuation, topic: refined };
-          saveContentContinuationSession(contentContinuation);
+    // J-212: plain chat has no live work — do not await live-context at all;
+    // go straight to the FAST/DEEP LLM lanes.
+    if (planNeedsLiveContext(livePlan)) {
+      try {
+        const live = await clientLiveContext(text, lang, priorUser);
+        // J-199: a newer ask may have superseded this turn while live facts
+        // loaded (slow GPS/weather). Never let its late answer speak or commit.
+        if (turnGen !== sendGenRef.current) return;
+        world = live.prompt;
+        worldSpoken = live.spoken;
+        worldNewsKey = live.newsKey ?? '';
+        if (contentContinuation && (contTurn.started || contTurn.continuing)) {
+          const refined = extractContentTopic(text, world);
+          if (refined && refined !== 'this topic') {
+            contentContinuation = { ...contentContinuation, topic: refined };
+            saveContentContinuationSession(contentContinuation);
+          }
         }
-      }
-      livePlan = planTools(text, priorUser);
-      // Owner 2026-12-08 (Rule 2): ONLY weather is safe to speak from the
-      // deterministic facts line. A news item is feed text and must go through
-      // the model's own summary, so news turns always reach `clientChat`.
-      if (
-        (isLiveFactsOnlyTurn(livePlan, worldSpoken) && !livePlan.news)
-        || (livePlan.news && worldSpoken.trim())
-      ) {
-        stopThinkingSound();
-        endWaitingPhase('answer');
-        // Weather/news fact reads stay finished statements — no withQuestion fishing.
-        const rawLine = scrubLiveFactsSpoken(stripOfftopicAbilityTack(worldSpoken, text));
-        const line = livePlan.news ? newsSpokenHonestTell(lang, rawLine) : rawLine;
-        if (!line.trim()) {
-          answered = false;
-        } else if (livePlan.news && !claimFactLineOnce(worldNewsKey || line)) {
-          // Owner 2026-11-26 (third report): the same news read was dispatched
-          // twice for one fact turn. The first dispatch owns the line; a second
-          // one is dropped here and only clears the wait placeholder, so the
-          // story can never be spoken twice and history never shows it twice.
-          setHistory((h) => {
-            const tail = h[h.length - 1];
-            return tail?.role === 'assistant' && tail.content === '…' ? h.slice(0, -1) : h;
-          });
-          transientRef.current = false;
-          answered = true;
-        } else {
-          noteTurn(text, line);
-          onMemCountRef.current?.(memorySummaryCount());
-          feedUtterance(line);
-          if (feltHints) applyContentMood(feltHints);
-          notifySpeaking(line);
-          speak(line, characterId, lang, feltHints, undefined, felt?.intensity, 0, { resumable: true });
-          pushAutoIdle(line, feltHints, undefined, text);
-          commitReply(line);
-          answered = true;
+        livePlan = planTools(text, priorUser);
+        // Owner 2026-12-08 (Rule 2): ONLY weather is safe to speak from the
+        // deterministic facts line. A news item is feed text and must go through
+        // the model's own summary, so news turns always reach `clientChat`.
+        if (
+          (isLiveFactsOnlyTurn(livePlan, worldSpoken) && !livePlan.news)
+          || (livePlan.news && worldSpoken.trim())
+        ) {
+          stopThinkingSound();
+          endWaitingPhase('answer');
+          // Weather/news fact reads stay finished statements — no withQuestion fishing.
+          const rawLine = scrubLiveFactsSpoken(stripOfftopicAbilityTack(worldSpoken, text));
+          const line = livePlan.news ? newsSpokenHonestTell(lang, rawLine) : rawLine;
+          if (!line.trim()) {
+            answered = false;
+          } else if (livePlan.news && !claimFactLineOnce(worldNewsKey || line)) {
+            // Owner 2026-11-26 (third report): the same news read was dispatched
+            // twice for one fact turn. The first dispatch owns the line; a second
+            // one is dropped here and only clears the wait placeholder, so the
+            // story can never be spoken twice and history never shows it twice.
+            setHistory((h) => {
+              const tail = h[h.length - 1];
+              return tail?.role === 'assistant' && tail.content === '…' ? h.slice(0, -1) : h;
+            });
+            transientRef.current = false;
+            answered = true;
+          } else {
+            noteTurn(text, line);
+            onMemCountRef.current?.(memorySummaryCount());
+            feedUtterance(line);
+            if (feltHints) applyContentMood(feltHints);
+            notifySpeaking(line);
+            speak(line, characterId, lang, feltHints, undefined, felt?.intensity, 0, { resumable: true });
+            pushAutoIdle(line, feltHints, undefined, text);
+            commitReply(line);
+            answered = true;
+          }
         }
-      }
-    } catch { /* live lookup is best-effort — she still answers */ }
+      } catch { /* live lookup is best-effort — she still answers */ }
+    }
     // r97 — the first complete sentence of a streamed reply, spoken live the
     // moment it closes (see onPartial below); '' until then.
     // r100 — sentenceStamp is captured at that live-speak attempt, so the

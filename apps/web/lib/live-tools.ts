@@ -632,6 +632,12 @@ function planHasWork(plan: ToolPlan): boolean {
   return plan.weather || plan.news || plan.where || plan.places || Boolean(plan.searchQuery) || Boolean(plan.recipeQuery);
 }
 
+/** J-212: plain conversational chat has no live work — skip the live-context
+ *  await entirely on that fast path. */
+export function planNeedsLiveContext(plan: ToolPlan): boolean {
+  return planHasWork(plan);
+}
+
 /** Weather / where / news turns with fetched spoken facts — answer by TTS
  *  without waiting on the LLM. Free models often shrug or invent a second
  *  line; speaking the live facts once prevents double answers. */
@@ -5000,8 +5006,9 @@ export function primeLocationForChatEnter(opts: { fromGesture?: boolean } = {}):
  *  user for a city when no location is known. */
 export function clientLiveContext(text: string, lang?: string, priorUser?: string, opts?: { brief?: boolean; fromGesture?: boolean }): Promise<LiveContext> {
   if (!liveToolsEnabled()) return Promise.resolve(EMPTY_LIVE);
-  const fetchImpl = globalThis.fetch.bind(globalThis);
   const plan = planTools(text, priorUser);
+  if (!planHasWork(plan)) return Promise.resolve(EMPTY_LIVE);
+  const fetchImpl = globalThis.fetch.bind(globalThis);
   // J-199: a weather-chip tap IS a user gesture — clear a stale deny flag so a
   // granted permission is consulted again. gatherLiveContext already calls
   // `locate()` synchronously inside this tap, so no second prime is fired.
@@ -5028,8 +5035,9 @@ export function clientLiveContext(text: string, lang?: string, priorUser?: strin
 /** Server entry for `/api/chat` when the browser did not already fetch. */
 export function serverLiveContext(text: string, opts?: { lang?: string; priorUser?: string; clientIp?: string; brief?: boolean }): Promise<LiveContext> {
   if (!liveToolsEnabled()) return Promise.resolve(EMPTY_LIVE);
-  const fetchImpl = globalThis.fetch.bind(globalThis);
   const plan = planTools(text, opts?.priorUser);
+  if (!planHasWork(plan)) return Promise.resolve(EMPTY_LIVE);
+  const fetchImpl = globalThis.fetch.bind(globalThis);
   return gatherLiveContext(text, {
     lang: opts?.lang,
     priorUser: opts?.priorUser,

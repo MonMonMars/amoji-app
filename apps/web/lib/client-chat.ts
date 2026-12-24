@@ -86,8 +86,32 @@ import { serveBookRecommendationTurn } from './book-recommendations';
 import { pickSongForLength } from './songs';
 import { formatTaleForSpeech, pickClassicFairyTaleForLength, talesForLength } from './classic-fairy-tales';
 import { spokenWorldClock } from './world-clock';
-import { BASE_SYSTEM, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
-import { brainBodyExtras, isBrainDead, markBrainDead, pickBrain, type BrainSpec } from './brain';
+import { BASE_SYSTEM, buildFastChatSystemPrompt, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
+import { productionApiBase } from './backend-client';
+import {
+  chooseReplyLanes,
+  trimLaneHistory,
+  type ReplyLaneConfig,
+  type ReplyLaneId,
+} from './reply-lanes';
+
+export {
+  chooseReplyLanes,
+  shouldUseDeepLane,
+  decideLaneWinner,
+  buildFastChatSystemPrompt,
+  FAST_BASE_SYSTEM,
+  FAST_LANE,
+  DEEP_LANE,
+  FAST_HISTORY_CAP,
+  FAST_MAX_TOKENS,
+  FAST_BUDGET_MS,
+  DEEP_HISTORY_CAP,
+  DEEP_MAX_TOKENS,
+  DEEP_BUDGET_MS,
+  HEDGE_DELAY_MS,
+} from './reply-lanes';
+import { brainBodyExtras, brainSpec, isBrainDead, markBrainDead, pickBrain, type BrainSpec } from './brain';
 import { cleanForDisplay, scrubLiveFactsSpoken, stripLaughTokens } from './speak-text';
 import {
   brainFailureLine,
@@ -180,8 +204,9 @@ export interface ClientChatOptions {
  *  r97: 12 → 8 — every extra streamed turn costs time-to-first-token on the
  *  free shared queue; older topics still ride the separate memory block. */
 export const PROMPT_HISTORY_CAP = 8;
-export function trimHistoryForPrompt(messages: ChatMessage[]): ChatMessage[] {
-  return messages.length > PROMPT_HISTORY_CAP ? messages.slice(-PROMPT_HISTORY_CAP) : messages;
+export function trimHistoryForPrompt(messages: ChatMessage[], cap: number = PROMPT_HISTORY_CAP): ChatMessage[] {
+  const n = Math.max(1, Math.floor(cap));
+  return messages.length > n ? messages.slice(-n) : messages;
 }
 
 // r2026-11-08.142 — the free lane races HOSTS, not aliases:
@@ -811,14 +836,16 @@ export function warmLane(): void {
   )).finally(() => clearTimeout(timer));
 }
 
-// r126 — static hosts have no /api/chat. The FIRST send of a session still
-// probes it (a real server must be used when one exists); the failure is
-// remembered so every later message skips the dead round-trip.
+// r126 — static hosts have no /api/chat. J-212: when no production API base is
+// configured (GitHub Pages static export), skip the dead /api/chat probe on the
+// very FIRST send instead of paying a guaranteed 404 round-trip. When a real
+// server API is configured, probe once per session and remember a failure.
 const NO_ROUTE_KEY = 'amoji.noApiRoute';
 /** in-memory mirror for environments with no sessionStorage (private-mode
  *  quirks, tests) — the skip must hold for the session either way */
 const noRouteMemory = { set: false };
 export function shouldSkipServerProbe(): boolean {
+  if (!productionApiBase()) return true;
   try { return sessionStorage.getItem(NO_ROUTE_KEY) === '1'; } catch { return noRouteMemory.set; }
 }
 export function markNoApiRoute(): void {
@@ -1328,12 +1355,20 @@ async function streamCompletion(
   onPartial?: (text: string) => void,
   maxTokens = 280,
   deadline?: number,
+  signal?: AbortSignal,
 ): Promise<string> {
+  if (signal?.aborted) throw new Error(`${spec.model} aborted`);
   const budget = attemptBudgetMs(deadline, KEYED_BUDGET_MS);
   if (budget <= 0) throw new Error(`${spec.model} too slow`);
   const racer = launchRacer(spec, spec.model, key, system, messages, (emit) => emit(), budget, onPartial, maxTokens);
-  await racer.first;
-  return racer.finish();
+  const onAbort = () => racer.abort();
+  if (signal) signal.addEventListener('abort', onAbort, { once: true });
+  try {
+    await racer.first;
+    return await racer.finish();
+  } finally {
+    signal?.removeEventListener('abort', onAbort);
+  }
 }
 
 /** Free lane: race the freshest few racers, first token wins, losers aborted.
@@ -1346,6 +1381,8 @@ export type RaceFreeLanesOpts = {
   conversationKey?: string;
   /** Epoch ms after which this turn must stop trying lanes. */
   deadline?: number;
+  /** J-212: caller cancellation (the other lane won or the turn went stale). */
+  signal?: AbortSignal;
 };
 
 export async function raceFreeLanes(
@@ -1356,6 +1393,8 @@ export async function raceFreeLanes(
   raceOpts?: RaceFreeLanesOpts,
 ): Promise<string> {
   const ctx: RacerRequestContext = { system, messages, maxTokens };
+  const signal = raceOpts?.signal;
+  if (signal?.aborted) throw new Error('aborted');
   const conversationKey = raceOpts?.conversationKey ?? conversationBrainKey(raceOpts?.characterId);
   const preferOvh = preferOvhModels({ characterId: raceOpts?.characterId, conversationKey });
   // One OVH brain per conversation when healthy; siblings only on failover
@@ -1366,8 +1405,9 @@ export async function raceFreeLanes(
   const budget = attemptBudgetMs(raceOpts?.deadline);
   if (budget <= 0) throw new Error('every free lane too slow');
   try {
-    return await launchRace(lanes, ctx, onPartial, conversationKey, budget);
+    return await launchRace(lanes, ctx, onPartial, conversationKey, budget, signal);
   } catch (err) {
+    if (signal?.aborted) throw err;
     // Every FRESH lane failed. Borrow the (host, model) that has been cooling
     // longest only when the turn still has time left — a second full timeout
     // is what made a failed reply feel "super slow" (owner 2026-12-08).
@@ -1375,7 +1415,7 @@ export async function raceFreeLanes(
     const tried = new Set(lanes.map((r) => r.id));
     const spare = longestIdleRacer();
     if (!spare || tried.has(spare.id) || !(err instanceof Error) || spareBudget < 4_000) throw err;
-    return launchRace([spare], ctx, onPartial, conversationKey, spareBudget);
+    return launchRace([spare], ctx, onPartial, conversationKey, spareBudget, signal);
   }
 }
 
@@ -1386,7 +1426,9 @@ async function launchRace(
   onPartial?: (text: string) => void,
   conversationKey?: string,
   budgetMs = RACER_BUDGET_MS,
+  signal?: AbortSignal,
 ): Promise<string> {
+  if (signal?.aborted) throw new Error('aborted');
   // gate: before the decision everyone may paint (a loser delta gets
   // overwritten by the winner's own accumulation on the next token);
   // after it, only the winner's tokens reach the bubble
@@ -1396,11 +1438,20 @@ async function launchRace(
       if (leader === -1 || leader === i) emit();
     }, budgetMs, onPartial),
   );
+  const onAbort = () => racers.forEach((r) => r.abort());
+  if (signal) {
+    if (signal.aborted) {
+      onAbort();
+      throw new Error('aborted');
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+  }
   let winIdx: number;
   try {
     winIdx = await Promise.any(racers.map((r, i) => r.first.then(() => i)));
   } catch (err) {
     racers.forEach((r) => r.abort());
+    signal?.removeEventListener('abort', onAbort);
     throw err instanceof Error ? err : new Error('every free lane failed');
   }
   leader = winIdx;
@@ -1412,9 +1463,13 @@ async function launchRace(
     && (OVH_MODELS as readonly string[]).includes(winner.model)) {
     setStickyOvh(conversationKey, winner.model as OvhModelId);
   }
-  const text = await racers[winIdx]!.finish();
-  if (!text.trim()) throw new Error(`${winner.id} empty`);
-  return text;
+  try {
+    const text = await racers[winIdx]!.finish();
+    if (!text.trim()) throw new Error(`${winner.id} empty`);
+    return text;
+  } finally {
+    signal?.removeEventListener('abort', onAbort);
+  }
 }
 
 /** Strip the trailing emotion tag → final chat result. Exported for tests. */
@@ -1471,7 +1526,7 @@ async function streamModelReply(
 ): Promise<string> {
   return spec.id === 'pollinations'
     ? raceFreeLanes(system, messages, onPartial, maxTokens, raceOpts)
-    : streamCompletion(spec, key, system, messages, onPartial, maxTokens, raceOpts?.deadline);
+    : streamCompletion(spec, key, system, messages, onPartial, maxTokens, raceOpts?.deadline, raceOpts?.signal);
 }
 
 function packageReply(
@@ -1704,6 +1759,7 @@ async function clientChatRaw(
   const variationBlock = variationEligible && (anotherAsk || repeatedAsk)
     ? `\n${variationSystemBlock(opts?.language, earlierReplies, { another: anotherAsk, repeatedAsk })}`
     : '';
+  const newsTurn = /\b(?:Light|Recent) news\b[^:\n]*:/i.test(opts?.world ?? '');
   const system = buildChatSystemPrompt({
     language: opts?.language,
     persona: opts?.persona,
@@ -1716,33 +1772,65 @@ async function clientChatRaw(
     modeBlock,
     variationBlock,
   });
+  // J-212 — explicit two-lane policy: FAST starts now with a lean prompt and
+  // 4-turn history; DEEP runs with the full prompt in parallel on complex
+  // asks, or as a delayed hedge on simple chat if FAST is slow/fails.
+  const lanePlan = chooseReplyLanes(lastUser, {
+    detailed,
+    story,
+    contentContinuing,
+    news: newsTurn,
+    replyMode: replyMode.id,
+    longKind,
+    world: opts?.world,
+    persona: opts?.persona,
+    storySession: opts?.storySession,
+  });
+  const fastRecent = trimLaneHistory(messages, lanePlan.fast.historyCap);
+  const fastSystem = buildFastChatSystemPrompt({
+    language: opts?.language,
+    persona: opts?.persona,
+    memory: opts?.memory,
+    world: opts?.world,
+    characterId: opts?.characterId,
+    oneTopicAppendix,
+    martialBlock,
+    variationBlock,
+    allowDetail: lanePlan.deepReason != null,
+  });
   const maxTokens = maxTokensForReplyMode(
     replyMode,
     (recipeDetail || contentContinuing) && replyMode.id === 'casual',
   );
-  const onPartial = opts?.onPartial
-    ? (partial: string) => {
-        const shaped = shapeCompanionReply(partial, {
-          streaming: true,
-          detailed: shapeLong,
-          world: opts?.world,
-          language: opts?.language,
-        });
-        // Guard the live stream too: never paint or speak a commercial-song
-        // promise while the model is still streaming. Suppress the partial
-        // rather than painting the refusal mid-stream, so the first sentence
-        // is not spoken twice when the final guarded reply lands.
-        if (isCommercialSongOffer(shaped)) {
-          opts.onPartial?.('');
-          return;
-        }
-        opts.onPartial?.(preferSelectedScript(guardCommercialSongReply(shaped, {
-          lang: opts?.language,
-          characterId: opts?.characterId,
-        }), opts?.language));
-      }
-    : undefined;
-  const newsTurn = /\b(?:Light|Recent) news\b[^:\n]*:/i.test(opts?.world ?? '');
+  // FAST stays short for chat; on a deep ask it still gets enough room for
+  // the real answer if it wins the race, while DEEP keeps the full budget.
+  const fastMaxTokens = Math.max(
+    60,
+    Math.min(
+      maxTokens,
+      lanePlan.deepReason
+        ? Math.min(Math.max(lanePlan.fast.maxTokensCap, 320), 420)
+        : lanePlan.fast.maxTokensCap,
+    ),
+  );
+  const deepMaxTokens = Math.max(60, Math.min(maxTokens, lanePlan.deep.maxTokensCap));
+  const shapeStreamPartial = (partial: string): string => {
+    const shaped = shapeCompanionReply(partial, {
+      streaming: true,
+      detailed: shapeLong,
+      world: opts?.world,
+      language: opts?.language,
+    });
+    // Guard the live stream too: never paint or speak a commercial-song
+    // promise while the model is still streaming. Suppress the partial rather
+    // than painting the refusal mid-stream, so the first sentence is not
+    // spoken twice when the final guarded reply lands.
+    if (isCommercialSongOffer(shaped)) return '';
+    return preferSelectedScript(guardCommercialSongReply(shaped, {
+      lang: opts?.language,
+      characterId: opts?.characterId,
+    }), opts?.language);
+  };
   const factsReply = (): ClientChatResult | null => {
     // Rule 2 / owner 2026-12-08: the deterministic news line is feed text.
     // When the model could not summarise the story, admit that — never read
@@ -1807,76 +1895,370 @@ async function clientChatRaw(
     if (wrong.junk) return STRICT_REPLY_APPENDIX;
     return null;
   };
-  const attemptTurn = async (): Promise<ClientChatResult> => {
+  type PickedBrain = ReturnType<typeof pickBrain>;
+  type LaneWrong = { junk: boolean; denied: boolean; deflected: boolean };
+  interface LaneOutcome {
+    lane: ReplyLaneId;
+    status: 'usable' | 'wrong' | 'failed' | 'aborted';
+    result?: ClientChatResult;
+    raw?: string;
+    wrong?: LaneWrong;
+    error?: unknown;
+    keyedFailure?: boolean;
+    brain: PickedBrain;
+  }
+  interface CommitClaim {
+    lane: ReplyLaneId;
+    via: 'partial' | 'final';
+    result?: ClientChatResult;
+    raw?: string;
+  }
+  interface LaneHandle {
+    lane: ReplyLaneId;
+    claim: Promise<CommitClaim>;
+    final: Promise<LaneOutcome>;
+    abort: () => void;
+  }
+  interface StartLaneOpts {
+    system: string;
+    messages: ChatMessage[];
+    maxTokens: number;
+    config: ReplyLaneConfig;
+    forceBrain?: PickedBrain;
+    skipHedge?: boolean;
+  }
+
+  let committedLane: ReplyLaneId | null = null;
+  let keyedFailureSeen = false;
+  let freeAttempted = false;
+  let degradedNoted = false;
+  const laneHandles: Partial<Record<ReplyLaneId, LaneHandle>> = {};
+  let wakeHedge!: () => void;
+  const hedgeWake = new Promise<void>((resolve) => { wakeHedge = resolve; });
+  // Default retry context (full/deep) until a lane actually wins. News retry
+  // and anti-repeat retry use whichever lane's prompt/brain produced the reply.
+  let winnerCtx: {
+    lane: ReplyLaneId;
+    system: string;
+    messages: ChatMessage[];
+    maxTokens: number;
+    brain: PickedBrain;
+  } = { lane: 'deep', system, messages: recent, maxTokens, brain: first };
+
+  const setWinnerCtx = (lane: ReplyLaneId, brain: PickedBrain, sys: string, msgs: ChatMessage[], tokens: number) => {
+    winnerCtx = { lane, system: sys, messages: msgs, maxTokens: tokens, brain };
+  };
+
+  const runCorrection = async (
+    out: ClientChatResult,
+    wrong: LaneWrong,
+    lane: ReplyLaneId,
+    laneSystem: string,
+    laneMessages: ChatMessage[],
+    laneTokens: number,
+    brain: PickedBrain,
+  ): Promise<ClientChatResult> => {
+    const correction = correctionFor(wrong);
+    if (!correction) return out;
+    const strict = `${laneSystem}\n${correction}`;
+    const retryDeadline = Math.min(raceOpts.deadline ?? Infinity, Date.now() + lanePlan[lane].budgetMs + 2_000);
+    const retryRace: RaceFreeLanesOpts = { ...raceOpts, deadline: retryDeadline };
     try {
-      const content = await streamModelReply(first.spec, first.key, system, recent, onPartial, maxTokens, raceOpts);
-      rejectCreditBody(first.spec.id, content);
-      const out = finalize(content);
-      const wrong = wrongReply(out.reply);
-      const correction = correctionFor(wrong);
-      if (correction) {
-        const strict = `${system}\n${correction}`;
-        try {
-          const retry = await streamModelReply(first.spec, first.key, strict, recent, undefined, maxTokens, raceOpts);
-          rejectCreditBody(first.spec.id, retry);
-          const retryOut = finalize(retry);
-          const stillWrong = wrongReply(retryOut.reply);
-          if (!stillWrong.junk && !stillWrong.denied && !stillWrong.deflected) return retryOut;
-          if (stillWrong.deflected) return { ...retryOut, reply: plainProfileRefusal(opts?.language) };
-          // Junk still gets the honest failure line. A remaining hedge about her
-          // own voice is not something an apology improves, so keep the retry.
-          if (!wrong.junk && !stillWrong.junk) return retryOut;
-        } catch {
-          if (wrong.deflected) return { ...out, reply: plainProfileRefusal(opts?.language) };
-          /* the failure is reported below */
+      const retry = await streamModelReply(brain.spec, brain.key, strict, laneMessages, undefined, laneTokens, retryRace);
+      rejectCreditBody(brain.spec.id, retry);
+      const retryOut = finalize(retry);
+      const stillWrong = wrongReply(retryOut.reply);
+      if (!stillWrong.junk && !stillWrong.denied && !stillWrong.deflected) return retryOut;
+      if (stillWrong.deflected) return { ...retryOut, reply: plainProfileRefusal(opts?.language) };
+      // Junk still gets the honest failure line. A remaining hedge about her
+      // own voice is not something an apology improves, so keep the retry.
+      if (!wrong.junk && !stillWrong.junk) return retryOut;
+    } catch {
+      if (wrong.deflected) return { ...out, reply: plainProfileRefusal(opts?.language) };
+      /* the failure is reported below */
+    }
+    return failReply('nonsense');
+  };
+
+  const startLane = (lane: ReplyLaneId, laneOpts: StartLaneOpts): LaneHandle => {
+    const ctl = new AbortController();
+    let brain = laneOpts.forceBrain ?? pickBrain();
+    const laneDeadline = Math.min(raceOpts.deadline ?? Infinity, Date.now() + laneOpts.config.budgetMs);
+    const laneRace: RaceFreeLanesOpts = { ...raceOpts, deadline: laneDeadline, signal: ctl.signal };
+    let claimSettled = false;
+    let resolveClaim!: (c: CommitClaim) => void;
+    let rejectClaim!: (e: unknown) => void;
+    const claim = new Promise<CommitClaim>((res, rej) => { resolveClaim = res; rejectClaim = rej; });
+    claim.catch(() => {});
+    const handle: LaneHandle = {
+      lane,
+      claim,
+      final: Promise.resolve({ lane, status: 'aborted', brain }),
+      abort: () => ctl.abort(),
+    };
+    laneHandles[lane] = handle;
+    const settleReject = (err: unknown) => {
+      if (!claimSettled) {
+        claimSettled = true;
+        rejectClaim(err);
+      }
+    };
+    const commitThisLane = (claimValue: CommitClaim) => {
+      if (committedLane && committedLane !== lane) return false;
+      committedLane = lane;
+      claimSettled = true;
+      resolveClaim(claimValue);
+      for (const id of ['fast', 'deep'] as ReplyLaneId[]) {
+        if (id !== lane) laneHandles[id]?.abort();
+      }
+      return true;
+    };
+
+    let firstSentenceEmitted = false;
+    let lastPartialText = '';
+    let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
+    const emitPartial = (partial: string) => {
+      if (!opts?.onPartial || ctl.signal.aborted) return;
+      if (committedLane && committedLane !== lane) return;
+      const clean = shapeStreamPartial(partial);
+      if (!clean) return;
+      if (!firstSentenceEmitted) {
+        const m = /^[^。！？.!?\n]+[。！？.!?]/.exec(clean);
+        if (!m) return;
+        const sentence = m[0].trim();
+        if (!sentence) return;
+        const sentenceWrong = wrongReply(sentence);
+        if (sentenceWrong.denied || sentenceWrong.deflected) return;
+        if (sentence.length >= 10 && sentenceWrong.junk) return;
+        firstSentenceEmitted = true;
+        if (!committedLane && !commitThisLane({ lane, via: 'partial' })) return;
+      }
+      if (committedLane !== lane) return;
+      lastPartialText = clean;
+      opts.onPartial?.(clean);
+    };
+    // Once this lane has voiced/committed its first sentence, it owns the
+    // turn: a later stream error or junk tail must keep what was already
+    // spoken instead of swapping in a failure/second line.
+    const committedPartialResult = (): ClientChatResult | null => {
+      if (!firstSentenceEmitted || committedLane !== lane || !lastPartialText.trim()) return null;
+      return finalize(lastPartialText);
+    };
+
+    const recordFailure = (err: unknown, keyedFailure: boolean): LaneOutcome => {
+      if (keyedFailure) {
+        keyedFailureSeen = true;
+        if (!degradedNoted) {
+          degradedNoted = true;
+          markBrainDead(brain.spec.id);
+          const credit = /out of credit$/.test((err as Error)?.message ?? '');
+          if (typeof window !== 'undefined' && !committedLane) {
+            window.dispatchEvent(new CustomEvent('amoji:brain-degraded', { detail: degradedNote(brain.spec, opts?.language, credit) }));
+          }
         }
-        return failReply('nonsense');
+        wakeHedge();
+      } else if (lane === 'fast' && !committedLane) {
+        wakeHedge();
       }
-      return out;
-    } catch (err) {
-      const reason = classifyBrainFailure(err);
-      if (first.spec.id === 'pollinations') {
-        // The free lane itself is too slow/down. Say that honestly instead of
-        // imitating a warm answer (owner 2026-12-08: "super dumb").
-        return failReply(reason);
-      }
-      // Free fallback: retry once on the keyless lane so a bad/expired key
-      // degrades gracefully instead of dead-ending the chat.
-      // r.27 — park the failed brain for the rest of the session so the next
-      // messages don't keep timing out on a dead key; note it once in history
-      const credit = /out of credit$/.test((err as Error)?.message ?? '');
-      markBrainDead(first.spec.id);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('amoji:brain-degraded', { detail: degradedNote(first.spec, opts?.language, credit) }));
-      }
+      settleReject(err);
+      return { lane, status: 'failed', error: err, keyedFailure, brain };
+    };
+
+    const final = (async (): Promise<LaneOutcome> => {
       try {
-        const content = await raceFreeLanes(system, recent, onPartial, maxTokens, raceOpts);
-        if (content.length < 160 && CREDIT_RE.test(content)) throw new Error('pollinations credit');
+        // Simple chat: DEEP waits as a hedge; it starts at once if FAST fails
+        // or returns an unusable reply before the hedge timer fires.
+        if (lane === 'deep' && !lanePlan.parallel && !laneOpts.skipHedge) {
+          const abortWait = new Promise<never>((_, rej) => {
+            const onAbort = () => rej(new Error('aborted'));
+            if (ctl.signal.aborted) onAbort();
+            else ctl.signal.addEventListener('abort', onAbort, { once: true });
+          });
+          abortWait.catch(() => {});
+          await Promise.race([
+            new Promise<void>((res) => { hedgeTimer = setTimeout(res, lanePlan.hedgeDelayMs); }),
+            hedgeWake,
+            abortWait,
+          ]).catch(() => {});
+          if (hedgeTimer) clearTimeout(hedgeTimer);
+          if (ctl.signal.aborted || committedLane) {
+            settleReject(new Error('aborted'));
+            return { lane, status: 'aborted', brain };
+          }
+          // If FAST failed on a keyed brain and parked it, the hedge DEEP lane
+          // re-picks (keyless) so it can actually answer with the full prompt.
+          if (!laneOpts.forceBrain) brain = pickBrain();
+        }
+        if (ctl.signal.aborted || committedLane) {
+          settleReject(new Error('aborted'));
+          return { lane, status: 'aborted', brain };
+        }
+        if (brain.spec.id === 'pollinations') freeAttempted = true;
+        const content = await streamModelReply(
+          brain.spec,
+          brain.key,
+          laneOpts.system,
+          laneOpts.messages,
+          emitPartial,
+          laneOpts.maxTokens,
+          laneRace,
+        );
+        if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
+          settleReject(new Error('aborted'));
+          return { lane, status: 'aborted', brain };
+        }
+        rejectCreditBody(brain.spec.id, content);
+        if (brain.spec.id === 'pollinations' && content.length < 160 && CREDIT_RE.test(content)) {
+          throw new Error('pollinations credit');
+        }
         const out = finalize(content);
         const wrong = wrongReply(out.reply);
-        const correction = correctionFor(wrong);
-        if (correction) {
-          const strict = `${system}\n${correction}`;
-          try {
-            const retry = await raceFreeLanes(strict, recent, undefined, maxTokens, raceOpts);
-            const retryOut = finalize(retry);
-            const stillWrong = wrongReply(retryOut.reply);
-            if (!stillWrong.junk && !stillWrong.denied && !stillWrong.deflected) return retryOut;
-            if (stillWrong.deflected) return { ...retryOut, reply: plainProfileRefusal(opts?.language) };
-            if (!wrong.junk && !stillWrong.junk) return retryOut;
-          } catch {
-            if (wrong.deflected) return { ...out, reply: plainProfileRefusal(opts?.language) };
-            /* the failure is reported below */
+        if (wrong.junk || wrong.denied || wrong.deflected) {
+          const committedOut = committedPartialResult();
+          if (committedOut) {
+            if (!claimSettled) {
+              claimSettled = true;
+              resolveClaim({ lane, via: 'partial', result: committedOut });
+            }
+            return { lane, status: 'usable', result: committedOut, raw: lastPartialText, brain };
           }
-          return failReply('nonsense');
+          settleReject(new Error('unusable reply'));
+          if (lane === 'fast' && !committedLane) wakeHedge();
+          return { lane, status: 'wrong', result: out, raw: content, wrong, brain };
         }
-        return out;
-      } catch (freeErr) {
-        // Even the free race lost: report the connection failure, never a
-        // canned comfort line dressed as her opinion.
-        return failReply(classifyBrainFailure(freeErr));
+        if (!committedLane) {
+          commitThisLane({ lane, via: 'final', result: out, raw: content });
+        } else if (committedLane !== lane) {
+          return { lane, status: 'aborted', brain };
+        } else if (!claimSettled) {
+          claimSettled = true;
+          resolveClaim({ lane, via: 'partial' });
+        }
+        return { lane, status: 'usable', result: out, raw: content, brain };
+      } catch (err) {
+        if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
+          settleReject(err);
+          return { lane, status: 'aborted', error: err, brain };
+        }
+        const committedOut = committedPartialResult();
+        if (committedOut) {
+          if (!claimSettled) {
+            claimSettled = true;
+            resolveClaim({ lane, via: 'partial', result: committedOut });
+          }
+          return { lane, status: 'usable', result: committedOut, raw: lastPartialText, brain };
+        }
+        const keyedFailure = brain.spec.id !== 'pollinations';
+        return recordFailure(err, keyedFailure);
+      }
+    })();
+    handle.final = final;
+    return handle;
+  };
+
+  const consumeLane = async (
+    outcome: LaneOutcome,
+    lane: ReplyLaneId,
+    laneSystem: string,
+    laneMessages: ChatMessage[],
+    laneTokens: number,
+  ): Promise<ClientChatResult> => {
+    const brain = outcome.brain;
+    setWinnerCtx(lane, brain, laneSystem, laneMessages, laneTokens);
+    if (outcome.status === 'usable' && outcome.result) return outcome.result;
+    if (outcome.status === 'wrong' && outcome.result && outcome.wrong) {
+      return runCorrection(outcome.result, outcome.wrong, lane, laneSystem, laneMessages, laneTokens, brain);
+    }
+    if (outcome.status === 'aborted') return failReply('unreachable');
+    return failReply(classifyBrainFailure(outcome.error));
+  };
+
+  /**
+   * J-212 — dual-lane race with explicit arbitration:
+   *  · FAST starts immediately (lean prompt, 4-turn history, short tail).
+   *  · DEEP runs in parallel on complex asks, or as a hedge after 1.1s on
+   *    simple chat; it is woken immediately when FAST fails/returns junk.
+   *  · First lane with a usable reply or an accepted streamed sentence wins;
+   *    the loser is aborted. Once FAST has voiced anything, DEEP is aborted
+   *    and can never overwrite/speak/replace it.
+   *  · Keyed brain failure falls back ONCE to the keyless race (full prompt).
+   */
+  const attemptTurn = async (): Promise<ClientChatResult> => {
+    const fastHandle = startLane('fast', {
+      system: fastSystem,
+      messages: fastRecent,
+      maxTokens: fastMaxTokens,
+      config: lanePlan.fast,
+    });
+    const deepHandle = startLane('deep', {
+      system,
+      messages: recent,
+      maxTokens: deepMaxTokens,
+      config: lanePlan.deep,
+    });
+    let claim: CommitClaim | null = null;
+    try {
+      claim = await Promise.any([fastHandle.claim, deepHandle.claim]);
+    } catch {
+      claim = null;
+    }
+    if (claim) {
+      const winnerHandle = claim.lane === 'fast' ? fastHandle : deepHandle;
+      if (claim.lane === 'fast') deepHandle.abort(); else fastHandle.abort();
+      const outcome = await winnerHandle.final;
+      if (claim.lane === 'fast') {
+        return consumeLane(outcome, 'fast', fastSystem, fastRecent, fastMaxTokens);
+      }
+      return consumeLane(outcome, 'deep', system, recent, deepMaxTokens);
+    }
+
+    // No lane produced a usable/committed reply. Wait for both to settle.
+    const outcomes = await Promise.all([fastHandle.final, deepHandle.final]);
+
+    // Keyed brain failed: free fallback ONCE on the keyless lane (full prompt),
+    // never overwriting anything already voiced.
+    if (keyedFailureSeen && !committedLane && !freeAttempted) {
+      const poll = brainSpec('pollinations');
+      if (poll) {
+        const fallbackBrain: PickedBrain = { spec: poll, key: '' };
+        const fallback = startLane('deep', {
+          system,
+          messages: recent,
+          maxTokens: deepMaxTokens,
+          config: lanePlan.deep,
+          forceBrain: fallbackBrain,
+          skipHedge: true,
+        });
+        try { await fallback.claim; } catch { /* outcome below decides */ }
+        const fbOut = await fallback.final;
+        setWinnerCtx('deep', fallbackBrain, system, recent, deepMaxTokens);
+        if (fbOut.status === 'usable' && fbOut.result) return fbOut.result;
+        if (fbOut.status === 'wrong' && fbOut.result && fbOut.wrong) {
+          return runCorrection(fbOut.result, fbOut.wrong, 'deep', system, recent, deepMaxTokens, fallbackBrain);
+        }
+        return failReply(classifyBrainFailure(fbOut.error ?? fbOut.result?.failed));
       }
     }
+
+    // No usable lane: correct a wrong reply if one exists; else honest failure.
+    const wrongOutcome = outcomes.find((o) => o.lane === 'fast' && o.status === 'wrong')
+      ?? outcomes.find((o) => o.status === 'wrong');
+    if (wrongOutcome?.result && wrongOutcome.wrong) {
+      if (wrongOutcome.lane === 'fast') {
+        return consumeLane(wrongOutcome, 'fast', fastSystem, fastRecent, fastMaxTokens);
+      }
+      return consumeLane(wrongOutcome, 'deep', system, recent, deepMaxTokens);
+    }
+    const failed = outcomes.find((o) => o.status === 'failed') ?? outcomes.find((o) => o.status === 'aborted');
+    if (failed) {
+      if (failed.lane === 'fast') {
+        setWinnerCtx('fast', failed.brain, fastSystem, fastRecent, fastMaxTokens);
+      } else {
+        setWinnerCtx('deep', failed.brain, system, recent, deepMaxTokens);
+      }
+      return failReply(classifyBrainFailure(failed.error));
+    }
+    return failReply('unreachable');
   };
 
   /**
@@ -1906,15 +2288,15 @@ async function clientChatRaw(
     })}`;
     try {
       const retry = await streamModelReply(
-        first.spec,
-        first.key,
-        `${system}${forceBlock}`,
-        recent,
+        winnerCtx.brain.spec,
+        winnerCtx.brain.key,
+        `${winnerCtx.system}${forceBlock}`,
+        winnerCtx.messages,
         undefined,
-        maxTokens,
+        winnerCtx.maxTokens,
         raceOpts,
       );
-      rejectCreditBody(first.spec.id, retry);
+      rejectCreditBody(winnerCtx.brain.spec.id, retry);
       const retryOut = finalize(retry);
       if (!repeats(retryOut.reply)) return retryOut;
       const repaired = stripRepeatedFromReply(retryOut.reply, earlierReplies);
@@ -1931,11 +2313,19 @@ async function clientChatRaw(
   // ONE more attempt — never a loop, and never when the budget cannot afford it.
   const out = await retryLostNewsSummary(await attemptTurn(), async () => {
     if (!newsTurn || !opts?.worldSpoken?.trim()) return null;
-    if (isBrainDead(first.spec.id)) return null;
+    if (keyedFailureSeen || isBrainDead(winnerCtx.brain.spec.id)) return null;
     if (!raceOpts?.deadline || raceOpts.deadline - Date.now() < NEWS_SUMMARY_RETRY_MIN_MS) return null;
     try {
-      const content = await streamModelReply(first.spec, first.key, system, recent, undefined, maxTokens, raceOpts);
-      rejectCreditBody(first.spec.id, content);
+      const content = await streamModelReply(
+        winnerCtx.brain.spec,
+        winnerCtx.brain.key,
+        winnerCtx.system,
+        winnerCtx.messages,
+        undefined,
+        winnerCtx.maxTokens,
+        raceOpts,
+      );
+      rejectCreditBody(winnerCtx.brain.spec.id, content);
       return finalize(content);
     } catch {
       return null;

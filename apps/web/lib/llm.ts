@@ -7,6 +7,7 @@ import { PRIVACY_CONVERSATION_RULES } from './privacy-recall';
 import { shapeCompanionReply } from './reply-shape';
 import { guardCommercialSongReply } from './music-copyright';
 import { COMPANION_MODALITY_RULES } from './self-modality';
+import { ADULT_SAFETY_PROMPT, adultProfilePrompt } from './adult-character-profiles';
 
 export interface ChatMessage { role: 'user' | 'assistant' | 'system'; content: string }
 export interface ChatOptions { language?: string; persona?: string; memory?: string; world?: string }
@@ -84,6 +85,115 @@ Hard Cantonese rules:
 
 function systemContent(opts?: ChatOptions): string {
   return `${BASE_SYSTEM}\n${languageBlock(opts?.language)}${opts?.persona ? `\nPersona: ${opts.persona}` : ''}${opts?.memory ? `\n${opts.memory}` : ''}${worldBlock(opts?.world)}`;
+}
+
+/** J-212 — lean FAST-lane prompt (short, no analysis chart, safety intact). */
+export interface FastSystemParts {
+  language?: string;
+  persona?: string;
+  memory?: string;
+  world?: string;
+  characterId?: string;
+  oneTopicAppendix?: string;
+  martialBlock?: string;
+  variationBlock?: string;
+  /** Complex turn: give the complete answer in spoken sentences if FAST wins. */
+  allowDetail?: boolean;
+}
+
+export const FAST_BASE_SYSTEM = `You are the user's chosen Amoji companion — a warm 3D anime friend (playful, grounded, concrete), not an assistant.
+Reply rules (fast lane):
+1. ANSWER FIRST: the first sentence directly answers their last message. 1–2 short spoken sentences by default. Never restate, quote or read back their question.
+2. PLAIN SPOKEN WORDS only. Never show chain-of-thought, plans, analysis, markdown, code, stage directions or emotion labels in prose. No "the user wants".
+3. No filler or slogans ("I'm always here", "everything happens for a reason", 一切都会好, 希望幫到你), no meta topic-narration, no invented facts, no repeating yourself, no hehe/haha/hey-hey.
+4. One topic per reply; never bolt an ability invite (dance/sing/music/weather/news/story) onto an unrelated answer. At most one short on-topic question back.
+5. Stay in the Persona block's character and name. If asked if you are an AI, say plainly you are an AI companion. Never claim a human past.
+End every reply with one final line: [emotion:{"<emotion>":0..1,...}] using joy, sadness, anger, fear, disgust, surprise, neutral, love, embarrassment, pride, shame, excitement, contentment, boredom, confusion, jealousy, guilt, relief, contempt.`;
+
+export function buildFastChatSystemPrompt(parts: FastSystemParts = {}): string {
+  const detailHint = parts.allowDetail
+    ? '\nDETAIL: If they asked for a story, explanation, recipe or steps, deliver the real content fully in spoken sentences — no analysis monologue.'
+    : '';
+  return `${FAST_BASE_SYSTEM}${detailHint}
+${COMPANION_MODALITY_RULES}
+${PRIVACY_CONVERSATION_RULES}
+${languageBlock(parts.language)}${parts.oneTopicAppendix ?? ''}${parts.martialBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}`;
+}
+
+/** Lean system prompt for the non-streaming LLM ports too. */
+function fastSystemContent(opts?: ChatOptions): string {
+  return buildFastChatSystemPrompt({
+    language: opts?.language,
+    persona: opts?.persona,
+    memory: opts?.memory,
+    world: opts?.world,
+  });
+}
+
+/** J-212 FAST lane: one short streamed completion with a lean prompt. */
+export interface FastChatOptions extends ChatOptions {
+  maxTokens?: number;
+  signal?: AbortSignal;
+  /** true = lean fast prompt; false = full prompt. */
+  fast?: boolean;
+}
+
+export async function fastChatCompletion(
+  baseUrl: string,
+  apiKey: string,
+  model: string,
+  messages: ChatMessage[],
+  opts: FastChatOptions = {},
+  extraHeaders: Record<string, string> = {},
+): Promise<{ content: string; message: string }> {
+  const res = await fetch(`${baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      ...extraHeaders,
+    },
+    signal: opts.signal,
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: 'system', content: opts.fast ? fastSystemContent(opts) : `${BASE_SYSTEM}\n${languageBlock(opts.language)}${opts.persona ? `\nPersona: ${opts.persona}` : ''}${opts.memory ? `\n${opts.memory}` : ''}${worldBlock(opts.world)}` },
+        ...messages,
+      ],
+      temperature: 0.75,
+      max_tokens: opts.maxTokens ?? 160,
+    }),
+  });
+  if (!res.ok) throw new Error(`llm ${res.status}`);
+  const data = await res.json() as { choices?: Array<{ message?: { content?: string; reasoning_content?: string } }> };
+  const msg = data.choices?.[0]?.message;
+  return { content: msg?.content ?? '', message: msg?.reasoning_content ?? '' };
+}
+
+/** J-212 — fast completion through the keyless Pollinations endpoint. */
+export async function fastPollinationsCompletion(
+  messages: ChatMessage[],
+  opts: FastChatOptions = {},
+): Promise<{ content: string }> {
+  const res = await fetch('https://text.pollinations.ai/openai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: opts.signal,
+    body: JSON.stringify({
+      model: 'openai-fast',
+      messages: [
+        { role: 'system', content: opts.fast ? fastSystemContent(opts) : `${BASE_SYSTEM}\n${languageBlock(opts.language)}` },
+        ...messages,
+      ],
+      temperature: 0.75,
+      max_tokens: opts.maxTokens ?? 160,
+    }),
+  });
+  if (!res.ok) throw new Error(`pollinations ${res.status}`);
+  const data = await res.json() as { choices?: Array<{ message?: { content?: string } }> };
+  const content = data.choices?.[0]?.message?.content ?? '';
+  if (!content) throw new Error('pollinations empty');
+  return { content };
 }
 
 /** One OpenAI-compatible HTTP path; every hosted provider below reuses it. */
