@@ -17,6 +17,7 @@
 import { detectMove } from './moves';
 import { JOKE_ASK_RE, NEWS_ASK_RE, WEATHER_ASK_RE } from './reply-mode';
 import { userAsksForStory } from './story-reply';
+import { detectTimeAsk } from './world-clock';
 
 export type ConcretePerformance = 'joke' | 'dance' | 'sing' | 'story';
 export type ConcreteInformation = 'weather' | 'news' | 'time' | 'question';
@@ -30,9 +31,11 @@ export interface ConcreteAnswerIntent {
   information?: ConcreteInformation;
 }
 
-/** "What time is it" in every language the app speaks. */
-const TIME_ASK_RE =
-  /(?:而家|依家|现在|現在|今日|今天)?\s*(?:幾點|几点|幾點鐘|几点钟|咩時間|什么时间|什麼時間|現在時間|现在时间)|\bwhat(?:'s| is)?\s+the\s+time\b|\bwhat\s+time\s+is\s+it\b|\btime\s+now\b|今何時|いま何時|何時ですか/i;
+/** "What time is it" in every language the app speaks — including the
+ *  particles ("而家係咩時間") and named-city forms ("而家東京係咩時間"). */
+function isTimeAsk(text: string): boolean {
+  return detectTimeAsk(text) !== null;
+}
 
 /**
  * An explicit "tell me X" that is not a yes/no question and may come without
@@ -82,7 +85,7 @@ export function expectsConcreteAnswer(lastUser: string): ConcreteAnswerIntent {
   if (NEWS_ASK_RE.test(text)) {
     return { kind: 'information', information: 'news' };
   }
-  if (TIME_ASK_RE.test(text)) {
+  if (isTimeAsk(text)) {
     return { kind: 'information', information: 'time' };
   }
 

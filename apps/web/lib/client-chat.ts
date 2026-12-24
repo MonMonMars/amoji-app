@@ -85,7 +85,7 @@ import { serveCompanionLocalTurn } from './companion-local-asks';
 import { serveBookRecommendationTurn } from './book-recommendations';
 import { pickSongForLength } from './songs';
 import { formatTaleForSpeech, pickClassicFairyTaleForLength, talesForLength } from './classic-fairy-tales';
-import { spokenWorldClock } from './world-clock';
+import { answerTimeAsk, spokenWorldClock } from './world-clock';
 import { BASE_SYSTEM, buildFastChatSystemPrompt, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
 import { productionApiBase } from './backend-client';
 import {
@@ -1043,7 +1043,7 @@ function localFallbackReplyRaw(
 
   if (intent.kind === 'information') {
     if (intent.information === 'time') {
-      return { reply: spokenWorldClock(L), emotionHints: hints };
+      return { reply: answerTimeAsk(lastUser, L) ?? spokenWorldClock(L), emotionHints: hints };
     }
     return { reply: concreteWaitLine(intent.information === 'news' ? 'news' : 'weather', L), emotionHints: hints };
   }
