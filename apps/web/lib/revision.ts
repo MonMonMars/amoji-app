@@ -2920,7 +2920,11 @@
 // area required, middle-drag on the character mesh pans instead of poking);
 // middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
 // (one-finger orbit, two-finger pan+pinch) are unchanged.
-export const APP_REVISION = 'r2026-12-21.522';
+// r2026-12-21.533 (J-217): Allow LLM web search for data — data/factual/current-info
+// questions route into the keyless lookup chain, the model can request one live
+// lookup per turn via `[[SEARCH: query]]` and answer from injected facts, and the
+// old web-summary failure disclaimer no longer overrides/voices the model reply.
+export const APP_REVISION = 'r2026-12-21.533';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -2,7 +2,21 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-205** PC middle-button drag pans the chat camera (`r2026-12-21.522`). All outstanding phone checks below are live at **`.522`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-217** LLM web search for data (`r2026-12-21.533`). All outstanding phone checks below are live at **`.533`**. **Merged ≠ Done.**
+
+## J-217 LLM web search for data (`r2026-12-21.533`)
+
+Owner Pixel/Mon (2026-12-24):
+> `Allow LLM web search for data`
+
+Data, factual, news and current-information questions now route into the keyless web lookup path, and the model can request one live lookup per turn (`[[SEARCH: query]]`) with facts injected before it answers. The old internal web-summary failure disclaimer is no longer shown or spoken on search turns; if search is unavailable she degrades gracefully without inventing exact figures.
+
+- [ ] Amber **Refresh** to **`.533`** after `verify:live`. Device: **iPhone Safari**. Selected language **廣東話**.
+- [ ] Ask **比特幣今日幾錢？**, **恒生指數最新係幾多？**, **美元兌港幣匯率係幾多？**. She must search and answer with a concrete figure in her own warm words — not a guess without lookup, not 「我搵到啲資料，但係都係零碎嘅網頁文字，我唔照讀喇」, and no raw copy/dump of snippets, URLs, site names or cookie text.
+- [ ] Switch to **繁體中文 / 日本語 / English** and ask data questions (e.g. **現在美元匯率多少？**, **ビットコインの価格は？**, **What is the population of Iceland?**). Replies must stay in the selected language and use the fetched facts in her own words.
+- [ ] Turn on airplane mode, ask a data question, then turn networking back on. She must degrade gracefully without inventing exact figures and without any internal failure/error disclaimer.
+- [ ] Confirm J-207 weather/time still work deterministically: **香港天氣** and **而家幾點** answer from live weather/clock, not web snippets.
+- [ ] Report: `ROW: llm-web-search DEVICE: iPhone Safari` + `all-good` / `still-blocked` / `still-disclaimer` / `raw-web-dump` / `no-live-data` / `wrong-language` / `weather-time-regressed`
 
 ## J-200 plain profile refusals (`r2026-12-21.513`)
 

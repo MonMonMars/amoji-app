@@ -2,14 +2,22 @@ import { analyzeText } from '@amoji/emotion-core';
 import type { EmotionId } from '@amoji/emotion-core';
 import { withQuestion } from './follow-up';
 import { fitAssistantReply } from './spoken-lang';
-import { worldBlock } from './live-tools';
+import { liveToolsEnabled, worldBlock } from './live-tools';
+import { isSearchOnlyWorld, parseSearchRequest, WEB_SEARCH_TOOL_PROMPT } from './llm-web-search';
 import { PRIVACY_CONVERSATION_RULES } from './privacy-recall';
 import { shapeCompanionReply } from './reply-shape';
 import { guardCommercialSongReply } from './music-copyright';
 import { COMPANION_MODALITY_RULES } from './self-modality';
 
 export interface ChatMessage { role: 'user' | 'assistant' | 'system'; content: string }
-export interface ChatOptions { language?: string; persona?: string; memory?: string; world?: string }
+export interface ChatOptions {
+  language?: string;
+  persona?: string;
+  memory?: string;
+  world?: string;
+  /** J-217: one-turn addendum (e.g. post-search guidance) appended to system. */
+  extraSystem?: string;
+}
 export interface LlmResult { reply: string; emotionHints: Partial<Record<EmotionId, number>> }
 export interface LlmPort { chat(messages: ChatMessage[], opts?: ChatOptions): Promise<LlmResult> }
 
@@ -83,7 +91,8 @@ Hard Cantonese rules:
 }
 
 function systemContent(opts?: ChatOptions): string {
-  return `${BASE_SYSTEM}\n${languageBlock(opts?.language)}${opts?.persona ? `\nPersona: ${opts.persona}` : ''}${opts?.memory ? `\n${opts.memory}` : ''}${worldBlock(opts?.world)}`;
+  const webSearchTool = liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : '';
+  return `${BASE_SYSTEM}\n${languageBlock(opts?.language)}${opts?.persona ? `\nPersona: ${opts.persona}` : ''}${opts?.memory ? `\n${opts.memory}` : ''}${worldBlock(opts?.world)}${webSearchTool}${opts?.extraSystem ? `\n${opts.extraSystem}` : ''}`;
 }
 
 /** One OpenAI-compatible HTTP path; every hosted provider below reuses it. */
@@ -112,12 +121,15 @@ export class OpenAiLlm implements LlmPort {
     if (!res.ok) throw new Error(`llm ${res.status}`);
     const data = await res.json() as { choices: Array<{ message: { content: string } }> };
     const content = data.choices[0]?.message.content ?? '';
+    // J-217: keep a model's `[[SEARCH: …]]` request intact so the route can
+    // run the lookup and re-prompt instead of shaping the tag into prose.
+    if (parseSearchRequest(content)) return { reply: content.trim(), emotionHints: parseEmotionHints(content) };
     const hints = parseEmotionHints(content);
     const spoken = shapeCompanionReply(content.replace(/\[emotion:\{[^}]*\}\]/g, ''), {
       world: opts?.world,
       language: opts?.language,
     });
-    const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '');
+    const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '') || isSearchOnlyWorld(opts?.world);
     const reply = fitAssistantReply(guardCommercialSongReply(
       withQuestion(spoken || '…', opts?.language, { factsSpoken: facts }),
       { lang: opts?.language },
@@ -141,12 +153,13 @@ export class PollinationsLlm implements LlmPort {
     const data = await res.json() as { choices?: Array<{ message: { content: string } }> };
     const content = data.choices?.[0]?.message.content ?? '';
     if (!content) throw new Error('pollinations empty');
+    if (parseSearchRequest(content)) return { reply: content.trim(), emotionHints: parseEmotionHints(content) };
     const hints = parseEmotionHints(content);
     const spoken = shapeCompanionReply(content.replace(/\[emotion:\{[^}]*\}\]/g, ''), {
       world: opts?.world,
       language: opts?.language,
     });
-    const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '');
+    const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '') || isSearchOnlyWorld(opts?.world);
     const reply = fitAssistantReply(guardCommercialSongReply(
       withQuestion(spoken || '…', opts?.language, { factsSpoken: facts }),
       { lang: opts?.language },

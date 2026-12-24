@@ -6929,3 +6929,112 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** `r2026-12-21.522` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`) and regenerated `public/library.html`. `lib/camera-gesture.ts`: new pure `isMiddleMousePan(pointerType, button, gate?)` — true only for `pointerType === 'mouse'` with `button === 1`, rejects touch/pen/unknown types, coarse primary pointer, and hybrid wide-contact (`maxTouchPoints > 0 && contactWidth > 1`), sharing the same mouse gate as `pointerMayArmPcPan` (previous primary-button hold-to-pan unchanged). `components/CompanionCanvas.tsx`: middle-button pointerdown is intercepted at the top of `onPointerDown` before pointer map/hand-grab/raycast/fast-poke arming — `preventDefault()`, pointer capture, clears `panArm`, enters `middlePan` immediately (no 320 ms hold, no blank-area requirement); the middle pointer is never added to `pointers`, so orbit and poke cannot run. `onPointerMove` handles active middle pan first and returns before hand-drag/two-finger/orbit: translates `target.x -= mdx * scale`, `target.y += mdy * scale * 0.75` with `scale = 0.0016 * (orbit.dist / 1.9)` (same as two-finger pan), clears `resetAnim`, calls `applyCamera()`. `onPointerUp`/`pointercancel` clears `middlePan` and releases capture without poke or shy-hand-drag; new `lostpointercapture` listener clears stuck middle-pan state; `mousedown` and `auxclick` with `button === 1` call `preventDefault()` to suppress middle-click autoscroll/auxclick defaults (all listeners removed on unmount). Works when middle-drag starts on the character mesh — it pans, never pokes. `tests/camera-gesture.test.ts`: unit coverage for `isMiddleMousePan` (mouse button 1 true; buttons 0/2/3 false; touch/pen/empty false; coarse/wide-contact hybrid false; narrow-contact mouse on touch laptop true) plus CompanionCanvas wiring assertions (import, gate placement, immediate pan math, early return before hand/orbit, clean pointerup/lost-capture clear, mousedown/auxclick suppression). `tests/j184-phase-answers.test.ts` revision pin `.522`.
 - **Evidence:** Focused Vitest (`camera-gesture`, `shy-hand-drag`, `j194-iphone-poke-fast-path`) 52 passed; full `npx vitest run` 656 files / 5730 passed (12 skipped); `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` ok (45 tracked package paths, no risky junctions); PR [#946](https://github.com/MonMonMars/amoji-app/pull/946) on branch `cursor/j205-mid-drag-0340-0eac` in worktree `D:/amoji-wt-j205-mid-drag`. **Not proven:** not tested in a real desktop browser/mouse or on a phone — unit/static wiring only. **Merged ≠ Done.**
 - **Remains:** On a PC with a mouse, open the live app after Refresh to `r2026-12-21.522` and confirm: middle-button drag on blank stage and on the character mesh pans the camera immediately in all directions with no delay, no autoscroll icon and no poke recoil; one-finger touch orbit, two-finger pan+pinch, primary-button poke/hold-to-pan, wheel zoom and hand grab still behave as before. Phone unchanged. Report `ROW: pc-mid-drag DEVICE: PC`. **Merged ≠ Done.**
+
+### J-206 — Placeholder for parallel job (open PR)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** No owner message is recorded in this checkout; parallel job J-206 owns this ID in its own open PR and must replace this placeholder when it lands.
+- **Changed:** None in this J-217 branch; placeholder keeps the append-only `### J-nnn` sequence contiguous for `owner-job-ledger.test.ts`.
+- **Evidence:** `apps/web/tests/owner-job-ledger.test.ts` rejects gaps in the permanent record; on base `origin/main` `49d7fc31` (`.522`) the parsed rows ended at J-205 while open PRs J-206–J-216 exist.
+- **Remains:** J-206's owning branch replaces this placeholder with its owner quote, change and evidence before merging; do not reuse or delete this ID.
+
+### J-207 — Placeholder for parallel job (open PR)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** No owner message is recorded in this checkout; parallel job J-207 owns this ID in its own open PR and must replace this placeholder when it lands.
+- **Changed:** None in this J-217 branch; placeholder keeps the append-only `### J-nnn` sequence contiguous for `owner-job-ledger.test.ts`.
+- **Evidence:** `apps/web/tests/owner-job-ledger.test.ts` rejects gaps in the permanent record; on base `origin/main` `49d7fc31` (`.522`) the parsed rows ended at J-205 while open PRs J-206–J-216 exist.
+- **Remains:** J-207's owning branch replaces this placeholder with its owner quote, change and evidence before merging; do not reuse or delete this ID.
+
+### J-208 — Placeholder for parallel job (open PR)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** No owner message is recorded in this checkout; parallel job J-208 owns this ID in its own open PR and must replace this placeholder when it lands.
+- **Changed:** None in this J-217 branch; placeholder keeps the append-only `### J-nnn` sequence contiguous for `owner-job-ledger.test.ts`.
+- **Evidence:** `apps/web/tests/owner-job-ledger.test.ts` rejects gaps in the permanent record; on base `origin/main` `49d7fc31` (`.522`) the parsed rows ended at J-205 while open PRs J-206–J-216 exist.
+- **Remains:** J-208's owning branch replaces this placeholder with its owner quote, change and evidence before merging; do not reuse or delete this ID.
+
+### J-209 — Placeholder for parallel job (open PR)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** No owner message is recorded in this checkout; parallel job J-209 owns this ID in its own open PR and must replace this placeholder when it lands.
+- **Changed:** None in this J-217 branch; placeholder keeps the append-only `### J-nnn` sequence contiguous for `owner-job-ledger.test.ts`.
+- **Evidence:** `apps/web/tests/owner-job-ledger.test.ts` rejects gaps in the permanent record; on base `origin/main` `49d7fc31` (`.522`) the parsed rows ended at J-205 while open PRs J-206–J-216 exist.
+- **Remains:** J-209's owning branch replaces this placeholder with its owner quote, change and evidence before merging; do not reuse or delete this ID.
+
+### J-210 — Placeholder for parallel job (open PR)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** No owner message is recorded in this checkout; parallel job J-210 owns this ID in its own open PR and must replace this placeholder when it lands.
+- **Changed:** None in this J-217 branch; placeholder keeps the append-only `### J-nnn` sequence contiguous for `owner-job-ledger.test.ts`.
+- **Evidence:** `apps/web/tests/owner-job-ledger.test.ts` rejects gaps in the permanent record; on base `origin/main` `49d7fc31` (`.522`) the parsed rows ended at J-205 while open PRs J-206–J-216 exist.
+- **Remains:** J-210's owning branch replaces this placeholder with its owner quote, change and evidence before merging; do not reuse or delete this ID.
+
+### J-211 — Placeholder for parallel job (open PR)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** No owner message is recorded in this checkout; parallel job J-211 owns this ID in its own open PR and must replace this placeholder when it lands.
+- **Changed:** None in this J-217 branch; placeholder keeps the append-only `### J-nnn` sequence contiguous for `owner-job-ledger.test.ts`.
+- **Evidence:** `apps/web/tests/owner-job-ledger.test.ts` rejects gaps in the permanent record; on base `origin/main` `49d7fc31` (`.522`) the parsed rows ended at J-205 while open PRs J-206–J-216 exist.
+- **Remains:** J-211's owning branch replaces this placeholder with its owner quote, change and evidence before merging; do not reuse or delete this ID.
+
+### J-212 — Placeholder for parallel job (open PR)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** No owner message is recorded in this checkout; parallel job J-212 owns this ID in its own open PR and must replace this placeholder when it lands.
+- **Changed:** None in this J-217 branch; placeholder keeps the append-only `### J-nnn` sequence contiguous for `owner-job-ledger.test.ts`.
+- **Evidence:** `apps/web/tests/owner-job-ledger.test.ts` rejects gaps in the permanent record; on base `origin/main` `49d7fc31` (`.522`) the parsed rows ended at J-205 while open PRs J-206–J-216 exist.
+- **Remains:** J-212's owning branch replaces this placeholder with its owner quote, change and evidence before merging; do not reuse or delete this ID.
+
+### J-213 — Placeholder for parallel job (open PR)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** No owner message is recorded in this checkout; parallel job J-213 owns this ID in its own open PR and must replace this placeholder when it lands.
+- **Changed:** None in this J-217 branch; placeholder keeps the append-only `### J-nnn` sequence contiguous for `owner-job-ledger.test.ts`.
+- **Evidence:** `apps/web/tests/owner-job-ledger.test.ts` rejects gaps in the permanent record; on base `origin/main` `49d7fc31` (`.522`) the parsed rows ended at J-205 while open PRs J-206–J-216 exist.
+- **Remains:** J-213's owning branch replaces this placeholder with its owner quote, change and evidence before merging; do not reuse or delete this ID.
+
+### J-214 — Placeholder for parallel job (open PR)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** No owner message is recorded in this checkout; parallel job J-214 owns this ID in its own open PR and must replace this placeholder when it lands.
+- **Changed:** None in this J-217 branch; placeholder keeps the append-only `### J-nnn` sequence contiguous for `owner-job-ledger.test.ts`.
+- **Evidence:** `apps/web/tests/owner-job-ledger.test.ts` rejects gaps in the permanent record; on base `origin/main` `49d7fc31` (`.522`) the parsed rows ended at J-205 while open PRs J-206–J-216 exist.
+- **Remains:** J-214's owning branch replaces this placeholder with its owner quote, change and evidence before merging; do not reuse or delete this ID.
+
+### J-215 — Placeholder for parallel job (open PR)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** No owner message is recorded in this checkout; parallel job J-215 owns this ID in its own open PR and must replace this placeholder when it lands.
+- **Changed:** None in this J-217 branch; placeholder keeps the append-only `### J-nnn` sequence contiguous for `owner-job-ledger.test.ts`.
+- **Evidence:** `apps/web/tests/owner-job-ledger.test.ts` rejects gaps in the permanent record; on base `origin/main` `49d7fc31` (`.522`) the parsed rows ended at J-205 while open PRs J-206–J-216 exist.
+- **Remains:** J-215's owning branch replaces this placeholder with its owner quote, change and evidence before merging; do not reuse or delete this ID.
+
+### J-216 — Placeholder for parallel job (open PR)
+
+- **Opened:** 2026-12-22
+- **Status:** in progress
+- **Owner:** No owner message is recorded in this checkout; parallel job J-216 owns this ID in its own open PR and must replace this placeholder when it lands.
+- **Changed:** None in this J-217 branch; placeholder keeps the append-only `### J-nnn` sequence contiguous for `owner-job-ledger.test.ts`.
+- **Evidence:** `apps/web/tests/owner-job-ledger.test.ts` rejects gaps in the permanent record; on base `origin/main` `49d7fc31` (`.522`) the parsed rows ended at J-205 while open PRs J-206–J-216 exist.
+- **Remains:** J-216's owning branch replaces this placeholder with its owner quote, change and evidence before merging; do not reuse or delete this ID.
+
+### J-217 — LLM web search for data (`.533`)
+
+- **Opened:** 2026-12-24
+- **Status:** shipped, awaiting phone
+- **Owner:** Verbatim request (Pixel, Designer, 2026-12-24):
+  > `Allow LLM web search for data`
+- **Changed:** `r2026-12-21.533` triad (`lib/revision.ts`, `public/sw.js` CACHE `amoji-r2026-12-21.533`, `public/revision.txt`, regenerated `public/library.html`; highest open branch verified at `.532` on J-215). New `lib/llm-web-search.ts`: `dataSearchQuery`/`isDataQuestion` routes real-data questions (prices, exchange rates, scores, standings, population, GDP, statistics, rankings, versions, dates, recent facts; Latin/CJK/Japanese) into the existing live lookup while excluding clock time and small talk; `WEB_SEARCH_TOOL_PROMPT` gives the model one machine directive (`[[SEARCH: query]]`), parsed/stripped by `parseSearchRequest`/`stripSearchDirectives` and hidden from partial streams/UI/TTS by `sanitizeStreamText`; `runModelWithWebSearch` allows at most one model-requested lookup per turn, injects fetched `Web:` facts, trims duplicate/miss lines with `mergeSearchWorld`, retries once with `WEB_SEARCH_STRICT_APPENDIX` only if the model still refuses after facts arrived, and uses `WEB_SEARCH_UNAVAILABLE_RULE` for a graceful natural answer on a miss; `isSearchOnlyWorld`/`worldHasSearchMiss` keep internal `recapFailedLine`/`webSearchMissLine` disclaimers out of spoken/displayed replies on search turns. `lib/live-tools.ts`: `extractSearch` includes `dataSearchQuery`; `preferLiveReply` lets the LLM reply own search-only turns; `worldBlock` tells the model to answer naturally without mentioning search errors on a miss. `lib/llm.ts`: injects the tool prompt and preserves raw `[[SEARCH: …]]` through `OpenAiLlm`/`PollinationsLlm`; `ChatOptions.extraSystem`. `lib/client-chat.ts`: prompt wiring, stream sanitization, keyed and free model streams wrapped in `runModelWithWebSearch`, search refusal retry, disclaimer suppression in `packageReply` and `guardSpokenSummary`. `app/api/chat/route.ts`: same search tool loop for direct server API callers. `components/ChatPanel.tsx`: clears `worldSpoken` for search-only worlds so the internal disclaimer is never spoken. New tests `tests/j217-llm-web-search.test.ts` and `tests/j217-chat-route-search.test.ts` (22 tests: data-query gating in Cantonese/Traditional/Japanese/English, clock/chit-chat exclusions, tag parsing/stripping/stream sanitization, mocked keyless provider lookups with no real network, search loop fact injection, miss graceful degradation, no disclaimer leakage, `/api/chat` route path); updated `tests/j184-phase-answers.test.ts` revision pin; contiguous J-206–J-216 placeholders appended before this row for the ledger guard; `docs/PHONE_SMOKE.md` J-217 row (`ROW: llm-web-search DEVICE: iPhone Safari`).
+- **Evidence:** Focused Vitest `j217-llm-web-search` + `j217-chat-route-search`: 22 passed; related suites (`web-search`, `web-summary`, `live-tools`, `summarize-before-speak`, `no-raw-internet-dump`, `prompt-assembly`, `llm`, `owner-job-ledger`, `library-html`, `j184-phase-answers`): 208 passed after prompt trim (`.533`); full `cd apps/web && npx vitest run --maxWorkers=4`: 658 files / 5,752 passed, 12 skipped; `npm run typecheck` clean; `pnpm --filter @amoji/web build` compiled successfully; `node scripts/check-repo-hygiene.mjs --strict` clean. PR on branch `cursor/j217-llm-web-search-0340-0eac` (base `origin/main` `49d7fc31`). **Not proven:** no real phone run yet; keyless search providers (and optional proxy/Brave key path) were verified by mocked fetch only — live provider availability/CORS/rate limits are not guaranteed on every network. **Merged ≠ Done.**
+- **Remains:** Owner amber Refresh to `r2026-12-21.533` on iPhone Safari after merge, then follow `docs/PHONE_SMOKE.md` J-217: ask 比特幣今日幾錢？ / 恒生指數最新係幾多？ / 美元兌港幣匯率係幾多？ and localized data questions; confirm concrete searched figures in her own words, no internal web-summary failure disclaimer, no raw snippet dump, graceful degradation in airplane mode, and J-207 weather/time still deterministic; report `ROW: llm-web-search DEVICE: iPhone Safari …`. **Merged ≠ Done.**

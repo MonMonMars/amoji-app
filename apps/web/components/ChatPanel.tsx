@@ -179,6 +179,7 @@ import {
   probeLocationForLocalTime,
   timeLocationGate,
 } from '../lib/live-tools';
+import { isSearchOnlyWorld } from '../lib/llm-web-search';
 import { spokenWorldClock } from '../lib/world-clock';
 import {
   OPEN_CHEER_MS,
@@ -3122,6 +3123,10 @@ export default function ChatPanel({
       if (turnGen !== sendGenRef.current) return;
       world = live.prompt;
       worldSpoken = live.spoken;
+      // J-217: a web-lookup-only turn is answered by the LLM from the fetched
+      // facts. The deterministic `spoken` value there is the internal
+      // web-summary failure disclaimer — never show or speak it.
+      if (isSearchOnlyWorld(world)) worldSpoken = '';
       worldNewsKey = live.newsKey ?? '';
       if (contentContinuation && (contTurn.started || contTurn.continuing)) {
         const refined = extractContentTopic(text, world);
