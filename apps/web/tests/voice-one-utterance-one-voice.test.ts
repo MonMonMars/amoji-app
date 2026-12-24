@@ -248,7 +248,7 @@ describe('wiring: one reply opens one utterance and threads it through every chu
 
   it('every reply chunk in speakReply carries the handle', () => {
     const replyBody = between(panel, 'const speakReply =', '// t794/t796 + Pixel entry');
-    const threaded = replyBody.match(/withUtterance\(\{ resumable: true \}, utterance\)/g) ?? [];
+    const threaded = replyBody.match(/withUtterance\(\{ resumable: true(?:, emotionExpress: true)? \}, utterance\)/g) ?? [];
     expect(threaded.length).toBeGreaterThanOrEqual(7);
   });
 

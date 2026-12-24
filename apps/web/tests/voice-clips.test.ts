@@ -132,13 +132,17 @@ describe('emotion clips', () => {
     expect(emotionClipKind('Let me tell you something funny about the park.', 'line')).toBeNull();
     expect(EMOTION_CLIP_KINDS).toContain('laugh');
     expect(EMOTION_CLIP_KINDS).toContain('smile');
-    expect(BURST_CLIP_KINDS).toEqual(['laugh', 'smile', 'giggle', 'wow', 'um', 'oh', 'ha']);
+    expect(BURST_CLIP_KINDS).toEqual([
+      'laugh', 'smile', 'giggle', 'wow', 'um', 'oh', 'ha',
+      'chuckle', 'gasp', 'aww', 'sigh', 'think',
+    ]);
     for (const kind of BURST_CLIP_KINDS) {
       expect(burstSkipsTts(kind)).toBe(true);
       expect(BURST_CLIP_LABEL.ja[kind].length).toBeGreaterThan(0);
       expect(BURST_CLIP_LABEL.en[kind].length).toBeGreaterThan(0);
     }
-    expect(burstSkipsTts('think')).toBe(false);
+    // J-214: think.mp3 is a recorded emotion-express burst now; search is still a TTS line.
+    expect(burstSkipsTts('think')).toBe(true);
     expect(burstSkipsTts('search')).toBe(false);
     expect(burstSkipsTts(null)).toBe(false);
     const voice = fs.readFileSync(path.resolve(here, '../lib/voice.ts'), 'utf8');

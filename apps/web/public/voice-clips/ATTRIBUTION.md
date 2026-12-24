@@ -116,6 +116,7 @@ Label: **source: edge-tts crop**. Subject to Microsoft Edge TTS / speech service
 | Library paths | Voice | Texts |
 |---|---|---|
 | `yue/female/{laugh,smile,giggle,wow,oh,um,ha}.mp3` | zh-HK-HiuMaanNeural / HiuGaaiNeural | 哈哈 / 呵呵 / 嘻嘻 / 哇 / 哦 / 嗯 / 哈 |
+| J-214 `{yue,zh,ja,en}/{female,male}/{chuckle,gasp,aww,sigh,think}.mp3` (except preserved human `en/male/sigh.mp3` and `ja/female/sigh.mp3` above) | same per-locale neural voices (HiuMaan/WanLung, Xiaoxiao/Yunjian, Nanami/Keita, Jenny/Guy) | 呵呵 / 啊！ / 哎呀… / 唉… / 嗯… (localized per locale; en heh heh / ah! / aww… / haa… / hmm…) |
 | `yue/male/*` (same 7) | zh-HK-WanLungNeural | same |
 | `zh/female/{ha,wow,oh,um,smile}.mp3` | zh-CN-XiaoxiaoNeural | 哈/哇/哦/嗯/呵呵 |
 | `zh/male/{laugh,wow,oh,um,smile,ha}.mp3` | zh-CN-YunxiNeural | 哈哈/哇/哦/嗯/呵呵/哈 |

@@ -1,4 +1,4 @@
-﻿# Phone smoke (live Pages)
+﻿﻿# Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  

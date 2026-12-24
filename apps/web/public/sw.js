@@ -28,6 +28,8 @@
  */
 'use strict';
 
+var CACHE = 'amoji-r2026-12-25.535';
+
 
 self.addEventListener('install', function (event) {
   // No precache. Take over immediately so activate() can clean up.
@@ -78,4 +80,6 @@ self.addEventListener('activate', function (event) {
 // Deliberately NO fetch handler. Once this worker is gone, every request is a
 // plain network request; while it is still activating, no fetch listener means
 // the browser's default network path is used, never a cached shell.
+
+
 

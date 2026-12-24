@@ -4,8 +4,9 @@
 Laugh, smile, giggle, wow, um, oh, and ha are recorded human files.
 This script does not overwrite them. See public/voice-clips/CREDITS.md.
 
-Greetings and the longer think/search lines are espeak-ng, one file per
-language and gender.
+Greetings and the longer search line are espeak-ng, one file per language
+and gender. think.mp3 is a J-214 Edge-TTS emotion-express burst instead
+(scripts/generate-emotion-express-clips.mjs) and is not overwritten here.
 
 Run from the repo root:
   python3 apps/web/scripts/gen-voice-clips.py
@@ -216,7 +217,8 @@ def main() -> None:
         raise SystemExit("ffmpeg and espeak-ng are required")
     tmp = OUT / "_tmp"
     tmp.mkdir(parents=True, exist_ok=True)
-    spoken = ("hello", "nice", "hihi", "pleasure", "think", "search")
+    # J-214: think.mp3 is baked by generate-emotion-express-clips.mjs.
+    spoken = ("hello", "nice", "hihi", "pleasure", "search")
     for lang in LANGS:
         for gender in GENDERS:
             folder = OUT / lang / gender
