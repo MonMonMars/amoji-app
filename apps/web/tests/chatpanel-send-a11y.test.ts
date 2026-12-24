@@ -28,4 +28,22 @@ describe('ChatPanel sendBtn localized a11y', () => {
     expect(button).toContain('<svg');
     expect(button).not.toMatch(/^\s*\?\s*$/m);
   });
+
+  it('uses the old grey translucent circular button with an up arrow, not orange-red accent + right arrow', () => {
+    const panel = read('components/ChatPanel.tsx');
+    const labelAt = panel.indexOf("aria-label={t(lang, 'sendBtn')}");
+    expect(labelAt).toBeGreaterThan(-1);
+    const start = panel.lastIndexOf('<button', labelAt);
+    const button = panel.slice(start, panel.indexOf('</button>', labelAt));
+    expect(button).toContain('rounded-full');
+    expect(button).toContain('bg-white/15');
+    expect(button).toContain('border-white/15');
+    expect(button).toContain('text-white/70');
+    expect(button).toContain('disabled:opacity-40');
+    expect(button).not.toContain('backgroundColor: accent');
+    expect(button).not.toContain('M4 11h11.2L10.6 6.4');
+    expect(button).toContain('M12 19V6M6 12l6-6 6 6');
+    expect(button).toContain('stroke="currentColor"');
+    expect(button).toContain('fill="none"');
+  });
 });
