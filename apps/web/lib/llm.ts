@@ -2,7 +2,8 @@ import { analyzeText } from '@amoji/emotion-core';
 import type { EmotionId } from '@amoji/emotion-core';
 import { withQuestion } from './follow-up';
 import { fitAssistantReply } from './spoken-lang';
-import { worldBlock } from './live-tools';
+import { liveToolsEnabled, worldBlock } from './live-tools';
+import { isSearchOnlyWorld, parseSearchRequest, WEB_SEARCH_TOOL_PROMPT } from './llm-web-search';
 import { PRIVACY_CONVERSATION_RULES } from './privacy-recall';
 import { shapeCompanionReply } from './reply-shape';
 import { guardCommercialSongReply } from './music-copyright';
@@ -10,9 +11,24 @@ import { COMPANION_MODALITY_RULES } from './self-modality';
 import { ADULT_SAFETY_PROMPT, adultProfilePrompt } from './adult-character-profiles';
 
 export interface ChatMessage { role: 'user' | 'assistant' | 'system'; content: string }
-export interface ChatOptions { language?: string; persona?: string; memory?: string; world?: string }
+export interface ChatOptions {
+  language?: string;
+  persona?: string;
+  memory?: string;
+  world?: string;
+  /** J-217: one-turn addendum (e.g. post-search guidance) appended to system. */
+  extraSystem?: string;
+}
 export interface LlmResult { reply: string; emotionHints: Partial<Record<EmotionId, number>> }
-export interface LlmPort { chat(messages: ChatMessage[], opts?: ChatOptions): Promise<LlmResult> }
+export interface LlmPort {
+  chat(messages: ChatMessage[], opts?: ChatOptions): Promise<LlmResult>;
+  /**
+   * J-218: raw non-companion completion for the dedicated search summarizer
+   * LLM hop. Optional so existing test mocks/providers still satisfy LlmPort;
+   * callers fall back to `completeWithLlm`'s chat path when absent.
+   */
+  complete?(system: string, user: string, opts?: { maxTokens?: number }): Promise<string>;
+}
 
 export function parseEmotionHints(text: string): Partial<Record<EmotionId, number>> {
   const m = text.match(/\[emotion:(\{[^}]*\})\]/);
@@ -84,7 +100,8 @@ Hard Cantonese rules:
 }
 
 function systemContent(opts?: ChatOptions): string {
-  return `${BASE_SYSTEM}\n${languageBlock(opts?.language)}${opts?.persona ? `\nPersona: ${opts.persona}` : ''}${opts?.memory ? `\n${opts.memory}` : ''}${worldBlock(opts?.world)}`;
+  const webSearchTool = liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : '';
+  return `${BASE_SYSTEM}\n${languageBlock(opts?.language)}${opts?.persona ? `\nPersona: ${opts.persona}` : ''}${opts?.memory ? `\n${opts.memory}` : ''}${worldBlock(opts?.world)}${webSearchTool}${opts?.extraSystem ? `\n${opts.extraSystem}` : ''}`;
 }
 
 /** J-212 — lean FAST-lane prompt (short, no analysis chart, safety intact). */
@@ -117,7 +134,7 @@ export function buildFastChatSystemPrompt(parts: FastSystemParts = {}): string {
   return `${FAST_BASE_SYSTEM}${detailHint}
 ${COMPANION_MODALITY_RULES}
 ${PRIVACY_CONVERSATION_RULES}
-${languageBlock(parts.language)}${parts.oneTopicAppendix ?? ''}${parts.martialBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}`;
+${languageBlock(parts.language)}${parts.oneTopicAppendix ?? ''}${parts.martialBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}${liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : ''}`;
 }
 
 /** Lean system prompt for the non-streaming LLM ports too. */
@@ -222,17 +239,44 @@ export class OpenAiLlm implements LlmPort {
     if (!res.ok) throw new Error(`llm ${res.status}`);
     const data = await res.json() as { choices: Array<{ message: { content: string } }> };
     const content = data.choices[0]?.message.content ?? '';
+    // J-217: keep a model's `[[SEARCH: …]]` request intact so the route can
+    // run the lookup and re-prompt instead of shaping the tag into prose.
+    if (parseSearchRequest(content)) return { reply: content.trim(), emotionHints: parseEmotionHints(content) };
     const hints = parseEmotionHints(content);
     const spoken = shapeCompanionReply(content.replace(/\[emotion:\{[^}]*\}\]/g, ''), {
       world: opts?.world,
       language: opts?.language,
     });
-    const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '');
+    const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '') || isSearchOnlyWorld(opts?.world);
     const reply = fitAssistantReply(guardCommercialSongReply(
       withQuestion(spoken || '…', opts?.language, { factsSpoken: facts }),
       { lang: opts?.language },
     ), opts?.language);
     return { reply, emotionHints: hints };
+  }
+
+  /** J-218: dedicated summarizer call — plain system+user, no companion shaping. */
+  async complete(system: string, user: string, opts: { maxTokens?: number } = {}): Promise<string> {
+    const res = await fetch(`${this.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        'Content-Type': 'application/json',
+        ...this.extraHeaders,
+      },
+      body: JSON.stringify({
+        model: this.model,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+        temperature: 0.2,
+        max_tokens: opts.maxTokens ?? 220,
+      }),
+    });
+    if (!res.ok) throw new Error(`llm ${res.status}`);
+    const data = await res.json() as { choices?: Array<{ message?: { content?: string } }> };
+    return data.choices?.[0]?.message?.content ?? '';
   }
 }
 
@@ -251,21 +295,48 @@ export class PollinationsLlm implements LlmPort {
     const data = await res.json() as { choices?: Array<{ message: { content: string } }> };
     const content = data.choices?.[0]?.message.content ?? '';
     if (!content) throw new Error('pollinations empty');
+    if (parseSearchRequest(content)) return { reply: content.trim(), emotionHints: parseEmotionHints(content) };
     const hints = parseEmotionHints(content);
     const spoken = shapeCompanionReply(content.replace(/\[emotion:\{[^}]*\}\]/g, ''), {
       world: opts?.world,
       language: opts?.language,
     });
-    const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '');
+    const facts = /\b(?:Weather|Light news|Recent news)\s*:/i.test(opts?.world ?? '') || isSearchOnlyWorld(opts?.world);
     const reply = fitAssistantReply(guardCommercialSongReply(
       withQuestion(spoken || '…', opts?.language, { factsSpoken: facts }),
       { lang: opts?.language },
     ), opts?.language);
     return { reply, emotionHints: hints };
   }
+
+  /** J-218: dedicated summarizer call on the keyless free endpoint. */
+  async complete(system: string, user: string, opts: { maxTokens?: number } = {}): Promise<string> {
+    const res = await fetch('https://text.pollinations.ai/openai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'openai',
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+        temperature: 0.2,
+        max_tokens: opts.maxTokens ?? 220,
+      }),
+    });
+    if (!res.ok) throw new Error(`pollinations ${res.status}`);
+    const data = await res.json() as { choices?: Array<{ message?: { content?: string } }> };
+    const content = data.choices?.[0]?.message?.content ?? '';
+    if (!content) throw new Error('pollinations empty');
+    return content;
+  }
 }
 
 export class OfflineLlm implements LlmPort {
+  async complete(): Promise<string> {
+    return 'NONE';
+  }
+
   async chat(messages: ChatMessage[]): Promise<LlmResult> {
     const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
     const hints = analyzeText(lastUser);
@@ -287,6 +358,25 @@ const PROVIDERS: ProviderSpec[] = [
   { env: 'GITHUB_TOKEN', baseUrl: 'https://models.inference.ai.azure.com', model: 'gpt-4o-mini' },
   { env: 'MOONSHOT_API_KEY', baseUrl: 'https://api.moonshot.ai/v1', model: 'kimi-k2.5' },
 ];
+
+/**
+ * J-218: run the dedicated search-summarizer LLM hop through any LlmPort.
+ * Uses the provider's raw `complete` when available, otherwise its `chat`
+ * method (test mocks / custom ports) with the summary prompt as extraSystem.
+ */
+export async function completeWithLlm(
+  port: LlmPort,
+  system: string,
+  user: string,
+  opts: { maxTokens?: number } = {},
+): Promise<string> {
+  if (typeof port.complete === 'function') return port.complete(system, user, opts);
+  const res = await port.chat([{ role: 'user', content: user }], {
+    language: 'en',
+    extraSystem: system,
+  });
+  return res.reply;
+}
 
 export function createLlm(): LlmPort {
   const forced = process.env.AMOJI_LLM_PROVIDER;

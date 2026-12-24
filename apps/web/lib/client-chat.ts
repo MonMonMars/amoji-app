@@ -134,8 +134,31 @@ import {
   type ContentContinuationSession,
   wantsContentContinuationTurn,
 } from './content-continuation';
-import { preferLiveReply, worldBlock } from './live-tools';
+import { liveToolsEnabled, preferLiveReply, worldBlock } from './live-tools';
+import {
+  isSearchOnlyWorld,
+  isWebSearchWorld,
+  joinWorld,
+  mergeSearchWorld,
+  parseSearchRequest,
+  resolveLlmWebSearch,
+  sanitizeStreamText,
+  stripSearchDirectives,
+  webSearchRefusal,
+  worldHasSearchMiss,
+  WEB_SEARCH_STRICT_APPENDIX,
+  WEB_SEARCH_TOOL_PROMPT,
+  type LlmWebSearchOutcome,
+  type WebSearchLookupFn,
+} from './llm-web-search';
 import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchSourceFromWorld } from './web-summary';
+import {
+  SEARCH_SUMMARIZE_POLICY,
+  createSearchSummarizer,
+  searchWorkMayInjectFacts,
+  summarizeWorldSearchFacts,
+  type SearchSummarizerPort,
+} from './search-summarize';
 import { userAsksForRecipe } from './recipe-reply';
 import { replyLooksNonsense, STRICT_REPLY_APPENDIX } from './reply-sanity';
 import { shapeCompanionReply } from './reply-shape';
@@ -198,6 +221,10 @@ export interface ClientChatOptions {
   characterId?: string;
   /** Demo-phase chip id — seeds reply-mode chart when the prompt is ambiguous. */
   demoPhaseId?: string;
+  /** J-217: injected web lookup for model-requested searches (tests). */
+  webSearch?: WebSearchLookupFn;
+  /** J-218: injected dedicated summarizer LLM pass (tests; defaults to a background model hop). */
+  webSearchSummarize?: SearchSummarizerPort;
 }
 
 /** only the most recent turns go into the prompt — old topics live in memory.
@@ -1576,22 +1603,28 @@ function packageReply(
   const direct = stripQuestionReadBack(capped, ctx.lastUser);
   // Never reintroduce topic-menu / history-resume / filler-nonsense asks.
   const scrubbed = scrubCompanionSpoken(direct);
-  const factsTurn = Boolean(ctx.worldSpoken?.trim()) || /\b(?:Weather|Light news|Recent news)\s*:/i.test(ctx.world ?? '');
+  // J-217: a web-lookup-only turn gets its answer from the LLM (or its own
+  // graceful degradation). The old `worldSpoken` value there is the internal
+  // web-summary failure disclaimer — never let it override/display.
+  const worldSpoken = isSearchOnlyWorld(ctx.world) ? '' : (ctx.worldSpoken?.trim() ?? '');
+  const factsTurn = Boolean(worldSpoken)
+    || /\b(?:Weather|Light news|Recent news)\s*:/i.test(ctx.world ?? '')
+    || isWebSearchWorld(ctx.world);
   const newsTurn = /\b(?:Light|Recent) news\b[^:\n]*:/i.test(ctx.world ?? '');
   const spoken = ctx.story || ctx.contentContinuing || factsTurn
     ? scrubbed
     : withQuestion(scrubbed, ctx.language);
-  let reply = preferLiveReply(spoken, ctx.world, ctx.worldSpoken, ctx.language);
-  if (factsTurn && ctx.worldSpoken?.trim()) {
+  let reply = preferLiveReply(spoken, ctx.world, worldSpoken, ctx.language);
+  if (factsTurn && worldSpoken) {
     // Owner 2026-12-08 / Rule 2: the deterministic news line is feed text,
     // not her summary. Never speak it as the answer to a news turn.
-    reply = newsTurn ? scrubLiveFactsSpoken(reply || '') : scrubLiveFactsSpoken(reply || ctx.worldSpoken);
-    if (!reply.trim()) reply = newsTurn ? newsSummaryFailedLine(ctx.language) : scrubLiveFactsSpoken(ctx.worldSpoken);
+    reply = newsTurn ? scrubLiveFactsSpoken(reply || '') : scrubLiveFactsSpoken(reply || worldSpoken);
+    if (!reply.trim()) reply = newsTurn ? newsSummaryFailedLine(ctx.language) : scrubLiveFactsSpoken(worldSpoken);
   } else {
     reply = scrubCompanionSpoken(reply);
   }
-  if (contentReplyIsTeaser(reply, ctx.lastUser, ctx.world) && ctx.worldSpoken?.trim()) {
-    reply = newsTurn ? newsSummaryFailedLine(ctx.language) : scrubLiveFactsSpoken(ctx.worldSpoken);
+  if (contentReplyIsTeaser(reply, ctx.lastUser, ctx.world) && worldSpoken) {
+    reply = newsTurn ? newsSummaryFailedLine(ctx.language) : scrubLiveFactsSpoken(worldSpoken);
   }
   if (ctx.martialKind) {
     reply = scrubUnsyncedMartialProse(
@@ -1605,7 +1638,9 @@ function packageReply(
   // model copied the page text (long verbatim run, bullets, nav/cookie tokens,
   // a domain), replace it with an honest "I couldn't summarise that" line —
   // never read the raw page aloud and never claim she cannot search.
-  const webSource = searchSourceFromWorld(ctx.world);
+  // A search miss carries no source text to guard against; keep the model's
+  // natural graceful answer instead of letting the guard swap in recapFailedLine.
+  const webSource = worldHasSearchMiss(ctx.world) ? '' : searchSourceFromWorld(ctx.world);
   // Widened Rule 2 (owner 2026-12-05) + owner 2026-12-08 ("LLM super dumb"):
   // a news fact line is fetched story text too. The guard now runs on EVERY
   // news turn (not only when `worldSpoken` is missing), because a model reply
@@ -1665,7 +1700,7 @@ export interface ChatSystemParts {
 export function buildChatSystemPrompt(parts: ChatSystemParts = {}): string {
   return `${BASE_SYSTEM}${parts.oneTopicAppendix ?? ''}${parts.continuationBlock ?? ''}${parts.martialBlock ?? ''}
 Reply in speakable sentences only. NEVER show chain-of-thought, plans, analysis, markdown, code, or emotion labels in the prose. No "the user wants". Never type hehe/haha/hey-hey. The only machine tag is the final [emotion:{...}] line — weight real feelings 0.7–1.0 when strong so voice can carry them.
-${languageBlock(parts.language)}${parts.modeBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}`;
+${languageBlock(parts.language)}${parts.modeBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}${liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : ''}`;
 }
 
 /** A cook-along / long companion turn legitimately needs more room than a chat turn. */
@@ -1773,7 +1808,7 @@ async function clientChatRaw(
   const anotherAsk = asksForAnother(lastUser);
   const repeatedAsk = asksSameQuestionAgain(messages, lastUser);
   const variationEligible = earlierReplies.length > 0
-    && !opts?.worldSpoken?.trim()
+    && !(isSearchOnlyWorld(opts?.world) ? '' : opts?.worldSpoken?.trim())
     && !story
     && !contentContinuing
     && !martialKind
@@ -1782,11 +1817,42 @@ async function clientChatRaw(
     ? `\n${variationSystemBlock(opts?.language, earlierReplies, { another: anotherAsk, repeatedAsk })}`
     : '';
   const newsTurn = /\b(?:Light|Recent) news\b[^:\n]*:/i.test(opts?.world ?? '');
+  const first = pickBrain();
+  // J-218: the dedicated summarizer LLM hop runs off the urgent voice path
+  // (no onPartial, bounded by SEARCH_SUMMARIZE_POLICY.budgetMs). It is a
+  // separate model call from the answering model, used both for pre-fetched
+  // data-question facts and for model-requested `[[SEARCH: ...]]` lookups.
+  const searchSummarizer = (): SearchSummarizerPort => opts?.webSearchSummarize ?? createSearchSummarizer(async (summarySystem, summaryUser) => {
+    const summaryRace: RaceFreeLanesOpts = {
+      ...raceOpts,
+      deadline: Math.min(raceOpts.deadline ?? Infinity, Date.now() + SEARCH_SUMMARIZE_POLICY.budgetMs),
+    };
+    return streamModelReply(
+      first.spec,
+      first.key,
+      summarySystem,
+      [{ role: 'user', content: summaryUser }],
+      undefined,
+      SEARCH_SUMMARIZE_POLICY.summarizerMaxTokens,
+      summaryRace,
+    );
+  });
+  let initialWorld: string | undefined = opts?.world;
+  if (opts?.world && isWebSearchWorld(opts.world) && !worldHasSearchMiss(opts.world)) {
+    try {
+      const prepared = await summarizeWorldSearchFacts(opts.world, {
+        question: lastUser,
+        language: opts?.language,
+        summarize: searchSummarizer(),
+      });
+      if (prepared.summarized && prepared.world) initialWorld = prepared.world;
+    } catch { /* keep the filtered raw world if summarization fails */ }
+  }
   const system = buildChatSystemPrompt({
     language: opts?.language,
     persona: opts?.persona,
     memory: opts?.memory,
-    world: opts?.world,
+    world: initialWorld,
     characterId: opts?.characterId,
     oneTopicAppendix,
     continuationBlock,
@@ -1804,7 +1870,7 @@ async function clientChatRaw(
     news: newsTurn,
     replyMode: replyMode.id,
     longKind,
-    world: opts?.world,
+    world: initialWorld,
     persona: opts?.persona,
     storySession: opts?.storySession,
   });
@@ -1813,7 +1879,7 @@ async function clientChatRaw(
     language: opts?.language,
     persona: opts?.persona,
     memory: opts?.memory,
-    world: opts?.world,
+    world: initialWorld,
     characterId: opts?.characterId,
     oneTopicAppendix,
     martialBlock,
@@ -1836,11 +1902,37 @@ async function clientChatRaw(
     ),
   );
   const deepMaxTokens = Math.max(60, Math.min(maxTokens, lanePlan.deep.maxTokensCap));
+  // J-217/J-218: turnWorld grows when the model requests a web search; finalize
+  // and the anti-recitation guard use it. One shared search slot and summarizer
+  // budget span both lanes (at most one model-requested search per user turn);
+  // `searchUsed` caps it across lanes and retries.
+  let turnWorld = initialWorld;
+  let searchUsed = false;
+  let sharedSearchOutcome: LlmWebSearchOutcome | null = null;
+  let sharedSearchPromise: Promise<LlmWebSearchOutcome | null> | null = null;
+  const requestSharedSearch = async (query: string): Promise<LlmWebSearchOutcome | null> => {
+    if (searchUsed) {
+      if (sharedSearchPromise) return sharedSearchPromise;
+      return null;
+    }
+    searchUsed = true;
+    sharedSearchPromise = resolveLlmWebSearch(query, {
+      lang: opts?.language,
+      lookup: opts?.webSearch,
+      summarize: searchSummarizer(),
+      question: lastUser,
+    }).catch(() => null);
+    sharedSearchOutcome = await sharedSearchPromise;
+    return sharedSearchOutcome ?? null;
+  };
   const shapeStreamPartial = (partial: string): string => {
-    const shaped = shapeCompanionReply(partial, {
+    // Never paint/speak the `[[SEARCH: …]]` control tag while streaming.
+    const safePartial = sanitizeStreamText(partial);
+    if (!safePartial) return '';
+    const shaped = shapeCompanionReply(safePartial, {
       streaming: true,
       detailed: shapeLong,
-      world: opts?.world,
+      world: turnWorld,
       language: opts?.language,
     });
     // Guard the live stream too: never paint or speak a commercial-song
@@ -1863,12 +1955,11 @@ async function clientChatRaw(
         emotionHints: analyzeText(opts?.worldSpoken ?? '') as Record<string, number>,
       };
     }
-    const spoken = opts?.worldSpoken?.trim();
+    const spoken = isSearchOnlyWorld(turnWorld) ? '' : opts?.worldSpoken?.trim();
     if (!spoken) return null;
     // Live weather facts are deterministic and safe to speak as-is.
     return { reply: spoken, emotionHints: analyzeText(spoken) as Record<string, number> };
   };
-  const first = pickBrain();
   const sanityCtx: SanityContext = {
     language: opts?.language,
     persona: opts?.persona,
@@ -1882,7 +1973,7 @@ async function clientChatRaw(
   const finalize = (raw: string) =>
     packageReply(raw, {
       ...sanityCtx,
-      world: opts?.world,
+      world: turnWorld,
       worldSpoken: opts?.worldSpoken,
       story,
       contentContinuing,
@@ -1910,15 +2001,17 @@ async function clientChatRaw(
     junk: replyLooksNonsense(reply, sanityOpts(sanityCtx)),
     denied: deniesOwnVoice(reply),
     deflected: isProfileDeflection(reply, sanityCtx.lastUser),
+    searchRefusal: !worldHasSearchMiss(turnWorld) && Boolean(searchSourceFromWorld(turnWorld).trim()) && webSearchRefusal(reply),
   });
-  const correctionFor = (wrong: { junk: boolean; denied: boolean; deflected: boolean }): string | null => {
+  const correctionFor = (wrong: { junk: boolean; denied: boolean; deflected: boolean; searchRefusal?: boolean }): string | null => {
+    if (wrong.searchRefusal) return WEB_SEARCH_STRICT_APPENDIX;
     if (wrong.denied) return MODALITY_STRICT_APPENDIX;
     if (wrong.deflected) return profileStrictAppendix(opts?.language);
     if (wrong.junk) return STRICT_REPLY_APPENDIX;
     return null;
   };
   type PickedBrain = ReturnType<typeof pickBrain>;
-  type LaneWrong = { junk: boolean; denied: boolean; deflected: boolean };
+  type LaneWrong = { junk: boolean; denied: boolean; deflected: boolean; searchRefusal?: boolean };
   interface LaneOutcome {
     lane: ReplyLaneId;
     status: 'usable' | 'wrong' | 'failed' | 'aborted';
@@ -1928,6 +2021,8 @@ async function clientChatRaw(
     error?: unknown;
     keyedFailure?: boolean;
     brain: PickedBrain;
+    /** Effective system prompt for this lane (includes injected search facts). */
+    system?: string;
   }
   interface CommitClaim {
     lane: ReplyLaneId;
@@ -1951,6 +2046,7 @@ async function clientChatRaw(
   }
 
   let committedLane: ReplyLaneId | null = null;
+  let fastLaneVoiced = false;
   let keyedFailureSeen = false;
   let freeAttempted = false;
   let degradedNoted = false;
@@ -1986,15 +2082,16 @@ async function clientChatRaw(
     const retryDeadline = Math.min(raceOpts.deadline ?? Infinity, Date.now() + lanePlan[lane].budgetMs + 2_000);
     const retryRace: RaceFreeLanesOpts = { ...raceOpts, deadline: retryDeadline };
     try {
-      const retry = await streamModelReply(brain.spec, brain.key, strict, laneMessages, undefined, laneTokens, retryRace);
+      const retry = stripSearchDirectives(await streamModelReply(brain.spec, brain.key, strict, laneMessages, undefined, laneTokens, retryRace));
       rejectCreditBody(brain.spec.id, retry);
       const retryOut = finalize(retry);
       const stillWrong = wrongReply(retryOut.reply);
-      if (!stillWrong.junk && !stillWrong.denied && !stillWrong.deflected) return retryOut;
+      if (!stillWrong.junk && !stillWrong.denied && !stillWrong.deflected && !stillWrong.searchRefusal) return retryOut;
       if (stillWrong.deflected) return { ...retryOut, reply: plainProfileRefusal(opts?.language) };
       // Junk still gets the honest failure line. A remaining hedge about her
       // own voice is not something an apology improves, so keep the retry.
-      if (!wrong.junk && !stillWrong.junk) return retryOut;
+      // A remaining search refusal is not improved by an apology either.
+      if (!wrong.junk && !stillWrong.junk && !stillWrong.searchRefusal) return retryOut;
     } catch {
       if (wrong.deflected) return { ...out, reply: plainProfileRefusal(opts?.language) };
       /* the failure is reported below */
@@ -2005,6 +2102,7 @@ async function clientChatRaw(
   const startLane = (lane: ReplyLaneId, laneOpts: StartLaneOpts): LaneHandle => {
     const ctl = new AbortController();
     let brain = laneOpts.forceBrain ?? pickBrain();
+    let laneSystem = laneOpts.system;
     const laneDeadline = Math.min(raceOpts.deadline ?? Infinity, Date.now() + laneOpts.config.budgetMs);
     const laneRace: RaceFreeLanesOpts = { ...raceOpts, deadline: laneDeadline, signal: ctl.signal };
     let claimSettled = false;
@@ -2053,6 +2151,7 @@ async function clientChatRaw(
         if (sentenceWrong.denied || sentenceWrong.deflected) return;
         if (sentence.length >= 10 && sentenceWrong.junk) return;
         firstSentenceEmitted = true;
+        if (lane === 'fast') fastLaneVoiced = true;
         if (!committedLane && !commitThisLane({ lane, via: 'partial' })) return;
       }
       if (committedLane !== lane) return;
@@ -2083,7 +2182,68 @@ async function clientChatRaw(
         wakeHedge();
       }
       settleReject(err);
-      return { lane, status: 'failed', error: err, keyedFailure, brain };
+      return { lane, status: 'failed', error: err, keyedFailure, brain, system: laneSystem };
+    };
+
+    // J-217/J-218: one model call for this lane, with credit guards and abort
+    // checks; the caller handles the optional single-search re-prompt.
+    const callLaneModel = async (sys: string, allowPartial: boolean): Promise<string> => {
+      const content = await streamModelReply(
+        brain.spec,
+        brain.key,
+        sys,
+        laneOpts.messages,
+        allowPartial ? emitPartial : undefined,
+        laneOpts.maxTokens,
+        laneRace,
+      );
+      if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
+        settleReject(new Error('aborted'));
+        throw new Error('aborted');
+      }
+      rejectCreditBody(brain.spec.id, content);
+      if (brain.spec.id === 'pollinations' && content.length < 160 && CREDIT_RE.test(content)) {
+        throw new Error('pollinations credit');
+      }
+      return content;
+    };
+
+    /**
+     * J-217/J-218 lane loop: the model may request ONE real web lookup with
+     * `[[SEARCH: query]]`. The lookup + dedicated summarizer hop is shared
+     * across both lanes (`requestSharedSearch` caps the turn at one search);
+     * the cleaned facts are injected into this lane's next prompt, and the
+     * control tag never reaches the bubble. Once FAST has voiced/committed a
+     * reply, background search work can never overwrite `turnWorld`.
+     */
+    const completeLaneWithSearch = async (
+      baseSystem: string,
+      allowPartial: boolean,
+    ): Promise<{ content: string; system: string }> => {
+      let systemUsed = baseSystem;
+      let content = await callLaneModel(systemUsed, allowPartial);
+      const request = liveToolsEnabled() ? parseSearchRequest(content) : null;
+      if (request) {
+        const outcome = await requestSharedSearch(request.query);
+        if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
+          settleReject(new Error('aborted'));
+          throw new Error('aborted');
+        }
+        if (outcome) {
+          if (searchWorkMayInjectFacts({
+            fastVoiced: fastLaneVoiced,
+            fastCommitted: committedLane === 'fast',
+            committedLane,
+            aborted: ctl.signal.aborted,
+          })) {
+            turnWorld = mergeSearchWorld(turnWorld, outcome.worldAddition);
+          }
+          systemUsed = `${baseSystem}${outcome.promptAddition}`;
+          laneSystem = systemUsed;
+          content = await callLaneModel(systemUsed, allowPartial);
+        }
+      }
+      return { content: stripSearchDirectives(content), system: systemUsed };
     };
 
     const final = (async (): Promise<LaneOutcome> => {
@@ -2116,37 +2276,26 @@ async function clientChatRaw(
           return { lane, status: 'aborted', brain };
         }
         if (brain.spec.id === 'pollinations') freeAttempted = true;
-        const content = await streamModelReply(
-          brain.spec,
-          brain.key,
-          laneOpts.system,
-          laneOpts.messages,
-          emitPartial,
-          laneOpts.maxTokens,
-          laneRace,
-        );
+        const completed = await completeLaneWithSearch(laneOpts.system, true);
+        const content = completed.content;
         if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
           settleReject(new Error('aborted'));
           return { lane, status: 'aborted', brain };
         }
-        rejectCreditBody(brain.spec.id, content);
-        if (brain.spec.id === 'pollinations' && content.length < 160 && CREDIT_RE.test(content)) {
-          throw new Error('pollinations credit');
-        }
         const out = finalize(content);
         const wrong = wrongReply(out.reply);
-        if (wrong.junk || wrong.denied || wrong.deflected) {
+        if (wrong.junk || wrong.denied || wrong.deflected || wrong.searchRefusal) {
           const committedOut = committedPartialResult();
           if (committedOut) {
             if (!claimSettled) {
               claimSettled = true;
               resolveClaim({ lane, via: 'partial', result: committedOut });
             }
-            return { lane, status: 'usable', result: committedOut, raw: lastPartialText, brain };
+            return { lane, status: 'usable', result: committedOut, raw: lastPartialText, brain, system: completed.system };
           }
           settleReject(new Error('unusable reply'));
           if (lane === 'fast' && !committedLane) wakeHedge();
-          return { lane, status: 'wrong', result: out, raw: content, wrong, brain };
+          return { lane, status: 'wrong', result: out, raw: content, wrong, brain, system: completed.system };
         }
         if (!committedLane) {
           commitThisLane({ lane, via: 'final', result: out, raw: content });
@@ -2156,7 +2305,7 @@ async function clientChatRaw(
           claimSettled = true;
           resolveClaim({ lane, via: 'partial' });
         }
-        return { lane, status: 'usable', result: out, raw: content, brain };
+        return { lane, status: 'usable', result: out, raw: content, brain, system: completed.system };
       } catch (err) {
         if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
           settleReject(err);
@@ -2168,7 +2317,7 @@ async function clientChatRaw(
             claimSettled = true;
             resolveClaim({ lane, via: 'partial', result: committedOut });
           }
-          return { lane, status: 'usable', result: committedOut, raw: lastPartialText, brain };
+          return { lane, status: 'usable', result: committedOut, raw: lastPartialText, brain, system: laneSystem };
         }
         const keyedFailure = brain.spec.id !== 'pollinations';
         return recordFailure(err, keyedFailure);
@@ -2186,10 +2335,11 @@ async function clientChatRaw(
     laneTokens: number,
   ): Promise<ClientChatResult> => {
     const brain = outcome.brain;
-    setWinnerCtx(lane, brain, laneSystem, laneMessages, laneTokens);
+    const effectiveSystem = outcome.system ?? laneSystem;
+    setWinnerCtx(lane, brain, effectiveSystem, laneMessages, laneTokens);
     if (outcome.status === 'usable' && outcome.result) return outcome.result;
     if (outcome.status === 'wrong' && outcome.result && outcome.wrong) {
-      return runCorrection(outcome.result, outcome.wrong, lane, laneSystem, laneMessages, laneTokens, brain);
+      return runCorrection(outcome.result, outcome.wrong, lane, effectiveSystem, laneMessages, laneTokens, brain);
     }
     if (outcome.status === 'aborted') return failReply('unreachable');
     return failReply(classifyBrainFailure(outcome.error));
@@ -2253,10 +2403,11 @@ async function clientChatRaw(
         });
         try { await fallback.claim; } catch { /* outcome below decides */ }
         const fbOut = await fallback.final;
-        setWinnerCtx('deep', fallbackBrain, system, recent, deepMaxTokens);
+        const fbSystem = fbOut.system ?? system;
+        setWinnerCtx('deep', fallbackBrain, fbSystem, recent, deepMaxTokens);
         if (fbOut.status === 'usable' && fbOut.result) return fbOut.result;
         if (fbOut.status === 'wrong' && fbOut.result && fbOut.wrong) {
-          return runCorrection(fbOut.result, fbOut.wrong, 'deep', system, recent, deepMaxTokens, fallbackBrain);
+          return runCorrection(fbOut.result, fbOut.wrong, 'deep', fbSystem, recent, deepMaxTokens, fallbackBrain);
         }
         return failReply(classifyBrainFailure(fbOut.error ?? fbOut.result?.failed));
       }
@@ -2309,7 +2460,7 @@ async function clientChatRaw(
       force: true,
     })}`;
     try {
-      const retry = await streamModelReply(
+      const retry = stripSearchDirectives(await streamModelReply(
         winnerCtx.brain.spec,
         winnerCtx.brain.key,
         `${winnerCtx.system}${forceBlock}`,
@@ -2317,7 +2468,7 @@ async function clientChatRaw(
         undefined,
         winnerCtx.maxTokens,
         raceOpts,
-      );
+      ));
       rejectCreditBody(winnerCtx.brain.spec.id, retry);
       const retryOut = finalize(retry);
       if (!repeats(retryOut.reply)) return retryOut;
@@ -2338,7 +2489,7 @@ async function clientChatRaw(
     if (keyedFailureSeen || isBrainDead(winnerCtx.brain.spec.id)) return null;
     if (!raceOpts?.deadline || raceOpts.deadline - Date.now() < NEWS_SUMMARY_RETRY_MIN_MS) return null;
     try {
-      const content = await streamModelReply(
+      const content = stripSearchDirectives(await streamModelReply(
         winnerCtx.brain.spec,
         winnerCtx.brain.key,
         winnerCtx.system,
@@ -2346,7 +2497,7 @@ async function clientChatRaw(
         undefined,
         winnerCtx.maxTokens,
         raceOpts,
-      );
+      ));
       rejectCreditBody(winnerCtx.brain.spec.id, content);
       return finalize(content);
     } catch {
