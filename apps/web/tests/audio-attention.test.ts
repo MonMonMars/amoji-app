@@ -35,11 +35,12 @@ const read = (path: string) => readFileSync(join(__dirname, '..', path), 'utf8')
 /** What a claim is rendered as, so a winner can be asserted by testid. */
 const TESTID: Record<AudioAttentionClaim, string> = {
   mic: 'mic-issue',
+  replay: 'replay-hint',
   speaker: 'speaker-gated',
   sound: 'chat-sound-off',
 };
 
-const ALL: readonly AudioAttentionClaim[] = ['mic', 'speaker', 'sound'];
+const ALL: readonly AudioAttentionClaim[] = ['mic', 'replay', 'speaker', 'sound'];
 
 /** The notices that would render for `wanted` under the real precedence. */
 function visibleTestIds(
@@ -87,7 +88,7 @@ describe('the audio-attention slot', () => {
   });
 
   it('precedence is total and stable for every pair, in both claim orders', () => {
-    const rank: Record<AudioAttentionClaim, number> = { sound: 1, speaker: 2, mic: 3 };
+    const rank: Record<AudioAttentionClaim, number> = { sound: 1, speaker: 2, replay: 3, mic: 4 };
     for (const a of ALL) {
       for (const b of ALL) {
         if (a === b) continue;
@@ -103,8 +104,23 @@ describe('the audio-attention slot', () => {
     }
   });
 
-  it('with all three wanting the slot, exactly one notice renders — the mic', () => {
+  it('J-215: the replay hint ranks below a real mic failure and above the vaguer banners', () => {
+    claimAudioAttention('sound');
+    claimAudioAttention('replay');
+    expect(audioAttentionOwner()).toBe('replay');
+    expect(audioAttentionHides('sound')).toBe(true);
+    expect(audioAttentionHides('replay')).toBe(false);
     claimAudioAttention('mic');
+    expect(audioAttentionOwner()).toBe('mic');
+    expect(audioAttentionHides('replay')).toBe(true);
+    releaseAudioAttention('mic');
+    releaseAudioAttention('replay');
+    expect(audioAttentionOwner()).toBe('sound');
+  });
+
+  it('with all four wanting the slot, exactly one notice renders — the mic', () => {
+    claimAudioAttention('mic');
+    claimAudioAttention('replay');
     claimAudioAttention('speaker');
     claimAudioAttention('sound');
     expect(audioAttentionOwner()).toBe('mic');
@@ -134,7 +150,7 @@ describe('the audio-attention slot', () => {
   });
 
   it('`allows` is the exact complement of `hides` for every claimant and owner', () => {
-    const owners: AudioAttentionOwner[] = ['none', 'sound', 'speaker', 'mic'];
+    const owners: AudioAttentionOwner[] = ['none', 'sound', 'speaker', 'replay', 'mic'];
     for (const owner of owners) {
       for (const claim of ALL) {
         expect(audioAttentionAllows(claim, owner)).toBe(!audioAttentionHides(claim, owner));
@@ -175,6 +191,13 @@ describe('every surface reads the one store (M-5)', () => {
     expect(chat).toMatch(
       /micIssue && micCopy && micNoticeAllowed && audioAttentionAllows\('mic', audioAttention\)/,
     );
+  });
+
+  it('J-215: the replay hint also claims the one slot instead of floating over the mic', () => {
+    expect(chat).toContain("claimAudioAttention('replay')");
+    expect(chat).toContain("releaseAudioAttention('replay')");
+    expect(chat).toMatch(/replayHint && audioAttentionAllows\('replay', audioAttention\)/);
+    expect(chat).not.toContain('absolute -top-11');
   });
 
   it('the speaker banner is retired: one tap anywhere, not a second panel (J-102)', () => {
