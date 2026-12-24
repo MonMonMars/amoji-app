@@ -31,6 +31,12 @@
 //     still applies: facts are source material, never read out raw.
 
 import { WEB_SEARCH_RULE, webLookup, type WebSearchOptions } from './web-search';
+import {
+  SEARCH_SUMMARIZE_POLICY,
+  summarizeSearchResults,
+  type SearchSummarizerPort,
+  type SearchSummaryOutcome,
+} from './search-summarize';
 
 /** Maximum model-requested searches in one user turn. */
 export const WEB_SEARCH_MAX_PER_TURN = 1;
@@ -224,6 +230,11 @@ export interface LlmWebSearchOutcome {
   worldAddition: string;
   /** Prompt/world text for the model's answer pass. */
   promptAddition: string;
+  /** J-218: filtered + optionally summarized before injection. */
+  summarized?: boolean;
+  summarySource?: SearchSummaryOutcome['source'];
+  /** Number of raw snippets before filtering (diagnostics/tests). */
+  rawSnippetCount?: number;
 }
 
 function noSearchOutcome(query: string, provider: string): LlmWebSearchOutcome {
@@ -253,6 +264,11 @@ export async function resolveLlmWebSearch(
     rssKey?: string;
     braveKey?: string;
     now?: number;
+    /** J-218: dedicated summarizer LLM pass (separate from the answer model). */
+    summarize?: SearchSummarizerPort;
+    /** Original user question (better relevance context than the query tag). */
+    question?: string;
+    maxFacts?: number;
   } = {},
 ): Promise<LlmWebSearchOutcome> {
   const q = String(query ?? '').replace(/\s+/g, ' ').trim().slice(0, 180);
@@ -271,14 +287,33 @@ export async function resolveLlmWebSearch(
   } catch {
     result = null;
   }
-  const snippets = (result?.snippets ?? [])
+  // Keep a few more raw snippets for the filter, then reduce to clean facts.
+  const rawSnippets = (result?.snippets ?? [])
     .map((s) => String(s ?? '').replace(/\s+/g, ' ').trim())
     .filter(Boolean)
-    .slice(0, 2);
-  if (!result?.found || !snippets.length) {
+    .slice(0, 4);
+  if (!result?.found || !rawSnippets.length) {
     return noSearchOutcome(q, result?.provider || 'none');
   }
+  const summary = await summarizeSearchResults({
+    query: q,
+    question: opts.question,
+    language: opts.lang,
+    rawSnippets,
+    summarize: opts.summarize,
+    maxFacts: opts.maxFacts ?? SEARCH_SUMMARIZE_POLICY.maxFacts,
+  });
+  const snippets = summary.facts;
+  if (!snippets.length) {
+    // Every raw snippet was junk/irrelevant/duplicate — honest miss.
+    return {
+      ...noSearchOutcome(q, result.provider || 'none'),
+      rawSnippetCount: rawSnippets.length,
+      summarySource: 'none',
+    };
+  }
   const worldAddition = `Web: ${snippets.join(' | ')}\n${WEB_SEARCH_RULE}`;
+  const cleaned = summary.source === 'summarizer';
   return {
     query: q,
     found: true,
@@ -286,9 +321,12 @@ export async function resolveLlmWebSearch(
     snippets,
     worldAddition,
     promptAddition:
-      '\nLive web results fetched just now for this question. ' +
+      `\n${cleaned ? 'Cleaned, summarized web facts' : 'Filtered live web facts'} prepared just now for this question. ` +
       'Answer from them in your own words; never say you cannot search.\n' +
       worldAddition,
+    summarized: cleaned,
+    summarySource: summary.source,
+    rawSnippetCount: rawSnippets.length,
   };
 }
 
@@ -322,6 +360,11 @@ export async function runModelWithWebSearch(opts: {
   rssKey?: string;
   braveKey?: string;
   now?: number;
+  /** J-218: separate summarizer LLM pass for raw fetched results. */
+  summarize?: SearchSummarizerPort;
+  /** Original user question for relevance/summarization context. */
+  question?: string;
+  maxFacts?: number;
 }): Promise<WebSearchLoopResult> {
   const enabled = opts.enabled !== false;
   const maxSearches = enabled ? Math.max(0, opts.maxSearches ?? WEB_SEARCH_MAX_PER_TURN) : 0;
@@ -360,6 +403,9 @@ export async function runModelWithWebSearch(opts: {
       rssKey: opts.rssKey,
       braveKey: opts.braveKey,
       now: opts.now,
+      summarize: opts.summarize,
+      question: opts.question,
+      maxFacts: opts.maxFacts,
     });
     provider = outcome.provider;
     found = found || outcome.found;

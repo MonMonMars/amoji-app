@@ -19,7 +19,15 @@ export interface ChatOptions {
   extraSystem?: string;
 }
 export interface LlmResult { reply: string; emotionHints: Partial<Record<EmotionId, number>> }
-export interface LlmPort { chat(messages: ChatMessage[], opts?: ChatOptions): Promise<LlmResult> }
+export interface LlmPort {
+  chat(messages: ChatMessage[], opts?: ChatOptions): Promise<LlmResult>;
+  /**
+   * J-218: raw non-companion completion for the dedicated search summarizer
+   * LLM hop. Optional so existing test mocks/providers still satisfy LlmPort;
+   * callers fall back to `completeWithLlm`'s chat path when absent.
+   */
+  complete?(system: string, user: string, opts?: { maxTokens?: number }): Promise<string>;
+}
 
 export function parseEmotionHints(text: string): Partial<Record<EmotionId, number>> {
   const m = text.match(/\[emotion:(\{[^}]*\})\]/);
@@ -136,6 +144,30 @@ export class OpenAiLlm implements LlmPort {
     ), opts?.language);
     return { reply, emotionHints: hints };
   }
+
+  /** J-218: dedicated summarizer call — plain system+user, no companion shaping. */
+  async complete(system: string, user: string, opts: { maxTokens?: number } = {}): Promise<string> {
+    const res = await fetch(`${this.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        'Content-Type': 'application/json',
+        ...this.extraHeaders,
+      },
+      body: JSON.stringify({
+        model: this.model,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+        temperature: 0.2,
+        max_tokens: opts.maxTokens ?? 220,
+      }),
+    });
+    if (!res.ok) throw new Error(`llm ${res.status}`);
+    const data = await res.json() as { choices?: Array<{ message?: { content?: string } }> };
+    return data.choices?.[0]?.message?.content ?? '';
+  }
 }
 
 /** Free keyless community endpoint — the zero-setup fallback lane. */
@@ -166,9 +198,35 @@ export class PollinationsLlm implements LlmPort {
     ), opts?.language);
     return { reply, emotionHints: hints };
   }
+
+  /** J-218: dedicated summarizer call on the keyless free endpoint. */
+  async complete(system: string, user: string, opts: { maxTokens?: number } = {}): Promise<string> {
+    const res = await fetch('https://text.pollinations.ai/openai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'openai',
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+        temperature: 0.2,
+        max_tokens: opts.maxTokens ?? 220,
+      }),
+    });
+    if (!res.ok) throw new Error(`pollinations ${res.status}`);
+    const data = await res.json() as { choices?: Array<{ message?: { content?: string } }> };
+    const content = data.choices?.[0]?.message?.content ?? '';
+    if (!content) throw new Error('pollinations empty');
+    return content;
+  }
 }
 
 export class OfflineLlm implements LlmPort {
+  async complete(): Promise<string> {
+    return 'NONE';
+  }
+
   async chat(messages: ChatMessage[]): Promise<LlmResult> {
     const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
     const hints = analyzeText(lastUser);
@@ -190,6 +248,25 @@ const PROVIDERS: ProviderSpec[] = [
   { env: 'GITHUB_TOKEN', baseUrl: 'https://models.inference.ai.azure.com', model: 'gpt-4o-mini' },
   { env: 'MOONSHOT_API_KEY', baseUrl: 'https://api.moonshot.ai/v1', model: 'kimi-k2.5' },
 ];
+
+/**
+ * J-218: run the dedicated search-summarizer LLM hop through any LlmPort.
+ * Uses the provider's raw `complete` when available, otherwise its `chat`
+ * method (test mocks / custom ports) with the summary prompt as extraSystem.
+ */
+export async function completeWithLlm(
+  port: LlmPort,
+  system: string,
+  user: string,
+  opts: { maxTokens?: number } = {},
+): Promise<string> {
+  if (typeof port.complete === 'function') return port.complete(system, user, opts);
+  const res = await port.chat([{ role: 'user', content: user }], {
+    language: 'en',
+    extraSystem: system,
+  });
+  return res.reply;
+}
 
 export function createLlm(): LlmPort {
   const forced = process.env.AMOJI_LLM_PROVIDER;

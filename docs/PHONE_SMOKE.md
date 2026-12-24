@@ -2,7 +2,21 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-217** LLM web search for data (`r2026-12-21.533`). All outstanding phone checks below are live at **`.533`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-218** summarize and filter searched data (`r2026-12-21.534`). All outstanding phone checks below are live at **`.534`**. **Merged ≠ Done.**
+
+## J-218 summarize and filter searched data (`r2026-12-21.534`)
+
+Owner Pixel, Designer (2026-12-24, verbatim):
+> `Summarize and filter searched data.  If we have double llm system. We can use one llm searching and one for summarizing`
+
+Web search results now pass through a dedicated summarizer LLM pass off the fast voice path: raw snippets are filtered (ads, cookie/nav boilerplate, duplicates, irrelevant/low-credibility junk and injection-like text dropped; numbers, dates, units and source names kept) and summarized into a few clean facts before the answering model speaks. If the summarizer is unavailable it falls back honestly to filtered facts with no fabricated numbers or internal failure disclaimer.
+
+- [ ] Amber **Refresh** to **`.534`** after `verify:live` (after #961 + J-218 merge). Device: **iPhone Safari**. Selected language **廣東話**.
+- [ ] Ask **比特幣今日幾錢？**, **恒生指數最新係幾多？**, **美元兌港幣匯率係幾多？**. The reply must be short and in her own warm words with a concrete figure from clean facts — no raw snippet dump, no ads/cookie/navigation text, no URLs, no `[[SEARCH: ...]]` tag, and no 「零碎嘅網頁文字」 style internal failure line in bubble, captions or TTS.
+- [ ] Switch to **繁體中文 / 日本語 / English** and ask data questions (e.g. **現在美元匯率多少？**, **ビットコインの価格は？**, **What is the population of Iceland?**). Replies stay in the selected language, keep numbers/dates/units, and do not read out boilerplate.
+- [ ] Turn on airplane mode, ask a data question, then turn networking back on. She must degrade gracefully without inventing exact figures and without any internal failure/error disclaimer.
+- [ ] Confirm J-207 weather/time still work deterministically: **香港天氣** and **而家幾點** answer from live weather/clock, not web snippets; ordinary chat stays fast with no duplicate answer/voice while search/summarize runs.
+- [ ] Report: `ROW: search-summarize DEVICE: iPhone Safari` + `all-good` / `raw-snippet-leak` / `junk-or-ads` / `still-disclaimer` / `wrong-number` / `slow-or-overwrite` / `fallback-broken` / `weather-time-regressed`
 
 ## J-217 LLM web search for data (`r2026-12-21.533`)
 

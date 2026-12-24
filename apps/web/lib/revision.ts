@@ -2924,7 +2924,10 @@
 // questions route into the keyless lookup chain, the model can request one live
 // lookup per turn via `[[SEARCH: query]]` and answer from injected facts, and the
 // old web-summary failure disclaimer no longer overrides/voices the model reply.
-export const APP_REVISION = 'r2026-12-21.533';
+// r2026-12-21.534 (J-218): Summarize and filter searched data — a dedicated
+// summarizer LLM filters the raw web results from the search/collect pass into
+// concise facts off the FAST voice path before the answer model speaks.
+export const APP_REVISION = 'r2026-12-21.534';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

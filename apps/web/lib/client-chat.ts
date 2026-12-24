@@ -127,6 +127,13 @@ import {
   type WebSearchLookupFn,
 } from './llm-web-search';
 import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchSourceFromWorld } from './web-summary';
+import {
+  SEARCH_SUMMARIZE_POLICY,
+  createSearchSummarizer,
+  searchWorkMayInjectFacts,
+  summarizeWorldSearchFacts,
+  type SearchSummarizerPort,
+} from './search-summarize';
 import { userAsksForRecipe } from './recipe-reply';
 import { replyLooksNonsense, STRICT_REPLY_APPENDIX } from './reply-sanity';
 import { shapeCompanionReply } from './reply-shape';
@@ -191,6 +198,8 @@ export interface ClientChatOptions {
   demoPhaseId?: string;
   /** J-217: injected web lookup for model-requested searches (tests). */
   webSearch?: WebSearchLookupFn;
+  /** J-218: injected dedicated summarizer LLM pass (tests; defaults to a background model hop). */
+  webSearchSummarize?: SearchSummarizerPort;
 }
 
 /** only the most recent turns go into the prompt — old topics live in memory.
@@ -1729,11 +1738,42 @@ async function clientChatRaw(
   const variationBlock = variationEligible && (anotherAsk || repeatedAsk)
     ? `\n${variationSystemBlock(opts?.language, earlierReplies, { another: anotherAsk, repeatedAsk })}`
     : '';
+  const first = pickBrain();
+  // J-218: the dedicated summarizer LLM hop runs off the urgent voice path
+  // (no onPartial, bounded by SEARCH_SUMMARIZE_POLICY.budgetMs). It is a
+  // separate model call from the answering model, used both for pre-fetched
+  // data-question facts and for model-requested `[[SEARCH: ...]]` lookups.
+  const searchSummarizer = (): SearchSummarizerPort => opts?.webSearchSummarize ?? createSearchSummarizer(async (summarySystem, summaryUser) => {
+    const summaryRace: RaceFreeLanesOpts = {
+      ...raceOpts,
+      deadline: Math.min(raceOpts.deadline ?? Infinity, Date.now() + SEARCH_SUMMARIZE_POLICY.budgetMs),
+    };
+    return streamModelReply(
+      first.spec,
+      first.key,
+      summarySystem,
+      [{ role: 'user', content: summaryUser }],
+      undefined,
+      SEARCH_SUMMARIZE_POLICY.summarizerMaxTokens,
+      summaryRace,
+    );
+  });
+  let initialWorld: string | undefined = opts?.world;
+  if (opts?.world && isWebSearchWorld(opts.world) && !worldHasSearchMiss(opts.world)) {
+    try {
+      const prepared = await summarizeWorldSearchFacts(opts.world, {
+        question: lastUser,
+        language: opts?.language,
+        summarize: searchSummarizer(),
+      });
+      if (prepared.summarized && prepared.world) initialWorld = prepared.world;
+    } catch { /* keep the filtered raw world if summarization fails */ }
+  }
   const system = buildChatSystemPrompt({
     language: opts?.language,
     persona: opts?.persona,
     memory: opts?.memory,
-    world: opts?.world,
+    world: initialWorld,
     characterId: opts?.characterId,
     oneTopicAppendix,
     continuationBlock,
@@ -1748,9 +1788,10 @@ async function clientChatRaw(
   // J-217: turnWorld grows when the model requests a web search; finalize and
   // the anti-recitation guard use it. searchAddendum carries the facts into
   // correction retries; searchUsed caps model-requested searches per turn.
-  let turnWorld = opts?.world;
+  let turnWorld = initialWorld;
   let searchAddendum = '';
   let searchUsed = false;
+  let voicedBeforeSearch = false;
   const onPartial = opts?.onPartial
     ? (partial: string) => {
         // Never paint/speak the `[[SEARCH: …]]` control tag while streaming.
@@ -1758,6 +1799,7 @@ async function clientChatRaw(
         // continues until the real answer (after lookup) starts streaming.
         const safePartial = sanitizeStreamText(partial);
         if (!safePartial) return;
+        voicedBeforeSearch = true;
         const shaped = shapeCompanionReply(safePartial, {
           streaming: true,
           detailed: shapeLong,
@@ -1794,7 +1836,6 @@ async function clientChatRaw(
     // Live weather facts are deterministic and safe to speak as-is.
     return { reply: spoken, emotionHints: analyzeText(spoken) as Record<string, number> };
   };
-  const first = pickBrain();
   const sanityCtx: SanityContext = {
     language: opts?.language,
     persona: opts?.persona,
@@ -1857,6 +1898,8 @@ async function clientChatRaw(
         enabled: liveToolsEnabled(),
         maxSearches: searchUsed ? 0 : WEB_SEARCH_MAX_PER_TURN,
         lookup: opts?.webSearch,
+        summarize: searchSummarizer(),
+        question: lastUser,
         callModel: async (sys) => {
           const content = await streamModelReply(
             first.spec,
@@ -1873,8 +1916,12 @@ async function clientChatRaw(
       });
       if (loop.searched) {
         searchUsed = true;
-        turnWorld = mergeSearchWorld(turnWorld, loop.worldAddition);
-        searchAddendum = joinWorld(searchAddendum, loop.worldAddition);
+        // J-218 / J-212 invariant: background search/summarize work never
+        // overwrites content the FAST voice path already voiced.
+        if (searchWorkMayInjectFacts({ fastVoiced: voicedBeforeSearch, fastCommitted: voicedBeforeSearch })) {
+          turnWorld = mergeSearchWorld(turnWorld, loop.worldAddition);
+          searchAddendum = joinWorld(searchAddendum, loop.worldAddition);
+        }
       }
       return loop.reply;
     };
@@ -1885,6 +1932,8 @@ async function clientChatRaw(
         enabled: liveToolsEnabled(),
         maxSearches: searchUsed ? 0 : WEB_SEARCH_MAX_PER_TURN,
         lookup: opts?.webSearch,
+        summarize: searchSummarizer(),
+        question: lastUser,
         callModel: async (sys) => {
           const content = await raceFreeLanes(
             sys,
@@ -1899,8 +1948,10 @@ async function clientChatRaw(
       });
       if (loop.searched) {
         searchUsed = true;
-        turnWorld = mergeSearchWorld(turnWorld, loop.worldAddition);
-        searchAddendum = joinWorld(searchAddendum, loop.worldAddition);
+        if (searchWorkMayInjectFacts({ fastVoiced: voicedBeforeSearch, fastCommitted: voicedBeforeSearch })) {
+          turnWorld = mergeSearchWorld(turnWorld, loop.worldAddition);
+          searchAddendum = joinWorld(searchAddendum, loop.worldAddition);
+        }
       }
       return loop.reply;
     };

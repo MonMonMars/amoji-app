@@ -322,10 +322,24 @@ describe('J-217 clientChat end-to-end with model-requested search', () => {
     const partials: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (input: unknown, init?: { body?: unknown }) => {
       const url = String(input);
-      const system = systemOf(String(init?.body ?? ''));
-      seenSystems.push(system);
+      const rawBody = String(init?.body ?? '');
+      const system = systemOf(rawBody);
+      // Include user messages so the dedicated summarizer prompt (which puts
+      // the filtered raw facts in the user message) is visible to assertions.
+      const allMessages = (() => {
+        try {
+          const parsed = JSON.parse(rawBody) as { messages?: Array<{ content?: string }> };
+          return (parsed.messages ?? []).map((m) => String(m.content ?? '')).join('\n');
+        } catch { return ''; }
+      })();
+      seenSystems.push(`${system}\n${allMessages}`);
       if (!url.startsWith(POLL) && !url.startsWith(OVH)) throw new Error(`unstubbed host: ${url}`);
-      if (system.includes('sixty thousand dollars')) {
+      // J-218: the dedicated summarizer LLM sees the filtered raw facts (and
+      // its own system marker); the answering LLM sees the cleaned summary.
+      if (system.includes('SEARCH DATA SUMMARIZER (J-218)')) {
+        return sse('比特幣今日跌穿六萬美元，因為科技股整體走弱。');
+      }
+      if (system.includes('Cleaned, summarized web facts')) {
         return sse('比特幣今日跌穿六萬美元，因為科技股整體走弱。');
       }
       return sse('[[SEARCH: 比特幣 價格 今日]]');

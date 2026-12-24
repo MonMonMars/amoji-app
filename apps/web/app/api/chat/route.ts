@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
-import { createLlm, OfflineLlm, PollinationsLlm, type ChatMessage, type LlmPort } from '../../../lib/llm';
+import { completeWithLlm, createLlm, OfflineLlm, PollinationsLlm, type ChatMessage, type LlmPort } from '../../../lib/llm';
+import {
+  SEARCH_SUMMARIZE_POLICY,
+  createSearchSummarizer,
+  summarizeWorldSearchFacts,
+  type SearchSummarizerPort,
+} from '../../../lib/search-summarize';
 import { guardCompanionTurn } from '../../../lib/crisis';
 import { withQuestion } from '../../../lib/follow-up';
 import { liveToolsEnabled, preferLiveReply, serverLiveContext } from '../../../lib/live-tools';
@@ -17,6 +23,13 @@ import {
 import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchSourceFromWorld } from '../../../lib/web-summary';
 import { isProfileDeflection, plainProfileRefusal } from '../../../lib/profile-refusal';
 import { commercialSongRefusalLine, guardCommercialSongReply, isCommercialSongAsk } from '../../../lib/music-copyright';
+
+/** J-218: dedicated summarizer LLM hop — separate model call from the answer. */
+function searchSummarizerFor(model: LlmPort): SearchSummarizerPort {
+  return createSearchSummarizer((system, user) =>
+    completeWithLlm(model, system, user, { maxTokens: SEARCH_SUMMARIZE_POLICY.summarizerMaxTokens }),
+  );
+}
 
 function requestIp(req: Request): string | undefined {
   const xf = req.headers.get('x-forwarded-for');
@@ -77,6 +90,21 @@ export async function POST(req: Request) {
   // key), inject the facts, and answer again. The tag never reaches the client.
   let searchUsed = false;
   const runModel = async (model: LlmPort) => {
+    const summarize = searchSummarizerFor(model);
+    // J-218: a data question's raw `Web:` facts (from serverLiveContext /
+    // gatherLiveContext) are filtered + summarized by the dedicated LLM hop
+    // before the answer model ever sees them.
+    if (isSearchOnlyWorld(worldPrompt) || /^\s*Web\s*:/im.test(worldPrompt)) {
+      const prepared = await summarizeWorldSearchFacts(worldPrompt, {
+        question: message,
+        language: opts.language,
+        summarize,
+      });
+      if (prepared.summarized && prepared.world) {
+        worldPrompt = prepared.world;
+        if (isSearchOnlyWorld(worldPrompt)) spoken = '';
+      }
+    }
     const ask = (extraSystem?: string) => model.chat(messages, {
       ...opts,
       world: worldPrompt || undefined,
@@ -90,6 +118,8 @@ export async function POST(req: Request) {
         lang: opts.language,
         braveKey: process.env.BRAVE_SEARCH_API_KEY || undefined,
         rssKey: process.env.RSS2JSON_API_KEY || process.env.NEXT_PUBLIC_RSS2JSON_API_KEY || undefined,
+        summarize,
+        question: message,
       });
       worldPrompt = mergeSearchWorld(worldPrompt, outcome.worldAddition);
       if (isSearchOnlyWorld(worldPrompt)) spoken = '';

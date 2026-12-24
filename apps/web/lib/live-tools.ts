@@ -28,6 +28,7 @@
 import { isCuisineName, loadLifestyle, planLifestyle, type PlaceKind } from './live-lifestyle';
 import { WEB_SEARCH_RULE, webLookup, webSearchMissLine } from './web-search';
 import { dataSearchQuery, isSearchOnlyWorld } from './llm-web-search';
+import { filterSearchResults } from './search-summarize';
 import {
   recipeDishTokens,
   recipeLineFromFacts,
@@ -4625,7 +4626,14 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
           rssKey: opts.rssKey,
           braveKey: opts.braveKey,
         });
-        if (web.snippets.length) return web.snippets;
+        if (web.snippets.length) {
+          // J-218: drop ads/boilerplate/dupes/irrelevant junk before the raw
+          // Web: fact line reaches the answer model. The dedicated summarizer
+          // LLM hop (clientChat / route) cleans it again before answering.
+          const filtered = filterSearchResults(web.snippets, plan.searchQuery).facts;
+          if (filtered.length) return filtered;
+          return [];
+        }
         // The bounded lane already hit its ceiling (dead proxy / offline): do
         // not stack the legacy lane's own timeouts on top of it. She answers
         // from the honest miss line instead of waiting twice.

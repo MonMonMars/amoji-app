@@ -26,8 +26,17 @@ vi.mock('../lib/llm', async (importOriginal) => {
       chat: async (_messages: unknown, opts?: Record<string, unknown>) => {
         seenOpts.push(opts ?? {});
         call += 1;
+        const extra = String(opts?.extraSystem ?? '');
+        const world = String(opts?.world ?? '');
+        // J-218: separate summarizer LLM hop (own system marker) runs between
+        // the model's search request and its final answer.
+        if (extra.includes('SEARCH DATA SUMMARIZER (J-218)')) {
+          return { reply: 'Bitcoin is below $60,000 as of 2026-12-20. Source: BBC News.', emotionHints: {} };
+        }
+        if (extra.includes('Answer from them') || world.includes('Bitcoin is below $60,000')) {
+          return { reply: 'Bitcoin has slipped under sixty thousand dollars today.', emotionHints: {} };
+        }
         if (call === 1) return { reply: '[[SEARCH: Bitcoin price today]]', emotionHints: {} };
-        if (call === 2) return { reply: 'Bitcoin has slipped under sixty thousand dollars today.', emotionHints: {} };
         return { reply: 'Bitcoin has slipped under sixty thousand dollars today.', emotionHints: {} };
       },
     }),
@@ -90,13 +99,17 @@ describe('J-217 /api/chat model-requested web search', () => {
     });
 
     expect(status).toBe(200);
-    expect(call).toBe(2);
+    // J-218: call 1 = model requests search, call 2 = dedicated summarizer
+    // LLM on filtered raw results, call 3 = answering LLM with summarized facts.
+    expect(call).toBe(3);
     expect(calls.some((u) => u.includes('api.rss2json.com'))).toBe(true);
-    // First call saw the original world; second call saw injected facts.
+    // First call saw the original world; final answer saw summarized facts.
     expect(String(seenOpts[0]?.world ?? '')).toBe('Web: nothing useful came back.');
-    expect(String(seenOpts[1]?.world ?? '')).toContain('sixty thousand dollars');
-    expect(String(seenOpts[1]?.world ?? '')).not.toContain('nothing useful came back');
-    expect(String(seenOpts[1]?.extraSystem ?? '')).toMatch(/Answer from them/i);
+    expect(String(seenOpts[1]?.extraSystem ?? '')).toContain('SEARCH DATA SUMMARIZER (J-218)');
+    expect(String(seenOpts[2]?.world ?? '')).toContain('Bitcoin is below $60,000');
+    expect(String(seenOpts[2]?.world ?? '')).not.toContain('technology shares weakened');
+    expect(String(seenOpts[2]?.world ?? '')).not.toContain('nothing useful came back');
+    expect(String(seenOpts[2]?.extraSystem ?? '')).toMatch(/Answer from them/i);
     expect(json.reply).toBe('Bitcoin has slipped under sixty thousand dollars today.');
     expect(String(json.reply)).not.toContain('[[SEARCH');
     expect(String(json.reply)).not.toBe(recapFailedLine('en'));
