@@ -30,8 +30,9 @@
  *      primary gate.
  *   2. `hallucination` — the whole utterance is one of the maintained
  *      canonical artifacts (trailing punctuation and exact repetition
- *      allowed). Equality, NEVER a substring: a genuine sentence containing
- *      「訂閱」 must survive.
+ *      allowed), or an elongated single-letter noise artifact such as
+ *      `uuuuuuuuuuu` (J-206; reported as `noise:`). Equality, NEVER a
+ *      substring: a genuine sentence containing 「訂閱」 must survive.
  *   3. `degenerate-repetition` — the same transcript in a row, or one token
  *      repeated N times (`订阅 订阅 订阅 订阅`). A ghost loop is coalesced by
  *      dropping it; silence is the correct product behaviour.
@@ -279,6 +280,26 @@ export function isCanonicalHallucination(text: string): boolean {
   return false;
 }
 
+/**
+ * J-206 — a single Latin letter repeated 3+ times (`uuuuuuuuuuu`, `aaaa`,
+ * `zzzz`), after NFKC / lowercase / punctuation+whitespace stripping. On very
+ * short low-voiced clips Whisper emits this as a non-speech elongation
+ * artifact, not as something the user said; it must still be rejected, but
+ * reported as `hallucination` (`noise:`) instead of `degenerate-repetition`
+ * (which implies the user repeated a token).
+ *
+ * Conservative on purpose: ONE identical Latin letter only. `nooo` (two
+ * letters), real words (`lalala`), token loops (`ok ok ok`) and CJK runs
+ * (`哈哈哈哈`) do not match and keep their existing gates. Pure predicate —
+ * it never accepts or collapses anything.
+ */
+const ELONGATED_LETTER_NOISE = /^([a-z])\1{2,}$/u;
+
+export function isElongatedLetterNoise(text: string): boolean {
+  const compact = normaliseSttText(text);
+  return compact.length >= 3 && ELONGATED_LETTER_NOISE.test(compact);
+}
+
 /* ------------------------------------------------------------------ *
  * Degenerate repetition
  * ------------------------------------------------------------------ */
@@ -454,6 +475,12 @@ export function assessTranscript(input: SttAssessmentInput): SttAssessment {
 
   if (isCanonicalHallucination(rawText)) {
     return reject('hallucination', normalised, `text:${normalised.slice(0, 24)}`);
+  }
+
+  // J-206: same tier as a canonical artifact — an elongated single-letter
+  // Whisper noise artifact is a hallucination, never `degenerate-repetition`.
+  if (isElongatedLetterNoise(rawText)) {
+    return reject('hallucination', normalised, `noise:${normalised.slice(0, 24)}`);
   }
 
   // J-197: Whisper sometimes returns the same real short phrase 2–4 times
