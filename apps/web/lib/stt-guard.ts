@@ -515,6 +515,53 @@ export function assessTranscript(input: SttAssessmentInput): SttAssessment {
 }
 
 /**
+ * J-210 — DISPLAY-ONLY assessment for a provisional caption cut.
+ *
+ * A rolling partial is a 700–1200 ms slice of an utterance still in progress,
+ * and the final `/stt` transcript remains the only authority. Reusing the
+ * whole-turn gate here made tiny fragments vanish: a single English 「I」/「a」
+ * was `too-short`, and saying the same words twice in a row hit the repeat
+ * window. This gate keeps the guards that protect the screen from garbage
+ * (canonical Whisper silence credits, degenerate loops, Latin mash) and drops
+ * the two turn-only rules (`too-short` for one letter, repeat history).
+ */
+export function assessPartialTranscript(input: {
+  text: string;
+  lang?: string | null;
+}): SttAssessment {
+  const rawText = (input.text ?? '').trim();
+  const collapsed = collapseRepeatedPhrase(rawText);
+  let text = rawText;
+  let normalised = normaliseSttText(rawText);
+
+  if (isCanonicalHallucination(rawText)) {
+    return reject('hallucination', normalised, `text:${normalised.slice(0, 24)}`);
+  }
+
+  if (collapsed !== null && collapsed !== rawText) {
+    text = collapsed;
+    normalised = normaliseSttText(collapsed);
+  }
+
+  if (collapsed === null && isDegenerateRepetition(rawText)) {
+    return reject('degenerate-repetition', normalised, `unit:${normalised.slice(0, 24)}`);
+  }
+
+  // Anything with no word-bearing character at all is still empty noise; a
+  // single CJK character or a single Latin letter IS a real short fragment.
+  const meaningful = Array.from(text).filter((ch) => MEANINGFUL.test(ch));
+  if (meaningful.length === 0) {
+    return reject('too-short', normalised, `chars:${text.length}`);
+  }
+
+  if (isLatinMashTranscript(text, input.lang)) {
+    return reject('latin-mash', normalised, `mash:${normalised.slice(0, 24)}`);
+  }
+
+  return { accept: true, text, normalised };
+}
+
+/**
  * Remember one ACCEPTED transcript for the repetition window. Rejections must
  * not call this: remembering a ghost would make the next honest line look
  * like a repeat of it.

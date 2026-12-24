@@ -19,6 +19,7 @@ import {
   deferChatBookkeeping,
   iphonePokeSpeedProfile,
   iphonePartialMaxPerSegment,
+  iphonePartialSchedule,
   iphoneStatusTickMs,
 } from '../lib/iphone-poke-speed';
 
@@ -41,13 +42,20 @@ const pcRetina = deviceProfileFrom({
 });
 
 describe('J-187 iPhone poke speed profile', () => {
-  it('slims iPhone main-thread work and keeps the first Whisper partial', () => {
+  it('slims iPhone main-thread work and rolls multiple Whisper partials (J-210)', () => {
     const slim = iphonePokeSpeedProfile(iPhone, { appleTouch: true });
     expect(slim.skipPartialStt).toBe(false);
     expect(slim.pauseDiaryWrite).toBe(true);
     expect(slim.orbStillFrame).toBe(true);
     expect(slim.statusTickMs).toBeGreaterThanOrEqual(1000);
-    expect(iphonePartialMaxPerSegment(iPhone, { appleTouch: true })).toBe(1);
+    const schedule = iphonePartialSchedule(iPhone, { appleTouch: true });
+    expect(schedule.maxPerSegment).toBeGreaterThanOrEqual(8);
+    expect(schedule.maxPerSegment).toBeLessThanOrEqual(12);
+    expect(schedule.minMs).toBeGreaterThanOrEqual(150);
+    expect(schedule.minMs).toBeLessThanOrEqual(300);
+    expect(schedule.everyMs).toBeGreaterThanOrEqual(250);
+    expect(schedule.everyMs).toBeLessThanOrEqual(400);
+    expect(iphonePartialMaxPerSegment(iPhone, { appleTouch: true })).toBe(schedule.maxPerSegment);
     expect(iphoneStatusTickMs(iPhone, { appleTouch: true })).toBeGreaterThanOrEqual(1000);
   });
 
@@ -58,6 +66,11 @@ describe('J-187 iPhone poke speed profile', () => {
     expect(desk.orbStillFrame).toBe(false);
     expect(desk.statusTickMs).toBe(250);
     expect(iphonePartialMaxPerSegment(pcRetina, { appleTouch: false })).toBe(1);
+    expect(iphonePartialSchedule(pcRetina, { appleTouch: false })).toEqual({
+      minMs: 500,
+      everyMs: 700,
+      maxPerSegment: 1,
+    });
     expect(iphoneStatusTickMs(pcRetina, { appleTouch: false })).toBe(250);
   });
 });
@@ -119,7 +132,7 @@ describe('J-187 poke answers in the tap turn', () => {
 describe('J-187 iPhone slim keeps caption truth', () => {
   it('keeps the iPhone Whisper partial hop; final /stt still paints the raw transcript', () => {
     const chat = read('components/ChatPanel.tsx');
-    expect(chat).toContain('iphonePartialMaxPerSegment');
+    expect(chat).toContain('iphonePartialSchedule');
     const start = chat.indexOf('onPartial: (partial) =>');
     const end = chat.indexOf('onSegment: (segment) => {', start);
     expect(start).toBeGreaterThan(-1);
