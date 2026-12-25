@@ -48,7 +48,7 @@ describe('music bed never degrades to the procedural band', () => {
       // the declaration itself
       .filter(({ line }) => !line.includes('export function startMusic'));
     expect(calls.length).toBe(1);
-    expect(calls[0]!.line).toContain("if (kind === 'band') startMusic(characterId);");
+    expect(calls[0]!.line).toContain("if (kind === 'band') startMusic(characterId, { foreground: true });");
   });
 
   it('does not retry a bed host the browser already rejected as unplayable', () => {

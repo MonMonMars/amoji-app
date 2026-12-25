@@ -3,15 +3,22 @@
 // Owner ask (2026-11-24): "add a button at the setting page, allow user mute
 // the background sound."
 // Owner (2026-12-21): 「Disable the background sound. Since it always lagged
-// when the program lag.」 Background sound is now OFF BY DEFAULT and not
-// started at all while disabled.
+// when the program lag.」 Background sound is now OFF BY DEFAULT and ambient
+// scene beds / background band-piano are not started at all while disabled.
+// Owner (2026-12-26): "Actually all music and song cannot play now. No sound
+// at all." J-221: an EXPLICIT song / music / dance / piano / duet performance
+// is foreground content — it must still play when the ambient switch is off.
 //
 // Contract under test:
-//   • default is MUTED/OFF — no AudioContext, no media element, no timer;
+//   • default is MUTED/OFF for background band, piano and ambient scene beds
+//     — no AudioContext, no media element, no timer for those;
+//   • explicit library songs/music and `startPerformanceMusic` still play
+//     audibly under the default OFF switch;
 //   • an explicit opt-in (localStorage `amoji.bgm-mute.v2 = 'off'`) turns the
-//     engines back on at the stored BGM/SFX step;
-//   • turning it OFF again tears down a loop that is ALREADY running (band,
-//     piano, song-bed element, ambient scene bed) inside the same click;
+//     background engines back on at the stored BGM/SFX step;
+//   • turning it OFF again tears down a background loop that is ALREADY
+//     running (band, piano, ambient scene bed), while foreground songs keep
+//     sounding;
 //   • the character's SPOKEN voice is never touched;
 //   • the choice round-trips through localStorage.
 //
@@ -226,25 +233,43 @@ afterEach(() => {
 });
 
 describe('background sound mute', () => {
-  it('defaults to OFF and starts nothing / writes nothing on boot', async () => {
+  it('defaults to OFF: background band, piano and ambient stay silent on boot', async () => {
     const { bg, music, sfx } = engines!;
     expect(bg.isBackgroundSoundMuted()).toBe(true);
     expect(bg.isBackgroundSoundEnabled()).toBe(false);
     expect(browser!.storage.get('amoji.bgm-mute.v2')).toBeUndefined();
-    // A default app creates NO AudioContext, no music timer, no ambient bed,
-    // even when every engine entry point is called.
+    // A default app creates NO AudioContext, no music timer, no ambient bed
+    // for the automatic/background engines.
     music.startMusic('juno');
     music.startPiano('juno');
-    music.startLibraryPerformance({ kind: 'dance', lang: 'en', gender: 'female', n: 0, ms: 4000 });
     sfx.ambientStart('rain');
     expect(FakeAudioContext.last).toBeNull();
     expect(FakeAudio.instances.length).toBe(0);
     expect(music.musicPlaying()).toBe(false);
     expect(music.backgroundSoundSnapshot().band).toBe(0);
     expect(music.backgroundSoundSnapshot().piano).toBe(0);
-    expect(music.backgroundSoundSnapshot().bedVolume).toBe(0);
     expect(sfx.ambientPlaying()).toBe(false);
     expect(sfx.ambientGainSnapshot()).toBe(0);
+  });
+
+  it('J-221: default OFF still plays an explicit song / music performance audibly', async () => {
+    const { bg, music } = engines!;
+    expect(bg.isBackgroundSoundMuted()).toBe(true);
+    music.startLibraryPerformance({ kind: 'song', lang: 'en', gender: 'female', n: 0, ms: 4000 });
+    await flush();
+    expect(FakeAudio.instances.length).toBeGreaterThan(0);
+    const bed = music.backgroundSoundSnapshot();
+    expect(bed.bedVolume).toBeGreaterThan(0);
+    expect(bed.bedMuted).toBe(false);
+    expect(music.isLibraryClipAudible()).toBe(true);
+  });
+
+  it('J-221: default OFF still plays an explicit foreground performance band', () => {
+    const { bg, music } = engines!;
+    expect(bg.isBackgroundSoundMuted()).toBe(true);
+    music.startPerformanceMusic('band', 'juno', 4000);
+    expect(music.musicPlaying()).toBe(true);
+    expect(music.backgroundSoundSnapshot().band).toBeGreaterThan(0);
   });
 
   it('round-trips through localStorage and survives a fresh module graph', async () => {
@@ -287,7 +312,7 @@ describe('background sound mute', () => {
     expect(music.backgroundSoundSnapshot().piano).toBe(0);
   });
 
-  it('(a) mutes an already-running song-bed / ambience loop, instantly', async () => {
+  it('(a) muting stops ambience but keeps an explicit song-bed audible', async () => {
     const { bg, music, sfx } = engines!;
     bg.setBackgroundSoundMuted(false);
     // Suspended shared context → the library bed takes the HTMLAudioElement
@@ -303,14 +328,17 @@ describe('background sound mute', () => {
     expect(sfx.ambientGainSnapshot()).toBeGreaterThan(0);
 
     bg.setBackgroundSoundMuted(true);
-    const muted = music.backgroundSoundSnapshot();
-    expect(muted.bedVolume).toBe(0);
-    expect(music.isLibraryClipAudible()).toBe(false);
+    const after = music.backgroundSoundSnapshot();
+    // J-221: an explicit performance is foreground — the ambient mute only
+    // owns the ambient scene bed.
+    expect(after.bedVolume).toBeGreaterThan(0);
+    expect(after.bedMuted).toBe(false);
+    expect(music.isLibraryClipAudible()).toBe(true);
     expect(sfx.ambientGainSnapshot()).toBe(0);
     expect(sfx.ambientPlaying()).toBe(false);
   });
 
-  it('(a) a streamed keyless music bed obeys the same mute switch', async () => {
+  it('(a) a streamed keyless music bed stays audible across the ambient mute switch', async () => {
     const { bg, music } = engines!;
     bg.setBackgroundSoundMuted(false);
     // 'jazz' has no owner/Mixkit match, so this resolves to the curated
@@ -325,8 +353,9 @@ describe('background sound mute', () => {
 
     bg.setBackgroundSoundMuted(true);
     const muted = music.backgroundSoundSnapshot();
-    expect(muted.bedVolume).toBe(0);
-    expect(music.isLibraryClipAudible()).toBe(false);
+    expect(muted.bedVolume).toBeGreaterThan(0);
+    expect(muted.bedMuted).toBe(false);
+    expect(music.isLibraryClipAudible()).toBe(true);
 
     // Opting back in allows a new start at the stored steps.
     bg.setBackgroundSoundMuted(false);

@@ -1486,10 +1486,10 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   // kills music + ambience only; her spoken voice is untouched.
   backgroundSound: { en: 'Background sound', yue: '背景聲', zh: '背景音', ja: 'BGM・環境音' },
   backgroundSoundHint: {
-    en: 'Mute music and ambience. Her voice keeps playing.',
-    yue: '靜音背景音樂同環境聲。佢把聲照樣出。',
-    zh: '静音背景音乐与环境音。她的声音照常播放。',
-    ja: 'BGMと環境音をミュート。彼女の声はそのまま聞こえます。',
+    en: 'Mute ambient scene sound and automatic background music. Songs and music you tap still play; her voice keeps playing.',
+    yue: '靜音環境聲同自動背景音樂。你撳嘅歌同音樂照樣播；佢把聲照樣出。',
+    zh: '静音环境音与自动背景音乐。你点的歌和音乐照常播放；她的声音照常播放。',
+    ja: '環境音と自動BGMをミュート。タップした曲や音楽はそのまま再生され、彼女の声も聞こえます。',
   },
   uiSounds: { en: 'Button sounds', yue: '按鈕聲', zh: '按键音', ja: 'ボタン音' },
   uiSoundsHint: {

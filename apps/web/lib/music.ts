@@ -167,6 +167,8 @@ let ctx: AudioContext | null = null;
 let baseBgm = 0.12;
 let master: GainNode | null = null;
 let bandAnalyser: AnalyserNode | null = null;
+/** J-221: an explicit performance is foreground and ignores the ambient mute. */
+let bandForeground = false;
 let schedTimer: ReturnType<typeof setInterval> | null = null;
 let nextStep = 0;
 let nextTime = 0;
@@ -203,6 +205,7 @@ function haltBand(): void {
   }
   ctx = null;
   master = null;
+  bandForeground = false;
   disarmBgmDuckIfIdle();
 }
 
@@ -211,11 +214,14 @@ function haltBand(): void {
  * Safe to call repeatedly (restarts the theme) and a no-op where WebAudio
  * is unavailable. Pair with stopMusic() when the performance ends.
  */
-export function startMusic(characterId: string): void {
+export function startMusic(characterId: string, opts?: { foreground?: boolean }): void {
   if (isMasterMuted()) return;
   // Owner 2026-12-21: background sound is OFF by default. Do not allocate an
-  // AudioContext, gain graph or scheduler interval while disabled.
-  if (isBackgroundSoundMuted()) return;
+  // AudioContext, gain graph or scheduler interval for a background bed while
+  // disabled. J-221: an EXPLICIT performance (duet / sing ditty / piano move)
+  // is foreground content, so it still plays when the ambient switch is off.
+  const foreground = opts?.foreground === true;
+  if (isBackgroundSoundMuted() && !foreground) return;
   if (typeof window === 'undefined') return;
   haltBand();
   primeSharedAudioContext();
@@ -224,13 +230,14 @@ export function startMusic(characterId: string): void {
   if (!ac) return;
   try { void ac.resume(); } catch { /* ignore */ }
   ctx = ac;
+  bandForeground = foreground;
   baseBgm = theme.volume;
   const gain = ac.createGain();
   master = gain;
   // Arm the speech duck BEFORE the first gain write so a bed that starts while
   // she is still talking opens already under the voice.
   armBgmDuck();
-  gain.gain.value = bgmGain(baseBgm, volumeLinear('bgmVol'), 'bgmVol', duck, backgroundSoundOnFactor());
+  gain.gain.value = bgmGain(baseBgm, volumeLinear('bgmVol'), 'bgmVol', duck, foreground ? 1 : backgroundSoundOnFactor());
   // Tap the scheduled band so the same onset/BPM tracker used for clips can
   // lock the groove. The theme BPM is a correct floor here — we composed it.
   const an = ac.createAnalyser();
@@ -318,6 +325,7 @@ function ksPlay(ac: AudioContext, dest: AudioNode, freq: number, when: number, v
 let pianoCtx: AudioContext | null = null;
 let pianoMaster: GainNode | null = null;
 let pianoTimer: ReturnType<typeof setInterval> | null = null;
+let pianoForeground = false;
 let basePiano = 0.3;
 
 function stepLinear(step: number | undefined, key: VolumeKey): number {
@@ -344,10 +352,10 @@ function writeBgmGains(): void {
   const on = backgroundSoundOnFactor();
   const step = volumeLinear('bgmVol');
   if (master) {
-    try { master.gain.value = bgmGain(baseBgm, step, 'bgmVol', duck, on); } catch { /* closed */ }
+    try { master.gain.value = bgmGain(baseBgm, step, 'bgmVol', duck, bandForeground ? 1 : on); } catch { /* closed */ }
   }
   if (pianoMaster) {
-    try { pianoMaster.gain.value = bgmGain(basePiano, step, 'bgmVol', duck, on); } catch { /* closed */ }
+    try { pianoMaster.gain.value = bgmGain(basePiano, step, 'bgmVol', duck, pianoForeground ? 1 : on); } catch { /* closed */ }
   }
   if (clipGain || clipEl) {
     // writeClipGain applies the role trim, the duck and the mute factor itself.
@@ -380,10 +388,10 @@ export function applyBgmLevel(step?: number): void {
   const k = stepLinear(step, 'bgmVol');
   const on = backgroundSoundOnFactor();
   if (master) {
-    try { master.gain.value = bgmGain(baseBgm, k, 'bgmVol', duck, on); } catch { /* closed */ }
+    try { master.gain.value = bgmGain(baseBgm, k, 'bgmVol', duck, bandForeground ? 1 : on); } catch { /* closed */ }
   }
   if (pianoMaster) {
-    try { pianoMaster.gain.value = bgmGain(basePiano, k, 'bgmVol', duck, on); } catch { /* closed */ }
+    try { pianoMaster.gain.value = bgmGain(basePiano, k, 'bgmVol', duck, pianoForeground ? 1 : on); } catch { /* closed */ }
   }
   // writeClipGain applies `on` itself (WebAudio gain + element mute).
   if (clipVolumeKey === 'bgmVol') writeClipGain(k);
@@ -453,6 +461,7 @@ function haltPiano(): void {
   }
   pianoCtx = null;
   pianoMaster = null;
+  pianoForeground = false;
   disarmBgmDuckIfIdle();
 }
 
@@ -461,9 +470,10 @@ function haltPiano(): void {
  * hand over rolling broken chords in the left, on a physical-model piano
  * timbre. The piano move finally SOUNDS like a piano, not generic plucks.
  */
-export function startPiano(characterId: string): void {
+export function startPiano(characterId: string, opts?: { foreground?: boolean }): void {
   if (isMasterMuted()) return;
-  if (isBackgroundSoundMuted()) return;
+  const foreground = opts?.foreground === true;
+  if (isBackgroundSoundMuted() && !foreground) return;
   if (typeof window === 'undefined') return;
   haltPiano();
   primeSharedAudioContext();
@@ -472,11 +482,12 @@ export function startPiano(characterId: string): void {
   if (!ac) return;
   try { void ac.resume(); } catch { /* ignore */ }
   pianoCtx = ac;
+  pianoForeground = foreground;
   const gain = ac.createGain();
   basePiano = Math.min(0.4, theme.volume * 3.2);
   pianoMaster = gain;
   armBgmDuck();
-  gain.gain.value = bgmGain(basePiano, volumeLinear('bgmVol'), 'bgmVol', duck, backgroundSoundOnFactor());
+  gain.gain.value = bgmGain(basePiano, volumeLinear('bgmVol'), 'bgmVol', duck, foreground ? 1 : backgroundSoundOnFactor());
   gain.connect(ac.destination);
   const eighth = 60 / theme.bpm / 2;
   let step = 0;
@@ -514,12 +525,14 @@ let perfTimer: ReturnType<typeof setTimeout> | null = null;
  */
 export function startPerformanceMusic(kind: 'band' | 'piano', characterId: string, ms: number): void {
   if (isMasterMuted()) return;
-  if (isBackgroundSoundMuted()) return;
   if (typeof window === 'undefined') return;
   endPerformanceMusic();
   perfPreserve = true;
-  if (kind === 'band') startMusic(characterId);
-  else startPiano(characterId);
+  // J-221: an explicit performance owns the stage as foreground content — the
+  // ambient background-sound switch (default off since J-195) must not silence
+  // the piano move, duet band or live sing-along.
+  if (kind === 'band') startMusic(characterId, { foreground: true });
+  else startPiano(characterId, { foreground: true });
   perfTimer = setTimeout(() => endPerformanceMusic(), ms);
 }
 
@@ -612,9 +625,11 @@ function primeLibraryBedPlayback(): void {
 function writeClipGain(stepLinear: number): void {
   // Shared contract: dance / stream beds are trimmed 0.20 (−14.0 dB) while a
   // sung performance (`voiceVol`, foreground content) keeps its level; both
-  // duck under a spoken line. `backgroundSoundOnFactor()` is the mute switch.
+  // duck under a spoken line. J-221: every library song/music/bed is an
+  // explicit foreground request, so the ambient background-sound switch
+  // (default OFF since J-195) must NOT multiply this gain to zero.
   const role = clipVolumeKey === 'bgmVol' ? 'bgmVol' : 'voiceVol';
-  const g = bgmGain(clipBase, stepLinear, role, duck, backgroundSoundOnFactor());
+  const g = bgmGain(clipBase, stepLinear, role, duck, 1);
   if (clipGain) clipGain.gain.value = Math.max(0, g);
   if (clipEl) {
     clipEl.volume = Math.max(0, Math.min(1, g));
@@ -710,7 +725,8 @@ function startRealBedFallback(
   failed?: { url?: string; code?: number },
 ): void {
   if (typeof window === 'undefined') return;
-  if (isBackgroundSoundMuted()) { haltClip(); return; }
+  // J-221: the fallback ladder is part of an explicit foreground performance;
+  // the ambient switch must not turn a failed primary bed into silence here.
   if (isMasterMuted() || bedFallbackDepth >= 2) {
     // Nothing real left to play: drop the bed instead of beeping at her —
     // and say so, because a silent music tap must never look like playback.
@@ -1216,7 +1232,8 @@ export function startLibraryPerformance(
   const synthetic = query.kind === 'dance' ? resolveStreamBed(query) : null;
   if (synthetic) {
     const holdMs = Math.max(query.ms, synthetic.durationMs + 600);
-    if (isMasterMuted() || isBackgroundSoundMuted() || typeof window === 'undefined') return synthetic;
+    // J-221: library songs/music are explicit foreground performance audio.
+    if (isMasterMuted() || typeof window === 'undefined') return synthetic;
     if (clipId === synthetic.id && perfPreserve) {
       armPerformance(holdMs);
       // Already audible — re-emit so body dance can re-sync / extend hold.
@@ -1245,7 +1262,7 @@ export function startLibraryPerformance(
   } // end !clipId stream path
   const clip = pickPerformanceClip(query);
   const holdMs = Math.max(query.ms, (clip.durationMs || 0) + 600);
-  if (isMasterMuted() || isBackgroundSoundMuted() || typeof window === 'undefined') return clip;
+  if (isMasterMuted() || typeof window === 'undefined') return clip;
   if (clipId === clip.id && perfPreserve) {
     armPerformance(holdMs);
     emitLibraryClipPlaying(clip.id);
@@ -1368,7 +1385,7 @@ export function snapshotPlayingBed(): BedSnapshot | null {
  */
 export function resumeLibraryBedAt(point: BedResumePoint, startSec: number): boolean {
   if (typeof window === 'undefined') return false;
-  if (isMasterMuted() || isBackgroundSoundMuted()) return false;
+  if (isMasterMuted()) return false;
   const clip = resolveBedClip(point.clipId, point.clipKind);
   if (!clip?.file) return false;
   haltPerformanceAudioOnly({ fadeOutSec: 0 });
@@ -1426,8 +1443,14 @@ export function duckLibraryBed(_amount = 0.28, _ms = 4200): void {
 if (typeof window !== 'undefined') {
   subscribeBackgroundSound((muted) => {
     try {
-      if (muted) endPerformanceMusic();
-      else applyBackgroundSoundMute();
+      // J-221: the ambient switch owns only background beds. Explicit
+      // foreground performances (library songs/music, piano move, duet,
+      // live ditty) keep sounding; unsolicited background band/piano stops.
+      if (muted) {
+        if (!bandForeground) haltBand();
+        if (!pianoForeground) haltPiano();
+      }
+      applyBackgroundSoundMute();
     } catch { /* ignore */ }
   });
 }
