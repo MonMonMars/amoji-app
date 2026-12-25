@@ -45,8 +45,8 @@ describe('ChatMusicRail — numbered chips', () => {
 
   it('every chip accessible name includes its number, real title, and why it is silent', () => {
     // Owner 2026-12-08: a tap that makes no sound must SAY why. A dance chip
-    // therefore appends "dance only, no music"; a listen chip appends the
-    // dead-provider substitution. The number + title prefix is unchanged.
+    // therefore appends "dance only, no music". Listen rows now play their own
+    // Mixkit track again (new CDN path), so they carry no substitution suffix.
     const labelOf = (n: number): string => {
       const at = html.indexOf(`data-testid="music-rail-chip-${n}"`);
       const tag = html.slice(html.lastIndexOf('<button', at), html.indexOf('>', at));
@@ -65,7 +65,7 @@ describe('ChatMusicRail — numbered chips', () => {
         expect(label, `chip ${entry.n} hides that a dance has no music`).toContain(railDanceAria('yue'));
       }
       if (entry.kind === 'listen') {
-        expect(label, `chip ${entry.n} hides the substituted bed`).toContain('Mixkit');
+        expect(label, `chip ${entry.n} still carries the dead-provider note`).toBe(base);
       }
     }
     expect(html).toContain('歌曲 1：');

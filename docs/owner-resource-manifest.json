@@ -3071,7 +3071,7 @@
     {
       "type": "music-stream",
       "id": "MV039",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-one-more-dance-288.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/288/288.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "One More Dance · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3079,7 +3079,7 @@
     {
       "type": "music-stream",
       "id": "MV040",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-rising-sun-523.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/523/523.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Rising Sun · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3087,7 +3087,7 @@
     {
       "type": "music-stream",
       "id": "MV041",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-cyberpunk-city-140.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/140/140.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Cyberpunk City · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3095,7 +3095,7 @@
     {
       "type": "music-stream",
       "id": "MV042",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-track-03-729.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/729/729.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop Track 03 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3103,7 +3103,7 @@
     {
       "type": "music-stream",
       "id": "MV043",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-track-06-732.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/732/732.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop Track 06 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3111,7 +3111,7 @@
     {
       "type": "music-stream",
       "id": "MV044",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-dance-zero-740.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/740/740.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Dance Zero · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3119,7 +3119,7 @@
     {
       "type": "music-stream",
       "id": "MV045",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-digital-clouds-175.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/175/175.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Digital Clouds · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3127,7 +3127,7 @@
     {
       "type": "music-stream",
       "id": "MV046",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-happy-times-158.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/158/158.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Happy Times · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3135,7 +3135,7 @@
     {
       "type": "music-stream",
       "id": "MV047",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-summer-dream-628.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/628/628.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Summer Dream · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3143,7 +3143,7 @@
     {
       "type": "music-stream",
       "id": "MV048",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-fashion-228.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/228/228.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Fashion · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3151,7 +3151,7 @@
     {
       "type": "music-stream",
       "id": "MV049",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-what-about-action-474.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/474/474.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "What About Action? · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3159,7 +3159,7 @@
     {
       "type": "music-stream",
       "id": "MV050",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-aerobic-fashion-327.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/327/327.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Aerobic Fashion · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3167,7 +3167,7 @@
     {
       "type": "music-stream",
       "id": "MV051",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-basketball-training-349.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/349/349.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Basketball Training · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3175,7 +3175,7 @@
     {
       "type": "music-stream",
       "id": "MV052",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-swings-and-slides-14.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/14/14.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Swings and Slides · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3183,7 +3183,7 @@
     {
       "type": "music-stream",
       "id": "MV053",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-sun-in-your-eyes-131.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/131/131.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Sun in Your Eyes · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3191,7 +3191,7 @@
     {
       "type": "music-stream",
       "id": "MV054",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-05-695.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/695/695.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop 05 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3199,7 +3199,7 @@
     {
       "type": "music-stream",
       "id": "MV055",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-09-702.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/702/702.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop 09 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3207,7 +3207,7 @@
     {
       "type": "music-stream",
       "id": "MV056",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-techno-fest-vibes-124.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/124/124.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Techno Fest Vibes · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3215,7 +3215,7 @@
     {
       "type": "music-stream",
       "id": "MV057",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-raising-me-higher-34.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/34/34.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Raising Me Higher · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3223,7 +3223,7 @@
     {
       "type": "music-stream",
       "id": "MV058",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-valley-sunset-127.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/127/127.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Valley Sunset · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3231,7 +3231,7 @@
     {
       "type": "music-stream",
       "id": "MV059",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-feedback-dreams-588.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/588/588.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Feedback Dreams · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3239,7 +3239,7 @@
     {
       "type": "music-stream",
       "id": "MV060",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-karma-1183.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/1183/1183.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Karma · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3247,7 +3247,7 @@
     {
       "type": "music-stream",
       "id": "MV061",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-keeping-fit-82.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/82/82.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Keeping Fit · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3255,7 +3255,7 @@
     {
       "type": "music-stream",
       "id": "MV062",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-bold-and-brash-62.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/62/62.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Bold and Brash · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3263,7 +3263,7 @@
     {
       "type": "music-stream",
       "id": "MV063",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-fight-till-the-end-81.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/81/81.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Fight Till the End · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3271,7 +3271,7 @@
     {
       "type": "music-stream",
       "id": "MV064",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-tides-turning-439.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/439/439.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Tides Turning · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3279,7 +3279,7 @@
     {
       "type": "music-stream",
       "id": "MV065",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-relax-beat-292.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/292/292.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Relax Beat · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3287,7 +3287,7 @@
     {
       "type": "music-stream",
       "id": "MV066",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-gimme-that-groove-872.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/872/872.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Gimme that Groove · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3295,7 +3295,7 @@
     {
       "type": "music-stream",
       "id": "MV067",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-take-this-higher-1012.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/1012/1012.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Take this Higher · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3303,7 +3303,7 @@
     {
       "type": "music-stream",
       "id": "MV068",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-midnight-funk-1147.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/1147/1147.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Midnight Funk · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3311,7 +3311,7 @@
     {
       "type": "music-stream",
       "id": "MV069",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-track-01-727.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/727/727.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop Track 01 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3319,7 +3319,7 @@
     {
       "type": "music-stream",
       "id": "MV070",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-track-02-728.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/728/728.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop Track 02 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3327,7 +3327,7 @@
     {
       "type": "music-stream",
       "id": "MV071",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-track-04-730.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/730/730.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop Track 04 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3335,7 +3335,7 @@
     {
       "type": "music-stream",
       "id": "MV072",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-track-07-733.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/733/733.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop Track 07 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3343,7 +3343,7 @@
     {
       "type": "music-stream",
       "id": "MV073",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-track-08-734.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/734/734.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop Track 08 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3351,7 +3351,7 @@
     {
       "type": "music-stream",
       "id": "MV074",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-track-10-703.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/703/703.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop Track 10 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3359,7 +3359,7 @@
     {
       "type": "music-stream",
       "id": "MV075",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-04-696.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/696/696.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop 04 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3367,7 +3367,7 @@
     {
       "type": "music-stream",
       "id": "MV076",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-07-699.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/699/699.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop 07 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3375,7 +3375,7 @@
     {
       "type": "music-stream",
       "id": "MV077",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-08-701.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/701/701.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop 08 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3383,7 +3383,7 @@
     {
       "type": "music-stream",
       "id": "MV078",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-pop-11-704.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/704/704.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Pop 11 · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3391,7 +3391,7 @@
     {
       "type": "music-stream",
       "id": "MV079",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-synth-pop-772.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/772/772.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Synth Pop · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3399,7 +3399,7 @@
     {
       "type": "music-stream",
       "id": "MV080",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-modern-pop-897.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/897/897.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Modern Pop · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3407,7 +3407,7 @@
     {
       "type": "music-stream",
       "id": "MV081",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-city-lights-97.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/97/97.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "City Lights · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3415,7 +3415,7 @@
     {
       "type": "music-stream",
       "id": "MV082",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-turn-this-up-a-little-louder-1048.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/1048/1048.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Turn This Up a Little Louder · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3423,7 +3423,7 @@
     {
       "type": "music-stream",
       "id": "MV083",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-party-vibes-129.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/129/129.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Party Vibes · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3431,7 +3431,7 @@
     {
       "type": "music-stream",
       "id": "MV084",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-happy-home-801.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/801/801.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Happy Home · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3439,7 +3439,7 @@
     {
       "type": "music-stream",
       "id": "MV085",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-oh-lord-200.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/200/200.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Oh Lord · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3447,7 +3447,7 @@
     {
       "type": "music-stream",
       "id": "MV086",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-follow-me-home-350.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/350/350.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Follow Me Home · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3455,7 +3455,7 @@
     {
       "type": "music-stream",
       "id": "MV087",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-at-the-playhouse-821.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/821/821.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "At The Playhouse · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3463,7 +3463,7 @@
     {
       "type": "music-stream",
       "id": "MV088",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-me-and-you-32.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/32/32.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Me And You · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3471,7 +3471,7 @@
     {
       "type": "music-stream",
       "id": "MV089",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-a-special-feeling-1087.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/1087/1087.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "A Special Feeling · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3479,7 +3479,7 @@
     {
       "type": "music-stream",
       "id": "MV090",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-i-believe-in-us-1030.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/1030/1030.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "I Believe In Us · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3487,7 +3487,7 @@
     {
       "type": "music-stream",
       "id": "MV091",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-old-letter-854.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/854/854.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Old Letter · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3495,7 +3495,7 @@
     {
       "type": "music-stream",
       "id": "MV092",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-see-you-next-christmas-916.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/916/916.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "See You Next Christmas · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3503,7 +3503,7 @@
     {
       "type": "music-stream",
       "id": "MV093",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-bopper-from-memphis-1131.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/1131/1131.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Bopper From Memphis · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3511,7 +3511,7 @@
     {
       "type": "music-stream",
       "id": "MV094",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-traveling-along-94.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/94/94.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Traveling Along · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3519,7 +3519,7 @@
     {
       "type": "music-stream",
       "id": "MV095",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-chicken-out-1166.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/1166/1166.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Chicken Out · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3527,7 +3527,7 @@
     {
       "type": "music-stream",
       "id": "MV096",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-i-can-hear-your-heartbeat-1000.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/1000/1000.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "I Can Hear Your Heartbeat · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3535,7 +3535,7 @@
     {
       "type": "music-stream",
       "id": "MV097",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-disco-aint-old-school-935.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/935/935.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Disco Ain't Old School · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3543,7 +3543,7 @@
     {
       "type": "music-stream",
       "id": "MV098",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-night-sky-hip-hop-970.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/970/970.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Night Sky Hip Hop · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3551,7 +3551,7 @@
     {
       "type": "music-stream",
       "id": "MV099",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-forest-treasure-117.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/117/117.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Forest Treasure · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3559,7 +3559,7 @@
     {
       "type": "music-stream",
       "id": "MV100",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-valley-sunset-314.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/314/314.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Valley Sunset · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3567,7 +3567,7 @@
     {
       "type": "music-stream",
       "id": "MV101",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-deep-abstract-ambient-140.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/140/140.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Deep Abstract Ambient · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3575,7 +3575,7 @@
     {
       "type": "music-stream",
       "id": "MV102",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-meditation-yoga-596.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/596/596.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Meditation Yoga · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3583,7 +3583,7 @@
     {
       "type": "music-stream",
       "id": "MV103",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-soft-lounge-761.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/761/761.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Soft Lounge · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3591,7 +3591,7 @@
     {
       "type": "music-stream",
       "id": "MV104",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-romantic-love-702.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/702/702.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Romantic Love · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3599,7 +3599,7 @@
     {
       "type": "music-stream",
       "id": "MV105",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-acoustic-guitar-loop-574.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/574/574.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Acoustic Guitar Loop · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3607,7 +3607,7 @@
     {
       "type": "music-stream",
       "id": "MV106",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-summer-fun-716.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/716/716.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Summer Fun · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3615,7 +3615,7 @@
     {
       "type": "music-stream",
       "id": "MV107",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-inspiration-119.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/119/119.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Inspiration · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3623,7 +3623,7 @@
     {
       "type": "music-stream",
       "id": "MV108",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-mystery-frequency-553.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/553/553.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Mystery Frequency · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3631,7 +3631,7 @@
     {
       "type": "music-stream",
       "id": "MV109",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-tech-house-vibes-130.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/130/130.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Tech House Vibes · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3639,7 +3639,7 @@
     {
       "type": "music-stream",
       "id": "MV110",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-dreaming-big-31.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/31/31.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Dreaming Big · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3647,7 +3647,7 @@
     {
       "type": "music-stream",
       "id": "MV111",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-jazz-hot-110.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/110/110.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Jazz Hot · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3655,7 +3655,7 @@
     {
       "type": "music-stream",
       "id": "MV112",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-serene-view-443.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/443/443.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Serene View · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3663,7 +3663,7 @@
     {
       "type": "music-stream",
       "id": "MV113",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-relaxing-in-the-forest-338.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/338/338.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Relaxing in the Forest · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3671,7 +3671,7 @@
     {
       "type": "music-stream",
       "id": "MV114",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-sleepy-cat-135.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/135/135.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Sleepy Cat · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3679,7 +3679,7 @@
     {
       "type": "music-stream",
       "id": "MV115",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-beautiful-dream-493.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/493/493.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Beautiful Dream · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3687,7 +3687,7 @@
     {
       "type": "music-stream",
       "id": "MV116",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-deep-urban-623.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/623/623.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Deep Urban · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3695,7 +3695,7 @@
     {
       "type": "music-stream",
       "id": "MV117",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-sunny-717.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/717/717.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Sunny · Mixkit-Free · MV039–MV118 owner Mixkit index"
@@ -3703,7 +3703,7 @@
     {
       "type": "music-stream",
       "id": "MV118",
-      "pathOrUrl": "https://assets.mixkit.co/music/preview/mixkit-cat-walk-371.mp3",
+      "pathOrUrl": "https://assets.mixkit.co/music/371/371.mp3",
       "usedBy": "music-catalog.ts · music-mv-registry.ts",
       "status": "wired",
       "notes": "Cat Walk · Mixkit-Free · MV039–MV118 owner Mixkit index"

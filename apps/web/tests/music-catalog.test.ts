@@ -100,7 +100,13 @@ describe('royalty-free music catalog', () => {
 
     for (const t of [...JPOP_VAULT_STREAM_TRACKS, ...JPOP_VAULT_V2_STREAM_TRACKS, ...USPOP_VAULT_STREAM_TRACKS]) {
       expect(t.license).toBe('Mixkit-Free');
-      expect(t.url).toMatch(/^https:\/\/assets\.mixkit\.co\/music\/preview\/mixkit-/);
+      // Mixkit moved previews to /music/<id>/<id>.mp3; the old preview path 403s.
+      expect(t.url).toMatch(/^https:\/\/assets\.mixkit\.co\/music\/\d+\/\d+\.mp3$/);
+      expect(t.url).not.toContain('/music/preview/');
+    }
+    for (const t of STREAM_TRACKS.filter((x) => x.license === 'Mixkit-Free')) {
+      expect(t.url).toMatch(/^https:\/\/assets\.mixkit\.co\/music\/\d+\/\d+\.mp3$/);
+      expect(t.url).not.toContain('/music/preview/');
     }
 
     expect(STREAM_TRACKS.length).toBeGreaterThanOrEqual(18 + MV_VAULT_COUNT);

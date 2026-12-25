@@ -301,7 +301,7 @@ import {
   type MusicMotion,
   type MusicRailEntry,
 } from '../lib/music-rail-catalog';
-import { railDanceNote, railFailedNote, railFallbackNote } from '../lib/music-rail-text';
+import { railDanceNote, railFailedNote } from '../lib/music-rail-text';
 import { setKnownTempo } from '../lib/live-beat';
 import {
   SHOWCASE_START,
@@ -1885,8 +1885,8 @@ export default function ChatPanel({
    * playing after pressed on these button". Three different failures were
    * hiding behind one silent tap, so each row now states what it does:
    *   ‧ sing   → that sung clip, started inside the tap (`immediate`);
-   *   ‧ listen → a bundled CC0 bed (Mixkit answers 403 to every owner pick),
-   *              started inside the tap at performance level (`listenFocus`);
+   *   ‧ listen → that own Mixkit track (current CDN URL), started inside the
+   *              tap at performance level (`listenFocus`);
    *   ‧ dance  → body only, and the rail writes "dance only, no music".
    */
   const playMusicRailEntry = (entry: MusicRailEntry) => {
@@ -1898,8 +1898,7 @@ export default function ChatPanel({
       return;
     }
     const playback = musicRailPlaybackFor(entry);
-    if (playback.mode !== 'clip') {
-      // Defensive: only sing/listen rows reach here, and both resolve to a clip.
+    if (playback.mode !== 'clip' && playback.mode !== 'stream') {
       setMusicRailNotice(railFailedNote(lang));
       return;
     }
@@ -1907,11 +1906,11 @@ export default function ChatPanel({
     perfCountRef.current += 1;
     // Remember the sung clip so a following 「唱第二首歌」 picks a different one
     // (owner 2026-12-13, J-133).
-    if (entry.kind === 'sing') lastSongClipIdRef.current = playback.clipId;
+    if (entry.kind === 'sing' && playback.mode === 'clip') {
+      lastSongClipIdRef.current = playback.clipId;
+    }
     const seed = randomMusicSeed();
-    setMusicRailNotice(
-      playback.providerBlocked ? railFallbackNote(lang, playback.title) : null,
-    );
+    setMusicRailNotice(null);
     beginShow(
       // A listen row is calm background listening, a sing row sings along.
       entry.kind === 'sing' ? 'song' : 'dance',
@@ -1923,7 +1922,8 @@ export default function ChatPanel({
       undefined,
       undefined,
       {
-        clipId: playback.clipId,
+        clipId: playback.mode === 'clip' ? playback.clipId : undefined,
+        streamId: playback.mode === 'stream' ? playback.streamId : undefined,
         title: playback.title,
         genre: entry.kind === 'sing' ? 'song' : 'music',
         immediate: true,

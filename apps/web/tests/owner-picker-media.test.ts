@@ -12,7 +12,7 @@ import {
 import { verifyOwnerResourcesPagesAssets } from '../scripts/store-bundle.mjs';
 
 const mixkit =
-  'https://assets.mixkit.co/music/preview/mixkit-tech-house-vibes-130.mp3';
+  'https://assets.mixkit.co/music/130/130.mp3';
 
 describe('owner-picker-html-media', () => {
   it('audio row includes play, scrub, and stop', () => {
@@ -28,11 +28,11 @@ describe('owner-picker-media', () => {
   it('treats Mixkit URLs as external (never ../ rewrite)', () => {
     expect(isExternalOwnerPickerPlaySrc(mixkit)).toBe(true);
     expect(pagesAssetSrcFromPickerRaw(mixkit)).toBe(mixkit);
-    expect(pagesAssetSrcFromPickerRaw('assets.mixkit.co/music/preview/x.mp3')).toBe(
-      'https://assets.mixkit.co/music/preview/x.mp3',
+    expect(pagesAssetSrcFromPickerRaw('assets.mixkit.co/music/999/999.mp3')).toBe(
+      'https://assets.mixkit.co/music/999/999.mp3',
     );
-    expect(pagesAssetSrcFromPickerRaw('//assets.mixkit.co/music/preview/x.mp3')).toBe(
-      'https://assets.mixkit.co/music/preview/x.mp3',
+    expect(pagesAssetSrcFromPickerRaw('//assets.mixkit.co/music/999/999.mp3')).toBe(
+      'https://assets.mixkit.co/music/999/999.mp3',
     );
   });
 
@@ -80,7 +80,7 @@ describe('verifyOwnerResourcesPagesAssets + Mixkit', () => {
       fs.mkdirSync(docsDir, { recursive: true });
       fs.writeFileSync(
         path.join(docsDir, 'owner-resources.html'),
-        `<button data-play="assets.mixkit.co/music/preview/x.mp3"></button>`,
+        `<button data-play="assets.mixkit.co/music/999/999.mp3"></button>`,
       );
       const check = verifyOwnerResourcesPagesAssets(dir);
       expect(check.ok, JSON.stringify(check)).toBe(true);

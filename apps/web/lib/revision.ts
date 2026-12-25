@@ -2936,7 +2936,12 @@
 // chat skips live-context fetching. Prompt-size budget + safety guardrails
 // (rule 49 commercial song, profile refusal, modality, Traditional script)
 // preserved.
-export const APP_REVISION = 'r2026-12-25.535';
+// r2026-12-25.536 (J-220): Mixkit moved its previews to /music/<id>/<id>.mp3;
+// the old /music/preview/mixkit-<slug>-<id>.mp3 paths answer HTTP 403 (owner:
+// 「Mixkit 封鎖咗原本嗰段 preview（403），改播內置嘅「Jay」。」). Catalog and
+// vault URLs now use the current CDN path, and numbered listen rail rows play
+// their own Mixkit track again instead of substituting the bundled "Jay" bed.
+export const APP_REVISION = 'r2026-12-25.536';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

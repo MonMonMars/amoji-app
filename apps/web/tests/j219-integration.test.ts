@@ -3,7 +3,7 @@
  *
  * Documents the cross-feature reconciliations that only exist after the 13
  * independently branched PRs are merged together:
- *   · one revision triad (`.535`) everywhere, including generated library.html;
+ *   · one revision triad everywhere, including generated library.html;
  *   · J-214 recorded emotion bursts respect the J-213 voice lock / delivery
  *     gender instead of voicing another character after a tier/gender pick;
  *   · the ledger keeps J-206..J-218 contiguous and carries J-219.
@@ -27,9 +27,10 @@ const REPO = path.resolve(ROOT, '..', '..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const readRepo = (rel: string) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 
-describe('J-219 unified revision `.535`', () => {
+describe('J-219 unified revision triad', () => {
   it('revision.ts, revision.txt, sw.js and library.html all agree', () => {
-    expect(APP_REVISION).toBe('r2026-12-25.535');
+    // Bumped to `.536` by J-220 (Mixkit CDN URL fix); the invariant is the triad.
+    expect(APP_REVISION).toBe('r2026-12-25.536');
     expect(read('public/revision.txt').trim()).toBe(APP_REVISION);
     expect(read('public/sw.js')).toContain(`var CACHE = 'amoji-${APP_REVISION}'`);
     expect(read('public/library.html')).toContain(`Generated from the product libraries · ${APP_REVISION}.`);
