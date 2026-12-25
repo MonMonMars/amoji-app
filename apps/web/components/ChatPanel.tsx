@@ -3266,6 +3266,7 @@ export default function ChatPanel({
             contentContinuation = { ...contentContinuation, topic: refined };
             saveContentContinuationSession(contentContinuation);
           }
+        }
         livePlan = planTools(text, priorUser);
         // Owner 2026-12-08 (Rule 2): ONLY weather is safe to speak from the
         // deterministic facts line. A news item is feed text and must go through

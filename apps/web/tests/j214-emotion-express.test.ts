@@ -349,6 +349,13 @@ describe('J-214 emotion-express wiring in performSpeak', () => {
     expect(voiceSrc).toContain('const caption = leadKind && tic ? tic.text : text;');
     expect(chatSrc).toContain('emotionExpress: !opts?.idle && opts?.history !== false');
     expect(chatSrc).toMatch(/withUtterance\(\{ resumable: true, emotionExpress: true \}, utterance\)/);
-    expect(chatSrc).toMatch(/withUtterance\(\{ resumable: true, emotionExpress: true \}, replyUtterance\)/);
+    // J-219 reconciliation: J-211 removed the speculative onPartial speech
+    // (the old `withUtterance(..., replyUtterance)` call inside onPartial), so
+    // the reply utterance is now wrapped once per speakReply call through the
+    // `utterance` parameter above. `replyUtterance` still exists and is passed
+    // to both final reply paths; never re-add speculative streaming speech.
+    expect(chatSrc).toContain('const replyUtterance = beginSpeechUtterance(lang);');
+    expect(chatSrc).toMatch(/speakReply\([\s\S]{0,120}?replyUtterance\s*\)/);
+    expect(chatSrc).not.toMatch(/withUtterance\(\{ resumable: true, emotionExpress: true \}, replyUtterance\)/);
   });
 });

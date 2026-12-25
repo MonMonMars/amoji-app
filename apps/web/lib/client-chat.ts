@@ -1580,7 +1580,7 @@ async function streamModelReply(
 
 function packageReply(
   content: string,
-  ctx: SanityContext & { world?: string; worldSpoken?: string; story?: boolean; contentContinuing?: boolean },
+  ctx: SanityContext & { world?: string; worldSpoken?: string; story?: boolean; contentContinuing?: boolean; webSummarized?: boolean },
 ): ClientChatResult {
   const done = finishReply(content, {
     detailed: ctx.detailed,
@@ -1647,7 +1647,11 @@ function packageReply(
   // that copies the feed must never be spoken as her summary either.
   const newsSource = newsSourceFromWorld(ctx.world);
   const guardSource = webSource || newsSource;
-  if (guardSource) {
+  // J-218: a second-pass LLM summary (or a pre-summarized world block) is
+  // already clean, filtered speech-ready text — not raw scraped page text.
+  // The anti-recitation guard exists to stop raw-page dumps; when the answer
+  // echoes a cleaned summary, do not falsely reject it with `recapFailedLine`.
+  if (guardSource && !ctx.webSummarized) {
     const guarded = guardSpokenSummary(
       reply,
       guardSource,
@@ -1838,6 +1842,7 @@ async function clientChatRaw(
     );
   });
   let initialWorld: string | undefined = opts?.world;
+  let webSearchSummarized = false;
   if (opts?.world && isWebSearchWorld(opts.world) && !worldHasSearchMiss(opts.world)) {
     try {
       const prepared = await summarizeWorldSearchFacts(opts.world, {
@@ -1845,7 +1850,10 @@ async function clientChatRaw(
         language: opts?.language,
         summarize: searchSummarizer(),
       });
-      if (prepared.summarized && prepared.world) initialWorld = prepared.world;
+      if (prepared.summarized && prepared.world) {
+        initialWorld = prepared.world;
+        webSearchSummarized = true;
+      }
     } catch { /* keep the filtered raw world if summarization fails */ }
   }
   const system = buildChatSystemPrompt({
@@ -1977,6 +1985,7 @@ async function clientChatRaw(
       worldSpoken: opts?.worldSpoken,
       story,
       contentContinuing,
+      webSummarized: webSearchSummarized,
     });
   const rejectCreditBody = (specId: string, content: string) => {
     if (specId !== 'pollinations' && content.length < 160 && CREDIT_RE.test(content)) {
@@ -2224,6 +2233,16 @@ async function clientChatRaw(
       let content = await callLaneModel(systemUsed, allowPartial);
       const request = liveToolsEnabled() ? parseSearchRequest(content) : null;
       if (request) {
+        // J-212 × J-217/J-218: once this lane is already committed elsewhere,
+        // or FAST has already voiced its first sentence, search+summarize must
+        // not run and re-prompt over the voiced reply.
+        if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
+          settleReject(new Error('aborted'));
+          throw new Error('aborted');
+        }
+        if (lane === 'fast' && fastLaneVoiced) {
+          return { content: stripSearchDirectives(content), system: systemUsed };
+        }
         const outcome = await requestSharedSearch(request.query);
         if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
           settleReject(new Error('aborted'));
@@ -2237,6 +2256,7 @@ async function clientChatRaw(
             aborted: ctl.signal.aborted,
           })) {
             turnWorld = mergeSearchWorld(turnWorld, outcome.worldAddition);
+            if (outcome.summarized) webSearchSummarized = true;
           }
           systemUsed = `${baseSystem}${outcome.promptAddition}`;
           laneSystem = systemUsed;

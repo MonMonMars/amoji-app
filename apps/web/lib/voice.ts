@@ -141,7 +141,7 @@ import { pokeProsodyFor } from './male-poke-voice';
 import { cantoNanoAvailable, speakCantoNano } from './canto-nano';
 import { auditionRoute } from './voice-audition';
 import { formatVoiceChain, freeVoiceHops } from './tts-chain';
-import { hopsForVoiceLock, pinVoiceTier, pinnedVoiceTier, resetVoiceLockForTests, resolveVoiceLockIdentity, waitingClipMatchesVoice } from './voice-lock';
+import { emotionClipMatchesVoice, hopsForVoiceLock, pinVoiceTier, pinnedVoiceTier, resetVoiceLockForTests, resolveVoiceLockIdentity, waitingClipMatchesVoice } from './voice-lock';
 import { buttonCannotUseGtts, gttsSpeakerIsShared } from './tts-button-registry';
 import { chatMaleEdgeVoiceId, currentDeviceVoices, maleVoiceRoute } from './male-voice-route';
 import { currentPlatform, planSynthFallbackForChoice } from './voice-synth-plan';
@@ -3010,6 +3010,7 @@ function performSpeak(
     && !neutralPitch
     && !leadOverride
     && sfxEnabled()
+    && emotionClipMatchesVoice(voiceIdentity)
   ) {
     expressKind = chooseEmotionExpression({
       characterId,
@@ -3473,7 +3474,10 @@ function performSpeak(
   // burst (the reply already led with one) and must never settle as a clip.
   const clipKind = sentenceLead ? (expressKind ?? leadKind ?? lineKind) : null;
   if (clipKind) {
-    const gender = characterVoiceGender(characterId);
+    // J-213 × J-214: the burst speaks in the identity's delivery gender, not
+    // blindly the companion's canonical gender, so a male-picked voice never
+    // gets a female-voice burst (and vice versa).
+    const gender = voiceIdentity.deliveryGender;
     const caption = leadKind && tic ? tic.text : text;
     const bodyIsBurst = () => burstSkipsTts(emotionClipKind(text, 'line'));
     const burstFile = emotionClipPath(characterId, lang, gender, clipKind);

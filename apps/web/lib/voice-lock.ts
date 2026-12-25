@@ -234,6 +234,30 @@ export function waitingClipMatchesVoice(
   return identity.edgeVoiceId === baked;
 }
 
+/**
+ * May a recorded emotion-express burst lead this reply?
+ *
+ * J-214 bursts are baked per (locale, delivery gender) with the same Edge
+ * speaker as waiting clips, but they are part of the reply itself rather than
+ * a silent bridge. Keep them voice-locked:
+ *   - once this identity has pinned a non-Edge tier (gTTS / OS / OpenAI /
+ *     canto-nano), never drop an Edge-baked burst into her reply;
+ *   - a different Edge speaker (e.g. HiuGaai picked for a HiuMaan character)
+ *     cannot use the baked HiuMaan burst;
+ *   - before the first sound, allow the identity whose named Edge speaker IS
+ *     the baked one (so the default female companion still gets her smile /
+ *     laugh / think burst once, while a mismatched voice never does).
+ */
+export function emotionClipMatchesVoice(
+  identity: VoiceLockIdentity,
+  lockedTier: VoiceLockTier | null | undefined = undefined,
+): boolean {
+  const tier = lockedTier === undefined ? pinnedVoiceTier(identity) : lockedTier;
+  if (tier && tier !== 'edge') return false;
+  const baked = waitingClipSpeaker(identity.lang, identity.deliveryGender);
+  return identity.edgeVoiceId === baked;
+}
+
 /** Optional helper for logs: which speaker this identity promises. */
 export function voiceLockSpeakerFor(
   identity: VoiceLockIdentity,

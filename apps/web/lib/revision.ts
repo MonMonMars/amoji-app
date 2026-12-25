@@ -2860,71 +2860,71 @@
 // r2026-12-20.509 (J-192): Cantonese news converts possessive 「原有的 / 所有的」
 // to 嘅 while keeping 「有的」 (some) intact, so no written-Chinese 的 is left
 // in the spoken body on live .507.
-// r2026-12-25.535 (J-195): owner 2026-12-21 「Disable the background sound.
+// r2026-12-21.510 (J-195): owner 2026-12-21 「Disable the background sound.
 // Since it always lagged when the program lag.」 Background bed audio (ambient
 // scene beds, backing band, piano, library/song-bed/stream loops) is OFF by
 // default via `amoji.bgm-mute.v2`; while off no AudioContext, noise buffer,
 // <audio> element or timer/RAF is created on load / chat / loading / character
 // select, loading no longer holds/releases ambient, and Settings → Background
 // sound is the explicit opt-in. Voice-out, poke SFX and loading MP3s untouched.
-// r2026-12-25.535 (J-194): iPhone poke has one explicit fast-path model:
+// r2026-12-21.511 (J-194): iPhone poke has one explicit fast-path model:
 // pointerdown bounds-probe + VRM recoil + compositor CSS flinch (no skinned
 // mesh raycast), pointerup commits via pre-decoded WebAudio buffer without
 // four room-wide React state updates; PC keeps the legacy raycast path.
-// r2026-12-25.535 (J-196): companion library complete in 廣東話 / 繁體中文 /
+// r2026-12-21.512 (J-196): companion library complete in 廣東話 / 繁體中文 /
 // 日本語 / English with short, medium and long content for every spoken
 // category; library.html lists full text and the language coverage matrix.
-// r2026-12-25.535 (J-198): iPhone mic two-stage close — speculative final STT
+// r2026-12-21.513 (J-198): iPhone mic two-stage close — speculative final STT
 // at 500 ms quiet reused as the final upload, commit trail 1 800 → 1 200 ms,
 // tap-to-close the open utterance, manual tap skips the 3D-model wait, trace
 // reports `sttWait`; PC Web Speech untouched.
-// r2026-12-25.535 (J-198 merge): Bible rule 49 commercial-song hard guard
+// r2026-12-21.514 (J-198 merge): Bible rule 49 commercial-song hard guard
 // (shared policy module, prompt negative constraint, local/server intercept,
 // stream and reply scrubbing) so no reply/TTS can offer a copyrighted
 // commercial song or artist; heard Cantonese captions restore Whisper's
 // Mandarin weather twist and general Mandarin wording to spoken Cantonese
 // (rules 39/40).
-// r2026-12-25.535 (J-199): iPhone STT/LLM seam — 16 kHz whisper upload,
+// r2026-12-21.515 (J-199): iPhone STT/LLM seam — 16 kHz whisper upload,
 // heard-transcript recovery (身高 / 量子力學 / duplicate clause), story
 // continuation only inside a live story, weather place-question rejection +
 // cached GPS fix across Safari permission lapses, stale-turn supersede.
-// r2026-12-25.535 (J-197): Whisper repeating one real short CJK phrase 2–4
+// r2026-12-21.517 (J-197): Whisper repeating one real short CJK phrase 2–4
 // times is collapsed to one copy and accepted (raw words kept, no Mandarin
 // twist); true garbage loops still rejected. Miss hint is scoped to one
 // failed turn (auto-clear + clear on capture/transcript/submit, character
 // switch, history wipe, fresh mic tap). PCM gain is applied once at encode
 // from the whole segment's raw peak instead of live from a quiet preroll,
 // so speech no longer clips to peak:1.000 on the ScriptProcessor fallback.
-// r2026-12-25.535 (J-201): owner selected 繁體中文 (or 廣東話) but captions,
+// r2026-12-21.518 (J-201): owner selected 繁體中文 (or 廣東話) but captions,
 // LLM replies, library/phase/loading/error UI copy still rendered Simplified.
 // All zh UI STRINGS now pass through t() -> fitUiScript (OpenCC ST + HK usage);
 // STT captions pass through preferSelectedScript (script only, never
 // translating Cantonese); LLM prompts require Traditional and replies/streams
 // pass through fitAssistantReply; local/library/failure/mic/phase labels are
 // normalized at their public seams. en/ja untouched.
-// r2026-12-25.535 (J-200): profile refusals are one plain line per language
+// r2026-12-21.519 (J-200): profile refusals are one plain line per language
 // (「我唔想答呢個問題。」 / 「我不想回答這個問題。」 / 「この質問には答えたくありません。」 /
 // 「I don’t want to answer that.」) — no twisted questions, no no-body excuses;
 // eye colour and allowed fictional height/weight still answer directly.
-// r2026-12-25.535 (J-203): 27 new painted backdrops (10 underwater, 4 pool,
+// r2026-12-21.520 (J-203): 27 new painted backdrops (10 underwater, 4 pool,
 // 13 Japanese school) registered in BACKGROUNDS with 4-language names and
 // SCENE_LINES ambient banks; JPEGs live in public/backgrounds/.
-// r2026-12-25.535 (J-204): phase chips audited across all 33 buttons × 4 languages
+// r2026-12-21.521 (J-204): phase chips audited across all 33 buttons × 4 languages
 // (488 prompts). Local companion libraries rewritten warm, concrete and lively,
 // robotic title-card leads and meta-disclaimers removed, topic banks wired for
 // self-care/productivity tips, water/sky/animal science, dessert, bright piano,
 // lively violin and friendship poems; sing/duet/jog/stretch/Jazz prompts route
 // locally; Traditional Chinese and prompt assembly budget preserved.
+// r2026-12-21.522 (J-205): PC middle-button mouse drag pans the chat camera
+// immediately (translation at two-finger pan scale, no hold delay, no blank
+// area required, middle-drag on the character mesh pans instead of poking);
+// middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
+// (one-finger orbit, two-finger pan+pinch) are unchanged.
 // r2026-12-25.535 (J-214): smile / laugh / think MP3 emotion-express leads plus
 // more recorded vocal expressions (chuckle, gasp, aww, sigh) per locale/gender,
 // mood-to-expression policy with per-character cooldown + anti-repeat variety,
 // and early preload of smile/laugh/think; no unvoiced text enters captions or
 // history (J-211) and loading filler stays silent.
-// r2026-12-25.535 (J-205): PC middle-button mouse drag pans the chat camera
-// immediately (translation at two-finger pan scale, no hold delay, no blank
-// area required, middle-drag on the character mesh pans instead of poking);
-// middle-click autoscroll/auxclick defaults are suppressed. Touch/pen gestures
-// (one-finger orbit, two-finger pan+pinch) are unchanged.
 // r2026-12-25.535 (J-212): dual-lane LLM reply engine — FAST lane starts
 // immediately with a lean prompt, 4-turn history, 160-token tail and 8s
 // budget (first complete usable sentence streams/speaks); DEEP lane uses the
@@ -2941,6 +2941,4 @@ export const APP_REVISION = 'r2026-12-25.535';
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
 export const APP_TAGLINE = 'An emotional AI companion who laughs, sulks, and stays with you.';
-
-
 

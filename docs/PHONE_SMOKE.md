@@ -1,10 +1,75 @@
-﻿﻿# Phone smoke (live Pages)
+﻿# Phone smoke (live Pages)
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-212** dual-lane FAST + DEEP replies (`r2026-12-21.529`). All outstanding phone checks below are live at **`.529`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-219** integration of J-206..J-218 (`r2026-12-25.535`). All outstanding phone checks below are live at **`.535`**. **Merged ≠ Done.**
 
-## J-212 dual-lane FAST + DEEP LLM replies (`r2026-12-21.529`)
+## J-218 summarize and filter searched data (`r2026-12-25.535`)
+
+Owner Pixel, Designer (2026-12-24, verbatim):
+> `Summarize and filter searched data.  If we have double llm system. We can use one llm searching and one for summarizing`
+
+Web search results now pass through a dedicated summarizer LLM pass off the fast voice path: raw snippets are filtered (ads, cookie/nav boilerplate, duplicates, irrelevant/low-credibility junk and injection-like text dropped; numbers, dates, units and source names kept) and summarized into a few clean facts before the answering model speaks. If the summarizer is unavailable it falls back honestly to filtered facts with no fabricated numbers or internal failure disclaimer.
+
+- [ ] Amber **Refresh** to **`.534`** after `verify:live` (after #961 + J-218 merge). Device: **iPhone Safari**. Selected language **廣東話**.
+- [ ] Ask **比特幣今日幾錢？**, **恒生指數最新係幾多？**, **美元兌港幣匯率係幾多？**. The reply must be short and in her own warm words with a concrete figure from clean facts — no raw snippet dump, no ads/cookie/navigation text, no URLs, no `[[SEARCH: ...]]` tag, and no 「零碎嘅網頁文字」 style internal failure line in bubble, captions or TTS.
+- [ ] Switch to **繁體中文 / 日本語 / English** and ask data questions (e.g. **現在美元匯率多少？**, **ビットコインの価格は？**, **What is the population of Iceland?**). Replies stay in the selected language, keep numbers/dates/units, and do not read out boilerplate.
+- [ ] Turn on airplane mode, ask a data question, then turn networking back on. She must degrade gracefully without inventing exact figures and without any internal failure/error disclaimer.
+- [ ] Confirm J-207 weather/time still work deterministically: **香港天氣** and **而家幾點** answer from live weather/clock, not web snippets; ordinary chat stays fast with no duplicate answer/voice while search/summarize runs.
+- [ ] Report: `ROW: search-summarize DEVICE: iPhone Safari` + `all-good` / `raw-snippet-leak` / `junk-or-ads` / `still-disclaimer` / `wrong-number` / `slow-or-overwrite` / `fallback-broken` / `weather-time-regressed`
+
+## J-217 LLM web search for data (`r2026-12-25.535`)
+
+Owner Pixel/Mon (2026-12-24):
+> `Allow LLM web search for data`
+
+Data, factual, news and current-information questions now route into the keyless web lookup path, and the model can request one live lookup per turn (`[[SEARCH: query]]`) with facts injected before it answers. The old internal web-summary failure disclaimer is no longer shown or spoken on search turns; if search is unavailable she degrades gracefully without inventing exact figures.
+
+- [ ] Amber **Refresh** to **`.533`** after `verify:live`. Device: **iPhone Safari**. Selected language **廣東話**.
+- [ ] Ask **比特幣今日幾錢？**, **恒生指數最新係幾多？**, **美元兌港幣匯率係幾多？**. She must search and answer with a concrete figure in her own warm words — not a guess without lookup, not 「我搵到啲資料，但係都係零碎嘅網頁文字，我唔照讀喇」, and no raw copy/dump of snippets, URLs, site names or cookie text.
+- [ ] Switch to **繁體中文 / 日本語 / English** and ask data questions (e.g. **現在美元匯率多少？**, **ビットコインの価格は？**, **What is the population of Iceland?**). Replies must stay in the selected language and use the fetched facts in her own words.
+- [ ] Turn on airplane mode, ask a data question, then turn networking back on. She must degrade gracefully without inventing exact figures and without any internal failure/error disclaimer.
+- [ ] Confirm J-207 weather/time still work deterministically: **香港天氣** and **而家幾點** answer from live weather/clock, not web snippets.
+- [ ] Report: `ROW: llm-web-search DEVICE: iPhone Safari` + `all-good` / `still-blocked` / `still-disclaimer` / `raw-web-dump` / `no-live-data` / `wrong-language` / `weather-time-regressed`
+
+## J-215 no sudden "device cannot voice out" popup over the mic (`r2026-12-25.535`)
+
+Owner Pixel/Mon, 2026-12-23 (iPhone Safari):
+"I don't know why, the mic button always suddenly has a pop up, a pop up over the mic button , and say the device cannot voice out, please check."
+
+- [ ] Amber Refresh to `r2026-12-25.535` on iPhone Safari.
+- [ ] Let her start a reply, then tap the mic / start speaking to cut her off. Wait 10 seconds. No popup should appear over the mic button; tapping the mic must still open/stop the mic normally.
+- [ ] While the reply is still playing, switch character or background Safari for a few seconds and come back. No 「出唔到聲」 popup should suddenly appear over the mic.
+- [ ] If a line genuinely fails to sound, one calm in-flow notice above the composer may appear (「今次把聲未播出——撳一下再播」 / "That line didn’t play — tap to hear it once more"). It must NOT cover the mic orb, must not block mic taps, and must clear on the next tap or when audio recovers.
+- [ ] A real mic failure still shows the mic notice once, with Retry / Reload, and the mic button remains tappable.
+- [ ] Report: `ROW: mic-popup DEVICE: iPhone Safari` + one of `no-popup-on-cut` / `popup-still-over-mic` / `overlap-blocks-mic` / `genuine-silent-ok` / `mic-still-blocked`.
+
+## J-214 smile / laugh / think + more emotion-express voice bursts (`r2026-12-25.535`)
+
+Owner Pixel/Mon (2026-12-23, iPhone Safari):
+> "add the smile and laugh and think voice mp3 .  for emotion express.  and please add more emotion express."
+
+- [ ] Amber **Refresh** to **`.531`** after `verify:live`. Device: **iPhone Safari**. Start in **廣東話** (then check 繁體中文 / 日本語 / English).
+- [ ] Send several clearly happy / funny messages (e.g. 「好開心呀！」「哈哈講得好搞笑」). A short natural **smile / laugh / giggle / chuckle** MP3 should lead the first sentence, followed by her normal reply voice — and captions/history must contain only the spoken reply words (no `haha/hehe/哈哈` added).
+- [ ] Send a confused / pondering message (e.g. 「唔明呀，點解嘅？」). A short natural **think / hmm** MP3 should lead the reply; no spoken loading-filler words appear in the caption or chat box.
+- [ ] Try surprised (「哇！真係？」) and sad/tired (「好攰…」) messages. Expect **wow / gasp** and **sigh / aww** leads respectively.
+- [ ] Rapidly send happy messages: expressions must not fire on every turn, must not repeat the exact same take back-to-back, and must never fire before a second sentence of one reply.
+- [ ] While an answer is loading, the wait stays silent (no um/think spoken filler). Poke her and play a song/story: never overlap with the expression clip.
+- [ ] Turn **Mute All**, **Voice replies** off, and **SFX** off: expressions must be silenced/suppressed.
+- [ ] Report: `ROW: emotion-express DEVICE: iPhone Safari` + `all-good` / `no-clip` / `wrong-voice` / `repeats-every-turn` / `caption-extra-word` / `loading-filler-heard` / `overlaps-poke` / `muted-still-plays`
+
+## J-213 one character = one voice from start to end (`r2026-12-25.535`)
+
+Owner Pixel/Mon (2026-12-23, iPhone Safari):
+> "I don'tkno why , sometimes the voice will change to another TTS voice,  please make sure the same character only use one voice from start to end.  no suddenlly change to other character voice."
+
+- [ ] Amber **Refresh** to **`.530`** after `verify:live`. Device: **iPhone Safari**. Pick a character in **廣東話** (also test a **繁體中文** and an **English** character) and chat for 5+ turns, including a slow question that triggers the waiting phase.
+- [ ] From the first loading sound (if any) through every reply sentence, interruption, poke-resume, retry and the next turn, the character must keep **one TTS voice** — no sudden switch to HiuMaan / Google generic / another character's voice between loading and reply, or between turns.
+- [ ] Ask for a song (sing) and then chat again: the sung line and the spoken replies should use the same character voice, not an unrelated Edge cast / generic speaker.
+- [ ] If the relay drops or a line fails, it must stay silent or resume the **same** speaker — never hop mid-reply or on the next turn to a different voice.
+- [ ] Report: `ROW: voice-lock DEVICE: iPhone Safari` + `all-good` / `wait-voice-mismatch` / `turn-flip` / `mid-line-flip` / `sing-flip` / `fallback-flip` / `silent`
+
+## J-212 dual-lane FAST + DEEP LLM replies (`r2026-12-25.535`)
 
 Owner Pixel/Mon (2026-12-23, iPhone Safari):
 > "please try to speed up all response, I suggest you don't need to analysis so many time and so deep, just simple LLM reply is good enough,  or may be we can use two LLM at a time, one LLM for deep analysis later reply and one LLM for fast urgent reply.   can we use two LLM system?"
@@ -17,6 +82,84 @@ FAST lane now answers ordinary chat immediately with a lean prompt, 4 recent tur
 - [ ] Save a brain key (or test with/without one) and send a quick message on a slow network. If the fast attempt fails, a single full reply must still land — never two replies, never a stacked 30s wait.
 - [ ] Confirm safety guardrails still answer locally/immediately: commercial song ask gets the copyright refusal; profile size/secret ask gets the plain refusal; replies stay Traditional Chinese for 繁體中文 and Cantonese for 廣東話.
 - [ ] Report: `ROW: dual-llm-speed DEVICE: iPhone Safari` + `all-good` / `still-slow` / `overwrite-churn` / `double-voice` / `shallow-deep-ask` / `fallback-failed` / `guardrail-missed`
+
+## J-211 loading bar, continuous pre-recorded wait clips, voice-synced reply (`r2026-12-25.535`)
+
+Owner Pixel/Mon (2026-12-23, iPhone Safari):
+> "the response is super slow, I can see it loading many many times, and reload the reply message many times, and it always show the reload messages and loading message in the chat history box, actually please don't need to show the words that will not voice out, please only show the words that will voice out, hide all the loading words and only show a loading bar. and while the loading bar is loading, as I request before, please show some demo loading phase, pre recorded loading phase mp3, please pre record many and some are long and some are short."
+
+- [ ] Amber **Refresh** to **`.528`** after `verify:live`. Device: **iPhone Safari** (and PC). Start in **廣東話**.
+- [ ] Ask a question whose reply takes a while. While waiting, the chat history box must show **only the loading bar** (no loading/thinking/status words, no '…' bubble, no reload text). The bar must stay one stable element — no flicker off/on.
+- [ ] While the bar is loading (after ~2 s), listen: pre-recorded demo waiting lines play **one by one** in the selected character's gender voice, mixing **short, medium and long** lines, never repeating back-to-back and never repeating the same 3 lines then going silent on a long wait.
+- [ ] The instant her real reply audio starts, the waiting clip must cut immediately (no overlap). Any waiting line spoken must never appear in the chat history or captions.
+- [ ] When the reply lands, the history bubble must show only the words she is actually voicing, line by line, without flashing/reloading the whole reply between clauses and without duplicating words. After she finishes, the full reply stays in the chat history as before.
+- [ ] On the first question after opening the app, the reply should start normally without a long dead /api probe stall (static GitHub Pages skips it upfront).
+- [ ] Report: `ROW: loading-phase-audio DEVICE: iPhone Safari` + `all-good` / `still-silent-after-few` / `no-short-or-long` / `overlap-with-reply` / `wrong-gender` / `wait-words-in-box`, and `ROW: reply-loading-display DEVICE: iPhone Safari` + `all-good` / `loading-words-still-shown` / `reply-flashes` / `unvoiced-words-shown` / `duplicate-words` / `bar-flickers`.
+
+## J-210 iPhone live voice caption rolls immediately (`r2026-12-25.535`)
+
+Owner Pixel, Designer, iPhone Safari (2026-12-23):
+> "now the iphone can recognize my voice, but super slow to display my voice caption,  please show it immediately.  show my voice caption immediately"
+
+iPhone Safari has no continuous SpeechRecognition; captions come from PCM WAV cuts to `/stt`. A whole utterance used to be capped at ONE provisional cut at 500 ms, so after that no words painted until silence plus the final Whisper round trip. Now the iPhone rolls up to 12 provisional cuts per utterance: first at 200 ms, then every 320 ms (audio includes the 500 ms preroll), still one `/stt` partial in flight with newer cuts coalesced; final transcript stays the authority.
+
+- [ ] Amber **Refresh** to **`.527`** after `verify:live`. Device: **iPhone Safari** (and PC to check unchanged). Open a character in the chat room.
+- [ ] Without pressing the mic, speak a 5–10 word sentence (e.g. 「今日天氣好好我想去公園散步」, or an English sentence). Words must appear **while you are still speaking**, roughly 1–2 s after you start, and keep updating as you add words — not one frozen cut then blank until you stop.
+- [ ] Keep speaking ~5 s: the provisional line must roll at least 2–3 times (mic trace shows `partial:spoke` with `seq:1`, `seq:2`, `seq:3` …), then settle to the exact final transcript (`segment:spoke`). The final line remains the authority; no stale partial may overwrite it.
+- [ ] While she is speaking, stay quiet: her own voice must not paint a provisional caption or refresh into a self-turn (echo guard); then speak to interrupt — your words caption and answer as before.
+- [ ] Poke the character while speaking/typing: visible recoil and poke SFX still answer in the tap (iPhone speed unchanged; PC one-partial / 500 / 700 ms path unchanged).
+- [ ] Report: `ROW: iphone-live-caption DEVICE: iPhone Safari` + one of `rolling-immediate` / `still-one-partial` / `only-after-stop` / `wrong-then-corrected` / `echo-uploaded` / `poke-regressed`.
+
+## J-209 multi-poke recovery + NPC idle pose rotation (`r2026-12-25.535`)
+
+Owner Pixel, 2026-12-23, verbatim:
+
+> "about the poke response, now is very fast, I like it, but after a multi poke, the person will blended in strange shape.  can you please update the idle pose every time after many poke or after some strange movement or after a certain time.  I think we can update and change the idle pose every 10 to 20 seconds, same as many NPC in the game, if no interaction for 10 seconds, it will change idle poses."
+
+### ROW: idle-pose-rotation
+
+- [ ] Amber Refresh to `r2026-12-25.535` on iPhone Safari. Poke her **10–20 times rapidly** in a row across head/torso/arms. Does the poke still feel fast, and after the last poke settles (about 1 s) does the body/spine/arms return to a **clean normal shape** — no twisted, stretched, tilted or blended limbs, no stuck sideways lean?
+- [ ] Poke repeatedly, then **drag a hand** or trigger a dance/stretch; after it ends, does she settle back to a clean idle (no strange shape)?
+- [ ] Stop touching her for **10 seconds**. Does she **change idle pose** (or cleanly settle/refresh on a character with only one calm stand) within the next **10–20 seconds**, and then keep changing every **10–20 seconds** while you stay quiet?
+- [ ] While she is **speaking** a reply (or `Thinking`), do NOT let the idle pose hop mid-sentence (J-081 one stance per reply). If you picked a pose on the idle rail, that pin must stay put and not auto-rotate.
+- [ ] During an automatic change, confirm the transition is a smooth glide between **same-family** stands — never a frankenstein halfway blend, and no snap/blank T-pose.
+- [ ] Touch/drag the camera or wheel-zoom after a quiet stretch: the 10 s quiet timer must restart, so she does not change pose under your hand.
+- [ ] Report: `ROW: idle-pose-rotation DEVICE: iPhone Safari` + one of `clean-after-multi-poke` / `still-blended-shape` / `rotation-works` / `no-rotation` / `too-fast-hop` / `frankenstein-blend` / `pos-change-mid-speech` / `pin-ignored` / `poke-slower`.
+
+## J-208 chat send button grey translucent circle with up arrow (`r2026-12-25.535`)
+
+Owner Pixel/Mon (2026-12-23):
+> "the send button should simply use the old one, arrow up in grey color, half transparent button.  now is orange red and arrow to right is very weird"
+
+- [ ] Amber **Refresh** to **`.525`** after `verify:live`. Device: **iPhone Safari** (or PC). Open any character chat room.
+- [ ] Look at the send button beside the text input box: it must be a half-transparent **grey** circular button with a subtle border and a **grey UP arrow** — not orange-red, not a right-pointing arrow.
+- [ ] Type a message and tap the send button: the line sends and the box clears; the button dims while busy; accessible name stays **傳送**.
+- [ ] Report: `ROW: send-btn-arrow DEVICE: …` + `all-good` / `still-orange` / `still-right-arrow` / `not-send` / `unreadable`
+
+## J-207 live weather forecast horizon + deterministic time (`r2026-12-25.535`)
+
+Owner Pixel/Mon (iPhone Safari, 廣東話, live `.522`):
+> 「明日係咩天氣？」 gave today's current weather · 「下個禮拜係咩天氣」 repeated today · 「而家係咩時間？」 / 「而家東京係咩時間？」 hit the web-summary failure line 「我搵到啲資料 但係都係零碎嘅網頁文字 我唔照讀喇」.
+
+- [ ] Amber **Refresh** to **`.524`** after `verify:live`. Device: **iPhone Safari**. Selected language **廣東話**.
+- [ ] Ask **而家係咩天氣？**. Still answers Hong Kong now (temperature, condition, clothing tip) as before.
+- [ ] Ask **明日係咩天氣？**. Must speak tomorrow's forecast (high/low, condition, rain chance) — not today's current temperature; no English `Outlook:` label.
+- [ ] Ask **下個禮拜係咩天氣**. Must speak the upcoming days (nearest available forecast, honest if outside the fetched horizon) — never today's current weather repeated as tomorrow.
+- [ ] Ask **而家係咩時間？**. Must speak the local clock deterministically (e.g. 「你而家大約…」) — no city tour, no web fetch, no 「我搵到啲資料…」 failure line.
+- [ ] Ask **而家東京係咩時間？**. Must speak Tokyo's current time only — no world tour of other cities, no failure line.
+- [ ] Ask **講個笑話來聽下**. Must still tell a joke (no regression).
+- [ ] Switch to **繁體中文 / 日本語 / English** and repeat tomorrow/next-week weather, local time and city time (e.g. 「what time is it in Tokyo?」). Replies must stay in the selected language.
+- [ ] Report: `ROW: live-time-forecast DEVICE: iPhone Safari` + `all-good` / `tomorrow-still-today` / `next-week-no-forecast` / `local-time-web-fail` / `city-time-web-fail` / `city-tour` / `english-outlook-leak` / `joke-regressed`
+
+## J-206 elongated single-letter STT noise reports as hallucination (`r2026-12-25.535`)
+
+Owner Pixel/Mon (2026-12-23 00:16 HKT, iPhone Safari):
+> `stt:rejected-degenerate-repetition · unit:uuuuuuuuuuu · ms:1352 · peak:0.424 · voiced:3/14 · pcm:worklet · sttWait:848ms`
+
+- [ ] Amber **Refresh** to **`.523`** after `verify:live`. Device: **iPhone Safari**. Open chat with voice input (廣東話).
+- [ ] Stay quiet or make a very short low-volume sound so Whisper returns elongated single-letter noise (`uuuuuuuuuuu`, `aaaa`, `MMMMM`). The trace must read `stt:rejected-hallucination` with `noise:` — never `stt:rejected-degenerate-repetition`.
+- [ ] The noise must still be rejected: no caption turn shown, no reply spoken, nothing sent to the LLM. `lalala`, `ok ok ok` and `哈哈哈哈` keep their existing degenerate rejection; real spoken turns and repeated-question collapse (`你身高是多少` ×3) still work.
+- [ ] Report: `ROW: stt-letter-noise DEVICE: iPhone Safari` + `all-good` / `still-degenerate-label` / `noise-accepted` / `real-turn-regressed`
 
 ## J-200 plain profile refusals (`r2026-12-21.513`)
 
@@ -2121,18 +2264,3 @@ then the app kept showing 「聽唔到你講咩 — 再講一次？」.
 - [ ] Check the mic diag line after the question: `peak:` should be below 1.000 (no clipping) on `pcm:script` or `pcm:worklet`; `ms:` should be a normal utterance length, not a 13 s mostly-silent tail.
 - [ ] Report: `ROW: stt-repeat-misshint DEVICE: <iPhone Safari/Chrome>` + one of `repeat-collapsed-answered` / `still-rejected` / `mandarin-twist` / `hint-stuck` / `peak-still-1` / `wrong-answer`.
 
-## J-209 multi-poke recovery + NPC idle pose rotation (`r2026-12-21.526`)
-
-Owner Pixel, 2026-12-23, verbatim:
-
-> "about the poke response, now is very fast, I like it, but after a multi poke, the person will blended in strange shape.  can you please update the idle pose every time after many poke or after some strange movement or after a certain time.  I think we can update and change the idle pose every 10 to 20 seconds, same as many NPC in the game, if no interaction for 10 seconds, it will change idle poses."
-
-### ROW: idle-pose-rotation
-
-- [ ] Amber Refresh to `r2026-12-21.526` on iPhone Safari. Poke her **10–20 times rapidly** in a row across head/torso/arms. Does the poke still feel fast, and after the last poke settles (about 1 s) does the body/spine/arms return to a **clean normal shape** — no twisted, stretched, tilted or blended limbs, no stuck sideways lean?
-- [ ] Poke repeatedly, then **drag a hand** or trigger a dance/stretch; after it ends, does she settle back to a clean idle (no strange shape)?
-- [ ] Stop touching her for **10 seconds**. Does she **change idle pose** (or cleanly settle/refresh on a character with only one calm stand) within the next **10–20 seconds**, and then keep changing every **10–20 seconds** while you stay quiet?
-- [ ] While she is **speaking** a reply (or `Thinking`), do NOT let the idle pose hop mid-sentence (J-081 one stance per reply). If you picked a pose on the idle rail, that pin must stay put and not auto-rotate.
-- [ ] During an automatic change, confirm the transition is a smooth glide between **same-family** stands — never a frankenstein halfway blend, and no snap/blank T-pose.
-- [ ] Touch/drag the camera or wheel-zoom after a quiet stretch: the 10 s quiet timer must restart, so she does not change pose under your hand.
-- [ ] Report: `ROW: idle-pose-rotation DEVICE: iPhone Safari` + one of `clean-after-multi-poke` / `still-blended-shape` / `rotation-works` / `no-rotation` / `too-fast-hop` / `frankenstein-blend` / `pos-change-mid-speech` / `pin-ignored` / `poke-slower`.
