@@ -2264,3 +2264,17 @@ then the app kept showing 「聽唔到你講咩 — 再講一次？」.
 - [ ] Check the mic diag line after the question: `peak:` should be below 1.000 (no clipping) on `pcm:script` or `pcm:worklet`; `ms:` should be a normal utterance length, not a 13 s mostly-silent tail.
 - [ ] Report: `ROW: stt-repeat-misshint DEVICE: <iPhone Safari/Chrome>` + one of `repeat-collapsed-answered` / `still-rejected` / `mandarin-twist` / `hint-stuck` / `peak-still-1` / `wrong-answer`.
 
+## J-220 numbered listen tracks play their own Mixkit audio (`r2026-12-25.536`)
+
+Owner 2026-12-25, verbatim:
+
+> `Mixkit 封鎖咗原本嗰段 preview（403），改播內置嘅「Jay」。`
+
+Mixkit's old `/music/preview/mixkit-<slug>-<id>.mp3` URLs answer 403; its current CDN path `/music/<id>/<id>.mp3` answers 200 `audio/mpeg`. All catalog/vault URLs now use the current path, and numbered listen rows **4–7** play the owner's picked track again instead of substituting the bundled "Jay" bed or showing the 403 note.
+
+- [ ] Amber Refresh to `r2026-12-25.536` on iPhone Safari (and PC Chrome).
+- [ ] Open the music rail (≡) and tap **4 (Pop Track 01)**, then **5 (Synth Pop)**, **6 (Happy Home)**, **7 (I Can Hear Your Heartbeat)**.
+- [ ] Each tap must start **that row's own Mixkit track**, clearly audible; rows 4–7 must carry **no** ⚑, no 「Mixkit 封鎖咗…改播內置嘅「Jay」」 notice, and no aria suffix about a substituted bed.
+- [ ] Check the chip/picker title still matches the track you hear; dance rows **8–18** still say dance only with no music.
+- [ ] Report: `ROW: mixkit-listen-urls DEVICE: <model>` + `original-plays` / `still-jay` / `no-sound` / `still-403`.
+

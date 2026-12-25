@@ -9,8 +9,9 @@ export function slugify(title: string): string {
   return title.toLowerCase().replace(/[!?.']/g, '').replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-');
 }
 export function mixPreview(seed: MixkitSeed): string {
-  const slug = seed.mixSlug ?? slugify(seed.title);
-  return `https://assets.mixkit.co/music/preview/mixkit-${slug}-${seed.mixNum}.mp3`;
+  // Mixkit moved previews to /music/<id>/<id>.mp3; the old
+  // /music/preview/mixkit-<slug>-<id>.mp3 paths now answer HTTP 403.
+  return `https://assets.mixkit.co/music/${seed.mixNum}/${seed.mixNum}.mp3`;
 }
 export function ownerCode(n: number): string { return `MV${String(n).padStart(3, '0')}`; }
 export function buildVaultStreamTracks(seeds: readonly MixkitSeed[], firstMv: number, style: VaultStreamStyle) {

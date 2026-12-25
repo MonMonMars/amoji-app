@@ -7,9 +7,10 @@
 //
 //   1. a SING row starts THAT row's sung file, inside the tap, at a level a
 //      person can hear — not a 8–12 s intro-then-silence;
-//   2. a LISTEN row starts a bundled CC0 bed (Mixkit answers 403 to every
-//      owner pick, verified live 2026-12-08) at foreground level — the old
-//      background trim left it at 0.048 ≈ −26 dBFS, which reads as "no music";
+//   2. a LISTEN row starts its own Mixkit track from the current CDN path
+//      (/music/<id>/<id>.mp3 — Mixkit's old /music/preview/... paths answer
+//      403) at foreground level — the old background trim left it at
+//      0.048 ≈ −26 dBFS, which reads as "no music";
 //   3. a row the player cannot start reports `amoji:music-bed-unavailable`,
 //      which the rail turns into visible text — never a silent button;
 //   4. a DANCE row is motion-only by design, and the rail SAYS so on the chip
@@ -25,12 +26,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ChatMusicRail from '../components/ChatMusicRail';
 import {
-  MUSIC_RAIL_LISTEN_LOCAL_BEDS,
   musicRailEntries,
   musicRailEntryIsSilent,
   musicRailPlaybackFor,
 } from '../lib/music-rail-catalog';
-import { railDanceNote, railFallbackNote } from '../lib/music-rail-text';
+import { railDanceNote } from '../lib/music-rail-text';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -269,28 +269,30 @@ describe('a rail tap reaches real audio', () => {
     }
   });
 
-  it('listen rows: every one reaches a bundled bed at a level a human hears', async () => {
+  it('listen rows: every one plays its own Mixkit track from the current CDN URL', async () => {
     const entries = engines!.catalog.musicRailEntries().filter((e) => e.kind === 'listen');
     expect(entries).toHaveLength(4);
     for (const entry of entries) {
       const playback = engines!.catalog.musicRailPlaybackFor(entry);
-      expect(playback.mode).toBe('clip');
-      const clipId = playback.mode === 'clip' ? playback.clipId : '';
-      expect(clipId).toBe(MUSIC_RAIL_LISTEN_LOCAL_BEDS[entry.ownerCode!]);
+      expect(playback.mode).toBe('stream');
+      const streamId = playback.mode === 'stream' ? playback.streamId : '';
+      const url = playback.mode === 'stream' ? playback.url : '';
+      // The current CDN path; the old /music/preview/... paths answer 403.
+      expect(url).toMatch(/^https:\/\/assets\.mixkit\.co\/music\/\d+\/\d+\.mp3$/);
+      expect(url).not.toContain('/music/preview/');
+      // Exactly what ChatPanel hands `startLibraryPerformance` on the tap.
       engines!.music.startLibraryPerformance({
         kind: 'dance',
         lang: 'en',
         gender: 'female',
         n: entry.n,
         ms: 18_000,
-        clipId,
+        streamId,
         listenFocus: true,
       });
       await flush();
       const el = lastBed();
-      expect(el.src).toBe(await clipFile(clipId));
-      // Never the dead provider: a listen tap must not pay another 403.
-      expect(el.src).not.toContain('mixkit');
+      expect(el.src).toBe(url);
       expect(el.paused).toBe(false);
       // Foreground content, not a −14 dB bed: the old 0.048 (−26.4 dBFS) is
       // exactly what the owner heard as "no music".
@@ -335,36 +337,36 @@ describe('dance rows say they have no music', () => {
   it('catalogue marks exactly the dance rows as silent-by-design', () => {
     for (const entry of musicRailEntries()) {
       expect(musicRailEntryIsSilent(entry)).toBe(entry.kind === 'dance');
-      expect(musicRailPlaybackFor(entry).mode).toBe(entry.kind === 'dance' ? 'dance' : 'clip');
+      const expected = entry.kind === 'dance' ? 'dance' : entry.kind === 'listen' ? 'stream' : 'clip';
+      expect(musicRailPlaybackFor(entry).mode).toBe(expected);
     }
   });
 
-  it('chip + picker carry the dance note and the substitution note', () => {
+  it('chip + picker carry the dance note and no stale Mixkit substitution note', () => {
     const html = renderToStaticMarkup(<ChatMusicRail lang="yue" onPick={() => {}} defaultOpen />);
     expect(html).toContain('data-music-rail-chip-silent="dance"');
     expect(html).toContain('data-music-rail-option-silent="dance"');
     expect(html).toContain(railDanceNote('yue'));
-    expect(html).toContain('data-music-rail-option-substituted="1"');
-    const jay = musicRailEntries().find((e) => e.ownerCode === 'MV069')!;
-    expect(html).toContain(railFallbackNote('yue', jay.localTitle ?? ''));
+    expect(html).not.toContain('data-music-rail-option-substituted');
+    expect(html).not.toContain('data-music-rail-chip-substituted');
+    const pop = musicRailEntries().find((e) => e.ownerCode === 'MV069')!;
+    const playback = musicRailPlaybackFor(pop);
+    expect(playback.mode).toBe('stream');
+    expect(playback.mode === 'stream' ? playback.url : '').toBe(
+      'https://assets.mixkit.co/music/727/727.mp3',
+    );
   });
 
-  it('every bundled listen bed and sing file exists on disk, exact name', async () => {
+  it('every bundled sing file exists on disk, exact name', async () => {
     const dirs = {
-      bed: fs.readdirSync(path.join(WEB, 'public/audio/song-bed')),
       singF: fs.readdirSync(path.join(WEB, 'public/audio/sing-female')),
       singM: fs.readdirSync(path.join(WEB, 'public/audio/sing-male')),
     };
-    for (const entry of musicRailEntries()) {
-      if (entry.kind === 'dance') continue;
+    for (const entry of musicRailEntries().filter((e) => e.kind === 'sing')) {
       const playback = musicRailPlaybackFor(entry);
       const file = playback.mode === 'clip' ? await clipFile(playback.clipId) : '';
       const base = path.basename(file);
-      const pool = file.includes('/song-bed/')
-        ? dirs.bed
-        : file.includes('/sing-female/')
-          ? dirs.singF
-          : dirs.singM;
+      const pool = file.includes('/sing-female/') ? dirs.singF : dirs.singM;
       expect(pool, `${entry.title}: ${base} is not on disk`).toContain(base);
     }
   });
@@ -379,11 +381,12 @@ describe('ChatPanel wires the fix (source contract)', () => {
       panel.indexOf('const speakReply'),
     );
     expect(block).toContain('musicRailPlaybackFor(entry)');
-    expect(block).toContain('clipId: playback.clipId');
+    expect(block).toContain("clipId: playback.mode === 'clip' ? playback.clipId : undefined");
+    expect(block).toContain("streamId: playback.mode === 'stream' ? playback.streamId : undefined");
     expect(block).toContain('immediate: true');
     expect(block).toContain('listenFocus: entry.kind === \'listen\'');
-    // The dead-provider field must never drive playback again.
-    expect(block).not.toContain('streamId: entry.streamId');
+    // Restored: listen rows play their own Mixkit track again, never a 403 note.
+    expect(block).not.toContain('railFallbackNote');
   });
 
   it('start-bed runs inside the tap for immediate picks', () => {
@@ -400,7 +403,7 @@ describe('ChatPanel wires the fix (source contract)', () => {
       panel.indexOf('const speakReply'),
     );
     expect(block).toContain('setMusicRailNotice(railDanceNote(lang))');
-    expect(block).toContain('railFallbackNote(lang, playback.title)');
+    expect(block).toContain('setMusicRailNotice(null)');
     expect(panel).toContain('MUSIC_BED_UNAVAILABLE_EVENT');
     expect(panel).toContain('railFailedNote');
     expect(panel).toContain('notice={musicRailNotice}');
