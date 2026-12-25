@@ -2941,7 +2941,13 @@
 // 「Mixkit 封鎖咗原本嗰段 preview（403），改播內置嘅「Jay」。」). Catalog and
 // vault URLs now use the current CDN path, and numbered listen rail rows play
 // their own Mixkit track again instead of substituting the bundled "Jay" bed.
-export const APP_REVISION = 'r2026-12-25.536';
+// r2026-12-26.537 (J-221): explicit songs/music were silent because the J-195
+// ambient background-sound switch (default OFF) gated all library playback and
+// zeroed clip gain; library songs/music, piano/duet/ditty performances are now
+// foreground and always audible, while ambient scene beds stay OFF by default.
+// Song/music button taps rotate through different tracks (never replay the
+// previous song/music bed; one-recording voices sing a fresh live ditty).
+export const APP_REVISION = 'r2026-12-26.537';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

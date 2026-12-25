@@ -358,11 +358,13 @@ describe('Settings → Background sound mute keeps working', () => {
 
     bg.setBackgroundSoundMuted(true);
     const muted = music.backgroundSoundSnapshot();
+    // Background band / piano / ambience / BGM slider are muted, but the
+    // explicit library song/dance bed is foreground (J-221) and keeps sounding.
     expect(muted.band).toBe(0);
     expect(muted.piano).toBe(0);
-    expect(muted.bedVolume).toBe(0);
+    expect(muted.bedVolume).toBeGreaterThan(0);
     expect(music.musicPlaying()).toBe(false);
-    expect(music.isLibraryClipAudible()).toBe(false);
+    expect(music.isLibraryClipAudible()).toBe(true);
     expect(sfx.ambientGainSnapshot()).toBe(0);
     expect(sfx.ambientPlaying()).toBe(false);
 

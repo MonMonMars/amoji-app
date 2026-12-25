@@ -1312,6 +1312,11 @@ export default function ChatPanel({
    * it (owner 2026-12-13, J-133: 「唱第二首歌」 = the SECOND song).
    */
   const lastSongClipIdRef = useRef<string | null>(null);
+  /**
+   * J-221: the last auto-picked music/dance bed. Consecutive song/music button
+   * taps must rotate to a different track, never replay the same bed.
+   */
+  const lastAutoMusicClipIdRef = useRef<string | null>(null);
   /** Rotates classic fairy-tale length tiers on demo / showcase Story taps. */
   const storyTellCountRef = useRef(0);
   /** Rotates local joke / tip / fact libraries on repeat chip taps. */
@@ -1750,7 +1755,7 @@ export default function ChatPanel({
       clearInterruptedTurn();
     }
     endPerformanceMusic();
-    const query = {
+    let query = {
       kind,
       characterId,
       lang,
@@ -1765,7 +1770,27 @@ export default function ChatPanel({
       listenFocus: pick?.listenFocus,
     };
     // Same pick for announce + play so the spoken title matches the bed.
-    const clip = resolveLibraryPerformance(query);
+    let clip = resolveLibraryPerformance(query);
+    // J-221: auto-picked songs/music/dance must never replay the last track.
+    // Explicit rail / select picks carry an id, so they keep their exact row.
+    if (!pick?.clipId && !pick?.streamId) {
+      const previous = kind === 'song'
+        ? lastSongClipIdRef.current
+        : lastAutoMusicClipIdRef.current;
+      if (previous && clip.id === previous) {
+        for (let bump = 1; bump <= 8; bump += 1) {
+          const bumped = { ...query, n: (Number(n) || 0) + bump };
+          const candidate = resolveLibraryPerformance(bumped);
+          if (candidate.id !== previous) {
+            query = bumped;
+            clip = candidate;
+            break;
+          }
+        }
+      }
+      if (kind === 'song') lastSongClipIdRef.current = clip.id;
+      else lastAutoMusicClipIdRef.current = clip.id;
+    }
     // Truthful title: the rail row when this is an owner pick, otherwise the
     // clip's own catalogue label with any "(long)" version tag removed. The
     // owner heard "Soave long" as an invented song name (2026-12-07).
@@ -1800,9 +1825,10 @@ export default function ChatPanel({
       if (!listenOnly && !getPerformanceSession().pendingBody) {
         holdMove(nextHold);
       }
-      // Muted / background sound off / no window: no playing event — do not
-      // leave a dangling arm.
-      if (isMasterMuted() || isBackgroundSoundMuted() || typeof window === 'undefined') {
+      // Muted / no window: no playing event — do not leave a dangling arm.
+      // J-221: the ambient background-sound switch no longer silences explicit
+      // performances, so it must not disarm the body either.
+      if (isMasterMuted() || typeof window === 'undefined') {
         clearPerformanceBodyArm();
       }
       showTrack(playing, nextHold);
@@ -1835,6 +1861,7 @@ export default function ChatPanel({
   const playMusicPick = (option: MusicPickOption) => {
     setMusicPicks(null);
     perfCountRef.current += 1;
+    if (option.kind === 'song' && option.clipId) lastSongClipIdRef.current = option.clipId;
     beginShow(
       option.kind,
       18_000,
@@ -3001,7 +3028,9 @@ export default function ChatPanel({
           undefined,
           songPick
             ? { clipId: songPick.clipId, title: songPick.title, genre: songPick.genre }
-            : undefined,
+            : ask.kind === 'music'
+              ? { listenFocus: true }
+              : undefined,
           musicAskListenOnly(ask.kind, ask),
           undefined,
           // Owner 2026-12-07: 播歌 / 聽歌 → listen-music motion (lib_C41);
@@ -5450,17 +5479,51 @@ export default function ChatPanel({
                 if (ask.mode === 'random' && (ask.kind === 'music' || ask.kind === 'song' || ask.kind === 'dance')) {
                   setMusicPicks(null);
                   perfCountRef.current += 1;
+                  musicRailTapAtRef.current = Date.now();
                   const styleForBed = ask.style ?? musicAskStyleWithContext(prompt);
                   const showKind = musicAskShowKind(ask.kind);
+                  // J-221: a chip tap is the SAME rotation contract as the typed
+                  // ask below — consecutive taps never replay the same song /
+                  // music track. A voice with one recording sings a fresh live
+                  // ditty on the next tap instead of replaying it.
+                  if (
+                    ask.kind === 'song'
+                    && songRotationExhausted({ gender: characterGender, previousId: lastSongClipIdRef.current })
+                  ) {
+                    const ditty = nextSingDitty(characterId, lang);
+                    const sung = fitAssistantReply(ditty.lyrics.join(' '), lang);
+                    musicRailTapAtRef.current = 0;
+                    startPerformanceMusic('band', characterId, 24_000);
+                    sayLocal(ditty.line, { joy: 0.62 });
+                    sing(sung, characterId, lang);
+                    notifySpeaking(sung);
+                    feedUtterance(sung);
+                    triggerMove('sing');
+                    setHistory((h) => [...h, { role: 'assistant', content: sung }]);
+                    return;
+                  }
+                  const songPick = ask.kind === 'song'
+                    ? nextSongPick({ gender: characterGender, previousId: lastSongClipIdRef.current, seed: 0 })
+                    : null;
+                  if (!songPick && ask.kind === 'song') {
+                    musicRailTapAtRef.current = 0;
+                    sayLocal(musicAskCannotPlayLine(lang), { sadness: 0.2 });
+                    return;
+                  }
+                  if (songPick?.clipId) lastSongClipIdRef.current = songPick.clipId;
                   beginShow(
                     showKind,
                     18_000,
                     undefined,
-                    randomMusicSeed(),
+                    nextMusicAskSeed(ask.kind),
                     ask.kind === 'music',
                     styleForBed,
                     undefined,
-                    undefined,
+                    songPick
+                      ? { clipId: songPick.clipId, title: songPick.title, genre: songPick.genre }
+                      : ask.kind === 'music'
+                        ? { listenFocus: true }
+                        : undefined,
                     musicAskListenOnly(ask.kind, ask),
                     undefined,
                     ask.kind === 'song' ? 'sing' : ask.kind === 'dance' ? 'dance' : 'listen',

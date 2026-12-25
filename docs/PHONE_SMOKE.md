@@ -2278,3 +2278,18 @@ Mixkit's old `/music/preview/mixkit-<slug>-<id>.mp3` URLs answer 403; its curren
 - [ ] Check the chip/picker title still matches the track you hear; dance rows **8–18** still say dance only with no music.
 - [ ] Report: `ROW: mixkit-listen-urls DEVICE: <model>` + `original-plays` / `still-jay` / `no-sound` / `still-403`.
 
+
+## J-221 songs and music play audibly and rotate every button press (`r2026-12-26.537`)
+
+Owner 2026-12-26, verbatim:
+
+> `Actually all music and song cannot play now. No sound at all. And seems every time I press song button or music button    , ot always play the same song or music. Actually I want it play different music or song every time press it`
+
+J-195's ambient background-sound switch (default OFF) was gating all library playback; explicit songs/music/piano/duet are now foreground and always audible, while ambient scene beds stay OFF by default. Song/music button taps rotate to a different track each press; a voice with one recording sings a fresh live ditty on the next tap.
+
+- [ ] Amber Refresh to `r2026-12-26.537` on iPhone Safari (and PC Chrome); leave Settings → Background sound at its default OFF.
+- [ ] Tap 「音樂」 / 「聽音樂」 / 「聽歌」 once: music must be clearly audible (not silent, not 0 volume).
+- [ ] Tap 「唱首歌」 once: she must sing an audible song; tap it again (and again): each press must give a **different** song (male companion alternates recordings; female companion sings a fresh ditty after her single recording).
+- [ ] Press 「音樂」 / 「聽音樂」 / 「聽歌」 repeatedly: each press must play a **different** music track, never the same track twice in a row; the now-playing title must change too.
+- [ ] Confirm Settings → Background sound still keeps ambient scene sound / automatic background band quiet, and her spoken voice still works; confirm Mute All still silences songs/music.
+- [ ] Report: `ROW: music-play-rotate DEVICE: <model>` + `sound-ok` / `still-silent` / `rotates` / `repeats-same` / `music-silent-only` / `song-silent-only`.
