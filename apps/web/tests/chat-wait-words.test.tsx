@@ -53,12 +53,6 @@ const rowsHtml = (turns: readonly ChatTurn[], overrides: Partial<Parameters<type
       accent="#ffd166"
       characterName="小雨"
       pinnedBottom
-      liveSubtitleText=""
-      speakingNow={false}
-      speechPending={false}
-      captionCount={0}
-      busy={false}
-      streamDraft=""
       {...overrides}
     />,
   );

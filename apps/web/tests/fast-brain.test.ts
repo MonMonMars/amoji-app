@@ -82,11 +82,22 @@ describe('free-lane race config', () => {
 // ---------- r2026-10-06.126: speed tier ----------
 
 describe('static-host probe skip', () => {
+  const origEnv = process.env.NEXT_PUBLIC_AMOJI_API;
   afterEach(() => {
+    if (origEnv === undefined) delete process.env.NEXT_PUBLIC_AMOJI_API;
+    else process.env.NEXT_PUBLIC_AMOJI_API = origEnv;
     try { sessionStorage.removeItem('amoji.noApiRoute'); } catch { /* ignore */ }
   });
 
-  it('probes the server route until the first failure, then skips it', () => {
+  it('J-212: skips the dead /api/chat probe on first send when no production API is set', () => {
+    delete process.env.NEXT_PUBLIC_AMOJI_API;
+    try { sessionStorage.removeItem('amoji.noApiRoute'); } catch { /* ignore */ }
+    expect(shouldSkipServerProbe()).toBe(true); // GitHub Pages static build
+  });
+
+  it('with a real production API, probes once then skips after the first failure', () => {
+    process.env.NEXT_PUBLIC_AMOJI_API = 'https://api.example.test';
+    try { sessionStorage.removeItem('amoji.noApiRoute'); } catch { /* ignore */ }
     expect(shouldSkipServerProbe()).toBe(false); // fresh session probes
     markNoApiRoute(); // the /api/chat fetch just 404'd — remember it
     expect(shouldSkipServerProbe()).toBe(true);  // later messages skip the probe

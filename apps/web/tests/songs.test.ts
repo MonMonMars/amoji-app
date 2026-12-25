@@ -86,11 +86,13 @@ describe('signature songs (r2026-10-04.48)', () => {
 });
 
 describe('sing voice follows the selected character (t737)', () => {
-  it('pins the same Edge voiceId chat uses when singing via TTS', () => {
+  it('pins the same Edge voiceId chat uses when singing via TTS (J-213: same voice-lock identity)', () => {
     const voice = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../lib/voice.ts'), 'utf8');
-    expect(voice).toContain('resolveEdgeVoice');
-    expect(voice).toContain('voiceId: singVoiceId');
-    expect(voice).toContain('function performSing');
-    expect(voice).toMatch(/resolveEdgeVoice\(\{[^}]*character: characterId/);
+    const sing = voice.slice(voice.indexOf('function performSing'));
+    expect(sing).toContain('resolveVoiceLockIdentity(characterId, lang, voicePin)');
+    expect(sing).toContain('voiceId: singVoiceId');
+    expect(sing).toContain('hopsForVoiceLock');
+    expect(sing).toContain('pinnedVoiceTier(singIdentity)');
+    expect(sing).toMatch(/const singVoiceId = singIdentity\.edgeVoiceId/);
   });
 });

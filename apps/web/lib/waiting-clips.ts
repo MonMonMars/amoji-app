@@ -40,6 +40,8 @@ export function waitingClipForSpokenLine(
   lang: string,
   characterId: string,
   text: string,
+  /** J-213: delivery gender of the captured voice pin (defaults to companion gender). */
+  genderOverride?: 'female' | 'male',
 ): { file: string; text: string } | null {
   const locale = waitingLocale(lang);
   const want = text.trim();
@@ -48,7 +50,7 @@ export function waitingClipForSpokenLine(
     for (let stage = 0; stage < stages.length; stage += 1) {
       const variant = stages[stage]!.indexOf(want);
       if (variant < 0) continue;
-      const gender = characterVoiceGender(characterId);
+      const gender = genderOverride ?? characterVoiceGender(characterId);
       return { file: waitingClipPath(locale, gender, action, stage, variant), text: want };
     }
   }
@@ -87,13 +89,32 @@ export function listWaitingClipPaths(lang: string, gender: 'female' | 'male'): s
 const warmed = new Set<string>();
 
 /**
+ * Which waiting clips to warm on mount. Desktop warms the whole bank (real
+ * audio elements are cheap there). iPhone rides one gesture-primed pooled
+ * element, so preloading every variant into its HTTP cache would mean ~70
+ * extra fetches before the first reply — J-211 limits the eager fetch to the
+ * short stage, which is what the first 2 s / alternating lines play. Medium
+ * and long clips are still baked and load on demand when the wait reaches them.
+ */
+export function preloadWaitingPaths(lang: string, gender: 'female' | 'male'): string[] {
+  const paths = listWaitingClipPaths(lang, gender);
+  if (!isAppleTouchDevice()) return paths;
+  // iPhone: 4 short variants per action (8 total) is enough to cover the
+  // first clips with variation; the rest of the baked pool loads on demand.
+  const short = paths.filter((path) => path.includes('-short-'));
+  const pick = (action: 'search' | 'think') =>
+    short.filter((path) => path.includes(`/wait/${action}-`)).slice(0, 4);
+  return [...pick('think'), ...pick('search')];
+}
+
+/**
  * Preload the waiting bank so the first stall can play at once: warm real
  * audio elements on desktop (J-191, no cold fetch/decode on the 2 s timer) and
  * fetch into the HTTP cache on every device (iPhone rides the pooled element).
  */
 export function preloadWaitingClips(lang: string, characterId: string): void {
   const gender = characterVoiceGender(characterId);
-  const paths = listWaitingClipPaths(lang, gender);
+  const paths = preloadWaitingPaths(lang, gender);
   // Desktop: warm real audio elements from preloaded bytes. iPhone: the clip
   // rides the gesture-primed pooled element, so only the HTTP cache is warmed.
   if (!isAppleTouchDevice()) warmFiles(paths);

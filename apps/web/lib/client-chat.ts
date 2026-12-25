@@ -85,9 +85,33 @@ import { serveCompanionLocalTurn } from './companion-local-asks';
 import { serveBookRecommendationTurn } from './book-recommendations';
 import { pickSongForLength } from './songs';
 import { formatTaleForSpeech, pickClassicFairyTaleForLength, talesForLength } from './classic-fairy-tales';
-import { spokenWorldClock } from './world-clock';
-import { BASE_SYSTEM, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
-import { brainBodyExtras, isBrainDead, markBrainDead, pickBrain, type BrainSpec } from './brain';
+import { answerTimeAsk, spokenWorldClock } from './world-clock';
+import { BASE_SYSTEM, buildFastChatSystemPrompt, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
+import { productionApiBase } from './backend-client';
+import {
+  chooseReplyLanes,
+  trimLaneHistory,
+  type ReplyLaneConfig,
+  type ReplyLaneId,
+} from './reply-lanes';
+
+export {
+  chooseReplyLanes,
+  shouldUseDeepLane,
+  decideLaneWinner,
+  buildFastChatSystemPrompt,
+  FAST_BASE_SYSTEM,
+  FAST_LANE,
+  DEEP_LANE,
+  FAST_HISTORY_CAP,
+  FAST_MAX_TOKENS,
+  FAST_BUDGET_MS,
+  DEEP_HISTORY_CAP,
+  DEEP_MAX_TOKENS,
+  DEEP_BUDGET_MS,
+  HEDGE_DELAY_MS,
+} from './reply-lanes';
+import { brainBodyExtras, brainSpec, isBrainDead, markBrainDead, pickBrain, type BrainSpec } from './brain';
 import { cleanForDisplay, scrubLiveFactsSpoken, stripLaughTokens } from './speak-text';
 import {
   brainFailureLine,
@@ -110,8 +134,31 @@ import {
   type ContentContinuationSession,
   wantsContentContinuationTurn,
 } from './content-continuation';
-import { preferLiveReply, worldBlock } from './live-tools';
+import { liveToolsEnabled, preferLiveReply, worldBlock } from './live-tools';
+import {
+  isSearchOnlyWorld,
+  isWebSearchWorld,
+  joinWorld,
+  mergeSearchWorld,
+  parseSearchRequest,
+  resolveLlmWebSearch,
+  sanitizeStreamText,
+  stripSearchDirectives,
+  webSearchRefusal,
+  worldHasSearchMiss,
+  WEB_SEARCH_STRICT_APPENDIX,
+  WEB_SEARCH_TOOL_PROMPT,
+  type LlmWebSearchOutcome,
+  type WebSearchLookupFn,
+} from './llm-web-search';
 import { guardSpokenSummary, newsSourceFromWorld, newsSummaryFailedLine, searchSourceFromWorld } from './web-summary';
+import {
+  SEARCH_SUMMARIZE_POLICY,
+  createSearchSummarizer,
+  searchWorkMayInjectFacts,
+  summarizeWorldSearchFacts,
+  type SearchSummarizerPort,
+} from './search-summarize';
 import { userAsksForRecipe } from './recipe-reply';
 import { replyLooksNonsense, STRICT_REPLY_APPENDIX } from './reply-sanity';
 import { shapeCompanionReply } from './reply-shape';
@@ -174,14 +221,19 @@ export interface ClientChatOptions {
   characterId?: string;
   /** Demo-phase chip id — seeds reply-mode chart when the prompt is ambiguous. */
   demoPhaseId?: string;
+  /** J-217: injected web lookup for model-requested searches (tests). */
+  webSearch?: WebSearchLookupFn;
+  /** J-218: injected dedicated summarizer LLM pass (tests; defaults to a background model hop). */
+  webSearchSummarize?: SearchSummarizerPort;
 }
 
 /** only the most recent turns go into the prompt — old topics live in memory.
  *  r97: 12 → 8 — every extra streamed turn costs time-to-first-token on the
  *  free shared queue; older topics still ride the separate memory block. */
 export const PROMPT_HISTORY_CAP = 8;
-export function trimHistoryForPrompt(messages: ChatMessage[]): ChatMessage[] {
-  return messages.length > PROMPT_HISTORY_CAP ? messages.slice(-PROMPT_HISTORY_CAP) : messages;
+export function trimHistoryForPrompt(messages: ChatMessage[], cap: number = PROMPT_HISTORY_CAP): ChatMessage[] {
+  const n = Math.max(1, Math.floor(cap));
+  return messages.length > n ? messages.slice(-n) : messages;
 }
 
 // r2026-11-08.142 — the free lane races HOSTS, not aliases:
@@ -811,19 +863,43 @@ export function warmLane(): void {
   )).finally(() => clearTimeout(timer));
 }
 
-// r126 — static hosts have no /api/chat. The FIRST send of a session still
-// probes it (a real server must be used when one exists); the failure is
-// remembered so every later message skips the dead round-trip.
+// r126 — static hosts have no /api/chat. J-212: when no production API base is
+// configured (GitHub Pages static export), skip the dead /api/chat probe on the
+// very FIRST send instead of paying a guaranteed 404 round-trip. When a real
+// server API is configured, probe once per session and remember a failure.
 const NO_ROUTE_KEY = 'amoji.noApiRoute';
 /** in-memory mirror for environments with no sessionStorage (private-mode
  *  quirks, tests) — the skip must hold for the session either way */
 const noRouteMemory = { set: false };
 export function shouldSkipServerProbe(): boolean {
+  if (!productionApiBase()) return true;
   try { return sessionStorage.getItem(NO_ROUTE_KEY) === '1'; } catch { return noRouteMemory.set; }
 }
 export function markNoApiRoute(): void {
   noRouteMemory.set = true;
   try { sessionStorage.setItem(NO_ROUTE_KEY, '1'); } catch { /* in-memory only */ }
+}
+
+/**
+ * J-211 — the static GitHub Pages build (and the app-store static export)
+ * ships no `/api/chat` route at all. On those hosts the FIRST message used to
+ * pay a dead network round-trip (`POST /api/chat` -> SW/404 on iPhone) before
+ * falling back to the browser lane, which the owner felt as "the response is
+ * super slow". Detect the static export upfront so the probe is skipped from
+ * message one; a real Node host (no basePath, not github.io) still probes so a
+ * live server keeps winning when one exists.
+ */
+export function isStaticPagesHost(): boolean {
+  try {
+    const host = typeof window !== 'undefined' ? String(window.location?.hostname ?? '').toLowerCase() : '';
+    if (host.endsWith('.github.io')) return true;
+  } catch { /* no window */ }
+  return (process.env.NEXT_PUBLIC_BASE_PATH ?? '') === '/amoji-app';
+}
+
+/** True when `/api/chat` is known to be absent (static host or learned 404). */
+export function shouldSkipApiProbeNow(): boolean {
+  return shouldSkipServerProbe() || isStaticPagesHost();
 }
 
 /** Gateways (and the free shared queue) phrase money trouble a few ways. */
@@ -994,7 +1070,7 @@ function localFallbackReplyRaw(
 
   if (intent.kind === 'information') {
     if (intent.information === 'time') {
-      return { reply: spokenWorldClock(L), emotionHints: hints };
+      return { reply: answerTimeAsk(lastUser, L) ?? spokenWorldClock(L), emotionHints: hints };
     }
     return { reply: concreteWaitLine(intent.information === 'news' ? 'news' : 'weather', L), emotionHints: hints };
   }
@@ -1328,12 +1404,20 @@ async function streamCompletion(
   onPartial?: (text: string) => void,
   maxTokens = 280,
   deadline?: number,
+  signal?: AbortSignal,
 ): Promise<string> {
+  if (signal?.aborted) throw new Error(`${spec.model} aborted`);
   const budget = attemptBudgetMs(deadline, KEYED_BUDGET_MS);
   if (budget <= 0) throw new Error(`${spec.model} too slow`);
   const racer = launchRacer(spec, spec.model, key, system, messages, (emit) => emit(), budget, onPartial, maxTokens);
-  await racer.first;
-  return racer.finish();
+  const onAbort = () => racer.abort();
+  if (signal) signal.addEventListener('abort', onAbort, { once: true });
+  try {
+    await racer.first;
+    return await racer.finish();
+  } finally {
+    signal?.removeEventListener('abort', onAbort);
+  }
 }
 
 /** Free lane: race the freshest few racers, first token wins, losers aborted.
@@ -1346,6 +1430,8 @@ export type RaceFreeLanesOpts = {
   conversationKey?: string;
   /** Epoch ms after which this turn must stop trying lanes. */
   deadline?: number;
+  /** J-212: caller cancellation (the other lane won or the turn went stale). */
+  signal?: AbortSignal;
 };
 
 export async function raceFreeLanes(
@@ -1356,6 +1442,8 @@ export async function raceFreeLanes(
   raceOpts?: RaceFreeLanesOpts,
 ): Promise<string> {
   const ctx: RacerRequestContext = { system, messages, maxTokens };
+  const signal = raceOpts?.signal;
+  if (signal?.aborted) throw new Error('aborted');
   const conversationKey = raceOpts?.conversationKey ?? conversationBrainKey(raceOpts?.characterId);
   const preferOvh = preferOvhModels({ characterId: raceOpts?.characterId, conversationKey });
   // One OVH brain per conversation when healthy; siblings only on failover
@@ -1366,8 +1454,9 @@ export async function raceFreeLanes(
   const budget = attemptBudgetMs(raceOpts?.deadline);
   if (budget <= 0) throw new Error('every free lane too slow');
   try {
-    return await launchRace(lanes, ctx, onPartial, conversationKey, budget);
+    return await launchRace(lanes, ctx, onPartial, conversationKey, budget, signal);
   } catch (err) {
+    if (signal?.aborted) throw err;
     // Every FRESH lane failed. Borrow the (host, model) that has been cooling
     // longest only when the turn still has time left — a second full timeout
     // is what made a failed reply feel "super slow" (owner 2026-12-08).
@@ -1375,7 +1464,7 @@ export async function raceFreeLanes(
     const tried = new Set(lanes.map((r) => r.id));
     const spare = longestIdleRacer();
     if (!spare || tried.has(spare.id) || !(err instanceof Error) || spareBudget < 4_000) throw err;
-    return launchRace([spare], ctx, onPartial, conversationKey, spareBudget);
+    return launchRace([spare], ctx, onPartial, conversationKey, spareBudget, signal);
   }
 }
 
@@ -1386,7 +1475,9 @@ async function launchRace(
   onPartial?: (text: string) => void,
   conversationKey?: string,
   budgetMs = RACER_BUDGET_MS,
+  signal?: AbortSignal,
 ): Promise<string> {
+  if (signal?.aborted) throw new Error('aborted');
   // gate: before the decision everyone may paint (a loser delta gets
   // overwritten by the winner's own accumulation on the next token);
   // after it, only the winner's tokens reach the bubble
@@ -1396,11 +1487,20 @@ async function launchRace(
       if (leader === -1 || leader === i) emit();
     }, budgetMs, onPartial),
   );
+  const onAbort = () => racers.forEach((r) => r.abort());
+  if (signal) {
+    if (signal.aborted) {
+      onAbort();
+      throw new Error('aborted');
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+  }
   let winIdx: number;
   try {
     winIdx = await Promise.any(racers.map((r, i) => r.first.then(() => i)));
   } catch (err) {
     racers.forEach((r) => r.abort());
+    signal?.removeEventListener('abort', onAbort);
     throw err instanceof Error ? err : new Error('every free lane failed');
   }
   leader = winIdx;
@@ -1412,9 +1512,13 @@ async function launchRace(
     && (OVH_MODELS as readonly string[]).includes(winner.model)) {
     setStickyOvh(conversationKey, winner.model as OvhModelId);
   }
-  const text = await racers[winIdx]!.finish();
-  if (!text.trim()) throw new Error(`${winner.id} empty`);
-  return text;
+  try {
+    const text = await racers[winIdx]!.finish();
+    if (!text.trim()) throw new Error(`${winner.id} empty`);
+    return text;
+  } finally {
+    signal?.removeEventListener('abort', onAbort);
+  }
 }
 
 /** Strip the trailing emotion tag → final chat result. Exported for tests. */
@@ -1471,12 +1575,12 @@ async function streamModelReply(
 ): Promise<string> {
   return spec.id === 'pollinations'
     ? raceFreeLanes(system, messages, onPartial, maxTokens, raceOpts)
-    : streamCompletion(spec, key, system, messages, onPartial, maxTokens, raceOpts?.deadline);
+    : streamCompletion(spec, key, system, messages, onPartial, maxTokens, raceOpts?.deadline, raceOpts?.signal);
 }
 
 function packageReply(
   content: string,
-  ctx: SanityContext & { world?: string; worldSpoken?: string; story?: boolean; contentContinuing?: boolean },
+  ctx: SanityContext & { world?: string; worldSpoken?: string; story?: boolean; contentContinuing?: boolean; webSummarized?: boolean },
 ): ClientChatResult {
   const done = finishReply(content, {
     detailed: ctx.detailed,
@@ -1499,22 +1603,28 @@ function packageReply(
   const direct = stripQuestionReadBack(capped, ctx.lastUser);
   // Never reintroduce topic-menu / history-resume / filler-nonsense asks.
   const scrubbed = scrubCompanionSpoken(direct);
-  const factsTurn = Boolean(ctx.worldSpoken?.trim()) || /\b(?:Weather|Light news|Recent news)\s*:/i.test(ctx.world ?? '');
+  // J-217: a web-lookup-only turn gets its answer from the LLM (or its own
+  // graceful degradation). The old `worldSpoken` value there is the internal
+  // web-summary failure disclaimer — never let it override/display.
+  const worldSpoken = isSearchOnlyWorld(ctx.world) ? '' : (ctx.worldSpoken?.trim() ?? '');
+  const factsTurn = Boolean(worldSpoken)
+    || /\b(?:Weather|Light news|Recent news)\s*:/i.test(ctx.world ?? '')
+    || isWebSearchWorld(ctx.world);
   const newsTurn = /\b(?:Light|Recent) news\b[^:\n]*:/i.test(ctx.world ?? '');
   const spoken = ctx.story || ctx.contentContinuing || factsTurn
     ? scrubbed
     : withQuestion(scrubbed, ctx.language);
-  let reply = preferLiveReply(spoken, ctx.world, ctx.worldSpoken, ctx.language);
-  if (factsTurn && ctx.worldSpoken?.trim()) {
+  let reply = preferLiveReply(spoken, ctx.world, worldSpoken, ctx.language);
+  if (factsTurn && worldSpoken) {
     // Owner 2026-12-08 / Rule 2: the deterministic news line is feed text,
     // not her summary. Never speak it as the answer to a news turn.
-    reply = newsTurn ? scrubLiveFactsSpoken(reply || '') : scrubLiveFactsSpoken(reply || ctx.worldSpoken);
-    if (!reply.trim()) reply = newsTurn ? newsSummaryFailedLine(ctx.language) : scrubLiveFactsSpoken(ctx.worldSpoken);
+    reply = newsTurn ? scrubLiveFactsSpoken(reply || '') : scrubLiveFactsSpoken(reply || worldSpoken);
+    if (!reply.trim()) reply = newsTurn ? newsSummaryFailedLine(ctx.language) : scrubLiveFactsSpoken(worldSpoken);
   } else {
     reply = scrubCompanionSpoken(reply);
   }
-  if (contentReplyIsTeaser(reply, ctx.lastUser, ctx.world) && ctx.worldSpoken?.trim()) {
-    reply = newsTurn ? newsSummaryFailedLine(ctx.language) : scrubLiveFactsSpoken(ctx.worldSpoken);
+  if (contentReplyIsTeaser(reply, ctx.lastUser, ctx.world) && worldSpoken) {
+    reply = newsTurn ? newsSummaryFailedLine(ctx.language) : scrubLiveFactsSpoken(worldSpoken);
   }
   if (ctx.martialKind) {
     reply = scrubUnsyncedMartialProse(
@@ -1528,14 +1638,20 @@ function packageReply(
   // model copied the page text (long verbatim run, bullets, nav/cookie tokens,
   // a domain), replace it with an honest "I couldn't summarise that" line —
   // never read the raw page aloud and never claim she cannot search.
-  const webSource = searchSourceFromWorld(ctx.world);
+  // A search miss carries no source text to guard against; keep the model's
+  // natural graceful answer instead of letting the guard swap in recapFailedLine.
+  const webSource = worldHasSearchMiss(ctx.world) ? '' : searchSourceFromWorld(ctx.world);
   // Widened Rule 2 (owner 2026-12-05) + owner 2026-12-08 ("LLM super dumb"):
   // a news fact line is fetched story text too. The guard now runs on EVERY
   // news turn (not only when `worldSpoken` is missing), because a model reply
   // that copies the feed must never be spoken as her summary either.
   const newsSource = newsSourceFromWorld(ctx.world);
   const guardSource = webSource || newsSource;
-  if (guardSource) {
+  // J-218: a second-pass LLM summary (or a pre-summarized world block) is
+  // already clean, filtered speech-ready text — not raw scraped page text.
+  // The anti-recitation guard exists to stop raw-page dumps; when the answer
+  // echoes a cleaned summary, do not falsely reject it with `recapFailedLine`.
+  if (guardSource && !ctx.webSummarized) {
     const guarded = guardSpokenSummary(
       reply,
       guardSource,
@@ -1588,7 +1704,7 @@ export interface ChatSystemParts {
 export function buildChatSystemPrompt(parts: ChatSystemParts = {}): string {
   return `${BASE_SYSTEM}${parts.oneTopicAppendix ?? ''}${parts.continuationBlock ?? ''}${parts.martialBlock ?? ''}
 Reply in speakable sentences only. NEVER show chain-of-thought, plans, analysis, markdown, code, or emotion labels in the prose. No "the user wants". Never type hehe/haha/hey-hey. The only machine tag is the final [emotion:{...}] line — weight real feelings 0.7–1.0 when strong so voice can carry them.
-${languageBlock(parts.language)}${parts.modeBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}`;
+${languageBlock(parts.language)}${parts.modeBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}${liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : ''}`;
 }
 
 /** A cook-along / long companion turn legitimately needs more room than a chat turn. */
@@ -1696,7 +1812,7 @@ async function clientChatRaw(
   const anotherAsk = asksForAnother(lastUser);
   const repeatedAsk = asksSameQuestionAgain(messages, lastUser);
   const variationEligible = earlierReplies.length > 0
-    && !opts?.worldSpoken?.trim()
+    && !(isSearchOnlyWorld(opts?.world) ? '' : opts?.worldSpoken?.trim())
     && !story
     && !contentContinuing
     && !martialKind
@@ -1704,11 +1820,47 @@ async function clientChatRaw(
   const variationBlock = variationEligible && (anotherAsk || repeatedAsk)
     ? `\n${variationSystemBlock(opts?.language, earlierReplies, { another: anotherAsk, repeatedAsk })}`
     : '';
+  const newsTurn = /\b(?:Light|Recent) news\b[^:\n]*:/i.test(opts?.world ?? '');
+  const first = pickBrain();
+  // J-218: the dedicated summarizer LLM hop runs off the urgent voice path
+  // (no onPartial, bounded by SEARCH_SUMMARIZE_POLICY.budgetMs). It is a
+  // separate model call from the answering model, used both for pre-fetched
+  // data-question facts and for model-requested `[[SEARCH: ...]]` lookups.
+  const searchSummarizer = (): SearchSummarizerPort => opts?.webSearchSummarize ?? createSearchSummarizer(async (summarySystem, summaryUser) => {
+    const summaryRace: RaceFreeLanesOpts = {
+      ...raceOpts,
+      deadline: Math.min(raceOpts.deadline ?? Infinity, Date.now() + SEARCH_SUMMARIZE_POLICY.budgetMs),
+    };
+    return streamModelReply(
+      first.spec,
+      first.key,
+      summarySystem,
+      [{ role: 'user', content: summaryUser }],
+      undefined,
+      SEARCH_SUMMARIZE_POLICY.summarizerMaxTokens,
+      summaryRace,
+    );
+  });
+  let initialWorld: string | undefined = opts?.world;
+  let webSearchSummarized = false;
+  if (opts?.world && isWebSearchWorld(opts.world) && !worldHasSearchMiss(opts.world)) {
+    try {
+      const prepared = await summarizeWorldSearchFacts(opts.world, {
+        question: lastUser,
+        language: opts?.language,
+        summarize: searchSummarizer(),
+      });
+      if (prepared.summarized && prepared.world) {
+        initialWorld = prepared.world;
+        webSearchSummarized = true;
+      }
+    } catch { /* keep the filtered raw world if summarization fails */ }
+  }
   const system = buildChatSystemPrompt({
     language: opts?.language,
     persona: opts?.persona,
     memory: opts?.memory,
-    world: opts?.world,
+    world: initialWorld,
     characterId: opts?.characterId,
     oneTopicAppendix,
     continuationBlock,
@@ -1716,33 +1868,91 @@ async function clientChatRaw(
     modeBlock,
     variationBlock,
   });
+  // J-212 — explicit two-lane policy: FAST starts now with a lean prompt and
+  // 4-turn history; DEEP runs with the full prompt in parallel on complex
+  // asks, or as a delayed hedge on simple chat if FAST is slow/fails.
+  const lanePlan = chooseReplyLanes(lastUser, {
+    detailed,
+    story,
+    contentContinuing,
+    news: newsTurn,
+    replyMode: replyMode.id,
+    longKind,
+    world: initialWorld,
+    persona: opts?.persona,
+    storySession: opts?.storySession,
+  });
+  const fastRecent = trimLaneHistory(messages, lanePlan.fast.historyCap);
+  const fastSystem = buildFastChatSystemPrompt({
+    language: opts?.language,
+    persona: opts?.persona,
+    memory: opts?.memory,
+    world: initialWorld,
+    characterId: opts?.characterId,
+    oneTopicAppendix,
+    martialBlock,
+    variationBlock,
+    allowDetail: lanePlan.deepReason != null,
+  });
   const maxTokens = maxTokensForReplyMode(
     replyMode,
     (recipeDetail || contentContinuing) && replyMode.id === 'casual',
   );
-  const onPartial = opts?.onPartial
-    ? (partial: string) => {
-        const shaped = shapeCompanionReply(partial, {
-          streaming: true,
-          detailed: shapeLong,
-          world: opts?.world,
-          language: opts?.language,
-        });
-        // Guard the live stream too: never paint or speak a commercial-song
-        // promise while the model is still streaming. Suppress the partial
-        // rather than painting the refusal mid-stream, so the first sentence
-        // is not spoken twice when the final guarded reply lands.
-        if (isCommercialSongOffer(shaped)) {
-          opts.onPartial?.('');
-          return;
-        }
-        opts.onPartial?.(preferSelectedScript(guardCommercialSongReply(shaped, {
-          lang: opts?.language,
-          characterId: opts?.characterId,
-        }), opts?.language));
-      }
-    : undefined;
-  const newsTurn = /\b(?:Light|Recent) news\b[^:\n]*:/i.test(opts?.world ?? '');
+  // FAST stays short for chat; on a deep ask it still gets enough room for
+  // the real answer if it wins the race, while DEEP keeps the full budget.
+  const fastMaxTokens = Math.max(
+    60,
+    Math.min(
+      maxTokens,
+      lanePlan.deepReason
+        ? Math.min(Math.max(lanePlan.fast.maxTokensCap, 320), 420)
+        : lanePlan.fast.maxTokensCap,
+    ),
+  );
+  const deepMaxTokens = Math.max(60, Math.min(maxTokens, lanePlan.deep.maxTokensCap));
+  // J-217/J-218: turnWorld grows when the model requests a web search; finalize
+  // and the anti-recitation guard use it. One shared search slot and summarizer
+  // budget span both lanes (at most one model-requested search per user turn);
+  // `searchUsed` caps it across lanes and retries.
+  let turnWorld = initialWorld;
+  let searchUsed = false;
+  let sharedSearchOutcome: LlmWebSearchOutcome | null = null;
+  let sharedSearchPromise: Promise<LlmWebSearchOutcome | null> | null = null;
+  const requestSharedSearch = async (query: string): Promise<LlmWebSearchOutcome | null> => {
+    if (searchUsed) {
+      if (sharedSearchPromise) return sharedSearchPromise;
+      return null;
+    }
+    searchUsed = true;
+    sharedSearchPromise = resolveLlmWebSearch(query, {
+      lang: opts?.language,
+      lookup: opts?.webSearch,
+      summarize: searchSummarizer(),
+      question: lastUser,
+    }).catch(() => null);
+    sharedSearchOutcome = await sharedSearchPromise;
+    return sharedSearchOutcome ?? null;
+  };
+  const shapeStreamPartial = (partial: string): string => {
+    // Never paint/speak the `[[SEARCH: …]]` control tag while streaming.
+    const safePartial = sanitizeStreamText(partial);
+    if (!safePartial) return '';
+    const shaped = shapeCompanionReply(safePartial, {
+      streaming: true,
+      detailed: shapeLong,
+      world: turnWorld,
+      language: opts?.language,
+    });
+    // Guard the live stream too: never paint or speak a commercial-song
+    // promise while the model is still streaming. Suppress the partial rather
+    // than painting the refusal mid-stream, so the first sentence is not
+    // spoken twice when the final guarded reply lands.
+    if (isCommercialSongOffer(shaped)) return '';
+    return preferSelectedScript(guardCommercialSongReply(shaped, {
+      lang: opts?.language,
+      characterId: opts?.characterId,
+    }), opts?.language);
+  };
   const factsReply = (): ClientChatResult | null => {
     // Rule 2 / owner 2026-12-08: the deterministic news line is feed text.
     // When the model could not summarise the story, admit that — never read
@@ -1753,12 +1963,11 @@ async function clientChatRaw(
         emotionHints: analyzeText(opts?.worldSpoken ?? '') as Record<string, number>,
       };
     }
-    const spoken = opts?.worldSpoken?.trim();
+    const spoken = isSearchOnlyWorld(turnWorld) ? '' : opts?.worldSpoken?.trim();
     if (!spoken) return null;
     // Live weather facts are deterministic and safe to speak as-is.
     return { reply: spoken, emotionHints: analyzeText(spoken) as Record<string, number> };
   };
-  const first = pickBrain();
   const sanityCtx: SanityContext = {
     language: opts?.language,
     persona: opts?.persona,
@@ -1772,10 +1981,11 @@ async function clientChatRaw(
   const finalize = (raw: string) =>
     packageReply(raw, {
       ...sanityCtx,
-      world: opts?.world,
+      world: turnWorld,
       worldSpoken: opts?.worldSpoken,
       story,
       contentContinuing,
+      webSummarized: webSearchSummarized,
     });
   const rejectCreditBody = (specId: string, content: string) => {
     if (specId !== 'pollinations' && content.length < 160 && CREDIT_RE.test(content)) {
@@ -1800,83 +2010,448 @@ async function clientChatRaw(
     junk: replyLooksNonsense(reply, sanityOpts(sanityCtx)),
     denied: deniesOwnVoice(reply),
     deflected: isProfileDeflection(reply, sanityCtx.lastUser),
+    searchRefusal: !worldHasSearchMiss(turnWorld) && Boolean(searchSourceFromWorld(turnWorld).trim()) && webSearchRefusal(reply),
   });
-  const correctionFor = (wrong: { junk: boolean; denied: boolean; deflected: boolean }): string | null => {
+  const correctionFor = (wrong: { junk: boolean; denied: boolean; deflected: boolean; searchRefusal?: boolean }): string | null => {
+    if (wrong.searchRefusal) return WEB_SEARCH_STRICT_APPENDIX;
     if (wrong.denied) return MODALITY_STRICT_APPENDIX;
     if (wrong.deflected) return profileStrictAppendix(opts?.language);
     if (wrong.junk) return STRICT_REPLY_APPENDIX;
     return null;
   };
-  const attemptTurn = async (): Promise<ClientChatResult> => {
+  type PickedBrain = ReturnType<typeof pickBrain>;
+  type LaneWrong = { junk: boolean; denied: boolean; deflected: boolean; searchRefusal?: boolean };
+  interface LaneOutcome {
+    lane: ReplyLaneId;
+    status: 'usable' | 'wrong' | 'failed' | 'aborted';
+    result?: ClientChatResult;
+    raw?: string;
+    wrong?: LaneWrong;
+    error?: unknown;
+    keyedFailure?: boolean;
+    brain: PickedBrain;
+    /** Effective system prompt for this lane (includes injected search facts). */
+    system?: string;
+  }
+  interface CommitClaim {
+    lane: ReplyLaneId;
+    via: 'partial' | 'final';
+    result?: ClientChatResult;
+    raw?: string;
+  }
+  interface LaneHandle {
+    lane: ReplyLaneId;
+    claim: Promise<CommitClaim>;
+    final: Promise<LaneOutcome>;
+    abort: () => void;
+  }
+  interface StartLaneOpts {
+    system: string;
+    messages: ChatMessage[];
+    maxTokens: number;
+    config: ReplyLaneConfig;
+    forceBrain?: PickedBrain;
+    skipHedge?: boolean;
+  }
+
+  let committedLane: ReplyLaneId | null = null;
+  let fastLaneVoiced = false;
+  let keyedFailureSeen = false;
+  let freeAttempted = false;
+  let degradedNoted = false;
+  const laneHandles: Partial<Record<ReplyLaneId, LaneHandle>> = {};
+  let wakeHedge!: () => void;
+  const hedgeWake = new Promise<void>((resolve) => { wakeHedge = resolve; });
+  // Default retry context (full/deep) until a lane actually wins. News retry
+  // and anti-repeat retry use whichever lane's prompt/brain produced the reply.
+  let winnerCtx: {
+    lane: ReplyLaneId;
+    system: string;
+    messages: ChatMessage[];
+    maxTokens: number;
+    brain: PickedBrain;
+  } = { lane: 'deep', system, messages: recent, maxTokens, brain: first };
+
+  const setWinnerCtx = (lane: ReplyLaneId, brain: PickedBrain, sys: string, msgs: ChatMessage[], tokens: number) => {
+    winnerCtx = { lane, system: sys, messages: msgs, maxTokens: tokens, brain };
+  };
+
+  const runCorrection = async (
+    out: ClientChatResult,
+    wrong: LaneWrong,
+    lane: ReplyLaneId,
+    laneSystem: string,
+    laneMessages: ChatMessage[],
+    laneTokens: number,
+    brain: PickedBrain,
+  ): Promise<ClientChatResult> => {
+    const correction = correctionFor(wrong);
+    if (!correction) return out;
+    const strict = `${laneSystem}\n${correction}`;
+    const retryDeadline = Math.min(raceOpts.deadline ?? Infinity, Date.now() + lanePlan[lane].budgetMs + 2_000);
+    const retryRace: RaceFreeLanesOpts = { ...raceOpts, deadline: retryDeadline };
     try {
-      const content = await streamModelReply(first.spec, first.key, system, recent, onPartial, maxTokens, raceOpts);
-      rejectCreditBody(first.spec.id, content);
-      const out = finalize(content);
-      const wrong = wrongReply(out.reply);
-      const correction = correctionFor(wrong);
-      if (correction) {
-        const strict = `${system}\n${correction}`;
-        try {
-          const retry = await streamModelReply(first.spec, first.key, strict, recent, undefined, maxTokens, raceOpts);
-          rejectCreditBody(first.spec.id, retry);
-          const retryOut = finalize(retry);
-          const stillWrong = wrongReply(retryOut.reply);
-          if (!stillWrong.junk && !stillWrong.denied && !stillWrong.deflected) return retryOut;
-          if (stillWrong.deflected) return { ...retryOut, reply: plainProfileRefusal(opts?.language) };
-          // Junk still gets the honest failure line. A remaining hedge about her
-          // own voice is not something an apology improves, so keep the retry.
-          if (!wrong.junk && !stillWrong.junk) return retryOut;
-        } catch {
-          if (wrong.deflected) return { ...out, reply: plainProfileRefusal(opts?.language) };
-          /* the failure is reported below */
+      const retry = stripSearchDirectives(await streamModelReply(brain.spec, brain.key, strict, laneMessages, undefined, laneTokens, retryRace));
+      rejectCreditBody(brain.spec.id, retry);
+      const retryOut = finalize(retry);
+      const stillWrong = wrongReply(retryOut.reply);
+      if (!stillWrong.junk && !stillWrong.denied && !stillWrong.deflected && !stillWrong.searchRefusal) return retryOut;
+      if (stillWrong.deflected) return { ...retryOut, reply: plainProfileRefusal(opts?.language) };
+      // Junk still gets the honest failure line. A remaining hedge about her
+      // own voice is not something an apology improves, so keep the retry.
+      // A remaining search refusal is not improved by an apology either.
+      if (!wrong.junk && !stillWrong.junk && !stillWrong.searchRefusal) return retryOut;
+    } catch {
+      if (wrong.deflected) return { ...out, reply: plainProfileRefusal(opts?.language) };
+      /* the failure is reported below */
+    }
+    return failReply('nonsense');
+  };
+
+  const startLane = (lane: ReplyLaneId, laneOpts: StartLaneOpts): LaneHandle => {
+    const ctl = new AbortController();
+    let brain = laneOpts.forceBrain ?? pickBrain();
+    let laneSystem = laneOpts.system;
+    const laneDeadline = Math.min(raceOpts.deadline ?? Infinity, Date.now() + laneOpts.config.budgetMs);
+    const laneRace: RaceFreeLanesOpts = { ...raceOpts, deadline: laneDeadline, signal: ctl.signal };
+    let claimSettled = false;
+    let resolveClaim!: (c: CommitClaim) => void;
+    let rejectClaim!: (e: unknown) => void;
+    const claim = new Promise<CommitClaim>((res, rej) => { resolveClaim = res; rejectClaim = rej; });
+    claim.catch(() => {});
+    const handle: LaneHandle = {
+      lane,
+      claim,
+      final: Promise.resolve({ lane, status: 'aborted', brain }),
+      abort: () => ctl.abort(),
+    };
+    laneHandles[lane] = handle;
+    const settleReject = (err: unknown) => {
+      if (!claimSettled) {
+        claimSettled = true;
+        rejectClaim(err);
+      }
+    };
+    const commitThisLane = (claimValue: CommitClaim) => {
+      if (committedLane && committedLane !== lane) return false;
+      committedLane = lane;
+      claimSettled = true;
+      resolveClaim(claimValue);
+      for (const id of ['fast', 'deep'] as ReplyLaneId[]) {
+        if (id !== lane) laneHandles[id]?.abort();
+      }
+      return true;
+    };
+
+    let firstSentenceEmitted = false;
+    let lastPartialText = '';
+    let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
+    const emitPartial = (partial: string) => {
+      if (!opts?.onPartial || ctl.signal.aborted) return;
+      if (committedLane && committedLane !== lane) return;
+      const clean = shapeStreamPartial(partial);
+      if (!clean) return;
+      if (!firstSentenceEmitted) {
+        const m = /^[^。！？.!?\n]+[。！？.!?]/.exec(clean);
+        if (!m) return;
+        const sentence = m[0].trim();
+        if (!sentence) return;
+        const sentenceWrong = wrongReply(sentence);
+        if (sentenceWrong.denied || sentenceWrong.deflected) return;
+        if (sentence.length >= 10 && sentenceWrong.junk) return;
+        firstSentenceEmitted = true;
+        if (lane === 'fast') fastLaneVoiced = true;
+        if (!committedLane && !commitThisLane({ lane, via: 'partial' })) return;
+      }
+      if (committedLane !== lane) return;
+      lastPartialText = clean;
+      opts.onPartial?.(clean);
+    };
+    // Once this lane has voiced/committed its first sentence, it owns the
+    // turn: a later stream error or junk tail must keep what was already
+    // spoken instead of swapping in a failure/second line.
+    const committedPartialResult = (): ClientChatResult | null => {
+      if (!firstSentenceEmitted || committedLane !== lane || !lastPartialText.trim()) return null;
+      return finalize(lastPartialText);
+    };
+
+    const recordFailure = (err: unknown, keyedFailure: boolean): LaneOutcome => {
+      if (keyedFailure) {
+        keyedFailureSeen = true;
+        if (!degradedNoted) {
+          degradedNoted = true;
+          markBrainDead(brain.spec.id);
+          const credit = /out of credit$/.test((err as Error)?.message ?? '');
+          if (typeof window !== 'undefined' && !committedLane) {
+            window.dispatchEvent(new CustomEvent('amoji:brain-degraded', { detail: degradedNote(brain.spec, opts?.language, credit) }));
+          }
         }
-        return failReply('nonsense');
+        wakeHedge();
+      } else if (lane === 'fast' && !committedLane) {
+        wakeHedge();
       }
-      return out;
-    } catch (err) {
-      const reason = classifyBrainFailure(err);
-      if (first.spec.id === 'pollinations') {
-        // The free lane itself is too slow/down. Say that honestly instead of
-        // imitating a warm answer (owner 2026-12-08: "super dumb").
-        return failReply(reason);
+      settleReject(err);
+      return { lane, status: 'failed', error: err, keyedFailure, brain, system: laneSystem };
+    };
+
+    // J-217/J-218: one model call for this lane, with credit guards and abort
+    // checks; the caller handles the optional single-search re-prompt.
+    const callLaneModel = async (sys: string, allowPartial: boolean): Promise<string> => {
+      const content = await streamModelReply(
+        brain.spec,
+        brain.key,
+        sys,
+        laneOpts.messages,
+        allowPartial ? emitPartial : undefined,
+        laneOpts.maxTokens,
+        laneRace,
+      );
+      if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
+        settleReject(new Error('aborted'));
+        throw new Error('aborted');
       }
-      // Free fallback: retry once on the keyless lane so a bad/expired key
-      // degrades gracefully instead of dead-ending the chat.
-      // r.27 — park the failed brain for the rest of the session so the next
-      // messages don't keep timing out on a dead key; note it once in history
-      const credit = /out of credit$/.test((err as Error)?.message ?? '');
-      markBrainDead(first.spec.id);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('amoji:brain-degraded', { detail: degradedNote(first.spec, opts?.language, credit) }));
+      rejectCreditBody(brain.spec.id, content);
+      if (brain.spec.id === 'pollinations' && content.length < 160 && CREDIT_RE.test(content)) {
+        throw new Error('pollinations credit');
       }
+      return content;
+    };
+
+    /**
+     * J-217/J-218 lane loop: the model may request ONE real web lookup with
+     * `[[SEARCH: query]]`. The lookup + dedicated summarizer hop is shared
+     * across both lanes (`requestSharedSearch` caps the turn at one search);
+     * the cleaned facts are injected into this lane's next prompt, and the
+     * control tag never reaches the bubble. Once FAST has voiced/committed a
+     * reply, background search work can never overwrite `turnWorld`.
+     */
+    const completeLaneWithSearch = async (
+      baseSystem: string,
+      allowPartial: boolean,
+    ): Promise<{ content: string; system: string }> => {
+      let systemUsed = baseSystem;
+      let content = await callLaneModel(systemUsed, allowPartial);
+      const request = liveToolsEnabled() ? parseSearchRequest(content) : null;
+      if (request) {
+        // J-212 × J-217/J-218: once this lane is already committed elsewhere,
+        // or FAST has already voiced its first sentence, search+summarize must
+        // not run and re-prompt over the voiced reply.
+        if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
+          settleReject(new Error('aborted'));
+          throw new Error('aborted');
+        }
+        if (lane === 'fast' && fastLaneVoiced) {
+          return { content: stripSearchDirectives(content), system: systemUsed };
+        }
+        const outcome = await requestSharedSearch(request.query);
+        if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
+          settleReject(new Error('aborted'));
+          throw new Error('aborted');
+        }
+        if (outcome) {
+          if (searchWorkMayInjectFacts({
+            fastVoiced: fastLaneVoiced,
+            fastCommitted: committedLane === 'fast',
+            committedLane,
+            aborted: ctl.signal.aborted,
+          })) {
+            turnWorld = mergeSearchWorld(turnWorld, outcome.worldAddition);
+            if (outcome.summarized) webSearchSummarized = true;
+          }
+          systemUsed = `${baseSystem}${outcome.promptAddition}`;
+          laneSystem = systemUsed;
+          content = await callLaneModel(systemUsed, allowPartial);
+        }
+      }
+      return { content: stripSearchDirectives(content), system: systemUsed };
+    };
+
+    const final = (async (): Promise<LaneOutcome> => {
       try {
-        const content = await raceFreeLanes(system, recent, onPartial, maxTokens, raceOpts);
-        if (content.length < 160 && CREDIT_RE.test(content)) throw new Error('pollinations credit');
+        // Simple chat: DEEP waits as a hedge; it starts at once if FAST fails
+        // or returns an unusable reply before the hedge timer fires.
+        if (lane === 'deep' && !lanePlan.parallel && !laneOpts.skipHedge) {
+          const abortWait = new Promise<never>((_, rej) => {
+            const onAbort = () => rej(new Error('aborted'));
+            if (ctl.signal.aborted) onAbort();
+            else ctl.signal.addEventListener('abort', onAbort, { once: true });
+          });
+          abortWait.catch(() => {});
+          await Promise.race([
+            new Promise<void>((res) => { hedgeTimer = setTimeout(res, lanePlan.hedgeDelayMs); }),
+            hedgeWake,
+            abortWait,
+          ]).catch(() => {});
+          if (hedgeTimer) clearTimeout(hedgeTimer);
+          if (ctl.signal.aborted || committedLane) {
+            settleReject(new Error('aborted'));
+            return { lane, status: 'aborted', brain };
+          }
+          // If FAST failed on a keyed brain and parked it, the hedge DEEP lane
+          // re-picks (keyless) so it can actually answer with the full prompt.
+          if (!laneOpts.forceBrain) brain = pickBrain();
+        }
+        if (ctl.signal.aborted || committedLane) {
+          settleReject(new Error('aborted'));
+          return { lane, status: 'aborted', brain };
+        }
+        if (brain.spec.id === 'pollinations') freeAttempted = true;
+        const completed = await completeLaneWithSearch(laneOpts.system, true);
+        const content = completed.content;
+        if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
+          settleReject(new Error('aborted'));
+          return { lane, status: 'aborted', brain };
+        }
         const out = finalize(content);
         const wrong = wrongReply(out.reply);
-        const correction = correctionFor(wrong);
-        if (correction) {
-          const strict = `${system}\n${correction}`;
-          try {
-            const retry = await raceFreeLanes(strict, recent, undefined, maxTokens, raceOpts);
-            const retryOut = finalize(retry);
-            const stillWrong = wrongReply(retryOut.reply);
-            if (!stillWrong.junk && !stillWrong.denied && !stillWrong.deflected) return retryOut;
-            if (stillWrong.deflected) return { ...retryOut, reply: plainProfileRefusal(opts?.language) };
-            if (!wrong.junk && !stillWrong.junk) return retryOut;
-          } catch {
-            if (wrong.deflected) return { ...out, reply: plainProfileRefusal(opts?.language) };
-            /* the failure is reported below */
+        if (wrong.junk || wrong.denied || wrong.deflected || wrong.searchRefusal) {
+          const committedOut = committedPartialResult();
+          if (committedOut) {
+            if (!claimSettled) {
+              claimSettled = true;
+              resolveClaim({ lane, via: 'partial', result: committedOut });
+            }
+            return { lane, status: 'usable', result: committedOut, raw: lastPartialText, brain, system: completed.system };
           }
-          return failReply('nonsense');
+          settleReject(new Error('unusable reply'));
+          if (lane === 'fast' && !committedLane) wakeHedge();
+          return { lane, status: 'wrong', result: out, raw: content, wrong, brain, system: completed.system };
         }
-        return out;
-      } catch (freeErr) {
-        // Even the free race lost: report the connection failure, never a
-        // canned comfort line dressed as her opinion.
-        return failReply(classifyBrainFailure(freeErr));
+        if (!committedLane) {
+          commitThisLane({ lane, via: 'final', result: out, raw: content });
+        } else if (committedLane !== lane) {
+          return { lane, status: 'aborted', brain };
+        } else if (!claimSettled) {
+          claimSettled = true;
+          resolveClaim({ lane, via: 'partial' });
+        }
+        return { lane, status: 'usable', result: out, raw: content, brain, system: completed.system };
+      } catch (err) {
+        if (ctl.signal.aborted || (committedLane && committedLane !== lane)) {
+          settleReject(err);
+          return { lane, status: 'aborted', error: err, brain };
+        }
+        const committedOut = committedPartialResult();
+        if (committedOut) {
+          if (!claimSettled) {
+            claimSettled = true;
+            resolveClaim({ lane, via: 'partial', result: committedOut });
+          }
+          return { lane, status: 'usable', result: committedOut, raw: lastPartialText, brain, system: laneSystem };
+        }
+        const keyedFailure = brain.spec.id !== 'pollinations';
+        return recordFailure(err, keyedFailure);
+      }
+    })();
+    handle.final = final;
+    return handle;
+  };
+
+  const consumeLane = async (
+    outcome: LaneOutcome,
+    lane: ReplyLaneId,
+    laneSystem: string,
+    laneMessages: ChatMessage[],
+    laneTokens: number,
+  ): Promise<ClientChatResult> => {
+    const brain = outcome.brain;
+    const effectiveSystem = outcome.system ?? laneSystem;
+    setWinnerCtx(lane, brain, effectiveSystem, laneMessages, laneTokens);
+    if (outcome.status === 'usable' && outcome.result) return outcome.result;
+    if (outcome.status === 'wrong' && outcome.result && outcome.wrong) {
+      return runCorrection(outcome.result, outcome.wrong, lane, effectiveSystem, laneMessages, laneTokens, brain);
+    }
+    if (outcome.status === 'aborted') return failReply('unreachable');
+    return failReply(classifyBrainFailure(outcome.error));
+  };
+
+  /**
+   * J-212 — dual-lane race with explicit arbitration:
+   *  · FAST starts immediately (lean prompt, 4-turn history, short tail).
+   *  · DEEP runs in parallel on complex asks, or as a hedge after 1.1s on
+   *    simple chat; it is woken immediately when FAST fails/returns junk.
+   *  · First lane with a usable reply or an accepted streamed sentence wins;
+   *    the loser is aborted. Once FAST has voiced anything, DEEP is aborted
+   *    and can never overwrite/speak/replace it.
+   *  · Keyed brain failure falls back ONCE to the keyless race (full prompt).
+   */
+  const attemptTurn = async (): Promise<ClientChatResult> => {
+    const fastHandle = startLane('fast', {
+      system: fastSystem,
+      messages: fastRecent,
+      maxTokens: fastMaxTokens,
+      config: lanePlan.fast,
+    });
+    const deepHandle = startLane('deep', {
+      system,
+      messages: recent,
+      maxTokens: deepMaxTokens,
+      config: lanePlan.deep,
+    });
+    let claim: CommitClaim | null = null;
+    try {
+      claim = await Promise.any([fastHandle.claim, deepHandle.claim]);
+    } catch {
+      claim = null;
+    }
+    if (claim) {
+      const winnerHandle = claim.lane === 'fast' ? fastHandle : deepHandle;
+      if (claim.lane === 'fast') deepHandle.abort(); else fastHandle.abort();
+      const outcome = await winnerHandle.final;
+      if (claim.lane === 'fast') {
+        return consumeLane(outcome, 'fast', fastSystem, fastRecent, fastMaxTokens);
+      }
+      return consumeLane(outcome, 'deep', system, recent, deepMaxTokens);
+    }
+
+    // No lane produced a usable/committed reply. Wait for both to settle.
+    const outcomes = await Promise.all([fastHandle.final, deepHandle.final]);
+
+    // Keyed brain failed: free fallback ONCE on the keyless lane (full prompt),
+    // never overwriting anything already voiced.
+    if (keyedFailureSeen && !committedLane && !freeAttempted) {
+      const poll = brainSpec('pollinations');
+      if (poll) {
+        const fallbackBrain: PickedBrain = { spec: poll, key: '' };
+        const fallback = startLane('deep', {
+          system,
+          messages: recent,
+          maxTokens: deepMaxTokens,
+          config: lanePlan.deep,
+          forceBrain: fallbackBrain,
+          skipHedge: true,
+        });
+        try { await fallback.claim; } catch { /* outcome below decides */ }
+        const fbOut = await fallback.final;
+        const fbSystem = fbOut.system ?? system;
+        setWinnerCtx('deep', fallbackBrain, fbSystem, recent, deepMaxTokens);
+        if (fbOut.status === 'usable' && fbOut.result) return fbOut.result;
+        if (fbOut.status === 'wrong' && fbOut.result && fbOut.wrong) {
+          return runCorrection(fbOut.result, fbOut.wrong, 'deep', fbSystem, recent, deepMaxTokens, fallbackBrain);
+        }
+        return failReply(classifyBrainFailure(fbOut.error ?? fbOut.result?.failed));
       }
     }
+
+    // No usable lane: correct a wrong reply if one exists; else honest failure.
+    const wrongOutcome = outcomes.find((o) => o.lane === 'fast' && o.status === 'wrong')
+      ?? outcomes.find((o) => o.status === 'wrong');
+    if (wrongOutcome?.result && wrongOutcome.wrong) {
+      if (wrongOutcome.lane === 'fast') {
+        return consumeLane(wrongOutcome, 'fast', fastSystem, fastRecent, fastMaxTokens);
+      }
+      return consumeLane(wrongOutcome, 'deep', system, recent, deepMaxTokens);
+    }
+    const failed = outcomes.find((o) => o.status === 'failed') ?? outcomes.find((o) => o.status === 'aborted');
+    if (failed) {
+      if (failed.lane === 'fast') {
+        setWinnerCtx('fast', failed.brain, fastSystem, fastRecent, fastMaxTokens);
+      } else {
+        setWinnerCtx('deep', failed.brain, system, recent, deepMaxTokens);
+      }
+      return failReply(classifyBrainFailure(failed.error));
+    }
+    return failReply('unreachable');
   };
 
   /**
@@ -1905,16 +2480,16 @@ async function clientChatRaw(
       force: true,
     })}`;
     try {
-      const retry = await streamModelReply(
-        first.spec,
-        first.key,
-        `${system}${forceBlock}`,
-        recent,
+      const retry = stripSearchDirectives(await streamModelReply(
+        winnerCtx.brain.spec,
+        winnerCtx.brain.key,
+        `${winnerCtx.system}${forceBlock}`,
+        winnerCtx.messages,
         undefined,
-        maxTokens,
+        winnerCtx.maxTokens,
         raceOpts,
-      );
-      rejectCreditBody(first.spec.id, retry);
+      ));
+      rejectCreditBody(winnerCtx.brain.spec.id, retry);
       const retryOut = finalize(retry);
       if (!repeats(retryOut.reply)) return retryOut;
       const repaired = stripRepeatedFromReply(retryOut.reply, earlierReplies);
@@ -1931,11 +2506,19 @@ async function clientChatRaw(
   // ONE more attempt — never a loop, and never when the budget cannot afford it.
   const out = await retryLostNewsSummary(await attemptTurn(), async () => {
     if (!newsTurn || !opts?.worldSpoken?.trim()) return null;
-    if (isBrainDead(first.spec.id)) return null;
+    if (keyedFailureSeen || isBrainDead(winnerCtx.brain.spec.id)) return null;
     if (!raceOpts?.deadline || raceOpts.deadline - Date.now() < NEWS_SUMMARY_RETRY_MIN_MS) return null;
     try {
-      const content = await streamModelReply(first.spec, first.key, system, recent, undefined, maxTokens, raceOpts);
-      rejectCreditBody(first.spec.id, content);
+      const content = stripSearchDirectives(await streamModelReply(
+        winnerCtx.brain.spec,
+        winnerCtx.brain.key,
+        winnerCtx.system,
+        winnerCtx.messages,
+        undefined,
+        winnerCtx.maxTokens,
+        raceOpts,
+      ));
+      rejectCreditBody(winnerCtx.brain.spec.id, content);
       return finalize(content);
     } catch {
       return null;

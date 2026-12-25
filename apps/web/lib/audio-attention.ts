@@ -26,7 +26,12 @@
  * --------
  * One owner of the single audio-attention slot, with fixed precedence:
  *
- *     mic  >  speaker  >  sound  >  none
+ *     mic  >  replay  >  speaker  >  sound  >  none
+ *
+ * `replay` is the in-flow tap-to-replay hint for one line that genuinely did
+ * not start audio (J-215). It used to float absolutely over the mic button and
+ * bypass the slot; now it yields to a real mic failure and hides the vaguer
+ * sound banner while it is up.
  *
  * - `mic` is the most specific, actionable problem: a capture really failed and
  *   the notice names the path back (Retry / Reload / iPhone Settings).
@@ -54,12 +59,17 @@
  */
 
 /** A surface that may want the audio-attention slot. */
-export type AudioAttentionClaim = 'mic' | 'speaker' | 'sound';
+export type AudioAttentionClaim = 'mic' | 'replay' | 'speaker' | 'sound';
 
 /** Who owns the slot right now. */
 export type AudioAttentionOwner = AudioAttentionClaim | 'none';
 
-const RANK: Readonly<Record<AudioAttentionClaim, number>> = { sound: 1, speaker: 2, mic: 3 };
+const RANK: Readonly<Record<AudioAttentionClaim, number>> = {
+  sound: 1,
+  speaker: 2,
+  replay: 3,
+  mic: 4,
+};
 
 const claims = new Set<AudioAttentionClaim>();
 const listeners = new Set<() => void>();

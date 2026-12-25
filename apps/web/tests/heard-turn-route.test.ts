@@ -128,7 +128,7 @@ describe('ChatPanel wiring (J-177)', () => {
   it('iPhone late partials cannot paint after the segment closes', () => {
     expect(PANEL).toContain('partialAllowed(gen)');
     const partial = PANEL.slice(PANEL.indexOf('onPartial: (partial) => {'), PANEL.indexOf('onSegment: (segment) => {'));
-    expect(partial).toContain('assessTranscript({');
+    expect(partial).toContain('assessPartialTranscript({');
   });
 
   it('send() clears the live caption only after the user row is in history', () => {

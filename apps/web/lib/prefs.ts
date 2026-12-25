@@ -1395,7 +1395,7 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   importCompanion: { en: 'Load from file ⬆', yue: '由檔案載入 ⬆', zh: '从文件载入 ⬆', ja: 'ファイルから読む ⬆' },
   companionFileBad: { en: 'That file is not a companion card ({reason})', yue: '呢個檔案唔係伴侶檔案（{reason}）', zh: '这个文件不是伴侣档案（{reason}）', ja: 'それはコンパニオンカードではありません（{reason}）' },
   // r119 — no-audio watchdog: her last line went unheard; ANY tap replays it
-  replayHint: { en: 'Her line went silent — tap anywhere to replay', yue: '佢把聲出唔到嚟——撳任何地方重播', zh: '她的声音没放出来——点任意处重播', ja: '声が出ませんでした — どこかをタップして再生' },
+  replayHint: { en: 'That line didn’t play — tap to hear it once more', yue: '今次把聲未播出——撳一下再播', zh: '这一句还没播出来——点一下重播', ja: 'この一文の声がまだ再生されていません — タップして再生' },
   clearHistoryConfirm: { en: 'Clear the whole conversation history?', yue: '真係要清空晒成個傾偈紀錄？', zh: '确定要清空全部聊天记录吗？', ja: '会話履歴をすべて消去しますか？' },
   forgetConfirm: { en: 'Forget everything she remembers about you?', yue: '要佢忘記晒所有關於你嘅記憶？', zh: '要TA忘记所有关于你的记忆吗？', ja: 'あなたのことをすべて忘れさせますか？' },
   memoryBrowser: { en: 'What she remembers', yue: '佢記住咗嘅嘢', zh: '她记住的事', ja: '覚えていること' },

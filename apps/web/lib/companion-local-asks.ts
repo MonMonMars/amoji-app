@@ -10,13 +10,14 @@ import {
   commercialSongRefusalLine,
   isCommercialSongAsk as isCommercialSongAskPolicy,
 } from './music-copyright';
+import { answerTimeAsk } from './world-clock';
 
 type Lang = 'en' | 'yue' | 'zh' | 'ja';
 
 export type CompanionLocalTurn = {
   line: string;
   hints: Record<string, number>;
-  kind: 'eyes' | 'favorite' | 'commercial-song';
+  kind: 'eyes' | 'favorite' | 'commercial-song' | 'time';
 };
 
 const EYE_ASK =
@@ -81,6 +82,12 @@ export function serveCompanionLocalTurn(opts: {
   }
   if (isFavoriteStarAsk(text)) {
     return { line: favoriteLine(opts.characterId, lang), hints: { joy: 0.42 }, kind: 'favorite' };
+  }
+  // J-207: local / named-city time is deterministic (Intl only) — no web
+  // fetch, no LLM, and never the web-summary failure line.
+  const timeLine = answerTimeAsk(text, lang);
+  if (timeLine) {
+    return { line: timeLine, hints: { contentment: 0.4 }, kind: 'time' };
   }
   return null;
 }

@@ -48,9 +48,10 @@ describe('idle motion cadence — independent of speech', () => {
   it('interaction holds the body for the first-beat window', () => {
     const at = 50_000;
     const s = resetIdleMotion(at, () => 0);
-    expect(s.anchorAt).toBe(at + IDLE_MOTION_FIRST_MS);
-    expect(idleMotionDue(s, at)).toBe(false);
-    expect(idleMotionDue(s, at + IDLE_MOTION_FIRST_MS + IDLE_MOTION_MIN_MS)).toBe(true);
+    expect(s.anchorAt).toBe(at);
+    expect(s.pendingDelayMs).toBe(IDLE_MOTION_FIRST_MS);
+    expect(idleMotionDue(s, at + IDLE_MOTION_FIRST_MS - 1)).toBe(false);
+    expect(idleMotionDue(s, at + IDLE_MOTION_FIRST_MS)).toBe(true);
   });
 
   it('a user poke does not stop the motion clock from re-arming', () => {

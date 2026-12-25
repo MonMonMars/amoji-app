@@ -113,11 +113,12 @@ import { LineQueue, speechLeadDiverged, speechRemainder, speechTailAfterLead } f
 import { splitSpeechSentences } from './speech-sentences';
 import { emotionClipPath } from './emotion-clip-picks';
 import { burstSkipsTts, clipFile, clipLibraryFile, emotionClipKind, greetingText, nextCardGreetPhrase, nextGreetingKind, type BurstClipKind, type ClipFolder, type VoiceClipGender } from './voice-clips';
+import { chooseEmotionExpression, noteEmotionExpression } from './emotion-express';
 import { playVoiceClip, playVoiceClipOverlay, stopVoiceClip, stopVoiceClipOverlay } from './play-voice-clip';
 import { waitingClipForSpokenLine } from './waiting-clips';
 export { speechLeadDiverged, speechRemainder, speechTailAfterLead };
 import { edgeCastVoice } from './edge-cast';
-import { pauseEdgeForTabHide, resumeEdgeForTabShow, speakEdge, stopEdge, getTtsProxy, resolveEdgeVoice, edgeEndpointsDead, resetEdgeHealth } from './edge-tts';
+import { pauseEdgeForTabHide, resumeEdgeForTabShow, speakEdge, stopEdge, getTtsProxy, edgeEndpointsDead, resetEdgeHealth } from './edge-tts';
 import { pauseAfterClause, pauseGttsForTabHide, resumeGttsForTabShow, splitClauses, stopGtts, speakGtts } from './gtts';
 import { hasNewsSpeechPacing, newsInterSentencePauseMs } from './news-speech-pace';
 import { cardGreetGate } from './card-greet';
@@ -139,7 +140,8 @@ import { createAuditionClaim } from './audition-claim';
 import { pokeProsodyFor } from './male-poke-voice';
 import { cantoNanoAvailable, speakCantoNano } from './canto-nano';
 import { auditionRoute } from './voice-audition';
-import { formatVoiceChain, freeVoiceHops, preferStickyHop, type FreeVoiceHop } from './tts-chain';
+import { formatVoiceChain, freeVoiceHops } from './tts-chain';
+import { emotionClipMatchesVoice, hopsForVoiceLock, pinVoiceTier, pinnedVoiceTier, resetVoiceLockForTests, resolveVoiceLockIdentity, waitingClipMatchesVoice } from './voice-lock';
 import { buttonCannotUseGtts, gttsSpeakerIsShared } from './tts-button-registry';
 import { chatMaleEdgeVoiceId, currentDeviceVoices, maleVoiceRoute } from './male-voice-route';
 import { currentPlatform, planSynthFallbackForChoice } from './voice-synth-plan';
@@ -153,6 +155,7 @@ import {
   type WaitingAction,
 } from './waiting-phase';
 import { primeAudioUnlockInGesture, noteAudioPlayed, audioUnlockState } from './audio-unlock';
+import { shouldRaiseReplayNotice } from './replay-notice';
 import { isAppleTouchDevice } from './apple-touch';
 import { runEarlyAudioPreload } from './early-audio-preload';
 // r2026-10-05.112: tier 0 — OpenAI gpt-4o-mini-tts (ChatGPT-style emotional
@@ -220,6 +223,8 @@ let lastSpeak: {
   neutralPitch?: boolean;
   /** Voice of the utterance this line belongs to (replay must not re-pick). */
   voicePin: string | null;
+  /** J-214: reply path may lead with a recorded emotion-express burst. */
+  emotionExpress?: boolean;
   at: number;
 } | null = null;
 let replayArmed = false;
@@ -260,13 +265,38 @@ export function armReplayForGesture(reason: string): void {
 // voiceStartedSince before re-speaking, so a slow fetch that eventually
 // starts can never be duplicated by the tap.
 let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * J-215: increment on every deliberate stop/cut. A line that is stopped before
+ * its first audio-START is NOT silent — it was cancelled — so its watchdog must
+ * never paint the tap-to-replay chip over the live mic. The counter survives
+ * across attempts; each attempt captures its own value in `armNoAudioWatchdog`.
+ */
+let speechStopSeq = 0;
 
-function armNoAudioWatchdog(attemptAt: number): void {
+function cancelNoAudioWatchdog(): void {
+  if (!watchdogTimer) return;
+  clearTimeout(watchdogTimer);
+  watchdogTimer = null;
+}
+
+/** Deliberate cut: retire the pending no-audio alarm and the visible chip. */
+function noteSpeechStopped(): void {
+  speechStopSeq += 1;
+  cancelNoAudioWatchdog();
+}
+
+function armNoAudioWatchdog(attemptAt: number, stopSeqAtAttempt: number): void {
   if (watchdogTimer) clearTimeout(watchdogTimer);
   watchdogTimer = setTimeout(() => {
     watchdogTimer = null;
-    if (voiceStartedSince(attemptAt)) return;                 // she spoke — done
-    if (!lastSpeak || lastSpeak.at !== attemptAt) return;     // a newer line owns the floor
+    const mayAccuse = shouldRaiseReplayNotice({
+      audioStartedSinceAttempt: voiceStartedSince(attemptAt),
+      lineStillCurrent: !!lastSpeak && lastSpeak.at === attemptAt,
+      stopSeqAtAttempt,
+      stopSeqNow: speechStopSeq,
+      documentHidden: typeof document !== 'undefined' && document.hidden === true,
+    });
+    if (!mayAccuse) return;                                   // spoke, newer line, or deliberately cut
     noteSilenceProven();       // J-100: a line was attempted and nothing sounded
     armGestureReplay('no-audio watchdog');
     try {
@@ -302,6 +332,7 @@ if (typeof window !== 'undefined') {
         // Recovery 2026-12-14: the replay is the same line, so it must not gain the contour
         // the original deliberately suppressed.
         ...(lastSpeak.neutralPitch ? { neutralPitch: true } : {}),
+        ...(lastSpeak.emotionExpress ? { emotionExpress: true } : {}),
       },
     );
   }, { passive: true });
@@ -1455,6 +1486,12 @@ interface SpeechJob {
    * words imply. Set from `SpeakOptions.neutralPitch` (the male poke reaction).
    */
   neutralPitch?: boolean;
+  /**
+   * J-214: this line is a companion reply / local answer and may lead with a
+   * recorded emotion-express burst (smile / laugh / think / …) when the mood
+   * is strong enough and the per-character cooldown allows it.
+   */
+  emotionExpress?: boolean;
   /** Premade file for kind 'clip'. Played to the end before the next line. */
   clipFile?: string;
   /** Emotion burst or preview. A missing file must not fall through to live TTS. */
@@ -1953,6 +1990,8 @@ function drainSpeech(): void {
         job.neutralPitch === true,
         // J-170: waiting-phase owner phrases may match loadingFillerKind.
         isWaitingJob(job),
+        // J-214: emotion-express vocal burst on chat replies/local answers.
+        job.emotionExpress === true,
       );
   void run.finally(release);
 }
@@ -2007,6 +2046,9 @@ function cutWaitingLine(sessionId: number): void {
   }
   muteSpeechCaption(false);
   if (!cutActive) return;
+  // J-215: cutting a waiting line is also a deliberate stop, not silence.
+  noteSpeechStopped();
+  dismissReplayHint();
   // `drop` only makes the epoch stale. The engines must actually stop, or the
   // answer is spoken over the last syllable of the filler.
   stopVoiceClip();
@@ -2042,8 +2084,20 @@ function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<voi
       return;
     }
     const lang = waitingLang(ctx.locale);
+    // J-213: a waiting clip is baked with ONE Edge speaker per locale/gender.
+    // It may play only when this character's voice identity is that speaker;
+    // otherwise the wait stays silent instead of voicing another woman for two
+    // seconds and then handing back to the character's own voice.
+    const waitPin = ctx.voicePin !== undefined
+      ? ctx.voicePin
+      : effectiveVoiceChoiceId(lang, ctx.characterId);
+    const waitIdentity = resolveVoiceLockIdentity(ctx.characterId, lang, waitPin);
+    if (!waitingClipMatchesVoice(waitIdentity)) {
+      settle();
+      return;
+    }
     // J-189: waiting lines are pre-recorded MP3s, not a live TTS/LLM hop.
-    const clip = waitingClipForSpokenLine(lang, ctx.characterId, text);
+    const clip = waitingClipForSpokenLine(lang, ctx.characterId, text, waitIdentity.deliveryGender);
     if (!clip) {
       settle();
       return;
@@ -2056,7 +2110,12 @@ function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<voi
       settle();
     };
     try {
-      void playVoiceClip(clip.file, clip.text, () => markVoiceStarted())
+      void playVoiceClip(clip.file, clip.text, () => {
+        // J-213: the matching Edge speaker just made sound for this character —
+        // pin it so the reply cannot later flip to another TTS voice.
+        pinVoiceTier(waitIdentity, 'edge');
+        markVoiceStarted();
+      })
         .then(finish)
         .catch(finish);
     } catch {
@@ -2339,6 +2398,11 @@ export function resumeSpeechWithRewind(token: number): void {
 }
 
 export function stopSpeaking(): void {
+  // J-215: a deliberate cut retires the no-audio watchdog + replay chip. A
+  // cancelled line is not a silent line; leaving the timer armed popped the
+  // 「出唔到聲」 chip over the mic 8 s later.
+  noteSpeechStopped();
+  dismissReplayHint();
   // A mute/unload/new turn retires any pending poke resume.
   heldSpeech = null;
   clearHeldSpeechTimer();
@@ -2361,7 +2425,6 @@ export function stopSpeaking(): void {
 
 /** User interrupt — cut TTS/lip-sync queue, performance bed, and sticky body motion. */
 export function stopSpeakingForInterrupt(): void {
-  clearStickyTtsHop();
   stopSpeaking();
   setThinkingPose(false);
   endPerformanceMusic();
@@ -2370,30 +2433,11 @@ export function stopSpeakingForInterrupt(): void {
 }
 
 /**
- * Hop that already spoke for this voice pin+lang. Cleared on a user interrupt
- * so a new question can re-race; kept across poke/false-barge holds so later
- * sentences of the same reply do not switch speaker (J-161).
+ * Vitest only — the per-character voice pin (J-213) must not leak across cases.
+ * Kept under the old name so existing tests keep one reset entry point.
  */
-let stickyTtsHop: { pin: string | null; lang: Lang; hop: FreeVoiceHop } | null = null;
-
-function clearStickyTtsHop(): void {
-  stickyTtsHop = null;
-}
-
-function noteStickyTtsHop(pin: string | null | undefined, lang: Lang, hop: FreeVoiceHop): void {
-  stickyTtsHop = { pin: pin ?? null, lang, hop };
-}
-
-function stickyTtsHopFor(pin: string | null | undefined, lang: Lang): FreeVoiceHop | null {
-  if (!stickyTtsHop) return null;
-  if (stickyTtsHop.lang !== lang) return null;
-  if (stickyTtsHop.pin !== (pin ?? null)) return null;
-  return stickyTtsHop.hop;
-}
-
-/** Vitest only — sticky hop must not leak across cases. */
 export function resetStickyTtsHopForTests(): void {
-  clearStickyTtsHop();
+  resetVoiceLockForTests();
 }
 
 /**
@@ -2402,6 +2446,8 @@ export function resetStickyTtsHopForTests(): void {
  * `speakGtts` left every card tap silent after EarlyAudioUnlock or a prior preview.
  */
 export function stopSpeakingForCardAudition(): void {
+  noteSpeechStopped();
+  dismissReplayHint();
   heldSpeech = null;
   clearHeldSpeechTimer();
   waitingPhaseController?.cancel();
@@ -2556,6 +2602,12 @@ export interface SpeakOptions {
    * instructions, and only the second one is true for a man's poke.
    */
   neutralPitch?: boolean;
+  /**
+   * J-214: allow a recorded emotion-express lead (smile / laugh / think / …)
+   * on a companion reply or non-idle local line. Off by default so utility
+   * lines and poke reactions never gain an extra vocal burst.
+   */
+  emotionExpress?: boolean;
   /** One reply = one speaker; see {@link SpeechUtterance}. */
   utterance?: SpeechUtterance;
 }
@@ -2613,6 +2665,14 @@ function speechPinFor(
   }
   return utterance.voicePin;
 }
+
+/**
+ * J-214: one vocal expression per reply turn. A reply shares ONE utterance
+ * handle across its streamed first sentence and remainder chunks; once that
+ * handle has had a chance to lead an expression, later chunks of the same
+ * reply may not add another one (even if the turn runs past the cooldown).
+ */
+const expressedUtterances = new WeakSet<SpeechUtterance>();
 
 /** Speak a reply with ChatGPT-style emotional prosody. Caller gates on voiceEnabled().
  *  `rateBias` is story/fairy-tale only (negative = slightly slower). Casual talk omits it. */
@@ -2691,6 +2751,9 @@ export function speak(
   const sentences = fillerLine ? [cleaned] : splitSpeechSentences(cleaned);
   const parts = sentences.length ? sentences : [cleaned];
   const sentenceCount = parts.length;
+  const allowEmotionExpress = opts?.emotionExpress === true
+    && !(opts.utterance && expressedUtterances.has(opts.utterance));
+  if (allowEmotionExpress && opts?.utterance) expressedUtterances.add(opts.utterance);
   const base = {
     kind: 'speak' as const,
     characterId,
@@ -2702,6 +2765,7 @@ export function speak(
     // Recovery 2026-12-14: applies to EVERY sentence of the line (the poke bank has lines
     // like "Whoa, that tickles. Hold on." which split), so it sits on the base.
     ...(opts?.neutralPitch ? { neutralPitch: true } : {}),
+    ...(allowEmotionExpress ? { emotionExpress: true } : {}),
     ...(breathGaps ? { breathGaps: true } : {}),
     replyText: cleaned,
     sentenceCount,
@@ -2759,6 +2823,11 @@ function performSpeak(
    * silenced. Only set for SpeechJob.waitingLine.
    */
   allowWaitingPhrase = false,
+  /**
+   * J-214: reply path may lead with a recorded emotion-express vocal burst.
+   * Off for poke/utility/waiting lines.
+   */
+  emotionExpress = false,
 ): Promise<void> {
   return new Promise((resolve) => {
   let settled = false;
@@ -2802,6 +2871,11 @@ function performSpeak(
   const voicePin = pinnedChoice !== undefined
     ? pinnedChoice
     : effectiveVoiceChoiceId(lang, characterId);
+  // J-213: ONE explicit identity for this character/language/choice. The
+  // runtime pin below records the first tier that actually made sound and
+  // keeps every later line, remainder, resume, retry and turn on that same
+  // speaker instead of re-racing a different TTS voice.
+  const voiceIdentity = resolveVoiceLockIdentity(characterId, lang, voicePin);
   // r111: remember the line for gesture-gate replay
   const attemptAt = Date.now();
     lastSpeak = {
@@ -2813,6 +2887,7 @@ function performSpeak(
       intensity,
       rateBias,
       neutralPitch,
+      emotionExpress,
       at: attemptAt,
       // The replay is the SAME utterance that never got heard, so it repeats
       // in the voice it was queued with — not in a later pick.
@@ -2820,9 +2895,12 @@ function performSpeak(
     };
   // r119: a fresh attempt retires any previous replay hint, and the watchdog
   // re-arms for THIS line — if no tier's audio starts within 8s the visible
-  // tap-to-replay chip appears (catches silent failures that throw no error)
+  // tap-to-replay chip appears (catches silent failures that throw no error).
+  // J-215: capture the stop generation so a later deliberate cut voids this
+  // alarm instead of blaming the device for a line we ourselves interrupted.
+  const stopSeqAtAttempt = speechStopSeq;
   dismissReplayHint();
-  armNoAudioWatchdog(attemptAt);
+  armNoAudioWatchdog(attemptAt, stopSeqAtAttempt);
   // r97: a reply can be the very first sound after page load — unlockAudio()
   // used to run only on window gestures, so a session where the user typed
   // before ever tapping fetched every voice tier and stayed silent (autoplay
@@ -2919,9 +2997,32 @@ function performSpeak(
   // amplified feelings push pitch/energy further (intensity 1.5 → +25% swing);
   // plain moods (intensity 1) leave every delta exactly where it was
   const amp = 1 + 0.5 * Math.max(0, intensity - 1);
+  // J-214: emotion-express vocal burst (smile / laugh / think / chuckle / …)
+  // from the recorded per-locale/gender MP3s. Only the reply's first sentence,
+  // only when the caller marked it as an expressible reply (never poke
+  // neutralPitch, waiting/loading filler, or an explicit caller lead), and
+  // only when the per-character cooldown allows it. It wins the single lead
+  // slot over the spoken TTS tic so the recorded voice leads instead of text.
+  let expressKind: BurstClipKind | null = null;
+  if (
+    sentenceLead
+    && emotionExpress
+    && !neutralPitch
+    && !leadOverride
+    && sfxEnabled()
+    && emotionClipMatchesVoice(voiceIdentity)
+  ) {
+    expressKind = chooseEmotionExpression({
+      characterId,
+      hints: mergedHints,
+      text,
+    });
+  }
   // strong feelings get an audible tic (giggle/sigh/gasp) before the words —
-  // unless the caller supplies its own lead (e.g. a guaranteed poke ouch).
-  // Never a thinking/um lead — that was the spoken loading filler (Pixel).
+  // unless the caller supplies its own lead (e.g. a guaranteed poke ouch) or
+  // the recorded emotion-express burst above already took the lead slot.
+  // A thinking/um lead FROM TEXT is still stripped — that was the spoken
+  // loading filler (Pixel); J-214's think burst only comes from the picker.
   // Lexicon on the line itself (e.g. open persona “開心”) must not fire a mood
   // tic — only explicit emotionHints from the caller / LLM tag (owner #no-ya).
   const { emotion: ticEmotion, value: ticValue } = dominant(emotionHints);
@@ -2930,7 +3031,9 @@ function performSpeak(
   let tic = sentenceLead
     ? (leadOverride
       ? prepareSpokenLead(leadOverride)
-      : prepareSpokenLead(pickInterjection(ticEmotion, ticValue, lang)))
+      : (expressKind
+        ? undefined
+        : prepareSpokenLead(pickInterjection(ticEmotion, ticValue, lang))))
     : undefined;
   if (tic) {
     const peek = emotionClipKind(tic.text, 'lead');
@@ -2980,9 +3083,12 @@ function performSpeak(
     );
   const runSynth = (onDone: () => void): boolean => {
     if (typeof speechSynthesis === 'undefined') return false;
+    const locked = pinnedVoiceTier(voiceIdentity);
+    if (locked && locked !== 'synth') return false;
     try {
       companionPlaybackSession();
       synthSpeak(text, characterId, lang, emotion, expr, tic, amp, undefined, onDone, spokenGender, value, false, rateBias, voicePin ?? undefined);
+      pinVoiceTier(voiceIdentity, 'synth');
       reportVoiceStatus('synth', true, 'browser voice queued');
       return true;
     } catch (err3) {
@@ -2994,12 +3100,19 @@ function performSpeak(
    * Browser-voice fallback for the TAIL of a line only. Used after another tier
    * spoke part of it, so the listener hears a continuation rather than the
    * whole sentence restarting in a different voice.
+   *
+   * J-213: only allowed when the identity is already locked to the device
+   * speaker (or unpinned). If gTTS/Edge already spoke, this refuses rather
+   * than swapping the rest of the line to a different OS voice.
    */
   const runSynthTail = (rest: string, onDone: () => void): boolean => {
     if (typeof speechSynthesis === 'undefined') return false;
+    const locked = pinnedVoiceTier(voiceIdentity);
+    if (locked && locked !== 'synth') return false;
     try {
       companionPlaybackSession();
       synthSpeak(rest, characterId, lang, emotion, expr, undefined, amp, undefined, onDone, spokenGender, value, false, rateBias, voicePin ?? undefined);
+      pinVoiceTier(voiceIdentity, 'synth');
       reportVoiceStatus('synth', true, 'browser voice queued (tail)');
       return true;
     } catch (err3) {
@@ -3022,17 +3135,18 @@ function performSpeak(
       && spokenGender !== 'male'
       && isVoiceLocale(lang)
       && gttsSpeakerIsShared(lang, ttsTl);
-    const hops = preferStickyHop(
-      freeVoiceHops(lang, {
-        cantoNano: cantoNanoAvailable(),
-        edge: edgeOn,
-        // Male: Edge neural / OS synth first — gTTS one-speaker pitch still sounds female.
-        preferMale: spokenGender === 'male',
-        preferEdge: neuralFirstChoice,
-        neuralOnly: neuralOnlyChoice,
-      }),
-      stickyTtsHopFor(voicePin, lang),
-    );
+    const baseHops = freeVoiceHops(lang, {
+      cantoNano: cantoNanoAvailable(),
+      edge: edgeOn,
+      // Male: Edge neural / OS synth first — gTTS one-speaker pitch still sounds female.
+      preferMale: spokenGender === 'male',
+      preferEdge: neuralFirstChoice,
+      neuralOnly: neuralOnlyChoice,
+    });
+    // J-213: once this character has spoken on a tier, every later line stays
+    // on that tier/speaker. A transient failure fails closed (or resumes the
+    // same speaker's remainder) — it never hops to another TTS voice.
+    const hops = hopsForVoiceLock(baseHops, pinnedVoiceTier(voiceIdentity));
     // A male line must have a real male speaker. `maleVoiceRoute` reuses the
     // same notions of availability as the picker (relay live? device male voice
     // installed?). If nothing can speak it, end the line honestly instead of
@@ -3079,7 +3193,7 @@ function performSpeak(
         // the sentence would come back in a different voice.
         pitchBias: gttsPitchForLang(lang, characterId, spokenGender, voicePin),
         pinSinkBeforePlay: true,
-        onPlaying: () => { onHeard(); markVoiceStarted(); reportVoiceStatus('gtts', true, 'google-tts resuming'); },
+        onPlaying: () => { pinVoiceTier(voiceIdentity, 'gtts'); onHeard(); markVoiceStarted(); reportVoiceStatus('gtts', true, 'google-tts resuming'); },
       }).then(() => {
         reportVoiceStatus('gtts', true, 'google-tts resume finished');
         settle();
@@ -3106,9 +3220,14 @@ function performSpeak(
         // OS speaker is rendered at this button's own base pitch/rate — a
         // different voice to the ear and never silence. Every other
         // shared-speaker choice still fails closed and says so.
-        if (neuralOnlyChoice && synthProsodyForChoice(lang, voicePin)) {
+        const lockedAtEnd = pinnedVoiceTier(voiceIdentity);
+        if (
+          neuralOnlyChoice
+          && synthProsodyForChoice(lang, voicePin)
+          && (!lockedAtEnd || lockedAtEnd === 'synth')
+        ) {
           reportVoiceStatus('synth', true, `device voice (prosody floor) ${lang} ${voicePin ?? 'default'}`);
-          if (runSynth(settle)) return;
+          if (runSynth(settle)) { pinVoiceTier(voiceIdentity, 'synth'); return; }
         }
         if (neuralOnlyChoice) {
           reportVoiceStatus(
@@ -3129,7 +3248,7 @@ function performSpeak(
         // male reply fetched nothing and stayed silent. Windows routes synth
         // through the default sink here; an audible male voice beats silence.
         if (runSynth(settle)) {
-          noteStickyTtsHop(voicePin, lang, 'synth');
+          pinVoiceTier(voiceIdentity, 'synth');
           return;
         }
         next();
@@ -3165,7 +3284,7 @@ function performSpeak(
             onPlaying: () => {
               onHeard();
               markVoiceStarted();
-              noteStickyTtsHop(voicePin, lang, 'gtts');
+              pinVoiceTier(voiceIdentity, 'gtts');
               // J-103: paint the clause the instant it is AUDIBLE, not when the
               // job was queued. The grace timer in drainSpeech() is only the
               // fallback for a tier that is still fetching, so a healthy line
@@ -3194,10 +3313,21 @@ function performSpeak(
             const prefix = text.slice(0, Math.min(spokenChars, text.length)).trim();
             const rest = speechRemainder(text, prefix) || text.slice(spokenChars).trim();
             if (rest) {
+              // gTTS already spoke part of this line: pin it before the resume
+              // so the remainder can only be the SAME Google speaker (never a
+              // synth/Edge voice).
+              pinVoiceTier(voiceIdentity, 'gtts');
               reportVoiceStatus('gtts', false, `resuming ${rest.length} chars`);
               speakRemainderInChain(rest);
               return;
             }
+          }
+          // A locked identity never hops to a different speaker mid-reply or
+          // between turns; if gTTS already owns this character, failing closed
+          // is safer than suddenly sounding like another TTS voice.
+          if (pinnedVoiceTier(voiceIdentity)) {
+            settle();
+            return;
           }
           next();
         });
@@ -3210,12 +3340,14 @@ function performSpeak(
           return;
         }
         void speakCantoNano(stripVoicedGlyphs(text)).then(() => {
+          pinVoiceTier(voiceIdentity, 'canto-nano');
           markVoiceStarted();
           reportVoiceStatus('canto-nano', true, 'canto-tts-nano finished');
           settle();
         }).catch((err: unknown) => {
           if ((err as Error | undefined)?.message === 'canceled') { settle(); return; }
           reportVoiceStatus('canto-nano', false, (err as Error | undefined)?.message ?? 'canto-tts-nano failed');
+          if (pinnedVoiceTier(voiceIdentity)) { settle(); return; }
           next();
         });
         return;
@@ -3246,7 +3378,7 @@ function performSpeak(
           onPlaying: () => {
             onHeard();
             markVoiceStarted();
-            noteStickyTtsHop(voicePin, lang, 'edge');
+            pinVoiceTier(voiceIdentity, 'edge');
             try { rollCaptionsForLine(text); } catch { /* ignore */ }
             reportVoiceStatus('edge', true, 'neural voice playing');
           },
@@ -3261,9 +3393,15 @@ function performSpeak(
         if ((err as Error | undefined)?.message === 'canceled') { settle(); return; }
         reportVoiceStatus('edge', false, (err as Error | undefined)?.message ?? 'edge-tts failed');
         stopEdge();
-        // Explicit picker/greeting id: never collapse to one browser voice.
-        // Pinned Edge id failed (often browser wss 403). Still fall through to
-        // mute-aware synth so chat is not silent on iPhone without a TTS proxy.
+        // J-213: if Edge was the locked speaker (it already made sound for
+        // this identity, or an earlier line did), never hop to gTTS/synth —
+        // that is the "changed to another TTS voice" report. Fail closed.
+        if (pinnedVoiceTier(voiceIdentity)) {
+          settle();
+          return;
+        }
+        // Edge never started (e.g. relay 403/502 before audio): the first
+        // audible tier will pin the identity, so a pre-audio fallback is safe.
         next();
         return;
       });
@@ -3271,7 +3409,17 @@ function performSpeak(
     runAt(0);
   };
 
-  if (useOpenAi && !voiceId) {
+  // J-213: OpenAI is only attempted while this identity is unpinned or already
+  // pinned to OpenAI. A character locked to the free chain never gets swapped
+  // to ChatGPT voice mid-session; a failed OpenAI attempt after it started
+  // pins openai and fails closed instead of falling to another speaker.
+  const openAiAllowed = useOpenAi
+    && !voiceId
+    && (() => {
+      const locked = pinnedVoiceTier(voiceIdentity);
+      return !locked || locked === 'openai';
+    })();
+  if (openAiAllowed) {
     let tier0: Promise<void>;
     try {
       tier0 = speakOpenAi(text, {
@@ -3284,6 +3432,7 @@ function performSpeak(
         onPlaying: () => {
           onHeard();
           markVoiceStarted();
+          pinVoiceTier(voiceIdentity, 'openai');
           try { rollCaptionsForLine(text); } catch { /* ignore */ }
           reportVoiceStatus('openai', true, 'chatgpt voice playing');
         },
@@ -3292,6 +3441,7 @@ function performSpeak(
       tier0 = Promise.reject(err instanceof Error ? err : new Error(String(err)));
     }
     void tier0.then(() => {
+      pinVoiceTier(voiceIdentity, 'openai');
       reportVoiceStatus('openai', true, 'chatgpt voice finished');
       settle();
     }).catch((err: unknown) => {
@@ -3299,6 +3449,7 @@ function performSpeak(
       reportVoiceStatus('openai', false, (err as Error | undefined)?.message ?? 'openai-tts failed');
       if ((err as { name?: string } | undefined)?.name === 'NotAllowedError') armGestureReplay('openai not-allowed');
       stopOpenAi();
+      if (pinnedVoiceTier(voiceIdentity) === 'openai') { settle(); return; }
       runFreeChain();
     });
     return;
@@ -3321,9 +3472,12 @@ function performSpeak(
   }
   // A non-first sentence is plain speech: it may not be replaced by an emotion
   // burst (the reply already led with one) and must never settle as a clip.
-  const clipKind = sentenceLead ? (leadKind ?? lineKind) : null;
+  const clipKind = sentenceLead ? (expressKind ?? leadKind ?? lineKind) : null;
   if (clipKind) {
-    const gender = characterVoiceGender(characterId);
+    // J-213 × J-214: the burst speaks in the identity's delivery gender, not
+    // blindly the companion's canonical gender, so a male-picked voice never
+    // gets a female-voice burst (and vice versa).
+    const gender = voiceIdentity.deliveryGender;
     const caption = leadKind && tic ? tic.text : text;
     const bodyIsBurst = () => burstSkipsTts(emotionClipKind(text, 'line'));
     const burstFile = emotionClipPath(characterId, lang, gender, clipKind);
@@ -3838,10 +3992,71 @@ function performSing(text: string, characterId: string, lang: Lang): Promise<voi
     if (!text || !voiceOutputAllowed()) { settle(); return; }
     unlockAudio();
     const expr = EXPRESSIVENESS[characterId] ?? 1;
-    const gender = characterVoiceGender(characterId);
-    // t737: same Edge voiceId as chat (pin / cast), not a generic singer.
-    const singVoiceId = resolveEdgeVoice({ lang, gender, character: characterId }).name;
-    if (neuralEnabled() && typeof WebSocket !== 'undefined') {
+    // J-213: singing is the SAME character in the SAME voice as chat. Resolve
+    // the one identity (pinned/tapped choice → Edge id + gTTS tl) and obey the
+    // runtime pin, instead of picking the per-character cast voice on another
+    // tier while chat is on the pinned button / Google speaker.
+    const voicePin = effectiveVoiceChoiceId(lang, characterId);
+    const singIdentity = resolveVoiceLockIdentity(characterId, lang, voicePin);
+    const gender = singIdentity.deliveryGender;
+    const singTl = tlForChoice(lang, voicePin);
+    const singVoiceId = singIdentity.edgeVoiceId;
+    const edgeOn = neuralEnabled() && typeof WebSocket !== 'undefined' && !edgeEndpointsDead();
+    const neuralOnly = gender !== 'male'
+      && isVoiceLocale(lang)
+      && buttonCannotUseGtts(lang, voicePin);
+    const baseHops = freeVoiceHops(lang, {
+      cantoNano: false,
+      edge: edgeOn,
+      preferMale: gender === 'male',
+      preferEdge: true,
+      neuralOnly,
+    });
+    const hops = hopsForVoiceLock(baseHops, pinnedVoiceTier(singIdentity));
+    const runAt = (index: number): void => {
+      const hop = hops[index];
+      if (!hop) { settle(); return; }
+      const next = () => runAt(index + 1);
+      if (hop === 'synth') {
+        const locked = pinnedVoiceTier(singIdentity);
+        if (locked && locked !== 'synth') { settle(); return; }
+        if (typeof speechSynthesis === 'undefined') { settle(); return; }
+        try {
+          synthSpeak(text, characterId, lang, 'joy', expr, undefined, 1, SONG_MELODY, settle);
+          pinVoiceTier(singIdentity, 'synth');
+          reportVoiceStatus('synth', true, 'browser voice queued (singing)');
+        } catch (err2) {
+          reportVoiceStatus('synth', false, (err2 as Error | undefined)?.message ?? 'browser voice failed');
+          settle();
+        }
+        return;
+      }
+      if (hop === 'gtts') {
+        if (gender === 'male') { next(); return; }
+        const locked = pinnedVoiceTier(singIdentity);
+        if (locked && locked !== 'gtts') { settle(); return; }
+        void speakGtts(text, {
+          lang,
+          tl: singTl,
+          pitchBias: gttsPitchForLang(lang, characterId, gender, voicePin),
+          onPlaying: () => {
+            pinVoiceTier(singIdentity, 'gtts');
+            noteSpeechStarted(text);
+            markVoiceStarted();
+            reportVoiceStatus('gtts', true, 'google-tts singing');
+          },
+        }).then(() => settle()).catch((err: unknown) => {
+          if ((err as Error | undefined)?.message === 'canceled') { settle(); return; }
+          stopGtts();
+          // Once this character's voice is pinned, never hop to another tier
+          // mid-song; a failed first attempt before any pin may try the next
+          // tier and pin the one that actually starts.
+          if (pinnedVoiceTier(singIdentity)) { settle(); return; }
+          next();
+        });
+        return;
+      }
+      // edge
       let tier1: Promise<void>;
       try {
         tier1 = speakEdge(text, {
@@ -3854,44 +4069,26 @@ function performSing(text: string, characterId: string, lang: Lang): Promise<voi
           rateDelta: -0.06,
           pitchDelta: 0.02,
           // r100: singing counts too — a started song marks the voice started
-          onPlaying: () => { noteSpeechStarted(text); markVoiceStarted(); reportVoiceStatus('edge', true, 'neural voice playing (singing)'); },
+          onPlaying: () => {
+            pinVoiceTier(singIdentity, 'edge');
+            noteSpeechStarted(text);
+            markVoiceStarted();
+            reportVoiceStatus('edge', true, 'neural voice playing (singing)');
+          },
         });
       } catch (err) {
         tier1 = Promise.reject(err instanceof Error ? err : new Error(String(err)));
       }
       void tier1.then(() => settle()).catch((err: unknown) => {
         if ((err as Error | undefined)?.message === 'canceled') { settle(); return; }
-        // endpoint unreachable — same line on the HTTP MP3 tier first, since
-        // speechSynthesis is muted by the iOS silent switch.
+        // endpoint unreachable — only an unpinned first attempt may try the
+        // next tier; a locked identity stays on its speaker or fails closed.
         stopEdge();
-        void speakGtts(text, {
-          lang,
-          tl: tlForChoice(lang, effectiveVoiceChoiceId(lang, characterId)),
-          pitchBias: gttsPitchForLang(lang, characterId, gender),
-          onPlaying: () => {
-            noteSpeechStarted(text);
-            markVoiceStarted();
-            reportVoiceStatus('gtts', true, 'google-tts singing');
-          },
-        }).then(() => settle()).catch(() => {
-          try {
-            synthSpeak(text, characterId, lang, 'joy', expr, undefined, 1, SONG_MELODY, settle);
-            reportVoiceStatus('synth', true, 'browser voice queued (singing)');
-          } catch (err2) {
-            reportVoiceStatus('synth', false, (err2 as Error | undefined)?.message ?? 'browser voice failed');
-            settle();
-          }
-        });
+        if (pinnedVoiceTier(singIdentity)) { settle(); return; }
+        next();
       });
-      return;
-    }
-    try {
-      synthSpeak(text, characterId, lang, 'joy', expr, undefined, 1, SONG_MELODY, settle);
-      reportVoiceStatus('synth', true, 'browser voice queued (singing)');
-    } catch (err) {
-      reportVoiceStatus('synth', false, (err as Error | undefined)?.message ?? 'browser voice failed');
-      settle();
-    }
+    };
+    runAt(0);
   });
 }
 
@@ -4016,6 +4213,9 @@ export function playLaughBurst(characterId: string, lang: Lang): void {
   if (isMasterMuted() || !sfxEnabled()) return;
   unlockAudio();
   const file = recordedLaughClip(characterVoiceGender(characterId), lang);
+  // J-214: this funny-path clip already fills the vocal-expression slot for
+  // the turn; the reply speak() that follows must not stack a second burst.
+  noteEmotionExpression(characterId, 'laugh');
   enqueueSpeechJob({
     kind: 'clip',
     text: 'laugh',

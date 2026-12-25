@@ -27,10 +27,14 @@ export const VOICE_CLIP_GENDERS = ['female', 'male'] as const;
 export type VoiceClipGender = (typeof VOICE_CLIP_GENDERS)[number];
 
 /** Recorded vocal bursts. These replace live TTS of the same sounds. */
-export const BURST_CLIP_KINDS = ['laugh', 'smile', 'giggle', 'wow', 'um', 'oh', 'ha'] as const;
+export const BURST_CLIP_KINDS = [
+  'laugh', 'smile', 'giggle', 'wow', 'um', 'oh', 'ha',
+  // J-214: additional emotion-express bursts (per locale/gender MP3s).
+  'chuckle', 'gasp', 'aww', 'sigh', 'think',
+] as const;
 export type BurstClipKind = (typeof BURST_CLIP_KINDS)[number];
-/** Vocal bursts plus the longer loading lines. */
-export const EMOTION_CLIP_KINDS = [...BURST_CLIP_KINDS, 'think', 'search'] as const;
+/** Vocal bursts plus the search loading line (think is a burst now). */
+export const EMOTION_CLIP_KINDS = [...BURST_CLIP_KINDS, 'search'] as const;
 /** Lines played when a character or a TTS button is pressed. Rotates. */
 export const GREETING_CLIP_KINDS = ['hello', 'nice', 'hihi', 'pleasure'] as const;
 export const VOICE_CLIP_KINDS = [...EMOTION_CLIP_KINDS, ...GREETING_CLIP_KINDS] as const;
@@ -85,7 +89,7 @@ export const FILLER_CLIP_TEXT: Record<VoiceClipLang, { think: string; search: st
   ja: { think: 'うーん……考えさせて。', search: 'うーん……ネットで調べるね。' },
 };
 
-/** True for laugh / smile / giggle / wow / um / oh / ha. Think and search stay sentences. */
+/** True for recorded vocal bursts (laugh / smile / giggle / wow / um / oh / ha / chuckle / gasp / aww / sigh / think). Search stays a line. */
 export function burstSkipsTts(kind: EmotionClipKind | null): boolean {
   return kind !== null && (BURST_CLIP_KINDS as readonly string[]).includes(kind);
 }
@@ -206,10 +210,22 @@ export function clipButtonLabel(lang: string, file: string): string {
 }
 
 export const BURST_CLIP_LABEL: Record<VoiceClipLang, Record<BurstClipKind, string>> = {
-  en: { laugh: 'Laugh', smile: 'Smile', giggle: 'Giggle', wow: 'Wow', um: 'Um', oh: 'Oh', ha: 'Ha' },
-  yue: { laugh: '大笑', smile: '微笑', giggle: '嘻嘻', wow: '哇', um: '嗯', oh: '哦', ha: '哈' },
-  zh: { laugh: '大笑', smile: '微笑', giggle: '嘻嘻', wow: '哇', um: '嗯', oh: '哦', ha: '哈' },
-  ja: { laugh: '笑', smile: 'ふふ', giggle: 'くすくす', wow: 'わあ', um: 'うん', oh: 'あっ', ha: 'はあ' },
+  en: {
+    laugh: 'Laugh', smile: 'Smile', giggle: 'Giggle', wow: 'Wow', um: 'Um', oh: 'Oh', ha: 'Ha',
+    chuckle: 'Chuckle', gasp: 'Gasp', aww: 'Aww', sigh: 'Sigh', think: 'Think',
+  },
+  yue: {
+    laugh: '大笑', smile: '微笑', giggle: '嘻嘻', wow: '哇', um: '嗯', oh: '哦', ha: '哈',
+    chuckle: '輕笑', gasp: '倒抽一口氣', aww: '哎呀', sigh: '嘆氣', think: '諗緊',
+  },
+  zh: {
+    laugh: '大笑', smile: '微笑', giggle: '嘻嘻', wow: '哇', um: '嗯', oh: '哦', ha: '哈',
+    chuckle: '輕笑', gasp: '倒抽一口氣', aww: '哎呀', sigh: '嘆氣', think: '思考',
+  },
+  ja: {
+    laugh: '笑', smile: 'ふふ', giggle: 'くすくす', wow: 'わあ', um: 'うん', oh: 'あっ', ha: 'はあ',
+    chuckle: 'くすっ', gasp: 'はっ', aww: 'えっ', sigh: 'ため息', think: '考える',
+  },
 };
 
 export function clipLang(lang: string): VoiceClipLang {
