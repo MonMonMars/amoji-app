@@ -8,6 +8,7 @@ import { ownerVisibleDemoPhaseButtons } from './owner-picker-decisions';
 
 import type { Lang } from './prefs';
 import { fitUiScript } from './cjk-script';
+import { PHASE_EXTRA_PROMPTS } from './phase-extra-prompts';
 export type DemoPhaseId =
   | 'weather'
   | 'news'
@@ -59,7 +60,7 @@ export function demoPhasePrimaryPrompt(btn: DemoPhaseButton, lang: Lang): string
   return fitUiScript(btn.prompts[lang][0] ?? '', lang);
 }
 
-export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
+const DEMO_PHASE_BUTTONS_BASE: readonly DemoPhaseButton[] = [
   {
     id: 'weather',
     label: { en: 'Weather', yue: '天氣', zh: '天氣', ja: '天気' },
@@ -1013,6 +1014,35 @@ export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] = [
     },
   },
 ];
+
+/** J-223: every chip rotates through 10–20 prompt facets (base + extras). */
+function withPhaseExtras(btn: DemoPhaseButton): DemoPhaseButton {
+  const extra = PHASE_EXTRA_PROMPTS[btn.id];
+  if (!extra) return btn;
+  const merge = (lang: Lang) => {
+    const seen = new Set<string>();
+    const merged: string[] = [];
+    for (const p of [...btn.prompts[lang], ...extra[lang]]) {
+      const key = fitUiScript(p, lang);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(p);
+    }
+    return merged;
+  };
+  return {
+    ...btn,
+    prompts: {
+      en: merge('en'),
+      yue: merge('yue'),
+      zh: merge('zh'),
+      ja: merge('ja'),
+    },
+  };
+}
+
+export const DEMO_PHASE_BUTTONS: readonly DemoPhaseButton[] =
+  DEMO_PHASE_BUTTONS_BASE.map(withPhaseExtras);
 
 export function asDemoLang(lang?: string): Lang {
   if (lang === 'en' || lang === 'zh' || lang === 'ja' || lang === 'yue') return lang;

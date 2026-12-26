@@ -220,7 +220,7 @@ import { MIC_MISS_HINT_VISIBLE_MS, micMissHint, nextMicMissAttempt, shouldPaintM
 import { productionChat } from '../lib/backend-client';
 import { stopThinkingSound } from '../lib/thinking-sound';
 import { pickDuet } from '../lib/songs';
-import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible, musicPlaying, snapshotPlayingBed, resumeLibraryBedAt, resolveResumableBed, MUSIC_BED_UNAVAILABLE_EVENT, type MusicBedUnavailableDetail, type BedResumePoint } from '../lib/music';
+import { stopMusic, startPerformanceMusic, endPerformanceMusic, startLibraryPerformance, resolveLibraryPerformance, resolveFreshLibraryPerformance, detectMusicStyle, activeLibraryClipId, isLibraryClipAudible, musicPlaying, snapshotPlayingBed, resumeLibraryBedAt, resolveResumableBed, MUSIC_BED_UNAVAILABLE_EVENT, type MusicBedUnavailableDetail, type BedResumePoint } from '../lib/music';
 import {
   answerRemainder,
   clearInterruptedTurn,
@@ -1324,11 +1324,17 @@ export default function ChatPanel({
    * it (owner 2026-12-13, J-133: 「唱第二首歌」 = the SECOND song).
    */
   const lastSongClipIdRef = useRef<string | null>(null);
+  // J-223: clips already played this session, so song chips exhaust the voice's
+  // recording pool and move on to fresh live ditties (never two-clip ping-pong).
+  const playedSongClipIdsRef = useRef<Set<string>>(new Set());
   /**
    * J-221: the last auto-picked music/dance bed. Consecutive song/music button
    * taps must rotate to a different track, never replay the same bed.
    */
   const lastAutoMusicClipIdRef = useRef<string | null>(null);
+  // J-223: music/dance beds heard this cycle, so phase-chip taps keep rotating
+  // through distinct tracks before wrapping around.
+  const playedMusicClipIdsRef = useRef<Set<string>>(new Set());
   /** Rotates classic fairy-tale length tiers on demo / showcase Story taps. */
   const storyTellCountRef = useRef(0);
   /** Rotates local joke / tip / fact libraries on repeat chip taps. */
@@ -1783,9 +1789,17 @@ export default function ChatPanel({
     };
     // Same pick for announce + play so the spoken title matches the bed.
     let clip = resolveLibraryPerformance(query);
-    // J-221: auto-picked songs/music/dance must never replay the last track.
+    // J-221/J-223: auto-picked songs/music/dance must never replay the last
+    // track, and music/dance keep rotating through the cycle before wrapping.
     // Explicit rail / select picks carry an id, so they keep their exact row.
     if (!pick?.clipId && !pick?.streamId) {
+      const playedSet = kind === 'song'
+        ? playedSongClipIdsRef.current
+        : playedMusicClipIdsRef.current;
+      const fresh = resolveFreshLibraryPerformance(query, playedSet);
+      query = fresh.query;
+      clip = fresh.clip;
+      if (fresh.looped) playedSet.clear();
       const previous = kind === 'song'
         ? lastSongClipIdRef.current
         : lastAutoMusicClipIdRef.current;
@@ -1800,8 +1814,13 @@ export default function ChatPanel({
           }
         }
       }
-      if (kind === 'song') lastSongClipIdRef.current = clip.id;
-      else lastAutoMusicClipIdRef.current = clip.id;
+      if (kind === 'song') {
+        lastSongClipIdRef.current = clip.id;
+        playedSongClipIdsRef.current.add(clip.id);
+      } else {
+        lastAutoMusicClipIdRef.current = clip.id;
+        playedMusicClipIdsRef.current.add(clip.id);
+      }
     }
     // Truthful title: the rail row when this is an owner pick, otherwise the
     // clip's own catalogue label with any "(long)" version tag removed. The
@@ -1873,7 +1892,10 @@ export default function ChatPanel({
   const playMusicPick = (option: MusicPickOption) => {
     setMusicPicks(null);
     perfCountRef.current += 1;
-    if (option.kind === 'song' && option.clipId) lastSongClipIdRef.current = option.clipId;
+    if (option.kind === 'song' && option.clipId) {
+      lastSongClipIdRef.current = option.clipId;
+      playedSongClipIdsRef.current.add(option.clipId);
+    }
     beginShow(
       option.kind,
       18_000,
@@ -1947,6 +1969,7 @@ export default function ChatPanel({
     // (owner 2026-12-13, J-133).
     if (entry.kind === 'sing' && playback.mode === 'clip') {
       lastSongClipIdRef.current = playback.clipId;
+      playedSongClipIdsRef.current.add(playback.clipId);
     }
     const seed = randomMusicSeed();
     setMusicRailNotice(null);
@@ -2788,7 +2811,11 @@ export default function ChatPanel({
       const action = detectActionGame(text);
       if (action) {
         beginActionGame(action);
-        sayLocal(actionGameStartLine(action, lang));
+        const tagVariant =
+          action === 'tag' && demoPhaseId === 'tag'
+            ? demoPhaseFacetIndex('tag', lang, text)
+            : 0;
+        sayLocal(actionGameStartLine(action, lang, tagVariant));
         done();
         return;
       }
@@ -2864,7 +2891,11 @@ export default function ChatPanel({
         // stopped event synchronously, so end it BEFORE arming this move.
         endPerformanceMusic();
         showTrack(null);
-        const flow = martialFlowDemoTurn(x as MartialFlowKind, lang);
+        const martialVariant =
+          demoPhaseId === 'kungfu' || demoPhaseId === 'taichi'
+            ? demoPhaseFacetIndex(demoPhaseId, lang, text)
+            : 0;
+        const flow = martialFlowDemoTurn(x as MartialFlowKind, lang, martialVariant);
         triggerMove(flow.move, undefined, flow.speakMs);
         holdMove(flow.speakMs);
         // Tai chi reads calm; kung fu uses the same energetic mood as the
@@ -2882,7 +2913,11 @@ export default function ChatPanel({
         // r.45 — "follow the trainer": she leads a step-by-step routine,
         // demos every cue with the matching movement-library performance,
         // and the lesson runs LLM-free — instant even with a slow brain
-        const ex = startExercise(x, lang);
+        const exerciseVariant =
+          demoPhaseId === 'yoga' || demoPhaseId === 'stretch'
+            ? demoPhaseFacetIndex(demoPhaseId, lang, text)
+            : 0;
+        const ex = startExercise(x, lang, exerciseVariant);
         exerciseRef.current = ex.state;
         triggerMove(ex.move);
         sayLocal(ex.line, ex.hints);
@@ -2901,10 +2936,13 @@ export default function ChatPanel({
       }
     }
     if (DUET_TRIGGER.test(text)) {
-      duetRef.current = { lines: pickDuet(lang, laughCountRef.current), idx: 0 };
+      const duetIdx = demoPhaseId === 'duet'
+        ? demoPhaseFacetIndex('duet', lang, text)
+        : laughCountRef.current;
+      duetRef.current = { lines: pickDuet(lang, duetIdx), idx: 0 };
       triggerMove('sing');
       startPerformanceMusic('band', characterId, 40_000); // r86 — the duet has a band from the first beat
-      sayLocal(duetInviteLine(lang));
+      sayLocal(duetInviteLine(lang, duetIdx));
       done();
       return;
     }
@@ -2943,7 +2981,9 @@ export default function ChatPanel({
     }
     if (wantsStoryTurn(text, { storySession: !!loadStorySession() }) && !loadStorySession()) {
       void warmClassicFairyTaleCache();
-      const n = storyTellCountRef.current++;
+      const n = demoPhaseId === 'story'
+        ? demoPhaseFacetIndex('story', lang, text)
+        : storyTellCountRef.current++;
       const tale = pickClassicFairyTaleForIntent(lang, n, text, resolvedClassicFairyTales());
       sayLocal(
         formatTaleForSpeech(tale, lang),
@@ -3009,7 +3049,11 @@ export default function ChatPanel({
         // She sings a different original ditty live, in her own voice, instead.
         if (
           ask.kind === 'song'
-          && songRotationExhausted({ gender: characterGender, previousId: lastSongClipIdRef.current })
+          && songRotationExhausted({
+            gender: characterGender,
+            previousId: lastSongClipIdRef.current,
+            played: playedSongClipIdsRef.current,
+          })
         ) {
           const ditty = nextSingDitty(characterId, lang);
           const sung = fitAssistantReply(ditty.lyrics.join(' '), lang);
@@ -3039,7 +3083,10 @@ export default function ChatPanel({
           done();
           return;
         }
-        if (songPick?.clipId) lastSongClipIdRef.current = songPick.clipId;
+        if (songPick?.clipId) {
+          lastSongClipIdRef.current = songPick.clipId;
+          playedSongClipIdsRef.current.add(songPick.clipId);
+        }
         beginShow(
           showKind,
           18_000,
@@ -5510,7 +5557,7 @@ export default function ChatPanel({
                   } catch {
                     markTimeLocationAsked();
                   }
-                  answerTimeAsk(pending);
+                  answerTimeAsk({ prompt: pending.prompt, facet: pending.facet });
                 })();
               }}
             >
@@ -5525,7 +5572,7 @@ export default function ChatPanel({
                 setTimeGeoAsk(null);
                 // Remember the decline this tab — never ask again.
                 markTimeLocationAsked();
-                if (pending) answerTimeAsk(pending);
+                if (pending) answerTimeAsk({ prompt: pending.prompt, facet: pending.facet });
               }}
             >
               {t(lang, 'timeGeoSkip')}
@@ -5592,7 +5639,11 @@ export default function ChatPanel({
                   // ditty on the next tap instead of replaying it.
                   if (
                     ask.kind === 'song'
-                    && songRotationExhausted({ gender: characterGender, previousId: lastSongClipIdRef.current })
+                    && songRotationExhausted({
+                      gender: characterGender,
+                      previousId: lastSongClipIdRef.current,
+                      played: playedSongClipIdsRef.current,
+                    })
                   ) {
                     const ditty = nextSingDitty(characterId, lang);
                     const sung = fitAssistantReply(ditty.lyrics.join(' '), lang);
@@ -5614,7 +5665,10 @@ export default function ChatPanel({
                     sayLocal(musicAskCannotPlayLine(lang), { sadness: 0.2 });
                     return;
                   }
-                  if (songPick?.clipId) lastSongClipIdRef.current = songPick.clipId;
+                  if (songPick?.clipId) {
+                    lastSongClipIdRef.current = songPick.clipId;
+                    playedSongClipIdsRef.current.add(songPick.clipId);
+                  }
                   beginShow(
                     showKind,
                     18_000,
@@ -5646,7 +5700,7 @@ export default function ChatPanel({
                 idleAutoAfterUserRef.current = true;
                 setHistory((h) => [...h, { id: newMessageId('user'), role: 'user', content: prompt }]);
                 feedUtterance(prompt);
-                const n = storyTellCountRef.current++;
+                const n = demoPhaseFacetIndex('story', lang, prompt);
                 const tale = pickClassicFairyTaleForIntent(lang, n, prompt, resolvedClassicFairyTales());
                 sayLocal(
                   formatTaleForSpeech(tale, lang),
@@ -5692,6 +5746,7 @@ export default function ChatPanel({
                 stopSpeaking();
                 pendingOfferRef.current = null;
                 setMusicPicks(null);
+                const starsVariant = demoPhaseFacetIndex(WATCHING_STARS_DEMO_ID, lang, prompt);
                 laughCountRef.current += 1;
                 onWatchingStarsActive?.(true);
                 applyContentMood({ contentment: 0.55, joy: 0.28 });
@@ -5705,7 +5760,7 @@ export default function ChatPanel({
                   undefined,
                   { clipId: WATCHING_STARS_BED_CLIP_ID, genre: 'chill' },
                   true,
-                  watchingStarsIntroLine(lang),
+                  watchingStarsIntroLine(lang, starsVariant),
                 );
                 return;
               }

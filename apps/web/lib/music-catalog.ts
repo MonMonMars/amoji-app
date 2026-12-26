@@ -52,10 +52,10 @@ const STYLE_PATTERNS: { id: MusicStyleId; re: RegExp }[] = [
     re: /\bhip[- ]?hop\b|\bhiphop\b|嘻哈(?:音樂|音乐|歌|曲)?|黑泡|ラップ|\brap\b/i,
   },
   { id: 'electronic', re: /\belectro(?:nic)?\b|edm|電子|テクノ|ハウス|\bhouse\b|synthwave|賽博|エレクトロ(?:ニック)?/i },
-  { id: 'ballad', re: /\bballad\b|抒情|慢歌|バラード|love\s*song/i },
+  { id: 'ballad', re: /\bballad\b|抒情|慢歌|バラード|love\s*song|\bclassical\b|古典|クラシック/i },
   { id: 'rock', re: /\brock\b|搖滾|ロック|金屬|\bmetal\b/i },
-  { id: 'chill', re: /\bchill\b|\bcalm\b|\brelax(?:ing|ed)?\b|冷靜|放鬆|放松|ambient|アンビエント|輕鬆|轻松|穏やか/i },
-  { id: 'cute', re: /\bcute\b|可愛|萌|きゅん|甜蜜|甜蜜歌/i },
+  { id: 'chill', re: /\bchill\b|\bcalm\b|\brelax(?:ing|ed)?\b|\bacoustic\b|冷靜|放鬆|放松|ambient|アンビエント|アコースティック|木結他|木吉他|輕鬆|轻松|穏やか/i },
+  { id: 'cute', re: /\bcute\b|\bdreamy\b|可愛|萌|きゅん|甜蜜|甜蜜歌|夢幻|梦幻|ドリーム|夢みたい/i },
   { id: 'jpop', re: /\bj[-\s]?pop\b|jpop|日本ポップ|日系流行|日系歌|city\s*pop|シティポップ|アニメ曲|anime\s*(?:pop|song|bgm)|kawaii\s*pop|きゃわ|かわいいポップ/i },
   {
     id: 'uspop',

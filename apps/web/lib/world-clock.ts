@@ -353,8 +353,63 @@ function joinClauses(lang: Lang, clauses: readonly string[]): string {
 
 /** How many decorative tour facets rotate on repeat demo-chip taps. */
 export function worldClockFacetCount(): number {
-  return 4;
+  return 10;
 }
+
+// J-223: every Time chip tap keeps the brief ("local time only", owner
+// 2026-11-26) but wraps the local clock in a fresh companion phrasing so ten
+// consecutive presses never speak the same sentence twice. Frame 0 is the
+// original localLead output verbatim.
+const LOCAL_CLOCK_FRAMES: Record<Lang, readonly ((time: string) => string)[]> = {
+  yue: [
+    (t) => `你而家大約${t}`,
+    (t) => `我幫你睇咗個鐘，而家大概${t}`,
+    (t) => `呢一刻嘅本地時間係${t}左右`,
+    (t) => `報時啦：呢度大概${t}`,
+    (t) => `嗯，而家應該係${t}喇`,
+    (t) => `我陪住你睇時間，而家大約${t}`,
+    (t) => `時鐘話我知，而家大約${t}`,
+    (t) => `而家本地時間啱啱好${t}左右`,
+    (t) => `聽吓鐘聲，而家大約${t}`,
+    (t) => `慢慢過，而家已經${t}喇`,
+  ],
+  zh: [
+    (t) => `你現在大約${t}`,
+    (t) => `我幫你看了一下時鐘，現在大概${t}`,
+    (t) => `這一刻的本地時間是${t}左右`,
+    (t) => `報時啦：這裡大概${t}`,
+    (t) => `嗯，現在應該是${t}了`,
+    (t) => `我陪著你看時間，現在大約${t}`,
+    (t) => `時鐘告訴我，現在大約${t}`,
+    (t) => `現在本地時間剛剛好${t}左右`,
+    (t) => `聽一下鐘聲，現在大約${t}`,
+    (t) => `時間慢慢過，現在已經${t}了`,
+  ],
+  ja: [
+    (t) => `あなたのところは今およそ${t}`,
+    (t) => `時計を見たら、いまだいたい${t}だよ`,
+    (t) => `いまの地元の時刻は${t}ごろ`,
+    (t) => `時刻のお知らせ：そっちはだいたい${t}`,
+    (t) => `うん、いまは${t}くらいだね`,
+    (t) => `一緒に時間を見よう、いまはおよそ${t}`,
+    (t) => `時計が教えてくれたよ、いまはだいたい${t}`,
+    (t) => `いまの地元の時間はちょうど${t}くらい`,
+    (t) => `時計の音を聞くと、いまはだいたい${t}`,
+    (t) => `ゆっくり進む時間、もう${t}だね`,
+  ],
+  en: [
+    (t) => `Where you are it's about ${t}`,
+    (t) => `I just checked the clock — it's about ${t} where you are`,
+    (t) => `The local time right now is around ${t}`,
+    (t) => `Clock check: it's about ${t} where you are`,
+    (t) => `Mm, it should be about ${t} right now`,
+    (t) => `Let's look at the time together — it's around ${t} where you are`,
+    (t) => `The clock tells me it's about ${t} where you are`,
+    (t) => `Local time is right around ${t} at the moment`,
+    (t) => `Listen to the clock tick — it's about ${t} where you are`,
+    (t) => `Time drifts on — it's already about ${t} where you are`,
+  ],
+};
 
 /**
  * Spoken local time only — part of day + time rounded to 5 minutes, never a
@@ -387,8 +442,16 @@ export function spokenWorldClock(
   at: Date = new Date(),
   userTimeZone?: string,
 ): string {
-  void facet;
-  return spokenLocalClock(lang, at, userTimeZone);
+  const L = asWorldClockLang(lang);
+  const userTz = userTimeZone || resolveUserTimeZone();
+  const userWall = wallPartsInZone(userTz, roundedInstantInZone(userTz, at));
+  const localTime = userWall
+    ? spokenClockFromParts(L, userWall.hour, userWall.minute)
+    : spokenClockInZone(userTz, L, at);
+  const frames = LOCAL_CLOCK_FRAMES[L] ?? LOCAL_CLOCK_FRAMES.yue;
+  const f = ((Math.trunc(facet) % frames.length) + frames.length) % frames.length;
+  const body = frames[f]!(localTime);
+  return `${body}${L === 'en' ? '.' : '。'}`;
 }
 
 /**
@@ -485,11 +548,12 @@ export function answerTimeAsk(
   lang?: string,
   at: Date = new Date(),
   userTimeZone?: string,
+  facet = 0,
 ): string | null {
   const ask = detectTimeAsk(text);
   if (!ask) return null;
   if (ask.kind === 'city') return spokenCityClock(ask.timeZone, lang, at, userTimeZone);
-  return spokenWorldClock(lang, 0, at, userTimeZone);
+  return spokenWorldClock(lang, facet, at, userTimeZone);
 }
 
 /**

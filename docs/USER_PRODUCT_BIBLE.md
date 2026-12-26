@@ -1421,6 +1421,30 @@ to ask again or ask a new question.
 - Lane budgets and hedge sit inside the ceiling (FAST 7 s, DEEP 11 s, hedge 0.7 s) so a slow free
   lane fails cleanly before 12 s. Other failure reasons keep their existing honest apology (rule 21).
 
+### 64. Every phase chip rotates 10–20 paired questions + answers (and music/songs) on every press (2026-12-26, J-223)
+
+> "For all the phase button. As I said before. Always Change the question and answer every time
+> press it. It can loop ten to twenty type of questions and answer or music or song."
+>
+> — Pixel, 2026-12-26 (verbatim)
+
+**Rule:** Pressing ANY demo-phase chip above the composer sends a **different** user question than
+the previous press of that chip and produces a **different paired answer** — never the same canned
+question or answer twice in a row. Each chip owns 10–20 distinct variants per language; after the
+last variant the rotation loops cleanly back to the first without getting stuck. Questions and
+answers come as a pair (the answer answers the rotated question), stay warm and in-character, and
+never sound like generic AI.
+
+**Comply:**
+- One explicit rotation model (`lib/demo-phase.ts` prompt banks + `lib/phase-rotation.ts` slot
+  mapping + `DemoPhaseRail` tap counter) drives every chip; do not scatter ad-hoc fixed strings.
+- Library chips map each facet to its own `{ length, index }` slot so ten facets land on ten
+  distinct lines. Guided chips (story, tag, martial, yoga/stretch, duet, stargazing, time) rotate
+  their dedicated 10-variant banks by facet index.
+- Music/song chips (聽歌, 聽音樂, 音樂, 唱首歌, 清唱, 合唱, 鋼琴, 小提琴, 跳舞 …) rotate 10–20
+  distinct asks/tracks/ditties/pieces; song taps never replay the previous recording and fall back
+  to fresh live ditties once the voice's recordings are exhausted (J-221).
+
 ---
 
 ## Done (on `main` — verify on Pages)

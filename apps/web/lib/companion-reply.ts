@@ -8,6 +8,12 @@ import {
   type CompanionLibraryId,
 } from './companion-libraries';
 import { nextLibraryJoke } from './joke-deck';
+import {
+  phaseLibraryIdForChip,
+  phaseLibraryVariantSlot,
+  phaseVariantIndex,
+} from './phase-rotation';
+import { asDemoLang, type DemoPhaseId } from './demo-phase';
 import type { MoveKind } from './moves';
 
 export type LocalLibraryTurn = {
@@ -69,14 +75,22 @@ export function serveLocalLibraryTurn(opts: {
 }): LocalLibraryTurn | null {
   const id = companionLibraryIdForAsk(opts.text, opts.demoPhaseId);
   if (!id) return null;
-  const rotation = opts.rotationIndex ?? 0;
+  const chipId = opts.fromChip && opts.demoPhaseId && phaseLibraryIdForChip(opts.demoPhaseId as DemoPhaseId)
+    ? (opts.demoPhaseId as DemoPhaseId)
+    : null;
+  const rotation = chipId
+    ? phaseVariantIndex(chipId, opts.lang, opts.text)
+    : (opts.rotationIndex ?? 0);
+  const slot = chipId
+    ? phaseLibraryVariantSlot(chipId, asDemoLang(opts.lang), rotation)
+    : undefined;
   const raw =
     id === 'joke'
       ? nextLibraryJoke(opts.lang, opts.text, {
           rotationIndex: rotation,
           rotateWhenUnspecified: opts.fromChip === true,
         })
-      : pickCompanionLibraryLine(id, opts.lang, opts.text, rotation);
+      : pickCompanionLibraryLine(id, opts.lang, opts.text, rotation, slot);
   const line = opts.fromChip ? withChipLead(id, opts.lang, raw) : raw;
   if (!line.trim()) return null;
   return {

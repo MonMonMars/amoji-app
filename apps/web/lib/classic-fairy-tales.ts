@@ -372,16 +372,21 @@ export function pickClassicFairyTale(
   catalog: readonly ClassicFairyTale[] = CLASSIC_FAIRY_TALES,
 ): ClassicFairyTale {
   void asTaleLang(lang);
-  const tier =
-    LENGTH_ROTATION[
-      ((n % LENGTH_ROTATION.length) + LENGTH_ROTATION.length) % LENGTH_ROTATION.length
-    ]!;
+  const len = LENGTH_ROTATION.length;
+  const idx = ((Math.trunc(n) % len) + len) % len;
+  const tier = LENGTH_ROTATION[idx]!;
   const pool = talesForLength(tier, catalog);
   const bank = pool.length ? pool : [...catalog];
-  const tale =
-    bank[
-      ((Math.floor(n / LENGTH_ROTATION.length) % bank.length) + bank.length) % bank.length
-    ]!;
+  // J-223: advance within a tier by how many times that tier has already
+  // appeared in the sequence, so ten Story-chip taps walk ten distinct tales
+  // instead of repeating the same long story at n=5 and n=7.
+  let ordinal = 0;
+  for (let k = 0; k < idx; k += 1) {
+    if (LENGTH_ROTATION[k] === tier) ordinal += 1;
+  }
+  const cycle = Math.floor(Math.max(0, n) / len);
+  const occurrence = cycle * (len === 4 && tier === 'long' ? 2 : 1) + ordinal;
+  const tale = bank[((occurrence % bank.length) + bank.length) % bank.length]!;
   return tale;
 }
 

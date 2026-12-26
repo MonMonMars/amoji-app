@@ -11,6 +11,7 @@
 
 import { fitAssistantReply } from './spoken-lang';
 import { resolveLibraryLength, type LibraryLength } from './library-length';
+import { PHASE_EXTRA_LIBRARY } from './phase-extra-library';
 
 export type CompanionLang = 'yue' | 'zh' | 'ja' | 'en';
 
@@ -1115,7 +1116,7 @@ const TOPIC_VIOLIN_LIVELY = L(
   },
 );
 
-const LIBRARIES: Record<Exclude<CompanionLibraryId, 'joke'>, LangBank> = {
+const BASE_LIBRARIES: Record<Exclude<CompanionLibraryId, 'joke'>, LangBank> = {
   tip: TIPS,
   funFact: FACTS,
   funScience: SCIENCE,
@@ -1130,6 +1131,34 @@ const LIBRARIES: Record<Exclude<CompanionLibraryId, 'joke'>, LangBank> = {
   learn: LEARN,
   recipe: RECIPE,
   trip: TRIP,
+};
+
+/** J-223: append extra per-chip lines so all 10 facets have distinct answers. */
+function mergeLibraryBank(bank: LangBank, extra?: LangBank): LangBank {
+  if (!extra) return bank;
+  const mergeLang = (lang: CompanionLang): LengthBank => ({
+    short: [...bank[lang].short, ...(extra[lang]?.short ?? [])],
+    medium: [...bank[lang].medium, ...(extra[lang]?.medium ?? [])],
+    long: [...bank[lang].long, ...(extra[lang]?.long ?? [])],
+  });
+  return { yue: mergeLang('yue'), zh: mergeLang('zh'), ja: mergeLang('ja'), en: mergeLang('en') };
+}
+
+const LIBRARIES: Record<Exclude<CompanionLibraryId, 'joke'>, LangBank> = {
+  tip: mergeLibraryBank(TIPS, PHASE_EXTRA_LIBRARY.tip),
+  funFact: mergeLibraryBank(FACTS, PHASE_EXTRA_LIBRARY.funFact),
+  funScience: mergeLibraryBank(SCIENCE, PHASE_EXTRA_LIBRARY.funScience),
+  poem: mergeLibraryBank(POEMS, PHASE_EXTRA_LIBRARY.poem),
+  personalTalk: mergeLibraryBank(PERSONAL, PHASE_EXTRA_LIBRARY.personalTalk),
+  secretTalk: mergeLibraryBank(SECRETS, PHASE_EXTRA_LIBRARY.secretTalk),
+  eat: mergeLibraryBank(EAT, PHASE_EXTRA_LIBRARY.eat),
+  jog: mergeLibraryBank(JOG, PHASE_EXTRA_LIBRARY.jog),
+  piano: mergeLibraryBank(PIANO, PHASE_EXTRA_LIBRARY.piano),
+  violin: mergeLibraryBank(VIOLIN, PHASE_EXTRA_LIBRARY.violin),
+  chat: mergeLibraryBank(CHAT, PHASE_EXTRA_LIBRARY.chat),
+  learn: mergeLibraryBank(LEARN, PHASE_EXTRA_LIBRARY.learn),
+  recipe: mergeLibraryBank(RECIPE, PHASE_EXTRA_LIBRARY.recipe),
+  trip: mergeLibraryBank(TRIP, PHASE_EXTRA_LIBRARY.trip),
 };
 
 type TopicRule = { re: RegExp; bank: LangBank };
@@ -1192,11 +1221,13 @@ export function pickCompanionLibraryLine(
   lang: string | undefined,
   userText: string,
   rotationIndex = 0,
+  slot?: { length: LibraryLength; index: number },
 ): string {
   const Lng = asCompanionLang(lang);
-  const length = resolveLibraryLength(userText, rotationIndex, { rotateWhenUnspecified: true });
+  const length = slot?.length ?? resolveLibraryLength(userText, rotationIndex, { rotateWhenUnspecified: true });
   const bank = bankFor(id, Lng, userText)[length];
-  const line = bank[Math.abs(rotationIndex) % bank.length] ?? bank[0] ?? '';
+  const pickIndex = slot ? slot.index : Math.abs(rotationIndex);
+  const line = bank[pickIndex % bank.length] ?? bank[0] ?? '';
   return serveLine(line, Lng);
 }
 

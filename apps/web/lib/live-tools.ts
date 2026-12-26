@@ -218,7 +218,7 @@ export function worldBlock(world?: string): string {
 }
 
 /** Which weather facet the user asked for — demo-phase chips rotate these. */
-export type WeatherFocus = 'now' | 'temp' | 'forecast' | 'wind' | 'humidity' | 'rain';
+export type WeatherFocus = 'now' | 'temp' | 'forecast' | 'wind' | 'humidity' | 'rain' | 'outfit';
 
 /** Which upcoming horizon a forecast ask names (J-207). */
 export type ForecastSpan = 'tomorrow' | 'weekend' | 'week' | 'days';
@@ -229,13 +229,16 @@ export function detectWeatherFocus(text: string): WeatherFocus {
   if (/\b(wind|breez(?:y|e)?|gust)|風速|风力|風大|风大|今日風|今天风|風はどう/i.test(t)) return 'wind';
   // Humidity prompts often also mention rain — prefer humidity when both.
   if (/\b(humid(?:ity)?|muggy)|濕度|湿度|潮濕|潮湿|湿気/i.test(t)) return 'humidity';
+  // J-223: the rotating outfit facet gets its own dressing answer instead of
+  // repeating the default "now" line.
+  if (/\b(wear|wearing|outfit|clothes|clothing|dress)\b|著咩|着咩|穿咩|穿什麼|穿什么|何を着|服装|衣著/i.test(t)) return 'outfit';
   // J-207: tomorrow / next week / weekend asks are forecast asks too. Check the
   // named horizon before the generic rain branch so "明日會唔會落雨" answers
   // tomorrow's forecast rather than today's rain chance.
   if (/\b(forecast|next\s+(?:few\s+)?days|multi[- ]?day|outlook|tomorrow(?:'s)?|next\s+week(?:end)?|this\s+weekend|weekend)\b|未來幾日|未来几天|未來幾天|之後幾日|预报|預報|今後数日|今後數日|あさって|明日の天気|明日|聽日|听日|明天|下個禮拜|下个礼拜|下星期|下禮拜|下礼拜|週末|周末|今週末|来週|來週|下週|下周/i.test(t)) {
     return 'forecast';
   }
-  if (/\b(rain\s*chance|will it rain|umbrella|precip)|會唔會落雨|会不会下雨|降雨|降水|雨が降|雨の予報/i.test(t)) {
+  if (/\b(rain\s*chance|will it rain|umbrella|precip)|會唔會落雨|会不会下雨|會不會下雨|帶傘|带伞|降雨|降水|雨が降|雨の予報/i.test(t)) {
     return 'rain';
   }
   if (/\b(temperature|how\s+(?:hot|cold)|degrees?|°)|幾多度|多少度|气溫|氣溫|気温|今の気温|而家幾多度|现在多少度/i.test(t)) {
@@ -3952,6 +3955,12 @@ export function sayWeather(
     if (lang === 'zh') return withWeatherPlace(lang, label, `今天降雨概率大约${rain}%。${prep}，保重！`);
     if (lang === 'ja') return withWeatherPlace(lang, label, `今日の降水確率はだいたい${rain}%。${prep}ね。気をつけて！`);
     return withWeatherPlace(lang, label, `今日落雨機會大約${rain}%。${prep}，保重呀！`);
+  }
+  if (focus === 'outfit') {
+    if (lang === 'en') return withWeatherPlace(lang, label, `For about ${t}° and ${cond}, ${prep} — dress for that and take care!`);
+    if (lang === 'zh') return withWeatherPlace(lang, label, `现在大约${t}度，${cond}。${prep}，穿这样就刚好，保重！`);
+    if (lang === 'ja') return withWeatherPlace(lang, label, `今だいたい${t}度で${cond}。${prep}ね、それでちょうどいいよ。気をつけて！`);
+    return withWeatherPlace(lang, label, `而家大約${t}度，${cond}。${prep}，著咁樣就啱喇，保重呀！`);
   }
   if (focus === 'forecast') {
     return sayForecast(lang, label, w, span);

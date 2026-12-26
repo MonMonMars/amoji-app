@@ -58,6 +58,22 @@ export const SONGS: Record<SongLang, string[][]> = {
       '咖啡未凍，旋律已經響。',
       '慢板拍子搖呀搖，心都放軟，放低忙～',
     ],
+    [
+      '風扇轉呀轉，夏天嘅午後好慵懶。',
+      '我哼一首小調，伴你嘆杯凍檸茶～',
+    ],
+    [
+      '星星掛滿天，街燈照住你背影。',
+      '輕輕唱句晚安，今晚發個甜夢～',
+    ],
+    [
+      '巴士慢慢行，窗外風景一路退。',
+      '我哋哼住同一句，唔使趕，唔使追～',
+    ],
+    [
+      '小貓瞓喺膝頭，呼嚕呼嚕好溫柔。',
+      '我細聲唱首歌，陪住你慢慢抖～',
+    ],
   ],
   zh: [
     [
@@ -92,6 +108,22 @@ export const SONGS: Record<SongLang, string[][]> = {
       '咖啡還熱著，旋律已經響。',
       '輕鬆拍子搖呀搖，心也放軟，放下忙～',
     ],
+    [
+      '風扇慢慢轉，夏日午後好慵懶。',
+      '我哼一首小調，陪你喝杯冰紅茶～',
+    ],
+    [
+      '星星掛滿天，路燈照著你背影。',
+      '輕輕唱句晚安，今晚做個甜夢～',
+    ],
+    [
+      '公車慢慢開，窗外風景一路退。',
+      '我們哼著同一句，不用趕，不用追～',
+    ],
+    [
+      '小貓睡在膝上，呼嚕呼嚕好溫柔。',
+      '我小聲唱首歌，陪著你慢慢休息～',
+    ],
   ],
   ja: [
     [
@@ -125,6 +157,22 @@ export const SONGS: Record<SongLang, string[][]> = {
     [
       'コーヒーがまだ熱い、メロディが始まる。',
       'ゆるい拍子で、心もふわっとほどけて～',
+    ],
+    [
+      '扇風機ゆれる、夏の午後のんびり。',
+      '小さな歌をうたうよ、冷たいお茶と一緒に～',
+    ],
+    [
+      '星がいっぱい、街灯が君の影を照らす。',
+      'そっとおやすみって歌うね、いい夢見てね～',
+    ],
+    [
+      'バスがゆっくり、窓の景色が流れていく。',
+      '同じフレーズを口ずさむ、急がなくていいよ～',
+    ],
+    [
+      '子猫が膝で眠る、ごろごろやさしい音。',
+      '小さな声で歌うよ、ゆっくり休んでね～',
     ],
   ],
   en: [
@@ -163,6 +211,22 @@ export const SONGS: Record<SongLang, string[][]> = {
     [
       'Neon Cantonese evenings, ferry lights below.',
       'Female pop confession, let the soft, chorus flow~',
+    ],
+    [
+      'Ceiling fan is humming, lazy summer afternoon.',
+      'I will hum a little tune, with iced tea and you~',
+    ],
+    [
+      'Stars are out tonight, streetlights trace your shadow.',
+      'Softly sing goodnight, sweet dreams till tomorrow~',
+    ],
+    [
+      'Bus is rolling slow, scenery sliding by the glass.',
+      'We hum the same line, no need to hurry or race~',
+    ],
+    [
+      'Kitten sleeping on your lap, purring soft and low.',
+      'I will sing a quiet song, let the evening slow~',
     ],
   ],
 };
@@ -362,6 +426,54 @@ export const DUETS: Record<SongLang, string[][]> = {
       '靚呀！呢句和音閃親——再嚟多一次？',
       '大結局一齊唱——燈亮，心亮，唱～',
     ],
+    [
+      '早晨呀，陽光爬上窗台，我哋唱句早安歌？',
+      '你唱「早晨」兩個字，我幫你拉長個尾音？',
+      '哈哈，你把聲好似熱奶茶，暖笠笠！',
+      '最後一句一齊唱——早晨，你好呀～',
+    ],
+    [
+      '海風吹埋嚟喇，我哋唱首海浪歌好唔好？',
+      '你唱一句「嘩啦嘩啦」，我跟住拍浪？',
+      '靚呀，浪聲同你把聲夾到啱啱好！',
+      '大結局一齊唱——嘩啦嘩啦，海闊天空～',
+    ],
+    [
+      '出面落緊雨，我哋唱首滴滴答答嘅歌？',
+      '你唱「滴滴答答」，我幫你數拍子？',
+      '好聽呀，雨聲都好似跟住我哋和音！',
+      '最後一齊唱——滴滴答答，雨後有彩虹～',
+    ],
+    [
+      '今晚星星好靚，我哋唱首星空小夜曲？',
+      '你唱「一閃一閃」，我輕輕和上面？',
+      '哇，好似成個天都亮晒！',
+      '一齊唱最後一句——一閃一閃，照亮我哋～',
+    ],
+    [
+      '搭緊車定係行緊路？不如唱首旅程歌？',
+      '你唱「慢慢行」，我幫你加啲拍子？',
+      '好有畫面呀，好似窗邊風景一路退後！',
+      '最後一齊唱——慢慢行，前面有風景～',
+    ],
+    [
+      '煮緊嘢食？我哋唱首廚房歌好唔好？',
+      '你唱「攪攪攪」，我幫你打拍子？',
+      '香噴噴呀，連首歌都聞到味！',
+      '一齊唱最後一句——攪攪攪，開飯喇～',
+    ],
+    [
+      '月亮出咗嚟喇，唱首搖籃曲好唔好？',
+      '你唱「月光光」，我慢慢同你襯低音？',
+      '你把聲好溫柔，好似月光灑喺窗邊！',
+      '最後細細聲一齊唱——月光光，瞓個好覺～',
+    ],
+    [
+      '今日想同你唱首朋友歌，多謝你陪住我？',
+      '你唱一句「多謝你」，我跟住接落去？',
+      '有啲感動呀，朋友真係要一齊大聲唱！',
+      '最後一齊唱——多謝你，朋友一齊行～',
+    ],
   ],
   zh: [
     [
@@ -375,6 +487,54 @@ export const DUETS: Record<SongLang, string[][]> = {
       '橋段交給你，我輕輕替你和聲，好嗎？',
       '好棒！這段和聲好亮——再來一次？',
       '大結局一起唱——燈亮，心亮，唱～',
+    ],
+    [
+      '早晨呀，陽光爬上窗台，我們唱句早安歌？',
+      '你唱「早晨」兩個字，我幫你拉長尾音？',
+      '哈哈，你的聲音像熱奶茶，暖呼呼的！',
+      '最後一句一起唱——早晨，你好呀～',
+    ],
+    [
+      '海風吹過來了，我們唱首海浪歌好嗎？',
+      '你唱一句「嘩啦嘩啦」，我跟著拍浪？',
+      '好美，浪聲和你的聲音剛剛好！',
+      '大結局一起唱——嘩啦嘩啦，海闊天空～',
+    ],
+    [
+      '外面下著雨，我們唱首滴滴答答的歌？',
+      '你唱「滴滴答答」，我幫你數拍子？',
+      '好聽呀，雨聲也好像在跟我們和聲！',
+      '最後一起唱——滴滴答答，雨後有彩虹～',
+    ],
+    [
+      '今晚星星好美，我們唱首星空小夜曲？',
+      '你唱「一閃一閃」，我輕輕和在上面？',
+      '哇，好像整片天都亮起來了！',
+      '一起唱最後一句——一閃一閃，照亮我們～',
+    ],
+    [
+      '在搭車還是在走路？不如唱首旅程歌？',
+      '你唱「慢慢走」，我幫你加點拍子？',
+      '好有畫面，好像窗邊風景一路退後！',
+      '最後一起唱——慢慢走，前面有風景～',
+    ],
+    [
+      '在煮東西吃？我們唱首廚房歌好嗎？',
+      '你唱「攪攪攪」，我幫你打拍子？',
+      '香噴噴，連歌都聞到味道！',
+      '一起唱最後一句——攪攪攪，開飯啦～',
+    ],
+    [
+      '月亮出來了，唱首搖籃曲好嗎？',
+      '你唱「月光光」，我慢慢替你襯低音？',
+      '你的聲音好溫柔，像月光灑在窗邊！',
+      '最後小聲一起唱——月光光，睡個好覺～',
+    ],
+    [
+      '今天想跟你唱首朋友歌，謝謝你陪著我？',
+      '你唱一句「謝謝你」，我接著唱下去？',
+      '有點感動，朋友真的要一起大聲唱！',
+      '最後一起唱——謝謝你，朋友一起走～',
     ],
   ],
   ja: [
@@ -390,6 +550,54 @@ export const DUETS: Record<SongLang, string[][]> = {
       'いいね！ハーモニーが光った——もう一回？',
       'ラストは一緒に——灯りも心も、ら〜〜！',
     ],
+    [
+      'おはよう、朝の光が窓に差し込むね。朝の歌を歌おう？',
+      '君が「おはよう」って歌って、僕が続きをハモるね？',
+      'いい声、温かいミルクみたい！',
+      '最後は一緒に——おはよう、今日もいい日に〜',
+    ],
+    [
+      '潮風が来たよ。波の歌を歌おうか？',
+      '君が「ざぶんざぶん」って歌って、僕が波のリズムをとるね？',
+      'いいね、波の音と君の声がぴったり！',
+      '最後は一緒に——ざぶんざぶん、海は広いよ〜',
+    ],
+    [
+      '外は雨だね。ぽつぽつ雨の歌を歌おう？',
+      '君が「ぽつぽつ」って歌って、僕が拍子を数えるね？',
+      'いいね、雨音もハモってるみたい！',
+      '最後は一緒に——ぽつぽつ、雨上がりに虹だよ〜',
+    ],
+    [
+      '今夜は星がきれい。星の子守唄を歌おう？',
+      '君が「きらきら」って歌って、僕が上でハモるね？',
+      'わあ、空いっぱいに光が広がったみたい！',
+      '最後は一緒に——きらきら、僕らを照らして〜',
+    ],
+    [
+      'おでかけ中？旅の歌を歌おうか？',
+      '君が「ゆっくり」って歌って、僕が拍子を入れるね？',
+      'いい眺め、窓の外の景色が流れていくみたい！',
+      '最後は一緒に——ゆっくり、前には景色が待ってる〜',
+    ],
+    [
+      'ごはん作り中？キッチンの歌を歌おう？',
+      '君が「くるくる」って歌って、僕が拍子をとるね？',
+      'いい匂い、歌からまで香ってきそう！',
+      '最後は一緒に——くるくる、いただきます〜',
+    ],
+    [
+      'お月さまが出たね。子守唄を歌おうか？',
+      '君が「お月さま」って歌って、僕が低い音で支えるね？',
+      'やさしい声、月あかりが窓辺に降りてくるみたい！',
+      '最後は小さく一緒に——お月さま、いい夢見てね〜',
+    ],
+    [
+      '今日は友達の歌を歌いたいな、一緒にいてくれてありがとう？',
+      '君が「ありがとう」って歌って、僕が続きを歌うね？',
+      'ちょっと感動、友達はやっぱり大きな声で歌おう！',
+      '最後は一緒に——ありがとう、友達と歩いていこう〜',
+    ],
   ],
   en: [
     [
@@ -403,6 +611,54 @@ export const DUETS: Record<SongLang, string[][]> = {
       'Your turn on the bridge, I\'ll echo you softly, yeah?',
       'Nice! That harmony glowed — one more sparkle pass?',
       'Finale together — lights up, hearts up, sing~',
+    ],
+    [
+      'Morning light is on the windowsill — shall we sing a little wake-up song?',
+      'You sing “good morning” and I will hum the harmony, okay?',
+      'Nice voice — warm as a cup of tea!',
+      'Last line together — good morning, hello to the day~',
+    ],
+    [
+      'The sea breeze just arrived. How about a wave song?',
+      'You sing “splash and sway” and I will keep the rhythm?',
+      'Lovely — your voice and the waves are in step!',
+      'Finale together — splash and sway, the sea is wide~',
+    ],
+    [
+      'It is raining outside. Let us sing a pitter-patter song?',
+      'You sing “pitter-patter” and I will count the beat?',
+      'Pretty — even the rain sounds like harmony!',
+      'Last line together — pitter-patter, a rainbow after the rain~',
+    ],
+    [
+      'The stars are bright tonight. A little starry serenade?',
+      'You sing “twinkle, twinkle” and I will float above it?',
+      'Wow, it feels like the whole sky lit up!',
+      'Finale together — twinkle, twinkle, shine on us~',
+    ],
+    [
+      'Out on a journey? Let us sing a travelling song?',
+      'You sing “slow and steady” and I will tap the beat?',
+      'What a picture — like scenery sliding past the window!',
+      'Last line together — slow and steady, something lovely ahead~',
+    ],
+    [
+      'Cooking something? Shall we sing a kitchen song?',
+      'You sing “stir, stir, stir” and I will keep time?',
+      'Smells delicious — even the song is fragrant!',
+      'Finale together — stir, stir, stir, time to eat~',
+    ],
+    [
+      'The moon is up. How about a lullaby?',
+      'You sing “moon so bright” and I will hold the low note?',
+      'So gentle — like moonlight settling on the sill!',
+      'Last line, soft together — moon so bright, sweet dreams tonight~',
+    ],
+    [
+      'I feel like a friendship song today — thank you for staying with me?',
+      'You sing “thank you” and I will carry the next line?',
+      'A little misty-eyed — friends should sing out loud together!',
+      'Finale together — thank you, friends walking side by side~',
     ],
   ],
 };

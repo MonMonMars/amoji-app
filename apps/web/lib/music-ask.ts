@@ -443,9 +443,19 @@ export function nextSongPick(opts: {
 export function songRotationExhausted(opts: {
   gender?: SingVoice;
   previousId?: string | null;
+  /** J-223: clip ids already played this session; when every option in the
+   *  voice's pool is spent, she sings a fresh live ditty instead of cycling
+   *  the same two recordings. */
+  played?: Iterable<string>;
 }): boolean {
   const previous = opts.previousId ?? null;
   if (!previous) return false;
+  if (opts.played) {
+    const played = new Set(opts.played);
+    const options = listMusicPickOptions({ kind: 'song', gender: opts.gender, seed: 0, count: 5 });
+    const fresh = options.find((o) => o.clipId && !played.has(o.clipId));
+    if (!fresh?.clipId) return true;
+  }
   const pick = nextSongPick({ gender: opts.gender, previousId: previous, seed: 0 });
   return !pick?.clipId || pick.clipId === previous;
 }
@@ -482,6 +492,7 @@ export interface SingDittyAsk {
 }
 
 const dittyRotation = new Map<string, number>();
+const dittySeen = new Map<string, Set<string>>();
 
 function dittyOffset(key: string): number {
   let sum = 0;
@@ -500,17 +511,27 @@ function dittyOffset(key: string): number {
 export function nextSingDitty(characterId: string, lang: string): SingDittyAsk {
   const L: SongLang = lang === 'yue' || lang === 'zh' || lang === 'ja' ? lang : 'en';
   const key = `${characterId}:${L}`;
-  const index = dittyRotation.get(key) ?? 0;
-  dittyRotation.set(key, index + 1);
-  const lyrics = index === 0
+  const seen = dittySeen.get(key) ?? new Set<string>();
+  dittySeen.set(key, seen);
+  let index = dittyRotation.get(key) ?? 0;
+  let lyrics = index === 0
     ? pickCharacterSong(characterId, L, 0)
     : pickSong(L, index + dittyOffset(key));
+  // J-223: a character's signature song can also appear in the shared bank;
+  // walk forward until the ditty text is new so consecutive taps never repeat.
+  for (let tries = 0; tries < 40 && seen.has(lyrics.join(' ')); tries += 1) {
+    index += 1;
+    lyrics = pickSong(L, index + dittyOffset(key));
+  }
+  seen.add(lyrics.join(' '));
+  dittyRotation.set(key, index + 1);
   return { line: SECOND_SONG_LINE[L], lyrics, index };
 }
 
 /** Test isolation only — forget the ditty rotation. */
 export function resetSingDittyRotation(): void {
   dittyRotation.clear();
+  dittySeen.clear();
 }
 
 /**

@@ -2,7 +2,13 @@
 
 **Full log:** `/cursor/stores/self/OWNER_REQUEST_LOG.md` — append every owner ask the same turn.
 
-**Last updated:** 2026-12-20 (Asia/Hong_Kong)
+**Last updated:** 2026-12-26 (Asia/Hong_Kong)
+
+## 2026-12-26 — every phase button rotates question + answer (and music/song)
+
+**Owner ask (verbatim):** "For all the phase button. As I said before. Always Change the question and answer every time press it. It can loop ten to twenty type of questions and answer or music or song."
+
+**Ledger:** J-223 (`r2026-12-26.539`). Every demo-phase chip rotates 10–20 paired Q/A variants and loops cleanly; music/song chips rotate 10–20 asks/tracks/ditties.
 
 ## 2026-12-20 — chat send button shows a question mark
 

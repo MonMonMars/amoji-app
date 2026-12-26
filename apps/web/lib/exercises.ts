@@ -344,11 +344,120 @@ export const ROUTINES: Record<ExerciseKind, ExerciseRoutine> = {
   },
 };
 
-/** begin a lesson: the intro line, a fresh step cursor, and the demo move */
-export function startExercise(kind: ExerciseKind, lang: ExLang): ExerciseTurn {
+// J-223: 10 rotating intro lines for the library-style lessons so repeat taps
+// of 瑜伽 / 伸展 ask a fresh question and get a paired fresh opening.
+// Kung fu / tai chi start through martialFlowDemoTurn instead.
+const START_LINES: Partial<Record<ExerciseKind, Record<ExLang, readonly string[]>>> = {
+  yoga: {
+    yue: [
+      '瑜伽時間到！跟住我慢慢呼吸，我哋由最簡單嘅動作開始，好唔好？',
+      '好，一齊做瑜伽——先坐直，吸氣四拍、呼氣四拍，準備好未？',
+      '我哋由肩頸開始鬆起——慢慢轉個圈，跟住呼吸，唔使急。',
+      '今日試個簡單前彎——膝頭微彎，手慢慢垂低，覺得拉到就停。',
+      '貓牛式預備——吸氣沉腰抬頭，呼氣拱背低頭，跟住我一齊。',
+      '樹式平衡——一隻腳踩實，另一隻腳慢慢貼小腿，企得穩嗎？',
+      '戰士式——前腳踏前，後腳踩實，雙手向兩邊展開，好有氣勢！',
+      '嬰兒式休息——膝頭跪低，額頭貼地，雙手向前伸，成個人鬆晒。',
+      '躺低做個橋式——腳掌踩地，腰臀慢慢升起，再一節一節放低。',
+      '最後大休息——平躺，手掌向上，閉眼三分鐘，聽住自己呼吸。',
+    ],
+    zh: [
+      '瑜伽時間到！跟著我慢慢呼吸，我們從最簡單的動作開始，好嗎？',
+      '好，一起做瑜伽——先坐直，吸氣四拍、呼氣四拍，準備好了嗎？',
+      '我們從肩頸開始鬆開——慢慢轉個圈，跟著呼吸，不用急。',
+      '今天試個簡單前彎——膝蓋微彎，手慢慢垂下，覺得拉到就停。',
+      '貓牛式預備——吸氣沉腰抬頭，呼氣拱背低頭，跟著我一起。',
+      '樹式平衡——一隻腳踩實，另一隻腳慢慢貼小腿，站得穩嗎？',
+      '戰士式——前腳踏前，後腳踩實，雙手向兩邊展開，好有氣勢！',
+      '嬰兒式休息——膝蓋跪低，額頭貼地，雙手向前伸，整個人鬆開。',
+      '躺下做個橋式——腳掌踩地，腰臀慢慢升起，再一節一節放低。',
+      '最後大休息——平躺，手掌向上，閉眼三分鐘，聽著自己呼吸。',
+    ],
+    ja: [
+      'ヨガの時間！一緒にゆっくり呼吸して、いちばん簡単なポーズから始めよう、いい？',
+      'よし、ヨガをしよう——まず背筋を伸ばして、4つ吸って4つ吐く。準備はいい？',
+      '首と肩からほぐそう——ゆっくり円を描いて、呼吸に合わせて、急がなくていいよ。',
+      '今日は簡単な前屈から——膝はやわらかく、手をゆっくり下ろして。伸びを感じたら止まってね。',
+      'キャット＆カウの準備——吸って腰を沈めて顔を上げ、吐いて背中を丸めて顔を下げる。一緒に。',
+      '木のポーズ——片足をしっかり踏んで、もう片方をふくらはぎにそっと。バランス取れる？',
+      '戦士のポーズ——前足を一歩前へ、後ろ足はしっかり、両腕を大きく広げて。力強さ感じる？',
+      'チャイルドポーズで休憩——膝をついて額を床へ、両手を前に伸ばして。全部ゆるめよう？',
+      '寝転んでブリッジ——足裏をつけて、腰をゆっくり上げて、一節ずつ下ろそう？',
+      '最後の大休止——仰向けで手のひらを上に、3分間目を閉じて、自分の呼吸を聞こう。',
+    ],
+    en: [
+      "Yoga time! Breathe with me — let's start with the simplest pose, okay?",
+      'Let\'s do some yoga — sit tall first, breathe in for four, out for four. Ready?',
+      'We\'ll loosen the neck and shoulders first — slow circles, follow your breath, no hurry.',
+      'Try a simple forward fold today — knees soft, hands drifting down. Stop where you feel a gentle stretch, okay?',
+      'Cat-cow, ready? Inhale to sink and lift your chest, exhale to round your back — follow me.',
+      'Tree pose — plant one foot, rest the other against your calf. Can you stay steady?',
+      'Warrior pose — step the front foot forward, back foot firm, arms open wide. Feel that strength?',
+      "Child's pose to rest — knees down, forehead to the floor, arms reach forward. Let everything soften?",
+      'Lie down for a bridge — feet planted, lift your hips slowly, then lower one vertebra at a time?',
+      'Final rest — lie flat, palms up, eyes closed for three minutes, listening to your own breath.',
+    ],
+  },
+  warmup: {
+    yue: [
+      '熱身時間到！由頭到腳郁動晒，跟住我，一齊嚟好唔好？',
+      '快手熱身：肩頭向後轉五圈，再向前五圈——預備好未？',
+      '叫醒對手先——慢慢畫大圈，向前十下、向後十下，跟唔跟到？',
+      '到腳眼——左右腳各慢慢轉幾個圈，覺得鬆咗未？',
+      '原步踏吓——膝頭輕輕提起，雙手自然擺動，一齊做？',
+      '輕輕轉腰——雙手叉腰，望左、望右，慢慢嚟，得唔得？',
+      '腳踭升起、膝頭曲少少——輕鬆做十下半蹲，笑住起身好唔好？',
+      '左右踏步——左兩步、右兩步，腳步放輕，跟我試吓？',
+      '鬆一鬆手腳——由腳尖輕輕彈吓，雙手放軟，個人輕咗未？',
+      '最後深呼吸五次——吸氣舉手、呼氣放手，熱身完成，舒服嗎？',
+    ],
+    zh: [
+      '熱身時間到！從頭到腳都動起來，跟著我，一起來好嗎？',
+      '快速熱身：肩膀向後轉五圈，再向前五圈——準備好了嗎？',
+      '先叫醒手臂——慢慢畫大圈，向前十下、向後十下，跟得上嗎？',
+      '輪到腳踝——左右腳各慢慢轉幾個圈，覺得鬆開了嗎？',
+      '原地踏步——膝蓋輕輕提起，雙手自然擺動，一起做？',
+      '輕輕轉腰——雙手叉腰，看左、看右，慢慢來，好嗎？',
+      '腳跟升起、膝蓋微彎——輕鬆做十下半蹲，笑著起身好嗎？',
+      '左右踏步——左兩步、右兩步，腳步放輕，跟我試試？',
+      '鬆一鬆手腳——從腳尖輕輕彈動，雙手放軟，整個人輕了沒？',
+      '最後深呼吸五次——吸氣舉手、呼氣放手，熱身完成，舒服嗎？',
+    ],
+    ja: [
+      'ウォーミングアップの時間！頭からつま先まで全身動かそう、一緒にやろう？',
+      'さっとウォームアップ：肩を後ろに5回、前に5回まわそう——準備はいい？',
+      '腕を起こそう——大きくゆっくり円を描いて、前10回、後ろ10回。ついてこれる？',
+      '次は足首——左右交互にゆっくりまわして、ほぐれてきた？',
+      'その場で足踏み——膝をそっと上げて、腕は自然に。一緒にやろう？',
+      '腰をゆっくりひねろう——手を腰に、左を見て、右を見て、ゆっくりね。いい？',
+      'かかとを上げて膝を軽く曲げる——やさしいスクワット10回、笑顔で立とう？',
+      '左右にステップ——左へ二歩、右へ二歩、足取り軽く。一緒にやってみて？',
+      '手足をゆるめよう——つま先で軽く弾んで、手はだらんと。体が軽くなった？',
+      '最後に深呼吸5回——吸って腕を上げ、吐いて下ろす。ウォームアップ完了、気持ちいい？',
+    ],
+    en: [
+      "Warm-up time! Let's move head to toe — follow me, shall we?",
+      'Quick warm-up: roll your shoulders back five times, then forward five — ready?',
+      "Let's wake up the arms — big slow circles, ten forward and ten back. Can you follow?",
+      'Ankles next — circle each foot slowly, both directions. Feel them loosen?',
+      'March in place with me — knees lifting gently, arms swinging naturally. Ready?',
+      'Gentle waist turns — hands on hips, look left, look right, slow and easy. Okay?',
+      'Knees up, heels up — ten easy half-squats, down slowly and up with a smile?',
+      'Side steps — two to the left, two to the right, light on your feet. Try it with me?',
+      'Shake it out — bounce gently from your toes and let your hands relax. Feel lighter?',
+      'Finish with five deep breaths — arms rise on the inhale, fall on the exhale. All warmed up?',
+    ],
+  },
+};
+
+export function startExercise(kind: ExerciseKind, lang: ExLang, n = 0): ExerciseTurn {
   const r = ROUTINES[kind];
+  const bank = START_LINES[kind]?.[lang];
+  const line = bank
+    ? (bank[Math.abs(Math.trunc(n)) % bank.length] ?? bank[0] ?? r.start[lang])
+    : (r.start[lang] ?? r.start.en);
   return {
-    line: r.start[lang] ?? r.start.en,
+    line,
     state: { kind, step: 0 },
     move: r.startMove,
     hints: r.hints,
