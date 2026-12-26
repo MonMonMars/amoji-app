@@ -43,8 +43,25 @@ export function brainFailureNote(lang?: string): string {
   return fitUiScript(FAILURE_NOTES[asLang(lang)], lang);
 }
 
-/** Classify a thrown model error without leaking HTTP detail into speech. */
+/**
+ * Classify a thrown model error without leaking HTTP detail into speech.
+ *
+ * J-222: a lane race rejects with an `AggregateError` whose own `.message` is
+ * empty — the real reasons live in `.errors` (`'… too slow'`, `'aborted'`).
+ * Reading only `.message` classified a budget-expired wait as 'unreachable',
+ * so the owner heard the old "can't reach the model" line at 11 s instead of
+ * the J-222 timeout line ("not working — ask again / ask a new question").
+ */
 export function classifyBrainFailure(err: unknown): ReplyFailureReason {
+  if (err && typeof err === 'object' && 'errors' in err) {
+    const nested = (err as { errors?: unknown }).errors;
+    if (Array.isArray(nested) && nested.length > 0) {
+      const reasons = nested.map(classifyBrainFailure);
+      if (reasons.includes('timeout')) return 'timeout';
+      if (reasons.includes('empty')) return 'empty';
+      return 'unreachable';
+    }
+  }
   const message = err instanceof Error ? err.message : String(err ?? '');
   if (/\btoo slow\b|abort|timeout|timed out/i.test(message)) return 'timeout';
   if (/\bempty\b/i.test(message)) return 'empty';

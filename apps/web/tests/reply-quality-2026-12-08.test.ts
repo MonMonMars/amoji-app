@@ -15,6 +15,7 @@ import {
   brainFailureNote,
   classifyBrainFailure,
 } from '../lib/reply-failure';
+import { replyTimeoutLine } from '../lib/reply-timeout';
 import {
   gatherLiveContext,
   hasNewsPromoBadge,
@@ -76,12 +77,14 @@ describe('Bug 1 — a failed model is reported, never answered with a comfort li
     expect(classifyBrainFailure(new Error('offline'))).toBe('unreachable');
   });
 
-  it('a timed-out turn answers with the apology and flags the failure', () => {
+  it('a timed-out turn says it is not working, asks to retry, and flags the failure', () => {
     const r = localFallbackReply('講你叫咩名呀', 'yue', 'timeout');
     expect(r.failed).toBe('timeout');
-    expect(r.reply).toBe(brainFailureLine('yue'));
-    // The apology says a connection failed; it never claims to be her reply.
-    expect(r.reply).toMatch(/連唔到語言模型/);
+    // J-222: the timeout line asks him to ask again or ask a new question.
+    expect(r.reply).toBe(replyTimeoutLine('yue'));
+    expect(r.reply).toMatch(/用唔到/);
+    expect(r.reply).toMatch(/再問一次/);
+    expect(r.reply).toMatch(/新問題/);
     for (const comfort of COMFORT_LINES) expect(r.reply).not.toContain(comfort);
   });
 

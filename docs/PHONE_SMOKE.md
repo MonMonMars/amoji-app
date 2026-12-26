@@ -2,7 +2,23 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-219** integration of J-206..J-218 (`r2026-12-25.535`). All outstanding phone checks below are live at **`.535`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-222** reply wait ceiling (`r2026-12-26.538`). All newer phone checks below require amber **Refresh** to **`.538`**. **Merged ≠ Done.**
+
+## J-222 reply never loads forever: loading phase 5–10 s + hard stop at 12 s (`r2026-12-26.538`)
+
+Owner Pixel, Designer (2026-12-26, verbatim):
+> `Sometimes it load the response forever. Please make everything load faster. If the replay load too long. First five to ten second can play the default loading phase. Play the Pre recorded loading phase.  Second. More than twelve second. It should stop the loading and just say not working. Please ask again the question or another new question`
+
+A reply wait now has a hard 12-second ceiling. The existing pre-recorded loading-phase MP3s play through the 5–10 s window; at 12 s the app cancels the in-flight request, cuts the loading clip, hides the loading bar, and speaks/shows a localized line saying it is not working and asking you to ask again or ask a new question. The old unvoiced English "connection hiccup" placeholder is gone.
+
+- [ ] Amber **Refresh** to **`.538`** after `verify:live`. Device: **iPhone Safari** (also PC). Selected language **廣東話**.
+- [ ] Ask a question while the network is slow (or airplane-mode / throttled). During the wait, confirm the loading bar stays up and the **pre-recorded waiting MP3s** play through roughly 5–10 seconds (short/medium/long, no loading words in the history box).
+- [ ] If the model answer has not arrived by about 12 seconds, the loading bar and waiting audio must **stop immediately** and her reply bubble must say (and speak) 「唔好意思，等咗太耐都未有回應，好似用唔到。請你再問一次，或者問個新問題呀。」 — no indefinite spinner, no English placeholder.
+- [ ] Confirm a late/aborted model answer never overwrites the timeout bubble or starts a second voice afterwards.
+- [ ] Ask again immediately (or ask a new question) after the timeout line: the next turn must work normally with one loading bar and one reply.
+- [ ] Switch to **繁體中文 / 日本語 / English** and repeat: the timeout line must be in the selected language and still say it is not working + ask again / ask a new question.
+- [ ] Fast replies (under ~5 s) must still answer without playing any waiting clip.
+- [ ] Report: `ROW: reply-timeout DEVICE: iPhone Safari` + one of `all-good` / `still-loads-forever` / `no-wait-audio-5-10s` / `timeout-not-spoken` / `wrong-language` / `late-reply-overwrite` / `next-turn-broken` / `wait-audio-overlap`
 
 ## J-218 summarize and filter searched data (`r2026-12-25.535`)
 
