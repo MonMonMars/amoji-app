@@ -2309,3 +2309,18 @@ J-195's ambient background-sound switch (default OFF) was gating all library pla
 - [ ] Press 「音樂」 / 「聽音樂」 / 「聽歌」 repeatedly: each press must play a **different** music track, never the same track twice in a row; the now-playing title must change too.
 - [ ] Confirm Settings → Background sound still keeps ambient scene sound / automatic background band quiet, and her spoken voice still works; confirm Mute All still silences songs/music.
 - [ ] Report: `ROW: music-play-rotate DEVICE: <model>` + `sound-ok` / `still-silent` / `rotates` / `repeats-same` / `music-silent-only` / `song-silent-only`.
+
+## J-223 every phase button rotates its question + answer and music/songs (`r2026-12-26.539`)
+
+Owner 2026-12-26, verbatim:
+
+> `For all the phase button. As I said before. Always Change the question and answer every time press it. It can loop ten to twenty type of questions and answer or music or song.`
+
+Each phase chip now cycles 10–20 paired question + answer variants and loops cleanly; music/song chips cycle 10–20 asks/tracks/ditties.
+
+- [ ] Amber Refresh to `r2026-12-26.539` on iPhone Safari (and PC Chrome).
+- [ ] On the 「試吓佢識做咩」 rail, tap one library chip (e.g. 小貼士 / 冷知識 / 食譜 / 笑話 / 傾偈) 10+ times: each tap must show a **different user bubble question** and a **different answer that matches that question**; tap beyond 10 to confirm it loops instead of freezing.
+- [ ] Tap a guided chip (伸展 / 瑜伽 / 功夫 / 太極 / 捉人 / 睇星星 / 小詩 / 故事) 10+ times: each tap must show a new ask and a new matching opening/answer, never two identical in a row.
+- [ ] Tap 天氣 / 時間 10+ times: each ask changes (today / rain / outfit / forecast / local-time phrasing) and the answer changes accordingly.
+- [ ] Tap music/song chips (聽歌 / 聽音樂 / 音樂 / 唱首歌 / 清唱 / 合唱 / 鋼琴 / 小提琴 / 跳舞) 10+ times: each ask changes and the audible track/song/ditty/piece rotates (no consecutive repeat; if her voice has one recording she sings fresh ditties after it).
+- [ ] Record any chip + tap count that repeats or mismatches: `ROW: phase-rotation DEVICE: <model>` + `chip=<label> tap=<n> result=ok|repeat-question|repeat-answer|mismatch|stuck`.

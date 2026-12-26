@@ -2953,7 +2953,10 @@
 // a localized "not working — ask again or ask a new question" line instead of
 // loading forever. FAST/DEEP lane budgets and the simple-turn hedge are
 // tightened inside the ceiling (7 s / 11 s / 0.7 s).
-export const APP_REVISION = 'r2026-12-26.538';
+// r2026-12-26.539 (J-223): every demo phase chip rotates 10–20 paired
+// question + answer variants and music/song chips rotate 10–20 tracks/ditties,
+// never repeating consecutively and looping cleanly.
+export const APP_REVISION = 'r2026-12-26.539';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

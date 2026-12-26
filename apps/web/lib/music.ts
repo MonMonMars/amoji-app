@@ -1100,7 +1100,7 @@ function streamDanceClip(
   };
 }
 
-type LibraryPerfQuery = ClipQuery & {
+export type LibraryPerfQuery = ClipQuery & {
   ms?: number;
   style?: MusicStyleId | string;
   /** Exact Mixkit/PD track from a select offer. */
@@ -1208,6 +1208,33 @@ export function resolveLibraryPerformance(q: LibraryPerfQuery): PerformanceClip 
   const stream = q.kind === 'dance' ? resolveStreamBed(withOwner) : null;
   if (stream) return stream;
   return pickPerformanceClip(withOwner);
+}
+
+/**
+ * J-223: pick an auto-selected music/dance/song clip without repeating anything
+ * already played this rotation cycle. Explicit rail/select picks carry an id and
+ * skip this helper. When the whole candidate ring has been heard, `looped` is
+ * true so the caller can start a fresh cycle cleanly.
+ */
+export function resolveFreshLibraryPerformance<T extends LibraryPerfQuery>(
+  q: T,
+  played?: Iterable<string>,
+  maxBumps = 16,
+): { query: T; clip: PerformanceClip; looped: boolean } {
+  const seen = new Set(played ?? []);
+  let query = q;
+  let clip = resolveLibraryPerformance(query);
+  if (!seen.has(clip.id)) return { query, clip, looped: false };
+  for (let bump = 1; bump <= maxBumps; bump += 1) {
+    const bumped = { ...query, n: (Number(query.n) || 0) + bump } as T;
+    const candidate = resolveLibraryPerformance(bumped);
+    if (!seen.has(candidate.id)) return { query: bumped, clip: candidate, looped: false };
+  }
+  // Every nearby candidate was already heard: wrap around to the next seed,
+  // still avoiding a direct replay of the clip just played.
+  const wrap = { ...query, n: (Number(query.n) || 0) + 1 } as T;
+  const candidate = resolveLibraryPerformance(wrap);
+  return { query: wrap, clip: candidate, looped: true };
 }
 
 /**
