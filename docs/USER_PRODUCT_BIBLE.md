@@ -1397,6 +1397,30 @@ right reason in diagnostics and must not feed a real turn.
   either gate to fix the label.
 - The miss hint/refusal behaviour stays honest and clears as J-197 fixed (rule 32 / rule 36).
 
+### 63. A reply never loads forever: pre-recorded loading phase covers 5–10 s, hard stop at 12 s (2026-12-26, J-222)
+
+> "Sometimes it load the response forever. Please make everything load faster. If the replay load
+> too long. First five to ten second can play the default loading phase. Play the Pre recorded loading
+> phase. Second. More than twelve second. It should stop the loading and just say not working.
+> Please ask again the question or another new question"
+>
+> — Pixel, 2026-12-26 (task brief / chat, verbatim)
+
+**Rule:** A reply wait has a hard **12-second ceiling**. While waiting, the pre-recorded loading
+phase plays through the 5–10 second window. At 12 seconds the app stops loading, cancels the
+in-flight request, and veers to an honest spoken line saying it is not working and asking the owner
+to ask again or ask a new question.
+
+**Comply:**
+- The loading phase stays the pre-recorded waiting MP3 bank (rule 46 / rule 53), started at ~2 s and
+  rotating short/medium/long clips through 5–10 s; no new loading prose enters the chat box.
+- At 12 s (or when the lane race ends in a timeout before it), abort the turn's in-flight lane,
+  server and live requests, cut the waiting clip, hide the loading bar, and commit + voice the
+  localized timeout line (`replyTimeoutLine`: yue / zh / ja / en): not working + ask again or ask a
+  new question. Never leave the old unvoiced English "connection hiccup" placeholder.
+- Lane budgets and hedge sit inside the ceiling (FAST 7 s, DEEP 11 s, hedge 0.7 s) so a slow free
+  lane fails cleanly before 12 s. Other failure reasons keep their existing honest apology (rule 21).
+
 ---
 
 ## Done (on `main` — verify on Pages)

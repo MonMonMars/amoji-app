@@ -36,13 +36,14 @@ export function clearProductionSession(): void {
   try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
 }
 
-async function ensureSession(base: string): Promise<string | null> {
+async function ensureSession(base: string, signal?: AbortSignal): Promise<string | null> {
   const existing = remembered();
   if (existing) return existing;
   const res = await fetch(`${base}/api/auth/session`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: '{}',
+    ...(signal ? { signal } : {}),
   });
   if (!res.ok) return null;
   const data = await res.json() as { token?: unknown };
@@ -52,21 +53,25 @@ async function ensureSession(base: string): Promise<string | null> {
 }
 
 /** Chat on the production API. Null when the build has no API origin. */
-export async function productionChat(body: ProductionChatBody): Promise<ProductionChatResult | null> {
+export async function productionChat(
+  body: ProductionChatBody,
+  signal?: AbortSignal,
+): Promise<ProductionChatResult | null> {
   const base = productionApiBase();
   if (!base || typeof fetch === 'undefined') return null;
   const send = async (token: string): Promise<Response> => fetch(`${base}/api/chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
+    ...(signal ? { signal } : {}),
   });
   try {
-    let token = await ensureSession(base);
+    let token = await ensureSession(base, signal);
     if (!token) return null;
     let res = await send(token);
     if (res.status === 401) {
       clearProductionSession();
-      token = await ensureSession(base);
+      token = await ensureSession(base, signal);
       if (!token) return null;
       res = await send(token);
     }

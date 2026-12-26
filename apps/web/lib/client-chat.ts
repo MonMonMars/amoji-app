@@ -119,6 +119,7 @@ import {
   classifyBrainFailure,
   type ReplyFailureReason,
 } from './reply-failure';
+import { replyTimeoutLine } from './reply-timeout';
 import { withQuestion } from './follow-up';
 import {
   capCompanionReplyQuestions,
@@ -225,6 +226,11 @@ export interface ClientChatOptions {
   webSearch?: WebSearchLookupFn;
   /** J-218: injected dedicated summarizer LLM pass (tests; defaults to a background model hop). */
   webSearchSummarize?: SearchSummarizerPort;
+  /**
+   * J-222: caller cancellation (ChatPanel's 12 s reply ceiling). Aborts every
+   * in-flight lane / retry / search hop so a timed-out turn stops promptly.
+   */
+  signal?: AbortSignal;
 }
 
 /** only the most recent turns go into the prompt — old topics live in memory.
@@ -1080,7 +1086,14 @@ function localFallbackReplyRaw(
   // model answer says the model failed instead of borrowing that warmth, which
   // is what made the same three lines read as her opinion.
   if (intent.kind === 'question') {
-    return { reply: brainFailureLine(lang), emotionHints: hints, failed: failure };
+    // J-222 (owner 2026-12-26): a slow/timed-out turn says it is not working
+    // and asks him to ask again or ask a new question; other failures keep the
+    // established honest model-failure apology.
+    return {
+      reply: failure === 'timeout' ? replyTimeoutLine(lang) : brainFailureLine(lang),
+      emotionHints: hints,
+      failed: failure,
+    };
   }
 
   const bank = FALLBACK_BANKS[L] ?? FALLBACK_BANKS.yue!;
@@ -1736,6 +1749,7 @@ async function clientChatRaw(
   messages: ChatMessage[],
   opts?: ClientChatOptions,
 ): Promise<ClientChatResult> {
+  if (opts?.signal?.aborted) throw new Error('aborted');
   const recent = trimHistoryForPrompt(messages);
   const lastUser = recent[recent.length - 1]?.content ?? '';
   // J-198 / Bible rule 49: a named commercial song/artist ask gets the short
@@ -1788,6 +1802,8 @@ async function clientChatRaw(
     conversationKey: conversationBrainKey(opts?.characterId),
     // One chat turn must not stack three full timeouts (owner 2026-12-08).
     deadline: Date.now() + TURN_BUDGET_MS,
+    // J-222: caller's 12 s ceiling aborts every lane/retry/search hop.
+    signal: opts?.signal,
   };
   const shapeLong = detailed;
   const keyedBrain = isKeyedBrain(pickBrain());
@@ -2110,6 +2126,12 @@ async function clientChatRaw(
 
   const startLane = (lane: ReplyLaneId, laneOpts: StartLaneOpts): LaneHandle => {
     const ctl = new AbortController();
+    // J-222: link the caller's abort signal (12 s reply ceiling) to this lane.
+    const externalSignal = raceOpts.signal;
+    if (externalSignal) {
+      if (externalSignal.aborted) ctl.abort();
+      else externalSignal.addEventListener('abort', () => ctl.abort(), { once: true });
+    }
     let brain = laneOpts.forceBrain ?? pickBrain();
     let laneSystem = laneOpts.system;
     const laneDeadline = Math.min(raceOpts.deadline ?? Infinity, Date.now() + laneOpts.config.budgetMs);
@@ -2361,7 +2383,9 @@ async function clientChatRaw(
     if (outcome.status === 'wrong' && outcome.result && outcome.wrong) {
       return runCorrection(outcome.result, outcome.wrong, lane, effectiveSystem, laneMessages, laneTokens, brain);
     }
-    if (outcome.status === 'aborted') return failReply('unreachable');
+    // J-222: an aborted lane wait (ceiling or budget) means the reply did not
+    // arrive in time — say the timeout/retry line, not "can't reach the model".
+    if (outcome.status === 'aborted') return failReply('timeout');
     return failReply(classifyBrainFailure(outcome.error));
   };
 
@@ -2429,7 +2453,9 @@ async function clientChatRaw(
         if (fbOut.status === 'wrong' && fbOut.result && fbOut.wrong) {
           return runCorrection(fbOut.result, fbOut.wrong, 'deep', fbSystem, recent, deepMaxTokens, fallbackBrain);
         }
-        return failReply(classifyBrainFailure(fbOut.error ?? fbOut.result?.failed));
+        return failReply(fbOut.status === 'aborted'
+          ? 'timeout'
+          : classifyBrainFailure(fbOut.error ?? fbOut.result?.failed));
       }
     }
 
@@ -2449,7 +2475,9 @@ async function clientChatRaw(
       } else {
         setWinnerCtx('deep', failed.brain, system, recent, deepMaxTokens);
       }
-      return failReply(classifyBrainFailure(failed.error));
+      return failReply(failed.status === 'aborted'
+        ? 'timeout'
+        : classifyBrainFailure(failed.error));
     }
     return failReply('unreachable');
   };

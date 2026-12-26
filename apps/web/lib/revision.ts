@@ -2947,7 +2947,13 @@
 // foreground and always audible, while ambient scene beds stay OFF by default.
 // Song/music button taps rotate through different tracks (never replay the
 // previous song/music bed; one-recording voices sing a fresh live ditty).
-export const APP_REVISION = 'r2026-12-26.537';
+// r2026-12-26.538 (J-222): reply wait gets a hard 12 s ceiling: the wait bar
+// and pre-recorded loading-phase MP3s (which already cover 5-10 s) stop, the
+// turn's in-flight lane/server requests are aborted, and the character speaks
+// a localized "not working — ask again or ask a new question" line instead of
+// loading forever. FAST/DEEP lane budgets and the simple-turn hedge are
+// tightened inside the ceiling (7 s / 11 s / 0.7 s).
+export const APP_REVISION = 'r2026-12-26.538';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

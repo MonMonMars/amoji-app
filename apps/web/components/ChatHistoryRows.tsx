@@ -28,6 +28,8 @@ export interface ChatHistoryRowsProps {
   pinnedBottom: boolean;
   /** J-211: the committed reply row that currently owns the reply voice. */
   voicedRowId?: string | null;
+  /** J-222: failure/timeout row shown in full immediately (never withheld). */
+  instantFullRowId?: string | null;
   /** J-211: clauses the voice has actually announced for that row. */
   spokenLines?: readonly string[];
 }
@@ -39,6 +41,7 @@ export default function ChatHistoryRows({
   characterName,
   pinnedBottom,
   voicedRowId = null,
+  instantFullRowId = null,
   spokenLines = [],
 }: ChatHistoryRowsProps) {
   const rows = visibleChatTurns(turns);
@@ -51,7 +54,7 @@ export default function ChatHistoryRows({
           content: m.content,
           sealedLines: m.captionLines,
           spokenLines: activeVoiced ? spokenLines : undefined,
-          voicing: activeVoiced,
+          voicing: activeVoiced && m.id !== instantFullRowId,
         });
         return (
           <ChatMessage

@@ -458,6 +458,7 @@ import {
   takeCaptionSeal,
 } from '../lib/speech-caption';
 import { waitingPhaseLabel } from '../lib/waiting-phase';
+import { REPLY_TIMEOUT_MS, replyTimeoutLine } from '../lib/reply-timeout';
 import { appendSpokenClause } from '../lib/reply-display';
 import {
   scheduleChatScrollToLatest,
@@ -925,6 +926,10 @@ export default function ChatPanel({
    */
   const [voicedRowId, setVoicedRowId] = useState<string | null>(null);
   const voicedRowIdRef = useRef<string | null>(null);
+  // J-222: a timeout/failure row must be readable the instant it commits, even
+  // while TTS is still fetching (or stalled). It keeps voice sync for captions
+  // but never withholds its full body behind the spoken-clause ladder.
+  const [instantFullRowId, setInstantFullRowId] = useState<string | null>(null);
   const [spokenClauses, setSpokenClauses] = useState<string[]>([]);
   const spokenClausesRef = useRef<string[]>([]);
   const [waitBarVisible, setWaitBarVisible] = useState(false);
@@ -939,9 +944,10 @@ export default function ChatPanel({
     waitBarVisibleRef.current = false;
     setWaitBarVisible(false);
   };
-  const beginVoiceSync = (rowId: string) => {
+  const beginVoiceSync = (rowId: string, instantFull = false) => {
     voicedRowIdRef.current = rowId;
     setVoicedRowId(rowId);
+    setInstantFullRowId(instantFull ? rowId : null);
     spokenClausesRef.current = [];
     setSpokenClauses([]);
   };
@@ -950,11 +956,13 @@ export default function ChatPanel({
     if (!current || (rowId && current !== rowId)) return;
     voicedRowIdRef.current = null;
     setVoicedRowId(null);
+    setInstantFullRowId((prev) => (prev === current ? null : prev));
     hideWaitBar();
   };
   const clearVoiceSync = () => {
     voicedRowIdRef.current = null;
     setVoicedRowId(null);
+    setInstantFullRowId(null);
     if (spokenClausesRef.current.length) {
       spokenClausesRef.current = [];
       setSpokenClauses([]);
@@ -1261,6 +1269,10 @@ export default function ChatPanel({
   /** Bumps on each begin/end so a stale recognizer callback cannot dismiss a newer session. */
   const micSessionGenRef = useRef(0);
   const sendGenRef = useRef(0);
+  // J-222 — hard 12 s reply ceiling: the watchdog timer + the AbortController
+  // that cancels this turn's in-flight lane/server requests.
+  const replyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const turnAbortRef = useRef<AbortController | null>(null);
   const micStopRef = useRef<{ stop(): void; flush(): void } | null>(null);
   const micAutoArmedRef = useRef(false);
   /** Lang/character key for the last auto-arm — re-open mic when either changes while off. */
@@ -2454,9 +2466,19 @@ export default function ChatPanel({
    * drop its result; releasing `busy` lets this newer turn start now. Any
    * queue behind the stale turn belonged to a superseded intent, so drop it.
    */
+  const clearReplyWatchdog = () => {
+    if (replyTimeoutRef.current) {
+      clearTimeout(replyTimeoutRef.current);
+      replyTimeoutRef.current = null;
+    }
+  };
+
   const supersedeStaleTurn = () => {
     if (!busyRef.current) return;
     sendGenRef.current += 1;
+    clearReplyWatchdog();
+    try { turnAbortRef.current?.abort(); } catch { /* ignore */ }
+    turnAbortRef.current = null;
     voiceTurnQueueRef.current.length = 0;
     stopThinkingSound();
     try { endWaitingPhase('answer'); } catch { /* ignore */ }
@@ -3180,6 +3202,10 @@ export default function ChatPanel({
     // J-211: the one loading bar stays mounted from here until the first real
     // voiced clause (or the reply settling) — no loading words in the box.
     showWaitBar();
+    // J-222 — one AbortController owns every in-flight request for this turn,
+    // so the 12 s watchdog can cancel the lane race / server fetch at once.
+    const turnAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    turnAbortRef.current = turnAbort;
     // One reply = one voice (owner 2026-11-26 + 2026-12-18): wait filler and
     // streamed chunks share the same SpeechUtterance pin.
     const replyUtterance = beginSpeechUtterance(lang);
@@ -3206,8 +3232,10 @@ export default function ChatPanel({
     const memory = memoryBuilt?.block;
     // one exit path for every outcome: the final reply (or the failure note)
     // takes the placeholder's place instead of stacking a second bubble
-    const commitReply = (rawContent: string, opts?: { voiced?: boolean }) => {
+    const commitReply = (rawContent: string, opts?: { voiced?: boolean; instantFull?: boolean }) => {
       if (turnGen !== sendGenRef.current) return;
+      // A real reply (or the timeout line) ends the reply-wait ceiling.
+      clearReplyWatchdog();
       // J-198 / Rule 49 final seam: the bubble/history can never contain a
       // commercial-song offer, whichever lane produced rawContent.
       const safeContent = guardCommercialSongReply(fitAssistantReply(rawContent, lang), { lang, characterId });
@@ -3238,7 +3266,7 @@ export default function ChatPanel({
         return [...h, { id: rowId, role: 'assistant', content }];
       });
       if (voiced) {
-        beginVoiceSync(rowId);
+        beginVoiceSync(rowId, Boolean(opts?.instantFull));
         whenSpeechIdle(() => finishVoiceSync(rowId));
       }
       // J-111 — a streamed first sentence can finish before this reply row
@@ -3257,6 +3285,65 @@ export default function ChatPanel({
     let worldSpoken = '';
     let worldNewsKey = '';
     let answered = false;
+    /**
+     * J-222 — voice + commit the honest failure line once. Used by the 12 s
+     * watchdog and by the final fallback when a turn ends without an answer.
+     * It bypasses speakReply's content-motion plan so a timed-out "sing" ask
+     * can never turn the timeout notice into a performance.
+     */
+    const speakFailureLine = (line: string) => {
+      feedUtterance(line);
+      notifySpeaking(line);
+      speak(
+        line,
+        characterId,
+        lang,
+        undefined,
+        undefined,
+        felt?.intensity,
+        0,
+        withUtterance({ resumable: true, emotionExpress: false }, replyUtterance),
+      );
+      pushAutoIdle(line);
+      // Show the whole failure line immediately; TTS may lag or stall, but the
+      // "not working / ask again" message must never stay hidden behind it.
+      commitReply(line, { instantFull: true });
+      // A failure line is not a pending answer: retire the wait bar at once so
+      // a slow TTS fetch can never leave "loading" on screen past the ceiling.
+      hideWaitBar();
+    };
+    /**
+     * J-222 — hard 12 s reply ceiling. Measured from the moment the wait bar
+     * appeared (including live-context lookup), not just the LLM call. At 12 s
+     * we stop the loading phase, hide the bar, cancel in-flight requests, and
+     * say "not working — ask again or ask a new question" in her own voice.
+     */
+    const armReplyWatchdog = () => {
+      clearReplyWatchdog();
+      const startedAt = waitSinceRef.current || Date.now();
+      const remaining = Math.max(0, REPLY_TIMEOUT_MS - (Date.now() - startedAt));
+      replyTimeoutRef.current = setTimeout(() => {
+        replyTimeoutRef.current = null;
+        if (turnGen !== sendGenRef.current || answered) return;
+        answered = true;
+        try { turnAbort?.abort(); } catch { /* ignore */ }
+        stopThinkingSound();
+        endWaitingPhase('answer');
+        setThinkingPose(false);
+        setStreamDraft('');
+        transientRef.current = false;
+        // Commit before bumping the generation (commitReply checks it); the
+        // bump makes every late lane/live/server result from this turn a no-op.
+        speakFailureLine(replyTimeoutLine(lang));
+        sendGenRef.current += 1;
+        hideWaitBar();
+        busyRef.current = false;
+        setBusy(false);
+        lastActivityRef.current = Date.now();
+        flushVoiceTurnQueue();
+      }, remaining);
+    };
+    armReplyWatchdog();
     /**
      * One story, one speak. Every lane that is about to read the live story
      * claims it first, so a chip tap / re-render / second lane cannot say the
@@ -3362,6 +3449,7 @@ export default function ChatPanel({
           contentContinuation,
           characterId,
           demoPhaseId: demoPhaseId ?? undefined,
+          signal: turnAbort?.signal,
           onPartial: (partial) => {
             // J-199: drop stream chunks from a superseded turn.
             if (turnGen !== sendGenRef.current) return;
@@ -3388,6 +3476,17 @@ export default function ChatPanel({
         });
         // J-199: this turn is stale — its text must never speak or commit.
         if (turnGen !== sendGenRef.current) return;
+        // J-222: a failed/timed-out turn ends the loading phase here and says
+        // the honest failure line once — never run it through speakReply's
+        // content-motion plan, and never leave the loading bar waiting on TTS.
+        if (r.failed) {
+          const failedLine = r.failed === 'timeout'
+            ? replyTimeoutLine(lang)
+            : (r.reply.trim() || replyTimeoutLine(lang));
+          speakFailureLine(failedLine);
+          answered = true;
+          return;
+        }
         // Motion + face from chat content only — ignore LLM emotionHints.
         // Rule 2 (owner 2026-12-08): a news `worldSpoken` is feed text, never
         // a substitute for her summary. Weather facts stay deterministic.
@@ -3487,7 +3586,7 @@ export default function ChatPanel({
         const payload = { message: text, history, persona: personaForBrain, memory, language: lang, world, worldSpoken };
         // Set only on a Node host. GitHub Pages leaves this empty, so the
         // static demo still uses /api/chat (absent) and then the browser lane.
-        const produced = await productionChat(payload);
+        const produced = await productionChat(payload, turnAbort?.signal);
         if (turnGen !== sendGenRef.current) return;
         if (produced) {
           commitServer(produced);
@@ -3502,6 +3601,7 @@ export default function ChatPanel({
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload),
+              ...(turnAbort ? { signal: turnAbort.signal } : {}),
             });
             if (!res.ok) throw new Error(String(res.status));
             const data = await res.json() as { reply?: string; emotionHints?: Record<string, number> };
@@ -3518,6 +3618,8 @@ export default function ChatPanel({
       }
     } finally {
       if (turnGen !== sendGenRef.current) return;
+      clearReplyWatchdog();
+      if (turnAbortRef.current === turnAbort) turnAbortRef.current = null;
       stopThinkingSound(); // reply (or failure) is here — stop the wait cue
       endWaitingPhase('turn-end');
       setThinkingPose(false);
@@ -3525,9 +3627,10 @@ export default function ChatPanel({
       // r86 — a live sing/duet/piano performance survives this stopMusic();
       // it ends on its own performance timer or the next user interrupt
       if (!answered) {
-        const hiccup = '… (connection hiccup — I’m still here)';
-        commitReply(hiccup, { voiced: false });
-        pushAutoIdle(hiccup);
+        // J-222: never leave the English unvoiced hiccup placeholder — say the
+        // honest "not working — ask again / ask a new question" line aloud.
+        speakFailureLine(replyTimeoutLine(lang));
+        hideWaitBar();
       }
       // No reply voice to wait for (empty/failed/dropped): retire the bar now.
       if (!voicedRowIdRef.current) hideWaitBar();
@@ -5266,6 +5369,7 @@ export default function ChatPanel({
           characterName={characterName}
           pinnedBottom={pinnedBottom}
           voicedRowId={voicedRowId}
+          instantFullRowId={instantFullRowId}
           spokenLines={spokenClauses}
         />
         {/* J-211: when a committed reply row owns the voice, its progressive

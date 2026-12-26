@@ -98,13 +98,13 @@ export interface DeepLaneHints {
 /** FAST lane: lean prompt, 4 recent messages (~2 exchanges), 160-token tail. */
 export const FAST_HISTORY_CAP = 4;
 export const FAST_MAX_TOKENS = 160;
-export const FAST_BUDGET_MS = 8_000;
+export const FAST_BUDGET_MS = 7_000;
 /** DEEP lane: full prompt + history, longer answer, bounded later reply. */
 export const DEEP_HISTORY_CAP = 8;
 export const DEEP_MAX_TOKENS = 900;
-export const DEEP_BUDGET_MS = 14_000;
-/** Simple-turn hedge: if FAST has not committed in ~1.1s, DEEP starts too. */
-export const HEDGE_DELAY_MS = 1_100;
+export const DEEP_BUDGET_MS = 11_000;
+/** Simple-turn hedge: if FAST has not committed in ~0.7s, DEEP starts too. */
+export const HEDGE_DELAY_MS = 700;
 
 export const FAST_LANE: Readonly<ReplyLaneConfig> = {
   id: 'fast',
