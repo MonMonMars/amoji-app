@@ -13,7 +13,8 @@ import {
   phaseLibraryVariantSlot,
   phaseVariantIndex,
 } from './phase-rotation';
-import { asDemoLang, type DemoPhaseId } from './demo-phase';
+import { asDemoLang, demoPhasePrompt, type DemoPhaseId } from './demo-phase';
+import { fitUiScript } from './cjk-script';
 import type { MoveKind } from './moves';
 
 export type LocalLibraryTurn = {
@@ -75,11 +76,23 @@ export function serveLocalLibraryTurn(opts: {
 }): LocalLibraryTurn | null {
   const id = companionLibraryIdForAsk(opts.text, opts.demoPhaseId);
   if (!id) return null;
-  const chipId = opts.fromChip && opts.demoPhaseId && phaseLibraryIdForChip(opts.demoPhaseId as DemoPhaseId)
+  const candidateChip = opts.fromChip && opts.demoPhaseId && phaseLibraryIdForChip(opts.demoPhaseId as DemoPhaseId)
     ? (opts.demoPhaseId as DemoPhaseId)
     : null;
+  // Only apply the chip facet→slot mapping when the text is actually one of the
+  // chip's prompt facets. A typed / arbitrary prompt that merely carries a
+  // demoPhaseId must keep its own named length + rotation (e.g. "short ...").
+  const chipIndex = candidateChip
+    ? phaseVariantIndex(candidateChip, opts.lang, opts.text)
+    : -1;
+  const chipId = candidateChip
+    && chipIndex >= 0
+    && fitUiScript(demoPhasePrompt(candidateChip, asDemoLang(opts.lang), chipIndex), asDemoLang(opts.lang))
+      === fitUiScript(opts.text, asDemoLang(opts.lang))
+    ? candidateChip
+    : null;
   const rotation = chipId
-    ? phaseVariantIndex(chipId, opts.lang, opts.text)
+    ? chipIndex
     : (opts.rotationIndex ?? 0);
   const slot = chipId
     ? phaseLibraryVariantSlot(chipId, asDemoLang(opts.lang), rotation)
