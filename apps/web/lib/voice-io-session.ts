@@ -36,6 +36,10 @@ export interface VoiceIoSession {
   onOwnerSegmentOpen(info: { duringCompanion: boolean; playingClass: PlayingClass }): number;
   /** Owner segment closed; final STT may still be in flight. */
   onOwnerSegmentClose(): void;
+  /** J-225: close cut issued — stop provisional STT competing with it. */
+  onOwnerCloseCut(): void;
+  /** J-225: voice resumed after a close cut — reopen provisional STT. */
+  onOwnerCloseCutCancel(): void;
   /** Cancel provisional STT and invalidate late partials (conversation barge). */
   onConversationBarge(): void;
   partialAllowed(segmentGen: number): boolean;
@@ -69,6 +73,12 @@ export function createVoiceIoSession(): VoiceIoSession {
     },
     onOwnerSegmentClose() {
       stt.onSegmentClose();
+    },
+    onOwnerCloseCut() {
+      stt.onClosing();
+    },
+    onOwnerCloseCutCancel() {
+      stt.onReopen();
     },
     onConversationBarge() {
       stt.onBarge();

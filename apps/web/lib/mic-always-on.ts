@@ -43,7 +43,7 @@ import {
 } from './voice-activity';
 import { createDefaultAudioContext } from './audio-output';
 import { createGainedRecordTapWhenReady, type GainedRecordTap } from './mic-capture-gain';
-import { RECORDER_SETTLE_MS, createUtterance } from './mic-utterance';
+import { RECORDER_SETTLE_MS, createUtterance, isClosingUtterance } from './mic-utterance';
 
 export type AlwaysOnPhase = 'off' | 'opening' | 'armed' | 'failed';
 
@@ -717,7 +717,12 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     // (iPhone 200/320/12) rolls provisional cuts through the utterance; the
     // caller's STT queue keeps at most one `/stt` request in flight and
     // coalesces newer cuts, so `max` is an event cap, not a request burst.
-    if (segmentOpen && opts.onPartial
+    //
+    // J-225: provisional cuts belong to OPEN speech ONLY. The moment the VAD
+    // enters its close window (`closing`) the close cut above is the single
+    // final `/stt`; firing another partial during the trailing silence used to
+    // race it for the iPhone socket / Worker and inflate `sttWait`.
+    if (segmentOpen && !isClosingUtterance(vad.utterance) && !activeSettle && opts.onPartial
       && partialsThisSegment < partialMax
       && now - segmentStartedAt >= partialMinMs
       && (partialsThisSegment === 0 || now - lastPartialAt >= partialEveryMs)) {

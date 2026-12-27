@@ -71,7 +71,7 @@ describe('the resume acts on the record, not on a boolean', () => {
   });
 
   it('a song resumes the SAME clip at the rewound offset, never at 0', () => {
-    const fn = panel.slice(panel.indexOf('const resumeInterrupted ='), panel.indexOf('const waitForModelReady ='));
+    const fn = panel.slice(panel.indexOf('const resumeInterrupted ='), panel.indexOf('const startAlwaysOn = async'));
     expect(fn).toContain('takeInterruptedTurn({ characterId, target })');
     expect(fn).toContain('resumeLibraryBedAt(point, turn.resumeSec)');
     // The raw cut offset is only a diagnostic; the resume uses the rewind.
@@ -87,7 +87,7 @@ describe('the resume acts on the record, not on a boolean', () => {
     expect(helper).toContain('speak(spoken, characterId, lang');
     // A later resume posts the bubble; the backchannel one does not duplicate it.
     expect(helper).toContain('if (addBubble)');
-    const resume = panel.slice(panel.indexOf('const resumeInterrupted ='), panel.indexOf('const waitForModelReady ='));
+    const resume = panel.slice(panel.indexOf('const resumeInterrupted ='), panel.indexOf('const startAlwaysOn = async'));
     expect(resume).toContain('speakAnswerResume(turn, true)');
   });
 

@@ -94,6 +94,14 @@ export interface SttPartialRunner {
   ): void;
   onSegmentOpen(): number;
   onSegmentClose(): void;
+  /**
+   * J-225: the utterance entered its close window (close cut in flight).
+   * Drop any coalesced partial and refuse new ones so the final upload is the
+   * ONLY `/stt` request racing for the phone's socket / Worker.
+   */
+  onClosing(): void;
+  /** J-225: voice returned after the close cut — reopen provisional words. */
+  onReopen(): void;
   onBarge(): void;
   snapshot(): SttQueueState;
 }
@@ -105,9 +113,11 @@ export interface SttPartialRunner {
 export function createSttPartialRunner(): SttPartialRunner {
   let state = createSttQueue();
   let pendingRun: (() => Promise<void>) | null = null;
+  /** J-225: while true, the utterance is closing and no partial may start. */
+  let closing = false;
 
   const drain = () => {
-    if (state.partialInflight || !pendingRun) return;
+    if (closing || state.partialInflight || !pendingRun) return;
     const run = pendingRun;
     pendingRun = null;
     state = reduceSttQueue(state, { type: 'partial-start' });
@@ -123,18 +133,28 @@ export function createSttPartialRunner(): SttPartialRunner {
     onSegmentOpen() {
       state = reduceSttQueue(state, { type: 'segment-open' });
       pendingRun = null;
+      closing = false;
       return state.segmentGen;
     },
     onSegmentClose() {
       state = reduceSttQueue(state, { type: 'segment-close' });
       pendingRun = null;
+      closing = false;
+    },
+    onClosing() {
+      closing = true;
+      pendingRun = null;
+    },
+    onReopen() {
+      closing = false;
     },
     onBarge() {
       state = reduceSttQueue(state, { type: 'barge' });
       pendingRun = null;
+      closing = false;
     },
     requestPartial(segmentGen, run) {
-      if (!sttPartialAllowed(state, segmentGen)) return;
+      if (closing || !sttPartialAllowed(state, segmentGen)) return;
       pendingRun = run;
       drain();
     },

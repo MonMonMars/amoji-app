@@ -376,7 +376,6 @@ import {
 } from '../lib/mic-engine';
 import { MIC_TURN_MS } from '../lib/mic-state';
 import { requestAlwaysOnStream, tryBeginCapture, type CaptureLease } from '../lib/voice-session';
-import { getLoadProgress, onLoadProgress } from '../lib/load-progress';
 import {
   MIC_HIDDEN_GRACE_MS,
   createMicLifecycleWatch,
@@ -408,6 +407,16 @@ import {
   publishMicTrace,
   type MicTrace,
 } from '../lib/mic-diag';
+import {
+  createCloseTimeline,
+  formatCloseTail,
+  markCloseClosed,
+  markCloseCut,
+  markCloseResolved,
+  markCloseSpeech,
+  markCloseTap,
+  planFinalUpload,
+} from '../lib/mic-close';
 import { getEntryGateRecord, micPreflightGrantedThisSession } from '../lib/entry-gate';
 import { reacquireMicForVoiceMode } from '../lib/mic-preflight';
 import { micIssueCopy, micEnvIssue, micIssueFromRecognitionError, type MicIssue } from '../lib/mic-recovery';
@@ -540,20 +549,6 @@ export interface ChatPanelProps {
 const IDLE_REENGAGE_AFTER_MS = 6 * 60_000;
 /** user silence beyond this gets the soft closer — once, then she waits */
 const IDLE_CLOSER_AFTER_MS = 12 * 60_000;
-
-/**
- * How long an always-on start may wait for the companion model to land.
- *
- * WHY (owner, 2026-12-09: 「the character model jam and jam everything」)
- * ---------------------------------------------------------------------
- * The owner's entry jank was the microphone competing with the Three.js model
- * load. Always-on capture must begin AFTER the model is on stage, not while the
- * main thread is parsing textures (`lib/load-progress.ts` publishes `null` when
- * she is on stage or the load was given up). The cap is a safety valve: a load
- * that publishes progress forever must not wedge the mic button, so after this
- * the capture starts anyway and the trace says the wait timed out.
- */
-const MODEL_READY_WAIT_MS = 8_000;
 
 export default function ChatPanel({
   characterName = 'Jun',
@@ -713,8 +708,6 @@ export default function ChatPanel({
    * a capture the owner just turned off.
    */
   const alwaysOnGenRef = useRef(0);
-  /** J-198: lets a real tap release an auto start that is waiting for the model. */
-  const modelWaitRef = useRef<((note: string) => void) | null>(null);
   /** The one capture lease the held stream owns, so no second capture can open. */
   const alwaysOnLeaseRef = useRef<CaptureLease | null>(null);
   /**
@@ -767,6 +760,8 @@ export default function ChatPanel({
   const micTraceHistoryRef = useRef(createMicTraceHistory());
   const micTurnSeqRef = useRef(0);
   const micClock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  /** J-225: the one close timeline that accounts for tap→close (lib/mic-close.ts). */
+  const closeTimelineRef = useRef(createCloseTimeline());
   const micTrace = (): MicTrace => {
     if (!micTraceRef.current) micTraceRef.current = createMicTrace();
     return micTraceRef.current;
@@ -776,7 +771,10 @@ export default function ChatPanel({
   };
   const startMicTrace = (kind: string, route?: string) => {
     micTurnSeqRef.current += 1;
-    micTrace().start(micTurnSeqRef.current, micClock(), route);
+    const now = micClock();
+    micTrace().start(micTurnSeqRef.current, now, route);
+    closeTimelineRef.current = createCloseTimeline();
+    markCloseTap(closeTimelineRef.current, now);
     // One line = the LAST COMPLETED turn. A new tap retires the old ending so
     // the owner never reads a stale rule over a turn that is still opening.
     setMicTraceLine(null);
@@ -4310,41 +4308,6 @@ export default function ChatPanel({
     return speakAnswerResume(turn, true);
   };
 
-  /**
-   * Wait until the companion is on stage, or the load was given up.
-   *
-   * `lib/load-progress.ts` publishes `null` for both ("she is on stage (or the
-   * load was given up)"), so this can never wait forever on an honest load.
-   * The cap is only for a progress publisher that is stuck; it starts the
-   * capture anyway and the trace names the timeout. Returns false when a newer
-   * tap has already superseded this start.
-   */
-  const waitForModelReady = async (gen: number): Promise<boolean> => {
-    if (gen !== alwaysOnGenRef.current) return false;
-    if (getLoadProgress() === null) return true;
-    markMicTrace('wait:model');
-    await new Promise<void>((resolve) => {
-      let settled = false;
-      let timer: ReturnType<typeof setTimeout> | null = null;
-      let off: (() => void) | null = null;
-      const finish = (note: string) => {
-        if (settled) return;
-        settled = true;
-        if (timer) clearTimeout(timer);
-        off?.();
-        if (modelWaitRef.current === finish) modelWaitRef.current = null;
-        markMicTrace(`model:${note}`);
-        resolve();
-      };
-      // J-198: a real tap releases the auto start immediately — waiting for
-      // the 3D model made the first captured sentence start seconds late.
-      modelWaitRef.current = finish;
-      off = onLoadProgress((value) => { if (value === null) finish('ready'); });
-      timer = setTimeout(() => finish('wait-timeout'), MODEL_READY_WAIT_MS);
-    });
-    return gen === alwaysOnGenRef.current;
-  };
-
   const startAlwaysOn = async (auto = false) => {
     // ONE STARTER (J-138). An engine that exists — opening or armed — IS the
     // session, so a second start must neither take a second lease (it would be
@@ -4483,6 +4446,9 @@ export default function ChatPanel({
         micTraceRef.current?.route(label);
       },
       onSpeechStart: ({ duringCompanion }) => {
+        // J-225: speech-start is the end of `lead` in the close ledger.
+        if (closeTimelineRef.current.tapAt === null) closeTimelineRef.current = createCloseTimeline();
+        markCloseSpeech(closeTimelineRef.current, micClock());
         // A newer utterance always supersedes the previous segment's
         // speculative cut (J-198); a finished segment already handed its
         // promise to `onSegment`, so only an orphaned cut is aborted here.
@@ -4525,6 +4491,9 @@ export default function ChatPanel({
       onPartial: (partial) => {
         if (!partial.blob.size) return;
         const gen = voiceIoRef.current.stt.snapshot().segmentGen;
+        // J-225: once the close cut is in flight nothing provisional may start
+        // beside it; the worker/phone socket belongs to the final upload.
+        if (settleSttRef.current && settleSttRef.current.gen === gen) return;
         voiceIoRef.current.stt.requestPartial(gen, async () => {
           try { partialSttAbortRef.current?.abort(); } catch { /* ignore */ }
           const ac = typeof AbortController === 'function' ? new AbortController() : null;
@@ -4577,6 +4546,13 @@ export default function ChatPanel({
       // behind it (owner `.512`: `tap→close 10312ms · ms:4586 · voiced:20/47`).
       onSettle: (cut) => {
         if (!cut.blob.size) return;
+        markCloseCut(closeTimelineRef.current, micClock());
+        // J-225: the close cut is the SINGLE final request from here on.
+        // Close the partial queue (drops coalesced cuts and refuses new ones)
+        // and abort the live partial, so Whisper's final RTT never races a
+        // provisional `/stt` for the phone's one socket / Worker slot.
+        markMicTrace('close:partials-off');
+        voiceIoRef.current.onOwnerCloseCut();
         // The full-segment cut supersedes any live partial request.
         try { partialSttAbortRef.current?.abort(); } catch { /* ignore */ }
         partialSttAbortRef.current = null;
@@ -4629,6 +4605,9 @@ export default function ChatPanel({
         });
       },
       onSettleCancel: () => {
+        // J-225: voice returned inside the close window — same segment, so
+        // provisional words may roll again until the next close cut.
+        voiceIoRef.current.onOwnerCloseCutCancel();
         const slot = settleSttRef.current;
         if (!slot) return;
         // Voice returned before the commit trail: drop the speculative cut.
@@ -4642,14 +4621,21 @@ export default function ChatPanel({
         // is judged by.
         const segmentGenAtClose = voiceIoRef.current.stt.snapshot().segmentGen;
         const segmentClosedAt = micClock();
+        markCloseClosed(closeTimelineRef.current, segmentClosedAt);
         const { duringCompanion, playingClass: cls } = voiceIoRef.current.segmentSnapshot();
-        // J-198: only reuse a settle cut that belongs to THIS segment and was
-        // not invalidated by speech resuming. A stale cut is aborted.
+        // J-225: one decision table (lib/mic-close.ts) for reusing the close
+        // cut. Only a cut from THIS segment generation and key is reused; a
+        // tap-finish before any quiet cut or a resumed/replaced cut uploads
+        // the committed segment fresh.
         const previousSettle = settleSttRef.current;
-        const settleSlot = segment.settleKey
-          && previousSettle
-          && previousSettle.key === segment.settleKey
-          && previousSettle.gen === segmentGenAtClose
+        const uploadPlan = planFinalUpload({
+          segmentSettleKey: segment.settleKey,
+          segmentGen: segmentGenAtClose,
+          candidate: previousSettle
+            ? { key: previousSettle.key, gen: previousSettle.gen }
+            : null,
+        });
+        const settleSlot = previousSettle && uploadPlan.kind === 'reuse-settle'
           ? previousSettle
           : null;
         settleSttRef.current = null;
@@ -4719,8 +4705,16 @@ export default function ChatPanel({
         void finalResult
           .then((result) => {
             if (!voiceIoRef.current.finalAllowed(segmentGenAtClose)) return;
-            const sttMs = Math.max(0, Math.round(micClock() - segmentClosedAt));
-            const timedNote = `${peakNote} · sttWait:${sttMs}ms`;
+            const resolvedAt = micClock();
+            markCloseResolved(closeTimelineRef.current, resolvedAt);
+            const sttMs = Math.max(0, Math.round(resolvedAt - segmentClosedAt));
+            // J-225: the note now accounts for tap→close = lead + talk + tail +
+            // sttWait, so the next live phone trace cannot hide its own lead.
+            const timingTail = formatCloseTail(closeTimelineRef.current, {
+              talkMs: segment.talkMs,
+              tailMs: segment.tailMs,
+            });
+            const timedNote = `${peakNote} · sttWait:${sttMs}ms${timingTail}`;
             if (result.ok && result.text.trim()) {
               const heard = result.text.trim();
               // HER OWN VOICE IS NOT HIS (the echo trap). The measured-echo
@@ -4816,24 +4810,14 @@ export default function ChatPanel({
     });
     engine = built;
     alwaysOnRef.current = built;
-    // THE ENTRY JANK, IN ORDER: model ready → session held (the room effect)
-    // → capture started. A tap during the load no longer competes with it.
-    // J-198: an auto start may wait for the 3D model; a manual tap is the
-    // owner asking to be heard NOW — skip that wait (a tap during an auto
-    // wait releases it through `modelWaitRef`), so the 500 ms preroll captures
-    // the start of the sentence instead of a second of silence.
-    if (auto) {
-      if (!(await waitForModelReady(gen))) {
-        if (alwaysOnRef.current === built) alwaysOnRef.current = null;
-        if (alwaysOnLeaseRef.current === lease) alwaysOnLeaseRef.current = null;
-        built.stop();
-        if (!lease.released) lease.release();
-        dispatchMic({ type: 'turn-off' });
-        return false;
-      }
-    } else if (getLoadProgress() !== null) {
-      markMicTrace('model:skipped');
-    }
+    // J-225: ARM THE CAPTURE NOW — NEVER WAIT FOR THE 3D MODEL.
+    // J-198 only let a manual tap skip the model wait, so an auto start that
+    // landed on the chat room still arming stayed silent: the owner tapped
+    // (releasing the wait) and then spent ~2.5 s of `tap→close` before the
+    // first voiced frame while the stream/worklet opened after the tap. The
+    // held capture now opens in parallel with the model, already armed (with
+    // its preroll) when he decides to speak. This removes the model wait from
+    // `lead`; it does not shorten the anti-cut trail or the speech segment.
     const ok = await built.start();
     // A tap-off during either wait superseded this start: never arm a stream
     // the owner already turned off. (`stop()` retires an in-flight grant too —
@@ -4945,10 +4929,9 @@ export default function ChatPanel({
         // kill a capture that takes ~0.5–2 s to arm on iPhone.
         markMicTrace(engine?.isOn() ? 'always-on:keep' : 'always-on:preparing');
         if (!micTraceRef.current?.isOpen()) startMicTrace('tap:always-on');
-        // J-198: a tap while auto is still waiting on the model releases that
-        // wait immediately; a tap while a sentence is open CLOSES that
-        // utterance now (tap-to-close) without tearing the held session down.
-        modelWaitRef.current?.('tap');
+        // J-225: a tap while a sentence is open CLOSES that utterance now
+        // (tap-to-close) without tearing the held session down. There is no
+        // model wait to release any more — the capture arms at entry.
         if (engine?.inSpeech?.() && engine.finishNow?.()) {
           markMicTrace('tap:finish');
         }

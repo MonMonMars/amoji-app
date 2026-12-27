@@ -49,7 +49,10 @@ export interface MicTraceSnapshot {
 
 const MAX_EVENTS = 24;
 const MAX_LINES = 8;
-const MAX_NOTE = 80;
+// J-225: the close note carries lead/talk/tail/sttWait/sttRtt so the next
+// phone report is additive; 80 chars truncated sttWait off. Kept under the
+// one-line budget (<200 chars total in the trace tests).
+const MAX_NOTE = 150;
 
 function short(value: string | undefined): string {
   const text = (value ?? '').trim();

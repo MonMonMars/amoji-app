@@ -154,14 +154,15 @@ describe('J-198 always-on settle model', () => {
   beforeEach(() => { vi.unstubAllGlobals(); });
   afterEach(() => { vi.unstubAllGlobals(); });
 
-  it('emits ONE settle cut after 500 ms quiet, then commits with the same key at 1 200 ms', async () => {
+  it('emits ONE settle cut after RECORDER_SETTLE_MS quiet, then commits with the same key at 1 200 ms', async () => {
     const h = harness();
     await h.engine.start();
     h.speak(4); // 3 frames onset + segment open
     expect(h.segments).toHaveLength(0);
 
-    // Quiet frames: the first quiet frame starts the quiet clock, settle at
-    // 500 ms quiet (6th quiet frame), end at 1 200 ms quiet (13th).
+    // Quiet frames: the first quiet frame starts the quiet clock, settle after
+    // RECORDER_SETTLE_MS quiet (J-225: 2nd quiet frame at 100 ms), end at
+    // 1 200 ms quiet (13th).
     const settleAfterQuietFrames = Math.round(RECORDER_SETTLE_MS / 100) + 1;
     const endAfterQuietFrames = Math.round(RECORDER_TRAIL_MS / 100) + 1;
     h.quiet(settleAfterQuietFrames - 1);

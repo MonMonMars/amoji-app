@@ -1485,6 +1485,46 @@ place exists (no manual city, no cached browser place, no saved fix, no IP, no c
 - **Tests:** `tests/j224-weather-location.test.ts` pins this model. Keep them passing; do not
   "fix" a repeat by adding another regex outside `cleanPlace`/`extractPlace`.
 
+### 66. One mic close model: close cut owns the final STT, partials stop at closing, capture is armed before the tap (2026-12-27, J-225)
+
+> `mic#2 · tap→close 6994ms · rule:segment:spoke · ms:3369 · peak:1.000 · voiced:15/31 · pcm:worklet · sttWait:1056ms · route:iPhone咪高風`
+>
+> — Pixel, 2026-12-27 (verbatim)
+
+**Rule:** The iPhone PCM / always-on path has ONE close model (`lib/mic-utterance.ts` +
+`lib/mic-close.ts`), not a new timing knob on each report. `tap→close = lead + talk + tail +
+sttWait`; `sttWait` alone hid both the pre-speech arming wait and partials racing the final
+upload through the tail.
+
+**Comply:**
+- **Close cut = first confirmed quiet VAD frame.** `RECORDER_SETTLE_MS = 100` (two consecutive
+  quiet 100 ms ticks; a single dropped frame never cuts). `RECORDER_TRAIL_MS = 1 200` stays the
+  sole anti-cut clause guard and is not shortened. Voice returning before the trail emits
+  `resume`, cancels the speculative cut and keeps the same segment (no mid-sentence split).
+- **Closing is terminal for provisional STT.** The engine emits `onPartial` only while the
+  utterance is `open` (`isClosingUtterance` + `!activeSettle`). ChatPanel calls
+  `onOwnerCloseCut()` before starting the close cut and `onOwnerCloseCutCancel()` on resume;
+  `SttPartialRunner.onClosing()` drops any coalesced partial and refuses new ones. The close cut
+  is the ONLY `/stt` request in the tail; it must never race a partial for the phone's one
+  socket / Worker slot.
+- **One final-upload table.** `planFinalUpload()` reuses the speculative promise ONLY when its
+  `key` and segment generation both match the committed segment (`reuse-settle`);
+  tap-finish-before-cut, resumed/replaced cuts and orphaned cuts upload fresh. A stale cut is
+  aborted.
+- **Arm before the tap.** Always-on capture starts at chat entry in parallel with the 3D model;
+  there is no `waitForModelReady` / `modelWaitRef` in ChatPanel. A tap during speech is
+  `tap:finish` only and calls `finishNow()` (synchronous commit, immediate final upload).
+- **Trace note is additive and short.** The close note prints `sttWait`, `lead`, `talk`, `tail`,
+  `sttRtt` (under the 200-char line budget) so the next report accounts for its own lead.
+  `peak:1.000` is raw full-scale input (linear gain 1); it is noted, not treated as the close
+  cause, and must not stall the VAD close.
+- **Guards stay:** same-voice / echo rejection, hallucination and degenerate-repetition gates,
+  silent-route / truncated-`stop` rejection, raw-word partial captions, always-on / mic-off
+  behavior and PC Web Speech's own 1 600 ms endpointer are unchanged.
+- **Tests:** `tests/j225-mic-close-latency.test.ts` pins the accounting, engine timeline, STT
+  queue closing, tap-finish, no-cut dip and wiring. Do not "fix" the next slow-close report with
+  another timer outside `lib/mic-utterance.ts` / `lib/mic-close.ts`.
+
 ---
 
 ## Done (on `main` — verify on Pages)
