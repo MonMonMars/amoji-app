@@ -255,8 +255,11 @@ describe('wiring: one reply opens one utterance and threads it through every chu
   it('the queue stores a pin and performSpeak reads the live pick only when none was captured', () => {
     const speakFn = between(voiceSrc, 'export function speak(', 'function performSpeak(');
     // The pin is captured per character gender, not per locale alone — a reply
-    // must inherit the voice of THIS character's gender.
-    expect(speakFn).toContain('voicePin: speechPinFor(characterId, lang, opts?.utterance)');
+    // must inherit the voice of THIS character's gender. J-226: the language
+    // fed to the pin is the line's SPEECH language (a Japanese reply in a yue
+    // room uses the character's Japanese identity), not blindly the room lang.
+    expect(speakFn).toContain('const speechLang = replySpeechLang(cleaned, lang);');
+    expect(speakFn).toContain('voicePin: speechPinFor(characterId, speechLang, opts?.utterance)');
 
     const drain = between(voiceSrc, 'function drainSpeech(', 'function primeAudioForChatEnter');
     expect(drain).toContain('job.voicePin,');

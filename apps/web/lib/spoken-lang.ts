@@ -4,6 +4,7 @@
 // spoken-Cantonese polish when 廣東話 is selected.
 
 import { restoreHkUsage, toHant, toTraditional, wantsTraditionalScript } from './cjk-script';
+import { hasJapaneseKana } from './reply-speech-lang';
 
 export { restoreHkUsage };
 
@@ -143,6 +144,10 @@ export function keepSelectedCharacterName(text: string, characterName: string): 
 export function fitAssistantReply(text: string, lang?: string): string {
   const raw = String(text ?? '');
   if (!raw) return raw;
+  // J-226: Japanese text is never shaped as Cantonese/Mandarin — kana keeps
+  // its own script, and running a Chinese S/T map or Cantonese word swaps over
+  // it would corrupt Japanese kanji before it is shown or spoken.
+  if (lang === 'ja' || hasJapaneseKana(raw)) return raw;
   if (lang === 'zh') return toHant(raw);
   if (lang === 'yue') return restoreHkUsage(toSpokenYueNews(toTraditional(raw)));
   if (wantsTraditionalScript(lang)) return toHant(raw);

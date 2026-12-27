@@ -1525,6 +1525,41 @@ upload through the tail.
   queue closing, tap-finish, no-cut dip and wiring. Do not "fix" the next slow-close report with
   another timer outside `lib/mic-utterance.ts` / `lib/mic-close.ts`.
 
+### 67. A reply's spoken language follows the reply's own script — Japanese text is always voiced in Japanese (2026-12-27, J-226)
+
+> `I asked Japanese in Cantonese chat room: はじめましてよろしくお願いします。`
+> `It reply my in Japanese but no voice out at all:`
+> `岡本 麻由`
+> `はじめまして`
+> `よろしくお願いします！`
+>
+> — Pixel/Designer, 2026-12-27 (verbatim)
+
+**Rule:** TTS language and the J-213 voice identity follow the **line's own script**, never
+blindly the room language. A reply containing Japanese kana is spoken with the Japanese TTS
+chain (`gtts tl=ja` → Edge `ja-JP-NanamiNeural` → OS `ja` synth) and with that character's own
+Japanese identity (`resolveVoiceLockIdentity(characterId, 'ja',
+effectiveVoiceChoiceId('ja', characterId))`). It must never fall through to silence because the
+character's room-language identity (Cantonese edge/gtts) cannot read kana.
+
+**Comply:**
+- **Kana is unambiguous.** `lib/reply-speech-lang.ts` `hasJapaneseKana()` (hiragana/katakana,
+  excluding `・` and `ー` which occur in non-Japanese text) and `replySpeechLang(text, roomLang)`
+  return `'ja'` for kana-bearing text in any room; `roomLang === 'ja'` stays `'ja'`; every other
+  line keeps the room language exactly as before (English/Cantonese replies in a yue room are
+  unchanged; a Cantonese+Japanese mix with kana follows the Japanese speech rule).
+- **One voice per character per language.** `speak()` sets the job's `lang` to `speechLang` and
+  `speechPinFor()` resolves the pick for that language (memoised per language on the utterance);
+  `performSpeak()` refuses a cross-locale choice id via `sameLangPin()`. The character's
+  Cantonese Edge tier pin can never gate or drive the Japanese reply — each language keeps its
+  own J-213 identity and tier lock, and different characters never share a pin.
+- **Shaping never rewrites Japanese.** `fitAssistantReply()`, `preferSelectedScript()`,
+  `polishCantoneseReply` and the Cantonese budget cap are skipped when kana is present, so
+  Japanese kanji/kana are neither S/T-converted nor word-swapped before caption and speech.
+- **Tests:** `apps/web/tests/j226-jp-voice.test.ts` pins kana detection, language routing,
+  Japanese script preservation, yue-tier-pin independence, same-voice-across-turns and
+  per-character isolation. Keep them green.
+
 ---
 
 ## Done (on `main` — verify on Pages)

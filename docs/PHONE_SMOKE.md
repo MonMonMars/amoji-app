@@ -2363,3 +2363,22 @@ The close cut now starts at the first confirmed quiet VAD frame (100 ms = two qu
 - [ ] Tap-to-finish test: start speaking and tap the mic button while still talking — the sentence must cut immediately (no waiting the rest of the 1.2 s tail) and transcribe correctly, while always-on stays on.
 - [ ] Quiet/no-speech test: stay silent after tapping — no invented transcript; echo of her own voice must not become a turn.
 - [ ] Report: `ROW: mic-close DEVICE: <model>` + the new `mic#N` trace line + `result=fast-close|still-slow|cut-word|split-sentence|tap-finish-delayed`. **Merged ≠ Done.**
+
+## J-226 Japanese reply in a Cantonese chat room is voiced in Japanese (`r2026-12-26.542`)
+
+Owner 2026-12-27, verbatim:
+
+> `I asked Japanese in Cantonese chat room: はじめましてよろしくお願いします。`
+> `It reply my in Japanese but no voice out at all:`
+> `岡本 麻由`
+> `はじめまして`
+> `よろしくお願いします！`
+
+A reply's spoken language now follows the reply's own script: a reply containing Japanese kana is voiced in Japanese with the character's Japanese identity (`gtts tl=ja` → Edge `ja-JP-NanamiNeural` → OS `ja` synth), independent of the Cantonese room pin/tier; Japanese text is no longer run through Cantonese script/word shaping. English and Cantonese replies in the same room are unchanged.
+
+- [ ] Amber Refresh to `r2026-12-26.542` on iPhone Safari (and PC Chrome).
+- [ ] Open the **Cantonese** chat room as 岡本 麻由 and type exactly `はじめましてよろしくお願いします。` — the Japanese reply (「はじめまして よろしくお願いします！」) must appear in the bubble **and be spoken aloud in Japanese**; there must be no silent line and no failure plate.
+- [ ] Preview/loading phase and captions: the wait bar/loading clip may play in Cantonese, then the Japanese reply caption and lip-sync must still run normally; at no point should the reply be dropped silently.
+- [ ] Ask a second Japanese line in the same Cantonese room (e.g. `きょうはいい天気ですね`) — the reply must be spoken again in the same Japanese voice (one voice across turns; no random voice switch).
+- [ ] Then send a normal Cantonese line in the same room (e.g. `我今日好開心呀`) — the reply must be spoken in Cantonese (no regression); an English reply (e.g. `Hello, how are you?`) still follows the room language.
+- [ ] Report: `ROW: jp-voice DEVICE: <model>` + `spoken-ja` / `still-silent` / `wrong-voice` / `cut` / `same-voice-turns`. **Merged ≠ Done.**
