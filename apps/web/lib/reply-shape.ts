@@ -4,6 +4,7 @@
 // Running this twice is a no-op on text it already cleaned.
 
 import { polishCantoneseReply } from './cantonese-quality';
+import { hasJapaneseKana } from './reply-speech-lang';
 import { stripLaughTokens } from './speak-text';
 
 export interface ShapeOpts {
@@ -49,7 +50,9 @@ export function replyCharBudget(text: string, language?: string): number {
   if (dense.length === 0) return REPLY_BUDGET.latin;
   const cjk = (text.match(CJK_CHAR) ?? []).length;
   if (cjk * 2 < dense.length) return REPLY_BUDGET.latin;
-  if (language === 'yue') return REPLY_BUDGET.yue;
+  // J-226: Japanese spoken in a Cantonese room is not DimDik Cantonese — use
+  // the regular CJK budget, not the tighter Cantonese cap.
+  if (language === 'yue' && !hasJapaneseKana(text)) return REPLY_BUDGET.yue;
   return REPLY_BUDGET.cjk;
 }
 
@@ -331,7 +334,8 @@ export function shapeCompanionReply(raw: string, opts?: ShapeOpts): string {
   // The budget is applied while streaming too, so the bubble never paints text
   // the finished reply is about to delete, and a long model reply stops
   // growing in the UI instead of running on for another ten seconds.
-  if (opts?.language === 'yue' && body) body = polishCantoneseReply(body);
+  // J-226: Cantonese post-shaping never touches kana-bearing Japanese text.
+  if (opts?.language === 'yue' && body && !hasJapaneseKana(body)) body = polishCantoneseReply(body);
   if (!opts?.detailed && !mayRunLong(body, opts?.world)) {
     const budget = replyCharBudget(body, opts?.language);
     body = joinSentences(fitReplyBudget(splitSentences(body), budget, REPLY_BUDGET.sentences, !!opts?.streaming)).trim();

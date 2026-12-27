@@ -183,7 +183,8 @@ describe('(a) one turn is one utterance — no replay, no second full answer', (
     // speak() itself must refuse a duplicate of an in-flight line — and a copy
     // of the line that just finished sounding (owner 2026-12-11: "the character
     // sometimes will repeat the news or repeat the talk").
-    expect(voiceSrc).toMatch(/if \(speechStillQueued\(cleaned\) \|\| lineJustFinished\(cleaned, characterId, lang\)\) \{/);
+    // J-226: repeat guard keys on the line's speech language, matching performSpeak's noteLineFinished.
+    expect(voiceSrc).toMatch(/if \(speechStillQueued\(cleaned\) \|\| lineJustFinished\(cleaned, characterId, speechLang\)\) \{/);
   });
 });
 

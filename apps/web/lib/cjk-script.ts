@@ -6,6 +6,7 @@
  * owner selected Traditional Chinese / 廣東話 and expects the transcript and
  * the reply to match that choice — not English, not 简体.
  */
+import { hasJapaneseKana } from './reply-speech-lang';
 import { S2T_CHARS } from './s2t-chars.generated';
 
 const CJK_RE = /[\u3400-\u9fff]/;
@@ -141,6 +142,9 @@ export function fitUiScript(text: string, lang: string | undefined): string {
  */
 export function preferSelectedScript(text: string, lang: string | undefined): string {
   if (!wantsTraditionalScript(lang)) return text;
+  // J-226: kana-bearing Japanese text keeps its own script — never pass it
+  // through the Simplified→Traditional table (it rewrites Japanese kanji).
+  if (hasJapaneseKana(text)) return text;
   return toHant(text);
 }
 

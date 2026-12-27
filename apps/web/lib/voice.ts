@@ -111,6 +111,7 @@ import {
 import { loadingFillerKind, recordedLaughClip, recordedPokeClip } from './voice-clips';
 import { LineQueue, speechLeadDiverged, speechRemainder, speechTailAfterLead } from './speech-queue';
 import { splitSpeechSentences } from './speech-sentences';
+import { replySpeechLang } from './reply-speech-lang';
 import { emotionClipPath } from './emotion-clip-picks';
 import { burstSkipsTts, clipFile, clipLibraryFile, emotionClipKind, greetingText, nextCardGreetPhrase, nextGreetingKind, type BurstClipKind, type ClipFolder, type VoiceClipGender } from './voice-clips';
 import { chooseEmotionExpression, noteEmotionExpression } from './emotion-express';
@@ -2572,6 +2573,13 @@ export interface SpeechUtterance {
   lang: Lang;
   /** Choice id captured on the first chunk; undefined until that chunk queues. */
   voicePin?: string | null;
+  /**
+   * J-226: per-language pins when a reply's spoken language differs from the
+   * room utterance (Japanese text in a Cantonese room). Memoised on first use
+   * so every sentence of that reply shares the same character-per-language
+   * identity; the room-language `voicePin` is never reused across languages.
+   */
+  langPins?: Partial<Record<Lang, string | null>>;
 }
 
 /** Options for speak().
@@ -2659,11 +2667,40 @@ function speechPinFor(
   utterance?: SpeechUtterance,
 ): string | null {
   if (!utterance) return effectiveVoiceChoiceId(lang, characterId);
+  // J-226: the line is spoken in a different language than the room utterance
+  // (e.g. a Japanese reply in a Cantonese room). Resolve that language's own
+  // pick for this character and memoise it on the handle — the room-language
+  // choice id names a voice of the WRONG language on the Edge tier.
+  if (utterance.lang !== lang) {
+    utterance.langPins = utterance.langPins ?? {};
+    if (utterance.langPins[lang] === undefined) {
+      utterance.langPins[lang] = effectiveVoiceChoiceId(lang, characterId);
+    }
+    return utterance.langPins[lang] ?? null;
+  }
   // The utterance belongs to ONE character, so its gender is fixed here.
   if (utterance.voicePin === undefined) {
     utterance.voicePin = effectiveVoiceChoiceId(utterance.lang, characterId);
   }
   return utterance.voicePin;
+}
+
+/**
+ * J-226: a choice id names a voice in ONE language. A pin resolved for another
+ * language (e.g. the room's `gtts:yue:f:mid` when the line is Japanese) must
+ * never drive this language's identity — on the Edge tier
+ * `edgeVoiceIdForChoice` would name a Cantonese speaker. Fall back to this
+ * character's own choice in the speech language; `null` stays `null` (default).
+ */
+function sameLangPin(
+  characterId: string,
+  lang: Lang,
+  requestedPin: string | null | undefined,
+): string | null {
+  if (!requestedPin) return null;
+  return voiceChoiceById(requestedPin)?.locale === lang
+    ? requestedPin
+    : effectiveVoiceChoiceId(lang, characterId);
 }
 
 /**
@@ -2696,6 +2733,11 @@ export function speak(
   // only the user's mic or a user turn calls it.
   const cleaned = stripLaughTokens(cleanForSpeech(text));
   if (!cleaned || !voiceOutputAllowed()) return;
+  // J-226: the spoken language follows the line's own script. A Japanese reply
+  // (kana present) must be voiced in Japanese with this character's Japanese
+  // identity even when the chat room is Cantonese; every other line keeps the
+  // room language exactly as before.
+  const speechLang = replySpeechLang(cleaned, lang);
   // Owner 2026-11-26: "please don't talk while singing or music time" then
   // "stop the music or song if need to talk." Two rules, both here:
   //   · a line that must be heard (resumable = real conversation, mustBeHeard =
@@ -2726,7 +2768,7 @@ export function speak(
   // and the answer played twice. A line that is already going to be spoken is
   // never enqueued a second time — the watchdog still cuts a dead line and
   // releases the queue, so a genuinely silent line keeps its rescue tap.
-  if (speechStillQueued(cleaned) || lineJustFinished(cleaned, characterId, lang)) {
+  if (speechStillQueued(cleaned) || lineJustFinished(cleaned, characterId, speechLang)) {
     reportVoiceStatus('attempt', true, 'line already queued — not repeating it');
     return;
   }
@@ -2757,7 +2799,7 @@ export function speak(
   const base = {
     kind: 'speak' as const,
     characterId,
-    lang,
+    lang: speechLang,
     emotionHints,
     leadOverride,
     intensity,
@@ -2773,7 +2815,7 @@ export function speak(
     // queues with the id the first one captured (standalone lines resolve the
     // live pin once, at this moment, and keep it while they wait). `speechPinFor`
     // memoises onto the utterance, so all sentences share one speaker.
-    voicePin: speechPinFor(characterId, lang, opts?.utterance),
+    voicePin: speechPinFor(characterId, speechLang, opts?.utterance),
   };
   for (let i = 0; i < parts.length; i += 1) {
     enqueueSpeechJob({ ...base, text: parts[i]!, sentenceIndex: i });
@@ -2868,9 +2910,11 @@ function performSpeak(
   const companionGender = characterVoiceGender(characterId);
   // Gender-aware: a reply inherits the voice for THIS character's gender, not
   // whatever the other gender last pinned.
-  const voicePin = pinnedChoice !== undefined
+  const requestedPin = pinnedChoice !== undefined
     ? pinnedChoice
     : effectiveVoiceChoiceId(lang, characterId);
+  // J-226: never let a room-language pin drive another language's voice.
+  const voicePin = sameLangPin(characterId, lang, requestedPin);
   // J-213: ONE explicit identity for this character/language/choice. The
   // runtime pin below records the first tier that actually made sound and
   // keeps every later line, remainder, resume, retry and turn on that same

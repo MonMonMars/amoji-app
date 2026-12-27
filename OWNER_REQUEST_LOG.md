@@ -4,6 +4,18 @@
 
 **Last updated:** 2026-12-27 (Asia/Hong_Kong)
 
+## 2026-12-27 — Japanese reply in Cantonese chat room spoken with no voice
+
+**Owner ask (verbatim, Pixel/Designer):**
+
+> `I asked Japanese in Cantonese chat room: はじめましてよろしくお願いします。`
+> `It reply my in Japanese but no voice out at all:`
+> `岡本 麻由`
+> `はじめまして`
+> `よろしくお願いします！`
+
+**Ledger:** J-226 (`r2026-12-26.542`) — note: the parallel mic-close PR took the earlier J-225 / `.541` slot, so this row is J-226 / `.542`. A reply's spoken language now follows its own script: kana-bearing text is voiced in Japanese with the character's Japanese identity (`gtts tl=ja` → Edge `ja-JP-NanamiNeural` → `ja` synth) instead of the yue identity (`zh-HK-HiuMaanNeural` / `tl=yue`) that 502s on kana and settled silently behind the J-213 lock; shaping keeps Japanese script intact. English/Cantonese replies in the same room are unchanged.
+
 ## 2026-12-27 — iPhone mic still slow to close/caption after speaking (6994 ms trace)
 
 **Owner ask (verbatim live trace, Pixel/Designer, iPhone Safari, route `iPhone咪高風`):**

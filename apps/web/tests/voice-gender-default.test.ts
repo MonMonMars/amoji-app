@@ -251,7 +251,9 @@ describe('the chat path shares the resolver with the greeting path', () => {
   const voice = fs.readFileSync(path.resolve(here, '../lib/voice.ts'), 'utf8');
 
   it('a queued reply captures the character-gender voice at enqueue', () => {
-    expect(voice).toContain('speechPinFor(characterId, lang, opts?.utterance)');
+    // J-226: the pin language follows the line's own script (`speechLang`).
+    expect(voice).toContain('const speechLang = replySpeechLang(cleaned, lang);');
+    expect(voice).toContain('speechPinFor(characterId, speechLang, opts?.utterance)');
     expect(voice).toMatch(/function speechPinFor\([\s\S]*?effectiveVoiceChoiceId\(utterance\.lang, characterId\)/);
   });
 

@@ -2970,7 +2970,13 @@
 // tail); the always-on capture arms at chat entry without waiting for the 3D
 // model (removing the invisible ~2.5 s `lead` from tap→close); the trace note
 // now prints lead/talk/tail/sttRtt alongside sttWait so tap→close adds up.
-export const APP_REVISION = 'r2026-12-26.541';
+// r2026-12-26.542 (J-226): a reply's spoken language follows its own script. A
+// Japanese reply (kana present) in a Cantonese room is now spoken in Japanese
+// with that character's Japanese identity (gTTS tl=ja / Edge ja-JP-NanamiNeural)
+// instead of the Cantonese identity whose Edge voice 502s on kana and settles
+// silently behind the J-213 voice lock; reply shaping keeps Japanese script
+// intact. English/Cantonese replies in the same room are unchanged.
+export const APP_REVISION = 'r2026-12-26.542';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
