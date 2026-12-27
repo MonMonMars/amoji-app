@@ -4,6 +4,14 @@
 
 **Last updated:** 2026-12-27 (Asia/Hong_Kong)
 
+## 2026-12-27 — iPhone mic still slow to close/caption after speaking (6994 ms trace)
+
+**Owner ask (verbatim live trace, Pixel/Designer, iPhone Safari, route `iPhone咪高風`):**
+
+> `mic#2 · tap→close 6994ms · rule:segment:spoke · ms:3369 · peak:1.000 · voiced:15/31 · pcm:worklet · sttWait:1056ms · route:iPhone咪高風`
+
+**Ledger:** J-225 (`r2026-12-26.541`). Rule-16 close-seam rewrite: `lib/mic-utterance.ts` + new explicit `lib/mic-close.ts` ledger/decision model; close cut at first confirmed quiet VAD frame (500 ms → 100 ms = two quiet ticks); provisional partials stop at closing (`isClosingUtterance` + `SttPartialRunner.onClosing`) so the final `/stt` no longer races them through the tail; always-on capture arms at chat entry without waiting for the 3D model (removes the invisible ~2.5 s lead); trace note now prints lead/talk/tail/sttRtt so `tap→close` adds up.
+
 ## 2026-12-26 — weather/location lookup says unknown even though browser location is granted
 
 **Owner ask (verbatim):** 「未來幾日天氣預報點呀？」 / 岡本 麻由：「我仲未知你喺邊，請喺瀏覽器批准定位，或者去設定 齒輪 寫城市，再問天氣。」 + "Same old problem. It cannot detect the location even I have open the location."

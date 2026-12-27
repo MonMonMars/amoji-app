@@ -304,7 +304,9 @@ describe('J-210 ChatPanel wiring: rolling partials, coalesced, stale-dropped', (
     expect(chat).toContain('onOwnerSegmentClose()');
     expect(chat).toContain('partialSttAbortRef');
     const always = read('lib/mic-always-on.ts');
-    const start = always.indexOf('if (segmentOpen && opts.onPartial');
+    // J-225: the partial condition now also gates on the closing state.
+    const start = always.indexOf('if (segmentOpen && !isClosingUtterance(vad.utterance)');
+    expect(start).toBeGreaterThan(-1);
     const end = always.indexOf('if (closesSegment(step.event))');
     const block = always.slice(start, end);
     expect(block).toContain('attributableToPlayback');

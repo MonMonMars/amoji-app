@@ -24,11 +24,12 @@ describe('mic-utterance (J-173 last patch, J-198 latency)', () => {
     expect(settleFromActivity).toBe(RECORDER_SETTLE_MS);
     expect(MIC_SILENCE_MS).toBe(TURN_TRAIL_MS);
     expect(ENDPOINT_MS).toBe(RECOGNIZER_TRAIL_MS);
-    // J-198: commit trail tightened from 1 800 → 1 200 ms; the speculative
-    // settle cut starts Whisper at 500 ms so RTT overlaps the remaining tail.
+    // J-198 tightened the commit trail to 1 200 ms; J-225 moves the close cut
+    // to the first confirmed quiet VAD frame (100 ms = two quiet ticks) so
+    // Whisper's RTT overlaps as much of the anti-cut tail as possible.
     // PC Web Speech keeps its own 1 600 ms window untouched.
     expect(RECORDER_TRAIL_MS).toBe(1_200);
-    expect(RECORDER_SETTLE_MS).toBe(500);
+    expect(RECORDER_SETTLE_MS).toBe(100);
     expect(TURN_TRAIL_MS).toBe(1_000);
     expect(RECOGNIZER_TRAIL_MS).toBe(1_600);
     expect(RECORDER_SETTLE_MS).toBeLessThan(RECORDER_TRAIL_MS);
@@ -50,7 +51,7 @@ describe('mic-utterance (J-173 last patch, J-198 latency)', () => {
     expect((endedAt ?? 0) - 500).toBeGreaterThanOrEqual(1_200);
   });
 
-  it('emits one speculative settle at 500 ms quiet, then commits at 1 200 ms', () => {
+  it('emits one speculative settle at 100 ms quiet (first confirmed frame), then commits at 1 200 ms', () => {
     let s = createUtterance();
     let t = 0;
     ({ state: s } = utteranceStep(s, t, true, RECORDER_TRAIL_MS, 20_000, RECORDER_SETTLE_MS));

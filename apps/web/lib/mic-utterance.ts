@@ -17,26 +17,40 @@
  *   - tap / mic-session turn   → `trailMs: TURN_TRAIL_MS` (slightly shorter)
  *   - PC Web Speech continuous → `trailMs: RECOGNIZER_TRAIL_MS` (flush timer)
  *
- * J-198 — TWO-STAGE CLOSE INSTEAD OF ONE LONG TAIL.
- * Owner Pixel's live `.512` phone trace:
- *   mic#2 · tap→close 10312ms · rule:segment:spoke · ms:4586 · peak:0.379 ·
- *   voiced:20/47 · pcm:worklet
- * `ms:4586` included the old 1 800 ms trailing silence, and Whisper only
- * STARTED after that silence ended. The model below separates:
+ * J-225 — RULE 16 REWRITE OF THE CLOSE SEAM (after the .513/.535 returns).
+ * Owner Pixel's live `.540` phone trace:
+ *   mic#2 · tap→close 6994ms · rule:segment:spoke · ms:3369 · peak:1.000 ·
+ *   voiced:15/31 · pcm:worklet · sttWait:1056ms · route:iPhone咪高風
  *
- *   1. `settle` — quiet for `settleMs` (500 ms): the clause is very likely
- *      finished and the room may start the final `/stt` upload now;
+ * The J-198 two-stage close still left three gaps in the model itself:
+ *   1. the close cut waited half a second of "settle" before Whisper started,
+ *      so its RTT (≈1.75 s) stuck out 1.06 s after the 1.2 s commit;
+ *   2. J-210's rolling partials kept firing through the trailing silence and
+ *      raced the speculative final upload for the one iPhone socket/Worker;
+ *   3. the always-on session armed only after the 3D model was ready, so a tap
+ *      spent ~2.5 s before speech even started (the missing tap→close mass).
+ *
+ * This module is now the ONLY close model for the PCM/always-on path:
+ *
+ *   1. `settle` (the close cut) — ONE full quiet VAD frame (`settleMs`,
+ *      100 ms = two consecutive quiet ticks): the clause is complete, the room
+ *      starts the final `/stt` upload NOW. `isClosingUtterance()` tells the
+ *      engine to stop provisional partials for the rest of the close.
  *   2. `resume` — voice returns before `trailMs`: the speculative cut is
- *      discarded and the SAME segment continues (no mid-sentence split);
- *   3. `end` — quiet for `trailMs` (1 200 ms): commit the utterance.
+ *      discarded, partials reopen, and the SAME segment continues (no split).
+ *   3. `end` — quiet for `trailMs` (1 200 ms): commit the utterance; the final
+ *      transcript reuses the close cut already in flight.
  *
- * Whisper latency therefore overlaps the tail instead of queueing behind it,
- * while 1 200 ms (not the old 700 ms) still protects a real clause pause. PC
- * Web Speech keeps its own 1 600 ms window untouched.
+ * The 1 200 ms trailing bound is the anti-cut clause guard only; it is not a
+ * second STT barrier. PC Web Speech keeps its own 1 600 ms window untouched.
  */
 
-/** Always-on VAD: start the speculative final STT after this quiet gap. */
-export const RECORDER_SETTLE_MS = 500;
+/**
+ * Always-on VAD: start the close cut after ONE full quiet VAD frame (two
+ * consecutive 100 ms quiet ticks). Was 500 ms; the close cut must overlap as
+ * much of the Whisper RTT as possible without firing on a single dropped frame.
+ */
+export const RECORDER_SETTLE_MS = 100;
 
 /** Always-on VAD segment: commit silence (still longer than the 700 ms that cut clauses). */
 export const RECORDER_TRAIL_MS = 1_200;
@@ -61,6 +75,15 @@ export interface UtteranceState {
 
 export function createUtterance(): UtteranceState {
   return { phase: 'idle', quietSince: null, startedAt: null, settleSent: false };
+}
+
+/**
+ * J-225: is this utterance in its close window (first quiet tick onwards)?
+ * Provisional `/stt` partials belong to `open` speech only — once closing, the
+ * close cut is the single final request and must not compete with partials.
+ */
+export function isClosingUtterance(state: UtteranceState | null | undefined): boolean {
+  return Boolean(state && state.phase === 'trailing');
 }
 
 export interface UtteranceStep {

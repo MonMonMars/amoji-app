@@ -38,24 +38,30 @@ describe('J-198 ChatPanel settle reuse', () => {
     expect(block).toContain('settleSttRef.current = null');
   });
 
-  it('onSegment awaits/reuses the matching settle promise, falling back only on failure', () => {
+  it('onSegment reuses the matching close cut via lib/mic-close, falling back only on failure', () => {
     const seg = slice('onSegment: (segment) => {', 'alwaysOnRef.current = built;');
     expect(seg).toContain('segment.settleKey');
-    expect(seg).toContain('previousSettle.key === segment.settleKey');
-    expect(seg).toContain('previousSettle.gen === segmentGenAtClose');
+    expect(seg).toContain('planFinalUpload({');
+    expect(seg).toContain('segmentGen: segmentGenAtClose');
     expect(seg).toContain('settleSlot.promise.then((early) => (early.ok ? early : uploadFinal()))');
     expect(seg).toContain('transcribeAudio(segment.blob');
     expect(seg).toContain('skipNormalize: isAppleTouchDevice()');
     expect(seg).toContain('sttWait:${sttMs}ms');
+    expect(seg).toContain('formatCloseTail(');
     // Truncated `stop` clips must not keep a speculative upload alive.
     const truncated = seg.slice(seg.indexOf('if (!alwaysOnSegmentMayUpload(segment))'), seg.indexOf('if (segment.fromPlayback)'));
     expect(truncated).toContain('settleSlot?.abort?.abort()');
   });
 
+  it('onSettle closes partials before starting the final upload (J-225)', () => {
+    const block = slice('onSettle: (cut) => {', 'onSettleCancel: () => {');
+    expect(block).toContain('voiceIoRef.current.onOwnerCloseCut()');
+    expect(block.indexOf('onOwnerCloseCut()')).toBeLessThan(block.indexOf('transcribeAudio(cut.blob'));
+  });
+
   it('a tap while a sentence is open closes ONLY that utterance (tap-to-close)', () => {
     const mic = slice('const mic = () => {', '// ONE decision table for every path');
     const keep = mic.slice(mic.indexOf("if (tap === 'keep')"));
-    expect(keep).toContain("modelWaitRef.current?.('tap')");
     expect(keep).toContain('engine?.inSpeech?.() && engine.finishNow?.()');
     expect(keep).toContain("markMicTrace('tap:finish')");
     const code = keep.replace(/\/\/.*$/gm, '');
@@ -63,12 +69,12 @@ describe('J-198 ChatPanel settle reuse', () => {
     expect(keep).not.toContain('dropHeldCapture()');
   });
 
-  it('a manual tap skips the model wait; an auto start still waits and is released by a tap', () => {
+  it('the capture arms without waiting for the 3D model (J-225)', () => {
     const body = slice('const startAlwaysOn = async', 'const stopAlwaysOn');
-    expect(body).toMatch(/if \(auto\) \{[\s\S]*waitForModelReady\(gen\)/);
-    expect(body).toContain("markMicTrace('model:skipped')");
-    expect(chat).toContain('modelWaitRef.current = finish');
-    expect(chat).toContain("modelWaitRef.current?.('tap')");
+    expect(body).not.toContain('waitForModelReady');
+    expect(body).not.toContain('model:skipped');
+    expect(chat).not.toContain('modelWaitRef');
+    expect(chat).not.toContain('MODEL_READY_WAIT_MS');
   });
 
   it('PC Web Speech recognizer timing is untouched', () => {

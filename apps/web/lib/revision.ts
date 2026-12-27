@@ -2963,7 +2963,14 @@
 // gate fix (amoji.place.fix.v1) are reused immediately in chat; a failed city
 // geocode falls back to device/IP location; multi-day forecast asks answer from
 // the 7-day Open-Meteo data instead of the 「我仲未知你喺邊」 refusal.
-export const APP_REVISION = 'r2026-12-26.540';
+// r2026-12-26.541 (J-225): rule-16 iPhone mic close seam rewrite. The close cut
+// now starts at the first confirmed quiet VAD frame (RECORDER_SETTLE_MS 500 →
+// 100 = two quiet ticks) and provisional `/stt` partials stop the moment the
+// utterance enters closing (no more partial racing the final upload through the
+// tail); the always-on capture arms at chat entry without waiting for the 3D
+// model (removing the invisible ~2.5 s `lead` from tap→close); the trace note
+// now prints lead/talk/tail/sttRtt alongside sttWait so tap→close adds up.
+export const APP_REVISION = 'r2026-12-26.541';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

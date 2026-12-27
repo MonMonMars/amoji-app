@@ -2346,3 +2346,20 @@ Rule-16 seam rewrite: forecast horizons (「未來幾日」) are never treated a
 - [ ] Path D (truly denied): block location for the site (and no Settings city) — she may say 「我仲未知你喺邊…」 with the actionable allow-location / Settings-city instructions; saving a city in Settings then fixes the next weather ask.
 - [ ] PC Chrome + iPhone Safari: confirm forecast days match a real 7-day forecast (not today's temperature repeated).
 - [ ] Report: `ROW: weather-location DEVICE: <model>` + `result=forecast-ok|still-unknown|wrong-city|no-forecast-days|settings-city-fail`.
+
+## J-225 iPhone mic close latency — one explicit close model (`r2026-12-26.541`, rule-16 rewrite)
+
+Owner 2026-12-27, verbatim (live iPhone diagnostic line, route `iPhone咪高風`):
+
+> `mic#2 · tap→close 6994ms · rule:segment:spoke · ms:3369 · peak:1.000 · voiced:15/31 · pcm:worklet · sttWait:1056ms · route:iPhone咪高風`
+
+The close cut now starts at the first confirmed quiet VAD frame (100 ms = two quiet ticks; was 500 ms), provisional `/stt` partials stop the moment the utterance enters closing (so the final upload no longer races them through the tail), and the always-on capture arms at chat entry instead of waiting for the 3D model (removing the invisible ~2.5 s `lead`). Tap-to-finish still commits immediately. The trace note now prints `lead` / `talk` / `tail` / `sttRtt` alongside `sttWait` so `tap→close` adds up.
+
+- [ ] Amber Refresh to `r2026-12-26.541` on iPhone Safari (route `iPhone咪高風`).
+- [ ] Enter the chat room and wait a moment (capture arms in parallel with the model), tap the mic once, speak one ordinary Cantonese sentence naturally, then stop speaking — do NOT tap again.
+- [ ] The word caption must appear immediately while speaking; after you finish, the final caption and her spoken answer must start promptly (well under 2 s of post-speech silence, not the old ~2.3 s and not ~7 s tap→close).
+- [ ] Read the new `mic#N` diagnostic line: it must contain `sttWait:…ms · lead:…ms · talk:…ms · tail:…ms · sttRtt:…ms`; verify `lead` is small (capture armed before the tap) and `tail` is not cut mid-word.
+- [ ] Mid-sentence pause test: say a sentence with a short pause, then continue — it must stay ONE utterance (no split transcript, no missing first/last syllable).
+- [ ] Tap-to-finish test: start speaking and tap the mic button while still talking — the sentence must cut immediately (no waiting the rest of the 1.2 s tail) and transcribe correctly, while always-on stays on.
+- [ ] Quiet/no-speech test: stay silent after tapping — no invented transcript; echo of her own voice must not become a turn.
+- [ ] Report: `ROW: mic-close DEVICE: <model>` + the new `mic#N` trace line + `result=fast-close|still-slow|cut-word|split-sentence|tap-finish-delayed`. **Merged ≠ Done.**

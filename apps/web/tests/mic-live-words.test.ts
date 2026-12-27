@@ -194,7 +194,8 @@ describe('J-101 provisional words while he is still speaking', () => {
 
   it('a provisional cut is never made from her own echo (structural pin)', () => {
     const src = read('lib/mic-always-on.ts');
-    const start = src.indexOf('if (segmentOpen && opts.onPartial');
+    // J-225: the partial condition now also gates on the closing state.
+    const start = src.indexOf('if (segmentOpen && !isClosingUtterance(vad.utterance)');
     const end = src.indexOf("if (closesSegment(step.event))");
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
