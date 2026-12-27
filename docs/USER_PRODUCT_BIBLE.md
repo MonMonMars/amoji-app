@@ -1445,6 +1445,46 @@ never sound like generic AI.
   distinct asks/tracks/ditties/pieces; song taps never replay the previous recording and fall back
   to fresh live ditties once the voice's recordings are exhausted (J-221).
 
+### 65. One location model: forecast horizons are not cities, granted permission is the truth, saved places still answer (2026-12-26, J-224)
+
+> "未來幾日天氣預報點呀？
+> 岡本 麻由
+> 我仲未知你喺邊，
+> 請喺瀏覽器批准定位，
+> 或者去設定 齒輪 寫城市，
+> 再問天氣。
+>
+> Same old problem. It cannot detect the location even I have open the location."
+>
+> — Pixel, 2026-12-26 (verbatim)
+
+**Rule:** Weather / location resolution is one explicit model (rule 16 rewrite of the seam in
+`lib/live-tools.ts`), never a branch patch. 「我仲未知你喺邊」 is ONLY spoken when genuinely no
+place exists (no manual city, no cached browser place, no saved fix, no IP, no coordinates).
+
+**Comply:**
+- **Horizon phrases are never cities.** 「未來幾日」「未來幾天」「未来几天」「之後幾日」「呢幾日」
+  「今後數日」「這幾天」「next few days」「7-day forecast」「この先の天気」 etc. (and the nouns
+  預報/預測/預報/天氣/outlook/forecast) must be filtered by `cleanPlace` / `extractPlace`, so
+  `placeQuery` stays undefined and `needsDevice` stays true. Real cities alongside a horizon
+  (「香港未來幾日天氣」) still extract the city.
+- **Permissions API is the truth.** `browserGeolocationPermission()` (`navigator.permissions.query({
+  name: 'geolocation' })`) is consulted without a tap. `'granted'` clears any stale tab
+  `DENY_KEY` (`amoji.geo.denied`) and lets GPT resolve without another gesture; `'denied'` never
+  prompts. `clientLiveContext` and `primeLocationForChatEnter` both read it.
+- **Saved places are reused immediately.** Manual Settings city (`amoji.place.manual.v1`) >
+  cached browser place (`amoji.place.v1`) > pre-warmed / gate-Allow coordinate fix
+  (`amoji.place.fix.v1`, resolved in parallel and finished immediately instead of waiting the
+  GPS ceiling) > fresh browser fix > IP place (`get.geojs.io` / `ipwho.is`).
+- **Failed geocode falls back, never refuses.** If an explicit `placeQuery` fails to geocode on
+  a weather/where/recent-news turn, `gatherLiveContext` calls `locate()` (device/IP) instead of
+  emitting `sayAskLocation`. Coordinates without a label still call Open-Meteo.
+- **Forecast asks use the 7-day data.** Forecast focus/horizon (`未來幾日` → `days`) speaks the
+  real Open-Meteo `forecast_days=7` high/low/condition/rain chance; `clearManualPlace` also
+  clears a stale tab deny flag so returning to device location re-consults the browser.
+- **Tests:** `tests/j224-weather-location.test.ts` pins this model. Keep them passing; do not
+  "fix" a repeat by adding another regex outside `cleanPlace`/`extractPlace`.
+
 ---
 
 ## Done (on `main` — verify on Pages)

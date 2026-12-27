@@ -2,7 +2,13 @@
 
 **Full log:** `/cursor/stores/self/OWNER_REQUEST_LOG.md` — append every owner ask the same turn.
 
-**Last updated:** 2026-12-26 (Asia/Hong_Kong)
+**Last updated:** 2026-12-27 (Asia/Hong_Kong)
+
+## 2026-12-26 — weather/location lookup says unknown even though browser location is granted
+
+**Owner ask (verbatim):** 「未來幾日天氣預報點呀？」 / 岡本 麻由：「我仲未知你喺邊，請喺瀏覽器批准定位，或者去設定 齒輪 寫城市，再問天氣。」 + "Same old problem. It cannot detect the location even I have open the location."
+
+**Ledger:** J-224 (`r2026-12-26.540`). Rule-16 location seam rewrite: forecast horizons (「未來幾日」) are never extracted as a city; Permissions API `granted` overrides a stale deny flag; cached place, Settings city and the /select gate's pre-warmed fix are reused in chat; failed geocode falls back to device/IP location; multi-day forecast asks answer from the real 7-day Open-Meteo data instead of the 「我仲未知你喺邊」 refusal.
 
 ## 2026-12-26 — every phase button rotates question + answer (and music/song)
 

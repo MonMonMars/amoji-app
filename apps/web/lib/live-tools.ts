@@ -140,6 +140,10 @@ export interface LocateEnv {
   ip?: string;
   now?: number;
   cache?: Map<string, { at: number; body: string }>;
+  /** Browser Permissions API state for geolocation, when the caller could read
+   *  it (J-224). `granted` overrides a stale session deny flag — the owner may
+   *  have re-enabled location in browser settings after an earlier deny. */
+  permission?: GeolocationPermissionState;
 }
 
 export interface GatherOpts {
@@ -198,7 +202,12 @@ let memoryTold: Array<{ t: string; at: number }> = [];
 let migratedSessionTold = false;
 
 const DEICTIC = /^(here|there|nearby|near me|around here|my area|my city|this area|locally|home|me|us|my place|呢度|呢邊|呢到|附近|本地|我呢度|我度|这里|这儿|这边|我家|ここ|この辺|近く|付近|地元)$/i;
-const PLACE_STOP = new Set(['the', 'a', 'an', 'my', 'our', 'your', 'local', 'current', 'today', 'what', 'whats', "what's", 'how', 'please', 'some', 'any', 'this', 'that']);
+const PLACE_STOP = new Set([
+  'the', 'a', 'an', 'my', 'our', 'your', 'local', 'current', 'today', 'what', 'whats', "what's", 'how', 'please', 'some', 'any', 'this', 'that',
+  // J-224: forecast/time words are never cities.
+  'next', 'few', 'multi', 'day', 'days', 'week', 'weekend', 'month', 'coming', 'upcoming',
+  'tomorrow', 'tonight', 'now', 'currently', 'forecast', 'weather', 'news', 'time', 'outlook',
+]);
 
 export function liveToolsEnabled(): boolean {
   // Direct property access so Next can inline NEXT_PUBLIC_AMOJI_TOOLS into
@@ -422,6 +431,10 @@ function cleanPlace(raw: string | undefined): string | undefined {
   // and weather always said "I don't know where you are". Strip leading time
   // words, then reject anything that still carries a question word.
   s = s.replace(LEADING_TIME_RE, '').trim();
+  // J-224: a trailing forecast horizon ("東京未來幾日天氣" → "東京未來幾日")
+  // must not hide the real city; strip it (alone it becomes empty = no city).
+  s = s.replace(/(?:未來|未来|之後|之后|往後|往后|接下來|接下来|呢|這|这|今|下)?(?:幾日|几日|幾天|几天|數日|数日|兩日|两日|三日|四日|星期|禮拜|礼拜|週末|周末|週|周|月)(?:嘅|的)?$/u, '').trim();
+  s = s.replace(/\b(?:next\s+few\s+days?|next\s+days?|coming\s+days?|this\s+week(?:end)?|next\s+week(?:end)?|the\s+weekend|weekend|outlook|forecast|weather)\b.*$/i, '').trim();
   s = s.replace(/(今天|今日|而家|现在|現在|今晚|聽日|明天|呀|啊|呢|吗|嗎|吧)+$/g, '').trim();
   s = s.replace(/\s+/g, ' ').trim();
   if (!s || s.length > 40 || DEICTIC.test(s)) return;
@@ -429,14 +442,20 @@ function cleanPlace(raw: string | undefined): string | undefined {
   // Time words alone ("今日の天気" → "今日") are not cities — geocoding them
   // yields nowhere and the weather path wrongly says "couldn't check".
   if (/^(今天|今日|而家|现在|現在|今晚|聽日|听日|明天|明日|下個禮拜|下个礼拜|下星期|下禮拜|下礼拜|週末|周末|tonight|today|tomorrow|now)$/i.test(s)) return;
-  // A weather/news noun left inside the candidate is never a city.
-  if (/天氣|天气|新聞|新闻|weather|forecast|headlines?/i.test(s)) return;
+  // A weather/news/forecast noun left inside the candidate is never a city.
+  if (/天氣|天气|預報|预报|新聞|新闻|weather|forecast|headlines?|outlook/i.test(s)) return;
+  // J-224 (rule 16): a forecast horizon phrase ("未來幾日", "之後幾日",
+  // "呢幾日", "下星期", "next few days") is never a city. Before this, the
+  // owner's 「未來幾日天氣預報點呀？」 extracted "未來幾日" as placeQuery,
+  // skipped device location entirely and replied 「我仲未知你喺邊」 even
+  // though browser location was granted.
+  if (/未來|未来|之後|之后|呢幾日|这幾日|这几日|近排|呢排|今個|今个|下個|下个|下星|下禮拜|下礼拜|下週|下周|來週|来週|今週|本週|這週|这周|呢個星期|這個星期|这个星期|週末|周末|聽日|听日|明天|明日|今日|今天|今晚|而家|依家|現在|现在|時間|时间|この先|今後|明後日|あした|来週|今週|週末|予報|天気/.test(s)) return;
   // "what is the weather" must not geocode "is the"; question words aren't cities.
   if (PLACE_QUESTION_CJK_RE.test(s)) return;
   if (/^(點|点|怎|如何|咩|嗎|吗|好嗎|好吗|是|係|的|嘅|喺|在|有|同|仲|還|还)/.test(s)) return;
   if (/(?:嗎|吗|呢|吧|呀|啊|嘅|的|係|是)$/.test(s)) return;
   const words = s.split(' ');
-  if (words.some((w) => /^(what|whats|how|when|where|who|why|is|the|a|an|in|at|for|near|please|here|there|me|my|your|local)$/i.test(w))) return;
+  if (words.some((w) => /^(what|whats|how|when|where|who|why|is|the|a|an|in|at|for|near|please|here|there|me|my|your|local|next|few|multi|day|days|week|weekend|month|coming|upcoming|tomorrow|today|tonight|now|currently|forecast|weather|news|time|outlook|about)$/i.test(w))) return;
   return s;
 }
 
@@ -919,8 +938,14 @@ export async function setManualPlace(input: PlaceOverrideInput): Promise<Place |
 }
 
 /** Drop the manual city so automatic (GPS / network) location takes over. */
-export function clearManualPlace(storage: Kv | null | undefined = safeStorage('local')): void {
+export function clearManualPlace(
+  storage: Kv | null | undefined = safeStorage('local'),
+  session: Kv | null | undefined = safeStorage('session'),
+): void {
   try { storage?.removeItem?.(MANUAL_KEY); } catch { /* ignore */ }
+  // Switching back to device location must re-consult the browser permission,
+  // not stay stuck on an old tab deny flag (J-224).
+  try { session?.removeItem?.(DENY_KEY); } catch { /* ignore */ }
 }
 
 /** Read back the pinned city, for prefilling the Settings field. */
@@ -1907,6 +1932,19 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
   // iPhone Safari refuses a fresh non-gesture lookup (J-199).
   const staleBrowser = readStaleBrowserPlace(env.storage, now);
 
+  // J-224 explicit permission model: the browser Permissions API is the truth.
+  // 'granted' clears a stale tab deny flag (owner re-enabled location in
+  // browser settings); 'denied' never prompts again; otherwise an in-tab deny
+  // only stops auto-prompting when the API could not tell us better.
+  const permission = env.permission ?? 'unknown';
+  if (permission === 'granted') {
+    try { env.session?.removeItem?.(DENY_KEY); } catch { /* ignore */ }
+  } else if (permission === 'denied') {
+    try { env.session?.setItem(DENY_KEY, '1'); } catch { /* ignore */ }
+  }
+  const denied = permission === 'denied'
+    || (permission !== 'granted' && env.session?.getItem(DENY_KEY) === '1');
+
   // Start IP early: a stuck GPS permission prompt used to block weather/news
   // for the full browser timeout before any fallback ran.
   const ipPromise: Promise<Place | null> = cached?.source === 'ip'
@@ -1920,9 +1958,10 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
       return ip;
     }).catch(() => null);
 
-  const denied = env.session?.getItem(DENY_KEY) === '1';
-  // A coordinate fix saved by a granted Time-Allow prompt (J-199) does not
-  // need another Safari geolocation prompt just to answer the weather.
+  // A coordinate fix saved by a granted Time-Allow / gate-Allow prompt (J-199)
+  // does not need another Safari geolocation prompt just to answer the
+  // weather. Resolve it in parallel so a hanging non-gesture GPS cannot delay
+  // the already-known coordinates (J-224).
   const savedFix = readCachedFix(env.storage, now);
 
   const placeFromCoords = async (pos: { latitude: number; longitude: number }): Promise<Place> => {
@@ -1964,30 +2003,44 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
     return place;
   };
 
+  let savedFixPlace: Promise<Place | null> | null = null;
+  const savedFixPlacePromise = (): Promise<Place | null> => {
+    if (!savedFix) return Promise.resolve(null);
+    if (!savedFixPlace) savedFixPlace = placeFromCoords(savedFix).catch(() => null);
+    return savedFixPlace;
+  };
+
   const gpsPromise: Promise<Place | null> = (async () => {
     if (!denied && env.geolocation) {
       const pos = await askBrowser(env.geolocation);
       if (pos === 'denied') {
-        try { env.session?.setItem(DENY_KEY, '1'); } catch { /* ignore */ }
-        return savedFix ? placeFromCoords(savedFix) : null;
+        // A browser that explicitly says denied is remembered for this tab,
+        // unless the Permissions API still reports granted (transient error).
+        if (permission !== 'granted') {
+          try { env.session?.setItem(DENY_KEY, '1'); } catch { /* ignore */ }
+        }
+        return savedFixPlacePromise();
       }
       if (pos) return placeFromCoords(pos);
-      return savedFix ? placeFromCoords(savedFix) : null;
+      return savedFixPlacePromise();
     }
-    return savedFix ? placeFromCoords(savedFix) : null;
+    return savedFixPlacePromise();
   })();
 
   // iPhone Safari: getCurrentPosition after a voice turn is often not in a
   // user gesture, so it hangs or errors even when Location is on. Do not make
-  // weather wait the full 7 s GPS ceiling when IP (or a cached IP) already
-  // has a city. GPS still wins if it returns quickly.
+  // weather wait the full 7 s GPS ceiling when IP, a cached IP, or a saved
+  // coordinate fix (gate Allow / Time Allow) already has a place. Fresh GPS
+  // still wins if it returns quickly.
   return await new Promise<Place | null>((resolve) => {
     let settled = false;
     let gpsDone = false;
     let ipDone = false;
     let gpsPlace: Place | null = null;
+    let fixPlace: Place | null = null;
     let ipPlace: Place | null = cached?.source === 'ip' ? cached : null;
-    const fallbackPlace = (): Place | null => ipPlace ?? (placeHasLabel(staleBrowser) ? staleBrowser : null);
+    const fallbackPlace = (): Place | null =>
+      ipPlace ?? fixPlace ?? (placeHasLabel(staleBrowser) ? staleBrowser : null);
     const finish = (place: Place | null) => {
       if (settled) return;
       settled = true;
@@ -1995,6 +2048,10 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
     };
     const consider = () => {
       if (gpsPlace) finish(gpsPlace);
+      // A saved coordinate fix (gate Allow / Time Allow) is already as
+      // authoritative as a fresh browser fix — answer at once instead of
+      // waiting out the 1.5s IP/fix grace timer while non-gesture GPS hangs.
+      else if (fixPlace) finish(fixPlace);
       else if (gpsDone && (ipPlace || staleBrowser || ipDone)) finish(fallbackPlace());
     };
     void gpsPromise.then((place) => {
@@ -2002,6 +2059,12 @@ export async function resolveDevicePlace(env: LocateEnv): Promise<Place | null> 
       gpsDone = true;
       consider();
     });
+    if (savedFix) {
+      void savedFixPlacePromise().then((place) => {
+        fixPlace = place;
+        consider();
+      });
+    }
     void ipPromise.then((place) => {
       ipPlace = place;
       ipDone = true;
@@ -4806,7 +4869,11 @@ export async function gatherLiveContext(text: string, opts: GatherOpts = {}): Pr
   let place: Place | null = null;
   if (plan.placeQuery) place = await geocodeName(fetchImpl, plan.placeQuery, opts.lang, cache);
   // Recent/world news still needs a country for the Google News edition (hl stays UI lang).
-  if (!place && opts.locate && (plan.needsDevice || (plan.news && plan.recent))) {
+  // J-224: a failed city geocode (bad extraction, typo, or network) must fall
+  // back to the device/network place for weather/where/local-news turns — never
+  // say 「我仲未知你喺邊」 while a granted browser place or IP city exists.
+  const needsFallbackLocate = plan.needsDevice || plan.weather || plan.where || (plan.news && plan.recent);
+  if (!place && opts.locate && needsFallbackLocate) {
     try { place = await opts.locate(); } catch { place = null; }
   }
   // The auto open/return brief stays silent when we have no idea where the
@@ -5079,7 +5146,9 @@ export function locationPermissionSettled(
 
 function hasResolvablePlace(storage?: Kv | null, now = Date.now()): boolean {
   if (readManualPlace(storage)) return true;
-  return readCachedPlace(storage, now) != null;
+  // J-224: an IP-only cache must not block a fresh browser-location prime
+  // (gate Allow / chat enter) from asking the browser for the real fix.
+  return readCachedPlace(storage, now)?.source === 'browser';
 }
 
 /** True when this tab already denied browser geolocation (session flag). */
@@ -5217,17 +5286,36 @@ export function primeLocationForChatEnter(opts: { fromGesture?: boolean } = {}):
     }
     if (hasResolvablePlace(storage)) return;
     const geo = browserGeo();
-    const denied = geolocationDeniedThisTab(session);
-    if (!denied && geo && session?.getItem(PRIMED_KEY) !== '1') {
-      try { session?.setItem(PRIMED_KEY, '1'); } catch { /* ignore */ }
-    }
-    const run = resolveDevicePlace({
-      fetch: globalThis.fetch.bind(globalThis),
-      geolocation: denied ? null : geo,
-      storage,
-      session,
-    }).then(() => undefined, () => undefined);
-    primeInFlight = run.finally(() => { primeInFlight = null; });
+    const start = (permission: GeolocationPermissionState) => {
+      // J-224: the Permissions API is the truth before consulting session deny.
+      // A permission granted in browser settings must not stay blocked by an
+      // old tab's DENY_KEY flag.
+      if (permission === 'granted') {
+        try { session?.removeItem?.(DENY_KEY); } catch { /* ignore */ }
+      } else if (permission === 'denied') {
+        try { session?.setItem(DENY_KEY, '1'); } catch { /* ignore */ }
+      }
+      const denied = permission === 'denied'
+        || (permission !== 'granted' && geolocationDeniedThisTab(session));
+      if (!denied && geo && session?.getItem(PRIMED_KEY) !== '1') {
+        try { session?.setItem(PRIMED_KEY, '1'); } catch { /* ignore */ }
+      }
+      return resolveDevicePlace({
+        fetch: globalThis.fetch.bind(globalThis),
+        geolocation: denied ? null : geo,
+        storage,
+        session,
+        permission,
+      });
+    };
+    // A tap gesture keeps getCurrentPosition inside the synchronous gesture
+    // (Safari drops it if moved behind a promise), so query the Permissions
+    // API only for the non-gesture primes (mount/enter/timer paths).
+    const run = opts.fromGesture
+      ? start('unknown')
+      : browserGeolocationPermission().then((permission) => start(permission)).catch(() => start('unknown'));
+    const tracked = Promise.resolve(run).then(() => undefined, () => undefined);
+    primeInFlight = tracked.finally(() => { primeInFlight = null; });
   } catch {
     /* ignore — chat entry must not block on geo errors */
   }
@@ -5241,9 +5329,10 @@ export function clientLiveContext(text: string, lang?: string, priorUser?: strin
   const plan = planTools(text, priorUser);
   if (!planHasWork(plan)) return Promise.resolve(EMPTY_LIVE);
   const fetchImpl = globalThis.fetch.bind(globalThis);
-  // J-199: a weather-chip tap IS a user gesture — clear a stale deny flag so a
-  // granted permission is consulted again. gatherLiveContext already calls
-  // `locate()` synchronously inside this tap, so no second prime is fired.
+  // J-199/J-224: a weather-chip tap IS a user gesture — clear a stale deny
+  // flag so a granted permission is consulted again. Typed/voice turns also
+  // resolve permission below: `granted` overrides DENY_KEY inside
+  // resolveDevicePlace without needing a gesture.
   if (opts?.fromGesture) {
     try { safeStorage('session')?.removeItem?.(DENY_KEY); } catch { /* ignore */ }
   }
@@ -5255,12 +5344,29 @@ export function clientLiveContext(text: string, lang?: string, priorUser?: strin
     storage: safeStorage('local'),
     ...(opts?.brief ? { brief: true } : {}),
     ...(plan.news && !opts?.brief ? { freshNews: true } : {}),
-    locate: () => resolveDevicePlace({
-      fetch: fetchImpl,
-      geolocation: browserGeo(),
-      storage: safeStorage('local'),
-      session: safeStorage('session'),
-    }),
+    locate: () => {
+      const storage = safeStorage('local');
+      const session = safeStorage('session');
+      // J-224: inside a tap (weather chip) keep getCurrentPosition synchronous
+      // within the user gesture; typed/voice turns read the Permissions API
+      // first so a granted browser permission overrides a stale deny flag.
+      if (opts?.fromGesture) {
+        return resolveDevicePlace({
+          fetch: fetchImpl,
+          geolocation: browserGeo(),
+          storage,
+          session,
+          permission: 'unknown',
+        });
+      }
+      return browserGeolocationPermission().then((permission) => resolveDevicePlace({
+        fetch: fetchImpl,
+        geolocation: browserGeo(),
+        storage,
+        session,
+        permission,
+      }));
+    },
   });
 }
 

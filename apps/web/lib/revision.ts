@@ -2956,7 +2956,14 @@
 // r2026-12-26.539 (J-223): every demo phase chip rotates 10–20 paired
 // question + answer variants and music/song chips rotate 10–20 tracks/ditties,
 // never repeating consecutively and looping cleanly.
-export const APP_REVISION = 'r2026-12-26.539';
+// r2026-12-26.540 (J-224): rule-16 location seam rewrite. Forecast horizons
+// (「未來幾日」/「未來幾天」/「next few days」 etc.) are never extracted as a city;
+// the Permissions API `granted` state overrides a stale tab deny flag and is
+// read without a tap; cached places, Settings cities and a pre-warmed /select
+// gate fix (amoji.place.fix.v1) are reused immediately in chat; a failed city
+// geocode falls back to device/IP location; multi-day forecast asks answer from
+// the 7-day Open-Meteo data instead of the 「我仲未知你喺邊」 refusal.
+export const APP_REVISION = 'r2026-12-26.540';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

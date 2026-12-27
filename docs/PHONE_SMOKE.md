@@ -2324,3 +2324,25 @@ Each phase chip now cycles 10–20 paired question + answer variants and loops c
 - [ ] Tap 天氣 / 時間 10+ times: each ask changes (today / rain / outfit / forecast / local-time phrasing) and the answer changes accordingly.
 - [ ] Tap music/song chips (聽歌 / 聽音樂 / 音樂 / 唱首歌 / 清唱 / 合唱 / 鋼琴 / 小提琴 / 跳舞) 10+ times: each ask changes and the audible track/song/ditty/piece rotates (no consecutive repeat; if her voice has one recording she sings fresh ditties after it).
 - [ ] Record any chip + tap count that repeats or mismatches: `ROW: phase-rotation DEVICE: <model>` + `chip=<label> tap=<n> result=ok|repeat-question|repeat-answer|mismatch|stuck`.
+
+## J-224 weather / location lookup with browser location granted (`r2026-12-26.540`, rule-16 rewrite)
+
+Owner 2026-12-26, verbatim:
+
+> 「未來幾日天氣預報點呀？」
+> 岡本 麻由
+> 「我仲未知你喺邊，請喺瀏覽器批准定位，或者去設定 齒輪 寫城市，再問天氣。」
+> "Same old problem. It cannot detect the location even I have open the location."
+
+Rule-16 seam rewrite: forecast horizons (「未來幾日」) are never treated as a city; the Permissions API `granted` state overrides a stale deny flag; cached place, Settings city and the /select gate's pre-warmed fix are reused in chat without re-asking; failed city geocode falls back to device/IP; the refusal only appears when no place genuinely exists.
+
+- [ ] Amber Refresh to `r2026-12-26.540` on iPhone Safari (and PC Chrome).
+- [ ] First grant browser location (either on the /select gate 「允許用位置」 or in browser settings), then enter chat as 岡本 麻由.
+- [ ] Type (and/or voice) exactly `未來幾日天氣預報點呀？`: she must answer with the real multi-day forecast for the resolved place (city name first + upcoming days with temperatures/rain chance) — **never** 「我仲未知你喺邊 / 請喺瀏覽器批准定位」.
+- [ ] Reload / re-enter chat (still granted): same question must answer immediately from the cached place / saved fix without another location prompt.
+- [ ] Path A (gate): clear site data, tap 「允許用位置」 on /select (Allow), enter chat, ask the same question — the pre-warmed position must be reused without a second prompt.
+- [ ] Path B (settings after deny): deny location once, then enable location for the site in browser settings, return to chat and ask the same question — it must answer instead of staying locked out.
+- [ ] Path C (Settings city): Settings (gear) → set city e.g. `東京` / `Osaka`, save, ask the same question — answer must be for that city and persist across reloads.
+- [ ] Path D (truly denied): block location for the site (and no Settings city) — she may say 「我仲未知你喺邊…」 with the actionable allow-location / Settings-city instructions; saving a city in Settings then fixes the next weather ask.
+- [ ] PC Chrome + iPhone Safari: confirm forecast days match a real 7-day forecast (not today's temperature repeated).
+- [ ] Report: `ROW: weather-location DEVICE: <model>` + `result=forecast-ok|still-unknown|wrong-city|no-forecast-days|settings-city-fail`.
