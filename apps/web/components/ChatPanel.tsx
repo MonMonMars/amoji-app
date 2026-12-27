@@ -135,7 +135,7 @@
 // so the pad painted over and hit-tested AHEAD of the hero mic and the text
 // field ("can't click the text box and the mic button"). The input row now
 // carries z-10 so it takes its clicks back.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { feedUtterance, applyContentMood, setThinkingPose, triggerLaugh, triggerMove, holdMove, clearMove, setPerfMotionProfile, clearPerfMotionProfile } from '../lib/companion';
 import { martialFlowDemoTurn, type MartialFlowKind } from '../lib/martial-speak-guard';
@@ -301,7 +301,12 @@ import {
   type MusicMotion,
   type MusicRailEntry,
 } from '../lib/music-rail-catalog';
-import { railDanceNote, railFailedNote } from '../lib/music-rail-text';
+import { railDanceNote, railFailedNote, railFallbackNote } from '../lib/music-rail-text';
+import {
+  railFallbackStillPending,
+  railNoticeRemainingMs,
+  reduceMusicRailNotice,
+} from '../lib/music-rail-notice';
 import { setKnownTempo } from '../lib/live-beat';
 import {
   SHOWCASE_START,
@@ -1018,11 +1023,28 @@ export default function ChatPanel({
    * Why the last rail tap made no sound / played a stand-in. Owner
    * 2026-12-08: a music button that makes no sound and no explanation is the
    * defect — so every silent or substituted tap writes a visible note here.
+   *
+   * J-227: owner 2026-12-27 — "This pop up won't disappear and continue
+   * Blocking the chat box and cannot see the words." The note is now one
+   * explicit reducer state with a short lifetime: it auto-dismisses, has a
+   * tap-to-dismiss close button, sits in flow below the rail (never over the
+   * chat history) and is cleared when a bed starts/stops or a new tap lands.
    */
-  const [musicRailNotice, setMusicRailNotice] = useState<string | null>(null);
+  const [musicRailNotice, dispatchMusicRailNotice] = useReducer(reduceMusicRailNotice, null);
   /** Wall-clock of the last rail tap — a bed failure only concerns him if he
    *  just asked for that music, not while an unrelated ambient bed retries. */
   const musicRailTapAtRef = useRef(0);
+  /** J-227: a failed primary bed whose real stand-in is about to play. The
+   *  fallback copy is shown when that bed emits `playing`, never before. */
+  const pendingMusicFallbackRef = useRef<{ title: string; at: number } | null>(null);
+  /** J-227: one-shot auto-dismiss (cleanup clears the timer on change/unmount). */
+  useEffect(() => {
+    if (!musicRailNotice) return undefined;
+    const timer = setTimeout(() => {
+      dispatchMusicRailNotice({ type: 'expire', now: Date.now() });
+    }, railNoticeRemainingMs(musicRailNotice, Date.now()) + 25);
+    return () => clearTimeout(timer);
+  }, [musicRailNotice]);
   useEffect(() => {
     const onBedUnavailable = (event: Event) => {
       const detail = (event as CustomEvent<MusicBedUnavailableDetail>).detail;
@@ -1030,7 +1052,14 @@ export default function ChatPanel({
       // no sound"; the rail says so rather than leaving a silent button.
       if (!detail) return;
       if (Date.now() - musicRailTapAtRef.current > 20_000) return;
-      setMusicRailNotice(railFailedNote(lang));
+      if (detail.reason === 'src-error' && detail.fallbackTitle) {
+        // A real stand-in bed starts next; show the fallback copy once it is
+        // actually audible (on `playing` in the library-clip listener).
+        pendingMusicFallbackRef.current = { title: detail.fallbackTitle, at: Date.now() };
+        return;
+      }
+      pendingMusicFallbackRef.current = null;
+      dispatchMusicRailNotice({ type: 'show', text: railFailedNote(lang), now: Date.now() });
     };
     window.addEventListener(MUSIC_BED_UNAVAILABLE_EVENT, onBedUnavailable);
     return () => window.removeEventListener(MUSIC_BED_UNAVAILABLE_EVENT, onBedUnavailable);
@@ -1091,6 +1120,20 @@ export default function ChatPanel({
     const onClip = (e: Event) => {
       const detail = (e as CustomEvent<{ state?: string; id?: string }>).detail;
       if (detail?.state === 'playing' && detail.id) {
+        const pendingFallback = pendingMusicFallbackRef.current;
+        pendingMusicFallbackRef.current = null;
+        if (pendingFallback && railFallbackStillPending(pendingFallback.at, Date.now())) {
+          // J-227: the requested bed failed and its stand-in is now audible —
+          // say which bed took over, briefly, instead of leaving a permanent popup.
+          dispatchMusicRailNotice({
+            type: 'show',
+            text: railFallbackNote(lang, pendingFallback.title),
+            now: Date.now(),
+          });
+        } else {
+          // A real bed is audible: retire any stale failure/dance note.
+          dispatchMusicRailNotice({ type: 'clear' });
+        }
         const clip = PERFORMANCE_CLIPS.find((c) => c.id === detail.id)
           ?? (activePerformanceClip()?.id === detail.id ? activePerformanceClip() : null);
         if (clip) setNowPlaying(clipLabel(clip, lang));
@@ -1098,6 +1141,8 @@ export default function ChatPanel({
         // Start dance/sing only when the bed is actually audible.
         commitPendingPerfDance(detail.id);
       } else if (detail?.state === 'stopped') {
+        pendingMusicFallbackRef.current = null;
+        dispatchMusicRailNotice({ type: 'clear' });
         setClipState(null);
         setNowPlaying(null);
         // Swapping library beds calls haltClip before the next `playing`. Keep an
@@ -1952,13 +1997,13 @@ export default function ChatPanel({
     musicRailTapAtRef.current = Date.now();
     if (entry.kind === 'dance') {
       // A dance move is motion, never a song: say so instead of looking broken.
-      setMusicRailNotice(railDanceNote(lang));
+      dispatchMusicRailNotice({ type: 'show', text: railDanceNote(lang), now: Date.now() });
       performDanceMove(entry);
       return;
     }
     const playback = musicRailPlaybackFor(entry);
     if (playback.mode !== 'clip' && playback.mode !== 'stream') {
-      setMusicRailNotice(railFailedNote(lang));
+      dispatchMusicRailNotice({ type: 'show', text: railFailedNote(lang), now: Date.now() });
       return;
     }
     setActiveMusicRailId(entry.id);
@@ -1970,7 +2015,8 @@ export default function ChatPanel({
       playedSongClipIdsRef.current.add(playback.clipId);
     }
     const seed = randomMusicSeed();
-    setMusicRailNotice(null);
+    pendingMusicFallbackRef.current = null;
+    dispatchMusicRailNotice({ type: 'clear' });
     beginShow(
       // A listen row is calm background listening, a sing row sings along.
       entry.kind === 'sing' ? 'song' : 'dance',
@@ -3020,6 +3066,8 @@ export default function ChatPanel({
         // J-133: a chat ask is a music request like a rail tap, so a bed that
         // cannot start must surface the same visible reason (rule 24).
         musicRailTapAtRef.current = Date.now();
+        pendingMusicFallbackRef.current = null;
+        dispatchMusicRailNotice({ type: 'clear' });
         // Owner policy for the OPTIONAL API-search lane (admin breaker).
         // GitHub Pages has no NEXT_PUBLIC_AMOJI_API, so `searchGateConfigured()`
         // is false and this whole block is skipped: no fetch, no budget write,
@@ -4295,10 +4343,11 @@ export default function ChatPanel({
       if (started && clip) {
         showTrack(clip, Math.max(600, clip.durationMs - turn.resumeSec * 1000));
         setClipState('starting');
-        setMusicRailNotice(null);
+        pendingMusicFallbackRef.current = null;
+        dispatchMusicRailNotice({ type: 'clear' });
       } else {
         // Honest: a resume that could not sound is never silently dropped.
-        setMusicRailNotice(railFailedNote(lang));
+        dispatchMusicRailNotice({ type: 'show', text: railFailedNote(lang), now: Date.now() });
       }
       lastActivityRef.current = Date.now();
       touchIdle();
@@ -5488,7 +5537,8 @@ export default function ChatPanel({
         lang={lang}
         activeId={activeMusicRailId}
         disabled={busy}
-        notice={musicRailNotice}
+        notice={musicRailNotice ? musicRailNotice.text : null}
+        onDismissNotice={() => dispatchMusicRailNotice({ type: 'dismiss' })}
         onPick={playMusicRailEntry}
       />
       {musicPicks && musicPicks.length > 0 && (
@@ -5614,6 +5664,8 @@ export default function ChatPanel({
                   setMusicPicks(null);
                   perfCountRef.current += 1;
                   musicRailTapAtRef.current = Date.now();
+                  pendingMusicFallbackRef.current = null;
+                  dispatchMusicRailNotice({ type: 'clear' });
                   const styleForBed = ask.style ?? musicAskStyleWithContext(prompt);
                   const showKind = musicAskShowKind(ask.kind);
                   // J-221: a chip tap is the SAME rotation contract as the typed

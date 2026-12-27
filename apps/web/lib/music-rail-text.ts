@@ -50,6 +50,13 @@ const FALLBACK_ARIA: Line = {
   ja: 'Mixkit 遮断のため内蔵「{bed}」を再生',
 };
 
+const DISMISS_ARIA: Line = {
+  en: 'Dismiss notice',
+  yue: '關閉提示',
+  zh: '关闭提示',
+  ja: '通知を閉じる',
+};
+
 function pick(line: Line, lang: MusicRailLang): string {
   return fitUiScript(line[lang] ?? line.en, lang);
 }
@@ -81,4 +88,9 @@ export function railDanceAria(lang: MusicRailLang): string {
 /** Short a11y suffix for a listen chip that plays a bundled stand-in. */
 export function railFallbackAria(lang: MusicRailLang, bed: string): string {
   return fill(pick(FALLBACK_ARIA, lang), { bed });
+}
+
+/** Accessible label for the music-rail notice close button (J-227). */
+export function railNoticeDismissAria(lang: MusicRailLang): string {
+  return pick(DISMISS_ARIA, lang);
 }

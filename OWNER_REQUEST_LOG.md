@@ -4,6 +4,15 @@
 
 **Last updated:** 2026-12-27 (Asia/Hong_Kong)
 
+## 2026-12-27 — Mixkit 403 fallback popup never disappears and blocks the chat box
+
+**Owner ask (verbatim, Pixel/Designer):**
+
+> `Mixkit 封鎖咗原本嗰段 preview（403），改播內置嘅「Jay」。`
+> `This pop up won’t disappear and continue Blocking the chat box and cannot see the words.`
+
+**Ledger:** J-227 (`r2026-12-26.543`). The music-rail notice was an absolutely positioned toast floating above the rail over the chat history with no timer and no dismiss control, and its state was only cleared on another rail tap. It is now an in-flow pointer-events-none row below the rail (only the × button is tappable), auto-dismisses after 4 s (timer cleaned on change/unmount), is dismissible, and clears on bed play/stop/new music ask. The exact 「Jay」 copy is the pre-J-220 static fallback string (`railFallbackNote`); current listen rows play their own Mixkit URLs (727/772/897/97 all HTTP 200). A runtime stream failure still names the stand-in bed briefly when it actually starts.
+
 ## 2026-12-27 — Japanese reply in Cantonese chat room spoken with no voice
 
 **Owner ask (verbatim, Pixel/Designer):**

@@ -402,10 +402,12 @@ describe('ChatPanel wires the fix (source contract)', () => {
       panel.indexOf('const playMusicRailEntry'),
       panel.indexOf('const speakReply'),
     );
-    expect(block).toContain('setMusicRailNotice(railDanceNote(lang))');
-    expect(block).toContain('setMusicRailNotice(null)');
+    // J-227: the notice is one reducer state with a timer + dismiss button.
+    expect(block).toContain("dispatchMusicRailNotice({ type: 'show', text: railDanceNote(lang), now: Date.now() })");
+    expect(block).toContain("dispatchMusicRailNotice({ type: 'clear' })");
     expect(panel).toContain('MUSIC_BED_UNAVAILABLE_EVENT');
     expect(panel).toContain('railFailedNote');
-    expect(panel).toContain('notice={musicRailNotice}');
+    expect(panel).toContain('notice={musicRailNotice ? musicRailNotice.text : null}');
+    expect(panel).toContain('onDismissNotice={() => dispatchMusicRailNotice({ type: \'dismiss\' })}');
   });
 });

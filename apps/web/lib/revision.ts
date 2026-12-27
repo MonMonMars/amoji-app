@@ -2976,7 +2976,12 @@
 // instead of the Cantonese identity whose Edge voice 502s on kana and settles
 // silently behind the J-213 voice lock; reply shaping keeps Japanese script
 // intact. English/Cantonese replies in the same room are unchanged.
-export const APP_REVISION = 'r2026-12-26.542';
+// r2026-12-26.543 (J-227): music-rail notice never lingers over the chat box —
+// in-flow row below the rail (pointer-events-none container, dismiss × button
+// only), 4s auto-dismiss timer cleaned up on change/unmount, cleared on bed
+// play/stop/new tap; a 403 fallback still names the stand-in bed briefly when
+// it actually plays.
+export const APP_REVISION = 'r2026-12-26.543';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

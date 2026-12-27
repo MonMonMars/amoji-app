@@ -21,7 +21,7 @@ import {
   musicRailEntryIsSilent,
   type MusicRailEntry,
 } from '../lib/music-rail-catalog';
-import { railDanceAria, railDanceNote } from '../lib/music-rail-text';
+import { railDanceAria, railDanceNote, railNoticeDismissAria } from '../lib/music-rail-text';
 import { t, type Lang } from '../lib/prefs';
 
 const KIND_STYLE: Record<MusicRailEntry['kind'], string> = {
@@ -51,6 +51,7 @@ export default function ChatMusicRail({
   activeId = null,
   disabled = false,
   notice = null,
+  onDismissNotice,
   onPick,
   defaultOpen = false,
 }: {
@@ -61,8 +62,12 @@ export default function ChatMusicRail({
   /**
    * Why the last tap made no sound (or played a stand-in). Owner 2026-12-08:
    * a silent button must say so — never fail silently.
+   *
+   * J-227: rendered in flow under the rail (never floating over the chat
+   * history) and auto-dismissed by ChatPanel; the × button dismisses it now.
    */
   notice?: string | null;
+  onDismissNotice?: () => void;
   onPick: (entry: MusicRailEntry) => void;
   /** Test / storyboard affordance: render the list already open. */
   defaultOpen?: boolean;
@@ -100,8 +105,9 @@ export default function ChatMusicRail({
       data-music-rail-count={entries.length}
       role="group"
       aria-label={t(lang, 'musicRailGroup')}
-      className="relative z-20 flex w-full min-w-0 items-center gap-1"
+      className="relative z-20 flex w-full min-w-0 flex-col gap-1"
     >
+      <div className="relative flex w-full min-w-0 items-center gap-1">
       {open && (
         <div
           id="music-rail-panel"
@@ -226,15 +232,33 @@ export default function ChatMusicRail({
           );
         })}
       </div>
+      </div>
+      {/* J-227: in-flow status row BELOW the rail, never floating over the
+          chat history. The container is pointer-events-none so taps and text
+          selection reach the room underneath; only the close button opts
+          back into pointer events. */}
       {notice && (
-        <p
+        <div
           data-testid="music-rail-notice"
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute bottom-[calc(100%+4px)] right-0 z-30 max-w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-amber-200/30 bg-black/85 px-2 py-1 text-[10px] leading-tight text-amber-100/90 shadow-lg backdrop-blur-sm"
+          className="pointer-events-none flex w-full justify-end"
         >
-          {notice}
-        </p>
+          <p className="pointer-events-none flex max-w-full items-start gap-1 rounded-lg border border-amber-200/30 bg-black/85 px-2 py-1 text-[10px] leading-tight text-amber-100/90 shadow-lg backdrop-blur-sm">
+            <span className="min-w-0 break-words">{notice}</span>
+            {onDismissNotice && (
+              <button
+                type="button"
+                data-testid="music-rail-notice-dismiss"
+                aria-label={railNoticeDismissAria(lang)}
+                onClick={onDismissNotice}
+                className="pointer-events-auto -mr-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-amber-200/40 bg-black/70 text-[10px] leading-none text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white"
+              >
+                {'\u00D7'}
+              </button>
+            )}
+          </p>
+        </div>
       )}
     </div>
   );
