@@ -166,6 +166,15 @@ export interface AlwaysOnOptions {
   /** Her voice is audible right now — the barge-in input. */
   isCompanionSpeaking?: () => boolean;
   /**
+   * J-228: monotonic counter bumped when her audio REALLY starts (not when
+   * text is committed). `isCompanionSpeaking` turns true at commit, before TTS
+   * fetch; without this the echo guard expired while the fetch was still in
+   * flight, so the first 350 ms of real playback was measured as his voice and
+   * the echo bar was sampled from silence. Seeing a new start restarts the
+   * guard beat and re-measures her echo on the audio that is actually playing.
+   */
+  companionAudioSeq?: () => number;
+  /**
    * The level her OWN playback is producing right now (0 when silent). Used to
    * raise the speech bar above her echo, so the room cannot interrupt itself.
    */
@@ -296,6 +305,8 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
   /** A guard beat after her audio starts, so the session switch is not speech. */
   let echoGuardUntil = 0;
   let wasCompanionSpeaking = false;
+  /** J-228: last real-audio start counter we guarded for. */
+  let lastCompanionAudioSeq = -1;
   /**
    * The echo level this device ACTUALLY delivers, measured from the capture
    * itself during her first guard beat (before he can be speaking). Not a
@@ -609,10 +620,22 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     }
     const now = clock();
     const speaking = Boolean(opts.isCompanionSpeaking?.());
-    if (speaking && !wasCompanionSpeaking) {
+    const audioSeq = opts.companionAudioSeq?.();
+    // A REAL audio start (J-228): text is committed before TTS has fetched, so
+    // the rising edge of `speaking` can be hundreds of ms ahead of the sound.
+    // Re-arm the guard on the actual start and measure the echo from scratch
+    // on the audio that is playing, not on the silent fetch gap.
+    if (typeof audioSeq === 'number' && audioSeq !== lastCompanionAudioSeq) {
+      lastCompanionAudioSeq = audioSeq;
+      if (speaking) {
+        echoGuardUntil = now + guardMs;
+        echoLevel = 0;
+      }
+    } else if (speaking && !wasCompanionSpeaking) {
       // Her audio just started (or a route change landed): ignore the analyser
       // for one beat, or the session switch itself registers as his voice.
       echoGuardUntil = now + guardMs;
+      echoLevel = 0;
     }
     wasCompanionSpeaking = speaking;
     const level = opts.readLevel ? opts.readLevel() : analyser?.read() ?? 0;
@@ -632,7 +655,15 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       vad.floor,
       speaking ? Math.max(0, opts.playbackLevel?.() ?? 0, echoLevel) : 0,
     );
-    const step = vadStep(vad, now, inGuard ? 0 : raw, threshold);
+    // J-228: freeze floor learning while her output (or its guard beat) owns
+    // the mic. Otherwise her speaker bleed — below the echo bar, therefore
+    // "quiet" — ratchets the floor to VAD_FLOOR_MAX and deafens the mic after
+    // a few replies (owner 2026-12-28: "cannot detect my voice after around
+    // few reply"). This is the same condition as the threshold switch, so the
+    // floor can never disagree with the bar it is supposed to track.
+    const step = vadStep(vad, now, inGuard ? 0 : raw, threshold, {
+      freezeFloor: speaking || inGuard,
+    });
     vad = step.state;
     opts.onLevel?.(raw, step.event, step.threshold);
     // The loudest frame of the open segment is the local evidence used to

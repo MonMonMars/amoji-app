@@ -28,7 +28,7 @@
  */
 'use strict';
 
-var CACHE = 'amoji-r2026-12-26.543';
+var CACHE = 'amoji-r2026-12-26.544';
 
 
 self.addEventListener('install', function (event) {

@@ -56,6 +56,28 @@ export const VAD_FLOOR_EASE = 0.06;
 export const VAD_FLOOR_MAX = 0.09;
 
 /**
+ * J-228 — the floor learns ONLY from frames where the companion is silent.
+ *
+ * Owner 2026-12-28: 「It always has not reply at all. Just stay still or cannot
+ * detect my voice after around few reply.」 When her TTS was audible, the mic
+ * heard her speaker output. That echo is below `echoThreshold` (so `voiced` is
+ * false), which made `vadStep` treat every 100 ms frame of her reply as a
+ * "quiet frame" and ease `state.floor` toward the echo level. After a few
+ * replies at ~0.05 RMS the floor climbed to VAD_FLOOR_MAX (0.09), raising the
+ * speech bar to ~0.198 RMS — above normal conversational speech (0.02–0.08),
+ * so the mic looked armed but could no longer detect his voice.
+ *
+ * The tracking policy is explicit: freeze while her output is audible OR while
+ * the echo-guard beat is feeding 0, and never learn while a segment is open.
+ * The single pure switch is `VadStepOptions.freezeFloor`; `mic-always-on.ts`
+ * passes the measured state (speaking / inGuard), no second flag.
+ */
+export interface VadStepOptions {
+  /** Companion output is audible (or in its echo guard): the floor must not move. */
+  freezeFloor?: boolean;
+}
+
+/**
  * HER OWN VOICE IS NOT HIS (echo guard).
  *
  * With the capture held open while she speaks, the microphone hears her
@@ -196,7 +218,13 @@ function clampFloor(value: number): number {
  * Advance one frame. `rms` is 0…1-ish, the same scale `mic-session.ts` already
  * measures with `getFloatTimeDomainData`.
  */
-export function vadStep(state: VadState, now: number, rms: number, thresholdOverride?: number): VadStep {
+export function vadStep(
+  state: VadState,
+  now: number,
+  rms: number,
+  thresholdOverride?: number,
+  opts?: VadStepOptions,
+): VadStep {
   const level = Number.isFinite(rms) ? Math.max(0, rms) : 0;
   const threshold = Number.isFinite(thresholdOverride) && (thresholdOverride ?? 0) > 0
     ? Math.max(VAD_FLOOR_MIN, thresholdOverride as number)
@@ -264,9 +292,14 @@ export function vadStep(state: VadState, now: number, rms: number, thresholdOver
     return { state: { ...state, above, quietSince: null }, event: null, voiced, threshold };
   }
 
-  // Quiet frame: the ONLY place the floor may move, and only while no segment
-  // is open — otherwise her own voice (or his) would raise the floor.
-  const floor = state.inSpeech ? state.floor : clampFloor(state.floor + (level - state.floor) * VAD_FLOOR_EASE);
+  // Quiet frame: the ONLY place the floor may move — never while a segment is
+  // open (his voice) and never while her output / echo guard owns the frame
+  // (J-228: her speaker bleed used to ratchet the floor until the mic went
+  // deaf after a few replies). Frozen frames leave the floor exactly as it was.
+  const frozen = Boolean(opts?.freezeFloor);
+  const floor = state.inSpeech || frozen
+    ? state.floor
+    : clampFloor(state.floor + (level - state.floor) * VAD_FLOOR_EASE);
 
   if (!state.inSpeech) {
     return { state: { ...state, floor, above: 0, quietSince: null }, event: null, voiced, threshold };

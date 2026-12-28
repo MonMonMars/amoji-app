@@ -2,7 +2,15 @@
 
 **Full log:** `/cursor/stores/self/OWNER_REQUEST_LOG.md` — append every owner ask the same turn.
 
-**Last updated:** 2026-12-27 (Asia/Hong_Kong)
+**Last updated:** 2026-12-28 (Asia/Hong_Kong)
+
+## 2026-12-28 — No reply / stays still / mic cannot detect voice after a few replies / slow reply
+
+**Owner ask (verbatim, Pixel/Designer):**
+
+> `It always has not reply at all. Just stay still or cannot detect my voice after around few reply. And the reply very slow.`
+
+**Ledger:** J-228 (`r2026-12-26.544`). Root causes traced: (1) `lib/voice-activity.ts` `vadStep` learned the noise floor on every frame where `voiced` was false, so her own TTS speaker bleed (~0.05 RMS, below the echo bar) ratcheted `floor` to `VAD_FLOOR_MAX` after a few replies (bar ~0.198 RMS → normal speech 0.02–0.08 deaf); fixed with `freezeFloor: speaking || inGuard` plus echo-guard restart at real audio start (`speechAudioStartSeq`). (2) `ChatPanel.send` dropped a repeated ask when a leftover unanswered row survived a timed-out/failed/interrupted turn; now only an in-flight duplicate is dropped, busy turns are always superseded, empty cleaned replies speak the localized failure line instead of retiring silently, and `mic-close` starts a fresh timeline per utterance. Stream repaint coalescing cuts per-token panel re-renders. Awaiting real-phone smoke (`ROW: stall-after-few`).
 
 ## 2026-12-27 — Mixkit 403 fallback popup never disappears and blocks the chat box
 

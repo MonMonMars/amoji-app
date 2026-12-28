@@ -2398,3 +2398,19 @@ The rail notice is now an in-flow row below the music rail (never floating over 
 - [ ] If a fallback does occur (e.g., offline/CDN block): the fallback note appears in flow below the rail, names the bed actually playing, auto-dismisses in ~4 s, and can be closed by tapping ×; it must not return by itself or block scrolling/tapping the chat history or composer.
 - [ ] Send a normal chat message after any notice: chat history stays readable and the composer/mic remain usable; the notice never covers the words.
 - [ ] Report: `ROW: music-notice DEVICE: <model>` + `result=in-flow-auto-dismiss|still-overlay|still-permanent|blocks-chat|fallback-note-ok`. **Merged ≠ Done.**
+
+## J-228 No reply / stays still / mic deaf after a few replies / slow reply (`r2026-12-26.544`)
+
+Owner 2026-12-28, verbatim:
+
+> `It always has not reply at all. Just stay still or cannot detect my voice after around few reply. And the reply very slow.`
+
+Two fixes in one: (1) the always-on VAD noise floor no longer learns from her own speaker bleed (frozen while she speaks / echo guard), and the echo guard restarts at the real audio start; (2) turn state resets per turn: only an in-flight duplicate is dropped, every busy turn is superseded, empty replies speak the not-working line instead of staying silent, and the close ledger starts a fresh timeline per utterance. Reply slowness from duplicate stale lanes / per-token re-renders is reduced.
+
+- [ ] Amber Refresh to `r2026-12-26.544` on iPhone Safari (confirm the tiny revision badge shows `.544`).
+- [ ] Auto/always-on voice mode: do **8–10 consecutive reply turns** with your normal speaking volume. After every reply (especially the 5th onward), speak again WITHOUT tapping the mic: the mic must detect your voice and she must reply every time (not "stay still", not "cannot detect my voice").
+- [ ] After each reply, watch that she does not cut herself off / self-barge on her own speaker echo; if you talk over her, she still stops and answers.
+- [ ] Let one turn time out (or simulate a failed reply / cut her mid-reply), then send the **same sentence again**: it must be accepted and answered (never silently dropped).
+- [ ] Check reply speed: typical short question should start speaking noticeably sooner and stay smooth while streaming; no stale-turn double answer or old loading bar stuck.
+- [ ] Check a silent/empty model reply still says the localized "not working — ask again or ask a new question" line aloud and on screen (never stays still).
+- [ ] Report: `ROW: stall-after-few DEVICE: <model>` + turn count + `mic-deaf|stays-still|still-slow|self-barge|duplicate-stale|empty-silent|ok` + the `mic#N` trace line when available. **Merged ≠ Done.**

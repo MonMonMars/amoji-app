@@ -2981,7 +2981,16 @@
 // only), 4s auto-dismiss timer cleaned up on change/unmount, cleared on bed
 // play/stop/new tap; a 403 fallback still names the stand-in bed briefly when
 // it actually plays.
-export const APP_REVISION = 'r2026-12-26.543';
+// r2026-12-26.544 (J-228): "no reply / stays still / cannot detect my voice
+// after around few reply / slow". VAD noise floor is frozen during her output
+// and the echo guard (her speaker bleed no longer ratchets the speech bar to
+// deafness after a few replies); echo guard restarts at the real audio start
+// (`speechAudioStartSeq`); the idempotency guard only drops an IN-FLIGHT
+// duplicate (a leftover unanswered row never swallows the next ask); every
+// busy turn is superseded (no stale watchdog/free-lane leak while TTS plays);
+// empty cleaned replies speak the honest failure line instead of silently
+// retiring; close timeline resets per utterance; streamDraft repaint coalesced.
+export const APP_REVISION = 'r2026-12-26.544';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
