@@ -734,9 +734,6 @@ function startRealBedFallback(
     noteMusicBedUnavailable({ url: failed?.url, reason: 'exhausted', code: failed?.code });
     return;
   }
-  // The requested bed did not become audible. Report it once, here, so every
-  // failure path (element error, thrown play, dead host) has one honest voice.
-  noteMusicBedUnavailable({ url: failed?.url, reason: 'src-error', code: failed?.code });
   const kind: 'song' | 'dance' = clipKind === 'song' ? 'song' : 'dance';
   let real: PerformanceClip | null = null;
   if (bedFallbackDepth === 0 && kind === 'dance') {
@@ -758,6 +755,16 @@ function startRealBedFallback(
     noteMusicBedUnavailable({ url: failed?.url, reason: 'exhausted', code: failed?.code });
     return;
   }
+  // The requested bed did not become audible. Report it once, here, so every
+  // failure path (element error, thrown play, dead host) has one honest voice.
+  // J-227: name the stand-in bed so the room can say a fallback really started
+  // (Mixkit 403 -> bundled bed) instead of the generic "nothing started" line.
+  noteMusicBedUnavailable({
+    url: failed?.url,
+    reason: 'src-error',
+    code: failed?.code,
+    fallbackTitle: real.labels?.en || real.id,
+  });
   bedFallbackDepth += 1;
   clipStyle = real.style;
   clipVolumeKey = real.volume;
@@ -1162,6 +1169,11 @@ export interface MusicBedUnavailableDetail {
   reason: 'src-error' | 'exhausted';
   /** MediaError code, when the element reported one (4 = unsupported src). */
   code?: number;
+  /**
+   * J-227: on `src-error`, the catalogue label of the real stand-in bed that
+   * will play next (e.g. "Jay"). Absent when nothing could be started.
+   */
+  fallbackTitle?: string;
 }
 
 function noteMusicBedUnavailable(detail: MusicBedUnavailableDetail): void {

@@ -2382,3 +2382,19 @@ A reply's spoken language now follows the reply's own script: a reply containing
 - [ ] Ask a second Japanese line in the same Cantonese room (e.g. `きょうはいい天気ですね`) — the reply must be spoken again in the same Japanese voice (one voice across turns; no random voice switch).
 - [ ] Then send a normal Cantonese line in the same room (e.g. `我今日好開心呀`) — the reply must be spoken in Cantonese (no regression); an English reply (e.g. `Hello, how are you?`) still follows the room language.
 - [ ] Report: `ROW: jp-voice DEVICE: <model>` + `spoken-ja` / `still-silent` / `wrong-voice` / `cut` / `same-voice-turns`. **Merged ≠ Done.**
+
+## J-227 Music-rail notice never lingers or blocks the chat box (`r2026-12-26.543`)
+
+Owner 2026-12-27, verbatim:
+
+> `Mixkit 封鎖咗原本嗰段 preview（403），改播內置嘅「Jay」。`
+> `This pop up won’t disappear and continue Blocking the chat box and cannot see the words.`
+
+The rail notice is now an in-flow row below the music rail (never floating over the chat history), with a `pointer-events-none` container and an accessible × dismiss button; it auto-dismisses after 4 s, clears when a bed plays/stops or a new tap lands, and a runtime 403 fallback still names the stand-in bed briefly once it actually plays. Listen rows 4–7 still use their own Mixkit CDN URLs (`/music/<id>/<id>.mp3`, HTTP 200).
+
+- [ ] Amber Refresh to `r2026-12-26.543` on iPhone Safari (and PC Chrome) — first confirm the tiny revision badge shows `.543` (a stale tab from an older bundle would still show the old permanent popup).
+- [ ] Open the music rail and tap a **dance** row (8–18): the dance-only note appears **below** the rail, never over the chat history words; chat text stays visible and tappable; the note disappears on its own within ~4 s (or immediately on ×).
+- [ ] Tap listen rows **4–7** (Pop Track 01 / Synth Pop / Happy Home / I Can Hear Your Heartbeat): each plays its own track; **no** permanent 「Mixkit 封鎖咗…改播內置「Jay」」 popup appears over the chat box.
+- [ ] If a fallback does occur (e.g., offline/CDN block): the fallback note appears in flow below the rail, names the bed actually playing, auto-dismisses in ~4 s, and can be closed by tapping ×; it must not return by itself or block scrolling/tapping the chat history or composer.
+- [ ] Send a normal chat message after any notice: chat history stays readable and the composer/mic remain usable; the notice never covers the words.
+- [ ] Report: `ROW: music-notice DEVICE: <model>` + `result=in-flow-auto-dismiss|still-overlay|still-permanent|blocks-chat|fallback-note-ok`. **Merged ≠ Done.**

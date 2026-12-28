@@ -1560,6 +1560,37 @@ character's room-language identity (Cantonese edge/gtts) cannot read kana.
   Japanese script preservation, yue-tier-pin independence, same-voice-across-turns and
   per-character isolation. Keep them green.
 
+### 68. Music-rail notices live in flow with a short lifetime — never a permanent overlay over the chat box (2026-12-28, J-227)
+
+> `Mixkit 封鎖咗原本嗰段 preview（403），改播內置嘅「Jay」。`
+> `This pop up won’t disappear and continue Blocking the chat box and cannot see the words.`
+>
+> — Pixel/Designer, 2026-12-27 (verbatim)
+
+**Rule:** A music-rail notice (dance-only, failed bed, or 403 fallback) is a brief
+informational status line, never a persistent popup over the chat history. It renders **in flow
+below the rail**, its container is `pointer-events-none` (only the × close button opts back
+into `pointer-events-auto`), it auto-dismisses after 4 s, and its state is cleared when a bed
+plays/stops or a new music ask lands.
+
+**Comply:**
+- **One lifetime model.** `lib/music-rail-notice.ts` owns `MUSIC_RAIL_NOTICE_MS = 4000`, the
+  pure `reduceMusicRailNotice` reducer (`show` / `dismiss` / `clear` / `expire`) and
+  `railNoticeRemainingMs` / `railFallbackStillPending`. `ChatPanel` uses `useReducer`, a
+  one-shot `setTimeout` with `clearTimeout` cleanup on change/unmount, and a dismiss dispatch.
+- **Never cover the words.** `ChatMusicRail.tsx` renders the notice below the chips row
+  (never `absolute bottom-[calc(100%+4px)]` over the chat box) with a localized accessible
+  dismiss label (`railNoticeDismissAria`).
+- **Honest fallback, briefly.** `music.ts` `startRealBedFallback` includes `fallbackTitle` in
+  `amoji:music-bed-unavailable`; `ChatPanel` shows `railFallbackNote(lang, title)` only when
+  the stand-in bed actually emits `playing` (once, 4 s), and `railFailedNote` only when the
+  ladder is exhausted. Cleared on play/stop/tap — no re-show loop.
+- **Mixkit URLs stay current.** Do not re-introduce the static `providerBlocked` /
+  `railFallbackNote` mapping on listen rows (J-220); listen rows play their own
+  `/music/<id>/<id>.mp3` URLs (verified 200).
+- **Tests:** `apps/web/tests/j227-music-notice.test.ts` pins the lifetime reducer, markup
+  (in flow, pointer-events, dismiss button), clear-on-play/stop wiring and fallback title.
+
 ---
 
 ## Done (on `main` — verify on Pages)
