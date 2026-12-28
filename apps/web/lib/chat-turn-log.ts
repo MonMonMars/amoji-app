@@ -126,11 +126,15 @@ export function visibleChatTurns(msgs: readonly ChatTurn[]): ChatTurn[] {
 export function appendUserTurn(
   msgs: readonly ChatTurn[],
   text: string,
-  opts?: { replace?: boolean; id?: string; now?: number },
+  opts?: { replace?: boolean; force?: boolean; id?: string; now?: number },
 ): ChatTurn[] {
   const content = text.trim();
   if (!content) return msgs as ChatTurn[];
-  if (!opts?.replace && hasPendingUserTurn(msgs, content)) return msgs as ChatTurn[];
+  // J-228: `force` is for a turn started from IDLE. The idempotency guard is
+  // for an IN-FLIGHT duplicate (Web Speech re-delivery / queued final racing
+  // a typed send), not for a leftover unanswered row from a turn that timed
+  // out, failed or was interrupted — that row must never swallow his next ask.
+  if (!opts?.replace && !opts?.force && hasPendingUserTurn(msgs, content)) return msgs as ChatTurn[];
   const turn: ChatTurn = {
     id: opts?.id ?? newMessageId('user', opts?.now),
     role: 'user',

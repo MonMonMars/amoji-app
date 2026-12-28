@@ -144,7 +144,7 @@ import { restoreHistoryForCharacter, saveHistory } from '../lib/companion-store'
 import { appendUserTurn, hasPendingUserTurn, isLoadingCaptionLine, newMessageId, type ChatTurn } from '../lib/chat-turn-log';
 import { commitHeardCaption } from '../lib/caption-commit';
 import { routeHeardTurn } from '../lib/heard-turn-route';
-import { notifySpeaking, isSpeaking } from '../lib/speech';
+import { notifySpeaking, isSpeaking, speechAudioStartSeq } from '../lib/speech';
 import { pickLine } from '../lib/chatter';
 import { pickIdleLine } from '../lib/persona-chatter';
 import { pickIdleCompanionLine } from '../lib/idle-talk';
@@ -907,6 +907,9 @@ export default function ChatPanel({
   const speechSourceRef = useRef('');
   /** Streamed reply draft — not painted full-width in history while speaking. */
   const [streamDraft, setStreamDraft] = useState('');
+  /** J-228: coalesce streamDraft renders (~8/s) — every token used to re-render
+   * the whole panel and compete with the 100 ms mic VAD tick on a phone. */
+  const streamPaintAtRef = useRef(0);
   /**
    * J-099: the ONE on-screen wait phase line ('' = bar only). Set from the
    * per-turn clock and the same banks the spoken phases use, so the room shows
@@ -2580,7 +2583,7 @@ export default function ChatPanel({
     // Script only: 繁體中文 / 廣東話 captions must show Traditional glyphs.
     const t = preferSelectedScript(said.trim(), lang);
     if (!t) return;
-    const next = appendUserTurn(historyRef.current, t) as Msg[];
+    const next = appendUserTurn(historyRef.current, t, { force: true }) as Msg[];
     historyRef.current = next;
     setHistory(next);
     setLiveText('');
@@ -2668,11 +2671,15 @@ export default function ChatPanel({
     // its answer must never append a second bubble (the Web Speech recognizer
     // can re-deliver the same final result — lib/speech-finals.ts — and a
     // queued voice final can race a typed send). See lib/chat-turn-log.ts.
-    if (hasPendingUserTurn(historyRef.current, text)) return;
-    const companionTalking = isSpeaking() || speechPending();
-    if (busyRef.current && !companionTalking) {
-      // J-199: the room is only THINKING (no speech to cut). Do not queue
-      // behind a stale slow turn — supersede it so this newer ask answers.
+    // J-228: the guard applies to an IN-FLIGHT turn only. When the room is
+    // idle, a leftover unanswered row from a timed-out/failed/interrupted turn
+    // must NEVER swallow his next identical ask ("stays still" forever).
+    if (busyRef.current && hasPendingUserTurn(historyRef.current, text)) return;
+    const openingFreshTurn = !busyRef.current;
+    if (busyRef.current) {
+      // J-199/J-228: never leave an older slow turn (or its 12 s watchdog and
+      // duplicate free-lane requests) running under this new intent — even if
+      // its TTS is still audible, because this send cuts her right below.
       supersedeStaleTurn();
     }
     /**
@@ -2793,6 +2800,7 @@ export default function ChatPanel({
     }
     const turnMessages = appendUserTurn(historyRef.current, text, {
       replace: interrupt.wipeChatHistory,
+      force: openingFreshTurn,
     }) as Msg[];
     historyRef.current = turnMessages;
     setHistory(turnMessages);
@@ -3564,6 +3572,9 @@ export default function ChatPanel({
             // J-211 — partial stream is never painted or spoken: only the
             // final committed reply (with its exact voiced clauses) reaches the
             // chat box. The draft state is kept only for scroll-follow.
+            const paintNow = Date.now();
+            if (clean && paintNow - streamPaintAtRef.current < 120) return;
+            streamPaintAtRef.current = paintNow;
             setStreamDraft(clean || '');
           },
         });
@@ -3596,13 +3607,11 @@ export default function ChatPanel({
         }
         cleanedReply = guardCommercialSongReply(cleanedReply, { lang, characterId });
         if (!cleanedReply.trim()) {
-          setHistory((h) => {
-            const tail = h[h.length - 1];
-            return tail && tail.role === 'assistant' && (tail.content === '…' || !tail.content.trim())
-              ? h.slice(0, -1)
-              : h;
-          });
-          answered = true;
+          // J-228: an empty cleaned reply is a FAILED turn, not an answer.
+          // Setting `answered` here made the finally block retire the row
+          // silently — "no reply at all, just stays still". Leave the
+          // placeholder and `answered` false so the final fallback speaks the
+          // honest not-working line and re-asks him (J-222).
           return;
         }
         const contentPlan = resolveContentMotion({
@@ -3653,13 +3662,8 @@ export default function ChatPanel({
       if (!reply.trim() && worldSpoken.trim() && !newsFactTurn) reply = scrubLiveFactsSpoken(worldSpoken);
       reply = guardCommercialSongReply(reply, { lang, characterId });
       if (!reply.trim()) {
-        setHistory((h) => {
-          const tail = h[h.length - 1];
-          return tail && tail.role === 'assistant' && (tail.content === '…' || !tail.content.trim())
-            ? h.slice(0, -1)
-            : h;
-        });
-        answered = true;
+        // J-228: empty reply = failed turn; let finally speak the failure line
+        // instead of silently dropping the placeholder ("stays still").
         return;
       }
       const contentPlan = resolveContentMotion({ userText: text, assistantText: reply, characterId });
@@ -4411,6 +4415,9 @@ export default function ChatPanel({
         musicPlaying: musicPlaying(),
         libraryClip: isLibraryClipAudible(),
       }),
+      // J-228: guard the echo beat from the REAL audio start, not only from
+      // reply-text commit (TTS fetch used to outlast the 350 ms guard).
+      companionAudioSeq: () => speechAudioStartSeq(),
       onBargeIn: () => {
         // His voice started. The table decides whether that stops her AT ALL:
         // music keeps playing, news/story run to the end, conversation yields.

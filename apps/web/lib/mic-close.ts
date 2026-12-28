@@ -44,6 +44,17 @@ export function markCloseTap(timeline: CloseTimeline, at: number): void {
 }
 
 export function markCloseSpeech(timeline: CloseTimeline, at: number): void {
+  // J-228: one timeline per utterance. A tapped trace opened once and then
+  // carried `tapAt` across every hands-free turn of the session (each later
+  // close printed `lead` = minutes since the first tap). Once the previous
+  // utterance has committed (closedAt) or resolved (resolvedAt), a new
+  // speech-start begins a fresh hands-free turn with no tap.
+  if (timeline.closedAt !== null || timeline.resolvedAt !== null) {
+    timeline.tapAt = null;
+    timeline.cutAt = null;
+    timeline.closedAt = null;
+    timeline.resolvedAt = null;
+  }
   timeline.speechAt = at;
 }
 

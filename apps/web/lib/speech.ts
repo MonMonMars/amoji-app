@@ -297,6 +297,16 @@ export function currentLipSession(): number {
   return lipSession;
 }
 
+/**
+ * J-228: monotonic count of REAL audio starts (`noteSpeechStarted`). The
+ * always-on capture watches this instead of only `isSpeaking()` so its echo
+ * guard begins when sound actually plays, not when the reply text is committed
+ * (TTS fetch latency used to run the guard out before the first sample).
+ */
+export function speechAudioStartSeq(): number {
+  return lipSession;
+}
+
 /** Keep the mouth moving while this session is still the one being spoken. */
 export function holdLipSync(sessionId: number, ms = 900, now = Date.now()): void {
   if (sessionId !== lipSession || sessionId === 0) return;

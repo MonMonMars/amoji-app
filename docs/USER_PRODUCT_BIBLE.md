@@ -1593,6 +1593,41 @@ plays/stops or a new music ask lands.
 
 ---
 
+### 69. Her speaker bleed never deafens the mic floor, and a new turn always resets its state (2026-12-28, J-228)
+
+> `It always has not reply at all. Just stay still or cannot detect my voice after around few reply. And the reply very slow.`
+>
+> — Pixel/Designer, 2026-12-28 (verbatim)
+
+**Rule:** The always-on VAD noise floor learns **only from frames where the companion is
+silent**. While her TTS is audible (or inside the echo guard beat) the floor is frozen — her
+speaker bleed is below `echoThreshold`, so treating it as a quiet frame ratchets the bar up
+until normal speech can no longer open a segment. And every turn owns its state: an unanswered
+row from a failed/timed-out turn never swallows the next ask, every busy turn is superseded,
+and an empty reply speaks the honest failure line.
+
+**Comply:**
+- **One floor policy.** `lib/voice-activity.ts` `vadStep(..., { freezeFloor })`; `mic-always-on.ts`
+  passes `freezeFloor: speaking || inGuard` (same condition as the echo threshold switch).
+  Never update the floor during companion output or an open segment.
+- **Guard from real audio.** `speechAudioStartSeq()` bumps on `noteSpeechStarted`; the capture
+  re-arms its guard/echo measurement on a new audio start, not only on the rising edge of
+  `isSpeaking()` (TTS fetch latency can outlast the 350 ms guard).
+- **Fresh-turn guard.** `chat-turn-log` `appendUserTurn(..., { force })`; `ChatPanel.send` only
+  drops a duplicate while `busyRef.current` (in-flight) and passes `force: openingFreshTurn`
+  when the room was idle. A full row (timeout/failure/interrupt) never blocks a new turn.
+- **Supersede every busy turn** (even if her TTS is audible): abort controller, clear watchdog,
+  drop stale queue — no duplicate free-lane requests or late watchdogs.
+- **No silent failure.** Empty cleaned replies in browser/server lanes leave `answered = false`
+  so `finally` calls `speakFailureLine(replyTimeoutLine(lang))`.
+- **One close timeline per utterance.** `markCloseSpeech` starts a fresh hands-free timeline
+  after a prior `closedAt/resolvedAt` (no stale tap/lead).
+- **Tests:** `apps/web/tests/j228-stall-and-latency.test.ts` (echo-floor freeze over 10–20
+  replies, real-audio guard restart, 20 forced turns, empty-reply fallback, close-timeline
+  reset, streamDraft coalescing).
+
+---
+
 ## Done (on `main` — verify on Pages)
 
 | Item | Evidence |
