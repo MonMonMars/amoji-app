@@ -2382,3 +2382,19 @@ A reply's spoken language now follows the reply's own script: a reply containing
 - [ ] Ask a second Japanese line in the same Cantonese room (e.g. `きょうはいい天気ですね`) — the reply must be spoken again in the same Japanese voice (one voice across turns; no random voice switch).
 - [ ] Then send a normal Cantonese line in the same room (e.g. `我今日好開心呀`) — the reply must be spoken in Cantonese (no regression); an English reply (e.g. `Hello, how are you?`) still follows the room language.
 - [ ] Report: `ROW: jp-voice DEVICE: <model>` + `spoken-ja` / `still-silent` / `wrong-voice` / `cut` / `same-voice-turns`. **Merged ≠ Done.**
+
+## J-227 music-rail notice auto-dismisses and never blocks the chat box (`r2026-12-26.543`)
+
+Owner 2026-12-27, verbatim:
+
+> `Mixkit 封鎖咗原本嗰段 preview（403），改播內置嘅「Jay」。`
+>
+> `This pop up won’t disappear and continue Blocking the chat box and cannot see the words.`
+
+The numbered music rail's notice is now a compact in-flow status row below the rail (never a floating overlay over the chat history), auto-dismisses after ~4 seconds, has a × close button, shows at most one failure note per tap, and clears when the requested bed plays or stops. The chat history and its words stay visible and tappable the whole time.
+
+- [ ] Amber Refresh to `r2026-12-26.543` on iPhone Safari (and PC Chrome). If the old Mixkit/Jay popup is still on screen from a stale tab, hard-refresh / close and reopen so the new service worker cache is active.
+- [ ] Open the chat room with some history visible, then tap a numbered listen/music chip (or trigger a bed failure/fallback): a small notice may appear below the rail, but the chat words above it must stay fully visible and tappable, never covered.
+- [ ] Confirm the notice disappears by itself within about 4 seconds; trigger it again and tap × to dismiss it immediately.
+- [ ] Tap several music/dance chips in a row: the notice must not stack, must not reappear after being dismissed/resolved, and chat history scroll/selection must still work while it is shown.
+- [ ] Report: `ROW: music-rail-notice DEVICE: <model>` + `auto-dismiss-ok` / `still-lingering` / `covers-chat` / `dismiss-ok` / `reappears` + which chip tapped. **Merged ≠ Done.**

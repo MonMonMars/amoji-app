@@ -402,10 +402,13 @@ describe('ChatPanel wires the fix (source contract)', () => {
       panel.indexOf('const playMusicRailEntry'),
       panel.indexOf('const speakReply'),
     );
-    expect(block).toContain('setMusicRailNotice(railDanceNote(lang))');
+    // J-227: notices go through the transient lifetime model (auto-dismiss +
+    // dismiss button), not a sticky string.
+    expect(block).toContain('showMusicRailNotice(prev, railDanceNote(lang))');
     expect(block).toContain('setMusicRailNotice(null)');
     expect(panel).toContain('MUSIC_BED_UNAVAILABLE_EVENT');
     expect(panel).toContain('railFailedNote');
-    expect(panel).toContain('notice={musicRailNotice}');
+    expect(panel).toContain('notice={musicRailNotice?.text ?? null}');
+    expect(panel).toContain('onDismissNotice={() => setMusicRailNotice(null)}');
   });
 });

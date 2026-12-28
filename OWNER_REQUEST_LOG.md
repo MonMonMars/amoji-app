@@ -4,6 +4,16 @@
 
 **Last updated:** 2026-12-27 (Asia/Hong_Kong)
 
+## 2026-12-27 — Music rail notice never disappears and blocks the chat box
+
+**Owner ask (verbatim, Pixel/Designer):**
+
+> `Mixkit 封鎖咗原本嗰段 preview（403），改播內置嘅「Jay」。`
+>
+> `This pop up won’t disappear and continue Blocking the chat box and cannot see the words.`
+
+**Ledger:** J-227 (`r2026-12-26.543`) — the numbered music rail's notice had no auto-dismiss timer and no close button, and was rendered as an absolute floating pill above the rail over the chat history. It now renders as a compact in-flow status row below the rail (`pointer-events-none`, only the close button tappable), auto-dismisses after 4 s, can be dismissed by tap, shows at most one failure notice per tap, and clears when the requested bed plays or stops. The exact 「Jay」 fallback string is legacy copy from before J-220 (it is no longer wired into ChatPanel/ChatMusicRail); the same sticky-notice defect remained on current main for the rail's failure/dance notes. Current Mixkit CDN URLs (`/music/<id>/<id>.mp3`) answer 200; the old `/music/preview/...` URLs answer 403.
+
 ## 2026-12-27 — Japanese reply in Cantonese chat room spoken with no voice
 
 **Owner ask (verbatim, Pixel/Designer):**

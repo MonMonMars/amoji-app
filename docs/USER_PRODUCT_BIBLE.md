@@ -1560,6 +1560,38 @@ character's room-language identity (Cantonese edge/gtts) cannot read kana.
   Japanese script preservation, yue-tier-pin independence, same-voice-across-turns and
   per-character isolation. Keep them green.
 
+### 68. A rail notice is transient and in flow — never a floating popup over the chat history (2026-12-27, J-227)
+
+> `Mixkit 封鎖咗原本嗰段 preview（403），改播內置嘅「Jay」。`
+>
+> `This pop up won’t disappear and continue Blocking the chat box and cannot see the words.`
+>
+> — Pixel/Designer, 2026-12-27 (verbatim)
+
+**Rule:** A music-rail notice exists to say why a tap was silent or substituted, and it must never
+cover or block the chat history. It is a transient status line **below** the rail in normal flow,
+not an absolute overlay over the words; it auto-dismisses within ~4 seconds and is dismissible by
+an explicit close button; the whole status row is `pointer-events-none` except the close button.
+One tap produces at most one notice, and a notice is cleared when the requested bed plays or stops.
+
+**Comply:**
+- **One explicit lifetime model.** `lib/music-rail-notice.ts` owns `MUSIC_RAIL_NOTICE_MS = 4_000`,
+  `MusicRailNoticeState { text, seq, shownAt }`, `showMusicRailNotice()`,
+  `musicRailNoticeRemainingMs()`, `musicRailNoticeExpired()` and `noticeClearsOnClipPlaying()`.
+  ChatPanel arms one timeout per notice and clears it on unmount/replacement; a newer notice
+  replaces the old one and restarts the clock.
+- **In-flow placement.** `ChatMusicRail.tsx` renders `music-rail-notice` below the rail row
+  (`flex-col` wrapper), never with `absolute` / `bottom-[calc(100%...)]` over the chat history.
+  The row is `pointer-events-none`; only the × button (`music-rail-notice-dismiss`) is
+  `pointer-events-auto` and carries a localized `aria-label`.
+- **No re-show loop.** The bed-unavailable listener consumes the tap timestamp and requested clip
+  id when it shows one notice, and the `amoji:library-clip` playing/stopped handlers clear the tap
+  window and resolve the notice (a requested clip id match clears immediately; a fallback clip
+  keeps the explanation only until the 4 s timer). The legacy persistent Mixkit/"Jay" fallback
+  copy (`railFallbackNote`) must not be wired as a sticky ChatPanel notice.
+- **Tests:** `apps/web/tests/j227-music-notice.test.ts` pins lifetime/expiry, clock reset, clip-id
+  clearing, in-flow/pointer-events markup, dismiss button and ChatPanel wiring.
+
 ---
 
 ## Done (on `main` — verify on Pages)

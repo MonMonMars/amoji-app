@@ -330,6 +330,7 @@ export type StrKey =
   // dance move gets one visible number, and the picker lists all of them.
   | 'musicRailGroup' | 'musicRailAria' | 'musicRailOpen' | 'musicRailClose'
   | 'musicRailPickerTitle' | 'musicRailGroupSing' | 'musicRailGroupListen' | 'musicRailGroupDance'
+  | 'musicRailDismissNotice'
   // poke-voice picker (owner 2026-12-05): pin which recorded reaction answers
   // a poke on the body, with a one-shot preview per chip.
   | 'pokeVoiceTitle' | 'pokeVoiceOpen' | 'pokeVoiceAria' | 'pokeVoiceAuto' | 'pokeVoiceAutoDesc'
@@ -1098,6 +1099,7 @@ export const STRINGS: Record<StrKey, Record<Lang, string>> = {
   musicRailGroupSing: { en: 'She sings', yue: '佢唱', zh: '她唱', ja: '歌う' },
   musicRailGroupListen: { en: 'Music to listen', yue: '聽嘅音樂', zh: '听的音乐', ja: '聴く曲' },
   musicRailGroupDance: { en: 'Dance moves', yue: '舞步', zh: '舞步', ja: 'ダンス' },
+  musicRailDismissNotice: { en: 'Dismiss notice', yue: '收埋個提示', zh: '关闭提示', ja: '通知を閉じる' },
   // Poke-voice picker (owner 2026-12-05). A tap pins a recorded one-shot as the
   // answer to every body poke; Auto returns to the shipped per-zone table.
   pokeVoiceTitle: { en: 'Poke voice', yue: '拮佢把聲', zh: '戳她声音', ja: 'つつき声' },

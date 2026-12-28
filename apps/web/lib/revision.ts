@@ -2976,7 +2976,13 @@
 // instead of the Cantonese identity whose Edge voice 502s on kana and settles
 // silently behind the J-213 voice lock; reply shaping keeps Japanese script
 // intact. English/Cantonese replies in the same room are unchanged.
-export const APP_REVISION = 'r2026-12-26.542';
+// r2026-12-26.543 (J-227): the numbered music rail's notice is transient and
+// in flow instead of a sticky floating popup over the chat history. A 4 s
+// auto-dismiss timer, an explicit dismiss button, pointer-events-none status
+// row below the rail (only the close button is tappable), one failure notice
+// per tap, and clearing when the requested bed plays or stops; the legacy
+// Mixkit-403 / bundled-"Jay" fallback notice can no longer linger over chat.
+export const APP_REVISION = 'r2026-12-26.543';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -52,6 +52,7 @@ export default function ChatMusicRail({
   disabled = false,
   notice = null,
   onPick,
+  onDismissNotice,
   defaultOpen = false,
 }: {
   lang: Lang;
@@ -64,6 +65,8 @@ export default function ChatMusicRail({
    */
   notice?: string | null;
   onPick: (entry: MusicRailEntry) => void;
+  /** J-227: dismiss the notice now (the panel also auto-dismisses it). */
+  onDismissNotice?: () => void;
   /** Test / storyboard affordance: render the list already open. */
   defaultOpen?: boolean;
 }) {
@@ -96,12 +99,16 @@ export default function ChatMusicRail({
 
   return (
     <div
-      data-testid="chat-music-rail"
-      data-music-rail-count={entries.length}
-      role="group"
-      aria-label={t(lang, 'musicRailGroup')}
-      className="relative z-20 flex w-full min-w-0 items-center gap-1"
+      data-testid="chat-music-rail-wrap"
+      className="flex w-full min-w-0 flex-col gap-1"
     >
+      <div
+        data-testid="chat-music-rail"
+        data-music-rail-count={entries.length}
+        role="group"
+        aria-label={t(lang, 'musicRailGroup')}
+        className="relative z-20 flex w-full min-w-0 items-center gap-1"
+      >
       {open && (
         <div
           id="music-rail-panel"
@@ -226,15 +233,33 @@ export default function ChatMusicRail({
           );
         })}
       </div>
+      </div>
+      {/* J-227: in-flow status row BELOW the rail (never floating over the
+          chat history). The wrapper and chip are pointer-events-none so the
+          words underneath/around stay selectable and tappable; only the
+          dismiss button opts back into pointer events. */}
       {notice && (
-        <p
+        <div
           data-testid="music-rail-notice"
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute bottom-[calc(100%+4px)] right-0 z-30 max-w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-amber-200/30 bg-black/85 px-2 py-1 text-[10px] leading-tight text-amber-100/90 shadow-lg backdrop-blur-sm"
+          className="pointer-events-none flex w-full justify-end"
         >
-          {notice}
-        </p>
+          <div className="pointer-events-none flex max-w-full items-start gap-1 rounded-lg border border-amber-200/30 bg-black/85 px-2 py-1 text-[10px] leading-tight text-amber-100/90 shadow-lg backdrop-blur-sm">
+            <span className="min-w-0 break-words">{notice}</span>
+            {onDismissNotice && (
+              <button
+                type="button"
+                data-testid="music-rail-notice-dismiss"
+                aria-label={t(lang, 'musicRailDismissNotice')}
+                onClick={onDismissNotice}
+                className="pointer-events-auto -mr-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-amber-200/40 bg-black/70 text-[10px] leading-none text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white"
+              >
+                {'\u00D7'}
+              </button>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
