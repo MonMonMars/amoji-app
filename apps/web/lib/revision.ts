@@ -3016,7 +3016,18 @@
 // used honestly (jpop 128, uspop 112). Singing plays the singing/owner sing
 // motion with lip-sync for the whole song, including a live ditty; stopping
 // the bed clears the move back to idle.
-export const APP_REVISION = 'r2026-12-29.546';
+// r2026-12-29.547 (J-232): "Try to use two or three LLM to fix the loading slow
+// problem" + "other LLM can help to think the loading phase and some for funny
+// waiting phase and one for comforting phase and finally LLM give the answer".
+// Staged multi-LLM waiting: while the main answer LLM runs its slower
+// search/summarize/reply chain, three tiny role-specific calls (loading /
+// funny / comforting, 28-token cap, 2.4 s deadline, staggered 0/250/500 ms)
+// run in parallel and feed the active waiting phase via lib/waiting-llm.ts;
+// missing or late roles seamlessly fall back to the pre-recorded waiting MP3
+// clips. LLM lines speak live in the character's locked TTS voice on the
+// serial queue and are cut the instant the real answer arrives; the in-flight
+// filler calls abort on answer/turn end.
+export const APP_REVISION = 'r2026-12-29.547';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

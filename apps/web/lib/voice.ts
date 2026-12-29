@@ -155,6 +155,7 @@ import {
   type WaitingExternalStop,
   type WaitingAction,
 } from './waiting-phase';
+import type { WaitingLlmLines } from './waiting-llm';
 import { primeAudioUnlockInGesture, noteAudioPlayed, audioUnlockState } from './audio-unlock';
 import { shouldRaiseReplayNotice } from './replay-notice';
 import { isAppleTouchDevice } from './apple-touch';
@@ -2070,8 +2071,49 @@ function waitingLang(locale: string): Lang {
 /** J-191: the waiting session that currently owns the playVoiceClip channel. */
 let activeWaitingClipSession: number | null = null;
 
+/**
+ * J-232: speak a tiny role-LLM waiting line live in the character's own
+ * locked voice (same voicePin as the reply, so loading never changes speaker).
+ * It is a normal SpeechJob tagged `waitingLine`, so the serial queue, the
+ * answer cut (`cutWaitingLine`), caption mute and poke-drop all still hold.
+ * NOT `filler: true` — that flag is hard-dropped before TTS.
+ */
+function enqueueWaitingTtsLine(text: string, ctx: WaitingSpeakContext): Promise<void> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const settle = (): void => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    if (!chatSpeechGateOpen() || !voiceOutputAllowed() || isLibraryClipAudible()) {
+      settle();
+      return;
+    }
+    const lang = waitingLang(ctx.locale);
+    const waitPin = ctx.voicePin !== undefined
+      ? ctx.voicePin
+      : effectiveVoiceChoiceId(lang, ctx.characterId);
+    const job: SpeechJob = {
+      kind: 'speak',
+      text,
+      characterId: ctx.characterId,
+      lang,
+      intensity: 0.5,
+      waitingLine: ctx.sessionId,
+      voicePin: waitPin,
+      waitSettled: settle,
+    };
+    enqueueSpeechJob(job);
+    drainSpeech();
+  });
+}
+
 /** Enqueue one waiting line on the same serial queue as every other line. */
 function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<void> {
+  // J-232: LLM-written loading/funny/comforting lines are spoken live in her
+  // own voice; everything else keeps the pre-recorded clip path below.
+  if (ctx.source === 'llm') return enqueueWaitingTtsLine(text, ctx);
   return new Promise((resolve) => {
     let settled = false;
     const settle = (): void => {
@@ -2157,6 +2199,8 @@ export function startWaitingPhase(opts: {
   action?: WaitingAction;
   /** J-170: same selected voice pin as the reply utterance for this turn. */
   voicePin?: string | null;
+  /** J-232: tiny role-LLM lines for this wait (loading / funny / comforting). */
+  llmLines?: WaitingLlmLines | null;
 }): void {
   if (!chatSpeechGateOpen() || !voiceOutputAllowed()) return;
   waitingPhase().start({
@@ -2164,7 +2208,17 @@ export function startWaitingPhase(opts: {
     characterId: opts.characterId,
     action: opts.action ?? 'think',
     voicePin: opts.voicePin,
+    llmLines: opts.llmLines ?? null,
   });
+}
+
+/**
+ * J-232: hand the asynchronously generated loading/funny/comforting LLM lines
+ * to the currently active wait. Late calls are harmless once the answer cut
+ * the wait (`provideLlmLines` is a no-op with no active session).
+ */
+export function feedWaitingLlmLines(lines: WaitingLlmLines): void {
+  waitingPhaseController?.provideLlmLines(lines);
 }
 
 /**
