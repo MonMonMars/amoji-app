@@ -197,7 +197,7 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, sing, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, captureSpeechUtterancePin, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, dismissReplayHint, type SpeechUtterance } from '../lib/voice';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, sing, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, captureSpeechUtterancePin, withUtterance, startWaitingPhase, endWaitingPhase, feedWaitingLlmLines, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, dismissReplayHint, type SpeechUtterance } from '../lib/voice';
 import { resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
@@ -472,6 +472,7 @@ import {
   takeCaptionSeal,
 } from '../lib/speech-caption';
 import { waitingPhaseLabel } from '../lib/waiting-phase';
+import { prepareWaitingLlmLines, WAITING_LLM_TIMEOUT_MS } from '../lib/waiting-llm';
 import { REPLY_TIMEOUT_MS, replyTimeoutLine } from '../lib/reply-timeout';
 import { appendSpokenClause } from '../lib/reply-display';
 import {
@@ -1037,8 +1038,6 @@ export default function ChatPanel({
   /** Wall-clock of the last rail tap — a bed failure only concerns him if he
    *  just asked for that music, not while an unrelated ambient bed retries. */
   const musicRailTapAtRef = useRef(0);
-  /** J-230: advances the owner-selected dance pick on each music/listen show. */
-  const danceMotionTurnRef = useRef(0);
   /** J-227: a failed primary bed whose real stand-in is about to play. The
    *  fallback copy is shown when that bed emits `playing`, never before. */
   const pendingMusicFallbackRef = useRef<{ title: string; at: number } | null>(null);
@@ -1085,17 +1084,9 @@ export default function ChatPanel({
     const pending = takePendingBodyForPlaying(playingId);
     if (!pending) return;
     const motion = pending.motion;
-    // J-230: every new music/listen/dance bed advances the owner-dance
-    // rotation (kept for the legacy/no-track path); `mapping` below is keyed
-    // by the playing track id + style, which is stable per track and gives
-    // distinct songs/music different owner poses (tempo-aware).
-    const turn = motion === 'sing' ? 0 : danceMotionTurnRef.current++;
+    const mapping = musicMotionClipIds(motion, characterId);
     const motionClip = PERFORMANCE_CLIPS.find((c) => c.id === playingId)
       ?? performanceClipForPlaying(playingId);
-    const mapping = musicMotionClipIds(motion, characterId, undefined, turn, {
-      trackId: playingId,
-      style: motionClip?.style,
-    });
     if (motionClip) {
       const profile = resolvePerfMotion(
         {
@@ -1103,17 +1094,14 @@ export default function ChatPanel({
           kind: motionClip.kind,
           style: motionClip.style,
         },
-        motion === 'dance' || motion === 'listen'
+        motion === 'dance'
           ? { ownerDanceClips: mapping.preferred }
           : motion === 'sing'
             ? { ownerSingClips: mapping.preferred }
             : undefined,
       );
-      // J-230 (owner 2026-12-29): the motion is chosen by the ACTIVITY, not by
-      // the bed's genre. Sing → singing motion (Sing + owner sing picks);
-      // listen/dance → his owner-selected dances. Within the tempo bucket the
-      // track id picks a stable, distinct clip, and slow tracks run slower
-      // (timeScale <= 0.90) than fast tracks (>= 1.05).
+      // Owner 2026-12-07: the motion is chosen by the ACTIVITY, not by the
+      // bed's genre. Sing → Sing, listen → lib_C41, dance → his dance clip.
       setPerfMotionProfile({
         ...profile,
         preferredClipIds: mapping.preferred,
@@ -1121,41 +1109,16 @@ export default function ChatPanel({
           ...mapping.fallback,
           ...profile.fallbackClipIds.filter((id) => !mapping.fallback.includes(id)),
         ],
-        bpm: mapping.bpm,
-        bpmMeasured: mapping.bpmMeasured,
-        preferredClipBpm: mapping.preferredClipBpm,
-        timeScale: mapping.timeScale,
       });
       // Known/measured tempo is the floor. A same-origin bed's analyser
       // replaces it once it locks; CORS-blocked streams keep this clock (a
       // tempo match without onset phase lock, stated honestly in the report).
-      setKnownTempo(mapping.bpm, performance.now());
+      setKnownTempo(profile.bpm, performance.now());
     }
     // `listen` has no MoveKind of its own; the dance carrier runs the loop and
-    // the profile above supplies his owner-selected dance clips. Anything else
-    // plays its own motion.
+    // the profile above supplies lib_C41. Anything else plays its own motion.
     triggerMove(motion === 'listen' ? 'dance' : motion);
     holdMove(pending.holdMs);
-  }, [characterId]);
-
-  /** J-230: live sung ditty (no library bed) — hold the Sing motion for the song. */
-  const startLiveSingShow = useCallback((ms = 24_000) => {
-    const mapping = musicMotionClipIds('sing', characterId);
-    const base = resolvePerfMotion(
-      { id: 'live-sing', kind: 'song', style: 'soft ballad' },
-      { ownerSingClips: mapping.preferred },
-    );
-    setPerfMotionProfile({
-      ...base,
-      preferredClipIds: mapping.preferred,
-      fallbackClipIds: [
-        ...mapping.fallback,
-        ...base.fallbackClipIds.filter((id) => !mapping.fallback.includes(id)),
-      ],
-    });
-    setKnownTempo(base.bpm, performance.now());
-    triggerMove('sing');
-    holdMove(ms);
   }, [characterId]);
   useEffect(() => {
     const onClip = (e: Event) => {
@@ -1357,6 +1320,9 @@ export default function ChatPanel({
   // that cancels this turn's in-flight lane/server requests.
   const replyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const turnAbortRef = useRef<AbortController | null>(null);
+  // J-232: cancels the tiny loading/funny/comforting LLM calls the moment the
+  // real answer arrives or the turn is replaced.
+  const waitLlmAbortRef = useRef<AbortController | null>(null);
   const micStopRef = useRef<{ stop(): void; flush(): void } | null>(null);
   const micAutoArmedRef = useRef(false);
   /** Lang/character key for the last auto-arm — re-open mic when either changes while off. */
@@ -2015,8 +1981,7 @@ export default function ChatPanel({
       },
       !!option.listenOnly,
       undefined,
-      // Owner 2026-12-07: a song chip sings; a music chip listens.
-      // J-230 (2026-12-29): listening to music DANCES with his dance picks.
+      // Owner 2026-12-07: a song chip sings; a music chip listens (lib_C41).
       option.kind === 'song' ? 'sing' : 'listen',
     );
   };
@@ -2080,10 +2045,7 @@ export default function ChatPanel({
     pendingMusicFallbackRef.current = null;
     dispatchMusicRailNotice({ type: 'clear' });
     beginShow(
-      // J-230: a listen row plays music and DANCES with his owner-selected
-      // dance moves; a sing row sings with the Sing motion. `listenOnly` is
-      // false here — only an explicit "just listen / no dancing" ask disarms
-      // the body (music-ask `listenOnly: true`).
+      // A listen row is calm background listening, a sing row sings along.
       entry.kind === 'sing' ? 'song' : 'dance',
       18_000,
       undefined,
@@ -2100,7 +2062,7 @@ export default function ChatPanel({
         immediate: true,
         listenFocus: entry.kind === 'listen',
       },
-      false,
+      entry.kind === 'listen',
       undefined,
       entry.kind === 'sing' ? 'sing' : 'listen',
     );
@@ -2611,6 +2573,8 @@ export default function ChatPanel({
     clearReplyWatchdog();
     try { turnAbortRef.current?.abort(); } catch { /* ignore */ }
     turnAbortRef.current = null;
+    try { waitLlmAbortRef.current?.abort(); } catch { /* ignore */ }
+    waitLlmAbortRef.current = null;
     voiceTurnQueueRef.current.length = 0;
     stopThinkingSound();
     try { endWaitingPhase('answer'); } catch { /* ignore */ }
@@ -3179,7 +3143,7 @@ export default function ChatPanel({
           sing(sung, characterId, lang);
           notifySpeaking(sung);
           feedUtterance(sung);
-          startLiveSingShow(24_000);
+          triggerMove('sing');
           setHistory((h) => [...h, { role: 'assistant', content: sung }]);
           done();
           return;
@@ -3218,9 +3182,8 @@ export default function ChatPanel({
               : { immediate: true, textIntro: true },
           musicAskListenOnly(ask.kind, ask),
           undefined,
-          // J-230 (owner 2026-12-29): 播歌 / 聽歌 → his owner-selected dance
-          // moves; 唱首歌 → Sing; 跳隻舞 → his dance clip. Explicit "just
-          // listen / no dancing" still keeps listenOnly = true (static).
+          // Owner 2026-12-07: 播歌 / 聽歌 → listen-music motion (lib_C41);
+          // 唱首歌 → Sing; 跳隻舞 → his dance clip.
           ask.kind === 'song' ? 'sing' : ask.kind === 'dance' ? 'dance' : 'listen',
         );
         done();
@@ -3272,9 +3235,7 @@ export default function ChatPanel({
       }
       if (kind === 'music') {
         // J-229: a typed "yes" is a gesture — start the bed inside it.
-        // J-230: a "listen music" show plays music and DANCES with his picks
-        // (listenOnly = false).
-        beginShow('dance', 18_000, undefined, perfCountRef.current, true, undefined, undefined, { listenFocus: true, immediate: true, textIntro: true }, false, undefined, 'listen');
+        beginShow('dance', 18_000, undefined, perfCountRef.current, true, undefined, undefined, { listenFocus: true, immediate: true, textIntro: true }, true, undefined, 'listen');
         done();
         return;
       }
@@ -3385,6 +3346,27 @@ export default function ChatPanel({
       action: waitAction,
       voicePin: turnVoicePin,
     });
+    // J-232 (owner 2026-12-29): while the main answer LLM reads/searches/
+    // summarizes, three tiny role LLMs write the spoken waiting chatter in
+    // parallel — loading (what she's doing), funny (playful), comforting
+    // (warm). They never delay the answer; missing lines fall back to the
+    // pre-recorded waiting clips. Cancelled when the answer lands.
+    const waitLlmCtl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    try { waitLlmAbortRef.current?.abort(); } catch { /* ignore */ }
+    waitLlmAbortRef.current = waitLlmCtl;
+    void prepareWaitingLlmLines({
+      lang,
+      action: waitAction,
+      userText: text,
+      characterName: characterSpeechName ?? characterName,
+      timeoutMs: WAITING_LLM_TIMEOUT_MS,
+      signal: waitLlmCtl?.signal,
+    })
+      .then((lines) => {
+        if (turnGen !== sendGenRef.current) return;
+        feedWaitingLlmLines(lines);
+      })
+      .catch(() => { /* clips cover the wait */ });
     pushAutoIdle('', undefined, true);
     // Spoken wait is startWaitingPhase (?2 s). Old um… path stays off.
     stopThinkingSound();
@@ -3402,6 +3384,9 @@ export default function ChatPanel({
     // takes the placeholder's place instead of stacking a second bubble
     const commitReply = (rawContent: string, opts?: { voiced?: boolean; instantFull?: boolean }) => {
       if (turnGen !== sendGenRef.current) return;
+      // J-232: answer owns the wait — stop any still-running filler LLM calls.
+      try { waitLlmAbortRef.current?.abort(); } catch { /* ignore */ }
+      waitLlmAbortRef.current = null;
       // A real reply (or the timeout line) ends the reply-wait ceiling.
       clearReplyWatchdog();
       // J-198 / Rule 49 final seam: the bubble/history can never contain a
@@ -5762,7 +5747,7 @@ export default function ChatPanel({
                     sing(sung, characterId, lang);
                     notifySpeaking(sung);
                     feedUtterance(sung);
-                    startLiveSingShow(24_000);
+                    triggerMove('sing');
                     setHistory((h) => [...h, { role: 'assistant', content: sung }]);
                     return;
                   }

@@ -1,4 +1,4 @@
-# Amoji — User Product Bible
+﻿# Amoji — User Product Bible
 
 **Purpose:** Living checklist of product rules from the product owner. Agents must read this before chat/voice/pose/permission work and update it when rules change.
 
@@ -2188,3 +2188,9 @@ exact failure M-9 records; the row is created when the build it tests ships.
 4. Prefer fixing regressions over new features if they conflict.  
 5. Image look issues: prompt → generate → show → one question. No busy tests unless asked.  
 6. Do not mark Outstanding done without a commit **or** explicit owner confirmation (device verify stays Outstanding until they say OK).
+
+### 72. Staged multi-LLM waiting: tiny loading / funny / comforting role LLMs run while the answer LLM works (2026-12-29, J-232)
+
+> 「Try to use two or three LLM to fix the loading slow problem」 · 「other LLM can help to think the loading phase and some for funny waiting phase and one for comforting phase and finally LLM give the answer」
+
+**Rule:** Do NOT race multiple LLMs for the final answer. Split waiting by role: while the answer LLM runs its slower search/summarize/reply chain, three tiny role-specific LLM calls (28-token cap, ~2.4 s deadline) run in parallel — **loading** (what she is doing), **funny** (short playful remark), **comforting** (short calming reassurance). Each speaks live in the character's locked TTS voice, rotates loading → funny → comforting, and is cut immediately when the answer arrives. Any missing/late role falls back seamlessly to the pre-recorded waiting MP3 clips; waiting lines never enter chat history.
