@@ -31,6 +31,7 @@ import {
   closesSegment,
   createVad,
   echoThreshold,
+  vadThreshold,
   shouldBargeIn,
   vadStep,
   attributableToPlayback,
@@ -264,7 +265,7 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
 
   let phase: AlwaysOnPhase = 'off';
   let stream: MediaStream | null = null;
-  let analyser: { read: () => number; running?: () => boolean } | null = null;
+  let analyser: { read: () => number; running?: () => boolean; resume?: () => void; state?: () => string } | null = null;
   /**
    * The node that feeds the analyser. It is DISCONNECTED on stop, never closed:
    * the analyser lives on the app's one shared, gesture-unlocked AudioContext
@@ -313,6 +314,20 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
    * constant: a quiet earpiece and a loud speakerphone get different bars.
    */
   let echoLevel = 0;
+  /**
+   * J-231: release the echo bar when her output stops (or a stale speaking
+   * flag holds it). While speaking is true the echo guard may latch a high
+   * level measured during its 350 ms beat (e.g. his voice at the exact audio
+   * start, or a TTS that never produced sound). If the mic then hears only
+   * room tone below the base bar for 700 ms, her audio is not reaching the mic
+   * and the latched bar must not keep the owner deaf.
+   */
+  let silentWhileSpeakingMs = 0;
+  const ECHO_SILENCE_RELEASE_MS = 700;
+  /** J-231: sustained loss of the shared AudioContext / track = dead meter. */
+  let meterLostFrames = 0;
+  let trackMutedFrames = 0;
+  const meterGraceFrames = Math.max(4, Math.ceil(1000 / frameMs));
   const guardMs = opts.echoGuardMs ?? ECHO_GUARD_MS;
   /**
    * The local evidence for the segment that is open right now, gathered as it
@@ -343,7 +358,7 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
   const partialEveryMs = opts.partialEveryMs ?? 700;
   const partialMax = opts.partialMaxPerSegment ?? 3;
   /** The live track, so a track that ENDS can be reported instead of going quiet. */
-  let liveTrack: { readyState?: string; addEventListener?: (t: string, cb: () => void) => void; removeEventListener?: (t: string, cb: () => void) => void } | null = null;
+  let liveTrack: { readyState?: string; muted?: boolean; addEventListener?: (t: string, cb: () => void) => void; removeEventListener?: (t: string, cb: () => void) => void } | null = null;
   let onTrackEnded: (() => void) | null = null;
 
   const emitPhase = (next: AlwaysOnPhase, note?: string) => {
@@ -369,13 +384,16 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
    * `running` — reported as `graph-suspended`, so the caller can fall back to
    * the press-per-turn path instead of leaving a lit, deaf orb.
    */
-  function buildAnalyser(granted: MediaStream): { read: () => number; running: () => boolean } | null {
+  function buildAnalyser(granted: MediaStream): { read: () => number; running: () => boolean; resume: () => void; state: () => string } | null {
     try {
       const ctx = createDefaultAudioContext();
       if (!ctx) return null;
-      if (ctx.state === 'suspended') {
-        try { void ctx.resume(); } catch { /* decided below, on the real state */ }
-      }
+      const resume = () => {
+        try {
+          if (String(ctx.state) !== 'running') void ctx.resume();
+        } catch { /* decided below, on the real state */ }
+      };
+      resume();
       const source = ctx.createMediaStreamSource(granted);
       analyserSource = source;
       const node = ctx.createAnalyser();
@@ -384,6 +402,8 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       const buf = new Float32Array(node.fftSize);
       return {
         running: () => ctx.state === 'running',
+        resume,
+        state: () => String(ctx.state),
         read: () => {
           try {
             node.getFloatTimeDomainData(buf);
@@ -605,6 +625,9 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     analyserSource = null;
     liveTrack = null;
     vad = createVad();
+    meterLostFrames = 0;
+    trackMutedFrames = 0;
+    silentWhileSpeakingMs = 0;
     // A `stop` is an OFF. A failure keeps its `failed` phase: that is the fact
     // the caller reads (and the existing contract for a refused capture).
     if (cause === 'stop' && phase !== 'off') emitPhase('off');
@@ -618,6 +641,35 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       try { onTrackEnded?.(); } catch { /* ignore */ }
       return;
     }
+    // J-231: a track can be MUTED (route change / interruption) without
+    // ending: the orb stays armed and the analyser reads 0 forever.
+    if (liveTrack && liveTrack.muted === true) {
+      trackMutedFrames += 1;
+      if (trackMutedFrames >= meterGraceFrames) {
+        emitPhase('failed', 'track-muted');
+        closeSession('failed');
+        return;
+      }
+    } else {
+      trackMutedFrames = 0;
+    }
+    // J-231: the shared AudioContext can be interrupted/suspended mid-session
+    // (iOS audio-session switch after TTS/route change). A non-running graph
+    // delivers zeros for ever, so the armed room silently goes deaf after a
+    // few replies. Try to resume it; only a sustained loss fails the session
+    // so the capture-recovery table can restart it.
+    if (analyser && typeof analyser.running === 'function' && !analyser.running()) {
+      meterLostFrames += 1;
+      if (meterLostFrames === 1 || meterLostFrames % 4 === 0) {
+        try { analyser.resume?.(); } catch { /* ignore */ }
+      }
+      if (meterLostFrames >= meterGraceFrames) {
+        emitPhase('failed', 'analyser-suspended');
+        closeSession('failed');
+      }
+      return;
+    }
+    meterLostFrames = 0;
     const now = clock();
     const speaking = Boolean(opts.isCompanionSpeaking?.());
     const audioSeq = opts.companionAudioSeq?.();
@@ -630,12 +682,14 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       if (speaking) {
         echoGuardUntil = now + guardMs;
         echoLevel = 0;
+        silentWhileSpeakingMs = 0;
       }
     } else if (speaking && !wasCompanionSpeaking) {
       // Her audio just started (or a route change landed): ignore the analyser
       // for one beat, or the session switch itself registers as his voice.
       echoGuardUntil = now + guardMs;
       echoLevel = 0;
+      silentWhileSpeakingMs = 0;
     }
     wasCompanionSpeaking = speaking;
     const level = opts.readLevel ? opts.readLevel() : analyser?.read() ?? 0;
@@ -647,8 +701,18 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       // that window his louder voice cannot raise the bar against himself.
       // (With echo cancellation on, this residual is far below her output.)
       echoLevel = echoLevel === 0 ? raw : Math.min(echoLevel, raw);
+      silentWhileSpeakingMs = 0;
     } else if (!speaking) {
       echoLevel = 0;
+      silentWhileSpeakingMs = 0;
+    } else if (raw < vadThreshold(vad.floor)) {
+      // J-231: speaking is true, guard is over, and the mic hears only room
+      // tone below the base bar. If that persists, her output is NOT reaching
+      // the mic: release a latched echo level so the mic cannot stay deaf.
+      silentWhileSpeakingMs += frameMs;
+      if (silentWhileSpeakingMs >= ECHO_SILENCE_RELEASE_MS) echoLevel = 0;
+    } else {
+      silentWhileSpeakingMs = 0;
     }
     // The bar moves with her output, so her own echo cannot clear it.
     const threshold = echoThreshold(

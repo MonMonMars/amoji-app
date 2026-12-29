@@ -27,7 +27,9 @@
  */
 export type CaptureLossCause =
   | 'track-ended'
+  | 'track-muted'
   | 'graph-suspended'
+  | 'graph-interrupted'
   | 'pcm-dead'
   | 'no-track'
   | 'denied'
@@ -56,7 +58,12 @@ export const MAX_CAPTURE_RESTARTS = 2;
 export function captureLossCause(note: string): CaptureLossCause {
   const raw = (note ?? '').trim();
   if (raw === 'track-ended') return 'track-ended';
-  if (raw === 'graph-suspended' || raw === 'analyser-suspended') return 'graph-suspended';
+  if (raw === 'track-muted') return 'track-muted';
+  // J-231: an ALREADY-ARMED session whose graph/track died mid-conversation
+  // (iOS interruption / route change) is a platform hiccup and is restarted,
+  // bounded. graph-suspended stays a start-time refusal that needs a gesture.
+  if (raw === 'analyser-suspended') return 'graph-interrupted';
+  if (raw === 'graph-suspended') return 'graph-suspended';
   // J-160: both PCM backends failed liveness — retry will not invent a graph.
   if (raw === 'pcm-dead' || raw === 'pcm-silent' || raw === 'no-pcm') return 'pcm-dead';
   if (raw === 'no-track') return 'no-track';
@@ -75,7 +82,10 @@ export function decideCaptureRecovery(input: CaptureLossInput): CaptureRecoveryD
   // A platform hiccup on a session that WAS armed: reopen it, bounded.
   // The others cannot be cured without a fresh user gesture (a suspended
   // AudioContext, a permission verdict) or without a capture slot (busy).
-  if (cause === 'track-ended' && spent < MAX_CAPTURE_RESTARTS) {
+  if (
+    (cause === 'track-ended' || cause === 'track-muted' || cause === 'graph-interrupted')
+    && spent < MAX_CAPTURE_RESTARTS
+  ) {
     return { action: 'restart', attempt: spent + 1, cause };
   }
   return { action: 'fallback', cause };
