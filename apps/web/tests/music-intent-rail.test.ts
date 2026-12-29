@@ -7,7 +7,8 @@
 // These tests pin the three verbs to the three motions:
 //   跳隻舞 / 跳舞 / dance   → dance + dance clip
 //   唱首歌 / 唱隻歌 / sing  → song from the owner catalogue + Sing clip
-//   播歌 / 聽歌 / play music → listen track + lib_C41 (never the Sing clip)
+//   播歌 / 聽歌 / play music → listen track + his dance picks (never Sing;
+//                              J-230: listening to music DANCES)
 
 import { describe, expect, it } from 'vitest';
 import { localFallbackReply } from '../lib/client-chat';
@@ -70,9 +71,10 @@ describe('listen intent — music to listen, never a sing performance', () => {
     });
   }
 
-  it('a listen result asks for lib_C41 and never for Sing', () => {
+  it('a listen result asks for his dance move and never for Sing', () => {
     const motion = musicMotionClipIds('listen');
-    expect(motion.preferred[0]).toBe('lib_C41');
+    expect(motion.preferred[0]).toBe('lib_C113');
+    expect(motion.preferred).toContain('lib_C112');
     expect(motion.preferred).not.toContain('Sing');
     expect(motion.fallback).not.toContain('Sing');
   });

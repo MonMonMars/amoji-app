@@ -22,6 +22,7 @@
 
 import { idleByClipId } from './idle-library';
 import { streamTrackByOwnerCode } from './music-mv-registry';
+import { ownerDancePinFor } from './owner-dance-picks';
 import { ownerDanceBodyPrefs, ownerSingBodyPrefs } from './owner-perf-body';
 import { ownerListenMvCodes, ownerSongClipIds } from './owner-perf-picks';
 import { PERFORMANCE_CLIPS } from './performance-clips';
@@ -92,19 +93,21 @@ const DANCE_LABELS: Readonly<Record<string, string>> = {
 /**
  * One clip per activity. These are the ids the chat body actually requests:
  *   sing   → `Sing.vrma` (the dedicated singing motion)
- *   listen → `lib_C41` (Rokoko listening-to-music idle)
+ *   listen → his dance clip (J-230: listening to music makes her DANCE with
+ *            the owner's selected dance moves; `lib_C41` is only a last-resort
+ *            static listening fallback after the dance chain)
  *   dance  → `lib_C113` (owner rail chip #1, Hip-hop)
  */
 export const MUSIC_MOTION_CLIPS: Readonly<Record<MusicMotion, string>> = {
   sing: 'Sing',
-  listen: 'lib_C41',
+  listen: 'lib_C113',
   dance: 'lib_C113',
 };
 
 /** Ordered backups when the primary motion clip is not in the loaded library. */
 export const MUSIC_MOTION_FALLBACKS: Readonly<Record<MusicMotion, readonly string[]>> = {
   sing: ['lib_C116', 'lib_C117', 'IdleMixamoHappy', 'Dance'],
-  listen: ['lib_C112', 'lib_C113', 'Dance'],
+  listen: ['lib_C113', 'lib_C112', 'Dance', 'lib_C41'],
   dance: ['lib_C114', 'lib_C61', 'lib_C03', 'Dance'],
 };
 
@@ -232,19 +235,36 @@ export function musicRailTitleForId(id: string | null | undefined): string | nul
   return musicRailEntryForId(id)?.title ?? null;
 }
 
+function rotateClipIds(ids: readonly string[], rotation: number): string[] {
+  if (!ids.length) return [];
+  const start = ((Math.trunc(rotation) % ids.length) + ids.length) % ids.length;
+  if (start === 0) return [...ids];
+  return [...ids.slice(start), ...ids.slice(0, start)];
+}
+
 /**
  * Concrete body clip chain for a motion, owner preferences first.
  *
  * `Sing` is deliberately ahead of `ownerSingBodyPrefs` — those are the calm
  * sing-rail idles (IdleMixamoHappy), not the singing animation the owner
  * means by "the singing move". They stay in the fallback chain.
+ *
+ * J-230 (owner 2026-12-29: "let the character dance when listen music and sing
+ * when singing"): `listen` now uses the SAME owner-selected dance pool as
+ * `dance` — his per-character dance pin wins, then his enabled dance rails /
+ * 採用 ticks, then the J-004/J-031 ordered dance picks, with the default
+ * `lib_C113`. `rotation` advances the starting pick on each new playback so
+ * repeated music/listen taps rotate through his selected dances instead of
+ * freezing on one. `lib_C41` survives only at the tail as a last-resort
+ * static listening fallback.
  */
 export function musicMotionClipIds(
   motion: MusicMotion,
   characterId?: string | null,
   overrideClipId?: string | null,
+  rotation = 0,
 ): { preferred: string[]; fallback: string[] } {
-  const primary = overrideClipId?.trim() || MUSIC_MOTION_CLIPS[motion];
+  const explicit = overrideClipId?.trim() || '';
   const dedupe = (ids: readonly (string | null | undefined)[]): string[] => {
     const out: string[] = [];
     for (const id of ids) {
@@ -253,25 +273,33 @@ export function musicMotionClipIds(
     }
     return out;
   };
-  if (motion === 'listen') {
-    return {
-      preferred: dedupe([primary, MUSIC_MOTION_CLIPS.listen]),
-      fallback: dedupe([...MUSIC_MOTION_FALLBACKS.listen]),
-    };
-  }
   if (motion === 'sing') {
     // Owner-preferred sing bodies stay behind the dedicated Sing motion.
     const owner = ownerSingBodyPrefs(characterId);
+    const primary = explicit || MUSIC_MOTION_CLIPS.sing;
     return {
       preferred: dedupe([primary, ...owner]),
       fallback: dedupe([...owner, ...MUSIC_MOTION_FALLBACKS.sing]),
     };
   }
   const owner = ownerDanceBodyPrefs(characterId);
-  const primaryDance = overrideClipId?.trim() || owner[0] || MUSIC_MOTION_CLIPS.dance;
+  const pin = ownerDancePinFor(characterId);
+  // A per-character dance pin always leads; otherwise rotate the owner pool.
+  const rotationPool = dedupe([
+    ...owner.filter((id) => id !== pin),
+    MUSIC_MOTION_CLIPS.dance,
+    ...OWNER_DANCE_CLIP_IDS,
+  ]);
+  const rotated = rotateClipIds(rotationPool, rotation);
+  const primary = explicit || pin || rotated[0] || MUSIC_MOTION_CLIPS[motion];
   return {
-    preferred: dedupe([primaryDance, ...owner, ...OWNER_DANCE_CLIP_IDS]),
-    fallback: dedupe([...OWNER_DANCE_CLIP_IDS, ...MUSIC_MOTION_FALLBACKS.dance]),
+    preferred: dedupe([primary, ...(pin ? [pin] : []), ...rotated]),
+    fallback: dedupe([
+      ...OWNER_DANCE_CLIP_IDS,
+      ...MUSIC_MOTION_FALLBACKS[motion],
+      ...MUSIC_MOTION_FALLBACKS.dance,
+      ...(motion === 'listen' ? ['lib_C41'] : []),
+    ]),
   };
 }
 

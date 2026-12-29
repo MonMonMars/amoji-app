@@ -31,6 +31,20 @@ function isDanceBodyPin(pin: string): boolean {
   return lib.path.replace(/\\/g, '/').startsWith('animations/dance/');
 }
 
+/**
+ * The current character's own dance-motion pin, when the pinned pose is a
+ * dance body (`null` for ordinary stands or when the pin was deleted).
+ * J-230: music/listen rotation keeps this pick first so a per-character
+ * selection is never displaced by the rotation pool.
+ */
+export function ownerDancePinFor(characterId?: string | null): string | null {
+  if (!characterId) return null;
+  const pin = idlePickFor(characterId);
+  if (!pin || !isDanceBodyPin(pin)) return null;
+  if (!isHonorableIdleClip(pin) || ownerIdleClipDeleted(pin)) return null;
+  return pin;
+}
+
 /** Ordered owner dance clips: character pin (when dance) then enabled dance rails. */
 export function ownerDanceClipPrefs(characterId?: string | null): string[] {
   const out: string[] = [];
@@ -40,10 +54,8 @@ export function ownerDanceClipPrefs(characterId?: string | null): string[] {
     seen.add(id);
     out.push(id);
   };
-  if (characterId) {
-    const pin = idlePickFor(characterId);
-    if (pin && isDanceBodyPin(pin)) push(pin);
-  }
+  const pin = ownerDancePinFor(characterId);
+  if (pin) push(pin);
   for (const id of listEnabledDanceClipIds()) push(id);
   return out;
 }

@@ -1037,6 +1037,8 @@ export default function ChatPanel({
   /** Wall-clock of the last rail tap — a bed failure only concerns him if he
    *  just asked for that music, not while an unrelated ambient bed retries. */
   const musicRailTapAtRef = useRef(0);
+  /** J-230: advances the owner-selected dance pick on each music/listen show. */
+  const danceMotionTurnRef = useRef(0);
   /** J-227: a failed primary bed whose real stand-in is about to play. The
    *  fallback copy is shown when that bed emits `playing`, never before. */
   const pendingMusicFallbackRef = useRef<{ title: string; at: number } | null>(null);
@@ -1083,7 +1085,9 @@ export default function ChatPanel({
     const pending = takePendingBodyForPlaying(playingId);
     if (!pending) return;
     const motion = pending.motion;
-    const mapping = musicMotionClipIds(motion, characterId);
+    // J-230: every new music/listen/dance bed advances the owner-dance rotation.
+    const turn = motion === 'sing' ? 0 : danceMotionTurnRef.current++;
+    const mapping = musicMotionClipIds(motion, characterId, undefined, turn);
     const motionClip = PERFORMANCE_CLIPS.find((c) => c.id === playingId)
       ?? performanceClipForPlaying(playingId);
     if (motionClip) {
@@ -1093,14 +1097,15 @@ export default function ChatPanel({
           kind: motionClip.kind,
           style: motionClip.style,
         },
-        motion === 'dance'
+        motion === 'dance' || motion === 'listen'
           ? { ownerDanceClips: mapping.preferred }
           : motion === 'sing'
             ? { ownerSingClips: mapping.preferred }
             : undefined,
       );
-      // Owner 2026-12-07: the motion is chosen by the ACTIVITY, not by the
-      // bed's genre. Sing → Sing, listen → lib_C41, dance → his dance clip.
+      // J-230 (owner 2026-12-29): the motion is chosen by the ACTIVITY, not by
+      // the bed's genre. Sing → Sing (his owner picks follow); listen/dance →
+      // his owner-selected dances (pin → enabled rails/採用 → J-004/J-031).
       setPerfMotionProfile({
         ...profile,
         preferredClipIds: mapping.preferred,
@@ -1115,9 +1120,30 @@ export default function ChatPanel({
       setKnownTempo(profile.bpm, performance.now());
     }
     // `listen` has no MoveKind of its own; the dance carrier runs the loop and
-    // the profile above supplies lib_C41. Anything else plays its own motion.
+    // the profile above supplies his owner-selected dance clips. Anything else
+    // plays its own motion.
     triggerMove(motion === 'listen' ? 'dance' : motion);
     holdMove(pending.holdMs);
+  }, [characterId]);
+
+  /** J-230: live sung ditty (no library bed) — hold the Sing motion for the song. */
+  const startLiveSingShow = useCallback((ms = 24_000) => {
+    const mapping = musicMotionClipIds('sing', characterId);
+    const base = resolvePerfMotion(
+      { id: 'live-sing', kind: 'song', style: 'soft ballad' },
+      { ownerSingClips: mapping.preferred },
+    );
+    setPerfMotionProfile({
+      ...base,
+      preferredClipIds: mapping.preferred,
+      fallbackClipIds: [
+        ...mapping.fallback,
+        ...base.fallbackClipIds.filter((id) => !mapping.fallback.includes(id)),
+      ],
+    });
+    setKnownTempo(base.bpm, performance.now());
+    triggerMove('sing');
+    holdMove(ms);
   }, [characterId]);
   useEffect(() => {
     const onClip = (e: Event) => {
@@ -2041,7 +2067,10 @@ export default function ChatPanel({
     pendingMusicFallbackRef.current = null;
     dispatchMusicRailNotice({ type: 'clear' });
     beginShow(
-      // A listen row is calm background listening, a sing row sings along.
+      // J-230: a listen row plays music and DANCES with his owner-selected
+      // dance moves; a sing row sings with the Sing motion. `listenOnly` is
+      // false here — only an explicit "just listen / no dancing" ask disarms
+      // the body (music-ask `listenOnly: true`).
       entry.kind === 'sing' ? 'song' : 'dance',
       18_000,
       undefined,
@@ -2058,7 +2087,7 @@ export default function ChatPanel({
         immediate: true,
         listenFocus: entry.kind === 'listen',
       },
-      entry.kind === 'listen',
+      false,
       undefined,
       entry.kind === 'sing' ? 'sing' : 'listen',
     );
@@ -3137,7 +3166,7 @@ export default function ChatPanel({
           sing(sung, characterId, lang);
           notifySpeaking(sung);
           feedUtterance(sung);
-          triggerMove('sing');
+          startLiveSingShow(24_000);
           setHistory((h) => [...h, { role: 'assistant', content: sung }]);
           done();
           return;
@@ -3229,7 +3258,9 @@ export default function ChatPanel({
       }
       if (kind === 'music') {
         // J-229: a typed "yes" is a gesture — start the bed inside it.
-        beginShow('dance', 18_000, undefined, perfCountRef.current, true, undefined, undefined, { listenFocus: true, immediate: true, textIntro: true }, true, undefined, 'listen');
+        // J-230: a "listen music" show plays music and DANCES with his picks
+        // (listenOnly = false).
+        beginShow('dance', 18_000, undefined, perfCountRef.current, true, undefined, undefined, { listenFocus: true, immediate: true, textIntro: true }, false, undefined, 'listen');
         done();
         return;
       }
@@ -5717,7 +5748,7 @@ export default function ChatPanel({
                     sing(sung, characterId, lang);
                     notifySpeaking(sung);
                     feedUtterance(sung);
-                    triggerMove('sing');
+                    startLiveSingShow(24_000);
                     setHistory((h) => [...h, { role: 'assistant', content: sung }]);
                     return;
                   }
