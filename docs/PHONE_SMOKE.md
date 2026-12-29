@@ -2438,3 +2438,38 @@ non-silent — they were not the cause.
 - [ ] With Settings → Background sound OFF (default), tap a music/song button — still audible.
 - [ ] If offline / Mixkit blocked: music still plays from the bundled local clip; a fallback note may appear once below the rail, names the track, auto-dismisses in ~4 s (or ×), and never blocks the chat box.
 - [ ] Report: `ROW: music-dead DEVICE: <model>` + `fresh-chip-ok|rail-ok|after-voice-ok|rotation-ok|fallback-ok|still-silent` (say which button + language if still silent). **Merged ≠ Done.**
+
+## J-230 Dance when listening to music, sing when singing (`r2026-12-29.546`)
+
+Owner 2026-12-29, verbatim:
+
+> `I’m please let the character dance when listen music and sing when singing. I have selected moment poses for you accordingly long time ago.`
+>
+> `Different song or music use different dance poses movements.`
+>
+> `Slow song use slow move. Fast song use fast moves.`
+
+Listening to music used to disarm the body (`listenOnly = entry.kind === 'listen'` set
+`pendingBody = null`) and mapped `listen` to the static `lib_C41` listening idle, so music played
+over a frozen character. Now listen playback DANCES with the owner-selected dance clips
+(per-character dance pin → enabled dance rails/採用 → J-004/J-031 picks), and singing performs the
+singing/owner sing motion with lip-sync for the whole song (including live ditties) then returns
+to idle. Every distinct track/song id maps deterministically to a distinct owner clip (same track
+→ same move; different track → different move: owner listen rows 4–7 use Hip-hop / Dance party /
+Club dancer 01 / Club dancer 02; songs use Happy Birthday `IdleMixamoHappy`, Shenandoah `Sing`,
+Soave `lib_C120` — only one dedicated `Sing.vrma` exists, documented honestly). Tempo comes from
+measured BPM for bundled clips or the catalogue style prior for Mixkit streams (jpop 128 / uspop
+112, style-prior heuristic, no measured BPM): slow/ballad tracks (≤95 BPM, e.g. Shenandoah 72,
+Soave 80) use calm owner poses (Gentle sway / Tai chi / `Sing` / `lib_C120`) at timeScale
+0.65–0.90; fast/upbeat tracks (Happy Birthday 100, jpop 128, uspop 112) use lively poses at
+timeScale 1.05–1.45.
+
+- [ ] Amber Refresh to `r2026-12-29.546` on iPhone Safari (PC Chrome too); confirm the tiny revision badge shows `.546`.
+- [ ] Fresh load the chat room: tap music rail listen rows 4–7 (or demo phase chip 「聽歌」/「播歌」) — music plays immediately and the character visibly DANCES for the whole track using your selected dances, not a static standing idle.
+- [ ] Tap each listen row 4–7 in turn: each distinct track shows a DIFFERENT owner dance (Hip-hop / Dance party / Club dancer 01 / Club dancer 02); tapping the SAME row again keeps the SAME move (stable per track).
+- [ ] Tap a music rail sing row 1–3 or demo 「唱歌」/「唱首歌」 — she performs the singing/owner sing motion with mouth moving while the song plays, then returns to idle when it stops. Each song (Happy Birthday / Shenandoah / Soave) shows a different motion, not one fixed pose.
+- [ ] Slow vs fast: Shenandoah (soft ballad) and Soave (opera) move calmly/slowly (lower tempo, calm pose); Happy Birthday / fast jpop-uspop listen tracks move faster with energetic poses (higher tempo, lively clip).
+- [ ] Trigger a live sung ditty (「唱首歌」 with no library bed / singing activity) — singing motion holds for the ditty, then returns to idle.
+- [ ] Say/type 「只想聽歌，唔好跳」 (or "just listen, no dancing") — music plays but the body stays still (explicit listen-only is not forced to dance).
+- [ ] Music rail dance-only rows 8–18 still dance; J-227 notice stays in-flow and auto-dismisses; J-229 tap-to-sound still sounds immediately; switching/stopping tracks cleanly ends the dance back to idle.
+- [ ] Report `ROW: dance-sing-music DEVICE: <model>` + `rail-listen-dances|distinct-per-track|same-track-stable|slow-vs-fast|sing-ok|ditty-ok|listen-only-still|still-idle|still-standing` (say which button + language). **Merged ≠ Done.**

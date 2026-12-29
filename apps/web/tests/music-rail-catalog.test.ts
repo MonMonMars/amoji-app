@@ -2,7 +2,8 @@
 //
 // One catalogue, his order: 3 sung picks → 4 listen MVs → his dance moves.
 // Numbers are contiguous and visible; titles are truthful; motions are the
-// three clips the body must request (Sing / lib_C41 / his dance clip).
+// activity bodies the body must request (Sing / his dance picks — listen now
+// DANCES per J-230, with lib_C41 only as a last-resort static fallback).
 
 import { describe, expect, it } from 'vitest';
 import ownerSelection from '../data/owner-perf-selection.json';
@@ -81,16 +82,22 @@ describe('music rail catalogue — owner picks, his order', () => {
     }
   });
 
-  it('picks Sing for singing, lib_C41 for listening and his dance clip for dancing', () => {
+  it('picks Sing for singing and his dance clips for listening and dancing', () => {
     const sing = musicMotionClipIds('sing');
     expect(sing.preferred[0]).toBe('Sing');
     expect(MUSIC_MOTION_CLIPS.sing).toBe('Sing');
 
+    // J-230: listening to music DANCES with the owner's selected moves; the
+    // static listening idle is kept only at the very end of the fallback.
     const listen = musicMotionClipIds('listen');
-    expect(listen.preferred[0]).toBe('lib_C41');
+    expect(listen.preferred[0]).toBe('lib_C113');
+    for (const id of OWNER_DANCE_CLIP_IDS) {
+      expect(listen.preferred).toContain(id);
+    }
     expect(listen.preferred).not.toContain('Sing');
     expect(listen.fallback).not.toContain('Sing');
     expect(idleByClipId('lib_C41')?.name).toMatch(/Listening/i);
+    expect(listen.fallback[listen.fallback.length - 1]).toBe('lib_C41');
 
     const dance = musicMotionClipIds('dance');
     expect(dance.preferred[0]).toBe('lib_C113');

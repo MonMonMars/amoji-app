@@ -80,7 +80,9 @@ describe('dance pose + owner dance picks', () => {
     // 2026-12-07: the activity→clip map lives in lib/music-rail-catalog, which
     // composes those same owner prefs behind `musicMotionClipIds`.
     expect(panel).toContain('musicMotionClipIds');
-    expect(panel).toMatch(/musicMotionClipIds\(motion, characterId\)/);
+    // J-230: the 4th arg rotates his owner-selected dances across new shows.
+    expect(panel).toMatch(/musicMotionClipIds\(motion, characterId, undefined, /);
+    expect(panel).toMatch(/motion === 'dance' \|\| motion === 'listen'/);
     expect(panel).toMatch(/ownerDanceClips: mapping\.preferred/);
     const catalog = fs.readFileSync(path.join(ROOT, 'lib/music-rail-catalog.ts'), 'utf8');
     expect(catalog).toContain('ownerDanceBodyPrefs');

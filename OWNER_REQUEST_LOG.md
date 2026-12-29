@@ -2,7 +2,21 @@
 
 **Full log:** `/cursor/stores/self/OWNER_REQUEST_LOG.md` — append every owner ask the same turn.
 
-**Last updated:** 2026-12-28 (Asia/Hong_Kong)
+**Last updated:** 2026-12-29 (Asia/Hong_Kong)
+
+## 2026-12-29 — Let the character dance when listening to music and sing when singing
+
+**Owner ask (verbatim, Pixel/Designer):**
+
+> `I’m please let the character dance when listen music and sing when singing. I have selected moment poses for you accordingly long time ago.`
+
+**Folded into the same J-230 ship (same day, verbatim):**
+
+> `Different song or music use different dance poses movements.`
+>
+> `Slow song use slow move. Fast song use fast moves.`
+
+**Ledger:** J-230 (`r2026-12-29.546`). Root causes: listen rail rows and the offered `listen music` show passed `listenOnly = true` to `beginShow`, and `beginPerformanceSession` disarmed `pendingBody = null` when `listenOnlyBed` was true, so music played over a frozen idle; `MUSIC_MOTION_CLIPS.listen` was `lib_C41` (static ListeningToMusic) instead of his dance moves; `musicMotionClipIds` always started at one fixed owner pick; live ditty paths called `triggerMove('sing')` without the Sing performance profile/hold. Fix: listen now arms the dance body and maps to the owner-selected dance pool (per-character dance pin → enabled dance rails/採用 → J-004/J-031 `OWNER_DANCE_CLIP_IDS`); sing uses the singing/owner sing motion and `startLiveSingShow(ms)` for live ditties; audio stop still returns to idle; explicit "just listen / no dancing" keeps `listenOnly: true`. Per-track distinctness + tempo: `musicMotionClipIds(..., { trackId, style })` picks deterministically by track id inside its tempo bucket, stable per track (owner listen rows 4–7 → `lib_C113`/`lib_C114`/`lib_C118`/`lib_C119`; owner songs → `IdleMixamoHappy`/`Sing`/`lib_C120`, honest that only one dedicated `Sing.vrma` exists). Tempo from `MEASURED_BPM` or the catalogue style prior (jpop 128 / uspop 112 — heuristic, no measured stream BPM): ≤95 BPM = slow → calm owner poses (`lib_C112`/`lib_C121`, `Sing`/`lib_C120`) with timeScale 0.65–0.90; >95 BPM = fast → energetic owner poses with timeScale 1.05–1.45. Awaiting real-phone smoke (`ROW: dance-sing-music`).
 
 ## 2026-12-28 — All music and song not working (second return of the silent-music class)
 

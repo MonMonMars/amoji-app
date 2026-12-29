@@ -149,8 +149,9 @@ const CATEGORY_CLIP: Record<BucketCategory | 'breathe' | 'look' | 'stretch' | 's
   think: 'Thinking',
   // Hip-hop / dance-loop with real leg keys (feet free while music plays).
   dance: 'lib_C61',
-  // Listening-to-music: the dedicated listen clip, not a dance.
-  music: 'lib_C41',
+  // J-230 (owner 2026-12-29): listening to music DANCES with his dance picks;
+  // the old static lib_C41 listening idle is no longer the music pose.
+  music: 'lib_C113',
   martial: 'lib_C121',
   scared: 'lib_C146',
   // Bashful stand (Shapeweld C160) — a calm planted idle, not a dance.
@@ -163,14 +164,14 @@ const CATEGORY_CLIP: Record<BucketCategory | 'breathe' | 'look' | 'stretch' | 's
   talk: DEFAULT_IDLE_CLIP_ID,
 };
 
-/** Music / concert talk without a full dance ask — sway + legs with the beat. */
+/** Music / concert talk without a full dance ask — his dance poses with the beat. */
 const MUSIC_POSE_CLIPS = [
   'lib_C112', // GentleSway (legs free)
   'lib_C61', // HipHopDancing
   'lib_C03', // Dance_Loop
   'lib_C113', // DancingMedium
+  'lib_C114', // DancingParty
   'lib_C110', // Twist
-  'lib_C41', // ListeningToMusic
   'IdleMixamoHappy',
 ] as const;
 
@@ -408,8 +409,12 @@ function pickMusicClip(text: string, characterId?: string | null): string {
     return idleClipById('lib_C61') ? 'lib_C61' : idleClipById('lib_C03') ? 'lib_C03' : pickFromPool(text, MUSIC_POSE_CLIPS);
   }
   if (/listen|聽歌|听歌|播歌|concert|演唱會|演唱会|音樂會|音乐会/.test(t)) {
-    // Owner 2026-12-07: listening music = lib_C41 listening motion.
-    return idleClipById('lib_C41') ? 'lib_C41' : pickFromPool(text, MUSIC_POSE_CLIPS);
+    // J-230 (owner 2026-12-29): listening to music DANCES with his
+    // owner-selected dance moves (per-character pin → enabled rails/採用 →
+    // shortlist), never the static lib_C41 listening idle.
+    const perf = preferredPerfIdle('dance', text, 'chill', characterId);
+    if (perf) return perf;
+    return idleClipById('lib_C113') ? 'lib_C113' : idleClipById('lib_C112') ? 'lib_C112' : pickFromPool(text, MUSIC_POSE_CLIPS);
   }
   const preferred = preferredPerfIdle('dance', text, 'chill', characterId);
   if (preferred) return preferred;
