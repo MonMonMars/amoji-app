@@ -2473,3 +2473,25 @@ timeScale 1.05–1.45.
 - [ ] Say/type 「只想聽歌，唔好跳」 (or "just listen, no dancing") — music plays but the body stays still (explicit listen-only is not forced to dance).
 - [ ] Music rail dance-only rows 8–18 still dance; J-227 notice stays in-flow and auto-dismisses; J-229 tap-to-sound still sounds immediately; switching/stopping tracks cleanly ends the dance back to idle.
 - [ ] Report `ROW: dance-sing-music DEVICE: <model>` + `rail-listen-dances|distinct-per-track|same-track-stable|slow-vs-fast|sing-ok|ditty-ok|listen-only-still|still-idle|still-standing` (say which button + language). **Merged ≠ Done.**
+
+## J-231 Mic stops working after a few talking (`r2026-12-29.548`)
+
+Owner 2026-12-29, verbatim:
+
+> `The mic not working after few talking`
+
+Mid-session mic deafness could happen three ways after a few turns: (1) the echo guard latched the
+level of the first frame during/just after TTS and kept that high bar for the whole reply, ignoring
+normal speech; (2) iOS Safari could suspend or interrupt the shared `AudioContext` after TTS/route
+switches while the armed engine kept reading zero RMS with no error; (3) an armed `analyser-suspended`
+or `track-muted` loss was treated as un-recoverable and turned the mic off. Now the armed engine
+checks the analyser every tick (resumes a suspended/interrupted graph, reports `analyser-suspended`
+after ~1 s so recovery restarts it), reports a muted track (`track-muted`) after ~1 s so recovery
+restarts it, and releases a stale echo bar after 700 ms of room tone while `speaking` is true.
+
+- [ ] Amber Refresh to `r2026-12-29.548` on iPhone Safari (PC Chrome too); confirm the tiny revision badge shows `.548`.
+- [ ] Talk for 6+ turns in a row (normal pause between replies): every turn still shows your caption and gets a reply — no silent orb.
+- [ ] Interrupt her with your voice right as she starts speaking on a turn, then finish 2 more turns — your next turn still hears you (echo bar releases instead of staying latched).
+- [ ] Play a song/music bed, let it play, stop it, then talk 2 turns — the mic still hears you.
+- [ ] Lock the phone / switch apps while the mic is armed, come back to Safari, talk — the mic restarts/re-arms automatically (or with one tap if iOS suspends audio) and hears you; it must not sit deaf.
+- [ ] Report `ROW: mic-after-few DEVICE: <model>` + `turns-6-ok|after-music-ok|barge-ok|auto-restart-ok|still-deaf`. **Merged ≠ Done.**
