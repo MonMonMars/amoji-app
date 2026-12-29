@@ -70,6 +70,10 @@ export const WAITING_LOCALES: readonly WaitingLocale[] = ['en', 'yue', 'zh', 'ja
  */
 export type WaitingAction = 'search' | 'think';
 
+// J-232: the three tiny role LLMs (loading / funny / comforting) write
+// dynamic waiting lines; pre-recorded clips still fill any missing slot.
+import { pickWaitingLlmLine, type WaitingLlmLines } from './waiting-llm';
+
 type WaitingBank = Readonly<Record<WaitingLocale, readonly (readonly string[])[]>>;
 
 const SEARCH_BANK: WaitingBank = {
@@ -496,6 +500,11 @@ export interface WaitingSpeakContext {
   characterId: string;
   /** J-170: same selected TTS pin as the reply for this turn. */
   voicePin?: string | null;
+  /**
+   * J-232: `llm` = a tiny role-LLM line (spoken live in her own voice);
+   * `clip` / omitted = the existing pre-recorded waiting clip.
+   */
+  source?: 'clip' | 'llm';
 }
 
 export interface WaitingPhaseDeps {
@@ -522,6 +531,8 @@ export interface WaitingStartOptions {
   action?: WaitingAction;
   /** J-170: pin waiting lines to the same selected voice as the reply. */
   voicePin?: string | null;
+  /** J-232: tiny role-LLM lines available for this wait (optional). */
+  llmLines?: WaitingLlmLines | null;
 }
 
 export type WaitingExternalStop = 'answer' | 'turn-end' | 'interrupt';
@@ -533,6 +544,8 @@ export interface WaitingPhaseController {
   stop(reason: WaitingExternalStop): void;
   /** End without touching audio — used when the caller already cut everything. */
   cancel(): void;
+  /** J-232: attach asynchronously generated role lines to the active wait. */
+  provideLlmLines(lines: WaitingLlmLines): void;
   isActive(): boolean;
 }
 
@@ -543,6 +556,8 @@ interface WaitingSession {
   requestSeq: number;
   action: WaitingAction;
   voicePin?: string | null;
+  /** J-232: tiny role-LLM lines for this wait; null = clips only. */
+  llmLines: WaitingLlmLines | null;
   startedAt: number;
   linesSpoken: number;
   lineSpeaking: boolean;
@@ -617,15 +632,21 @@ export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseControll
     }
 
     if (move.action === 'speak') {
+      // J-232: prefer the tiny role-LLM line for this slot when it arrived;
+      // otherwise the pre-recorded clip covers the wait exactly as before.
+      const slotIndex = session.linesSpoken;
+      const llmText = pickWaitingLlmLine(session.llmLines, slotIndex, session.action);
+      const speakText = llmText || move.text;
       session.linesSpoken += 1;
       session.lineSpeaking = true;
       let promise: Promise<void>;
       try {
-        promise = deps.speak(move.text, {
+        promise = deps.speak(speakText, {
           sessionId: session.id,
           locale: session.locale,
           characterId: session.characterId,
           voicePin: session.voicePin,
+          source: llmText ? 'llm' : 'clip',
         });
       } catch {
         session.lineSpeaking = false;
@@ -667,6 +688,7 @@ export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseControll
             : requestSeq,
         action: opts.action ?? 'think',
         voicePin: opts.voicePin,
+        llmLines: opts.llmLines ?? null,
         startedAt: deps.now(),
         linesSpoken: 0,
         lineSpeaking: false,
@@ -688,6 +710,11 @@ export function createWaitingPhase(deps: WaitingPhaseDeps): WaitingPhaseControll
     cancel(): void {
       if (!active) return;
       finish(active, false);
+    },
+
+    provideLlmLines(lines: WaitingLlmLines): void {
+      if (!active) return;
+      active.llmLines = { ...(active.llmLines ?? {}), ...(lines ?? {}) };
     },
 
     isActive(): boolean {
