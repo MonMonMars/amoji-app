@@ -4,6 +4,14 @@
 
 **Last updated:** 2026-12-28 (Asia/Hong_Kong)
 
+## 2026-12-28 — All music and song not working (second return of the silent-music class)
+
+**Owner ask (verbatim, Pixel/Designer):**
+
+> `All music and song not working. Buy it works before. Long time ago.`
+
+**Ledger:** J-229 (`r2026-12-28.545`). Rule-16 rewrite of the playback seam as one tap-to-sound model. Root causes: (1) demo phase chips `listenMusic`/`listenSong`/`singSong`/`music`, music pick chips, typed/spoken music-song asks and offered sing/dance shows called `beginShow` without `immediate: true`, so `sayLocal(intro)` then `whenSpeechIdle(startBed)` started the bed 6–10 s after the tap — beyond the iOS user gesture; (2) on Apple touch `playClip` awaited `ac.resume()` + `fetch`/`decodeAudioData` before `play()`, and `armClipFromElement` routed same-origin elements through a suspended WebAudio context even when not running (currentTime advances, silence); (3) a failed Mixkit stream tried curated Jamendo (another external CDN) before a bundled local clip; (4) `haltClip` assigned `src=''` which fetched the HTML shell as audio. Fix: every music/song button starts audio synchronously inside the tap with a text-only intro row; Apple plays local clips through native `<audio>` immediately; suspended contexts are never tapped; failed external streams fall back to bundled local clips first; speech duck only lowers gain. Verified this turn: all Mixkit listen URLs (727/772/897/97) HTTP 206 `audio/mpeg` CORS `*`, all 82 catalogue local clips exist and are non-silent (ffmpeg), live Pages audio HTTP 206. Awaiting real-phone smoke (`ROW: music-dead`).
+
 ## 2026-12-28 — No reply / stays still / mic cannot detect voice after a few replies / slow reply
 
 **Owner ask (verbatim, Pixel/Designer):**

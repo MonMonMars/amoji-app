@@ -2990,7 +2990,16 @@
 // busy turn is superseded (no stale watchdog/free-lane leak while TTS plays);
 // empty cleaned replies speak the honest failure line instead of silently
 // retiring; close timeline resets per utterance; streamDraft repaint coalesced.
-export const APP_REVISION = 'r2026-12-26.544';
+// r2026-12-28.545 (J-229): "All music and song not working. Buy it works before.
+// Long time ago." Rule-16 tap-to-sound model: every music/song button (rail,
+// demo phase chip, pick chip, typed/spoken ask, offered show) starts audio in
+// the tap call stack (`beginShow` immediate + text-only intro row), never after
+// `whenSpeechIdle(startBed)` 6–10 s later. On Apple touch local clips play via
+// the native HTMLAudioElement synchronously (no await ac.resume/fetch/decode
+// before play()); a same-origin element is never tapped into a suspended
+// WebAudio graph; a failed external stream falls back to a bundled local clip
+// on the next rung; halt drops the `src` attribute instead of `src=''`.
+export const APP_REVISION = 'r2026-12-28.545';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

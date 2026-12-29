@@ -29,6 +29,7 @@ import { subscribeBgmDuck, requestBgmDuck, syncBgmDuck } from './bgm-duck';
 import { isMasterMuted } from './master-mute';
 import { backgroundSoundOnFactor, isBackgroundSoundMuted, subscribeBackgroundSound } from './background-sound';
 import { assetUrl } from './asset';
+import { isAppleTouchDevice } from './apple-touch';
 import { clearSpeechLevel, feedSpeechLevel, silenceMouth } from './speech';
 import { readVocalFrame } from './vocal-envelope';
 import { attachLiveAnalyser, detachLiveAnalyser, setKnownTempo } from './live-beat';
@@ -722,7 +723,7 @@ let bedFallbackDepth = 0;
 
 function startRealBedFallback(
   characterId: string,
-  failed?: { url?: string; code?: number },
+  failed?: { url?: string; code?: number; el?: HTMLAudioElement | null },
 ): void {
   if (typeof window === 'undefined') return;
   // J-221: the fallback ladder is part of an explicit foreground performance;
@@ -735,8 +736,24 @@ function startRealBedFallback(
     return;
   }
   const kind: 'song' | 'dance' = clipKind === 'song' ? 'song' : 'dance';
+  // J-229: a foreground request (song, or listen-focus music) keeps its
+  // foreground level on the fallback bed. The old code overwrote the role
+  // with `real.volume` (`bgmVol`), dropping the stand-in to −26 dBFS — the
+  // exact "no music" level J-221 fixed for the primary bed.
+  const keepForeground = kind === 'song' || clipVolumeKey === 'voiceVol';
   let real: PerformanceClip | null = null;
-  if (bedFallbackDepth === 0 && kind === 'dance') {
+  // J-229: a remote provider that failed must land on a GUARANTEED local
+  // bundled clip on the very next rung — another external CDN is not a
+  // fallback the owner can hear. Curated Jamendo stays as the variety rung
+  // for a failed local clip (or dance) and only while its host is alive.
+  if (bedFallbackDepth === 0 && failed?.url && !isSameOriginUrl(failed.url)) {
+    try {
+      real = pickPerformanceClip({ kind, characterId, bed: kind === 'dance', n: 0 });
+    } catch {
+      real = null;
+    }
+  }
+  if (!real && bedFallbackDepth === 0 && kind === 'dance') {
     const curated = curatedTrackForStyle(clipStyle || undefined, 0);
     if (curated) {
       const bed = curatedMusicBed(curated);
@@ -745,7 +762,8 @@ function startRealBedFallback(
   }
   if (!real) {
     try {
-      real = pickPerformanceClip({ kind, characterId, bed: kind === 'dance', n: 0 });
+      // Depth 1 picks a different local clip, so one bad file cannot loop.
+      real = pickPerformanceClip({ kind, characterId, bed: kind === 'dance', n: bedFallbackDepth });
     } catch {
       real = null;
     }
@@ -767,16 +785,49 @@ function startRealBedFallback(
   });
   bedFallbackDepth += 1;
   clipStyle = real.style;
-  clipVolumeKey = real.volume;
-  clipBase = CLIP_BASE_GAIN[real.kind];
+  clipVolumeKey = keepForeground ? 'voiceVol' : real.volume;
+  clipBase = keepForeground ? CLIP_BASE_GAIN.song : CLIP_BASE_GAIN[real.kind];
   clipId = real.id;
   clipKind = real.kind === 'song' ? 'song' : 'dance';
   const token = ++loadToken;
+  // J-229: on Apple touch a NEW <audio> created after a failed play() is no
+  // longer inside the tap's user activation, so WebKit rejects it and the
+  // "fallback" is silent too. Retarget the SAME element that was play()'d in
+  // the gesture to the bundled local asset — it is already unlocked.
+  if (isAppleTouchDevice() && failed?.el && typeof Audio !== 'undefined') {
+    if (!playClipElement(
+      assetUrl(real.file),
+      token,
+      characterId,
+      { crossOrigin: null, analysable: false },
+      0,
+      failed.el,
+    )) {
+      void playClip(real, token, characterId);
+    }
+    return;
+  }
   // `playClip` re-enters this fallback on failure; `bedFallbackDepth` stops it.
   void playClip(real, token, characterId);
 }
 
-/** Drop the premade clip only. Does not touch the preserve flag or the band. */
+/**
+ * Drop the premade clip only. Does not touch the preserve flag or the band.
+ * J-229: release an element by dropping `src` instead of assigning `''`
+ * (which resolves to the page URL and makes the browser fetch the HTML shell
+ * as audio — error code 4 seen in the live probe).
+ */
+function releaseMediaElement(el: HTMLAudioElement): void {
+  try { el.pause(); } catch { /* stub */ }
+  try {
+    if (typeof el.removeAttribute === 'function') el.removeAttribute('src');
+    if (typeof el.load === 'function') el.load();
+    else el.src = '';
+  } catch {
+    try { el.src = ''; } catch { /* stub */ }
+  }
+}
+
 function haltClip(opts?: { fadeOutSec?: number }): void {
   loadToken += 1;
   stopSongMouth();
@@ -813,9 +864,8 @@ function haltClip(opts?: { fadeOutSec?: number }): void {
       const tick = () => {
         const t = (performance.now() - started) / fadeMs;
         if (t >= 1) {
-          el.pause();
           el.volume = startVol;
-          el.src = '';
+          releaseMediaElement(el);
           return;
         }
         el.volume = Math.max(0, startVol * (1 - t));
@@ -823,8 +873,7 @@ function haltClip(opts?: { fadeOutSec?: number }): void {
       };
       requestAnimationFrame(tick);
     } else {
-      el.pause();
-      el.src = '';
+      releaseMediaElement(el);
     }
   }
   if (media) {
@@ -875,10 +924,21 @@ function armClipFromElement(
     setKnownTempo(estimateBpm(clipStyle));
     return;
   }
+  // J-229: NEVER reroute a native element into a WebAudio graph that is not
+  // actually running. On iOS a suspended/interrupted AudioContext advances
+  // `currentTime` while producing silence (paused=false, no sound). A direct
+  // element always reaches the speaker; lip-sync/onsets are optional, sound
+  // is not. Apple touch plays local clips untapped (see `playClip`).
+  if (isAppleTouchDevice()) {
+    setKnownTempo(estimateBpm(clipStyle));
+    return;
+  }
   primeSharedAudioContext();
   const ac = createDefaultAudioContext();
-  if (!ac) return;
-  try { void ac.resume(); } catch { /* ignore */ }
+  if (!ac || ac.state !== 'running') {
+    setKnownTempo(estimateBpm(clipStyle));
+    return;
+  }
   try {
     // MediaElementSource can only be created once per element.
     const media = ac.createMediaElementSource(audio);
@@ -925,13 +985,21 @@ function playClipElement(
   playback?: ElementPlayback,
   /** Seconds to start inside the track (a resume rewind). 0 / undefined = top. */
   startAtSec = 0,
+  /** J-229: reuse a gesture-unlocked element for an Apple-touch fallback. */
+  existingEl?: HTMLAudioElement,
 ): boolean {
   if (typeof Audio === 'undefined') return false;
   try {
     primeLibraryBedPlayback();
     // Two-step construction: `crossOrigin` must be assigned BEFORE `src`, or
     // the element can never be tapped (docs/MUSIC_STREAMING.md §7).
-    const audio = new Audio();
+    const audio = existingEl ?? new Audio();
+    if (existingEl) {
+      try { audio.pause(); } catch { /* stub */ }
+      try { if (typeof audio.removeAttribute === 'function') audio.removeAttribute('src'); } catch { /* stub */ }
+      try { if (typeof audio.load === 'function') audio.load(); } catch { /* stub */ }
+      try { audio.currentTime = 0; } catch { /* stub */ }
+    }
     if (playback?.crossOrigin) {
       try { audio.crossOrigin = playback.crossOrigin; } catch { /* stub */ }
     }
@@ -1007,7 +1075,7 @@ function playClipElement(
       if (audio.error?.code === 4) noteDeadBed(url);
       // `startRealBedFallback` reports the failure to the room (and only it —
       // one honest voice per failed bed, whether it fell back or went silent).
-      startRealBedFallback(characterId, { url, code: audio.error?.code });
+      startRealBedFallback(characterId, { url, code: audio.error?.code, el: audio });
     });
     return true;
   } catch {
@@ -1023,6 +1091,18 @@ async function playClip(
 ): Promise<void> {
   const url = assetUrl(clip.file);
   primeLibraryBedPlayback();
+  // J-229: iOS Safari drops transient tap activation across `await ac.resume()`,
+  // `await fetch()` and `decodeAudioData()`. A native <audio> element can call
+  // play() in the same call stack and stays audible even if the shared
+  // WebAudio context is suspended/interrupted by the always-on mic. Use the
+  // element path as primary on Apple touch; never leave a silent buffer start.
+  if (isAppleTouchDevice()) {
+    if (token !== loadToken) return;
+    if (!playClipElement(url, token, characterId, { crossOrigin: null, analysable: false }, startAtSec)) {
+      startRealBedFallback(characterId, { url });
+    }
+    return;
+  }
   const ac = createDefaultAudioContext();
   if (!ac) {
     if (token !== loadToken) return;
@@ -1080,7 +1160,7 @@ async function playClip(
   } catch {
     if (token !== loadToken) return;
     if (clipCtx === ac) clipCtx = null;
-    if (!playClipElement(url, token, characterId)) startRealBedFallback(characterId, { url });
+    if (!playClipElement(url, token, characterId, undefined, startAtSec)) startRealBedFallback(characterId, { url });
   }
 }
 
@@ -1204,7 +1284,10 @@ function resolveStreamBed(q: LibraryPerfQuery): PerformanceClip | null {
   const owner = pickOwnerStreamTrack(styleId, q.n ?? 0);
   if (owner && !bedHostDead(owner.url)) return streamDanceClip(owner);
   const curated = curatedTrackForStyle(styleId, q.n ?? 0, q.mood);
-  if (curated) return curatedMusicBed(curated);
+  if (curated) {
+    const bed = curatedMusicBed(curated);
+    if (!bedHostDead(bed.file)) return bed;
+  }
   const mixkit = styleId ? pickStreamTrack(styleId, q.n ?? 0) : null;
   return mixkit && !bedHostDead(mixkit.url) ? streamDanceClip(mixkit) : null;
 }

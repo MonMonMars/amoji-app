@@ -2414,3 +2414,27 @@ Two fixes in one: (1) the always-on VAD noise floor no longer learns from her ow
 - [ ] Check reply speed: typical short question should start speaking noticeably sooner and stay smooth while streaming; no stale-turn double answer or old loading bar stuck.
 - [ ] Check a silent/empty model reply still says the localized "not working — ask again or ask a new question" line aloud and on screen (never stays still).
 - [ ] Report: `ROW: stall-after-few DEVICE: <model>` + turn count + `mic-deaf|stays-still|still-slow|self-barge|duplicate-stale|empty-silent|ok` + the `mic#N` trace line when available. **Merged ≠ Done.**
+
+## J-229 All music and song not working (`r2026-12-28.545`)
+
+Owner 2026-12-28, verbatim:
+
+> `All music and song not working. Buy it works before. Long time ago.`
+
+Rule-16 tap-to-sound model. Root causes: demo chips / pick chips / typed asks / offered sing-dance
+called `beginShow` without `immediate: true`, so the bed started only via `whenSpeechIdle(startBed)`
+6–10 s after the tap (outside the iOS gesture); on Apple touch `playClip` awaited `ac.resume()` +
+`fetch`/`decodeAudioData` before play and `armClipFromElement` routed same-origin elements into a
+suspended WebAudio graph (currentTime advances, silence); a failed Mixkit stream fell back to
+another external CDN (Jamendo) before a bundled clip; `haltClip` assigned `src=''` (fetched the HTML
+shell). Current Mixkit URLs (727/772/897/97) and all bundled `public/audio/**` files verified live /
+non-silent — they were not the cause.
+
+- [ ] Amber Refresh to `r2026-12-28.545` on iPhone Safari (PC Chrome too); confirm the tiny revision badge shows `.545`.
+- [ ] Fresh load, tap each music/song demo phase chip: 「聽歌」/「播歌」/「唱歌」/「唱首歌」(and the English/ZH/JA equivalents) — each must play audible sound **immediately** (no long silent wait); the track intro appears as a text row, not a spoken pre-roll.
+- [ ] From a fresh load open the music rail and tap sing rows 1–3, then listen rows 4–7 — every tap plays at once; tapping the same chip/row again plays a different track (rotation, never consecutive replay).
+- [ ] Do one voice/mic turn or let her speak a reply, then immediately tap a music chip and a song chip — both must still sound (always-on mic must not silence music).
+- [ ] While music is playing, let her speak one line: music dips under her voice and returns after she finishes; it must not stay muted/paused.
+- [ ] With Settings → Background sound OFF (default), tap a music/song button — still audible.
+- [ ] If offline / Mixkit blocked: music still plays from the bundled local clip; a fallback note may appear once below the rail, names the track, auto-dismisses in ~4 s (or ×), and never blocks the chat box.
+- [ ] Report: `ROW: music-dead DEVICE: <model>` + `fresh-chip-ok|rail-ok|after-voice-ok|rotation-ok|fallback-ok|still-silent` (say which button + language if still silent). **Merged ≠ Done.**
