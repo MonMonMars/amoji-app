@@ -21,7 +21,7 @@ export type PerfBodyMotion = 'sing' | 'listen' | 'dance';
 
 export interface PendingPerfDance {
   bodyMove: PerfBodyMove;
-  /** Body clip family to play; `listen` maps to lib_C41. */
+  /** Body clip family to play; `listen` uses the owner-selected dance pool (J-230). */
   motion: PerfBodyMotion;
   holdMs: number;
   /** Clip id expected when `amoji:library-clip` fires playing. */

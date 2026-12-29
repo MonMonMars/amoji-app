@@ -73,7 +73,8 @@ export function beginPerformanceSession(
   pendingBody = listenOnlyBed
     ? null
     // `listen` travels through the dance gate (the bed is a dance-kind clip)
-    // but carries its own motion so ChatPanel can pick lib_C41.
+    // and carries its own motion so ChatPanel picks the owner dance pool
+    // (J-230; lib_C41 only at the end of fallback).
     : armPerfDance(
         bodyMotion === 'sing' ? 'sing' : 'dance',
         holdMs,
