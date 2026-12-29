@@ -2999,7 +2999,24 @@
 // before play()); a same-origin element is never tapped into a suspended
 // WebAudio graph; a failed external stream falls back to a bundled local clip
 // on the next rung; halt drops the `src` attribute instead of `src=''`.
-export const APP_REVISION = 'r2026-12-28.545';
+// r2026-12-29.546 (J-230): "let the character dance when listen music and sing
+// when singing" + "Different song or music use different dance poses movements"
+// + "Slow song use slow move. Fast song use fast moves." A music/listen rail
+// row or demo "listen music" show no longer passes listenOnly=true (which armed
+// `pendingBody = null`, leaving her static); listening now DANCES with the
+// owner-selected dance clips (per-character dance pin → enabled dance rails/
+// 採用 → J-004/J-031 picks) instead of the static `lib_C41` listen idle, which
+// survives only as a last-resort fallback. Each distinct track/song id maps
+// deterministically to a distinct owner clip inside its tempo bucket (same
+// track → same move): slow/ballad tracks (<=95 BPM, e.g. Shenandoah 72 / Soave
+// 80) use calm owner poses (Gentle sway/Tai chi/Sing/lib_C120) at timeScale
+// 0.65–0.90; fast/upbeat tracks (Happy Birthday 100, jpop 128, uspop 112) use
+// lively owner poses (Hip-hop/Party/Club dancers/IdleMixamoHappy) at timeScale
+// 1.05–1.45. Owner Mixkit streams have no measured BPM: their style prior is
+// used honestly (jpop 128, uspop 112). Singing plays the singing/owner sing
+// motion with lip-sync for the whole song, including a live ditty; stopping
+// the bed clears the move back to idle.
+export const APP_REVISION = 'r2026-12-29.546';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

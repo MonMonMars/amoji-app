@@ -89,8 +89,10 @@ const SONG_MORE_RE = new RegExp(
 
 /**
  * Owner 2026-12-07: 聽歌 / 播歌 is LISTENING, not singing. It used to fall
- * through to `kind: 'song'` (lip-sync to the vocal bed). The listen-music
- * motion (lib_C41) and a real catalogue track are the new contract.
+ * through to `kind: 'song'` (lip-sync to the vocal bed).
+ * J-230 (owner 2026-12-29): listening now DANCES with his owner-selected
+ * dance moves on a real catalogue track; lib_C41 is only the last-resort
+ * static fallback, never the listen motion.
  */
 const LISTEN_SONG_RE =
   /\b(?:listen\s+to\s+(?:a\s+)?song|hear\s+(?:a\s+)?(?:song|ballad))\b|聽歌|听歌|聽首歌|听首歌|聽首|听首|聽首曲|听首曲|播歌|播隻歌|播只歌|播首歌俾我聽|放首歌俾我聽|歌を聴|曲を聴/i;
@@ -170,8 +172,9 @@ export function resolveMusicAsk(text: string): MusicAskIntent {
 
   if (wantsListenSong) {
     // Owner 2026-12-07: 聽歌 / 播歌 is listening, NOT singing. Play a real
-    // catalogue track with the listen-music motion (lib_C41); never request
-    // the Sing clip. This supersedes the 2026-11-23 lip-sync default.
+    // catalogue track and DANCE with his owner-selected dance moves (J-230);
+    // never request the Sing clip. This supersedes the 2026-11-23 lip-sync
+    // default.
     return { mode: 'random', kind: 'music', style, matched: true };
   }
 

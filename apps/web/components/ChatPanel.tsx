@@ -1085,11 +1085,17 @@ export default function ChatPanel({
     const pending = takePendingBodyForPlaying(playingId);
     if (!pending) return;
     const motion = pending.motion;
-    // J-230: every new music/listen/dance bed advances the owner-dance rotation.
+    // J-230: every new music/listen/dance bed advances the owner-dance
+    // rotation (kept for the legacy/no-track path); `mapping` below is keyed
+    // by the playing track id + style, which is stable per track and gives
+    // distinct songs/music different owner poses (tempo-aware).
     const turn = motion === 'sing' ? 0 : danceMotionTurnRef.current++;
-    const mapping = musicMotionClipIds(motion, characterId, undefined, turn);
     const motionClip = PERFORMANCE_CLIPS.find((c) => c.id === playingId)
       ?? performanceClipForPlaying(playingId);
+    const mapping = musicMotionClipIds(motion, characterId, undefined, turn, {
+      trackId: playingId,
+      style: motionClip?.style,
+    });
     if (motionClip) {
       const profile = resolvePerfMotion(
         {
@@ -1104,8 +1110,10 @@ export default function ChatPanel({
             : undefined,
       );
       // J-230 (owner 2026-12-29): the motion is chosen by the ACTIVITY, not by
-      // the bed's genre. Sing → Sing (his owner picks follow); listen/dance →
-      // his owner-selected dances (pin → enabled rails/採用 → J-004/J-031).
+      // the bed's genre. Sing → singing motion (Sing + owner sing picks);
+      // listen/dance → his owner-selected dances. Within the tempo bucket the
+      // track id picks a stable, distinct clip, and slow tracks run slower
+      // (timeScale <= 0.90) than fast tracks (>= 1.05).
       setPerfMotionProfile({
         ...profile,
         preferredClipIds: mapping.preferred,
@@ -1113,11 +1121,15 @@ export default function ChatPanel({
           ...mapping.fallback,
           ...profile.fallbackClipIds.filter((id) => !mapping.fallback.includes(id)),
         ],
+        bpm: mapping.bpm,
+        bpmMeasured: mapping.bpmMeasured,
+        preferredClipBpm: mapping.preferredClipBpm,
+        timeScale: mapping.timeScale,
       });
       // Known/measured tempo is the floor. A same-origin bed's analyser
       // replaces it once it locks; CORS-blocked streams keep this clock (a
       // tempo match without onset phase lock, stated honestly in the report).
-      setKnownTempo(profile.bpm, performance.now());
+      setKnownTempo(mapping.bpm, performance.now());
     }
     // `listen` has no MoveKind of its own; the dance carrier runs the loop and
     // the profile above supplies his owner-selected dance clips. Anything else
@@ -2003,7 +2015,8 @@ export default function ChatPanel({
       },
       !!option.listenOnly,
       undefined,
-      // Owner 2026-12-07: a song chip sings; a music chip listens (lib_C41).
+      // Owner 2026-12-07: a song chip sings; a music chip listens.
+      // J-230 (2026-12-29): listening to music DANCES with his dance picks.
       option.kind === 'song' ? 'sing' : 'listen',
     );
   };
@@ -3205,8 +3218,9 @@ export default function ChatPanel({
               : { immediate: true, textIntro: true },
           musicAskListenOnly(ask.kind, ask),
           undefined,
-          // Owner 2026-12-07: 播歌 / 聽歌 → listen-music motion (lib_C41);
-          // 唱首歌 → Sing; 跳隻舞 → his dance clip.
+          // J-230 (owner 2026-12-29): 播歌 / 聽歌 → his owner-selected dance
+          // moves; 唱首歌 → Sing; 跳隻舞 → his dance clip. Explicit "just
+          // listen / no dancing" still keeps listenOnly = true (static).
           ask.kind === 'song' ? 'sing' : ask.kind === 'dance' ? 'dance' : 'listen',
         );
         done();

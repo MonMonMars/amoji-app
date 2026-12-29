@@ -1673,6 +1673,63 @@ local clip on the very next rung, never another external CDN.
   Keep `j221-music-rotation`,
   `j223-phase-rotation`, `j227-music-notice`, `music-rail-audio`, `music-real-bed` green.
 
+### 71. Listening to music DANCES with his owner-selected dance moves; singing performs the singing motion; each track has its own pose and tempo (2026-12-29, J-230)
+
+> `I’m please let the character dance when listen music and sing when singing. I have selected moment poses for you accordingly long time ago.`
+>
+> `Different song or music use different dance poses movements.`
+>
+> `Slow song use slow move. Fast song use fast moves.`
+>
+> — Pixel/Designer, 2026-12-29 (verbatim)
+
+**Rule:** Music/listen playback is a DANCE performance, never a static listening idle. A listen
+rail row (4–7), a demo 「聽歌」/「播歌」 chip, typed/spoken music ask, or offered `listen music`
+show must arm the body to dance for the whole track, using the owner's selected dance moves
+(per-character dance pin → enabled dance rails / clip 採用 (`ownerDanceBodyPrefs`) → J-004/J-031
+`OWNER_DANCE_CLIP_IDS`). `lib_C41` (ListeningToMusic) is a last-resort fallback only, never the
+primary listen motion. Singing (sing rail rows / 「唱歌」 chip / 「唱首歌」) performs the
+singing/owner sing motion (`Sing` + `ownerSingBodyPrefs`) with lip-sync for the whole song,
+including a live ditty (`startLiveSingShow`), and returns to idle when audio stops. Only an
+explicit "just listen / no dancing" ask keeps `listenOnly: true` (body disarmed).
+
+**Every distinct track/song gets a distinct owner pose (stable per track).** When `opts.trackId`
+/ `opts.style` is supplied, `musicMotionClipIds` picks deterministically inside the track's tempo
+bucket: same track id → same move (independent of rotation/character prefix); different catalog
+tracks → different owner clips while the bucket has room. Owner listen rows 4–7 map to
+`lib_C113`/`lib_C114`/`lib_C118`/`lib_C119`; owner songs map to `IdleMixamoHappy`/`Sing`/
+`lib_C120` (honest limit: only one dedicated `Sing.vrma` exists; lip-sync stays audio-driven).
+
+**Slow tracks move slowly; fast tracks move fast.** Tempo is `MEASURED_BPM` when the bundled clip
+has a confident measurement, else the catalogue `STYLE_BPM` style prior (honest heuristic — owner
+Mixkit streams have no measured BPM: `jpop` 128, `uspop` 112). ≤95 BPM = slow → ONLY calm
+owner-selected poses (`OWNER_DANCE_SLOW_CLIP_IDS = lib_C112 Gentle sway, lib_C121 Tai chi`;
+`OWNER_SING_SLOW_CLIP_IDS = Sing, lib_C120`) with `timeScale` 0.65–0.90. >95 BPM = fast → ONLY
+lively owner poses (`OWNER_DANCE_FAST_CLIP_IDS`; `OWNER_SING_FAST_CLIP_IDS = IdleMixamoHappy,
+Sing`) with `timeScale` 1.05–1.45. `commitPendingPerfDance` applies `mapping.bpm`,
+`mapping.preferredClipBpm` and `mapping.timeScale` to the profile so the mixer runs that rate.
+
+**Comply:**
+- Never pass `listenOnly = true` for a music rail listen tap or offered `listen music` show.
+  `listen` maps to the owner dance pool in `musicMotionClipIds` (`MUSIC_MOTION_CLIPS.listen =
+  'lib_C113'`), and `commitPendingPerfDance` builds `{ ownerDanceClips }` for both `dance` and
+  `listen`, then `triggerMove('dance')`.
+- Pass `{ trackId: playingId, style: motionClip?.style }` from `commitPendingPerfDance`; do not
+  collapse distinct tracks onto one fixed clip or vary a clip by random rotation when the track
+  id is known. Keep per-character dance pins first (`ownerDancePinFor`) as explicit owner choice.
+- Keep `OWNER_DANCE_SLOW_CLIP_IDS` + `OWNER_DANCE_FAST_CLIP_IDS` a partition of
+  `OWNER_DANCE_CLIP_IDS`; keep slow `timeScale <= 0.90` and fast `timeScale >= 1.05`.
+- Sing profile uses `musicMotionClipIds('sing', characterId, ..., { trackId, style })`; every
+  live ditty path calls `startLiveSingShow(ms)` (profile + `triggerMove('sing')` + `holdMove(ms)`).
+- Keep J-229's tap-to-sound (`immediate`/`textIntro`), J-227 notice and J-223 rotation untouched;
+  audio `stopped` still clears the move/profile back to idle.
+- **Tests:** `apps/web/tests/j230-dance-sing-music.test.ts` (owner dance pool for listen,
+  per-character pin precedence/fallback, enabled rails, distinct owner track/song mapping and
+  same-track stability, slow vs fast bucket + timeScale, tempo-source honesty, sing profile with
+  `Sing` reachable, session arm/stop → idle, ChatPanel source contracts). Keep
+  `music-rail-catalog`, `music-intent-rail`, `dance-pose-picks`, `performance-session`,
+  `performance-intro`, `j229-music-playback`, `music-rail-audio`, `performance-motion` green.
+
 ---
 
 ## Done (on `main` — verify on Pages)
