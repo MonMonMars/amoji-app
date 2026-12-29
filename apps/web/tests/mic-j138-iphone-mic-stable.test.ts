@@ -88,7 +88,7 @@ describe('J-138 C — the always-on level graph can measure on a phone', () => {
   });
 
   it('resumes a suspended graph — a suspended graph returns silence', () => {
-    expect(engineSrc).toContain("state === 'suspended'");
+    expect(engineSrc).toMatch(/String\(ctx\.state\) !== 'running'/);
     expect(engineSrc).toMatch(/\.resume\(\)/);
   });
 
@@ -228,10 +228,12 @@ describe('J-138 — the recovery table', () => {
     expect(decideCaptureRecovery({ note: 'NotAllowedError', restartsSoFar: 0 }))
       .toEqual({ action: 'fallback', cause: 'denied' });
     // No gesture has unlocked a graph: only a press can.
-    for (const note of ['graph-suspended', 'analyser-suspended']) {
-      expect(decideCaptureRecovery({ note, restartsSoFar: 0 }))
-        .toEqual({ action: 'fallback', cause: 'graph-suspended' });
-    }
+    expect(decideCaptureRecovery({ note: 'graph-suspended', restartsSoFar: 0 }))
+      .toEqual({ action: 'fallback', cause: 'graph-suspended' });
+    // J-231: an armed session that lost its graph mid-conversation is a
+    // platform hiccup and restarts, bounded.
+    expect(decideCaptureRecovery({ note: 'analyser-suspended', restartsSoFar: 0 }))
+      .toEqual({ action: 'restart', attempt: 1, cause: 'graph-interrupted' });
     // The one capture slot is held by something else.
     expect(decideCaptureRecovery({ note: 'busy', restartsSoFar: 0 }))
       .toEqual({ action: 'fallback', cause: 'busy' });

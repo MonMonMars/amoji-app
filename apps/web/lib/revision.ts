@@ -3027,7 +3027,13 @@
 // clips. LLM lines speak live in the character's locked TTS voice on the
 // serial queue and are cut the instant the real answer arrives; the in-flight
 // filler calls abort on answer/turn end.
-export const APP_REVISION = 'r2026-12-29.547';
+// r2026-12-29.548 (J-231): "The mic not working after few talking" —
+// rule-16 liveness model for the always-on capture seam: each tick checks the
+// AudioContext/analyser state (resumes an iOS suspended/interrupted graph, fails
+// honestly after ~1 s so recovery restarts it), detects a muted MediaStreamTrack,
+// and releases a latched echo bar after 700 ms of room tone while speaking is
+// stale or silent; `analyser-suspended` is now a restartable `graph-interrupted`.
+export const APP_REVISION = 'r2026-12-29.548';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
