@@ -1626,6 +1626,53 @@ and an empty reply speaks the honest failure line.
   replies, real-audio guard restart, 20 forced turns, empty-reply fallback, close-timeline
   reset, streamDraft coalescing).
 
+### 70. Every music / song button makes sound inside the tap; never wait for speech or a suspended WebAudio graph (2026-12-28, J-229)
+
+> `All music and song not working. Buy it works before. Long time ago.`
+>
+> — Pixel/Designer, 2026-12-28 (verbatim)
+
+**Rule:** A tap on ANY music / song control — numbered rail row, demo phase chip (`music`,
+`listenMusic`, `listenSong`, `singSong`, `sing`, `dance`), pick chip, typed/spoken ask or offered
+show — starts real audio **in that tap's call stack**. Never speak an intro first and start the bed
+via `whenSpeechIdle(startBed)` (6–10 s later, outside the iOS user gesture). When audio starts
+inside the tap, the intro line is a **plain text row** (`pick.textIntro`), never TTS over the bed.
+On Apple touch, local clips use the native `HTMLAudioElement` path synchronously — no
+`await ac.resume()`, `fetch` or `decodeAudioData` before `play()`. Never route an element through a
+WebAudio context that is not actually `running`. A remote stream that fails lands on a bundled
+local clip on the very next rung, never another external CDN.
+
+**Comply:**
+- **One immediate-start contract.** `ChatPanel.beginShow(..., pick)` treats `pick.immediate` as
+  "play now, write `intro` as an assistant text row when `pick.textIntro`". Every button path
+  (demo phase chips, `playMusicPick`, typed music/song fast-path, offered showcase yes, typed
+  sing/dance) passes `{ immediate: true, textIntro: true }`; rail taps pass `immediate: true`
+  only. `sayLocal(intro)` + `whenSpeechIdle(startBed)` remain only for non-button content replies.
+- **Apple native path first.** `lib/music.ts` `playClip`: when `isAppleTouchDevice()`, call
+  `playClipElement(url, token, characterId, { crossOrigin: null, analysable: false }, startAtSec)`
+  synchronously before any await; WebAudio fetch+decode stays on desktop. A native element stays
+  audible even if the shared context is suspended/interrupted by the always-on mic.
+- **No silent WebAudio routing.** `armClipFromElement` returns (native direct output + known
+  tempo) on Apple touch or whenever `ac.state !== 'running'`; it only calls
+  `createMediaElementSource` on a running graph.
+- **Local fallback next.** `startRealBedFallback`: if the failed URL is external, pick a bundled
+  `pickPerformanceClip` bed at depth 0; curated Jamendo is rung 2 and only while its host is alive
+  (`resolveStreamBed` checks `bedHostDead` for curated too). On Apple touch the fallback retargets
+  the same gesture-unlocked `<audio>` element to the local asset (a new element created after a
+  failed `play()` is outside the tap activation and is rejected by WebKit). Never fall through to
+  external CDNs when a bundled clip exists.
+- **Clean halt.** `releaseMediaElement` drops the `src` attribute and calls `load()` instead of
+  `src = ''` (which resolves to the page URL and fetched the HTML shell as audio — error code 4).
+- **Still audible after speech/mic.** Explicit foreground music ignores the default-OFF
+  background-sound switch; speech duck lowers gain only (never `muted`/pause);
+  `data-amoji-audio="1"` keeps `pauseForeignPageMedia` away. J-227's in-flow notice still
+  auto-dismisses and never becomes a permanent popup.
+- **Tests:** `apps/web/tests/j229-music-playback.test.ts` (catalogue truth on disk, all button call
+  sites immediate, Apple synchronous native play with no fetch/tap, suspended-context guard,
+  stream→local fallback playing, Apple same-element retarget, duck never mutes, notice lifetime).
+  Keep `j221-music-rotation`,
+  `j223-phase-rotation`, `j227-music-notice`, `music-rail-audio`, `music-real-bed` green.
+
 ---
 
 ## Done (on `main` — verify on Pages)

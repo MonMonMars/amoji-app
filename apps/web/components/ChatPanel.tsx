@@ -1796,6 +1796,12 @@ export default function ChatPanel({
       title?: string;
       /** Play the bed now, inside the tap, instead of after intro TTS. */
       immediate?: boolean;
+      /**
+       * J-229: with `immediate`, write the intro line as a plain chat row
+       * instead of speaking it. The owner tapped for sound, not an 8 s spoken
+       * intro that yields a late (gesture-less) play() the phone rejects.
+       */
+      textIntro?: boolean;
       /** Foreground music (owner tapped it) — no bed trim. */
       listenFocus?: boolean;
     },
@@ -1928,6 +1934,17 @@ export default function ChatPanel({
       // visible on the now-playing chip and the pressed row, so we name it in
       // writing and play immediately instead of announcing it into silence.
       startBed();
+      // J-229: a phase chip / typed ask used to drop this intro entirely; keep
+      // the line visible as text (never TTS — speak() is gated while the bed
+      // is audible). Rail taps do not pass textIntro and stay unchanged.
+      if (pick.textIntro) {
+        const rowId = newMessageId('assistant');
+        setHistory((h) => {
+          const tail = h[h.length - 1];
+          if (tail?.role === 'assistant' && tail.content.trim() === intro.trim()) return h;
+          return [...h, { id: rowId, role: 'assistant', content: intro }];
+        });
+      }
       return clip;
     }
     sayLocal(intro, { joy: kind === 'song' ? 0.82 : 0.7 });
@@ -1954,6 +1971,9 @@ export default function ChatPanel({
         clipId: option.clipId,
         streamId: option.streamId,
         genre: option.genre,
+        // J-229: a pick chip is a tap — start sound inside it.
+        immediate: true,
+        textIntro: true,
       },
       !!option.listenOnly,
       undefined,
@@ -3150,10 +3170,10 @@ export default function ChatPanel({
           styleForBed,
           undefined,
           songPick
-            ? { clipId: songPick.clipId, title: songPick.title, genre: songPick.genre }
+            ? { clipId: songPick.clipId, title: songPick.title, genre: songPick.genre, immediate: true, textIntro: true }
             : ask.kind === 'music'
-              ? { listenFocus: true }
-              : undefined,
+              ? { listenFocus: true, immediate: true, textIntro: true }
+              : { immediate: true, textIntro: true },
           musicAskListenOnly(ask.kind, ask),
           undefined,
           // Owner 2026-12-07: 播歌 / 聽歌 → listen-music motion (lib_C41);
@@ -3208,7 +3228,8 @@ export default function ChatPanel({
         return;
       }
       if (kind === 'music') {
-        beginShow('dance', 18_000, undefined, perfCountRef.current, true, undefined, undefined, undefined, true, undefined, 'listen');
+        // J-229: a typed "yes" is a gesture — start the bed inside it.
+        beginShow('dance', 18_000, undefined, perfCountRef.current, true, undefined, undefined, { listenFocus: true, immediate: true, textIntro: true }, true, undefined, 'listen');
         done();
         return;
       }
@@ -3223,7 +3244,7 @@ export default function ChatPanel({
         false,
         undefined,
         undefined,
-        undefined,
+        { immediate: true, textIntro: true },
         false,
         undefined,
         kind === 'song' ? 'sing' : 'dance',
@@ -3271,7 +3292,8 @@ export default function ChatPanel({
         false,
         style,
         undefined,
-        undefined,
+        // J-229: the asked sing/dance is a gesture — start sound inside it.
+        { immediate: true, textIntro: true },
         false,
         undefined,
         requested === 'sing' ? 'sing' : 'dance',
@@ -5720,10 +5742,10 @@ export default function ChatPanel({
                     styleForBed,
                     undefined,
                     songPick
-                      ? { clipId: songPick.clipId, title: songPick.title, genre: songPick.genre }
+                      ? { clipId: songPick.clipId, title: songPick.title, genre: songPick.genre, immediate: true, textIntro: true }
                       : ask.kind === 'music'
-                        ? { listenFocus: true }
-                        : undefined,
+                        ? { listenFocus: true, immediate: true, textIntro: true }
+                        : { immediate: true, textIntro: true },
                     musicAskListenOnly(ask.kind, ask),
                     undefined,
                     ask.kind === 'song' ? 'sing' : ask.kind === 'dance' ? 'dance' : 'listen',
