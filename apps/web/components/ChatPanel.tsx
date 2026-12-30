@@ -197,7 +197,7 @@ import {
   undecidedTopicReply,
   userUndecided,
 } from '../lib/topic-suggestions';
-import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, sing, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, captureSpeechUtterancePin, withUtterance, startWaitingPhase, endWaitingPhase, feedWaitingLlmLines, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, dismissReplayHint, type SpeechUtterance } from '../lib/voice';
+import { speak, stopSpeaking, stopSpeakingForInterrupt, pauseSpeechForOverlay, sing, playLaughBurst, voiceStartedSince, speechPending, speechStillQueued, speechLeadDiverged, speechRemainder, speechTailAfterLead, whenSpeechIdle, resumeVoiceEngines, primeAudioForChatEnter, beginSpeechUtterance, captureSpeechUtterancePin, withUtterance, startWaitingPhase, endWaitingPhase, armReplayForGesture, interruptedSpeechSnapshot, dropSpeechHold, dismissReplayHint, type SpeechUtterance } from '../lib/voice';
 import { resetPokeResponseCadence } from '../lib/poke-response-cadence';
 import { advanceShyHandDrag, shyHandDragLine, SHY_HAND_MOOD, type ShyHandDragState } from '../lib/shy-hand-drag';
 import { isAppleTouchDevice } from '../lib/apple-touch';
@@ -472,7 +472,6 @@ import {
   takeCaptionSeal,
 } from '../lib/speech-caption';
 import { waitingPhaseLabel } from '../lib/waiting-phase';
-import { prepareWaitingLlmLines, WAITING_LLM_TIMEOUT_MS } from '../lib/waiting-llm';
 import { REPLY_TIMEOUT_MS, replyTimeoutLine } from '../lib/reply-timeout';
 import { appendSpokenClause } from '../lib/reply-display';
 import {
@@ -1358,9 +1357,6 @@ export default function ChatPanel({
   // that cancels this turn's in-flight lane/server requests.
   const replyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const turnAbortRef = useRef<AbortController | null>(null);
-  // J-232: cancels the tiny loading/funny/comforting LLM calls the moment the
-  // real answer arrives or the turn is replaced.
-  const waitLlmAbortRef = useRef<AbortController | null>(null);
   const micStopRef = useRef<{ stop(): void; flush(): void } | null>(null);
   const micAutoArmedRef = useRef(false);
   /** Lang/character key for the last auto-arm — re-open mic when either changes while off. */
@@ -2615,8 +2611,6 @@ export default function ChatPanel({
     clearReplyWatchdog();
     try { turnAbortRef.current?.abort(); } catch { /* ignore */ }
     turnAbortRef.current = null;
-    try { waitLlmAbortRef.current?.abort(); } catch { /* ignore */ }
-    waitLlmAbortRef.current = null;
     voiceTurnQueueRef.current.length = 0;
     stopThinkingSound();
     try { endWaitingPhase('answer'); } catch { /* ignore */ }
@@ -3391,27 +3385,12 @@ export default function ChatPanel({
       action: waitAction,
       voicePin: turnVoicePin,
     });
-    // J-232 (owner 2026-12-29): while the main answer LLM reads/searches/
-    // summarizes, three tiny role LLMs write the spoken waiting chatter in
-    // parallel — loading (what she's doing), funny (playful), comforting
-    // (warm). They never delay the answer; missing lines fall back to the
-    // pre-recorded waiting clips. Cancelled when the answer lands.
-    const waitLlmCtl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    try { waitLlmAbortRef.current?.abort(); } catch { /* ignore */ }
-    waitLlmAbortRef.current = waitLlmCtl;
-    void prepareWaitingLlmLines({
-      lang,
-      action: waitAction,
-      userText: text,
-      characterName: characterSpeechName ?? characterName,
-      timeoutMs: WAITING_LLM_TIMEOUT_MS,
-      signal: waitLlmCtl?.signal,
-    })
-      .then((lines) => {
-        if (turnGen !== sendGenRef.current) return;
-        feedWaitingLlmLines(lines);
-      })
-      .catch(() => { /* clips cover the wait */ });
+    // J-233 (owner 2026-12-30): "The loading phase should use pre record or
+    // use TTS direct read without llm." J-232's role-LLM waiting calls are
+    // removed — no filler LLM request is sent during the wait. Waiting speech
+    // is the fixed localized bank: pre-recorded MP3 clip when its baked
+    // speaker matches the locked voice, otherwise direct fixed TTS in her
+    // locked voice; both are cut the instant the real answer arrives.
     pushAutoIdle('', undefined, true);
     // Spoken wait is startWaitingPhase (?2 s). Old um… path stays off.
     stopThinkingSound();
@@ -3429,9 +3408,6 @@ export default function ChatPanel({
     // takes the placeholder's place instead of stacking a second bubble
     const commitReply = (rawContent: string, opts?: { voiced?: boolean; instantFull?: boolean }) => {
       if (turnGen !== sendGenRef.current) return;
-      // J-232: answer owns the wait — stop any still-running filler LLM calls.
-      try { waitLlmAbortRef.current?.abort(); } catch { /* ignore */ }
-      waitLlmAbortRef.current = null;
       // A real reply (or the timeout line) ends the reply-wait ceiling.
       clearReplyWatchdog();
       // J-198 / Rule 49 final seam: the bubble/history can never contain a

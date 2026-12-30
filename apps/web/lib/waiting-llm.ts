@@ -1,138 +1,109 @@
-// J-232 — role-split small LLM calls for the loading wait.
+// J-233 — waiting/loading text guard (no LLM calls remain).
 //
-// Owner (Pixel, 2026-12-29):
-//   "I mean other LLM can help to think the loading phase and some for funny
-//    waiting phase and one for comforting phase and finally LLM give the
-//    answer. Since the answer requires loading and searching and summarizing
-//    but comforting and loading and funny phase no need long prob"
+// Owner (Pixel, Designer, 2026-12-30):
+//   "seems every reply now,  before reply my words , it will reply \"lets stop
+//    in here.\" before my words, and then the words disappear, and then
+//    loading.  during loading or before loading , it will reply a \"ha\" \"he\"
+//    sound, and then reply me normally.  Please no need that \"lets stop here\"
+//    and the loading voice \"ha\" is weird,  as I said, you can use, \"let me
+//    think...\" \"let me search the web....\""
+//   "As I said before. The loading phase should use pre record or use TTS
+//    direct read without llm"
 //
-// The real reply LLM keeps doing the slow work (read context → search →
-// summarize → answer). In parallel with it, three tiny, independent LLM
-// calls write the spoken waiting chatter:
-//   · loading    — what she is doing right now (checking / looking it up /
-//                  thinking), short and light.
-//   · funny      — a short playful jest to pass the wait.
-//   · comforting — a short warm "don't worry, almost there" line.
-//
-// They are intentionally tiny (short prompt, 28-token cap, ~2.4 s deadline),
-// abortable, and NEVER delay or replace the answer. When a role is missing,
-// late, or fails, the existing pre-recorded waiting-phase clips (J-211) take
-// that slot exactly as before.
+// J-232's staged role LLMs (loading / funny / comforting) were removed from
+// the reply wait by J-233. The loading phase now plays the fixed pre-recorded
+// waiting MP3 clips (J-211/J-189) or directly reads the same fixed localised
+// bank line with locked-voice TTS when a baked clip speaker does not match
+// the character's locked voice (J-213). No filler LLM request fires during a
+// wait. This module remains as the pure text guard for any waiting line: it
+// rejects stop/ending/meta lines ("Let's stop in here.", "Let's stop here.",
+// "goodbye") and bare laugh/grunt/filler sounds ("Ha", "He", "Hehe", "Hmm",
+// "はあ", "哈哈"), and strips leading/trailing vocal filler halos.
 
-import type { WaitingAction } from './waiting-phase';
-
-export type WaitingLlmRole = 'loading' | 'funny' | 'comforting';
-
-export const WAITING_LLM_ROLES: readonly WaitingLlmRole[] = ['loading', 'funny', 'comforting'];
-
-export type WaitingLlmLines = Partial<Record<WaitingLlmRole, string | null>>;
-
-/** Tiny prompts only: the owner explicitly said these need no long prompt. */
-export const WAITING_LLM_MAX_TOKENS = 28;
-/** The first waiting slot opens at 2 s, so a filler LLM gets only ~2 s. */
-export const WAITING_LLM_TIMEOUT_MS = 2_400;
-/** Cheap stagger so the three tiny calls do not burst the same free lane. */
-export const WAITING_LLM_START_DELAY_MS: Readonly<Record<WaitingLlmRole, number>> = {
-  loading: 0,
-  funny: 250,
-  comforting: 500,
-};
-
-/**
- * Slot → role. Slot 0 is the loading phase line (what she is doing), then
- * funny / comforting alternate so a longer wait stays light and warm.
- */
-export const WAITING_LLM_SLOT_PATTERN: readonly WaitingLlmRole[] = [
-  'loading',
-  'funny',
-  'comforting',
-  'funny',
-  'comforting',
+/** Stop / ending / meta acknowledgements that must never be spoken as a wait line. */
+const STOP_META_PATTERNS: readonly RegExp[] = [
+  // "Let's stop in here.", "Let's stop here.", "let us end here", "let's pause"
+  /\blet(?:'s|’s|\s+us)\s+(?:just\s+)?(?:stop|end|finish|wrap\s+up|pause)\b/i,
+  // "stop in here", "stop here", "end it here", "pause now"
+  /\b(?:stop|end|finish|pause|wrap\s+up)\s+(?:it\s+)?(?:in\s+)?(?:here|there|now|for\s+now)\b/i,
+  /^(?:okay|ok|alright|well)[,.\s!-]*(?:let'?s\s+)?(?:stop|pause|end|finish|enough|done)\b/i,
+  /\bstop\s+in\s+here\b/i,
+  /^(?:that'?s|that\s+is|it'?s)\s+(?:all|enough|it)\b/i,
+  /^(?:goodbye|bye|see\s+you(?:\s+later)?|good\s*night|farewell)\b/i,
+  // Meta / assistant leakage
+  /\b(?:as\s+an?\s+(?:ai|language\s+model)|language\s+model|large\s+language\s+model)\b/i,
+  /^(?:the\s+user|user\s+(?:just\s+)?(?:said|asked|wants|is\s+waiting|wrote))\b/i,
+  /^(?:analysis|reasoning|thought|plan|system|prompt|instruction|note\s+to\s+self)\s*[:：]/i,
+  /\b(?:user\s+just\s+said|system\s+prompt|this\s+prompt|follow\s+the\s+instructions)\b/i,
+  /^(?:i(?:'m|’m|\s+am)?\s+sorry|sorry)[,.!]?\s*(?:but\s+)?i\s+(?:can(?:'t|’t|not)|won'?t|will\s+not|cannot)\b/i,
+  /^(?:i\s+can(?:'t|’t|not)|i\s+cannot|i\s+won'?t|unable\s+to)\b/i,
+  /^(?:here(?:'s|’s| is)|sure[,!.]?\s+here(?:'s|’s| is)|my\s+(?:line|reply|response)|spoken\s+line|output)\b/i,
+  // Cantonese / Mandarin / Japanese endings ("到呢度為止", "ここで終わり")
+  /^(?:到|至)(?:呢|這|这)(?:度|裡|里)(?:為止|为止)?/,
+  /(?:喺|在)(?:呢|這|这)(?:度|裡|里)\s*(?:停|收工|完)/,
+  /^(?:好|好啦|ok)?[，,]?\s*(?:我哋|我們|我们)?(?:就)?(?:停|收)(?:喺|在|到)?(?:呢|這|这)?(?:度|裡|里)?[。.!！…]*$/,
+  /停(?:止|喺|在)?(?:呢|這|这)(?:度|裡|里)/,
+  /到此(?:為止|为止)|到這裡為止|到这里为止|就在這裡結束|就在这里结束/,
+  /ここ(?:で|まで)(?:終わり|おわり|やめ|止め)/,
+  /ここまでにし(?:よう|て)/,
+  /(?:終わり|おわり)にし(?:よう|て)/,
+  /(?:会話|話)を(?:終わ|終え|止め)/,
+  /^さようなら[。.!！…]*$/,
 ];
 
-export function waitingLlmRoleForSlot(slot: number): WaitingLlmRole {
-  const n = Number.isFinite(slot) ? Math.max(0, Math.floor(slot)) : 0;
-  return WAITING_LLM_SLOT_PATTERN[n % WAITING_LLM_SLOT_PATTERN.length]!;
+/** Whole line is only a laugh / giggle / grunt / filler sound ("Ha.", "He", "Hehe!", "Hmm…"). */
+const BARE_VOCAL_LATIN =
+  /^(?:(?:ha|he|hi|ho|hu|huh|hah|heh|hoh|hm+|hmm+|uh+|ah|eh|oh|ooh|um+|mm+|mmm+|er+|em+|lol+|lmao+|rofl+|teehee+|giggle|giggles?|laughs?|chuckles?|sighs?|ahem)[.!?…~～。！？\s]*)+$/i;
+const BARE_VOCAL_CJK =
+  /^(?:(?:哈+|呵+|嘻+|嘿+|嗯+|哦+|喔+|噢+|啊+|呀+|哎+|唉+|咦+|诶+|欸+|哎呀|嘻嘻+|哈哈+|嘿嘿+|呵呵+|嘛+|呢+|啦+|はあ|はぁ|はっ|へへ|へえ|ふふ+|ふ+|あはは+|うーん+|うん+|えっと+|えーと|あの+|おお+|ええ+|うう+|ん+|まあ|なあ|ねえ)[\s.!?…~～。！？、，]*)+$/;
+
+/** Leading spoken filler/laugh tokens ("Ha! ", "Hehe, ", "Hmm, ", "嗯…", "はあ…"). */
+const LEAD_VOCAL_LATIN_LONG =
+  /^(?:hmm+|hm+|um+|uh+|ah+|eh+|oh+|ooh|mm+|mmm+|huh|heh|hoh|hehe+|haha+|hihi+|hoho+|lol+|lmao+|rofl+|teehee+|giggle|giggles?|laughs?|chuckles?|sighs?|ahem)(?=[\s,.!?…~～。！？、，:：;-]|$)[\s,.!?…~～。！？、，:：;-]*/i;
+const LEAD_VOCAL_LATIN_SHORT = /^(?:ha|he|hi|ho|hu|ah|eh|oh|uh)(?=[,.!?…~～。！？、，:：;-])[\s,.!?…~～。！？、，:：;-]*/i;
+const LEAD_VOCAL_CJK =
+  /^(?:哈+|呵+|嘻+|嘿+|嗯+|哦+|喔+|噢+|啊+|呀+|哎+|唉+|咦+|诶+|欸+|哎呀|嘻嘻+|哈哈+|嘿嘿+|呵呵+|はあ|はぁ|はっ|へへ|へえ|ふふ+|あはは+|うーん+|うん+|えっと+|えーと|あの+|おお+|ええ+|うう+|ん+|まあ|なあ|ねえ)[\s,.!?…~～。！？、，,:：;-]*/;
+/** Trailing laugh/grunt token after punctuation ("Let me think, haha"). */
+const TAIL_VOCAL_LATIN =
+  /[,，、\s]+(?:ha+|he+|heh+|hehe+|haha+|hihi+|hm+|hmm+|um+|uh+|ah+|eh+|oh+|ooh|mm+|lol+|teehee|giggle|giggles?|laughs?)[.!?…~～。！？\s]*$/i;
+const TAIL_VOCAL_CJK = /[,，、\s]+(?:哈+|嗯+|呵+|嘻+|嘿+|はあ|はぁ|へへ|ふふ+|あはは+|うーん+|うん+|えっと|あの)[。.!！…~～\s]*$/;
+
+function stripWaitingVocalFiller(input: string): string {
+  let s = input.trim();
+  for (let i = 0; i < 3; i += 1) {
+    const before = s;
+    s = s.replace(LEAD_VOCAL_LATIN_LONG, '').replace(LEAD_VOCAL_LATIN_SHORT, '').replace(LEAD_VOCAL_CJK, '').trim();
+    if (s === before) break;
+  }
+  s = s.replace(TAIL_VOCAL_LATIN, '').replace(TAIL_VOCAL_CJK, '').trim();
+  return s.replace(/^[\s,，、。.!?！？:：;；…~～-]+/, '').replace(/\s+/g, ' ').trim();
 }
 
-/** The LLM line for this slot, or null when that role has nothing usable. */
-export function pickWaitingLlmLine(
-  lines: WaitingLlmLines | null | undefined,
-  slot: number,
-  _action: WaitingAction = 'think',
-): string | null {
-  if (!lines) return null;
-  const role = waitingLlmRoleForSlot(slot);
-  const raw = lines[role];
-  if (typeof raw !== 'string') return null;
-  const cleaned = sanitizeWaitingLlmLine(raw);
-  return cleaned || null;
+function isStopOrMetaWaitingLine(s: string): boolean {
+  const t = s.trim();
+  if (!t) return false;
+  return STOP_META_PATTERNS.some((re) => re.test(t));
 }
 
-const LANG_NAMES: Readonly<Record<string, string>> = {
-  yue: 'Cantonese (spoken Hong Kong Cantonese, Traditional Chinese characters)',
-  zh: 'Mandarin Chinese (Simplified Chinese characters)',
-  ja: 'Japanese',
-  en: 'English',
-};
-
-function languageName(lang: string): string {
-  return LANG_NAMES[lang === 'yue' || lang === 'zh' || lang === 'ja' ? lang : 'en'] ?? LANG_NAMES.en!;
+function isBareVocalWaitingLine(s: string): boolean {
+  const t = s.trim();
+  if (!t) return true;
+  return BARE_VOCAL_LATIN.test(t) || BARE_VOCAL_CJK.test(t);
 }
 
-const ROLE_BRIEF: Readonly<Record<WaitingLlmRole, string>> = {
-  loading: [
-    'ROLE: LOADING PHASE.',
-    'Write one tiny spoken line saying what you are doing while the answer loads:',
-    'checking / looking it up / searching / thinking it over. Light and playful, not robotic.',
-  ].join(' '),
-  funny: [
-    'ROLE: FUNNY WAITING PHASE.',
-    'Write one tiny playful, funny spoken line to entertain the user while they wait.',
-    'Gentle everyday humour only; never mean, never a joke at the user.',
-  ].join(' '),
-  comforting: [
-    'ROLE: COMFORTING PHASE.',
-    'Write one tiny warm, reassuring spoken line so the user feels calm and cared for while waiting.',
-    'Soft, kind, patient — never over-the-top or preachy.',
-  ].join(' '),
-};
-
-/** Pure prompt builder. Both strings are deliberately tiny. */
-export function buildWaitingLlmPrompt(
-  role: WaitingLlmRole,
-  ctx: {
-    lang: string;
-    action?: WaitingAction;
-    userText?: string;
-    characterName?: string;
-  },
-): { system: string; user: string } {
-  const lng = languageName(ctx.lang);
-  const who = (ctx.characterName ?? '').trim() || 'a warm anime companion';
-  const doing = ctx.action === 'search' ? 'searching/looking something up online' : 'thinking the answer over';
-  const said = String(ctx.userText ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
-  const system = [
-    `You are ${who}, a lively 3D anime companion, speaking aloud during a short loading wait.`,
-    ROLE_BRIEF[role],
-    `LANGUAGE: reply ONLY in ${lng}.`,
-    'FORMAT: one short spoken sentence, about 4 to 14 words. No quotes, no emoji, no markdown, no lists, no stage directions.',
-    'Never give the answer, facts, a summary or a promise of exact timing. Never mention being an LLM or a model.',
-    'Output only the spoken line.',
-  ].join('\n');
-  const user = [
-    `Language: ${lng}`,
-    `Waiting action: ${doing}`,
-    said ? `User just said: "${said}"` : 'User is waiting for a reply.',
-    'Write the line now.',
-  ].join('\n');
-  return { system, user };
+/** A waiting line must carry a real worded status: ≥4 letters or ≥2 CJK/kana glyphs. */
+function isMeaningfulWaitingLine(s: string): boolean {
+  const cjk = (s.match(/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/gu) ?? []).length;
+  if (cjk >= 2) return true;
+  const letters = (s.match(/[\p{L}\p{N}]/gu) ?? []).length;
+  return letters >= 4;
 }
 
 /**
  * Keep only ONE short spoken sentence, in plain text. Rejects anything that
- * leaks machine tags, URLs or an essay; a rejected line simply leaves the
- * slot to the pre-recorded waiting clip.
+ * leaks machine tags, URLs or an essay, AND (J-233) any stop/ending/meta
+ * acknowledgement or laugh/grunt filler. An empty result means this text must
+ * not be spoken; the fixed waiting bank still covers the wait.
  */
 export function sanitizeWaitingLlmLine(raw: string, maxChars = 92): string {
   let s = String(raw ?? '').replace(/\r/g, '').trim();
@@ -145,124 +116,17 @@ export function sanitizeWaitingLlmLine(raw: string, maxChars = 92): string {
   if (!s) return '';
   if (/https?:\/\//i.test(s) || /\[emotion:/i.test(s)) return '';
   if (/^(?:assistant|system|user)\s*:/i.test(s)) return '';
+  // J-233: strip a spoken halo ("Ha! ", "Hmm, ", "嗯…") before judging the line.
+  s = stripWaitingVocalFiller(s);
+  if (!s) return '';
+  if (isStopOrMetaWaitingLine(s)) return '';
   const m = s.match(/^[^。！？!?.\n]+[。！？!?.]?/);
   if (m && m[0].trim().length >= 2) s = m[0].trim();
-  s = s.replace(/\s+/g, ' ');
+  s = stripWaitingVocalFiller(s);
+  if (!s) return '';
   if (s.length > maxChars) return '';
+  if (isStopOrMetaWaitingLine(s) || isBareVocalWaitingLine(s) || !isMeaningfulWaitingLine(s)) return '';
   const latinWords = s.split(/\s+/).filter(Boolean).length;
   if (latinWords > 26) return '';
   return s;
-}
-
-export interface PrepareWaitingLlmContext {
-  lang: string;
-  action?: WaitingAction;
-  userText?: string;
-  characterName?: string;
-}
-
-export type WaitingLlmComplete = (
-  system: string,
-  user: string,
-  maxTokens: number,
-  signal?: AbortSignal,
-  role?: WaitingLlmRole,
-) => Promise<string>;
-
-export interface PrepareWaitingLlmOptions extends PrepareWaitingLlmContext {
-  complete?: WaitingLlmComplete;
-  timeoutMs?: number;
-  startDelayMs?: Readonly<Record<WaitingLlmRole, number>>;
-  signal?: AbortSignal;
-}
-
-function withTimeoutSignal(signal: AbortSignal | undefined, ms: number): {
-  signal: AbortSignal;
-  cancel: () => void;
-} {
-  const ctl = new AbortController();
-  const onAbort = () => {
-    try { ctl.abort(); } catch { /* ignore */ }
-  };
-  if (signal) {
-    if (signal.aborted) onAbort();
-    else signal.addEventListener('abort', onAbort, { once: true });
-  }
-  const timer = setTimeout(onAbort, Math.max(50, ms));
-  try { (timer as unknown as { unref?: () => void }).unref?.(); } catch { /* ignore */ }
-  return {
-    signal: ctl.signal,
-    cancel: () => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', onAbort);
-    },
-  };
-}
-
-function delay(ms: number, signal?: AbortSignal): Promise<void> {
-  if (ms <= 0) return Promise.resolve();
-  return new Promise((resolve) => {
-    if (signal?.aborted) { resolve(); return; }
-    const t = setTimeout(resolve, ms);
-    try { (t as unknown as { unref?: () => void }).unref?.(); } catch { /* ignore */ }
-    signal?.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true });
-  });
-}
-
-async function defaultComplete(
-  system: string,
-  user: string,
-  maxTokens: number,
-  signal: AbortSignal | undefined,
-  role: WaitingLlmRole = 'loading',
-): Promise<string> {
-  const { raceFreeLanes } = await import('./client-chat');
-  return raceFreeLanes(
-    system,
-    [{ role: 'user', content: user }],
-    undefined,
-    maxTokens,
-    {
-      deadline: Date.now() + WAITING_LLM_TIMEOUT_MS,
-      signal,
-      conversationKey: `waiting-${role}`,
-    },
-  );
-}
-
-/**
- * Fire the three tiny role LLM calls in parallel (cheaply staggered) and
- * return whichever lines arrived in time. Never throws; a missing line is
- * `null` and the pre-recorded clip fills that slot.
- */
-export async function prepareWaitingLlmLines(
-  opts: PrepareWaitingLlmOptions,
-): Promise<WaitingLlmLines> {
-  const timeoutMs = Math.max(200, Math.min(opts.timeoutMs ?? WAITING_LLM_TIMEOUT_MS, 6_000));
-  const stagger = opts.startDelayMs ?? WAITING_LLM_START_DELAY_MS;
-  const complete = opts.complete ?? defaultComplete;
-  const one = async (role: WaitingLlmRole): Promise<string | null> => {
-    try {
-      await delay(stagger[role] ?? 0, opts.signal);
-      if (opts.signal?.aborted) return null;
-      const { system, user } = buildWaitingLlmPrompt(role, opts);
-      const { signal, cancel } = withTimeoutSignal(opts.signal, timeoutMs);
-      try {
-        const raw = await complete(system, user, WAITING_LLM_MAX_TOKENS, signal, role);
-        if (signal.aborted) return null;
-        const line = sanitizeWaitingLlmLine(raw);
-        return line || null;
-      } finally {
-        cancel();
-      }
-    } catch {
-      return null;
-    }
-  };
-  const [loading, funny, comforting] = await Promise.all([
-    one('loading'),
-    one('funny'),
-    one('comforting'),
-  ]);
-  return { loading, funny, comforting };
 }

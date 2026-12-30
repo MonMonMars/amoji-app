@@ -155,7 +155,7 @@ import {
   type WaitingExternalStop,
   type WaitingAction,
 } from './waiting-phase';
-import type { WaitingLlmLines } from './waiting-llm';
+import { sanitizeWaitingLlmLine } from './waiting-llm';
 import { primeAudioUnlockInGesture, noteAudioPlayed, audioUnlockState } from './audio-unlock';
 import { shouldRaiseReplayNotice } from './replay-notice';
 import { isAppleTouchDevice } from './apple-touch';
@@ -1977,7 +1977,9 @@ function drainSpeech(): void {
         job.voicePin,
         // Only the first sentence of a reply may pick an interjection/clip
         // lead — per-sentence jobs must not giggle before every full stop.
-        (job.sentenceIndex ?? 0) === 0,
+        // J-233: a waiting line is a status, never a reply lead — no "ha"/"he"
+        // vocal tic or laugh burst may precede or ride on loading audio.
+        (job.sentenceIndex ?? 0) === 0 && !isWaitingJob(job),
         // The caption is cleared when the LAST sentence of a reply ends, not
         // between its sentences (that was one flicker per full stop). A
         // waiting line never clears it: it may settle AFTER the answer has
@@ -2072,13 +2074,21 @@ function waitingLang(locale: string): Lang {
 let activeWaitingClipSession: number | null = null;
 
 /**
- * J-232: speak a tiny role-LLM waiting line live in the character's own
- * locked voice (same voicePin as the reply, so loading never changes speaker).
+ * J-233 (owner 2026-12-30): "The loading phase should use pre record or use
+ * TTS direct read without llm." Direct fixed-bank TTS fallback, spoken in the
+ * character's OWN locked voicePin (same as the reply, so loading never swaps
+ * speaker). The text is always a fixed localised waiting-bank line, never an
+ * LLM completion — and the same sanitizer blocks stop/meta/"ha"/"he" filler.
  * It is a normal SpeechJob tagged `waitingLine`, so the serial queue, the
  * answer cut (`cutWaitingLine`), caption mute and poke-drop all still hold.
  * NOT `filler: true` — that flag is hard-dropped before TTS.
  */
-function enqueueWaitingTtsLine(text: string, ctx: WaitingSpeakContext): Promise<void> {
+function enqueueWaitingDirectTtsLine(
+  text: string,
+  ctx: WaitingSpeakContext,
+  lang: Lang,
+  waitPin: string | null | undefined,
+): Promise<void> {
   return new Promise((resolve) => {
     let settled = false;
     const settle = (): void => {
@@ -2090,13 +2100,14 @@ function enqueueWaitingTtsLine(text: string, ctx: WaitingSpeakContext): Promise<
       settle();
       return;
     }
-    const lang = waitingLang(ctx.locale);
-    const waitPin = ctx.voicePin !== undefined
-      ? ctx.voicePin
-      : effectiveVoiceChoiceId(lang, ctx.characterId);
+    const safeText = sanitizeWaitingLlmLine(text);
+    if (!safeText) {
+      settle();
+      return;
+    }
     const job: SpeechJob = {
       kind: 'speak',
-      text,
+      text: safeText,
       characterId: ctx.characterId,
       lang,
       intensity: 0.5,
@@ -2111,9 +2122,6 @@ function enqueueWaitingTtsLine(text: string, ctx: WaitingSpeakContext): Promise<
 
 /** Enqueue one waiting line on the same serial queue as every other line. */
 function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<void> {
-  // J-232: LLM-written loading/funny/comforting lines are spoken live in her
-  // own voice; everything else keeps the pre-recorded clip path below.
-  if (ctx.source === 'llm') return enqueueWaitingTtsLine(text, ctx);
   return new Promise((resolve) => {
     let settled = false;
     const settle = (): void => {
@@ -2129,41 +2137,43 @@ function enqueueWaitingLine(text: string, ctx: WaitingSpeakContext): Promise<voi
     const lang = waitingLang(ctx.locale);
     // J-213: a waiting clip is baked with ONE Edge speaker per locale/gender.
     // It may play only when this character's voice identity is that speaker;
-    // otherwise the wait stays silent instead of voicing another woman for two
-    // seconds and then handing back to the character's own voice.
+    // otherwise the wait must not voice another woman for two seconds and then
+    // hand back to the character's own voice.
     const waitPin = ctx.voicePin !== undefined
       ? ctx.voicePin
       : effectiveVoiceChoiceId(lang, ctx.characterId);
     const waitIdentity = resolveVoiceLockIdentity(ctx.characterId, lang, waitPin);
-    if (!waitingClipMatchesVoice(waitIdentity)) {
-      settle();
-      return;
+    // J-233: primary/default = pre-recorded waiting MP3 clip when its baked
+    // speaker matches the locked voice.
+    if (waitingClipMatchesVoice(waitIdentity)) {
+      const clip = waitingClipForSpokenLine(lang, ctx.characterId, text, waitIdentity.deliveryGender);
+      if (clip) {
+        muteSpeechCaption(true);
+        activeWaitingClipSession = ctx.sessionId;
+        const finish = (): void => {
+          if (activeWaitingClipSession === ctx.sessionId) activeWaitingClipSession = null;
+          muteSpeechCaption(false);
+          settle();
+        };
+        try {
+          void playVoiceClip(clip.file, clip.text, () => {
+            // J-213: the matching Edge speaker just made sound for this
+            // character — pin it so the reply cannot later flip TTS voice.
+            pinVoiceTier(waitIdentity, 'edge');
+            markVoiceStarted();
+          })
+            .then(finish)
+            .catch(finish);
+        } catch {
+          finish();
+        }
+        return;
+      }
     }
-    // J-189: waiting lines are pre-recorded MP3s, not a live TTS/LLM hop.
-    const clip = waitingClipForSpokenLine(lang, ctx.characterId, text, waitIdentity.deliveryGender);
-    if (!clip) {
-      settle();
-      return;
-    }
-    muteSpeechCaption(true);
-    activeWaitingClipSession = ctx.sessionId;
-    const finish = (): void => {
-      if (activeWaitingClipSession === ctx.sessionId) activeWaitingClipSession = null;
-      muteSpeechCaption(false);
-      settle();
-    };
-    try {
-      void playVoiceClip(clip.file, clip.text, () => {
-        // J-213: the matching Edge speaker just made sound for this character —
-        // pin it so the reply cannot later flip to another TTS voice.
-        pinVoiceTier(waitIdentity, 'edge');
-        markVoiceStarted();
-      })
-        .then(finish)
-        .catch(finish);
-    } catch {
-      finish();
-    }
+    // J-233: no matching baked clip speaker (e.g. gTTS/OS/another Edge voice)
+    // or no clip entry — speak the SAME fixed localised bank line directly via
+    // locked-voice TTS, no LLM involved. The clip never plays in another voice.
+    void enqueueWaitingDirectTtsLine(text, ctx, lang, waitPin).then(settle, settle);
   });
 }
 
@@ -2199,8 +2209,6 @@ export function startWaitingPhase(opts: {
   action?: WaitingAction;
   /** J-170: same selected voice pin as the reply utterance for this turn. */
   voicePin?: string | null;
-  /** J-232: tiny role-LLM lines for this wait (loading / funny / comforting). */
-  llmLines?: WaitingLlmLines | null;
 }): void {
   if (!chatSpeechGateOpen() || !voiceOutputAllowed()) return;
   waitingPhase().start({
@@ -2208,17 +2216,7 @@ export function startWaitingPhase(opts: {
     characterId: opts.characterId,
     action: opts.action ?? 'think',
     voicePin: opts.voicePin,
-    llmLines: opts.llmLines ?? null,
   });
-}
-
-/**
- * J-232: hand the asynchronously generated loading/funny/comforting LLM lines
- * to the currently active wait. Late calls are harmless once the answer cut
- * the wait (`provideLlmLines` is a no-op with no active session).
- */
-export function feedWaitingLlmLines(lines: WaitingLlmLines): void {
-  waitingPhaseController?.provideLlmLines(lines);
 }
 
 /**

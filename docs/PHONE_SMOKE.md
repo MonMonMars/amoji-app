@@ -2495,3 +2495,13 @@ restarts it, and releases a stale echo bar after 700 ms of room tone while `spea
 - [ ] Play a song/music bed, let it play, stop it, then talk 2 turns — the mic still hears you.
 - [ ] Lock the phone / switch apps while the mic is armed, come back to Safari, talk — the mic restarts/re-arms automatically (or with one tap if iOS suspends audio) and hears you; it must not sit deaf.
 - [ ] Report `ROW: mic-after-few DEVICE: <model>` + `turns-6-ok|after-music-ok|barge-ok|auto-restart-ok|still-deaf`. **Merged ≠ Done.**
+
+## J-233 Pre-reply "Let's stop in here." and "ha"/"he" loading sound; loading is pre-recorded clips / direct fixed TTS with NO LLM (`r2026-12-30.549`)
+Owner (Pixel, Designer, 2026-12-30): "before reply my words , it will reply "lets stop in here." ... during loading or before loading , it will reply a "ha" "he" sound ... Please no need that "lets stop here" and the loading voice "ha" is weird, as I said, you can use, "let me think..." "let me search the web...."" · Clarification: "As I said before. The loading phase should use pre record or use TTS direct read without llm"
+
+Check on iPhone Safari and PC Chrome after refresh to `r2026-12-30.549` (amber Refresh if stale):
+- [ ] Ask a quick question (yue/zh/ja/en): no "Let's stop in here." / "Let's stop here." or any stop/ending line is spoken or shown before the reply or before the wait/loading phase.
+- [ ] Watch/listen during loading (including a slow search/live question): no "ha" / "he" / "hehe" / "hmm" / laugh/sigh filler; waiting audio is a meaningful line such as "Let me think..." or "Let me search the web..." from the pre-recorded waiting clip or direct fixed TTS in the character's normal locked voice. The wait fires NO extra loading/funny/comforting LLM requests — only the real answer request.
+- [ ] The owner's words stay in the chat (do not disappear before loading), the loading/waiting phase and bar still work, and the final answer arrives and is voiced normally.
+- [ ] J-231 mic liveness still holds (6+ turns, after music); no waiting line enters chat history.
+- [ ] Report `ROW: prewait-utterance DEVICE: <model>` + `no-lets-stop-no-ha|loading-meaningful|reply-normal|still-good`. **Merged ≠ Done.**

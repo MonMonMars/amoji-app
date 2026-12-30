@@ -22,7 +22,9 @@ export const LOADING_STUBS = {
   ],
   ja: [
     'うーん……',
-    'はあ……',
+    // J-233 (owner 2026-12-30): "はあ……" was the loading "ha" sound he called
+    // weird; Japanese short stub is a real "ano..." pause, not a sigh.
+    'あの……',
     'えっと…',
     'うん……',
     'うーん……考えさせて。',
@@ -61,13 +63,13 @@ export const LOADING_MOOD_STUBS = {
   sad: {
     yue: ['嗯……', '唉……', '嗯……等我諗下。'],
     zh: ['嗯……', '唉……', '嗯……讓我再想想。'],
-    ja: ['はあ……', 'うーん……', 'うーん……考えさせて。'],
+    ja: ['あの……', 'うーん……', 'うーん……考えさせて。'],
     en: ['hmm……', 'aww……', 'um…… let me think.'],
   },
   angry: {
     yue: ['嗯……', '嗯……', '嗯……等我上網搵下。'],
     zh: ['嗯……', '嗯……', '嗯……讓我上網查一下。'],
-    ja: ['うーん……', 'はあ……', 'うーん……ネットで調べるね。'],
+    ja: ['うーん……', 'えっと…', 'うーん……ネットで調べるね。'],
     en: ['um……', 'um……', 'um…… let me search the web.'],
   },
   anxious: {

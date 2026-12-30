@@ -30,7 +30,7 @@ const readRepo = (rel: string) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 describe('J-219 unified revision triad', () => {
   it('revision.ts, revision.txt, sw.js and library.html all agree', () => {
     // Bumped to `.543` by J-227 (music-rail notice lifetime); the invariant is the triad.
-    expect(APP_REVISION).toBe('r2026-12-29.548');
+    expect(APP_REVISION).toBe('r2026-12-30.549');
     expect(read('public/revision.txt').trim()).toBe(APP_REVISION);
     expect(read('public/sw.js')).toContain(`var CACHE = 'amoji-${APP_REVISION}'`);
     expect(read('public/library.html')).toContain(`Generated from the product libraries · ${APP_REVISION}.`);
