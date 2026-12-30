@@ -12,7 +12,7 @@ Owner Pixel, Designer (2026-11-29, verbatim):
 
 The flat/robotic female-voice half of `J-016` changed the emotion contour only — the locked speaker id is unchanged (`J-213`), the reply language is unchanged (`J-226`), and BGM stayed on its separate `J-026`/`J-195` track (background sound OFF by default).
 
-- [ ] Amber **Refresh** to **`.551`** after `verify:live`. Device: **iPhone Safari**. Selected language **廣東話** with a **female** character (voice 1, HiuMaan).
+- [ ] Amber **Refresh** to **`.554`** after `verify:live` (shipped `.551`; live `.554` — Refresh to `.554`). Device: **iPhone Safari**. Selected language **廣東話** with a **female** character (voice 1, HiuMaan).
 - [ ] Send a few emotional replies (e.g. 「好開心見到你呀今日」「真係好想知道你今日過得點呀？」「吓？點解會咁嘅？」). Does her pitch now move within the sentence (a natural rise/fall, not one flat held note)? Does a long sentence without commas still move instead of sounding like a single drone?
 - [ ] She must still be the **same woman** (voice 1, HiuMaan) — the contour fix must not change who she is or swap to another speaker/voice 2.
 - [ ] Speech must stay **clear** — no garbled, rushed, choppy or cut-off words; a five-to-nine-character short line must still be one smooth utterance.
@@ -2514,10 +2514,14 @@ restarts it, and releases a stale echo bar after 700 ms of room tone while `spea
 - [ ] Lock the phone / switch apps while the mic is armed, come back to Safari, talk — the mic restarts/re-arms automatically (or with one tap if iOS suspends audio) and hears you; it must not sit deaf.
 - [ ] Report `ROW: mic-after-few DEVICE: <model>` + `turns-6-ok|after-music-ok|barge-ok|auto-restart-ok|still-deaf`. **Merged ≠ Done.**
 
+## J-232 Staged multi-LLM wait — superseded by J-233 (`.549`)
+
+**2026-12-30 note:** J-232's staged loading/funny/comforting LLM wait lines and its `ROW: waiting-llm` check (shipped `r2026-12-29.547`) were superseded by J-233 (`.549`): the loading/waiting phase calls no LLM and uses pre-recorded clips / direct fixed TTS. Do not run `ROW: waiting-llm`; treat `ROW: prewait-utterance` below as the current loading check. **Merged ≠ Done.**
+
 ## J-233 Pre-reply "Let's stop in here." and "ha"/"he" loading sound; loading is pre-recorded clips / direct fixed TTS with NO LLM (`r2026-12-30.549`)
 Owner (Pixel, Designer, 2026-12-30): "before reply my words , it will reply "lets stop in here." ... during loading or before loading , it will reply a "ha" "he" sound ... Please no need that "lets stop here" and the loading voice "ha" is weird, as I said, you can use, "let me think..." "let me search the web...."" · Clarification: "As I said before. The loading phase should use pre record or use TTS direct read without llm"
 
-Check on iPhone Safari and PC Chrome after refresh to `r2026-12-30.549` (amber Refresh if stale):
+Check on iPhone Safari and PC Chrome after refresh to `r2026-12-30.554` (shipped `.549`; live `.554` — amber Refresh if stale):
 - [ ] Ask a quick question (yue/zh/ja/en): no "Let's stop in here." / "Let's stop here." or any stop/ending line is spoken or shown before the reply or before the wait/loading phase.
 - [ ] Watch/listen during loading (including a slow search/live question): no "ha" / "he" / "hehe" / "hmm" / laugh/sigh filler; waiting audio is a meaningful line such as "Let me think..." or "Let me search the web..." from the pre-recorded waiting clip or direct fixed TTS in the character's normal locked voice. The wait fires NO extra loading/funny/comforting LLM requests — only the real answer request.
 - [ ] The owner's words stay in the chat (do not disappear before loading), the loading/waiting phase and bar still work, and the final answer arrives and is voiced normally.
@@ -2532,7 +2536,7 @@ Owner Pixel, Designer (2026-12-30, verbatim):
 
 While she spoke, the echo guard latched the owner's own voice (J-228 re-armed it on every TTS sentence) and raised the live speech bar to 1.9× that latch, so normal speech could not open a segment until she finished. Now one explicit barge gate (`lib/barge-gate.ts`) uses a sensitive 1.35× barge bar capped at a normal speaking level (0.07 RMS) while keeping the conservative 1.9× bar only for pre-upload echo attribution. Her own steady speaker bleed below the cap still never self-interrupts. A short backchannel now stops her and continues her remaining words instead of only saying continue-later.
 
-- [ ] Amber Refresh to `r2026-12-30.550` on iPhone Safari (PC Chrome too); confirm the tiny revision badge shows `.550`. Selected language 廣東話.
+- [ ] Amber Refresh to `r2026-12-30.554` (shipped `.550`; live `.554` — Refresh to `.554`) on iPhone Safari (PC Chrome too); confirm the tiny revision badge shows `.554`. Selected language 廣東話.
 - [ ] Let her start a full spoken reply at normal speaker volume (not earpiece). While she is still talking, say a short greeting loudly — she must **stop immediately** (`stop-on-voice`).
 - [ ] Interrupt her mid-reply and ask a **new** question (e.g. 「而家幾點？」) — she must stop, then answer the new topic (`new-topic-ok`).
 - [ ] Interrupt her with a short backchannel (「嗯」 / "ok") — she must stop, then continue her remaining words from just before the cut (`continue-ok`).
@@ -2549,7 +2553,7 @@ removed instead of annotated; `≈ same system voice` survives only for a transi
 mid-session shrink. The Edge cast also gives every character its own pitch/pace slot, so the
 119 Japanese females (Nanami) and 56 Japanese males (Keita) no longer wrap.
 
-- [ ] Amber Refresh to `r2026-12-30.553` on iPhone Safari (PC Chrome too); confirm the tiny revision badge shows `.553`. Selected language 廣東話.
+- [ ] Amber Refresh to `r2026-12-30.554` (shipped `.553`; live `.554` — Refresh to `.554`) on iPhone Safari (PC Chrome too); confirm the tiny revision badge shows `.554`. Selected language 廣東話.
 - [ ] Settings → voice picker and the select-board voice rail: every visible button in one language plays a DIFFERENT speaker; no two buttons sound like the same person.
 - [ ] On a phone with only one installed voice for a language (e.g. iOS English female = Samantha): the duplicate overflow buttons are GONE — there is no second/third button carrying an `≈ same system voice` label.
 - [ ] Every remaining language still has at least one working male and one working female button, and tapping each one speaks in its own voice.
