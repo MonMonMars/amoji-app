@@ -2,7 +2,7 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-016** female emotion contour (`r2026-12-30.551`). All newer phone checks below require amber **Refresh** to **`.551`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-176** slim: decorative 30 fps + phone status tick, poke immediacy kept (`r2026-12-30.554`). All newer phone checks below require amber **Refresh** to **`.554`**. **Merged ≠ Done.**
 
 ## J-016 girls' voices sound less flat / less robotic (`r2026-12-30.551`)
 
