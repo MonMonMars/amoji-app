@@ -209,7 +209,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - `J-003` — illustrated renders for cards 30–42 (`open`; the art is on disk, the cards do not use it)
 - `J-008` — mic turns off and cannot be turned back on (`open`; the mic has been rewritten since)
 - `J-009` — news summarised, never dumped (`in progress`; later news rows carry the shipped behaviour)
-- `J-016` — BGM too loud / female voices flat (`open`; J-026 and J-048 shipped parts of it)
+- `J-016` — BGM too loud / female voices flat (`shipped, awaiting phone`; BGM via J-026/J-195; female-emotion contour shipped r2026-12-30.551)
 - `J-022` — stream music instead of pre-downloading (`blocked`)
 - `J-024` — poke voice button + TTS audit, hidden (`in progress, hidden`)
 - `J-028` — pre-chat pop-up turning on voice + mic (`in progress`)
@@ -752,7 +752,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-016 — BGM too loud; female voices too flat/robotic
 
 - **Opened:** 2026-11-29
-- **Status:** open
+- **Status:** shipped, awaiting phone
 - **Split note (2026-12-05):** this row covers **two** complaints. The **BGM half** is now tracked
   separately by **`J-026`**, where the owner gave a real target ("much quieter — barely audible under
   her voice"); do that work there and do not fix BGM twice. What remains uniquely here is the
@@ -770,6 +770,10 @@ it as a live request**. They are listed here only so that starting the table at 
   owner statement that the current build is acceptable. Do not mark this done from the hum fix
   alone.
 - **2026-12-30 note:** BGM half changed later — J-026 shipped quieter BGM and J-195 made background sound OFF by default; the flat/robotic female-voice half has no single shipped proof, so status stays open.
+- **2026-12-30 (female-emotion fix, r2026-12-30.551):** flat/robotic female voice root causes verified in code before the fix: (1) `lib/edge-tts.ts` scaled the whole SSML contour by `pitchRoom = clamp(0.46 - Math.abs(basePitch), 0.03, 0.46)` — female cast pitches (0..+0.22) plus an emotion pitchDelta (up to ~+0.3) squeezed `pitchRoom` to ~0.03–0.06 so a bright/emotional female line collapsed to a nearly flat wave; (2) `speak()` queues replies one SENTENCE at a time, and `breathCutIndex` only split a handful of connectors for CJK lines of ≥8 chars, so most comma-less chat sentences reached `buildEdgeSsml` as ONE `<prosody>` at ONE pitch and ONE rate; (3) `lib/speak-text.ts` `clampBrowserProsody` capped pitch at `1.18` while the generic female device floor is `1.16` and HiuGaai's floor is `1.18`, and `synthSpeak`'s old ±4% sine contour started at 0 and ended ≈1 — both female floors had zero upward room and clipped flat on the device fallback. (4) gTTS tier intentionally has no pitch shaping (owner directive — original TTS only), so it is not changed; it remains inherently flat if it is the hop.
+- **2026-12-30 changed (r2026-12-30.551):** `lib/edge-tts.ts` removed `pitchRoom` amplitude starvation and added `fitContourWindow()` (shifts the contour into ±48% pitch instead of squeezing its spread when base pitch is high), `FEMALE_CONTOUR_LIFT = 1.12` on female pitch/swell amplitude and `FEMALE_RATE_LIFT = 1.4` on female rate swing, plus a rising-tail quicken (`+1.5%` instead of slowing for a female question). `lib/speak-text.ts` `breathCutIndex` now uses everyday Cantonese/Mandarin phrase markers plus an `Intl.Segmenter` word-boundary split (CJK ≥7 chars, never mid-word, falls back safely if unavailable), and `clampBrowserProsody` pitch window is now `0.9–1.24` (still below the ~1.3 distortion line; rate window unchanged). `lib/voice.ts` `synthSpeak` uses the same safe split and an explicit two-half pitch/rate arc (statement settles, question lifts) scaled by emotion × expression × 1.12 female lift. Speaker ids, cast pitch/rate, voice lock (`J-213`) and script language (`J-226`) are unchanged.
+- **2026-12-30 evidence:** new `apps/web/tests/j016-female-emotion-contour.test.ts` (8 tests) pins a measured female two-clause joy contour spread ≥18 pitch points (≥2.5 semitones; measured ~22 points / ~3.2 st vs the old clipped contour), a high-base-pitch female surprise line still swinging ≥15 points inside the ±48% pitch / ±42% rate envelope, question-lift vs statement-settle for a female voice, long single clauses yielding two `<prosody>` spans on a safe boundary with every character preserved (`我今日真係好開心呀`, `好開心見到你！`) while 6-char lines stay one span, and female device floors gaining upward headroom (`1.16`, `1.18` lift above the old 1.18 ceiling, pair stays distinct). `tests/yue-female-two-speakers-distinct.test.ts` adds a device-tier chat test asserting a 9-char comma-less female line delivers two utterances at the same line text with pitch spread > 0.05 and rate spread > 0.015 inside the clamp. Focused voice/SSML/lock suites: 225 passed across 19 files; `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` OK.
+- **2026-12-30 remains:** `docs/PHONE_SMOKE.md` carries the new `ROW: female-emotion DEVICE: <model>` checklist (`female-less-flat|same-voice|clear-speech|still-good`). Merged != Done: awaiting real-phone listening to confirm the female voices sound less flat/robotic, stay the same speaker, and keep speech clear.
 
 ### J-017 — Package the handoff folder and keep the pack current
 

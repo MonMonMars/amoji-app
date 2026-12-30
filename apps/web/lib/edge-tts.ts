@@ -43,7 +43,8 @@ import { acquireTtsAudioElement, notePlayRejected } from './audio-unlock';
 import { characterVoiceGender } from './voice-gender';
 import { edgeVoiceId, isFemaleNeuralVoice, isHeldBackEdgeVoice, isMaleNeuralVoice, isShippingEdgeVoice, ssmlLangForEdgeId } from './voice-catalog';
 import { edgeCastVoice } from './edge-cast';
-import { clampLeadProsody, cleanForSpeech, isSpeakableText, stripVoicedSymbols } from './speak-text';
+import { breathCutIndex, clampLeadProsody, cleanForSpeech, isSpeakableText, stripVoicedSymbols } from './speak-text';
+export { breathCutIndex };
 import { emotionIntensityScale } from './emotion-prosody';
 import { followAudioElement } from './speech';
 import { splitClauses } from './gtts';
@@ -397,45 +398,6 @@ export function contourGain(emotion = 'neutral', weight = 0.6): number {
   return base * (0.72 + 0.28 * s);
 }
 
-/**
- * Phrase-initial Cantonese/Mandarin markers. A single unpunctuated clause gets
- * ONE <prosody> and therefore one flat pitch — the commonest flat read of all.
- * Cutting at one of these real word starts gives it two spans of movement
- * without ever splitting a word (a midpoint cut would turn 天氣 into 天 | 氣).
- */
-const BREATH_MARKERS: readonly string[] = [
-  '不過', '所以', '因為', '其實', '如果', '之後', '而家', '然後',
-  '同埋', '仲有', '但係', '而且', '就算', '雖然', '依家',
-  '但是', '现在', '現在', '可是', '要是',
-];
-
-const CJK_CHAR = /[\u3400-\u9fff\u3040-\u30ff]/;
-
-/**
- * Index in `text` where a second span may start, or -1 when there is no safe
- * phrase boundary. Only CJK text is cut: an English word has no syllable
- * boundary we can find without a dictionary.
- */
-export function breathCutIndex(text: string): number {
-  const n = text.length;
-  if (n < 8) return -1;
-  if (!CJK_CHAR.test(text)) return -1;
-  const mid = n / 2;
-  let best = -1;
-  let bestD = Infinity;
-  for (const marker of BREATH_MARKERS) {
-    let at = text.indexOf(marker);
-    while (at > 0) {
-      if (at >= 2 && at <= n - 4) {
-        const d = Math.abs(at - mid);
-        if (d < bestD) { best = at; bestD = d; }
-      }
-      at = text.indexOf(marker, at + 1);
-    }
-  }
-  return best;
-}
-
 function guid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID().replaceAll('-', '');
@@ -673,6 +635,42 @@ function prosodySpan(text: string, pitch: number, rate: number, vol: number): st
 }
 
 /**
+ * J-016 (2026-12-30) — modest female contour lift.
+ *
+ * The owner reported "girls voices too flat". Female neural voices already sit
+ * above neutral (cast FEMALE_PITCH 0..+0.22 plus an emotion pitchDelta). The
+ * old builder multiplied the swing by `pitchRoom = 0.46 - |basePitch|`, so the
+ * higher a female voice's base pitch, the closer to ZERO its movement got —
+ * exactly when she was emotional (e.g. surprise +0.3). A 12% lift on the
+ * ornament amplitude + headroom-preserving recentring (below) restores natural
+ * pitch movement without raising the average pitch or changing the voice id.
+ */
+const FEMALE_CONTOUR_LIFT = 1.12;
+/** Female rate swing multiplier (J-016): tempo moves with the pitch arc. */
+const FEMALE_RATE_LIFT = 1.4;
+
+/**
+ * Keep a multi-span contour inside the safe ±48% pitch / ±42% rate window by
+ * SHIFTING the whole contour when it would clip at the ceiling/floor, instead
+ * of squeezing its spread to zero. This is what keeps a bright female voice or
+ * a strong emotion (high base pitch) moving rather than collapsing to one flat
+ * offset. Each axis is clamped after the shared shift.
+ */
+function fitContourWindow(spans: ClauseVoice[]): ClauseVoice[] {
+  if (spans.length === 0) return spans;
+  const pitches = spans.map((s) => s.pitch);
+  const lo = Math.min(...pitches);
+  const hi = Math.max(...pitches);
+  let shift = 0;
+  if (hi > 0.48) shift = 0.48 - hi;
+  else if (lo < -0.48) shift = -0.48 - lo;
+  return spans.map((s) => ({
+    ...s,
+    pitch: clamp(s.pitch + shift, -0.48, 0.48),
+  }));
+}
+
+/**
  * r131 — pure SSML builder, extracted from speakEdge so tests can assert the
  * markup. Everything the endpoint receives lives here: the ChatGPT-style
  * contour, punctuation swells (! lifts, … sinks), an optional leading tic, and
@@ -682,6 +680,8 @@ function prosodySpan(text: string, pitch: number, rate: number, vol: number): st
 export function buildEdgeSsml(text: string, opts: EdgeVoiceOpts): string {
   const voice = resolveEdgeVoice(opts);
   const expr = clamp(opts.expressiveness ?? 1, 0.5, 1.8);
+  const female = isFemaleNeuralVoice(voice.name);
+  const rateLift = female ? FEMALE_RATE_LIFT : 1;
   // Character pitch/pace sits under the emotion contour so two companions
   // on a shared neural voice still do not sound identical.
   const baseRate = (opts.rateDelta ?? 0) + voice.rate;
@@ -711,15 +711,18 @@ export function buildEdgeSsml(text: string, opts: EdgeVoiceOpts): string {
   const leadSpoken = leadText && isSpeakableText(leadText) ? clauseSpeech(leadText) : '';
 
   const melody = opts.melody;
-  // How far this line may move. Emotion × strength opens or closes the swing;
-  // the headroom left under the absolute clamp narrows it, so a bright-tier
-  // voice (+40%) cannot have its ornament clipped into a flat read.
+  // How far this line may move. Emotion × strength opens or closes the swing.
+  // J-016 (2026-12-30): the old code multiplied every amplitude by
+  // `pitchRoom = 0.46 - |basePitch|`, so a high-pitched female voice (or a
+  // strong emotion pushing pitchDelta up) collapsed to a ~3% wave — a flat
+  // read. Amplitudes now come from emotion × expression × a small female lift;
+  // fitContourWindow() keeps the spans in bounds by shifting, not shrinking.
   const gain = melody && melody.length > 0 ? 1 : contourGain(opts.emotion ?? 'neutral', opts.emotionWeight ?? 0.6);
-  const pitchRoom = clamp(0.46 - Math.abs(basePitch), 0.03, 0.46);
+  const voiceLift = female ? FEMALE_CONTOUR_LIFT : 1;
   const rateRoom = clamp(0.40 - Math.abs(baseRate), 0.03, 0.40);
-  const waveAmp = Math.min(0.075 * expr * gain, pitchRoom * 0.7);
-  const pitchCap = Math.min(0.14, pitchRoom);
-  const rateCap = Math.min(0.07, rateRoom);
+  const waveAmp = Math.min(0.075 * expr * gain * voiceLift, 0.20);
+  const pitchCap = Math.min(0.14 * voiceLift, 0.46);
+  const rateCap = Math.min(0.07 * voiceLift, rateRoom);
   // Contour per clause — grouping only decides which contour each half wears
   // (first clause for the opening, final for the tail).
   const contours = parts.map((part, i) => {
@@ -742,11 +745,17 @@ export function buildEdgeSsml(text: string, opts: EdgeVoiceOpts): string {
     const bang = /[!！]\s*$/.test(part);
     const trail = /[…\.{3}—–]/.test(part);
     const swellP = (bang ? 0.04 : trail ? -0.04 : 0) * gain;
-    const swellR = (bang ? 0.025 : trail ? -0.03 : 0) * gain;
-    const rateOrnament = clamp(wave * 0.45 + swellR + (isTail ? -0.02 : 0), -rateCap, rateCap);
+    const swellR = (bang ? 0.025 : trail ? -0.03 : 0) * gain * rateLift;
+    const rateOrnament = clamp(
+      wave * 0.45 * rateLift + swellR + (isTail ? (female && rising ? 0.015 : -0.02) : 0),
+      -rateCap,
+      rateCap,
+    );
     const pitchOrnament = clamp(wave + tailLift + swellP + (bang ? 0.02 * expr : 0), -pitchCap, pitchCap);
     return {
-      pitch: clamp(basePitch + pitchOrnament, -0.48, 0.48),
+      // Kept unclipped here so fitContourWindow() can shift (not flatten) the
+      // whole contour into the safe window.
+      pitch: clamp(basePitch + pitchOrnament, -0.72, 0.72),
       rate: clamp(baseRate + rateOrnament, -0.42, 0.42),
     };
   });
@@ -763,8 +772,8 @@ export function buildEdgeSsml(text: string, opts: EdgeVoiceOpts): string {
   // and left statements ending as flat as they began.
   const groups = clauseGroups(parts.length);
   const singable = !(melody && melody.length > 0);
-  const halfLift = singable ? Math.min(0.07 * expr * gain, pitchRoom * 0.75) : 0;
-  const halfRate = singable ? Math.min(0.038 * expr * gain, rateRoom * 0.35) : 0;
+  const halfLift = singable ? Math.min(0.07 * expr * gain * voiceLift, 0.18) : 0;
+  const halfRate = singable ? Math.min(0.038 * expr * gain * voiceLift, 0.12) : 0;
   const dir = rising ? 1 : -1;
   const spans: ClauseVoice[] = groups.map(([from, to], gi) => {
     let groupText = '';
@@ -775,20 +784,21 @@ export function buildEdgeSsml(text: string, opts: EdgeVoiceOpts): string {
     const rbias = groups.length === 1 ? 0 : sign * halfRate;
     return {
       text: groupText,
-      pitch: clamp(wear.pitch + bias, -0.48, 0.48),
+      pitch: clamp(wear.pitch + bias, -0.72, 0.72),
       rate: clamp(wear.rate + rbias, -0.42, 0.42),
     };
   });
+  const fitted = fitContourWindow(spans);
 
   if (leadSpoken && leadProsody) {
     // Punctuation after the tic is the pause the old 220ms break provided.
     const leadSpeech = /[，,。.！!？?；;：:]\s*$/.test(leadSpoken) ? leadSpoken : `${leadSpoken}，`;
-    if (spans.length === 0) {
+    if (fitted.length === 0) {
       // A tic with no words to follow is the whole utterance — one element.
-      spans.push({ text: leadSpeech, pitch: leadProsody.pitch, rate: leadProsody.rate });
+      fitted.push({ text: leadSpeech, pitch: leadProsody.pitch, rate: leadProsody.rate });
     } else {
-      const first = spans[0]!;
-      spans[0] = {
+      const first = fitted[0]!;
+      fitted[0] = {
         text: joinSpeech(leadSpeech, first.text),
         pitch: leadProsody.pitch,
         rate: leadProsody.rate,
@@ -796,7 +806,7 @@ export function buildEdgeSsml(text: string, opts: EdgeVoiceOpts): string {
     }
   }
 
-  const body = spans.map((s) => prosodySpan(s.text, s.pitch, s.rate, baseVol)).join('');
+  const body = fitted.map((s) => prosodySpan(s.text, s.pitch, s.rate, baseVol)).join('');
 
   // Emotion style (or the resting style) wraps the spans only when enabled.
   // Disabled by default — see EDGE_EXPRESS_AS_ENABLED for the measurement.

@@ -3062,7 +3062,17 @@
 // conservative 1.9x bar stays only for pre-upload echo attribution. On the
 // backchannel/back-off row she hard-stops and continues her remaining words
 // from interrupted-turn storage instead of only saying continue-later.
-export const APP_REVISION = 'r2026-12-30.550';
+// r2026-12-30.551 (J-016): "1. girls voices too flat. 2. BGM too loud, make it
+// less loud." + "the voice now sound like robot, any method to make it more
+// emotion". Flat/robotic female delivery fix: Edge SSML contour amplitudes no
+// longer shrink with female base pitch (`pitchRoom` starvation) — the contour
+// window shifts instead of collapsing to flat, female voices get a modest 12%
+// pitch / 1.4x rate swing lift, long comma-less clauses split on a real
+// Intl.Segmenter word boundary (no mid-word cut), and device speechSynthesis
+// gets a real two-half pitch/rate arc inside a widened 1.24 pitch window
+// (female floors 1.16–1.18 had zero upward room under the old 1.18 ceiling).
+// Speaker ids, voice lock (J-213) and script language (J-226) are untouched.
+export const APP_REVISION = 'r2026-12-30.551';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
