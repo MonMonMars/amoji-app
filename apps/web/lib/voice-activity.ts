@@ -86,6 +86,13 @@ export interface VadStepOptions {
  * voice LOUDER than her own output can start a segment. This is what stops the
  * room from interrupting itself on every reply, and from uploading her voice to
  * Whisper as if it were his (a self-transcript loop).
+ *
+ * J-234 (Bible rule 16): the LIVE barge threshold is now
+ * `bargeThreshold()` in `lib/barge-gate.ts` — 1.35x her measured bleed, capped
+ * at `MAX_BARGE_BAR` so a guard beat that sampled the owner's own voice (or a
+ * loud speakerphone) can never hold the bar above normal speech while she
+ * talks. `ECHO_RATIO` / `echoThreshold()` remain the conservative 1.9x
+ * pre-upload attribution bar (`attributableToPlayback`), not the barge bar.
  */
 export const ECHO_RATIO = 1.9;
 
@@ -95,14 +102,16 @@ export const ECHO_GUARD_MS = 350;
 /**
  * HER ECHO MUST NOT REACH THE RECOGNISER — the decision BEFORE the upload.
  *
- * The bar above already has to be cleared for a segment to open, but the bar is
- * derived from the MINIMUM echo measured during the ignore beat (so his own
- * voice inside that beat cannot raise it against himself). Her echo rises and
- * falls with her syllables, so a louder syllable can clear a bar set from a
- * quieter one — and that segment used to be POSTed to `/stt`, with only the
- * returned transcript filtered by `isCompanionEcho`. That uploads her voice
- * off-device and relies on a remote round trip to notice (J-078's recorded
- * limit; retired in J-079).
+ * The bar above already has to be cleared for a segment to open, and the echo
+ * used here is the MINIMUM audible frame measured during the ignore beat.
+ * (J-234 correction: that minimum is NOT immune to the owner's voice if he
+ * talks through the whole beat — the live barge bar is therefore capped in
+ * `lib/barge-gate.ts` instead of trusting the latch; see the owner report
+ * there.) Her echo rises and falls with her syllables, so a louder syllable
+ * can clear a bar set from a quieter one — and that segment used to be POSTed
+ * to `/stt`, with only the returned transcript filtered by `isCompanionEcho`.
+ * That uploads her voice off-device and relies on a remote round trip to
+ * notice (J-078's recorded limit; retired in J-079).
  *
  * A real voice does not merely tip over the bar, it clears it with room to
  * spare. So a segment that opened while she was audible is treated as HER

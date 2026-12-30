@@ -30,7 +30,6 @@
 import {
   closesSegment,
   createVad,
-  echoThreshold,
   vadThreshold,
   shouldBargeIn,
   vadStep,
@@ -42,6 +41,12 @@ import {
   type VadEvent,
   type VadState,
 } from './voice-activity';
+import {
+  createBargeGate,
+  stepBargeGate,
+  ECHO_SILENCE_RELEASE_MS,
+  type BargeGateState,
+} from './barge-gate';
 import { createDefaultAudioContext } from './audio-output';
 import { createGainedRecordTapWhenReady, type GainedRecordTap } from './mic-capture-gain';
 import { RECORDER_SETTLE_MS, createUtterance, isClosingUtterance } from './mic-utterance';
@@ -309,21 +314,14 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
   /** J-228: last real-audio start counter we guarded for. */
   let lastCompanionAudioSeq = -1;
   /**
-   * The echo level this device ACTUALLY delivers, measured from the capture
-   * itself during her first guard beat (before he can be speaking). Not a
-   * constant: a quiet earpiece and a loud speakerphone get different bars.
+   * J-234 (Bible rule 16): ONE explicit echo/barge gate — her measured bleed,
+   * the bounded barge threshold, the conservative upload-attribution bar and
+   * the J-231 700 ms stale-echo release all live in `lib/barge-gate.ts`.
+   * Before this, a guard beat that sampled the owner's own voice latched
+   * `echoLevel` at his level and raised the bar to 1.9x it for the whole reply
+   * (J-228 re-armed it every sentence), so his speech could never interrupt her.
    */
-  let echoLevel = 0;
-  /**
-   * J-231: release the echo bar when her output stops (or a stale speaking
-   * flag holds it). While speaking is true the echo guard may latch a high
-   * level measured during its 350 ms beat (e.g. his voice at the exact audio
-   * start, or a TTS that never produced sound). If the mic then hears only
-   * room tone below the base bar for 700 ms, her audio is not reaching the mic
-   * and the latched bar must not keep the owner deaf.
-   */
-  let silentWhileSpeakingMs = 0;
-  const ECHO_SILENCE_RELEASE_MS = 700;
+  let echoGate: BargeGateState = createBargeGate();
   /** J-231: sustained loss of the shared AudioContext / track = dead meter. */
   let meterLostFrames = 0;
   let trackMutedFrames = 0;
@@ -627,7 +625,7 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
     vad = createVad();
     meterLostFrames = 0;
     trackMutedFrames = 0;
-    silentWhileSpeakingMs = 0;
+    echoGate = createBargeGate();
     // A `stop` is an OFF. A failure keeps its `failed` phase: that is the fact
     // the caller reads (and the existing contract for a refused capture).
     if (cause === 'stop' && phase !== 'off') emitPhase('off');
@@ -681,44 +679,30 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       lastCompanionAudioSeq = audioSeq;
       if (speaking) {
         echoGuardUntil = now + guardMs;
-        echoLevel = 0;
-        silentWhileSpeakingMs = 0;
+        echoGate = { ...echoGate, bleed: 0, silentWhileSpeakingMs: 0 };
       }
     } else if (speaking && !wasCompanionSpeaking) {
       // Her audio just started (or a route change landed): ignore the analyser
       // for one beat, or the session switch itself registers as his voice.
       echoGuardUntil = now + guardMs;
-      echoLevel = 0;
-      silentWhileSpeakingMs = 0;
+      echoGate = { bleed: 0, silentWhileSpeakingMs: 0 };
     }
     wasCompanionSpeaking = speaking;
     const level = opts.readLevel ? opts.readLevel() : analyser?.read() ?? 0;
     const raw = Number.isFinite(level) ? level : 0;
     const inGuard = now < echoGuardUntil;
-    if (speaking && inGuard) {
-      // MEASURE her echo with the microphone that will hear it. The MINIMUM of
-      // the guard beat is taken, not an average: if he starts talking inside
-      // that window his louder voice cannot raise the bar against himself.
-      // (With echo cancellation on, this residual is far below her output.)
-      echoLevel = echoLevel === 0 ? raw : Math.min(echoLevel, raw);
-      silentWhileSpeakingMs = 0;
-    } else if (!speaking) {
-      echoLevel = 0;
-      silentWhileSpeakingMs = 0;
-    } else if (raw < vadThreshold(vad.floor)) {
-      // J-231: speaking is true, guard is over, and the mic hears only room
-      // tone below the base bar. If that persists, her output is NOT reaching
-      // the mic: release a latched echo level so the mic cannot stay deaf.
-      silentWhileSpeakingMs += frameMs;
-      if (silentWhileSpeakingMs >= ECHO_SILENCE_RELEASE_MS) echoLevel = 0;
-    } else {
-      silentWhileSpeakingMs = 0;
-    }
-    // The bar moves with her output, so her own echo cannot clear it.
-    const threshold = echoThreshold(
-      vad.floor,
-      speaking ? Math.max(0, opts.playbackLevel?.() ?? 0, echoLevel) : 0,
-    );
+    // J-234: the barge bar is sensitive (1.35x her bleed, capped at normal
+    // speech) while the upload-attribution bar stays conservative (1.9x).
+    const gate = stepBargeGate(echoGate, {
+      speaking,
+      inGuard,
+      raw,
+      baseBar: vadThreshold(vad.floor),
+      playbackLevel: opts.playbackLevel?.() ?? 0,
+      frameMs,
+    });
+    echoGate = gate.state;
+    const threshold = gate.threshold;
     // J-228: freeze floor learning while her output (or its guard beat) owns
     // the mic. Otherwise her speaker bleed — below the echo bar, therefore
     // "quiet" — ratchets the floor to VAD_FLOOR_MAX and deafens the mic after
@@ -790,7 +774,10 @@ export function createAlwaysOnCapture(opts: AlwaysOnOptions): AlwaysOnCapture {
       // Freeze the evidence at the start of the segment: whether she was
       // audible, the bar this segment had to clear, the ignore-window flag.
       segDuringCompanion = speaking;
-      segBarAtStart = step.threshold;
+      // The evidence bar for the upload decision is the conservative echo bar,
+      // not the more sensitive barge bar (J-234): a voice that clears the barge
+      // bar by a hair still must clear the 1.9x attribution bar with room.
+      segBarAtStart = gate.attributionThreshold;
       segStartedInGuard = inGuard;
       segPeak = raw;
       // The segment could not have opened without sustained frames over the

@@ -2505,3 +2505,19 @@ Check on iPhone Safari and PC Chrome after refresh to `r2026-12-30.549` (amber R
 - [ ] The owner's words stay in the chat (do not disappear before loading), the loading/waiting phase and bar still work, and the final answer arrives and is voiced normally.
 - [ ] J-231 mic liveness still holds (6+ turns, after music); no waiting line enters chat history.
 - [ ] Report `ROW: prewait-utterance DEVICE: <model>` + `no-lets-stop-no-ha|loading-meaningful|reply-normal|still-good`. **Merged ≠ Done.**
+
+## J-234 Full-duplex barge-in: stop her while she talks (`r2026-12-30.550`)
+
+Owner Pixel, Designer (2026-12-30, verbatim):
+
+> "and once it talks, I cannot stop her talking even I said anything, may be mic disable or something.  as I said, normally I can stop her when I talk, and she will continue her words or reply for my new topic.   you can learn the process from CHAT GPT or GROK CHAT. etc."
+
+While she spoke, the echo guard latched the owner's own voice (J-228 re-armed it on every TTS sentence) and raised the live speech bar to 1.9× that latch, so normal speech could not open a segment until she finished. Now one explicit barge gate (`lib/barge-gate.ts`) uses a sensitive 1.35× barge bar capped at a normal speaking level (0.07 RMS) while keeping the conservative 1.9× bar only for pre-upload echo attribution. Her own steady speaker bleed below the cap still never self-interrupts. A short backchannel now stops her and continues her remaining words instead of only saying continue-later.
+
+- [ ] Amber Refresh to `r2026-12-30.550` on iPhone Safari (PC Chrome too); confirm the tiny revision badge shows `.550`. Selected language 廣東話.
+- [ ] Let her start a full spoken reply at normal speaker volume (not earpiece). While she is still talking, say a short greeting loudly — she must **stop immediately** (`stop-on-voice`).
+- [ ] Interrupt her mid-reply and ask a **new** question (e.g. 「而家幾點？」) — she must stop, then answer the new topic (`new-topic-ok`).
+- [ ] Interrupt her with a short backchannel (「嗯」 / "ok") — she must stop, then continue her remaining words from just before the cut (`continue-ok`).
+- [ ] Let her talk to the end without you speaking — she must never cut herself off or restart on her own speaker echo (`no-self-interrupt`).
+- [ ] After any barge-in, stay silent for the echo tail, then speak again — the mic must still hear you and she must reply (`mic-still-live`).
+- [ ] Report `ROW: barge-in DEVICE: <model>` + `stop-on-voice|new-topic-ok|continue-ok|no-self-interrupt|mic-still-live`. **Merged ≠ Done.**
