@@ -4294,15 +4294,27 @@ export default function ChatPanel({
       return;
     }
     if (route === 'barge-continue-keep-words') {
-      // J-175: backchannel while she talked — do NOT auto-resume the cut reply
-      // (owner: stop + ask continue later). 「繼續」 still resumes via
-      // interrupted-turn storage from preserveCutNow on barge.
       // J-177: his words stay in the history box (Bible 39); they are not a
       // new LLM question.
+      // J-234 (owner 2026-12-30): a short backchannel/back-off while she talks
+      // ("she will continue her words") is a PAUSE, not a new question. Hard
+      // stop first, then continue the cut reply's remaining words from the
+      // interrupted-turn record — no extra continue-later line talking over it.
+      // The record is consumed by this immediate resume (one resume per cut);
+      // fall back to the J-175 continue-later line only when nothing was cut.
       commitHeardUserTurn(text);
       speechHoldTokenRef.current = null;
       dropSpeechHold();
       stopSpeakingForInterrupt();
+      const cut = loadInterruptedTurn();
+      if (cut?.kind === 'answer' && cut.characterId === characterId && answerRemainder(cut)) {
+        const turn = takeInterruptedTurn({ characterId, target: 'answer' });
+        if (turn?.kind === 'answer') {
+          recordMicTrace('barge:continue-words', `backchannel · from:${turn.resumeIndex + 1}`);
+          speakAnswerResume(turn, false);
+          return;
+        }
+      }
       recordMicTrace('barge:continue-later', 'backchannel');
       sayLocal(continueLaterLine(lang), undefined, undefined, { history: false });
       return;

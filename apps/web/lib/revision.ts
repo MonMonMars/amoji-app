@@ -3051,7 +3051,18 @@
 // "Ha"/"He"/"Hehe"/"Hmm"/"はあ" fillers), the Japanese "はあ……" short stub is
 // a natural pause, and the main reply shape/sanity paths drop/reject leading
 // stop/meta sentences and bare vocal fillers before they can be shown/spoken.
-export const APP_REVISION = 'r2026-12-30.549';
+// r2026-12-30.550 (J-234): "and once it talks, I cannot stop her talking even I
+// said anything, may be mic disable or something. as I said, normally I can
+// stop her when I talk, and she will continue her words or reply for my new
+// topic. you can learn the process from CHAT GPT or GROK CHAT. etc."
+// Rule-16 full-duplex barge gate (`lib/barge-gate.ts`): the live barge bar is
+// 1.35x her measured speaker bleed and CAPPED at 0.07 RMS (normal speech), so
+// a J-228 per-sentence guard beat that sampled the owner's own voice can no
+// longer latch 1.9x his voice and keep the mic deaf while she talks; the
+// conservative 1.9x bar stays only for pre-upload echo attribution. On the
+// backchannel/back-off row she hard-stops and continues her remaining words
+// from interrupted-turn storage instead of only saying continue-later.
+export const APP_REVISION = 'r2026-12-30.550';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
