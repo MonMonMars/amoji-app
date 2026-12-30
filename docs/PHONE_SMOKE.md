@@ -2,7 +2,25 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-222** reply wait ceiling (`r2026-12-26.538`). All newer phone checks below require amber **Refresh** to **`.538`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-016** female emotion contour (`r2026-12-30.551`). All newer phone checks below require amber **Refresh** to **`.551`**. **Merged ≠ Done.**
+
+## J-016 girls' voices sound less flat / less robotic (`r2026-12-30.551`)
+
+Owner Pixel, Designer (2026-11-29, verbatim):
+> `1. girls voices too flat. 2. BGM too loud, make it less loud.`
+> `the voice now sound like robot, any method to make it more emotion`
+
+The flat/robotic female-voice half of `J-016` changed the emotion contour only — the locked speaker id is unchanged (`J-213`), the reply language is unchanged (`J-226`), and BGM stayed on its separate `J-026`/`J-195` track (background sound OFF by default).
+
+- [ ] Amber **Refresh** to **`.551`** after `verify:live`. Device: **iPhone Safari**. Selected language **廣東話** with a **female** character (voice 1, HiuMaan).
+- [ ] Send a few emotional replies (e.g. 「好開心見到你呀今日」「真係好想知道你今日過得點呀？」「吓？點解會咁嘅？」). Does her pitch now move within the sentence (a natural rise/fall, not one flat held note)? Does a long sentence without commas still move instead of sounding like a single drone?
+- [ ] She must still be the **same woman** (voice 1, HiuMaan) — the contour fix must not change who she is or swap to another speaker/voice 2.
+- [ ] Speech must stay **clear** — no garbled, rushed, choppy or cut-off words; a five-to-nine-character short line must still be one smooth utterance.
+- [ ] Turn on **airplane mode** (or let Edge fail) so the reply uses the device voice fallback. Does a longer female line now change pitch/rate between its two halves instead of staying on one flat value? Still clear and same voice?
+- [ ] The rest of the room must still be good: BGM stays quiet/off, other languages still speak their own language, and normal replies feel natural (not theatrical/caricature).
+- [ ] Report: `ROW: female-emotion DEVICE: <model>` + one of `female-less-flat` / `same-voice` / `clear-speech` / `still-good` (or the failure you heard: `still-flat` / `changed-voice` / `unclear`).
+
+`ROW: female-emotion DEVICE: <model>` + one of `female-less-flat` / `same-voice` / `clear-speech` / `still-good`
 
 ## J-222 reply never loads forever: loading phase 5–10 s + hard stop at 12 s (`r2026-12-26.538`)
 

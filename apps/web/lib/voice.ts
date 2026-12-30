@@ -95,7 +95,7 @@ import {
 } from './audio-tab-visibility';
 import { isMasterMuted, subscribeMasterMute } from './master-mute';
 import { noteSilenceProven, noteSoundObserved } from './pre-chat-audio';
-import { clampBrowserProsody, clampLaughDelivery, cleanForSpeech, isSpeakableText, prepareSpokenLead, speechLocale, stripLaughTokens, stripVoicedGlyphs } from './speak-text';
+import { breathCutIndex, clampBrowserProsody, clampLaughDelivery, cleanForSpeech, isSpeakableText, prepareSpokenLead, speechLocale, stripLaughTokens, stripVoicedGlyphs } from './speak-text';
 import { analyzeText } from '@amoji/emotion-core';
 import { applyContentMood } from './companion';
 import { pokeSpeechLine } from './poke-speech';
@@ -5042,6 +5042,18 @@ function synthSpeak(
   const vol = clamp(emVol * getPlaybackVolume(), 0.05, 1);
 
   const parts = splitClauses(text).filter(isSpeakableText);
+  // J-016 (2026-12-30): `speak()` queues one SENTENCE at a time, so a long
+  // comma-less clause arrived here as ONE utterance at ONE pitch/rate — the
+  // flattest read the device fallback can produce. Use the same safe
+  // word-boundary split as the Edge builder so it gets a two-half arc.
+  if (!(melody && melody.length > 0) && parts.length === 1) {
+    const cut = breathCutIndex(parts[0]!);
+    if (cut > 0) {
+      const head = parts[0]!.slice(0, cut).trim();
+      const tail = parts[0]!.slice(cut).trim();
+      if (isSpeakableText(head) && isSpeakableText(tail)) parts.splice(0, 1, head, tail);
+    }
+  }
   interface SynthPiece { utterance: SpeechSynthesisUtterance; pauseAfter: number }
   const queue: SynthPiece[] = [];
   const leadSpoken = tic ? stripVoicedGlyphs(tic.text) : '';
@@ -5057,6 +5069,18 @@ function synthSpeak(
   // One utterance at a time. Queueing the laugh with the line made Chrome
   // keep the laugh pitch for every clause, and for the chat line after.
   const rising = /[？?]\s*$/.test(text);
+  // J-016 (2026-12-30): explicit two-half device contour. The old ±4% sine
+  // started at 0 and ended ≈1, and the old 1.18 pitch ceiling clipped every
+  // female base (1.16–1.18) to ONE value — both ends were flat. Now the first
+  // half and the tail sit on opposite sides of the base (statement settles,
+  // question lifts), scaled by emotion intensity × expression × a small
+  // female lift, inside the widened 1.24 window (clampBrowserProsody).
+  const synthFemale = (genderOverride ?? characterVoiceGender(characterId)) === 'female';
+  const exprClamped = clamp(expr, 0.5, 1.8);
+  const moodGain = 0.75 + 0.35 * moodS;
+  const voiceLift = synthFemale ? 1.12 : 1;
+  const half = 0.04 * exprClamped * moodGain * voiceLift;
+  const dir = rising ? 1 : -1;
   parts.forEach((part, i) => {
     const spoken = stripVoicedGlyphs(part);
     if (!spoken) return;
@@ -5071,12 +5095,15 @@ function synthSpeak(
       queue.push({ utterance: u, pauseAfter: pauseAfterClause(part) });
       return;
     }
-    const contour = parts.length > 1
-      ? 1 + 0.04 * expr * Math.sin((i / (parts.length - 1)) * Math.PI * (rising ? 1 : 0.7))
-      : 1;
     const isTail = i === parts.length - 1;
-    const tailLift = isTail && rising ? 1.06 : isTail && !rising ? 0.97 : 1;
-    const delivered = clampBrowserProsody(pitch * contour * tailLift, isTail ? rate * 0.98 : rate);
+    const sign = parts.length > 1 ? (i === 0 ? -dir : dir) : 0;
+    const arc = 1 + sign * half;
+    const tailLift = isTail && rising ? 1.03 : isTail && !rising ? 0.985 : 1;
+    const rateArc = 1 + sign * half * 0.45;
+    const delivered = clampBrowserProsody(
+      pitch * arc * tailLift,
+      rate * rateArc * (isTail ? 0.985 : 1),
+    );
     u.pitch = delivered.pitch;
     u.rate = delivered.rate;
     u.volume = vol;

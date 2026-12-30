@@ -210,6 +210,93 @@ export function isSpeakableText(s: string): boolean {
   return /[\p{L}\p{N}]/u.test(s);
 }
 
+/**
+ * Phrase-initial Cantonese/Mandarin markers. A single unpunctuated clause gets
+ * ONE <prosody> (or one device utterance) and therefore one flat pitch — the
+ * commonest flat read of all, because `speak()` queues replies one SENTENCE at
+ * a time. Cutting at a real word start gives it two spans of movement without
+ * ever splitting a word (a midpoint cut would turn 天氣 into 天 | 氣).
+ *
+ * J-016 (2026-12-30): everyday phrase starts added so typical chat sentences
+ * (which rarely contain the old connective list) can move too.
+ */
+const BREATH_MARKERS: readonly string[] = [
+  '不過', '所以', '因為', '其實', '如果', '之後', '而家', '然後',
+  '同埋', '仲有', '但係', '而且', '就算', '雖然', '依家',
+  '但是', '现在', '現在', '可是', '要是',
+  '今日', '聽日', '琴日', '我哋', '你哋', '佢哋', '大家',
+  '真係', '鍾意', '覺得', '知道', '打算', '準備', '開始', '繼續', '跟住',
+];
+
+const CJK_CHAR = /[\u3400-\u9fff\u3040-\u30ff]/;
+
+/** Minimal structural type so a missing Intl.Segmenter (older WebKit) is safe. */
+interface WordSegmenterLike {
+  segment(input: string): Iterable<{ segment: string; index: number }>;
+}
+type WordSegmenterCtor = new (locale: string, opts: { granularity: 'word' }) => WordSegmenterLike;
+
+/**
+ * Word-boundary split for a CJK clause with no marker. `Intl.Segmenter`
+ * (Node/Chrome/Safari 14.1+) knows CJK word starts, so a long unpunctuated
+ * clause can get a second span without ever cutting a word in half.
+ * Returns -1 when no boundary is safe (short line, no Segmenter).
+ */
+function wordBoundarySplitIndex(text: string): number {
+  const n = text.length;
+  // A short sentence (<= 6 units, incl. a closing mark) reads naturally as
+  // one span; tests pin '好開心見到你' (6) and '今日天氣幾好' (6) as no-cut.
+  if (n < 7) return -1;
+  if (!CJK_CHAR.test(text)) return -1;
+  const ctor = (Intl as unknown as { Segmenter?: WordSegmenterCtor }).Segmenter;
+  if (typeof ctor !== 'function') return -1;
+  try {
+    const seg = new ctor('zh', { granularity: 'word' });
+    const mid = n / 2;
+    let best = -1;
+    let bestD = Infinity;
+    for (const part of seg.segment(text)) {
+      const at = part.index;
+      if (at < 2 || at > n - 2) continue;
+      const head = text.slice(0, at);
+      const tail = text.slice(at);
+      if (!isSpeakableText(head) || !isSpeakableText(tail)) continue;
+      // Never cut inside a Latin/number token.
+      if (/[A-Za-z0-9]/.test(text[at - 1] ?? '') && /[A-Za-z0-9]/.test(text[at] ?? '')) continue;
+      const d = Math.abs(at - mid);
+      if (d < bestD) { best = at; bestD = d; }
+    }
+    return best;
+  } catch {
+    return -1;
+  }
+}
+
+/**
+ * Index in `text` where a second span may start, or -1 when there is no safe
+ * phrase boundary. Only CJK text is cut: an English word has no syllable
+ * boundary we can find without a dictionary.
+ */
+export function breathCutIndex(text: string): number {
+  const n = text.length;
+  if (n < 8) return wordBoundarySplitIndex(text);
+  if (!CJK_CHAR.test(text)) return -1;
+  const mid = n / 2;
+  let best = -1;
+  let bestD = Infinity;
+  for (const marker of BREATH_MARKERS) {
+    let at = text.indexOf(marker);
+    while (at > 0) {
+      if (at >= 2 && at <= n - 4) {
+        const d = Math.abs(at - mid);
+        if (d < bestD) { best = at; bestD = d; }
+      }
+      at = text.indexOf(marker, at + 1);
+    }
+  }
+  return best >= 0 ? best : wordBoundarySplitIndex(text);
+}
+
 /** BCP-47 tag for a companion language. Short laughs must use this too — an unset lang makes the engine guess, then stick. */
 export function speechLocale(lang: string): string {
   if (lang === 'yue') return 'zh-HK';
@@ -226,9 +313,19 @@ export function clampLeadProsody(pitch: number, rate: number): { pitch: number; 
   return { pitch: clamp(pitch, -0.08, 0.08), rate: clamp(rate, -0.06, 0.06) };
 }
 
-/** Absolute browser pitch/rate. speechSynthesis past ~1.3 sounds sped up and can leak into the next line. */
+/**
+ * Absolute browser pitch/rate. speechSynthesis past ~1.3 sounds sped up and can
+ * leak into the next line.
+ *
+ * J-016 (2026-12-30): pitch ceiling 1.18 → 1.24. The generic female device
+ * base is 1.16 and HiuGaai's floor 1.18, so the old ceiling left them 0–2%
+ * of upward room — every emotion lift and contour peak clipped to one value
+ * (a monotone read on the device fallback). 1.24 keeps the female floors
+ * inside the window with ~5–6% headroom while staying below the ~1.3
+ * distortion line. Rate window is unchanged.
+ */
 export function clampBrowserProsody(pitch: number, rate: number): { pitch: number; rate: number } {
-  return { pitch: clamp(pitch, 0.9, 1.18), rate: clamp(rate, 0.92, 1.12) };
+  return { pitch: clamp(pitch, 0.9, 1.24), rate: clamp(rate, 0.92, 1.12) };
 }
 
 /** Even tighter window for a chuckle, so the laugh sits next to the speaking voice. */

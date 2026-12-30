@@ -287,4 +287,31 @@ describe('with the relay unreachable and ONE device voice, neither button is sil
     expect(h.gttsCalls).toHaveLength(0);
     expect(h.edgeCalls[0]!.opts.voiceId).toBe('zh-HK-HiuGaaiNeural');
   });
+
+  it('J-016: a long comma-less female line moves in pitch and rate on the device tier', async () => {
+    // edge + gtts both fail, so chat lands on speechSynthesis. Before J-016
+    // the line was ONE utterance at ONE pitch (and any lift clipped at 1.18).
+    h.edgeMode = 'fail';
+    const line = '我今日真係好開心呀';
+    voiceMod.speak(line, 'generic-girl-a', 'yue', { joy: 0.8 });
+    await waitFor(
+      () => h.synthUtterances.some((u) => String(u.text).includes('真係好開心呀')),
+      3000,
+    );
+    const spoken = h.synthUtterances.filter((u) => String(u.text).trim().length > 0);
+    // A short emotional lead tic ('好嘢') may be queued first; the reply itself
+    // is the pieces whose text comes from the line (split at a safe boundary).
+    const reply = spoken.filter((u) => line.includes(String(u.text).trim()));
+    const delivered = reply.map((u) => ({ text: String(u.text), pitch: Number(u.pitch), rate: Number(u.rate) }));
+    expect(delivered).toHaveLength(2);
+    expect(delivered.map((d) => d.text).join('')).toBe(line);
+    for (const d of delivered) {
+      expect(d.pitch).toBeLessThanOrEqual(1.24);
+      expect(d.pitch).toBeGreaterThanOrEqual(0.9);
+      expect(d.rate).toBeLessThanOrEqual(1.12);
+      expect(d.rate).toBeGreaterThanOrEqual(0.92);
+    }
+    expect(Math.abs(delivered[0]!.pitch - delivered[1]!.pitch)).toBeGreaterThan(0.05);
+    expect(Math.abs(delivered[0]!.rate - delivered[1]!.rate)).toBeGreaterThan(0.015);
+  });
 });
