@@ -3080,7 +3080,17 @@
 // = 143 female / 8×9 = 72 male), so 119 Japanese females (Nanami) and 56
 // Japanese males (Keita) no longer wrap, and two characters can never collapse
 // onto one signature after a held-back timbre substitution (HiuGaai → HiuMaan).
-export const APP_REVISION = 'r2026-12-30.553';
+// r2026-12-30.554 (J-176): "I feel the app is getting slow and always jammed,
+// and the character and background will suddenly freezed for few seconds,
+// also the poke response should be immediately but now take few seconds to
+// response the poke, the app may have too much program is running and jammed
+// everything. please slim up and speed up everything."
+// The old J-176 WIP was cut at .491; its poke/stage seams already shipped via
+// J-187/J-194 (tap-turn poke SFX, warmed overlay impact, memo stage, iPhone
+// fast path) and J-157 (phone decor off). Remaining slim delta: decorative
+// canvases (EmotionOrb + SceneFX) paint near 30 fps instead of every display
+// frame, and StatusPlate shares the J-187 iPhone status tick (1 s vs 250 ms).
+export const APP_REVISION = 'r2026-12-30.554';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

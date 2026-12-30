@@ -28,6 +28,9 @@
 import { useEffect, useState } from 'react';
 import { getLatestFrame, dominantMood, type MoodId } from '../lib/companion';
 import { getLoadProgress, onLoadProgress, type LoadProgress } from '../lib/load-progress';
+import { isAppleTouchDevice } from '../lib/apple-touch';
+import { iphoneStatusTickMs } from '../lib/iphone-poke-speed';
+import { readDeviceProfile } from '../lib/render-budget';
 import CardFacePortrait from './CardFacePortrait';
 import { t, type Lang, type StrKey } from '../lib/prefs';
 import type { ChatStatus } from '../lib/status';
@@ -76,7 +79,11 @@ export default function StatusPlate({
 
   const [mood, setMood] = useState<MoodId>('neutral');
   useEffect(() => {
-    const id = setInterval(() => setMood(dominantMood(getLatestFrame())), 250);
+    // J-176: share the J-187 timer profile — 1 s on iPhone, 250 ms on PC.
+    const id = setInterval(
+      () => setMood(dominantMood(getLatestFrame())),
+      iphoneStatusTickMs(readDeviceProfile(), { appleTouch: isAppleTouchDevice() }),
+    );
     return () => clearInterval(id);
   }, []);
 

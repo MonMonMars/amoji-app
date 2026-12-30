@@ -2555,3 +2555,16 @@ mid-session shrink. The Edge cast also gives every character its own pitch/pace 
 - [ ] Every remaining language still has at least one working male and one working female button, and tapping each one speaks in its own voice.
 - [ ] Listen to a few Japanese female and male characters: they still sound like distinct companions (no warning / no shared-sound collapse).
 - [ ] Report `ROW: voice-dedupe DEVICE: <model>` + `no-duplicate-buttons|each-button-different|still-has-voices`. **Merged ≠ Done.**
+
+## J-176 slim: decorative 30 fps + phone status tick, poke immediacy kept (`r2026-12-30.554`)
+
+Owner Pixel, Designer (2026-12-19, verbatim):
+> 「I feel the app is getting slow and always jammed, and the character and background will suddenly freezed for few seconds, also the poke response should be immediately but now take few seconds to response the poke, the app may have too much program is running and jammed everything. please slim up and speed up everything.」
+
+The `.491` J-176 WIP was mostly superseded by J-187/J-194 (tap-turn poke SFX, warmed overlay impact, memo stage, iPhone fast poke) and J-157 (phone decor off). This ship carries the remaining slim delta: decorative canvases (`EmotionOrb`, `SceneFX`) paint near 30 fps instead of every display frame, and `StatusPlate` shares the iPhone status tick (1 s instead of 250 ms).
+
+- [ ] Amber **Refresh** to **`r2026-12-30.554`** after `verify:live` on iPhone Safari (PC Chrome too); confirm the revision badge shows `.554`.
+- [ ] Poke the character body repeatedly: recoil and poke SFX still answer in the tap with no multi-second lag; rail poke voices start immediately (`poke-immediate`).
+- [ ] Chat for several turns, trigger a loading wait, and play a song/dance: character and background must not freeze for a few seconds; entry/startup stays responsive (`no-stage-freeze`, `startup-fast`).
+- [ ] PC Chrome: background petals/particles still drift smoothly, the voice orb still breathes while listening/speaking, and the status plate mood still updates; voice/chat replies still behave as before (`still-good`).
+- [ ] Report `ROW: slim-speed DEVICE: <model>` + `poke-immediate|no-stage-freeze|startup-fast|still-good`. **Merged ≠ Done.**
