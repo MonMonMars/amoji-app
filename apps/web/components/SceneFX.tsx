@@ -5,6 +5,7 @@
 // pauses when the tab is hidden.
 import { useEffect, useRef } from 'react';
 import type { FxKind } from '../lib/prefs';
+import { DECOR_FRAME_MS, decorFrameDue } from '../lib/decor-frame-pace';
 
 interface Particle {
   x: number; y: number; vx: number; vy: number;
@@ -84,7 +85,7 @@ export default function SceneFX({ fx, className }: { fx?: FxKind; className?: st
     if (isRain) for (const p of ps) { p.vy = 420 + Math.random() * 380; p.vx = -60 - Math.random() * 40; p.size = 0.8 + Math.random() * 1.2; p.hue = '#9cc3e8'; }
 
     let raf = 0;
-    let last = performance.now();
+    let last = performance.now() - DECOR_FRAME_MS;
     let shoot = { t: 0, x: 0, y: 0, vx: 0, vy: 0, life: 0 };
 
     // J-157: do not keep scheduling frames while the tab is hidden — the old
@@ -92,7 +93,7 @@ export default function SceneFX({ fx, className }: { fx?: FxKind; className?: st
     // behind Safari's frozen page and woke up jammed.
     const arm = () => {
       if (raf || document.hidden) return;
-      last = performance.now();
+      last = performance.now() - DECOR_FRAME_MS;
       raf = requestAnimationFrame(step);
     };
     const disarm = () => {
@@ -109,6 +110,8 @@ export default function SceneFX({ fx, className }: { fx?: FxKind; className?: st
       raf = 0;
       if (document.hidden) return;
       raf = requestAnimationFrame(step);
+      // J-176: petals/snow are ambient — paint near 30 fps beside the VRM loop.
+      if (!decorFrameDue(now, last)) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       ctx.clearRect(0, 0, w, h);

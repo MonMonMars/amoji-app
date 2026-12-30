@@ -6339,7 +6339,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-176 — Slim stacked patches; poke immediate; stop few-second stage freeze
 
 - **Opened:** 2026-12-19
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer, after live **`.491`**). Recorded here so J-177 does not skip an ID; slim/speed product work stays on its own branch.
   > 「I feel the app is getting slow and always jammed, and the character and background will suddenly freezed for few seconds, also the poke response should be immediately but now take few seconds to response the poke, the app may have too much program is running and jammed everything. please slim up and speed up everything.」
   >
@@ -6350,6 +6350,10 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** Owner briefs above; J-176 work is in flight on a separate worktree, not on `main` at J-177 open.
 - **Remains:** J-176 ships on its own PR. Do not fold mic/STT into that row, and do not fold slim/speed into J-177.
 - **2026-12-30 note:** no J-176 commit on origin/main; later J-157 shipped chat-room slim and J-187/J-194/J-228/J-231 address poke speed/stalls/mic. Left in progress pending its own PR and phone proof.
+- **2026-12-30 — J-176 slim delta shipped (WIP cut at `.491`):** The old uncommitted worktree diff was mostly superseded by later ships: J-187 (`.502`) already moved poke SFX to the chat-page tap turn, put idle poke impact on the warmed overlay (not queued `new Audio`) and memoized `CompanionCanvas`; J-194 (`.511`) added the explicit iPhone fast-poke path; J-157 (`.474`) already turned phone decor (SceneFX/KenBurns/underwater) off. Those hunks were dropped instead of re-applied. What remained valid: `lib/decor-frame-pace.ts` caps decorative canvases at ~30 fps (`EmotionOrb` desktop loop still keeps the J-187 single still frame on iPhone; `SceneFX` petals/snow/shimmer still disarm when hidden), and `StatusPlate` now uses the J-187 `iphoneStatusTickMs` profile (1 s on iPhone, 250 ms on PC). Mic/STT/caption/barge/LLM paths were not touched.
+- **Changed (2026-12-30):** `r2026-12-30.554` triad (`lib/revision.ts`, `public/sw.js` CACHE, `public/revision.txt`, regenerated `public/library.html`), pins in `tests/j184-phase-answers.test.ts` and `tests/j219-integration.test.ts`. New `lib/decor-frame-pace.ts`; `components/EmotionOrb.tsx`; `components/SceneFX.tsx`; `components/StatusPlate.tsx`; new `tests/j176-slim-speed.test.ts` (frame gate + status tick + already-shipped poke/memo regression pins). Branch `cursor/j176-slim-speed-0340-0eac`, worktree `D:/amoji-wt-j176-slim` (no node_modules junction).
+- **Evidence (2026-12-30):** Focused Vitest 15 files / 175 passed (`j176-slim-speed`, `j187-iphone-poke-speed`, `j194-iphone-poke-fast-path`, `chat-room-slim`, `underwater-scene`, poke suite, `j184-phase-answers`, `j219-integration`, `j233-prewait-utterance`, `j234-bargein`); full Vitest `npx vitest run --maxWorkers=4` 682 files passed with 2 timeout flakes under concurrent worktree CPU load (`j217-chat-route-search`, `live-tools`) which both passed on rerun (113 passed); `npm run typecheck` clean; `node scripts/check-repo-hygiene.mjs --strict` ok; `cd apps/web && npm run build` succeeded. PR/live notes appended after merge. The old `.491` J-176 test assertions were replaced by `tests/j176-slim-speed.test.ts` because `iphonePartialSchedule` and the poke/overlay seams changed in J-187/J-194/J-210/J-228.
+- **Remains (2026-12-30):** Owner amber Refresh to **`r2026-12-30.554`** then phone check of poke latency + stage freeze (`ROW: slim-speed DEVICE: <model>` + `poke-immediate|no-stage-freeze|startup-fast|still-good`). Mic/voice/LLM are owned by J-177..J-234 and are not claimed fixed here. **Merged ≠ Done.**
 
 ### J-177 — Mic mishear + words vanish + reply with no phrase (after `.491`)
 
