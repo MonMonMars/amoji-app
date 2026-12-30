@@ -264,7 +264,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-003 — Illustrated renders for cards 30–42
 
 - **Opened:** 2026-12-02
-- **Status:** open
+- **Status:** shipped, awaiting phone
 - **2026-12-05 CORRECTION — the owner was right and the earlier "parked" conclusion was wrong.**
   Asked which link he meant, the owner supplied nine exact URLs under
   `https://monmonmars.github.io/amoji-app/thumbs/bighead/`, and **all nine files exist on disk**:
@@ -304,6 +304,7 @@ it as a live request**. They are listed here only so that starting the table at 
   the request does not by itself unblock this row.
 - **Remains:** artwork. Someone must write prompts for casts 30–38, bake them from the local VRMs
   in the same style, then ship them and add a phone row. **Blocked on artwork, not code.**
+- **2026-12-30 note:** J-032 records that `lib/bighead.ts` maps all nine J-003 ids and `SelectionBoard` prefers `bigheadPath(c.id)` over the release still; all nine files are tracked. Work is on main; the phone check for cards 30–42 is still owed.
 
 ### J-004 — Ship the nine owner-chosen poses/dance motions
 
@@ -400,6 +401,7 @@ it as a live request**. They are listed here only so that starting the table at 
   slots or a per-locale id list) or stop putting the new gallery-only cast into `CHARACTERS`; then
   rerun both suites and get a phone row. The 2026-12-01 decision to drop the second Cantonese
   female and the 2026-11-22 decision to keep three Edge voices also need one current answer.
+- **2026-12-30 note:** still real — later voice rows changed speaker selection and chains but no shipped row records removing the duplicate buttons or widening Edge/cast capacity. The 2026-12-05 DELETE direction and the red-test note remain unresolved here; status left in progress.
 
 ### J-006 — Make the selected 3D models visible as characters
 
@@ -504,7 +506,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-008 — Mic turns off and cannot be turned back on
 
 - **Opened:** 2026-12-05
-- **Status:** open
+- **Status:** superseded by J-231
 - **Direction (2026-12-05):** the owner rejects the permission hypothesis; treat this as our regression.
 - **2026-12-05 STATE CHECK (verified, corrects two conflicting agent reports):** live is
   **`r2026-12-02.364`** (`786f2d62`), **not** `.363`. That build **does** already contain the mic
@@ -588,11 +590,12 @@ it as a live request**. They are listed here only so that starting the table at 
   14:23 HKT. Uncommitted; no mic row in `PHONE_SMOKE.md`.
 - **Remains:** iPhone-level proof, especially the sticky WebKit "Don't allow" state; add a phone
   row, then commit.
+- **2026-12-30 note:** superseded by J-231 (current live mic model); intermediate rewrites J-075, J-138, J-159 and J-174 also replaced the old mic-off paths. Kept for history.
 
 ### J-009 — News: summarise first, never dump the article
 
 - **Opened:** 2026-11-29 (first report), re-opened 2026-12-05
-- **Status:** in progress
+- **Status:** superseded by J-034
 - **Scope note:** the summarise-first half is done and verified; the **length** half is not.
 - **2026-12-05 owner clarification — longer:** asked whether the length was right, the owner chose
   **longer, 4–5 sentences with more detail**. The shipped budget is 200 CJK chars / 3 beats, which
@@ -631,6 +634,7 @@ it as a live request**. They are listed here only so that starting the table at 
   in `PHONE_SMOKE.md`.
 - **Remains:** commit, add the phone row, and check on the owner's feed that she says a short
   summary, never reads the body, and never splits `12月5日`.
+- **2026-12-30 note:** both halves shipped: summarize-first in J-033 (.367/#701) and the 4–5 sentence budget in J-034 (.368/#701); latest news row J-162 merged as #880 `603ce835` at .479. No `ROW: J-009` phone line; kept for history.
 
 ### J-010 — Bump the revision to `.364`+ and deploy once the fixes land
 
@@ -765,6 +769,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Remains:** either measure and fix the music bed level and the female emotion contour, or get an
   owner statement that the current build is acceptable. Do not mark this done from the hum fix
   alone.
+- **2026-12-30 note:** BGM half changed later — J-026 shipped quieter BGM and J-195 made background sound OFF by default; the flat/robotic female-voice half has no single shipped proof, so status stays open.
 
 ### J-017 — Package the handoff folder and keep the pack current
 
@@ -873,7 +878,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-024 — Poke voice button in the chat room, and use any newly available TTS
 
 - **Opened:** 2026-12-05
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "The poke-voice gallery is at `D:\GrokBot_Files\amoji-reaction-sfx-library\gallery.html`.
   The newest clips are on the “New poke (2026-12-02)” and “New poke (2026-12-02 pm)” tabs (through
   CMA00652). The TTS catalog is at `D:\GrokBot_Files\libraries\tts-voices\tts-voices-catalog.html`.
@@ -948,6 +953,7 @@ it as a live request**. They are listed here only so that starting the table at 
   **Not done.**
 - **When done:** append the new clips wired, the TTS verdict table, and the MB added to
   `apps/web/public/`.
+- **2026-12-30 note:** picker is on main again — J-035 re-enabled `POKE_VOICE_IN_CHAT_ENABLED = true` and J-037 restored its mount; current rail numbering is owned by J-137; no `ROW: J-024` phone line.
 
 ### J-025 — Pose button in the chat room, so the owner can preview a pose on their model
 
@@ -1026,7 +1032,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-028 — A pop-up before the chat room that turns on voice and the mic
 
 - **Opened:** 2026-12-05
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "The mic still not working. Please show a pop up of mic on to turn on all voice and mic
   before enter the chat room"
 - **Why this is a separate row from `J-008`:** `J-008` is the question "why is the mic dead". This row
@@ -1051,11 +1057,12 @@ it as a live request**. They are listed here only so that starting the table at 
   `passEntryGate` and `setMicPreflightSession`, which is why this is a rebuild rather than a new build.
 - **Remains:** the gate rebuild, then the owner entering the chat room and confirming the pop-up
   appears and the mic is live. **Not done.**
+- **2026-12-30 note:** J-037 records the mic door (J-028/J-030) as shipped behind .370; later mic rewrites J-075/J-231 own the current capture path; no phone ROW for this row.
 
 ### J-029 — Hide the poke voice in chat until the mic is confirmed working
 
 - **Opened:** 2026-12-05
-- **Status:** open
+- **Status:** superseded by J-035
 - **Owner:** asked whether to keep the other in-flight changes out of the release while the mic is the
   open wound, the owner chose **"Auto-hide the poke voice in chat until the mic is confirmed working"**.
 - **Why:** the poke voice picker (`J-024`) was added to the chat room the same day the mic broke. Two
@@ -1071,11 +1078,12 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** the poke voice picker is uncommitted working-tree work; the mic suites
   (`mic-recovery`, `mic-auto-on-enter`, `entry-gate`, `early-audio-unlock`, `pre-chat-audio-gate-stop`)
   are 63/63 green, so the mic layer is ready to release independently of the poke surface.
+- **2026-12-30 note:** quarantine deliberately lifted — J-035 shipped `POKE_VOICE_IN_CHAT_ENABLED = true` on main and J-037 kept the picker mounted; current rail work is J-135/J-137.
 
 ### J-030 — The chat room opens with no sound because the audio gate is skipped
 
 - **Opened:** 2026-12-05 (owner report 22:18 HKT)
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "Mic button still not working. Now have no voice and no sound at all. Getting worse."
 - **Live at the time of the report:** `r2026-12-02.364` — **verified, unchanged.** This is therefore **not**
   a new deployment regression. It is a pre-existing hole in `.364` that the owner has now reached from a
@@ -1123,6 +1131,7 @@ it as a live request**. They are listed here only so that starting the table at 
   So the release for this row contains **only** the audio-gate fix. Do **not** fold in the poke voice
   (`J-024`/`J-029`), the pose button (`J-025`), the BGM change (`J-026`), the card art (`J-003`) or the
   male poke voices. One change, so a failed phone test can only mean one thing.
+- **2026-12-30 note:** J-037 records the mic door (J-028/J-030) as shipped behind .370; later mic rewrites J-075/J-231 own the current capture path; no phone ROW for this row.
 
 ### J-031 — Left idle rail: keep only chips 8 and 9, replace 1–7 with other poses
 
@@ -1887,7 +1896,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-045 — One numbered music rail: his songs, his music, his dances, his motions
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "The song button response is strange, and the songs are bad, actually I have select songs
   for you already … 唱首歌嚟聽下 → 好嘢 / 好 / 呢首叫 Soave long / 我而家唱俾你聽"; "use the dance move
   and listen song move that I have selected before, when listen music. and use the singing move when
@@ -1928,13 +1937,14 @@ it as a live request**. They are listed here only so that starting the table at 
   listening-to-music body; the numbered 1–18 rail and the `≡` panel must be reachable in the chat
   room. **Merged is not done** until a `ROW: J-045 … DEVICE: …` line exists in
   `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in the .379 batch, merged on main in PR #728 (`e86296a5`); later J-220/J-221/J-229 fix music playback; no `ROW: J-045` phone line.
 
 ---
 
 ### J-046 — Right poke rail round 4: delete chip 13, number chips 2–12, body poke is always chip 2
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** superseded by J-137
 - **Owner:** "for the poke voice on the right, delete 13, keep all others. please add number to the
   voices in side the Poke voice button on the right, so I can tell you which one to keep" and "as I
   said, all poke voice use number 2 for now, but many new added character still using 13, which
@@ -1972,13 +1982,14 @@ it as a live request**. They are listed here only so that starting the table at 
   must read 2–12 with no 13, every chip must show its number, and poking the body anywhere must
   answer chip 2 (`oh`). **Merged is not done** until a `ROW: J-046 … DEVICE: …` line exists in
   `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** superseded by J-137, which restored the owner's rail numbers; body-poke chip 2 (`oh`, J-036) remains.
 
 ---
 
 ### J-047 — Weather names the resolved place first (main's news implementation kept)
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "If you report the weather based on the user location, please say, the location first at
   the beginning of response:" — with the exchange `而家幾多度？` → `而家大約24度` / `體感大約28度` /
   `陰天` / `薄外套就夠喇` / `保重呀！`. Nothing named the city, so he could not tell whether the number
@@ -2014,13 +2025,14 @@ it as a live request**. They are listed here only so that starting the table at 
   says the city is unknown), with the numbers unchanged. News needs no re-test beyond the separate
   `J-044` reminder, because this batch did not change it. **Merged is not done** until a
   `ROW: J-047 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in the .379 batch, merged on main in PR #728 (`e86296a5`); weather-location-first tests are on main; no phone ROW yet.
 
 ---
 
 ### J-048 — Cantonese female voices: proven different, the second routed to her real neural speaker
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "two female cantonese voice still sound the same, delete one of them if they are the
   same. keep both if they are different" (quoted verbatim).
 - **Verdict:** the two buttons are different speakers; one shared fallback made them sound the same.
@@ -2050,13 +2062,14 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Remains:** owner phone check — open Settings and tap each Cantonese female voice; they must
   sound like two different women, and both buttons must still exist. **Merged is not done** until a
   `ROW: J-048 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in .379/PR #728 (`e86296a5`); J-057 later moved the Rule-3 guard into the chain; no `ROW: J-048` phone line.
 
 ---
 
 ### J-049 — Breast bounce: more motion, symmetric clamp, always returns to rest
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "please work on the breast bouncing, make it bouncing more and secondly, sometimes the
   breast skeleton bounce to backward and stop at the back ward, which is super weird." (quoted
   verbatim).
@@ -2091,13 +2104,14 @@ it as a live request**. They are listed here only so that starting the table at 
   bigger **and** always settle back upright, never stay rotated backward; hair/skirt/tail must
   still swing normally. **Merged is not done** until a `ROW: J-049 … DEVICE: …` line exists in
   `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in .379/PR #728 (`e86296a5`); J-094 later reversed this bounce tuning (its text names J-046 but quotes the J-049 constants), and J-107 owns the current bounce; no phone ROW for J-049.
 
 ---
 
 ### J-050 — The phrase rail above the chat text box scrolls with the PC mouse wheel
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "the phase buttons at the chat room over the text box, please allow PC mouse scroll
   to scroll them, Like the characters cards" (quoted verbatim).
 - **What was wrong:** the demo phrase rail above the composer scrolled by touch/pen drag and by its
@@ -2129,13 +2143,14 @@ it as a live request**. They are listed here only so that starting the table at 
   wheel down: the later chips must come into view without the page jumping; at the right end the
   page must start scrolling again. **Merged is not done** until a `ROW: J-050 … DEVICE: …` line
   exists in `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in .379/PR #728 (`e86296a5`); wheel-scroll test on main; no `ROW: J-050` phone line.
 
 ---
 
 ### J-051 — One spoken poke response per five pokes, run resets after 20 s
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "no need to have the poke response phase every time the user poke, may be around 5
   pokes result one poke response phase. never one poke one response. around 5 continue poke result
   in one response phase. and it count again after 20 seconds." (quoted verbatim).
@@ -2169,11 +2184,12 @@ it as a live request**. They are listed here only so that starting the table at 
   while the body still reacts and the rail still sounds, poke 5 must speak once, and after 20 s of
   no pokes the count must restart. **Merged is not done** until a `ROW: J-051 … DEVICE: …` line
   exists in `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** merged in .379/PR #728 (`e86296a5`); cadence test on main; no `ROW: J-051` phone line.
 
 ### J-052 — No stale cache: the service worker self-destructs and the build is visible in the UI
 
 - **Opened:** 2026-12-08
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "I suggest you write the program again or use new website to clear the cache problem"
   (quoted verbatim, 2026-12-08 00:14).
 - **Why the `AGENTS.md` gate is satisfied:** that rule forbids re-shipping SW/voice churn "without
@@ -2238,26 +2254,28 @@ it as a live request**. They are listed here only so that starting the table at 
   sandbox (`tests/sw-eviction.test.ts`), not on a real iOS device. If a phone still shows the old
   shell after one reload, the escape hatch (`public/sw.js`) is the fallback; report the chip value
   so we can tell whether the document or the worker is stale.
+- **2026-12-30 note:** shipped in .380, merged on main in PR #728 (`e86296a5`); owner phone ROW still owed.
 
 ---
 
 ### J-053 — Her voice is silent only in a tab with old stored state; make stale state incapable of muting her
 
 - **Opened:** 2026-12-08
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** iPhone Safari, 2026-12-08 ~00:19 — “Normal Safari: OLD service worker + OLD localStorage → her voice SILENT, mic dead. Safari PRIVATE tab: no SW, EMPTY localStorage → her voice WORKS, mic dead. Normal Safari AFTER clearing website data/cache → STILL SILENT.”
 - **Source:** quoted from the task brief's transcription of the owner's 2026-12-08 ~00:19 phone report, not from the captured chat log.
 - **What was wrong:** private and normal ran the SAME deployed build (`r2026-12-07.379`); the only remaining difference was persisted client state, so a stored preference was holding silence and clearing the HTTP cache could not clear it (it lives in `localStorage`). The keys that can hold total silence were `amoji.voice.v1` (`apps/web/lib/voice.ts:1266`; `voiceEnabled()` is `!== 'off'`) and `amoji.mute.v1` (`apps/web/lib/master-mute.ts:16`; `isMasterMuted()` is `=== 'on'`). `amoji.chatAudio.priorMasterMute.v1` (sessionStorage, `apps/web/lib/pre-chat-audio.ts:14`) could re-apply Mute-all after a chat session. `amoji.prefs.v1` had no schema version (`apps/web/lib/prefs.ts` `loadPrefs`), so an old record's unknown `muted` / `audioReady` / `voice` field had no way to be told apart from a current one.
 - **Changed:** THE SILENCE RULE — a stored mute is honoured only when the user chose mute in THIS session (`storedMuteIsHonoured`, `apps/web/lib/audio-state-repair.ts`). `amoji.prefs.v1` now carries `schemaVersion` (`PREFS_SCHEMA_VERSION = 2`, `apps/web/lib/prefs.ts`); `loadPrefs()` maps only the fields named in `Prefs` and rewrites the version, so unknown mute/ready/voice fields are dropped, not carried forward. New `repairStoredAudioState()` runs once per document at app start (`apps/web/components/StoredAudioRepair.tsx`, mounted in `apps/web/app/layout.tsx`): drops a voice/master mute not chosen this session, drops the session prior-mute and ready notes, repairs/removes OS-voice pins with invalid names, and versions prefs — idempotent, no network, no user-visible output. Both mute controls now record the explicit this-session choice (`MuteButton.tsx`, `SettingsSheet.tsx`), so a genuine mute still works. New “Reset sound settings” / 重設聲音設定 / 重置声音设置 / サウンド設定をリセット control in Settings → Help, directly above the version chip: two taps from the chat room (gear → reset), clears the audio keys, restores `voiceVol`, and re-unlocks audio inside the tap via `primeChatStartGesture` + `markChatAudioReady('yes')`. `public/sw.js`, `ServiceWorkerRegistrar.tsx`, the revision chip and the mic/TTS/poke/rail files were not touched; no revision stamp was bumped (this ships under the cache agent's single bump for the round).
 - **Evidence:** new `apps/web/tests/audio-state-repair.test.ts` (14 tests) proves: a legacy `amoji.voice.v1='off'` / `amoji.mute.v1='on'` with no this-session choice does NOT silence her; an explicit this-session mute DOES persist and DOES silence; a legacy payload with unknown mute/ready/voice flags is dropped and versioned; an invalid voice pin is repaired away (default voice); a fresh current-version payload is byte-identical after boot; the reset clears every audio key, restores `voiceVol` and calls the unlock inside the tap; and the control/wiring exists in Settings Help. `npx tsc --noEmit` = exit 0. Full `npm test -- --run` in the worktree = **502 files passed, 4004 passed, 8 skipped** (the known `tests/ambient-no-hum.test.ts` parallel flake did not occur). `node scripts/check-repo-hygiene.mjs` = `ok: 45 tracked package paths present, no risky node_modules junctions`. `npx vitest run tests/owner-job-ledger.test.ts` = 12 passed. No existing test asserted “stored muted stays muted”, so none needed rewriting; `tests/prefs-migration.test.ts` and `tests/voice-mute-defaults.test.ts` still pass unchanged.
 - **Remains:** owner phone check (no iPhone here). On the same normal iPhone Safari tab, in this order: **1)** open the app, tap ⚙️ (top right), **2)** tap “Reset sound settings”, **3)** send one chat message and confirm her voice speaks; then reload the page and send one more message to confirm silence did not come back. Also test a real mute: tap 🔇 Mute all, send a message (must stay silent), tap 🔊 to unmute, send again (must speak). **Merged is not done** until a `ROW: J-059 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in .380, merged on main in PR #728 (`e86296a5`); audio-state-repair test on main; no phone ROW.
 
 ---
 
 ### J-054 — iPhone Safari: voice does not sound and the mic hears nothing (PC Chrome fine)
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "both voice and mic not working in my iphone safari, but both working in my PC
   chrome" (quoted verbatim, 2026-12-07 ~21:35 HKT). Two minutes earlier he confirmed the same two
   features were fine — that confirmation was on **PC Chrome**, which is why that path is treated as
@@ -2298,13 +2316,14 @@ it as a live request**. They are listed here only so that starting the table at 
   redeployed with `[ai]`; until then the room says the transcription service did not answer
   instead of pretending. **Merged is not done** until a `ROW: J-052 … DEVICE: iPhone Safari` line
   exists in `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in .380, merged on main in PR #728 (`e86296a5`); later mic rewrites J-075/J-231 own current capture; no phone ROW.
 
 ---
 
 ### J-055 — Numbered music rail: a tap must make the sound it promises
 
 - **Opened:** 2026-12-08
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "the music button, I saw them , but no music or song playing after pressed on these
   button" (quoted verbatim, 2026-12-08 02:57). He did **not** say nothing happens — the chips
   render and react, the sound is what is missing.
@@ -2364,13 +2383,14 @@ it as a live request**. They are listed here only so that starting the table at 
   each claimed `J-052`; the ship round landed them together and renumbered its rows contiguously
   from `J-052` (this row is **J-055**), so no gap remains. No existing row was edited, deleted or
   renumbered.
+- **2026-12-30 note:** shipped in .380, merged on main in PR #728 (`e86296a5`); later music fixes J-220/J-221/J-229 own playback; no phone ROW.
 
 ---
 
 ### J-056 — Idle roles by rail number (7 happy, 10/17 normal 2nd/3rd, 12 under-sea only, 19 relaxed) and both chat rails released as always-visible scroll columns
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "Keep idle pose 7, use it when she is happy. Keep idle pose 10, normal idle pose. but this is the second choice since the head move weird like a bird. Keep idle 12, use this when flowing under the sea. Use this only at the under sea background. Keep 17, third choice of idle pose, same head like bird. Keep 19, super relax idle pose, shoulder down." and "For those idle button inside the BUTTON at the left, please release them out and just simply show them all at the left and I scroll up down to select, no need hide inside the button, same to the voice in the right side, releaset them out and easier for me to select." (both quoted verbatim, 2026-12-07 21:16).
 - **What was wrong:** the five numbers he named are positions on the committed 27-chip left rail, but nothing in the idle resolver knew what each number *meant*, so happy / under-sea / relaxed had no role and the normal idle had no preference order; and both rails were reached through a trigger button + panel instead of being visible columns.
 - **Number → clip (CURRENT, before this change):** 7 `TaDa` (excitement, "tada" arms-up); 10 `IdleRpmFStanding001` (relaxed RPM standing, the clip `ownerCalmIdleClip` resolves first today); 12 `lib_C120` (flowing kata-like motion); 17 `StompAngry` (angry stomp); 19 `Bow` (bow, shoulders down — his "super relax"). No chip was added, removed or re-ordered: the rail is still 27.
@@ -2381,13 +2401,14 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `npx tsc --noEmit` = exit 0; new suites = **3 files, 32 passed**; regression set (`tests/idle-*`, `chat-rails`, `poke-rail-chip2-guard`, `demo-phase-rail-wheel`, `owner-picks-win`, `ambient-no-hum`) = **25 files, 254 passed**; full `npm test -- --run` = **504 files, 4020 passed, 8 skipped**, with 2 known parallel-load timeouts (`ambient-no-hum` 5 s limit, `idle-talk` 20 s limit) that both pass alone = **18/18**; `node scripts/check-repo-hygiene.mjs` = ok. Revision left at **`r2026-12-07.379`** in all three stamps (batch still unshipped; main `.378`).
 - **Ship state:** integrated into `cursor/ship-round-0340-0eac` (`ec3d138e`, CI success) at revision `r2026-12-07.380`; `main` is protected (PR required) so it is **not live yet** — see the round entry at the end of this table. Phone check still required.
 - **Remains:** owner phone check — (1) be happy in chat and confirm she uses rail 7, (2) on a non-abyss background confirm rail 12 never appears and on the 深海/Abyss background confirm it does, (3) scroll both columns with the mouse wheel and by touch and confirm the page still scrolls at the ends, (4) confirm the columns cover neither the avatar nor the text box. One honest caveat: the small `姿` / `声` preview chips at the bottom of each column (J-025 / J-035, his own earlier asks) still open the FULL preview / pin libraries — they are not the rail chips — so if he wants those triggers gone as well, he must say so; removing them drops those two pickers. **Merged is not done** until a `ROW: J-059 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in .380, merged on main in PR #728 (`e86296a5`); later J-131 reshaped the idle rail; no phone ROW.
 
 ---
 
 ### J-057 — "many voices are the same": audio-level audit, and the chain now refuses a speaker another button owns
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "same request, if the voice is the same , please delete the duplicated voice button,
   now seems many voice are the same" (quoted verbatim, 2026-12-07 21:20). Third report of the same
   defect; J-048 fixed its first instance by configuration, which was not enough.
@@ -2501,11 +2522,12 @@ it as a live request**. They are listed here only so that starting the table at 
   sound different, and with the relay off the second Cantonese woman must disappear rather than
   repeat the first. **Merged is not done** until a `ROW: J-059 … DEVICE: …` line exists in
   `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in .380, merged on main in PR #728 (`e86296a5`); owner phone ROW still owed.
 
 ### J-058 — One more Mandarin female (Xiaoyi), and Prabhat stops claiming to ship
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** “you have few female voice buttons, but many voice are the same. Please don't use the
   Same voice in different voice buttons.” + “Can give me more voice if available” —
   `docs/USER_PRODUCT_BIBLE.md`, rule 3. This row is exactly that pair of asks: one genuinely new
@@ -2566,13 +2588,14 @@ it as a live request**. They are listed here only so that starting the table at 
   different label. Also confirm 曉伊 still appears after a reload (the relay must be reachable; with
   it down she is hidden on purpose rather than replaced by a duplicate). **Merged is not done** until
   a `ROW: J-058 … DEVICE: …` line exists in `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in .380, merged on main in PR #728 (`e86296a5`); owner phone ROW still owed.
 
 ---
 
 ### J-059 — Dragging her hand earns a shy line (very shy), not a poke
 
 - **Opened:** 2026-12-07
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "if drag the hand, say something showing the character is shy, very shy" (quoted
   verbatim)
 - **What was wrong:** `CompanionCanvas` already grabbed a hand (pointer down within
@@ -2622,13 +2645,14 @@ it as a live request**. They are listed here only so that starting the table at 
   drag again and confirm it escalates, then drag elsewhere and confirm the camera still orbits with
   no line. **Merged is not done** until a `ROW: J-059 … DEVICE: …` line exists in
   `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in .380, merged on main in PR #728 (`e86296a5`); owner phone ROW still owed.
 
 ---
 
 ### J-060 — A static `/doctor/` page that tells the owner *why* iPhone audio fails
 
 - **Opened:** 2026-12-08
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** "Mic still not working on iPhone , only work on PC." (quoted verbatim, 2026-12-08
   08:03)
 - **What was wrong:** every iPhone audio report so far arrived as one sentence with no device
@@ -2654,6 +2678,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Remains:** owner phone check — open `/doctor/`, press each button in order, then copy the
   results back. **Merged is not done** until a `ROW: J-060 … DEVICE: …` line exists in
   `docs/PHONE_SMOKE.md`.
+- **2026-12-30 note:** shipped in .380, merged on main in PR #728 (`e86296a5`); static /doctor/ page on main; no phone ROW.
 
 ---
 
@@ -3805,7 +3830,7 @@ it as a live request**. They are listed here only so that starting the table at 
   (2026-12-07) — recorded as `docs/USER_PRODUCT_BIBLE.md` rule 16 and quoted again by him on
   2026-12-08. `AGENTS.md` is explicit that after a second "still not working" the seam that owns
   the truth must be rewritten as one model, on its own branch and its own row.
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Changed:** the mic seam was **rewritten**, not patched a seventh time. New
   `apps/web/lib/mic-state.ts` — a pure reducer `(state, event) ⇒ state`, no I/O and no timers in
   callbacks — is the single truth: phases `off → requesting → opening → live → stopping →
@@ -3927,6 +3952,7 @@ it as a live request**. They are listed here only so that starting the table at 
   probe/turn and silence/mute additions, on **`cursor/mic-settle-real-0340-0eac`** (its parent chain
   already contains `0b7ed679`), and that is the branch the PR is opened from. `0b7ed679` was not
   rewritten; nothing was reset or deleted.
+- **2026-12-30 note:** merged as #746 `d94579ed` at .391; later mic rows J-138/J-159/J-174/J-231 own the current machine; phone verdict still owed.
 
 ### J-076 — Every agent mistake is on the record, so it is not re-learned
 
@@ -4004,7 +4030,7 @@ it as a live request**. They are listed here only so that starting the table at 
   marks. The last two observations bound every future failure diagnosis: one platform works, so the
   feature is not missing; it repeats identically on every retry, so it is deterministic; his phone
   settings were never changed (rules 12, 19).
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Changed:** docs only, no revision bump. `docs/USER_PRODUCT_BIBLE.md` gained five rules after
   rule 27 in the file's own `### N. Title (date)` numbering, plus one Change-log row: **28** — the
   microphone is open whenever he wants to speak, and her speech is never why a tap is refused (the
@@ -4041,6 +4067,7 @@ it as a live request**. They are listed here only so that starting the table at 
   (`ad117db5`) at authoring time — if the concurrently shipping mic rewrite also claimed `J-077`,
   that branch must renumber, because the ledger's no-gaps guard forbids leaving a hole here (the same
   note `J-076` left about `J-075`).
+- **2026-12-30 note:** Bible rules 28–32 are written on main; no `ROW: J-077` phone line yet, so shipped-awaiting-phone (not done).
 
 ### J-078 — The chat room's mic closed unconditionally, on every tap, on the phone only
 
@@ -4048,7 +4075,7 @@ it as a live request**. They are listed here only so that starting the table at 
 > merged before this one. The no-gaps guard forbids a duplicate, not a renumber. No content changed.
 
 - **Opened:** 2026-12-09
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** 「感覺上在聊天室中那個咪很快便自己關掉，我再開他又自己關掉」 and 「在電腦PC沒有問題，這問題只出現在iPhone的瀏覽器上面」 (2026-12-09, quoted verbatim). An earlier report the same day said the pre-chat gate now works (`.391`) but the chat room still closes the turn very soon. The decisive reading: a close that reproduces on **every** re-open with the same short life is a rule firing unconditionally — it is not the silence endpointer finishing an utterance, which would vary with whether and how he spoke.
 - **Changed:** `r2026-12-09.393`; all three stamps (`APP_REVISION`, `public/revision.txt`, `public/sw.js` cache) moved from `.391` to `.393` because the parallel `mic-check.html` v2 worktree already claims `.392`. New `lib/mic-lifecycle.ts` owns the page-lifecycle decision: a `hidden` must persist for `MIC_HIDDEN_GRACE_MS` (1.2 s) before it ends a live session, a `visible` cancels it, a late timer re-reads `document.hidden` instead of treating its own lateness as evidence, and `pagehide` alone ends immediately. `ChatPanel.tsx` now wires `visibilitychange`/`pagehide` through that watcher; the old `if (document.hidden) endIfLive()` is gone. New `lib/mic-diag.ts` records one selectable line per turn — `mic#3 · tap→close 1180ms · rule:lifecycle-hidden · hidden:1240ms · route:iPhone咪高風` — rendered on Apple touch devices, published on `window.__amojiMicDiag`, and every `endVoiceMode` call site is tagged (`tap-toggle`, `lifecycle-hidden`, `lifecycle-pagehide`) with `dispatchMic` transitions, recorder phases, watchdogs, results and failures marked into the same trace. Every recorder result now carries `cause` on **success** too (`tap` / `silence` / `ceiling` / `recorder-ended`), so a normal ending is named, not just a failure. Demoted, separate and clearly labelled: a real turn prefers the built-in input when exactly one is identifiable (`lib/mic-route.ts`; a refused `deviceId` falls back to `{ audio: true }`, probes never re-open), and a turn with no frame above the speech threshold ends at 4 s as `silent-route`, naming the device label, instead of at the 25 s ceiling. `scripts/verify-recorder-real.mjs` gained two passes that play a real `HTMLAudioElement` **before** and **during** capture.
 - **Evidence:** the lab (real Chrome, fake mic, `node scripts/verify-recorder-real.mjs --seconds 2`): all four passes reached `recording` and produced audio (32.7–34.0 KB); with playback started mid-capture and with playback before `getUserMedia`, the track stayed `readyState=live muted=false` throughout and no `mute`/`ended` event fired. That eliminates concurrent playback on **desktop** and cannot speak for iOS — stated as such, not as a fix. Before/after tests: **4563 passed | 8 skipped (4571)** → **4607 passed | 8 skipped (4615)**, i.e. 44 new tests, 553 files green; `npx tsc --noEmit` clean. The new tests: `mic-lifecycle-blip.test.ts` (16: a 200 ms blip keeps the session, a 900 ms sheet keeps it, 1.5 s ends exactly once, a late tick after `visible` does not end, `pagehide` does, `stop()` cancels, repeated "still hidden" does not extend, plus call-site assertions that the watcher is used and no bare `endVoiceMode()` remains), `mic-turn-trace.test.ts` (9: the exact one-line format, first close wins, open turn says `tap→open`, history dedupe/cap, browser sink), `mic-built-in-route.test.ts` (13: owner device list picks `iPhone咪高風`, pseudo ids/ambiguity/Bluetooth-only keep the default, `OverconstrainedError` falls back with the turn still succeeding, probe keeps one `getUserMedia`, silent built-in route names its label), `mic-silent-route.test.ts` (6: no-voice turn is `silent-route` before the ceiling with `voiced:0/…` and no upload, a spoken turn keeps the 2.4 s silence ending and uploads, quiet probe stays a probe). `tests/mic-recovery.test.ts`'s old "ends on hide" assertion was replaced — it had pinned the defect. Encoding checked after every edit: `git grep -c '—'` and `git grep -c '咪'` on `lib/revision.ts`, `lib/mic-lifecycle.ts`, `lib/mic-diag.ts`, `components/ChatPanel.tsx`, `docs/OWNER_JOB_LEDGER.md` all > 0.
@@ -4057,11 +4084,12 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Remains:** **not verified on a phone.** The tag that actually fires on his iPhone is unknown from a desktop; the trace line is the instrument that answers it. On the next phone report ask for the one line under the mic (or `window.__amojiMicDiag.line`): it names the rule and the milliseconds from tap to close. If it says `lifecycle-hidden` with a large `hidden:` value, real backgrounding is ending it and the audio-session ordering is next; if it says `result:silence` at ~2.4 s while he was talking, the endpointer is next; if it says `fail:…`, the detail string names the layer. Do not raise `MIC_SILENCE_RMS` on a guess (M-1). The built-in route preference does not by itself explain the early close and must not be reported as its fix. Known limits of this batch, stated so they are not overclaimed: the barge-in bar is the echo the microphone measures, not an output-graph playback level; a segment that clears the bar is still POSTed to `/stt` before a transcript recognised as her own echo is discarded; `playingClassNow()` treats a loaded story session as `story` even while she is giving an ordinary reply, so his barge-in in that state is queued instead of switching; and the model-ready wait has an 8 s safety valve that starts capture anyway (the trace says `model:wait-timeout`).
 - **Shipped:** merged as `#750`, live at `r2026-12-09.393` (verified from `https://monmonmars.github.io/amoji-app/revision.txt`). Merged is **not** done: the row stays `in progress` until `docs/PHONE_SMOKE.md` carries his `ROW: J-078 … DEVICE: …` line.
 - **Follow-up pending — `mic-check.html` v2.** A separate branch `cursor/mic-check-v2-0340-0eac` (commit `14917084`, never pushed, no PR) added a dBFS level meter and a built-in-mic comparison to the diagnostic page and stamped itself `.392`. That stamp is now superseded by `.393`, so it must be re-stamped and rebased before it can merge. It is a diagnostic tool only — it does not carry the fix and nothing waits on it. Park until he next reports a route problem that needs measuring.
+- **2026-12-30 note:** merged as #750 `9f9fa7e7` at .393 and recorded shipped live in #751 (`a773dcd5`); phone verdict still owed.
 
 ### J-079 — The barge-in row comes from what is audible, and her echo stops before the upload
 
 - **Opened:** 2026-12-09
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** rule 29, quoted verbatim:
 
   > 「The character either resume and continue the same conversation or answer
@@ -4159,11 +4187,12 @@ it as a live request**. They are listed here only so that starting the table at 
   microphone diagnostic page (`mic-check.html` v2, `.392`) still needs a
   re-stamp and rebase; nothing here depends on it. `J-078` itself stays
   `in progress` — this row retires two of its stated limits, not the whole job.
+- **2026-12-30 note:** merged as #752 `45a48d5c` at .394; J-078 is shipped at .393 per #751 despite this row's earlier note; phone ROW still owed.
 
 ### J-080 — A transcript with no local speech became a chat turn, and she answered a ghost
 
 - **Opened:** 2026-12-09
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** the first phone test of the always-on rewrite, quoted verbatim:
 
   > 「I say testing testing 1234. Here are the result. Seems it mis recognized
@@ -4265,6 +4294,7 @@ it as a live request**. They are listed here only so that starting the table at 
   still possible, and only the voiced-frame evidence stands between it and a
   turn. The always-on room keeps one trace per tap, so a rejection after the
   first segment publishes its own line rather than rewriting the turn's.
+- **2026-12-30 note:** merged as #754 `dfc62691` at .395; phone ROW still owed.
 
 ### J-081 — The chat room's controls were stacked on top of each other on his phone
 
@@ -5051,11 +5081,12 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-113 — [PLACEHOLDER — reserved; no owning job recorded in this checkout]
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
+- **Status:** parked
 - **Owner:** No owner message is available in this checkout. This is a numbering placeholder written by J-120 because the ledger guard rejects a gap in the permanent record.
 - **Changed:** Nothing committed in this checkout.
 - **Evidence:** Placeholder written by J-120 from git log origin/main at ce501a98 (2026-12-13); the guard requires a contiguous J-number sequence.
 - **Remains:** The owning job, if one exists, must replace this text with its own record before merging.
+- **2026-12-30 note:** placeholder only — no owning job recorded and no work started; parked like the other unused ids.
 
 ### J-114 — One audio-off control in the chat room: the top-right Mute, and it mutes everything
 
@@ -5154,7 +5185,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-119 — The owner prunes the J-108 batch by number: six badges retired (89, 127, 132, 184, 187, 188)
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** An **ongoing delete-by-number pruning session** on the J-108 batch (badges 101–188), not a one-off deletion. Five deletion requests in a row, verbatim where recorded:
   > 「delete 89」
   > 「delete character 187」
@@ -5182,6 +5213,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** typecheck clean. Targeted suite (11 files) and the full suite results are recorded in the PR. `tests/prefs-migration.test.ts` gained a real persisted-preference case for **each** of the six badges, an exact per-badge target pin, a six-way distinctness assertion for the pruning group, and a "no target is retired" assertion; the existing retired-id loops enumerate all six. `assets`/`credits` stay green because a retired id may still be credited while its VRM is served.
 - **Not proven:** **no device run** — the phone verdict is his. `ROW: retire-cast-prune` in `docs/PHONE_SMOKE.md` (89/127/132/184/187/188 absent; a saved pick of any of them lands on a real same-gender companion; no "unknown character").
 - **Remains:** the phone verdict, and **the list itself**: he is pruning the J-108 batch by number, so more badges are expected. The next deletion is one line in `RETIRED_CAST_NO`, one line in `retiredReplacement()`, one line in the per-badge test, and a regenerate — never a renumber and never a replacement card unless he asks. A parallel J-118 branch independently retires 89 as part of its framing/poke-voice work; whichever PR merges first, the other rebases and keeps both sides, and the merge commit must not lose either retirement.
+- **2026-12-30 note:** merged as #816 `8fb07328` at .438; later #822 corrected badge 111's gender; phone ROW still owed.
 
 ### J-120 — Shy opening default is #9, and the menu grows from 30 to 60
 
@@ -5265,11 +5297,12 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-124 — [PLACEHOLDER — owned by a parallel job that has not opened a PR yet]
 
 - **Opened:** 2026-12-13
-- **Status:** in progress
+- **Status:** parked
 - **Owner:** No owner message is available in this checkout. This row is a **numbering placeholder** written by J-134 because the ledger guard rejects a missing id; the parallel job that owns J-124 must replace this text with the owner's verbatim request.
 - **Changed:** Nothing from J-134. Written only so the ledger has no gap.
 - **Evidence:** In this checkout `docs/OWNER_JOB_LEDGER.md` ended at J-120 (rows were contiguous 1–120) when J-134 added its own row.
 - **Remains:** J-124 must replace this placeholder with its own record before merging. The ledger guard fails on duplicate ids, so it must **edit this row**, not append a second J-124.
+- **2026-12-30 note:** placeholder only — no owning job ever claimed this id in this checkout; parked like the other unused ids.
 
 ### J-125 — The male poke voice: the contour that made it ugly is gone, and the men he can choose between
 
@@ -5476,7 +5509,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-132 — The five-chip idle rail: never started, and a literal reading would undo J-131
 
 - **Opened:** 2026-12-13
-- **Status:** open
+- **Status:** parked
 - **Owner:** No owner quote is recorded for this id on `main`, because no commit on `main` ever claimed it. The only owner words attached to the id sit in an **uncommitted worktree edit** (`D:/amoji-wt-j132-idle5`, 26 added lines in this file), which records that he was asked whether the previously pinned 8/9 should survive and answered:
   > 「Only the five — drop the pinned 8/9 too」
 
@@ -5489,6 +5522,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** Nothing on `main`. Nothing in any pushed commit.
 - **Evidence:** `git rev-list --count origin/main..cursor/j132-idle-five-0340-0eac` → **0**; `git status --porcelain` in that worktree → 17 modified files, `apps/web/public/revision.txt` still claiming `.440` against `main`'s `.464`; `git ls-remote --heads origin 'refs/heads/*j132*'` → **empty** (never pushed). The shipped column is proven by `apps/web/lib/chat-pose-column.ts:81–110` and `apps/web/components/ChatIdlePokeRails.tsx:57,153` at `origin/main`.
 - **Remains:** decide **in writing, before coding**, what is genuinely owed. Either (a) it is nothing — J-131 satisfied 「only keep the above selected」 and 「the five, plus the full C/L library」 simultaneously, and this row closes as `superseded by J-131`; or (b) he still wants the five **renumbered 1–5** in front of the library, which is a renumbering change inside J-131's column and must **keep every C/L row**. The dirty worktree is not a starting point: it is 24 revisions stale, contains no owner-approved design, and a rebase of it would re-litigate J-131. Ask him which of the two, and do not ship a five-chip rail that drops the library.
+- **2026-12-30 note:** never started and no committed work; J-131 already ships the five-chip column plus full library. Parked until the owner confirms whether renumbering 1–5 is wanted.
 
 ### J-133 — A song ask never gets "I cannot sing": it plays the player, and the second ask plays something different
 
@@ -5755,12 +5789,13 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-145 — Whisper silence: refuse the fake YouTube credits, prove whether there was audio
 
 - **Opened:** 2026-12-14
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Relayed (2026-12-13 / continued 2026-12-14): the phone showed 「有說話嗎? 字幕志愿者 杨茜茜 感谢观看」 and he could not tell whether he had been talking — 「Actually it is Llm illusion」. Not a Mandarin translation bug; Whisper inventing YouTube subtitle credits on silence. He needs to know if the clip was quiet, and must never see a fabricated line.
 - **Changed:** **Silence rejection first.** `server/amoji-proxy/worker.js` returns `{ error: 'no-speech', text: '' }` when (1) `X-Amoji-Audio-Peak` (or a WAV peak measured in-Worker) is below `STT_SILENCE_PEAK` **without calling Whisper**, and (2) Whisper's text matches the YouTube-credit deny list (「字幕志愿者」「杨茜茜」「感谢观看」「有說話嗎?」 and the maintained English/Japanese family) — audited by `cleanTranscript` / `stripCreditUnits`. No STT prompt (a prompt is itself a hallucination trigger). **Evidence on the phone:** `apps/web/lib/mic-always-on.ts` exposes the segment's analyser `peak`; `lib/speech-to-text.ts` sends `X-Amoji-Audio-Peak` / `X-Amoji-Audio-Rms` (and can decode the blob when the live peak is missing); `ChatPanel` writes `peak:` / `rms:` / `voiced:` onto the mic trace so the next `ROW:` answers "was there audio?" without guessing. **Honest UI:** filtered / empty results set a calm inline miss (`data-testid="mic-miss-hint"` — "I didn't catch that") and never paint credits as his words; always-on capture stays live. **Live captions:** iPhone cannot run continuous SpeechRecognition interim streams for a chat session — provisional clause-level `/stt` cuts (J-101) remain the maximum; PC Chrome still gets interim recognition. Stamp `r2026-12-13.462` in all three files. Branch `cursor/j145-live-captions-0340-0eac`, worktree `D:/amoji-wt-j145`.
 - **Evidence:** Worker suite `server/amoji-proxy/stt.test.mjs` **31/31 pass** — every owner hallucination string → `no-speech`, silence-header short-circuit (no model call), silent WAV peak, credit-tail trim keeping real words, and "no prompt". App: `npx tsc --noEmit` exit 0; `speech-to-text-silence` + `mic-live-words` + `stt-guard` + `mic-always-on` **61/61 pass**. Worker redeployed from `server/amoji-proxy` as **`https://amoji-voice.monmonmars.workers.dev`** (Version ID `2445ce51-885a-4e77-a3b4-58c8089e9a9d`, account `mars2350@gmail.com`).
 - **Remains:** his phone verdict via `ROW: whisper-silence-honest DEVICE: …`; **merged is not done** until that line exists. True word-by-word live captions on iOS remain impossible without a continuous recogniser Safari will not grant this room.
 - **Shipped:** PR [#856](https://github.com/MonMonMars/amoji-app/pull/856), squash-merged as **`342490aa`** (branch `cursor/j145-live-captions-0340-0eac` kept), at **`r2026-12-13.462`** — the merge that closed the `.450` → `.462` round. Live verified after the merge: `npm run verify:live` → `OK r2026-12-13.462 @ https://monmonmars.github.io/amoji-app`. **Merged is not done:** the row stays `shipped, awaiting phone` until his `ROW: whisper-silence-honest` line exists.
+- **2026-12-30 note:** merged as #856 `342490aa` at .462 and live verified per row; status was stale; still waiting on `ROW: whisper-silence-honest`.
 
 ### J-146 — The bible catches up to `.462`, and the four placeholder rows become the truth
 
@@ -5946,7 +5981,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-157 — Chat-room slim + iPhone TTS head-word crop + short startup talk
 
 - **Opened:** 2026-12-15
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer, iPhone) — task brief + follow-ups:
   > 「Super jam super lag at the chat room. The back ground Sakura delay. The character voice delay. The response delay. The voice out delay. Etc.」
   > 「I believe need a slim up」
@@ -5965,6 +6000,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** vitest slim/audio/open suites green on land.
 - **Not proven:** phone `ROW:` after hard-refresh to `.474`.
 - **Remains:** `ROW: chat-room-slim DEVICE: iPhone` after amber Refresh on `.474`.
+- **2026-12-30 note:** merged as #870 `79281781` at .474 (main ancestry confirmed); still waiting on `ROW: chat-room-slim`.
 
 ### J-158 — Character card scroll: restore the pre-J-117 ArcFan (no runaway zoom)
 
@@ -6022,7 +6058,7 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-161 — Character talking worse: delay, voice switch, stop/skip, opening silence, false miss
 
 - **Opened:** 2026-12-16
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel, Designer):
   > 「The talking of the character is getting worse. It always delay. Change voice every few sentence. Sudden stop and sudden skip. Opening delay and no voice at beginning. And it continues say didn't hear my voice enough I didn't speak anything.」
   Source: owner task brief (2026-12-16). Separate from mic lane. Live at start ~`.476` / `.477`. Stamps `.478` so it does not collide with mic `.477`.
@@ -6041,10 +6077,11 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** vitest sticky/miss/tts-chain/audio-output/silence/stt-guard.
 - **Not proven:** phone `ROW: talking-stability` after amber Refresh to `.478`.
 - **Remains:** owner retest of delay, voice identity, stop/skip, opening words, idle miss hint.
+- **2026-12-30 note:** merged as #879 `7dc9663b` at .478 (main ancestry confirmed); phone retest still owed.
 ### J-162 — News: summarize first, then read with audible pauses
 
 - **Opened:** 2026-12-16
-- **Status:** in progress
+- **Status:** shipped, awaiting phone
 - **Owner:** Verbatim (Pixel):
   > "For the news reading. It continues to read without any pause , which is weird. And it should summarize the news before read it out. I did wrote in the bible."
   Bible (verbatim): "The news phase button still non sense. You should summarize first and read." / "Every thing you found in internet. Please analyze and summarize the content. Never direct read the news or story or info on internet. Read your summary instead of direct read." (rules 2 + 14)
@@ -6058,6 +6095,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Evidence:** `tests/news-summarize-then-read.test.ts`.
 - **Not proven:** phone `ROW: news-summarize-pause` after amber Refresh to `.479`.
 - **Remains:** owner ask 「今日有咩新聞？」— hear gist, pause, then body breaths.
+- **2026-12-30 note:** merged as #880 `603ce835` at .479 (main ancestry confirmed); still waiting on `ROW: news-summarize-pause`.
 
 ### J-163 — Mic/voice rewrite (parked)
 
@@ -6303,6 +6341,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - **Changed:** Reserved for `cursor/j176-slim-speed-0340-0eac`. This J-177 branch does **not** ship slim/speed code.
 - **Evidence:** Owner briefs above; J-176 work is in flight on a separate worktree, not on `main` at J-177 open.
 - **Remains:** J-176 ships on its own PR. Do not fold mic/STT into that row, and do not fold slim/speed into J-177.
+- **2026-12-30 note:** no J-176 commit on origin/main; later J-157 shipped chat-room slim and J-187/J-194/J-228/J-231 address poke speed/stalls/mic. Left in progress pending its own PR and phone proof.
 
 ### J-177 — Mic mishear + words vanish + reply with no phrase (after `.491`)
 
