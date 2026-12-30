@@ -51,12 +51,14 @@ const castIds = CHARACTERS.map((c) => c.id);
 /**
  * Cantonese voice ceiling the cast is provisioned for.
  *
- * 2026-12-13 (J-108): 2 voices × 12 pitches × 8 paces = 192, raised from
- * 2 × 10 × 5 = 100 when the owner's batch took the female cast to 121. The
+ * 2026-12-30 (J-005): every character owns its own pitch/pace slot independent
+ * of timbre rotation, so capacity is the ladder square: 13 pitches × 11 paces
+ * = 143 (raised from 2 voices × 12 × 8 = 192, which had assumed two timbres
+ * could share combos even when J-127 holds HiuGaai back to HiuMaan). The
  * ladders live in `lib/edge-cast.ts`; this constant must move with them, or the
  * guard below stops noticing the cast outgrowing the pool.
  */
-const VOICE_CAPACITY = 192;
+const VOICE_CAPACITY = 143;
 
 describe('want-roster ↔ characters-want relationship', () => {
   it('every live roster character is a pickable character, by id (both directions)', () => {

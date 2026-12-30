@@ -3072,7 +3072,15 @@
 // gets a real two-half pitch/rate arc inside a widened 1.24 pitch window
 // (female floors 1.16–1.18 had zero upward room under the old 1.18 ceiling).
 // Speaker ids, voice lock (J-213) and script language (J-226) are untouched.
-export const APP_REVISION = 'r2026-12-30.551';
+// r2026-12-30.553 (J-005): "No two voice buttons may play the same speaker" —
+// owner (Pixel, Designer) 2026-12-05: "Delete the duplicate buttons." The
+// picker/rail already omit a duplicate device speaker instead of annotating it;
+// this build closes the remaining character-level collision: every Edge cast
+// character owns a unique pitch/pace slot independent of timbre rotation (13×11
+// = 143 female / 8×9 = 72 male), so 119 Japanese females (Nanami) and 56
+// Japanese males (Keita) no longer wrap, and two characters can never collapse
+// onto one signature after a held-back timbre substitution (HiuGaai → HiuMaan).
+export const APP_REVISION = 'r2026-12-30.553';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
