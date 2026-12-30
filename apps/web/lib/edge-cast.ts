@@ -1,12 +1,13 @@
-// Per-character Edge voice. Every roster id still gets its own slot: a
-// gender-correct voice, then a pitch and pace no other character in that
-// language shares. Cantonese uses BOTH reachable female neurals (HiuGaai +
-// HiuMaan), alternating across the roster so 77 females fit in 2 × 10 × 5
-// slots; other languages separate same-timbre characters by pitch/pace
-// (Japanese still has one reachable female — Nanami; the pool refuses
-// Aoi/Mayu). When a list shrinks below the roster the cast wraps combinations
-// and warns once instead of throwing: a voice pool must never make the app
-// unbootable at module load. Web Speech uses the same pitch/pace.
+// Per-character Edge voice. Every roster id gets its own pitch/pace slot and
+// the timbre rotates across the language's pool, so `(voice, pitch, pace)` —
+// and the EFFECTIVE speaker after any held-back substitution — is unique per
+// character. Cantonese still alternates both reachable female neurals (HiuGaai
+// + HiuMaan); Japanese has one reachable female (Nanami; the pool refuses
+// Aoi/Mayu) and one male (Keita), so its separation comes from the widened
+// pitch/pace ladders (J-005: no wrapping for the real roster). When a list
+// shrinks below the roster the cast wraps combinations and warns once instead
+// of throwing: a voice pool must never make the app unbootable at module load.
+// Web Speech uses the same pitch/pace.
 
 import { CHARACTERS } from './prefs';
 import type { VoiceLocale } from './voice-catalog';
@@ -135,17 +136,20 @@ function voice(id: string): PoolVoice {
 // neural (WanLung especially) reads as female; a deep drop on a female neural
 // reads as male. Pace still separates people who share one voice.
 //
-// CAPACITY (2026-12-13, J-108): the owner's 88-character batch took the cast to
-// 121 females, and Cantonese has exactly TWO reachable female neurals
-// (HiuGaai + HiuMaan). 2 voices x 10 pitch x 5 pace = 100 slots could no longer
-// give every woman a distinct voice/pitch/pace signature, so the pitch and pace
-// ladders were extended instead of letting the cast wrap (a wrap = two
-// companions who sound identical). 12 x 8 x 2 = 192 slots. Every value stays on
-// the female side of neutral; nothing below 0 is used for a female.
-const FEMALE_PITCH = [0, 0.04, 0.08, 0.06, 0.1, 0.12, 0.02, 0.14, 0.16, 0.18, 0.2, 0.22];
-const FEMALE_RATE = [0, 0.04, -0.04, 0.08, -0.06, 0.02, 0.06, -0.02];
+// CAPACITY (2026-12-13, J-108; widened 2026-12-30, J-005): the roster holds 119
+// females and 56 males, including ONE reachable Japanese female (Nanami) and ONE
+// Japanese male (Keita). Every character owns its own pitch/pace slot,
+// independent of timbre rotation, so capacity is the ladder square itself:
+// 13 x 11 = 143 female slots and 8 x 9 = 72 male slots. That covers 119/56 with
+// headroom and no wrapping — and because the slot is unique per character, a
+// held-back timbre substitution (HiuGaai → HiuMaan, J-127) cannot make two
+// characters share a pitch/pace signature either. Every value stays on the right
+// side of neutral: nothing below 0 for a female, nothing above 0 for a male, and
+// no male pitch below -0.14 (the deepest value that ever shipped).
+const FEMALE_PITCH = [0, 0.04, 0.08, 0.06, 0.1, 0.12, 0.02, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24];
+const FEMALE_RATE = [0, 0.04, -0.04, 0.08, -0.06, 0.02, 0.06, -0.02, 0.1, -0.08, -0.1];
 const MALE_PITCH = [0, -0.04, -0.08, -0.06, -0.1, -0.12, -0.02, -0.14];
-const MALE_RATE = [0, -0.04, 0.04, -0.06, 0.06];
+const MALE_RATE = [0, -0.04, 0.04, -0.06, 0.06, -0.02, 0.02, -0.08, 0.08];
 
 interface Combo {
   pitch: number;
@@ -166,20 +170,21 @@ function squareCombos(
 }
 
 /**
- * The smallest pitch × pace square that, times the pool, covers `count`.
- * If even the whole table falls short it returns the whole table and the
- * caller wraps. This must never throw: a shrunken voice list has to degrade,
- * not take the app down at module load.
+ * The smallest pitch × pace square that covers `count` characters.
+ * Timbre rotation is separate: every character owns one combo index, so no two
+ * characters share a pitch/pace signature even when two timbres collapse into
+ * one effective speaker. If even the whole table falls short it returns the
+ * whole table and the caller wraps. This must never throw: a shrunken voice
+ * list has to degrade, not take the app down at module load.
  */
 function combosFor(
-  poolSize: number,
   count: number,
   pitches: readonly number[],
   rates: readonly number[],
 ): Combo[] {
   for (let rateN = 1; rateN <= rates.length; rateN++) {
     for (let pitchN = 1; pitchN <= pitches.length; pitchN++) {
-      if (poolSize * pitchN * rateN >= count) {
+      if (pitchN * rateN >= count) {
         return squareCombos(pitchN, rateN, pitches, rates);
       }
     }
@@ -190,7 +195,7 @@ function combosFor(
 /** One warning per degraded cast — never one per character. */
 function warnShortfall(label: string, count: number, slots: number): void {
   console.warn(
-    `edge cast: ${count} ${label} characters but only ${slots} voice/pitch/pace slots — wrapping combinations instead of failing.`,
+    `edge cast: ${count} ${label} characters but only ${slots} pitch/pace slots — wrapping combinations instead of failing.`,
   );
 }
 
@@ -207,14 +212,16 @@ function assign(
     warnShortfall(label, ids.length, 0);
     return map;
   }
-  const combos = combosFor(pool.length, ids.length, pitches, rates);
-  const slots = pool.length * combos.length;
+  const combos = combosFor(ids.length, pitches, rates);
+  const slots = combos.length;
   if (ids.length > slots) warnShortfall(label, ids.length, slots);
   ids.forEach((id, i) => {
     const picked = pool[i % pool.length]!;
-    // `% combos.length` is the degradation: wrap cyclically when the pool is
-    // too small for every character to get its own combination.
-    const combo = combos[Math.floor(i / pool.length) % combos.length] ?? { pitch: 0, rate: 0 };
+    // One combo index per character. The timbre rotates for variety but never
+    // carries uniqueness, so two characters can never share a slot even if a
+    // held-back timbre is substituted (J-127). `% combos.length` is the
+    // degradation: wrap cyclically only when the ladder itself is too small.
+    const combo = combos[i % combos.length] ?? { pitch: 0, rate: 0 };
     map.set(id, { id: picked.id, ssmlLang: picked.ssmlLang, pitch: combo.pitch, rate: combo.rate });
   });
   return map;
@@ -241,11 +248,12 @@ const MALE_IDS = CHARACTERS.filter((c) => c.gender === 'male').map((c) => c.id).
 // WanLung is the only male Cantonese neural. Positive pitch lifts him into
 // a female range, so male slots stay at or below his natural pitch.
 //
-// CAPACITY (2026-12-13, J-108): the roster now holds 60 males and one male
-// Cantonese voice, so 6 pitch x 6 pace = 36 signatures could not cover them —
-// two men would have shared a sound. 8 x 9 = 72 keeps every male distinct while
-// staying inside the shipped range: no pitch below -0.14 (the deepest value
-// that ever shipped) and no pace below +0.02 (the J-106 conversational floor).
+// CAPACITY (2026-12-13, J-108; widened 2026-12-30, J-005): the roster now holds
+// 56 males and one male Cantonese voice, so 6 pitch x 6 pace = 36 signatures
+// could not cover them — two men would have shared a sound. 8 x 9 = 72 keeps
+// every male distinct while staying inside the shipped range: no pitch below
+// -0.14 (the deepest value that ever shipped) and no pace below +0.02 (the
+// J-106 conversational floor).
 const YUE_MALE_PITCH = [0, -0.02, -0.04, -0.06, -0.08, -0.1, -0.12, -0.14];
 // WanLung is naturally unhurried; negative SSML rate deltas made male 廣東話
 // feel sluggish vs female HiuMaan. Keep spread for cast separation.

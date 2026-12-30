@@ -3,13 +3,9 @@ import { edgeCastRoster, edgeCastVoice } from '../lib/edge-cast';
 import { isFemaleNeuralVoice, isMaleNeuralVoice } from '../lib/voice-catalog';
 
 const LOCALES = ['yue', 'zh', 'ja', 'en'] as const;
-// One reachable Japanese female neural (Nanami) gives 1 voice × 10 pitch ×
-// 5 pace = 50 slots for 77 females; edge-cast.ts deliberately wraps and warns
-// instead of throwing at module load. Every other locale has enough voices.
-const WRAPPING_LOCALES = new Set<string>(['ja']);
 
 describe('per-character Edge cast', () => {
-  it('gives every roster character a unique signature where the pool allows', () => {
+  it('gives every roster character a unique signature in every locale (no wrapping)', () => {
     const roster = edgeCastRoster();
     expect(roster.length).toBeGreaterThan(40);
     for (const locale of LOCALES) {
@@ -19,9 +15,9 @@ describe('per-character Edge cast', () => {
         const voice = edgeCastVoice(c.id, locale);
         expect(voice, c.id).not.toBeNull();
         const key = `${voice!.id}|${voice!.pitch}|${voice!.rate}`;
-        if (!WRAPPING_LOCALES.has(locale)) {
-          expect(seen.has(key), `${locale} ${c.id} shares ${key}`).toBe(false);
-        }
+        // J-005: every real roster character has a distinct pitch/pace slot;
+        // the widened ladders cover Japanese 119F / 56M without wrapping.
+        expect(seen.has(key), `${locale} ${c.id} shares ${key}`).toBe(false);
         seen.add(key);
         if (c.gender === 'female') {
           expect(isFemaleNeuralVoice(voice!.id), voice!.id).toBe(true);
@@ -35,12 +31,7 @@ describe('per-character Edge cast', () => {
         }
       }
       expect(femaleVoices.size).toBeGreaterThan(0);
-      if (WRAPPING_LOCALES.has(locale)) {
-        // The overflow is real but must never leave a character uncast.
-        expect(seen.size).toBeLessThan(roster.length);
-      } else {
-        expect(seen.size).toBe(roster.length);
-      }
+      expect(seen.size).toBe(roster.length);
     }
   });
 
@@ -63,8 +54,8 @@ describe('per-character Edge cast', () => {
     const shared = females.filter((c) => edgeCastVoice(c.id, 'ja')!.id === 'ja-JP-NanamiNeural');
     expect(shared.length).toBe(females.length);
     const pitches = new Set(shared.map((c) => `${edgeCastVoice(c.id, 'ja')!.pitch}|${edgeCastVoice(c.id, 'ja')!.rate}`));
-    // Nanami's 50 pitch/pace slots are all used, then the cast wraps.
-    expect(pitches.size).toBeLessThan(shared.length);
-    expect(pitches.size).toBeGreaterThan(1);
+    // J-005: Nanami's widened ladder gives every woman her own pitch/pace slot.
+    expect(pitches.size).toBe(shared.length);
+    expect(pitches.size).toBeGreaterThan(100);
   });
 });

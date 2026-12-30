@@ -2539,3 +2539,19 @@ While she spoke, the echo guard latched the owner's own voice (J-228 re-armed it
 - [ ] Let her talk to the end without you speaking — she must never cut herself off or restart on her own speaker echo (`no-self-interrupt`).
 - [ ] After any barge-in, stay silent for the echo tail, then speak again — the mic must still hear you and she must reply (`mic-still-live`).
 - [ ] Report `ROW: barge-in DEVICE: <model>` + `stop-on-voice|new-topic-ok|continue-ok|no-self-interrupt|mic-still-live`. **Merged ≠ Done.**
+
+## J-005 No two voice buttons may play the same speaker (`r2026-12-30.553`)
+
+Owner (Pixel, Designer), 2026-12-05, verbatim: "Delete the duplicate buttons."
+
+Where the device reports fewer voices than buttons, the duplicate overflow button is now
+removed instead of annotated; `≈ same system voice` survives only for a transient
+mid-session shrink. The Edge cast also gives every character its own pitch/pace slot, so the
+119 Japanese females (Nanami) and 56 Japanese males (Keita) no longer wrap.
+
+- [ ] Amber Refresh to `r2026-12-30.553` on iPhone Safari (PC Chrome too); confirm the tiny revision badge shows `.553`. Selected language 廣東話.
+- [ ] Settings → voice picker and the select-board voice rail: every visible button in one language plays a DIFFERENT speaker; no two buttons sound like the same person.
+- [ ] On a phone with only one installed voice for a language (e.g. iOS English female = Samantha): the duplicate overflow buttons are GONE — there is no second/third button carrying an `≈ same system voice` label.
+- [ ] Every remaining language still has at least one working male and one working female button, and tapping each one speaks in its own voice.
+- [ ] Listen to a few Japanese female and male characters: they still sound like distinct companions (no warning / no shared-sound collapse).
+- [ ] Report `ROW: voice-dedupe DEVICE: <model>` + `no-duplicate-buttons|each-button-different|still-has-voices`. **Merged ≠ Done.**

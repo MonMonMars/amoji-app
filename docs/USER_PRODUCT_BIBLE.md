@@ -78,10 +78,13 @@ summary is still a summary.
 > "there are many voice button in each language, but they all sound like the same voice. Please make sure one voice has one button, each language at least has one male and one fmale voice. Can give me more voice if available"
 
 **Rule:** No enabled button may fall back to a speaker another button already uses.
-**Comply:** When the device has fewer voices than buttons, either mark the shared one honestly or
-withhold the duplicate — never label one voice as two people. A later version of the report was
-"you have few female voice buttons, but many voice are the same. Please don't use the Same voice in
-different voice buttons." Do not fix this by adding buttons the platform cannot voice.
+**Comply:** When the device has fewer voices than buttons, the duplicate button is **removed**
+(owner decision 2026-12-05: *"Delete the duplicate buttons."*; ledger J-005, finished
+2026-12-30) — never label one voice as two people. The honest `≈ same system voice` note
+survives only for the transient case where a device reports fewer voices mid-session than the
+row was built for. A later version of the report was "you have few female voice buttons, but
+many voice are the same. Please don't use the Same voice in different voice buttons." Do not fix
+this by adding buttons the platform cannot voice.
 
 ### 4. One finger rotates, two fingers pan — settled (2026-12-05)
 
