@@ -12,6 +12,17 @@ const FILLER_ZH =
 const META =
   /^(?:the\s+user|user\s+(?:asked|wants)|analysis|reasoning|plan)\b|^(?:分析|推理|用戶想|用户想)/i;
 
+/**
+ * J-233 (owner 2026-12-30): a reply that IS a stop/ending meta acknowledgement
+ * ("Let's stop in here.", "Let's stop here.") or a bare laugh/grunt filler
+ * ("Ha", "He", "Hehe", "Hmm") is nonsense — reject it so the turn retries or
+ * falls back instead of speaking/displaying it before the real answer.
+ */
+const PREWAIT_STOP_META =
+  /^(?:(?:okay|alright|well)[,.!\s-]*)?(?:let'?s\s+(?:just\s+)?(?:stop|end|finish|pause|wrap\s+up)\b|(?:stop|end|pause)\s+(?:it\s+)?(?:in\s+)?here\b|stop\s+(?:here|now|there)\b|\bstop\s+in\s+here\b|(?:that'?s|that\s+is)\s+(?:all|enough|it)\b)/i;
+const PREWAIT_BARE_VOCAL =
+  /^(?:(?:h[aeiou])+|h[aeiou]h|h?m+|uh+|ah+|eh+|oh+|ooh+|lol+|teehee|giggle?s?|laughs?|chuckles?|sighs?|哈+|哈哈+|嘻嘻|呵呵+|嘿嘿+|嗯+|はあ+|はぁ+|へへ|ふふ|あはは+|うーん+|うん)[\s.!…。,！？~～]*$/i;
+
 /** Pseudo-profound / surreal sludge free models invent when they stall. */
 const SURREAL_SLUDGE =
   /充滿電|充满电|電壓感覺友善|voltage feels friendly|tiny burst|軍艦.{0,6}極光|月亮.{0,4}在.{0,6}口袋|clouds?\s+of\s+thought\s+voltage|the\s+universe\s+winks\b|destiny\s+threads?\b|宇宙在对你眨眼|命運的線|soft\s+moment\b|柔軟瞬間|柔软瞬间|柔軟時刻|柔软时刻|やわらかい(?:時間|瞬間)|soul\s+thread|energy\s+field\s+hums|cosmic\s+whisper|nexus\s+of\s+(?:feelings?|vibes?)|wavelength\s+of\s+(?:your\s+)?heart/i;
@@ -90,6 +101,7 @@ export function replyLooksNonsense(shaped: string, opts?: SanityOpts): boolean {
 
   if (FILLER_EN.test(t) || FILLER_ZH.test(t)) return true;
   if (META.test(t)) return true;
+  if (PREWAIT_STOP_META.test(t) || PREWAIT_BARE_VOCAL.test(t)) return true;
   if (SURREAL_SLUDGE.test(t)) return true;
   if (OPAQUE_VOCAB.test(t)) return true;
   if (looksLikeUserEcho(t, opts?.lastUser)) return true;

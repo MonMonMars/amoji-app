@@ -3033,7 +3033,25 @@
 // honestly after ~1 s so recovery restarts it), detects a muted MediaStreamTrack,
 // and releases a latched echo bar after 700 ms of room tone while speaking is
 // stale or silent; `analyser-suspended` is now a restartable `graph-interrupted`.
-export const APP_REVISION = 'r2026-12-29.548';
+// r2026-12-30.549 (J-233): "seems every reply now, before reply my words, it
+// will reply \"lets stop in here.\" ... during loading or before loading, it
+// will reply a \"ha\" \"he\" sound ... Please no need that \"lets stop here\"
+// and the loading voice \"ha\" is weird, as I said, you can use, \"let me
+// think...\" \"let me search the web....\"" + owner clarification 2026-12-30:
+// "As I said before. The loading phase should use pre record or use TTS direct
+// read without llm" — this SUPERSEDES J-232's staged role-LLM waiting lines.
+// Fix: the three role-LLM calls are removed from the reply wait (ChatPanel,
+// waiting-phase, voice); loading speech is the fixed localized bank, played
+// as the pre-recorded waiting MP3 clip when its baked Edge speaker matches
+// the character's locked voice (J-213), otherwise directly TTS-read with the
+// character's locked voicePin (same serial queue, captions muted, cut the
+// instant the answer arrives). No filler LLM request fires during the wait.
+// Waiting jobs can never take a reply interjection/laugh lead, every waiting
+// line still passes sanitizeWaitingLlmLine (rejects stop/meta and bare
+// "Ha"/"He"/"Hehe"/"Hmm"/"はあ" fillers), the Japanese "はあ……" short stub is
+// a natural pause, and the main reply shape/sanity paths drop/reject leading
+// stop/meta sentences and bare vocal fillers before they can be shown/spoken.
+export const APP_REVISION = 'r2026-12-30.549';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

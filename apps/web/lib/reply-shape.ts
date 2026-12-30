@@ -95,6 +95,14 @@ function isMeta(sentence: string): boolean {
   if (/^(分析|推理|計劃|计划|思考)\s*[:：]/.test(s)) return true;
   if (/^(用戶想要|用户想要|對方想|对方想|需要回覆|需要回复)/.test(s)) return true;
   if (/^(我哋應該|我們應該|我们应该|我要回覆|我要回复)/.test(s)) return true;
+  // J-233 (owner 2026-12-30): a stop/ending meta line or a bare laugh/grunt
+  // filler is never a reply sentence ("Let's stop in here.", "Ha.", "He.").
+  if (/^(?:okay[,.]?\s*)?(?:let'?s|let\s+us)\s+(?:just\s+)?(?:stop|end|finish|wrap\s+up|pause)\b/i.test(s)) return true;
+  if (/\b(?:stop|end|pause)\s+(?:it\s+)?(?:in\s+)?here\b/i.test(s)) return true;
+  if (/^(?:stop|enough|done|goodbye|bye)\b[\s.!…]*$/i.test(s)) return true;
+  if (/^(?:(?:h[aeiou])+|h[aeiou]h|h?m+|uh+|ah+|eh+|oh+|ooh+|lol+|teehee|giggle?s?|laughs?|chuckles?|sighs?)[\s.!…。,！？~～]*$/i.test(s)) return true;
+  if (/^(?:好|好啦|ok)?[，,\s]*(?:我哋|我們|我们)?(?:就)?(?:到|停|收)(?:喺|在)?(?:呢|這|这)(?:度|裡|里)(?:為止|为止)?[。.!！…\s]*$/i.test(s)) return true;
+  if (/^ここ(?:で|まで)(?:終わり|おわり|やめ|止め)(?:にし)?(?:よう|て)?[。.!！…\s]*$/.test(s)) return true;
   if (isVagueSludge(s)) return true;
   return false;
 }
