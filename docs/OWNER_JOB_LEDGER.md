@@ -892,6 +892,7 @@ it as a live request**. They are listed here only so that starting the table at 
   <model>` in `docs/PHONE_SMOKE.md`) and the owner's verdict on which route is better. In-app
   playback of YouTube/Spotify audio itself stays impossible without a server/API key — Phase A
   is an honest search-and-open handoff, not an embedded player. **Not done.**
+- **Merged / live (2026-12-31):** PR [#1002](https://github.com/MonMonMars/amoji-app/pull/1002) CI `build` passed (run `52967281614`); squash-merged to `main` as `b4be4b98`; Pages deploy run `52967770180` passed; `npm run verify:live` -> `OK r2026-12-31.555 @ https://monmonmars.github.io/amoji-app`. Real-phone smoke (`ROW: music-phase` in `docs/PHONE_SMOKE.md`) is still pending. **Merged != Done.**
 
 ### J-023 — Chat history words stick to the background
 
