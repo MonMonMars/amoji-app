@@ -22,6 +22,8 @@ import {
   type MusicRailEntry,
 } from '../lib/music-rail-catalog';
 import { railDanceAria, railDanceNote, railNoticeDismissAria } from '../lib/music-rail-text';
+import { normalizeMusicPhase, type MusicPhase } from '../lib/music-phase';
+import { railStreamRowAria } from '../lib/music-phase-text';
 import { t, type Lang } from '../lib/prefs';
 
 const KIND_STYLE: Record<MusicRailEntry['kind'], string> = {
@@ -54,8 +56,15 @@ export default function ChatMusicRail({
   onDismissNotice,
   onPick,
   defaultOpen = false,
+  phase: phaseProp = 'cors',
 }: {
   lang: Lang;
+  /**
+   * J-022 — selected music route. Phase A (`stream`) rows open the streaming
+   * search and honestly say the character will not dance / lip-sync; Phase B
+   * (`cors`, default) rows keep the J-229/J-230 in-app audio + motion.
+   */
+  phase?: MusicPhase;
   /** Id of the row currently playing / last chosen. */
   activeId?: string | null;
   disabled?: boolean;
@@ -73,13 +82,15 @@ export default function ChatMusicRail({
   defaultOpen?: boolean;
 }) {
   const entries = musicRailEntries();
+  const phase = normalizeMusicPhase(phaseProp);
   const [open, setOpen] = useState(defaultOpen);
+  const streamSuffix = phase === 'stream' ? ` · ${railStreamRowAria(lang)}` : '';
 
   /** Label + a11y suffix that tell him what a tap will actually do. */
   const rowA11y = (entry: MusicRailEntry): string => {
     const base = t(lang, 'musicRailAria', { n: String(entry.n), title: entry.title });
-    if (musicRailEntryIsSilent(entry)) return `${base} · ${railDanceAria(lang)}`;
-    return base;
+    if (musicRailEntryIsSilent(entry)) return `${base} · ${railDanceAria(lang)}${streamSuffix}`;
+    return `${base}${streamSuffix}`;
   };
 
   useEffect(() => {
@@ -102,6 +113,7 @@ export default function ChatMusicRail({
   return (
     <div
       data-testid="chat-music-rail"
+      data-music-phase={phase}
       data-music-rail-count={entries.length}
       role="group"
       aria-label={t(lang, 'musicRailGroup')}

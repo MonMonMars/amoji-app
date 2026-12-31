@@ -107,6 +107,8 @@ export function applyCompanionFile(f: CompanionFile): void {
     sfxVol: current.sfxVol,
     bgmVol: current.bgmVol,
     voiceVol: current.voiceVol,
+    // J-022: an imported card keeps the local music route choice.
+    musicPhase: current.musicPhase,
   };
   savePrefs(prefs);
   if (f.human && typeof f.human.name === 'string') saveProfile(f.human);

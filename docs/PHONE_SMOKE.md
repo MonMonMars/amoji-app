@@ -2,7 +2,27 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-176** slim: decorative 30 fps + phone status tick, poke immediacy kept (`r2026-12-30.554`). All newer phone checks below require amber **Refresh** to **`.554`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-022** both music routes + chat-room phase button: Phase A streaming handoff (character stays still) / Phase B CORS files default (dance / lip-sync / sing) (`r2026-12-31.555`). All newer phone checks below require amber **Refresh** to **`.555`**. **Merged ≠ Done.**
+
+## J-022 both music routes + chat-room phase button (`r2026-12-31.555`)
+
+Owner Pixel, Designer (2026-12-31, verbatim):
+> `use both A and B, give me a phase button in the chat room and let me select which one is better`
+
+Above the numbered music rail in the chat room there is now a **Phase** button:
+- **Phase B · CORS files** (default): the existing CORS-clear files play in the app — the character can dance, lip-sync and sing (J-229/J-230).
+- **Phase A · Stream**: music asks / rail taps open a YouTube / YouTube Music / Spotify search in a new tab. Cross-origin streaming audio cannot be analysed by the page, so the character honestly stays still (no dance / lip-sync). The panel keeps the search box + open links if the browser blocks the new tab. This is a search-and-open handoff, not an in-app YouTube player.
+
+- [ ] Amber **Refresh** to **`.555`** after `verify:live` (shipped `.555`; live `.555` — Refresh if stale). Device: **iPhone Safari** (also PC Chrome). Selected language **廣東話**.
+- [ ] Find the phase button above the numbered music rail. It must be clearly labelled and show **Phase B · CORS 檔案** by default (safe existing route), with a short status saying the character can dance / lip-sync / sing.
+- [ ] Tap a **music/listen** rail row in Phase B: sound plays in the app and the character dances with your selected dance moves; tap a **sing** row: she lip-syncs / sings. (Existing J-229/J-230 behaviour must still hold.)
+- [ ] Tap the phase button → **Phase A · 串流**. The status/panel must honestly say streaming opens YouTube / YouTube Music / Spotify and the character stays still (no dance / lip-sync), with a search box + YouTube / YouTube Music / Spotify links visible.
+- [ ] With Phase A selected, tap a **music/listen** rail row (or ask 「播首歌」 / 「聽歌」): a streaming search tab opens for the song/artist (if the popup is blocked, the panel keeps the links + query and says so); no local CORS bed starts and the character must **not** dance / lip-sync. Tapping a **dance** row in Phase A must say it cannot dance to a cross-origin stream and point to Phase B (no fake motion).
+- [ ] Reload the page (or reopen the chat room): the selected phase must persist (Phase A stays selected, Phase B stays selected). Toggle back to **Phase B**: rail rows play in-app and dance/lip-sync/sing works again.
+- [ ] Switch to **繁體中文 / 日本語 / English**: phase button, status, panel and honesty note are in the selected language.
+- [ ] Report: `ROW: music-phase DEVICE: <model>` + one of `streaming-mode-plays` / `cors-mode-dances` / `toggle-works` / `still-good` (or the failure: `no-stream-tab` / `fake-dance-in-stream` / `cors-no-dance` / `toggle-not-saved` / `wrong-language`).
+
+`ROW: music-phase DEVICE: <model> + streaming-mode-plays|cors-mode-dances|toggle-works|still-good`
 
 ## J-016 girls' voices sound less flat / less robotic (`r2026-12-30.551`)
 
