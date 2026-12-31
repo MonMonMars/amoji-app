@@ -2213,3 +2213,9 @@ exact failure M-9 records; the row is created when the build it tests ships.
 
 **Rule:** While she speaks, the capture stays armed and the barge threshold must be reachable by normal speech. Model it once in `lib/barge-gate.ts`: the live barge bar is `max(base, min(0.07 RMS, measuredBleed * 1.35))` — never the old sticky `bleed * 1.9` latch, because a guard beat can sample the owner's own voice (J-228 re-arms it every sentence) and latch it against him. Keep the conservative 1.9× bar only for `attributableToPlayback` (pre-upload echo attribution). Her steady speaker bleed staying under the capped bar must not self-interrupt. On barge: hard-stop her speech, keep the mic live, permit `interrupted-turn` resume for a short backchannel (continue her words) and answer a new topic; do not leave the mic deaf after the cut.
 
+### 75. Music has two explicit phases — Phase B CORS files default (dance / lip-sync / sing), Phase A streaming handoff (character stays still) (2026-12-31, J-022)
+
+> "use both A and B, give me a phase button in the chat room and let me select which one is better"
+
+**Rule:** The chat room has one persisted **Phase** button above the numbered music rail (`lib/music-phase.ts`, stored in `amoji.prefs.v1` as `musicPhase`). The default stays **Phase B · CORS files** (J-229/J-230: in-app CORS-clear files + dance / lip-sync / sing). **Phase A · Stream** opens a YouTube / YouTube Music / Spotify search in a new tab (a static Pages app has no server/API key for raw cross-origin playback) and must **honestly stay still**: never start a local CORS bed, never dance / lip-sync / sing to cross-origin audio, and keep the search box + open links visible if the tab is blocked. Toggling to Phase A stops any playing local bed and clears body motion; the button/status and rail labels say why. Never fake an in-app YouTube player or fake motion.
+

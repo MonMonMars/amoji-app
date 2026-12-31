@@ -9,6 +9,7 @@
 // indeterminate "preparing…" loading state (see StatusPlate / load-progress).
 import { useEffect, useState } from 'react';
 import { DEFAULT_VOLUME, isVolumeStep, type VolumeStep } from './audio-levels';
+import { DEFAULT_MUSIC_PHASE, normalizeMusicPhase, type MusicPhase } from './music-phase';
 import { scheduleStatePush } from './backend-client';
 import { fitUiScript } from './cjk-script';
 
@@ -2913,6 +2914,15 @@ export interface Prefs {
    * Used by crisis helpline region precedence after register.
    */
   downloadRegion?: string;
+  /**
+   * J-022 — which music route the owner picked in the chat room phase button.
+   * Owner (Pixel, Designer, 2026-12-31, verbatim): "use both A and B, give me
+   * a phase button in the chat room and let me select which one is better".
+   * `cors` = Phase B existing CORS-clear files (dance / lip-sync / sing; the
+   * safe default), `stream` = Phase A cross-origin streaming handoff (no
+   * dance / lip-sync). Absent on older records → `cors`.
+   */
+  musicPhase?: MusicPhase;
 }
 
 const KEY = 'amoji.prefs.v1';
@@ -2920,6 +2930,7 @@ export const DEFAULT_PREFS: Prefs = {
   schemaVersion: PREFS_SCHEMA_VERSION,
   character: 'a01-shino', background: 'void', lang: 'yue', kidMode: false,
   sfxVol: DEFAULT_VOLUME, bgmVol: DEFAULT_VOLUME, voiceVol: DEFAULT_VOLUME,
+  musicPhase: DEFAULT_MUSIC_PHASE,
 };
 
 function volOf(v: unknown): VolumeStep {
@@ -3047,6 +3058,8 @@ export function loadPrefs(): Prefs {
       const downloadRegion = typeof p.downloadRegion === 'string' && p.downloadRegion.trim()
         ? p.downloadRegion.trim()
         : undefined;
+      // J-022: invalid / absent phase falls back to the safe CORS default.
+      const musicPhase = normalizeMusicPhase(p.musicPhase);
       const next: Prefs = {
         // The explicit whitelist below IS the migration: a field not named
         // here (an old mute/ready/voice flag, an experimental key) is dropped.
@@ -3061,6 +3074,7 @@ export function loadPrefs(): Prefs {
         ...(lastFemale ? { lastFemale } : {}),
         ...(registerRegion ? { registerRegion } : {}),
         ...(downloadRegion ? { downloadRegion } : {}),
+        musicPhase,
       };
       // Persist migration when the record predates the schema version (that is
       // the run which drops unknown fields), or when a known value changed.
@@ -3071,6 +3085,9 @@ export function loadPrefs(): Prefs {
         || p.lang !== next.lang
         || !!p.kidMode !== kidMode
         || p.lastFemale !== next.lastFemale
+        // J-022: absent on legacy/current records → effective `cors` without
+        // rewriting a fresh payload; only an explicit invalid value is healed.
+        || (p.musicPhase !== undefined && p.musicPhase !== next.musicPhase)
       ) {
         savePrefs(next);
       }
@@ -3088,7 +3105,12 @@ export function savePrefs(p: Prefs): void {
   // Adult-only product: never persist a kid-mode pick, even if a caller (an
   // imported .aigf card, a stale draft) hands one in. The schema version is
   // always stamped: a caller cannot write an unversioned record.
-  const base: Prefs = { ...p, kidMode: false, schemaVersion: PREFS_SCHEMA_VERSION };
+  const base: Prefs = {
+    ...p,
+    kidMode: false,
+    schemaVersion: PREFS_SCHEMA_VERSION,
+    musicPhase: normalizeMusicPhase(p.musicPhase),
+  };
   const next: Prefs = lastFemale ? { ...base, lastFemale } : base;
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* ignore */ }
   scheduleStatePush();

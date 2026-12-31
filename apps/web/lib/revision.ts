@@ -3090,7 +3090,15 @@
 // fast path) and J-157 (phone decor off). Remaining slim delta: decorative
 // canvases (EmotionOrb + SceneFX) paint near 30 fps instead of every display
 // frame, and StatusPlate shares the J-187 iPhone status tick (1 s vs 250 ms).
-export const APP_REVISION = 'r2026-12-30.554';
+// r2026-12-31.555 (J-022): owner (Pixel, Designer) answered the long-blocked
+// streaming-music decision on 2026-12-31, verbatim: "use both A and B, give me
+// a phase button in the chat room and let me select which one is better".
+// Phase A (`stream`) opens a YouTube / YouTube Music / Spotify search in a new
+// tab and honestly keeps the character still — cross-origin audio cannot feed
+// createMediaElementSource/AnalyserNode. Phase B (`cors`, safe default) keeps
+// the J-229/J-230 CORS-clear files with dance / lip-sync / sing. The choice is
+// a persisted phase button above the chat music rail (`amoji.prefs.v1`).
+export const APP_REVISION = 'r2026-12-31.555';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

@@ -210,7 +210,7 @@ it as a live request**. They are listed here only so that starting the table at 
 - `J-008` — mic turns off and cannot be turned back on (`open`; the mic has been rewritten since)
 - `J-009` — news summarised, never dumped (`in progress`; later news rows carry the shipped behaviour)
 - `J-016` — BGM too loud / female voices flat (`shipped, awaiting phone`; BGM via J-026/J-195; female-emotion contour shipped r2026-12-30.551)
-- `J-022` — stream music instead of pre-downloading (`blocked`)
+- `J-022` — stream music instead of pre-downloading (`shipped, awaiting phone`; both routes + chat-room phase button shipped r2026-12-31.555)
 - `J-024` — poke voice button + TTS audit, hidden (`in progress, hidden`)
 - `J-028` — pre-chat pop-up turning on voice + mic (`in progress`)
 - `J-029` — hide poke voice until the mic is confirmed (`open`)
@@ -855,18 +855,43 @@ it as a live request**. They are listed here only so that starting the table at 
 ### J-022 — Search and play music from YouTube/streaming instead of pre-downloading
 
 - **Opened:** 2026-11-23
-- **Status:** blocked
+- **Status:** shipped, awaiting phone
 - **Owner:** "Do you think you can make the character search and play music from YouTube or other
   streaming platforms. So we don't need to pre download any music or song"
+- **Owner decision (Pixel, Designer, 2026-12-31, verbatim):** "use both A and B, give me a phase
+  button in the chat room and let me select which one is better" — unblocks the 2026-11-23
+  streaming-music decision.
 - **Source:** transcript `96d845d8…jsonl`, owner message of 2026-11-23 23:56 HKT.
-- **Changed:** nothing shipped. The feasibility answer is recorded: dance/lip-sync needs
-  `createMediaElementSource` → `AnalyserNode`, which cannot read audio from a cross-origin YouTube
-  iframe; the app would get "song plays, character does not move" — the exact complaint that
-  produced the current music work. Spotify/Apple Music are the same. A CORS-open royalty-free
-  source is the only route that keeps motion.
-- **Evidence:** no code, no test, no commit. The analysis is in the 2026-11-23 reply, not in the tree.
-- **Remains:** an owner decision — accept a silent character (no dance/lip-sync) for streaming
-  search, or stay with CORS-clear files. **Do not implement either without that answer.**
+- **Changed:** 2026-12-31 (r2026-12-31.555): both music routes now ship behind a persisted phase
+  button in the chat room (`apps/web/components/ChatMusicPhaseBar.tsx`, above the numbered
+  `ChatMusicRail`; copy in en / yue / zh / ja). **Phase A (`stream`)**: the character searches/
+  opens YouTube / YouTube Music / Spotify for the ask or tapped rail row in a new tab (public
+  search handoff — a static GitHub Pages app cannot play raw YouTube/Spotify audio without an
+  API key/server), keeps the search links visible in the panel if the popup is blocked, and
+  **honestly stops / never starts** local CORS audio, dance, lip-sync or sing because
+  cross-origin players cannot feed `createMediaElementSource` → `AnalyserNode`. **Phase B
+  (`cors`, safe default)**: keeps the J-229/J-230 CORS-clear files with dance / lip-sync / sing.
+  The phase button persists the choice in `amoji.prefs.v1` (`musicPhase`, invalid/absent →
+  `cors`), switching to Phase A stops any playing local bed and clears body motion, and the
+  button/status + rail labels honestly state when the character stays still.
+- **Earlier record (2026-11-23):** nothing shipped. The feasibility answer was recorded:
+  dance/lip-sync needs `createMediaElementSource` → `AnalyserNode`, which cannot read audio from
+  a cross-origin YouTube iframe; the app would get "song plays, character does not move" — the
+  exact complaint that produced the current music work. Spotify/Apple Music are the same. A
+  CORS-open royalty-free source is the only route that keeps motion.
+- **Evidence:** pure explicit model `apps/web/lib/music-phase.ts` (route specs, deterministic
+  `planMusicPhase`, search URL builders / query cleanup) + `lib/music-phase-prefs.ts` +
+  `lib/music-phase-text.ts`; wiring in `components/ChatPanel.tsx` (phase state/ref, toggle,
+  `routeStreamingMusic`, guards on rail / pick chips / typed-spoken asks / showcase / demo
+  chips) and `components/ChatMusicRail.tsx`; guard `apps/web/tests/j022-music-phase.test.tsx`
+  proves defaults (`cors`), toggle persistence, Phase A streaming handoff + no local audio /
+  motion, Phase B dance/lip-sync retained; existing J-229/J-230 and music/dance suites pass.
+  `docs/PHONE_SMOKE.md` row `music-phase`; revision triad + `public/library.html` at
+  `r2026-12-31.555`.
+- **Remains:** real-phone smoke of the phase button and both routes (`ROW: music-phase DEVICE:
+  <model>` in `docs/PHONE_SMOKE.md`) and the owner's verdict on which route is better. In-app
+  playback of YouTube/Spotify audio itself stays impossible without a server/API key — Phase A
+  is an honest search-and-open handoff, not an embedded player. **Not done.**
 
 ### J-023 — Chat history words stick to the background
 

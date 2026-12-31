@@ -303,6 +303,20 @@ import {
 } from '../lib/music-rail-catalog';
 import { railDanceNote, railFailedNote, railFallbackNote } from '../lib/music-rail-text';
 import {
+  normalizeMusicPhase,
+  planMusicPhase,
+  streamQueryFromAsk,
+  primaryStreamingTarget,
+  type MusicPhase,
+  type MusicRequestKind,
+} from '../lib/music-phase';
+import { loadMusicPhasePref, saveMusicPhasePref } from '../lib/music-phase-prefs';
+import {
+  railStreamBlockedDanceNote,
+  railStreamNote,
+  railStreamPopupBlockedNote,
+} from '../lib/music-phase-text';
+import {
   railFallbackStillPending,
   railNoticeRemainingMs,
   reduceMusicRailNotice,
@@ -483,6 +497,7 @@ import type { ChatStatus } from '../lib/status';
 import EmotionOrb from './EmotionOrb';
 import DemoPhaseRail from './DemoPhaseRail';
 import ChatMusicRail from './ChatMusicRail';
+import ChatMusicPhaseBar from './ChatMusicPhaseBar';
 import { ChatSoundOffNoticeSlot } from './RequireChatAudio';
 import LiveRevisionBadge from './LiveRevisionBadge';
 import { demoPhaseFacetIndex, newDemoPhaseOrderSeed } from '../lib/demo-phase';
@@ -1037,6 +1052,19 @@ export default function ChatPanel({
   /** Wall-clock of the last rail tap — a bed failure only concerns him if he
    *  just asked for that music, not while an unrelated ambient bed retries. */
   const musicRailTapAtRef = useRef(0);
+  /**
+   * J-022 — owner's phase button: Phase A (`stream`, cross-origin streaming
+   * handoff, character stays still) vs Phase B (`cors`, default: existing
+   * CORS-clear files + dance / lip-sync / sing). Persisted in Prefs; the ref
+   * mirrors the state for handlers that run after a state update.
+   */
+  const [musicPhase, setMusicPhase] = useState<MusicPhase>(() => loadMusicPhasePref());
+  const musicPhaseRef = useRef<MusicPhase>(musicPhase);
+  useEffect(() => {
+    musicPhaseRef.current = musicPhase;
+  }, [musicPhase]);
+  /** Search query handed to the Phase A streaming panel (YouTube / Spotify). */
+  const [streamQuery, setStreamQuery] = useState('');
   /** J-230: advances the owner-selected dance pick on each music/listen show. */
   const danceMotionTurnRef = useRef(0);
   /** J-227: a failed primary bed whose real stand-in is about to play. The
@@ -1797,6 +1825,87 @@ export default function ChatPanel({
     trackTimerRef.current = setTimeout(() => setNowPlaying(null), ms + 400);
   };
 
+  /**
+   * J-022 — flip Phase A (streaming handoff) ↔ Phase B (CORS files) and
+   * persist the choice. Entering Phase A immediately stops any local CORS bed
+   * and body motion, because cross-origin streaming audio cannot be analysed
+   * and the room must honestly show the character still.
+   */
+  const toggleMusicPhase = () => {
+    const next = normalizeMusicPhase(musicPhaseRef.current) === 'cors' ? 'stream' : 'cors';
+    musicPhaseRef.current = next;
+    setMusicPhase(next);
+    saveMusicPhasePref(next);
+    dispatchMusicRailNotice({ type: 'clear' });
+    if (next === 'stream') {
+      endPerformanceMusic();
+      clearMove();
+      clearPerfMotionProfile();
+      showTrack(null);
+      setActiveMusicRailId(null);
+      setMusicPicks(null);
+    }
+  };
+
+  /**
+   * J-022 Phase A — the honest streaming route. Searches/open streaming
+   * platforms (YouTube / YouTube Music / Spotify) in a new tab; never taps
+   * cross-origin audio through the analyser, never starts a local CORS bed,
+   * and never arms dance / lip-sync / sing. `openTab` is tried synchronously
+   * inside a tap; if the browser blocks it, the panel below the phase button
+   * keeps the query + open links visible and the notice says so.
+   */
+  const routeStreamingMusic = (
+    rawQuery: string,
+    opts?: { openTab?: boolean; kind?: MusicRequestKind; fallback?: string | null },
+  ) => {
+    const kind = opts?.kind ?? 'music';
+    const plan = planMusicPhase(musicPhaseRef.current, kind);
+    if (plan.route !== 'stream') return;
+    // Phase A is deterministic: no in-app CORS audio, no body motion.
+    endPerformanceMusic();
+    clearMove();
+    clearPerfMotionProfile();
+    showTrack(null);
+    setActiveMusicRailId(null);
+    setMusicPicks(null);
+    dispatchMusicRailNotice({ type: 'clear' });
+    if (!plan.openExternal) {
+      // Explicit dance ask in Phase A: no stream to dance to, and cross-origin
+      // players cannot feed the analyser — say it instead of faking motion.
+      dispatchMusicRailNotice({ type: 'show', text: railStreamBlockedDanceNote(lang), now: Date.now() });
+      return;
+    }
+    const query = streamQueryFromAsk(rawQuery, opts?.fallback ?? null);
+    setStreamQuery(query);
+    const target = primaryStreamingTarget(query);
+    let opened = false;
+    let blocked = false;
+    if (opts?.openTab && target) {
+      if (typeof window !== 'undefined' && typeof window.open === 'function') {
+        try {
+          // Do not pass `noopener` in the feature string: browsers then return
+          // null even on success. Detach `opener` by hand instead.
+          const win = window.open(target.url, '_blank');
+          if (win) {
+            try { win.opener = null; } catch { /* cross-origin */ }
+            opened = true;
+          } else {
+            blocked = true;
+          }
+        } catch {
+          blocked = true;
+        }
+      } else {
+        blocked = true;
+      }
+    }
+    const notice = blocked
+      ? railStreamPopupBlockedNote(lang)
+      : railStreamNote(lang, query, opened);
+    dispatchMusicRailNotice({ type: 'show', text: notice, now: Date.now() });
+  };
+
   const beginActionGame = (kind: ActionGame) => {
     actionGameRef.current = true;
     gameRef.current = null;
@@ -1992,6 +2101,16 @@ export default function ChatPanel({
 
   const playMusicPick = (option: MusicPickOption) => {
     setMusicPicks(null);
+    // J-022 Phase A: a pick chip routes to streaming — no local CORS clip,
+    // no dance / lip-sync; the character stays still.
+    if (planMusicPhase(musicPhaseRef.current, option.kind === 'song' ? 'song' : 'music').route === 'stream') {
+      routeStreamingMusic(option.title, {
+        kind: option.kind === 'song' ? 'song' : 'music',
+        openTab: true,
+        fallback: option.styleHint,
+      });
+      return;
+    }
     perfCountRef.current += 1;
     if (option.kind === 'song' && option.clipId) {
       lastSongClipIdRef.current = option.clipId;
@@ -2057,6 +2176,17 @@ export default function ChatPanel({
    */
   const playMusicRailEntry = (entry: MusicRailEntry) => {
     musicRailTapAtRef.current = Date.now();
+    // J-022 Phase A: every music/song/dance row follows the streaming route —
+    // audio opens on a streaming platform, and motion is honestly disarmed.
+    const reqKind: MusicRequestKind =
+      entry.kind === 'sing' ? 'song' : entry.kind === 'dance' ? 'dance' : 'music';
+    if (planMusicPhase(musicPhaseRef.current, reqKind).route === 'stream') {
+      routeStreamingMusic(entry.title, {
+        kind: reqKind,
+        openTab: entry.kind !== 'dance',
+      });
+      return;
+    }
     if (entry.kind === 'dance') {
       // A dance move is motion, never a song: say so instead of looking broken.
       dispatchMusicRailNotice({ type: 'show', text: railDanceNote(lang), now: Date.now() });
@@ -3112,6 +3242,17 @@ export default function ChatPanel({
     // Selection chips only when the user explicitly asks to choose / list.
     {
       const ask = resolveMusicAsk(text);
+      // J-022 Phase A: a music / song / dance ask routes to streaming search
+      // (never local CORS audio or motion), before the select/random branches.
+      if (planMusicPhase(musicPhaseRef.current, ask.kind).route === 'stream') {
+        routeStreamingMusic(text, {
+          kind: ask.kind,
+          openTab: true,
+          fallback: ask.style ?? null,
+        });
+        done();
+        return;
+      }
       if (ask.mode === 'select') {
         const options = listMusicPickOptions({
           kind: ask.kind,
@@ -3271,6 +3412,13 @@ export default function ChatPanel({
         return;
       }
       if (kind === 'music') {
+        // J-022 Phase A: an accepted music offer routes to streaming search
+        // and keeps the character still instead of starting a local CORS bed.
+        if (planMusicPhase(musicPhaseRef.current, 'music').route === 'stream') {
+          routeStreamingMusic('music', { kind: 'music', openTab: true });
+          done();
+          return;
+        }
         // J-229: a typed "yes" is a gesture — start the bed inside it.
         // J-230: a "listen music" show plays music and DANCES with his picks
         // (listenOnly = false).
@@ -3328,6 +3476,17 @@ export default function ChatPanel({
       setMusicPicks(null);
       applyContentMood({ joy: requested === 'sing' ? 0.88 : 0.72 });
       const ask = resolveMusicAsk(text);
+      // J-022 Phase A: sing/dance requests that slip past the fast path still
+      // follow the streaming route — no local CORS bed and no body motion.
+      if (planMusicPhase(musicPhaseRef.current, requested === 'sing' ? 'song' : 'dance').route === 'stream') {
+        routeStreamingMusic(text, {
+          kind: requested === 'sing' ? 'song' : 'dance',
+          openTab: true,
+          fallback: ask.style ?? null,
+        });
+        done();
+        return;
+      }
       const style = ask.style ?? detectMusicStyle(text);
       beginShow(
         requested === 'sing' ? 'song' : 'dance',
@@ -5622,11 +5781,24 @@ export default function ChatPanel({
           <span>{nowPlaying.replace(/^\u266A\s*/, '')}</span>
         </div>
       )}
+      {/* J-022 — owner's phase button (owner 2026-12-31, verbatim):
+          "use both A and B, give me a phase button in the chat room and let me
+           select which one is better".
+          Phase A = streaming handoff (character stays still); Phase B = CORS
+          files (dance / lip-sync / sing, the default). Choice persists in Prefs. */}
+      <ChatMusicPhaseBar
+        lang={lang}
+        phase={musicPhase}
+        streamQuery={streamQuery}
+        onToggle={toggleMusicPhase}
+        onStreamQueryChange={setStreamQuery}
+      />
       {/* Owner 2026-12-07: one numbered chip per owner song / listen track /
           dance move, always in the chat room. The ≡ chip opens the full list.
           Nothing is pre-deleted — he decides by number. */}
       <ChatMusicRail
         lang={lang}
+        phase={musicPhase}
         activeId={activeMusicRailId}
         disabled={busy}
         notice={musicRailNotice ? musicRailNotice.text : null}
@@ -5752,6 +5924,16 @@ export default function ChatPanel({
                 feedUtterance(prompt);
                 stopSpeaking();
                 const ask = resolveMusicAsk(prompt);
+                // J-022 Phase A: a demo chip tap routes to the streaming
+                // handoff (new tab) and keeps the character still.
+                if (planMusicPhase(musicPhaseRef.current, ask.kind).route === 'stream') {
+                  routeStreamingMusic(prompt, {
+                    kind: ask.kind,
+                    openTab: true,
+                    fallback: ask.style ?? null,
+                  });
+                  return;
+                }
                 if (ask.mode === 'random' && (ask.kind === 'music' || ask.kind === 'song' || ask.kind === 'dance')) {
                   setMusicPicks(null);
                   perfCountRef.current += 1;
