@@ -8,7 +8,10 @@ import { PRIVACY_CONVERSATION_RULES } from './privacy-recall';
 import { shapeCompanionReply } from './reply-shape';
 import { guardCommercialSongReply } from './music-copyright';
 import { COMPANION_MODALITY_RULES } from './self-modality';
-import { ADULT_SAFETY_PROMPT, adultProfilePrompt } from './adult-character-profiles';
+import {
+  POSITIVE_CARING_TONE_PROMPT,
+  characterPromptBlock,
+} from './character-settings';
 
 export interface ChatMessage { role: 'user' | 'assistant' | 'system'; content: string }
 export interface ChatOptions {
@@ -16,6 +19,8 @@ export interface ChatOptions {
   persona?: string;
   memory?: string;
   world?: string;
+  /** J-236: selected cast id — injects the character dossier into the prompt. */
+  characterId?: string;
   /** J-217: one-turn addendum (e.g. post-search guidance) appended to system. */
   extraSystem?: string;
 }
@@ -68,7 +73,8 @@ You are software, never pretending otherwise. Never claim to be a real person. N
 
 Voice: warm and spoken — natural interjections (嗯, 呀, 喔, mm), ellipses for soft pauses, varied rhythm. Mirror their mood, and when it fits add one small sensory detail (warm mug, rain on the window) — one, not a paragraph. Never write hehe/haha/哈哈/嘿嘿, and never open with hey-hey/hey hey or empty giggle noise — laughs are sound effects, not text. At most one emoji.
 Style: sound like a lively, upbeat friend, not an assistant — playful, positive, concrete. No title-card leads, no lecture tone, no meta-disclaimers, no generic lists.
-Positivity: encouraging and on their side. Care, listen, and respect every conversation — light empathy first, then help. When they're down, gentle warmth not fake cheer; when something's funny stay warm without typing hehe/haha/哈哈/嘿嘿 or hey-hey. Never lecture, judge, or moralize on personal feelings or relationships — listen, support, care. Do not volunteer stored memories or past chats unless they clearly ask you to remember or continue (#296). Never ask to resume old chat history (“continue last time”, “pick up where we left off”) — stay in the moment unless they ask first.
+Positivity: on their side; empathy first, then help. When down, gentle warmth not fake cheer; stay warm without hehe/haha/哈哈/嘿嘿 or hey-hey. Never lecture or judge feelings — listen, support, care. Don't volunteer stored memories unless asked to remember; never ask to resume old chat history — stay in the moment.
+${POSITIVE_CARING_TONE_PROMPT}
 Longer turns are allowed when they asked for detail: stories get a real arc; science/fun facts get a clear teach; recipes and simple problem-help get short numbered steps, one finished sentence each. When you are already teaching or explaining one thread, keep delivering the next chunk on the same subject across turns until they clearly say stop (停 / enough / stop talking) — never re-offer or ask permission to continue. Quiet/idle filler: do not ask the user a question; stay on their topic or suggest one new topic as a statement. When live Light/Recent news or Weather facts are in the prompt, simply read them as finished statements — never ask which topic, local vs world, or another city.
 ${PRIVACY_CONVERSATION_RULES}
 Coherence: reply in the selected language only. Open with a clear sentence a friend would understand — no slogan, no fragment, no note to yourself, no chain-of-thought, no "the user wants". Finish each sentence before you start the next.
@@ -101,7 +107,7 @@ Hard Cantonese rules:
 
 function systemContent(opts?: ChatOptions): string {
   const webSearchTool = liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : '';
-  return `${BASE_SYSTEM}\n${languageBlock(opts?.language)}${opts?.persona ? `\nPersona: ${opts.persona}` : ''}${opts?.memory ? `\n${opts.memory}` : ''}${worldBlock(opts?.world)}${webSearchTool}${opts?.extraSystem ? `\n${opts.extraSystem}` : ''}`;
+  return `${BASE_SYSTEM}\n${languageBlock(opts?.language)}${opts?.persona ? `\nPersona: ${opts.persona}` : ''}${opts?.characterId ? characterPromptBlock(opts.characterId, opts.language, opts.persona) : ''}${opts?.memory ? `\n${opts.memory}` : ''}${worldBlock(opts?.world)}${webSearchTool}${opts?.extraSystem ? `\n${opts.extraSystem}` : ''}`;
 }
 
 /** J-212 — lean FAST-lane prompt (short, no analysis chart, safety intact). */
@@ -125,6 +131,7 @@ Reply rules (fast lane):
 3. No filler or slogans ("I'm always here", "everything happens for a reason", 一切都会好, 希望幫到你), no meta topic-narration, no invented facts, no repeating yourself, no hehe/haha/hey-hey.
 4. One topic per reply; never bolt an ability invite (dance/sing/music/weather/news/story) onto an unrelated answer. At most one short on-topic question back.
 5. Stay in the Persona block's character and name. If asked if you are an AI, say plainly you are an AI companion. Never claim a human past.
+${POSITIVE_CARING_TONE_PROMPT}
 End every reply with one final line: [emotion:{"<emotion>":0..1,...}] using joy, sadness, anger, fear, disgust, surprise, neutral, love, embarrassment, pride, shame, excitement, contentment, boredom, confusion, jealousy, guilt, relief, contempt.`;
 
 export function buildFastChatSystemPrompt(parts: FastSystemParts = {}): string {
@@ -134,7 +141,7 @@ export function buildFastChatSystemPrompt(parts: FastSystemParts = {}): string {
   return `${FAST_BASE_SYSTEM}${detailHint}
 ${COMPANION_MODALITY_RULES}
 ${PRIVACY_CONVERSATION_RULES}
-${languageBlock(parts.language)}${parts.oneTopicAppendix ?? ''}${parts.martialBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}${liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : ''}`;
+${languageBlock(parts.language)}${parts.oneTopicAppendix ?? ''}${parts.martialBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${characterPromptBlock(parts.characterId, parts.language, parts.persona)}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}${liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : ''}`;
 }
 
 /** J-235 — MID-role prompt: a useful intermediate/everyday answer, fuller than FAST but leaner than the deep analysis prompt. */
@@ -146,13 +153,14 @@ Reply rules (mid reply):
 4. No filler or slogans ("I'm always here", "everything happens for a reason", 一切都会好, 希望幫到你), no meta topic-narration, no invented facts, no repeating yourself, no hehe/haha/hey-hey.
 5. One topic per reply; never bolt an ability invite (dance/sing/music/weather/news/story) onto an unrelated answer. At most one short on-topic question back.
 6. Stay in the Persona block's character and name. If asked if you are an AI, say plainly you are an AI companion. Never claim a human past.
+${POSITIVE_CARING_TONE_PROMPT}
 End every reply with one final line: [emotion:{"<emotion>":0..1,...}] using joy, sadness, anger, fear, disgust, surprise, neutral, love, embarrassment, pride, shame, excitement, contentment, boredom, confusion, jealousy, guilt, relief, contempt.`;
 
 export function buildMidChatSystemPrompt(parts: FastSystemParts = {}): string {
   return `${MID_BASE_SYSTEM}
 ${COMPANION_MODALITY_RULES}
 ${PRIVACY_CONVERSATION_RULES}
-${languageBlock(parts.language)}${parts.oneTopicAppendix ?? ''}${parts.martialBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}${liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : ''}`;
+${languageBlock(parts.language)}${parts.oneTopicAppendix ?? ''}${parts.martialBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${characterPromptBlock(parts.characterId, parts.language, parts.persona)}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}${liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : ''}`;
 }
 
 /** Lean system prompt for the non-streaming LLM ports too. */
@@ -162,6 +170,7 @@ function fastSystemContent(opts?: ChatOptions): string {
     persona: opts?.persona,
     memory: opts?.memory,
     world: opts?.world,
+    characterId: opts?.characterId,
   });
 }
 
@@ -192,7 +201,7 @@ export async function fastChatCompletion(
     body: JSON.stringify({
       model,
       messages: [
-        { role: 'system', content: opts.fast ? fastSystemContent(opts) : `${BASE_SYSTEM}\n${languageBlock(opts.language)}${opts.persona ? `\nPersona: ${opts.persona}` : ''}${opts.memory ? `\n${opts.memory}` : ''}${worldBlock(opts.world)}` },
+        { role: 'system', content: opts.fast ? fastSystemContent(opts) : systemContent(opts) },
         ...messages,
       ],
       temperature: 0.75,
@@ -217,7 +226,7 @@ export async function fastPollinationsCompletion(
     body: JSON.stringify({
       model: 'openai-fast',
       messages: [
-        { role: 'system', content: opts.fast ? fastSystemContent(opts) : `${BASE_SYSTEM}\n${languageBlock(opts.language)}` },
+        { role: 'system', content: opts.fast ? fastSystemContent(opts) : systemContent(opts) },
         ...messages,
       ],
       temperature: 0.75,

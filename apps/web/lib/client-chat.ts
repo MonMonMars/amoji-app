@@ -79,7 +79,8 @@ import { concreteWaitLine } from './fallback-lines';
 import { nextLibraryJoke } from './joke-deck';
 import { detectLibraryLength } from './library-length';
 import { serveLocalLibraryTurn } from './companion-reply';
-import { ADULT_SAFETY_PROMPT, adultProfilePrompt, serveAdultProfileTurn } from './adult-character-profiles';
+import { serveAdultProfileTurn } from './adult-character-profiles';
+import { characterPromptBlock } from './character-settings';
 import { isProfileDeflection, plainProfileRefusal, profileStrictAppendix } from './profile-refusal';
 import { serveCompanionLocalTurn } from './companion-local-asks';
 import { serveBookRecommendationTurn } from './book-recommendations';
@@ -1829,7 +1830,7 @@ export interface ChatSystemParts {
 export function buildChatSystemPrompt(parts: ChatSystemParts = {}): string {
   return `${BASE_SYSTEM}${parts.oneTopicAppendix ?? ''}${parts.continuationBlock ?? ''}${parts.martialBlock ?? ''}
 Reply in speakable sentences only. NEVER show chain-of-thought, plans, analysis, markdown, code, or emotion labels in the prose. No "the user wants". Never type hehe/haha/hey-hey. The only machine tag is the final [emotion:{...}] line — weight real feelings 0.7–1.0 when strong so voice can carry them.
-${languageBlock(parts.language)}${parts.modeBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}${liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : ''}`;
+${languageBlock(parts.language)}${parts.modeBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${characterPromptBlock(parts.characterId, parts.language, parts.persona)}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}${liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : ''}`;
 }
 
 /** A cook-along / long companion turn legitimately needs more room than a chat turn. */

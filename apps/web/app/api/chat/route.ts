@@ -44,8 +44,8 @@ function requestIp(req: Request): string | undefined {
 export async function POST(req: Request) {
   let body: unknown;
   try { body = await req.json(); } catch { return NextResponse.json({ error: 'bad json' }, { status: 400 }); }
-  const { message, history, language, persona, memory, world, worldSpoken } = (body ?? {}) as {
-    message?: unknown; history?: unknown; language?: unknown; persona?: unknown; memory?: unknown; world?: unknown; worldSpoken?: unknown;
+  const { message, history, language, persona, memory, world, worldSpoken, characterId } = (body ?? {}) as {
+    message?: unknown; history?: unknown; language?: unknown; persona?: unknown; memory?: unknown; world?: unknown; worldSpoken?: unknown; characterId?: unknown;
   };
   if (typeof message !== 'string' || !message.trim()) return NextResponse.json({ error: 'message required' }, { status: 400 });
   // Crisis guard — before history is trimmed, before live tools, before any
@@ -70,6 +70,7 @@ export async function POST(req: Request) {
     language: typeof language === 'string' ? language : undefined,
     persona: typeof persona === 'string' ? persona : undefined,
     memory: typeof memory === 'string' ? memory : undefined,
+    characterId: typeof characterId === 'string' ? characterId : undefined,
   };
   // J-207: local and named-city time are deterministic (Intl only). Answer
   // before any live fetch or model call so a time ask can never fall into the

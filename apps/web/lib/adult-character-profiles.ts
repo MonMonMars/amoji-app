@@ -46,19 +46,58 @@ export type AdultProfileTurn = {
   kind: 'age' | 'birthday' | 'birthplace' | 'likes' | 'size' | 'body-part' | 'secret' | 'book' | 'profile';
 };
 
+// J-236 owner rule: every character is from Japan and city-born. All
+// birthplaces are Japanese cities; the dossier in lib/character-settings.ts
+// reads this table so card answers and LLM story settings never disagree.
 const BIRTHPLACES: ReadonlyArray<Record<Lang, string>> = [
-  { yue: '香港', zh: '香港', ja: '香港', en: 'Hong Kong' },
+  { yue: '東京', zh: '东京', ja: '東京', en: 'Tokyo' },
   { yue: '大阪', zh: '大阪', ja: '大阪', en: 'Osaka' },
   { yue: '京都', zh: '京都', ja: '京都', en: 'Kyoto' },
-  { yue: '台北', zh: '台北', ja: '台北', en: 'Taipei' },
-  { yue: '福岡', zh: '福冈', ja: '福岡', en: 'Fukuoka' },
-  { yue: '名古屋', zh: '名古屋', ja: '名古屋', en: 'Nagoya' },
-  { yue: '神戶', zh: '神户', ja: '神戸', en: 'Kobe' },
   { yue: '橫濱', zh: '横滨', ja: '横浜', en: 'Yokohama' },
+  { yue: '名古屋', zh: '名古屋', ja: '名古屋', en: 'Nagoya' },
+  { yue: '福岡', zh: '福冈', ja: '福岡', en: 'Fukuoka' },
   { yue: '札幌', zh: '札幌', ja: '札幌', en: 'Sapporo' },
-  { yue: '新加坡', zh: '新加坡', ja: 'シンガポール', en: 'Singapore' },
-  { yue: '溫哥華', zh: '温哥华', ja: 'バンクーバー', en: 'Vancouver' },
-  { yue: '墨爾本', zh: '墨尔本', ja: 'メルボルン', en: 'Melbourne' },
+  { yue: '神戶', zh: '神户', ja: '神戸', en: 'Kobe' },
+  { yue: '仙台', zh: '仙台', ja: '仙台', en: 'Sendai' },
+  { yue: '廣島', zh: '广岛', ja: '広島', en: 'Hiroshima' },
+  { yue: '那霸', zh: '那霸', ja: '那覇', en: 'Naha' },
+  { yue: '金澤', zh: '金泽', ja: '金沢', en: 'Kanazawa' },
+  { yue: '長崎', zh: '长崎', ja: '長崎', en: 'Nagasaki' },
+  { yue: '新潟', zh: '新潟', ja: '新潟', en: 'Niigata' },
+  { yue: '靜岡', zh: '静冈', ja: '静岡', en: 'Shizuoka' },
+  { yue: '熊本', zh: '熊本', ja: '熊本', en: 'Kumamoto' },
+  { yue: '岡山', zh: '冈山', ja: '岡山', en: 'Okayama' },
+  { yue: '松山', zh: '松山', ja: '松山', en: 'Matsuyama' },
+  { yue: '高松', zh: '高松', ja: '高松', en: 'Takamatsu' },
+  { yue: '川崎', zh: '川崎', ja: '川崎', en: 'Kawasaki' },
+  { yue: '埼玉', zh: '埼玉', ja: '埼玉', en: 'Saitama' },
+  { yue: '千葉', zh: '千叶', ja: '千葉', en: 'Chiba' },
+  { yue: '函館', zh: '函馆', ja: '函館', en: 'Hakodate' },
+  { yue: '鎌倉', zh: '镰仓', ja: '鎌倉', en: 'Kamakura' },
+  { yue: '奈良', zh: '奈良', ja: '奈良', en: 'Nara' },
+  { yue: '富山', zh: '富山', ja: '富山', en: 'Toyama' },
+  { yue: '大分', zh: '大分', ja: '大分', en: 'Oita' },
+  { yue: '宮崎', zh: '宫崎', ja: '宮崎', en: 'Miyazaki' },
+  { yue: '秋田', zh: '秋田', ja: '秋田', en: 'Akita' },
+  { yue: '青森', zh: '青森', ja: '青森', en: 'Aomori' },
+  { yue: '盛岡', zh: '盛冈', ja: '盛岡', en: 'Morioka' },
+  { yue: '福島', zh: '福岛', ja: '福島', en: 'Fukushima' },
+  { yue: '長野', zh: '长野', ja: '長野', en: 'Nagano' },
+  { yue: '岐阜', zh: '岐阜', ja: '岐阜', en: 'Gifu' },
+  { yue: '宇都宮', zh: '宇都宫', ja: '宇都宮', en: 'Utsunomiya' },
+  { yue: '松本', zh: '松本', ja: '松本', en: 'Matsumoto' },
+  { yue: '倉敷', zh: '仓敷', ja: '倉敷', en: 'Kurashiki' },
+  { yue: '姬路', zh: '姬路', ja: '姫路', en: 'Himeji' },
+  { yue: '堺', zh: '堺', ja: '堺', en: 'Sakai' },
+  { yue: '船橋', zh: '船桥', ja: '船橋', en: 'Funabashi' },
+  { yue: '八王子', zh: '八王子', ja: '八王子', en: 'Hachioji' },
+  { yue: '橫須賀', zh: '横须贺', ja: '横須賀', en: 'Yokosuka' },
+  { yue: '旭川', zh: '旭川', ja: '旭川', en: 'Asahikawa' },
+  { yue: '甲府', zh: '甲府', ja: '甲府', en: 'Kofu' },
+  { yue: '大津', zh: '大津', ja: '大津', en: 'Otsu' },
+  { yue: '和歌山', zh: '和歌山', ja: '和歌山', en: 'Wakayama' },
+  { yue: '前橋', zh: '前桥', ja: '前橋', en: 'Maebashi' },
+  { yue: '德島', zh: '德岛', ja: '徳島', en: 'Tokushima' },
 ];
 
 const PERSONALITIES: ReadonlyArray<Record<Lang, string>> = [
@@ -241,7 +280,8 @@ export function adultProfileFor(id: string | null | undefined): AdultCharacterPr
   const birthplace = BIRTHPLACES[h % BIRTHPLACES.length]!;
   const secret = LIGHT_SECRETS[h % LIGHT_SECRETS.length]!;
   const keepsPrivate = PRIVATE_FACTS[h % PRIVATE_FACTS.length]!;
-  const age = Math.max(ADULT_AGE_FLOOR, override.age ?? 21 + (h % 16));
+  // J-236: adult ages stay in the 21–32 band (clearly over 19).
+  const age = Math.max(ADULT_AGE_FLOOR, Math.min(32, override.age ?? 21 + (h % 12)));
   return {
     id,
     name: who.name,

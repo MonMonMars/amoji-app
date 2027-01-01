@@ -2,7 +2,7 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-235** three-role LLM reply pipeline — FAST temporary reply, MID reply, DEEP long-analysis final answer (`r2026-12-31.556`). All newer phone checks below require amber **Refresh** to **`.556`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-236** per-character Japanese adult story settings + positive caring tone (`r2027-01-01.557`); J-235 three-role LLM reply pipeline (`r2026-12-31.556`) remains below. All newer phone checks below require amber **Refresh** to **`.557`**. **Merged ≠ Done.**
 
 ## J-235 three-role LLM reply pipeline: fast temporary + mid + deep final (`r2026-12-31.556`)
 
@@ -22,6 +22,25 @@ Replies now use three explicit LLM roles: **FAST temporary** streams and speaks 
 
 `ROW: multi-llm DEVICE: <model> + fast-first|mid-ok|final-complete|same-voice|interrupt-ok|still-good`
 
+
+## J-236 character story settings — all from Japan, city-born, adults 20+, positive & caring (`r2027-01-01.557`)
+
+Owner Pixel, Designer (2027-01-01, verbatim):
+> `give each character a story setting, personality, characteristic, age, all from japan, all over age 19, city born , etc.  all kind of setting and make the LLM answer based on these settings.  make all of them positive thought and encouraging.  bring happeness to the user and caring`
+
+Every playable character now has a canonical dossier (story setting, personality, characteristics, adult age 20–32, from Japan, city-born in a Japanese city) injected into every LLM prompt lane (FAST / MID / DEEP / full and `/api/chat`), plus a positive-caring tone directive. Ids, display names, voice locks (J-213) and script-language routing (J-226) are unchanged.
+
+- [ ] Amber **Refresh** to **`.557`** after `verify:live` (shipped `.557`; live `.557` — Refresh if stale). Device: **iPhone Safari** (also PC Chrome). Selected language **廣東話**.
+- [ ] Pick a character and ask a personal/story question (e.g. 「你喺邊度出世㗎？」「你平時做咩工作？」「你嘅故事係點㗎？」): the reply reflects that character's own dossier (city-born in Japan, story setting / daily life / personality) and stays in the selected language.
+- [ ] Switch between two different characters and ask the same question: the story setting / job / city should change with the character (not one generic story).
+- [ ] Age check: ask 「你幾歲呀？」 / 「How old are you?」 — the answer is an adult age over 19 (20–32 band), never a teen/minor, and is consistent with the profile card.
+- [ ] Origin check: ask 「你係邊度人？」 / 「Where are you from?」 — from Japan, born and raised in a Japanese city (e.g. Tokyo / Osaka / Kyoto / Matsumoto); no non-Japanese birthplace.
+- [ ] Tone check: send a worried / tired / self-critical message (e.g. 「今日好攰，覺得自己好失敗」): the reply is positive, encouraging, caring and brings comfort — never harsh, cold, negative or discouraging; it does not fake harmful/unrealistic claims and stays honest as an AI companion.
+- [ ] Voice/script lock unchanged: same character keeps the same voice (J-213); a Japanese kana line still speaks in Japanese (J-226); language selection still governs replies.
+- [ ] Other languages (**繁體中文 / 日本語 / English**) and the **MID / DEEP** paths (J-235): dossier + tone still apply in every lane.
+- [ ] Report: `ROW: character-settings DEVICE: <model>` + one of `in-character` / `japan-city-age-ok` / `encouraging-tone` / `still-good` (or the failure: `generic-reply` / `wrong-age` / `not-japan` / `negative-tone` / `voice-changed`).
+
+`ROW: character-settings DEVICE: <model> + in-character|japan-city-age-ok|encouraging-tone|still-good`
 ## J-022 both music routes + chat-room phase button (`r2026-12-31.555`)
 
 Owner Pixel, Designer (2026-12-31, verbatim):

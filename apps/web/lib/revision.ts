@@ -3111,7 +3111,17 @@
 // final answer speaks and barge-in aborts all in-flight role requests (J-234);
 // every role shares the character's locked voice (J-213/J-016) and script
 // language (J-226).
-export const APP_REVISION = 'r2026-12-31.556';
+// r2027-01-01.557 (J-236): owner (Pixel, Designer) asked on 2027-01-01,
+// verbatim: "give each character a story setting, personality, characteristic,
+// age, all from japan, all over age 19, city born , etc.  all kind of setting
+// and make the LLM answer based on these settings.  make all of them positive
+// thought and encouraging.  bring happeness to the user and caring".
+// Every playable character now has a canonical Japanese, city-born, adult
+// (20–32) story dossier in lib/character-settings.ts, injected with a positive
+// caring tone directive into every LLM prompt lane (FAST/MID/DEEP/full and
+// /api/chat). Ids, display names, J-213 voice locks and J-226 script language
+// stay frozen; the J-183 adult card birthplaces are Japanese cities too.
+export const APP_REVISION = 'r2027-01-01.557';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';

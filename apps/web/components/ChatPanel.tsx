@@ -4080,7 +4080,7 @@ export default function ChatPanel({
     };
     try {
       if (!answered) {
-        const payload = { message: text, history, persona: personaForBrain, memory, language: lang, world, worldSpoken };
+        const payload = { message: text, history, persona: personaForBrain, memory, language: lang, world, worldSpoken, characterId };
         // Set only on a Node host. GitHub Pages leaves this empty, so the
         // static demo still uses /api/chat (absent) and then the browser lane.
         const produced = await productionChat(payload, turnAbort?.signal);
