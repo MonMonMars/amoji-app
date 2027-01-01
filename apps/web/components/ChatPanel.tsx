@@ -160,6 +160,7 @@ import { voiceOpening, type VoiceId } from '../lib/personality-voice';
 import { laughStyleFor, LAUGH_RE } from '../lib/laugh';
 import { assetUrl } from '../lib/asset';
 import { clientChat, markNoApiRoute, shouldSkipApiProbeNow, warmLane } from '../lib/client-chat';
+import { roleReplyDuplicate, type ReplyRoleId, type ReplyRoleStage } from '../lib/reply-roles';
 import { prepareTtsOrigin } from '../lib/gtts';
 import { loadStorySession, storyOpeningLine } from '../lib/story-session';
 import { guardCompanionTurn, type HelplineRegion } from '../lib/crisis';
@@ -1385,6 +1386,8 @@ export default function ChatPanel({
   // that cancels this turn's in-flight lane/server requests.
   const replyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const turnAbortRef = useRef<AbortController | null>(null);
+  // J-235 — cancels the in-flight three-role pipeline on barge-in/interruption.
+  const cancelRoleTurnRef = useRef<(() => void) | null>(null);
   const micStopRef = useRef<{ stop(): void; flush(): void } | null>(null);
   const micAutoArmedRef = useRef(false);
   /** Lang/character key for the last auto-arm — re-open mic when either changes while off. */
@@ -2737,6 +2740,9 @@ export default function ChatPanel({
 
   const supersedeStaleTurn = () => {
     if (!busyRef.current) return;
+    // J-235: cancel every in-flight role request (fast/mid/deep) for the old turn.
+    try { cancelRoleTurnRef.current?.(); } catch { /* ignore */ }
+    cancelRoleTurnRef.current = null;
     sendGenRef.current += 1;
     clearReplyWatchdog();
     try { turnAbortRef.current?.abort(); } catch { /* ignore */ }
@@ -3533,6 +3539,15 @@ export default function ChatPanel({
     // so the 12 s watchdog can cancel the lane race / server fetch at once.
     const turnAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
     turnAbortRef.current = turnAbort;
+    // J-235 — interim role reply state (FAST temporary / MID reply) and the
+    // interruption hook that cancels every in-flight role request at once.
+    let interim: { role: ReplyRoleId; content: string; rowId: string } | null = null;
+    let roleInterrupted = false;
+    const cancelRoleTurn = () => {
+      roleInterrupted = true;
+      try { turnAbort?.abort(); } catch { /* ignore */ }
+    };
+    cancelRoleTurnRef.current = cancelRoleTurn;
     // One reply = one voice (owner 2026-11-26 + 2026-12-18): wait filler and
     // streamed chunks share the same SpeechUtterance pin.
     const replyUtterance = beginSpeechUtterance(lang);
@@ -3565,7 +3580,7 @@ export default function ChatPanel({
     const memory = memoryBuilt?.block;
     // one exit path for every outcome: the final reply (or the failure note)
     // takes the placeholder's place instead of stacking a second bubble
-    const commitReply = (rawContent: string, opts?: { voiced?: boolean; instantFull?: boolean }) => {
+    const commitReply = (rawContent: string, opts?: { voiced?: boolean; instantFull?: boolean; replaceRowId?: string }) => {
       if (turnGen !== sendGenRef.current) return;
       // A real reply (or the timeout line) ends the reply-wait ceiling.
       clearReplyWatchdog();
@@ -3592,6 +3607,15 @@ export default function ChatPanel({
       // paints only announced clauses for this exact id (full body withheld
       // through caption gaps), then settles to final lines when speech stops.
       setHistory((h) => {
+        // J-235: the final role answer replaces the interim fast/mid row in
+        // place — one bubble per turn, never a stacked duplicate.
+        const replaceId = opts?.replaceRowId;
+        if (replaceId) {
+          const idx = h.findIndex((row) => row.id === replaceId);
+          if (idx >= 0) {
+            return [...h.slice(0, idx), { id: rowId, role: 'assistant', content }, ...h.slice(idx + 1)];
+          }
+        }
         const tail = h[h.length - 1];
         if (replace && tail?.role === 'assistant') {
           return [...h.slice(0, -1), { id: rowId, role: 'assistant', content }];
@@ -3651,6 +3675,31 @@ export default function ChatPanel({
      * we stop the loading phase, hide the bar, cancel in-flight requests, and
      * say "not working — ask again or ask a new question" in her own voice.
      */
+    /**
+     * J-235 — an interim fast/mid reply already spoke, so a timeout/failure
+     * keeps it as the answer: retire the wait bar, remember the turn, stop the
+     * pipeline, and never speak a failure line over the answer the owner heard.
+     */
+    const settleInterimAsAnswer = (): boolean => {
+      const settled = interim;
+      if (!settled) return false;
+      hideWaitBar();
+      endWaitingPhase('answer');
+      setThinkingPose(false);
+      setStreamDraft('');
+      noteTurn(text, settled.content);
+      onMemCountRef.current?.(memorySummaryCount());
+      pushAutoIdle(settled.content, undefined, undefined, text);
+      try { turnAbort?.abort(); } catch { /* ignore */ }
+      turnAbortRef.current = null;
+      if (cancelRoleTurnRef.current === cancelRoleTurn) cancelRoleTurnRef.current = null;
+      sendGenRef.current += 1;
+      busyRef.current = false;
+      setBusy(false);
+      lastActivityRef.current = Date.now();
+      flushVoiceTurnQueue();
+      return true;
+    };
     const armReplyWatchdog = () => {
       clearReplyWatchdog();
       const startedAt = waitSinceRef.current || Date.now();
@@ -3659,6 +3708,8 @@ export default function ChatPanel({
         replyTimeoutRef.current = null;
         if (turnGen !== sendGenRef.current || answered) return;
         answered = true;
+        // J-235: if FAST/MID already answered out loud, that IS the reply.
+        if (settleInterimAsAnswer()) return;
         try { turnAbort?.abort(); } catch { /* ignore */ }
         stopThinkingSound();
         endWaitingPhase('answer');
@@ -3677,6 +3728,70 @@ export default function ChatPanel({
       }, remaining);
     };
     armReplyWatchdog();
+    /**
+     * J-235 — play an interim FAST (temporary) or MID reply while DEEP runs.
+     *  · real answer via the fast/mid LLM (never waiting-phase chatter);
+     *  · spoken in the SAME locked voice (`replyUtterance` pin, J-213);
+     *  · upgrades cut the previous interim sentence cleanly (`stopSpeaking`)
+     *    and replace the single history row in place (no duplicate caption);
+     *  · duplicates are never spoken twice, and a final reply replaces this
+     *    row through `commitReply(..., { replaceRowId })`.
+     */
+    const applyRoleStage = (stage: ReplyRoleStage) => {
+      if (turnGen !== sendGenRef.current || roleInterrupted) return;
+      if (stage.final) return; // final answer is committed/settled by browserLane
+      if (stage.role !== 'fast' && stage.role !== 'mid') return;
+      const safeContent = guardCommercialSongReply(
+        fitAssistantReply(stage.reply ?? '', lang),
+        { lang, characterId },
+      );
+      const content = keepSelectedCharacterName(safeContent, characterSpeechName ?? characterName);
+      if (!content.trim()) return;
+      if (interim && roleReplyDuplicate(interim.content, content)) {
+        interim = { ...interim, role: stage.role };
+        return;
+      }
+      const replaceRowId = interim?.rowId;
+      if (interim && (isSpeaking() || speechPending())) {
+        // Cut the superseded interim speech cleanly — never talk over it.
+        stopSpeaking();
+      }
+      const rowId = newMessageId('assistant');
+      interim = { role: stage.role, content, rowId };
+      transientRef.current = false;
+      hideWaitBar();
+      endWaitingPhase('answer');
+      setThinkingPose(false);
+      setStreamDraft('');
+      speechSourceRef.current = content;
+      setSpeechSource(content);
+      setHistory((h) => {
+        const row = { id: rowId, role: 'assistant' as const, content };
+        if (replaceRowId) {
+          const idx = h.findIndex((m) => m.id === replaceRowId);
+          if (idx >= 0) return [...h.slice(0, idx), row, ...h.slice(idx + 1)];
+        }
+        const tail = h[h.length - 1];
+        if (tail && tail.role === 'assistant' && tail.content === '…') {
+          return [...h.slice(0, -1), row];
+        }
+        return [...h, row];
+      });
+      captionSealAccRef.current = [];
+      captionHistoryRef.current = [];
+      beginVoiceSync(rowId);
+      whenSpeechIdle(() => finishVoiceSync(rowId));
+      feedUtterance(content);
+      speakReply(
+        text,
+        content,
+        stage.emotionHints ?? undefined,
+        felt?.intensity,
+        felt?.mood,
+        undefined,
+        replyUtterance,
+      );
+    };
     /**
      * One story, one speak. Every lane that is about to read the live story
      * claims it first, so a chip tap / re-render / second lane cannot say the
@@ -3809,6 +3924,10 @@ export default function ChatPanel({
             streamPaintAtRef.current = paintNow;
             setStreamDraft(clean || '');
           },
+          // J-235: three-role pipeline (FAST temporary → MID → DEEP final);
+          // interim stages are spoken through applyRoleStage above.
+          rolePipeline: true,
+          onRoleReply: applyRoleStage,
         });
         // J-199: this turn is stale — its text must never speak or commit.
         if (turnGen !== sendGenRef.current) return;
@@ -3816,6 +3935,31 @@ export default function ChatPanel({
         // the honest failure line once — never run it through speakReply's
         // content-motion plan, and never leave the loading bar waiting on TTS.
         if (r.failed) {
+          // J-235: FAST/MID already answered out loud — keep that answer,
+          // never replace it with a timeout/failure line.
+          if (interim) {
+            answered = true;
+            hideWaitBar();
+            noteTurn(text, interim.content);
+            onMemCountRef.current?.(memorySummaryCount());
+            pushAutoIdle(interim.content, undefined, undefined, text);
+            return;
+          }
+          if (roleInterrupted) {
+            // J-235 / J-234: the user barged in or stopped before any role
+            // answered — drop the placeholder silently, never speak a failure
+            // line over the interruption.
+            setHistory((h) => {
+              const tail = h[h.length - 1];
+              return tail && tail.role === 'assistant' && tail.content === '…' ? h.slice(0, -1) : h;
+            });
+            transientRef.current = false;
+            hideWaitBar();
+            endWaitingPhase('answer');
+            setThinkingPose(false);
+            answered = true;
+            return;
+          }
           const failedLine = r.failed === 'timeout'
             ? replyTimeoutLine(lang)
             : (r.reply.trim() || replyTimeoutLine(lang));
@@ -3852,6 +3996,30 @@ export default function ChatPanel({
           characterId,
         });
         if (contentPlan.moodHints) applyContentMood(contentPlan.moodHints);
+        const currentInterim = interim;
+        const interimRowId = currentInterim?.rowId;
+        const interimDuplicate = Boolean(
+          currentInterim && roleReplyDuplicate(currentInterim.content, cleanedReply),
+        );
+        if (interimDuplicate && currentInterim) {
+          // J-235: final answer is the same text as the interim already
+          // spoken — settle the row in place, never repeat speech/captions.
+          noteTurn(text, currentInterim.content, contentPlan.moodHints);
+          onMemCountRef.current?.(memorySummaryCount());
+          if (!claimLiveStory()) return;
+          pushAutoIdle(currentInterim.content, undefined, undefined, text);
+          hideWaitBar();
+          answered = true;
+          return;
+        }
+        if (currentInterim) {
+          // J-235: cut interim speech BEFORE speaking the final answer — no
+          // talking over it; same locked voice pin; commitReply replaces the
+          // single history row in place (no duplicate bubble).
+          if (isSpeaking() || speechPending()) stopSpeaking();
+          captionSealAccRef.current = [];
+          captionHistoryRef.current = [];
+        }
         // r.30 — the streaming path remembers the turn too (both paths learn)
         noteTurn(text, cleanedReply, contentPlan.moodHints);
         onMemCountRef.current?.(memorySummaryCount());
@@ -3867,7 +4035,7 @@ export default function ChatPanel({
           replyUtterance,
         );
         pushAutoIdle(cleanedReply, undefined, undefined, text);
-        commitReply(spoken);
+        commitReply(spoken, interimRowId ? { replaceRowId: interimRowId } : undefined);
         answered = true;
       } catch {
         if (turnGen !== sendGenRef.current) return;
@@ -3947,6 +4115,7 @@ export default function ChatPanel({
       }
     } finally {
       if (turnGen !== sendGenRef.current) return;
+      if (cancelRoleTurnRef.current === cancelRoleTurn) cancelRoleTurnRef.current = null;
       clearReplyWatchdog();
       if (turnAbortRef.current === turnAbort) turnAbortRef.current = null;
       stopThinkingSound(); // reply (or failure) is here — stop the wait cue
@@ -3956,10 +4125,30 @@ export default function ChatPanel({
       // r86 — a live sing/duet/piano performance survives this stopMusic();
       // it ends on its own performance timer or the next user interrupt
       if (!answered) {
-        // J-222: never leave the English unvoiced hiccup placeholder — say the
-        // honest "not working — ask again / ask a new question" line aloud.
-        speakFailureLine(replyTimeoutLine(lang));
-        hideWaitBar();
+        if (interim) {
+          // J-235: an interim fast/mid reply already spoke — it IS the turn's
+          // answer. Remember it and never overwrite it with a failure line.
+          // (TS widens the closure-assigned `interim` as `null` here.)
+          const interimAnswer = (interim as { content: string }).content;
+          answered = true;
+          noteTurn(text, interimAnswer);
+          onMemCountRef.current?.(memorySummaryCount());
+          pushAutoIdle(interimAnswer, undefined, undefined, text);
+          hideWaitBar();
+        } else if (roleInterrupted) {
+          // User interrupted before any reply: stop silently, drop placeholder.
+          setHistory((h) => {
+            const tail = h[h.length - 1];
+            return tail && tail.role === 'assistant' && tail.content === '…' ? h.slice(0, -1) : h;
+          });
+          transientRef.current = false;
+          hideWaitBar();
+        } else {
+          // J-222: never leave the English unvoiced hiccup placeholder — say the
+          // honest "not working — ask again / ask a new question" line aloud.
+          speakFailureLine(replyTimeoutLine(lang));
+          hideWaitBar();
+        }
       }
       // No reply voice to wait for (empty/failed/dropped): retire the bar now.
       if (!voicedRowIdRef.current) hideWaitBar();
@@ -4094,6 +4283,7 @@ export default function ChatPanel({
         // continue-later ack on the next final (via conversationBargePendingRef).
         preserveCutNow();
         conversationBargePendingRef.current = true;
+        cancelRoleTurnRef.current?.();
         stopSpeakingForInterrupt();
         showTrack(null);
       },
@@ -4123,6 +4313,7 @@ export default function ChatPanel({
           // two sites can never store two different cut points.
           preserveCutNow();
           conversationBargePendingRef.current = true;
+          cancelRoleTurnRef.current?.();
           stopSpeakingForInterrupt();
           showTrack(null);
         }
@@ -4210,6 +4401,7 @@ export default function ChatPanel({
       // hold), so what the tap cuts is recorded BEFORE the teardown — voice or
       // song — exactly as the recognizer lane does (owner 2026-12-14).
       preserveCutNow();
+      cancelRoleTurnRef.current?.();
       stopSpeakingForInterrupt();
     }
     setLiveText('');
@@ -4417,6 +4609,8 @@ export default function ChatPanel({
       return;
     }
     if (route === 'stop') {
+      // J-235: an explicit stop cancels in-flight fast/mid/deep requests too.
+      cancelRoleTurnRef.current?.();
       /**
        * AN EXPLICIT STOP WORD IS A STOP, NOT A PAUSE.
        *
@@ -4453,6 +4647,7 @@ export default function ChatPanel({
       return;
     }
     if (route === 'barge-continue-keep-words') {
+      cancelRoleTurnRef.current?.(); // J-235: cancel unfinished fast/mid/deep requests
       // J-177: his words stay in the history box (Bible 39); they are not a
       // new LLM question.
       // J-234 (owner 2026-12-30): a short backchannel/back-off while she talks
@@ -4482,6 +4677,7 @@ export default function ChatPanel({
     // answer him — but keep the reply in storage first, so 「繼續」 can bring
     // the part he never heard back. Speak continue-later, then his new turn.
     // Live caption stays until send() commits the user row.
+    cancelRoleTurnRef.current?.();
     preserveCutNow();
     speechHoldTokenRef.current = null;
     conversationBargePendingRef.current = false;
@@ -4684,6 +4880,7 @@ export default function ChatPanel({
         // confirms a real turn — not here, so we do not talk over him.
         preserveCutNow();
         speechHoldTokenRef.current = null;
+        cancelRoleTurnRef.current?.();
         stopSpeakingForInterrupt();
         showTrack(null);
       },

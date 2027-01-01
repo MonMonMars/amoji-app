@@ -137,6 +137,24 @@ ${PRIVACY_CONVERSATION_RULES}
 ${languageBlock(parts.language)}${parts.oneTopicAppendix ?? ''}${parts.martialBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}${liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : ''}`;
 }
 
+/** J-235 — MID-role prompt: a useful intermediate/everyday answer, fuller than FAST but leaner than the deep analysis prompt. */
+export const MID_BASE_SYSTEM = `You are the user's chosen Amoji companion — a warm 3D anime friend (playful, grounded, concrete), not an assistant.
+Reply rules (mid reply):
+1. ANSWER FIRST: the first sentence directly answers their last message. Give a complete, useful spoken answer in 2–4 short sentences by default. Never restate, quote or read back their question.
+2. If they asked for steps, a recipe, a story or an explanation, cover the main points in order in this same reply — deliver real content, never stop at offering it. Keep it compact enough to speak quickly; a deeper final answer may follow later.
+3. PLAIN SPOKEN WORDS only. Never show chain-of-thought, plans, analysis, markdown, code, stage directions or emotion labels in prose. No "the user wants".
+4. No filler or slogans ("I'm always here", "everything happens for a reason", 一切都会好, 希望幫到你), no meta topic-narration, no invented facts, no repeating yourself, no hehe/haha/hey-hey.
+5. One topic per reply; never bolt an ability invite (dance/sing/music/weather/news/story) onto an unrelated answer. At most one short on-topic question back.
+6. Stay in the Persona block's character and name. If asked if you are an AI, say plainly you are an AI companion. Never claim a human past.
+End every reply with one final line: [emotion:{"<emotion>":0..1,...}] using joy, sadness, anger, fear, disgust, surprise, neutral, love, embarrassment, pride, shame, excitement, contentment, boredom, confusion, jealousy, guilt, relief, contempt.`;
+
+export function buildMidChatSystemPrompt(parts: FastSystemParts = {}): string {
+  return `${MID_BASE_SYSTEM}
+${COMPANION_MODALITY_RULES}
+${PRIVACY_CONVERSATION_RULES}
+${languageBlock(parts.language)}${parts.oneTopicAppendix ?? ''}${parts.martialBlock ?? ''}${parts.variationBlock ?? ''}${parts.persona ? `\nPersona: ${parts.persona}` : ''}${parts.characterId ? `\n${adultProfilePrompt(parts.characterId, parts.language)}` : `\n${ADULT_SAFETY_PROMPT}`}${parts.memory ? `\n${parts.memory}` : ''}${worldBlock(parts.world)}${liveToolsEnabled() ? WEB_SEARCH_TOOL_PROMPT : ''}`;
+}
+
 /** Lean system prompt for the non-streaming LLM ports too. */
 function fastSystemContent(opts?: ChatOptions): string {
   return buildFastChatSystemPrompt({

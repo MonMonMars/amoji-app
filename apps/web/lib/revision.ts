@@ -3098,7 +3098,20 @@
 // createMediaElementSource/AnalyserNode. Phase B (`cors`, safe default) keeps
 // the J-229/J-230 CORS-clear files with dance / lip-sync / sing. The choice is
 // a persisted phase button above the chat music rail (`amoji.prefs.v1`).
-export const APP_REVISION = 'r2026-12-31.555';
+// r2026-12-31.556 (J-235): owner (Pixel, Designer) asked on 2026-12-31 ~19:25
+// HKT, verbatim: "make the reply faster using few LLM , one for long analysis
+// final answer, one for fast tempory response, one for mid reply." Three
+// explicit reply roles in `lib/reply-roles.ts`: FAST temporary (lean prompt,
+// 4-turn history, 160-token cap, 4.5s budget — emits and speaks an early
+// substantive interim reply), MID (mid prompt, 6-turn history, 300-token cap,
+// 8s budget — useful everyday answer or interim update), DEEP final (rich
+// prompt, 8-turn history, 900-token cap, 10s budget — long analysis that
+// cleanly replaces the interim row/audio). The loading/waiting phase stays
+// LLM-free (J-233 fixed clips/direct TTS); interim audio is cut before the
+// final answer speaks and barge-in aborts all in-flight role requests (J-234);
+// every role shares the character's locked voice (J-213/J-016) and script
+// language (J-226).
+export const APP_REVISION = 'r2026-12-31.556';
 
 /** app identity, rendered on the splash screen and status plate */
 export const APP_NAME = 'Amoji';
