@@ -86,7 +86,7 @@ import { serveBookRecommendationTurn } from './book-recommendations';
 import { pickSongForLength } from './songs';
 import { formatTaleForSpeech, pickClassicFairyTaleForLength, talesForLength } from './classic-fairy-tales';
 import { answerTimeAsk, spokenWorldClock } from './world-clock';
-import { BASE_SYSTEM, buildFastChatSystemPrompt, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
+import { BASE_SYSTEM, buildFastChatSystemPrompt, buildMidChatSystemPrompt, languageBlock, parseEmotionHints, type ChatMessage } from './llm';
 import { productionApiBase } from './backend-client';
 import {
   chooseReplyLanes,
@@ -94,6 +94,33 @@ import {
   type ReplyLaneConfig,
   type ReplyLaneId,
 } from './reply-lanes';
+import {
+  chooseReplyRoles,
+  createRoleArbiterState,
+  resolveRoleModels,
+  roleArbiterAccept,
+  roleArbiterFail,
+  ROLE_MODEL_DEFAULTS,
+  ROLE_MODEL_FALLBACKS,
+  ROLE_MODEL_GLOBAL_FALLBACKS,
+  ROLE_TURN_BUDGET_MS,
+  type ReplyRoleId,
+  type ReplyRoleStage,
+  type RoleArbiterState,
+  type RoleModelPlan,
+  type RoleModelRef,
+} from './reply-roles';
+export {
+  chooseReplyRoles,
+  resolveRoleModels,
+  roleReplyDuplicate,
+  shouldVoiceRoleStage,
+  ROLE_FAST,
+  ROLE_MID,
+  ROLE_DEEP,
+  ROLE_MODEL_DEFAULTS,
+  ROLE_TURN_BUDGET_MS,
+} from './reply-roles';
 
 export {
   chooseReplyLanes,
@@ -231,6 +258,17 @@ export interface ClientChatOptions {
    * in-flight lane / retry / search hop so a timed-out turn stops promptly.
    */
   signal?: AbortSignal;
+  /**
+   * J-235: run the explicit three-role pipeline (FAST temporary reply → MID
+   * reply → DEEP long-analysis final) instead of J-212's dual-lane race.
+   * Default false so existing dual-lane callers/tests keep their exact
+   * semantics; ChatPanel (the live product path) turns it on.
+   */
+  rolePipeline?: boolean;
+  /** J-235: fired for each accepted role stage (interim fast/mid, final deep/mid/fast). */
+  onRoleReply?: (stage: ReplyRoleStage) => void;
+  /** J-235: role→model override (tests / settings); defaults to existing keyless models. */
+  roleModels?: RoleModelPlan;
 }
 
 /** only the most recent turns go into the prompt — old topics live in memory.
@@ -1534,6 +1572,80 @@ async function launchRace(
   }
 }
 
+/** J-235 — resolve a role model ref against the existing free racers only. */
+function matchRoleRacer(ref: RoleModelRef | undefined, role: ReplyRoleId): RacerSpec | null {
+  if (!ref?.model) return null;
+  if (ref.host) {
+    return FREE_RACERS.find((r) => r.host === ref.host && r.model === ref.model) ?? null;
+  }
+  const matches = FREE_RACERS.filter((r) => r.model === ref.model);
+  if (!matches.length) return null;
+  const defaultHost = ROLE_MODEL_DEFAULTS[role]?.host;
+  return matches.find((r) => r.host === defaultHost) ?? matches[0]!;
+}
+
+/** Ordered, deduped existing racers for one role (override → default → fallbacks). */
+function roleRacersFor(role: ReplyRoleId, models: RoleModelPlan): RacerSpec[] {
+  const refs: RoleModelRef[] = [
+    models[role],
+    ROLE_MODEL_DEFAULTS[role],
+    ...ROLE_MODEL_FALLBACKS[role],
+    ...ROLE_MODEL_GLOBAL_FALLBACKS,
+  ];
+  const seen = new Set<string>();
+  const out: RacerSpec[] = [];
+  for (const ref of refs) {
+    const spec = matchRoleRacer(ref, role);
+    if (!spec || seen.has(spec.id) || racerCoolingDown(spec)) continue;
+    seen.add(spec.id);
+    out.push(spec);
+  }
+  // If every candidate is cooling down, borrow the longest-idle existing racer.
+  if (!out.length) {
+    const spare = longestIdleRacer();
+    if (spare) out.push(spare);
+  }
+  return out;
+}
+
+/**
+ * J-235 — run one role on the keyless free lane. Unlike J-212's race, a role
+ * sends ONE request to its primary model; a single fresh sibling is tried
+ * only when that primary fails immediately (never a 5-racer stampede per role).
+ */
+async function roleFreeLane(
+  role: ReplyRoleId,
+  system: string,
+  messages: ChatMessage[],
+  onPartial: ((text: string) => void) | undefined,
+  maxTokens: number,
+  raceOpts: RaceFreeLanesOpts | undefined,
+  models: RoleModelPlan,
+): Promise<string> {
+  const ctx: RacerRequestContext = { system, messages, maxTokens };
+  const signal = raceOpts?.signal;
+  if (signal?.aborted) throw new Error('aborted');
+  const candidates = roleRacersFor(role, models);
+  if (!candidates.length) throw new Error(`no ${role} role lane available`);
+  const conversationKey = raceOpts?.conversationKey ?? conversationBrainKey(raceOpts?.characterId);
+  let lastErr: unknown;
+  for (const spec of candidates.slice(0, 2)) {
+    if (signal?.aborted) throw new Error('aborted');
+    const budget = attemptBudgetMs(raceOpts?.deadline, RACER_BUDGET_MS);
+    if (budget <= 0) break;
+    try {
+      return await launchRace([spec], ctx, onPartial, conversationKey, budget, signal);
+    } catch (err) {
+      lastErr = err;
+      if (signal?.aborted) throw err;
+      // A slow primary already spent its role budget; only an immediate
+      // failure leaves enough time for the one sibling retry.
+      if (attemptBudgetMs(raceOpts?.deadline, RACER_BUDGET_MS) < 1_200) break;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(`${role} role lane failed`);
+}
+
 /** Strip the trailing emotion tag → final chat result. Exported for tests. */
 export function finishReply(content: string, opts?: { detailed?: boolean; world?: string; language?: string; characterId?: string | null }): ClientChatResult {
   const hints = parseEmotionHints(content) as Record<string, number>;
@@ -1887,7 +1999,7 @@ async function clientChatRaw(
   // J-212 — explicit two-lane policy: FAST starts now with a lean prompt and
   // 4-turn history; DEEP runs with the full prompt in parallel on complex
   // asks, or as a delayed hedge on simple chat if FAST is slow/fails.
-  const lanePlan = chooseReplyLanes(lastUser, {
+  const laneHints = {
     detailed,
     story,
     contentContinuing,
@@ -1897,7 +2009,12 @@ async function clientChatRaw(
     world: initialWorld,
     persona: opts?.persona,
     storySession: opts?.storySession,
-  });
+  };
+  const lanePlan = chooseReplyLanes(lastUser, laneHints);
+  // J-235 — three-role plan: FAST temporary + MID reply + DEEP final on
+  // complex asks. The waiting phase stays LLM-free; these are real answers.
+  const roleModels = opts?.roleModels ?? resolveRoleModels();
+  const rolePlan = chooseReplyRoles(lastUser, laneHints, roleModels);
   const fastRecent = trimLaneHistory(messages, lanePlan.fast.historyCap);
   const fastSystem = buildFastChatSystemPrompt({
     language: opts?.language,
@@ -1909,6 +2026,17 @@ async function clientChatRaw(
     martialBlock,
     variationBlock,
     allowDetail: lanePlan.deepReason != null,
+  });
+  const midRecent = trimLaneHistory(messages, rolePlan.mid.historyCap);
+  const midSystem = buildMidChatSystemPrompt({
+    language: opts?.language,
+    persona: opts?.persona,
+    memory: opts?.memory,
+    world: initialWorld,
+    characterId: opts?.characterId,
+    oneTopicAppendix,
+    martialBlock,
+    variationBlock,
   });
   const maxTokens = maxTokensForReplyMode(
     replyMode,
@@ -1926,6 +2054,15 @@ async function clientChatRaw(
     ),
   );
   const deepMaxTokens = Math.max(60, Math.min(maxTokens, lanePlan.deep.maxTokensCap));
+  // J-235 role caps: FAST stays genuinely short (temporary reply), MID has
+  // room for a compact complete answer, DEEP gets the long-analysis budget on
+  // complex turns (6–9 hundred tokens) even when reply-mode default is short.
+  const roleFastTokens = Math.max(60, Math.min(maxTokens, rolePlan.fast.maxTokensCap));
+  const roleMidTokens = Math.max(60, Math.min(maxTokens, rolePlan.mid.maxTokensCap));
+  const roleDeepTokens = Math.max(
+    60,
+    Math.min(rolePlan.deep.maxTokensCap, rolePlan.deepPlanned ? Math.max(maxTokens, 600) : maxTokens),
+  );
   // J-217/J-218: turnWorld grows when the model requests a web search; finalize
   // and the anti-recitation guard use it. One shared search slot and summarizer
   // budget span both lanes (at most one model-requested search per user turn);
@@ -2390,6 +2527,273 @@ async function clientChatRaw(
   };
 
   /**
+   * J-235 — explicit three-role reply pipeline (opt-in via `rolePipeline`):
+   *  · FAST temporary: one low-latency model call (lean prompt, 4 turns, 160
+   *    tokens, 4.5s). Its reply is emitted early as a REAL answer to the
+   *    user's question (never loading chatter) so ChatPanel can speak it now.
+   *  · MID reply: one medium model call (2–4 sentences, 6 turns, 300 tokens,
+   *    8s). On ordinary turns it is the final answer; on complex turns it is a
+   *    useful spoken update while DEEP finishes.
+   *  · DEEP long analysis: one deep model call (full prompt/history, 900
+   *    tokens, 10s) on complex asks; its answer replaces the interim cleanly.
+   * All roles launch together; a role that fails or times out degrades to the
+   * next usable role/final and never blocks the final answer. The caller's
+   * abort signal cancels every in-flight role request (barge-in / new turn).
+   */
+  const attemptRoleTurn = async (): Promise<ClientChatResult> => {
+    let roleState = createRoleArbiterState();
+    let roleSettled = false;
+    let roleResult: ClientChatResult | null = null;
+    let resolveRoleDone!: () => void;
+    const roleDone = new Promise<void>((res) => { resolveRoleDone = res; });
+    const roleCtl: Partial<Record<ReplyRoleId, AbortController>> = {};
+    const roleOutcomes: Partial<Record<ReplyRoleId, {
+      out: ClientChatResult;
+      sys: string;
+      msgs: ChatMessage[];
+      tokens: number;
+      brain: PickedBrain;
+    }>> = {};
+    const roleErrors: unknown[] = [];
+    let roleKeyedDead = false;
+    const roleStartedAt = Date.now();
+
+    const roleFreeBrain = (): PickedBrain => {
+      const p = pickBrain();
+      if (isKeyedBrain(p) && (roleKeyedDead || isBrainDead(p.spec.id))) {
+        const poll = brainSpec('pollinations');
+        if (poll) return { spec: poll, key: '' };
+      }
+      return p;
+    };
+
+    const finishRole = (result: ClientChatResult, role: ReplyRoleId) => {
+      if (roleSettled) return;
+      roleSettled = true;
+      roleResult = result;
+      for (const id of ['fast', 'mid', 'deep'] as ReplyRoleId[]) {
+        if (id !== role) {
+          try { roleCtl[id]?.abort(); } catch { /* ignore */ }
+        }
+      }
+      resolveRoleDone();
+    };
+
+    const emitFinal = (
+      role: ReplyRoleId,
+      reply: string,
+      out: ClientChatResult,
+      ctx: { sys: string; msgs: ChatMessage[]; tokens: number; brain: PickedBrain },
+    ) => {
+      setWinnerCtx(role === 'fast' ? 'fast' : 'deep', ctx.brain, ctx.sys, ctx.msgs, ctx.tokens);
+      const finalOut: ClientChatResult = { ...out, reply };
+      opts?.onRoleReply?.({ role, reply, final: true, emotionHints: finalOut.emotionHints });
+      finishRole(finalOut, role);
+    };
+
+    const markRoleFailed = (role: ReplyRoleId, aborted: boolean, err?: unknown) => {
+      if (roleSettled || roleState.final || roleState.failed[role]) return;
+      roleErrors.push(err ?? new Error(aborted ? 'aborted' : 'unusable reply'));
+      const tr = roleArbiterFail(rolePlan, roleState, role);
+      roleState = tr.state;
+      if (tr.emission?.kind === 'final') {
+        const fb = roleOutcomes[tr.emission.role];
+        if (fb) {
+          emitFinal(
+            tr.emission.role,
+            tr.emission.reply,
+            { ...fb.out, reply: tr.emission.reply },
+            { sys: fb.sys, msgs: fb.msgs, tokens: fb.tokens, brain: fb.brain },
+          );
+          return;
+        }
+      }
+      if (tr.done) resolveRoleDone();
+    };
+
+    const markRoleUsable = (
+      role: ReplyRoleId,
+      out: ClientChatResult,
+      sysUsed: string,
+      msgs: ChatMessage[],
+      tokens: number,
+      brain: PickedBrain,
+    ) => {
+      if (roleSettled || roleState.final) return;
+      roleOutcomes[role] = { out, sys: sysUsed, msgs, tokens, brain };
+      const tr = roleArbiterAccept(rolePlan, roleState, role, out.reply);
+      roleState = tr.state;
+      if (!tr.emission) {
+        if (tr.done) resolveRoleDone();
+        return;
+      }
+      if (tr.emission.kind === 'final') {
+        emitFinal(
+          role,
+          tr.emission.reply,
+          { ...out, reply: tr.emission.reply },
+          { sys: sysUsed, msgs, tokens, brain },
+        );
+      } else {
+        opts?.onRoleReply?.({ role, reply: tr.emission.reply, final: false, emotionHints: out.emotionHints });
+      }
+    };
+
+    const callRoleTransport = async (
+      role: ReplyRoleId,
+      sys: string,
+      msgs: ChatMessage[],
+      onPartial: ((text: string) => void) | undefined,
+      tokens: number,
+      deadline: number,
+      signal: AbortSignal,
+    ): Promise<{ content: string; specId: string; brain: PickedBrain }> => {
+      const picked = pickBrain();
+      if (isKeyedBrain(picked) && !isBrainDead(picked.spec.id) && !roleKeyedDead) {
+        try {
+          const content = await streamCompletion(picked.spec, picked.key, sys, msgs, onPartial, tokens, deadline, signal);
+          return { content, specId: picked.spec.id, brain: picked };
+        } catch (err) {
+          if (signal.aborted) throw err;
+          roleKeyedDead = true;
+          keyedFailureSeen = true;
+          if (!degradedNoted) {
+            degradedNoted = true;
+            markBrainDead(picked.spec.id);
+            const credit = /out of credit$/.test(String((err as Error)?.message ?? ''));
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('amoji:brain-degraded', {
+                detail: degradedNote(picked.spec, opts?.language, credit),
+              }));
+            }
+          }
+        }
+      }
+      if (attemptBudgetMs(deadline, RACER_BUDGET_MS) <= 0) throw new Error(`${role} too slow`);
+      const freeRace: RaceFreeLanesOpts = { ...raceOpts, deadline, signal };
+      const content = await roleFreeLane(role, sys, msgs, onPartial, tokens, freeRace, roleModels);
+      return { content, specId: 'free', brain: roleFreeBrain() };
+    };
+
+    const completeRole = async (role: ReplyRoleId) => {
+      const cfg = rolePlan[role];
+      const msgs = role === 'fast' ? fastRecent : role === 'mid' ? midRecent : recent;
+      const baseSystem = role === 'fast' ? fastSystem : role === 'mid' ? midSystem : system;
+      const tokens = role === 'fast' ? roleFastTokens : role === 'mid' ? roleMidTokens : roleDeepTokens;
+      const deadline = Math.min(
+        raceOpts.deadline ?? Infinity,
+        roleStartedAt + cfg.budgetMs,
+        roleStartedAt + ROLE_TURN_BUDGET_MS,
+      );
+      const ctl = new AbortController();
+      roleCtl[role] = ctl;
+      const external = raceOpts.signal;
+      if (external) {
+        if (external.aborted) ctl.abort();
+        else external.addEventListener('abort', () => ctl.abort(), { once: true });
+      }
+      let reported = false;
+      const failThis = (aborted: boolean, err?: unknown) => {
+        if (reported || roleSettled) return;
+        reported = true;
+        markRoleFailed(role, aborted, err);
+      };
+      const partial = role === 'fast' && opts?.onPartial
+        ? (text: string) => {
+          if (ctl.signal.aborted || roleState.final) return;
+          const clean = shapeStreamPartial(text);
+          if (clean) opts.onPartial?.(clean);
+        }
+        : undefined;
+      try {
+        let sysUsed = baseSystem;
+        const call = async (sys: string) => {
+          const res = await callRoleTransport(role, sys, msgs, partial, tokens, deadline, ctl.signal);
+          if (res.content.length < 160 && CREDIT_RE.test(res.content)) throw new Error('out of credit');
+          rejectCreditBody(res.specId, res.content);
+          return res;
+        };
+        const firstCall = await call(sysUsed);
+        let content = firstCall.content;
+        let specId = firstCall.specId;
+        let brain = firstCall.brain;
+        const request = liveToolsEnabled() ? parseSearchRequest(content) : null;
+        if (request && !ctl.signal.aborted && !roleState.final) {
+          const outcome = await requestSharedSearch(request.query);
+          if (!ctl.signal.aborted && !roleSettled && !roleState.final && outcome) {
+            turnWorld = mergeSearchWorld(turnWorld, outcome.worldAddition);
+            if (outcome.summarized) webSearchSummarized = true;
+            sysUsed = `${baseSystem}${outcome.promptAddition}`;
+            const second = await call(sysUsed);
+            content = second.content;
+            specId = second.specId;
+            brain = second.brain;
+          }
+        }
+        if (ctl.signal.aborted || roleSettled || roleState.final) {
+          failThis(true, new Error('aborted'));
+          return;
+        }
+        content = stripSearchDirectives(content);
+        let out = finalize(content);
+        let wrong = wrongReply(out.reply);
+        if (wrong.junk || wrong.denied || wrong.deflected || wrong.searchRefusal) {
+          const correction = correctionFor(wrong);
+          if (correction) {
+            try {
+              const retry = await callRoleTransport(
+                role,
+                `${sysUsed}\n${correction}`,
+                msgs,
+                undefined,
+                tokens,
+                deadline,
+                ctl.signal,
+              );
+              const retryRaw = stripSearchDirectives(retry.content);
+              if (retryRaw.length < 160 && CREDIT_RE.test(retryRaw)) throw new Error('out of credit');
+              rejectCreditBody(retry.specId, retryRaw);
+              const retryOut = finalize(retryRaw);
+              const still = wrongReply(retryOut.reply);
+              if (!still.junk && !still.denied && !still.deflected && !still.searchRefusal) {
+                out = retryOut;
+                wrong = still;
+                specId = retry.specId;
+                brain = retry.brain;
+              } else if (still.deflected) {
+                out = { ...retryOut, reply: plainProfileRefusal(opts?.language) };
+                wrong = wrongReply(out.reply);
+              }
+            } catch { /* role is marked failed below */ }
+          }
+        }
+        if (ctl.signal.aborted || roleSettled || roleState.final) {
+          failThis(true, new Error('aborted'));
+          return;
+        }
+        if (wrong.junk || wrong.denied || wrong.deflected || wrong.searchRefusal) {
+          failThis(false, new Error('unusable reply'));
+          return;
+        }
+        reported = true;
+        void specId;
+        markRoleUsable(role, out, sysUsed, msgs, tokens, brain);
+      } catch (err) {
+        failThis(ctl.signal.aborted, err);
+      }
+    };
+
+    for (const role of rolePlan.launch) {
+      void completeRole(role);
+    }
+    await roleDone;
+    if (roleResult) return roleResult;
+    if (raceOpts.signal?.aborted) return failReply('timeout');
+    const timedOut = roleErrors.some((e) => /aborted|too slow|timeout/i.test(String((e as Error)?.message ?? e)));
+    return failReply(timedOut ? 'timeout' : classifyBrainFailure(roleErrors[roleErrors.length - 1]));
+  };
+
+  /**
    * J-212 — dual-lane race with explicit arbitration:
    *  · FAST starts immediately (lean prompt, 4-turn history, short tail).
    *  · DEEP runs in parallel on complex asks, or as a hedge after 1.1s on
@@ -2400,6 +2804,7 @@ async function clientChatRaw(
    *  · Keyed brain failure falls back ONCE to the keyless race (full prompt).
    */
   const attemptTurn = async (): Promise<ClientChatResult> => {
+    if (opts?.rolePipeline) return attemptRoleTurn();
     const fastHandle = startLane('fast', {
       system: fastSystem,
       messages: fastRecent,

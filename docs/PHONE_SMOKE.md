@@ -2,7 +2,25 @@
 
 **Live:** https://monmonmars.github.io/amoji-app/  
 **Tip on main:** bump with each ship — run `npm run verify:live` · https://monmonmars.github.io/amoji-app/revision.txt must match splash footer (tap amber **Refresh** if stale SW)  
-**Purpose:** Human-only checks. Newest ship: **J-022** both music routes + chat-room phase button: Phase A streaming handoff (character stays still) / Phase B CORS files default (dance / lip-sync / sing) (`r2026-12-31.555`). All newer phone checks below require amber **Refresh** to **`.555`**. **Merged ≠ Done.**
+**Purpose:** Human-only checks. Newest ship: **J-235** three-role LLM reply pipeline — FAST temporary reply, MID reply, DEEP long-analysis final answer (`r2026-12-31.556`). All newer phone checks below require amber **Refresh** to **`.556`**. **Merged ≠ Done.**
+
+## J-235 three-role LLM reply pipeline: fast temporary + mid + deep final (`r2026-12-31.556`)
+
+Owner Pixel, Designer (2026-12-31 ~19:25 HKT, verbatim; quoted from the task brief):
+> `make the reply faster using few LLM , one for long analysis final answer, one for fast tempory response, one for mid reply.`
+
+Replies now use three explicit LLM roles: **FAST temporary** streams and speaks a short, substantive answer right away, **MID** gives a useful everyday answer or interim update, and **DEEP final** runs the long analysis / web search and cleanly replaces the interim row and audio. The loading/waiting phase stays LLM-free (J-233 fixed pre-recorded clips or direct fixed TTS — no "Let's stop here." and no "ha"/"he" filler). All roles speak in the character's same locked voice (J-213/J-016) and selected language (J-226); barge-in/interrupt cancels all in-flight role requests and cuts interim speech cleanly (J-234).
+
+- [ ] Amber **Refresh** to **`.556`** after `verify:live` (shipped `.556`; live `.556` — Refresh if stale). Device: **iPhone Safari** (also PC Chrome). Selected language **廣東話**.
+- [ ] Ask an ordinary short question (e.g. 「你今日點呀？」): the first short answer appears and is spoken quickly (FAST temporary) — real substantive answer, not "let me think" filler; no stray "Let's stop in here." / "ha"/"he" loading chatter; waiting audio stays the J-233 pre-recorded clip / direct fixed TTS.
+- [ ] Ask a longer question (story / science / recipe / how-to / web search, e.g. 「幫我講個短故事」 or 「比特幣今日幾錢？」): a fast temporary reply lands first, a mid reply update (or useful mid answer) follows, then the deep final answer completes; the final answer replaces the interim cleanly — **one bubble/history line and one voice**, no duplicate captions, no overlapping/stale interim audio.
+- [ ] Switch to **繁體中文 / 日本語 / English** and repeat: the fast, mid and final replies stay in the selected language and same locked character voice throughout.
+- [ ] While the fast or mid interim reply is speaking, interrupt/barge in (J-234): she stops immediately, in-flight role requests cancel, and your new question gets a fresh fast-first reply; she must never keep talking over you or restart the stale final answer.
+- [ ] On a slow/failing network (or airplane mode for one role): if fast or mid is late/fails, the pipeline degrades to the next role/final without blocking the turn; deep failure keeps a usable interim reply rather than saying it is broken; no infinite loading.
+- [ ] Confirm J-233 prewait and J-234 barge-in still work (no loading LLM, a stop/backchannel bar continues her remaining words).
+- [ ] Report: `ROW: multi-llm DEVICE: <model>` + one of `fast-first` / `mid-ok` / `final-complete` / `same-voice` / `interrupt-ok` / `still-good` (or the failure: `no-fast-reply` / `duplicate-bubble` / `interim-overlap` / `final-never-arrives` / `wrong-voice` / `wrong-language` / `cannot-interrupt` / `loading-llm-regressed`).
+
+`ROW: multi-llm DEVICE: <model> + fast-first|mid-ok|final-complete|same-voice|interrupt-ok|still-good`
 
 ## J-022 both music routes + chat-room phase button (`r2026-12-31.555`)
 
