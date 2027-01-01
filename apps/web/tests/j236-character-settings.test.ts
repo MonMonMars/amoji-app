@@ -105,13 +105,26 @@ describe('J-236 character settings — full cast coverage', () => {
     expect(victoria).not.toBeNull();
     expect(victoria!.identityNote ?? '').toMatch(/production label/i);
     expect(victoria!.identityNote ?? '').toMatch(/Japan/);
-    for (const special of ['a01-shino', 'pixel-face', 'mira-face']) {
+    for (const special of ['pixel-face', 'mira-face']) {
       const d = characterDossierFor(special);
       expect(d, special).not.toBeNull();
       expect(d!.origin).toBe('Japan');
       expect(d!.cityBorn).toBe(true);
       expect(d!.identityNote ?? '').toMatch(/Japan/);
     }
+    for (const stageId of ['a17-victoria-rubin', 'a77-sasha', 'a343-msmiami']) {
+      const d = characterDossierFor(stageId);
+      expect(d, stageId).not.toBeNull();
+      expect(d!.id).toBe(stageId);
+      expect(d!.origin).toBe('Japan');
+      expect(d!.cityBorn).toBe(true);
+      expect(d!.identityNote ?? '').toMatch(/production label/i);
+      expect(d!.identityNote ?? '').toMatch(/Japan/);
+    }
+    const shino = characterDossierFor('a01-shino');
+    expect(shino).not.toBeNull();
+    expect(shino!.origin).toBe('Japan');
+    expect(shino!.cityBorn).toBe(true);
   });
 });
 
