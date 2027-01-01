@@ -29,9 +29,8 @@ const readRepo = (rel: string) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 
 describe('J-219 unified revision triad', () => {
   it('revision.ts, revision.txt, sw.js and library.html all agree', () => {
-    // Bumped to `.556` by J-235 (three-role LLM reply pipeline); the invariant is the triad.
-    expect(APP_REVISION).toBe('r2026-12-31.556');
-    expect(read('public/revision.txt').trim()).toBe(APP_REVISION);
+    // Bumped to `.557` by J-236 (character Japanese adult story settings + positive caring tone); the invariant is the triad.
+    expect(APP_REVISION).toBe('r2027-01-01.557');    expect(read('public/revision.txt').trim()).toBe(APP_REVISION);
     expect(read('public/sw.js')).toContain(`var CACHE = 'amoji-${APP_REVISION}'`);
     expect(read('public/library.html')).toContain(`Generated from the product libraries · ${APP_REVISION}.`);
   });
